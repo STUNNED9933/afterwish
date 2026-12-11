@@ -65,7 +65,7 @@ export const ENL_SKILLS = {
       short: 'Toll a bell of light round you: stuns, and Taunted enemies hear it twice.' }),
   },
   samurai: {
-    en1: X({ kind: 'stance', move: 'iaiA', name: 'Mirror Stance', icon: 'riposte', cd: 12,
+    en1: X({ kind: 'stance', move: 'guard', name: 'Mirror Stance', icon: 'riposte', cd: 12,
       desc: 'Take a counter stance for a second. A blow that comes is turned aside, and you answer: you appear behind whoever struck and cut everything within 6 m in a flash, leaving three Open Wounds. If nothing comes, a lesser cut goes out in front as the stance ends.',
       short: 'Counter stance: turn a blow aside and cut everything round its striker.' }),
     en2: C({ kind: 'blossoms', move: 'iai', name: 'Hundred Blossoms', icon: 'stab', range: 12,

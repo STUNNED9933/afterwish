@@ -368,6 +368,7 @@ export function codexFx(r, ev) {
 export function riposteFx(r, ev) {
   const V = r.vfx, x = ev.x, z = ev.z;
   if (ev.ally) return true;
+  if (r.heroAnim) r.heroAnim.move = 'riposteCut'; // (1.79) the cut out of the guard (a sword body's own; rigged.js)
   V.wake({ x0: ev.fx, z0: ev.fz, x1: x, z1: z, style: ev.perfect ? 'sun' : 'steel', dur: 0.3, width: ev.perfect ? 1.8 : 1.3 });
   V.emit({ x, y: 1.3, z, n: ev.perfect ? 36 : 20, frame: F.SPARK, color: 0xffffff, color2: ev.perfect ? 0xffc040 : 0x9fe8ff, size: 0.4, life: 0.4, speed: ev.perfect ? 12 : 8, up: 3, drag: 2 });
   V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: ev.perfect ? 0xffe08a : 0xd8f4ff, size: ev.perfect ? 6 : 4, life: 0.15, always: true });

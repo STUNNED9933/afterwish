@@ -1,17 +1,25 @@
 // Adds retargeted clips (JSON from the retargeter: { name: { times, rot: { bone: [x,y,z,w,...] }, hipPos } })
-// to a rigged GLB, each named "<prefix><name>".
-//   node tools/models/add-clips.mjs in.glb clips.json out.glb [prefix]
-// Run from a folder where @gltf-transform/core is installed.
+// to a rigged GLB, each named "<prefix><name>" (a clip of that name already there is replaced).
+//   node tools/models/add-clips.mjs in.glb clips.json out.glb [prefix] [only,these,clips]
+// (1.79) Reads and writes the game's meshopt-compressed models as they are (the mesh is left as it was; the new
+// rotations are stored as 16-bit quaternions, as gltf-transform optimize stores the rest).
+// Run from a folder where @gltf-transform/core, @gltf-transform/extensions and meshoptimizer are installed.
 import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { readFileSync } from 'node:fs';
-const [inp, json, out, prefix = ''] = process.argv.slice(2);
-const io = new NodeIO();
+await MeshoptDecoder.ready;
+await MeshoptEncoder.ready;
+const [inp, json, out, prefix = '', only = ''] = process.argv.slice(2);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(inp);
 const root = doc.getRoot();
 const buffer = root.listBuffers()[0];
 const nodes = new Map(root.listNodes().map((n) => [n.getName(), n]));
-const clips = JSON.parse(readFileSync(json, 'utf8'));
-for (const [name, c] of Object.entries(clips)) {
+const want = only ? only.split(',') : null;
+for (const [name, c] of Object.entries(JSON.parse(readFileSync(json, 'utf8')))) {
+  if (want && !want.includes(name)) continue;
+  for (const a of root.listAnimations()) if (a.getName() === prefix + name) a.dispose();
   const anim = doc.createAnimation(prefix + name);
   const input = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(c.times)).setBuffer(buffer);
   const add = (node, path, type, arr) => {
@@ -22,5 +30,7 @@ for (const [name, c] of Object.entries(clips)) {
   for (const [bone, q] of Object.entries(c.rot)) if (nodes.has(bone)) add(nodes.get(bone), 'rotation', 'VEC4', q);
   if (c.hipPos && nodes.has('Hip')) add(nodes.get('Hip'), 'translation', 'VEC3', c.hipPos);
 }
+const mo = root.listExtensionsUsed().find((e) => e.extensionName === 'EXT_meshopt_compression');
+if (mo) mo.setEncoderOptions({ method: 'filter' });
 await io.write(out, doc);
-console.log('clips:', root.listAnimations().map((a) => a.getName()).join(', '));
+console.log(out, root.listAnimations().length, 'clips:', root.listAnimations().map((a) => a.getName()).join(', '));

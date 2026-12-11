@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Sword moves of their own (1.79)
+
+From the list Ko Ko agreed on: the sword animations from Quaternius' Universal Animation Library 2 (CC0). Six of its
+clips, moved onto the seven sword bodies (the Warrior, and the Berserker's, Bulwark's and Samurai's subclass and form
+bodies) with tools/models/retarget.js, so skills that all looked like the same Cleave now move differently:
+- **The parry raises a guard** (Sword_Block) the moment Space is pressed, and **the riposte cuts out of it**
+  (Sword_Regular_B). Bodies with a bow, a staff or daggers keep their own hands.
+- **Every sword dash** (Breakthrough, Swift Step, Crimson Rush) is a draw-cut out of a low crouch, held low through the
+  dash (Sword_Dash). The clip travels two metres on its own; it is kept in place, since the game already moves the hero.
+- **Bloodletter** (Berserker, Q): a spinning step into an overhead cut driven down (Sword_Regular_C).
+- **Rend** (Berserker, Z): a rising cut (Sword_Regular_A).
+- **Shield Bash** (Bulwark, Z): the off arm driven out (Shield_OneShot).
+- **Mirror Stance** (Samurai, X) takes the guard too.
+- Any body without one of these clips falls back to the move it had before (a new `or` in the move table), so nothing
+  stands still. Each body grew by 38 to 77 KB.
+
+Checked in test/weapons.test.mjs: each sword body carries its UAL2 moves, and every move with a fallback ends on a clip
+the body has. Credited in ASSETS.md and on the Credits page. Principles: P1, P8, P11, P14.
+
 ### The Frostblade's guard drawn again (1.78.1)
 
 - **Fixed:** 1.78's riposte used the same event name as the Frostblade's guard ("riposte"), so her guard's ring of ice

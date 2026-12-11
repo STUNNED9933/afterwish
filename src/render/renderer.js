@@ -4605,6 +4605,7 @@ export class Renderer {
         break;
       case 'parryStart':
         this.flash(this.ringGeo(), { x: p.x, z: p.z, color: COLORS.parry, from: 1.6, to: 1.2, dur: 0.2, opacity: 0.5 });
+        if (this.heroAnim && !p.dash && !p.leap) this.heroAnim.move = 'guard'; // (1.79) a sword body raises its guard (UAL2's Sword_Block)
         if (this.phoenixOn && this.phoenix) {
           // (1.16.8) the Phoenix guards too, where you can see it: its wings flare and a ring of light round it
           const g = this.phoenix.group.position;

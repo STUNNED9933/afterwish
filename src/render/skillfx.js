@@ -167,7 +167,7 @@ export function skillFx(r, ev, world, an, fx) {
     }
     case 'bloodletter':
     case 'hellcleave': {
-      swing(0.2, 'cone');
+      swing(0.2, fx === 'bloodletter' ? 'heavyCut' : 'cone'); // (1.79) Bloodletter: UAL2's overhead cut driven down
       const hell = fx === 'hellcleave';
       V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: hell ? 0xff7a2a : 0xff3a3a, color2: hell ? 0x8a1000 : 0x5a0008, dur: 0.34, width: 0.55, flip: (r.swingFlip = !r.swingFlip) });
       V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.7, y: 1, z: z + Math.sin(ev.dir) * ev.range * 0.7, n: hell ? 16 : 12, frame: hell ? F.FLAME : F.DOT, color: hell ? 0xffa040 : 0xff2a2a, color2: 0x400000, size: hell ? 0.7 : 0.22, life: 0.6, speed: 6, dir: ev.dir, cone: ev.angle * 0.5, up: 2, grav: hell ? -1 : 9 });
@@ -312,7 +312,7 @@ export function skillFx(r, ev, world, an, fx) {
     // ---------------------------------------------------------------- arrows and spells
     // (1.70) each subclass's first class skill, in a look of its own (sim/classskills.js)
     case 'z_rend': case 'z_bash': case 'z_draw': case 'z_pierce': case 'z_gale': case 'z_thorn': case 'z_needle': case 'z_fangs': case 'z_pistol': case 'z_ember': case 'z_ley': {
-      swing(0.2, fx === 'z_pierce' || fx === 'z_gale' || fx === 'z_pistol' ? 'bolt' : 'line');
+      swing(0.2, fx === 'z_pierce' || fx === 'z_gale' || fx === 'z_pistol' ? 'bolt' : fx === 'z_rend' ? 'rendCut' : fx === 'z_bash' ? 'shieldBash' : 'line'); // (1.79) Rend and Shield Bash: moves of their own
       const dx = Math.cos(ev.dir), dz = Math.sin(ev.dir), ex = x + dx * ev.range, ez = z + dz * ev.range, w = ev.width || 1, px = -dz, pz = dx;
       const cut = (o, a = 0, len = 1, off = 0, opt = {}) => { const c = Math.cos(ev.dir + a), s2 = Math.sin(ev.dir + a); V.slash({ x0: x + px * off, z0: z + pz * off, x1: x + px * off + c * ev.range * len, z1: z + pz * off + s2 * ev.range * len, y: 1.1, width: o.w, color: o.c, color2: o.c2, dur: o.dur || 0.32, draw: o.draw || 0.14, ...opt }); };
       const bits = (frame, color, n = 10, at = 1) => V.emit({ x: x + dx * ev.range * at, y: 1.1, z: z + dz * ev.range * at, n, frame, color, size: 0.26, life: 0.45, speed: 6, up: 2, drag: 3 });

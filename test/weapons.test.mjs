@@ -87,17 +87,33 @@ for (const [id, W] of Object.entries(WEAPON_MODELS)) {
     if (!spec || !spec.url || !fs.existsSync(new URL('../assets/' + spec.url, import.meta.url))) continue;
     const clips = clipsOf(new URL('../assets/' + spec.url, import.meta.url));
     const missing = [];
-    for (const name of [...Object.keys(MOVE_FALLBACK), 'dash']) {
+    // (1.79) a move may name another to borrow when its own clip is missing (or: rigged.js)
+    const has = (name, depth = 0) => {
+      const m = spec.moves && spec.moves[name];
+      if (m && clips.has(m.clip)) return true;
+      if ((MOVE_FALLBACK[name] || []).some((k) => spec.moves && spec.moves[k] && clips.has(spec.moves[k].clip))) return true;
+      return !!(m && m.or && depth < 4 && has(m.or, depth + 1));
+    };
+    const borrowing = Object.keys((spec.moves) || {}).filter((k) => spec.moves[k].or); // every move with a stand-in must end on a clip
+    for (const name of [...Object.keys(MOVE_FALLBACK), 'dash', ...borrowing]) {
       // what the game would play: the body's own move if its clip is in the file, else the first borrowed one whose clip is
-      const own = spec.moves && spec.moves[name] && clips.has(spec.moves[name].clip);
-      const lent = (MOVE_FALLBACK[name] || []).some((k) => spec.moves && spec.moves[k] && clips.has(spec.moves[k].clip));
-      if (!own && !lent) missing.push(name);
+      if (!has(name) && !missing.includes(name)) missing.push(name);
     }
     const run = spec.run && clips.has(spec.run), idle = true; // (an older body without the standing clip stands in its own "idle")
     n++;
     ok(missing.length === 0 && run && idle, `${id}: an animation for every skill move, a run and a stand`, `${missing.length ? 'no clip for: ' + missing.join(', ') : ''}${run ? '' : ' no run clip ' + spec.run}${idle ? '' : ' no idle clip ' + spec.idle}`);
   }
   ok(n >= 20 && moveFor(RIGGED.hero_mage, 'line') && moveFor(RIGGED.hero_rogue, 'cone'), 'the hero bodies were read', String(n));
+  // (1.79) the sword bodies carry UAL2's moves: every one the guard, the riposte and the sword dash; the Berserker his
+  // Bloodletter and Rend, the Bulwark her Shield Bash (heavyCut, rendCut, shieldBash)
+  const need = { hero_warrior: ['guard', 'riposteCut', 'dash', 'heavyCut', 'rendCut', 'shieldBash'], hero_spec_berserker: ['guard', 'riposteCut', 'dash', 'heavyCut', 'rendCut'],
+    hero_form_berserker: ['guard', 'riposteCut', 'dash', 'heavyCut', 'rendCut'], hero_spec_bulwark: ['guard', 'riposteCut', 'dash', 'shieldBash'], hero_form_bulwark: ['guard', 'riposteCut', 'dash', 'shieldBash'],
+    hero_spec_samurai: ['guard', 'riposteCut', 'dash'], hero_form_samurai: ['guard', 'riposteCut', 'dash'] };
+  for (const [id, L] of Object.entries(need)) {
+    const spec = RIGGED[id], clips = clipsOf(new URL('../assets/' + spec.url, import.meta.url));
+    const lack = L.filter((k) => !(spec.moves[k] && clips.has(spec.moves[k].clip) && /^ual2_/.test(spec.moves[k].clip)));
+    ok(lack.length === 0, `${id}: UAL2's sword moves of its own`, lack.join(', '));
+  }
 }
 console.log(`weapons: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

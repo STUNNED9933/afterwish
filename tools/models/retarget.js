@@ -179,6 +179,9 @@ window.run = async (targetUrl, sources, fps = 30) => {
           rot[b.name].push(local.x, local.y, local.z, local.w);
         }
         const sp = S.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3()).sub(pelvisRef).applyQuaternion(A).multiplyScalar(ratio);
+        // (1.79) a root-motion clip (UAL2's *_RM: Sword_Dash_RM travels two metres) is kept in place: the game moves the
+        // hero, and the body travelling too would leave him ahead of himself. Its rise and fall stay.
+        if (/_RM$/.test(name)) { sp.x = 0; sp.z = 0; }
         const hp = hipRefPos.clone().add(sp).applyMatrix4(hipParentInv);
         hipPos.push(hp.x, hp.y, hp.z);
       }

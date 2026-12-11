@@ -156,10 +156,22 @@ export const RIGGED = {
     // wind up quickly, strike on time and recover slowly). land: the key that must line up with
     // the end of a dash or leap (keys up to it stretch with its duration). stop: a short freeze
     // at the moment of impact. slash: when the blade leaves a glowing trail.
-    libraryGrip: /^ual_/,
+    libraryGrip: /^ual2?_/, // (1.79) UAL2's clips hold the blade the same way
     moves: {
       cone: { clip: 'ual_Cleave', keys: [[0, 0.85], [0.12, 1.1], [0.22, 1.3], [0.5, 1.45]], stop: [0.2, 0.05], slash: [0.06, 0.3], fade: 0.3 },
-      dash: { clip: 'ual_Lunge', keys: [[0, 0.02], [0.12, 0.27], [0.2, 0.42], [0.5, 0.95], [0.8, 1.42]], land: 2, slash: [0.1, 0.3], fade: 0.3 },
+      // (1.79) Breakthrough, Swift Step and every sword dash: UAL2's Sword_Dash (kept in place: the game moves him), a
+      // draw-cut out of a low crouch and the dash held low; a body without it lunges as before (or: the move it borrows)
+      dash: { clip: 'ual2_Sword_Dash_RM', keys: [[0, 0.1], [0.06, 0.2], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], land: 3, slash: [0.06, 0.16], fade: 0.3, or: 'lunge' },
+      lunge: { clip: 'ual_Lunge', keys: [[0, 0.02], [0.12, 0.27], [0.2, 0.42], [0.5, 0.95], [0.8, 1.42]], land: 2, slash: [0.1, 0.3], fade: 0.3 },
+      // (1.79) Sword moves from Quaternius' Universal Animation Library 2 (CC0), retargeted (tools/models/retarget.js):
+      // the parry's guard (Space) and the riposte cut out of it; the Berserker's Bloodletter (a spinning step into an
+      // overhead cut driven down) and Rend (a rising cut); the Bulwark's Shield Bash (the off arm driven out). The guard and
+      // the riposte have no stand-in: a body without them (a bow, a staff) keeps its own hands.
+      guard: { clip: 'ual2_Sword_Block', keys: [[0, 0.05], [0.06, 0.16], [0.32, 0.5], [0.5, 0.84]], fade: 0.15 },
+      riposteCut: { clip: 'ual2_Sword_Regular_B', keys: [[0, 0.08], [0.05, 0.16], [0.1, 0.26], [0.3, 0.53]], stop: [0.1, 0.05], slash: [0.04, 0.12], fade: 0.2 },
+      heavyCut: { clip: 'ual2_Sword_Regular_C', keys: [[0, 0.45], [0.08, 0.62], [0.16, 0.8], [0.45, 1.25]], stop: [0.16, 0.06], slash: [0.08, 0.18], fade: 0.3, or: 'cone' },
+      rendCut: { clip: 'ual2_Sword_Regular_A', keys: [[0, 0.08], [0.06, 0.18], [0.12, 0.28], [0.35, 0.43]], stop: [0.12, 0.04], slash: [0.06, 0.14], fade: 0.25, or: 'line' },
+      shieldBash: { clip: 'ual2_Shield_OneShot', keys: [[0, 0.2], [0.08, 0.45], [0.14, 0.66], [0.4, 0.83]], stop: [0.14, 0.06], fade: 0.2, or: 'line' },
       leap: { clip: 'ual_Smash', keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
       // (1.31.1) the Samurai's: a low quick lunge through the target (the cut lands as the dash ends), two quick slashes
       // that answer each other for the crossing cuts, a spinning cut, a sword driven into the ground, a sheathing draw
@@ -972,6 +984,8 @@ export function instantiate(tpl) {
   // (1.41.1) a skill whose move this body has no clip for borrows the nearest it has (MOVE_FALLBACK): until now it
   // simply stood still (Ko Ko: "many skills no animation"): a Mage had no 'line' or 'nova', a Rogue no 'line' or 'cone'
   for (const k of Object.keys(MOVE_FALLBACK)) if (!moves[k]) { const to = MOVE_FALLBACK[k].find((n) => moves[n]); if (to) moves[k] = moves[to]; }
+  // (1.79) a move whose clip this body lacks borrows the one it names (or), so a newer move never leaves an older body still
+  for (const [k, m] of Object.entries(spec.moves || {})) if (!moves[k] && m.or && moves[m.or]) moves[k] = moves[m.or];
   if (spec.spin) {
     actions.spin = act(spec.spin.clip);
     if (actions.spin) actions.spin.timeScale = 0;

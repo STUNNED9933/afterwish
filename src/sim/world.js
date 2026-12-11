@@ -56,6 +56,7 @@ import { openingGrant } from './opening.js'; // (1.73) the opening
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
+import { job3Methods } from './jobs3.js'; // (1.74.38) Job Advancement v3: awakened ultimates, chains, combos
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -604,7 +605,8 @@ export class World {
       const p = h.player;
       out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, wlook: p.spec === 'sharpshooter' && p.shop && p.shop.wyrms && p.shop.wyrms.look !== 'goldling' ? p.shop.wyrms.look : undefined, /* (1.63.1) the look her wyrm wears, for the others to see */ // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
-        job: jobOf(p) || undefined, bloodied: (jobOf(p) === 'berserker' && p.bloodied) || undefined, // (1.24) advanced: their mark (and a Bloodsworn's Blood Moon)
+        job: jobOf(p) || undefined, bloodied: (jobOf(p) === 'berserker' && p.frenzyOn) || undefined, // (1.74.38) the moon: while the Oath burns (Oathbreaker)
+        // (1.24) advanced: their mark (and a Bloodsworn's Blood Moon)
         pet: companionOf(p) || undefined, // (1.9.8)
         petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
         outfit: (!p.plain && outfitShown(p)) || undefined, // (1.9.14); (1.20.1) an earned look only while earned
@@ -1637,7 +1639,7 @@ export class World {
         case 'cast':
           this.castHeld = !!c.hold; // (1.16) pressed and held from the keys (a charged skill winds up; a bot's cast goes at once)
           { // (1.73) a skill-shot aims itself: at the enemy nearest the cursor, else nearest you (sim/aim.js); `free`: by hand
-            const [ax, az, aid] = c.free ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z);
+            const [ax, az, aid] = c.free || this.job3RawAim(c.slot) ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z); // (1.74.38) Early Rise and Gale Step go where you point
             this.aimedId = aid;
             try { this.castAbility(c.slot, ax, az); } finally { this.aimedId = null; }
           }
@@ -2414,15 +2416,6 @@ export class World {
     this.emit('frostShatter', { id: e.id, x: e.x, z: e.z, radius: reach });
     if (m.shatterSurge > 0) this.addSurge(m.shatterSurge, 5, 6); // Rimeguard Mantle (0.61.5)
     this.hitEnemy(e, dmg, { source: 'shatter' });
-    if (m.job === 'frostbinder') {
-      // (1.24) Rimewarden: Glacial Shatter, a ring of ice spikes breaking out of the ground round it
-      for (const o of this.enemies) {
-        if (o === e || o.dead || o.state === 'spawn' || dist(o.x, o.z, e.x, e.z) > 4 + o.radius) continue;
-        this.hitEnemy(o, dmg * 0.5, { source: 'shatter', job: true });
-      }
-      if (e.def.boss) this.hitEnemy(e, dmg * 0.5, { source: 'shatter', job: true }); // (a lone boss takes the spikes itself)
-      this.emit('jobFx', { kind: 'glacier', x: e.x, z: e.z, r: 4, hero: this.cur.pid });
-    }
     if (!e.dead) {
       if (e.def.boss) {
         e.vulnT = Math.max(e.vulnT, 4);
@@ -2788,6 +2781,12 @@ export class World {
       }
     }
     this.emit('shatter', { x: pr.x, z: pr.z, radius: pr.burst });
+    if (m.job === 'frostbinder' && !pr.shade) {
+      // (1.74.38) Rimewarden: Shattering Orb, shards at up to six enemies round it
+      const near = this.job3Near(pr.x, pr.z, pr.burst + 7).filter((e) => dist(e.x, e.z, pr.x, pr.z) > pr.burst + e.radius).slice(0, 6); // (beyond the burst, up to 7 m further)
+      for (const e of near) { this.hitEnemy(e, pr.dmg * 0.5, { source: 'w', job: true }); if (!e.dead) this.addFrost(e, 2); }
+      if (near.length) this.job3Fx('orbShards', { x: pr.x, z: pr.z, pts: near.map((e) => [Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]) });
+    }
   }
 
   /** The living enemy nearest a point, within `pick` of it and within `reach` of the hero. */
@@ -3119,7 +3118,9 @@ export class World {
     if (this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
+    const j3 = this.mods.job ? { x: p.x, z: p.z, form: !!p.form, reso: p.reso || 0, oath: !!p.frenzyOn, draws: p.form ? p.form.j3draws || 0 : 0, saplings: p.form ? p.form.j3saplings || [] : [], mirrors: p.form ? p.form.j3mirrors || [] : [] } : null;
     const out = this.castAbility0(slot, x, z);
+    if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if ((p.sigStreamT > 0 || p.sigStream) && (this.castSeq || 0) > seq && p.dash && p.dash.slot === slot && p.dash.t === 0) this.sigRolled(p.dash.sx, p.dash.sz, p.dash.ex, p.dash.ez, slot); // (1.43) Slipstream: the Evasive Roll
     if (p.sigDouble && (this.castSeq || 0) > seq) this.sigDoubled(slot, x, z); // (1.43) Double or Nothing: the skill that went off is cast again
     if (aug && (this.castSeq || 0) > seq) {
@@ -3200,6 +3201,7 @@ export class World {
         return;
       }
     }
+    if (slot === 'r' && p.verdict && !this.verdictCast && !this.recasting && this.jobOn() === 'shadowdancer' && this.job3EarlyRise(x, z)) return; // (1.74.38) Early Rise
     if ((p.requiem || p.verdict) && !this.verdictCast) return; // (1.14) in the shadow (1.16.8: but the Verdict throws her Q)
     if (p.hold && !this.recasting) {
       // (1.14) pouring a held skill: nothing else, unless it pours freely (Dragonfire: Q and E still go)
@@ -3222,6 +3224,7 @@ export class World {
       this.enterForm('windrunner');
       return;
     }
+    if (slot === 'r' && !this.recasting && p.spec === 'windrunner' && !p.form && this.jobOn() === 'windrunner' && this.abilityUnlocked('r') && this.job3GaleStep(x, z)) return; // (1.74.38) Gale Step
     if (def && def.type === 'shadowcast' && !this.recasting) {
       // (1.14) Cast Shadow, again: trade places with it
       const sh = this.shadows.find((s) => s.pid === this.cur.pid && s.src === 'cast' && s.swappable);
@@ -3237,6 +3240,7 @@ export class World {
         if (m.swapVeil) p.cd[slot] = 0; // (1.14) the set's four: Cast Shadow straight back
         this.emit('shadowSwap', { x: p.x, z: p.z, fx: ox, fz: oz });
         if (this.troveOn) this.troveSwap(p.x, p.z); // (1.74) onto the starglass?
+        if (this.mods.job) this.job3Swap(ox, oz); // (1.74.38) Crossfire, and Mirror Dance's second key
         return;
       }
     }
@@ -4853,6 +4857,7 @@ export class World {
 
     if (p.frenzyT > 0) p.frenzyT -= dt;
     if (p.bastionT > 0) p.bastionT -= dt;
+    if (this.mods.job || (this.j3zones && this.j3zones.length)) this.job3Step(dt); // (1.74.38) Job Advancement v3's patches, pool, storm
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -5306,6 +5311,7 @@ export class World {
           this.triggerSlipstream();
         }
         this.emit('parry', { perfect, x: p.x, z: p.z, srcId: src ? src.id : null, projectile: !!proj });
+        if (this.mods.job === 'bulwark') this.job3Parry(); // (1.74.38) Bastion
         if (this.mods.pot && this.mods.pot.parry > 0) {
           // (1.17) a Potential: the parry bursts round you
           const R = 5;
@@ -5910,6 +5916,7 @@ export class World {
       if (p.dguard === false) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
     }
     if (p.form && p.form.id === 'grovekeeper' && dmg > 0 && this.absorbMech(dmg)) return 'none'; // (1.31) the Elder Treant's bark takes it
+    if (p.j3shield > 0 && dmg > 0) { dmg = this.job3Soak(dmg); if (!(dmg > 0)) return 'none'; } // (1.74.38) Dawnfall's shield
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
     let warded = 0;
@@ -6471,24 +6478,11 @@ export class World {
   jobOnHit(e, dmg, opts) {
     const J = this.mods.job, p = this.player, src = opts.source;
     const pid = this.cur.pid;
+    this.job3OnHit(e, dmg, opts); // (1.74.38) version 3: the chains, and the perks that ride on blows (sim/jobs3.js)
     if (J === 'sharpshooter' && src === 'r' && this.kit.r && (this.kit.r.type === 'deadeye' || this.kit.r.type === 'wyrmshot')) {
       // Pillars of Dawn: a pillar of light from the sky on everything the dragon struck
       this.delayed.push({ t: 0.35, kind: 'jobPillar', pid, id: e.id, dmg: dmg * 0.2 });
       this.emit('jobFx', { kind: 'pillarCall', x: e.x, z: e.z, hero: pid });
-    } else if (J === 'windrunner' && opts.basic) {
-      // Squall: every sixth basic attack, a whirlwind on through everything ahead
-      p.squallN = (p.squallN || 0) + 1;
-      if (p.squallN >= 6) {
-        p.squallN = 0;
-        const a = dAtan2(e.z - p.z, e.x - p.x), L = 16, W = 2.4, c = dCos(a), sn = dSin(a);
-        for (const o of this.enemies) {
-          if (o.dead || o.state === 'spawn') continue;
-          const rx = o.x - p.x, rz = o.z - p.z, along = rx * c + rz * sn;
-          if (along < -o.radius || along > L + o.radius || Math.abs(rz * c - rx * sn) > W / 2 + o.radius) continue;
-          this.hitEnemy(o, dmg * 1.5, { source: 'basic', job: true, raw: true, canCrit: false });
-        }
-        this.emit('jobFx', { kind: 'squall', x: p.x, z: p.z, dir: a, len: L, hero: pid });
-      }
     } else if (J === 'assassin' && src === 'r' && p.requiem && p.requiem.id === e.id) {
       p.requiem.dealt = (p.requiem.dealt || 0) + dmg; // (Last Verse: what Requiem deals, for the Death Mark)
     } else if (J === 'assassin' && src === 'q' && this.kit.q && this.kit.q.type === 'strike') {
@@ -6510,6 +6504,7 @@ export class World {
 
   /** (1.24) The advanced subclasses' delayed blows (forms.js runDelayed2 hands them here). */
   runJobDelayed(d) {
+    if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
     const go = () => {
       const p = this.player;
@@ -9033,7 +9028,6 @@ export class World {
         // Searing (0.43): a Pyromancer's burns can crit
         this.as(h, () => this.hitEnemy(e, amount, { canCrit: !!this.mods.burnCrit, source: 'burn', dot: true, burn: true }));
         if (e.dead) return true;
-        if (e.burnStacks >= (e.burnCap || 50)) this.as(h, () => this.wildfire(e, amount)); // (1.24) Cinder Sage
       }
       if (e.burnT <= 0) e.burnStacks = 0;
     }
@@ -13956,6 +13950,7 @@ export class World {
       dmg += (p.stats.ad * this.mods.tailwind + 2 * p.level) * k;
       if (p.cd.e > 0) this.cdShave('e', this.mods.tailwindCdr * k);
     }
+    if (this.mods.job && base > 0) dmg *= this.job3Before(e, opts); // (1.74.38) a fed Bloodletter; a Windpinned enemy
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
@@ -14011,7 +14006,6 @@ export class World {
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
       if (im.bookPct > 0) dmg *= 1 + im.bookPct; // (1.35) the subclass's own passives
-      if (im.jobBlood > 0 && p.bloodied) dmg *= 1 + im.jobBlood; // (1.24) Bloodsworn: Blood Moon
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;
       if (PT && (PT.all || PT.boss || PT.nm)) {
@@ -16306,6 +16300,7 @@ Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
+Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js

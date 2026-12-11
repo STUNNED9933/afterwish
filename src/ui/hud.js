@@ -5,6 +5,7 @@ import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
 import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
+import { JOB3, ROT } from '../sim/jobs3.js'; // (1.74.38) the combos
 import { nextGoal } from './goals.js'; // (1.74.25)
 import { gateLack } from '../sim/gates.js'; // (1.47)
 import { masteryAutoKind } from '../sim/world.js'; // (1.35)
@@ -518,6 +519,12 @@ function buffLines(world, def, slot, b) {
  * the cooldown comes out.
  */
 /** (1.74.26) The slots a subclass's Job Advancement remakes (its perks name Q, W, E or R). */
+/** (1.74.38) The combo's next key, once it has begun and while its window is open (null otherwise). */
+export function comboNext(world, p) {
+  const spec = world.jobOn ? world.jobOn() : null, R = spec && JOB3[spec] && JOB3[spec].rot;
+  if (!R || !p.j3rot || !(p.j3rot.i > 0) || world.time - p.j3rot.at > ROT.window) return null;
+  return R.seq[p.j3rot.i] || null;
+}
 export function jobPerkSlots(spec) {
   const J = JOBS[spec];
   return new Set(J ? J.perks.filter((k) => k.key && k.key !== 'passive').map((k) => k.key.toLowerCase()) : []);
@@ -828,6 +835,7 @@ export class Hud {
     this.updateBubbles(dt || 0.016); // (0.99)
     this.drawAimMarker(world, renderer);
     const p = world.player;
+    const comboNow = comboNext(world, p); // (1.74.38) the combo's next key, lit on the bar
     gearSpec = world.trial ? null : p.spec || null;
 
     // Health / EXP / gold
@@ -978,6 +986,7 @@ export class Hud {
       slot.el.classList.toggle('passive', !!def.passive);
       { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s) || !!(kd && kd.linkFrom && p.sigLink && world.time <= p.sigLink.until && kd.linkFrom.includes(p.sigLink.slot) && !(p.cd[s] > 0))); }
       { const fu = p.spec && followOf(p.spec, s); slot.el.classList.toggle('follow', !!(fu && p.fuPrev && p.fuPrev.slot === fu.after && world.time - p.fuPrev.at <= (fu.within || FOLLOW.window) && !(p.cd[s] > 0))); } // (1.72) its follow-up is open: press it now // (1.44) or the next link of a chain is open // (1.36) press again: the wheel bursts, the walker surfaces
+      slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
@@ -1005,6 +1014,7 @@ export class Hud {
       slot.el.classList.toggle('recast', !!again || swapNow);
       slot.el.classList.toggle('swap-now', swapNow);
       { const fu = p.spec && followOf(p.spec, s); slot.el.classList.toggle('follow', !!(fu && !locked && p.fuPrev && p.fuPrev.slot === fu.after && world.time - p.fuPrev.at <= (fu.within || FOLLOW.window) && !(p.cd[s] > 0))); } // (1.72) its follow-up is open: press it now
+      slot.el.classList.toggle('combo', comboNow === s && !locked); // (1.74.38) the combo's next key
       slot.el.classList.toggle('form-rest', s === 'r' && p.formRestT > 0 && !p.form); // (1.14.2)
       slot.el.classList.toggle('sealed', p.sealT > 0 && p.sealSlot === s); // (0.54) a Primordial took it for a while
       slot.el.classList.toggle('empowered', (p.empowerT > 0 && s !== 'e' && !locked) || (s === 'r' && !!p.frenzyOn)); // Nightstep: the next ability hits harder; (0.71.2) Crimson Oath on

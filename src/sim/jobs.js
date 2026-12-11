@@ -11,6 +11,7 @@
 
 /** Wishborne's caps: before Job Advancement, and after. */
 import { NEW_JOBS } from './newkits.js';
+import { JOB3, job3Lines } from './jobs3.js';
 /** (1.31) Each class's instructor, and each subclass's class. */
 export const MASTER_FOR = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage' };
 const CLASS_OF = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
@@ -36,7 +37,7 @@ export const JOBS = {
       { name: 'Blood Moon', key: 'passive', text: 'While you are Bloodied a red moon rises over you, and you deal 25% more.' },
     ],
     dmg: 1.04,
-    apply: (m) => { m.jobBlood = 0.25; },
+    apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
   bulwark: {
     name: 'Dawnwarden', master: 'm_bulwark', color: 0xffd870,
@@ -56,7 +57,7 @@ export const JOBS = {
       { name: "Wyrm's Patience", key: 'passive', text: 'Long Watch keeps growing further out: up to 55% more (from 40%).' },
     ],
     dmg: 1.14,
-    apply: (m) => { m.farShotMax += 0.15; },
+    apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
   windrunner: {
     name: 'Galewing', master: 'm_windrunner', color: 0x9affd8,
@@ -66,7 +67,7 @@ export const JOBS = {
       { name: 'Squall', key: 'passive', text: 'Every sixth basic attack also looses a whirlwind that tears straight through everything for 16 m, for 150% of the shot.' },
     ],
     dmg: 1.22,
-    apply: (m) => { m.hurricaneExtra = (m.hurricaneExtra || 0) + 1; },
+    apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
   assassin: {
     name: 'Nightreaper', master: 'm_assassin', color: 0xd080ff,
@@ -86,7 +87,7 @@ export const JOBS = {
       { name: 'Deeper Mark', key: 'R', text: "The Shadowmark of Night's Verdict bursts for 15% more of what it took." },
     ],
     dmg: 1.05,
-    apply: (m) => { m.verdictPop = (m.verdictPop || 0) + 0.15; },
+    apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
   pyromancer: {
     name: 'Cinder Sage', master: 'm_pyromancer', color: 0xffa030,
@@ -96,7 +97,7 @@ export const JOBS = {
       { name: 'Wildfire', key: 'passive', text: 'An enemy burning at its cap erupts every 2 seconds in a nova of fire (4.5 m): everything in it is hit for 3 ticks of that burn and catches 6 burns.' },
     ],
     dmg: 1.37,
-    apply: (m) => { m.burnMax = (m.burnMax || 5) + 2.5; },
+    apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
   frostbinder: {
     name: 'Rimewarden', master: 'm_frostbinder', color: 0xbfeeff,
@@ -106,13 +107,22 @@ export const JOBS = {
       { name: 'Long Winter', key: 'R', text: "Winter's Edge lasts 3 seconds longer." },
     ],
     dmg: 1.27,
-    apply: (m) => { if (m.frostMax > 5) m.frostMax = 5; m.frostDmg = (m.frostDmg || 1) * 1.25; m.formTime = (m.formTime || 0) + 3; },
+    apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
 };
 
 Object.assign(JOBS, NEW_JOBS); // (1.31)
 // (1.31) one instructor for each class, not one for each subclass
 for (const spec in JOBS) JOBS[spec].master = MASTER_FOR[CLASS_OF[spec]] || JOBS[spec].master;
+// (1.74.38) version 3: the passives replaced by key perks, then the awakened ultimate, the chain and the combo
+for (const spec in JOBS) {
+  const J = JOBS[spec], X = JOB3[spec];
+  if (!X) continue;
+  J.perks = job3Lines(spec, J.perks);
+  if (X.dmg) J.dmg = X.dmg;
+  const a0 = J.apply;
+  J.apply = (m) => { a0(m); if (X.formTime) m.formTime = (m.formTime || 0) + X.formTime; };
+}
 
 /** The masters' NPC ids, by subclass. */
 export const MASTER_OF = Object.fromEntries(Object.entries(JOBS).map(([spec, j]) => [spec, j.master]));

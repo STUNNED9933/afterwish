@@ -9417,7 +9417,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const { w, p } = adv('mage', 'frostbinder');
       const a = dummy(w, 4, 0); dummy(w, 6, 1);
       w.addFrost(a, 5);
-      check('Rimewarden (1.24): Hoarfrost Shatters at 5, and breaks a ring of ice spikes', w.mods.frostMax === 5 && fx(w).has('glacier'));
+      check('Rimewarden (1.74.38): Glacial Shatter is replaced (by Shattering Orb and Frozen Lane: test/job3.test.mjs): Hoarfrost Shatters where it always did, no ring of spikes', w.mods.frostMax !== 5 && !fx(w).has('glacier'), String(w.mods.frostMax));
       void p;
     }
     {
@@ -9427,7 +9427,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       for (let i = 0; i < 60; i++) w.addBurn(a, 3);
       const cap = a.burnStacks;
       run(w, 2.6);
-      check('Cinder Sage (1.24): burns stack 25 higher (75 from 50 at the start); at the cap the enemy erupts in Wildfire, and it spreads', cap === plain + 25 && fx(w).has('wildfire') && b.burnT > 0, `${plain} -> ${cap}`);
+      check('Cinder Sage (1.74.38): Inferno Heart and Wildfire are replaced (by Marching Fire and Leaping Flame: test/job3.test.mjs): burns stack as high as before advancing, and no Wildfire', cap === plain && !fx(w).has('wildfire'), `${plain} -> ${cap}`); void b;
     }
     {
       const { w, p } = adv('rogue', 'shadowdancer');
@@ -9448,7 +9448,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const a = dummy(w, 6, 0);
       w.command({ type: 'attack', id: a.id }); w.runCommands();
       run(w, 4);
-      check('Galewing (1.24): every sixth basic attack looses a Squall', fx(w).has('squall'));
+      check('Galewing (1.74.38): Squall is replaced (by Wind Lane and Gale Ring: test/job3.test.mjs): no whirlwind every sixth arrow', !fx(w).has('squall'));
       void p;
     }
   }

@@ -160,6 +160,47 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Job Advancement, remade (1.74.38)
+
+Ko Ko: "job advancement should additionally buff the ultimate and add even more chain effects and combo rotations",
+and his rules for it: nothing that lengthens autopilot, nothing that plays itself, and every change must change how
+the subclass plays. Built as docs/design/jobs-2.md (version 3), in sim/jobs3.js. Advancing now gives every subclass:
+- **An awakened ultimate** (on R; its tooltip says what changed once you have advanced).
+- **A chain reaction of its own**: one of its skills striking an enemy its kit has primed. Its name goes up over the
+  enemy like every other chain reaction.
+- **A combo**: three or four keys in order, each within 3 seconds of the last, end in a finisher. Once a combo has
+  begun, the bar lights its next key. Another key, or a pause, starts it again.
+- The passives of version 1 (more damage while Bloodied, one more arrow, more burns, crits a quarter harder...) are
+  gone. In their place, each is a change to one of the subclass's keys.
+
+| Subclass | Awakened ultimate | Chain | Combo: finisher | New key perks |
+|---|---|---|---|---|
+| Berserker | Oathbreaker: turning Crimson Oath off is a crimson wave, half to three times Bloodletter, harder the longer it burned (a red moon over you grows with it) | Blood Pool | Rend, Bloodletter, Whirlwind: Red Requiem (bursts every Gash within 9 m) | Blood Tide (E) |
+| Bulwark | Bastion: Hold the Line's ring stands 3 s longer; a parry in it strikes back round you | Dawn Mark | Shield Bash, Cleave, Whirlwind: Dawnfall (light, stun, a shield for you and friends near) | |
+| Samurai | Saint's Memory: the Sword Saint lasts 4 s longer; its finale cuts again for each Iai Slash drawn in it | Steel Petals | Iai Slash, Crescent Moon, Swift Step, Iai Slash: Thousand Cuts | Echo Step (E) |
+| Sharpshooter | Twin Wyrms: a second dragon crosses the first | Dragonfire Darts | Steady Breath, Ricochet, Evasive Roll, Deadeye: Wyrm's Wrath | Parting Shot (E) |
+| Windrunner | Gale Step: R is pressable; a third of the Gale buys a 7 m dash, and 3 s of arrows that curve to two more enemies | Windpinned | Evasive Roll, Headwind, Barrage: Eye of the Gale | Wind Lane (Q), Gale Ring (W) |
+| Grovekeeper | Old Growth: the Spirit of the Grove lasts 4 s longer; saplings where you walk wake as spirits at its finale | Thornburst | Call Spirit, Spirit Song, Leaf on the Wind: Wild Hunt | Rooting Song (W) |
+| Assassin | Swift Requiem: Requiem twice as fast, the Reaper 4 s longer, Last Verse on every enemy near | Black Flower | Ambush, Shadowstrike, Death Lotus: Night Blossom | |
+| Shadowdancer | Early Rise: R again ends Night's Verdict when you choose; you rise where you point with a fan of kunai | Shard Mark | Cast Shadow, trade places, Starglass Kunai: Mirror Dance | Crossfire (W) |
+| Corsair | Helm of the Dead: the ghost ship 4 s longer, Fire All Cannons twice | Powder Trail | Grapple Hook, Flintlock Shot, Loaded Dice: Broadside Luck (a four at least; a six brings the hook back) | Jackpot Volley (W) |
+| Pyromancer | Undying Flame: the Phoenix 4 s longer; its finale leaves a small sun | Fire Pillar | Flamestep, Line of Fire, Searing Chain: Firestorm | Marching Fire (W), Leaping Flame (E) |
+| Frostbinder | Mirror of Winter: Winter's Edge 3 s longer; every Rime Slash leaves a mirror that slashes again at the finale | Deep Freeze | Rimestep, Frozen Orb, Frost Lance: Glacier | Shattering Orb (W), Frozen Lane (E) |
+| Ley Mage | Twin Stars: at full Resonance a second star; the Ascendant 4 s longer | Split Bolt | Ley Circle, Ley Step, Ley Bolt: Ley Storm | Pulsing Circle (W), Ley Line (E) |
+
+Where it differs from the design: Bastion parries only blows aimed at you (not at friends in the ring). Helm of the
+Dead fires twice instead of sailing where you point. Twin Wyrms needs no longer draw. The Sharpshooter's chain uses any
+Wyrmmark, because three wake the dragon at once. Each of these was the simpler build of the same idea; say if one
+should go the full way.
+
+No share of any enemy's health anywhere in it, boss or not (1.74.37). A chain's burst spares the enemy it went off on,
+as the other chain reactions do. Measured on the average-player bench (test/bench-dps.mjs AVG=1 JOB=1; the bot now
+plays the combo): every subclass lands between +28% and +35% on a boss from advancing, where version 1 ran from +11%
+(Corsair) to +51% (Pyromancer). The general step up (`dmg`) was set again for each, from what its own effects add alone
+(JOBDMG=1). The Grovekeeper's and the Bulwark's own effects add more than a third already, so their general step is
+just under 1. Principles: P3 (sideways before upward), P1 (each finisher is pressed, none plays itself), P11
+(test/job3.test.mjs, 88 checks, in npm test), P2 (the step stays near a third).
+
 ### No boss loses a share of its missing health (1.74.37)
 
 "i think any % hp dmg on bosses is too strong, especially with raid bosses planned for the future. Could keep it just

@@ -1,4 +1,4 @@
-# Job Advancement, remade: version 3 (proposal, 11 December 2026)
+# Job Advancement, remade: version 3 (approved and built, 1.74.38, 11 December 2026: sim/jobs3.js)
 
 Ko Ko's rules, from his notes on version 2:
 - Nothing lengthens autopilot (Requiem, Night's Verdict, any "it plays itself" stretch). An Assassin wants Requiem
@@ -48,3 +48,12 @@ into unique effects of the same worth. The list is drawn up from the talent and 
 - Each new piece ships with its automated check (P11), only after advancing (the finales from the start).
 - The bench (test/bench-dps.mjs JOB=1 AVG=1) for all twelve; each lands near its old step-up (P2).
 - The rotations' next key lights on the bar; the Practice Yard's Job switch tries all of it.
+
+## As built (1.74.38)
+
+Built as above, with these simpler versions (each can go the full way if Ko Ko asks): Bastion parries only blows aimed
+at the Bulwark; Helm of the Dead fires Fire All Cannons twice instead of steering the ship; Twin Wyrms always looses
+its second dragon (no longer draw); the Sharpshooter's chain reads any Wyrmmark (three wake the dragon at once, so
+"three Wyrmmarks" never stays on an enemy); Glacier holds enemies in place for 2 seconds. The passives of version 1 are
+replaced by key perks (listed in sim/jobs3.js `JOB3[spec].perks`). Every subclass's step up is +28% to +35% on the
+average-player bench.

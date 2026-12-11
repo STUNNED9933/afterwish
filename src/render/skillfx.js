@@ -3,6 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { F } from './vfx.js';
+import { job3Fx } from './job3fx.js'; // (1.74.38)
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
 
 // (1.74.5) A bare tree of the nature kit, painted dark, most of it under the ground: what shows is its crown of
@@ -1319,6 +1320,7 @@ function formBurst(r, ev, on) {
  * (1.24) The advanced subclasses' effects (world.js jobOnHit, runJobDelayed, wildfire, shatterFrost).
  */
 function jobFx(r, ev) {
+  if (job3Fx(r, ev)) return; // (1.74.38) Job Advancement v3 (render/job3fx.js)
   const V = r.vfx, x = ev.x, z = ev.z;
   switch (ev.kind) {
     case 'pillarCall':
@@ -1437,9 +1439,11 @@ function jobAura(r, world) {
     V.emit({ x: g.x + Math.cos(a) * 0.75, y: g.y + 1.5 + Math.sin(t * 2 + i) * 0.15, z: g.z + Math.sin(a) * 0.75, n: 1, frame: F.GLOW, color: c, size: 0.35, life: 0.06, always: true });
   }
   if (Math.random() < 0.15 * V.quality) V.emit({ x: g.x + rnd(0.5), y: g.y + 0.3, z: g.z + rnd(0.5), n: 1, frame: F.STAR, color: c, size: 0.14, life: 0.9, up: 1.2 });
-  if (spec === 'berserker' && p.bloodied) {
-    // Blood Moon: a red moon over you while you are Bloodied
-    V.emit({ x: g.x, y: g.y + 3.3, z: g.z, n: 1, frame: F.GLOW, color: 0xff2a1a, size: 1.6 + 0.15 * Math.sin(t * 4), life: 0.06, always: true });
+  if (spec === 'berserker' && p.frenzyOn) {
+    // (1.74.38) Oathbreaker: a red moon over you while Crimson Oath burns, growing to its full size at 20 seconds (as the
+    // wave turning it off will be); it was Blood Moon's, while Bloodied
+    const k = Math.min(1, Math.max(0, (world.time || 0) - (p.j3oathAt ?? world.time)) / 20);
+    V.emit({ x: g.x, y: g.y + 3.3, z: g.z, n: 1, frame: F.GLOW, color: 0xff2a1a, size: 0.6 + 1.4 * k + 0.15 * Math.sin(t * 4), life: 0.06, always: true });
     V.emit({ x: g.x, y: g.y + 3.3, z: g.z, n: 1, frame: F.GLOW, color: 0xffb0a0, size: 0.7, life: 0.06, always: true });
     if (Math.random() < 0.3) V.emit({ x: g.x + rnd(0.4), y: g.y + 3.1, z: g.z + rnd(0.4), n: 1, frame: F.EMBER, color: 0xff3a2a, size: 0.14, life: 1.1, up: -1.2, grav: 0.5 });
   }

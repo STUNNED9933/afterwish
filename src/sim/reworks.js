@@ -78,7 +78,8 @@ export const reworkMethods = {
         list.splice(i, 1);
         for (const o of this.sigRingFoes(c.x, c.z, C.radius)) this.hitEnemy(o, c.dmg * C.share, { source: 'q', sigEcho: true, chainEcho: true, canCrit: false, raw: true });
         this.emit('cask', { k: 'boom', id: c.id, x: c.x, z: c.z, radius: C.radius });
-        for (const o of list) if (o.pid === pid && !o.fuseAt && dHypot(o.x - c.x, o.z - c.z) <= C.link) o.fuseAt = this.time + C.fuse; // its neighbours go next
+        const link = this.mods.job === 'corsair' ? 9 : C.link; // (1.74.38) Dread Captain: Powder Trail
+        for (const o of list) if (o.pid === pid && !o.fuseAt && dHypot(o.x - c.x, o.z - c.z) <= link) o.fuseAt = this.time + C.fuse; // its neighbours go next
       } else if (this.time >= c.until + (c.pid === pid ? 0 : 5) && !c.fuseAt) {
         list.splice(i, 1);
         this.emit('cask', { k: 'gone', id: c.id });

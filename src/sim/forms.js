@@ -747,6 +747,11 @@ export const formMethods = {
       this.delayed.push({ t: 0.9, kind: 'jobVerse', pid: this.cur.pid, id: rq.id, dmg: rq.dealt * 0.4 });
       const t = this.enemyById(rq.id);
       if (t) this.emit('jobFx', { kind: 'deathMark', x: t.x, z: t.z, id: t.id, hero: this.cur.pid });
+      // (1.74.38) Swift Requiem: the Death Mark on every enemy within 6 m of it too, each for 25% of what Requiem dealt
+      if (t) for (const o of this.job3Near(t.x, t.z, 6, t)) {
+        this.delayed.push({ t: 0.9, kind: 'jobVerse', pid: this.cur.pid, id: o.id, dmg: rq.dealt * 0.25 });
+        this.emit('jobFx', { kind: 'deathMark', x: o.x, z: o.z, id: o.id, hero: this.cur.pid });
+      }
     }
     p.requiem = null;
     p.hideT = 0.35;

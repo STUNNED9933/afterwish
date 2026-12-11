@@ -252,7 +252,7 @@ export const NEW_JOBS = {
       { name: 'Still Water', key: 'passive', text: 'Your critical hits deal a further 25% more.' },
     ],
     dmg: 1.26,
-    apply: (m) => { m.iaiExtra = (m.iaiExtra || 0) + 1; m.critMult += 0.25; },
+    apply: (m) => { m.iaiExtra = (m.iaiExtra || 0) + 1; }, // (1.74.38) Still Water replaced (sim/jobs3.js)
   },
   grovekeeper: {
     name: 'Wildwarden', master: 'm_archer', color: 0x7ad860,
@@ -262,7 +262,7 @@ export const NEW_JOBS = {
       { name: 'Wild Kin', key: 'passive', text: 'One more Sylvan Spirit answers at once.' },
     ],
     dmg: 1.0,
-    apply: (m) => { m.turretTwin = 1; m.turretMax = (m.turretMax || TURRET.max) + 1; },
+    apply: (m) => { m.turretTwin = 1; }, // (1.74.38) Wild Kin replaced
   },
   leymage: {
     name: 'Ley Sovereign', master: 'm_mage', color: 0x9a8aff,
@@ -272,7 +272,7 @@ export const NEW_JOBS = {
       { name: 'Overflow', key: 'R', text: 'Resonance builds up to 7 (Cataclysm wakes the Ascendant at 5 or more, and spends it all).' },
     ],
     dmg: 1.35,
-    apply: (m) => { m.wRadius *= 1.4; m.leyMax = 7; },
+    apply: () => {}, // (1.74.38) Wide Lines and Overflow replaced
   },
   corsair: {
     name: 'Dread Captain', master: 'm_rogue', color: 0x5ad8b0,
@@ -282,7 +282,7 @@ export const NEW_JOBS = {
       { name: 'Loaded Chamber', key: 'Q', text: 'Flintlock Shot fires twice.' },
     ],
     dmg: 1.07,
-    apply: (m) => { m.luck = (m.luck || 6) - 1; m.qTwice = 1; },
+    apply: (m) => { m.qTwice = 1; }, // (1.74.38) Weighted Dice replaced
   },
 };
 
@@ -500,7 +500,7 @@ export const kitMethods = {
       }
       case 'dice': {
         p.castLock = 0.1;
-        const roll = 1 + Math.floor(this.rng() * 6);
+        const roll = this.job3Dice(1 + Math.floor(this.rng() * 6)); // (1.74.38) Broadside Luck, Jackpot Volley (sim/jobs3.js)
         const dur = DICE.dur + (m.wDuration || 0);
         const asOn = roll <= 2 || roll === 6, critOn = roll === 3 || roll === 4 || roll === 6, dmgOn = roll >= 5;
         p.diceT = dur;

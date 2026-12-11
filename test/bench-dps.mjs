@@ -7,6 +7,8 @@ const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');
 const { geared } = await import(repo + '/test/balance.mjs');
+const { JOB3 } = await import(repo + '/src/sim/jobs3.js');
+if (process.env.JOBDMG) { const { JOBS } = await import(repo + '/src/sim/jobs.js'); for (const s in JOBS) JOBS[s].dmg = Number(process.env.JOBDMG); } // (1.74.38) JOBDMG=1: what the job's own effects add, with no general step up
 // (1.32) LATE_RARITY and LATE_PLUS: a rung below the top (level 100 Epic, Mythic, Immortal +0, +5...), for fitting
 // what changes with haste (test/share-fit.mjs)
 const LATE_RARITY = process.env.LATE_RARITY != null ? Number(process.env.LATE_RARITY) : 6, LATE_PLUS = process.env.LATE_PLUS != null ? Number(process.env.LATE_PLUS) : 10;
@@ -123,7 +125,10 @@ function bot(w, near, nd, ranged) {
   }
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
   // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
-  if (near && nd < (ranged ? 12 : 6)) for (const k of (process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : ['w', 'q', 'r', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e'])) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
+  // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
+  const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
+  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : ['w', 'q', 'r', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e'];
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 function single(cls, spec) {

@@ -70,6 +70,9 @@ export function openingSpar(w, phase) {
   }
   e.def = { ...ENEMIES.spar, attacks: [phase === 'dodge' ? SPAR_RED : ENEMIES.spar.attacks[0]] };
   e.atkCd = Math.min(e.atkCd || 0, 0.8);
+  // (1.74.26) Ko Ko: "the enemies to practice parrying (space) do not attack": it waited for the hero to come within
+  // reach before it would fight (and he was told to wait for its swing): it comes to him now
+  e.aggro = true;
   return e;
 }
 /** The golem goes back to the yard (it is put away). */

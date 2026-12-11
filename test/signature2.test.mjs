@@ -54,6 +54,14 @@ function setup(spec, spots, seed = 5) {
   ok(n >= 2 && A.took(A.foes[0]) > t0 && !(A.foes[0].woundN > 0) && A.p.cd.q === 0, 'his cuts leave Open Wounds; the sheath opens them all at once and readies Iai Slash', `${n} wounds`);
   const B = setup('berserker', [[3, 0]]); B.cast('q', 3, 0); B.run(0.5);
   ok(!(B.foes[0].woundN > 0), 'only a Samurai who knows the skill leaves wounds');
+  // (1.74.26) Ko Ko: "z skill should also not cast if there are no nearby enemies to hit (no enemies with any stacks of wound)"
+  const C = setup('samurai', [[3, 0]]); C.run(1.1);
+  const evs = []; const em = C.w.emit.bind(C.w); C.w.emit = (t, d) => { evs.push(t + ':' + ((d && d.k) || (d && d.why) || '')); return em(t, d); };
+  C.cast('b3', 0, 0); C.run(0.1);
+  ok(evs.includes('noTarget:wounds') && !evs.includes('sig:cast') && !(C.p.cd.b3 > 0.5) && !C.w.delayed.some((d) => d.sig === 'wounds'), 'with no wounded enemy in reach, Quiet Sheath does not cast (and the cooldown is not spent)', evs.join(' '));
+  C.foes[0].woundN = 1; C.foes[0].woundT = 8; C.foes[0].woundPid = C.w.cur.pid; C.run(0.4);
+  C.cast('b3', 0, 0); C.run(0.1);
+  ok(evs.includes('sig:cast') && C.p.cd.b3 > 5, 'one wound of his in reach is enough');
 }
 { // (1.74.22) Quiet Sheath: the lower a non-boss's health, the deeper its wounds open
   const A = setup('samurai', [[3, 0], [-3, 0, HP * 0.2]]);

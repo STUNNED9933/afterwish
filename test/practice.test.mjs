@@ -34,5 +34,18 @@ ok(!!p.form, 'and its form at a click');
 const plain = new World({ seed: 7, mode: 'arena', cls: 'warrior', save: { cls: 'warrior', level: 10 } });
 plain.command({ type: 'practice', do: 'boss', boss: 'boss' }); run(plain, 0.1);
 ok(!plain.practice && !plain.enemies.some((e) => e.type === 'boss'), 'outside the yard the requests do nothing');
+{ // (1.74.26) the dummy where it is asked for (inside the yard), every rank at once, Dimension Step on request
+  const y = new World({ seed: 7, mode: 'arena', cls: 'warrior', save: practiceSave({ cls: 'warrior', level: 50 }, 'warrior', 'bulwark'), practice: true, castTimes: true }), q = y.player;
+  run(y, 0.5);
+  y.command({ type: 'practice', do: 'dummy', x: 5.1, z: -0.8 }); y.command({ type: 'practice', do: 'dummy', x: 90, z: 0 }); run(y, 2);
+  const ds = y.enemies.filter((e) => e.type === 'training_dummy');
+  ok(ds.length === 2 && Math.abs(ds[0].x - 5.1) < 0.05 && Math.abs(ds[0].z + 0.8) < 0.05, 'the dummy stands where the cursor was (and stays there)', ds.map((e) => `${e.x.toFixed(1)},${e.z.toFixed(1)}`).join(' '));
+  ok(ds[1] && Math.hypot(ds[1].x, ds[1].z) <= y.radius - 1.4, 'asked for beyond the edge, it stands just inside');
+  y.command({ type: 'practice', do: 'ranks', n: 5 }); run(y, 0.1);
+  ok(['q', 'w', 'e', 'r'].every((k) => q.ranks[k] === 5), 'every skill at its most rank at once', JSON.stringify(q.ranks));
+  ok(!y.limitOpen(), 'Dimension Step is shut in the yard until asked for');
+  y.command({ type: 'practice', do: 'limit', on: true }); run(y, 0.1);
+  ok(y.limitOpen() && q.limit === 100, 'asked for, it opens with its gauge full');
+}
 console.log(`practice yard: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

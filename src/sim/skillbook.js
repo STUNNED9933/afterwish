@@ -66,7 +66,7 @@ export const BOOK = {
       desc: 'Cut through everything in a line 8 m long and stop beyond them. Three quarters of a second later, as the blade goes home, the wound opens: that is where the damage is.' }),
     b3: sig('b3', 'wounds', { name: 'Quiet Sheath', icon: 'falling_petals', cd: 20, range: 0, radius: 20,
       rule: 'Iaijutsu: if any wound opens, Iai Slash is ready again at once.',
-      desc: 'Once you know this, every cut of yours leaves an Open Wound on what it strikes (up to five on one enemy, lasting 8 seconds). Wounds do nothing by themselves. Press, and half a second later the blade is home: every wound within 20 m opens at once, and an enemy carrying five is stunned for 1.2 seconds. The lower a foe\'s health (not a boss\'s), the deeper its wounds open: up to 2.5 times at the last sliver.' }),
+      desc: 'Once you know this, every cut of yours leaves an Open Wound on what it strikes (up to five on one enemy, lasting 8 seconds). Wounds do nothing by themselves. Press, and half a second later the blade is home: every wound within 20 m opens at once, and an enemy carrying five is stunned for 1.2 seconds. With no wounded enemy within 20 m it does not cast. The lower a foe\'s health (not a boss\'s), the deeper its wounds open: up to 2.5 times at the last sliver.' }),
   },
   // ---- the Archer's paths
   sharpshooter: {

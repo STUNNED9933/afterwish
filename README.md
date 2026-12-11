@@ -160,6 +160,61 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Samurai's sheathe, a better katana, the Practice Yard's panel, and fixes (1.74.26)
+
+Ko Ko sent a reference (a Yasuo sheathing video) and a picture, then a run of fixes during the morning.
+
+**The Samurai**
+- **Ordinary sheathing** (walking with Ctrl, and after Quiet Sheath) follows the video. He raises the blade level
+  across his body at the shoulder, holds it a beat, then slides it down and home at his left hip in one long draw. His
+  left hand holds the scabbard's mouth.
+- **Quiet Sheath (Z)** sheathes upright in front of his face, as in the picture. As it clicks home, the moment the
+  wounds open, a short light shines across the guard: a long thin streak of light, a shorter one crossing it, and a
+  star.
+- **Quiet Sheath only casts with a wounded enemy in reach.** With no enemy of his carrying a wound within 20 m, it
+  does not cast and says "No wounded enemy in reach". The cooldown is not spent.
+- **A new katana and its saya**, from Clint Bellanger's "Katana" (CC0, opengameart.org/content/katana): a curved blade,
+  a slim grip, a round tsuba. Its scabbard now hangs at his hip all the time, and the blade goes into it. Converted
+  here (`w_katana_cb.glb`, `w_saya_cb.glb`); credited in ASSETS.md and on the Credits page. The Umbral keeps the
+  first katana.
+
+**The Practice Yard**
+- A **Skills and class** button opens a panel with:
+  - any class and subclass;
+  - Job Advancement on or off, with what it changes;
+  - the form;
+  - Dimension Step (V), opened here on request with its gauge full;
+  - every skill's rank at 1, 3 or the most;
+  - every skill listed;
+  - a place for Skill Awakenings when they come.
+- **N** puts a training dummy where your cursor is (never outside the yard), and so does the bar's Dummy button. It
+  used to walk back to a fixed spot on the east side.
+- Going to the yard from the menu while on the server warns first that it takes you off the server.
+
+**Everywhere**
+- **Skills that Job Advancement remakes** are marked in the job's colour on the bar (once advanced). Their tooltip says
+  what changes: before advancing as "At Job Advancement", after advancing in full.
+- **Movement clicks no longer open people or things by accident.** While you are steering with clicks, a click only
+  talks or uses something if it lands squarely on it; otherwise it is a move. The pick areas are smaller anyway: from
+  the knees to the head, and smaller round the halls. Any other order drops a walk-to-talk you clicked earlier.
+- The menu's leave buttons say **Return to start menu**.
+- The start menu's **Sign out** works. It signed out of a server the title wasn't showing and never redrew.
+- **Start fresh** shows the opening again.
+
+**The opening**
+- The parry lesson's golem waited for you to come to it, and nothing said so. Now it comes to you, the light leads you
+  to it, and the hint says to walk up.
+- The golem comes straight back if it vanishes in either lesson. Walking away used to leave the dodge lesson stuck.
+- The tutorial's speech and hints are larger and plainer, and a new hint flashes so it is seen.
+- **Skip the opening** is easy to see.
+- Talking to anyone but Wren during the opening says "After the opening" instead of nothing.
+- The shooting star's tail streams behind it. It used to run ahead.
+
+Why:
+- P1 (feel) and P8 (readable): the sheathe is the skill's tell, and the shine lands with the damage.
+- P14: a licensed, credited model.
+- P11: tests for the yard (dummy at a point, ranks, Dimension Step), Quiet Sheath's refusal, and the opening.
+
 ### Goals (1.74.25)
 
 Ko Ko: "there is still a lack of worthy goals for players to chase in the game. At least after hitting lv 100 ...

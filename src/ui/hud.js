@@ -514,6 +514,20 @@ function buffLines(world, def, slot, b) {
  * itself: the flat part, the per-level part and the attack-damage ratio, then each multiplier, and how
  * the cooldown comes out.
  */
+/** (1.74.26) The slots a subclass's Job Advancement remakes (its perks name Q, W, E or R). */
+export function jobPerkSlots(spec) {
+  const J = JOBS[spec];
+  return new Set(J ? J.perks.filter((k) => k.key && k.key !== 'passive').map((k) => k.key.toLowerCase()) : []);
+}
+/** (1.74.26) What Job Advancement does to this skill: on now, or to come (with the job's name), in the job's colour. */
+export function jobPerkTip(world, slot) {
+  const p = world.player, J = p && p.spec && JOBS[p.spec];
+  if (!J) return '';
+  const perks = J.perks.filter((k) => k.key && k.key !== 'passive' && k.key.toLowerCase() === slot);
+  if (!perks.length) return '';
+  const on = !!(world.jobOn && world.jobOn()), col = '#' + J.color.toString(16).padStart(6, '0');
+  return perks.map((k) => `<div class="tt-job${on ? ' on' : ''}" style="--job:${col}"><b>${on ? `${escT(J.name)} (Job Advancement)` : `At Job Advancement (${escT(J.name)})`} · ${escT(k.name)}</b>${escT(k.text)}</div>`).join('');
+}
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
   const p = world.player;
@@ -589,6 +603,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
+  html += jobPerkTip(world, slot); // (1.74.26)
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description and the calculation</div>`;
   return html;
 }
@@ -942,11 +957,15 @@ export class Hud {
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     let canRank = false;
+    // (1.74.26) Ko Ko: "skills affected by job advancements should also be differentiated (With relevant info in the
+    // description)": a skill the hero's Job Advancement remakes wears the job's colour on the bar (when it is on)
+    const jobNow = world.jobOn ? world.jobOn() : null, jobSlots = jobNow ? jobPerkSlots(jobNow) : null;
     for (const s of ABILITY_SLOTS) {
       const slot = this.slots[s];
       const def = world.kit[s];
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
+      { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));

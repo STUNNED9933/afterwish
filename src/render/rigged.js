@@ -64,8 +64,33 @@ export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS
 // as it would sit in its scabbard; his right hand reaches across to the scabbard's mouth to slide it home (in front of
 // the left hip). Fast: the whole sheathe in 0.4 s. ([forward, up, right] from the bone, in metres of the model.)
 // noto: the left hand comes to the scabbard's mouth (at, metres along the blade from the grip) and the blade slides home
-// through it, as it is done in iaido; at the moment it is home the rig reports a click (sheathClick) for a glint
-const SAMURAI_HIP = { main: { bone: 'Pelvis', at: [0.1, 0.02, -0.17], dir: [-0.93, -0.3, -0.12], flat: [0, 1, 0], slide: 0.55, noto: { hand: 'L_Hand', at: 0.16 } }, time: 0.4 };
+// through it, as it is done in iaido; at the moment it is home the rig reports a click (takeSheathClick) for a glint.
+// (1.74.26) paths: how the blade travels home, as keyed poses (f: share of the path's time; at/dir/flat as for a stow,
+// from `bone`; home: the stow itself; click: the glint). Ko Ko sent a reference (a "Yasuo Sheathing Reference
+// Video"): the blade is brought up level across the body at the shoulder, held there a beat, then slid down and home
+// in one long draw; and for Quiet Sheath, "sheath Infront his face, with a short light shine when the damage goes
+// out": upright before his face, pushed home with a click as the wounds open.
+const SAMURAI_HIP = {
+  main: {
+    bone: 'Pelvis', at: [0.1, 0.04, -0.17], dir: [-0.96, -0.14, -0.16], flat: [0, 1, 0], slide: 0.55, noto: { hand: 'L_Hand', at: 0.16 }, // (1.74.26) flatter, so the saya's end clears the ground
+    paths: {
+      walk: { time: 0.85, noto: 'hip', keys: [
+        { f: 0.3, bone: 'Spine02', at: [0.3, 0.1, 0.06], dir: [-0.5, 0.03, -0.87], flat: [0, 1, 0] },
+        { f: 0.5, bone: 'Spine02', at: [0.3, 0.08, 0.02], dir: [-0.55, 0.0, -0.84], flat: [0, 1, 0] },
+        { f: 0.78, home: true, click: true },
+      ] },
+      face: { time: 0.95, noto: 'blade', along: 0.26, shine: 0.36, keys: [
+        { f: 0.26, bone: 'Spine02', at: [0.34, -0.06, 0.07], dir: [0.2, 1, 0.02], flat: [0, 0, 1] },
+        { f: 0.47, bone: 'Spine02', at: [0.34, -0.05, 0.07], dir: [0.2, 1, 0.02], flat: [0, 0, 1] },
+        { f: 0.52, bone: 'Spine02', at: [0.34, 0.01, 0.07], dir: [0.18, 1, 0.02], flat: [0, 0, 1], click: true },
+        { f: 0.64, bone: 'Spine02', at: [0.34, 0.01, 0.07], dir: [0.18, 1, 0.02], flat: [0, 0, 1] },
+        { f: 0.9, home: true },
+      ] },
+    },
+  },
+  time: 0.4,
+  sheathLook: 'saya', // (1.74.26) his saya (warrior_saya) stays at the hip; the blade goes into it
+};
 const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98], flat }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98], flat }, sheath: true, time: 0.55 }); // flat: a blade's flat lies against the back, so a curved one (the Assassin's, a cutlass) curves along it, not out from it
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
@@ -383,7 +408,12 @@ export const WEAPON_MODELS = {
   rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.7, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   // (1.31) the new subclasses' (Tripo, roster w_cutlass and w_leystaff; measured by tools/models/calib.mjs); the Samurai's katana is the Umbral's
-  warrior_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.5, side: [0.078, 0.992, 0.095] },
+  // (1.74.26) Ko Ko: "we really should improve the katana model for the samurai". Clint Bellanger's katana (CC0,
+  // opengameart.org/content/katana): a curved blade, a slim grip, a round tsuba; and its saya, which sits at his hip
+  // (SAMURAI_HIP sheathLook), made in the same frame so the stowed blade lies inside it. Converted by
+  // tools/models/katana-cb.py. (The Umbral keeps the first katana, rogue_katana.)
+  warrior_katana: { url: 'models/w_katana_cb.glb', tip: [0.5, 0, 0.068], butt: [-0.5, 0, 0.05], grip: 0.17, length: 1.3, side: [0, 0, -1] },
+  warrior_saya: { url: 'models/w_saya_cb.glb', tip: [0.5, 0, 0.068], butt: [-0.5, 0, 0.05], grip: 0.17, length: 1.3, side: [0, 0, -1] },
   rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [0.298, -0.562, -0.365], butt: [-0.307, 0.423, 0.423], grip: 0.16, length: 0.6, side: [0.35, 0.707, -0.614] }, // (1.41.1) tip and butt were the wrong way round: she held it by the blade. test/weapons.test.mjs reads every weapon's shape now, so this cannot ship again
   mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.3, /* (1.31.3) held lower: its foot swept the thigh lifting it for Annihilation */ length: 1.9, glow: 0x9a7aff },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
@@ -1004,9 +1034,27 @@ export function instantiate(tpl) {
         reach = { bone: rb, at: new THREE.Vector3(...def.reach.at).multiplyScalar(1 / tpl.scale).applyQuaternion(rq.invert()), pos: new THREE.Vector3() };
       }
     }
+    // (1.74.26) the keyed paths home, each pose taken from its own bone as the stow is
+    const paths = {};
+    for (const [pn, P] of Object.entries(def.paths || {})) {
+      const keys = [];
+      for (const K of P.keys) {
+        if (K.home) { keys.push({ f: K.f, home: true, click: !!K.click, pos: new THREE.Vector3(), quat: new THREE.Quaternion() }); continue; }
+        const kb = root.getObjectByName(K.bone);
+        if (!kb) { keys.length = 0; break; }
+        const kq0 = new THREE.Quaternion();
+        new THREE.Matrix4().multiplyMatrices(rootInv0, kb.matrixWorld).decompose(new THREE.Vector3(), kq0, new THREE.Vector3());
+        const kqi = kq0.clone().invert();
+        const kAlong = new THREE.Vector3(...K.dir).normalize(), kFlat = new THREE.Vector3(...(K.flat || [1, 0, 0]));
+        kFlat.addScaledVector(kAlong, -kFlat.dot(kAlong)).normalize();
+        const kq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(kFlat, new THREE.Vector3().crossVectors(kAlong, kFlat), kAlong));
+        keys.push({ f: K.f, bone: kb, at: new THREE.Vector3(...K.at).multiplyScalar(1 / tpl.scale).applyQuaternion(kqi), q: kqi.clone().multiply(kq), click: !!K.click, pos: new THREE.Vector3(), quat: new THREE.Quaternion() });
+      }
+      if (keys.length && keys[keys.length - 1].home) paths[pn] = { time: P.time, noto: P.noto || 'hip', along: P.along != null ? P.along / tpl.scale : null, shine: P.shine != null ? P.shine / tpl.scale : null, keys, homeF: keys[keys.length - 1].f };
+    }
     const notoHand = def.noto && root.getObjectByName(def.noto.hand);
     const noto = notoHand ? { hand: notoHand, palm: gripAt(notoHand), along: def.noto.at / tpl.scale } : null; // (1.74.24)
-    stows[k] = { bone, hang: !!def.hang, bqi, atM, qM: q, at: atM.clone().applyQuaternion(bqi), q: bqi.clone().multiply(q), pos: new THREE.Vector3(), quat: new THREE.Quaternion(), hand: handBone, palm: handBone ? gripAt(handBone) : null, slide: (def.slide || 0.3) / tpl.scale, reach, noto };
+    stows[k] = { bone, hang: !!def.hang, bqi, atM, qM: q, at: atM.clone().applyQuaternion(bqi), q: bqi.clone().multiply(q), pos: new THREE.Vector3(), quat: new THREE.Quaternion(), hand: handBone, palm: handBone ? gripAt(handBone) : null, slide: (def.slide || 0.3) / tpl.scale, reach, noto, paths, path: null, pathP: new THREE.Vector3(), pathQ: new THREE.Quaternion() };
   }
   const stowM = new THREE.Matrix4(), stowP = new THREE.Vector3(), stowQ = new THREE.Quaternion(), stowS = new THREE.Vector3(), stowF = new THREE.Vector3(), stowY = new THREE.Quaternion();
   const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -1032,6 +1080,22 @@ export function instantiate(tpl) {
   // a scabbard fitted to whatever is in it (made again when the weapon's look changes)
   const sheaths = {};
   const sheathFor = (k, obj) => {
+    if (spec.stow && spec.stow.sheathLook && stows[k] && k === 'main') {
+      // (1.74.26) a scabbard that is a model of its own (the Samurai's saya), in the weapon's own frame, always at the hip
+      const sh = sheaths[k];
+      if (sh) return sh.group;
+      if (!sheathLoading) {
+        sheathLoading = true;
+        loadWeapon(spec.weaponCls || 'warrior', (spec.weaponScale || 1), spec.stow.sheathLook).then((made) => {
+          if (!made) return;
+          const group = new THREE.Group();
+          group.add(made); // (sized as the blade is: sheathFor's caller gives it the weapon's own scale each frame)
+          root.add(group);
+          sheaths[k] = { key: 'model', group };
+        });
+      }
+      return null;
+    }
     if (!spec.stow || !spec.stow.sheath || !stows[k] || !obj) return null;
     let first = null;
     obj.traverse((o) => { if (!first && o.isMesh) first = o; });
@@ -1129,7 +1193,16 @@ export function instantiate(tpl) {
   let staffSpan = null; // the staff's own ends (its local z), measured once
   // where the weapon is while it is being sheathed (in hand at palmPos / inHandQ to begin with)
   const sheathPose = (k, pos, quat) => {
-    const st = stows[k], f = sheathing[k] != null ? sheathing[k] / ((spec.stow && spec.stow.time) || 0.7) : 1 - drawing[k] / drawT; // (1.13.8) drawing: backwards
+    const st = stows[k];
+    if (sheathing[k] != null && st.path) {
+      // (1.74.26) a keyed path: the blade turns to the first pose as the hand brings it, then rides the path in the hand
+      const P = st.path, fp = sheathing[k] / P.time;
+      if (fp >= P.homeF) { pos.copy(st.pos); quat.copy(st.quat); return; }
+      if (fp < P.keys[0].f) quat.slerp(st.pathQ, shSmooth(fp / P.keys[0].f));
+      else quat.copy(st.pathQ);
+      return;
+    }
+    const f = sheathing[k] != null ? sheathing[k] / ((spec.stow && spec.stow.time) || 0.7) : 1 - drawing[k] / drawT; // (1.13.8) drawing: backwards
     if (f >= SH_HOME) { pos.copy(st.pos); quat.copy(st.quat); return; }
     if (f < SH_TURN) { quat.slerp(st.quat, shSmooth(f / SH_TURN)); return; }
     quat.copy(st.quat);
@@ -1164,7 +1237,30 @@ export function instantiate(tpl) {
   const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
   let posedAt = 0;
   let emoteFx = null; // (1.19.3) what the posed emote wants drawn (tears)
+  let sheathLoading = false; // (1.74.26) a scabbard model on its way
   let sheathClick = null; // (1.74.24) where a blade has just gone home (world), for the renderer's glint; read once
+  const pathInv = new THREE.Matrix4(); // (1.74.26)
+  /** (1.74.26) Where a keyed path has the blade at f (root space): into st.pathP / st.pathQ. */
+  const pathPose = (st, P, f) => {
+    pathInv.copy(root.matrixWorld).invert();
+    for (const K of P.keys) {
+      if (K.home) { K.pos.copy(st.pos); K.quat.copy(st.quat); continue; }
+      stowM.multiplyMatrices(pathInv, K.bone.matrixWorld).decompose(stowP, stowQ, stowS);
+      K.pos.copy(K.at).applyQuaternion(stowQ).add(stowP);
+      K.quat.copy(stowQ).multiply(K.q);
+    }
+    const ks = P.keys;
+    if (f <= ks[0].f) { st.pathP.copy(ks[0].pos); st.pathQ.copy(ks[0].quat); return; }
+    for (let i = 0; i < ks.length - 1; i++) {
+      if (f < ks[i + 1].f) {
+        const t = shSmooth((f - ks[i].f) / Math.max(1e-6, ks[i + 1].f - ks[i].f));
+        st.pathP.lerpVectors(ks[i].pos, ks[i + 1].pos, t);
+        st.pathQ.slerpQuaternions(ks[i].quat, ks[i + 1].quat, t);
+        return;
+      }
+    }
+    st.pathP.copy(ks[ks.length - 1].pos); st.pathQ.copy(ks[ks.length - 1].quat);
+  };
   const bendQ = new THREE.Quaternion(), bendW = new THREE.Quaternion(), bendP = new THREE.Quaternion();
   const bendBone = (bone, axisW, ang) => {
     // turn a bone about a world axis (kept to be put back before the clips pose it again)
@@ -1565,11 +1661,12 @@ export function instantiate(tpl) {
         }
       }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
+      if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
       const stowed = (!!s.walk || !!s.sheathe || (!!s.emote && !s.moving) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.74.24) s.sheathe: Quiet Sheath puts the blade home as it is cast // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());
-        if (stowed && wasStowed === false) for (const k of Object.keys(stows)) if (stows[k].hand) sheathing[k] = 0;
+        if (stowed && wasStowed === false) for (const k of Object.keys(stows)) if (stows[k].hand) { sheathing[k] = 0; stows[k].path = stows[k].paths[s.sheatheStyle || 'walk'] || null; } // (1.74.26) and which way home
         if (!stowed) for (const k of Object.keys(sheathing)) delete sheathing[k];
         if (!stowed && wasStowed === true) {
           // (1.13.8) drawn: quickly for a blow (it needs the weapon now), unhurried when you simply start to run
@@ -1591,17 +1688,37 @@ export function instantiate(tpl) {
           reachArm(st, root.localToWorld(out.clone()), w);
         }
         for (const k of Object.keys(sheathing)) {
-          const f0 = sheathing[k] / T;
+          const st = stows[k], P = st.path, TT = P ? P.time : T;
+          const f0 = sheathing[k] / TT;
           sheathing[k] += dt;
-          const f = sheathing[k] / T;
+          const f = sheathing[k] / TT;
           if (f >= 1) { delete sheathing[k]; continue; }
-          const st = stows[k];
+          if (P) {
+            // (1.74.26) a keyed path: the right hand carries the grip along it; the left holds the scabbard's mouth at
+            // the hip (noto 'hip') or rides the blade just above the guard (noto 'blade', upright before the face)
+            pathPose(st, P, f);
+            const k0 = P.keys[0].f;
+            const w = f < k0 ? shSmooth(f / k0) : f < P.homeF ? 1 : 1 - shSmooth((f - P.homeF) / (1 - P.homeF));
+            const along = P.along != null ? P.along : st.noto ? st.noto.along : 0;
+            if (st.noto) {
+              const wl = f < k0 * 0.8 ? shSmooth(f / (k0 * 0.8)) : f < P.homeF + 0.06 ? 1 : 1 - shSmooth((f - P.homeF - 0.06) / Math.max(0.05, 0.94 - P.homeF));
+              const mouth = P.noto === 'blade' && f < P.homeF ? tmpP.set(0, 0, along).applyQuaternion(st.pathQ).add(st.pathP) : tmpP.set(0, 0, st.noto.along).applyQuaternion(st.quat).add(st.pos);
+              reachArm(st.noto, root.localToWorld(mouth.clone()), Math.max(0, Math.min(1, wl)));
+            }
+            reachArm(st, root.localToWorld(st.pathP.clone()), w);
+            for (const K of P.keys) {
+              if (!K.click || !(f0 < K.f && f >= K.f)) continue;
+              const at = K.home ? tmpP.set(0, 0, along).applyQuaternion(st.quat).add(st.pos) : tmpP.set(0, 0, P.shine != null ? P.shine : along * 0.5).applyQuaternion(st.pathQ).add(st.pathP); // (1.74.26) the shine at the guard
+              sheathClick = { pos: root.localToWorld(at.clone()), style: Object.keys(st.paths).find((n) => st.paths[n] === P) || 'walk' };
+            }
+            continue;
+          }
           if (st.noto) {
             // (1.74.24) the left hand at the scabbard's mouth first, the blade drawn back across and slid home through it
             const wl = f < 0.22 ? shSmooth(f / 0.22) : f < 0.84 ? 1 : 1 - shSmooth((f - 0.84) / 0.16);
             const mouth = tmpP.set(0, 0, st.noto.along).applyQuaternion(st.quat).add(st.pos);
             reachArm(st.noto, root.localToWorld(mouth.clone()), wl);
-            if (f0 < SH_HOME && f >= SH_HOME) sheathClick = root.localToWorld(mouth.clone());
+            if (f0 < SH_HOME && f >= SH_HOME) sheathClick = { pos: root.localToWorld(mouth.clone()), style: 'walk' };
           }
           const w = f < 0.3 ? shSmooth(f / 0.3) : f < SH_HOME ? 1 : 1 - shSmooth((f - SH_HOME) / (1 - SH_HOME));
           // the hand: to the scabbard's mouth with the blade still out (or over the shoulder), then home

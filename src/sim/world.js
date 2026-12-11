@@ -309,7 +309,7 @@ export class World {
     this.recorder = null; // an array while a run is being recorded: [tick, command] pairs
     // Weekly Echo: fixed rules (see sim/trial.js). Normal play leaves this null.
     this.trial = opts.trial || null;
-    this.practice = opts.practice ? { god: true, noCd: false } : null; // (1.74.23) the Practice Yard (sim/practice.js): never saved
+    this.practice = opts.practice ? { god: true, noCd: false, limit: false } : null; // (1.74.23) the Practice Yard (sim/practice.js): never saved
     this.travelHook = null; // the server world sets this (see goMap)
     this.offerCount = 0;
     this.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone: no parry-timing choice any more
@@ -5979,6 +5979,7 @@ export class World {
    * the Ring and the Seraph.
    */
   limitOpen(p = this.player) {
+    if (this.practice) return !!this.practice.limit && !p.possess; // (1.74.26) the Practice Yard opens it on request
     if (this.trial || this.mode === 'arena' || this.ring || p.possess) return false;
     const st = p.quests && p.quests.l_vesper;
     return !!st && (st.s === 'done' || st.s === 'ready');

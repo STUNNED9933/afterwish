@@ -10,6 +10,7 @@
 import { ENEMIES } from './defs.js';
 import { SPECS } from './talents.js';
 import { JOBS } from './jobs.js';
+import { CONFIG } from '../config.js';
 import { dCos, dSin } from './dmath.js'; // (the simulation's own maths, the same in every browser)
 
 /** What the yard can bring in: the dummy, ordinary foes, and every boss that stands on its own two feet. */
@@ -42,6 +43,7 @@ export const practiceMethods = {
     const P = this.practice, p = this.player;
     if (!P || !p) return;
     if (P.noCd) for (const k of Object.keys(p.cd)) p.cd[k] = 0;
+    if (P.limit && P.noCd && !(p.limitT > 0)) p.limit = 100; // (1.74.26) Dimension Step's gauge kept full too
     if (p.dead) { p.dead = false; p.hp = p.stats.maxHp; this.gameOver = false; this.emit('respawn'); }
   },
   /** A request from the yard's panel. */
@@ -56,12 +58,13 @@ export const practiceMethods = {
       if (!ENEMIES[type]) return null;
       const e = this.spawnEnemy(type, { x: at.x, z: at.z, level: p.level });
       if (!e) return null;
-      e.x = e.px = at.x; e.z = e.pz = at.z; e.aggro = !extra.still; e.home = null; e.noLoot = true;
+      e.x = e.px = e.homeX = at.x; e.z = e.pz = e.homeZ = at.z; e.aggro = !extra.still; e.home = null; e.noLoot = true; // (1.74.26) its home where it stands: a dummy walked back to the Ring's own spot ("a fixed location on the east")
       if (extra.elite) this.makeElite(e, 2); // (the game's own elites: two affixes)
       return e;
     };
     switch (c.do) {
-      case 'dummy': { const e = bring('training_dummy', ahead(PRACTICE.away), { still: true }); if (e) this.emit('practice', { what: 'dummy' }); break; }
+      // (1.74.26) Ko Ko: "the practice yard should spawn the dummy on the player's cursor (but not outside the map)"
+      case 'dummy': { const at = Number.isFinite(c.x) && Number.isFinite(c.z) ? this.clampToArena(c.x, c.z, 1.5) : ahead(PRACTICE.away); const e = bring('training_dummy', at, { still: true }); if (e) this.emit('practice', { what: 'dummy' }); break; }
       case 'pack': for (let i = 0; i < 5; i++) bring(PRACTICE.foes[i % PRACTICE.foes.length], ahead(PRACTICE.away + (i % 2) * 2, (i - 2) * 2)); this.emit('practice', { what: 'pack' }); break;
       case 'elite': bring('knight', ahead(PRACTICE.away), { elite: true }); this.emit('practice', { what: 'elite' }); break;
       // (c.boss: the command's own `type` is 'practice')
@@ -83,7 +86,19 @@ export const practiceMethods = {
         break;
       case 'form':
         if (p.spec && !p.form) this.enterForm(p.spec);
+        else if (p.form && c.on === false) this.leaveForm('switch'); // (1.74.26) and out again
         break;
+      // (1.74.26) Ko Ko: "a button to open UI to unlock/enable all skills": every skill's rank at once (1 to the most)
+      case 'ranks': {
+        const n = Math.max(1, Math.min(CONFIG.MAX_RANK, Math.floor(Number(c.n) || 1)));
+        for (const k of Object.keys(this.kit)) { const d = this.kit[k]; if (d && !d.passive && !d.rankOf && k in p.ranks) p.ranks[k] = n; }
+        for (const k of ['q', 'w', 'e', 'r']) p.ranks[k] = n;
+        this.recalcStats(); this.emit('practice', { what: 'ranks', n });
+        break;
+      }
+      // Dimension Step (V), which the Ring never allows and the story opens late: open here on request, its gauge full
+      case 'limit': P.limit = !!c.on; if (P.limit) p.limit = 100; this.emit('practice', { what: 'limit', on: P.limit }); break;
+      case 'limitFill': if (P.limit) p.limit = 100; break;
       case 'heal': p.hp = p.stats.maxHp; for (const k of Object.keys(p.cd)) p.cd[k] = 0; break;
     }
   },

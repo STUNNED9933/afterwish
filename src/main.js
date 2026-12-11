@@ -675,8 +675,10 @@ function start(hot = {}) {
     if (mode === 'pause') renderPause(); // (1.64)
     if (mode === 'pause') $('pause-run-note').classList.toggle('hidden', world.mode !== 'arena' || !!trialRun);
     if (mode === 'pause' && trialRun) $('btn-town').textContent = 'End this Weekly Echo run';
-    else if (mode === 'pause' && net && net.server && world.mode === 'arena') $('btn-town').textContent = 'Leave the Ring (with your spoils)';
-    else if (mode === 'pause') $('btn-town').textContent = net ? (net.role === 'host' ? 'Close the room and go to the title screen' : 'Leave the room') : world.mode === 'explore' ? 'Save and go to the title screen' : 'Leave the Ring (with your spoils)'; // (1.9.23) home to Haven
+    // (1.74.26) Ko Ko: "the leave the ring button and exit room button (found in esc menu) should be called return to start menu"
+    else if (mode === 'pause' && world.practice) $('btn-town').textContent = 'Return to start menu';
+    else if (mode === 'pause' && net && net.server && world.mode === 'arena') $('btn-town').textContent = 'Return to start menu (with your spoils)';
+    else if (mode === 'pause') $('btn-town').textContent = net ? (net.role === 'host' ? 'Return to start menu (closes the room)' : 'Return to start menu') : world.mode === 'explore' ? 'Save and return to start menu' : 'Return to start menu (with your spoils)'; // (1.9.23) home to Haven
     if (mode === 'pause') $('btn-wipe').classList.toggle('hidden', !!net);
     if (mode === 'pause') renderSwitch();
     if (mode === 'pause') pauseView('main'); // (1.9.50) always opens on the short menu
@@ -5599,6 +5601,7 @@ function start(hot = {}) {
     acct.info = null;
     acctMsg('Signed out.');
     renderAccount();
+    if (mode === 'title') refreshTitle(); // (1.74.26)
   });
   $('btn-acct-import').addEventListener('click', (e) => armThenRun(e.currentTarget, 'Click again: bring them (once only)', async () => {
     const saves = {};
@@ -5620,7 +5623,21 @@ function start(hot = {}) {
     $('mp-more').open = true;
   });
   // (1.9.41) sign out from the title too (it was only on the Play online page)
-  $('btn-title-out').addEventListener('click', () => $('btn-acct-out').click());
+  // (1.74.26) Ko Ko: "in the start menu, the sign out button does not work". It pressed the Play online page's Sign out,
+  // which signs out of that page's server (none yet, until the page has been opened) and never redrew the title. Now
+  // it signs out of the server the title shows, and the title changes at once.
+  $('btn-title-out').addEventListener('click', async () => {
+    let base = '';
+    try { base = Online.baseOf(DEFAULT_SERVER); } catch { base = ''; }
+    if (base) {
+      try { await Online.call(base, '/auth/logout', { method: 'POST', body: {} }); } catch { /* signed out here either way */ }
+      Online.setSession(base, '');
+      Online.cacheName(base, '');
+    }
+    if (acct.base === base) { acct.info = null; renderAccount(); }
+    refreshTitle();
+    $('title-save').textContent = 'Signed out.';
+  });
   // (1.9.23) Invite links: the game's address with the passcode after the #, which never leaves the browser
   // (the part after # is not sent to any server, so it stays out of logs); opening one saves it and says so
   $('btn-invite').addEventListener('click', async () => {
@@ -6102,6 +6119,7 @@ function start(hot = {}) {
     emoteWheel: () => toggleEmoteWheel(), // (1.9)
     help: () => toggleHelp(), // (1.9.23)
     walkToInteract,
+    practiceDummy: () => practiceDummy(), // (1.74.26) N in the Practice Yard
     /** (1.18) Right-click a companion: a pat (yours gains a little bond, now and then; one resting in the Wishkeep just likes it). */
     patPet(pet) {
       if (mode !== 'play') return;
@@ -6121,7 +6139,12 @@ function start(hot = {}) {
       pendingTalk = null;
       const near = target || world.interactable();
       if (!near) return;
-      if (!opening.mayTalk(near)) return; // (1.73) in the opening, only Wren, at her turn
+      if (!opening.mayTalk(near)) {
+        // (1.73) in the opening, only Wren, at her turn; (1.74.26) and it says so (Ko Ko: "i couldn't interact as it was
+        // the tutorial. I didn't even notice")
+        hud.float(renderer, near.x, 2.6, near.z, 'After the opening', 'word warn');
+        return;
+      }
       world.command({ type: 'stop' });
       sfx.ui();
       if (near.kind === 'pool') { applyNow({ type: 'fish' }); return; } // (1.66) cast, or hook
@@ -6396,6 +6419,7 @@ function start(hot = {}) {
     account.casebook = Casebook.freshBook(null);
     storeAccount(account);
     settings.backupSeen = (loadBackups().best || {}).t; // a deliberate fresh start: no "missing progress?" note
+    settings.openingSeen = false; // (1.74.26) Ko Ko: "Start fresh also does not allow me to view the opening scene again"
     storeSettings(settings);
     save = null;
     world = makeWorld({ save });
@@ -6889,7 +6913,7 @@ function start(hot = {}) {
   // to cheat my account ... still need ways to check if the new skills are good or not". Entered from the title
   // (or the menu, which goes to the title first); a world of its own, made from a copy of the save; on leaving, the
   // account in memory is put back as it was and the hero's own world is made again from the save.
-  let practiceSnap = null, practicePick = { cls: settings.cls, spec: null };
+  let practiceSnap = null, practicePick = { cls: settings.cls, spec: null }, practiceAsked = false;
   function openPracticeChooser() {
     const el = $('practice'); if (!el) return;
     const draw = () => {
@@ -6924,6 +6948,7 @@ function start(hot = {}) {
   function leavePractice() {
     if (!world || !world.practice) return;
     $('practice-bar').classList.add('hidden');
+    $('practice-panel').classList.add('hidden'); // (1.74.26)
     if (practiceSnap) { const was = JSON.parse(practiceSnap); for (const k of Object.keys(account)) delete account[k]; Object.assign(account, was); }
     practiceSnap = null;
     practiceOn = false;
@@ -6939,14 +6964,72 @@ function start(hot = {}) {
     if (!world || !world.practice) return;
     const bs = $('practice-boss');
     if (bs.options.length < 2) for (const [k, n] of practiceBosses()) { const o = document.createElement('option'); o.value = k; o.textContent = n; bs.appendChild(o); }
-    $('practice-spec').innerHTML = specsFor(world.cls).map((sp) => `<option value="${sp}"${sp === world.player.spec ? ' selected' : ''}>${SPECS[sp].name}</option>`).join('');
     $('practice-god').checked = !!world.practice.god;
     $('practice-nocd').checked = !!world.practice.noCd;
-    $('practice-job').checked = !!(world.player.job && world.player.job[world.player.spec]);
+    if (!$('practice-panel').classList.contains('hidden')) renderPracticePanel();
   }
+  /**
+   * (1.74.26) The yard's panel. Ko Ko: "the practice yard needs an button to open UI to unlock/ enable all skills or
+   * obtain skill awakenings and other altered skills (like setting job advancement levels), which is the key idea of
+   * this mode", "should also support class change/ subclass change", and "skills affected by job advancements should
+   * also be differentiated (With relevant info in the description)".
+   */
+  function renderPracticePanel() {
+    if (!world || !world.practice) return;
+    const w = world, p = w.player, J = p.spec && JOBS[p.spec], jobOn = !!(w.jobOn && w.jobOn());
+    const col = J ? '#' + J.color.toString(16).padStart(6, '0') : '#ffd25a';
+    const perksOf = (k) => (J ? J.perks.filter((x) => x.key && x.key !== 'passive' && x.key.toLowerCase() === k) : []);
+    const btn = (attr, on, text) => `<button type="button" ${attr}${on ? ' class="on"' : ''}>${text}</button>`;
+    const order = ['q', 'z', 'e', 'x', 'w', 'c', 'r', 'b1', 'b2', 'b3', 'd', 'f', 'p1', 'p2', 'p3'];
+    const slots = [...order.filter((k) => w.kit[k] && w.kit[k].name), ...Object.keys(w.kit).filter((k) => !order.includes(k) && w.kit[k] && w.kit[k].name)];
+    const skill = (k) => {
+      const d = w.kit[k], pk = perksOf(k), key = slotKey(k), r = p.ranks[d.rankOf || k];
+      return `<div class="pr-skill${pk.length ? ' job' : ''}" style="--job:${col}"><b>${esc(d.name)}</b><span>${key ? `${esc(key)} · ` : ''}${d.passive ? 'passive' : d.rankOf ? `grows with ${esc((w.kit[d.rankOf] || {}).name || d.rankOf)}` : `rank ${r || 1}`}${w.abilityUnlocked(k) ? '' : ' · locked'}</span>${pk.map((x) => `<span class="pr-perk">★ ${jobOn ? `${esc(J.name)}: ` : 'At Job Advancement: '}${esc(x.name)}. ${esc(x.text)}</span>`).join('')}</div>`;
+    };
+    const limitOn = !!w.practice.limit;
+    $('practice-panel-body').innerHTML =
+      `<div class="pr-sec">Class <small>a new yard for that class's hero</small></div><div class="pr-row">${CLASS_IDS.map((c) => btn(`data-ppcls="${c}"`, c === w.cls, esc(CLASSES[c].name))).join('')}</div>`
+      + `<div class="pr-sec">Subclass</div><div class="pr-row">${specsFor(w.cls).map((sp) => btn(`data-ppspec="${sp}"`, sp === p.spec, esc(SPECS[sp].name))).join('')}</div>`
+      + (J ? `<div class="pr-sec">Job Advancement <small>${esc(J.name)}: the skills it remakes are marked ★</small></div><div class="pr-row">${btn(`data-ppjob="0"`, !jobOn, 'Not advanced')}${btn(`data-ppjob="1"`, jobOn, `Advanced: ${esc(J.name)}`)}</div><p class="pr-note">${J.perks.map((x) => `<b>${esc(x.name)}</b> (${x.key === 'passive' ? 'always on' : esc((w.kit[x.key.toLowerCase()] || {}).name || x.key)}): ${esc(x.text)}`).join('<br>')}</p>` : '')
+      + `<div class="pr-sec">Form and Dimension Step</div><div class="pr-row">${p.spec ? btn(`data-ppform="${p.form ? 0 : 1}"`, !!p.form, p.form ? 'In the form (press to leave it)' : 'Take the form') : ''}${btn(`data-pplimit="${limitOn ? 0 : 1}"`, limitOn, limitOn ? 'Dimension Step (V) open' : 'Open Dimension Step (V)')}${limitOn ? '<button type="button" data-pplimitfill>Fill its gauge</button>' : ''}</div>`
+      + `<div class="pr-sec">Skill ranks <small>every skill opens at level 100; here at level ${p.level}</small></div><div class="pr-row">${[1, 3, CONFIG.MAX_RANK].map((n) => `<button type="button" data-ppranks="${n}">${n === CONFIG.MAX_RANK ? `All at rank ${n} (the most)` : `All at rank ${n}`}</button>`).join('')}</div>`
+      + `<div class="pr-sec">Your skills now</div><div class="pr-skills">${slots.map(skill).join('')}</div>`
+      + `<div class="pr-sec">Skill Awakenings</div><p class="pr-note">None are in the game yet. Each one will be switchable here as it comes, so it can be tried before it is earned.</p>`;
+  }
+  function togglePracticePanel(open) {
+    const el = $('practice-panel'); if (!el) return;
+    el.classList.toggle('hidden', !open);
+    if (open) renderPracticePanel();
+  }
+  /** (1.74.26) Another class in the yard: a new yard world for that class's hero (still a copy; nothing is saved). */
+  function switchPracticeClass(cls) {
+    if (!world || !world.practice || cls === world.cls || !CLASSES[cls]) return;
+    const specs = specsFor(cls), s0 = loadSave(cls);
+    practicePick = { cls, spec: s0 && specs.includes(s0.spec) ? s0.spec : specs[0] };
+    const keep = { god: world.practice.god, noCd: world.practice.noCd };
+    world = makeWorld({ save: practiceSave(loadSave(cls) || { cls }, cls, practicePick.spec), cls, mode: 'arena', practice: true });
+    Object.assign(world.practice, keep);
+    resetViews();
+    drawPracticeBar();
+  }
+  /** (1.74.26) A training dummy where the cursor is (in the yard, never outside it). */
+  let practiceCursor = null;
+  function practiceDummy() {
+    if (!world || !world.practice) return;
+    const g = practiceCursor ? renderer.screenToGround(practiceCursor.x, practiceCursor.y) : input.ground();
+    applyNow(g ? { type: 'practice', do: 'dummy', x: g.x, z: g.z } : { type: 'practice', do: 'dummy' });
+  }
+  // (the cursor's last place over the yard itself, not over its bar or panel: the bar's Dummy button uses it too)
+  window.addEventListener('mousemove', (e) => { if (world && world.practice && !(e.target && e.target.closest && e.target.closest('#practice-bar, #practice-panel'))) practiceCursor = { x: e.clientX, y: e.clientY }; });
   $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
   $('btn-practice').addEventListener('click', () => {
     if (world && world.practice) return;
+    // (1.74.26) Ko Ko: "give a warning when players try to enter the practice room that it will exit them from the server"
+    if (net && !practiceAsked) {
+      showNotice({ title: 'Leave the server for the Practice Yard?', text: 'The Practice Yard is played alone, off the server: going in takes you out of this world (your hero is saved first). You can come back from the start menu.', go: 'Leave and go to the yard', onGo: () => { $('notice').classList.add('hidden'); practiceAsked = true; $('btn-practice').click(); } });
+      return;
+    }
+    practiceAsked = false;
     actions.togglePause && mode === 'pause' && actions.togglePause();
     // out of the world (saved, as the menu's leave does) and on to the yard's chooser
     if (mode !== 'title') $('btn-town').click();
@@ -6955,10 +7038,27 @@ function start(hot = {}) {
     wait();
   });
   $('practice-close').addEventListener('click', () => $('practice').classList.add('hidden'));
+  $('practice-panel-close').addEventListener('click', () => togglePracticePanel(false));
+  $('practice-panel').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || !world || !world.practice) return;
+    const d = b.dataset;
+    if (d.ppcls) switchPracticeClass(d.ppcls);
+    else if (d.ppspec) applyNow({ type: 'practice', do: 'spec', id: d.ppspec });
+    else if (d.ppjob) applyNow({ type: 'practice', do: 'job', on: d.ppjob === '1' });
+    else if (d.ppform) applyNow({ type: 'practice', do: 'form', on: d.ppform === '1' });
+    else if (d.pplimit) applyNow({ type: 'practice', do: 'limit', on: d.pplimit === '1' });
+    else if (d.pplimitfill != null) applyNow({ type: 'practice', do: 'limitFill' });
+    else if (d.ppranks) applyNow({ type: 'practice', do: 'ranks', n: Number(d.ppranks) });
+    else return;
+    sfx.ui && sfx.ui();
+    setTimeout(() => { renderPracticePanel(); drawPracticeBar(); }, 60);
+  });
   $('practice-enter').addEventListener('click', () => enterPractice());
   $('practice-bar').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-pr]'); if (!b || !world || !world.practice) return;
     if (b.dataset.pr === 'leave') return leavePractice();
+    if (b.dataset.pr === 'panel') { b.blur(); return togglePracticePanel(true); }
+    if (b.dataset.pr === 'dummy') { b.blur(); practiceDummy(); return; }
     applyNow({ type: 'practice', do: b.dataset.pr });
     setTimeout(drawPracticeBar, 60);
   });
@@ -6966,10 +7066,8 @@ function start(hot = {}) {
     if (!world || !world.practice) return;
     const t = e.target;
     if (t.id === 'practice-boss' && t.value) { applyNow({ type: 'practice', do: 'boss', boss: t.value }); t.value = ''; }
-    else if (t.id === 'practice-spec') applyNow({ type: 'practice', do: 'spec', id: t.value });
     else if (t.id === 'practice-god') applyNow({ type: 'practice', do: 'god', on: t.checked });
     else if (t.id === 'practice-nocd') applyNow({ type: 'practice', do: 'noCd', on: t.checked });
-    else if (t.id === 'practice-job') applyNow({ type: 'practice', do: 'job', on: t.checked });
     t.blur(); // (so the skill keys work again at once)
     setTimeout(drawPracticeBar, 60);
   });
@@ -7534,7 +7632,7 @@ function start(hot = {}) {
       }
       case 'noTarget':
         sfx.denied();
-        hud.float(renderer, ev.x, 3.0, ev.z, 'No enemy in reach', 'word warn');
+        hud.float(renderer, ev.x, 3.0, ev.z, ev.why === 'wounds' ? 'No wounded enemy in reach' : 'No enemy in reach', 'word warn'); // (1.74.26) Quiet Sheath
         break;
       case 'augmentOffer':
         offerAt = performance.now() + 1100; // let the "wave cleared" banner land first

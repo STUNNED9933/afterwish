@@ -58,6 +58,9 @@ export function createOpening(env) {
     show(tip, !!html); tip.classList.remove('pop'); void tip.offsetWidth; tip.classList.add('pop');
   }
   const k = (s) => `<kbd>${esc(String(s).toUpperCase())}</kbd>`;
+  // (1.74.26) Ko Ko: "the enemy to practice doding red attack also disappears when the player leaves ... making them stuck
+  // forever in the tutorial": if the golem is gone during its lessons, it is back at once (and it comes to him)
+  const sparHere = (w, phase) => { if (!w.enemies.some((e) => e.type === 'spar' && !e.dead)) O.openingSpar(w, phase); };
 
   // --- the steps -------------------------------------------------------------------------------------------------
   STEPS.push({ id: 'follow', // moving
@@ -73,18 +76,21 @@ export function createOpening(env) {
     },
   });
   STEPS.push({ id: 'parry', // the game's heart
-    enter(w) { O.openingSpar(w, 'parry'); d.miss = 0; speak('bram', "Let's see you keep hold of it. My golem swings slow. When it flashes pale gold, press Space: that's a parry.", 9); hint(`When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); },
+    // (1.74.26) Ko Ko: "the enemies to practice parrying (space) do not attack": it waited for him to come up, and nothing
+    // said so. The light leads him to it now (and it comes to him: sim/opening.js), and the hint says to go to it.
+    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak('bram', "Let's see you keep hold of it. My golem swings slow. When it flashes pale gold, press Space: that's a parry.", 9); hint(`Walk up to the golem (follow the light). When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); },
     event(ev, w) {
-      if (ev.type === 'parry') return true;
-      if (ev.type === 'windup' && ev.parryable) d.hp = w.player.hp;
+      if (ev.type === 'parry') { env.setLead(null); return true; }
+      if (ev.type === 'windup' && ev.parryable) { d.hp = w.player.hp; if (!d.met) { d.met = true; env.setLead(null); hint(`When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); } }
       return false;
     },
-    tick(w) { if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b class="op-gold">pale gold</b>.`); } return false; },
+    tick(w) { sparHere(w, 'parry'); if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b class="op-gold">pale gold</b>.`); } return false; },
   });
   STEPS.push({ id: 'dodge',
     enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; speak('bram', "That's it! A parry leaves it wide open. But nobody parries this one."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },
     event(ev, w) { if (ev.type === 'windup' && ev.attack === O.SPAR_RED.name) { d.hp = w.player.hp; d.until = w.time + O.SPAR_RED.windup + 0.35; } return false; },
     tick(w) {
+      sparHere(w, 'dodge');
       if (!d.until || w.time < d.until) return false;
       d.until = 0;
       if (w.player.hp >= d.hp - 0.5) return true;

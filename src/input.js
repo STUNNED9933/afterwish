@@ -289,10 +289,15 @@ export class Input {
       e.preventDefault();
       this.mouse.right = true;
       const pet = enemy || !this.renderer.pickPet ? null : this.renderer.pickPet(e.clientX, e.clientY);
-      const prop = enemy || pet ? null : this.renderer.pickInteractable(e.clientX, e.clientY, world);
+      // (1.74.26) Ko Ko: "sometimes when i am trying to input movement commands, it opens up the npc dialogs or interact
+      // with objects accidentally". While you are steering (a move sent in the last 0.8 s, or the button held), a click
+      // only talks or uses something if it lands squarely on it (pickInteractable's tight pick); otherwise it is a move.
+      const steering = performance.now() - (this.lastMoveSent || -1e9) < 800;
+      const prop = enemy || pet ? null : this.renderer.pickInteractable(e.clientX, e.clientY, world, steering);
       if (pet && this.actions.patPet) {
         // (1.18) right-click your companion: a pat
         this.actions.patPet(pet);
+        if (this.actions.cancelInteract) this.actions.cancelInteract(); // (1.74.26) any other order drops a walk-to-talk
         this.mouse.right = false;
       } else if (prop && this.actions.walkToInteract) {
         // Right-click a person or a sign: walk over and talk to them / read it.
@@ -300,6 +305,7 @@ export class Input {
         this.renderer.moveMarker(prop.x, prop.z, false);
         this.mouse.right = false;
       } else if (enemy) {
+        if (this.actions.cancelInteract) this.actions.cancelInteract(); // (1.74.26)
         world.command({ type: 'attack', id: enemy.id });
         this.renderer.moveMarker(enemy.x, enemy.z, true);
         this.mouse.right = false; // do not turn the attack into a move while held
@@ -309,10 +315,12 @@ export class Input {
         if (g) {
           world.command({ type: 'move', x: g.x, z: g.z });
           this.renderer.moveMarker(g.x, g.z, false);
+          this.lastMoveSent = performance.now(); // (1.74.26) steering: see the tight pick above
         }
       }
     } else if (e.button === 0 && enemy) {
       // Left-click on an enemy also attacks, which is friendlier on a trackpad.
+      if (this.actions.cancelInteract) this.actions.cancelInteract(); // (1.74.26)
       world.command({ type: 'attack', id: enemy.id });
       this.renderer.moveMarker(enemy.x, enemy.z, true);
     }
@@ -372,6 +380,11 @@ export class Input {
       }
     }
 
+    // (1.74.26) N in the Practice Yard: a training dummy where the cursor is (N is kept free of skills: RESERVED_KEYS)
+    if (key === 'n' && !typing && this.isPlaying() && !e.repeat && this.actions.practiceDummy) {
+      const w = this.getWorld();
+      if (w && w.practice) { e.preventDefault(); this.actions.practiceDummy(); return; }
+    }
     // (0.91) walk a keep over your shoulder between nights (and back above): (1.16.2) K, so V stays Dimension Step there
     // (on the training dummy too)
     if (key === 'k' && !typing && this.isPlaying() && !e.repeat) {
@@ -781,7 +794,7 @@ export class Input {
     if (this.held) cur = 'aim';
     else if (enemy) cur = 'foe';
     else {
-      if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.renderer.pickInteractable(this.mouse.x, this.mouse.y, world) : null; }
+      if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.renderer.pickInteractable(this.mouse.x, this.mouse.y, world, now - (this.lastMoveSent || -1e9) < 800) : null; } // (1.74.26) the cursor says what a click would do, steering too
       if (this.thing) cur = this.thing.kind === 'npc' || this.thing.kind === 'merchant' ? 'talk' : this.thing.kind === 'pool' ? 'fish' : now % 2200 < 180 ? 'look2' : 'look'; // (1.69) a hook over a fishing pool
       // (1.56) a way somewhere: a portal's circle, a waystone, the Waygate, a crossing
       if (now - (this.wayAt || 0) > 90) {

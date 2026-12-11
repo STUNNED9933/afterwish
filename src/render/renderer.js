@@ -2030,8 +2030,15 @@ export class Renderer {
 
   /** The enemy under the mouse, if any. Generous so targets are easy to click. */
   /** The person or sign under the mouse, if any (exploration only). */
-  pickInteractable(clientX, clientY, world) {
+  /**
+   * The person, sign or thing under the pointer, or null. (1.74.26) Ko Ko: "sometimes when i am trying to input movement
+   * commands, it opens up the npc dialogs or interact with objects accidentally": the pick was a 0.95 m tube from the
+   * feet to 1.8 m (and a 3.6 m one round a hall), far wider than the body on screen. Now 80% of that, from the knees to
+   * the head, and a building's 70%; `tight` (the player steering with clicks) halves it again and leaves the water out.
+   */
+  pickInteractable(clientX, clientY, world, tight = false) {
     if (world.mode !== 'explore' || !world.interactables) return null;
+    const K = tight ? 0.45 : 0.8;
     const ray = this.setRay(clientX, clientY);
     let best = null;
     let bestD = Infinity;
@@ -2041,10 +2048,10 @@ export class Renderer {
       // (1.71) a pool is picked by the water under the pointer (anywhere on it, never on the bridge), below
       if (o.kind === 'pool') { pool = pool || o; continue; }
       const oh = heightAt(o.x, o.z); // (1.8) on the hills
-      this.tmpV.set(o.x, 0.1 + oh, o.z);
-      this.tmpV2.set(o.x, 1.8 + oh, o.z);
+      this.tmpV.set(o.x, 0.45 + oh, o.z);
+      this.tmpV2.set(o.x, 1.7 + oh, o.z);
       const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
-      if (d < (o.pickR || 0.95) && d < bestD) {
+      if (d < (o.pickR || 0.95) * K && d < bestD) {
         bestD = d;
         best = o;
       }
@@ -2052,7 +2059,7 @@ export class Renderer {
       // a hall's (or a work's) building answers for it too
       if (o.kind === 'hall' || o.kind === 'works') {
         // the hall's building stands a third further out than its banner (as the tier ring at its foot does)
-        const at = o.kind === 'hall' ? { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) } : o, rr = o.kind === 'hall' ? 3.6 : 3;
+        const at = o.kind === 'hall' ? { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) } : o, rr = (o.kind === 'hall' ? 3.6 : 3) * (tight ? 0.45 : 0.7);
         const hh = heightAt(at.x, at.z);
         this.tmpV.set(at.x, 0.1 + hh, at.z);
         this.tmpV2.set(at.x, 6 + hh, at.z);
@@ -2060,7 +2067,7 @@ export class Renderer {
         if (d2 < rr && d2 + 0.5 < bestD) { bestD = d2 + 0.5; best = o; }
       }
     }
-    if (!best && pool && ray.direction.y < -0.01) {
+    if (!best && pool && !tight && ray.direction.y < -0.01) {
       let t = -ray.origin.y / ray.direction.y, gx = ray.origin.x + ray.direction.x * t, gz = ray.origin.z + ray.direction.z * t;
       { const h = Math.max(0, heightAt(gx, gz)); t = (h - ray.origin.y) / ray.direction.y; gx = ray.origin.x + ray.direction.x * t; gz = ray.origin.z + ray.direction.z * t; } // (1.73) on a hill, the water is up there
       // (1.73) Ko Ko: "Hovering mouse over a lake still does not have a unique cursor". The water the biome draws was the
@@ -2381,13 +2388,26 @@ export class Renderer {
   }
 
   /** (0.93) The Seraph's hover: a slow bob, higher and leaning forward while it glides. Returns the height. */
-  /** (1.74.24) Quiet Sheath: the blade has slid home, a glint at the scabbard's mouth (light and sparks, nothing drawn). */
-  sheathGlint(c) {
+  /**
+   * (1.74.24) A blade has slid home: a glint at the scabbard's mouth (light and sparks, nothing drawn). (1.74.26) Quiet
+   * Sheath's ('face'), as Ko Ko's picture has it: a long thin shine across the guard, a short one crossing it, a star.
+   */
+  sheathGlint(c, style = 'walk') {
     const V = this.vfx;
     if (!V) return;
-    V.emit({ x: c.x, y: c.y, z: c.z, n: 1, frame: 8, color: 0xffffff, color2: 0xcfe0ff, size: 0.9, size1: 0.15, life: 0.36, spin: 0, always: true }); // the star of it
-    V.emit({ x: c.x, y: c.y, z: c.z, n: 1, frame: 0, color: 0xdfe9ff, color2: 0x7c96ff, size: 1.6, size1: 0.4, alpha: 0.75, life: 0.45, fadePow: 2, always: true });
-    V.emit({ x: c.x, y: c.y, z: c.z, n: 6, frame: 1, color: 0xffffff, color2: 0xb9c8ff, size: 0.09, life: 0.22, speed: 4.5, up: 1.2, drag: 6, stretch: 3, always: true });
+    if (style !== 'face') {
+      V.emit({ x: c.x, y: c.y, z: c.z, n: 1, frame: 8, color: 0xffffff, color2: 0xcfe0ff, size: 0.5, size1: 0.1, life: 0.26, spin: 0, always: true });
+      V.emit({ x: c.x, y: c.y, z: c.z, n: 4, frame: 1, color: 0xffffff, color2: 0xb9c8ff, size: 0.07, life: 0.18, speed: 3.5, up: 1, drag: 6, stretch: 3, always: true });
+      return;
+    }
+    const at = { x: c.x, y: c.y, z: c.z, spin: 0, always: true, speed: 0, up: 0 };
+    V.emit({ ...at, n: 1, frame: 0, color: 0xffffff, color2: 0x9fd0ff, size: 0.085, size1: 0.07, life: 0.3, vx: 0.3, vy: 0.27, stretch: 26, fadePow: 3 }); // the long shine
+    V.emit({ ...at, n: 1, frame: 0, color: 0xffffff, color2: 0x9fd0ff, size: 0.085, size1: 0.07, life: 0.3, vx: -0.3, vy: -0.27, stretch: 26, fadePow: 3 }); // and its other half
+    V.emit({ ...at, n: 1, frame: 0, color: 0xe8f4ff, color2: 0x7aa8ff, size: 0.06, size1: 0.05, life: 0.22, vx: -0.25, vy: 0.3, stretch: 9, fadePow: 3 });
+    V.emit({ ...at, n: 1, frame: 0, color: 0xe8f4ff, color2: 0x7aa8ff, size: 0.06, size1: 0.05, life: 0.22, vx: 0.25, vy: -0.3, stretch: 9, fadePow: 3 });
+    V.emit({ ...at, n: 1, frame: 8, color: 0xffffff, color2: 0xbfe0ff, size: 1.0, size1: 0.2, life: 0.32 }); // the star at its heart
+    V.emit({ ...at, n: 1, frame: 0, color: 0xdff0ff, color2: 0x5a7cff, size: 2.0, size1: 0.6, alpha: 0.6, life: 0.4, fadePow: 2 });
+    V.emit({ x: c.x, y: c.y, z: c.z, n: 6, frame: 1, color: 0xffffff, color2: 0xb9c8ff, size: 0.08, life: 0.2, speed: 4, up: 1.2, drag: 6, stretch: 3, always: true });
   }
   seraphHover(model, moving, dt) {
     model.seraT = (model.seraT || 0) + dt;
@@ -4215,7 +4235,9 @@ export class Renderer {
           // (1.74.24) Quiet Sheath: a flick of the blade to shake it clean (a quick slash), then the hand carries it home
           // to the left hip (rigged.js: stowed while sheatheT lasts) as the wounds wait to open; it stays put away
           // until his next blow draws it
-          if (an && ev.sig === 'wounds' && ev.k === 'cast') { an.move = 'iaiA'; if (!ev.ally) an.sheathe = 'pending'; }
+          // (1.74.26) Ko Ko: "sheath Infront his face, with a short light shine when the damage goes out": no flick now; the
+          // blade comes up before his face at once and clicks home as the wounds open (rigged.js SAMURAI_HIP paths.face)
+          if (an && ev.sig === 'wounds' && ev.k === 'cast') { if (ev.ally) an.move = 'iaiA'; else { an.move = null; an.sheathe = 'on'; an.faceT = 0.4; an.sheatheHold = 1.0; } }
         }
         sigEvent(this, ev, SIG);
         break;
@@ -5523,11 +5545,13 @@ export class Renderer {
       h.prevLeap = !!p.leap;
       an.move = null;
       h.rig.update(dt, { dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
-        sheathe: an.sheathe === 'on', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
-      // (1.74.24) Quiet Sheath's flick consumed, the blade stays home until his next blow, skill or run draws it
-      if (an.sheathe === 'pending' && move) an.sheathe = 'on';
-      else if (an.sheathe === 'on' && (move || attackStart || (walking && !p.walkPace) || p.dead)) an.sheathe = null;
-      { const c = h.rig.takeSheathClick && h.rig.takeSheathClick(); if (c) this.sheathGlint(c); }
+        sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
+      // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
+      // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
+      if (an.faceT > 0) an.faceT = Math.max(0, an.faceT - dt);
+      if (an.sheatheHold > 0) an.sheatheHold = Math.max(0, an.sheatheHold - dt);
+      if (an.sheathe === 'on' && (move || attackStart || (walking && !p.walkPace && !(an.sheatheHold > 0)) || p.dead)) an.sheathe = null;
+      { const c = h.rig.takeSheathClick && h.rig.takeSheathClick(); if (c) this.sheathGlint(c.pos, c.style); }
       this.tears(h.rig.emoteFx, dt, heightAt(h.group.position.x, h.group.position.z)); // (1.19.3) crying: two waterfalls
       g.rotation.z = 0;
       if (sera) {

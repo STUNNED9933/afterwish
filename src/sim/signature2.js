@@ -66,6 +66,9 @@ export const sig2Methods = {
         say('cast', { arc: S.arc, reach: S.reach });
         break;
       case 'wounds':
+        // (1.74.26) Ko Ko: "z skill should also not cast if there are no nearby enemies to hit (no enemies with any stacks of
+        // wound)": nothing of his to open within reach, no cast (and the cooldown back, as Uproot does)
+        if (!this.enemies.some((e) => !e.dead && e.woundT > 0 && e.woundN > 0 && e.woundPid === pid && dist(e.x, e.z, p.x, p.z) <= S.reach)) { p.cd[slot] = 0.3; this.emit('noTarget', { slot, x: p.x, z: p.z, why: 'wounds' }); break; }
         p.castLock = S.delay;
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'wounds', slot, dmg, pid });
         say('cast', { delay: S.delay });

@@ -606,18 +606,27 @@ window.awPickArt();
 <!-- the yard's own bar, while you are in it -->
 <div id="practice-bar" class="hidden" role="toolbar" aria-label="Practice Yard">
   <b>Practice Yard</b>
-  <button type="button" data-pr="dummy">Dummy</button>
+  <button type="button" data-pr="dummy" title="A training dummy where your cursor is (N)">Dummy <kbd>N</kbd></button>
   <button type="button" data-pr="pack">Five foes</button>
   <button type="button" data-pr="elite">Elite</button>
   <select id="practice-boss" aria-label="Bring in a boss"><option value="">Boss...</option></select>
   <button type="button" data-pr="clear">Clear</button>
-  <select id="practice-spec" aria-label="Subclass"></select>
-  <label><input type="checkbox" id="practice-job"> Job</label>
-  <button type="button" data-pr="form">Form</button>
+  <button type="button" data-pr="panel" class="pr-main" title="Class, subclass, Job Advancement, every skill and its rank">Skills and class</button>
   <label><input type="checkbox" id="practice-god" checked> No damage</label>
   <label><input type="checkbox" id="practice-nocd"> No cooldowns</label>
-  <button type="button" data-pr="leave" class="pr-leave">Leave</button>
+  <button type="button" data-pr="leave" class="pr-leave">Return to start menu</button>
 </div>
+<!-- (1.74.26) the yard's own panel: class, subclass, Job Advancement, form, Dimension Step, every skill and its rank -->
+<section id="practice-panel" class="hidden" data-esc aria-label="Practice Yard: skills and class">
+  <div class="shop-page pr-page pr-panel">
+    <header class="shop-head">
+      <h2>Skills and class</h2>
+      <p class="shop-sub">Change anything here to try it: none of it touches your own heroes.</p>
+      <button type="button" id="practice-panel-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div id="practice-panel-body"></div>
+  </div>
+</section>
 <section id="glossary" class="hidden" data-esc aria-label="Glossary"> <!-- (1.74.15) the game's words, again (ui/glossary.js) -->
   <div class="shop-page gl-page">
     <header class="shop-head">

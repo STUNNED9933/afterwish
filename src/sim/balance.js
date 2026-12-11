@@ -121,7 +121,7 @@ export function bookPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   const road = level <= 75 ? mix(v('early'), v('mid'), (level - 40) / 35) : mix(v('mid'), top, (level - 75) / 25);
   return road * (1 + (v('eternal') - 1) * Math.min(1, Math.max(0, eterShare)));
 }
-export const BOOK_SOURCES = new Set(['z', 'x', 'c', 'b1', 'b2', 'b3']);
+export const BOOK_SOURCES = new Set(['z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2']); // (1.75) and the X and C of Enlightenment
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
 export function classPower(cls, spec, level = 1, eterShare = 0, haste = 0) {

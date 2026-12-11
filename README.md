@@ -160,6 +160,51 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Enlightenment: the X and C skills (1.75)
+
+Ko Ko: "I would like these 2 skills on every subclass to be extra special with even more unique effects and chaining,
+to make it worth while to chase and unlock." And on 9 December he decided how they open: "Enlightenment can be a
+condition to unlock new skills, met from reaching certain levels and beating difficult bosses", and "unlocked skills
+will not be lost from rebirth". So, in sim/enlight.js:
+- **The First Enlightenment** (level 40 and the Warden beaten) opens **X**. **The Second** (level 70 and the Mycelord
+  beaten, after the First) opens **C**. Each is earned once, announced, and kept for good: a rebirth keeps both, and
+  any subclass of the class has its own X and C. A hero who already meets the terms gets them the moment the game loads.
+- Until then the X and C places on the bar show only what opens them (level and boss, each marked done or not), and
+  nothing of the skill, so nothing is spoiled.
+- **How each pair works:**
+  - **X sets something up and primes enemies** for the subclass's own chain reaction.
+  - **C pays it off.** Cast while X's work still stands, C does more (its "with X" line), and the bar lights C to
+    say so.
+  - **Both set off chain reactions of their own** on primed enemies, like every other skill of the kit (24 more
+    reactions in sim/chains.js).
+- **The Practice Yard** opens X and C to try before they are earned.
+
+| Subclass | X | C | C with X |
+|---|---|---|---|
+| Berserker | **Blood Tether**: Bind three enemies in blood: a quarter of every blow on one falls on the others. | **Crimson Rush**: Rush and carry them with you, then slam: Gashed enemies take half again. | With Blood Tether: every bound enemy is dragged to the slam too, and takes it twice. |
+| Bulwark | **Sunwall**: A wall of light: shots turned back, and whoever crosses it is Taunted. | **Judgment Bell**: Toll a bell of light round you: stuns, and Taunted enemies hear it twice. | With Sunwall standing: the wall tolls too, then rolls 6 m forward as a wave of light. |
+| Samurai | **Mirror Stance**: Counter stance: turn a blow aside and cut everything round its striker. | **Hundred Blossoms**: A drawing dash that wounds; petals then fall on every wounded enemy. | Within 4 seconds of a Mirror Stance counter: you cut the path twice, there and back. |
+| Sharpshooter | **Wyrm Snare**: A dragon-bone snare: holds and strikes the first enemy near it. | **Sky Lance**: A 30 m lance of dragonfire; Wyrmmarked enemies on it erupt. | Through an enemy held by Wyrm Snare: the lance splits there into two more, fanning out 15 m. |
+| Windrunner | **Tailwind Road**: A road of wind: on it every arrow looses another, and the Gale fills twice as fast. | **Eye of Heaven**: A storm that strikes three times a second and draws Windswept enemies in. | Over Tailwind Road: the storm is half as wide again and strikes half as often again. |
+| Grovekeeper | **Seedfall**: Five seeds that burst into rooting thorns when enemies come near. | **Worldroot**: A great root drags them in and holds them; your spirits all fire at it. | With Seedfall lying: every unsprouted seed within 12 m is drawn in and sprouts at once. |
+| Assassin | **Blackbrand**: Brand an enemy: Exposed, and a quarter of your damage to it bursts out when the brand ends. | **Shadow Waltz**: Flicker through five enemies, striking each; Exposed ones critically. | With Blackbrand: the branded enemy is struck last, twice, and its brand bursts at once. |
+| Shadowdancer | **Shadow Puppet**: A puppet that answers your next four skills with a kunai each. | **Eclipse Gate**: Step through a gate with all your shadows; each cuts its way there and throws. | With the puppet out: it steps through too, and its answers that are left are thrown two at a time. |
+| Corsair | **Powder Keg**: A great keg: shoot near it, or set a cask off by it, for a 6 m blast. | **Kraken's Call**: Tentacles seize and slam five enemies; Rigged ones twice. | With kegs or casks lying near: the tentacles seize them too and hurl them at the enemies, each going off where it lands. |
+| Pyromancer | **Fire Seed**: A seed of fire: each skill on it flares, and the third erupts. | **Sunfall**: A sun falls: 6 burns, and the ground burns for 4 seconds. | On a Fire Seed: the seed erupts at once, and the ground burns twice as long. |
+| Frostbinder | **Mirror Ice**: A dome of ice: shots turned back, and Hoarfrost on everything inside. | **Absolute Cold**: Freeze everything near you; harder for each Hoarfrost it carries. | Inside Mirror Ice: the dome shatters with it, everything in the dome is frozen too, and shards fly at up to six enemies beyond. |
+| Ley Mage | **Ley Anchor**: Set an anchor; press again to blink back, pulsing where you left and where you land. | **Ley Convergence**: Three ley beams converge where you aim and burst there. | With Ley Anchor standing: a fourth beam fires from the anchor. |
+
+Measured on the average-player bench (test/bench-dps.mjs AVG=1 ENL=2, the bot pressing X and C as they come back):
+with both, every subclass deals about 9% to 18% more on a boss. That is a noticeable gain for something chased this
+far (P2), and no more. No part of it takes a share of any enemy's health.
+
+What is not finished: the 24 skills borrow painted icons that other classes' skills or kits already use (Tripo is out
+of credits). New icons are a batch for when there are credits again.
+
+Checked in test/enlight.test.mjs (71 checks: what opens them, rebirth, every X and every C, every "with X") and the
+chain reaction tests (every new reaction goes off on a primed enemy and not on a bare one). Principles: P3 (a skill
+and a choice, not more power alone), P5 (one clear next goal: the bar says what opens it), P11.
+
 ### No talent or gear lengthens autopilot (1.74.39)
 
 Ko Ko: talents that only make an autopilot stretch longer should become "unique effects rather than a just more

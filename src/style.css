@@ -2979,11 +2979,11 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #skill-grid > .slot { width: 50px; height: 50px; transform: none; }
 #skill-grid > .slot[data-slot="q"] { grid-area: 1 / 1; } #skill-grid > .slot[data-slot="z"] { grid-area: 1 / 2; } #skill-grid > .slot[data-slot="e"] { grid-area: 1 / 3; } #skill-grid > .slot[data-slot="x"] { grid-area: 1 / 4; }
 #skill-grid > .slot[data-slot="w"] { grid-area: 2 / 1; } #skill-grid > .slot[data-slot="c"] { grid-area: 2 / 2; } #skill-grid > .slot[data-slot="b1"] { grid-area: 2 / 3; margin: 0; } #skill-grid > .slot[data-slot="b2"] { grid-area: 2 / 4; margin: 0; } /* (1.41.1) F holds a skill: the "use" place is gone */
-#skill-grid > .slot[data-slot="b3"] { grid-area: 3 / 1; margin: 0; } #skill-grid > .slot[data-slot="open"] { grid-area: 3 / 2; } #skill-grid > .slot[data-slot="open2"] { grid-area: 3 / 3; } #skill-grid > .slot[data-slot="step"] { grid-area: 3 / 4; }
+#skill-grid > .slot[data-slot="b3"] { grid-area: 3 / 1; margin: 0; } #skill-grid > .slot[data-slot="en1"] { grid-area: 3 / 2; } #skill-grid > .slot[data-slot="en2"] { grid-area: 3 / 3; } #skill-grid > .slot[data-slot="step"] { grid-area: 3 / 4; }
 #skill-grid > .slot[data-slot="w"], #skill-grid > .slot[data-slot="c"], #skill-grid > .slot[data-slot="b1"], #skill-grid > .slot[data-slot="b2"] { transform: translateX(13px); }
-#skill-grid > .slot[data-slot="open2"], #skill-grid > .slot[data-slot="b3"], #skill-grid > .slot[data-slot="open"], #skill-grid > .slot[data-slot="step"] { transform: translateX(30px); }
+#skill-grid > .slot[data-slot="en2"], #skill-grid > .slot[data-slot="b3"], #skill-grid > .slot[data-slot="en1"], #skill-grid > .slot[data-slot="step"] { transform: translateX(30px); }
 #skill-grid > .slot[data-slot="w"]:hover, #skill-grid > .slot[data-slot="c"]:hover, #skill-grid > .slot[data-slot="b1"]:hover, #skill-grid > .slot[data-slot="b2"]:hover { transform: translate(13px, -2px); }
-#skill-grid > .slot[data-slot="open2"]:hover, #skill-grid > .slot[data-slot="b3"]:hover, #skill-grid > .slot[data-slot="open"]:hover, #skill-grid > .slot[data-slot="step"]:hover { transform: translate(30px, -2px); }
+#skill-grid > .slot[data-slot="en2"]:hover, #skill-grid > .slot[data-slot="b3"]:hover, #skill-grid > .slot[data-slot="en1"]:hover, #skill-grid > .slot[data-slot="step"]:hover { transform: translate(30px, -2px); }
 /* a place on the bar keeps its place, whatever is (or is not yet) on it: the keys never slide along */
 #skill-grid > .slot[data-slot="b1"].hidden, #skill-grid > .slot[data-slot="b2"].hidden, #skill-grid > .slot[data-slot="b3"].hidden { display: block !important; visibility: visible; opacity: 0.28; filter: grayscale(1); }
 #skill-grid > .slot.key-cell { background: rgba(16, 20, 32, 0.7); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; display: grid; place-items: center; color: #aab2c4; }

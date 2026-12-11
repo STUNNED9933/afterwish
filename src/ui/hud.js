@@ -6,6 +6,7 @@ import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
 import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
 import { JOB3, ROT } from '../sim/jobs3.js'; // (1.74.38) the combos
+import { ENL_SLOTS, ENLIGHTEN, enlightOf, enlightWhy } from '../sim/enlight.js'; // (1.75) X and C
 import { nextGoal } from './goals.js'; // (1.74.25)
 import { gateLack } from '../sim/gates.js'; // (1.47)
 import { masteryAutoKind } from '../sim/world.js'; // (1.35)
@@ -102,7 +103,7 @@ export function shortDesc(a) {
   if (out.length < 60 && cut[1] && (out + ' ' + cut[1]).length <= 170) out += ' ' + cut[1];
   return out;
 } // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
-const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS];
+const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS, ...ENL_SLOTS]; // (1.75) and the X and C of Enlightenment
 import { SKILL_SHORT } from './skillshort.js'; // (1.71.2)
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
@@ -751,7 +752,14 @@ export class Hud {
     // kept place like X and C: no picture, no name
     this.stepCell = cell('step', 'V', 'limit', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">Locked</div><div class="tt-meta">V</div><div><b class="tt-lock">Opens in the story:</b> in Chapter 2, on the far side of the crack on the Verge (level 100). What it is, you will see there.</div>' : this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
     // (1.49) Ko Ko: "Skills that are locked should say their unlock condition (job advancement, level, quest etc) ... x and c and v skill especially"
-    for (const [id, key, n] of [['open', 'X', 'first'], ['open2', 'C', 'second']]) cell(id, key, 'open', () => `<div class="tt-name">Locked</div><div class="tt-meta">${key} &middot; your subclass's ${n} Enlightenment</div><div><b class="tt-lock">Opens with Enlightenment:</b> a level reached and a hard boss beaten, the ${n} of them. The skill that goes here is still being made, so nothing you can do today opens it yet.</div>`).classList.add('empty'); // (1.41.1) X and C are the places kept
+    // (1.75) X and C: the skills of Enlightenment. Until earned, a kept place that names what opens it and nothing of
+    // what stands there (Ko Ko: locked skills say their unlock condition; no spoilers)
+    for (const [s, n] of [['en1', 1], ['en2', 2]]) add(s, 'class-skill enl-skill', '', 'open', () => {
+      const w = this.world, E = ENLIGHTEN[n - 1];
+      if (!w) return '';
+      if (w.kit[s] && (enlightOf(w.player) >= n || w.practice)) return abilityTooltip(w, s) + `<div class="tt-desc">${E.name}: yours for good, through rebirth.</div>`;
+      return `<div class="tt-name">Locked</div><div class="tt-meta">${slotKey(s) || E.key} &middot; ${E.name}</div><div><b class="tt-lock">Opens with ${E.name}:</b> ${enlightWhy(w.player, n).replace(/^[^:]*: /, '')} One of your subclass's own skills stands here, and it is yours for good, through rebirth.</div>`;
+    }, grid);
     const passiveBox = document.createElement('div');
     passiveBox.id = 'passive-strip';
     passiveBox.innerHTML = '<span class="mb-cap">Passive</span>';
@@ -970,10 +978,21 @@ export class Hud {
       slot.el.classList.toggle('auto', !!def && masteryAutoKind(def) && !(p.masteryAuto && p.masteryAuto[s] === false)); // (1.35) it casts itself
       slot.el.classList.toggle('switched-off', !!def && (def.passive || masteryAutoKind(def)) && !!(p.masteryAuto && p.masteryAuto[s] === false)); // (1.54) switched off by its key: plainly so
     }
+    const enlLink = world.enlLinkReady ? world.enlLinkReady() : false; // (1.75) C's "with X" is ready
     for (const s of CLASS_SLOTS) {
       // (1.32) the class skills: on the bar from level 1, locked, so the next skill is always in sight
       const slot = this.slots[s];
       const def = world.kit[s];
+      if (ENL_SLOTS.includes(s)) {
+        // (1.75) X and C: a kept place until its Enlightenment is earned
+        const n = s === 'en1' ? 1 : 2, open = !!def && (enlightOf(p) >= n || !!world.practice), ic = open ? def.icon || 'hero' : 'open';
+        if (slot.enlIcon !== ic) { slot.enlIcon = ic; setIcon(slot.el, ic); }
+        slot.el.classList.toggle('hidden', !!p.possess);
+        slot.el.classList.toggle('vacant', !open);
+        slot.el.classList.toggle('empty', !open);
+        slot.el.classList.toggle('combo', open && s === 'en2' && enlLink && !(p.cd[s] > 0));
+        if (!open) { slot.el.classList.add('locked'); slot.lock.textContent = ENLIGHTEN[n - 1].numeral; this.setCooldown(slot, 0, 1); continue; }
+      }
       slot.el.classList.toggle('hidden', !def || !!p.possess);
       // (1.74.28) a subclass skill's cell before there is a subclass: a kept place with its own mark, not a borrowed picture
       if (BOOK_SLOTS.includes(s)) {
@@ -986,7 +1005,7 @@ export class Hud {
       slot.el.classList.toggle('passive', !!def.passive);
       { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s) || !!(kd && kd.linkFrom && p.sigLink && world.time <= p.sigLink.until && kd.linkFrom.includes(p.sigLink.slot) && !(p.cd[s] > 0))); }
       { const fu = p.spec && followOf(p.spec, s); slot.el.classList.toggle('follow', !!(fu && p.fuPrev && p.fuPrev.slot === fu.after && world.time - p.fuPrev.at <= (fu.within || FOLLOW.window) && !(p.cd[s] > 0))); } // (1.72) its follow-up is open: press it now // (1.44) or the next link of a chain is open // (1.36) press again: the wheel bursts, the walker surfaces
-      slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
+      if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;

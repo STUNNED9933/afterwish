@@ -59,6 +59,8 @@ function hero(cls, spec) {
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
   // (1.24) JOB=1: advanced (Job Advancement) in that subclass
   if (process.env.JOB === '1' && spec) { p.job = { [spec]: 1 }; w.recalcStats(); }
+  // (1.75) ENL=1 or 2: that many Enlightenments (X, and C), pressed like any other skill
+  if (process.env.ENL && spec) { p.enlight = Number(process.env.ENL); w.recalcStats(); }
   // (1.16.11) BORROW=sharpshooter: carry that subclass's mastery in D (the Long Kunai, for a Shadowdancer)
   if (process.env.BORROW) { const b = process.env.BORROW; w.borrowable = () => [b]; w.command({ type: 'borrow', slot: 'd', spec: b }); w.step(CONFIG.TICK); p.cd.d = 0; }
   return w;
@@ -127,7 +129,7 @@ function bot(w, near, nd, ranged) {
   // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
-  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : ['w', 'q', 'r', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e'];
+  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']; // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
   if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }

@@ -7068,7 +7068,7 @@ function start(hot = {}) {
     const col = J ? '#' + J.color.toString(16).padStart(6, '0') : '#ffd25a';
     const perksOf = (k) => (J ? J.perks.filter((x) => x.key && x.key !== 'passive' && x.key.toLowerCase() === k) : []);
     const btn = (attr, on, text) => `<button type="button" ${attr}${on ? ' class="on"' : ''}>${text}</button>`;
-    const order = ['q', 'z', 'e', 'x', 'w', 'c', 'r', 'b1', 'b2', 'b3', 'd', 'f', 'p1', 'p2', 'p3'];
+    const order = ['q', 'z', 'e', 'x', 'w', 'c', 'r', 'b1', 'b2', 'b3', 'en1', 'en2', 'd', 'f', 'p1', 'p2', 'p3']; // (1.75) and X and C
     const slots = [...order.filter((k) => w.kit[k] && w.kit[k].name), ...Object.keys(w.kit).filter((k) => !order.includes(k) && w.kit[k] && w.kit[k].name)];
     const skill = (k) => {
       const d = w.kit[k], pk = perksOf(k), key = slotKey(k), r = p.ranks[d.rankOf || k];
@@ -8358,6 +8358,14 @@ function start(hot = {}) {
         // (1.24.2) a hero who was past the cap before Job Advancement came
         hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
         break;
+      case 'enlightened': {
+        // (1.75) an Enlightenment earned: its words, and the place it opened lit
+        hud.rare(`${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It stays yours through rebirth.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);
+        hud.screenFlash(0.4);
+        sfx.levelUp();
+        if (hud.flashSlot) hud.flashSlot(ev.n === 1 ? 'en1' : 'en2');
+        break;
+      }
       case 'jobAdvanced': {
         // (1.24) the ceremony's words (the light is the renderer's)
         hud.rare(`Job Advancement: ${ev.name}`, ev.levels > 0 ? `Wishborne ${ev.wish.toLocaleString()} (+${ev.levels.toLocaleString()} from the bank) · cap ${ev.cap.toLocaleString()}` : `The Wishborne cap is now ${ev.cap.toLocaleString()}`);

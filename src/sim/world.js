@@ -57,6 +57,7 @@ import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
 import { job3Methods } from './jobs3.js'; // (1.74.38) Job Advancement v3: awakened ultimates, chains, combos
+import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js'; // (1.75) Enlightenment: the X and C skills
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -725,7 +726,7 @@ export class World {
       attackMove: null, // { x, z, near } while walking somewhere ready to attack (Shift + right-click)
       atkWind: 0, // > 0 while a basic attack is winding up
       attackCd: 0,
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0 }, // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0 }, // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
@@ -752,6 +753,7 @@ export class World {
       // signs read so far: this hero's, and (0.56.4) every one the account has read in any class or life
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
+      enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       spec: save?.spec && SPECS[save.spec] && SPECS[save.spec].cls === this.cls ? save.spec : null, // subclass
       talents: migrateTalents(save?.talents), // talent id -> rank
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
@@ -973,6 +975,8 @@ export class World {
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
+    // (1.75) and its X and C (sim/enlight.js): C's tooltip says what it does after X
+    if (spec && spec.cls === this.cls && ENL_SKILLS[this.player.spec]) for (const [k, d] of Object.entries(ENL_SKILLS[this.player.spec])) this.kit[k] = d.withX ? Object.assign({}, d, { desc: `${d.desc} ${d.withX}` }) : d;
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
     if (J0) for (const pk of JOBS[J0].perks) {
@@ -1201,6 +1205,7 @@ export class World {
       quests: p.quests,
       signs: p.signs,
       bossKills: p.bossKills,
+      enlight: enlightOf(p) || undefined, // (1.75)
       spec: p.spec,
       talents: p.talents,
       talentBuilds: p.talentBuilds,
@@ -1944,6 +1949,7 @@ export class World {
   abilityUnlocked(slot) {
     if (!this.kit[slot]) return false; // (0.70) an empty borrowed slot
     if (this.player.possess) return ((this.player.keep && this.player.keep.statue && this.player.keep.statue.lvl) || 1) >= this.kit[slot].unlock; // (0.92) the Seraph's level
+    if (this.kit[slot].type === 'enl') return enlightOf(this.player) >= this.kit[slot].enlN || !!this.practice; // (1.75) opened by an Enlightenment, never lost again (the Practice Yard opens everything)
     return this.player.level >= this.kit[slot].unlock || (slot === 'r' && this.mods.rUnlock);
   }
 
@@ -3137,6 +3143,7 @@ export class World {
     const j3 = this.mods.job ? { x: p.x, z: p.z, form: !!p.form, reso: p.reso || 0, oath: !!p.frenzyOn, draws: p.form ? p.form.j3draws || 0 : 0, saplings: p.form ? p.form.j3saplings || [] : [], mirrors: p.form ? p.form.j3mirrors || [] : [] } : null;
     const out = this.castAbility0(slot, x, z);
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
+    if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((p.sigStreamT > 0 || p.sigStream) && (this.castSeq || 0) > seq && p.dash && p.dash.slot === slot && p.dash.t === 0) this.sigRolled(p.dash.sx, p.dash.sz, p.dash.ex, p.dash.ez, slot); // (1.43) Slipstream: the Evasive Roll
     if (p.sigDouble && (this.castSeq || 0) > seq) this.sigDoubled(slot, x, z); // (1.43) Double or Nothing: the skill that went off is cast again
     if (aug && (this.castSeq || 0) > seq) {
@@ -3260,6 +3267,7 @@ export class World {
         return;
       }
     }
+    if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
     if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
     const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && (def.linkFrom || baseLinked(p.sigLink.slot, slot)))) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
     if (flow && p.dash && p.dash.slot === 'recoil') p.dash = null; // (the slide back does not hold the next skill)
@@ -3347,6 +3355,9 @@ export class World {
     };
 
     switch (def.type) {
+      case 'enl':
+        this.castEnl(slot, def, x, z, a, dmg, range || def.range || 10); // (1.75) an X or C (sim/enlight.js)
+        break;
       case 'sig':
         this.sigFlowing = flow;
         this.castSig(slot, def, x, z, a, dmg, range || def.range || 10); // (1.36) a mechanic of its own (sim/signature.js)
@@ -4874,6 +4885,8 @@ export class World {
     if (p.frenzyT > 0) p.frenzyT -= dt;
     if (p.bastionT > 0) p.bastionT -= dt;
     if (this.mods.job || (this.j3zones && this.j3zones.length)) this.job3Step(dt); // (1.74.38) Job Advancement v3's patches, pool, storm
+    if (!p.enlChk) { p.enlChk = true; this.checkEnlighten(); } // (1.75) a hero that already meets an Enlightenment's terms
+    if (p.enlight > 0 || this.practice || (this.enlZones && this.enlZones.length)) this.enlStep(dt); // (1.75) X's and C's things on the ground
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -5905,6 +5918,7 @@ export class World {
     if (this.practice && this.practice.god) return 'none'; // (1.74.23) the Practice Yard, taking no damage
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
+    if (p.enlStance && dmg > 0 && this.enlStanceHit(src)) return 'none'; // (1.75) Mirror Stance: turned aside, and answered
     if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
       // (1.17) carrying the cursed chest: they hit harder, and any blow knocks it from your hands
       dmg *= GLASS_CHEST.harder;
@@ -6521,6 +6535,7 @@ export class World {
   /** (1.24) The advanced subclasses' delayed blows (forms.js runDelayed2 hands them here). */
   runJobDelayed(d) {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
+    if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
     const go = () => {
       const p = this.player;
@@ -6624,6 +6639,7 @@ export class World {
       this.healPlayer(p.stats.maxHp * 0.15, false);
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level);
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
+      if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
       if (p.level >= CONFIG.MAX_LEVEL) this.cinderTiers();
     }
@@ -6999,6 +7015,7 @@ export class World {
       this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
     }
     p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
+    if (ENLIGHTEN.some((E) => E.boss === e.type)) this.checkEnlighten(); // (1.75)
     this.shopEarn((e.level || 0) >= CONFIG.MAX_LEVEL ? TOKENS.big : TOKENS.boss, 'boss'); // (1.46) Wish Tokens for the shop
     this.lookCheck(p); // (1.21.3) an earned look (the grown Berserker: all four of Caelum's Granted)
     this.eternalDrop(e); // (0.71) a Granted, in Caelum
@@ -14285,6 +14302,7 @@ export class World {
       if (heal > 0) this.healPlayer(heal, false);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
+    if ((p.enlight > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if (this.mods.job && !opts.job && !opts.dot && dmg > 0) this.jobOnHit(e, dmg, opts); // (1.24) the advanced subclasses' own
     if (!opts.dot && dmg > 0 && e.hp > 0 && this.mods.pot && this.mods.pot.star > 0 && opts.source !== 'potential' && !opts.echo) {
       // (1.17) a Potential: every 7th hit calls down a falling star on what it hit
@@ -16317,6 +16335,7 @@ Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
 Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
+Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js

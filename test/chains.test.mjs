@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const HP = 1e12;
 function setup(spec, spots, seed = 5) {
-  const w = new World({ seed, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80 } }), p = w.player;
+  const w = new World({ seed, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80, enlight: 2 } } /* (1.75) with X and C */), p = w.player;
   w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });

@@ -28,7 +28,7 @@ const named = (evs, fu) => evs.filter((e) => e.type === 'chain' && e.follow && !
     ok(!!F, `${spec} has follow-ups`);
     if (!F) continue;
     const { w } = setup(spec);
-    const kit = Object.keys(w.kit).filter((k) => w.kit[k] && !w.kit[k].passive && !/^p\d$/.test(k));
+    const kit = Object.keys(w.kit).filter((k) => w.kit[k] && !w.kit[k].passive && !/^p\d$/.test(k) && w.kit[k].type !== 'enl'); // (1.75) X and C have their own link (C "with X", sim/enlight.js), not a follow-up
     const keys = Object.keys(F), afters = keys.map((k) => F[k].after);
     ok(kit.every((k) => keys.includes(k)) && keys.every((k) => kit.includes(k)), `${spec}: every skill of the kit has a follow-up, and only they do`, `kit ${kit.join(',')} | ${keys.join(',')}`);
     ok(new Set(afters).size === afters.length && afters.every((a) => keys.includes(a)), `${spec}: each skill opens exactly one follow-up`, afters.join(','));

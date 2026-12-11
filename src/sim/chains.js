@@ -328,6 +328,65 @@ export const REACTIONS = {
   },
 };
 
+// (1.75) X and C react too (sim/enlight.js): Ko Ko wanted them "extra special with even more unique effects and chaining".
+// Each subclass's X spreads its primer or its hit; its C is one of its biggest reactions.
+const burnsOn = (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); };
+const frostOn = (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); };
+const woundsOn = (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.woundN = Math.min(5, (o.woundN || 0) + rx.wounds); o.woundT = 8; o.woundPid = d.pid; } };
+const leyOn = (w, { struck, d }) => { for (const o of struck) if (!o.dead) leyMarkOn(w, o, d.pid); };
+const ENL_REACT = {
+  berserker: {
+    en1: { name: 'Blood Price', share: 0.3, leap: { most: 3, reach: 9 }, remark: true, text: 'the tether pulls the gash along: up to 3 other enemies within 9 m take 30% of the hit and are Gashed.' },
+    en2: { name: 'Red Wave', share: 0.5, radius: 6, spare: true, stun: 0.5, text: 'the gash breaks like a wave: every other enemy within 6 m takes 50% of the hit and is stunned for half a second.' },
+  },
+  bulwark: {
+    en1: { name: "Dawn's Rebuke", share: 0.3, radius: 4, spare: true, mend: 0.02, text: 'the light rebukes the one you hold: every other enemy within 4 m takes 30% of the hit, and you get 2% of your health back.' },
+    en2: { name: 'Sanctus', share: 0.6, radius: 7, spare: true, stun: 0.8, text: 'the bell rings true on the one you hold: every other enemy within 7 m takes 60% of the toll and is stunned for 0.8 seconds.' },
+  },
+  samurai: {
+    en1: { name: 'Answered Blade', share: 0.35, leap: { most: 2, reach: 6 }, wounds: 1, text: 'the answer cuts on through the wounds: up to 2 other enemies within 6 m take 35% of the hit and an Open Wound.', then: woundsOn },
+    en2: { name: 'Petal Storm', share: 0.5, radius: 5, spare: true, wounds: 1, text: 'the blossoms scatter off the wounds: every other enemy within 5 m takes 50% of the hit and an Open Wound.', then: woundsOn },
+  },
+  sharpshooter: {
+    en1: { name: 'Bone Splinters', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the snare splinters off the circling wyrm: up to 3 other enemies within 8 m take 30% of the hit.' },
+    en2: { name: "Wyrm's Roar", share: 0.6, radius: 6, spare: true, text: 'the dragonfire roars off its wyrm: every other enemy within 6 m takes 60% of the lance.' },
+  },
+  windrunner: {
+    en1: { name: 'Crosswind', share: 0.3, leap: { most: 3, reach: 8 }, remark: true, text: 'the road blows on through it: up to 3 other enemies within 8 m take 30% of the hit and are Windswept.' },
+    en2: { name: 'Downburst', share: 0.5, radius: 6, spare: true, pull: 4, text: 'the storm comes down on it: every other enemy within 6 m takes 50% of the strike and is drawn in.' },
+  },
+  grovekeeper: {
+    en1: { name: 'Sprouting', share: 0.3, radius: 4, hold: 0.4, text: 'the seed bursts in the thorns: it is held for 0.4 seconds, and everything within 4 m takes 30% of the hit.' },
+    en2: { name: 'Deep Roots', share: 0.6, radius: 7, text: 'the root drinks from the thorns: everything within 7 m takes 60% of the hit.' },
+  },
+  assassin: {
+    en1: { name: 'Mark Spreads', share: 0.35, leap: { most: 2, reach: 7 }, text: 'the brand finds the next opening: up to 2 other enemies within 7 m take 35% of the hit.',
+      then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.exposedT = Math.max(o.exposedT || 0, 3); o.exposedPid = d.pid; } } },
+    en2: { name: 'Last Dance', share: 0.6, radius: 5, text: 'the waltz ends in the opening: everything within 5 m takes 60% of the hit.' },
+  },
+  shadowdancer: {
+    en1: { name: 'Puppet Strings', share: 0.3, leap: { most: 3, reach: 8 }, remark: true, text: 'the puppet pulls its strings on the cut: up to 3 other enemies within 8 m take 30% of the hit and are Bladed.' },
+    en2: { name: 'Through the Dark', share: 0.5, radius: 6, spare: true, text: 'the gate opens on the cut: every other enemy within 6 m takes 50% of the hit.' },
+  },
+  corsair: {
+    en1: { name: 'Black Powder', share: 0.35, radius: 4, text: 'the powder catches on the rigging: everything within 4 m takes 35% of the hit.' },
+    en2: { name: 'Drowned Deck', share: 0.6, radius: 6, stun: 0.5, text: 'the kraken drags the rigging under: everything within 6 m takes 60% of the slam and is stunned for half a second.' },
+  },
+  pyromancer: {
+    en1: { name: 'Kindling', share: 0.3, leap: { most: 3, reach: 8 }, burns: 2, text: 'the seed throws sparks off the fire: up to 3 other enemies within 8 m take 30% of the hit and 2 burns.', then: burnsOn },
+    en2: { name: 'Solar Flare', share: 0.6, radius: 6, spare: true, burns: 3, text: 'the sun flares off the fire: every other enemy within 6 m takes 60% of the fall and 3 burns.', then: burnsOn },
+  },
+  frostbinder: {
+    en1: { name: 'Rime Echo', share: 0.3, radius: 4, spare: true, frost: 1, text: 'the dome rings off the frost: every other enemy within 4 m takes 30% of the hit and a Hoarfrost.', then: frostOn },
+    en2: { name: 'Glacial Heart', share: 0.6, radius: 7, spare: true, frost: 2, text: 'the cold reaches the heart of the frost: every other enemy within 7 m takes 60% of the hit and 2 Hoarfrost.', then: frostOn },
+  },
+  leymage: {
+    en1: { name: 'Ley Echo', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the anchor echoes through the mark: up to 3 other enemies within 8 m take 30% of the hit and are Ley Marked.', then: leyOn },
+    en2: { name: 'Convergent Lines', share: 0.6, radius: 6, spare: true, text: 'the beams meet at the mark: every other enemy within 6 m takes 60% of the hit and is Ley Marked.', then: leyOn },
+  },
+};
+for (const [spec, by] of Object.entries(ENL_REACT)) if (REACTIONS[spec]) Object.assign(REACTIONS[spec].by, by);
+
 /** The reaction a skill sets off for this subclass, or null. */
 export const reactionOf = (spec, slot) => (REACTIONS[spec] && REACTIONS[spec].by[slot]) || null;
 

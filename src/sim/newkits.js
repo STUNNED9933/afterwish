@@ -346,7 +346,7 @@ export const kitMethods = {
         }
         if (landed) {
           if (def.refund > 0) p.cd[slot] = Math.max(0, (p.cd[slot] || 0) * (1 - def.refund)); // a share of it back
-          if (m.iaiStep > 0 && p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - m.iaiStep);
+          if (m.iaiStep > 0 && p.cd.e > 0) this.cdShave('e', m.iaiStep);
         }
         const r1 = (v) => Math.round(v * 10) / 10;
         this.emit('cast', { slot, fx: 'iaidash', x: sx, z: sz, ex: r1(end.x), ez: r1(end.z), tx: r1(tx), tz: r1(tz), cuts: n, gap: def.gap, dur: def.duration, saint: (def.cuts || 1) > 1 || undefined, hit: landed > 0 || undefined });
@@ -392,7 +392,7 @@ export const kitMethods = {
             this.hitEnemy(e, dmg * mult, { source: slot });
             landed++;
           }
-          if (landed && m.iaiStep > 0 && p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - m.iaiStep);
+          if (landed && m.iaiStep > 0 && p.cd.e > 0) this.cdShave('e', m.iaiStep);
         }
         this.emit('cast', { slot, fx: 'iai', x: p.x, z: p.z, cuts, saint: (def.cuts || 1) > 1 || undefined });
         return true;

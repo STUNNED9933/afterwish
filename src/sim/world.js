@@ -1972,6 +1972,21 @@ export class World {
   }
 
   /** Cooldown in seconds after ranks, augments and ability haste. */
+  /**
+   * (1.74.35) Ko Ko: "skills should give percentage max cooldown reduction rather than fixed second reduced to prevent
+   * cases where the skill becomes effectively 0 seconds (this happens very easily with shadowdancer's d skill)". A
+   * give-back written as `secs` (seconds off the skill's own cooldown, at no haste) now takes that share of its full
+   * cooldown as it stands: Hanging Blades (9 s) given back 2 s loses 22% of what it takes now, 0.7 s once haste has it
+   * at 3 s, where before it lost 2 of its 3. A skill with no cooldown of its own to measure keeps the seconds.
+   */
+  cdShave(slot, secs, p = this.player) {
+    if (!p || !p.cd || !(p.cd[slot] > 0) || !(secs > 0)) return;
+    const def = this.kit && this.kit[slot], base = def && def.cd > 0 ? def.cd : 0;
+    let cut = secs;
+    if (base) { let now = 0; try { now = this.abilityCooldown(slot); } catch { now = 0; } if (now > 0) cut = Math.min(1, secs / base) * now; }
+    p.cd[slot] = Math.max(0, p.cd[slot] - cut);
+  }
+
   abilityCooldown(slot) {
     const raw = this.rawCooldown(slot);
     const floor = this.cooldownFloor(slot);
@@ -2313,7 +2328,7 @@ export class World {
     if (!ps || !ps.rhythm || !hits) return;
     const p = this.player;
     const cut = Math.min(ps.rhythmMax, ps.rhythm * hits);
-    for (const k of ['q', 'w', 'e', 'r']) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - cut);
+    for (const k of ['q', 'w', 'e', 'r']) if (k !== slot && p.cd[k] > 0) this.cdShave(k, cut);
   }
 
   /** A Shadowdancer afterimage (one from Nightstep, one from Last Rites with Crowd of One). */
@@ -3275,7 +3290,7 @@ export class World {
       if (def.type !== 'sig') p.sigLink = { slot, until: this.time + FLOW.window };
     }
     this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
-    if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
+    if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) this.cdShave(k, 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
     this.followCast(slot); // (1.72) straight after the skill its twist names: the twist (sim/follows.js)
     if (this.troveOn) this.troveCast(slot); // (1.74) a duel's draw
@@ -3806,7 +3821,7 @@ export class World {
         p.empowerMult = def.mult + (m.wEmpower || 0);
         p.empowerCrit = true;
         p.swingCount = Math.ceil((p.swingCount + 1) / m.critEvery) * m.critEvery - 1; // the next basic is Steady Aim's
-        if (m.focusRcd > 0 && p.cd.r > 0) p.cd.r = Math.max(0, p.cd.r - m.focusRcd); // One Shot
+        if (m.focusRcd > 0 && p.cd.r > 0) this.cdShave('r', m.focusRcd); // One Shot
         p.castLock = 0.1;
         this.emit('cast', { slot, fx: 'focus', x: p.x, z: p.z });
         this.emit('buff', { name: 'Steady Breath', x: p.x, z: p.z });
@@ -5277,7 +5292,7 @@ export class World {
               this.as(h, (hp) => this.healPlayer(hp.stats.maxHp * m.allyParryHeal, true));
             }
           }
-          for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - CONFIG.PERFECT_CD_REFUND);
+          for (const k in p.cd) this.cdShave(k, CONFIG.PERFECT_CD_REFUND);
           if (m.oathsignet) {
             // Oathbreaker's Signet: a spectral blade on everything close.
             for (const o of this.enemies) {
@@ -5301,7 +5316,7 @@ export class World {
           if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
         }
         this.addReckoning(1);
-        if (m.parryCdrW > 0) p.cd.w = Math.max(0, p.cd.w - m.parryCdrW); // Unyielding Greaves
+        if (m.parryCdrW > 0) this.cdShave('w', m.parryCdrW); // Unyielding Greaves
         if (proj) {
           // Send the projectile back where it came from (it now belongs to whoever parried it).
           proj.pid = this.cur.pid;
@@ -5362,7 +5377,7 @@ export class World {
         }
         this.emit('ironAnswer', { x: p.x, z: p.z, srcId: who ? who.id : null });
         this.addReckoning(1 + (m.blockReckon || 0));
-        if (m.parryCdrW > 0) p.cd.w = Math.max(0, p.cd.w - m.parryCdrW);
+        if (m.parryCdrW > 0) this.cdShave('w', m.parryCdrW);
         return 'parried';
       }
       this.emit('unparryable', { x: p.x, z: p.z });
@@ -13927,7 +13942,7 @@ export class World {
       // Tailwind (Windrunner): on-hit damage (before the crit roll since 0.43, so it crits too), and the next roll comes sooner.
       const k = opts.tails ?? 1; // (0.81.5) a folded volley carries the Tailwind of every arrow in it
       dmg += (p.stats.ad * this.mods.tailwind + 2 * p.level) * k;
-      if (p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - this.mods.tailwindCdr * k);
+      if (p.cd.e > 0) this.cdShave('e', this.mods.tailwindCdr * k);
     }
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
@@ -14087,7 +14102,7 @@ export class World {
       // Nightfang: ability crits cut deeper and bring Nightstep back sooner.
       dmg *= 1 + 0.4 * this.pot('stormcaller');
       if (!(p.fangT > 0)) {
-        p.cd.e = Math.max(0, p.cd.e - 1);
+        this.cdShave('e', 1);
         p.fangT = 0.3;
       }
     }
@@ -14098,7 +14113,7 @@ export class World {
       const chunk = e.maxHp * 0.04;
       while (p.tkAcc >= chunk) {
         p.tkAcc -= chunk;
-        for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - 0.5);
+        for (const k in p.cd) this.cdShave(k, 0.5);
       }
     }
     if (e.mirrorT > 0) dmg *= 1.2; // a shattered mirror (Reflective, 0.42)
@@ -14384,11 +14399,11 @@ export class World {
           this.emit('cdReset', { slot: k });
         }
       }
-      if (m.killResetR > 0 && p.cd.r > 0) p.cd.r = Math.max(0, p.cd.r - m.killResetR);
+      if (m.killResetR > 0 && p.cd.r > 0) this.cdShave('r', m.killResetR);
       if (m.nightcutChain) p.nightcutT = 3; // Nightcut: the next Shadowstrike cuts a crowd
       if (m.killSurge > 0) this.addSurge(m.killSurge, 5, 6); // Shroud of Last Rites (0.61.5)
     }
-    if (m.timekeeper) for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - 0.5 * this.pot('timekeeper'));
+    if (m.timekeeper) for (const k in p.cd) this.cdShave(k, 0.5 * this.pot('timekeeper'));
     if (m.undying && dist(e.x, e.z, p.x, p.z) <= 8 + e.radius) this.addSurge(0.04 * this.pot('undying'), 10, 6); // Crown of the Undying (0.61.5)
     this.emit('death', { id: e.id, enemyType: e.type, x: e.x, z: e.z, boss: !!e.def.boss, elite: !!e.elite, remnant: e.remnant ? 1 : undefined, old: e.oldCls || undefined });
     if (e.def.boss) this.bossLine(e, 'death', true);

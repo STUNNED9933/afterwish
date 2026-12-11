@@ -980,7 +980,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       for (const t of SPECS[id].talents) save.talents[t.id] = t.max; // a level 75 hero with a level 100 tree: the most a tree can do
       const o = farm({ cls, map: 'spire', level: 75, minutes: 3, rarity: 2, parrySkill: 0.6, save });
       out.push(`${SPECS[id].name} ${o.kills}`);
-      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 4.5) ok = false; /* (1.35: 4.5x: a subclass now carries three passives of its own, from levels 32, 52 and 72) */ // (1.27: 4x: with tougher enemies a hero with no subclass kills fewer, so the ratio reads higher) // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
+      if (o.kills < base.kills * 0.9 || o.kills > base.kills * (cls === 'warrior' ? 6 : 4.5)) ok = false; /* (1.74.35: 6x for the Warrior: a level 75 Warrior with no subclass leant on Battle Rhythm's seconds, which haste made near-whole cooldowns; as shares of the cooldown (cdShave) he farms 21 where he farmed 28, and his subclasses 39, 77 and 117 where they farmed 59, 80 and 124) */ /* (1.35: 4.5x: a subclass now carries three passives of its own, from levels 32, 52 and 72) */ // (1.27: 4x: with tougher enemies a hero with no subclass kills fewer, so the ratio reads higher) // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
     }
     check(`talents: ${cls} subclasses help without breaking the game (kills in 3 minutes)`, ok, out.join(', '));
   }
@@ -1203,11 +1203,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     for (let i = 0; i < 6; i++) dummy(w, 2, -1 + i * 0.4);
     p.cd.r = 30; p.cd.e = 5;
     w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
-    check('Battle Rhythm: a Cleave into a crowd takes 1.5 s off the other cooldowns', Math.abs(p.cd.r - 28.5) < 0.01 && Math.abs(p.cd.e - 3.5) < 0.01, `${p.cd.r} ${p.cd.e}`);
+    // (1.74.35) a give-back is a share of the skill's cooldown as it stands (world.js cdShave): what 1.5 s is of its own
+    const shave = (ww, k, secs) => Math.min(1, secs / ww.kit[k].cd) * ww.abilityCooldown(k);
+    check('Battle Rhythm: a Cleave into a crowd takes the share 1.5 s is off the other cooldowns', Math.abs(p.cd.r - (30 - shave(w, 'r', 1.5))) < 0.01 && Math.abs(p.cd.e - (5 - shave(w, 'e', 1.5))) < 0.01, `${p.cd.r} ${p.cd.e}`);
     const { w: w1, p: p1 } = setup('warrior');
     dummy(w1, 2); p1.cd.r = 30;
     w1.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w1.runCommands();
-    check('Battle Rhythm: one enemy, 0.3 s', Math.abs(p1.cd.r - 29.7) < 0.01, String(p1.cd.r));
+    check('Battle Rhythm: one enemy, the share 0.3 s is', Math.abs(p1.cd.r - (30 - shave(w1, 'r', 0.3))) < 0.01, String(p1.cd.r));
   }
   // Berserker: Blood Rage
   {
@@ -1503,7 +1505,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const plainCrit = Math.round(w.abilityDamage('q') * w.critMultiplier() * w.gapScale(e.level).dealt);
     w.hitEnemy(e, w.abilityDamage('q'), { source: 'q', forceCrit: true });
     const got = dealt(w, e.id)[0];
-    check('Nightfang (Rogue): ability crits deal 40% more and take 1 s off Nightstep', Math.abs(got / plainCrit - 1.4) < 0.01 && Math.abs(p.cd.e - 4) < 1e-9, `${plainCrit} -> ${got}, E ${p.cd.e}`);
+    const sh1 = Math.min(1, 1 / w.kit.e.cd) * w.abilityCooldown('e'); // (1.74.35) a share of Nightstep's cooldown
+    check('Nightfang (Rogue): ability crits deal 40% more and take the share 1 s is off Nightstep', Math.abs(got / plainCrit - 1.4) < 0.01 && Math.abs(p.cd.e - (5 - sh1)) < 1e-9, `${plainCrit} -> ${got}, E ${p.cd.e}`);
     w.events.length = 0;
     w.hitEnemy(e, 100, { basic: true, source: 'basic', forceCrit: true });
     check('Nightfang: basic attack crits are not boosted', Math.abs(w.events.find((ev) => ev.type === 'damage').amount - Math.round(100 * w.critMultiplier())) <= 1);
@@ -1558,7 +1561,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const boss = dummy(w, 3, 0, 'boss'); boss.hp = boss.maxHp = 10000;
     p.cd.r = 20;
     w.hitEnemy(boss, 800 / w.gapScale(boss.level).dealt, { canCrit: false, source: 'q' });
-    check('The Timekeeper: every 4% of a boss\'s health takes 0.5 s off cooldowns', Math.abs(p.cd.r - 19) < 0.01, String(p.cd.r));
+    const tk = Math.min(1, 0.5 / w.kit.r.cd) * w.abilityCooldown('r'); // (1.74.35) a share of the cooldown
+    check('The Timekeeper: every 4% of a boss\'s health takes the share 0.5 s is off cooldowns', Math.abs(p.cd.r - (20 - 2 * tk)) < 0.01, String(p.cd.r));
   }
 }
 // --- 0.20: attack-move, auto-attack off, Sharpshooter's Long Watch ------------------
@@ -1974,7 +1978,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.galeAlways = always;
     const extra = p.stats.ad * 0.3 + 2 * p.level;
     check('Tailwind: after a roll, basic attacks deal 30% attack damage + 2 per level more on hit', Math.abs(windy - plain - extra * w.gapScale(e.level).dealt * POWER_OF(w)) <= 2, `${plain} -> ${windy}`);
-    check("Tailwind: each hit takes 0.3 s off Evasive Roll's cooldown", Math.abs(p.cd.e - 4.7) < 1e-9, String(p.cd.e));
+    const tw = Math.min(1, 0.3 / w.kit.e.cd) * w.abilityCooldown('e'); // (1.74.35) a share of the roll's cooldown
+    check("Tailwind: each hit takes the share 0.3 s is off Evasive Roll's cooldown", Math.abs(p.cd.e - (5 - tw)) < 1e-9, String(p.cd.e));
     p.rushT = 0;
     const others = [dummy(w, 7, 2), dummy(w, 7, -2), dummy(w, 30, 0)];
     // (0.60.2) Hurricane is a passive: nothing to press, arrows that curve in, at the target if no one else is near

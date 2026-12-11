@@ -359,7 +359,7 @@ export const chainMethods = {
     if (this.mods.pRule === 'windrunner' && p.runN > 0 && opts.source && !opts.basic && !opts.dot && !opts.chainEcho && !opts.sigPet) {
       const K = RULES.windrunner, n = p.runN;
       p.runN = 0;
-      if (p.cd && p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - K.roll * n);
+      if (p.cd && p.cd.e > 0) this.cdShave('e', K.roll * n);
       this.emit('chain', { spec: 'windrunner', slot: 'p1', name: 'Running Draw', x: e.x, z: e.z, n });
       return 1 + K.per * n;
     }
@@ -398,7 +398,7 @@ export const chainMethods = {
         p.ringN = 0;
         let n = 0;
         for (const o of this.enemies) { if (o.dead || o.state === 'spawn' || dist(o.x, o.z, p.x, p.z) > K.radius + o.radius) continue; n++; if (!o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); } }
-        if (n && p.cd && p.cd.b1 > 0) p.cd.b1 = Math.max(0, p.cd.b1 - K.back * Math.min(K.most, n));
+        if (n && p.cd && p.cd.b1 > 0) this.cdShave('b1', K.back * Math.min(K.most, n));
         this.emit('chain', { spec: 'shadowdancer', slot: 'p2', name: 'Ring of Blades', x: p.x, z: p.z, n, radius: K.radius });
       }
     }
@@ -528,7 +528,7 @@ export const chainMethods = {
     }
     if (pr.tailwind && opts.source === 'q') {
       if (!(p.twUntil > now)) { p.twUntil = now + 0.5; p.twN = 0; }
-      if (p.twN < PR.tailwind.most) { p.twN++; for (const s in p.cd) if (s !== 'q' && p.cd[s] > 0) p.cd[s] = Math.max(0, p.cd[s] - PR.tailwind.back); if (p.twN === 1) this.emit('chain', { spec: 'windrunner', slot: 'p2', name: 'Tailwind', x: p.x, z: p.z, n: 1 }); }
+      if (p.twN < PR.tailwind.most) { p.twN++; for (const s in p.cd) if (s !== 'q' && p.cd[s] > 0) this.cdShave(s, PR.tailwind.back); if (p.twN === 1) this.emit('chain', { spec: 'windrunner', slot: 'p2', name: 'Tailwind', x: p.x, z: p.z, n: 1 }); }
     }
   },
   /** Each step. */
@@ -553,7 +553,7 @@ export const chainMethods = {
     const pr = this.mods.pr, p = this.player;
     if (!pr || !p || p.dead || !p.cd) return;
     if (pr.noMercy && e.cmT > this.time && e.cmPid === this.cur.pid && e.cmSpec === 'berserker' && p.cd.z > 0) { p.cd.z = 0; this.emit('chain', { spec: 'berserker', slot: 'p3', name: 'No Mercy', x: e.x, z: e.z, n: 1 }); }
-    if (pr.coup) for (const s of ['b1', 'b2', 'b3']) if (p.cd[s] > 0) p.cd[s] = Math.max(0, p.cd[s] - PR.coup.back); // (a kill already readies his Q, W and E)
+    if (pr.coup) for (const s of ['b1', 'b2', 'b3']) if (p.cd[s] > 0) this.cdShave(s, PR.coup.back); // (a kill already readies his Q, W and E)
   },
   /** A blow this hero takes: what these passives take off it (a share), and what the Bulwark's shield stores. */
   prGuard(p) { const pr = this.mods.pr; return pr && pr.resolve && p.resolveT > this.time ? PR.resolve.per * (p.resolveN || 0) : 0; },

@@ -91,7 +91,7 @@ export const sigMethods = {
   sigBlood(n = 1) { const p = this.player; if (p.spec === 'berserker' && p.bloodied && n > 0 && !p.dead) this.healPlayer(p.stats.maxHp * BIND.bloodBack * n, true); },
   sigTaunt(e, secs) { if (this.player.spec === 'bulwark' && e && !e.dead && !e.def.dummy) { e.tauntPid = this.cur.pid; e.tauntT = Math.max(e.tauntT || 0, secs); e.tauntVuln = this.mods.tauntVuln || 0; } },
   sigGale(n) { const p = this.player; if (p.spec !== 'windrunner' || p.form || !(n > 0) || (p.gale || 0) >= FORM.galeMax) return; p.gale = Math.min(FORM.galeMax, (p.gale || 0) + n); if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z }); },
-  sigLuck() { const p = this.player; if (p.spec === 'corsair' && p.cd.w > 0) p.cd.w = Math.max(0, p.cd.w - BIND.luck); },
+  sigLuck() { const p = this.player; if (p.spec === 'corsair' && p.cd.w > 0) this.cdShave('w', BIND.luck); },
   sigIai() { const p = this.player; if (p.spec === 'samurai' && p.cd.q > 0) { p.cd.q = 0; this.emit('sig', { k: 'ready', slot: 'q', sig: 'sheathe', x: p.x, z: p.z }); } },
   /** Every living enemy in a lane; `skip` leaves one out. */
   sigLaneFoes(ox, oz, dir, len, width, skip = null) {

@@ -1,40 +1,50 @@
-# Job Advancement, remade (proposal, 11 December 2026)
+# Job Advancement, remade: version 3 (proposal, 11 December 2026)
 
-Ko Ko: "are the job advancements outdated? If so please make sure they are still relevant, and focus on the classes'
-key skills for the first advancement with unique meaningful effects." He chose: remake every subclass, two perks each,
-every perk changing a key skill (Q, W, E or R) in a way you can see. No plain passives, and no number-only tweaks.
+Ko Ko's rules, from his notes on version 2:
+- Nothing lengthens autopilot (Requiem, Night's Verdict, any "it plays itself" stretch). An Assassin wants Requiem
+  over quickly to reach the Reaper. Where a perk or talent would have added autopilot time, it adds a unique effect.
+- A longer bossing form is good.
+- Every bossing form's own R ends the form with a finale (see below). This is for every subclass, job or not.
+- No automatic effects that play themselves (the Berserker's auto roar was weak): what the job adds is pressed, aimed
+  or chosen.
+- Every change must change how the subclass plays, or be a real convenience. A little more of a number is not enough.
 
-The rule for each perk is that you can see it change the skill: a new shape, a second effect or a new way to use it.
-"+X%" alone doesn't count. The damage step-up that every advancement gives (`dmg`, about +35% on a boss for an average
-player) stays as it is. The perks are what make it feel new.
+## Form finales (every subclass, from the start: not part of Job Advancement)
 
-**Kept** means the perk already does this. **New** means it replaces a passive or a number-only perk.
+Inside a bossing form, R is the form's finale: one press, a much bigger blow than the form's other skills, plus a
+share of the target's missing health, and the form ends. Nobody is trapped in a form, and nothing has to be pressed on
+cooldown to keep the most damage going. If the form runs out first, the finale goes off by itself at the nearest
+enemy, so waiting costs nothing.
 
-| Subclass (advanced) | Perk 1 | Perk 2 |
-|---|---|---|
-| Berserker (Bloodsworn) | **Kept, W Crimson Tempest:** Whirlwind throws a red crescent at the nearest enemy on every beat, two when fed by Bloodletter. | **New, Q Red Harvest** (replaces the passive Blood Moon): Bloodletter drags what it hits 2 m toward you and heals you 3% of your health for each enemy it hits (twice that while Bloodied). |
-| Bulwark (Dawnwarden) | **Kept, Q Sunder Wave:** a wave of gold light rolls along every Cleave and strikes again for 60%. | **Kept, W Dawnbreak:** Whirlwind leaves a ring of light that bursts half a second later for 50% of the spin. |
-| Samurai (Kensei) | **Kept, Q Crossing Edge:** Iai Slash always cuts in a cross; after Crescent Moon, three ways (text fixed: it named "Whirling Blades"). | **New, E Afterimage** (replaces the passive Still Water): Swift Step leaves an afterimage that runs the same path half a second later, cutting everything on it again for 60%. |
-| Sharpshooter (Dragoneye) | **Kept, R Pillars of Dawn:** everything Deadeye strikes is struck again by a pillar of light for 20%. | **New, Q Splitting Wyrm** (replaces the passive Wyrm's Patience): Ricochet's last bounce splits into three dragonfire darts at the three nearest enemies, for 50% each. |
-| Windrunner (Galewing) | **New, Q Wind Lane** (replaces Eye of the Storm): Headwind leaves a lane of wind for 4 s. Your arrows that cross it split in two. | **New, E Gale Ring** (replaces Squall): every Evasive Roll looses a ring of 6 arrows around where you land, each for 40% of a basic attack. |
-| Assassin (Nightreaper) | **Kept, Q Twin Fang:** a shadow of you stabs a moment after every Shadowstrike, from the far side, for 60%. | **Kept, R Last Verse:** Requiem's last strike leaves a mark that bursts for 40% of everything Requiem dealt. |
-| Shadowdancer (Eclipse Dancer) | **Kept, Q Starfall:** every Starglass Kunai bursts into three shards at the nearest enemies. | **New, W Crossfire** (replaces Deeper Mark, a number): when you trade places with your shadow, you and the shadow each throw a fan of three kunai at the enemies nearest you. |
-| Pyromancer (Cinder Sage) | **New, W Marching Fire** (replaces Inferno Heart): Line of Fire's wall walks forward 6 m over its 5 seconds, the way you finished drawing it. | **New, Q Leaping Flame** (replaces Wildfire): each lash of Searing Chain leaps on once more, to the nearest enemy it has not yet struck (up to 8 m further), setting 1 burn. |
-| Frostbinder (Rimewarden) | **New, W Shattering Orb** (replaces Long Winter, a number): Frozen Orb, when it shatters, splits into three small orbs that drift on 4 m and shatter again for 40%. | **New, Q Frozen Lane** (replaces Glacial Shatter): Frost Lance leaves its 26 m line frozen for 4 s. Enemies crossing it are slowed 40% and take 1 Hoarfrost a second. |
-| Grovekeeper (Wildwarden) | **Kept, Q Twin Arrows:** every Sylvan Spirit looses two arrows at a time. | **New, W Rooting Song** (replaces the passive Wild Kin): while Spirit Song plays, each spirit's arrows root what they hit in place for half a second (bosses slowed instead). |
-| Ley Mage (Ley Sovereign) | **New, W Pulsing Circle** (replaces Wide Lines, a number): your Ley Circle pulses every 2 s, striking every enemy inside it for a small burst of ley. | **New, E Ley Line** (replaces Overflow, a number): Ley Step leaves a line of ley between where you left and where you land, for 4 s. Standing on it counts as standing in your circle. |
-| Corsair (Dread Captain) | **Kept, Q Loaded Chamber:** Flintlock Shot fires twice. | **New, W Jackpot Volley** (replaces the passive Weighted Dice): a roll of six also calls one free volley from the ghost ship's cannons at the enemies near you. |
+Proposed numbers (to tune on the bench): three times the form R's damage, plus 12% of the target's missing health
+(4% on a boss), growing by up to half again the longer you have been in the form.
+
+## The twelve
+
+| Subclass (job) | Ultimate, awakened | New chain reaction | Combo rotation and finisher |
+|---|---|---|---|
+| Berserker (Bloodsworn) | **Oathbreaker**: turning Crimson Oath off is an attack. Everything the Oath held you below half is let go at once, a crimson wave in front of you, harder the longer it burned. Turning it off becomes a decision. | A crescent striking a Gashed enemy spills a blood pool for 4 s: standing in it heals 2% a second and feeds your next Bloodletter | Rend, Bloodletter, Whirlwind: **Red Requiem**, the spin ends in a leaping slam that bursts every Gash on the field at once |
+| Bulwark (Dawnwarden) | **Bastion**: inside Hold the Line's ring (which stays 8 s), you can parry a blow aimed at any friend in it, and a parried blow strikes back for all of them | An enemy dragged in by Hold the Line while Sunder-struck takes a Dawn Mark; your next Cleave turns every Dawn Mark into a pillar of light | Shield Bash, Cleave, Whirlwind: **Dawnfall**, a column of light falls where you stand, stuns (not bosses) and shields every friend near for 15% of their health |
+| Samurai (Kensei) | **Saint's Memory**: the Sword Saint lasts 4 s longer, and every draw made in it is remembered: the finale replays all of them at once | Quiet Sheath sheathing on an enemy with three wounds bursts it into steel petals that wound everything within 4 m | Iai Slash, Crescent Moon, Swift Step, Iai Slash: **Thousand Cuts**, the last draw stops time for a beat and cuts every wounded enemy on screen once |
+| Sharpshooter (Dragoneye) | **Twin Wyrms**: Deadeye is drawn in 0.3 s, and held longer it nocks a second arrow: two dragons that cross where you aim | An enemy with three Wyrmmarks is Dragonmarked: Ricochet bounces only between Dragonmarked enemies and never weakens | Steady Breath, Ricochet, Evasive Roll, Deadeye: **Wyrm's Wrath**, a second dragon dives from the sky onto the first one's target |
+| Windrunner (Galewing) | **Gale Step**: R is no longer only passive. Press it to spend the Gale on a dash; every arrow you loose in the next 3 s curves to a different enemy | An enemy Headwind shoves into another enemy or a wall is Windpinned: your next five arrows on it crit | Evasive Roll, Headwind, Barrage: **Eye of the Gale**, the barrage's arrows spiral out, each to a different enemy, and the wind carries you 4 m |
+| Grovekeeper (Wildwarden) | **Old Growth**: the Spirit of the Grove lasts 4 s longer, and where you walk in it saplings spring up; its finale wakes every sapling as a spirit archer for 8 s | An enemy held by Rooting Song and struck by three spirit arrows sprouts thorns that burst on everything near it | Call Spirit, Spirit Song, Leaf on the Wind: **Wild Hunt**, every spirit pulls up its roots, charges the nearest enemy and roots again where it lands |
+| Assassin (Nightreaper) | **Swift Requiem**: Requiem's strikes come twice as fast (the Reaper sooner), the Reaper lasts 4 s longer, and Requiem's last strike leaves the Death Mark (Last Verse) on every enemy near, not just its target | An Exposed enemy killed by Shadowstrike leaves a black flower that Exposes everything within 5 m | Ambush, Shadowstrike, Death Lotus: **Night Blossom**, the lotus blooms twice, the second ring of knives opening from the enemy you struck |
+| Shadowdancer (Eclipse Dancer) | **Early Rise**: press R again to end Night's Verdict when you choose and rise where you aim (up to 10 m), throwing a starglass fan as you come up | A kunai striking a Shadowmarked enemy splits into shards that mark the enemies near it too | Cast Shadow, trade places, Starglass Kunai: **Mirror Dance**, you and every shadow throw at once, a ring of kunai crossing on the enemy |
+| Corsair (Dread Captain) | **Helm of the Dead**: the ghost ship lasts 4 s longer and sails where you point (right-click while it is out moves it, not you) | A powder cask set off by a critical hit sets off every other cask within 8 m, one after another | Grapple Hook, Flintlock Shot, Loaded Dice: **Broadside Luck**, the dice roll at least a four, and a six brings Grapple Hook back at once |
+| Pyromancer (Cinder Sage) | **Undying Flame**: the Phoenix lasts 4 s longer, and its finale (Rebirth Nova) leaves a small sun on the ground for 5 s that sets three burns a second | An enemy burning at its cap that Searing Chain strikes erupts in a pillar of fire | Flamestep, Line of Fire, Searing Chain: **Firestorm**, the wall of fire you drew closes into a ring round the farthest enemy it touched |
+| Frostbinder (Rimewarden) | **Mirror of Winter**: Winter's Edge lasts 3 s longer, and each Rime Slash leaves a mirror of ice that slashes again when you shatter the form with its finale | A frozen enemy shattered by Frost Lance freezes everything within 4 m for a second | Rimestep, Frozen Orb, Frost Lance: **Glacier**, the lance raises a wall of ice along its line that holds enemies back for 3 s |
+| Ley Mage (Ley Sovereign) | **Twin Stars**: at full Resonance Cataclysm drops two stars, the second where you aim next, and the Ascendant lasts 4 s longer | A Ley Bolt passing over a Ley Line splits into three | Ley Circle, Ley Step, Ley Bolt: **Ley Storm**, bolts circle you for 4 s and fly at whatever comes near |
+
+Each subclass also keeps its two key-skill perks from version 1 (each changes Q, W, E or R in a way you can see).
+
+## Also from Ko Ko's rules: talents that add autopilot time
+
+Talents and gear lines that only lengthen an autopilot stretch (Night's Verdict lasting longer, for one) are turned
+into unique effects of the same worth. The list is drawn up from the talent and gear tables and shown before changing.
 
 ## How it is checked
 
-- Each new perk ships with its automated check in test/jobs.test.mjs (P11): it does what it says on a dummy fight,
-  and only when advanced.
-- The bench (test/bench-dps.mjs JOB=1) is run again for all twelve. Each subclass lands near its old step-up (+35% on a
-  boss for an average player): a perk that adds damage takes the same amount back from `dmg` (P2, P12).
-- Each perk's text is shown in the skill's tooltip and on the Practice Yard's panel, marked ★ (1.74.26).
-
-## Open questions for Ko Ko
-
-- Bulwark and Assassin keep both of theirs (both already remake a key skill). Should they get one new perk each anyway,
-  so every subclass has something new?
-- Should there be a second advancement later? This proposal covers only the first.
+- Each new piece ships with its automated check (P11), only after advancing (the finales from the start).
+- The bench (test/bench-dps.mjs JOB=1 AVG=1) for all twelve; each lands near its old step-up (P2).
+- The rotations' next key lights on the bar; the Practice Yard's Job switch tries all of it.

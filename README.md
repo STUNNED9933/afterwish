@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Cooldown give-backs as a share of the cooldown (1.74.35)
+
+"skills should give percentage max cooldown reduction rather than fixed second reduced to prevent cases where the skill
+becomes effectively 0 seconds (this happens very easily with shadowdancer's d skill)". Every give-back now goes through
+one rule (world.js `cdShave`). A give-back written as seconds is that share of the skill's own cooldown at its own
+pace, taken from its full cooldown as it stands now. Hanging Blades (9 s) given back 2 s loses 22% of its cooldown:
+0.7 s once haste has it at 3 s, where before it lost 2 of its 3. This covers the follow-ups, the chain reactions,
+Battle Rhythm, Tailwind, Nightfang, the Timekeeper, the perfect parry, the Corsair's luck, the Samurai's Iai into Swift
+Step and the rest. Skills readied outright (a kill resetting one) are unchanged.
+
+What it does to strength, average player on the bench (boss damage a second): most subclasses lose 0 to 4%; the
+Bulwark 12% and the Windrunner 8%. Farming at level 75, a Warrior with no subclass kills 21 in 3 minutes where he
+killed 28, and the Berserker 39 where he killed 59.
+
+The Job Advancement proposal is now version 3 (docs/design/jobs-2.md), written to Ko Ko's rules, for him to check.
+
 ### Trails you can see on their cards, Hanging Blades up close, and an empty Practice Yard (1.74.34)
 
 **Trail cards show the trail.** "remove the try on button for trails and replace the icon with the visuals of the

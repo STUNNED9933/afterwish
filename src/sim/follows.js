@@ -210,9 +210,9 @@ export const followMethods = {
     if (!fu || !prev || prev.slot !== fu.after || this.time - prev.at > (fu.within || FOLLOW.window) || !this.abilityUnlocked(slot)) return;
     (p.fus || (p.fus = {}))[slot] = { until: this.time + FOLLOW.lasts, ids: [], once: false };
     if (p.cd) {
-      if (fu.refund && p.cd[slot] > 0) p.cd[slot] = Math.max(0, p.cd[slot] - fu.refund);
-      for (const [s, secs] of fu.back || []) if (p.cd[s] > 0) p.cd[s] = Math.max(0, p.cd[s] - secs);
-      if (fu.cdAll) for (const s in p.cd) if (s !== slot && p.cd[s] > 0) p.cd[s] = Math.max(0, p.cd[s] - fu.cdAll);
+      if (fu.refund && p.cd[slot] > 0) this.cdShave(slot, fu.refund); // (1.74.35) a share of its cooldown, as written at its own pace (world.js cdShave)
+      for (const [s, secs] of fu.back || []) if (p.cd[s] > 0) this.cdShave(s, secs);
+      if (fu.cdAll) for (const s in p.cd) if (s !== slot && p.cd[s] > 0) this.cdShave(s, fu.cdAll);
       if (fu.ready && p.cd[fu.ready] > 0) p.cd[fu.ready] = 0;
     }
     if (fu.mend && !p.dead) this.healPlayer(p.stats.maxHp * fu.mend, true);

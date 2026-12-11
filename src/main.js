@@ -8406,7 +8406,7 @@ function start(hot = {}) {
         // (1.24.2) a hero who was past the cap before Job Advancement came
         hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
         break;
-      case 'riposte': // (1.78) the parry answered
+      case 'parryRiposte': // (1.78) the parry answered
         if (!ev.ally) sfx.hit(true);
         break;
       case 'momentum': break; // (1.78) shown beside the parry key (hud) and over you (render)

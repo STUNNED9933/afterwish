@@ -105,7 +105,7 @@ export const techMethods = {
     const others = [];
     if (hasTech(p, 'chain')) for (const o of this.job3Near(src.x, src.z, 6, src).slice(0, 2)) { this.hitEnemy(o, dmg * 0.5 * exec(o), { source: 'riposte' }); others.push([Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]); }
     if (hasTech(p, 'retaliate')) for (const o of this.job3Near(p.x, p.z, 4, src)) this.hitEnemy(o, dmg * exec(o), { source: 'riposte' });
-    this.emit('riposte', { id: src.id, x: src.x, z: src.z, fx: p.x, fz: p.z, perfect: !!perfect, pts: others, wide: hasTech(p, 'retaliate') });
+    this.emit('parryRiposte', { id: src.id, x: src.x, z: src.z, fx: p.x, fz: p.z, perfect: !!perfect, pts: others, wide: hasTech(p, 'retaliate') });
   },
   /** How much more a parry breaks a guard, now. */
   postureMore() {

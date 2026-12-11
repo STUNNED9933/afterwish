@@ -900,8 +900,8 @@ export function skillEvent(r, ev, world) {
     case 'codexFx':
       codexFx(r, ev); // (1.77) the Chain Codex (render/job3fx.js)
       return true;
-    case 'riposte':
-      riposteFx(r, ev); // (1.78) the parry answered (render/job3fx.js)
+    case 'parryRiposte':
+      riposteFx(r, ev); // (1.78) the parry answered (render/job3fx.js; 'riposte' is the Frostblade's guard)
       return true;
     case 'momentum':
       momentumFx(r, ev); // (1.78)

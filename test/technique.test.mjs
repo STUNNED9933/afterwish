@@ -35,12 +35,12 @@ function setup(tech = {}, ranks = 8, cls = 'warrior', spec = 'berserker') {
   const t = setup({}, 0);
   const hp0 = t.es[0].hp;
   ok(t.parry(t.es[0], false) === 'parried', 'a blow is parried');
-  ok(hp0 - t.es[0].hp > 0 && t.evs.some((v) => v.type === 'riposte' && !v.perfect), 'and answered: the one who struck takes the riposte');
+  ok(hp0 - t.es[0].hp > 0 && t.evs.some((v) => v.type === 'parryRiposte' && !v.perfect), 'and answered: the one who struck takes the riposte');
   ok(t.p.momentum === 1 && t.p.momentumT > 0, 'a parry gives a stack of Momentum');
   const r1 = hp0 - t.es[0].hp, hp1 = t.es[0].hp;
   t.p.momentum = 0; t.p.momentumT = 0; t.es[0].state = 'recover';
   t.parry(t.es[0], true);
-  ok(hp1 - t.es[0].hp > r1 * 1.3 && t.evs.some((v) => v.type === 'riposte' && v.perfect), 'a perfect parry answers harder', `${Math.round(r1)} then ${Math.round(hp1 - t.es[0].hp)}`);
+  ok(hp1 - t.es[0].hp > r1 * 1.3 && t.evs.some((v) => v.type === 'parryRiposte' && v.perfect), 'a perfect parry answers harder', `${Math.round(r1)} then ${Math.round(hp1 - t.es[0].hp)}`);
   ok(t.p.momentum === 2, 'and gives two stacks');
   t.parry(t.es[1], true);
   ok(t.p.momentum === PARRY2.momentumMax, `Momentum holds at ${PARRY2.momentumMax}`);
@@ -103,6 +103,17 @@ function setup(tech = {}, ranks = 8, cls = 'warrior', spec = 'berserker') {
     for (const k in t.p.cd) t.p.cd[k] = 0; t.p.castLock = 0; t.w.command({ type: 'cast', slot: 'q', x: t.es[0].x, z: t.es[0].z, free: true }); t.run(0.3);
     ok(!t.p.momentum && t.evs.some((v) => v.type === 'momentum' && v.release), 'and the next skill spends it all'); }
   { const t = setup(T('shadow')); t.p.dash = { t: 0, dur: 0.3, sx: t.p.x, sz: t.p.z, ex: t.p.x - 3, ez: t.p.z, hit: new Set(), dmg: 0, refunded: false, slot: 'e', width: 0 }; t.w.hitPlayer(100, { parryable: true, src: t.es[0] }); ok(t.p.momentum === 1, 'Shadow Step: rolling through a blow gives Momentum'); }
+}
+// ---- (1.78.1) an event's name means one thing: the parry's riposte once borrowed 'riposte' (the Frostblade's guard), and
+// drew over it. No case label twice in the renderer's event switch.
+{
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(repo + '/src/render/skillfx.js', 'utf8');
+  const a = src.indexOf('switch (ev.type) {'), b = src.indexOf('switch (ev.kind) {', a);
+  const seen = new Map();
+  for (const m of src.slice(a, b).matchAll(/case '([A-Za-z0-9_]+)':/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+  const twice = [...seen].filter(([, n]) => n > 1).map(([k]) => k);
+  ok(a > 0 && b > a && twice.length === 0, "no event is drawn twice in the renderer's event switch", twice.join(', '));
 }
 console.log(`technique: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

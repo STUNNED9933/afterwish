@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Frostblade's guard drawn again (1.78.1)
+
+- **Fixed:** 1.78's riposte used the same event name as the Frostblade's guard ("riposte"), so her guard's ring of ice
+  spikes was drawn as the new parry's slash. The parry's is now its own ("parryRiposte").
+- A check in test/technique.test.mjs now fails if the renderer handles any event name twice. Principle: P11.
+
 ### The parry, made worth it, and Techniques (1.78)
 
 From the list Ko Ko agreed on: parrying "is not very satisfying or fun right now, and is usually ignored by players",

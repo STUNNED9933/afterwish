@@ -1,3 +1,4 @@
+import { MILESTONES } from './milestones.js'; // (1.93)
 import { CONFIG } from '../config.js'; // (1.28)
 import { emberForGear } from './endgame.js';
 // Rebirth (0.43): begin again from level 1, and keep what the star remembers of you.
@@ -258,6 +259,9 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     glow: glow || old.glow || null,
     talentBuilds: old.talentBuilds, // a remembered build is a preference, not power
     eternals, // (0.71)
+    // (1.93) a milestone's gift and a region's log are once a hero, not once a life
+    milestones: Array.isArray(old.milestones) ? old.milestones.slice() : MILESTONES.filter((M) => M.level <= (old.level || 1)).map((M) => M.level),
+    regionsDone: Array.isArray(old.regionsDone) ? old.regionsDone.slice() : [],
     eternalEssence: old.eternalEssence || 0,
     // (1.10) the Loom stays with the hero, like the Eternals: what is woven, Skeins, and how long the Step is
     stepLv: old.stepLv || 0, skein: old.skein || 0, threads: old.threads || [], woven: old.woven || {}, threadN: old.threadN || 0, mends: old.mends || 0, loomAutoAt: old.loomAutoAt == null ? null : old.loomAutoAt, loomKeep: old.loomKeep || [], loom: old.loom || {},

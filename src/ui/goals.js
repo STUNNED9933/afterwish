@@ -28,9 +28,13 @@ import { ENLIGHTEN, enlightOf, nextEnlighten } from '../sim/enlight.js'; // (1.7
 import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76)
 import { CODEX_ENTRIES, codexFound } from '../sim/codex.js'; // (1.77)
 import { TECH_TIERS, techPoints } from '../sim/technique.js'; // (1.78)
+import { MILESTONES, nextMilestone, milestonesHad, milestoneSays } from '../sim/milestones.js'; // (1.93)
+import { REGION_PRIZE, regionLog } from '../sim/regionlog.js'; // (1.93)
+import { REGIONS, REGION_IDS, regionBand } from '../sim/regions.js';
 
 export const GOAL_GROUPS = [
   { id: 'grow', name: 'Grow', note: 'Your hero: levels, skills and how far you have come' },
+  { id: 'explore', name: 'Explore', note: 'A log for each region of Votum: what there is to do there, and a title for doing all of it' }, // (1.93)
   { id: 'hunt', name: 'Hunt', note: 'The hardest fights, and how far into them you have gone' },
   { id: 'collect', name: 'Collect', note: 'Everything there is to find and keep' },
 ];
@@ -50,6 +54,21 @@ export function goalsFor(world) {
   const lv = p.level || 1;
 
   // ---- Grow
+  { // (1.93) level milestones: a gift at every tenth level, said beforehand
+    const M = nextMilestone(p);
+    add({ id: 'milestone', group: 'grow', name: 'Level milestones', have: milestonesHad(p), need: MILESTONES.length,
+      next: M ? `Level ${M.level}${M.job ? `, the ${M.job}` : ''}: ${milestoneSays(M)} (you are ${lv}).` : 'Every one.' });
+  }
+  // ---- Explore (1.93): a region's log, open once the hero is near its levels or has set foot in it
+  for (const rid of REGION_IDS) {
+    const L = regionLog(p, rid), Z = REGION_PRIZE[rid], band = regionBand(rid);
+    if (!L.length || !Z) continue;
+    const here = Object.keys(REGIONS[rid].maps).some((id) => id !== 'town' && (p.visited || []).includes(id));
+    const open = rid === 'greenwood' || here || (band && lv >= band[0] - 2);
+    const paid = (p.regionsDone || []).includes(rid), miss = L.find((x) => !x.done);
+    add({ id: 'log_' + rid, group: 'explore', name: REGIONS[rid].name, have: L.filter((x) => x.done).length, need: L.length, done: paid || !miss, open,
+      next: !open ? `Levels ${band[0]} to ${band[1]}.` : miss ? `${miss.name} (${miss.have} of ${miss.need}). ${miss.next} Finishing the log: the title ${Z.name}, ${Z.sand} Recasting Sand and ${Z.gold.toLocaleString('en-US')} gold.` : `Done: the title ${Z.name} is yours (the emote wheel).` });
+  }
   const pages = Object.values(BOOK_LEVELS).filter((l) => lv >= l).length, nextPage = Object.values(BOOK_LEVELS).find((l) => lv < l);
   add({ id: 'book', group: 'grow', name: 'Skill book', have: pages, need: 3, next: nextPage ? `All three pages open with your subclass, at level ${nextPage}: the Second Job (you are ${lv}).` : 'All three pages are open.' });
   { // (1.75) Enlightenment: X and C

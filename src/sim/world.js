@@ -29,7 +29,7 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
+import { RARITIES, relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
@@ -87,6 +87,8 @@ function migrateBuilds(saved) {
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven } from './items.js';
+import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
+import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
@@ -879,6 +881,10 @@ export class World {
       job1: save && 'job1' in save ? !!save.job1 : !!save && (save.level || 1) >= 6,
       imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => JSON.parse(JSON.stringify(x))) : [], // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
+      // (1.93) level milestones had (sim/milestones.js), and region logs paid for (sim/regionlog.js). A save from
+      // before has neither list: see below, where what its level is already past is made good
+      milestones: Array.isArray(save?.milestones) ? save.milestones.filter((n) => MILESTONE_AT[n]) : null,
+      regionsDone: Array.isArray(save?.regionsDone) ? save.regionsDone.filter((r) => r === 'votum' || REGION_PRIZE[r]) : [],
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
@@ -1348,6 +1354,8 @@ export class World {
       job1: !!p.job1, // (1.91)
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
+      milestones: p.milestones || [], // (1.93)
+      regionsDone: p.regionsDone && p.regionsDone.length ? p.regionsDone : undefined, // (1.93)
       bounties: p.bounties,
       bank: p.bank,
       keepsake: p.keepsake,
@@ -4983,6 +4991,7 @@ export class World {
     if (this.awZones && this.awZones.length) this.awakenStep(dt); // (1.76)
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
     if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
+    if (this.mode === 'explore') this.lookForwardStep(dt); // (1.93) milestones made good for an old hero; a region's log finished
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
@@ -6754,6 +6763,7 @@ export class World {
       this.healPlayer(p.stats.maxHp * 0.15, false);
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
+      if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
       if (p.level >= CONFIG.MAX_LEVEL) this.cinderTiers();
@@ -12517,6 +12527,65 @@ export class World {
   }
 
   /** Something for the pouch (0.32). */
+  /**
+   * (1.93) A level milestone (sim/milestones.js): once a hero, at every tenth level. A piece of gear of the hero's
+   * level for the weakest slot worn (an empty one first; an Eternal's slot last), Recasting Sand, gold, and at some an
+   * Anvil Ward. Its own roll stream, so it moves no other roll.
+   */
+  milestoneGive(level) {
+    const p = this.player, M = MILESTONE_AT[level];
+    if (!M || this.trial) return;
+    if (!Array.isArray(p.milestones)) p.milestones = milestonesOwed(level - 1).had; // (a hero from before: see lookForwardStep)
+    if (p.milestones.includes(level)) return;
+    p.milestones.push(level);
+    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : it.ilvl * RARITIES[it.rarity].mult * (1 + 0.05 * (it.plus || 0)));
+    const slot = SLOTS.slice().sort((a, b) => worth(p.equipped[a]) - worth(p.equipped[b]))[0];
+    const item = rollItem(this.streamRng('milestone', level), p.level, { weights: RARITY_ONLY(M.rarity), slot, cls: this.cls });
+    this.giveItem(item);
+    this.giveMisc('sand', M.sand);
+    if (M.ward) this.giveMisc('ward', M.ward);
+    p.gold += M.gold;
+    this.emit('milestone', { level, item, slot, sand: M.sand, gold: M.gold, ward: M.ward || 0, title: M.title || null, job: M.job || null });
+  }
+
+  /**
+   * (1.93) Twice a second for each hero out in the world: a hero from before milestones is paid what its level is
+   * already past (the Sand, gold and Wards, not the gear), once; and a region's log that is now complete
+   * (sim/regionlog.js) pays, once, and says so.
+   */
+  lookForwardStep(dt) {
+    const p = this.player;
+    if (this.trial) return;
+    if (!Array.isArray(p.milestones)) {
+      const O = milestonesOwed(p.level);
+      p.milestones = O.had;
+      if (O.had.length) {
+        this.giveMisc('sand', O.sand);
+        if (O.ward) this.giveMisc('ward', O.ward);
+        p.gold += O.gold;
+        this.emit('milestoneBack', { n: O.had.length, sand: O.sand, gold: O.gold, ward: O.ward });
+      }
+    }
+    if (this.ticks % 30) return; // (no timer kept on the hero: a field that changed every step would ride every snapshot)
+    if (!Array.isArray(p.regionsDone)) p.regionsDone = [];
+    for (const rid in REGION_PRIZE) {
+      if (p.regionsDone.includes(rid) || !regionDone(p, rid)) continue;
+      const Z = REGION_PRIZE[rid];
+      p.regionsDone.push(rid);
+      this.giveMisc('sand', Z.sand);
+      p.gold += Z.gold;
+      this.emit('regionDone', { region: rid, title: Z.name, sand: Z.sand, gold: Z.gold });
+    }
+    if (!p.regionsDone.includes('votum') && Object.keys(REGION_PRIZE).every((r) => p.regionsDone.includes(r))) {
+      const Z = ALL_REGIONS_PRIZE;
+      p.regionsDone.push('votum');
+      this.giveMisc('sand', Z.sand);
+      this.giveMisc('ward', Z.ward);
+      p.gold += Z.gold;
+      this.emit('regionDone', { region: 'votum', title: Z.name, sand: Z.sand, gold: Z.gold, ward: Z.ward });
+    }
+  }
+
   giveMisc(id, n = 1) {
     const p = this.player;
     p.misc[id] = (p.misc[id] || 0) + n;

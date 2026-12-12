@@ -39,6 +39,8 @@ import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
 import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier } from './sim/maps.js';
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
+import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
+import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
@@ -1858,6 +1860,14 @@ function start(hot = {}) {
       + (n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} here</div>` : '')
       + `<div class="at-ta">${S.here ? 'You are here.' : S.can ? 'Click to travel there.' : esc(S.why)}</div>`;
   }
+  /** (1.93) A region's log, under its map: each line counted, what is still to do, and what finishing it gives. */
+  function atlasLog(rid) {
+    const p = world.player, L = regionLog(p, rid), Z = REGION_PRIZE[rid];
+    if (!L.length || !Z) return '';
+    const n = L.filter((x) => x.done).length, paid = (p.regionsDone || []).includes(rid);
+    const rows = L.map((x) => `<li class="${x.done ? 'done' : ''}"><i>${x.done ? '✓' : ''}</i><b>${esc(x.name)}</b><span>${x.have} of ${x.need}</span>${x.done ? '' : `<small>${esc(x.next)}</small>`}</li>`).join('');
+    return `<div class="atlas-log${paid ? ' paid' : ''}"><div class="al-head"><b>Region log</b><span>${n} of ${L.length}</span><em>${paid ? `Finished: the title ${esc(Z.name)} is yours` : `Finish it for the title ${esc(Z.name)}, ${Z.sand} Recasting Sand and ${Z.gold.toLocaleString('en-US')} gold`}</em></div><ul>${rows}</ul></div>`;
+  }
   function renderAtlas(list, qm) {
     const key = `${world.map.id}|${travelStone}`;
     if (atlasAt !== key) { atlasAt = key; atlasRegion = regionOf(world.map.id); }
@@ -1876,8 +1886,9 @@ function start(hot = {}) {
         const found = st.some((x) => x.known && !x.m.safe) || rid === regionOf(world.map.id) || rid === 'greenwood';
         const here = rid === regionOf(world.map.id), quest = ids.some((id) => qm[id]), n = ids.reduce((a, id) => a + (crowd[id] || 0), 0);
         const fits = band && p.level >= band[0] - 2 && p.level <= band[1];
+        const lg = regionLog(p, rid); // (1.93) its log, counted on the medallion
         tips.set(rid, `<b class="at-tn">${esc(R.name)}</b><div class="at-tl">${band ? `Levels ${band[0]} to ${band[1]}` : ''}</div><div class="at-tb">${esc(R.land)}</div>${found ? '' : '<div class="at-tnote hard">You have not been there yet.</div>'}${n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} there</div>` : ''}<div class="at-ta">Click to open its map.</div>`);
-        return `<button type="button" class="at-region${here ? ' here' : ''}${found ? '' : ' unfound'}${fits ? ' fit' : ''}" data-rg="${rid}" style="${pct(R.at)}"><span class="at-med"><img alt="" draggable="false" src="art/${R.art}.webp"></span><b>${esc(R.name)}</b><small>${band ? `Lv ${band[0]} to ${band[1]}` : ''}</small>${quest ? '<i class="at-q" title="One of your quests needs you here">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${here ? '<i class="at-you">You</i>' : ''}</button>`;
+        return `<button type="button" class="at-region${here ? ' here' : ''}${found ? '' : ' unfound'}${fits ? ' fit' : ''}" data-rg="${rid}" style="${pct(R.at)}"><span class="at-med"><img alt="" draggable="false" src="art/${R.art}.webp"></span><b>${esc(R.name)}</b><small>${band ? `Lv ${band[0]} to ${band[1]}` : ''}${found && lg.length ? ` · ${(p.regionsDone || []).includes(rid) ? 'log ✓' : `log ${lg.filter((x) => x.done).length}/${lg.length}`}` : ''}</small>${quest ? '<i class="at-q" title="One of your quests needs you here">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${here ? '<i class="at-you">You</i>' : ''}</button>`;
       }).join('');
       box.innerHTML = `<div class="atlas-bar"><b>Votum</b><span>The mountain road, from Haven up to where the star fell</span></div>`
         + `<div class="atlas-stage world"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${meds}</div>`;
@@ -1902,7 +1913,8 @@ function start(hot = {}) {
       }).join('');
       box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span></div>`
         + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/${R.art}.webp"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${exitLines}</svg>${dots}${exitBtns}</div>`
-        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="at-n">2</i>Players there</span></div>`;
+        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="at-n">2</i>Players there</span></div>`
+        + atlasLog(rid);
     }
     box.addEventListener('click', (e) => {
       const r = e.target.closest('[data-rg]');
@@ -10142,7 +10154,8 @@ function start(hot = {}) {
       case 'levelUp': {
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
-        hud.banner(`Level ${ev.level}`, unlocked[0] || (shards === 0 ? `A skill point: rank a skill up (Shift + ${['q', 'w', 'e', 'r'].map((k) => slotKey(k)).join(', ')})` : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`));
+        const ms = nextMilestone(p), msNear = ms && !MILESTONE_AT[ev.level] && ms.level - ev.level <= 5 && ms.level - ev.level > 0; // (1.93) a milestone in sight is what the banner says
+        hud.banner(`Level ${ev.level}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : shards === 0 ? `A skill point: rank a skill up (Shift + ${['q', 'w', 'e', 'r'].map((k) => slotKey(k)).join(', ')})` : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`));
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
@@ -10150,6 +10163,32 @@ function start(hot = {}) {
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
         talentBadge();
+        break;
+      }
+      case 'milestone': { // (1.93) every tenth level: its gift, said in the middle of the screen once the level's banner has gone
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        const got = [ev.item ? ev.item.name : null, `${ev.sand} Recasting Sand`, `${ev.gold.toLocaleString('en-US')} gold`, ev.ward ? 'an Anvil Ward' : null].filter(Boolean).join(' · ');
+        const then = nextMilestone(p);
+        later(2600, () => { hud.rare(`Level ${ev.level} milestone`, got); sfx.questDone && sfx.questDone(); });
+        if (ev.title && TITLE_BY_ID[ev.title]) hud.feedText(`A new title: ${TITLE_BY_ID[ev.title].name}. Wear it from the emote wheel.`);
+        if (then) later(7000, () => hud.hint(`Next milestone, level ${then.level}: ${milestoneSays(then)}. The Journal's Goals page keeps count.`, 8));
+        hud.setGearBadge(Inventory.upgradeCount(world));
+        if (world.mode === 'explore') persist();
+        break;
+      }
+      case 'milestoneBack': // (1.93) a hero from before milestones: what its level was already past, made good once
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        later(1500, () => hud.rare('Level milestones', `Every tenth level gives a gift now. For the ${ev.n} you were already past: ${ev.sand} Recasting Sand${ev.ward ? `, ${ev.ward > 1 ? `${ev.ward} Anvil Wards` : 'an Anvil Ward'}` : ''} and ${ev.gold.toLocaleString('en-US')} gold.`));
+        if (world.mode === 'explore') persist();
+        break;
+      case 'regionDone': { // (1.93) a region's log finished: its title, and what it pays
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        const all = ev.region === 'votum', name = all ? 'Every region of Votum' : REGIONS[ev.region] ? REGIONS[ev.region].name : ev.region;
+        const got = `The title ${ev.title} · ${ev.sand} Recasting Sand · ${ev.gold.toLocaleString('en-US')} gold${ev.ward ? ' · an Anvil Ward' : ''}`;
+        hud.rare(`${name}: log finished`, got);
+        hud.feedText(`${name}: region log finished. ${got}. Wear the title from the emote wheel.`);
+        sfx.questDone && sfx.questDone();
+        if (world.mode === 'explore') persist();
         break;
       }
       case 'rankUp':

@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Something at every tenth level, and a log for every region (1.93)
+
+Ko Ko, going to bed: "please make sure the game progression is good, player have worth while goals, and you may take
+reference to other games (can mainly be maplestory) to ensure players look forward to playing the game." With the
+climb at about six hours (1.92), ten levels are 15 to 50 minutes of play, and six of the ten tens had nothing at
+their end. A region had a town, roads, a side map, a danger map, glimmers, quests and sometimes a boss, and nothing
+said how much of it you had done.
+- **Level milestones (sim/milestones.js).** Every tenth level gives a gift, once a hero: a piece of gear of your
+  level for your weakest slot (Mythic at 10 and 20; Ancient at 40, 50, 70, 80, 90; an Immortal at 30, 60 and 100,
+  the job levels), Recasting Sand (2 at level 10, rising to 20 at 100: 110 in all), gold (600 a ten levels), an
+  Anvil Ward at 50 and at 100, and a title at 30, 60 and 100: Roadworn, Far-Travelled, Hundredfold. It is said
+  beforehand: from five levels out the level-up banner counts down to it and says what it gives, and the Journal's
+  Goals page lists the next one. When it comes it has the middle of the screen, then a line says what the next is.
+- **A hero from before** is given the Sand, gold and Wards of the milestones its level is already past, once, with a
+  notice (not the gear: a level 20 piece is no gift at level 80).
+- **Region logs (sim/regionlog.js).** Each of the seven regions has a log: find its town, walk its road and side
+  maps, finish its townsfolk's quests, read its glimmers, beat its boss (the Marches, Gloomcap and the Starfall
+  have one) and set foot on its danger map. The danger map is ten to thirty levels above the rest, so a log is
+  finished by coming back stronger. The log is on the region's page of the Waygate's map, each line counted, with
+  what is still to do; the world page shows "log 3/5" under each region; the Journal's Goals page has a new
+  group, Explore, with all seven (pin one to put it on the tracker).
+- **Finishing a log** pays once (6 to 20 Sand, 1,500 to 8,000 gold) and gives a title other players see:
+  Greenwood Wayfarer, Charwick's Own, Hearth-Guest, Of Good Account, Wick-Blessed, Fair-Winded, Watch-Keeper.
+  All seven: Wayfarer of Votum, and an Anvil Ward.
+- Both are kept through a rebirth (once a hero, not once a life). Nothing here is bought.
+- For Ko Ko to decide: the titles' names are mine; say if any should change. Bag tokens can join the milestones
+  when bags grow by token (next).
+- Tests: test/lookforward.test.mjs (56).
+
 ### A town for every region, and the climb to 100 timed with a hero that plays (1.92)
 
 Ko Ko, in the world map redesign doc: "full towns would be good", and to "the Waygate reaches only towns once every

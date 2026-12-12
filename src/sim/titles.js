@@ -44,6 +44,14 @@ for (const spec of Object.keys(CODEX_ENTRIES)) TITLES.push({ id: 'codex_' + spec
 TITLES.push({ id: 'codex_all', name: 'Keeper of the Codex', how: `Find every entry in the Chain Codex (${CODEX_ALL})`, ok: (p) => codexTotal(p) >= CODEX_ALL });
 // (1.46) the Wishing Shop's titles (sim/shop.js)
 for (const z of PRIZES) if (z.kind === 'title') TITLES.push({ id: 'shop_' + z.ref, name: z.title, how: 'The Wishing Shop (the pause menu)', ok: (p) => shopHas(p, z.id) });
+// (1.93) the level milestones' titles (sim/milestones.js), and one for each region's finished log (sim/regionlog.js)
+import { MILESTONES } from './milestones.js';
+import { REGION_PRIZE, ALL_REGIONS_PRIZE } from './regionlog.js';
+import { REGIONS } from './regions.js';
+const MILESTONE_TITLE = { roadworn: 'Roadworn', fartravelled: 'Far-Travelled', hundredfold: 'Hundredfold' };
+for (const M of MILESTONES) if (M.title) TITLES.push({ id: M.title, name: MILESTONE_TITLE[M.title], how: `Reach level ${M.level}: the ${M.job}`, ok: (p) => (p.milestones || []).includes(M.level) });
+for (const rid in REGION_PRIZE) TITLES.push({ id: REGION_PRIZE[rid].title, name: REGION_PRIZE[rid].name, how: `Finish the region log of ${REGIONS[rid].name} (on the region's map)`, ok: (p) => (p.regionsDone || []).includes(rid) });
+TITLES.push({ id: ALL_REGIONS_PRIZE.title, name: ALL_REGIONS_PRIZE.name, how: 'Finish the region log of all seven regions', ok: (p) => (p.regionsDone || []).includes('votum') });
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 export const hasTitle = (p, id) => !!TITLE_BY_ID[id] && TITLE_BY_ID[id].ok(p);
 /** The name of the title this hero wears, or '' (one they no longer hold shows nothing). */

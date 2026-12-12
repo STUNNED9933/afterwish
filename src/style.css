@@ -3949,6 +3949,21 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 .atlas-key .at-pip.k-danger::after { font-size: 8px; }
 .atlas-key .at-pip.k-boss, .atlas-key .at-pip.k-town { width: 15px; height: 15px; font-size: 10px; }
 .atlas-key .at-n { position: static; }
+/* (1.93) a region's log, under its map */
+.atlas-log { border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 10px 12px; background: rgba(14, 16, 24, 0.55); }
+.atlas-log.paid { border-color: rgba(159, 224, 176, 0.45); }
+.atlas-log .al-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.atlas-log .al-head b { font: 600 15px var(--display, var(--body)); color: var(--bone); }
+.atlas-log .al-head span { font-size: 12px; color: var(--gold); }
+.atlas-log .al-head em { font-style: normal; font-size: 12px; color: var(--muted); margin-left: auto; }
+.atlas-log ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 18px; }
+.atlas-log li { display: grid; grid-template-columns: 16px 1fr auto; grid-template-areas: 'tick name n' '. next next'; column-gap: 6px; align-items: baseline; font-size: 13px; }
+.atlas-log li > i { grid-area: tick; font-style: normal; color: #9fe0b0; width: 13px; height: 13px; border: 1.5px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font-size: 11px; line-height: 11px; text-align: center; align-self: center; }
+.atlas-log li.done > i { border-color: #9fe0b0; }
+.atlas-log li > b { grid-area: name; font-weight: 500; color: #e6eaf4; }
+.atlas-log li.done > b { color: var(--muted); }
+.atlas-log li > span { grid-area: n; font-size: 12px; color: var(--muted); }
+.atlas-log li > small { grid-area: next; font-size: 12px; color: #aab3c8; }
 /* its tooltip */
 .at-tn { font-size: 15px; }
 .at-tk { margin-left: 8px; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: var(--muted); }

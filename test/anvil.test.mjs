@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const near = (a, b, d) => Math.abs(a - b) <= d;
 const hero = (rarity = 6, extra = {}, seed = 21) => {
-  const save = Object.assign(geared('warrior', 100, rarity), { gold: 1e12, scrap: 1e12, quests: { anvil: { s: 'done', n: 1 } } }, extra);
+  const save = Object.assign(geared('warrior', 100, rarity), { gold: 1e12, scrap: 1e12, quests: { anvil: { s: 'done', n: 1 } }, milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] /* (1.93) had already: no Sand or Wards made good in the middle of a count */ }, extra);
   return new World({ seed, mode: 'explore', cls: 'warrior', save });
 };
 const pull = (w) => { const ev = w.events.slice(); w.events.length = 0; return ev; };

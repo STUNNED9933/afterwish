@@ -160,6 +160,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ready for a playtest: a Feedback button, a quiet log, a Playtester title, and fresh starts online (1.86)
+
+Ko Ko: "i need feedback on where we could improve ... from other real players". Not a public launch: a small,
+invited playtest on the server world, with its passcode shared only with testers.
+- **Send feedback (top left, on a playtest server).** Pick what it is (a bug, something confusing, an idea, or
+  something you loved) and write a few words. The server adds who sent it, where they were, their class and level;
+  the game adds its frame rate, the screen size, the graphics setting and the quest being followed, so "it lagged
+  here" or "I got lost" comes with the place and the machine. One every 20 seconds, up to 1,200 characters. The
+  dialog stays open until the server has it, and says why if it could not send.
+- **A quiet log of each visit (server).** When a tester leaves, one line: how long they stayed, the levels from and
+  to, the places they went, where they stopped, what felled them, the quests and bosses finished, and the quests
+  still open. Nothing else is recorded. Both go next to the accounts, as feedback.jsonl and sessions.jsonl.
+- **tools/playtest-report.mjs** turns the two into a short report: visits and testers, median visit length, how far
+  testers got, where visits ended, the quests open when they stopped (the likeliest walls), what felled them, the
+  classes played, and everything testers wrote, grouped by kind.
+- **The Playtester title.** Every hero who joins while the server is a playtest earns it, and keeps it afterwards.
+  The game says so a few seconds after arriving.
+- **Online characters start fresh.** Bringing a character over from a browser save is closed (as Ko Ko chose), so
+  every tester starts level. The server can open it again with IMPORT=on; a playtest ends with PLAYTEST=off. Both are
+  in the runbook (section 4b).
+- **How many players.** Measured with tools/perf/serverbench.mjs on a slow test machine: 24 players take 5.2 ms of a
+  50 ms step on average (12.5 ms at the worst 1%); 40 take 9.5 ms (25.6 ms, with worst steps of 44 ms) and send
+  1.4 MB/s. 24 stays the limit: plenty for a playtest, and going past about 32 needs work on the server first.
+- A space typed in a text box near a fishing pool no longer casts the line.
+
 ### Clicks that land, chests on dry ground, thieves that turn, and subclass cards worth framing (1.85)
 
 Ko Ko's notes from this afternoon.

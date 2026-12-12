@@ -16,7 +16,15 @@
 //   ACCOUNTS            'required' (default once sign-in is set up: only online characters may join)
 //                       or 'optional' (signed-in players get online characters, others bring their own)
 //   STATE_DIRECTORY     where accounts are kept (systemd sets it: /var/lib/afterwish); DATA_DIR otherwise
+// The playtest (1.86):
+//   PLAYTEST            'on' (default) makes every hero that joins a Playtester (a title, kept for good); 'off' stops it
+//   IMPORT              'on' lets a signed-in player bring their browser's characters over once (off by default since
+//                       1.86: online characters start fresh, so everything on the server was earned on it)
+//   Feedback (the in-game button) and one line per visit go to feedback.jsonl and sessions.jsonl in the state
+//   directory. Read them with `node tools/playtest-report.mjs <that directory>` (docs/ops/server-runbook.md).
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { WebSocketServer, WebSocket } from 'ws';
 import { ServerWorld, SERVER_LIMITS } from '../src/net/shards.js';
@@ -36,9 +44,19 @@ const BURST = 240, REFILL = 90; // messages: a burst, then this many a second (m
 const BACKLOG = 256 * 1024; // bytes waiting to go out before a connection counts as backed up
 
 // Accounts (0.57): on once a way to sign in is set up.
-const AUTH = { googleId: process.env.GOOGLE_CLIENT_ID || '', discordId: process.env.DISCORD_CLIENT_ID || '', discordSecret: process.env.DISCORD_CLIENT_SECRET || '', publicUrl: process.env.PUBLIC_URL || '' };
+const AUTH = { googleId: process.env.GOOGLE_CLIENT_ID || '', discordId: process.env.DISCORD_CLIENT_ID || '', discordSecret: process.env.DISCORD_CLIENT_SECRET || '', publicUrl: process.env.PUBLIC_URL || '', allowImport: process.env.IMPORT === 'on' }; // (1.86) allowImport
 const accountsOn = !!(AUTH.googleId || (AUTH.discordId && AUTH.discordSecret));
-const accounts = accountsOn ? new AccountStore(process.env.STATE_DIRECTORY || process.env.DATA_DIR || new URL('./data', import.meta.url).pathname) : null;
+const STATE_DIR = process.env.STATE_DIRECTORY || process.env.DATA_DIR || new URL('./data', import.meta.url).pathname;
+const accounts = accountsOn ? new AccountStore(STATE_DIR) : null;
+// (1.86) the playtest log: a line a feedback, a line a visit (appended; never read back by the server)
+const logTo = (kind, data) => {
+  try {
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.appendFile(path.join(STATE_DIR, kind === 'feedback' ? 'feedback.jsonl' : 'sessions.jsonl'), JSON.stringify(data) + '\n', () => {});
+  } catch (err) {
+    console.error('playtest log failed', err && err.message);
+  }
+};
 
 const world = new ServerWorld({
   accounts,
@@ -48,6 +66,8 @@ const world = new ServerWorld({
   passcode: PASSCODE,
   maxPlayers: Number(process.env.MAX_PLAYERS) || SERVER_LIMITS.players,
   havenMax: Number(process.env.HAVEN_MAX) || SERVER_LIMITS.haven,
+  playtest: process.env.PLAYTEST !== 'off', // (1.86)
+  onLog: logTo,
   send(ws, msg) {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
   },
@@ -94,7 +114,7 @@ const httpServer = http.createServer(async (req, res) => {
   if (api && (await api(req, res, ipOf(req)))) return;
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
     return;
   }
   res.writeHead(404);

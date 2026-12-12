@@ -15,6 +15,7 @@ const best = (p) => (p.breach && p.breach.best) || 0;
 import { PRIZES, shopHas } from './shop.js';
 import { TROVES, TROVE_SPECS, troveDone } from './troves.js'; // (1.74)
 export const TITLES = [
+  { id: 'playtester', name: 'Playtester', how: 'Play in the first playtest (and help shape the game)', ok: (p) => !!p.tester }, // (1.86) Ko Ko: testers keep their progress, and a title
   { id: 'wishstruck', name: 'Wishstruck', how: 'Find a Wishstruck piece (the long shot on any kill near your level)', ok: (p) => (p.struck || 0) >= 1 }, // (1.32)
   { id: 'starfavoured', name: 'Star-Favoured', how: 'Find five Wishstruck pieces', ok: (p) => (p.struck || 0) >= 5 }, // (1.32)
   { id: 'sleepless', name: 'Sleepless', how: 'Beat any boss on Nightmare', ok: (p) => nmBeaten(p) >= 1 },

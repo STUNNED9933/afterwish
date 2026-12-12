@@ -37,6 +37,7 @@ export function cleanSave(cls, save) {
  * address, for Discord's redirect). Returns (req, res) => true if it answered.
  */
 export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => Date.now() }) {
+  const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport }); // (1.86) and whether the one-time import is open here
   const getKeys = googleKeys(fetchFn);
   const pending = new Pending(now);
   const discord = { clientId: cfg.discordId, secret: cfg.discordSecret, redirect: `${(cfg.publicUrl || '').replace(/\/+$/, '')}/auth/discord/callback` };
@@ -87,10 +88,10 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         if (body.mode === 'link') {
           if (!me) return send(401, { error: 'Sign in first, then add Google.' });
           const r = store.link(me.id, 'google', who.sub);
-          return r.ok ? send(200, { account: store.summary(me) }) : send(409, { error: r.reason });
+          return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
         }
         const a = store.signIn('google', who.sub, who.name);
-        return send(200, { session: store.newSession(a.id), account: store.summary(a) });
+        return send(200, { session: store.newSession(a.id), account: sum(a) });
       }
       if (p === '/auth/discord/begin') {
         if (!discord.clientId || !discord.secret || !cfg.publicUrl) return send(400, { error: 'Discord sign-in is not set up on this server.' });
@@ -103,21 +104,23 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         const t = pending.take(String(body.ticket || ''));
         if (!me || !t || t.kind !== 'link' || t.account !== me.id) return send(400, { error: 'That did not work. Try adding Discord again.' });
         const r = store.link(me.id, 'discord', t.pid);
-        return r.ok ? send(200, { account: store.summary(me) }) : send(409, { error: r.reason });
+        return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
       }
       if (p === '/auth/logout') {
         if (token) store.endSession(token[1]);
         return send(200, { ok: true });
       }
       if (!me) return send(401, { error: 'Your sign-in has run out. Sign in again.' });
-      if (p === '/account') return send(200, { account: store.summary(me) });
+      if (p === '/account') return send(200, { account: sum(me) });
       if (p === '/account/import') {
+        // (1.86) closed unless IMPORT=on: online characters start fresh, so everything on the server was earned on it
+        if (!cfg.allowImport) return send(410, { error: 'Bringing characters over from a browser is closed: online characters start fresh here.' });
         const r = store.importOnce(me.id, body.saves, body.wallet, cleanSave);
-        return r.ok ? send(200, { account: store.summary(me), classes: r.classes }) : send(409, { error: r.reason });
+        return r.ok ? send(200, { account: sum(me), classes: r.classes }) : send(409, { error: r.reason });
       }
       if (p === '/account/unlink') {
         const r = store.unlink(me.id, String(body.provider));
-        return r.ok ? send(200, { account: store.summary(me) }) : send(409, { error: r.reason });
+        return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
       }
       return send(404, { error: 'No such thing.' });
     } catch (err) {

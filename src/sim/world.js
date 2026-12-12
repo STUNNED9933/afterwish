@@ -813,6 +813,7 @@ export class World {
       cacheTokens: Math.max(0, Math.floor(Number(save?.cacheTokens) || 0)), // (1.28) Iron Caches on the house
       cachePity: Object.assign({}, save?.cachePity), // (1.28) openings since the last piece of each cache's floor
       struck: Math.max(0, Math.floor(Number(save?.struck) || 0)), struckDry: Math.max(0, Math.floor(Number(save?.struckDry) || 0)), // (1.32) Wishstruck finds, and kills since the last
+      tester: !!save?.tester, // (1.86) played in the first playtest: its title
       beyondShards: rv.beyondShards, // ...and the next Beyond point
       beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
@@ -1274,7 +1275,7 @@ export class World {
       skillShards: p.skillShards || 0,
       cacheTokens: p.cacheTokens || 0,
       cachePity: p.cachePity || {},
-      struck: p.struck || 0, struckDry: p.struckDry || 0,
+      struck: p.struck || 0, struckDry: p.struckDry || 0, tester: p.tester || undefined, // (1.86)
       beyondShards: p.beyondShards || 0,
       rankV: 2, // (1.28) five ranks a skill
       beyond: p.beyond || 0, // (1.8)

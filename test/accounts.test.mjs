@@ -97,7 +97,8 @@ function idToken(claims, key = privateKey) {
     return json({}, false);
   };
   const realNow = Date.now;
-  const api = createApi({ store, cfg: { googleId: 'gid', discordId: 'did', discordSecret: 'shh', publicUrl: 'https://play.example' }, originOk: (o) => o === 'http://localhost:5000', fetchFn: fakeFetch, now: () => NOW });
+  const apiCfg = { googleId: 'gid', discordId: 'did', discordSecret: 'shh', publicUrl: 'https://play.example' };
+  const api = createApi({ store, cfg: apiCfg, originOk: (o) => o === 'http://localhost:5000', fetchFn: fakeFetch, now: () => NOW });
   const srv = http.createServer(async (req, res) => {
     if (!(await api(req, res, 'test'))) {
       res.writeHead(404);
@@ -145,7 +146,10 @@ function idToken(claims, key = privateKey) {
   const dsess = /"session":"([^"]+)"/.exec(cb3.data.html);
   check('signing in with Discord now reaches the same account', !!dsess && (await req('/account', { session: dsess[1] })).data.account.name === 'Ko');
   check('Discord sign-in refused when Discord says no', /did not accept/.test((await req(`/auth/discord/callback?code=nope&state=${new URL((await req('/auth/discord/begin', { method: 'POST', body: { mode: 'login' } })).data.url).searchParams.get('state')}`, { origin: undefined })).data.html));
-  // the import
+  // the import: (1.86) closed unless the server says IMPORT=on (online characters start fresh)
+  const shutIm = await req('/account/import', { method: 'POST', session: S, body: { saves: { warrior: geared('warrior', 60, 4) } } });
+  check('(1.86) the one-time import is closed by default, and the account says so', shutIm.status === 410 && (await req('/account', { session: S })).data.account.importOpen === false && !store.getChar(store.bySession(S).id, 'warrior'));
+  apiCfg.allowImport = true;
   const im = await req('/account/import', { method: 'POST', session: S, body: { saves: { warrior: geared('warrior', 60, 4), mage: { level: 'lots', hacked: true }, notaclass: { level: 5 } }, wallet: { gold: 1234, tickets: 9, rebirths: 1 } } });
   check('the import brings real saves, and drops anything that is not one', im.status === 200 && im.data.classes.join() === 'warrior' && im.data.account.chars.warrior.level === 60 && im.data.account.wallet.gold === 1234, JSON.stringify(im.data).slice(0, 200));
   const im2 = await req('/account/import', { method: 'POST', session: S, body: { saves: { warrior: geared('warrior', 100, 6) } } });

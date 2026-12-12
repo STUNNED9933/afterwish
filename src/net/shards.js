@@ -29,6 +29,8 @@ const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
 // full Haven opens another, so a crowd never costs anyone frames: each hero in view is ~15 draws).
 /** (0.99.9) Maps everyone shares, like Haven (see hubKey). */
 const HUBS = ['town', 'verge', 'sunmere']; // (1.7) and Lacuna's town
+/** (1.86) The Feedback button: what it may say, how long, how often. */
+export const FEEDBACK = { kinds: ['bug', 'confusing', 'idea', 'loved'], len: 1200, gap: 20 };
 export const SERVER_LIMITS = { players: 24, perCopy: 8, haven: 16, chatLen: 140, chatGap: 0.6, partyMax: CONFIG.PARTY_MAX, msgBytes: 64 * 1024 };
 
 /** The same, checked, from a browser's description of its classes. */
@@ -53,7 +55,12 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null }) {
+  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null }) {
+    // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
+    // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
+    // what felled them, where they stopped). Nothing about the person but the account's id and the hero's name.
+    this.playtest = !!playtest;
+    this.onLog = typeof onLog === 'function' ? onLog : null;
     this.trialApi = String(trialApi || '').replace(/\/+$/, ''); // (0.60) the Weekly Echo boards, for their rewards and titles
     this.fetcher = fetcher || (typeof fetch === 'function' ? fetch : null);
     Object.assign(this, { send, close, congested, passcode: String(passcode || ''), name });
@@ -102,6 +109,43 @@ export class ServerWorld {
       this.send(conn, { t: 'pong', at: msg.at });
     } else if (msg.t === 'bye') this.leave(conn, true);
     else if (msg.t === 'weekly') this.weekly(pl, msg.token);
+    else if (msg.t === 'feedback') this.feedback(pl, msg);
+  }
+
+  /** (1.86) A tester's word from the Feedback button: what kind, what they wrote, and where they were. */
+  feedback(pl, msg) {
+    const tell = (m) => this.send(pl.conn, Object.assign({ t: 'feedback' }, m));
+    const now = Date.now();
+    if (now - (pl.feedbackAt || 0) < FEEDBACK.gap * 1000) return tell({ ok: false, why: 'One moment: thank you for the last one.' });
+    const text = String(msg.text || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, FEEDBACK.len);
+    if (text.length < 3) return tell({ ok: false, why: 'Write a few words first.' });
+    const kind = FEEDBACK.kinds.includes(msg.kind) ? msg.kind : 'idea';
+    const c = msg.ctx && typeof msg.ctx === 'object' ? msg.ctx : {};
+    const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+    const ctx = { fps: num(c.fps, 0, 500), w: num(c.w, 0, 10000), h: num(c.h, 0, 10000), gfx: String(c.gfx || '').slice(0, 16), ua: String(c.ua || '').slice(0, 160), quest: String(c.quest || '').slice(0, 60) };
+    const { w, p, cls } = this.heroOf(pl);
+    pl.feedbackAt = now;
+    if (this.onLog) this.onLog('feedback', { at: new Date(now).toISOString(), acct: pl.accountId || null, name: pl.name, cls, kind, text, map: w ? w.map.id : null, level: p ? p.level : null, hp: p ? Math.round((p.hp / p.stats.maxHp) * 100) : null, ...ctx });
+    tell({ ok: true });
+  }
+
+  /** (1.86) A player's hero as it stands: its copy's world, its player and its class. */
+  heroOf(pl) {
+    const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid);
+    if (!h) return { w, p: null, cls: null };
+    return h === w.cur ? { w, p: w.player, cls: w.cls } : { w, p: h.player, cls: h.cls };
+  }
+
+  /** (1.86) The playtest log: what a visit was, once it is over. */
+  logSession(pl) {
+    if (!this.onLog || !pl.log) return;
+    const L = pl.log, { w, p, cls } = this.heroOf(pl);
+    const open = p && p.quests ? Object.entries(p.quests).filter(([, q]) => q && (q.s === 'active' || q.s === 'ready')).map(([id, q]) => id + (q.s === 'ready' ? ':ready' : '')).slice(0, 12) : [];
+    this.onLog('session', {
+      at: new Date(L.start).toISOString(), mins: Math.round((Date.now() - L.start) / 6000) / 10, acct: pl.accountId || null, name: pl.name, cls,
+      lvlFrom: L.lvl0, lvlTo: p ? p.level : L.lvl0, maps: [...L.maps], quitMap: w ? w.map.id : null, deaths: L.deaths, quests: L.quests, bosses: L.bosses, open,
+    });
+    pl.log = null;
   }
 
   /**
@@ -171,7 +215,7 @@ export class ServerWorld {
     this.byConn.set(conn, pid);
     this.partyRejoin(pl); // (1.12.10) back in your party, before Haven is picked (so it's theirs)
     const cls = CLASSES[hello.cls] ? hello.cls : 'warrior';
-    this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone });
+    this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined }); // (1.86) playtest: the Feedback button shows
     let save = hello.save && typeof hello.save === 'object' ? hello.save : null;
     let gold = hello.gold, tickets = hello.tickets;
     let echo = null; // (1.5) an account's Lacuna echo
@@ -211,6 +255,12 @@ export class ServerWorld {
     if (home) this.moves.push({ pid: pl.pid, copy: pl.copy, to: KEEP.map, from: null, extra: null }); // (0.99.10) logging in: the middle of the keep
     if (!pl.alone && !home) this.chatAll(`${name} arrived in Haven.`);
     this.rosterDirty = true;
+    // (1.86) the playtest: a Playtester (kept with the hero), and the start of this visit's line in the log
+    try {
+      const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid), p = h ? (h === w.cur ? w.player : h.player) : null;
+      if (p && this.playtest && !p.tester) p.tester = true;
+      pl.log = { start: Date.now(), lvl0: p ? p.level : 1, maps: new Set([w ? w.map.id : 'town']), deaths: {}, quests: [], bosses: [] };
+    } catch { pl.log = null; }
   }
 
   /**
@@ -303,6 +353,7 @@ export class ServerWorld {
       if (h) w.as(h, () => w.ringPay());
     }
     if (polite || pl.accountId) this.sendSave(pl, true); // (an online character is kept even if they just vanish)
+    this.logSession(pl); // (1.86) the playtest log
     this.partyOffline(pl); // (1.12.10) gone for now, still in the party
     for (const party of this.parties.values()) if (party.asks) party.asks.delete(pid); // (1.13.4)
     for (const other of this.players.values()) other.invites.delete(pid);
@@ -405,6 +456,7 @@ export class ServerWorld {
       copy.world.arriveHero(h, from);
     }
     pl.copy = copy;
+    if (pl.log && copy.world && copy.world.map && pl.log.maps.size < 40) pl.log.maps.add(copy.world.map.id); // (1.86) the playtest log: where they went
     pl.memo = {}; // the next update is a full one: a new map
     if (hello.hp != null) {
       const h = copy.world.heroByPid(pl.pid);
@@ -827,6 +879,13 @@ export class ServerWorld {
               this.nmTopAt = 0;
               this.rosterDirty = true;
             }
+          }
+          if (pl.log) {
+            // (1.86) the playtest log: where they went, what felled them, what they finished
+            if (ev.type === 'mapChange' && pl.log.maps.size < 40) pl.log.maps.add(w.map.id);
+            else if (ev.type === 'playerDeath' && ev.hero === h.pid) { const f = String(ev.foe || 'unknown').slice(0, 40); pl.log.deaths[f] = (pl.log.deaths[f] || 0) + 1; }
+            else if (ev.type === 'quest' && ev.what === 'claimed' && ev.hero === h.pid && pl.log.quests.length < 40) pl.log.quests.push(ev.id);
+            else if (ev.type === 'death' && ev.boss && pl.log.bosses.length < 40) pl.log.bosses.push(ev.enemyType);
           }
           if (ev.type === 'mapChange' || !eventFor(ev, h.pid)) continue;
           // a hero coming or going in Haven is someone passing through, not a party member

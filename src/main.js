@@ -267,6 +267,7 @@ function start(hot = {}) {
   const GFX_STEPS = ['high', 'medium', 'low', 'lowest'];
   const GFX_NAMES = { high: 'High', medium: 'Medium', low: 'Low', lowest: 'Very low' };
   const gfx = { level: settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics, t: 0, frames: 0, warm: 3, drops: 0 };
+  let fbFps = 60; // (1.86) the frame rate, smoothed, for the Feedback button
   renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
   if (softGPU) {
     const w = document.getElementById('gpu-warn');
@@ -4756,6 +4757,7 @@ function start(hot = {}) {
     else if (net) for (const f of net.room.friends.values()) ping = Math.max(ping, f.rtt || 0);
     const players = net && net.server ? (net.roster ? net.roster.players.length : 1) : net && net.role === 'host' ? world.heroes.length : world.allies().length + 1;
     hud.setRoom(net ? { code: net.code, players, host: net.role === 'host', server: !!net.server, alone: !!net.alone, ping: Math.round(ping), relay } : null);
+    $('playtest-pill').classList.toggle('hidden', !(net && net.server && net.playtest)); // (1.86) on a playtest server: Send feedback
   }
   function openMp() {
     $('mp').classList.remove('rooms-only'); // (1.9.41) the Play online page (Private room makes it its own, after this)
@@ -4938,7 +4940,8 @@ function start(hot = {}) {
     world.step = () => {};
     world.cur.name = name;
     world.alliesList = [];
-    net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
+    net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, playtest: !!welcome.playtest, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
+    if (welcome.playtest) setTimeout(() => hud.feedText('Welcome to the playtest. The Playtester title is yours to wear (Emotes, then Titles). Send feedback is at the top left.'), 4000); // (1.86)
     if (welcome.server && typeof target === 'string' && /^wss?:/.test(target)) {
       // (1.9.23) the ping as League shows it: the network alone, measured off the page (net/probe.js)
       const mine = net;
@@ -5086,6 +5089,11 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'feedback') { // (1.86) the server's answer to the Feedback button
+      if (msg.ok) { hud.feedText('Feedback sent. Thank you: every one is read.'); closeConfirm(); }
+      else feedbackSay(msg.why || 'That did not send. Try again in a moment.');
+      return;
+    }
     if (msg.t === 'weekly') {
       if (msg.error) hud.feedText(msg.error);
       else if (msg.title && !msg.weeks) hud.feedText(`Your Weekly Echo title: ${msg.title}`);
@@ -5667,7 +5675,7 @@ function start(hot = {}) {
     }
     // the one-time import
     const here = localChars();
-    const canImport = !a.imported && here.length > 0;
+    const canImport = a.importOpen !== false && !a.imported && here.length > 0; // (1.86) closed on the server unless it says otherwise
     $('acct-import').classList.toggle('hidden', !canImport);
     if (canImport) {
       $('acct-import-desc').textContent = `Once only, so do it from the browser with your most progress. This browser has: ${here.join(', ')}; ${account.gold} gold and ${account.tickets} shards. They become your online characters (any you have started online are replaced), and copies stay in this browser for playing offline.`;
@@ -6083,6 +6091,43 @@ function start(hot = {}) {
   function closeConfirm() {
     const box = $('confirm-modal');
     if (box) box.classList.add('hidden');
+  }
+
+  // (1.86) Ko Ko: "i need feedback on where we could improve ... from other real players". The playtest's Feedback
+  // button: what kind (a bug, something confusing, an idea, something loved) and a few words. The server adds where the
+  // hero is and how far along; the game adds the frame rate, the screen and the quest followed. Saved on the server
+  // (feedback.jsonl) for Ko Ko to read.
+  const FEEDBACK_KINDS = [['bug', 'A bug'], ['confusing', 'Confusing'], ['idea', 'An idea'], ['loved', 'Loved it']];
+  function feedbackSay(t) { const el = $('fb-say'); if (el) el.textContent = t; }
+  function openFeedback() {
+    if (!net || !net.server) return;
+    let kind = 'bug';
+    confirmModal({
+      title: 'Send feedback',
+      html: `<p class="fb-lead">What happened, or what would make it better? Where you are and your level are sent with it.</p><div class="fb-kinds" role="radiogroup" aria-label="What kind">${FEEDBACK_KINDS.map(([k, l], i) => `<button type="button" class="fb-kind${i === 0 ? ' on' : ''}" role="radio" aria-checked="${i === 0}" data-kind="${k}">${l}</button>`).join('')}</div><textarea id="fb-text" maxlength="1200" rows="5" placeholder="A few words is plenty."></textarea><div id="fb-say" class="fb-say" role="status"></div>`,
+      ok: 'Send',
+      arm: 300,
+      onOk: () => {},
+    });
+    const box = $('confirm-modal');
+    box.querySelectorAll('.fb-kind').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      kind = b.dataset.kind;
+      box.querySelectorAll('.fb-kind').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+    }));
+    const ta = $('fb-text');
+    setTimeout(() => ta && ta.focus(), 50);
+    const yes = box.querySelector('[data-act="yes"]');
+    // the modal closes itself on Send: here it stays open until the server says it has it
+    yes.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const text = (ta.value || '').trim();
+      if (text.length < 3) return feedbackSay('Write a few words first.');
+      const q = hud.trailQuests && hud.trailQuests[0];
+      net.room.send({ t: 'feedback', kind, text, ctx: { fps: Math.round(fbFps), w: innerWidth, h: innerHeight, gfx: gfx.level, ua: navigator.userAgent, quest: q || '' } });
+      feedbackSay('Sending...');
+    }, true);
   }
 
   /** (1.9.53) Keep going's countdown to the next Night, with a button to stop it (n 0: take it away). */
@@ -6852,6 +6897,7 @@ function start(hot = {}) {
   $('btn-journal').addEventListener('click', () => actions.toggleJournal());
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
+  $('btn-feedback').addEventListener('click', () => openFeedback()); // (1.86) the playtest's Feedback button
   $('btn-emotes').addEventListener('click', () => { if (mode === 'play') toggleEmoteWheel(); }); // (1.13.8)
   { // (1.13.8) the Immortal-scrap check, on or off
     const ai = $('ask-imm');
@@ -7030,6 +7076,7 @@ function start(hot = {}) {
   }
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || e.repeat || mode !== 'play' || !world || !world.player || world.player.dead) return;
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; // (1.86) a space typed in a box (feedback, a name) is a space
     const p = world.player;
     if (p.fishing) { e.preventDefault(); e.stopImmediatePropagation(); if (p.fishing.state === 'bite' || p.fishing.state === 'fight') applyNow({ type: 'fish' }); return; }
     const near = performance.now() < fishAgain && world.interactable ? world.interactable() : null;
@@ -10299,6 +10346,7 @@ function start(hot = {}) {
       }
     }
     const rawDt = Math.max(0, (now - last) / 1000);
+    if (rawDt > 0 && rawDt < 1) fbFps = fbFps * 0.97 + (1 / rawDt) * 0.03; // (1.86)
     if ((moodT -= rawDt) <= 0) {
       moodT = 0.5;
       musicMood(); // (0.72)

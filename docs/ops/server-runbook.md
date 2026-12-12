@@ -162,7 +162,39 @@ around (a private Haven, `town~<pid>`, off the player list, no chat). They still
 **Checks:** `https://play.../health` shows `"accounts":"required"`. Accounts live in
 `/var/lib/afterwish/accounts.json` (sign-in tokens only as hashes) and `chars/<id>.json`.
 
-## 5. Running it
+## 4b. The playtest (1.86)
+
+A server world is a playtest unless `/etc/afterwish.env` says `PLAYTEST=off`. While it is one:
+
+- every hero who joins gets the **Playtester** title (theirs to keep, worn from the Titles list);
+- a **Send feedback** button shows at the top left of the screen. Testers pick a kind (a bug, confusing, an
+  idea, loved it) and write a few words; the server adds who, where, which level and class, and the game adds
+  the frame rate, the screen size, the graphics setting and the quest being followed. One every 20 seconds at
+  most, 1,200 characters each;
+- when a tester leaves, one line goes in the log: how long they stayed, the levels they went from and to, the
+  places they went, where they stopped, what felled them, which quests and bosses they finished, and which
+  quests were still open.
+
+Both are kept next to the accounts, in `/var/lib/afterwish/`: `feedback.jsonl` and `sessions.jsonl`, one
+JSON line per entry. Nothing else is recorded. To read them as a report:
+
+```
+node /opt/afterwish/tools/playtest-report.mjs /var/lib/afterwish > /root/playtest-report.md
+less /root/playtest-report.md
+```
+
+The report gives the visits and testers, the median visit length, how far testers got, where visits ended,
+the quests open when they stopped (the likeliest walls), what felled them, the classes played and everything
+testers wrote, grouped by kind and newest first.
+
+Bringing a character over from a browser save is **closed**: online characters start fresh, so everyone in
+the playtest starts level with everyone else. `IMPORT=on` in `/etc/afterwish.env` (and a restart) opens it
+again.
+
+Before a playtest starts: keep the passcode, and share it only in the testers' own channel, never in a public
+post. After it: set `PLAYTEST=off` to stop new titles and the logs, and copy or delete the two files.
+
+
 
 | To... | Do (on the server, as root) |
 |---|---|
@@ -170,6 +202,7 @@ around (a private Haven, `town~<pid>`, off the player list, no chat). They still
 | watch its log | `journalctl -u afterwish -f` (Ctrl+C to stop) |
 | restart it | `systemctl restart afterwish` |
 | change the passcode or limits | `nano /etc/afterwish.env`, then restart |
+| read the playtest | `node /opt/afterwish/tools/playtest-report.mjs /var/lib/afterwish \| less` (see 4b) |
 | update it by hand | `bash /opt/afterwish/game-server/deploy/update.sh` |
 | undo a bad update | revert the commit on GitHub (the next update installs the revert) |
 | see the HTTPS side | `journalctl -u caddy --no-pager | tail -30` |

@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### An elder on every danger map (1.97)
+
+Ko Ko: "Do what you think will give the most fun content (in worthy goals to pursue)."
+- **Why.** Each region has a danger map twenty to thirty levels above the rest of it, and nothing was on one to come
+  back for but its enemies. Their own words already said something lived there ("Something there likes it that
+  way"). Now it does.
+- **Six elders**, one at the far end of each danger map, at the top of its levels: The Heartwood (the Old Growth,
+  38), The Unquenched (the Smoulder, 58), The Long Watcher (the Long Night, 68), The Voice in the Glass (the Singing
+  Sands, 78), The First Cap (the Mother Bed, 88) and The Drowned Captain (the Drowned Stair, 98). Each is a kind of
+  enemy that lives on that map, made great, with one of the elite traits. The names are mine and yours to change.
+- **A fight of about two minutes** for a hero of its level in plain gear, measured for every one (91 to 130
+  seconds; none knocked the test hero out, three took potions). An elder hits less hard than a field boss for its
+  level (1.3 times an ordinary enemy, a field boss 1.35) because the fight is twice as long. Each has its own
+  health, since a golem starts with five times a wraith's. No damage by a share of health, as everywhere.
+- **What it gives**: a sure Ancient piece of its level, Recasting Sand, a Greater Health Potion, and 40 times an
+  ordinary enemy's EXP and gold. It comes back for you after 60 more enemies, like a field boss.
+- **The region log has a line for it**, after "Set foot on its danger map": six of the seven logs are now seven
+  or eight lines, and the last is the one a hero comes back for. A log already paid stays paid.
+- **All six: the title Came Back Stronger.** A goal under Explore counts them and names the next. The line on
+  beating one says how many of six.
+- **Fixed on the way**: a long line in the feed (bottom right) ran left across the hint in the middle of the
+  screen; it wraps in its own corner now. The playtest's overlap check failed on 1.95.0 for a reason of its own (it
+  waited for the page after a click on a slow runner): it no longer waits there.
+- Claude decided: the elders, their kinds, traits and numbers, the log line and the title. `test/fieldboss.test.mjs`
+  (45), `test/lookforward.test.mjs` (60).
+
 ### One load a region, then no loading screen between maps (1.96)
 
 Ko Ko: "Can you make teleporting across various maps instant without a loading time every map players change? Maybe 1

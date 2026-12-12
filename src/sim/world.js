@@ -88,7 +88,7 @@ function migrateBuilds(saved) {
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven } from './items.js';
 import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
-import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldWait } from './fieldboss.js'; // (1.95)
+import { FIELD_BOSSES, fieldOn, fieldLevel, fieldWait, fieldKind, ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
 import { USE, USE_IDS, USE_SLOTS, BAG_TOKEN, BELT, USE_START, USE_DROP, USE_CHEST, TOKEN, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from './consumables.js'; // (1.94)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
@@ -12568,7 +12568,7 @@ export class World {
     if (!id || this.trial || this.rift || this.syncTier) return;
     if (this.enemies.some((e) => !e.dead && e.field === id)) return;
     if (!this.heroes.some((h) => !h.player.dead && fieldWait(h.player, id) <= 0)) return;
-    const F = FIELD_BOSSES[id], gate = this.map.portals && this.map.portals[0];
+    const F = FIELD_BOSSES[id], K = fieldKind(id), gate = this.map.portals && this.map.portals[0];
     const camps = (this.map.spawns || []).filter((sp) => !(ENEMIES[sp.type] && ENEMIES[sp.type].boss));
     if (!gate || !camps.length) return;
     const far = camps.slice().sort((a, b) => dHypot(b.x - gate.x, b.z - gate.z) - dHypot(a.x - gate.x, a.z - gate.z))[0];
@@ -12581,14 +12581,14 @@ export class World {
     e.field = id;
     e.elite = F.affix ? [F.affix] : null;
     e.swift = F.affix === 'swift';
-    e.maxHp = e.hp = Math.round(e.maxHp * FIELD.hp);
-    e.dmgMult *= FIELD.dmg;
-    e.expValue *= FIELD.reward;
-    e.goldValue = Math.round(e.goldValue * FIELD.reward);
-    e.radius *= FIELD.scale;
-    e.troveSize = FIELD.scale; // drawn that much taller (a Storied enemy is 1.4)
+    e.maxHp = e.hp = Math.round(e.maxHp * K.hp);
+    e.dmgMult *= K.dmg;
+    e.expValue *= K.reward;
+    e.goldValue = Math.round(e.goldValue * K.reward);
+    e.radius *= K.scale;
+    e.troveSize = K.scale; // drawn that much taller (a Storied enemy is 1.4)
     e.home = { x: far.x, z: far.z };
-    this.emit('fieldSpawn', { id, name: F.name, x: e.x, z: e.z, level: e.level });
+    this.emit('fieldSpawn', { id, name: F.name, x: e.x, z: e.z, level: e.level, elder: !!F.elder });
   }
 
   /**
@@ -12601,17 +12601,20 @@ export class World {
       for (const id in p.fieldWait) if (p.fieldWait[id] > 0) p.fieldWait[id]--;
       return;
     }
-    const id = e.field, F = FIELD_BOSSES[id];
+    const id = e.field, F = FIELD_BOSSES[id], K = fieldKind(id);
     if (!F || fieldWait(p, id) > 0) return; // beaten too lately: its ordinary spoils only
     const first = !(p.fieldKills[id] > 0);
     p.fieldKills[id] = (p.fieldKills[id] || 0) + 1;
-    p.fieldWait[id] = FIELD.kills;
+    p.fieldWait[id] = K.kills;
     const r = this.streamRng('field:' + id, p.fieldKills[id]);
-    const item = rollItem(r, Math.max(1, Math.round(e.level)), { weights: RARITY_ONLY(FIELD.rarity), cls: this.cls });
+    const item = rollItem(r, Math.max(1, Math.round(e.level)), { weights: RARITY_ONLY(K.rarity), cls: this.cls });
     this.giveItem(item);
-    const sand = FIELD.sand * SAND.storied * sandFor(e.level, Math.min(MAX_TIER, this.worldTier()));
+    const sand = K.sand * SAND.storied * sandFor(e.level, Math.min(MAX_TIER, this.worldTier()));
     this.giveMisc('sand', sand);
-    this.emit('fieldDown', { id, name: F.name, first, item, sand, wait: FIELD.kills });
+    if (K.greater) this.giveUse('greater', K.greater); // (1.97) an elder's Greater Health Potion
+    // (1.97) the last of the six elders, the first time: the title Came Back Stronger (sim/titles.js reads the record)
+    const elders = F.elder ? eldersBeaten(p) : 0;
+    this.emit('fieldDown', { id, name: F.name, first, item, sand, wait: K.kills, elder: !!F.elder, elders, of: ELDER_IDS.length, title: F.elder && first && elders >= ELDER_IDS.length ? ELDER_TITLE.name : undefined });
   }
 
   // --- (1.94) The Use tab: potions carried, the belt, tokens (sim/consumables.js) -----------------------------

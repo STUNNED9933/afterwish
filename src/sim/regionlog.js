@@ -16,7 +16,7 @@ import { MAPS } from './maps.js';
 import { REGIONS, REGION_IDS, REGION_TOWN, regionBand } from './regions.js';
 import { QUESTS, NPCS, SIGNS, questOpensAt } from './story.js';
 import { ENEMIES } from './defs.js';
-import { FIELD_BOSSES, fieldOf, fieldLevel, fieldBeaten } from './fieldboss.js'; // (1.95)
+import { FIELD_BOSSES, fieldOf, elderOf, fieldLevel, fieldBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
 
 /** What finishing a region's log gives. `name`: the title's words. */
 export const REGION_PRIZE = {
@@ -50,7 +50,8 @@ function partsOf(rid) {
     return town === 'town' ? (who.map || 'town') === 'town' && (q.level || 0) <= top && q.cat !== 'feature' : who.map === town;
   });
   const field = fieldOf(rid) ? [fieldOf(rid)] : []; // (1.95) the region's field boss, where it has one
-  return { town, walk, danger, bosses, signs, quests, field };
+  const elder = elderOf(rid) ? [elderOf(rid)] : []; // (1.97) the elder on its danger map
+  return { town, walk, danger, bosses, signs, quests, field, elder };
 }
 const PARTS = {};
 for (const rid of REGION_IDS) PARTS[rid] = partsOf(rid);
@@ -76,6 +77,8 @@ export function regionLog(p, rid) {
   add('boss', P.bosses.length > 1 ? 'Beat its bosses' : `Beat ${P.bosses[0] && ENEMIES[P.bosses[0]] ? ENEMIES[P.bosses[0]].name : 'its boss'}`, P.bosses, (b) => kills[b] > 0, (b) => `${ENEMIES[b] ? ENEMIES[b].name : b} still stands.`);
   add('field', P.field.length ? `Beat ${FIELD_BOSSES[P.field[0]].name}` : '', P.field, (id) => fieldBeaten(p, id), (id) => `It walks ${nameOf(FIELD_BOSSES[id].map)}, at the far end (level ${fieldLevel(id)}). ${FIELD_BOSSES[id].say}`); // (1.95)
   add('danger', 'Set foot on its danger map', P.danger, (id) => seen.includes(id), (id) => `${nameOf(id)}: levels ${MAPS[id].level} to ${MAPS[id].level + (MAPS[id].levelSpan || 0)}. Come back stronger.`);
+  // (1.97) and the elder that waits on it: the line a hero comes back for, twenty levels on
+  add('elder', `Beat ${P.elder.length ? FIELD_BOSSES[P.elder[0]].name : 'its elder'}`, P.elder, (id) => fieldBeaten(p, id), (id) => `It waits at the far end of ${nameOf(FIELD_BOSSES[id].map)}, level ${fieldLevel(id)}. Come back stronger.`);
   return out;
 }
 

@@ -52,6 +52,9 @@ const MILESTONE_TITLE = { roadworn: 'Roadworn', fartravelled: 'Far-Travelled', h
 for (const M of MILESTONES) if (M.title) TITLES.push({ id: M.title, name: MILESTONE_TITLE[M.title], how: `Reach level ${M.level}: the ${M.job}`, ok: (p) => (p.milestones || []).includes(M.level) });
 for (const rid in REGION_PRIZE) TITLES.push({ id: REGION_PRIZE[rid].title, name: REGION_PRIZE[rid].name, how: `Finish the region log of ${REGIONS[rid].name} (on the region's map)`, ok: (p) => (p.regionsDone || []).includes(rid) });
 TITLES.push({ id: ALL_REGIONS_PRIZE.title, name: ALL_REGIONS_PRIZE.name, how: 'Finish the region log of all seven regions', ok: (p) => (p.regionsDone || []).includes('votum') });
+// (1.97) every elder beaten (sim/fieldboss.js)
+import { ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js';
+TITLES.push({ id: ELDER_TITLE.id, name: ELDER_TITLE.name, how: `Beat the elder of every danger map (${ELDER_IDS.length})`, ok: (p) => eldersBeaten(p) >= ELDER_IDS.length });
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 export const hasTitle = (p, id) => !!TITLE_BY_ID[id] && TITLE_BY_ID[id].ok(p);
 /** The name of the title this hero wears, or '' (one they no longer hold shows nothing). */

@@ -23,19 +23,43 @@ export const FIELD = {
   sand: 3, // times what a Storied enemy leaves
 };
 
+/**
+ * (1.97) An elder: the field boss of a danger map. A danger map is ten to thirty levels above the rest of its region
+ * and had nothing on it to come back for but its enemies; each one's own words already said something was there
+ * ("Something there likes it that way"). Greater than a field boss in every way, and it gives an Ancient piece and
+ * a Greater Health Potion.
+ */
+export const ELDER = { hp: 24, dmg: 1.3, scale: 2.1, reward: 40, kills: 60, rarity: 5, sand: 5, greater: 1 };
+/** What a field boss is made with: an elder's numbers, or a field boss's. */
+export const fieldKind = (id) => { const F = FIELD_BOSSES[id], K = F && F.elder ? ELDER : FIELD; return F && F.hp ? { ...K, hp: F.hp } : K; };
+
 export const FIELD_BOSSES = {
   mossback: { name: 'Old Mossback', region: 'greenwood', map: 'thistledown', type: 'grunt', affix: null, say: 'A Husk that has stood in the meadow so long the moss took it for a stone.' },
   whitehowl: { name: 'The White Howl', region: 'frostfall', map: 'tarn', type: 'wolf', affix: 'frostbound', say: 'The wolf the pack on the Pass answers to. It comes down to the tarn to drink.' },
   glassmother: { name: 'The Glass Mother', region: 'sunscar', map: 'glassflats', type: 'scarab', affix: 'shielded', say: 'The scarabs nest under the glass. This is what they nest around.' },
   stormcrown: { name: 'Stormcrown', region: 'stormspire', map: 'thunderhead', type: 'wraith', affix: 'swift', say: 'A wraith that wears the lightning the way the shelf does.' },
+  // (1.97) the elders, one on each danger map. `hp`: its own multiple (a golem has five times a wraith's health to
+  // start with), set so a hero of its level fights it for about two minutes
+  heartwood: { name: 'The Heartwood', elder: true, region: 'greenwood', map: 'oldgrowth', type: 'brute', hp: 20, affix: 'vampiric', say: 'What the oldest tree grew round. Nothing that went in to cut it came back out.' },
+  unquenched: { name: 'The Unquenched', elder: true, region: 'marches', map: 'smoulder', type: 'golem', hp: 11, affix: 'volatile', say: 'The ground behind the Keep never went out. This is the part of it that walks.' },
+  longwatcher: { name: 'The Long Watcher', elder: true, region: 'frostfall', map: 'longnight', type: 'wraith', hp: 28, affix: 'frostbound', say: 'Past the last cairn the sun does not come up. This is what likes it that way.' },
+  glassvoice: { name: 'The Voice in the Glass', elder: true, region: 'sunscar', map: 'singingsands', type: 'scarab', hp: 15, affix: 'reflective', say: 'The wind over the glass sounds like voices. This one knows your name.' },
+  firstcap: { name: 'The First Cap', elder: true, region: 'gloomcap', map: 'motherbed', type: 'golem', hp: 6, affix: 'shielded', say: 'Every cap in the Hollow is one growth. It started here, round this.' },
+  drownedcaptain: { name: 'The Drowned Captain', elder: true, region: 'stormspire', map: 'drownedstair', type: 'knight', hp: 15, affix: 'shielded', say: 'The stair is flooded to the third landing. The captain of its guard never left the fourth.' },
 };
 export const FIELD_IDS = Object.keys(FIELD_BOSSES);
 /** The field boss of a map (or null). */
 export const fieldOn = (mapId) => FIELD_IDS.find((id) => FIELD_BOSSES[id].map === mapId) || null;
-/** The field boss of a region (or null). */
-export const fieldOf = (region) => FIELD_IDS.find((id) => FIELD_BOSSES[id].region === region) || null;
+/** The field boss of a region, on its side map (or null). */
+export const fieldOf = (region) => FIELD_IDS.find((id) => FIELD_BOSSES[id].region === region && !FIELD_BOSSES[id].elder) || null;
+/** (1.97) The elder of a region, on its danger map (or null). */
+export const elderOf = (region) => FIELD_IDS.find((id) => FIELD_BOSSES[id].region === region && FIELD_BOSSES[id].elder) || null;
 /** Its level: the top of its map's range. */
 export const fieldLevel = (id) => { const m = MAPS[FIELD_BOSSES[id].map]; return (m.level || 1) + (m.levelSpan || 0); };
 /** Has this hero beaten it? How many more enemies before it comes back for them? */
+/** (1.97) The elders, and how many this hero has beaten. All six: the title Came Back Stronger. */
+export const ELDER_IDS = Object.keys(FIELD_BOSSES).filter((id) => FIELD_BOSSES[id].elder);
+export const ELDER_TITLE = { id: 'elders', name: 'Came Back Stronger' };
+export const eldersBeaten = (p) => ELDER_IDS.filter((id) => p && p.fieldKills && p.fieldKills[id] > 0).length;
 export const fieldBeaten = (p, id) => ((p && p.fieldKills && p.fieldKills[id]) || 0) > 0;
 export const fieldWait = (p, id) => Math.max(0, (p && p.fieldWait && p.fieldWait[id]) || 0);

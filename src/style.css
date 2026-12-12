@@ -281,7 +281,8 @@ body.slowmo #slowtint { opacity: 1; }
   border-radius: 4px; font-size: 17px; text-align: center; pointer-events: none;
 }
 #feed { position: fixed; right: 16px; bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
-.feed-item { padding: 4px 10px; background: rgba(10, 13, 22, 0.85); border-right: 3px solid currentColor; border-radius: 3px; font-size: 15px; animation: feed 5s forwards; }
+/* (1.97) a long line wraps in its own corner: on one line it ran left across the hint in the middle of the screen */
+.feed-item { padding: 4px 10px; background: rgba(10, 13, 22, 0.85); border-right: 3px solid currentColor; border-radius: 3px; font-size: 15px; animation: feed 5s forwards; max-width: 26vw; text-align: right; }
 .feed-item .up { color: var(--life); margin-left: 6px; }
 @keyframes feed { 0% { opacity: 0; transform: translateX(20px); } 6% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 

@@ -1904,7 +1904,7 @@ function start(hot = {}) {
       + `<div class="at-tl">${esc(levels)}</div>`
       + (foes.length ? `<div class="at-tf">${esc([...new Set(foes)].join(' · '))}</div>` : '')
       + (m.blurb ? `<div class="at-tb">${esc(m.blurb)}</div>` : '')
-      + (fieldOn(S.id) ? `<div class="at-tf">Field boss: ${esc(FIELD_BOSSES[fieldOn(S.id)].name)}, level ${fieldLevel(fieldOn(S.id))}${fieldBeaten(world.player, fieldOn(S.id)) ? ' (beaten)' : ''}</div>` : '') // (1.95)
+      + (fieldOn(S.id) ? `<div class="at-tf">${FIELD_BOSSES[fieldOn(S.id)].elder ? 'Elder' : 'Field boss'}: ${esc(FIELD_BOSSES[fieldOn(S.id)].name)}, level ${fieldLevel(fieldOn(S.id))}${fieldBeaten(world.player, fieldOn(S.id)) ? ' (beaten)' : ''}</div>` : '') // (1.95)
       + (S.note ? `<div class="at-tnote ${S.fit}">${esc(S.note)}</div>` : '')
       + (qm[S.id] ? qm[S.id].map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('') : '')
       + (n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} here</div>` : '')
@@ -10244,13 +10244,15 @@ function start(hot = {}) {
         const F = FIELD_BOSSES[ev.id];
         if (!F) break;
         const owed = fieldWait(p, ev.id) <= 0;
-        hud.rare(F.name, owed ? `A field boss walks this map, at its far end (level ${ev.level}). The gold ring on your map.` : 'Back on this map. You beat it too lately for its spoils.', 'rare');
-        hud.feedText(`${F.name} walks ${world.map.name}: ${F.say}`);
+        hud.rare(F.name, owed ? `${F.elder ? 'An elder waits on this map' : 'A field boss walks this map'}, at its far end (level ${ev.level}). The gold ring on your map.` : 'Back on this map. You beat it too lately for its spoils.', 'rare');
+        hud.feedText(`${F.name} ${F.elder ? 'waits on' : 'walks'} ${world.map.name}: ${F.say}`);
         break;
       }
       case 'fieldDown': {
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        hud.rare(`${ev.name} is down`, `${ev.item ? ev.item.name : ''} · ${ev.sand} Recasting Sand${ev.first ? ' · counted in the region log' : ''}`);
+        hud.rare(`${ev.name} is down`, `${ev.item ? ev.item.name : ''} · ${ev.sand} Recasting Sand${ev.elder ? ' · a Greater Health Potion' : ''}${ev.first ? ' · counted in the region log' : ''}`);
+        // (1.97) an elder, the first time: how many of the six, and the title with the last
+        if (ev.elder && ev.first) hud.feedText(ev.title ? `Every elder beaten. The title ${ev.title} is yours (the emote wheel).` : `Elders beaten: ${ev.elders} of ${ev.of}. All ${ev.of}: the title Came Back Stronger.`);
         hud.feedText(`${ev.name} comes back for you once you have beaten ${ev.wait} more enemies.`);
         sfx.questDone && sfx.questDone();
         hud.setGearBadge(Inventory.upgradeCount(world));

@@ -28,6 +28,8 @@ import { ENLIGHTEN, enlightOf, nextEnlighten } from '../sim/enlight.js'; // (1.7
 import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76)
 import { CODEX_ENTRIES, codexFound } from '../sim/codex.js'; // (1.77)
 import { TECH_TIERS, techPoints } from '../sim/technique.js'; // (1.78)
+import { FIELD_BOSSES, ELDER_IDS, ELDER_TITLE, fieldLevel } from '../sim/fieldboss.js'; // (1.97) the elders
+import { MAPS } from '../sim/maps.js';
 import { MILESTONES, nextMilestone, milestonesHad, milestoneSays } from '../sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, regionLog } from '../sim/regionlog.js'; // (1.93)
 import { REGIONS, REGION_IDS, regionBand } from '../sim/regions.js';
@@ -68,6 +70,11 @@ export function goalsFor(world) {
     const paid = (p.regionsDone || []).includes(rid), miss = L.find((x) => !x.done);
     add({ id: 'log_' + rid, group: 'explore', name: REGIONS[rid].name, have: L.filter((x) => x.done).length, need: L.length, done: paid || !miss, open,
       next: !open ? `Levels ${band[0]} to ${band[1]}.` : miss ? `${miss.name} (${miss.have} of ${miss.need}). ${miss.next} Finishing the log: the title ${Z.name}, ${Z.sand} Recasting Sand and ${Z.gold.toLocaleString('en-US')} gold.` : `Done: the title ${Z.name} is yours (the emote wheel).` });
+  }
+  { // (1.97) the elders: one on each danger map, twenty to thirty levels above the region it is in
+    const left = ELDER_IDS.filter((id) => !(p.fieldKills && p.fieldKills[id] > 0)), nx = left[0] && FIELD_BOSSES[left[0]];
+    add({ id: 'elders', group: 'explore', name: 'The elders', have: ELDER_IDS.length - left.length, need: ELDER_IDS.length, open: lv >= 30 || left.length < ELDER_IDS.length,
+      next: lv < 30 && left.length === ELDER_IDS.length ? 'On the danger maps. The first is level 38.' : nx ? `${nx.name}, at the far end of ${MAPS[nx.map].name} (level ${fieldLevel(left[0])}). All ${ELDER_IDS.length}: the title ${ELDER_TITLE.name}.` : `Done: the title ${ELDER_TITLE.name} is yours (the emote wheel).` });
   }
   const pages = Object.values(BOOK_LEVELS).filter((l) => lv >= l).length, nextPage = Object.values(BOOK_LEVELS).find((l) => lv < l);
   add({ id: 'book', group: 'grow', name: 'Skill book', have: pages, need: 3, next: nextPage ? `All three pages open with your subclass, at level ${nextPage}: the Second Job (you are ${lv}).` : 'All three pages are open.' });

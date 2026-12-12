@@ -13,7 +13,9 @@ def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
     f = ROOT / p
     try: route.fulfill(path=str(f), content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
-    except Exception: route.fulfill(status=404, body='')
+    except Exception:
+        try: route.fulfill(status=404, body='')
+        except Exception: pass  # (1.97) the page closed with a request still out (a region's maps load in the background since 1.96)
 CHECK = """(label) => {
   const sels = ['#opening .op-tip', '#opening .op-say', '#opening .op-skip', '#prompt', '#hint', '#combo', '#feed', '#ability-wrap', '#hero-box', '#hud-buttons', '#minimap', '#quest-track', '#guide-switch', '#event-box', '#wave-box', '#boss-box', '#rift-box', '#room-badge', '#banner-title', '#area-title', '#map-title', '#arrive', '#might-tag', '#gear-toast', '#miracles', '#practice-bar'];
   const vis = (el) => { if (!el) return false; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05 || el.classList.contains('hidden')) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight; };
@@ -48,7 +50,7 @@ for W, Hh, UI in ((1380, 760, '1'), (1280, 720, '1.5'), (1920, 1000, '1.3')):
         pg.wait_for_timeout(1500)
         r = (pg.evaluate(CHECK, 'opening + event + Bram')); print(W, UI, r); bad.extend([r] if ': none' not in r else [])
         pg.screenshot(path=str(OUT / f'open_{W}.png'))
-        pg.click('#opening .op-skip'); pg.wait_for_timeout(6000)
+        pg.click('#opening .op-skip', no_wait_after=True); pg.wait_for_timeout(6000)  # (1.97) the click is the test's, the load after it is not: on a slow runner the wait for it ran out
         pg.evaluate("() => { document.getElementById('boot').style.display = 'none'; }")
         pg.evaluate("() => { game.hud.hint('A long hint to see where it sits over the skill bar and everything else down there.', 8); }")
         pg.wait_for_timeout(700)

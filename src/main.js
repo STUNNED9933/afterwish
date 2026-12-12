@@ -43,6 +43,8 @@ import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { USE, USE_SLOTS, BAG_TOKEN, BREW, potionPrice, useCount, useRoom, useSlots } from './sim/consumables.js'; // (1.94)
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
+import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
+import { ENLIGHTEN, enlightOf, nextEnlighten, enlightWhy, job3Owed } from './sim/enlight.js'; // (1.98) the Third Job's trial
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
@@ -2266,6 +2268,8 @@ function start(hot = {}) {
     if (r.dust) parts.push(`${r.dust} Wishdust`);
     if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.skein) parts.push(`${QUESTS[id].reward.skein} Skeins`); // (1.10)
     if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.thread) parts.push('a Thread');
+    if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.job2) parts.unshift('<span style="color:#e0b040">Second Job: you choose your subclass</span>'); // (1.98)
+    if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.job3) parts.unshift('<span style="color:#e0b040">Third Job: X and C, both at once</span>');
     const q = QUESTS[id];
     if (q.reward.unique && q.reward.unique[world.cls]) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Sword (unique)</span>`);
     if (r.ember) parts.push(`<span style="color:#ff8a4a">+${r.ember} Ember, kept through every rebirth</span>`);
@@ -3915,7 +3919,7 @@ function start(hot = {}) {
       const pre = !st && (q.goal.read || q.goal.sign || q.goal.signs) && world.signsFor ? Math.min(need, world.signsFor(q.goal)) : 0;
       const prog = st === 'active' && need > 1 ? ` · ${world.player.quests[id].n}/${need}` : pre > 0 ? ` · ${pre}/${need} already: the ones you have read count` : '';
       const twist = q.twist && st !== 'ready' ? `<div class="goal twist">${esc(twistText(world, id, q, world.player.quests[id] || { t: 0, n: 0 }))}</div>` : ''; // (1.80)
-      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : q.offer)}</p><div class="goal">${goalText(q, q.perTier ? world.questTier(id) : 0)}${prog}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
+      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${goalText(q, q.perTier ? world.questTier(id) : 0)}${prog}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       if (st === 'ready') {
@@ -4017,6 +4021,26 @@ function start(hot = {}) {
       btn.textContent = s1 === 'ready' ? 'Take your First Job' : s1 === 'active' ? 'The test is not done yet' : p.level >= JOB1.level ? 'Take the test' : `At level ${JOB1.level}`;
       btn.disabled = s1 === 'active' || (!s1 && !world.questOpen(q1));
       btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); applyNow({ type: s1 === 'ready' ? 'claimQuest' : 'acceptQuest', id: q1 }); renderTalk(); });
+      list.appendChild(btn);
+      return;
+    }
+    if (!p.spec && world.specNeedsTrial() && p.level >= CONFIG.SPEC_LEVEL) {
+      // (1.98) the Second Job's trial: the instructor names something of their own on the Warden's Keep; then the paths
+      const q2 = `job2_${npc.masterCls}`, Q2 = QUESTS[q2], s2 = world.questState(q2), st2 = p.quests[q2], need = world.questNeed(Q2), T = Q2.twist;
+      $('talk-line').textContent = talkNote || (s2 === 'ready' ? Q2.done : s2 === 'active' ? Q2.waiting : Q2.offer);
+      const paths = specsFor(npc.masterCls).map((id) => `<div class="job-perk"><b>${esc(SPECS[id].name)}</b><p>${esc(SPECS[id].blurb || '')}</p></div>`).join('');
+      const list = $('talk-quests');
+      const trick = T.affix && AFFIXES[T.affix] ? `<b>${esc(AFFIXES[T.affix].name)}</b>: ${esc(AFFIXES[T.affix].desc)}` : '';
+      const state = s2 === 'ready' ? '<p class="job-state ready">The trial is passed. The three paths are open to you.</p>'
+        : s2 === 'active' ? `<p class="job-state">The trial: defeat <b>${need}</b> enemies on the Warden's Keep (${(st2 && st2.n) || 0} of ${need}), and then: <b>${esc(twistText(world, q2, Q2, st2))}</b>.${trick ? ` ${trick}` : ''}</p>`
+        : `<p class="job-state">The trial: ${need} enemies on the Warden's Keep, and then <b>${esc(T.name)}</b>. Pass it, and you choose your path.</p>`;
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>Second Job</small><h4>The trial</h4><em>Then a subclass: its remade skills and its three new ones, all at once.</em></div>${state}<div class="job-perks">${paths}</div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = s2 === 'ready' ? 'The trial is passed' : s2 === 'active' ? 'The trial is not done yet' : 'Take the trial';
+      btn.disabled = s2 === 'active' || (!s2 && !world.questOpen(q2));
+      btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); applyNow({ type: s2 === 'ready' ? 'claimQuest' : 'acceptQuest', id: q2 }); renderTalk(); });
       list.appendChild(btn);
       return;
     }
@@ -4861,6 +4885,8 @@ function start(hot = {}) {
       $('talents-title').textContent = 'Choose a subclass';
       $('talents-sub').textContent = p.level < CONFIG.SPEC_LEVEL
         ? `At level ${CONFIG.SPEC_LEVEL} your ${clsName} picks one of these paths. You are level ${p.level}.`
+        : world.mode === 'explore' && !world.trial && !p.job1 ? `Your ${clsName}'s instructor, by the well in Haven, has your First Job for you. The paths come after it.`
+        : world.specNeedsTrial() ? `Your ${clsName}'s instructor, by the well in Haven, sets a trial first: the Second Job. Pass it and one of these paths is yours.` // (1.98)
         : `Your ${clsName} is ready to specialise. From level ${CONFIG.TALENT_LEVEL} you earn a talent point every ${CONFIG.TALENT_EVERY} levels. You can change your mind later for gold.`;
       const tog = document.createElement('div');
       tog.className = 'spec-toggle';
@@ -4887,7 +4913,9 @@ function start(hot = {}) {
         btn.dataset.spec = id;
         btn.dataset.sfx = 'none'; // (its sounds are its own: a click to pick, the subclass's on Confirm)
         btn.textContent = armed ? `Confirm: become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}` : `Become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}`;
-        btn.disabled = p.level < CONFIG.SPEC_LEVEL;
+        const first = world.mode === 'explore' && !world.trial && !p.job1; // (1.98) the jobs come in order
+        btn.disabled = p.level < CONFIG.SPEC_LEVEL || world.specNeedsTrial() || first;
+        if (p.level >= CONFIG.SPEC_LEVEL && (world.specNeedsTrial() || first)) btn.textContent = first ? 'After your First Job' : "After your instructor's trial"; // (1.98)
         card.classList.toggle('armed', armed);
         card.appendChild(btn);
         wrap.appendChild(card);
@@ -8897,6 +8925,16 @@ function start(hot = {}) {
         persist();
         break;
       }
+      case 'trialPassed': { // (1.98) the Second or Third Job's trial
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        if (ev.n === 2) { hud.rare('Second Job · the trial is passed', 'Your instructor will show you the three paths. Choose one, and its skills are yours at once.'); later(600, () => { if (talkTo && NPCS[talkTo] && NPCS[talkTo].masterCls) renderTalk(); }); }
+        else if (!nextEnlighten(p)) { /* X and C came with it: their own banners say so */ }
+        else hud.rare('Third Job · the trial is passed', enlightWhy(p, enlightOf(p) + 1));
+        sfx.questDone && sfx.questDone();
+        talentBadge();
+        if (world.mode === 'explore') persist();
+        break;
+      }
       case 'enlightened': {
         // (1.75) an Enlightenment earned: its words, and the place it opened lit
         hud.rare(`${ev.n === 1 ? 'Third Job · ' : ''}${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It stays yours through rebirth.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);
@@ -9040,7 +9078,11 @@ function start(hot = {}) {
       case 'kinAct': break; // (drawn by the renderer)
       case 'questTwist': { // (1.80) a quest's twist: the leader or thief turns up, gets away, or a step of it is done
         const q = QUESTS[ev.id];
-        if (ev.what === 'leader') {
+        if (ev.what === 'leader' && ev.trial) { // (1.98) a job trial's foe
+          sfx.pickup(4);
+          hud.rare(ev.name, `Your trial has come${ev.affix && AFFIXES[ev.affix] ? `. ${AFFIXES[ev.affix].name}: ${AFFIXES[ev.affix].desc}` : '.'}`, 'rare');
+          hud.float(renderer, ev.x, 3, ev.z, ev.name, 'word perfect');
+        } else if (ev.what === 'leader') {
           sfx.pickup(4);
           hud.feedText(`${ev.name} has come for you (${ev.quest}).`);
           hud.float(renderer, ev.x, 3, ev.z, ev.name, 'word perfect');
@@ -10233,7 +10275,8 @@ function start(hot = {}) {
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
-        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('Your Second Job: you can choose a subclass now, and its three skills come with it. Elder Wren has something to tell you about it (or press L).', 10);
+        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, and its skills come with it. Elder Wren has something to tell you about it (or press L).')); // (1.98) it was a hint
+        else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
         talentBadge();

@@ -81,7 +81,7 @@ export function goalsFor(world) {
   { // (1.75) Enlightenment: X and C
     const n = enlightOf(p), nx = nextEnlighten(p);
     add({ id: 'enlight', group: 'grow', name: 'Enlightenment (X and C)', have: n, need: ENLIGHTEN.length,
-      next: !nx ? 'Done: X and C are yours.' : `${nx.E.name}: ${nx.level ? `level ${nx.E.level} reached` : `reach level ${nx.E.level} (you are ${lv})`}, ${nx.boss ? `${nx.E.bossName} beaten` : `beat ${nx.E.bossName}`}.` });
+      next: !nx ? 'Done: X and C are yours.' : `${nx.E.name}: ${nx.level ? `level ${nx.E.level} reached` : `reach level ${nx.E.level} (you are ${lv})`}, ${nx.boss ? `${nx.E.bossName} beaten` : `beat ${nx.E.bossName}`}${nx.trial ? '' : ", and pass Hush's trial in Lanternrest (the Third Job)"}.` }); // (1.98) the trial
   }
   if (!(p.spec && AWAKEN[p.spec])) add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
   else { // (1.76) the subclass's Skill Awakenings

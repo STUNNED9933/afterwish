@@ -10,5 +10,8 @@ const realMake = World.prototype.makePlayer;
 World.prototype.makePlayer = function (save) {
   const p = realMake.call(this, save);
   if (!(save && 'job1' in save)) p.job1 = true;
+  // (1.98) and the trials of the Second and Third passed (test/jobtrials.test.mjs checks those)
+  if (!(save && 'job2' in save)) p.job2 = true;
+  if (!(save && 'job3' in save)) p.job3 = true;
   return p;
 };

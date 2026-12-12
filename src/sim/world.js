@@ -883,6 +883,10 @@ export class World {
       // (1.91) the First Job (classskills.js JOB1): taken at the class's instructor. A hero from before it existed keeps
       // the skills they had (the ultimate came at level 6), so they have taken it already.
       job1: save && 'job1' in save ? !!save.job1 : !!save && (save.level || 1) >= 6,
+      // (1.98) the Second and Third Job trials passed. A hero from before them who is past the level, or has what the
+      // trial gives, is not asked for it.
+      job2: save && 'job2' in save ? !!save.job2 : !!save && (!!save.spec || (save.level || 1) >= CONFIG.SPEC_LEVEL),
+      job3: save && 'job3' in save ? !!save.job3 : !!save && ((save.enlight | 0) > 0 || (save.level || 1) >= ENLIGHTEN[0].level),
       imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => JSON.parse(JSON.stringify(x))) : [], // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
       // (1.93) level milestones had (sim/milestones.js), and region logs paid for (sim/regionlog.js). A save from
@@ -1368,6 +1372,8 @@ export class World {
       thieves: p.thieves,
       misc: p.misc,
       job1: !!p.job1, // (1.91)
+      job2: !!p.job2, // (1.98)
+      job3: !!p.job3,
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
@@ -7244,6 +7250,23 @@ export class World {
     this.questEvent('job', 1);
   }
 
+  /** (1.98) The Second Job's trial passed: the instructor will now show the three paths (chooseSpec). */
+  takeJob2() {
+    const p = this.player;
+    if (p.job2) return;
+    p.job2 = true;
+    this.emit('trialPassed', { n: 2, cls: this.cls, x: p.x, z: p.z });
+  }
+
+  /** (1.98) The Third Job's trial passed: with level 60 and the Warden beaten, X and C come at once. */
+  takeJob3() {
+    const p = this.player;
+    if (p.job3) return;
+    p.job3 = true;
+    this.emit('trialPassed', { n: 3, cls: this.cls, x: p.x, z: p.z });
+    this.checkEnlighten();
+  }
+
   /** (0.58) The step a once-per-step quest is for: the one it was taken on, else (1.89) how far the hero has come (it was: the World Tier). */
   questTier(id) {
     const st = this.player.quests[id];
@@ -7267,6 +7290,8 @@ export class World {
     if (q.cls && q.cls !== this.cls) return false; // (1.91) another class's instructor's
     if (q.goal && q.goal.job && this.player.job1) return false; // (1.91) Someone by the Well: not for a hero who has the First Job already
     if (q.first && this.player.job1) return false; // (1.91) the First Job is taken once
+    if (q.second && (this.player.job2 || this.player.spec || !this.player.job1)) return false; // (1.98) the Second Job's trial: once, after the First, before a subclass
+    if (q.third && (this.player.job3 || !this.player.job1)) return false; // (1.98) the Third Job's trial: once, on the job path
     if (q.reward && q.reward.wishkin && this.player.wishkin) return false; // (1.73) met it already (the opening): Pip has another for you
     if (q.needKin && !this.player.wishkin) return false;
     if (q.perTier && this.questTiersDone(id).includes(this.heroReach())) return false; // (0.58) once at each step past The Unmade (1.89: it was each World Tier), each life
@@ -7515,6 +7540,8 @@ export class World {
     p.tickets += r.tickets;
     if (r.skill) this.giveSkill(r.skill); // (1.28) as shards
     if (q.reward && q.reward.job1) this.takeJob1(); // (1.91) the First Job: R, A, S and T at once
+    if (q.reward && q.reward.job2) this.takeJob2(); // (1.98) the trials of the Second and Third
+    if (q.reward && q.reward.job3) this.takeJob3();
     if (r.fragments) this.giveMisc('fragment', r.fragments); // (0.58) Immortal Fragments
     if (r.dust) p.dust += r.dust;
     if (q.reward && q.reward.wishkin && !p.wishkin) {
@@ -7663,10 +7690,20 @@ export class World {
     return Math.max(0, talentPointsAt(this.player.level) - this.talentsSpent());
   }
 
+  /**
+   * (1.98) Is this hero still to pass the Second Job's trial before choosing a subclass? Only out in the world, and
+   * only on the job path: after the First Job (a hero made for a test, straight at a level, is not asked).
+   */
+  specNeedsTrial() {
+    const p = this.player;
+    return this.mode === 'explore' && !this.trial && !this.practice && !p.spec && !!p.job1 && !p.job2 && !!QUESTS[`job2_${this.cls}`];
+  }
+
   chooseSpec(id) {
     const p = this.player;
     const spec = SPECS[id];
     if (!spec || spec.cls !== this.cls || p.spec || p.level < CONFIG.SPEC_LEVEL) return;
+    if (this.specNeedsTrial()) return; // (1.98) the instructor's trial first
     p.spec = id;
     p.talents = {};
     p.talentSeq = [];

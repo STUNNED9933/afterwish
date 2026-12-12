@@ -7,6 +7,8 @@
 //   riposte  finish N of them with the parry's riposte
 //   many     catch K of them with one skill, N times
 //   streak   K in a row, each within `gap` seconds of the last
+// (1.98) A job trial's foe is a leader with more to it: `type` (its kind, whatever lives on the map), `level` (its own,
+// not the top of the map's), `hp` and `scale` (in place of a leader's), and `trial: true` so the page can say so.
 // A quest is ready when its kills are done and its twist is. The twist is written in each quest (story.js `twist`), with
 // a line in its giver's voice at the end of the offer.
 import { QUESTS, NPCS } from './story.js';
@@ -61,6 +63,7 @@ export function twistText(world, id, q, st) {
     case 'leader': {
       if (done) return `${t.name} beaten`;
       const here = world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
+      if (t.trial) return here ? `Beat ${mid(t.name)}${trick}: here now` : `${t.name}${trick} comes once ${twistAt(world, q)} are down`; // (1.98)
       return here ? `Beat ${mid(t.name)}${trick}: here now` : `Their leader, ${mid(t.name)}${trick}, comes after ${twistAt(world, q)}`;
     }
     case 'thief': {
@@ -170,6 +173,7 @@ export const twistMixin = {
     if (MAPS[this.map.id] && MAPS[this.map.id].lairOf) return null;
     const g = q.goal, spawns = (this.map.spawns || []).filter((s) => ENEMIES[s.type] && !ENEMIES[s.type].boss);
     if (g.map && this.map.id !== g.map) return null;
+    if (q.twist && q.twist.type && ENEMIES[q.twist.type] && !ENEMIES[q.twist.type].boss) return g.map ? q.twist.type : null; // (1.98) a trial's foe: its own kind, on its own map
     if (g.enemy) return spawns.some((s) => s.type === g.enemy) || (g.map && this.map.id === g.map && ENEMIES[g.enemy]) ? g.enemy : null;
     if (!spawns.length) return null;
     const count = {};
@@ -196,7 +200,7 @@ export const twistMixin = {
       z = c.z;
       if (!this.obstacles.some((o) => dHypot(o.x - x, o.z - z) < (o.r || 1) + 1.2)) break;
     }
-    const level = Math.max(1, this.map.levelMax || this.map.level || p.level);
+    const level = Math.max(1, t.level || this.map.levelMax || this.map.level || p.level);
     const e = this.spawnEnemy(type, { x, z, level });
     e.x = e.px = x;
     e.z = e.pz = z;
@@ -206,11 +210,12 @@ export const twistMixin = {
     if (t.kind === 'leader') {
       e.elite = t.affix ? [t.affix] : null;
       e.swift = t.affix === 'swift';
-      e.maxHp = e.hp = Math.round(e.maxHp * TWIST.leaderHp);
+      e.maxHp = e.hp = Math.round(e.maxHp * (t.hp || TWIST.leaderHp));
       e.dmgMult *= TWIST.leaderDmg;
       e.expValue *= TWIST.leaderReward;
       e.goldValue = Math.round(e.goldValue * TWIST.leaderReward);
-      e.radius *= TWIST.leaderScale;
+      e.radius *= t.scale || TWIST.leaderScale;
+      if (t.scale) e.troveSize = t.scale; // (1.98) a trial's foe is drawn that much taller
       e.home = null;
       e.aggro = true; // it comes for you
     } else {
@@ -220,7 +225,7 @@ export const twistMixin = {
       e.state = 'recover';
       e.t = 0;
     }
-    this.emit('questTwist', { id, what: t.kind, name: t.name, quest: q.name, eid: e.id, x, z, affix: t.affix || null });
+    this.emit('questTwist', { id, what: t.kind, name: t.name, quest: q.name, eid: e.id, x, z, affix: t.affix || null, trial: t.trial ? true : undefined });
   },
   /** (stepThief) a quest's thief got away: it comes back a little later. */
   twistEscaped(e) {

@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A trial for the Second Job and the Third (1.98)
+
+The plan Ko Ko agreed on 12 December: "Each advancement is a visit to a master, a short trial, and then every skill
+of that job lights up at once." The First Job had its trial since 1.91. The Second was only a choice at the
+instructor, and the Third arrived by itself at level 60.
+- **The Second Job, at level 30.** Elder Wren still sends the hero to their instructor (A Path of Your Own). The
+  instructor now sets a trial before showing the three paths: eight enemies on the Warden's Keep, where a level 30
+  hero already is, and then something of the instructor's own comes for them. Dame Ysolde's old Gate-Sergeant
+  (Shielded: parry him to break his guard). Kestrel Vane's Old Quickfoot, which she missed three times (Swift).
+  Sable's Bailiff, the only thing that ever caught her (Vampiric: do not get hit). Halvard's Glass Sentry, a
+  student's work he regrets (Reflective: plain blows come back; two skills crack the mirror). Each trait is that
+  class's lesson. Hand the trial in and the paths open; choose, and the subclass's skills come at once as before.
+- **The Third Job, at level 60.** Hush, in Lanternrest (Gloomcap's town), sets it: ten in the Hollow, and then The
+  Dark Between Lamps, a Swift wraith. Handed in, with the Warden beaten, X and C come together. The level 60 banner
+  says where to go, and so do the locks on X and C and the goal under Grow.
+- **The fights.** A trial's foe is level 30 (or 60) whatever the map's top level, drawn half again as tall, with its
+  own health. Measured with a hero of that level in plain gear: 47 to 62 seconds for the four Second Job foes, 25
+  to 77 seconds for the Third across eight subclasses, nobody knocked out. On a shared road anyone there can help.
+- **Who is not asked.** A hero who already has a subclass or is past level 30 is not asked for the Second; one who
+  has X and C or is past level 60 is not asked for the Third. A new life meets the Second again, as it does the
+  First; X and C are kept through rebirth as they were.
+- **The story bot** takes both trials in its stride: all four classes still reach level 98 in 3.5 to 3.9 hours.
+- Small things: the talents window no longer offers a subclass before the trial (it says who to see); a person
+  with a quest in hand can say something other than their offer (the new quests do).
+- Claude decided: the foes, their names, kinds, traits and numbers, and the words. `test/jobtrials.test.mjs` (81).
+
 ### An elder on every danger map (1.97)
 
 Ko Ko: "Do what you think will give the most fun content (in worthy goals to pursue)."

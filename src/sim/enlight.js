@@ -31,13 +31,18 @@ export const ENLIGHTEN = [
 export const ENL_SLOTS = ['en1', 'en2'];
 export const ENL = { linkFor: 4 }; // how long after a Mirror Stance counter Hundred Blossoms is "with X"
 
+/**
+ * (1.98) Is the Third Job's trial (Hush, in Lanternrest) still to pass? Asked of a hero on the job path: one who has
+ * taken the First Job. (A hero made for a test or a tool, straight at a level, has not, and is not asked.)
+ */
+export const job3Owed = (p) => !!(p && p.job1 && p.job3 === false);
 /** How many Enlightenments this hero has (0..2). */
 export const enlightOf = (p) => Math.max(0, Math.min(ENLIGHTEN.length, (p && p.enlight) | 0));
 /** The next one, with what it still asks: { E, level: reached?, boss: beaten? } or null when both are earned. */
 export function nextEnlighten(p) {
   const E = ENLIGHTEN[enlightOf(p)];
   if (!E) return null;
-  return { E, level: ((p && p.level) || 1) >= E.level, boss: !!(p && p.bossKills && p.bossKills[E.boss] > 0) };
+  return { E, level: ((p && p.level) || 1) >= E.level, boss: !!(p && p.bossKills && p.bossKills[E.boss] > 0), trial: !job3Owed(p) }; // (1.98) and the Third Job's trial passed
 }
 
 const dX = (s, lvl) => 1.9 * s.ad + 25 + 8 * lvl;
@@ -162,7 +167,8 @@ export function enlightWhy(p, n) {
   const E = ENLIGHTEN[n - 1], have = enlightOf(p);
   if (have >= n) return '';
   const lv = ((p && p.level) || 1) >= E.level, boss = !!(p && p.bossKills && p.bossKills[E.boss] > 0);
-  return `${E.name}: reach level ${E.level}${lv ? ' (done)' : ''} and beat ${E.bossName}${boss ? ' (done)' : ''}${n > 1 && have < n - 1 ? ', after the First' : ''}.`;
+  const owed = job3Owed(p), had = !!(p && p.job3 === true); // (1.98) the Third Job's trial: Hush, in Lanternrest
+  return `${E.name}: reach level ${E.level}${lv ? ' (done)' : ''}${owed || had ? `, beat ${E.bossName}${boss ? ' (done)' : ''} and pass Hush's trial in Lanternrest${had ? ' (done)' : ''}` : ` and beat ${E.bossName}${boss ? ' (done)' : ''}`}${n > 1 && have < n - 1 ? ', after the First' : ''}.`;
 }
 
 export const enlightMethods = {
@@ -171,7 +177,7 @@ export const enlightMethods = {
     const p = this.player;
     if (!p || this.trial || p.possess || this.practice) return;
     let got = false;
-    for (let nx = nextEnlighten(p); nx && nx.level && nx.boss; nx = nextEnlighten(p)) {
+    for (let nx = nextEnlighten(p); nx && nx.level && nx.boss && nx.trial; nx = nextEnlighten(p)) {
       p.enlight = nx.E.n;
       got = true;
       const def = this.kit && this.kit[nx.E.slot];

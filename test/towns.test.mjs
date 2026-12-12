@@ -40,7 +40,7 @@ for (const id of towns) {
   ok(m.waygate && npcs.length === 4 && npcs.filter((o) => NPCS[o.id] && NPCS[o.id].provisioner).length === 1 && signs.length === 2 && houses.length >= 5 && TOWN_LAYOUT[id] && TOWN_LAYOUT[id].set.length >= houses.length, `${MAPS[id].name}: a Waygate, three people and (1.94) a provisioner, two glimmers, its own buildings`, `${npcs.length} ${signs.length} ${houses.length}`);
   const clear = (o) => m.obstacles.every((x) => x === o || x.kind === 'npc' || x.kind === 'sign' ? true : Math.hypot(x.x - o.x, x.z - o.z) > (x.r || 1) + 0.4);
   ok(npcs.every(clear) && signs.every(clear) && npcs.every((o) => Math.hypot(o.x - m.waygate.x, o.z - m.waygate.z) > m.waygate.r + 1), `${MAPS[id].name}: nobody stands in a house, a prop or the Waygate`);
-  const qs = Object.entries(QUESTS).filter(([, q]) => NPCS[q.giver] && NPCS[q.giver].map === id);
+  const qs = Object.entries(QUESTS).filter(([, q]) => NPCS[q.giver] && NPCS[q.giver].map === id && !q.third); // (1.98) not the Third Job's trial, which Hush sets in Lanternrest
   const band = regionBand(MAPS[id].town);
   ok(qs.length === 4 && new Set(qs.map(([, q]) => q.giver)).size === 3, `${MAPS[id].name}: four quests: one from each of its people, and a second on the side map`, qs.map(([k]) => k).join());
   {

@@ -5,7 +5,7 @@ const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { SPECS } = await import(repo + '/src/sim/talents.js');
-const { ENL_SKILLS, ENLIGHTEN, enlightOf } = await import(repo + '/src/sim/enlight.js');
+const { ENL_SKILLS, ENLIGHTEN, enlightOf, enlightWhy } = await import(repo + '/src/sim/enlight.js');
 const { rebirthSave } = await import(repo + '/src/sim/rebirth.js');
 const { DEFAULT_SKILL_KEYS, SKILL_SLOTS, BAR_ROWS } = await import(repo + '/src/ui/skillkeys.js');
 const { geared } = await import(repo + '/test/balance.mjs');
@@ -47,7 +47,10 @@ ok(BAR_ROWS[2][1] === 'en1' && BAR_ROWS[2][2] === 'en2', 'and stand on the bar w
   p.bossKills = {}; p.level = 60; w.checkEnlighten();
   ok(enlightOf(p) === 0, 'level 60 without the Warden opens nothing');
   p.bossKills.boss = 1; w.events.length = 0; w.checkEnlighten();
-  ok(enlightOf(p) === 2 && w.abilityUnlocked('en1') && w.abilityUnlocked('en2') && w.events.some((v) => v.type === 'enlightened' && v.n === 1 && v.skill === 'Blood Tether') && w.events.some((v) => v.type === 'enlightened' && v.n === 2), 'at 60 with the Warden beaten: both Enlightenments at once, and X and C are open');
+  // (1.98) a hero on the job path passes the Third Job's trial too (test/jobtrials.test.mjs): this one came up from 59
+  ok(enlightOf(p) === 0 && p.job3 === false && /pass Hush's trial in Lanternrest\.$/.test(enlightWhy(p, 1)) && /level 60 \(done\), beat the Warden \(done\)/.test(enlightWhy(p, 1)), '(1.98) level 60 and the Warden, but not the trial: nothing yet, and the lock says what is left', enlightWhy(p, 1));
+  w.takeJob3();
+  ok(enlightOf(p) === 2 && w.abilityUnlocked('en1') && w.abilityUnlocked('en2') && w.events.some((v) => v.type === 'enlightened' && v.n === 1 && v.skill === 'Blood Tether') && w.events.some((v) => v.type === 'enlightened' && v.n === 2), 'at 60 with the Warden beaten and the trial passed: both Enlightenments at once, and X and C are open');
   ok(ENLIGHTEN.every((E) => E.level === 60 && E.boss === 'boss'), 'both ask for the same: level 60 and the Warden');
   const save = w.toSave();
   ok(save.enlight === 2, 'it is saved');

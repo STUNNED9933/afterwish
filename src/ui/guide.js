@@ -53,7 +53,11 @@ export function questWants(world, id) {
   if (g.meet === 'odile') return [{ map: 'hollow', npc: 'odile' }];
   if (g.choose === 'scarf') return [{ map: 'greenwood', npc: 'tomashusk' }];
   if (g.nmTrial) return [{ map: 'town', board: 'nightmares' }];
-  if (g.spec) return [{ map: 'town', npc: `m_${world.cls}` }]; // (1.31.2) your class's instructor, by the well
+  if (g.spec) {
+    // (1.31.2) your class's instructor, by the well; (1.98) with their trial in hand, where the trial leads
+    const t = `job2_${world.cls}`;
+    return world.questState && world.questState(t) === 'active' && id !== t ? questWants(world, t) : [{ map: 'town', npc: `m_${world.cls}` }];
+  }
   if (g.job) {
     // (1.91) Someone by the Well: to the instructor; with their test in hand, where the test leads
     const t = `job1_${world.cls}`;

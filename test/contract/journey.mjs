@@ -241,7 +241,16 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
       if (!st || (q.repeat && st.s === 'done')) { if (near.id === taker) { w.command({ type: 'acceptQuest', id }); return true; } return false; }
       if (st.s === 'ready') { if (near.id === taker) { w.command({ type: 'claimQuest', id }); return true; } return false; }
       const g = q.goal;
-      if (g.spec && near.id === `m_${w.cls}`) { w.command({ type: 'chooseSpec', id: spec }); return true; }
+      if (g.spec && near.id === `m_${w.cls}`) {
+        // (1.98) the Second Job's trial first, taken and handed in; then the choice
+        const t = `job2_${w.cls}`, ts = w.questState(t);
+        if (w.specNeedsTrial && w.specNeedsTrial()) {
+          if (!ts && w.questOpen(t)) { w.command({ type: 'acceptQuest', id: t }); return true; }
+          if (ts === 'ready') { w.command({ type: 'claimQuest', id: t }); return true; }
+          return false;
+        }
+        w.command({ type: 'chooseSpec', id: spec }); return true;
+      }
       if (g.job && near.id === `m_${w.cls}`) { // (1.91) Someone by the Well: the instructor's test, taken and handed in
         const t = `job1_${w.cls}`, ts = w.questState(t);
         if (!ts && w.questOpen(t)) { w.command({ type: 'acceptQuest', id: t }); return true; }

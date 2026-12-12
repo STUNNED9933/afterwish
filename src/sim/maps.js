@@ -306,6 +306,122 @@ export const MAPS = {
     portals: [{ to: 'town', angle: 0 }],
   },
 };
+/**
+ * (1.88) The world as a web. Ko Ko, 12 December 2026: "we should make a map system, rather than our super linear world so
+ * that the mmo feel can work ... more difficult maps that players can stumble into and see other players, just like
+ * maple", and "each map in a region won't be exactly the same but they will have a common theme".
+ *
+ * Each region (sim/regions.js) keeps its road maps and gains:
+ *   - a side map (`side`): the region's own land, another way through it or a corner of it, at the road's levels;
+ *   - a danger map (`danger`): the same land gone wrong, well above the region's levels. Anyone can walk in. The
+ *     heroes strong enough for it hunt there, so a newcomer who wanders in sees them (and is warned at the portal).
+ * `look` draws a map as another land than its theme's (its music and its region stay the theme's). The danger maps
+ * borrow the Deep's lands: where a danger map is, something from below has started to come up.
+ * Added after the road so the road's order (ROAD_MAPS, read from this list) is what it was.
+ */
+const WEB = {
+  // The Greenwood (1 to 19)
+  thistledown: {
+    name: 'Thistledown Meadow', theme: 'forest', look: 'meadow', side: true, hills: 0.6, radius: 44, level: 5, levelSpan: 8,
+    blurb: 'Open grass between the trail and the fen. The Husks here walk in from both',
+    roster: { grunt: 3, stalker: 2, spitter: 2 }, spawns: 16, trees: 24, rocks: 8,
+    portals: [{ to: 'greenwood', angle: 2.04 }, { to: 'fen', angle: -0.94 }],
+  },
+  oldgrowth: {
+    name: 'The Old Growth', theme: 'forest', danger: true, radius: 48, level: 32, levelSpan: 6,
+    blurb: 'The oldest trees in the Greenwood. Nothing that went in to cut them came back out',
+    roster: { brute: 3, stalker: 3, wolf: 2 }, spawns: 17, trees: 120, rocks: 14,
+    portals: [{ to: 'greenwood', angle: 4.84 }],
+  },
+  // The Ashen Marches (20 to 39)
+  cinderhollow: {
+    name: 'Cinder Hollow', theme: 'ash', side: true, hills: 1.0, radius: 44, level: 24, levelSpan: 9,
+    blurb: 'A burnt valley under the Ridge, and the back way up to the Keep',
+    roster: { imp: 4, brute: 2, knight: 1 }, spawns: 16, trees: 10, rocks: 60,
+    portals: [{ to: 'ridge', angle: 2.64 }, { to: 'keep', angle: -0.44 }],
+  },
+  smoulder: {
+    name: 'The Smoulder', theme: 'ash', look: 'deepash', danger: true, radius: 46, level: 52, levelSpan: 6,
+    blurb: 'Behind the Keep the ground never went out. The Warden was posted to keep people from it',
+    roster: { imp: 4, golem: 3, knight: 2 }, spawns: 17, trees: 12, rocks: 40,
+    portals: [{ to: 'keep', angle: 4.64 }],
+  },
+  // Frostfall (40 to 49)
+  tarn: {
+    name: 'Stillwater Tarn', theme: 'frost', side: true, hills: 0.5, radius: 44, level: 43, levelSpan: 6,
+    blurb: 'A frozen lake off the Pass. The wolves come down to it',
+    roster: { wolf: 3, shaman: 2, knight: 2 }, spawns: 16, trees: 30, rocks: 30,
+    portals: [{ to: 'frost', angle: 2.24 }],
+  },
+  longnight: {
+    name: 'The Long Night', theme: 'frost', look: 'quiet', danger: true, radius: 46, level: 62, levelSpan: 6,
+    blurb: 'Past the last cairn the sun does not come up. Something there likes it that way',
+    roster: { wolf: 4, wraith: 3, shaman: 2 }, spawns: 17, trees: 10, rocks: 24,
+    portals: [{ to: 'frost', angle: 5.04 }],
+  },
+  // Sunscar (50 to 59)
+  glassflats: {
+    name: 'The Glass Flats', theme: 'desert', side: true, radius: 48, level: 53, levelSpan: 6,
+    blurb: 'Where the sand melted and set. The scarabs nest under it',
+    roster: { scarab: 4, imp: 2, shaman: 2 }, spawns: 17, trees: 6, rocks: 44,
+    portals: [{ to: 'dunes', angle: 4.04 }],
+  },
+  singingsands: {
+    name: 'The Singing Sands', theme: 'desert', look: 'choir', danger: true, radius: 48, level: 72, levelSpan: 6,
+    blurb: 'The wind over the glass sounds like voices. Some of them know your name',
+    roster: { scarab: 3, golem: 3, wraith: 3 }, spawns: 17, trees: 8, rocks: 36,
+    portals: [{ to: 'dunes', angle: 1.64 }],
+  },
+  // Gloomcap (60 to 69)
+  sporefall: {
+    name: 'Sporefall Grotto', theme: 'fungal', side: true, radius: 42, level: 63, levelSpan: 6,
+    blurb: 'Low caves where the caps grow thickest and the spores never settle',
+    roster: { sporecap: 4, shaman: 2, stalker: 2 }, spawns: 16, trees: 80, rocks: 10,
+    portals: [{ to: 'hollow', angle: 2.34 }],
+  },
+  motherbed: {
+    name: 'The Mother Bed', theme: 'fungal', look: 'rootdeep', danger: true, radius: 46, level: 82, levelSpan: 6,
+    blurb: 'Every cap in the Hollow is one growth. This is where it starts',
+    roster: { sporecap: 4, golem: 3, wraith: 2 }, spawns: 17, trees: 60, rocks: 16,
+    portals: [{ to: 'hollow', angle: 5.04 }],
+  },
+  // Stormspire (70 to 79)
+  thunderhead: {
+    name: 'Thunderhead Shelf', theme: 'storm', side: true, hills: 1.4, radius: 46, level: 73, levelSpan: 6,
+    blurb: 'A ledge above the clouds. The lightning comes up from underneath',
+    roster: { wraith: 3, wolf: 3, brute: 2 }, spawns: 16, trees: 14, rocks: 50,
+    portals: [{ to: 'spire', angle: 3.54 }],
+  },
+  drownedstair: {
+    name: 'The Drowned Stair', theme: 'storm', look: 'drowned', danger: true, radius: 46, level: 92, levelSpan: 6,
+    blurb: 'A stair cut down into the cliff, flooded to the third landing. It still goes down',
+    roster: { wraith: 4, knight: 3, golem: 2 }, spawns: 17, trees: 8, rocks: 40,
+    portals: [{ to: 'spire', angle: 4.34 }],
+  },
+  // The Starfall (80 to 100)
+  glassfields: {
+    name: 'The Black Glass Fields', theme: 'volcano', side: true, hills: 0.7, radius: 48, level: 84, levelSpan: 8,
+    blurb: 'The crater floor, set hard and sharp. A second way up to the Sanctum',
+    roster: { imp: 3, golem: 3, wraith: 2, shaman: 1 }, spawns: 18, trees: 10, rocks: 56,
+    portals: [{ to: 'maw', angle: 2.24 }, { to: 'sanctum', angle: -0.74 }],
+  },
+};
+/** Where each new map joins the maps that were there (the far side of each of its portals). */
+const WEB_JOINS = {
+  greenwood: [{ to: 'thistledown', angle: -1.1 }, { to: 'oldgrowth', angle: 1.7 }],
+  fen: [{ to: 'thistledown', angle: 2.2 }],
+  ridge: [{ to: 'cinderhollow', angle: -0.5 }],
+  keep: [{ to: 'cinderhollow', angle: 2.7 }, { to: 'smoulder', angle: 1.5 }],
+  frost: [{ to: 'tarn', angle: -0.9 }, { to: 'longnight', angle: 1.9 }],
+  dunes: [{ to: 'glassflats', angle: 0.9 }, { to: 'singingsands', angle: -1.5 }],
+  hollow: [{ to: 'sporefall', angle: -0.8 }, { to: 'motherbed', angle: 1.9 }],
+  spire: [{ to: 'thunderhead', angle: 0.4 }, { to: 'drownedstair', angle: 1.2 }],
+  maw: [{ to: 'glassfields', angle: -0.9 }],
+  sanctum: [{ to: 'glassfields', angle: 2.4 }],
+};
+Object.assign(MAPS, WEB);
+for (const [id, list] of Object.entries(WEB_JOINS)) MAPS[id].portals = [...MAPS[id].portals, ...list];
+
 /** (1.74.27) Bram's yard: where things stand (the opening's lessons, sim/opening.js). */
 export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] }; // the forge by the gate (east), home to the west, the golem north, the fence the Husk comes over south
 
@@ -644,7 +760,7 @@ export function buildMap(id, custom = null) {
   // (1.85) each house as solid as its building's walls, no more (sim/housefoot.js)
   fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null);
   return {
-    id, name: def.name, theme: def.theme, song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds,
+    id, name: def.name, theme: def.theme, ...(def.look ? { look: def.look } : {}), ...(def.danger ? { danger: true } : {}), ...(def.side ? { side: true } : {}), ...(def.hills ? { hills: def.hills } : {}), song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds, // (1.88) look: drawn as another land
     level: def.level, levelMax: def.level + def.levelSpan, deep: def.deep || 0,
     portals, obstacles, spawns, waygate, waystones, ...(crossings ? { crossings } : {}), ...(centre ? { centre } : {}), ...(def.wishkeep ? { gates: [0, 1.571, 2.75, 4.712].map((a) => ({ x: dCos(a) * (R - 4), z: dSin(a) * (R - 4) })) } : {}),
     ...(road ? { road: road.line, sidePaths: road.sidePaths, chestSpots: road.shrines.map((sh) => ({ x: sh.x - sh.nx * 1.5, z: sh.z - sh.nz * 1.5 })), arena: road.arena } : {}),

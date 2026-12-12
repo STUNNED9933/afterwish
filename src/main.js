@@ -37,7 +37,8 @@ import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
 import { MAPS, MAP_IDS, waygateName, sharedRoad } from './sim/maps.js';
-import { BOSSES, ENEMIES } from './sim/defs.js';
+import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from './sim/regions.js'; // (1.88)
+import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
@@ -1793,6 +1794,136 @@ function start(hot = {}) {
     const card = document.querySelector('.travel-card') || document; mapBadges(card); // (1.71.1)
   }
 
+  // (1.88) The atlas. Ko Ko, 12 December 2026: "I would like the waystone to have a region with dots that represents
+  // each map showing the mob levels when hovered plus the map name, much like maplestory. You may also add icons."
+  // The Waygate's and the waystones' Votum page is a map now: first the regions along the mountain road (each one's
+  // painting as a medallion), then a region's own map, a dot for every map in it joined as their portals join them.
+  // Pointing at a dot names it and says what lives there and at what levels, how that sits with your level, which of
+  // your quests need it and (on a server) how many players are there; a click travels, by the Waygate's old rule (a map
+  // you have walked into). Data: sim/regions.js; the ways between maps are read from the maps' own portals.
+  let atlasRegion = null; // the region shown (null: all of Votum)
+  let atlasAt = ''; // where the atlas was last opened from: opening it somewhere else starts on that place's region
+  const ATLAS_KIND = { town: ['⌂', 'Town'], boss: ['♛', "A boss's room"], danger: ['!', 'Danger map'], side: ['', 'Side map'], road: ['', 'Road'] };
+  /** Other players on each map (a server world's roster): { mapId: n }. */
+  function atlasPlayers() {
+    const out = {};
+    if (net && net.server && !net.alone && net.roster) for (const pl of net.roster.players || []) if (pl.pid !== net.pid && pl.map) out[pl.map] = (out[pl.map] || 0) + 1;
+    return out;
+  }
+  /** What the atlas shows of one map for this hero: found or not, whether the gate goes there, how its levels sit. */
+  function atlasState(id, qm) {
+    const m = MAPS[id], p = world.player, here = id === world.map.id, kind = mapKind(id), lv = mapLevels(id);
+    const knows = (x) => x === 'town' || (world.mapKnown ? world.mapKnown(x) : p.visited.includes(x)) || !!qm[x];
+    let known = false, can = false, why = '', hidden = false;
+    if (m.lairOf) {
+      known = here || knows(m.lairOf);
+      why = `Walked into, through the door on ${MAPS[m.lairOf].name}.`;
+    } else if (m.fromTier) {
+      const told = !m.unlock || world.questState(m.unlock) === 'done';
+      hidden = !!m.unlock && !world.questState(m.unlock) && !here;
+      can = told && myTier() >= m.fromTier;
+      known = can;
+      why = !told ? `Finish ${QUESTS[m.unlock].name} first.` : can ? '' : `Opens on World Tier ${TIERS[m.fromTier] ? TIERS[m.fromTier].numeral : m.fromTier}.`;
+    } else if (m.safe) known = can = true;
+    else {
+      known = can = knows(id);
+      if (!known) {
+        const from = (m.portals || []).map((g) => g.to).find((to) => MAPS[to] && !MAPS[to].lairOf && knows(to));
+        why = from ? `Not found yet. Walk there from ${MAPS[from].name}.` : 'Not found yet. It is reached on foot, through the portals.';
+      }
+    }
+    const seen = known || here || (m.portals || []).some((g) => MAPS[g.to] && !MAPS[g.to].lairOf && knows(g.to));
+    if (here) can = false;
+    const tierUp = !m.fromTier && !m.safe && world.worldTier && world.worldTier() > 1; // (every road map is level 100 there)
+    let fit = '', note = '';
+    if (lv && tierUp) { fit = 'fit'; note = `On World Tier ${TIERS[world.worldTier()] ? TIERS[world.worldTier()].numeral : ''} every enemy here is level ${CONFIG.MAX_LEVEL}.`; }
+    else if (lv && !m.fromTier) {
+      const over = lv[0] - p.level;
+      if (p.level > lv[1] + 2) { fit = 'old'; note = p.level > lv[1] + LEVEL_BAND.full ? 'You have outgrown it: its enemies pay little EXP.' : 'You have nearly outgrown it: only its strongest enemies still pay in full.'; }
+      else if (over > LEVEL_BAND.full) { fit = 'hard'; note = `${over} levels above you: ${over >= 10 ? 'very dangerous' : 'dangerous'}, and less EXP than enemies within ${LEVEL_BAND.full} levels of you.`; }
+      else { fit = 'fit'; note = 'A good match for your level.'; }
+    }
+    return { id, m, kind, lv, here, known, seen, can, why, hidden, fit, note };
+  }
+  /** A dot's tooltip. */
+  function atlasTip(S, qm, crowd) {
+    const { m, kind, lv } = S;
+    if (!S.seen) return `<b class="at-tn">Somewhere not found yet</b><div class="at-tl">${esc(S.why)}</div>`;
+    const foes = m.bossOnly && m.boss && ENEMIES[m.boss] ? [ENEMIES[m.boss].name] : Object.keys(m.roster || {}).sort((x, y) => m.roster[y] - m.roster[x]).map((t) => (ENEMIES[t] ? ENEMIES[t].name : '')).filter(Boolean);
+    const levels = !lv ? 'A safe place: you heal here' : lv[0] === lv[1] ? `Level ${lv[0]}` : `Enemies level ${lv[0]} to ${lv[1]}`;
+    const n = crowd[S.id] || 0;
+    return `<b class="at-tn">${esc(m.name)}</b><span class="at-tk k-${kind}">${esc(ATLAS_KIND[kind][1])}</span>`
+      + `<div class="at-tl">${esc(levels)}</div>`
+      + (foes.length ? `<div class="at-tf">${esc([...new Set(foes)].join(' · '))}</div>` : '')
+      + (m.blurb ? `<div class="at-tb">${esc(m.blurb)}</div>` : '')
+      + (S.note ? `<div class="at-tnote ${S.fit}">${esc(S.note)}</div>` : '')
+      + (qm[S.id] ? qm[S.id].map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('') : '')
+      + (n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} here</div>` : '')
+      + `<div class="at-ta">${S.here ? 'You are here.' : S.can ? 'Click to travel there.' : esc(S.why)}</div>`;
+  }
+  function renderAtlas(list, qm) {
+    const key = `${world.map.id}|${travelStone}`;
+    if (atlasAt !== key) { atlasAt = key; atlasRegion = regionOf(world.map.id); }
+    const crowd = atlasPlayers(), p = world.player;
+    const box = document.createElement('div');
+    box.className = 'atlas';
+    box.dataset.region = 'world';
+    const pct = ([x, y]) => `left:${x}%;top:${(y / 62) * 100}%`;
+    const tips = new Map();
+    if (!atlasRegion || !REGIONS[atlasRegion]) {
+      // all of Votum: a medallion for each region, joined along the road
+      const lines = regionRoads().map(([a, b]) => `<line x1="${REGIONS[a].at[0]}" y1="${REGIONS[a].at[1]}" x2="${REGIONS[b].at[0]}" y2="${REGIONS[b].at[1]}"/>`).join('');
+      const meds = REGION_IDS.map((rid) => {
+        const R = REGIONS[rid], band = regionBand(rid), ids = Object.keys(R.maps);
+        const st = ids.map((id) => atlasState(id, qm));
+        const found = st.some((x) => x.known && !x.m.safe) || rid === regionOf(world.map.id) || rid === 'greenwood';
+        const here = rid === regionOf(world.map.id), quest = ids.some((id) => qm[id]), n = ids.reduce((a, id) => a + (crowd[id] || 0), 0);
+        const fits = band && p.level >= band[0] - 2 && p.level <= band[1];
+        tips.set(rid, `<b class="at-tn">${esc(R.name)}</b><div class="at-tl">${band ? `Levels ${band[0]} to ${band[1]}` : ''}</div><div class="at-tb">${esc(R.land)}</div>${found ? '' : '<div class="at-tnote hard">You have not been there yet.</div>'}${n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} there</div>` : ''}<div class="at-ta">Click to open its map.</div>`);
+        return `<button type="button" class="at-region${here ? ' here' : ''}${found ? '' : ' unfound'}${fits ? ' fit' : ''}" data-rg="${rid}" style="${pct(R.at)}"><span class="at-med"><img alt="" draggable="false" src="art/${R.art}.webp"></span><b>${esc(R.name)}</b><small>${band ? `Lv ${band[0]} to ${band[1]}` : ''}</small>${quest ? '<i class="at-q" title="One of your quests needs you here">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${here ? '<i class="at-you">You</i>' : ''}</button>`;
+      }).join('');
+      box.innerHTML = `<div class="atlas-bar"><b>Votum</b><span>The mountain road, from Haven up to where the star fell</span></div>`
+        + `<div class="atlas-stage world"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${meds}</div>`;
+    } else {
+      const rid = atlasRegion, R = REGIONS[rid], band = regionBand(rid), L = regionLinks(rid);
+      const st = {};
+      for (const id of Object.keys(R.maps)) st[id] = atlasState(id, qm);
+      const shown = (id) => st[id] && !st[id].hidden;
+      const lines = L.inside.filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => `<line class="${st[a].seen && st[b].seen ? '' : 'dim'}" x1="${R.maps[a][0]}" y1="${R.maps[a][1]}" x2="${R.maps[b][0]}" y2="${R.maps[b][1]}"/>`).join('');
+      // the ways out: from the map they leave by, toward the next region's side of the page
+      const exits = L.out.filter((o) => shown(o.from)).map((o) => {
+        const [x, y] = R.maps[o.from], [ex, ey] = (R.exits && R.exits[o.region]) || [REGIONS[o.region].at[0] >= R.at[0] ? 95 : 5, y];
+        return { o, x, y, ex, ey };
+      });
+      const exitLines = exits.map((e) => `<line class="out" x1="${e.x}" y1="${e.y}" x2="${e.ex}" y2="${e.ey}"/>`).join('');
+      const exitBtns = exits.map((e) => `<button type="button" class="at-exit ${e.ex > 85 ? 'east' : e.ex < 15 ? 'west' : ''}" data-rg="${e.o.region}" style="${pct([e.ex, e.ey])}" title="The road goes on to ${esc(REGIONS[e.o.region].name)}">${e.ex < 15 ? '‹ ' : ''}${esc(REGIONS[e.o.region].name)}${e.ex < 15 ? '' : ' ›'}</button>`).join('');
+      const dots = Object.keys(R.maps).filter(shown).map((id) => {
+        const S = st[id], n = crowd[id] || 0;
+        tips.set(id, atlasTip(S, qm, crowd));
+        const lvText = !S.seen ? '' : S.lv ? (S.lv[0] === S.lv[1] ? `Lv ${S.lv[0]}` : `Lv ${S.lv[0]} to ${S.lv[1]}`) : '';
+        return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can ? 'false' : 'true'}" style="${pct(R.maps[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : ''}</button>`;
+      }).join('');
+      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span></div>`
+        + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/${R.art}.webp"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${exitLines}</svg>${dots}${exitBtns}</div>`
+        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="at-n">2</i>Players there</span></div>`;
+    }
+    box.addEventListener('click', (e) => {
+      const r = e.target.closest('[data-rg]');
+      if (r) { atlasRegion = r.dataset.rg || null; tooltip.hide(); return renderTravel(); }
+      const d = e.target.closest('.at-dot');
+      if (!d || !d.classList.contains('can')) return;
+      tooltip.hide();
+      setMode('play');
+      applyNow({ type: 'travel', to: d.dataset.at });
+    });
+    const tipFor = (e) => { const t = e.target.closest('.at-dot, .at-region'); const h = t && tips.get(t.dataset.at || t.dataset.rg); if (h) tooltip.show(h, t.querySelector('.at-pip, .at-med') || t); };
+    box.addEventListener('mouseover', tipFor);
+    box.addEventListener('focusin', tipFor);
+    box.addEventListener('mouseout', (e) => { if (e.target.closest('.at-dot, .at-region')) tooltip.hide(); });
+    box.addEventListener('focusout', () => tooltip.hide());
+    list.appendChild(box);
+  }
+
   function renderTravelBody() {
     renderDeep();
     renderCaelum();
@@ -1867,7 +1998,7 @@ function start(hot = {}) {
       ? (world.party || (net && net.role === 'client') ? 'Jump to another waystone on this map (just you), or take the whole party to another map.' : 'Jump to another waystone on this map, or travel to another map.')
       : MAPS[world.map.id] && MAPS[world.map.id].lacuna
         ? "Lacuna's Waygate opens on Lacuna first. Haven and Votum are a tab away. ◆ marks a map one of your quests needs you on."
-        : 'The Waygate reaches any map you have walked into. Maps you have not found yet stay locked: get there on foot through the portals first. ◆ marks a map one of your quests needs you on.';
+        : 'Each dot is a map. Point at one for its enemies and their levels; click one you have walked into to travel there. Maps you have not found yet are reached on foot, through the portals. ◆ marks a map one of your quests needs you on.';
     if (stones.length) {
       const h = document.createElement('p');
       h.className = 'travel-sub';
@@ -1962,68 +2093,7 @@ function start(hot = {}) {
     }
     if (caelumStone) return; // (1.9.23) Caelum's own maps are in their panel below
     const qm = questMapsNow();
-    const worldRows = [];
-    for (const id of MAP_IDS) {
-      const m = MAPS[id];
-      if (m.safe || m.lairOf || id === world.map.id) continue; // (1.38) a boss's room is walked into, not travelled to
-      if (m.fromTier) {
-        // The Wilds (0.33), Asterfell (0.39): by the Waygate only, from world tier II; Asterfell
-        // only once Wren has told you about it (unseen until her quest is taken).
-        const told = !m.unlock || world.questState(m.unlock) === 'done';
-        if (m.unlock && !world.questState(m.unlock)) continue;
-        const open = told && myTier() >= m.fromTier;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'travel-row' + (open ? ' fit' : '');
-        btn.dataset.map = id;
-        btn.disabled = !open;
-        const why = !told ? `Finish ${QUESTS[m.unlock].name} first` : `Opens on world tier ${['', 'I', 'II', 'III', 'IV', 'V'][m.fromTier] || m.fromTier}`;
-        btn.innerHTML = `<b>${m.name}</b><span class="lv">World tier ${m.fromTier === 2 ? 'II' : m.fromTier}+</span><span>${open ? m.blurb : why}</span>`;
-        btn.addEventListener('click', () => {
-          setMode('play');
-          applyNow({ type: 'travel', to: id });
-        });
-        btn.dataset.region = 'world';
-        if (open) markQuestRow(btn, id, qm);
-        worldRows.push(btn);
-        continue;
-      }
-      if (m.deep || CAELUM.maps[id] || m.lacuna) continue; // (0.57.2) the Primordials' domains are in the Deep's own panel (renderDeep); (0.64) Caelum in its own; (1.7) Lacuna below
-      const known = (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id)) || !!qm[id]; // (0.70.1) the whole road, once the Cinder has fallen on any class; (1.13.8) and any map a quest of yours needs
-      const top = m.level + m.levelSpan + (m.boss ? 1 : 0);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'travel-row' + (known && p.level >= m.level - 2 && p.level <= top ? ' fit' : '') + (known && p.level > top ? ' old' : '');
-      btn.dataset.map = id;
-      if (known && p.level > top) btn.dataset.old = '1'; // (1.60) outgrown: one line, folded away below
-      btn.disabled = !known;
-      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">Levels ${m.level} to ${top}</span><span>${known ? (p.level > top ? 'You have outgrown this map' : p.level < m.level - 2 ? 'Dangerous at your level' : 'A good match for your level') + (m.boss ? ' · a boss waits in the middle' : '') + (p.visited.includes(id) ? '' : ' · open: the Cinder has fallen') : 'Not discovered yet'}</span>`;
-      btn.addEventListener('click', () => {
-        setMode('play');
-        applyNow({ type: 'travel', to: id });
-      });
-      btn.dataset.region = 'world';
-      if (known) markQuestRow(btn, id, qm);
-      worldRows.push(btn);
-    }
-    // (1.60) Ko Ko: "UI for way gate and the 'your quest lead to...' can be greatly improved." The list was every map
-    // you have ever walked, each two lines tall, most of them saying "You have outgrown this map". Now: what your quests
-    // need first; then what fits; and the outgrown ones on one line each, folded under a heading (open if little else
-    // is there). On World Tier II and up nothing is outgrown (every map is level 100), so nothing is folded.
-    {
-      const tierUp = world.worldTier && world.worldTier() > 1;
-      const rows = questRowsFirst(worldRows), keep = rows.filter((b) => tierUp || !b.dataset.old || b.dataset.quest), old = rows.filter((b) => !tierUp && b.dataset.old && !b.dataset.quest);
-      for (const b of keep) list.appendChild(b);
-      if (old.length) {
-        const fold = document.createElement('details');
-        fold.className = 'travel-old'; fold.dataset.region = 'world';
-        fold.open = keep.length < 4 || !!settings.travelOldOpen;
-        fold.innerHTML = `<summary>Maps you have outgrown <span>${old.length}</span></summary>`;
-        fold.addEventListener('toggle', () => { settings.travelOldOpen = fold.open; storeSettings(settings); });
-        for (const b of old) fold.appendChild(b);
-        list.appendChild(fold);
-      }
-    }
+    renderAtlas(list, qm); // (1.88) Votum as a map: its regions, and each region's maps as dots
     renderLacuna(list, qm); // (1.7) Chapter 2
   }
 
@@ -8968,14 +9038,14 @@ function start(hot = {}) {
         break;
       case 'farLevel': {
         // (0.61) the first time a longer word; after that, a reminder at most every 30 seconds, for 5
-        const text = ev.gap < 0 ? 'These enemies are well below your level: they pay little EXP. Enemies within 3 levels of you pay ten times as much; head somewhere tougher.' : 'These enemies are well above your level: they pay less EXP than ones within 3 levels of you, which pay ten times as much.';
+        const text = ev.gap < 0 ? `These enemies are well below your level: they pay little EXP. Enemies within ${LEVEL_BAND.full} levels of you pay ten times as much; head somewhere tougher.` : `These enemies are well above your level: they pay less EXP than ones within ${LEVEL_BAND.full} levels of you, and they hit much harder. Somewhere nearer your level suits you better for now.`;
         const now = performance.now();
         if (!hints.levelband) {
           hintOnce('levelband', text, 10);
           lastGapNote = now;
         } else if (now - lastGapNote >= 30000) {
           lastGapNote = now;
-          hud.hint(ev.gap < 0 ? `Still ${-ev.gap} levels below you: little EXP here. Enemies within 3 levels pay ten times as much.` : `${ev.gap} levels above you: less EXP than enemies within 3 levels of you.`, 5);
+          hud.hint(ev.gap < 0 ? `Still ${-ev.gap} levels below you: little EXP here. Enemies within ${LEVEL_BAND.full} levels pay ten times as much.` : `${ev.gap} levels above you: less EXP than enemies within ${LEVEL_BAND.full} levels of you.`, 5);
         }
         break;
       }
@@ -10177,6 +10247,11 @@ function start(hot = {}) {
         if (ev.id !== 'town') hud.feedText(`Discovered ${ev.name}. The Waygate in Haven can take you back here.`);
         break;
       case 'mapChange':
+        // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
+        if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
+          const over = MAPS[world.map.id].level - world.player.level;
+          if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name}: its enemies are ${over} or more levels above you. They hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
+        }
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
         if (world.map && world.map.id === 'glade' && !world.questState('l_wake')) later(2200, () => playMoment('arrive:glade')); // (1.7) the first time through the crack
         if (world.map && world.map.id === 'palekeep' && ['active', 'ready'].includes(world.questState('l2_keep'))) later(1800, () => playMoment('arrive:palekeep')); // (1.10) the first time into the Pale Keep

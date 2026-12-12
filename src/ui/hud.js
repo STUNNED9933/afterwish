@@ -1782,8 +1782,17 @@ export class Hud {
           el.className = 'plabel';
           const to = world.homeOf ? world.homeOf(gate.to) : gate.to; // (1.0) home from the Deep or Caelum: the Verge, for a keep's owner
           el.textContent = 'To ' + (to !== gate.to && MAPS[to] ? MAPS[to].name : gate.name);
+          // (1.88) a web of maps: each way out says what levels it leads to; a danger map's is marked as one
+          const M = MAPS[to];
+          let lv = null;
+          if (M && !M.safe && !M.bossOnly && !M.deep && !M.lacuna && !M.fromTier && M.levelSpan > 0 && !(world.worldTier && world.worldTier() > 1)) {
+            lv = document.createElement('small');
+            lv.textContent = `${M.danger ? 'Danger · ' : ''}Lv ${M.level} to ${M.level + M.levelSpan}`;
+            el.appendChild(lv);
+            if (M.danger) el.classList.add('danger');
+          }
           this.worldUi.appendChild(el);
-          this.portalLabels.push({ el, gate, to, sealed: null });
+          this.portalLabels.push({ el, gate, to, sealed: null, lv });
         }
         for (const c of world.map.crossings || []) {
           // (1.0) the Verge's crossings
@@ -1862,6 +1871,7 @@ export class Hud {
             l.el.classList.toggle('sealed', sealed);
             l.el.textContent = (sealed ? '🔒 ' : 'To ') + (l.to !== l.gate.to && M ? M.name : l.gate.name) + (sealed ? ' · sealed' : '');
             l.el.title = sealed ? `Opens with "${QUESTS[M.unlock].name}"` : '';
+            if (l.lv && !sealed) l.el.appendChild(l.lv); // (1.88) the levels it leads to, under its name
           }
         }
         if (l.story === 'npc') {

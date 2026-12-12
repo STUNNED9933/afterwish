@@ -26,7 +26,7 @@ import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
 import { SPEC_CLASS_SKILLS, SLOT_LEVELS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
-import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
+import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
@@ -732,7 +732,7 @@ export class World {
       facing: Math.PI / 2,
       radius: 0.6,
       level: save?.level ?? 1,
-      exp: (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1), // (0.49) levels need 4x the EXP: keep how far along the bar you were
+      exp: (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1) * (save && !save.pace5 ? levelPace(save.level ?? 1) : 1), // (0.49) levels need 4x the EXP: keep how far along the bar you were; (1.88) and the steadier climb's
       hp: 1,
       stats: {},
       equipped: { weapon: null, helm: null, chest: null, boots: null, ring: null },
@@ -1236,6 +1236,7 @@ export class World {
     return {
       v: 2,
       pace4: true, // EXP saved at the 0.49 pace
+      pace5: true, // (1.88) ...and at the steadier climb's (defs.js LEVEL_PACE)
       cls: this.cls,
       level: p.level,
       exp: p.exp,

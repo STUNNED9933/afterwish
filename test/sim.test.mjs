@@ -276,9 +276,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
     const chain = ['town'];
-    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier); /* (1.38) not through a boss's door */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
+    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier && !MAPS[to].side && !MAPS[to].danger); /* (1.38) not through a boss's door; (1.88) nor by a side or danger map */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
     const fields = chain.slice(1).map((id) => MAPS[id]);
-    check('maps: one road from Haven through every map', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial).length, chain.join(' > '));
+    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].side && !MAPS[id].danger && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial).length, chain.join(' > '));
     check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(MAPS[chain[chain.length - 1]].lair).spawns.some((sp) => sp.level === 100));
     check('maps: three bosses, each in a room of its own behind a door on its map (1.38)', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(MAPS[id].lair).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3'
       && ['keep', 'hollow', 'sanctum'].every((id) => !buildMap(id).spawns.some((sp) => !sp.type || DEFS.ENEMIES[sp.type].boss) && buildMap(id).portals.some((g) => g.door && g.to === MAPS[id].lair && g.x === 0 && g.z === 0) && buildMap(MAPS[id].lair).spawns.length === 1 && buildMap(MAPS[id].lair).portals[0].to === id));
@@ -632,7 +632,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('levels: each level needs more EXP than the last', rising);
   check('levels: 100 is a long road but not an endless one', total > 2000 && total < 8000, Math.round(total) + ' Husks of your own level');
   // Fight near your level (0.49): 10x within 3 levels, sliding to 2x at 10 apart, never less.
-  check('level band: 10x within 3 levels either way, 2x at 10 or more apart, sliding between', levelBandMult(0) === 10 && levelBandMult(-3) === 10 && levelBandMult(3) === 10 && levelBandMult(10) === 2 && levelBandMult(-40) === 2 && levelBandMult(6) < 10 && levelBandMult(6) > 2 && levelBandMult(5) > levelBandMult(7));
+  check('level band (1.88): 10x within 5 levels either way, 2x at 12 or more apart, sliding between', levelBandMult(0) === 10 && levelBandMult(-5) === 10 && levelBandMult(5) === 10 && levelBandMult(12) === 2 && levelBandMult(-40) === 2 && levelBandMult(8) < 10 && levelBandMult(8) > 2 && levelBandMult(7) > levelBandMult(9));
   {
     const near = new World({ seed: 4, mode: 'explore', save: { v: 2, level: 20 } }); near.loadMap('ridge', 'fen');
     const far = new World({ seed: 4, mode: 'explore', save: { v: 2, level: 45 } }); far.loadMap('ridge', 'fen');
@@ -641,7 +641,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('level band: a kill near your level pays several times one far below you', a.lv && b.lv && a.gain / a.e.expValue > 9 && b.gain / b.e.expValue < 2.5, `${(a.gain / a.e.expValue).toFixed(1)}x vs ${(b.gain / b.e.expValue).toFixed(1)}x`);
     const old = new World({ seed: 4, mode: 'explore', save: { v: 2, level: 30, exp: 1000, wishExp: 50 } });
     const kept = new World({ seed: 4, mode: 'explore', save: JSON.parse(JSON.stringify(old.toSave())) });
-    check('level band: an old save keeps how far along its bar it was (4x the EXP for 4x the need), once', old.player.exp === 4000 && kept.player.exp === 4000 && kept.player.wishExp === 200);
+    check('level band: an old save keeps how far along its bar it was (4x the EXP for 4x the need; 1.88: and the steadier climb\'s), once', Math.abs(old.player.exp - 4000 * DEFS.levelPace(30)) < 1e-6 && kept.player.exp === old.player.exp && kept.player.wishExp === 200);
   }
   const w = new World({ seed: 2, mode: 'explore', save: { v: 2, level: 99 } }); const p = w.player;
   w.loadMap('sanctum', 'maw');

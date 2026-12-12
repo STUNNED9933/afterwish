@@ -1,0 +1,83 @@
+// (1.88) The world as a web: regions (sim/regions.js), their side and danger maps (sim/maps.js WEB), the ways between
+// them, and the steadier climb (defs.js LEVEL_PACE, LEVEL_BAND).
+//   node test/regions.test.mjs
+import { MAPS, buildMap, sharedRoad } from '../src/sim/maps.js';
+import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from '../src/sim/regions.js';
+import { SIGNS } from '../src/sim/story.js';
+import { ENEMIES, expToNext, levelPace, levelBandMult, LEVEL_BAND } from '../src/sim/defs.js';
+import { lookOf, BIOMES } from '../src/render/biomes.js';
+import { GROUND, THEME_MOOD, MOODS } from '../src/render/environment.js';
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
+
+const web = Object.keys(MAPS).filter((id) => MAPS[id].side || MAPS[id].danger);
+const sides = web.filter((id) => MAPS[id].side), dangers = web.filter((id) => MAPS[id].danger);
+ok(sides.length === 7 && dangers.length === 6, 'seven side maps and six danger maps', `${sides.length} / ${dangers.length}`);
+
+// regions hold the whole road to 100, each map once
+const road = Object.keys(MAPS).filter((id) => { const m = MAPS[id]; return !m.deep && !m.lacuna && !m.caelum && !m.wishkeep && !m.verge && !m.tutorial && !Object.values(MAPS).some((p) => p.deep && p.lair === id) && !(m.lairOf && (MAPS[m.lairOf].deep || MAPS[m.lairOf].lacuna)) && !['skyroad', 'answers', 'wants', 'zenith'].includes(id); });
+ok(road.every((id) => regionOf(id)), 'every map of the road, its bosses\' rooms and what opens later is in a region', road.filter((id) => !regionOf(id)).join());
+const all = REGION_IDS.flatMap((r) => Object.keys(REGIONS[r].maps));
+ok(all.every((id) => MAPS[id]) && new Set(all).size === all.length, 'a region names only real maps, each in one region');
+ok(REGION_IDS.every((r) => { const P = Object.values(REGIONS[r].maps); return P.every(([x, y], i) => x >= 8 && x <= 92 && y >= 8 && y <= 56 && P.every(([a, b], j) => i === j || Math.hypot(a - x, (b - y) * 1.3) >= 14)); }), 'on a region\'s map every dot is inside the frame and clear of the others');
+ok(JSON.stringify(regionRoads()) === JSON.stringify([['greenwood', 'marches'], ['marches', 'frostfall'], ['frostfall', 'sunscar'], ['sunscar', 'gloomcap'], ['gloomcap', 'stormspire'], ['stormspire', 'starfall']]), 'the regions lie along one road, Haven to the Starfall', JSON.stringify(regionRoads()));
+ok(REGION_IDS.every((r) => Object.values(REGIONS[r].exits || {}).length === regionLinks(r).out.length), 'every way out of a region has its place on the page');
+const bands = REGION_IDS.map(regionBand);
+ok(bands[0][0] === 1 && bands[6][1] === 99 && bands.every((b, i) => i === 0 || b[0] === bands[i - 1][1] + 1), 'the regions\' levels follow on, 1 to 99', JSON.stringify(bands));
+
+// one land each
+const THEMES = { greenwood: ['forest', 'swamp'], marches: ['ash', 'keep'], frostfall: ['frost'], sunscar: ['desert', 'glass'], gloomcap: ['fungal'], stormspire: ['storm', 'volcano'], starfall: ['volcano', 'astral', 'glass'] };
+ok(REGION_IDS.every((r) => Object.keys(REGIONS[r].maps).every((id) => MAPS[id].safe || THEMES[r].includes(MAPS[id].theme))), 'a region\'s maps share its land');
+ok(REGION_IDS.every((r) => Object.keys(REGIONS[r].maps).some((id) => MAPS[id].side)) && REGION_IDS.filter((r) => Object.keys(REGIONS[r].maps).some((id) => MAPS[id].danger)).length === 6, 'each region has a side map; all but the last a danger map');
+ok(sides.every((id) => { const b = regionBand(regionOf(id)), lv = mapLevels(id); return lv[0] >= b[0] && lv[1] <= b[1]; }), 'a side map is at its region\'s levels');
+ok(dangers.every((id) => { const b = regionBand(regionOf(id)); return MAPS[id].level >= b[1] + 10 && MAPS[id].level + MAPS[id].levelSpan <= 99; }), 'a danger map is ten levels or more above its region');
+ok(web.every((id) => mapKind(id) === (MAPS[id].danger ? 'danger' : 'side')) && mapKind('town') === 'town' && mapKind('wardengate') === 'boss' && mapKind('fen') === 'road', 'each dot knows what it is');
+
+// the ways in and out
+const gates = (id) => MAPS[id].portals.filter((g) => !g.door);
+ok(web.every((id) => gates(id).every((g) => gates(g.to).some((b) => b.to === id))), 'every way into a new map has a way back');
+ok(web.every((id) => gates(id).every((g) => { const back = gates(g.to).find((b) => b.to === id); const d = Math.abs(Math.atan2(Math.sin(g.angle - back.angle - Math.PI), Math.cos(g.angle - back.angle - Math.PI))); return d < 0.05; })), 'and it comes out on the side it went in from');
+ok(Object.keys(MAPS).filter((id) => regionOf(id)).every((id) => { const g = gates(id); return g.every((a, i) => g.every((b, j) => i === j || Math.abs(Math.atan2(Math.sin(a.angle - b.angle), Math.cos(a.angle - b.angle))) >= 0.45)); }), 'no two portals on a map stand too close');
+ok(web.every((id) => sharedRoad(id)), 'the new maps are shared roads on a server: strangers meet there');
+
+// built, dressed, signed
+for (const id of web) {
+  const m = buildMap(id), def = MAPS[id];
+  const look = lookOf(m);
+  ok(m.spawns.length >= def.spawns - 1 && m.spawns.every((s) => s.level >= def.level && s.level <= def.level + def.levelSpan && ENEMIES[s.type] && !ENEMIES[s.type].boss), `${def.name}: its enemies, at its levels`, `${m.spawns.length} of ${def.spawns}`);
+  ok(BIOMES[look] && GROUND[look] && MOODS[THEME_MOOD[look]] && (!def.look || (m.look === def.look && look === def.look)), `${def.name}: drawn as a land that exists`, look);
+  ok(Object.values(SIGNS).filter((s) => s.map === id).length === 2 && m.obstacles.filter((o) => o.kind === 'sign').length === 2, `${def.name}: two glimmers to read`);
+  ok(m.waystones.length === 2 && !!def.blurb, `${def.name}: waystones, and a line for the map`);
+}
+{
+  // walking in and out
+  const w = new World({ seed: 5, mode: 'explore', save: { v: 2, level: 12 } });
+  w.loadMap('greenwood', 'town');
+  for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
+  const g = w.map.portals.find((x) => x.to === 'thistledown');
+  w.player.x = w.player.px = g.x; w.player.z = w.player.pz = g.z; w.player.moveTarget = null;
+  for (let i = 0; i < 60 * 8 && w.map.id !== 'thistledown'; i++) w.step(CONFIG.TICK);
+  ok(w.map.id === 'thistledown' && w.player.visited.includes('thistledown'), 'a hero walks from the Trail into the Meadow, and the Waygate remembers it');
+  const back = w.map.portals.find((x) => x.to === 'greenwood');
+  ok(Math.hypot(w.player.x - back.x, w.player.z - back.z) < 12, '...arriving by the portal that leads back');
+  w.command({ type: 'travel', to: 'oldgrowth' }); w.step(CONFIG.TICK);
+  ok(w.map.id === 'thistledown', 'the Waygate does not go to a map not yet found');
+  w.command({ type: 'travel', to: 'greenwood' }); w.step(CONFIG.TICK);
+  ok(w.map.id === 'greenwood', '...and does to one that is');
+}
+
+// the steadier climb
+let rising = true;
+for (let L = 1; L < 99; L++) if (expToNext(L + 1) <= expToNext(L)) rising = false;
+ok(rising, 'every level needs more EXP than the last');
+ok([1, 10, 25, 50, 75, 99].every((L) => levelPace(L) >= 1) && levelPace(1) === 4.5 && Math.abs(levelPace(15) - 6.5) < 1e-9 && levelPace(150) === levelPace(100), 'the pace: never quicker than it was, straight lines between its levels');
+ok(LEVEL_BAND.full === 5 && levelBandMult(5) === 10 && levelBandMult(-5) === 10 && levelBandMult(12) === 2 && levelBandMult(8) < 10 && levelBandMult(8) > 2, 'full EXP within 5 levels, sliding to the least at 12 apart');
+{
+  const old = new World({ seed: 4, mode: 'explore', save: { v: 2, level: 30, exp: 1000, pace4: true } });
+  const again = new World({ seed: 4, mode: 'explore', save: JSON.parse(JSON.stringify(old.toSave())) });
+  ok(Math.abs(old.player.exp - 1000 * levelPace(30)) < 1e-6 && again.player.exp === old.player.exp && old.toSave().pace5 === true, 'a save from before keeps how far along its bar it was, once');
+}
+console.log(`regions: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

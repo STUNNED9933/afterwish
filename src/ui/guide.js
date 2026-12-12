@@ -346,6 +346,7 @@ export function trainMap(world) {
   let best = null;
   for (const [id, m] of Object.entries(MAPS)) {
     if (m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
+    if (m.side || m.danger) continue; // (1.88) the trail keeps to the road: a side map or a danger map is the hero's own idea
     if ((m.level || 1) > p.level + 2 || !mapReady(world, id)) continue;
     if (!best || (m.level || 1) > (MAPS[best].level || 1)) best = id;
   }

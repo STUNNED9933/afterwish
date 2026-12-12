@@ -1093,11 +1093,13 @@ export function expWorth(level) {
  * half that. CONFIG.EXP_PACE stretches or shrinks the whole climb.
  */
 /**
- * Fight near your own level (0.49): a kill pays 10x EXP when the enemy is within 3 levels of you, sliding
- * down to 2x at 10 or more levels apart (above or below), never less. CONFIG.EXP_PACE is 4 to match, so
+ * Fight near your own level (0.49): a kill pays 10x EXP when the enemy is within 5 levels of you (1.88: it was 3),
+ * sliding down to 2x at 12 or more levels apart (above or below), never less. CONFIG.EXP_PACE is 4 to match, so
  * at-level fighting levels you about 2.5x faster than before and fighting far off level about 2x slower.
  */
-export const LEVEL_BAND = { full: 3, far: 10, top: 10, least: 2 };
+// (1.88) full pay within 5 levels (it was 3), sliding to the least at 12 apart (it was 10): with 3, the good ground on a
+// ten-level map moved every level or two, and a map of six levels paid in full for only the middle of its own range
+export const LEVEL_BAND = { full: 5, far: 12, top: 10, least: 2 };
 export function levelBandMult(gap) {
   const g = Math.abs(gap || 0);
   if (g <= LEVEL_BAND.full) return LEVEL_BAND.top;
@@ -1105,8 +1107,29 @@ export function levelBandMult(gap) {
   return LEVEL_BAND.top - ((LEVEL_BAND.top - LEVEL_BAND.least) * (g - LEVEL_BAND.full)) / (LEVEL_BAND.far - LEVEL_BAND.full);
 }
 
+/**
+ * (1.88) A steadier climb. Ko Ko, 12 December 2026: "with our current level pacing, please take care of how fast players
+ * have to switch maps." Measured with the farming bot (test/balance.mjs), three classes in Rare gear of their level: a
+ * level took 14 to 40 seconds all the way to 49 and about 2 minutes in the 60s and 70s, then 5 from level 80; the
+ * first five maps were each outgrown in 4 to 8 minutes, and 1 to 100 was 4.4 hours of farming. A map is a place to
+ * meet people now (shared roads, 1.87; regions, 1.88), so it has to hold a hero for a sitting.
+ *
+ * LEVEL_PACE: how many times the EXP a level needs, by level (straight lines between the levels given), set so the
+ * bot's minutes a level rise evenly from under 1 at level 1 to about 7 at 99: 10 minutes on the first map, 20 to 60
+ * on those after it, about 7 hours of farming to 100 (a person, with quests, towns and bosses: twice that or so).
+ * Quest EXP is a share of a level, so quests keep their weight. A save from before keeps how far along its bar it was.
+ */
+export const LEVEL_PACE = [[1, 4.5], [10, 7], [20, 6], [30, 5.4], [40, 5.1], [50, 3.4], [60, 1.85], [70, 1.7], [80, 1.2], [90, 1.4], [100, 1.6]];
+export function levelPace(level) {
+  const P = LEVEL_PACE, lv = Math.max(P[0][0], Math.min(P[P.length - 1][0], level || 1));
+  for (let i = 1; i < P.length; i++) {
+    if (lv <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + ((y - x) * (lv - a)) / (b - a); }
+  }
+  return P[P.length - 1][1];
+}
+
 export function expToNext(level) {
-  return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level));
+  return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level) * levelPace(level));
 }
 
 /**

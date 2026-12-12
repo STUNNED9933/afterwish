@@ -160,6 +160,52 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The world as a web: regions, a map in the Waygate, thirteen new maps, and a steadier climb (1.88)
+
+Ko Ko: "we should make a map system, rather than our super linear world so that the mmo feel can work ... more
+difficult maps that players can stumble into and see other players, just like maple", and "I would like the waystone
+to have a region with dots that represents each map showing the mob levels when hovered plus the map name". The first
+release of the world map redesign (the plan: the claude.ai doc "Afterwish world map redesign").
+- **Seven regions, each one land (sim/regions.js).** The Greenwood (levels 1 to 19), the Ashen Marches (20 to 39),
+  Frostfall (40 to 49), Sunscar (50 to 59), Gloomcap (60 to 69), Stormspire (70 to 79) and the Starfall (80 to 99).
+  The ten road maps keep their places and levels. Every boss's room, Asterfell and the Wilds sit in their region.
+- **Thirteen new maps (sim/maps.js WEB).** Each region gains a **side map** at its own levels, and all but the last a
+  **danger map** ten levels or more above it, walked into from inside the region:
+  - The Greenwood: Thistledown Meadow (5 to 13, between the Trail and the Fen), The Old Growth (32 to 38).
+  - The Ashen Marches: Cinder Hollow (24 to 33, a back way from the Ridge to the Keep), The Smoulder (52 to 58).
+  - Frostfall: Stillwater Tarn (43 to 49), The Long Night (62 to 68).
+  - Sunscar: The Glass Flats (53 to 59), The Singing Sands (72 to 78).
+  - Gloomcap: Sporefall Grotto (63 to 69), The Mother Bed (82 to 88).
+  - Stormspire: Thunderhead Shelf (73 to 79), The Drowned Stair (92 to 98).
+  - The Starfall: The Black Glass Fields (84 to 92, a second way from the Maw to the Sanctum).
+  - Each has its own enemy mix, waystones and two glimmers to read (26 new ones, in the story's voice). A map can be
+    drawn as another land than its theme's (`look`): the danger maps borrow the Deep's lands, as places where
+    something from below has started to come up. All are shared roads on a server (1.87).
+- **The Waygate and the waystones open on a map (main.js renderAtlas).** Votum's page is first the seven regions as
+  painted medallions along the road, then a region's own map over its painting: a dot for every map, joined as
+  their portals join them.
+  - **Pointing at a dot** gives its name, what kind of map it is, its enemies and their levels, how that sits with
+    your level, your quests there and (on a server) how many other players are there.
+  - **Icons:** a town, a boss's room, a danger map (red), a side map (small), a road. Your place is marked; so is
+    every map a quest needs (◆); a map not found yet is a dashed dot that says where to walk in from.
+  - **A click travels**, by the old rule: to any map you have walked into. (Towns-only travel waits for the regions'
+    own towns: next release.)
+- **Every portal says where it leads and at what levels**; a danger map's is marked in red. Arriving anywhere more
+  than five levels above you says so once, with what it means.
+- **A steadier climb (defs.js LEVEL_PACE, LEVEL_BAND).** "With our current level pacing, please take care of how fast
+  players have to switch maps."
+  - **Measured before:** a farming bot (three classes, Rare gear of its level) gained a level every 14 to 40
+    seconds all the way to 49, outgrew each of the first five maps in 4 to 8 minutes, and reached 100 in 4.4 hours.
+  - **Now:** levels need more EXP, most of all early on (4.5 to 7 times up to level 40, easing to 1.2 to 1.6 from
+    80). The same bot spends 7, 14, 24, 25, 30, 41, 52, 47, 60 and 65 minutes on the ten road maps: 6.1 hours to 100.
+    A person, with quests, towns and bosses, takes about twice that.
+  - **Full EXP within 5 levels of you** (it was 3), sliding to the least at 12 apart (it was 10): the good ground on
+    a map no longer moves every level or two.
+  - Nobody loses a level; a save keeps how far along its bar it was. Quest EXP is a share of a level, so quests
+    keep their weight.
+- The trail (the guiding line) keeps to the road: it never sends you to a side or danger map to grow.
+- A map's own hills (Cairnfold's, Brightwater's, and the new maps') are drawn now: the setting never reached the land.
+
 ### Shared roads: meet strangers out in the world, and invite them on the spot (1.87)
 
 Ko Ko: "for an mmo, there is very little opportunity for players to see others online with only the haven" and

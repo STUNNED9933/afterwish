@@ -18,8 +18,8 @@ export const LACUNA_LOOK = {
   brokencircle: 'aurora', throne: 'velvet', archive: 'sunkenlib', lastmoment: 'sepia', loosening: 'loosen', holding: 'radiance',
 };
 const MAP_LOOK = {};
-/** The look a map is drawn with (the Wilds have their own since 0.41). (1.38) a boss's room looks like the map it opens off. */
-export const lookOf = (map) => (map.wilds ? 'shattered' : LACUNA_LOOK[map.id] || LACUNA_LOOK[LAIR_OF[map.id]] || (map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme));
+/** The look a map is drawn with (the Wilds have their own since 0.41). (1.38) a boss's room looks like the map it opens off. (1.88) `look`: a map drawn as another land than its theme's. */
+export const lookOf = (map) => (map.wilds ? 'shattered' : map.look || LACUNA_LOOK[map.id] || LACUNA_LOOK[LAIR_OF[map.id]] || (map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme));
 
 /** Each land's pools: what they are, how many, how big (render/biomes.js dresses their shores). */
 export const LAND_POOLS = {

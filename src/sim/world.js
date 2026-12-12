@@ -63,6 +63,7 @@ import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awaken
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
 import { twistMixin, twistDone } from './questtwist.js'; // (1.80) a twist on every kill quest
+import { kinMethods, cleanKin } from './kin.js'; // (1.82) the Wishkin fights beside you
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -777,6 +778,7 @@ export class World {
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
       bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name; (1.20) the Wishkin's, one
+      kin: cleanKin(save?.kin), // (1.82) its level, stance, choices and gear (sim/kin.js)
       // (1.20) met the Wishkin (Pip's Special Quest); a hero who had a companion out, or a bond, before it came meets it already
       rankTrail: save?.rankTrail === true, // (1.21) your rank's trail, worn (it shows only at a rank that has one)
       wishkin: save?.wishkin === true || (!!save && !save.kin20 && (!!save.pet || !!(save.bonds && Object.keys(save.bonds).length))),
@@ -1240,7 +1242,7 @@ export class World {
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
       looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
-      wishkin: p.wishkin || undefined, kin20: true, opening: p.opening || undefined, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
+      wishkin: p.wishkin || undefined, kin: p.kin, kin20: true, opening: p.opening || undefined, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
       eternalPity: p.eternalPity,
@@ -1731,6 +1733,11 @@ export class World {
         case 'chooseSpec':
           this.chooseSpec(c.id);
           break;
+        case 'kinStance': this.kinSetStance(c.stance); break; // (1.82) the Wishkin: its stance ('next' goes round)
+        case 'kinPick': this.kinChoose(c.stance, Number(c.tier), Number(c.i)); break;
+        case 'kinEquip': this.kinEquip(Math.floor(Number(c.i))); break;
+        case 'kinUnequip': this.kinUnequip(c.slot); break;
+        case 'kinDiscard': this.kinDiscard(Math.floor(Number(c.i))); break;
         case 'technique': // (1.78) take a technique
           this.techPick(c.tier | 0, String(c.id || ''));
           break;
@@ -4921,6 +4928,7 @@ export class World {
     if (this.awZones && this.awZones.length) this.awakenStep(dt); // (1.76)
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
     if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
+    if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -5411,6 +5419,7 @@ export class World {
           if (m.riposte > 0 && !src.dead) this.hitEnemy(src, p.stats.ad * m.riposte, { source: 'riposte', canCrit: false });
         }
         this.twistParry(proj ? this.enemies.find((o) => o.id === proj.srcId) : src); // (1.80) a quest's parry twist
+        if (p.kin && p.kin.stance === 'attack') this.kinParry(proj ? null : src); // (1.82) Answer
         this.parry2(proj ? null : src, proj || null, perfect); // (1.78) the riposte and Momentum (sim/technique.js)
         if (m.retribution && this.basic.range > 5) {
           // Archer and Mage: a bolt of starlight at the nearest enemy instead of a shockwave they would never be close enough to use.
@@ -6004,6 +6013,8 @@ export class World {
         this.addReckoning(1);
       }
     }
+    if (dmg > 0 && p.kin && p.kin.stance === 'guard') dmg = this.kinSoak(dmg, src, p, dmg >= p.hp); // (1.82) the Wishkin's Guard takes its share
+    else if (dmg > 0 && this.heroes.length > 1) dmg = this.kinGuardian(dmg, src); // (1.82) a friend's Guardian Wishkin
     p.hp -= dmg;
     if (this.mode === 'arena' && dmg + warded > 0) this.wave.hurt = true; // no Flawless bonus this floor
     if (src && src.elite && !src.dead) {
@@ -14026,6 +14037,7 @@ export class World {
     }
     if (this.mods.job && base > 0) dmg *= this.job3Before(e, opts); // (1.74.38) a fed Bloodletter; a Windpinned enemy
     if (e.awOpen && base > 0) dmg *= this.awakenBefore(e, opts); // (1.76) an opened enemy
+    if (e.kinHarryT > 0 && e.kinHarryPid === this.cur.pid && opts.source !== 'kin') dmg *= 1.06; // (1.82) the Wishkin's Harry
     if (base > 0 && (p.momentumT > 0 || (p.release != null && p.release === this.castSeq) || (e.state === 'stunned' && p.tech))) dmg *= this.techBefore(e, opts); // (1.78) Momentum, Release, Exploit
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
@@ -14452,6 +14464,7 @@ export class World {
       // (1.18) a fight it saw you through
       this.bondGain(e.def.boss ? BOND.boss : e.rare ? BOND.rare : e.elite ? BOND.elite : BOND.kill, 'fight');
       if (e.def.boss) this.emit('petReact', { kind: 'cheer', id: companionOf(p) });
+      this.kinKill(e); // (1.82) its EXP, and now and then a piece of its gear
     }
     if (this.mode === 'explore') {
       for (const camp of this.camps) {
@@ -14656,6 +14669,7 @@ export class World {
     const party = this.party;
     let p = this.player;
     for (const e of this.enemies) {
+      if ((e.kinBleed || e.kinHarryT > 0) && !e.dead) this.kinFoeStep(e, dt); // (1.82) the Wishkin's Rend and Harry
       if (party && !e.dead) {
         this.use(this.targetFor(e));
         p = this.player;
@@ -16385,6 +16399,7 @@ Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
 Object.assign(World.prototype, twistMixin); // (1.80) sim/questtwist.js
+Object.assign(World.prototype, kinMethods); // (1.82) sim/kin.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js

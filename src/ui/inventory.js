@@ -20,6 +20,7 @@ import { fellowshipBonus } from '../sim/fellowship.js';
 import { emberOf, DEEP, DEPTH_IDS } from '../sim/endgame.js';
 import { renderArmory } from './armory.js'; // (0.82)
 import { ETERNAL, ETERNAL_PASSIVES, passiveText, slotsOpen, xpToMax, feedValue, nextSlotAt, feed as feedPreview } from '../sim/eternal.js';
+import { renderWishkin } from './wishkin.js'; // (1.82)
 
 // Set while the gear drawer is open: Combat Power if an item were worn (for its tooltip).
 let powerProbe = null;
@@ -243,7 +244,7 @@ export class Inventory {
     this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
     this.cosUi = { tryOn: (kind, id) => { this.trying = kind ? { kind, id } : null; if (this.onTryOn) this.onTryOn(kind, id); if (this.world) this.render(this.world); }, trying: () => this.trying, redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
     this.potUi = { lock: {} }; // (1.17) which line is kept, piece by piece
-    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics'], ['tab-pot', 'potential']]) {
+    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics'], ['tab-pot', 'potential'], ['tab-kin', 'kin']]) {
       $(id).dataset.tab = tab;
       $(id).addEventListener('click', () => {
         this.tab = tab;
@@ -603,6 +604,15 @@ export class Inventory {
     $('tab-pot').classList.toggle('glow', potShown && (p.wishglass || 0) > 0);
     $('inv-pot-body').classList.toggle('hidden', this.tab !== 'potential');
     if (potShown && this.tab === 'potential') renderPotentials($('potentials'), world, this.potUi, this.send, () => this.render(world));
+    // (1.82) the Wishkin, once met: its stance, levels, choices and gear (ui/wishkin.js)
+    const kinShown = !world.trial && !!p.wishkin && !!p.kin;
+    if (!kinShown && this.tab === 'kin') this.tab = 'gear';
+    $('tab-kin').classList.toggle('hidden', !kinShown);
+    $('tab-kin').classList.toggle('on', this.tab === 'kin');
+    $('tab-kin').setAttribute('aria-selected', this.tab === 'kin' ? 'true' : 'false');
+    $('tab-kin').classList.toggle('glow', kinShown && (p.kin.bag.length > 0 || [5, 10, 15, 20].some((t) => p.kin.lv >= t && ['heal', 'attack', 'guard'].some((s) => p.kin.picks[s][t] == null))));
+    $('inv-kin-body').classList.toggle('hidden', this.tab !== 'kin');
+    if (kinShown && this.tab === 'kin') renderWishkin($('wishkin'), world, { redraw: () => this.world && this.render(this.world) }, this.send);
     if (world.trial && this.tab === 'cosmetics') this.tab = 'gear';
     $('tab-cos').classList.toggle('hidden', !!world.trial);
     $('tab-cos').classList.toggle('on', this.tab === 'cosmetics');

@@ -124,6 +124,7 @@ import { WATER_NAME } from '../sim/fishing.js'; // (1.66)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
 import { PARRY2, TECH_TIERS, TECH_BY_ID, hasTech } from '../sim/technique.js'; // (1.78)
 import { twistText, twistDone } from '../sim/questtwist.js'; // (1.80) quest twists
+import { STANCES, kinNumbers } from '../sim/kin.js'; // (1.82)
 
 const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** (0.87) What each of the god's cards does, for its tooltip. */
@@ -869,6 +870,19 @@ export class Hud {
     // Health / EXP / gold
     const hpFrac = Math.max(0, p.hp / p.stats.maxHp);
     $('hp-fill').style.transform = `scaleX(${hpFrac})`;
+    { // (1.82) the Wishkin's stance, beside your health (and its Ward while it Guards)
+      const chip = $('kin-chip'), k = p.kin, on = !!(p.wishkin && k && world.mode === 'explore');
+      chip.classList.toggle('hidden', !on);
+      if (on) {
+        const s = k.stance || 'off';
+        if (chip.dataset.s !== s) { chip.dataset.s = s; chip.querySelector('.kc-ic').textContent = s === 'off' ? '◌' : STANCES[s].icon; chip.title = `Your Wishkin: ${s === 'off' ? 'resting' : STANCES[s].name} (U to change)`; }
+        const g = s === 'guard' && p.kinWard != null ? kinNumbers(k, p.stats.maxHp).ward : 0;
+        const f = g > 0 ? Math.max(0, Math.min(1, p.kinWard / g)) : 0;
+        const fs = f.toFixed(2);
+        if (chip.dataset.f !== fs) { chip.dataset.f = fs; chip.querySelector('.kc-ward i').style.width = `${f * 100}%`; }
+        chip.classList.toggle('broken', s === 'guard' && p.kinBroken > 0);
+      }
+    }
     $('hp-text').textContent = `${Math.ceil(p.hp)} / ${p.stats.maxHp}`;
     // Arcane Ward (Mage): drawn over the start of the bar, as a share of max health.
     const wardFrac = Math.min(1, (p.ward || 0) / p.stats.maxHp);

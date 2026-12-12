@@ -201,6 +201,7 @@ window.awPickArt();
       <div class="bar hp" id="hp-bar"><div id="hp-fill" class="fill"></div><div id="ward-fill" class="ward" title="Arcane Ward"></div><i class="hp-half" title="Below this line a Berserker is Bloodied"></i><span id="hp-text" class="bar-text"></span></div>
       <div class="bar xp"><div id="xp-fill" class="fill"></div><span id="xp-text" class="bar-text"></span></div>
     </div>
+    <button type="button" id="kin-chip" class="hidden" title="Your Wishkin's stance (U)"><span class="kc-ic"></span><span class="kc-ward"><i></i></span><kbd>U</kbd></button>
   </div>
   <div id="ability-wrap">
     <div id="sp-note" class="hidden"></div>
@@ -250,6 +251,7 @@ window.awPickArt();
       <button type="button" id="tab-heroes" class="ghost inv-tab hg-tab hidden" role="tab" aria-selected="false" data-icon="⚔" data-desc="The Armory: your other heroes and what they lend you">⚔ Heroes</button>
       <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false" data-icon="❋" data-desc="Threads in your skills, Patterns, and the Step">❋ Loom</button>
       <button type="button" id="tab-pot" class="ghost inv-tab pt-tab hidden" role="tab" aria-selected="false" data-icon="◆" data-desc="Potentials: random lines on your Eternal and Immortal gear, rolled with Wishglass">◆ Potential</button>
+      <button type="button" id="tab-kin" class="ghost inv-tab kn-tab hidden" role="tab" aria-selected="false" data-icon="✦" data-desc="Your Wishkin: its stance, levels, choices and gear">✦ Wishkin</button>
       <button type="button" id="tab-cos" class="ghost inv-tab cs-tab" role="tab" aria-selected="false" data-icon="✿" data-desc="How you look: outfits, trails and more">✿ Cosmetics</button>
     </div>
     <button type="button" class="inv-scroll right" aria-label="Scroll the tabs right" tabindex="-1">›</button>
@@ -259,6 +261,7 @@ window.awPickArt();
   <div class="drawer-body hidden" id="inv-heroes-body"><div id="armory" class="arm-page"></div></div>
   <div class="drawer-body hidden" id="inv-loom-body"><div id="loom" class="lm-page"></div></div>
   <div class="drawer-body hidden" id="inv-cos-body"><div id="cosmetics" class="cs-page"></div></div>
+  <div class="drawer-body hidden" id="inv-kin-body"><div id="wishkin" class="kn-page"></div></div>
   <div class="drawer-body hidden" id="inv-pot-body"><div id="potentials" class="pt-page"></div></div>
   <div class="drawer-body hidden" id="inv-eternal-body">
     <div id="eternal-box" class="et-page">

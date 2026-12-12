@@ -386,3 +386,45 @@ export function momentumFx(r, ev) {
   if (ev.n > 0) V.emit({ x: g.x, y: 2.4, z: g.z, n: 4 + ev.n * 3, frame: F.STAR, color: 0xffffff, color2: 0x9fe8ff, size: 0.3, life: 0.45, speed: 2.5, up: 1.5 });
   return true;
 }
+
+// ---------------------------------------------------------------- (1.82) the Wishkin at work (sim/kin.js)
+export function kinFx(r, ev) {
+  const V = r.vfx;
+  const v = r.petViews && (r.petViews.get(ev.pid) || r.petViews.get('me'));
+  const at = v && v.pet && v.pet.group ? v.pet.group.position : { x: ev.x, z: ev.z, y: 0.6 };
+  const px = at.x, pz = at.z;
+  switch (ev.kind) {
+    case 'strike':
+      fly(V, px, pz, ev.tx, ev.tz, { T: 0.14, y: 0.7, arc: 0.6, frame: F.STAR, c1: 0xffffff, c2: 0xffd6ec, size: 0.45, n: 2, burst: 6 });
+      break;
+    case 'pounce':
+      fly(V, px, pz, ev.tx, ev.tz, { T: 0.16, y: 0.9, arc: 1.2, frame: F.STAR, c1: 0xffffff, c2: 0xffb0d0, size: 0.6, n: 3, burst: 10 });
+      burst(V, ev.tx, ev.tz, 3, { c1: 0xffffff, c2: 0xffb0d0, n: 20, thick: 0.12, dur: 0.32 });
+      for (const [x, z] of ev.pts || []) V.emit({ x, y: 1, z, n: 6, frame: F.SPARK, color: 0xffffff, color2: 0xffb0d0, size: 0.3, life: 0.35, speed: 4, up: 2 });
+      break;
+    case 'mend':
+    case 'bigmend':
+      fly(V, px, pz, ev.tx, ev.tz, { T: 0.22, y: 0.8, arc: 1, frame: F.STAR, c1: 0xffffff, c2: 0x8affb0, size: ev.kind === 'bigmend' ? 0.7 : 0.45, n: ev.kind === 'bigmend' ? 4 : 2, burst: 0 });
+      V.emit({ x: ev.tx, y: 1.2, z: ev.tz, n: ev.kind === 'bigmend' ? 26 : 12, frame: F.STAR, color: 0xffffff, color2: 0x8affb0, size: 0.35, life: 0.6, speed: 1.6, up: 2.4 });
+      if (ev.kind === 'bigmend') V.ring({ x: ev.tx, z: ev.tz, r0: 0.4, r1: 2.6, color: 0x8affb0, dur: 0.4, thick: 0.14 });
+      break;
+    case 'soak':
+      V.ring({ x: px, z: pz, r0: 0.2, r1: 1.1, color: 0x9fd8ff, dur: 0.22, thick: 0.1 });
+      V.emit({ x: px, y: 0.6, z: pz, n: 5, frame: F.SPARK, color: 0xffffff, color2: 0x9fd8ff, size: 0.25, life: 0.25, speed: 3, up: 1 });
+      break;
+    case 'broken':
+      V.emit({ x: px, y: 0.6, z: pz, n: 22, frame: F.SPARK, color: 0xffffff, color2: 0x6fb8ff, size: 0.35, life: 0.45, speed: 6, up: 2 });
+      break;
+    case 'ward':
+      V.ring({ x: px, z: pz, r0: 1.4, r1: 0.4, color: 0x9fd8ff, dur: 0.35, thick: 0.12 });
+      break;
+    case 'toll':
+      V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: ev.r || 5, color: 0xfff0b0, dur: 0.45, thick: 0.12 });
+      break;
+    case 'last':
+      V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: 3, color: 0xffd860, dur: 0.5, thick: 0.18 });
+      V.emit({ x: ev.x, y: 1.3, z: ev.z, n: 30, frame: F.STAR, color: 0xffffff, color2: 0xffd860, size: 0.45, life: 0.6, speed: 5, up: 3 });
+      break;
+  }
+  return true;
+}

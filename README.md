@@ -160,6 +160,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishkin fights beside you (1.82)
+
+Ko Ko: "i would like the wishkin to do something rather than just cosmetic, maybe different modes where it can heal, deal
+damage or tank (like ffxiv chocobo) that can be leveled and geared". He chose stances on one key, each acting on its own;
+its own levels; three gear slots of its own; and that it fights everywhere. All of it is in sim/kin.js.
+- **Three stances.** U (or the new chip beside your health) goes round Resting, Heal, Attack and Guard. A stance only
+  works while the Wishkin is out and you are in a fight.
+  - **Heal:** every few seconds it mends whoever near you is hurt most, you or a friend: 2% of their health at level 1,
+    7% at level 20. When you fall below a third, it gives a big mend of three times that (every 20 s).
+  - **Attack:** it strikes your target, or the nearest foe within 9 m of you, every 1.4 s. Each strike is 28% of your
+    attack damage at level 1 and 85% at level 20. A strike is never a skill, so it sets off no chain reactions or
+    signatures.
+  - **Guard:** it takes a share of every blow aimed at you into its Ward: 16% at level 1, 30% at level 20. The Ward
+    holds 55% to 150% of your health. When it breaks, the Wishkin catches its breath for 10 s. The chip shows the Ward.
+    This is how "tanking" works in a game where enemies only go for heroes. If you want foes to really chase it, that's
+    a bigger change, and it's yours to decide.
+- **Its own levels, 1 to 20.** It earns EXP from the foes it sees you down (a boss is 40 EXP, an elite 5, a foe 1).
+  That's about 14,800 EXP in all, a few evenings of play. At levels 5, 10, 15 and 20 each stance gets a choice of two,
+  such as Deep Mend or Quick Mend, Pounce or Harry, Thorns or Bell, and Last Stand or Guardian. You can change them out
+  of a fight, for free.
+- **A collar, a charm and a bell.** Bosses drop one about one time in four, Storied foes sometimes, and elites now and
+  then. Each piece has one to three small lines: Bite (Attack damage), Warmth (mending), Fur (Ward), Pace (acts more
+  often) and Shelter (Guard's share). Pieces you don't want can be let go for a little Wishdust.
+- **The Wishkin tab** in the Inventory shows its level, its stance, what each stance does in real numbers, its choices,
+  its gear and what it has found. Its progress stays through rebirth.
+
+Checked in test/kin.test.mjs (40 checks: the stance key goes round; Heal mends only in a fight and only the hurt, with
+the big mend below a third; Attack goes for your target first and never a far foe; Guard takes its share until its Ward
+breaks, then nothing while it recovers, then it is back; the level curve, and EXP only while it is out; the choices
+lock by level, can't change in a fight, and work (Deep Mend, Thick Fur, Heavy Paws, Last Stand, Thorns, Answer,
+Harry); its gear rolls, can be worn, taken off and let go; drops; it is saved and kept through rebirth).
+Principles: P1, P2, P3, P6, P11.
+
 ### Clicks that walk, a steady opening, a plainer last card (1.81.2)
 
 - **Ko Ko: "clicking on the track near the black tree opens the field (similar everywhere else). can we greatly improve

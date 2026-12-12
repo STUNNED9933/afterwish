@@ -4598,6 +4598,10 @@ function start(hot = {}) {
     }
   });
   /** (1.78) Techniques (sim/technique.js): a point for every Nightmare rank cleared; one technique in each tier. */
+  /** (1.82) your Wishkin's name, as given (or "Your Wishkin") */
+  function bondName() { const B = world && world.player && world.player.bonds && world.player.bonds.kin; return B && B.n ? B.n : 'Your Wishkin'; }
+  // (1.82) the stance chip beside your health: a click goes round its stances, as U does
+  $('kin-chip').addEventListener('click', () => { if (world && world.player && world.player.wishkin) world.command({ type: 'kinStance', stance: 'next' }); });
   function renderTechniques() {
     const panel = $('tech-panel');
     if (!panel || !world) return;
@@ -8572,6 +8576,25 @@ function start(hot = {}) {
         hud.rare('The star remembers more', `Rebirth gives far more now: two lives fill every perk. ${ev.marks ? `+${ev.marks} Starmarks to spend (Talents, L)` : ''}${ev.marks && ev.ember ? ' and ' : ''}${ev.ember ? `+${ev.ember} Ember` : ''}.`);
         persist();
         break;
+      case 'kinStance': { // (1.82) the Wishkin's stance
+        const S = { heal: 'Heal: it mends whoever near you is hurt most', attack: 'Attack: it strikes your target', guard: 'Guard: it takes a share of every blow at you' };
+        hud.feedText(ev.stance ? `${bondName()} · ${S[ev.stance]}` : `${bondName()} rests`);
+        sfx.ui();
+        break;
+      }
+      case 'kinLevel':
+        sfx.levelUp();
+        hud.rare(`${bondName()} · level ${ev.lv}`, ev.tier ? `A new choice in each stance: the Wishkin tab (Inventory).` : 'Your Wishkin grows stronger.');
+        break;
+      case 'kinDrop':
+        sfx.pickup(3);
+        hud.feedText(ev.full ? `${bondName()} found ${ev.item.name}, but its bag is full (the Wishkin tab).` : `${bondName()} found ${ev.item.name} (the Wishkin tab).`);
+        break;
+      case 'kinNo': hud.feedText(ev.why || 'Not now.'); break;
+      case 'kinPicked': hud.feedText(`${bondName()}: ${ev.name}`); break;
+      case 'kinGearOn': hud.feedText(`${bondName()} wears ${ev.name}`); break;
+      case 'kinLetGo': hud.feedText(`Let go: ${ev.name} (+${ev.dust} Wishdust)`); break;
+      case 'kinAct': break; // (drawn by the renderer)
       case 'questTwist': { // (1.80) a quest's twist: the leader or thief turns up, gets away, or a step of it is done
         const q = QUESTS[ev.id];
         if (ev.what === 'leader') {

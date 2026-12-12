@@ -3,7 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { F } from './vfx.js';
-import { job3Fx, enlFx, awFx, codexFx, riposteFx, momentumFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
+import { job3Fx, enlFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
 
 // (1.74.5) A bare tree of the nature kit, painted dark, most of it under the ground: what shows is its crown of
@@ -902,6 +902,9 @@ export function skillEvent(r, ev, world) {
       return true;
     case 'parryRiposte':
       riposteFx(r, ev); // (1.78) the parry answered (render/job3fx.js; 'riposte' is the Frostblade's guard)
+      return true;
+    case 'kinAct':
+      kinFx(r, ev); // (1.82) the Wishkin at work (render/job3fx.js)
       return true;
     case 'momentum':
       momentumFx(r, ev); // (1.78)

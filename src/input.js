@@ -410,6 +410,11 @@ export class Input {
       }
     }
     // (0.92) Y: into the keep's Seraph, or back out (anywhere in your own keep, a night included)
+    // (1.82) U: the Wishkin's next stance (Resting, Heal, Attack, Guard, round again)
+    if (key === 'u' && !typing && this.isPlaying() && !e.repeat) {
+      const w = this.getWorld();
+      if (w && w.player && w.player.wishkin && w.mode === 'explore') { e.preventDefault(); w.command({ type: 'kinStance', stance: 'next' }); return; }
+    }
     if (key === 'y' && !typing && this.isPlaying() && !e.repeat) {
       const w = this.getWorld();
       if (w.map && w.map.id === 'wishkeep' && !w.keepVisit && w.player && w.player.keep && w.player.keep.statue) {

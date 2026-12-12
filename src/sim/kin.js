@@ -1,0 +1,373 @@
+// (1.82) The Wishkin fights beside you. Ko Ko, 12 December 2026: "i would like the wishkin to do something rather than
+// just cosmetic, maybe different modes where it can heal, deal damage or tank (like ffxiv chocobo) that can be leveled and
+// geared". He chose: stances switched with one key, each acting on its own; its own levels (about 20, each noticeable, a
+// choice in each stance every five); a collar, a charm and a bell of its own from bosses and elites; it fights everywhere.
+//
+//   Heal    every few seconds it mends whoever near you is hurt most (you, or a friend), and a big mend when you drop low
+//   Attack  it strikes your target (or the nearest foe near you), every so often
+//   Guard   it takes a share of every blow aimed at you into its Ward, until the Ward breaks and it catches its breath
+//
+// It acts only while it is out (a companion shape chosen, not looking plain) and you are in a fight. Its own EXP comes
+// from the foes it sees you down. Nothing here can be bought.
+import { RARITIES } from './items.js';
+import { companionOf } from './companions.js';
+import { dHypot, dExp, dLog2 } from './dmath.js';
+const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
+
+export const KIN = {
+  maxLv: 20,
+  xp: { kill: 1, elite: 5, rare: 12, boss: 40 },
+  heal: { every: 3, base: 0.02, perLv: 0.0025, range: 8, low: 0.35, lowMult: 3, lowCd: 20 },
+  attack: { every: 1.4, base: 0.25, perLv: 0.03, range: 9 },
+  guard: { share: 0.15, perLv: 0.0075, ward: 0.5, wardPerLv: 0.05, regen: 0.05, broken: 10, toll: 6, tollR: 5 },
+  fight: 12, // a foe this near you (or a blow in the last 4 s) is a fight
+  bag: 12,
+  drop: { boss: 0.25, rare: 0.15, elite: 0.04 },
+};
+/** EXP from one level to the next: about 14 000 in all to the top, a few evenings of play. */
+export const kinXpTo = (lv) => Math.round(25 * dExp(1.45 * dLog2(lv) * 0.6931471805599453)); // 25 x lv^1.45 (deterministic maths)
+
+export const STANCES = {
+  heal: { name: 'Heal', icon: '✚', text: 'Mends whoever near you is hurt most every few seconds, and a big mend when you fall below a third.' },
+  attack: { name: 'Attack', icon: '✦', text: 'Strikes your target (or the nearest foe near you) every so often.' },
+  guard: { name: 'Guard', icon: '⛨', text: 'Takes a share of every blow aimed at you into its Ward, until the Ward breaks and it catches its breath.' },
+};
+export const STANCE_IDS = Object.keys(STANCES);
+export const KIN_TIERS = [5, 10, 15, 20];
+/** One choice in each stance at levels 5, 10, 15 and 20: each sideways, never both. */
+export const KIN_PICKS = {
+  heal: {
+    5: [{ id: 'quick', name: 'Quick Mend', text: 'Mends 30% more often, each a little smaller (-15%).' }, { id: 'deep', name: 'Deep Mend', text: 'Each mend is 40% bigger, 30% less often.' }],
+    10: [{ id: 'shared', name: 'Shared Light', text: 'Each mend also heals everyone else within 6 m of the one mended, for half.' }, { id: 'cleanse', name: 'Cleansing', text: 'Each mend also clears slows and chill.' }],
+    15: [{ id: 'breath', name: 'Second Breath', text: 'The big mend also gives a shield of 10% of your health.' }, { id: 'lifeline', name: 'Lifeline', text: 'The big mend comes back 40% sooner.' }],
+    20: [{ id: 'well', name: 'Wishwell', text: 'Every fifth mend is three times as big.' }, { id: 'glow', name: 'Steady Glow', text: 'While it is mending, you heal 0.5% of your health every second too.' }],
+  },
+  attack: {
+    5: [{ id: 'quick', name: 'Quick Paws', text: 'Strikes 30% more often, each a little lighter (-15%).' }, { id: 'heavy', name: 'Heavy Paws', text: 'Each strike is 40% harder, 30% less often.' }],
+    10: [{ id: 'pounce', name: 'Pounce', text: 'Every fifth strike lands on everything within 3 m of its target.' }, { id: 'harry', name: 'Harry', text: 'Its strikes mark the foe: you deal 6% more to it for 4 seconds.' }],
+    15: [{ id: 'keen', name: 'Keen Eye', text: 'Its strikes can crit, with your chance and your crit damage.' }, { id: 'rend', name: 'Rend', text: 'Its strikes leave a bleed of 30% of the strike over 3 seconds.' }],
+    20: [{ id: 'frenzy', name: 'Answer', text: 'When you parry, it strikes three times at once.' }, { id: 'hunter', name: 'Hunter', text: 'It goes for the foe near you with the least health left.' }],
+  },
+  guard: {
+    5: [{ id: 'fur', name: 'Thick Fur', text: 'Its Ward holds 40% more.' }, { id: 'quick', name: 'Quick to Rise', text: 'A broken Ward is back in 5 seconds, not 10.' }],
+    10: [{ id: 'bell', name: 'Bell', text: 'Every 6 seconds in a fight it rings: foes within 5 m of you are slowed 30% for 2 seconds.' }, { id: 'thorns', name: 'Thorns', text: 'A foe whose blow it takes is struck back for 30% of what it took.' }],
+    15: [{ id: 'firm', name: 'Stand Firm', text: 'It takes 8% more of every blow.' }, { id: 'rally', name: 'Rally', text: 'When its Ward breaks, you get a shield of 15% of your health.' }],
+    20: [{ id: 'guardian', name: 'Guardian', text: 'It takes blows aimed at friends within 6 m of you too.' }, { id: 'last', name: 'Last Stand', text: 'Once a map, a blow that would fell you it takes whole.' }],
+  },
+};
+
+// ---- its gear: a collar, a charm and a bell
+export const KIN_SLOTS = ['collar', 'charm', 'bell'];
+export const KIN_SLOT_NAMES = { collar: 'Collar', charm: 'Charm', bell: 'Bell' };
+export const KIN_STATS = {
+  power: { name: 'Bite', text: (v) => `+${v}% Attack stance damage` },
+  mend: { name: 'Warmth', text: (v) => `+${v}% Heal stance mending` },
+  ward: { name: 'Fur', text: (v) => `+${v}% Guard stance Ward` },
+  haste: { name: 'Pace', text: (v) => `it acts ${v}% more often` },
+  soak: { name: 'Shelter', text: (v) => `Guard takes +${v}% of each blow` },
+};
+const SLOT_STATS = { collar: ['power', 'ward'], charm: ['mend', 'haste'], bell: ['soak', 'haste', 'power', 'mend', 'ward'] };
+const MAIN = [3, 5, 8, 11, 15, 20, 26]; // a piece's first line, by rarity (0 Common ... 6 Immortal)
+const SOAK_K = 0.4; // Shelter is a smaller number (points of the share)
+const NAMES = { collar: ['Ribbon', 'Collar', 'Band'], charm: ['Charm', 'Token', 'Trinket'], bell: ['Bell', 'Chime', 'Tinkle'] };
+const ADJ = ['Plain', 'Sturdy', 'Starlit', 'Moonspun', 'Wishwoven', 'Old Light', 'Everbright'];
+
+/** A piece of Wishkin gear, rolled: { slot, r (rarity), lv, stats, name, kin: true }. */
+export function rollKinItem(rng, level, minRarity = 0) {
+  const slot = KIN_SLOTS[Math.floor(rng() * KIN_SLOTS.length)];
+  let r = 0;
+  const roll = rng();
+  if (roll < 0.02) r = 5; else if (roll < 0.08) r = 4; else if (roll < 0.2) r = 3; else if (roll < 0.42) r = 2; else if (roll < 0.7) r = 1;
+  r = Math.max(r, minRarity);
+  const pool = SLOT_STATS[slot].slice();
+  const stats = {};
+  const lines = r >= 4 ? 3 : r >= 2 ? 2 : 1;
+  for (let i = 0; i < lines && pool.length; i++) {
+    const k = i === 0 ? pool.splice(Math.floor(rng() * 2), 1)[0] : pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    const v = MAIN[r] * (i === 0 ? 1 : 0.5) * (k === 'soak' ? SOAK_K : 1) * (0.85 + rng() * 0.3);
+    stats[k] = Math.max(1, Math.round(v));
+  }
+  const name = `${ADJ[r]} ${NAMES[slot][Math.floor(rng() * NAMES[slot].length)]}`;
+  return { kin: true, slot, r, lv: Math.max(1, Math.round(level || 1)), stats, name };
+}
+const cleanItem = (it) => {
+  if (!it || typeof it !== 'object' || !KIN_SLOTS.includes(it.slot)) return null;
+  const stats = {};
+  for (const k in it.stats || {}) if (KIN_STATS[k]) stats[k] = Math.max(0, Math.min(60, Math.round(Number(it.stats[k]) || 0)));
+  return { kin: true, slot: it.slot, r: Math.max(0, Math.min(6, Math.floor(Number(it.r) || 0))), lv: Math.max(1, Math.min(200, Math.floor(Number(it.lv) || 1))), stats, name: String(it.name || 'Charm').slice(0, 40) };
+};
+/** The Wishkin's record from a save, cleaned. */
+export function cleanKin(raw) {
+  const out = { lv: 1, xp: 0, stance: null, picks: { heal: {}, attack: {}, guard: {} }, gear: {}, bag: [] };
+  if (!raw || typeof raw !== 'object') return out;
+  out.lv = Math.max(1, Math.min(KIN.maxLv, Math.floor(Number(raw.lv) || 1)));
+  out.xp = Math.max(0, Math.floor(Number(raw.xp) || 0));
+  out.stance = STANCES[raw.stance] ? raw.stance : null;
+  for (const s of STANCE_IDS) for (const t of KIN_TIERS) { const v = raw.picks && raw.picks[s] && raw.picks[s][t]; if (v === 0 || v === 1) out.picks[s][t] = v; }
+  for (const sl of KIN_SLOTS) { const it = cleanItem(raw.gear && raw.gear[sl]); if (it && it.slot === sl) out.gear[sl] = it; }
+  if (Array.isArray(raw.bag)) out.bag = raw.bag.map(cleanItem).filter(Boolean).slice(0, KIN.bag);
+  return out;
+}
+/** What its gear adds, summed: { power, mend, ward, haste, soak } (percent; soak in points of the share). */
+export function kinGear(k) {
+  const s = { power: 0, mend: 0, ward: 0, haste: 0, soak: 0 };
+  for (const sl of KIN_SLOTS) { const it = k && k.gear && k.gear[sl]; if (it) for (const st in it.stats) s[st] = (s[st] || 0) + it.stats[st]; }
+  return s;
+}
+/** The choice made in this stance at this tier (its id), if its level has reached it. */
+export function kinPick(k, stance, tier) {
+  if (!k || (k.lv || 1) < tier) return null;
+  const v = k.picks && k.picks[stance] && k.picks[stance][tier];
+  return v === 0 || v === 1 ? KIN_PICKS[stance][tier][v].id : null;
+}
+const has = (k, stance, id) => KIN_TIERS.some((t) => kinPick(k, stance, t) === id);
+
+/** The numbers its stance works with now (for the sim and for its card). */
+export function kinNumbers(k, maxHp = 1) {
+  const g = kinGear(k), lv = (k && k.lv) || 1, haste = 1 + g.haste / 100;
+  const H = KIN.heal, A = KIN.attack, G = KIN.guard;
+  let healEvery = H.every, healPct = (H.base + H.perLv * lv) * (1 + g.mend / 100);
+  if (has(k, 'heal', 'quick')) { healEvery /= 1.3; healPct *= 0.85; }
+  if (has(k, 'heal', 'deep')) { healEvery *= 1.3; healPct *= 1.4; }
+  let hitEvery = A.every, hitK = (A.base + A.perLv * lv) * (1 + g.power / 100);
+  if (has(k, 'attack', 'quick')) { hitEvery /= 1.3; hitK *= 0.85; }
+  if (has(k, 'attack', 'heavy')) { hitEvery *= 1.3; hitK *= 1.4; }
+  const share = Math.min(0.6, G.share + G.perLv * lv + g.soak / 100 + (has(k, 'guard', 'firm') ? 0.08 : 0));
+  const ward = maxHp * (G.ward + G.wardPerLv * lv) * (1 + g.ward / 100) * (has(k, 'guard', 'fur') ? 1.4 : 1);
+  return {
+    healEvery: healEvery / haste, healPct, lowCd: H.lowCd * (has(k, 'heal', 'lifeline') ? 0.6 : 1),
+    hitEvery: hitEvery / haste, hitK, share, ward, broken: has(k, 'guard', 'quick') ? 5 : G.broken,
+  };
+}
+
+export const kinMethods = {
+  /** The Wishkin is out, met, and this is a place it can fight. */
+  kinOut(p = this.player) {
+    return !!(p && p.wishkin && p.kin && companionOf(p) && this.mode === 'explore' && !p.dead);
+  },
+  /** (killEnemy) a foe it saw you down: its EXP, and now and then a piece of its gear. */
+  kinKill(e) {
+    const p = this.player;
+    if (!this.kinOut(p) || !e || e.tide || (e.def && e.def.summon)) return;
+    const k = p.kin, X = KIN.xp;
+    const got = e.def.boss ? X.boss : e.rare ? X.rare : e.elite ? X.elite : X.kill;
+    if (k.lv < KIN.maxLv) {
+      k.xp += got;
+      while (k.lv < KIN.maxLv && k.xp >= kinXpTo(k.lv)) {
+        k.xp -= kinXpTo(k.lv);
+        k.lv++;
+        const tier = KIN_TIERS.includes(k.lv) ? k.lv : null;
+        this.emit('kinLevel', { lv: k.lv, tier, x: p.x, z: p.z });
+      }
+      if (k.lv >= KIN.maxLv) k.xp = 0;
+    }
+    const chance = e.def.boss ? KIN.drop.boss : e.rare ? KIN.drop.rare : e.elite ? KIN.drop.elite : 0;
+    if (chance > 0 && this.rng() < chance) {
+      const it = rollKinItem(() => this.rng(), e.level || p.level, e.def.boss ? 2 : e.rare ? 1 : 0);
+      if (k.bag.length < KIN.bag) { k.bag.push(it); this.emit('kinDrop', { item: it, x: e.x, z: e.z }); }
+      else this.emit('kinDrop', { item: it, full: true, x: e.x, z: e.z });
+    }
+  },
+  /** Each step, for each hero: its stance at work. */
+  kinStep(dt) {
+    const p = this.player;
+    if (!this.kinOut(p) || !p.kin.stance) { if (p.kinWard != null && !(p.kin && p.kin.stance === 'guard')) p.kinWard = null; return; }
+    const k = p.kin, N = kinNumbers(k, p.stats.maxHp);
+    const near = this.enemies.some((e) => !e.dead && !e.ally && !(e.def && e.def.dummy && !this.practice) && dist(e.x, e.z, p.x, p.z) < KIN.fight);
+    const fight = near || this.time - (p.combatAt ?? -99) < 4;
+    if (p.kinLowCd > 0) p.kinLowCd -= dt;
+    if (k.stance === 'guard') {
+      if (p.kinWard == null) p.kinWard = N.ward;
+      if (p.kinBroken > 0) { p.kinBroken -= dt; if (p.kinBroken <= 0) { p.kinBroken = 0; p.kinWard = N.ward; this.emit('kinAct', { kind: 'ward', pid: this.cur.pid, x: p.x, z: p.z }); } }
+      else if (!fight) p.kinWard = Math.min(N.ward, p.kinWard + N.ward * KIN.guard.regen * dt);
+      else p.kinWard = Math.min(N.ward, p.kinWard);
+      if (fight && has(k, 'guard', 'bell')) {
+        p.kinTollT = (p.kinTollT || 0) - dt;
+        if (p.kinTollT <= 0) {
+          p.kinTollT = KIN.guard.toll;
+          let n = 0;
+          for (const e of this.enemies) if (!e.dead && !e.ally && dist(e.x, e.z, p.x, p.z) < KIN.guard.tollR) { e.slowT = Math.max(e.slowT || 0, 2); e.slow = Math.max(e.slow || 0, 0.3); n++; }
+          if (n) this.emit('kinAct', { kind: 'toll', pid: this.cur.pid, x: p.x, z: p.z, r: KIN.guard.tollR });
+        }
+      }
+      return;
+    }
+    p.kinWard = null;
+    if (!fight) { p.kinT = Math.min(p.kinT || 0, 0.5); return; }
+    p.kinT = (p.kinT || 0) - dt;
+    if (k.stance === 'heal') {
+      if (has(k, 'heal', 'glow')) this.healPlayer(p.stats.maxHp * 0.005 * dt, false);
+      if (p.hp < p.stats.maxHp * KIN.heal.low && !(p.kinLowCd > 0)) {
+        // the big mend
+        p.kinLowCd = N.lowCd;
+        this.kinMend(p, this.cur, N.healPct * KIN.heal.lowMult, true);
+        if (has(k, 'heal', 'breath')) { p.j3shield = Math.max(p.j3shield || 0, p.stats.maxHp * 0.1); p.j3shieldT = Math.max(p.j3shieldT || 0, 6); }
+        return;
+      }
+      if (p.kinT > 0) return;
+      p.kinT = N.healEvery;
+      // whoever near you is hurt most: you, or a friend
+      let who = this.cur, low = p.hp / p.stats.maxHp;
+      for (const h of this.heroes) {
+        const q = h.player;
+        if (h === this.cur || q.dead || dist(q.x, q.z, p.x, p.z) > KIN.heal.range) continue;
+        if (q.hp / q.stats.maxHp < low - 0.02) { low = q.hp / q.stats.maxHp; who = h; }
+      }
+      if (low >= 0.999) { p.kinT = 0.4; return; } // nobody hurt: it waits
+      p.kinMends = (p.kinMends || 0) + 1;
+      const big = has(k, 'heal', 'well') && p.kinMends % 5 === 0;
+      this.kinMend(p, who, N.healPct * (big ? 3 : 1), big);
+      return;
+    }
+    if (k.stance === 'attack') {
+      if (p.kinT > 0) return;
+      p.kinT = N.hitEvery;
+      const tgt = this.kinTarget(p, has(k, 'attack', 'hunter'));
+      if (!tgt) { p.kinT = 0.3; return; }
+      p.kinHits = (p.kinHits || 0) + 1;
+      this.kinStrike(p, tgt, N.hitK, has(k, 'attack', 'pounce') && p.kinHits % 5 === 0);
+    }
+  },
+  /** A foe near you to strike: your own target if it is near, else the nearest (or, Hunter, the weakest). */
+  kinTarget(p, weakest = false) {
+    const R = KIN.attack.range;
+    const mine = p.targetId != null ? this.enemies.find((e) => e.id === p.targetId && !e.dead && !e.ally) : null;
+    if (mine && dist(mine.x, mine.z, p.x, p.z) < R && !weakest) return mine;
+    let best = null, bv = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead || e.ally || e.hp <= 0 || (e.def && e.def.dummy && !this.practice) || e.hidden) continue;
+      const d = dist(e.x, e.z, p.x, p.z);
+      if (d > R) continue;
+      const v = weakest ? e.hp / e.maxHp : d;
+      if (v < bv) { bv = v; best = e; }
+    }
+    return best;
+  },
+  /** A strike at `e`: a share of your attack damage (never a skill: no chain, no signature). */
+  kinStrike(p, e, k, pounce = false) {
+    const kin = p.kin;
+    const crit = has(kin, 'attack', 'keen');
+    const dmg = p.stats.ad * k;
+    const hit = (o, mult) => {
+      this.hitEnemy(o, dmg * mult, { source: 'kin', canCrit: crit, chainEcho: true, sigEcho: true, kin: true });
+      if (has(kin, 'attack', 'harry') && !o.dead) { o.kinHarryT = 4; o.kinHarryPid = this.cur.pid; }
+      if (has(kin, 'attack', 'rend') && !o.dead) { o.kinBleed = { pid: this.cur.pid, per: (dmg * mult * 0.3) / 3, t: 3, tick: 1 }; }
+    };
+    hit(e, 1);
+    const pts = [];
+    if (pounce) for (const o of this.enemies) if (o !== e && !o.dead && !o.ally && dist(o.x, o.z, e.x, e.z) < 3) { hit(o, 1); pts.push([Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]); }
+    this.emit('kinAct', { kind: pounce ? 'pounce' : 'strike', pid: this.cur.pid, x: p.x, z: p.z, tx: e.x, tz: e.z, pts });
+  },
+  /** A mend on hero `h` (a share of their health), with the picks that go with it. */
+  kinMend(p, h, pct, big = false) {
+    const kin = p.kin;
+    const heal = (hh, k) => this.as(hh, () => { const q = this.player; this.healPlayer(q.stats.maxHp * pct * k, true); if (has(kin, 'heal', 'cleanse')) { q.slowT = 0; q.chillT = 0; } });
+    heal(h, 1);
+    const at = h.player;
+    if (has(kin, 'heal', 'shared')) for (const o of this.heroes) if (o !== h && !o.player.dead && dist(o.player.x, o.player.z, at.x, at.z) < 6) heal(o, 0.5);
+    this.emit('kinAct', { kind: big ? 'bigmend' : 'mend', pid: this.cur.pid, x: p.x, z: p.z, tx: at.x, tz: at.z });
+  },
+  /** (takeDamage) Guard: its share of a blow aimed at you, into its Ward. Returns what is left for you. */
+  kinSoak(dmg, src, p = this.player, lethal = false) {
+    if (!this.kinOut(p) || p.kin.stance !== 'guard' || !(dmg > 0) || p.kinBroken > 0) return dmg;
+    const k = p.kin, N = kinNumbers(k, p.stats.maxHp);
+    if (p.kinWard == null) p.kinWard = N.ward;
+    if (lethal && has(k, 'guard', 'last') && !p.kinLast) {
+      // Last Stand: once a map, the blow that would fell you, whole
+      p.kinLast = true;
+      this.emit('kinAct', { kind: 'last', pid: this.cur.pid, x: p.x, z: p.z });
+      return 0;
+    }
+    const take = Math.min(p.kinWard, dmg * N.share);
+    if (!(take > 0)) return dmg;
+    p.kinWard -= take;
+    if (has(k, 'guard', 'thorns') && src && !src.dead && this.enemies.includes(src)) this.hitEnemy(src, take * 0.3, { source: 'kin', canCrit: false, chainEcho: true, sigEcho: true, kin: true });
+    if (p.kinWard <= 0.5) {
+      p.kinWard = 0;
+      p.kinBroken = N.broken;
+      if (has(k, 'guard', 'rally')) { p.j3shield = Math.max(p.j3shield || 0, p.stats.maxHp * 0.15); p.j3shieldT = Math.max(p.j3shieldT || 0, 6); }
+      this.emit('kinAct', { kind: 'broken', pid: this.cur.pid, x: p.x, z: p.z });
+    } else if (this.time - (p.kinSoakAt || -9) > 0.6) { p.kinSoakAt = this.time; this.emit('kinAct', { kind: 'soak', pid: this.cur.pid, x: p.x, z: p.z }); }
+    return dmg - take;
+  },
+  /** Guardian: a blow at a friend within 6 m of a Guarding Wishkin's hero, shared too. */
+  kinGuardian(dmg, src) {
+    const me = this.cur;
+    for (const h of this.heroes) {
+      if (h === me || h.player.dead || !h.player.kin || h.player.kin.stance !== 'guard' || !has(h.player.kin, 'guard', 'guardian')) continue;
+      if (dist(h.player.x, h.player.z, this.player.x, this.player.z) > 6) continue;
+      let left = dmg;
+      this.as(h, () => { left = this.kinSoak(dmg, src); });
+      return left;
+    }
+    return dmg;
+  },
+  /** (the parry) Answer: it strikes three times at once. */
+  kinParry(src) {
+    const p = this.player;
+    if (!this.kinOut(p) || p.kin.stance !== 'attack' || !has(p.kin, 'attack', 'frenzy')) return;
+    const e = src && !src.dead ? src : this.kinTarget(p);
+    if (!e) return;
+    const N = kinNumbers(p.kin, p.stats.maxHp);
+    for (let i = 0; i < 3 && !e.dead; i++) this.kinStrike(p, e, N.hitK, false);
+  },
+  /** (each step, per foe) Rend's bleed, and Harry's mark running out. */
+  kinFoeStep(e, dt) {
+    if (e.kinHarryT > 0) e.kinHarryT -= dt;
+    const b = e.kinBleed;
+    if (!b) return;
+    b.t -= dt;
+    b.tick -= dt;
+    if (b.tick <= 0 && !e.dead) {
+      b.tick += 1;
+      const h = this.heroByPid(b.pid);
+      if (h) this.as(h, () => this.hitEnemy(e, b.per, { source: 'kin', dot: true, canCrit: false, chainEcho: true, sigEcho: true, kin: true }));
+    }
+    if (b.t <= 0) e.kinBleed = null;
+  },
+  /** Commands. */
+  kinSetStance(stance) {
+    const p = this.player;
+    if (!p.wishkin || !p.kin) return;
+    const next = stance === 'next' ? STANCE_IDS[(STANCE_IDS.indexOf(p.kin.stance) + 1) % (STANCE_IDS.length + 1)] || null : STANCES[stance] ? stance : null;
+    if (p.kin.stance === next) return;
+    p.kin.stance = next;
+    p.kinWard = null; p.kinBroken = 0; p.kinT = 0.5;
+    this.emit('kinStance', { stance: next, x: p.x, z: p.z });
+  },
+  kinChoose(stance, tier, i) {
+    const p = this.player, k = p.kin;
+    if (!k || !KIN_PICKS[stance] || !KIN_PICKS[stance][tier] || !(i === 0 || i === 1)) return;
+    if (k.lv < tier) return this.emit('kinNo', { why: `Your Wishkin chooses this at level ${tier}.` });
+    if (this.time - (p.combatAt ?? -99) < 3) return this.emit('kinNo', { why: 'Not in a fight.' });
+    k.picks[stance][tier] = i;
+    p.kinWard = null;
+    this.emit('kinPicked', { stance, tier, name: KIN_PICKS[stance][tier][i].name });
+  },
+  kinEquip(i) {
+    const k = this.player.kin;
+    const it = k && k.bag[i];
+    if (!it) return;
+    k.bag.splice(i, 1);
+    if (k.gear[it.slot]) k.bag.push(k.gear[it.slot]);
+    k.gear[it.slot] = it;
+    this.player.kinWard = null;
+    this.emit('kinGearOn', { slot: it.slot, name: it.name });
+  },
+  kinUnequip(slot) {
+    const k = this.player.kin;
+    if (!k || !k.gear[slot] || k.bag.length >= KIN.bag) return;
+    k.bag.push(k.gear[slot]);
+    delete k.gear[slot];
+    this.player.kinWard = null;
+  },
+  kinDiscard(i) {
+    const k = this.player.kin;
+    if (!k || !k.bag[i]) return;
+    const it = k.bag.splice(i, 1)[0];
+    const dust = 1 + it.r * 2; // a little Wishdust for what it lets go
+    this.player.dust = (this.player.dust || 0) + dust;
+    this.emit('kinLetGo', { name: it.name, dust });
+  },
+};
+export { RARITIES as KIN_RARITIES };

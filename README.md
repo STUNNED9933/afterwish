@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A field boss for each region that had no boss (1.95)
+
+The road to 100 has three bosses (the Warden at 38, the Gardener at 68, The Unmade at 98) and four regions with
+none. MapleStory's maps have an area boss walking them that anyone there can join in on.
+- **Four field bosses (sim/fieldboss.js)**, each at the far end of its region's side map, at the top of that map's
+  levels: **Old Mossback** on Thistledown Meadow (level 13), **The White Howl** on Stillwater Tarn (49, Frostbound),
+  **The Glass Mother** on the Glass Flats (59, Shielded), **Stormcrown** on Thunderhead Shelf (79, Swift).
+- A field boss is an ordinary enemy of its kind made great: 16 times the health, 1.35 times the damage, drawn 1.75
+  times as tall, with a name, a gold ring on the map and a Storied enemy's spoils. It is not a boss as the game
+  counts bosses: no room, no Nightmare, no cinematic, and nothing about the story's bosses changes. A hero of its
+  map's levels in plain Epic gear beats one alone in 15 seconds (Old Mossback) to a minute and a half (The Glass
+  Mother); on a shared road anyone there can join in.
+- **Its spoils:** a sure Mythic piece of its level, three times a Storied enemy's Recasting Sand, 25 times an
+  ordinary enemy's EXP and gold (about a fifth of a level).
+- **It comes back for a hero once that hero has beaten 60 more enemies**, so it cannot be farmed by walking out and
+  in. On a shared road it is there when anyone present is owed it; a hero who beat it too lately gets its ordinary
+  spoils only.
+- **The region logs count it**: the Greenwood, Frostfall, Sunscar and Stormspire logs have a line "Beat ..." now, so
+  every region's log has a boss of one kind or the other. The map's tooltip on the Waygate's map names it.
+- For Ko Ko to decide: the four names and what they are (a great Husk, wolf, scarab and wraith) are mine.
+- Tests: test/fieldboss.test.mjs (28).
+
 ### Past level 100, levels cost what they did (1.94.1)
 
 My mistake in 1.92.0, found while planning levels 101 to 200. Wishborne and Beyond levels are priced as a share of

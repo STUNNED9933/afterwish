@@ -88,6 +88,7 @@ function migrateBuilds(saved) {
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven } from './items.js';
 import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
+import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldWait } from './fieldboss.js'; // (1.95)
 import { USE, USE_IDS, USE_SLOTS, BAG_TOKEN, BELT, USE_START, USE_DROP, USE_CHEST, TOKEN, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from './consumables.js'; // (1.94)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
@@ -171,6 +172,8 @@ import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATU
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
 import { WEEKLY_REWARD } from './trial.js';
 const RARITY_ONLY = (r) => [0, 0, 0, 0, 0, 0, 0].map((_, i) => (i === r ? 1 : 0));
+/** (1.95) A saved { id: count } made safe: known ids, whole numbers, none below zero. */
+const cleanCounts = (o, known) => { const out = {}; if (o && typeof o === 'object') for (const k in o) if (known[k]) { const n = Math.floor(Number(o[k]) || 0); if (n > 0) out[k] = n; } return out; };
 
 /**
  * (0.62) Pieces recalled with Echo Essence before 0.62 came back at the level you were then, with their
@@ -893,6 +896,9 @@ export class World {
       beltPref: USE[save?.beltPref] ? save.beltPref : 'potion',
       beltGreater: Math.max(0, Math.min(CONFIG.MAX_POTIONS, Math.floor(Number(save?.beltGreater) || 0))),
       tokenHad: !!save?.tokenHad,
+      // (1.95) field bosses (sim/fieldboss.js): how many times each has been beaten, and how many more enemies
+      // before each comes back for this hero
+      fieldKills: cleanCounts(save?.fieldKills, FIELD_BOSSES), fieldWait: cleanCounts(save?.fieldWait, FIELD_BOSSES),
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
@@ -1365,6 +1371,7 @@ export class World {
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
+      fieldKills: Object.keys(p.fieldKills || {}).length ? p.fieldKills : undefined, fieldWait: Object.keys(p.fieldWait || {}).length ? p.fieldWait : undefined, // (1.95)
       use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, beltPref: p.beltPref !== 'potion' ? p.beltPref : undefined, beltGreater: p.beltGreater || undefined, tokenHad: p.tokenHad || undefined, // (1.94)
       regionsDone: p.regionsDone && p.regionsDone.length ? p.regionsDone : undefined, // (1.93)
       bounties: p.bounties,
@@ -5012,6 +5019,7 @@ export class World {
     if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
     if (this.mode === 'explore') this.lookForwardStep(dt); // (1.93) milestones made good for an old hero; a region's log finished
     if (this.mode === 'explore' && p.potions < CONFIG.MAX_POTIONS) this.beltStep(); // (1.94) the belt fills itself from the Use tab after a fight
+    if (this.mode === 'explore' && this.ticks % 120 === 0) this.fieldStep(); // (1.95) a field boss, where one walks
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
@@ -12549,6 +12557,63 @@ export class World {
   }
 
   /** Something for the pouch (0.32). */
+  // --- (1.95) Field bosses (sim/fieldboss.js) ------------------------------------------------------------------
+  /**
+   * Every two seconds on a map a field boss walks: if it is not there, and someone here is owed it (has never beaten
+   * it, or has beaten FIELD.kills enemies since), it comes back, at the camp furthest from the way in. An ordinary
+   * enemy of its kind made great: a name, a modifier, a Storied enemy's spoils. Its own luck.
+   */
+  fieldStep() {
+    const id = this.map && fieldOn(this.map.id);
+    if (!id || this.trial || this.rift || this.syncTier) return;
+    if (this.enemies.some((e) => !e.dead && e.field === id)) return;
+    if (!this.heroes.some((h) => !h.player.dead && fieldWait(h.player, id) <= 0)) return;
+    const F = FIELD_BOSSES[id], gate = this.map.portals && this.map.portals[0];
+    const camps = (this.map.spawns || []).filter((sp) => !(ENEMIES[sp.type] && ENEMIES[sp.type].boss));
+    if (!gate || !camps.length) return;
+    const far = camps.slice().sort((a, b) => dHypot(b.x - gate.x, b.z - gate.z) - dHypot(a.x - gate.x, a.z - gate.z))[0];
+    if (this.heroes.some((h) => dHypot(h.player.x - far.x, h.player.z - far.z) < 14)) return; // never out of thin air beside someone
+    const e = this.spawnEnemy(F.type, { x: far.x, z: far.z, level: fieldLevel(id) });
+    if (!e) return;
+    e.x = e.px = far.x; e.z = e.pz = far.z;
+    e.rare = F.name; // its name over its head, the gold ring and dot, and a Storied enemy's spoils
+    e.named = 'field:' + id;
+    e.field = id;
+    e.elite = F.affix ? [F.affix] : null;
+    e.swift = F.affix === 'swift';
+    e.maxHp = e.hp = Math.round(e.maxHp * FIELD.hp);
+    e.dmgMult *= FIELD.dmg;
+    e.expValue *= FIELD.reward;
+    e.goldValue = Math.round(e.goldValue * FIELD.reward);
+    e.radius *= FIELD.scale;
+    e.troveSize = FIELD.scale; // drawn that much taller (a Storied enemy is 1.4)
+    e.home = { x: far.x, z: far.z };
+    this.emit('fieldSpawn', { id, name: F.name, x: e.x, z: e.z, level: e.level });
+  }
+
+  /**
+   * A kill, for the acting hero: an ordinary one is one more toward each field boss coming back for them; a field
+   * boss gives its spoils (a sure piece of gear, and Sand) to a hero who was owed it, and then waits again.
+   */
+  fieldKill(e) {
+    const p = this.player;
+    if (!e.field) {
+      for (const id in p.fieldWait) if (p.fieldWait[id] > 0) p.fieldWait[id]--;
+      return;
+    }
+    const id = e.field, F = FIELD_BOSSES[id];
+    if (!F || fieldWait(p, id) > 0) return; // beaten too lately: its ordinary spoils only
+    const first = !(p.fieldKills[id] > 0);
+    p.fieldKills[id] = (p.fieldKills[id] || 0) + 1;
+    p.fieldWait[id] = FIELD.kills;
+    const r = this.streamRng('field:' + id, p.fieldKills[id]);
+    const item = rollItem(r, Math.max(1, Math.round(e.level)), { weights: RARITY_ONLY(FIELD.rarity), cls: this.cls });
+    this.giveItem(item);
+    const sand = FIELD.sand * SAND.storied * sandFor(e.level, Math.min(MAX_TIER, this.worldTier()));
+    this.giveMisc('sand', sand);
+    this.emit('fieldDown', { id, name: F.name, first, item, sand, wait: FIELD.kills });
+  }
+
   // --- (1.94) The Use tab: potions carried, the belt, tokens (sim/consumables.js) -----------------------------
   /** Put some of a kind in the hero's Use tab; what does not fit is left behind, and said so. */
   giveUse(id, n = 1) {
@@ -15080,6 +15145,7 @@ export class World {
       }
       if (!e.def.thief && !e.tide) this.sandFromKill(e); // (1.90) Recasting Sand
       if (!e.def.thief && !e.tide && !e.def.summon) this.useFromKill(e); // (1.94) a potion, now and then
+      this.fieldKill(e); // (1.95) a field boss down, or one more enemy toward its return
       if (e.depth && p.rebirth) {
         // Kindling (0.54): each Depth's own, up to +5 Ember for good (a Primordial always gives one)
         const K = DEEP.kindling, have = p.rebirth.kindling[e.depth] || 0;

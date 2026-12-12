@@ -114,6 +114,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold and a 
   ok(REGION_IDS.every((r) => P[r].town === REGION_TOWN[r] && P[r].walk.length >= 2 && P[r].quests.length >= 4 && P[r].signs.length >= 6), 'each has its town, two or more maps to walk, four or more quests and six or more glimmers', REGION_IDS.map((r) => `${r}:${P[r].walk.length}/${P[r].quests.length}/${P[r].signs.length}`).join(' '));
   ok(REGION_IDS.filter((r) => P[r].bosses.length).join() === 'marches,gloomcap,starfall' && P.marches.bosses[0] === 'boss' && P.starfall.bosses[0] === 'boss3', 'three have a boss: the Warden, the Gardener, The Unmade');
   ok(REGION_IDS.filter((r) => P[r].danger.length === 1).length === 6 && P.starfall.danger.length === 0, 'six have a danger map; the Starfall has none');
+  ok(REGION_IDS.filter((r) => P[r].field.length).join() === 'greenwood,frostfall,sunscar,stormspire' && REGION_IDS.every((r) => P[r].bosses.length + P[r].field.length === 1), '(1.95) the other four have a field boss: every region has exactly one boss of one kind or the other');
   const late = REGION_IDS.flatMap((r) => [...P[r].walk, ...P[r].danger, ...P[r].signs.map((s) => SIGNS[s].map)]).filter((id) => MAPS[id].unlock || MAPS[id].fromTier);
   ok(late.length === 0, 'nothing that opens only after The Unmade is in a log', [...new Set(late)].join());
   ok(REGION_IDS.every((r) => r === 'greenwood' || P[r].quests.every((id) => NPCS[QUESTS[id].giver].map === P[r].town)) && P.marches.quests.join() === 'cw_kilns,cw_hollow,cw_ruts,cw_smoulder', "a region's quests are its town's people's", P.marches.quests.join());
@@ -125,7 +126,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold and a 
   const w = new World({ seed: 4, mode: 'explore', cls: 'archer', save: { v: 2, level: 45, milestones: [10, 20, 30, 40] } }), p = w.player;
   run(w, 40);
   const L0 = regionLog(p, 'frostfall');
-  ok(L0.map((x) => x.id).join() === 'town,walk,quests,signs,danger' && L0.every((x) => !x.done && x.have === 0) && !regionDone(p, 'frostfall'), 'Frostfall, untouched: five lines, none done', L0.map((x) => `${x.id}:${x.have}/${x.need}`).join());
+  ok(L0.map((x) => x.id).join() === 'town,walk,quests,signs,field,danger' && L0.every((x) => !x.done && x.have === 0) && !regionDone(p, 'frostfall'), 'Frostfall, untouched: six lines ((1.95) with its field boss), none done', L0.map((x) => `${x.id}:${x.have}/${x.need}`).join());
   ok(regionLog(p, 'greenwood').find((x) => x.id === 'town').done, 'Haven is found from the start');
   const P = regionParts('frostfall');
   p.visited.push('hearthstead', 'frost');
@@ -133,7 +134,9 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold and a 
   p.visited.push('tarn');
   for (const id of P.quests) p.quests[id] = { s: 'done', n: 1 };
   for (const id of P.signs) if (!p.signs.includes(id)) p.signs.push(id);
-  ok(regionCount(p, 'frostfall').have === 4 && !regionDone(p, 'frostfall') && /Long Night.*62 to 68.*Come back stronger/.test(regionLog(p, 'frostfall').find((x) => x.id === 'danger').next), 'all but the danger map: four of five, and it says to come back stronger');
+  ok(regionCount(p, 'frostfall').have === 4 && /It walks Stillwater Tarn, at the far end \(level 49\)/.test(regionLog(p, 'frostfall').find((x) => x.id === 'field').next), '(1.95) the White Howl is still to beat, and the line says where it walks');
+  p.fieldKills.whitehowl = 1;
+  ok(regionCount(p, 'frostfall').have === 5 && !regionDone(p, 'frostfall') && /Long Night.*62 to 68.*Come back stronger/.test(regionLog(p, 'frostfall').find((x) => x.id === 'danger').next), 'all but the danger map: five of six, and it says to come back stronger');
   ok(!run(w, 60).some((e) => e.type === 'regionDone') && !p.regionsDone.length, 'not paid until every line is done');
   const gold = p.gold, sand = p.misc.sand || 0;
   p.visited.push('longnight');
@@ -154,6 +157,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold and a 
     for (const id of Z.quests) p.quests[id] = { s: 'done', n: 1 };
     for (const id of Z.signs) if (!p.signs.includes(id)) p.signs.push(id);
     for (const b of Z.bosses) p.bossKills[b] = 1;
+    for (const f of Z.field) p.fieldKills[f] = 1;
   }
   const wards = p.misc.ward || 0;
   const all = run(w, 60).filter((e) => e.type === 'regionDone');
@@ -171,7 +175,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold and a 
   ok(ms && ms.group === 'grow' && ms.have === 4 && ms.need === 10 && /Level 50: an Ancient piece.*Anvil Ward \(you are 45\)/.test(ms.next), 'Level milestones: four of ten, and the next one said', ms && ms.next);
   ok(logs.length === 7 && logs.map((g) => g.id).join() === REGION_IDS.map((r) => 'log_' + r).join(), 'a log for each region');
   const fr = logs.find((g) => g.id === 'log_frostfall'), far = logs.find((g) => g.id === 'log_starfall');
-  ok(fr.open && fr.have === 0 && fr.need === 5 && /Hearth-Guest/.test(fr.next) && /Walk into Hearthstead/.test(fr.next), 'Frostfall is open, counted, and says what is next and what finishing it gives', fr.next);
+  ok(fr.open && fr.have === 0 && fr.need === 6 && /Hearth-Guest/.test(fr.next) && /Walk into Hearthstead/.test(fr.next), 'Frostfall is open, counted, and says what is next and what finishing it gives', fr.next);
   ok(!far.open && /Levels 80 to 99/.test(far.next), 'the Starfall is listed, greyed, until the hero is near its levels', far.next);
   w.player.regionsDone = ['frostfall'];
   ok(goalsFor(w).find((g) => g.id === 'log_frostfall').done, 'a paid log is done');

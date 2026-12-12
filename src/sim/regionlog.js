@@ -1,8 +1,8 @@
 // (1.93) Region logs: what there is to do in each region, counted, with something for finishing it.
 //
 // Ko Ko, 12 December 2026: "player have worth while goals ... you may take reference to other games (can mainly be
-// maplestory)". A region has a town, a road or two, a side map, a danger map, glimmers, its people's quests and,
-// three of them, a boss: all of it was there (1.88, 1.92) and nothing said how much of it a hero had done. A log
+// maplestory)". A region has a town, a road or two, a side map, a danger map, glimmers, its people's quests and
+// a boss (three have one in a room of its own; (1.95) the other four a field boss on the side map): all of it was there (1.88, 1.92) and nothing said how much of it a hero had done. A log
 // reads what the hero has done (never changes it) and lists it; a finished log pays once and gives a title that
 // other players see (sim/titles.js).
 //
@@ -16,6 +16,7 @@ import { MAPS } from './maps.js';
 import { REGIONS, REGION_IDS, REGION_TOWN, regionBand } from './regions.js';
 import { QUESTS, NPCS, SIGNS, questOpensAt } from './story.js';
 import { ENEMIES } from './defs.js';
+import { FIELD_BOSSES, fieldOf, fieldLevel, fieldBeaten } from './fieldboss.js'; // (1.95)
 
 /** What finishing a region's log gives. `name`: the title's words. */
 export const REGION_PRIZE = {
@@ -48,7 +49,8 @@ function partsOf(rid) {
     if (!roadQuest(q) || !who) return false;
     return town === 'town' ? (who.map || 'town') === 'town' && (q.level || 0) <= top && q.cat !== 'feature' : who.map === town;
   });
-  return { town, walk, danger, bosses, signs, quests };
+  const field = fieldOf(rid) ? [fieldOf(rid)] : []; // (1.95) the region's field boss, where it has one
+  return { town, walk, danger, bosses, signs, quests, field };
 }
 const PARTS = {};
 for (const rid of REGION_IDS) PARTS[rid] = partsOf(rid);
@@ -72,6 +74,7 @@ export function regionLog(p, rid) {
   add('quests', `Finish the work ${P.town === 'town' ? "Haven's people have here" : `${nameOf(P.town)}'s people have`}`, P.quests, (id) => qs[id] && qs[id].s === 'done', (id) => `Next: "${QUESTS[id].name}", from ${NPCS[QUESTS[id].giver].name}${(p.level || 1) < questOpensAt(QUESTS[id]) ? ` (opens at level ${questOpensAt(QUESTS[id])})` : ''}.`);
   add('signs', 'Read every glimmer', P.signs, (id) => read.includes(id), (id) => `One unread in ${nameOf(SIGNS[id].map)}.`);
   add('boss', P.bosses.length > 1 ? 'Beat its bosses' : `Beat ${P.bosses[0] && ENEMIES[P.bosses[0]] ? ENEMIES[P.bosses[0]].name : 'its boss'}`, P.bosses, (b) => kills[b] > 0, (b) => `${ENEMIES[b] ? ENEMIES[b].name : b} still stands.`);
+  add('field', P.field.length ? `Beat ${FIELD_BOSSES[P.field[0]].name}` : '', P.field, (id) => fieldBeaten(p, id), (id) => `It walks ${nameOf(FIELD_BOSSES[id].map)}, at the far end (level ${fieldLevel(id)}). ${FIELD_BOSSES[id].say}`); // (1.95)
   add('danger', 'Set foot on its danger map', P.danger, (id) => seen.includes(id), (id) => `${nameOf(id)}: levels ${MAPS[id].level} to ${MAPS[id].level + (MAPS[id].levelSpan || 0)}. Come back stronger.`);
   return out;
 }

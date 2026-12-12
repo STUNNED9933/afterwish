@@ -42,6 +42,7 @@ import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLi
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { USE, USE_SLOTS, BAG_TOKEN, BREW, potionPrice, useCount, useRoom, useSlots } from './sim/consumables.js'; // (1.94)
+import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
@@ -1856,6 +1857,7 @@ function start(hot = {}) {
       + `<div class="at-tl">${esc(levels)}</div>`
       + (foes.length ? `<div class="at-tf">${esc([...new Set(foes)].join(' · '))}</div>` : '')
       + (m.blurb ? `<div class="at-tb">${esc(m.blurb)}</div>` : '')
+      + (fieldOn(S.id) ? `<div class="at-tf">Field boss: ${esc(FIELD_BOSSES[fieldOn(S.id)].name)}, level ${fieldLevel(fieldOn(S.id))}${fieldBeaten(world.player, fieldOn(S.id)) ? ' (beaten)' : ''}</div>` : '') // (1.95)
       + (S.note ? `<div class="at-tnote ${S.fit}">${esc(S.note)}</div>` : '')
       + (qm[S.id] ? qm[S.id].map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('') : '')
       + (n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} here</div>` : '')
@@ -10188,6 +10190,24 @@ function start(hot = {}) {
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
         talentBadge();
+        break;
+      }
+      // (1.95) field bosses: one walks this map; one is down
+      case 'fieldSpawn': {
+        const F = FIELD_BOSSES[ev.id];
+        if (!F) break;
+        const owed = fieldWait(p, ev.id) <= 0;
+        hud.rare(F.name, owed ? `A field boss walks this map, at its far end (level ${ev.level}). The gold ring on your map.` : 'Back on this map. You beat it too lately for its spoils.', 'rare');
+        hud.feedText(`${F.name} walks ${world.map.name}: ${F.say}`);
+        break;
+      }
+      case 'fieldDown': {
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.rare(`${ev.name} is down`, `${ev.item ? ev.item.name : ''} · ${ev.sand} Recasting Sand${ev.first ? ' · counted in the region log' : ''}`);
+        hud.feedText(`${ev.name} comes back for you once you have beaten ${ev.wait} more enemies.`);
+        sfx.questDone && sfx.questDone();
+        hud.setGearBadge(Inventory.upgradeCount(world));
+        if (world.mode === 'explore') persist();
         break;
       }
       // (1.94) the Use tab: potions found, bought, brewed; the belt; tokens

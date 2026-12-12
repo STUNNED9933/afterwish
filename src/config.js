@@ -154,10 +154,17 @@ export const CONFIG = {
   RANK_DAMAGE_BEYOND: 0.3, // ...and +30% for each Beyond rank (rank 10: x3.64, as rank 45 was)
   RANK_BUFF: 0.1425, // (1.13.8) a skill that deals no damage itself (Evasive Roll, Nightstep, Ambush...): its effect per rank above 1 (1.28: x5 the old 3%)
   RANK_BUFF_BEYOND: 0.15,
-  // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level
-  // (never below the quest's, and no more than QUEST_EXP_LATE above it), so a quest handed in late still moves the bar.
-  QUEST_EXP: 4,
+  // Quest EXP (0.57.5): each quest pays its share of a level, measured at your own level (never below the quest's, and
+  // no more than QUEST_EXP_LATE above it), so a quest handed in late still moves the bar.
+  // (1.92) half, where it was 4 ("its share of a level 4 times over"). At 4 a quest gave two to five levels: the test
+  // bot that follows the story reached level 100 in 36 minutes on 452 kills, and thirty quests paid for every level of
+  // the road, so nobody stayed on a map long enough to meet anyone on it (what 1.87 and 1.88 were built for; the
+  // steadier climb of 1.88 only slowed the kills). At 1 quests were still half the levels and each region went by in a
+  // burst (its quests) and then a crawl. At a half, with the climb timed again (defs.js LEVEL_PACE), quests are 28 of
+  // the levels and kills 70, and the story bot takes a little over four hours: about six for a player.
+  QUEST_EXP: 0.5,
   QUEST_EXP_LATE: 10,
+  QUEST_LEAD: 2, // (1.92) how many levels before its own a quest is offered (it was 4; the first ten levels' side quests: 1)
   // Pyromancer burns (0.56.3): ten times the stacks, each a fifth as hot, and gaining heat as they pile up
   // (roar: at a full burn every stack burns this much more, in a straight line from none). Applications add
   // ADD times the stacks they name; caps and haste stacks are CAP times theirs.
@@ -237,6 +244,7 @@ export const CONFIG = {
   // twenty: a level meant nothing, and a new skill was old before it had been used. Later lives (after any rebirth on
   // the account) climb as fast as ever; Wishborne and Beyond levels are untouched. 1 = as it was.
   FIRST_LIFE_EXP: 1, // (1.33) what a first character's experience is multiplied by below level 100. 1 = the pace as it was. Measured: bots following the trail reach level 100 in about 20 minutes of play at 1 and about 36 at 0.5; the pace is Ko Ko's to set
+  WAY_TOWNS: true, // (1.92) the Waygate and the waystones reach towns only (World.wayReaches)
   BAG_SIZE: 24,
   MAX_POTIONS: 3,
   POTION_HEAL: 0.35,

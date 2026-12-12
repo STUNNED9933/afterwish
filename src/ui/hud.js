@@ -113,7 +113,7 @@ import { AUGMENTS } from '../sim/augments.js';
 import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
 import { FORMS, FORM, FINALE } from '../sim/forms.js'; // (1.14)
 
-import { QUESTS, NPCS, SIGNS } from '../sim/story.js';
+import { QUESTS, NPCS, SIGNS, questOpensAt } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS, waygateName, mapTier } from '../sim/maps.js';
 import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js';
@@ -2025,7 +2025,7 @@ export class Hud {
         const open = world.questOpen(id);
         const why = open ? `Not taken yet · ${who} has it for you`
           : q.after && world.questState(q.after) !== 'done' ? `Opens after “${QUESTS[q.after] ? QUESTS[q.after].name : q.after}” · then ${who}`
-          : p.level < q.level - 4 ? `Opens at level ${q.level - 4} (you are ${p.level}) · then ${who}`
+          : p.level < questOpensAt(q) ? `Opens at level ${questOpensAt(q)} (you are ${p.level}) · then ${who}`
           : `Not open to you yet · ${who}`;
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
         (byCat[cat] = byCat[cat] || []).push({ key, ahead: true, cat, html: `<div class="qt ahead${open ? '' : ' locked'}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });

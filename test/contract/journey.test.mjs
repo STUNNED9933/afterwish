@@ -98,7 +98,7 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
 const long = process.env.SOAK === 'long';
 const runs = [];
 if (long) for (const [spec, S] of Object.entries(SPECS)) for (const [seed, skill] of [[1, 0.2], [2, 0.4], [3, 0.7]]) runs.push({ cls: S.cls, spec, seed, skill, hours: 2.5, until: 'starwell' });
-else for (const [cls, spec, seed] of [['warrior', 'bulwark', 1], ['archer', 'grovekeeper', 2], ['rogue', 'corsair', 3], ['mage', 'leymage', 2]]) runs.push({ cls, spec, seed, skill: 0.4, hours: 0.4, until: 'gate' });
+else for (const [cls, spec, seed] of [['warrior', 'bulwark', 1], ['archer', 'grovekeeper', 2], ['rogue', 'corsair', 3], ['mage', 'leymage', 2]]) runs.push({ cls, spec, seed, skill: 0.4, hours: 0.9 /* (1.92) the climb is slower: Past the Gate opens at level 28, about half an hour in (it was 0.4) */, until: 'gate' });
 for (const run of runs) {
   const R = journey(run);
   const name = `${run.cls}/${run.spec} seed ${run.seed}`;

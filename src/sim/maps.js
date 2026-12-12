@@ -422,6 +422,57 @@ const WEB_JOINS = {
 Object.assign(MAPS, WEB);
 for (const [id, list] of Object.entries(WEB_JOINS)) MAPS[id].portals = [...MAPS[id].portals, ...list];
 
+/**
+ * (1.92) A town for every region. Ko Ko, in the world map redesign doc: "full towns would be good", and the Waygate
+ * "reaches only towns once every region has one, so the rest is walked and players cross each other's paths".
+ *
+ * The Greenwood has Haven. Each region after it gains a town of its own: safe, with a Waygate, its own people and
+ * their quests (sim/story.js), and its region's music. A town stands between two of its region's maps, off the road
+ * (the road's own portals are as they were), so it is a junction and a place to come back to, not a gate to pass.
+ * `town`: its region. `look`: it is drawn on its region's land. Every town is a shared hub on the server
+ * (net/shards.js), and where a hero knocked out in its region wakes (regions.js townOf).
+ */
+const TOWNS = {
+  charwick: {
+    name: 'Charwick', town: 'marches', look: 'ash', song: 'ridge',
+    blurb: "Charcoal-burners and smiths, under the Keep's wall. They fed the fortress its fire",
+    houses: 6, trees: 6, portals: [{ to: 'ridge', angle: 1.05 }, { to: 'keep', angle: 5.24 }],
+  },
+  hearthstead: {
+    name: 'Hearthstead', town: 'frostfall', look: 'frost', song: 'frost',
+    blurb: 'One great fire in the pass, never let go out. Anyone may sit at it',
+    houses: 6, trees: 10, portals: [{ to: 'frost', angle: 1.05 }, { to: 'tarn', angle: 2.09 }],
+  },
+  saltgate: {
+    name: 'Saltgate', town: 'sunscar', look: 'desert', song: 'dunes',
+    blurb: 'The caravan town at the edge of the sand: salt, glass, and water by the measure',
+    houses: 6, trees: 6, portals: [{ to: 'dunes', angle: 0 }, { to: 'glassflats', angle: 4.19 }],
+  },
+  lanternrest: {
+    name: 'Lanternrest', town: 'gloomcap', look: 'fungal', song: 'hollow',
+    blurb: 'A lamp at every door, down where the caps grow. Nobody here lets a light go out',
+    houses: 6, trees: 10, portals: [{ to: 'hollow', angle: 1.05 }, { to: 'sporefall', angle: 2.09 }],
+  },
+  windbreak: {
+    name: 'Windbreak', town: 'stormspire', look: 'storm', song: 'spire',
+    blurb: 'Behind the one wall the wind has not taken: kite-flyers, signal-keepers, and their flags',
+    houses: 6, trees: 4, portals: [{ to: 'spire', angle: 0 }, { to: 'thunderhead', angle: 4.19 }],
+  },
+  lastlight: {
+    name: 'Last Light', town: 'starfall', look: 'astral', song: 'sanctum',
+    blurb: 'The last camp before the crater. Its beacon has faced the Sanctum for nineteen years',
+    houses: 6, trees: 6, portals: [{ to: 'maw', angle: 1.05 }, { to: 'sanctum', angle: 4.19 }],
+  },
+};
+for (const id in TOWNS) MAPS[id] = Object.assign({ theme: 'town', safe: true, radius: 24, level: 0, levelSpan: 0, roster: {}, spawns: 0, rocks: 0 }, TOWNS[id]);
+// Each way into a town stands on the map beside it straight across from where it comes out in the town (as every
+// portal pair does), at an angle chosen clear of that map's other portals.
+for (const id in TOWNS) for (const g of TOWNS[id].portals) MAPS[g.to].portals = [...MAPS[g.to].portals, { to: id, angle: Math.round(((g.angle + Math.PI) % (Math.PI * 2)) * 1000) / 1000 }];
+/** Every town of the road, Haven first: where the Waygate and the waystones reach. */
+export const TOWN_IDS = ['town', ...Object.keys(TOWNS)];
+/** Is this one of the road's towns (Haven, or a region's)? */
+export const isTown = (id) => TOWN_IDS.includes(id);
+
 /** (1.74.27) Bram's yard: where things stand (the opening's lessons, sim/opening.js). */
 export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] }; // the forge by the gate (east), home to the west, the golem north, the fence the Husk comes over south
 

@@ -24,6 +24,43 @@ export const TOWN_LAYOUT = {
     props: [['crate', 'crate_s'], ['barrel', 'crate_bs'], ['crate_long', 'sack'], ['crate_open', 'barrel'], ['sack', 'crate_s', 'crate_s']],
     flags: ['flag_yellow', 'flag_blue'],
   },
+  // (1.92) the regions' towns, each with the buildings its people would have
+  charwick: { // charcoal and iron, under the Keep's wall
+    set: ['blacksmith_red', 'mine_red', 'home_a_red', 'lumbermill_red', 'barracks_red', 'home_b_red'],
+    smithy: 'blacksmith_red',
+    props: [['lumber', 'barrel'], ['barrel', 'barrel', 'sack'], ['crate', 'barrow'], ['lumber', 'lumber'], ['sack', 'barrel'], ['barrow', 'crate_s']],
+    flags: ['flag_red'],
+  },
+  hearthstead: { // the house of the great fire, and the woodcutters'
+    set: ['tavern_blue', 'home_a_blue', 'church_blue', 'home_b_blue', 'lumbermill_blue', 'home_a_blue'],
+    smithy: 'tavern_blue',
+    props: [['lumber', 'lumber'], ['sack', 'barrel'], ['lumber', 'crate_s'], ['barrel', 'sack', 'sack'], ['crate', 'lumber'], ['barrow', 'sack']],
+    flags: ['flag_blue'],
+  },
+  saltgate: { // a caravan town: markets and a watchtower over the sand
+    set: ['market_yellow', 'home_a_yellow', 'tavern_yellow', 'tower_a_yellow', 'home_b_yellow', 'market_red'],
+    smithy: 'market_yellow',
+    props: [['crate', 'crate_s', 'sack'], ['barrel', 'barrel'], ['crate_long', 'sack'], ['crate_open', 'crate_bs'], ['sack', 'sack', 'barrel'], ['crate', 'barrow']],
+    flags: ['flag_yellow', 'flag_blue'],
+  },
+  lanternrest: { // spore-farmers' houses, lamps at every door
+    set: ['home_a_green', 'lumbermill_green', 'home_b_blue', 'archeryrange_green', 'home_a_green', 'tower_b_blue'],
+    smithy: 'tower_b_blue',
+    props: [['crate', 'sack'], ['barrel', 'crate_s'], ['sack', 'sack'], ['crate_open', 'barrel'], ['crate_s', 'crate_bs'], ['barrow', 'sack']],
+    flags: ['flag_blue'],
+  },
+  windbreak: { // mills that turn in any weather, and the signal tower
+    set: ['windmill_blue', 'tower_b_blue', 'home_a_blue', 'windmill_red', 'barracks_red', 'home_b_blue'],
+    smithy: 'tower_b_blue',
+    props: [['crate', 'barrel'], ['lumber', 'crate_s'], ['sack', 'barrel'], ['crate_long', 'crate_s'], ['barrel', 'barrel'], ['crate', 'sack']],
+    flags: ['flag_red', 'flag_blue'],
+  },
+  lastlight: { // the watch's camp: the beacon tower, the barracks, the chapel
+    set: ['tower_a_yellow', 'church_yellow', 'home_a_yellow', 'barracks_yellow', 'home_b_yellow', 'tower_b_yellow'],
+    smithy: 'tower_a_yellow',
+    props: [['barrel', 'barrel'], ['crate', 'crate_s'], ['sack', 'barrel'], ['crate_long', 'sack'], ['crate_open', 'barrel'], ['lumber', 'crate_s']],
+    flags: ['flag_yellow'],
+  },
 };
 
 /** How big each prop is (before the drawing's scale); a banner is a pole. */

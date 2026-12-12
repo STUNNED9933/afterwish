@@ -4,6 +4,7 @@ import { World } from '../src/sim/world.js';
 import { oldTier } from './helpers/tiers.mjs';
 import './helpers/sand.mjs'; // (1.90) the checks about rerolling's own rules have Sand to spare // (1.89) a hero's worldTier 2 to 5 stands for "every map at this strength" in these checks
 import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job
+CONFIG.WAY_TOWNS = false; // (1.92) the Waygate reaches towns only now (test/towns.test.mjs): the checks here that travel by it go by the rule they were written for
 import { CONFIG } from '../src/config.js';
 import * as DEFS from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -279,9 +280,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
     const chain = ['town'];
-    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier && !MAPS[to].side && !MAPS[to].danger); /* (1.38) not through a boss's door; (1.88) nor by a side or danger map */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
+    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier && !MAPS[to].side && !MAPS[to].danger && !MAPS[to].town); /* (1.92) nor into a region's town: it stands off the road */ /* (1.38) not through a boss's door; (1.88) nor by a side or danger map */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
     const fields = chain.slice(1).map((id) => MAPS[id]);
-    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].side && !MAPS[id].danger && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial).length, chain.join(' > '));
+    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].side && !MAPS[id].danger && !MAPS[id].town && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial).length, chain.join(' > '));
     check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(MAPS[chain[chain.length - 1]].lair).spawns.some((sp) => sp.level === 100));
     check('maps: three bosses, each in a room of its own behind a door on its map (1.38)', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(MAPS[id].lair).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3'
       && ['keep', 'hollow', 'sanctum'].every((id) => !buildMap(id).spawns.some((sp) => !sp.type || DEFS.ENEMIES[sp.type].boss) && buildMap(id).portals.some((g) => g.door && g.to === MAPS[id].lair && g.x === 0 && g.z === 0) && buildMap(MAPS[id].lair).spawns.length === 1 && buildMap(MAPS[id].lair).portals[0].to === id));
@@ -364,7 +365,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w3.hitPlayer(9999999, { parryable: false });
   check('explore: lethal damage knocks you out, the game is not over', p3.dead && !w3.gameOver);
   run(w3, CONFIG.EXPLORE_RESPAWN_DELAY + 1);
-  check('explore: you wake up in Haven at full health', !p3.dead && w3.map.id === 'town' && p3.hp === p3.stats.maxHp);
+  check('explore: you wake up in the region\'s town at full health (1.92: Charwick, for the Keep; it was always Haven)', !p3.dead && w3.map.id === 'charwick' && p3.hp === p3.stats.maxHp, w3.map.id);
   const save = JSON.parse(JSON.stringify(w3.toSave()));
   const w4 = new World({ seed: 1, mode: 'explore', save });
   check('explore: save keeps level, gear and tickets', w4.player.level === p3.level && w4.player.tickets === p3.tickets && w4.map.id === 'town');
@@ -633,7 +634,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   let rising = true, total = 0;
   for (let L = 1; L < 100; L++) { if (expToNext(L + 1) <= expToNext(L)) rising = false; total += expToNext(L) / (10 * enemyScale(L).exp * levelBandMult(0)); }
   check('levels: each level needs more EXP than the last', rising);
-  check('levels: 100 is a long road but not an endless one', total > 2000 && total < 8000, Math.round(total) + ' Husks of your own level');
+  check('levels: 100 is a long road but not an endless one', total > 8000 && total < 40000 /* (1.92) the climb timed with the story bot: about 23,500 plain Husks, which in play is about 7,300 kills (elites, bosses and the level band pay more) and 28 levels of quests */, Math.round(total) + ' Husks of your own level');
   // Fight near your level (0.49): 10x within 3 levels, sliding to 2x at 10 apart, never less.
   check('level band (1.88): 10x within 5 levels either way, 2x at 12 or more apart, sliding between', levelBandMult(0) === 10 && levelBandMult(-5) === 10 && levelBandMult(5) === 10 && levelBandMult(12) === 2 && levelBandMult(-40) === 2 && levelBandMult(8) < 10 && levelBandMult(8) > 2 && levelBandMult(7) > levelBandMult(9));
   {
@@ -9280,7 +9281,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 50, 3), { spec: 'berserker', visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes'], quests: { ...story } }) }); // (1.91) with a subclass, as a hero of 50 has (without one, A Path of Your Own is the next thing)
     const p = w.player;
     const nm = nextMain(w);
-    check('Waiting on a level (1.29): the next main quest, and the level it opens at', nm && nm.id === 'gardener' && nm.at === 66, JSON.stringify(nm));
+    check('Waiting on a level (1.29): the next main quest, and the level it opens at', nm && nm.id === 'gardener' && nm.at === 68 /* (1.92) two levels before its own (it was four) */, JSON.stringify(nm));
     const pick = idlePick(w);
     check('...a side quest near the level picked meanwhile (never above it by more than 2)', pick && QUESTS[pick].cat !== 'main' && QUESTS[pick].level <= p.level + 2 && QUESTS[pick].level >= p.level - 12, `${pick} ${pick && QUESTS[pick].level}`);
     // one in hand, a little lower, wins over one to take
@@ -9301,9 +9302,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     let told = null;
     h.onMainOpen = (id) => { told = id; };
     const a1 = h.idleStep(w);
-    check('...the tracker pins it for you until then', a1.at === 66 && a1.pick === 'q:' + pick, JSON.stringify(a1));
+    check('...the tracker pins it for you until then', a1.at === 68 && a1.pick === 'q:' + pick, JSON.stringify(a1));
     p.quests[pick] = { s: 'active', n: 1 };
-    p.level = 66;
+    p.level = 68;
     const a2 = h.idleStep(w);
     check('...at the level: told the main quest is ready', told === 'gardener' && a2.main === 'gardener' && a2.at === 0);
     check('...and the side quest you started stays pinned (finish it, or go on: yours to choose)', a2.pick === 'q:' + pick, JSON.stringify(a2));
@@ -9315,7 +9316,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     setTrackScope('off:test129b', w2);
     const h2 = Object.create(Hud.prototype);
     const b1 = h2.idleStep(w2);
-    w2.player.level = 66;
+    w2.player.level = 68;
     h2.autoSig = null;
     check('...and one never taken is unpinned then', b1.pick && h2.idleStep(w2).pick === null);
   }

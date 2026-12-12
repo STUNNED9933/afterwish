@@ -1,5 +1,6 @@
 // Tests for the server world (src/net/shards.js), run in Node with fake connections.
 // Run with: node test/shards.test.mjs (part of npm test).
+import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { CONFIG } from '../src/config.js';
 import { ServerWorld } from '../src/net/shards.js';
 import { NET_VERSION } from '../src/net/sync.js';

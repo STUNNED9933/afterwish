@@ -12,7 +12,7 @@ import { steadyRatings } from '../power.js';
 import { World } from '../sim/world.js';
 import { CLASSES } from '../sim/classes.js';
 import { CONFIG } from '../config.js';
-import { MAPS, sharedRoad } from '../sim/maps.js';
+import { MAPS, sharedRoad, TOWN_IDS } from '../sim/maps.js';
 import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
@@ -28,7 +28,7 @@ const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
 // players: on the whole server. perCopy: in one copy of a road map. haven: in one copy of Haven (a
 // full Haven opens another, so a crowd never costs anyone frames: each hero in view is ~15 draws).
 /** (0.99.9) Maps everyone shares, like Haven (see hubKey). */
-const HUBS = ['town', 'verge', 'sunmere']; // (1.7) and Lacuna's town
+const HUBS = ['town', 'verge', 'sunmere', ...TOWN_IDS.filter((id) => id !== 'town')]; // (1.7) and Lacuna's town; (1.92) and every region's
 /**
  * (1.87) Ko Ko: "accidental meetings and sending party requests to those you meet is what makes the game fun". The road
  * maps are shared, as Haven is: everyone on the same map (and New Game+) is in one copy of it, a channel of up
@@ -695,7 +695,7 @@ export class ServerWorld {
     }
     if (!SERVER_CMDS.has(cmd.type) || !pl.copy) return;
     if (cmd.type === 'keepClock') cmd = { type: 'keepClock', now: Date.now() }; // (0.81) the server's clock, never the player's
-    pl.copy.world.command(Object.assign({}, cmd, { pid: pl.pid }));
+    pl.copy.world.command(Object.assign({}, cmd, { pid: pl.pid, friend: undefined })); // (1.92) `friend` is the server's own word (joinMember), never a player's
   }
 
   chat(pl, text) {
@@ -918,7 +918,7 @@ export class ServerWorld {
       return this.moves.push({ pid: pl.pid, copy: pl.copy, to, from: mapOf(pl.copy.world), extra: { joinKey: o.copy.key } });
     }
     if (to === 'rift' || to === 'delve') return this.send(pl.conn, { t: 'chat', text: `${o.name} is in a ${to === 'rift' ? 'rift' : 'delve'}: it cannot be joined part-way.` });
-    pl.copy.world.as(pl.copy.world.heroByPid(pl.pid), () => pl.copy.world.command({ type: 'travel', to, pid: pl.pid }));
+    pl.copy.world.as(pl.copy.world.heroByPid(pl.pid), () => pl.copy.world.command({ type: 'travel', to, pid: pl.pid, friend: true })); // (1.92) to a party member: anywhere they are, not only a town
   }
 
   /** (1.21) A player's rank: their account's best board score, its class, and their score on the class they play. */

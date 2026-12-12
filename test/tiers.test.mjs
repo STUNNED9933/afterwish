@@ -67,8 +67,12 @@ ok(fieldMap('asterfell') && fieldMap('wilds') && sharedRoad('asterfell'), 'Aster
   ok(w.northOpen() && w.breachUnlocked(p) && w.heroReach() === 2 && w.events.some((e) => e.type === 'northOpen') && !w.events.some((e) => e.type === 'tierUnlocked'), 'her first fall opens what lies past her, and says so once; no tier is unlocked');
   ok(p.tierMax === 1 && p.worldTier === 1, '...and nothing is chosen for the hero');
   w.loadMap('town', 'sanctum');
+  w.events.length = 0;
   w.command({ type: 'travel', to: 'wilds' }); step(w);
-  ok(w.map.id === 'wilds', 'the Waygate takes them to the Wilds now');
+  ok(w.map.id === 'town' && w.events.some((e) => e.type === 'wayTowns') && !w.events.some((e) => e.type === 'wildsLocked'), 'the Wilds are open now, and walked to: (1.92) the Waygate reaches towns only');
+  w.loadMap('spire', 'hollow');
+  ok(!w.portalShut('wilds'), 'the way in from the Cliffs is open');
+  w.loadMap('wilds', 'spire');
   ok(w.delveMax(p) === 2 && (p.delveBest = 2, w.delveMax(p)) === 3 && w.delveMax(Object.assign({}, p, { tierMax: 5, delveBest: 0 })) === 5, 'the palace stair: one past the hardest cleared (a hero from before keeps theirs)');
   // Nightmare: The Unmade and The Quiet
   const q = w.spawnEnemy('stillness', { x: p.x + 3, z: p.z, level: 100 });

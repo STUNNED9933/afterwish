@@ -29,6 +29,13 @@ export const TOWN_STYLES = {
     bunting: [0xf0c040, 0x3a7ad8, 0xf6f0e0, 0xd84a3a, 0x5ab870],
     flowers: [0xf0d040, 0xe85a6a, 0xf6f0f8, 0x9a6ad8, 0xf0a040],
   },
+  // (1.92) the regions' towns: each on its own land, with its own stones underfoot and its own light
+  charwick: { ...TOWN_LAYOUT.charwick, well: 'well_red', lights: 'fire', plaza: { shape: 'round', size: 9.5, pattern: 'grid', stone: [20, 30, 22, 32], sat: [8, 16], line: 'rgba(20, 14, 10, 0.7)' } },
+  hearthstead: { ...TOWN_LAYOUT.hearthstead, well: 'well_blue', lights: 'fire', plaza: { shape: 'round', size: 9.5, pattern: 'brick', stone: [205, 215, 58, 70], sat: [10, 18], line: 'rgba(60, 80, 110, 0.5)' } },
+  saltgate: { ...TOWN_LAYOUT.saltgate, well: 'well_blue', lights: 'lantern', plaza: { shape: 'square', size: 10.5, pattern: 'brick', stone: [36, 44, 60, 70], line: 'rgba(120, 84, 40, 0.55)' }, bunting: [0xf0c040, 0x2a8ab0, 0xf6f0e0, 0xd8603a] },
+  lanternrest: { ...TOWN_LAYOUT.lanternrest, well: 'well_blue', lights: 'lantern', plaza: { shape: 'round', size: 9.5, pattern: 'grid', stone: [150, 170, 26, 36], sat: [12, 22], line: 'rgba(16, 30, 26, 0.7)' } },
+  windbreak: { ...TOWN_LAYOUT.windbreak, well: 'well_red', lights: 'fire', plaza: { shape: 'square', size: 10.5, pattern: 'grid', stone: [210, 222, 38, 50], sat: [8, 14], line: 'rgba(30, 36, 50, 0.6)' }, bunting: [0xd8402a, 0xf6f0e0, 0xd8402a, 0xf6f0e0] },
+  lastlight: { ...TOWN_LAYOUT.lastlight, well: 'well_blue', lights: 'lantern', plaza: { shape: 'octagon', size: 10.5, pattern: 'grid', stone: [246, 258, 30, 42], sat: [14, 24], line: 'rgba(240, 220, 150, 0.35)' } },
   wishkeep: {
     // (1.21.1) a castle's courtyard: eight-sided, dark slate flags in a grid, a crimson border, and the wish-star laid in
     // gold round the Hearth (not Haven's round cobbles)

@@ -160,6 +160,67 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A town for every region, and the climb to 100 timed with a hero that plays (1.92)
+
+Ko Ko, in the world map redesign doc: "full towns would be good", and to "the Waygate reaches only towns once every
+region has one, so the rest is walked and players cross each other's paths": "Yes that is fine".
+- **Six new towns (sim/maps.js TOWNS).** Charwick (the Ashen Marches), Hearthstead (Frostfall), Saltgate (Sunscar),
+  Lanternrest (Gloomcap), Windbreak (Stormspire) and Last Light (the Starfall). Each is safe, has a Waygate, stands
+  on its region's land with its own buildings and stones underfoot, and plays its region's song. A town stands
+  between two of its region's maps, off the road (the road's own portals are as they were), with a way in from each.
+- **Their people (sim/story.js).** Three in each town, eighteen in all, each town with its own way of talking:
+  Charwick's fire-trade plainness, Hearthstead's welcome, Saltgate's courtesy and counting, Lanternrest's hush,
+  Windbreak's shouted shorthand, Last Light's vigil. None of them asked the star for anything: each town is still
+  there because of something its people kept doing.
+- **Their quests.** Eighteen: in each town a job on the region's road (with its twist), a look at its side map, and,
+  for a much stronger hero, its danger map (told so, at the danger map's own level). Twelve new glimmers, two a town.
+- **The Waygate and the waystones reach towns only (World.wayReaches).** Haven always; a region's town once you
+  have walked into it. Everything else is walked to. The region map says so on each dot, the guide's trail leads by
+  town (the Waygate to the nearest town, then on foot), and a world-event call offers the region's town.
+  A party member can still be gone to wherever they are (the server sends you; a player cannot ask for it).
+- **Knocked out, a hero wakes in the town of the region they fell in** (it was always Haven).
+- **On the server world every town is a shared hub**, as Haven is.
+- For Ko Ko to know: the towns have no shops, anvil or boards yet (Haven keeps those). Potions and a provisioner in
+  each town come with the Use tab, next.
+- **A second job on each side map.** Whoever sends you to look at their region's side map has work for you there
+  afterwards, late in the region's levels (27, 46, 56, 66, 76, 87), each with its own twist: six more quests,
+  twenty-four in the towns in all.
+- Tests: test/towns.test.mjs (59). Older checks that travel straight to a field keep the old rule through
+  test/helpers/waygate.mjs.
+
+**The climb to 100, timed again.** Ko Ko, going to bed: "please make sure the game progression is good, player have
+worth while goals". The pace of 1.88 was set with the farming bot (plain Rare gear, no subclass, one map). Played
+through by the story bot (test/contract/journey.mjs: follows the quests, wears what it finds, takes its jobs), the
+live game reached level 100 in **36 to 45 minutes**: quests paid four levels' worth each and thirty of them carried
+a hero the whole way on 450 kills. Nothing can be looked forward to at that speed, and nobody is on a map long enough
+to meet anyone. The "about six hours" in the redesign doc was the farming bot's figure, and wrong for a player.
+- **Quest EXP is a half share of a level (CONFIG.QUEST_EXP 0.5; it was 4).** A full-share quest pays half a level.
+  Quests are now 28 of the levels to 98 and kills 70.
+- **The pace (defs.js LEVEL_PACE), set from the story bot's minutes.** All four classes finish the story at level 98
+  in 3.8 to 4.2 hours of play (about 6,900 kills, 65 quests, 0 to 2 knock-outs). Minutes for each ten levels:
+  5, 13, 16, 22, 25, 25, 27, 33, 32. Level 10 (First Job) at about 5 minutes, 30 (Second) at 35, 60 (Third) at
+  1 hour 50. A person, who reads and looks about, should take about half as long again: 6 hours to 100. A save from
+  before keeps how far along its bar it was.
+- **A quest is offered two levels before its own (CONFIG.QUEST_LEAD; it was four)**, in one place for the world, the
+  trail and the Journal (story.js questOpensAt). With levels taking minutes, four levels early meant a quarter of an
+  hour on a map above you. The main story reaches the Keep at level 28 (it was 26).
+- **The trail never sends a hero to grow on a map above them (guide.js trainMap; it was: up to two levels above).**
+  New heroes were led into the Fen at level 8 and died there, three classes of four.
+- **A region's side map takes over three levels into its range**, so the second half of a region is spent somewhere
+  new (the Pass from 40, Stillwater Tarn from 46, the Dunes at 50).
+- **Twists a map can support.** Cinders asked for three imps caught by one skill, three times, on a map that holds
+  three imps: now three ripostes. A Fair Measure (scarabs keep their distance): three in a row. Trim the Wick: a
+  leader, the Lamp-Leaner. Star Dust and The Wood That Glows: three at once (four). A Long Way From the City: four
+  golems and two ripostes (six and three; one or two golems walk the Hollow).
+- **"Wear upgrades" lets go of an outgrown Immortal or set piece (items.js OUTGROWN).** They stayed on for good: the
+  story bot reached level 97 in a level 18 set chest with twelve better chests in a full bag. Now they come off for a
+  plain piece half again as strong.
+- The story bot learned three things a player does: put a side quest down after eight minutes without progress,
+  gather enemies for a "catch K at once" twist, and parry a trove's Herald instead of cutting at it (the warrior
+  spent most of ten hours doing that, which is what made it look four times slower than the other classes). It also
+  reports how many levels came from quests and from kills.
+- Tests: test/pace.test.mjs (34).
+
 ### Job advancements: skills arrive in batches, at levels 10, 30, 60 and 100 (1.91)
 
 Ko Ko: "rather than unlock 1 skill at a time, i would like job advancements to unlock many skill at once, then players

@@ -65,9 +65,16 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(door && t && t.portal === 'wardengate' && t.x === door.x && t.z === door.z, 'on the Keep, the way to the Warden is the door in the middle', JSON.stringify(t));
   w.loadMap('town', 'greenwood'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
   const far = guideTo(w, [{ map: 'wardengate' }]);
-  ok(far && far.gate === 'keep', "from Haven, the Waygate to the Keep (never straight into the room, though you have been in it)", JSON.stringify(far));
+  // (1.92) the Waygate reaches towns only: on foot until the Marches' town is found, then by the Waygate to it
+  ok(far && far.portal === 'greenwood' && !far.gate, 'from Haven with no town found in the Marches: on foot, out by the Greenwood', JSON.stringify(far));
+  p.visited.push('charwick');
+  const far2 = guideTo(w, [{ map: 'wardengate' }]);
+  ok(far2 && far2.gate === 'charwick', "with Charwick found: the Waygate to Charwick (never to the Keep itself, nor into the room)", JSON.stringify(far2));
+  w.loadMap('greenwood', 'town'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  const st = guideTo(w, [{ map: 'wardengate' }]);
+  ok(st && st.stone === 'charwick', 'and from out on the road, a waystone to Charwick', JSON.stringify(st));
   w.command({ type: 'travel', to: 'wardengate' }); w.step(CONFIG.TICK); w.step(CONFIG.TICK);
-  ok(w.map.id === 'town', '...and the Waygate will not take you into a boss\'s room');
+  ok(w.map.id === 'greenwood', '...and the Waygate will not take you into a boss\'s room');
   w.loadMap('keep', 'ridge'); w.step(CONFIG.TICK); w.step(CONFIG.TICK); p.x = p.px = door.x; p.z = p.pz = door.z; p.moveTarget = null;
   for (let i = 0; i < 600 && w.map.id === 'keep'; i++) w.step(CONFIG.TICK);
   ok(w.map.id === 'wardengate' && w.enemies.length === 1 && w.enemies[0].def.boss && Math.hypot(p.x, p.z) > 18, 'stand in the door and you are in the room, by its entrance, the boss alone in the middle', `${w.map.id} ${w.enemies.length} ${Math.hypot(p.x, p.z).toFixed(1)}`);

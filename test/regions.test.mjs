@@ -1,10 +1,11 @@
 // (1.88) The world as a web: regions (sim/regions.js), their side and danger maps (sim/maps.js WEB), the ways between
 // them, and the steadier climb (defs.js LEVEL_PACE, LEVEL_BAND).
 //   node test/regions.test.mjs
+import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { MAPS, buildMap, sharedRoad } from '../src/sim/maps.js';
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from '../src/sim/regions.js';
 import { SIGNS } from '../src/sim/story.js';
-import { ENEMIES, expToNext, levelPace, levelBandMult, LEVEL_BAND } from '../src/sim/defs.js';
+import { ENEMIES, expToNext, levelPace, levelBandMult, LEVEL_BAND, LEVEL_PACE_188 } from '../src/sim/defs.js';
 import { lookOf, BIOMES } from '../src/render/biomes.js';
 import { GROUND, THEME_MOOD, MOODS } from '../src/render/environment.js';
 import { World } from '../src/sim/world.js';
@@ -72,7 +73,16 @@ for (const id of web) {
 let rising = true;
 for (let L = 1; L < 99; L++) if (expToNext(L + 1) <= expToNext(L)) rising = false;
 ok(rising, 'every level needs more EXP than the last');
-ok([1, 10, 25, 50, 75, 99].every((L) => levelPace(L) >= 1) && levelPace(1) === 4.5 && Math.abs(levelPace(15) - 6.5) < 1e-9 && levelPace(150) === levelPace(100), 'the pace: never quicker than it was, straight lines between its levels');
+ok([1, 10, 25, 50, 75, 99].every((L) => levelPace(L) >= 1) && levelPace(1) === 4.5 && Math.abs(levelPace(15, LEVEL_PACE_188) - 6.5) < 1e-9 && levelPace(150) === levelPace(100), 'the pace: never quicker than it was, straight lines between its levels');
+{
+  // (1.92) timed again with the story bot: never quicker than 1.88's at any level, and a save from 1.88 keeps its bar
+  let slower = true;
+  for (let L = 1; L <= 100; L++) if (levelPace(L) < levelPace(L, LEVEL_PACE_188)) slower = false;
+  ok(slower && Math.abs(levelPace(15) - (7.3 + 8.8) / 2) < 1e-9, '(1.92) the climb timed with the story bot is never quicker than 1.88\'s');
+  const was = new World({ seed: 2, mode: 'explore', save: { v: 2, level: 50, exp: 1000, pace4: true, pace5: true } });
+  const again = new World({ seed: 2, mode: 'explore', save: was.toSave() });
+  ok(Math.abs(was.player.exp - 1000 * levelPace(50) / levelPace(50, LEVEL_PACE_188)) < 1e-6 && again.player.exp === was.player.exp && was.toSave().pace6 === true, '...and a save from 1.88 keeps how far along its bar it was, once', `${was.player.exp} ${again.player.exp}`);
+}
 ok(LEVEL_BAND.full === 5 && levelBandMult(5) === 10 && levelBandMult(-5) === 10 && levelBandMult(12) === 2 && levelBandMult(8) < 10 && levelBandMult(8) > 2, 'full EXP within 5 levels, sliding to the least at 12 apart');
 {
   const old = new World({ seed: 4, mode: 'explore', save: { v: 2, level: 30, exp: 1000, pace4: true } });

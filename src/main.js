@@ -38,7 +38,7 @@ import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
 import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier } from './sim/maps.js';
-import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from './sim/regions.js'; // (1.88)
+import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
@@ -66,7 +66,7 @@ import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
-import { WELL, CREDITS, MOMENTS, STORY_SO_FAR, JOB1_WAITING } from './sim/story.js';
+import { WELL, CREDITS, MOMENTS, STORY_SO_FAR, JOB1_WAITING, questOpensAt } from './sim/story.js';
 import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
@@ -1808,8 +1808,14 @@ function start(hot = {}) {
       can = told && world.northOpen(p); // (1.89) once The Unmade has fallen (it was: from World Tier II)
       known = can;
       why = !told ? `Finish ${QUESTS[m.unlock].name} first.` : can ? '' : 'Opens once The Unmade has fallen.';
-    } else if (m.safe) known = can = true;
-    else {
+    } else if (m.safe) {
+      // (1.92) a town: Haven always, a region's once you have walked into it
+      known = can = id === 'town' || knows(id);
+      if (!known) {
+        const from = (m.portals || []).map((g) => g.to).find((to) => MAPS[to] && knows(to));
+        why = from ? `Not found yet. Walk there from ${MAPS[from].name}: then the Waygate reaches it.` : 'Not found yet. Walk into it once, and the Waygate reaches it.';
+      }
+    } else {
       known = can = knows(id);
       if (!known) {
         const from = (m.portals || []).map((g) => g.to).find((to) => MAPS[to] && !MAPS[to].lairOf && knows(to));
@@ -1818,6 +1824,12 @@ function start(hot = {}) {
     }
     const seen = known || here || (m.portals || []).some((g) => MAPS[g.to] && !MAPS[g.to].lairOf && knows(g.to));
     if (here) can = false;
+    if (can && world.wayReaches && !world.wayReaches(id)) {
+      // (1.92) the Waygate and the waystones reach towns only: everything else is walked to
+      can = false;
+      const tn = regionTown(id), tk = tn === 'town' || knows(tn);
+      why = tn === world.map.id ? 'Reached on foot from here, through the portals.' : tk ? `Reached on foot. The nearest town is ${MAPS[tn].name}.` : `Reached on foot. Its region's town, ${MAPS[tn].name}, is not found yet.`;
+    }
     const nmOn = !m.safe && myTier() === NIGHTMARE_TIER; // (on Nightmare every enemy is level 100, sized to the hero)
     let fit = '', note = '';
     if (lv && nmOn) { fit = 'fit'; note = `On Nightmare every enemy here is level ${CONFIG.MAX_LEVEL}, sized to you.`; }
@@ -1972,7 +1984,7 @@ function start(hot = {}) {
       ? (world.party || (net && net.role === 'client') ? 'Jump to another waystone on this map (just you), or take the whole party to another map.' : 'Jump to another waystone on this map, or travel to another map.')
       : MAPS[world.map.id] && MAPS[world.map.id].lacuna
         ? "Lacuna's Waygate opens on Lacuna first. Haven and Votum are a tab away. ◆ marks a map one of your quests needs you on."
-        : 'Each dot is a map. Point at one for its enemies and their levels; click one you have walked into to travel there. Maps you have not found yet are reached on foot, through the portals. ◆ marks a map one of your quests needs you on.';
+        : 'Each dot is a map. Point at one for its enemies and their levels. The Waygate and the waystones take you to towns you have walked into (click one); everything else is reached on foot, through the portals. ◆ marks a map one of your quests needs you on.';
     if (stones.length) {
       const h = document.createElement('p');
       h.className = 'travel-sub';
@@ -4184,7 +4196,7 @@ function start(hot = {}) {
       const c = QUEST_CATS[cat];
       html.push(`<div class="avail-head qcat-${cat}">${c.icon} ${c.name}<small>${esc(c.note)}</small></div>`);
       for (const q of list) html.push(`<div class="avail">${availPin(q.id)}<b>${esc(q.name)}</b><small>level ${q.level} · ${esc(NPCS[world.questTaker(q.giver)].name)}, in ${townOf(world.questTaker(q.giver))}</small></div>`);
-      if (cat === 'main' && next && !list.length) html.push(`<div class="avail locked">${availPin(next.id)}<b>${esc(next.name)}</b><small>The main story goes on at level ${next.level - 4} (you are ${p.level}) · ${esc(NPCS[world.questTaker(next.giver)].name)}</small></div>`);
+      if (cat === 'main' && next && !list.length) html.push(`<div class="avail locked">${availPin(next.id)}<b>${esc(next.name)}</b><small>The main story goes on at level ${questOpensAt(next)} (you are ${p.level}) · ${esc(NPCS[world.questTaker(next.giver)].name)}</small></div>`);
     }
     $('journal-avail').innerHTML = html.join('') || '<p class="setting-desc">Nothing new to take up just now. Look again after your next level, or the next part of the main story.</p>';
   }
@@ -6190,13 +6202,15 @@ function start(hot = {}) {
       box.addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.dataset.act === 'go' && world.map && world.map.id !== box.dataset.map) applyNow({ type: 'travel', to: box.dataset.map });
+        if (b.dataset.act === 'go' && world.map && world.map.id !== box.dataset.go) applyNow({ type: 'travel', to: box.dataset.go });
         box.classList.add('hidden');
       });
     }
     box.dataset.map = msg.map;
-    const known = world.player && (world.player.visited || []).includes(msg.map);
-    box.innerHTML = `<p>${esc(msg.text)}</p><div class="ec-btns">${known ? '<button type="button" data-act="go" class="primary">Go there</button>' : '<span class="ec-far">You have not been there yet.</span>'}<button type="button" data-act="no" class="ghost">Not now</button></div>`;
+    // (1.92) the Waygate reaches towns only: the call takes you to the town of the map's region, and you walk from there
+    const tn = regionTown(msg.map), known = world.player && (tn === 'town' || (world.player.visited || []).includes(tn));
+    box.dataset.go = tn;
+    box.innerHTML = `<p>${esc(msg.text)}</p><div class="ec-btns">${known ? (world.map && world.map.id === tn ? `<span class="ec-far">It is a walk from here.</span>` : `<button type="button" data-act="go" class="primary">Go to ${esc(MAPS[tn].name)}</button>`) : `<span class="ec-far">You have not found ${esc(MAPS[tn].name)} yet.</span>`}<button type="button" data-act="no" class="ghost">Not now</button></div>`;
     box.classList.remove('hidden');
     chatLine(msg.text, true);
     sfx.ui();
@@ -8574,6 +8588,9 @@ function start(hot = {}) {
         setTimeout(() => hud.rare(`The ${ev.name} is mastered`, text), 6000);
         break;
       }
+      case 'wayTowns': // (1.92) asked to travel to somewhere that is not a town
+        hud.hint(`${ev.name} is reached on foot: the Waygate and the waystones go to towns.${ev.known ? ` ${ev.town} is its region's town.` : ` Find ${ev.town}, its region's town, and they will take you there.`}`, 7);
+        break;
       case 'northOpen': // (1.89) The Unmade's first fall: what lies past it is open (it opened World Tier II)
         later(4000, () => hud.rare('The way past The Unmade is open', 'Harder places lie beyond the road now, and Breaches begin to tear there.'));
         break;

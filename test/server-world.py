@@ -91,11 +91,13 @@ with sync_playwright() as pw:
     print('errors', errs[:5])
     # (1.31.5) The instructor's level reached standing in Haven, on the server: the instructor is by the well at once.
     # (1.91) That level is 10 now, the First Job (it was 20, the subclass).
+    # (1.92) A hand-in is a third of a level now (it was most of four), so the hero starts most of the way along level 9's
+    # bar: 9,000 of the 11,504 it needs, at the current pace (the pace flags say the save is already at it).
     r = b.new_context(viewport={'width': 960, 'height': 540}).new_page()
     r.add_init_script("""
       if (!localStorage.getItem('stunned-arena-settings-v1')) {
         localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'rogue'}));
-        localStorage.setItem('stunned-arena-save-v1-rogue', JSON.stringify({ v: 2, level: 9, exp: 0, quests: { road: { s: 'done', n: 1 }, husks: { s: 'done', n: 12 }, stones: { s: 'ready', n: 4 } }, signs: ['haven1', 'haven2', 'haven3', 'green1'], visited: ['town', 'greenwood'] }));
+        localStorage.setItem('stunned-arena-save-v1-rogue', JSON.stringify({ v: 2, level: 9, exp: 9000, pace4: true, pace5: true, pace6: true, quests: { road: { s: 'done', n: 1 }, husks: { s: 'done', n: 12 }, stones: { s: 'ready', n: 4 } }, signs: ['haven1', 'haven2', 'haven3', 'green1'], visited: ['town', 'greenwood'] }));
       }""")
     r.on('pageerror', lambda e: errs.append(str(e)))
     r.goto(url); r.wait_for_timeout(2500)

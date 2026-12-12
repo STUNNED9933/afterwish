@@ -1,6 +1,7 @@
 // (1.86) The playtest: the Feedback button (what it takes, how often), one line in the log for each visit, the
 // Playtester title for every hero that joins, and the report that reads it all back.
 //   node test/playtest.test.mjs
+import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { ServerWorld, FEEDBACK } from '../src/net/shards.js';
 import { NET_VERSION } from '../src/net/sync.js';
 import { geared } from './balance.mjs';

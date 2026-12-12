@@ -36,6 +36,7 @@
 
 /** People in Haven. `at` is where they stand; `look` is how they are drawn. */
 import { SETTLERS } from './wishkeep.js';
+import { CONFIG } from '../config.js';
 import { JOBS, TRIAL } from './jobs.js'; // (1.24)
 
 export const NPCS = {
@@ -95,6 +96,119 @@ export const NPCS = {
 // Chapter 2 (1.7, docs/design/chapter-2-topdown.md): Lacuna's people, in Sunmere (map). showAfter / hideAfter:
 // here only once that quest is done / gone once it is ready or done (world.js npcHere).
 Object.assign(NPCS, {
+  // (1.92) The towns' people. Each region's town has three of its own, and its own way of talking: Charwick's
+  // fire-trade plainness ("cold iron", "sound"), Hearthstead's welcome ("guest", "by the long dark"), Saltgate's
+  // courtesy and counting ("by your leave", "a fair measure"), Lanternrest's hush ("soft now", "mind your light"),
+  // Windbreak's shouted shorthand ("hold fast", "fair wind") and Last Light's vigil ("stand easy", "the watch keeps").
+  // None of them asked the star for anything: each town is still there because of something its people kept doing.
+  cw_marta: {
+    name: 'Marta Kilnwright', role: 'Kiln-keeper of Charwick', map: 'charwick', at: [-3.4, -2.0],
+    look: { robe: 0x4a3a30, trim: 0xd86a2a, hair: 0x8a8078, scale: 1.02 },
+    greet: "Mind the kiln, it's hot on that side.\n\nCold iron: Charwick burnt charcoal for the Keep for forty years, and when the Keep stopped answering, Charwick kept burning. A kiln you let go cold cracks. So do people.",
+    idle: "Kilns are fed. Nothing wants doing but the waiting.",
+  },
+  cw_odo: {
+    name: 'Odo Barrow', role: 'Carter', map: 'charwick', at: [4.0, 3.2],
+    look: { robe: 0x6a5a40, trim: 0x2a2420, hair: 0x4a3a2a, scale: 1.06 },
+    greet: "Wheels are sound, axle's sound, and there's nowhere to take a load. Daft, keeping a cart greased for a road nobody uses.\n\nStill. Day the road opens, somebody'll want a cart.",
+    idle: "Cart's ready. Road isn't. Same as yesterday.",
+  },
+  cw_bran: {
+    name: 'Brannoch', role: "Off the Keep's wall", map: 'charwick', at: [6.4, -2.8],
+    look: { robe: 0x50545c, trim: 0x8a2a22, hair: 0x2a2a2a, scale: 1.08 },
+    greet: "Eleven years on the Keep's wall. Left the day the Warden stopped knowing our names.\n\nHe wasn't cruel, before. Write that down somewhere. He asked to hold that gate for ever, and cold iron, he's holding it.",
+    idle: "Watching the wall from the wrong side. Old habit.",
+  },
+  hs_ingrid: {
+    name: 'Ingrid', role: 'Hearth-keeper', map: 'hearthstead', at: [-3.4, -2.0],
+    look: { robe: 0x7a3a2a, trim: 0xf0e6d0, hair: 0xe0d8c8, scale: 1.0 },
+    greet: "Sit, guest. The fire's for anyone; that is the whole law here.\n\nIt has burned since before the star. Nobody wished for it. Somebody gets up in the night and feeds it, and in the morning somebody else does. That is all a fire asks.",
+    idle: "Warm yourself, guest. The road will still be there.",
+  },
+  hs_tove: {
+    name: 'Tove', role: 'Ice-fisher', map: 'hearthstead', at: [4.0, 3.2],
+    look: { robe: 0x3a5a7a, trim: 0xd8e8f0, hair: 0xb8a070, scale: 0.98 },
+    greet: "You've the look of someone who's never sat on ice for six hours waiting on one fish. Best hours there are.\n\nNothing to wish for out there. Fish comes or it doesn't.",
+    idle: "Lines are mended. Waiting on the weather, guest.",
+  },
+  hs_arne: {
+    name: 'Arne', role: 'Who walked back', map: 'hearthstead', at: [6.4, -2.8],
+    look: { robe: 0x5a5a62, trim: 0x9ab0c0, hair: 0xf0f0f0, scale: 1.04 },
+    greet: "Sit closer, guest. Old bones want the fire more than young ones.\n\nFour of us went north to see why the mornings were getting shorter. One walked back. By the long dark, he would rather it had been one of the others.",
+    idle: "Still here, guest. Still counting mornings.",
+  },
+  sg_sefa: {
+    name: 'Sefa Longmeasure', role: 'Master of the Salt Scale', map: 'saltgate', at: [-3.4, -2.0],
+    look: { robe: 0xe8dcc0, trim: 0x2a6a8a, hair: 0x2a2018, scale: 1.0 },
+    greet: "Shade first, business after. Sit, sit.\n\nSaltgate sells three things: salt, glass, and water by the measure. A fair measure, always. A town that cheats on water is a town of ghosts by summer, star or no star.",
+    idle: "By your leave: the scale is busy. Take some shade.",
+  },
+  sg_nilo: {
+    name: 'Nilo', role: 'Glass-picker', map: 'saltgate', at: [4.0, 3.2],
+    look: { robe: 0xc89a5a, trim: 0x9ad8e8, hair: 0x5a3a20, scale: 0.97 },
+    greet: "Careful where you sit, that sack's all edges.\n\nSand's only glass that hasn't been asked nicely. That's what the old pickers said. Heat asks. We just go round after and pick up.",
+    idle: "Sorting. Blue from green, whole from chipped. Shade's over there.",
+  },
+  sg_dalia: {
+    name: 'Dalia', role: 'Caravan-guide', map: 'saltgate', at: [6.4, -2.8],
+    look: { robe: 0x7a2a4a, trim: 0xe8c860, hair: 0x1a1210, scale: 1.03 },
+    greet: "By your leave, traveller: which way did you come in? East. Good. East is still a road.\n\nA guide who says she knows the sand is selling something. The sand keeps its own books. We only read them.",
+    idle: "No caravan today. The sand keeps its own books.",
+  },
+  lr_pell: {
+    name: 'Old Pell', role: 'Lamp-warden', map: 'lanternrest', at: [-3.4, -2.0],
+    look: { robe: 0x3a4a3a, trim: 0xf0d080, hair: 0xd0d0c0, scale: 0.98 },
+    greet: "Soft now. Voices carry down here.\n\nMind your light: that's the first rule and the last. Every door in Lanternrest has a lamp, and every lamp has someone who trims it. The dark's patient. So are we.",
+    idle: "Soft now. Lamps are trimmed. Rest your eyes.",
+  },
+  lr_mirren: {
+    name: 'Mirren', role: 'Spore-farmer', map: 'lanternrest', at: [4.0, 3.2],
+    look: { robe: 0x6a4a7a, trim: 0xa8e0c0, hair: 0x3a2a3a, scale: 0.99 },
+    greet: "Don't mind the smell. It's the good kind; means the beds are working.\n\nFolk up top think nothing grows without sun. Bless their wicks. Half of what they eat started down here.",
+    idle: "Beds are turned. Nothing to do now but let them be, soft and slow.",
+  },
+  lr_hush: {
+    name: 'Hush', role: 'Who goes deepest', map: 'lanternrest', at: [6.4, -2.8],
+    look: { robe: 0x2a2a34, trim: 0x80c0a0, hair: 0x101014, scale: 1.05 },
+    greet: "...\n\nSorry. You get out of the way of talking, down where it's deepest. Mind your light and say what you came to say.",
+    idle: "... Nothing new below. That's the good news.",
+  },
+  wb_brisa: {
+    name: 'Brisa', role: 'Gale-warden', map: 'windbreak', at: [-3.4, -2.0],
+    look: { robe: 0x2a4a6a, trim: 0xe84a3a, hair: 0x8a5a3a, scale: 1.03 },
+    greet: "Hold fast! ...No, you're lee-side of the wall, you're all right. Habit.\n\nWindbreak's one wall and what hides behind it. The wind took the rest. We fly the flags so the next town knows we're still here. Nobody's answered in a while. We fly them anyway.",
+    idle: "Flags are up. Wind's steady. Hold fast.",
+  },
+  wb_tam: {
+    name: 'Tam Kiteman', role: 'Kite-flyer', map: 'windbreak', at: [4.0, 3.2],
+    look: { robe: 0xe8e0d0, trim: 0x3a8ad8, hair: 0xc88a3a, scale: 0.96 },
+    greet: "Mind the lines! Sorry. Sorry. They're everywhere, I know.\n\nA kite doesn't fight the wind. That's the whole trick. You give it something to hold on to and let the wind do the wanting.",
+    idle: "Splicing line. Fair wind to you!",
+  },
+  wb_corrin: {
+    name: 'Corrin', role: 'Keeps the lower watch', map: 'windbreak', at: [6.4, -2.8],
+    look: { robe: 0x4a5058, trim: 0xc0c8d0, hair: 0x6a6a6a, scale: 1.07 },
+    greet: "Lower watch. Somebody has to look down, when everyone else looks up at the flags.\n\nThe wind you can see coming. It's what comes up quiet that takes a town.",
+    idle: "Nothing on the stair. Hold fast.",
+  },
+  la_ansel: {
+    name: 'Ansel', role: 'Watch-mother', map: 'lastlight', at: [-3.4, -2.0],
+    look: { robe: 0x3a3a5a, trim: 0xf0e0a0, hair: 0xe8e8f0, scale: 1.02 },
+    greet: "Stand easy. You are among friends, and the beacon is lit.\n\nThis is Last Light. Past here is the crater, and what waits in it. We were posted to watch the Sanctum on the night the star fell, and nobody has come to relieve us. So the watch keeps.",
+    idle: "Stand easy. The beacon is lit.",
+  },
+  la_corin: {
+    name: 'Corin', role: 'Lens-grinder', map: 'lastlight', at: [4.0, 3.2],
+    look: { robe: 0x5a4a3a, trim: 0xa0d8f0, hair: 0x3a3028, scale: 0.98 },
+    greet: "A moment. One more pass on this edge. ...There.\n\nA lens does not make light. People forget that. It only gathers what is already there and points it somewhere useful. The watch keeps the flame. The lens only helps it travel.",
+    idle: "Grinding. Stand easy; it takes as long as it takes.",
+  },
+  la_wend: {
+    name: 'Wend', role: 'Of the first watch', map: 'lastlight', at: [6.4, -2.8],
+    look: { robe: 0x50505a, trim: 0x8a2a2a, hair: 0xb0b0b8, scale: 1.06 },
+    greet: "You have the walk of someone going up. Most who pass here do.\n\nWe do not stop anyone. That was never the order. The order was to watch, and to be here when someone came back down.",
+    idle: "The watch keeps. Stand easy.",
+  },
   rowan: {
     name: 'Rowan', role: 'Leader of the Iron Hounds', map: 'sunmere', at: [-4.2, -2.6],
     look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
@@ -292,6 +406,20 @@ export const SIGNS = {
   haven1: { map: "town", spot: [9.4,2.7], title: "Haven's notice board", text: "WELCOME TO HAVEN. Everyone who comes down the mountain is safe here.\n\nDo not go back up for the people you left behind. They will not know you any more.\n\n— Elder Wren\n\nWren's writing. She's never once told me what's up there.", after: "WELCOME TO HAVEN. You may go back up for the people you left behind now.\n\nGo gently. Lay them to rest.\n\n— Elder Wren\n\nThe old warning's gone. She took it down herself.", id: "haven1" },
   haven3: { map: "town", spot: [-9.6,3.6], title: "A marker on the hill road", text: "TO THE ECHO STONES.\n\nUnderneath, in careful writing: \"The stones remember every fight. Bring a shard to wake them. And don't go in hoping to find someone you lost.\"\n\n— O.\n\nO. Sister Odile? She always talks about the stones as if they're listening.", id: "haven3" },
   haven2: { map: "town", spot: [2,-5.9], title: "The well stone", text: "Nineteen names are carved round the rim of the well: the people who died in the first hard winter, before the star fell.\n\nNineteen names. Then nothing after. Wait... has nobody here died since?", id: "haven2" },
+
+  // (1.92) the towns' glimmers: two in each
+  cw1: { map: "charwick", spot: [9.4,2.7], title: "The tally post", text: "CHARWICK TALLY. Loads sent up to the Keep, and loads paid for.\n\nThe last column is chalked in, not cut: every load sent since the Keep stopped paying. The newest mark is today's.\n\nThey still send it up. Who is taking it in, up there?" },
+  cw2: { map: "charwick", spot: [-9.6,3.6], title: "A kiln door", text: "Scratched in the soot, in letters a hand high: DON'T ASK IT FOR A WARM WINTER. ASK ME FOR COAL.\n\nSo they knew. They knew what asking cost, and they burnt charcoal instead." },
+  hs1: { map: "hearthstead", spot: [9.4,2.7], title: "The hearth stone", text: "Cut into the stone under the fire: FEED IT. Below, a different hand has added a mark for every winter. There are more than a hundred.\n\nThis fire is older than the wish. Nobody asked for it. They only kept it." },
+  hs2: { map: "hearthstead", spot: [-9.6,3.6], title: "A row of snowshoes", text: "Eleven pairs hang by the door, each with a name burnt in. Three have a sprig of pine tied to them.\n\nThree who went up the pass and didn't come down. The shoes are still kept ready." },
+  sg1: { map: "saltgate", spot: [9.4,2.7], title: "The water tally", text: "SALTGATE. WATER BY THE MEASURE. NO CREDIT. NO WISHES.\n\nThe last line is newer than the rest, and cut deeper.\n\nNo wishes. They wrote it into the price list." },
+  sg2: { map: "saltgate", spot: [-9.6,3.6], title: "A caravan post", text: "Caravans due: SEVEN SISTERS, due in spring. THE PATIENT MULE, due in spring. THE LONG WAY ROUND, due.\n\nNo year is written anywhere.\n\nWhich spring? How long have they been waiting?" },
+  lr1: { map: "lanternrest", spot: [9.4,2.7], title: "The lamp roll", text: "LAMP ROLL OF LANTERNREST. Sixty-one doors. Sixty-one lamps. A name beside each, and a tick for every night.\n\nNot one night is missing.\n\nThey never asked for light. They made their own, every single night." },
+  lr2: { map: "lanternrest", spot: [-9.6,3.6], title: "A chalk drawing", text: "A big round shape, and a small figure holding a lamp up to it. Underneath, in a grown hand: HE ISN'T BAD. HE'S SAD. LEAVE HIM BE.\n\nSomebody down here remembers who he was." },
+  wb1: { map: "windbreak", spot: [9.4,2.7], title: "The flag code", text: "RED OVER WHITE: ALL WELL. WHITE OVER RED: SEND HELP. BLACK: DO NOT COME.\n\nThe pole flies red over white. The red has been patched so often it is mostly thread.\n\nAll well. They have been saying it for years, to anyone who might be looking." },
+  wb2: { map: "windbreak", spot: [-9.6,3.6], title: "Names on the wall", text: "Chiselled along the lee side, one under another: every warden of the wall, back and back. The newest is BRISA. Above hers, one name has been cut out with a hammer.\n\nSomebody they don't speak of. What did that warden do? ...Or ask for?" },
+  la1: { map: "lastlight", spot: [9.4,2.7], title: "The watch book", text: "WATCH BOOK. The first entry: The star has come down. We hold here until relieved.\n\nThe last entry is today's, in the same words as every day between: Beacon lit. Nothing from the Sanctum. No relief. The watch keeps.\n\nThe same line, every day since. And nobody ever came." },
+  la2: { map: "lastlight", spot: [-9.6,3.6], title: "The beacon's plate", text: "THIS LIGHT IS KEPT SO THAT WHOEVER COMES DOWN FROM THERE CAN FIND THE WAY HOME.\n\nWhoever comes down. Not whoever goes up.\n\nThey aren't guarding the road. They're leaving a light on." },
 
   green1: { map: "greenwood", spot: "in", title: "A milestone", text: "ASTERFELL, 9 LEAGUES. By order of Queen Maren, this road is kept safe for everyone.\n\nScratched underneath with a knife: TURN BACK.\n\nAsterfell. The Queen's city, at the top of this road. Someone really didn't want anyone going there.", id: "green1" },
   green2: { map: "greenwood", spot: "out", title: "A note nailed to a tree", text: "\"Tomas, I've taken Pip down to Haven, where it's safe.\n\nWe waited four days. Every evening you walked past our door, the way you always did coming home. But you never came in.\n\n— H.\"\n\nPip. The boy who watches the gate every evening. So that's who he's waiting for.\n\nWhy would a man walk past his own door?", id: "green2" },
@@ -889,6 +1017,153 @@ export const QUESTS = {
     done: "So that's who you're going to be. Suits you. Daft, that it makes me want to cry a bit.\n\nGo on. Show us what it can do.",
     reward: { exp: 0.6, gold: 150, item: 2 },
   },
+  // (1.92) The towns' quests: one from each of a town's three people. A job on the region's road (with its twist),
+  // a look at its side map, and its danger map (a quest for much later, at the danger map's own level).
+  cw_kilns: {
+    giver: 'cw_marta', level: 22, name: 'Cold Kilns', goal: { kill: 10, enemy: 'imp', map: 'ridge' }, twist: {"kind": "parry", "n": 3},
+    offer: "The little burning ones on the Ridge come down at night and sit in the cold kilns. Like they remember them. Ten of them out, and the east row can be fired again.\n\nThey swing wild. Turn three of their blows aside; don't trade with them. A burn's a week off work.",
+    done: "East row's lit. Hear that? That's the sound of a place that's still a place.\n\nTake this. Sound work wants sound pay.",
+    reward: { exp: 0.8, gold: 120, scrap: 20, item: 2 },
+  },
+  cw_hollow: {
+    giver: 'cw_odo', level: 26, name: 'The Back Way', goal: { reach: 'cinderhollow' },
+    offer: "Road to the Keep's a fair walk in the open. There's a back way: Cinder Hollow. Carters used it when the wind blew ash off the Ridge. Nobody's been through since the wheels stopped.\n\nGo and see it still goes somewhere. That's all. Wouldn't send a cart till someone's looked.",
+    done: "Still goes through? Well. That's one thing the star didn't take.\n\nHere. Carter's share. You'd have got the same for a load.",
+    reward: { exp: 0.3, gold: 100, scrap: 15 },
+  },
+  // (1.92) and once the side map is found, something to do on it: the second half of a region's levels had no quest at all
+  cw_ruts: {
+    giver: 'cw_odo', level: 27, after: 'cw_hollow', name: 'Clear Running', goal: { kill: 10, map: 'cinderhollow' }, twist: {"kind": "streak", "k": 3, "gap": 8},
+    offer: "So the back way goes through. Good. Now it wants clearing, or it's a road for one and no use to a cart.\n\nTen of whatever's nesting in the Hollow. And keep them moving: three down quick, one after another, and the rest'll learn it's a road again and not a den.",
+    done: "Ten, and on the trot? That'll do. A road's only a road while something's going along it.\n\nHere. Cart's still not moving, mind. But it could, now. That's a different sort of standing still.",
+    reward: { exp: 0.8, gold: 140, scrap: 20, item: 3 },
+  },
+  cw_smoulder: {
+    giver: 'cw_bran', level: 50, name: 'Where the Ground Smokes', goal: { reach: 'smoulder' },
+    offer: "From the Keep's wall you could see a place past the fortress where the ground itself smokes. The Smoulder. Something's come up from under, and it's nothing the Marches grew.\n\nDon't go near it till you're a good deal harder than you are. When you are, go and look, and tell an old wall-man the wall wasn't lying.",
+    done: "So it's real. And worse than it looked from the wall, by your face.\n\nBank that for later. There's folk will want to know what's coming up, and where. Here: what a wall-man saves in eleven years.",
+    reward: { exp: 0.6, gold: 320, item: 4, dust: 2 },
+  },
+  hs_pack: {
+    giver: 'hs_ingrid', level: 42, name: 'Thin the Pack', goal: { kill: 12, enemy: 'wolf', map: 'frost' }, twist: {"kind": "streak", "k": 3, "gap": 8},
+    offer: "The rime-wolves have learned where the woodcutters walk, guest. Twelve fewer, and wood comes down the pass again.\n\nThey hunt as one. Break three in a row, quickly, before the pack closes its ring, and the rest lose heart.",
+    done: "Wood's in. You'll have heard the axes.\n\nTake this, and a place by the fire whenever you come through. The second is worth more.",
+    reward: { exp: 0.8, gold: 200, scrap: 30, item: 3 },
+  },
+  hs_tarn: {
+    giver: 'hs_tove', level: 44, name: 'Still Water', goal: { reach: 'tarn' },
+    offer: "A tarn lies west of here that never freezes right through. Good fishing, once. Nobody's been since the wolves came down.\n\nGo and see whether the ice holds, guest. If the water's still black in the middle, the fish are still there, and so is supper.",
+    done: "Black in the middle? Ha! Snow keeps what it's given, but not that tarn. Never that tarn.\n\nHere. Fisher's luck. It was going spare.",
+    reward: { exp: 0.3, gold: 170, scrap: 20 },
+  },
+  hs_ice: {
+    giver: 'hs_tove', level: 46, after: 'hs_tarn', name: 'Standing on the Ice', goal: { kill: 6, enemy: 'knight', map: 'tarn' }, twist: {"kind": "parry", "n": 3},
+    offer: "Something else is out on that tarn, guest. Knights. Asterfell's, by the plate, stood on the ice as if they were posted there. Nobody's told them the watch is over.\n\nSix of them, and the fishing's ours again. They swing slow and they swing hard: turn three of those blows aside and you'll see the frost come off them.",
+    done: "Six, and the ice still whole under you? Ha. Lighter on your feet than you look.\n\nLines go in tomorrow. First fish is yours, if you're by. Till then, this.",
+    reward: { exp: 0.9, gold: 230, scrap: 30, item: 3 },
+  },
+  hs_night: {
+    giver: 'hs_arne', level: 60, name: 'Where Morning Does Not Come', goal: { reach: 'longnight' },
+    offer: "North of the pass there is a valley where morning does not come. The Long Night. A man can walk in at noon and find it dark.\n\nIt was not there before the star. By the long dark, something under the snow is waking, and it is not winter. Leave it be until you are far stronger, guest. Then go, and come back, and tell an old man he did not dream it.",
+    done: "You went in. And came out. That is more than the last three.\n\nSo it is true. Then the fire matters more than ever. Take this; it has waited for someone who would go and look.",
+    reward: { exp: 0.6, gold: 420, item: 4, dust: 2 },
+  },
+  sg_scarabs: {
+    giver: 'sg_sefa', level: 52, name: 'A Fair Measure', goal: { kill: 12, enemy: 'scarab', map: 'dunes' }, twist: {"kind": "streak", "k": 3, "gap": 10},
+    offer: "By your leave: the scarabs have found the salt pans, and they are not customers. Twelve, and the pans can be worked again.\n\nThey rattle each other. Drop three quick, one on the heels of the last, and the rest think better of it; that is how the old pan-guards did it.",
+    done: "The pans are clear. You have done the town a fair measure, and more.\n\nSo: your due. Count it if you like. Nobody here will be offended; we count everything.",
+    reward: { exp: 0.8, gold: 260, scrap: 35, item: 3 },
+  },
+  sg_flats: {
+    giver: 'sg_nilo', level: 54, name: 'What the Heat Left', goal: { reach: 'glassflats' },
+    offer: "West of the gate the sand's gone to glass, flat as a table. The Glass Flats. Best pickings in Sunscar, and nobody to pick them since the golems started walking.\n\nGo and see how far the glass runs now. It grows, some years. The sand keeps its own books.",
+    done: "Further than last year? Thought so. It's spreading.\n\nHere, a piece of the good stuff, made up proper. A picker's cut.",
+    reward: { exp: 0.3, gold: 220, scrap: 25 },
+  },
+  sg_singer: {
+    giver: 'sg_nilo', level: 56, after: 'sg_flats', name: 'An Honest Scale', goal: { kill: 6, enemy: 'shaman', map: 'glassflats' }, twist: {"kind": "leader", "name": "The Glass-Singer", "affix": "reflective"},
+    offer: "Now the Flats want sorting, same as a sack. There's hooded ones out there singing at the glass, and it cracks where they sing. Bad for picking. Six of them off the ledger.\n\nOne sings louder than the rest and shines like a mirror with it. That's the one doing the damage. Settle that account and the others are small change.",
+    done: "Quiet out there? Then the glass'll keep, and there's a season's picking in it.\n\nYour cut, weighed fair. Check the scale if you like. Everyone does; nobody's found it wrong yet.",
+    reward: { exp: 0.9, gold: 280, scrap: 35, item: 3 },
+  },
+  sg_sands: {
+    giver: 'sg_dalia', level: 70, name: 'A Choir Through a Wall', goal: { reach: 'singingsands' },
+    offer: "South, past the last well, the dunes sing. Low, like a choir through a wall. Caravans used to go round. Now it is nearer, and louder.\n\nIt is not wind. Something from under has come up into the sand. By your leave: do not go until you are much stronger than this. When you are, go and listen, and tell the guides how far it has come.",
+    done: "That close. Then the south road is finished, and the guides must be told.\n\nYou have saved a caravan or two today without knowing it. Take this, with the guides' thanks.",
+    reward: { exp: 0.6, gold: 520, item: 4, dust: 3 },
+  },
+  lr_caps: {
+    giver: 'lr_pell', level: 62, name: 'Trim the Wick', goal: { kill: 12, enemy: 'sporecap', map: 'hollow' }, twist: {"kind": "leader", "name": "The Lamp-Leaner", "affix": "shielded"},
+    offer: "Soft now, and listen. The caps have crept up to the outer lamps. They don't like the light, but they've learned to lean on it till it gutters. Twelve of them cleared, and the lamplighters can walk their round.\n\nOne has grown taller than the lamp-posts, and the rest lean where it leans. Fell that one, and the others draw back from the light.",
+    done: "Outer lamps are burning. You can see the path again, all the way to the Hollow.\n\nBless your wick. Here: the warden's share.",
+    reward: { exp: 0.8, gold: 320, scrap: 40, item: 3 },
+  },
+  lr_grotto: {
+    giver: 'lr_mirren', level: 64, name: 'Falling Light', goal: { reach: 'sporefall' },
+    offer: "There's a grotto below the farms where the spores fall like snow, and glow as they fall. Sporefall. The first seed-stock came from there, in the old days.\n\nNobody's been down since the Mycelord shut his garden. Go and see if it still falls. If it does, there's seed for next year.",
+    done: "Still falling? Oh, that's good. That's better than good.\n\nHere. First of the season. Mind your light going home.",
+    reward: { exp: 0.3, gold: 270, scrap: 30 },
+  },
+  lr_seed: {
+    giver: 'lr_mirren', level: 66, after: 'lr_grotto', name: 'Seed for Next Year', goal: { kill: 12, map: 'sporefall' }, twist: {"kind": "streak", "k": 4, "gap": 8},
+    offer: "It's still falling, then, and that's the good news. The other news is what's sat underneath it, eating the seed-fall before it lands.\n\nTwelve of them cleared, soft as you can. Mind, they scatter if you dawdle: four in a row, quick as snuffing candles, and the grotto goes quiet enough to gather in.",
+    done: "Twelve? And the fall's still glowing? Oh, bless your wick twice over.\n\nBaskets go down tonight. Here: this was put by for whoever made that possible. Seems that's you.",
+    reward: { exp: 0.9, gold: 330, scrap: 40, item: 3 },
+  },
+  lr_bed: {
+    giver: 'lr_hush', level: 80, name: 'The Mother Bed', goal: { reach: 'motherbed' },
+    offer: "Deeper than the farms, there's a bed where the caps don't grow from the ground. The ground grows from them.\n\nThe Mother Bed. It wasn't there before. Something below has pushed it up. Don't go till you are a great deal stronger. Then go, look once, and come back. Don't touch anything. Don't breathe deep.",
+    done: "You saw it. And you're standing here, so you didn't breathe deep.\n\nThen the lower lamps must be doubled. Take this. It's what a prospector keeps for the day he's proved right, and wishes he weren't.",
+    reward: { exp: 0.6, gold: 620, item: 4, dust: 3 },
+  },
+  wb_wraiths: {
+    giver: 'wb_brisa', level: 72, name: 'Clear Air', goal: { kill: 12, enemy: 'wraith', map: 'spire' }, twist: {"kind": "riposte", "n": 3},
+    offer: "Wraiths are riding the updraught off the Cliffs and fouling the signal lines. Twelve gone and we can fly a clean flag again.\n\nThey strike and slide off. Don't chase. Let them swing, turn it, and finish three on the answer. That's the only time they're solid.",
+    done: "Lines are clear! Look at that: you can read her from here to the Maw.\n\nFair wind to you. Here: flag-pay. It's not much; it's what there is.",
+    reward: { exp: 0.8, gold: 380, scrap: 45, item: 3 },
+  },
+  wb_shelf: {
+    giver: 'wb_tam', level: 74, name: 'The High Shelf', goal: { reach: 'thunderhead' },
+    offer: "There's a shelf above the Cliffs where the storm sits on the rock like a hen. Thunderhead. Best lift on the whole spire; the long kites went up from it.\n\nGo up and see the anchor rings are still in the stone. If they are, we can fly one high enough for Last Light to see.",
+    done: "Rings still in? Ha! Reef it, Tam, reef it. ...Sorry. Excited.\n\nHere. A flyer's cut. And if you see a kite over the crater one day, that's us saying thanks.",
+    reward: { exp: 0.3, gold: 320, scrap: 35 },
+  },
+  wb_rings: {
+    giver: 'wb_tam', level: 76, after: 'wb_shelf', name: 'Something to Hold On To', goal: { kill: 6, enemy: 'brute', map: 'thunderhead' }, twist: {"kind": "riposte", "n": 2},
+    offer: "Rings are in, so the kite can go up. Only there's Crushers camped right on the anchor stones, and a kite line and a Crusher don't share.\n\nSix of them shifted. They wind up like a slow gust; you can see it coming a mile off. Turn the slam, then hit back before they've their feet under them. Twice like that and the rest'll give the shelf up.",
+    done: "Shelf's clear? Then she flies at first lull. Up she goes, and Last Light can look for her.\n\nHere. Spare line was no good as thanks, so it's this instead. Fair wind, and a soft landing.",
+    reward: { exp: 1, gold: 380, scrap: 45, item: 3 },
+  },
+  wb_stair: {
+    giver: 'wb_corrin', level: 90, name: 'Which Step', goal: { reach: 'drownedstair' },
+    offer: "Under the Cliffs there's a stair cut down to the sea. Old as the wall. The tide used to cover the bottom dozen steps.\n\nNow it covers a hundred, and the water's the wrong colour, and things come up it. That's not weather. Leave it till you're a deal stronger than you stand. Then go down as far as the dry holds, and come and say which step.",
+    done: "That high. Then the lower watch moves up tonight.\n\nA watchman's work, that, and he knows it. Take this. Hold fast out there.",
+    reward: { exp: 0.6, gold: 720, item: 5, dust: 4 },
+  },
+  la_maw: {
+    giver: 'la_ansel', level: 82, name: 'The Watch Keeps', goal: { kill: 12, enemy: 'golem', map: 'maw' }, twist: {"kind": "parry", "n": 4},
+    offer: "Golems out of the Maw have begun walking the beacon road. Slow, and they do not stop. Twelve broken, and the oil-carriers can reach us again.\n\nThey hit like falling walls. Do not stand under it: turn four of their blows aside, and they open like doors.",
+    done: "The oil is through. You will see the beacon burn brighter tonight; that is your doing.\n\nTake this, with the thanks of the watch. We have little, and we are glad to give it.",
+    reward: { exp: 0.8, gold: 440, scrap: 50, item: 4 },
+  },
+  la_fields: {
+    giver: 'la_corin', level: 84, name: 'Fallen Glass', goal: { reach: 'glassfields' },
+    offer: "Between the Maw and the Sanctum the ground is strewn with glass the star threw off as it fell. The Glassfields. The beacon's lens was ground from a piece of it.\n\nThe lens is clouding. Go and see whether clear pieces still lie out there. These eyes are for close work now.",
+    done: "Clear ones still? Then there will be a new lens, and the light will carry as far as Windbreak again.\n\nHere. Ground on the long evenings. It was waiting for someone with a use for it.",
+    reward: { exp: 0.3, gold: 380, scrap: 40 },
+  },
+  la_lens: {
+    giver: 'la_corin', level: 87, after: 'la_fields', name: 'Clear Pieces', goal: { kill: 9, enemy: 'imp', map: 'glassfields' }, twist: {"kind": "thief", "name": "The Glass-Hoarder"},
+    offer: "Clear pieces lie out there still; that much is settled. Gathering them is another matter. The imps have taken to the glass. They like the way it throws their fire back.\n\nNine of them put out. And one has been carrying the clearest pieces off to a hoard of its own: it runs the moment it is seen. Run that one down before it is away, and the rest is sweeping.",
+    done: "Nine. And the pieces are whole; the bearers have brought the first of them in already.\n\nThe new lens will take a season of evenings. The light will carry further for it. Take this; it is owed.",
+    reward: { exp: 1, gold: 440, scrap: 50, item: 3 },
+  },
+  la_guard: {
+    giver: 'la_wend', level: 92, name: 'The Old Guard', goal: { kill: 10, enemy: 'knight', map: 'sanctum' }, twist: {"kind": "parry", "n": 4},
+    offer: "The knights in the Sanctum wear the Queen's colours. We served beside them. They no longer know us, and they will not let anyone climb.\n\nTen of them laid down, gently if it can be done. Turn their blades four times before you answer; they were taught to respect that. It may be all of them that is left.",
+    done: "Ten. Then ten of the old guard are at rest, and that is a kindness nobody else was going to do them.\n\nTake this. It was issued to a watchman who did not need it in the end.",
+    reward: { exp: 0.9, gold: 520, scrap: 55, item: 4, dust: 2 },
+  },
   // (1.91) the First Job's test, one for each class's instructor (only yours stands by the well): a dozen on the
   // Greenwood Trail, where the hero has already been, with what they have, and then the four skills at once. (It was
   // set in the Fen first: the test bots, an average player's hands, died there with three skills.)
@@ -1246,7 +1521,7 @@ export const QUESTS = {
     reward: { exp: 0.7, gold: 70, scrap: 14, item: 2, slot: 'weapon' },
   },
   imps: {
-    giver: 'bram', level: 22, name: 'Cinders', goal: { kill: 9, enemy: 'imp' }, twist: {"kind": "many", "n": 3, "k": 3},
+    giver: 'bram', level: 22, name: 'Cinders', goal: { kill: 9, enemy: 'imp' }, twist: {"kind": "riposte", "n": 3}, // (1.92) was: three caught by one skill, three times. The Ridge holds three imps at a time, far apart: none of the four test heroes could do it in eight minutes of trying
     offer: "The little burning ones up on the Ridge. Nine of them. Folk say they're what's left of the charcoal-burners' bairns. Put them out, I say.\n\nThey come at you all at once. Catch three in one go and they gutter out like candles.",
     done: "Should be quiet up there an hour or so, then. Take this. Made it the night my brother didn't come down.",
     reward: { exp: 0.8, gold: 110, scrap: 20, item: 2, slot: 'helm' },
@@ -1328,8 +1603,8 @@ export const QUESTS = {
     reward: { exp: 1, gold: 380, item: 4, slot: 'boots' },
   },
   star: {
-    giver: 'odile', level: 92, name: 'Star Dust', goal: { kill: 12, map: 'sanctum' }, twist: {"kind": "many", "n": 2, "k": 4},
-    offer: "One idea left. If the star grants exactly what it's asked, happen it can be asked for summat else. Clear out twelve from the Sanctum and bring back the dust that falls off them.\n\nThe dust only falls when they're struck together. Four at once, twice.",
+    giver: 'odile', level: 92, name: 'Star Dust', goal: { kill: 12, map: 'sanctum' }, twist: {"kind": "many", "n": 2, "k": 3},
+    offer: "One idea left. If the star grants exactly what it's asked, happen it can be asked for summat else. Clear out twelve from the Sanctum and bring back the dust that falls off them.\n\nThe dust only falls when they're struck together. Three at once, twice.",
     done: "It isn't dust. Same stuff as the star, in very small pieces. It asked what I wanted.\n\nDidn't answer. Seen what answers cost.",
     reward: { exp: 1, gold: 600, item: 5, slot: 'ring' },
   },
@@ -1384,14 +1659,14 @@ export const QUESTS = {
     reward: { exp: 1, gold: 280, scrap: 50, item: 4, slot: 'weapon' },
   },
   r_mushrooms: {
-    giver: 'pip', level: 64, name: 'The Wood That Glows', goal: { kill: 12, map: 'hollow' }, twist: {"kind": "many", "n": 2, "k": 4},
-    offer: "Is it true the mushrooms in the Hollow are bigger than houses and they glow? Wren says I'm never to go. So you go, and count twelve of whatever's in there, so I know how many things there are I'm not allowed to see.\n\nAnd do a big swoosh! Four at once! Twice! Then tell me what it looked like.",
+    giver: 'pip', level: 64, name: 'The Wood That Glows', goal: { kill: 12, map: 'hollow' }, twist: {"kind": "many", "n": 2, "k": 3},
+    offer: "Is it true the mushrooms in the Hollow are bigger than houses and they glow? Wren says I'm never to go. So you go, and count twelve of whatever's in there, so I know how many things there are I'm not allowed to see.\n\nAnd do a big swoosh! Three at once! Twice! Then tell me what it looked like.",
     done: "Twelve! And they were all horrible? ...Good. I mean, not good. I mean I don't mind not going now. Did it really glow, though? Say it glowed.",
     reward: { exp: 1, gold: 330, item: 4, slot: 'boots' },
   },
   r_colossus: {
-    giver: 'bram', level: 67, name: 'A Long Way From the City', goal: { kill: 6, enemy: 'golem', map: 'hollow' }, twist: {"kind": "riposte", "n": 3},
-    offer: "Those walking statues have got as far as the Hollow now. Same stonework as the ones in the Dunes: Asterfell's, with nowhere to stand. Six of them. Break them clean, at the joints, the way you'd want it done to summat you'd made yourself.\n\nTurn the blow, then answer it straight after. Three finished that way. Clean.",
+    giver: 'bram', level: 67, name: 'A Long Way From the City', goal: { kill: 4, enemy: 'golem', map: 'hollow' }, twist: {"kind": "riposte", "n": 2}, // (1.92) four and two (six and three): one or two golems walk the Hollow at a time
+    offer: "Those walking statues have got as far as the Hollow now. Same stonework as the ones in the Dunes: Asterfell's, with nowhere to stand. Four of them. Break them clean, at the joints, the way you'd want it done to summat you'd made yourself.\n\nTurn the blow, then answer it straight after. Two finished that way. Clean.",
     done: "Clean breaks? Good. Whoever cut that stone meant it to hold a roof over somebody's supper, not go wandering about under mushrooms. Take this. Wear it somewhere dry.",
     reward: { exp: 1, gold: 360, scrap: 60, item: 4, slot: 'chest' },
   },
@@ -1673,3 +1948,15 @@ NPCS.sorrel.greetBy = [...(NPCS.sorrel.greetBy || []), ...[["l4_letgo", "New not
 // (the id lists above were made before Act II's glimmers and quests were added: bring them up to date)
 for (const id of Object.keys(SIGNS)) if (!SIGN_IDS.includes(id)) SIGN_IDS.push(id);
 for (const id of Object.keys(QUESTS)) if (!QUEST_IDS.includes(id)) { QUESTS[id].id = id; QUESTS[id].cat = questCat(QUESTS[id]); QUEST_IDS.push(id); }
+
+/**
+ * (1.92) The level a quest is first offered at: CONFIG.QUEST_LEAD levels before its own (the first ten levels' side
+ * quests, one: 1.74.29), never before its minLevel, and an Act III quest at its own level. One place says it, for the
+ * world (questOpen), the trail (nextMain) and the Journal's "Opens at level N".
+ */
+export function questOpensAt(q) {
+  if (!q) return 0;
+  if (q.act3) return Math.max(q.level || 0, q.minLevel || 0);
+  const lead = q.giver !== 'wren' && q.level <= 10 ? 1 : CONFIG.QUEST_LEAD;
+  return Math.max((q.level || 0) - lead, q.minLevel || 0);
+}

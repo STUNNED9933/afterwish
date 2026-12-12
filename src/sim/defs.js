@@ -1119,9 +1119,25 @@ export function levelBandMult(gap) {
  * on those after it, about 7 hours of farming to 100 (a person, with quests, towns and bosses: twice that or so).
  * Quest EXP is a share of a level, so quests keep their weight. A save from before keeps how far along its bar it was.
  */
-export const LEVEL_PACE = [[1, 4.5], [10, 7], [20, 6], [30, 5.4], [40, 5.1], [50, 3.4], [60, 1.85], [70, 1.7], [80, 1.2], [90, 1.4], [100, 1.6]];
-export function levelPace(level) {
-  const P = LEVEL_PACE, lv = Math.max(P[0][0], Math.min(P[P.length - 1][0], level || 1));
+export const LEVEL_PACE_188 = [[1, 4.5], [10, 7], [20, 6], [30, 5.4], [40, 5.1], [50, 3.4], [60, 1.85], [70, 1.7], [80, 1.2], [90, 1.4], [100, 1.6]];
+/**
+ * (1.92) The climb, timed again with a hero that plays the game. The 1.88 pace was set with the farming bot: a hero in
+ * plain Rare gear with no subclass, standing on one map. The story bot (test/contract/journey.mjs: follows the quests,
+ * wears what it finds, takes its job advancements) kills several times faster than that from level 40 on, and with
+ * quests paying four levels' worth it reached level 100 in 36 to 45 minutes; with quests at one share of a level
+ * (CONFIG.QUEST_EXP) three of the four classes still got there in about an hour and a half, a level every 50 seconds
+ * from 40 to 100. Nothing can be looked forward to at that speed: a map is left before anyone is met on it and a job
+ * advancement is ten minutes after the last.
+ *
+ * Set so the story bot's minutes for each ten levels rise gently (5, 13, 16, 24, 25, 26, 28, 33, 35): level 10 (the
+ * First Job) in about 5 minutes, 30 (the Second) in 35, 60 (the Third) in under 2 hours, 100 in a little over 4; a
+ * person, who reads and looks around, about half as long again: 6 hours. Quests are 28 of the levels, kills 70.
+ * The knots look uneven (18 at level 40, 6 at 60) because they sit on top of an older curve (midgameEase, and what an
+ * enemy is worth by level): it is the minutes that are even.
+ */
+export const LEVEL_PACE = [[1, 4.5], [10, 7.3], [20, 8.8], [30, 13], [40, 17.5], [50, 11.8], [60, 6.1], [70, 7.4], [80, 6.0], [90, 6.8], [100, 7.0]];
+export function levelPace(level, P = LEVEL_PACE) {
+  const lv = Math.max(P[0][0], Math.min(P[P.length - 1][0], level || 1));
   for (let i = 1; i < P.length; i++) {
     if (lv <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + ((y - x) * (lv - a)) / (b - a); }
   }

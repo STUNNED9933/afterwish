@@ -3,8 +3,9 @@
 // guideTarget(world, questId) works out a point on the map you're on: the person, glimmer, board, boss or enemy the
 // quest wants, if it's here; if not, the portal (or Haven's Waygate) that is the first step of the shortest way to the
 // map it's on. guidePath(world, target) is the walk there, round anything solid. Both only read the world.
-import { MAPS, mapTier } from '../sim/maps.js';
-import { NPCS, SIGNS, QUESTS, QUEST_IDS } from '../sim/story.js';
+import { MAPS, mapTier, isTown, TOWN_IDS } from '../sim/maps.js';
+import { CONFIG } from '../config.js'; // (1.92) WAY_TOWNS
+import { NPCS, SIGNS, QUESTS, QUEST_IDS, questOpensAt } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
 import { BOSS_CP } from '../sim/bosscp.js';
@@ -195,6 +196,7 @@ export function notReadyWhy(world, questId) {
 function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
   if (m && CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p)); // (1.26.1) Caelum: by its own rule (the first map once The Sky Road is taken)
+  if (CONFIG.WAY_TOWNS && !isTown(id)) return false; // (1.92) the Waygate reaches towns only: the rest is walked
   return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep && !m.lairOf)); // (1.38) not into a boss's room: that is through its door
 }
 const hasGate = (id) => !!MAPS[id] && (MAPS[id].theme === 'town' || !!MAPS[id].wishkeep);
@@ -221,7 +223,8 @@ function firstStep(world, goals) {
     const edges = (MAPS[id].portals || []).map((g) => [g.to, 1, { portal: g.to }]);
     // (1.32) home by a waystone: every map out in the world has two, and each offers Haven. Three maps on foot to hand
     // a quest in is not the best way home (one map back is still a walk: a little of the road is good for you).
-    if (id !== 'town' && stonesHome(world, id)) edges.push(['town', 1.5, { stone: true }]);
+    // (1.92) and each town of the road the hero has walked into: a waystone's list is the Waygate's
+    if (stonesHome(world, id)) for (const tn of TOWN_IDS) if (tn !== id && gateTo(world, tn)) edges.push([tn, 1.5, { stone: tn }]);
     if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps)])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
       if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
@@ -270,7 +273,7 @@ export function guideTo(world, wants) {
   if (step.stone) {
     // the nearer of this map's waystones: stand on it, and Haven is on its list
     const st = (world.map.waystones || []).slice().sort((a, b) => near2(p, a) - near2(p, b))[0];
-    return st ? { x: st.x, z: st.z, r: st.r || 1.5, stone: 'town' } : null;
+    return st ? { x: st.x, z: st.z, r: st.r || 1.5, stone: step.stone === true ? 'town' : step.stone } : null;
   }
   const port = (world.map.portals || []).find((g) => g.to === step.portal);
   return port ? { x: port.x, z: port.z, r: port.r || 2, portal: step.portal } : null;
@@ -302,7 +305,7 @@ export function nextMain(world) {
     if (world.questOpen(id)) return { id, at: 0 };
     if (q.after && world.questState(q.after) !== 'done') continue;
     if (q.act3 && !(world.actThreeReady && world.actThreeReady(p))) continue;
-    const at = Math.max(q.act3 ? q.level : q.level - 4, q.minLevel || 0);
+    const at = questOpensAt(q);
     if (p.level < at && (!wait || at < wait.at)) wait = { id, at };
   }
   return wait;
@@ -333,15 +336,24 @@ export function idlePick(world, skip = []) {
   return best;
 }
 
+/** (1.92) How many levels into a side map's range the trail starts sending a hero there to grow. */
+export const TRAIN_SIDE = 3;
+const trainFrom = (id) => (MAPS[id].level || 1) + (MAPS[id].side ? TRAIN_SIDE : 0);
 /** (1.29) No side quest left: the road map that suits the hero's level best, to grow stronger on (or null). */
 export function trainMap(world) {
   const p = world.player;
   let best = null;
   for (const [id, m] of Object.entries(MAPS)) {
     if (m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
-    if (m.side || m.danger) continue; // (1.88) the trail keeps to the road: a side map or a danger map is the hero's own idea
-    if ((m.level || 1) > p.level + 2 || !mapReady(world, id)) continue;
-    if (!best || (m.level || 1) > (MAPS[best].level || 1)) best = id;
+    if (m.danger) continue; // (1.88) a danger map is the hero's own idea
+    // (1.92) never a map above the hero (it was: up to two levels above). The story bot's new heroes were led to train in
+    // the Fen at level 8 and died there, three classes of four; and again on the Ridge at 19 and in the Keep at 28.
+    // And a region's side map takes over three levels into its range (it was: never a side map): its enemies start
+    // higher than the road's, so the second half of a region is spent somewhere new instead of on the same camps
+    // growing greyer (the last five levels of every ten took two to three times as long as the first five)
+    const from = (m.level || 1) + (m.side ? TRAIN_SIDE : 0);
+    if (from > p.level || !mapReady(world, id)) continue;
+    if (!best || from > trainFrom(best)) best = id;
   }
   return best;
 }

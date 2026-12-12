@@ -853,6 +853,8 @@ export const CHEST_TIERS = {
  * outscores what is worn (the green arrow). Never another class's weapon, never something on offer in a
  * trade, and never an ordinary item over an Immortal or a set piece. Returns { slot: bagIndex }.
  */
+/** (1.92) "Wear upgrades" takes an Immortal or a set piece off for a plain piece once that piece is half again as strong. */
+export const OUTGROWN = 1.5;
 export function bestUpgrades(equipped, bag, cls, skip = new Set()) {
   const out = {};
   for (const slot of SLOTS) {
@@ -862,9 +864,12 @@ export function bestUpgrades(equipped, bag, cls, skip = new Set()) {
     bag.forEach((it, i) => {
       if (!it || it.slot !== slot || skip.has(it.id) || (it.cls && it.cls !== cls)) return;
       if (worn && worn.eternal) return; // (0.71) an Eternal never comes off for anything
-      if (worn && worn.effect && !it.effect) return; // an Immortal stays on
-      if (worn && worn.set && !it.set && !it.effect) return; // so does a set piece
       const sc = itemScore(it);
+      // an Immortal stays on, and so does a set piece: (1.92) until it is outgrown. The story bot reached level 97 in
+      // a level 18 set chest with twelve better chests in a full bag, because "Wear upgrades" never took it off
+      const outgrown = sc >= itemScore(worn) * OUTGROWN;
+      if (worn && worn.effect && !it.effect && !outgrown) return;
+      if (worn && worn.set && !it.set && !it.effect && !outgrown) return;
       if (sc > bestScore) { best = i; bestScore = sc; }
     });
     if (best >= 0) out[slot] = best;

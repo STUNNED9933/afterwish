@@ -9,12 +9,13 @@
 //   node test/contract/journey.mjs <cls> <spec> [seed] [skill 0..1] [hours] [until-quest]
 import { World, CONFIG, MAPS, TICK, badNumber } from './harness.mjs';
 import { QUESTS, NPCS, SIGNS } from '../../src/sim/story.js';
+import { expToNext } from '../../src/sim/defs.js';
 import { questWants, guideTarget, guideTo, nextMain, idlePick, trainMap, notReadyWhy } from '../../src/ui/guide.js';
 
 const SLOTS = ['q', 'w', 'e', 'r'];
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = "unmade", log = null, save = null, debug: dbg = false, careful = true } = {}) {
+export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = "unmade", log = null, save = null, debug: dbg = false, careful = true, peek = null } = {}) {
   const w = new World({ seed, mode: 'explore', cls, save: save || undefined });
   let r = (seed * 2654435761) >>> 0;
   const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -28,6 +29,12 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     fights: { parries: 0, potions: 0, dry: 0 }, kills: {}, field: {}, why: {}, bossWait: {},
   };
   const T = () => w.ticks / 60;
+  // (1.92) where the levels came from: every gain counted in levels (its share of the level it landed in), split by
+  // quest hand-ins and everything else (kills, bosses), so a pacing change can be read as "quests are N of 100 levels"
+  R.from = { quest: 0, kill: 0 };
+  { const gain = w.gainExp.bind(w), claim = w.claimQuest && w.claimQuest.bind(w); let inClaim = false;
+    w.gainExp = (a) => { const lv = Math.min(w.player.level, CONFIG.MAX_LEVEL - 1); if (w.player.level < CONFIG.MAX_LEVEL) R.from[inClaim ? 'quest' : 'kill'] += a / expToNext(lv); return gain(a); };
+    if (claim) w.claimQuest = (...a) => { inClaim = true; try { return claim(...a); } finally { inClaim = false; } }; }
   const say = (m) => { if (log) log(`${T().toFixed(0).padStart(6)}s L${String(w.player.level).padStart(3)} ${w.map.id.padEnd(10)} ${m}`); };
   const origWarn = console.warn, origErr = console.error;
   const errs = new Set();
@@ -39,6 +46,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   const CANT = ['wave', 'nmTrial', 'stories', 'weave', 'pattern', 'mend', 'ending'];
   for (const id in QUESTS) if (QUESTS[id].cat !== 'main' && CANT.some((k) => QUESTS[id].goal[k])) skipQ.add(id);
   let focus = null, target = null, path = null, lastPlan = -1e9, lastPath = -1e9, lastKeep = -1e9;
+  let sideAt = null; // (1.92) the side quest in hand, and when it last moved
   let progAt = 0, progBest = Infinity, progKey = '', stuckN = {};
   let lastLevel = 1, silentSince = null, lastMode = 'idle', fightingBoss = null;
 
@@ -103,12 +111,16 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     return fallback || { mode: 'idle', t: null };
   }
 
-  function nearestFoe(maxD, wantBoss = null) {
+  function nearestFoe(maxD, wantBoss = null, grow = false) {
     const p = w.player;
     let best = null, bd = maxD;
     for (const e of w.enemies) {
       if (e.dead || e.ally || e.state === 'spawn') continue;
+      if (e.calm) continue; // (1.92) a trove's wandering master waits to be drawn against: nobody stands hitting it
       let d = d2(e, p) - (e.radius || 0.5);
+      // (1.92) growing stronger, a player fights what is near their own level (a map's enemies rise from its entrance
+      // to its far side): one well below is passed by unless it is on top of you
+      if (grow && (e.level || p.level) < p.level - 3 && d > 6) continue;
       if (e.def && e.def.boss && e.type !== wantBoss && d > 5) continue; // a boss is left alone unless the quest is after it (or it is on you)
       if (wantBoss && e.type === wantBoss) d -= 30; // the one the quest wants, first
       if (d < bd) { bd = d; best = e; }
@@ -119,6 +131,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   // A blow that cannot be parried and is aimed at where you stand: most players walk out of it (a player decides once
   // a wind-up; the better the player, the more often they see it in time).
   let evadeUntil = 0; const judged = new Set();
+  let herdUntil = -1e9; // (1.92) until when the hero is gathering enemies for a "catch K at once" twist
   function evade() {
     const p = w.player;
     if (w.ticks < evadeUntil) return true;
@@ -146,9 +159,35 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     // (1.80) a quest twist that wants parries (The Road Out: two): with the kills done, a player stops hitting one and
     // lets it swing, close by. So does this hero: it walks up, holds its attacks, and parries the blow.
     const fq = focus && focus.id && QUESTS[focus.id], fst = fq && p.quests[focus.id];
-    const hold = fq && fst && fst.s === 'active' && fq.twist && (fq.twist.kind === 'parry' || fq.twist.kind === 'riposte') && (fst.t || 0) < fq.twist.n
-      && fst.n >= w.questNeed(fq) && (!fq.goal.enemy || fq.goal.enemy === e.type);
-    if (hold) {
+    // (1.92) and a trove's Herald is there to be parried, not cut down (fifty times a guard's health): the warrior
+    // spent most of ten hours standing at one, swinging
+    const hold = (e.trove && e.type === 'heraldguard') || (fq && fst && fst.s === 'active' && fq.twist && (fq.twist.kind === 'parry' || fq.twist.kind === 'riposte') && (fst.t || 0) < fq.twist.n
+      && fst.n >= w.questNeed(fq) && (!fq.goal.enemy || fq.goal.enemy === e.type));
+    // (1.92) a twist that wants K caught by one skill: a player stops swinging, lets them close in (or walks to where
+    // they already stand together), and then throws everything at the knot. So does this hero, for twenty-five seconds
+    // at a time; if the knot never forms (or it is getting hurt) it fights as usual for a while and tries again.
+    const many = fq && fst && fst.s === 'active' && fq.twist && fq.twist.kind === 'many' && (fst.t || 0) < fq.twist.n && w.twistFits;
+    let knot = null, herd = false;
+    if (many) {
+      if (w.ticks > herdUntil + 15 * 60) herdUntil = w.ticks + 25 * 60; // a fresh try
+      if (w.ticks < herdUntil && p.hp > p.stats.maxHp * 0.5) {
+        const fits = w.enemies.filter((o) => !o.dead && !o.ally && o.state !== 'spawn' && w.twistFits(fq, o) && d2(o, p) < 30);
+        let bn = 0;
+        for (const c of [p, ...fits]) { const n = fits.filter((o) => d2(o, c) <= 2.4).length; if (n > bn) { bn = n; knot = c; } }
+        if (bn < fq.twist.k) knot = null;
+        herd = !knot;
+        if (herd) {
+          if (p.targetId) w.command({ type: 'stop' });
+          const asleep = fits.filter((o) => d2(o, p) > 7).sort((a, b) => d2(a, p) - d2(b, p))[0];
+          const close = fits.filter((o) => d2(o, p) <= 7).length;
+          if (close < fq.twist.k && asleep) { w.command({ type: 'move', x: asleep.x, z: asleep.z }); }
+          for (const o of fits) if (d2(o, p) < 8) o.aggro = true; // (they have seen you)
+        } else if (d2(knot, p) > 7) w.command({ type: 'move', x: knot.x, z: knot.z });
+      }
+    }
+    if (herd) { /* waiting for them to bunch up: no swings, only parries (below) */ } else if (knot) {
+      if (p.targetId) w.command({ type: 'stop' });
+    } else if (hold) {
       if (p.targetId) w.command({ type: 'stop' });
       if (d2(e, p) > 4) w.command({ type: 'move', x: e.x, z: e.z });
       e.aggro = e.aggro || d2(e, p) < 64; // (it has seen you)
@@ -163,9 +202,9 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
       if (d2(o, p) < 9 && p.parryT <= 0 && left <= w.parry.window * 0.8 && rnd() < 0.2 + skill * 0.6) { w.command({ type: 'parry' }); R.fights.parries++; break; }
     }
     for (const k of ['r', 'b3', 'b2', 'b1', 'q', 'w', 'e', 'c', 'x', 'z']) { // (1.32) and the class skills; (1.33) the third
-      if (hold) break; // (1.80) waiting for a blow to parry
+      if (hold || herd) break; // (1.80) waiting for a blow to parry; (1.92) or for them to bunch up
       if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.25 + skill * 0.5) {
-        w.command({ type: 'cast', slot: k, x: e.x, z: e.z });
+        w.command({ type: 'cast', slot: k, x: (knot || e).x, z: (knot || e).z });
         break;
       }
     }
@@ -222,6 +261,9 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     const p = w.player;
     w.command({ type: 'autoEquip' });
     if (careful && p.bag.length >= w.bagSize(p) - 3) w.command({ type: 'scrap' });
+    // (1.92) and when that leaves the bag full all the same (pieces a little better on paper than a worn Immortal or
+    // set piece, which "Wear upgrades" rightly leaves alone), it clears them by hand, as a player does
+    if (careful && p.bag.length >= w.bagSize(p) - 3) for (let i = p.bag.length - 1; i >= 0; i--) if (p.bag[i] && !p.bag[i].locked && !p.bag[i].eternal) w.command({ type: 'discard', index: i });
     if (p.skillPoints > 0) {
       const open = SLOTS.filter((k) => w.kit[k] && w.abilityUnlocked(k) && p.ranks[k] < CONFIG.MAX_RANK).sort((a, b) => p.ranks[a] - p.ranks[b]);
       for (const k of open.slice(0, Math.min(open.length, p.skillPoints))) w.command({ type: 'rankUp', slot: k });
@@ -272,6 +314,13 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
           lastPlan = w.ticks;
           const was = focus;
           focus = plan();
+          // (1.92) a side quest that has not moved in eight minutes of trying is put down, as a player would (a twist
+          // the bot's hands cannot do, three caught in one stroke say): written in the notes, and never the main story
+          if (focus.mode === 'side' && focus.id && p.quests[focus.id] && p.quests[focus.id].s === 'active') {
+            const st = p.quests[focus.id], sig = `${focus.id}:${st.n || 0}:${st.t || 0}`;
+            if (!sideAt || sideAt.sig !== sig) sideAt = { sig, t: T() };
+            else if (T() - sideAt.t > 480) { skipQ.add(focus.id); R.notes.push(`put down ${focus.id} (${QUESTS[focus.id].name}) at level ${p.level}: no progress in 8 minutes`); sideAt = null; focus = plan(); }
+          } else if (focus.mode !== 'side') sideAt = null;
           target = focus.t;
           const key = `${focus.mode}:${focus.id || focus.map || ''}:${target ? (target.portal || target.gate || (target.stone && 'stone') || `${Math.round(target.x)},${Math.round(target.z)}`) : '-'}:${w.map.id}`;
           if (key !== progKey) { progKey = key; progAt = w.ticks; progBest = Infinity; path = null; }
@@ -289,7 +338,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
         // what to do this moment
         const fq = f.id && QUESTS[f.id], fst = f.id && p.quests[f.id];
         const wantBoss = fq && fst && fst.s === 'active' && fq.goal.boss ? fq.goal.boss : null;
-        const close = nearestFoe(target && target.foe ? 40 : f.mode === 'train' && !target ? 60 : f.wait ? 60 : 6.5, wantBoss);
+        const close = nearestFoe(target && target.foe ? 40 : f.mode === 'train' && !target ? 60 : f.wait ? 60 : 6.5, wantBoss, f.mode === 'train' && !target);
         const hurt = p.hp < p.stats.maxHp * 0.4;
         if (close && !w.map.safe) {
           fight(close);
@@ -317,8 +366,15 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
             if (R.stuck.length > 60) { R.end = 'stuck too often'; break; }
           }
         } else if (f.mode === 'train' || f.wait) {
-          // on the map to grow on, nothing in sight: wander toward a camp
-          const sp = (w.map.spawns || [])[Math.floor(rnd() * ((w.map.spawns || []).length || 1))];
+          // on the map to grow on, nothing in sight: wander toward a camp. (1.92) one whose enemies are about the hero's
+          // level (they rise with the distance from the entrance), as a player moves deeper in as they grow
+          const sps = w.map.spawns || [], M = MAPS[w.map.id] || {}, gate = (w.map.portals || [])[0];
+          let sp = sps[Math.floor(rnd() * (sps.length || 1))];
+          if (f.mode === 'train' && gate && sps.length && M.levelSpan) {
+            const want = Math.max(0, Math.min(1, (p.level - (M.level || 1)) / M.levelSpan)), across = 2 * w.radius - 12;
+            const near = sps.map((q) => [Math.abs(Math.min(1, Math.hypot(q.x - gate.x, q.z - gate.z) / across) - want), q]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+            sp = near[Math.floor(rnd() * near.length)][1];
+          }
           if (sp && rnd() < 0.1) w.command({ type: 'move', x: sp.x, z: sp.z });
         } else {
           R.time.idle += dt;
@@ -326,6 +382,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
         }
         if (w.ticks % 600 === 0) { const bad = badNumber(w); if (bad) { R.errors.push({ t: T(), what: 'NaN', m: bad }); R.end = 'broken number'; break; } }
       }
+      if (peek) peek(w, focus); // (1.92) a tool's window on the run, every step
       w.step(TICK);
       drain();
     }
@@ -356,6 +413,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   R.level = w.player.level;
   R.refused = w.cmdRefused || 0;
   R.at = { map: w.map.id, focus: focus && { mode: focus.mode, id: focus.id || focus.map, why: focus.why } };
+  for (const k in R.from) R.from[k] = Math.round(R.from[k] * 10) / 10;
   for (const k in R.time) R.time[k] = Math.round(R.time[k]);
   for (const k in R.maps) R.maps[k] = Math.round(R.maps[k]);
   for (const k in R.field) R.field[k] = Math.round(R.field[k]);

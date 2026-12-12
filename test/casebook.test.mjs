@@ -105,7 +105,8 @@ check('every enemy on the road has a page', ['grunt', 'spitter', 'brute', 'stalk
   check('a rebirth keeps what the road remembers', next.signs.join() === 'haven1,fen2');
 }
 
-// (0.57.5) Quest EXP: four times a quest's share of a level, measured at your level (up to 10 above it)
+// (0.57.5) Quest EXP: a quest's share of a level, times CONFIG.QUEST_EXP (1.92: a half; it was 4), measured at your
+// level (up to 10 above it)
 {
   const { QUESTS } = await import('../src/sim/story.js');
   const { expToNext } = await import('../src/sim/defs.js');
@@ -114,11 +115,11 @@ check('every enemy on the road has a page', ['grunt', 'spitter', 'brute', 'stalk
   const id = Object.keys(QUESTS).find((k) => QUESTS[k].reward && QUESTS[k].reward.exp === 1 && QUESTS[k].level >= 20 && QUESTS[k].level <= 80);
   const q = QUESTS[id];
   w.player.level = q.level;
-  check('a quest on time pays four of its levels', w.questReward(id).exp === Math.round(expToNext(q.level) * 4), `${id}`);
+  check('a quest on time pays its share of its level (1.92: half a level for a full share)', CONFIG.QUEST_EXP === 0.5 && w.questReward(id).exp === Math.round(expToNext(q.level) * CONFIG.QUEST_EXP), `${id}`);
   w.player.level = q.level + 6;
-  check('handed in late, it is measured at your level', w.questReward(id).exp === Math.round(expToNext(q.level + 6) * 4));
+  check('handed in late, it is measured at your level', w.questReward(id).exp === Math.round(expToNext(q.level + 6) * CONFIG.QUEST_EXP));
   w.player.level = q.level + 30;
-  check('...up to ten levels above the quest', w.questReward(id).exp === Math.round(expToNext(Math.min(q.level + CONFIG.QUEST_EXP_LATE, 99)) * 4));
+  check('...up to ten levels above the quest', w.questReward(id).exp === Math.round(expToNext(Math.min(q.level + CONFIG.QUEST_EXP_LATE, 99)) * CONFIG.QUEST_EXP));
 }
 
 

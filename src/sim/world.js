@@ -26,7 +26,7 @@ import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
 import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1 } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
-import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
+import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
@@ -38,7 +38,8 @@ const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin:
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
 import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
-import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier } from './maps.js';
+import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown } from './maps.js';
+import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
 import { cleanCommand } from './cmdguard.js';
@@ -84,7 +85,7 @@ function migrateBuilds(saved) {
   for (const spec in saved || {}) if (Array.isArray(saved[spec])) out[spec] = saved[spec].map((id) => RENAMED_TALENTS[id] || id);
   return out;
 }
-import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
+import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven } from './items.js';
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
@@ -732,7 +733,7 @@ export class World {
       facing: Math.PI / 2,
       radius: 0.6,
       level: save?.level ?? 1,
-      exp: (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1) * (save && !save.pace5 ? levelPace(save.level ?? 1) : 1), // (0.49) levels need 4x the EXP: keep how far along the bar you were; (1.88) and the steadier climb's
+      exp: (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1) * (save && !save.pace5 ? levelPace(save.level ?? 1, LEVEL_PACE_188) : 1) * (save && !save.pace6 ? levelPace(save.level ?? 1) / levelPace(save.level ?? 1, LEVEL_PACE_188) : 1), // (0.49) levels need 4x the EXP: keep how far along the bar you were; (1.88) and the steadier climb's
       hp: 1,
       stats: {},
       equipped: { weapon: null, helm: null, chest: null, boots: null, ring: null },
@@ -1242,6 +1243,7 @@ export class World {
       v: 2,
       pace4: true, // EXP saved at the 0.49 pace
       pace5: true, // (1.88) ...and at the steadier climb's (defs.js LEVEL_PACE)
+      pace6: true, // (1.92) ...and at the pace timed with the story bot
       cls: this.cls,
       level: p.level,
       exp: p.exp,
@@ -1836,6 +1838,7 @@ export class World {
             else if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].unlock && this.questState(MAPS[c.to].unlock) !== 'done') this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[MAPS[c.to].unlock].name });
           else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].fromTier && !this.northOpen(p)) this.emit('wildsLocked', { name: MAPS[c.to].name });
+          else if (this.mode === 'explore' && MAPS[c.to] && !this.wayReaches(c.to, c.friend === true)) this.emit('wayTowns', { name: MAPS[c.to].name, town: MAPS[townOf(c.to)].name, known: this.mapKnown(townOf(c.to)) || townOf(c.to) === 'town' });
           else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || MAPS[c.to].fromTier)) this.goMap(c.to, MAPS[c.to].portals[0].to);
           break;
         case 'setDepth':
@@ -7238,8 +7241,9 @@ export class World {
     // (1.74.29) Ko Ko: "too many quests at low level, might become overwhelming". The first levels' side quests are
     // offered a level before their own, not four: at level 1 only Wren's road, then one more thing at a time. Wren's
     // story, and everything from level 11 up, keeps the four levels' lead.
-    const lead = q.giver !== 'wren' && q.level <= 10 ? 1 : 4;
-    return this.player.level >= q.level - lead;
+    // (1.92) two levels' lead, where it was four: a level takes minutes now, not seconds, and a quest handed out four
+    // levels early sends a hero onto a map four levels above them for a quarter of an hour
+    return this.player.level >= questOpensAt(q);
   }
 
   /** (1.28) Bram's anvil is open once The Anvil is taken (level 100). */
@@ -7805,6 +7809,17 @@ export class World {
     if (this.depthNow() || (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id])) return MAX_TIER;
     if (this.delve) return Math.max(mapTier('asterfell'), this.delve.tier || 1); // (1.89) a palace delve pays as the strength it was entered at
     return this.mode === 'explore' && this.map ? mapTier(this.map.id) : 1;
+  }
+  /**
+   * (1.92) Where the Waygate and the waystones reach, out on the road: the towns (Haven, and each region's once the
+   * hero has walked into it). Everything else is walked to, so players cross each other's paths. Ko Ko: "Yes that is
+   * fine" (the redesign doc: "the Waygate reaches only towns once every region has one"). `friend`: the server sending
+   * a hero to a party member (never a player's own word). CONFIG.WAY_TOWNS false: anywhere walked into, as it was
+   * (the test bots and tools).
+   */
+  wayReaches(to, friend = false) {
+    if (!CONFIG.WAY_TOWNS || friend) return true;
+    return isTown(to);
   }
   /** (1.89) Has this hero opened what lies past The Unmade (Asterfell, the Wilds, the Breaches)? Once it has fallen. */
   northOpen(p = this.player) {
@@ -16336,7 +16351,8 @@ inTown() {
       this.respawnT -= dt;
       if (this.respawnT <= 0) {
         p.dead = false;
-        this.goMap(this.map && MAPS[this.map.id] && MAPS[this.map.id].lacuna && MAPS.sunmere ? 'sunmere' : MAPS_START, null); // wake up in town: (1.13.8) Sunmere, if you fell in Lacuna
+        // wake up in town: (1.13.8) Sunmere, if you fell in Lacuna; (1.92) the town of the region you fell in
+        this.goMap(this.map && MAPS[this.map.id] && MAPS[this.map.id].lacuna && MAPS.sunmere ? 'sunmere' : this.mode === 'explore' && this.map ? townOf(this.map.id) : MAPS_START, null);
         p.hp = p.stats.maxHp;
         this.emit('respawn');
       }

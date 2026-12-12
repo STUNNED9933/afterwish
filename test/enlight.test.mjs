@@ -37,25 +37,25 @@ ok(DEFAULT_SKILL_KEYS.en1 === 'x' && DEFAULT_SKILL_KEYS.en2 === 'c' && SKILL_SLO
 ok(BAR_ROWS[2][1] === 'en1' && BAR_ROWS[2][2] === 'en2', 'and stand on the bar where the kept places were');
 // ---- what opens them
 {
-  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: geared('warrior', 45, 3) });
+  // (1.91) the Third Job: X and C together, at level 60 with the Warden beaten (X came at 40, C at 70 with the Mycelord)
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: geared('warrior', 59, 3) });
   w.step(CONFIG.TICK); w.command({ type: 'chooseSpec', id: 'berserker' }); w.step(CONFIG.TICK);
   const p = w.player;
   ok(!!w.kit.en1 && !!w.kit.en2 && !w.abilityUnlocked('en1') && !w.abilityUnlocked('en2'), 'a subclass has its X and C, locked');
-  p.bossKills = {}; w.checkEnlighten();
-  ok(enlightOf(p) === 0, 'level 40 without the Warden opens nothing');
+  p.bossKills = { boss: 1 }; w.checkEnlighten();
+  ok(enlightOf(p) === 0, 'the Warden beaten below level 60 opens nothing');
+  p.bossKills = {}; p.level = 60; w.checkEnlighten();
+  ok(enlightOf(p) === 0, 'level 60 without the Warden opens nothing');
   p.bossKills.boss = 1; w.events.length = 0; w.checkEnlighten();
-  ok(enlightOf(p) === 1 && w.abilityUnlocked('en1') && !w.abilityUnlocked('en2') && w.events.some((v) => v.type === 'enlightened' && v.n === 1 && v.skill === 'Blood Tether'), 'the Warden beaten at 40: the First Enlightenment, and X is open');
-  p.bossKills.boss2 = 1; w.checkEnlighten();
-  ok(enlightOf(p) === 1, 'the Mycelord below level 70 does not open the Second');
-  p.level = 70; w.checkEnlighten();
-  ok(enlightOf(p) === 2 && w.abilityUnlocked('en2'), 'at 70 with the Mycelord beaten: the Second, and C is open');
+  ok(enlightOf(p) === 2 && w.abilityUnlocked('en1') && w.abilityUnlocked('en2') && w.events.some((v) => v.type === 'enlightened' && v.n === 1 && v.skill === 'Blood Tether') && w.events.some((v) => v.type === 'enlightened' && v.n === 2), 'at 60 with the Warden beaten: both Enlightenments at once, and X and C are open');
+  ok(ENLIGHTEN.every((E) => E.level === 60 && E.boss === 'boss'), 'both ask for the same: level 60 and the Warden');
   const save = w.toSave();
   ok(save.enlight === 2, 'it is saved');
   const re = rebirthSave(save, () => null);
   ok(re.enlight === 2, 'and kept through rebirth', String(re.enlight));
-  const w2 = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 20, 3), { enlight: re.enlight }) });
+  const w2 = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 30, 3), { enlight: re.enlight }) }); // (1.91) the subclass is chosen at 30
   w2.step(CONFIG.TICK); w2.command({ type: 'chooseSpec', id: 'bulwark' }); w2.step(CONFIG.TICK);
-  ok(w2.abilityUnlocked('en1') && w2.abilityUnlocked('en2'), 'a reborn hero (level 20, no boss beaten in this life) still has X and C, for any subclass');
+  ok(w2.abilityUnlocked('en1') && w2.abilityUnlocked('en2'), 'a reborn hero (level 30, no boss beaten in this life) still has X and C, for any subclass');
   const w3 = new World({ seed: 3, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 80, 3), { bossKills: { boss2: 1 } }) });
   w3.step(CONFIG.TICK);
   ok(enlightOf(w3.player) === 0, 'never the Second before the First');

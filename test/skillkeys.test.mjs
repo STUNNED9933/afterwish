@@ -3,6 +3,7 @@ import { BAR_TOP, BAR_BOTTOM, BAR_BIG, SKILL_SLOTS, DEFAULT_SKILL_KEYS, RESERVED
 import { CLASSES, CLASS_IDS } from '../src/sim/classes.js';
 import { CLASS_SLOTS, CLASS_SKILLS, CLASS_SKILL_LEVELS } from '../src/sim/classskills.js';
 import { World } from '../src/sim/world.js';
+import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job
 import { CONFIG } from '../src/config.js';
 
 let pass = 0, fail = 0;

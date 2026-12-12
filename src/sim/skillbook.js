@@ -18,7 +18,7 @@ import { LUST, RULES, PR } from './chains.js'; // (1.57)
 // play the book too, and the class power tables be measured again with it.
 
 export const BOOK_SLOTS = ['b1', 'b2', 'b3'];
-export const BOOK_LEVELS = { b1: 26, b2: 46, b3: 66 };
+export const BOOK_LEVELS = { b1: 30, b2: 30, b3: 30 }; // (1.91) all three with the subclass, at the Second Job (they came at 26, 46 and 66)
 
 const d1 = (s, lvl) => 1.5 * s.ad + 20 + 6 * lvl;
 const d2 = (s, lvl) => 2.1 * s.ad + 30 + 9 * lvl;

@@ -19,7 +19,7 @@ const G = (w, id) => goalsFor(w).find((g) => g.id === id);
   ok(new Set(all.map((g) => g.id)).size === all.length, 'each goal once');
   ok(LADDER.every((id) => id === 'trove' || all.some((g) => g.id === id)), 'everything the ladder names is a goal');
   ok(nextGoal(w) === null, 'below level 100, unpinned: no goal on the tracker (the main story is the next goal)');
-  ok(G(w, 'book').have === 0 && /level 26/.test(G(w, 'book').next), "the skill book's next page says its level", G(w, 'book').next);
+  ok(G(w, 'book').have === 0 && /level 30/.test(G(w, 'book').next), "the skill book's next page says its level", G(w, 'book').next);
   ok(G(w, 'job').open === false && !G(w, 'trove'), 'no subclass yet: Job Advancement is closed and there is no subclass collection');
   const pinned = nextGoal(w, 'book');
   ok(pinned && pinned.id === 'book', 'a pinned goal shows at any level');

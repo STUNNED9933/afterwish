@@ -53,6 +53,11 @@ export function questWants(world, id) {
   if (g.choose === 'scarf') return [{ map: 'greenwood', npc: 'tomashusk' }];
   if (g.nmTrial) return [{ map: 'town', board: 'nightmares' }];
   if (g.spec) return [{ map: 'town', npc: `m_${world.cls}` }]; // (1.31.2) your class's instructor, by the well
+  if (g.job) {
+    // (1.91) Someone by the Well: to the instructor; with their test in hand, where the test leads
+    const t = `job1_${world.cls}`;
+    return world.questState && world.questState(t) === 'active' && id !== t ? questWants(world, t) : [{ map: 'town', npc: `m_${world.cls}` }];
+  }
   if (g.upgrade) return [{ map: 'town', npc: 'bram' }]; // (1.28) The Anvil: Bram's forge
   if (g.wave) return [{ map: 'town', ring: true }]; // (1.27.1) clear waves: the Echo Ring's stones in Haven
   if (g.ending) return [{ map: 'starwell' }];

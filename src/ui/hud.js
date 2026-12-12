@@ -32,7 +32,7 @@ import { CONFIG } from '../config.js';
 import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
-import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
+import { CLASS_SLOTS as CLASS_ONLY, JOB1 } from '../sim/classskills.js'; // (1.32) the class skills
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
 import { REACTIONS } from '../sim/chains.js'; // (1.55)
 import { followOf, followInto, FOLLOW } from '../sim/follows.js'; // (1.72) follow-ups
@@ -288,6 +288,7 @@ function goalWords(q) {
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
   if (g.spec) return "Choose your subclass: see your instructor by the well in Haven (or press L)"; // (1.31.2)
+  if (g.job) return "Take your First Job: see your instructor by the well in Haven, and pass their test"; // (1.91)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
@@ -564,7 +565,9 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
   let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
-  html += unlocked ? '</div>' : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
+  // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
+  const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
+  html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
   let chainNote = '';
   { const R0 = { q: ['e', 'b1'], b1: ['q', null], w: [null, 'b2'], b2: ['w', null], e: [null, 'q'] }[slot]; // (1.51) the chain route every kit shares
     const nm = (k) => (world.kit[k] && !world.kit[k].passive ? world.kit[k].name : null);
@@ -1048,7 +1051,7 @@ export class Hud {
       if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
-      if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
+      if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     let canRank = false;
@@ -1062,7 +1065,7 @@ export class Hud {
       slot.el.classList.toggle('locked', locked);
       { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
-      if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
+      if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       { // (1.76) its Awakening: a thin bar filling with the feat, then the skill is marked awakened for good
         const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][s], need = FEAT[s] ? FEAT[s].n : 0, n = W ? awakenCount(p, p.spec, s) : 0;

@@ -26,6 +26,10 @@ export const CONFIG = {
   // to 1.5 times; on every world tier (all level 100 past the first), not the Deep, Caelum or the Lacuna. The road's
   // bosses keep their ROAD_BOSS share of it (test/ttk.mjs, test/boss-ttk.mjs)
   MOB_GROWTH: { from: 20, to: 95, hp: 2, dmg: 0.5, pow: 1.25 },
+  // (1.91) the subclass moved from level 20 to 30 (the Second Job), so a hero of 20 to 29 fights without its kit, its
+  // passives and its first talents. The road's ordinary enemies of those levels are eased to match, so an average
+  // player dies there no more than before (test/contract/journey.mjs, four classes).
+  MOB_PRESPEC: { from: 20, to: 29, hp: 0.8, dmg: 0.75 },
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still
   // faster to kill together: two heroes deal twice as much against 1.7 times the health)
@@ -217,7 +221,7 @@ export const CONFIG = {
   // holding one second's worth), so a single huge hit late in the game cannot heal you to full.
   LIFESTEAL_RATE: 0.15,
   MAX_LEVEL: 100,
-  SPEC_LEVEL: 20, // level at which you choose a subclass (1.31.2: was 15; Elder Wren's A Path of Your Own sends you to choose)
+  SPEC_LEVEL: 30, // level at which you choose a subclass: the Second Job ((1.91) it was 20; 1.31.2: was 15; Elder Wren's A Path of Your Own sends you to choose)
   TALENT_LEVEL: 16, // first talent point; then one more every TALENT_EVERY levels
   TALENT_EVERY: 4,
   RESPEC_GOLD: 40, // gold per hero level to reset talents and choose again

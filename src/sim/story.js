@@ -873,15 +873,51 @@ export const QUESTS = {
     done: "So now you know. There was a queen, and a sick child, and a star. Maren, she were called. This was Votum, and she kept the last bright corner of it going. And her nurse was me. That's as much as I can manage today.",
     reward: { exp: 0.7, gold: 80, tickets: 1 },
   },
+  calling: {
+    // (1.91) the First Job, as a step of the story: at level 10 Wren sends you to your class's instructor by the well,
+    // who sets a short test and then hands over R, A, S and T together. Not offered to a hero who has it already.
+    giver: 'wren', level: 10, minLevel: 10, after: 'stones', name: 'Someone by the Well', goal: { job: 1 },
+    offer: "You've stopped coming home with your knuckles skinned. Don't think that went unnoticed.\n\nThere's somebody by the well come a long way to see you. Teaches the way you fight, proper like, not the way you've been making up as you go. Go and hear them out. They'll want to see what you can do first. Let them.",
+    done: "Look at you. Stood different already.\n\nMind you don't go thinking you know it all now. That's when the road gets you.",
+    reward: { exp: 0.3, gold: 60 },
+  },
   path: {
-    // (1.31.2) the subclass, as a step of the story: Wren sends you to your class's instructor by the well
-    giver: 'wren', level: 20, minLevel: 20, after: 'stones', name: 'A Path of Your Own', goal: { spec: 1 },
-    offer: "You've stopped coming home with your knuckles skinned. Don't think that went unnoticed. You fight like someone who's worked out what they're good at.\n\nThere's somebody by the well come a long way to see you. Teaches the way you fight, and reckons every fighter comes to a fork in the road sooner or later. Go and hear them out. Pick the way that feels like yours, not the one you think you ought to.",
+    // (1.31.2) the subclass, as a step of the story: Wren sends you to your class's instructor by the well. (1.91) The
+    // Second Job, at level 30 (it was 20).
+    giver: 'wren', level: 30, minLevel: 30, after: 'stones', name: 'A Path of Your Own', goal: { spec: 1 },
+    offer: "You fight like someone who's worked out what they're good at. Took you long enough, and I mean that kindly.\n\nGo and see your teacher by the well. They reckon every fighter comes to a fork in the road sooner or later, and yours is here. Hear them out. Pick the way that feels like yours, not the one you think you ought to.",
     done: "So that's who you're going to be. Suits you. Daft, that it makes me want to cry a bit.\n\nGo on. Show us what it can do.",
     reward: { exp: 0.6, gold: 150, item: 2 },
   },
+  // (1.91) the First Job's test, one for each class's instructor (only yours stands by the well): a dozen on the
+  // Greenwood Trail, where the hero has already been, with what they have, and then the four skills at once. (It was
+  // set in the Fen first: the test bots, an average player's hands, died there with three skills.)
+  job1_warrior: {
+    giver: 'm_warrior', cls: 'warrior', level: 10, minLevel: 10, first: true, name: 'The First Job: Warrior', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 3},
+    offer: "So. You are the one Wren keeps speaking of. Stand where I can see you.\n\nYou have three strokes and a great deal of nerve. Nerve is the harder half; the rest I can give you. But I do not hand steel to someone I have not seen stand their ground.\n\nGo back down the Greenwood Trail. Put down a dozen of what walks it, with only what you have now, and turn three of their blows aside while you are about it. Then come back and stand here again.",
+    done: "A dozen, and you walked back rather than limped. Good.\n\nThen you are a Warrior, and these four are yours: the long reach, the breaking stroke, the turn that clears a room, and the one you save for when it matters. Learn which is which before you need to know.",
+    reward: { exp: 0.5, gold: 80, job1: true },
+  },
+  job1_archer: {
+    giver: 'm_archer', cls: 'archer', level: 10, minLevel: 10, first: true, name: 'The First Job: Archer', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "streak", "k": 3, "gap": 8},
+    offer: "Wren said you'd come. Show us your draw. ...Mm. Steady enough.\n\nYou've three shots you trust and nowt else. I can give you t'rest, but not afore I've seen you loose at summat that bites back.\n\nGreenwood Trail, where you came in. A dozen of whatever's on it, and three of 'em one after t'other, no dawdling. Then back here.",
+    done: "Twelve. Counted 'em from the roof.\n\nRight. You're an Archer now, and these four are yours. Don't thank us. Go and find out what they do.",
+    reward: { exp: 0.5, gold: 80, job1: true },
+  },
+  job1_rogue: {
+    giver: 'm_rogue', cls: 'rogue', level: 10, minLevel: 10, first: true, name: 'The First Job: Rogue', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "riposte", "n": 2},
+    offer: "Walked in quiet. Most people don't.\n\nThree tricks, that's what you've got. Three's a start. There's four more I could show you, but I don't teach strangers, and you're a stranger till I've seen your work.\n\nThe Greenwood Trail. A dozen. Finish two of them on the turn, when they've swung and missed. Don't tell me how it went. I'll know.",
+    done: "A dozen, and nobody saw you leave. Nearly nobody.\n\nSo you're a Rogue. Here: four more ways to ruin someone's evening. Try not to grin when you use the last one. You will, though.",
+    reward: { exp: 0.5, gold: 80, job1: true },
+  },
+  job1_mage: {
+    giver: 'm_mage', cls: 'mage', level: 10, minLevel: 10, first: true, name: 'The First Job: Mage', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 2}, // (the test bot could not gather three for one skill on the Trail: a parry, as every class can)
+    offer: "Ah. Sit, if you like. Or stand; the young always stand.\n\nYou have three workings and you use them as a child uses a hammer. That is no insult. Everyone begins with the hammer. What comes next I will not give to someone I have not watched keep their head.\n\nThe Greenwood Trail is close. A dozen of its creatures, with only what you know, and turn two of their blows aside rather than run from them. Then come and sit.",
+    done: "A dozen, and all your fingers. Good.\n\nThen you are a Mage, and these four are yours. They are not stronger than what you had. They are wider. You will understand the difference in a week.",
+    reward: { exp: 0.5, gold: 80, job1: true },
+  },
   gate: {
-    giver: 'wren', level: 30, after: 'path', name: 'The Locked Gate', goal: { reach: 'keep' },
+    giver: 'wren', level: 30, after: 'stones', name: 'The Locked Gate', goal: { reach: 'keep' }, // (1.91) after Other People's Words, not A Path of Your Own (the subclass moved to level 30: the road to the Keep does not wait on it)
     offer: "The Keep's gate has been barred nineteen years. The man who barred it did it to keep us safe down here. Go and see what it cost him.",
     done: "Aldric. Best of them, he were. Shut that gate so nowt unmade could reach the low road, and he's stood behind it ever since, long after he forgot why.",
     reward: { exp: 0.5, gold: 120, item: 2 },
@@ -1450,10 +1486,18 @@ export const QUEST_CATS = {
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
 };
 const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows', 'anvil']); // (1.28) The Anvil opens a feature
+/** (1.91) What each instructor says while the First Job's test is still to do. */
+export const JOB1_WAITING = {
+  warrior: "A dozen, on the Greenwood Trail, with what you have. I will know if you borrowed courage from somewhere. Go.",
+  archer: "Greenwood Trail. A dozen. You've not done it yet; I can tell from here.",
+  rogue: "Still here? The Trail's that way. A dozen. Quietly, if you can manage it.",
+  mage: "The Greenwood Trail, a dozen of its creatures, and your head kept. Then come and sit.",
+};
 export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';
   if (q.job) return 'job'; // (1.24)
+  if (q.first) return 'main'; // (1.91) the First Job's test: the trail leads to it
   if (q.special) return 'special'; // (1.20)
   if (FEATURE.has(q.id)) return 'feature';
   if (q.giver === 'wren' || q.act3 || q.ch2 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main'; // (1.7) and Chapter 2's

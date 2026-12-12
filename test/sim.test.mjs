@@ -3,6 +3,7 @@
 import { World } from '../src/sim/world.js';
 import { oldTier } from './helpers/tiers.mjs';
 import './helpers/sand.mjs'; // (1.90) the checks about rerolling's own rules have Sand to spare // (1.89) a hero's worldTier 2 to 5 stands for "every map at this strength" in these checks
+import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job
 import { CONFIG } from '../src/config.js';
 import * as DEFS from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -405,7 +406,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { AUGMENTS } = await import('../src/sim/augments.js');
   const run = (w, sec) => { for (let i = 0; i < sec * 60; i++) w.step(CONFIG.TICK); };
   /** A world with one enemy standing still `gap` units from the hero. */
-  const duel = (cls, gap, level = 6) => {
+  const duel = (cls, gap, level = 10) => { // (1.91) the ultimate comes with the First Job, at 10 (it was 6)
     const w = new World({ seed: 7, cls });
     const p = w.player; p.level = level; w.recalcStats(); p.hp = p.stats.maxHp;
     w.wave.phase = 'explore'; // no waves: just the two of them
@@ -534,7 +535,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const run = (w, sec) => { for (let i = 0; i < sec * 60; i++) w.step(CONFIG.TICK); };
   const rng = makeRng(5);
   const withAug = (cls, id, gap = 6) => {
-    const w = new World({ seed: 7, cls }); const p = w.player; p.level = 8; w.augments.push(id); w.recalcStats(); p.hp = p.stats.maxHp;
+    const w = new World({ seed: 7, cls }); const p = w.player; p.level = 10; /* (1.91) the ultimate comes with the First Job, at 10 */ w.augments.push(id); w.recalcStats(); p.hp = p.stats.maxHp;
     w.wave.phase = 'explore';
     const e = w.spawnEnemy('grunt'); e.state = 'recover'; e.t = 999; e.x = gap; e.z = 0; e.hp = e.maxHp = 100000; e.facing = Math.PI;
     p.x = 0; p.z = 0; w.events.length = 0;
@@ -805,25 +806,29 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade || g.spec); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade || g.spec || g.job); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
   {
-    // (1.31.2) A Path of Your Own: the subclass at level 20, as a step of the story
+    // (1.31.2) A Path of Your Own: the subclass, as a step of the story; (1.91) at level 30, the Second Job (it was 20)
     const w = new World({ seed: 5, cls: 'warrior', mode: 'explore' }), p = w.player;
     for (const id of ['road', 'husks', 'stones']) p.quests[id] = { s: 'done', n: 1 };
-    p.level = 19; w.recalcStats();
-    const notYet = !w.questOpen('path') && !w.npcHere('m_warrior');
+    p.level = 29; w.recalcStats();
+    const notYet = !w.questOpen('path') && w.npcHere('m_warrior'); // (the instructor has stood by the well since the First Job, at 10)
     w.command({ type: 'chooseSpec', id: 'samurai' }); step(w);
     const noEarly = !p.spec;
-    p.level = 20; w.recalcStats();
-    const open = w.questOpen('path') && w.npcHere('m_warrior') && !w.questOpen('gate');
+    p.level = 30; w.recalcStats();
+    const open = w.questOpen('path') && w.npcHere('m_warrior') && w.questOpen('gate'); // (1.91) The Locked Gate does not wait on it any more
     w.command({ type: 'acceptQuest', id: 'path' }); step(w);
     const active = w.questState('path') === 'active';
     w.command({ type: 'chooseSpec', id: 'samurai' }); step(w);
-    check('Subclass (1.31.2): A Path of Your Own opens at level 20 (not before), sends you to your instructor, and choosing a subclass finishes it', CONFIG.SPEC_LEVEL === 20 && notYet && noEarly && open && active && p.spec === 'samurai' && w.questState('path') === 'ready', `${notYet} ${noEarly} ${open} ${active} ${p.spec} ${w.questState('path')}`);
+    check('Subclass (1.31.2, 1.91): A Path of Your Own opens at level 30 (not before), sends you to your instructor, and choosing a subclass finishes it', CONFIG.SPEC_LEVEL === 30 && notYet && noEarly && open && active && p.spec === 'samurai' && w.questState('path') === 'ready', `${notYet} ${noEarly} ${open} ${active} ${p.spec} ${w.questState('path')}`);
     const w2 = new World({ seed: 5, cls: 'warrior' });
     for (const id of ['road', 'husks', 'stones']) w2.player.quests[id] = { s: 'done', n: 1 };
     w2.player.quests.gate = { s: 'done', n: 1 }; w2.player.level = 60; w2.recalcStats();
-    check('...and a hero already past the Locked Gate is not sent back for it', !w2.questOpen('path'));
+    // (1.91) The Locked Gate no longer comes after it (the subclass moved to 30, the Keep is reached from 26): a hero past
+    // the gate with no subclass is still offered it; one who has a subclass is not sent back for it
+    const still = w2.questOpen('path') && w2.questOpen('warden') !== undefined;
+    w2.player.spec = 'samurai';
+    check('...a hero past the Locked Gate with no subclass is still offered it; one with a subclass is not sent back for it', still && !w2.questOpen('path') && QUESTS.gate.after === 'stones');
   }
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
@@ -9272,7 +9277,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { QUESTS } = await import('../src/sim/story.js');
     const done = { s: 'done', n: 1 };
     const story = { road: done, husks: done, stones: done, gate: done, warden: done, pass: done };
-    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 50, 3), { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes'], quests: { ...story } }) });
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 50, 3), { spec: 'berserker', visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes'], quests: { ...story } }) }); // (1.91) with a subclass, as a hero of 50 has (without one, A Path of Your Own is the next thing)
     const p = w.player;
     const nm = nextMain(w);
     check('Waiting on a level (1.29): the next main quest, and the level it opens at', nm && nm.id === 'gardener' && nm.at === 66, JSON.stringify(nm));
@@ -9306,7 +9311,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     h.autoSig = null;
     check('...until it is done', h.idleStep(w).pick === null);
     // one pinned for you but never taken goes when the level comes
-    const w2 = new World({ seed: 3, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 50, 3), { quests: { ...story } }) });
+    const w2 = new World({ seed: 3, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 50, 3), { spec: 'pyromancer', quests: { ...story } }) });
     setTrackScope('off:test129b', w2);
     const h2 = Object.create(Hud.prototype);
     const b1 = h2.idleStep(w2);

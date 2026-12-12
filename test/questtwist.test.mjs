@@ -23,7 +23,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
     if (t.kind === 'streak') return !(t.k >= 2);
     return true;
   }).map(([id]) => id);
-  ok(kills.length === 41 && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
+  ok(kills.length === 45 /* (1.91) with the four First Job tests */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
   ok(kills.every(([, q]) => q.goal.kill <= 15), 'and no kill quest asks for more than 15 now', kills.filter(([, q]) => q.goal.kill > 15).map(([id]) => id).join(', '));
   const kinds = new Set(kills.map(([, q]) => q.twist.kind));
   ok(['leader', 'thief', 'parry', 'riposte', 'many', 'streak'].every((k) => kinds.has(k)), 'all six kinds are used');

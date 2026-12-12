@@ -24,7 +24,7 @@ import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
-import { SPEC_CLASS_SKILLS, SLOT_LEVELS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
+import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1 } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
@@ -873,6 +873,9 @@ export class World {
       glow: save?.glow ?? null, // ...and the one shown
       thieves: save?.thieves ?? 0, // Wishthieves caught
       misc: Object.assign({}, save?.misc), // stackable things in the pouch (0.32): { glass: 2, ... }
+      // (1.91) the First Job (classskills.js JOB1): taken at the class's instructor. A hero from before it existed keeps
+      // the skills they had (the ultimate came at level 6), so they have taken it already.
+      job1: save && 'job1' in save ? !!save.job1 : !!save && (save.level || 1) >= 6,
       imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => JSON.parse(JSON.stringify(x))) : [], // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
@@ -984,7 +987,7 @@ export class World {
       if (got.marks || got.ember) p.rebirthOwed = got; // (said on its first step: the rebirthOwed event)
     }
     if (p.level < SLOT_LEVELS.w && (p.ranks.w || 1) > 1) {
-      // (1.84) the bar opens row by row now: A opens at 15. Points a hero below 15 put into it come back to spend.
+      // (1.84) the bar opens row by row now. Points a hero below A's level put into it come back to spend.
       p.skillPoints += Math.min(CONFIG.MAX_RANK, p.ranks.w) - 1;
       p.ranks.w = 1;
     }
@@ -1340,6 +1343,7 @@ export class World {
       glow: p.glow,
       thieves: p.thieves,
       misc: p.misc,
+      job1: !!p.job1, // (1.91)
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
       bounties: p.bounties,
@@ -2018,6 +2022,8 @@ export class World {
     if (!this.kit[slot]) return false; // (0.70) an empty borrowed slot
     if (this.player.possess) return ((this.player.keep && this.player.keep.statue && this.player.keep.statue.lvl) || 1) >= this.kit[slot].unlock; // (0.92) the Seraph's level
     if (this.kit[slot].type === 'enl') return enlightOf(this.player) >= this.kit[slot].enlN || !!this.practice; // (1.75) opened by an Enlightenment, never lost again (the Practice Yard opens everything)
+    // (1.91) the class's R, A, S and T come together with the First Job, taken at the instructor (never in the Weekly Echo: its build is fixed)
+    if (JOB1.slots.includes(slot) && !this.player.job1 && !this.trial && !this.practice) return false;
     return this.player.level >= this.kit[slot].unlock || (slot === 'r' && this.mods.rUnlock);
   }
 
@@ -6743,14 +6749,14 @@ export class World {
       }
       this.recalcStats();
       this.healPlayer(p.stats.maxHp * 0.15, false);
-      const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level);
+      const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
       if (p.level >= CONFIG.MAX_LEVEL) this.cinderTiers();
     }
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
-    if (levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) this.townPeople(); // (1.31.5) your instructor, by the well
+    if ((levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) || (levelWas < JOB1.level && p.level >= JOB1.level)) this.townPeople(); // (1.31.5) your instructor, by the well; (1.91) from the First Job's level
   }
 
   /**
@@ -7186,6 +7192,16 @@ export class World {
     return (st && Array.isArray(st.tiers) && st.tiers) || [];
   }
 
+  /** (1.91) The First Job: the class's R, A, S and T, all at once, for good. */
+  takeJob1() {
+    const p = this.player;
+    if (p.job1) return;
+    p.job1 = true;
+    this.recalcStats();
+    this.emit('jobAdvanced', { n: 1, cls: this.cls, slots: JOB1.slots.slice(), skills: JOB1.slots.map((k) => (this.kit[k] ? this.kit[k].name : null)).filter(Boolean), x: p.x, z: p.z });
+    this.questEvent('job', 1);
+  }
+
   /** (0.58) The step a once-per-step quest is for: the one it was taken on, else (1.89) how far the hero has come (it was: the World Tier). */
   questTier(id) {
     const st = this.player.quests[id];
@@ -7205,7 +7221,10 @@ export class World {
       const p = this.player;
       if (p.spec !== q.job || (p.job && p.job[q.job]) || (p.wish || 0) < WISH_CAP.base || this.trial) return false;
     }
-    if (id === 'path' && this.questState('gate')) return false; // (1.31.2) past it already (it came after them)
+    if (id === 'path' && this.player.spec) return false; // (1.31.2) past it already; (1.91) that is: a subclass chosen (The Locked Gate no longer comes after it)
+    if (q.cls && q.cls !== this.cls) return false; // (1.91) another class's instructor's
+    if (q.goal && q.goal.job && this.player.job1) return false; // (1.91) Someone by the Well: not for a hero who has the First Job already
+    if (q.first && this.player.job1) return false; // (1.91) the First Job is taken once
     if (q.reward && q.reward.wishkin && this.player.wishkin) return false; // (1.73) met it already (the opening): Pip has another for you
     if (q.needKin && !this.player.wishkin) return false;
     if (q.perTier && this.questTiersDone(id).includes(this.heroReach())) return false; // (0.58) once at each step past The Unmade (1.89: it was each World Tier), each life
@@ -7256,6 +7275,7 @@ export class World {
     if (q.goal.read || q.goal.sign || q.goal.signs) st.n = Math.min(this.questNeed(q), this.signsFor(q.goal));
     if (q.goal.wave && this.bestWave >= q.goal.wave) st.n = 1;
     if (q.goal.spec && p.spec) st.n = 1; // (1.31.2) a subclass already chosen
+    if (q.goal.job && p.job1) st.n = 1; // (1.91) the First Job already taken
     if (q.goal.weave && Object.values(p.woven || {}).some((ids) => ids && ids.length)) st.n = 1; // (1.10.2) a thread already woven counts
     if (q.goal.mend && p.mends > 0) st.n = 1; // (1.12.5) a thread mended before you took the quest counts
     if (q.goal.pattern) {
@@ -7370,6 +7390,9 @@ export class World {
       } else if (kind === 'spec' && g.spec) {
         hit = true; // (1.31.2) A Path of Your Own: a subclass chosen
         st.n = 1;
+      } else if (kind === 'job' && g.job) {
+        hit = true; // (1.91) Someone by the Well: the First Job taken
+        st.n = 1;
       } else if (kind === 'upgrade' && g.upgrade) {
         hit = true; // (1.28) The Anvil: a pass on Bram's anvil
         st.n = Math.min(g.upgrade, (st.n || 0) + 1);
@@ -7448,6 +7471,7 @@ export class World {
     p.keys += r.keys;
     p.tickets += r.tickets;
     if (r.skill) this.giveSkill(r.skill); // (1.28) as shards
+    if (q.reward && q.reward.job1) this.takeJob1(); // (1.91) the First Job: R, A, S and T at once
     if (r.fragments) this.giveMisc('fragment', r.fragments); // (0.58) Immortal Fragments
     if (r.dust) p.dust += r.dust;
     if (q.reward && q.reward.wishkin && !p.wishkin) {
@@ -12275,7 +12299,7 @@ export class World {
     const tobinDone = this.as(this.heroes[0], () => this.questState('tobin') === 'done');
     if (id === 'odile') return !tobinDone; // she stays in the garden (0.47)
     if (n.onlyFlag === 'tobin') return tobinDone; // Lark has her stall
-    if (n.masterCls) return (!!p.spec || p.level >= CONFIG.SPEC_LEVEL) && (this.heroes[0] === this.cur ? this.cls : this.heroes[0].cls) === n.masterCls && this.mode === 'explore'; // (1.24) your master, by the well, once you have a subclass; (1.31) your class's instructor
+    if (n.masterCls) return (!!p.spec || p.level >= JOB1.level) && (this.heroes[0] === this.cur ? this.cls : this.heroes[0].cls) === n.masterCls && this.mode === 'explore'; // (1.24) your master, by the well, once you have a subclass; (1.31) your class's instructor
     if (n.onlyAfter) return this.afterWish(p) && !p.tomasMet && !(p.choices && p.choices.scarf === 'rest'); // laid to rest, he does not come home
     // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over
     const st = (q) => this.as(this.heroes[0], () => this.questState(q));
@@ -13456,6 +13480,7 @@ export class World {
       let k = 1;
       for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
       scale.hp *= k;
+      { const P = CONFIG.MOB_PRESPEC; if (level >= P.from && level <= P.to) { scale.hp *= P.hp; scale.dmg *= P.dmg; } } // (1.91) before the Second Job
       if (!(this.map && MAPS[this.map.id] && MAPS[this.map.id].deep)) {
         // (1.27) steeper with the levels (not in the Deep, built on its own Ember)
         const gr = mobGrowth(level);
@@ -15714,7 +15739,7 @@ inTown() {
   townKey() {
     const p = this.heroes[0] && this.heroes[0].player;
     if (!p) return '';
-    return [this.afterWish(p) ? 1 : 0, p.choices && p.choices.scarf === 'rest' ? 1 : 0, this.as(this.heroes[0], () => this.questState('tobin') === 'done') ? 1 : 0, p.spec || p.level >= CONFIG.SPEC_LEVEL ? 1 : 0].join(''); // (1.31.5) and the instructor, from level 20
+    return [this.afterWish(p) ? 1 : 0, p.choices && p.choices.scarf === 'rest' ? 1 : 0, this.as(this.heroes[0], () => this.questState('tobin') === 'done') ? 1 : 0, p.spec || p.level >= JOB1.level ? 1 : 0].join(''); // (1.31.5) and the instructor; (1.91) from level 10, the First Job
   }
 
   /** A joiner's copy of the world: show a map without spawning anything (the host sends what is on it). */

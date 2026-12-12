@@ -18,6 +18,7 @@ import { TrialScreen, clock as trialClock } from './ui/trial.js';
 import { loadHall, recordWave, recordRift, keepTrialRun, markTrialSent, loadTrialRuns } from './hall.js';
 import * as trialApi from './net/trial-api.js';
 import { CLASSES, CLASS_IDS } from './sim/classes.js';
+import { JOB1 } from './sim/classskills.js'; // (1.91) the First Job
 import { RANKS, rankOf, rankIndex, fmtEss, rankCss } from './sim/ranks.js'; // (1.21)
 import { countNewCosmetics } from './ui/cosmetics.js'; // (1.21)
 import { AUGMENTS } from './sim/augments.js';
@@ -65,7 +66,7 @@ import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
-import { WELL, CREDITS, MOMENTS, STORY_SO_FAR } from './sim/story.js';
+import { WELL, CREDITS, MOMENTS, STORY_SO_FAR, JOB1_WAITING } from './sim/story.js';
 import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
@@ -3901,6 +3902,26 @@ function start(hot = {}) {
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
     $('talk-keys').classList.add('hidden');
+    if (!p.job1) {
+      // (1.91) the First Job: the instructor's test, then the class's R, A, S and T all at once
+      const q1 = `job1_${npc.masterCls}`, Q1 = QUESTS[q1], s1 = world.questState(q1), st1 = p.quests[q1], need = world.questNeed(Q1);
+      $('talk-line').textContent = talkNote || (s1 === 'ready' ? Q1.done : s1 === 'active' ? JOB1_WAITING[npc.masterCls] : Q1.offer);
+      const skills = JOB1.slots.map((k) => world.kit[k] ? `<div class="job-perk"><b>${esc(world.kit[k].name)}</b><span class="job-key">${esc((slotKey(k) || k).toUpperCase())}</span><p>${esc(world.kit[k].desc || '')}</p></div>` : '').join('');
+      const list = $('talk-quests');
+      const state = s1 === 'ready' ? '<p class="job-state ready">The test is passed. Take your First Job, and all four are yours at once.</p>'
+        : s1 === 'active' ? `<p class="job-state">The test: defeat <b>${need}</b> enemies on the Greenwood Trail with what you have now (${(st1 && st1.n) || 0} of ${need}), and: <b>${esc(twistText(world, q1, Q1, st1))}</b>. The Trail is through Haven's gate.</p>`
+        : p.level >= JOB1.level ? '<p class="job-state">The test: a dozen enemies on the Greenwood Trail, with what you have now. Then come back.</p>'
+        : `<p class="job-state">Come back at level ${JOB1.level} (you are ${p.level}).</p>`;
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>First Job</small><h4>${esc(CLASSES[npc.masterCls].name)}</h4><em>Four skills, all at once.</em></div>${state}<div class="job-perks">${skills}</div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = s1 === 'ready' ? 'Take your First Job' : s1 === 'active' ? 'The test is not done yet' : p.level >= JOB1.level ? 'Take the test' : `At level ${JOB1.level}`;
+      btn.disabled = s1 === 'active' || (!s1 && !world.questOpen(q1));
+      btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); applyNow({ type: s1 === 'ready' ? 'claimQuest' : 'acceptQuest', id: q1 }); renderTalk(); });
+      list.appendChild(btn);
+      return;
+    }
     if (!p.spec) {
       // (1.31.2) before you have a subclass (A Path of Your Own): the instructor speaks of the paths, and you choose
       $('talk-line').textContent = talkNote || npc.choose || npc.greet;
@@ -5134,7 +5155,7 @@ function start(hot = {}) {
     { // (1.74) the row opens this subclass's own collection (the Roost only for a Sharpshooter)
       const B = troveButton(world), row = $('btn-roost'), title = row && row.querySelector('b');
       if (B && title) { title.textContent = B.name; $('btn-roost-n').textContent = `${B.line}${B.sub ? ` · ${B.sub}` : ''}`; }
-      else if (title) { title.textContent = 'Collections'; $('btn-roost-n').textContent = 'Each subclass collects its own: choose one at level 15'; }
+      else if (title) { title.textContent = 'Collections'; $('btn-roost-n').textContent = 'Each subclass collects its own: choose one at level ' + CONFIG.SPEC_LEVEL; }
     }
   }
   function renderSwitch() {
@@ -8764,9 +8785,18 @@ function start(hot = {}) {
         if (hud.flashSlot) hud.flashSlot(ev.slot);
         break;
       }
+      case 'jobAdvanced': { // (1.91) the First Job: four skills at once
+        const C = CLASSES[ev.cls] ? CLASSES[ev.cls].name : 'your class';
+        hud.rare(`First Job: ${C}`, `${ev.skills.join(', ')} are yours, all at once: ${ev.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}.`);
+        hud.screenFlash(0.5);
+        sfx.levelUp();
+        if (hud.flashSlot) for (const k of ev.slots) hud.flashSlot(k);
+        persist();
+        break;
+      }
       case 'enlightened': {
         // (1.75) an Enlightenment earned: its words, and the place it opened lit
-        hud.rare(`${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It stays yours through rebirth.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);
+        hud.rare(`${ev.n === 1 ? 'Third Job · ' : ''}${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It stays yours through rebirth.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);
         hud.screenFlash(0.4);
         sfx.levelUp();
         if (hud.flashSlot) hud.flashSlot(ev.n === 1 ? 'en1' : 'en2');
@@ -8955,7 +8985,7 @@ function start(hot = {}) {
         hud.banner('Enraged', `${world.enemies.find((e) => e.id === ev.id)?.def.name || 'The boss'} attacks faster`);
         break;
       case 'townPeople':
-        // (1.31.5) someone has come to Haven while you stand in it (your instructor, at level 20): draw them
+        // (1.31.5) someone has come to Haven while you stand in it (your instructor, at level 10): draw them
         renderer.setMap(world.map);
         break;
       case 'npcGone':
@@ -10099,7 +10129,8 @@ function start(hot = {}) {
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
-        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('You can choose a subclass now. Elder Wren has something to tell you about it (or press L).', 10);
+        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('Your Second Job: you can choose a subclass now, and its three skills come with it. Elder Wren has something to tell you about it (or press L).', 10);
+        else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
         talentBadge();
         break;

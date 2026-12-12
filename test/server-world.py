@@ -89,12 +89,13 @@ with sync_playwright() as pw:
     a.wait_for_timeout(1500)
     check('when one leaves, the other plays on', a.evaluate("() => game.world.allies().length") == 0 and a.evaluate("() => game.mode") == 'play')
     print('errors', errs[:5])
-    # (1.31.5) Level 20 reached standing in Haven, on the server: the instructor is by the well at once
+    # (1.31.5) The instructor's level reached standing in Haven, on the server: the instructor is by the well at once.
+    # (1.91) That level is 10 now, the First Job (it was 20, the subclass).
     r = b.new_context(viewport={'width': 960, 'height': 540}).new_page()
     r.add_init_script("""
       if (!localStorage.getItem('stunned-arena-settings-v1')) {
         localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'rogue'}));
-        localStorage.setItem('stunned-arena-save-v1-rogue', JSON.stringify({ v: 2, level: 19, exp: 0, quests: { road: { s: 'done', n: 1 }, husks: { s: 'done', n: 12 }, stones: { s: 'ready', n: 4 } }, signs: ['haven1', 'haven2', 'haven3', 'green1'], visited: ['town', 'greenwood'] }));
+        localStorage.setItem('stunned-arena-save-v1-rogue', JSON.stringify({ v: 2, level: 9, exp: 0, quests: { road: { s: 'done', n: 1 }, husks: { s: 'done', n: 12 }, stones: { s: 'ready', n: 4 } }, signs: ['haven1', 'haven2', 'haven3', 'green1'], visited: ['town', 'greenwood'] }));
       }""")
     r.on('pageerror', lambda e: errs.append(str(e)))
     r.goto(url); r.wait_for_timeout(2500)
@@ -104,11 +105,11 @@ with sync_playwright() as pw:
     lv0 = r.evaluate("() => game.world.player.level")
     had = r.evaluate("() => game.world.obstacles.some(o => o.id === 'm_rogue')")
     r.evaluate("() => game.world.command({ type: 'claimQuest', id: 'stones' })")
-    try: r.wait_for_function("() => game.world.player.level >= 20", timeout=8000)
+    try: r.wait_for_function("() => game.world.player.level >= 10", timeout=8000)
     except Exception: pass
     r.wait_for_timeout(1500)
     lv1 = r.evaluate("() => game.world.player.level")
-    check('1.31.5 (server): a hand-in in Haven takes a level-19 hero to 20', lv0 == 19 and lv1 >= 20 and not had, [lv0, lv1, had])
+    check('1.31.5, 1.91 (server): a hand-in in Haven takes a level-9 hero to 10', lv0 == 9 and lv1 >= 10 and not had, [lv0, lv1, had])
     check('1.31.5 (server): the instructor stands by the well at once', r.evaluate("() => game.world.obstacles.some(o => o.id === 'm_rogue')"), r.evaluate("() => game.world.obstacles.filter(o => o.kind === 'npc').map(o => o.id).join()"))
     r.screenshot(path=str(out / '05-instructor.png'))
     check('no errors in the pages', not errs)

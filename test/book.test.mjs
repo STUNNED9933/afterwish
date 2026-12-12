@@ -1,5 +1,6 @@
 // (1.35) The subclass's passives, and masteries that cast themselves.
 import { World, masteryAutoKind, masterySwitchKind } from '../src/sim/world.js';
+import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { CONFIG } from '../src/config.js';
 import { BOOK, BOOK_SLOTS, PASSIVE_SLOTS, PASSIVE_LEVELS } from '../src/sim/skillbook.js';

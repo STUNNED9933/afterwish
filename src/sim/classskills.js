@@ -22,7 +22,27 @@
 export const CLASS_SLOTS = ['z', 'x', 'c'];
 export const CLASS_SKILL_LEVELS = { z: 2, x: 10, c: 18 };
 /** (1.84) The level each slot opens at, whatever skill stands in it (keys: q Q, z W, e E, x R, w A, c S, r T). */
-export const SLOT_LEVELS = { q: 1, z: 2, e: 3, r: 6, x: 10, w: 15, c: 18 };
+export const SLOT_LEVELS = { q: 1, z: 2, e: 3, r: 10, x: 10, w: 10, c: 10 }; // (1.91) R, A, S and T together, at the First Job
+
+/**
+ * (1.91) Job advancements: skills arrive in batches. Ko Ko, 12 December 2026: "rather than unlock 1 skill at a time, i
+ * would like job advancements to unlock many skill at once, then players can feel it is worth while to pursure these
+ * skill checkpoints ... like maplestory job advancements". He agreed the levels: 10, 30, 60 and 100.
+ *
+ *   Beginner      level 1    Q, W, E, taught in the opening lessons (levels 1, 2, 3)
+ *   First Job     level 10   your class: R, A, S and the ultimate T, all four at once (they came at 10, 15, 18 and 6).
+ *                            Elder Wren sends you to your class's instructor by the well, who sets a short test.
+ *   Second Job    level 30   your subclass (CONFIG.SPEC_LEVEL; it was 20): its remade kit and its three book skills
+ *                            D, F, Z at once (skillbook.js BOOK_LEVELS; they came at 26, 46 and 66)
+ *   Third Job     level 60   Enlightenment (enlight.js): X and C together, once the Warden has fallen (X came at 40,
+ *                            C at 70 with the Mycelord)
+ *   Fourth Job    level 100  Mastery: the Job Advancement (jobs.js), as it was
+ *
+ * A hero from before keeps every skill they had.
+ */
+export const JOB1 = { level: 10, slots: ['x', 'w', 'c', 'r'], kills: 12, map: 'greenwood' };
+export const JOB_LEVELS = [10, 30, 60, 100];
+export const JOB_NAMES = ['First Job', 'Second Job', 'Third Job', 'Fourth Job'];
 
 export const CLASS_SKILLS = {
   warrior: {

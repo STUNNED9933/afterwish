@@ -48,6 +48,8 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     for (const id in p.quests) {
       const q = QUESTS[id], st = p.quests[id];
       if (!q || st.s === 'done' || skipQ.has(id)) continue;
+      // (1.91) Someone by the Well waits on the instructor's test: with the test in hand, the test is what is being done
+      if (q.goal && q.goal.job && st.s === 'active' && Object.keys(p.quests).some((k) => QUESTS[k] && QUESTS[k].first && p.quests[k].s === 'active')) continue;
       if (q.cat === 'main') { if (st.s === 'ready') ready = ready || id; else active = active || id; }
     }
     return ready || active;
@@ -201,6 +203,12 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
       if (st.s === 'ready') { if (near.id === taker) { w.command({ type: 'claimQuest', id }); return true; } return false; }
       const g = q.goal;
       if (g.spec && near.id === `m_${w.cls}`) { w.command({ type: 'chooseSpec', id: spec }); return true; }
+      if (g.job && near.id === `m_${w.cls}`) { // (1.91) Someone by the Well: the instructor's test, taken and handed in
+        const t = `job1_${w.cls}`, ts = w.questState(t);
+        if (!ts && w.questOpen(t)) { w.command({ type: 'acceptQuest', id: t }); return true; }
+        if (ts === 'ready') { w.command({ type: 'claimQuest', id: t }); return true; }
+        return false;
+      }
       if (g.upgrade && near.id === 'bram') { const worn = Object.entries(p.equipped).filter(([, it]) => it && (it.plus || 0) < 10)[0]; if (worn) { w.command({ type: 'upgrade', slot: worn[0] }); return true; } return false; }
       if (g.find && g.find.includes(near.id)) { w.command({ type: 'findNpc', id: near.id }); return true; }
       if (g.meet === 'odile' && near.id === 'odile') { w.command({ type: 'meetOdile' }); return true; }

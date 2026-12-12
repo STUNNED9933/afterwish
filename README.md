@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Job advancements: skills arrive in batches, at levels 10, 30, 60 and 100 (1.91)
+
+Ko Ko: "rather than unlock 1 skill at a time, i would like job advancements to unlock many skill at once, then players
+can feel it is worth while to pursure these skill checkpoints ... like maplestory job advancements". He agreed the
+levels from the redesign doc's table.
+- **Beginner, level 1:** Q, W and E in the first three levels, as before.
+- **First Job, level 10: your class.** R, A, S and the ultimate T, all four at once (they came at 10, 15, 18 and 6).
+  Elder Wren's new quest, Someone by the Well, sends you to your class's instructor, who has stood by Haven's well
+  from level 10 (it was 20). The instructor sets a test in their own words: a dozen enemies on the Greenwood Trail
+  with what you have, and one thing more (the Warrior parries three blows, the Archer drops three in a row, the Rogue
+  finishes two on the riposte, the Mage parries two). Hand it in and the four skills light up together, with a banner.
+  Until then the bar shows them as "Job".
+- **Second Job, level 30: your subclass** (it was 20). A Path of Your Own opens at 30, and the subclass's three book
+  skills D, F and Z all come with it (they came at 26, 46 and 66). The Locked Gate no longer waits on it, so the
+  story still reaches the Keep from level 26.
+- **Third Job, level 60: Enlightenment.** X and C together, once the Warden has fallen (X came at 40; C at 70 with
+  the Mycelord).
+- **Fourth Job, level 100: Mastery.** The Job Advancement as it was.
+- **Existing heroes keep every skill they had.** A hero from before has the First Job already; a subclass chosen
+  before 30 stays, and its whole book opens now; X already earned stays, and C comes at 60.
+- **What the test bots showed, and what was changed for it.** Four average-skill bots play a new hero of each class
+  to the Keep (test/contract/journey.mjs). With the test set in the Fen they died there with three skills, so it moved
+  to the Trail. With the subclass at 30 they died on the Ashen Ridge (the rogue five times, against once before), so
+  the road's ordinary enemies of levels 20 to 29 have 20% less health and deal 25% less (CONFIG.MOB_PRESPEC); the
+  bots now die no more than before and reach the Keep in about the same time (9 to 10 minutes of bot play).
+- **Not built yet:** trials as fights of their own, and the Third Job's visit to Gloomcap's town (the towns come
+  first). The Third Job arrives by itself at level 60 with the Warden beaten.
+- Tests: test/jobs.test.mjs (67); test/helpers/jobs.mjs gives older checks' heroes the First Job.
+
 ### The Anvil past +10: tempering, Imprints, Anvil Wards, and Recasting Sand (1.90)
 
 Ko Ko: "I was planning on making stat reroll a lot more rare (on top of the scrap and gold needed, extra reroll cubes

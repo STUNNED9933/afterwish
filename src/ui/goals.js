@@ -51,7 +51,7 @@ export function goalsFor(world) {
 
   // ---- Grow
   const pages = Object.values(BOOK_LEVELS).filter((l) => lv >= l).length, nextPage = Object.values(BOOK_LEVELS).find((l) => lv < l);
-  add({ id: 'book', group: 'grow', name: 'Skill book', have: pages, need: 3, next: nextPage ? `The next page opens at level ${nextPage} (you are ${lv}).` : 'All three pages are open.' });
+  add({ id: 'book', group: 'grow', name: 'Skill book', have: pages, need: 3, next: nextPage ? `All three pages open with your subclass, at level ${nextPage}: the Second Job (you are ${lv}).` : 'All three pages are open.' });
   { // (1.75) Enlightenment: X and C
     const n = enlightOf(p), nx = nextEnlighten(p);
     add({ id: 'enlight', group: 'grow', name: 'Enlightenment (X and C)', have: n, need: ENLIGHTEN.length,

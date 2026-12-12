@@ -24,8 +24,9 @@ const segDist = (x, z, ax, az, bx, bz) => {
 
 /** The two Enlightenments: what each asks, and which place on the bar it opens. */
 export const ENLIGHTEN = [
-  { n: 1, numeral: 'I', name: 'The First Enlightenment', level: 40, boss: 'boss', bossName: 'the Warden', slot: 'en1', key: 'X' },
-  { n: 2, numeral: 'II', name: 'The Second Enlightenment', level: 70, boss: 'boss2', bossName: 'the Mycelord', slot: 'en2', key: 'C' },
+  // (1.91) both at once, at the Third Job: level 60 and the Warden (they were level 40 and the Warden, level 70 and the Mycelord)
+  { n: 1, numeral: 'I', name: 'The First Enlightenment', level: 60, boss: 'boss', bossName: 'the Warden', slot: 'en1', key: 'X' },
+  { n: 2, numeral: 'II', name: 'The Second Enlightenment', level: 60, boss: 'boss', bossName: 'the Warden', slot: 'en2', key: 'C' },
 ];
 export const ENL_SLOTS = ['en1', 'en2'];
 export const ENL = { linkFor: 4 }; // how long after a Mirror Stance counter Hundred Blossoms is "with X"

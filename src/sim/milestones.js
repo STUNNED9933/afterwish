@@ -11,20 +11,22 @@
 //   - Recasting Sand (1.90: every stat reroll takes some, and a new hero has none)
 //   - gold
 //   - at 50 and 100, an Anvil Ward; at 30, 60 and 100, a title (sim/titles.js)
+//   - (1.99) at 30, 60 and 100 (the Second, Third and Fourth Job), a Bag Expansion Token: MapleStory gives bag
+//     slots on job advancement, and these three are the only tokens outside a limited-time event's shop
 // Only data and small pure helpers; the giving is World.milestoneGive.
 
 /** rarity: 4 Mythic, 5 Ancient, 6 Immortal (sim/items.js RARITIES). */
 export const MILESTONES = [
   { level: 10, rarity: 4, sand: 2, gold: 600, job: 'First Job' },
   { level: 20, rarity: 4, sand: 4, gold: 1200 },
-  { level: 30, rarity: 6, sand: 6, gold: 1800, job: 'Second Job', title: 'roadworn' },
+  { level: 30, rarity: 6, sand: 6, gold: 1800, job: 'Second Job', title: 'roadworn', token: 1 },
   { level: 40, rarity: 5, sand: 8, gold: 2400 },
   { level: 50, rarity: 5, sand: 10, gold: 3000, ward: 1 },
-  { level: 60, rarity: 6, sand: 12, gold: 3600, job: 'Third Job', title: 'fartravelled' },
+  { level: 60, rarity: 6, sand: 12, gold: 3600, job: 'Third Job', title: 'fartravelled', token: 1 },
   { level: 70, rarity: 5, sand: 14, gold: 4200 },
   { level: 80, rarity: 5, sand: 16, gold: 4800 },
   { level: 90, rarity: 5, sand: 18, gold: 5400 },
-  { level: 100, rarity: 6, sand: 20, gold: 6000, ward: 1, job: 'Fourth Job', title: 'hundredfold' },
+  { level: 100, rarity: 6, sand: 20, gold: 6000, ward: 1, job: 'Fourth Job', title: 'hundredfold', token: 1 },
 ];
 export const MILESTONE_AT = {};
 for (const M of MILESTONES) MILESTONE_AT[M.level] = M;
@@ -44,6 +46,7 @@ export const milestonesHad = (p) => MILESTONES.filter((M) => ((p && p.milestones
 export function milestoneSays(M) {
   const parts = [`${RARITY_WORD[M.rarity]} piece for your weakest slot`, `${M.sand} Recasting Sand`, `${M.gold.toLocaleString('en-US')} gold`];
   if (M.ward) parts.push(M.ward > 1 ? `${M.ward} Anvil Wards` : 'an Anvil Ward');
+  if (M.token) parts.push('a Bag Expansion Token'); // (1.99)
   if (M.title) parts.push('a title');
   return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
 }
@@ -51,9 +54,9 @@ export function milestoneSays(M) {
 /**
  * A hero made before milestones (a save with no list): the ones its level is already past count as had, and it is
  * owed their Sand, gold and Wards (not the gear: a level 20 piece is no gift at level 80).
- * @returns {{ had: number[], sand: number, gold: number, ward: number }}
+ * @returns {{ had: number[], sand: number, gold: number, ward: number, token: number }}
  */
 export function milestonesOwed(level) {
   const past = MILESTONES.filter((M) => M.level <= (level || 1));
-  return { had: past.map((M) => M.level), sand: past.reduce((s, M) => s + M.sand, 0), gold: past.reduce((s, M) => s + M.gold, 0), ward: past.reduce((s, M) => s + (M.ward || 0), 0) };
+  return { had: past.map((M) => M.level), sand: past.reduce((s, M) => s + M.sand, 0), gold: past.reduce((s, M) => s + M.gold, 0), ward: past.reduce((s, M) => s + (M.ward || 0), 0), token: past.reduce((s, M) => s + (M.token || 0), 0) };
 }

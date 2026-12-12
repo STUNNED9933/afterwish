@@ -264,7 +264,7 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     regionsDone: Array.isArray(old.regionsDone) ? old.regionsDone.slice() : [],
     // (1.94) what is carried in the Use tab, and what tokens have added, stay with the hero
     use: Array.isArray(old.use) ? old.use.map((x) => ({ id: x.id, n: x.n })) : undefined,
-    usePlus: old.usePlus || undefined, bagPlus: old.bagPlus || undefined, beltPref: old.beltPref, tokenHad: old.tokenHad || undefined,
+    usePlus: old.usePlus || undefined, bagPlus: old.bagPlus || undefined, bag199: old.bag199 || undefined, beltPref: old.beltPref, // (1.99) bag199: the bags are already the new ones
     fieldKills: old.fieldKills, // (1.95) field bosses beaten: the region logs count them
     eternalEssence: old.eternalEssence || 0,
     // (1.10) the Loom stays with the hero, like the Eternals: what is woven, Skeins, and how long the Step is

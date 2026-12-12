@@ -41,7 +41,7 @@ import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
-import { USE, USE_SLOTS, BAG_TOKEN, BREW, potionPrice, useCount, useRoom, useSlots } from './sim/consumables.js'; // (1.94)
+import { USE, BAG, BREW, potionPrice, useCount, useRoom, useSlots } from './sim/consumables.js'; // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
 import { ENLIGHTEN, enlightOf, nextEnlighten, enlightWhy, job3Owed } from './sim/enlight.js'; // (1.98) the Third Job's trial
@@ -51,7 +51,7 @@ import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
-import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
+import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
@@ -1661,7 +1661,7 @@ function start(hot = {}) {
     if (mode === 'play') festSeen++;
     // (1.9.23) the keys nobody guesses, told once, after the opening minute
     if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press Shift+X for emotes and stickers, and M to mute the sound. The Help button (or ?) lists every key.', 9);
-    if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Enemies out in the world drop lanterns now and then. The blue Festival button (by Menu) has today's jobs and the stall.", 10);
+    if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Beat enemies near your level, and bosses, to fill the festival's bar: each time it fills it pays lanterns. The blue Festival button (by Menu) has the bar, today's jobs and the stall.", 10);
   }
   function renderFestival() {
     const p = world.player, f = p.festival;
@@ -1677,15 +1677,21 @@ function start(hot = {}) {
     }).join('');
     const shop = FEST_SHOP.map((S) => {
       const owned = S.once && f.owned.includes(S.id);
-      return `<button type="button" class="fest-buy${owned ? ' owned' : ''}" data-fbuy="${S.id}" ${owned || lanterns < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${owned ? 'Yours' : `${S.cost} lanterns`}</em></button>`;
+      const left = festLeft(f, S.id), out = S.limit && left <= 0; // (1.99) so many a hero, an event
+      return `<button type="button" class="fest-buy${owned || out ? ' owned' : ''}" data-fbuy="${S.id}" ${owned || out || lanterns < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${owned ? 'Yours' : out ? `All ${S.limit} bought` : `${S.cost} lanterns${S.limit ? ` · ${left} of ${S.limit} left` : ''}`}</em></button>`;
     }).join('');
+    // (1.99) the bar: enemies near your level, and bosses, fill it; each fill pays, up to a cap a day
+    const today = f.day === day, barPaid = today ? f.barPaid || 0 : 0, barNow = today ? f.bar || 0 : 0, capped = barPaid >= FEST_BAR.cap;
+    const bar = `<div class="fest-bar${capped ? ' full' : ''}" role="img" aria-label="The festival bar: ${barNow} of ${FEST_BAR.need}"><i style="width:${capped ? 100 : Math.round((barNow / FEST_BAR.need) * 100)}%"></i><span>${capped ? 'Full for today' : `${barNow} / ${FEST_BAR.need}`}</span></div>`
+      + `<p class="fest-bar-note"><b>${barPaid}</b> of ${FEST_BAR.cap} lanterns from the bar today. An enemy within ${FEST_BAR.range} levels of you fills it by ${FEST_BAR.kill} (an elite ${FEST_BAR.elite}, a Storied one ${FEST_BAR.storied}); a boss by ${FEST_BAR.boss}, and the first time you beat each boss in a day, by ${FEST_BAR.daily}. Each time it fills: ${FEST_BAR.pay} lanterns.</p>`;
     $('festival-body').innerHTML = `
       <p class="setting-desc">${on
-        ? `Haven has hung its lights and the snow's come in. Until ${ends}, whatever you beat out in the world might drop a <b>Frostlight Lantern</b> (elites and bosses always do), and a few small jobs each day pay more. Spend them at the stall below.`
+        ? `Haven has hung its lights and the snow's come in. Until ${ends}, beating enemies near your own level, and bosses, fills the festival's bar, and each time it fills it pays <b>Frostlight Lanterns</b>. A few small jobs each day pay more. Spend them at the stall below.`
         : `The festival's over for this year, but the stall stays open until ${stallEnds}, so spend what you have left.`}</p>
       <div class="fest-purse"><b>${lanterns}</b> Frostlight Lanterns</div>
+      ${on ? `<h3 class="fest-h">The bar <span>fills as you fight; empties each day</span></h3>${bar}` : ''}
       ${on ? `<h3 class="fest-h">Today's jobs <span>(new ones every day at ${new Date(Date.UTC(2026, 0, 1)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time)</span></h3><div class="fest-jobs">${jobs}</div>` : ''}
-      <h3 class="fest-h">The stall <span>keepsakes are only sold during the festival</span></h3>
+      <h3 class="fest-h">The stall <span>keepsakes are only sold during the festival; some things have a limit for each hero</span></h3>
       <div class="fest-shop">${shop}</div>`;
     for (const b of $('festival-body').querySelectorAll('[data-fbuy]')) b.addEventListener('click', () => { applyNow({ type: 'festBuy', id: b.dataset.fbuy }); renderFestival(); });
   }
@@ -3820,18 +3826,22 @@ function start(hot = {}) {
     if (!box) { box = document.createElement('div'); box.className = 'goods'; list.appendChild(box); }
     const price = potionPrice(p.level), room = useRoom(p, 'potion'), have = useCount(p, 'potion'), great = useCount(p, 'greater');
     const can = (n) => Math.min(n, room, Math.floor(p.gold / price));
-    const scrap = BREW.scrap(p.level), brewable = Math.min(Math.floor(have / BREW.potions), Math.floor((p.scrap || 0) / scrap));
+    // (1.99) brewing takes Wishbloom (it was scrap): one makes two Health Potions; two potions and one make a Greater
+    const herb = useCount(p, 'herb'), RP = BREW.potion, RG = BREW.greater;
+    const brewP = Math.min(Math.floor(herb / RP.herb), Math.floor(room / RP.makes));
+    const brewG = Math.min(Math.floor(have / RG.potions), Math.floor(herb / RG.herb));
     const buy = (n) => `<button type="button" class="${n === 1 ? 'primary' : 'ghost'}" data-buy="${n}" ${can(n) >= n ? '' : 'disabled'}>Buy ${n} · ${(price * n).toLocaleString('en-US')} gold</button>`;
-    box.innerHTML = `<h4 class="goods-h">Potions <small>your gold: ${Math.floor(p.gold).toLocaleString('en-US')}</small></h4>`
-      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.potion.color}" aria-hidden="true"></i><div><b>${USE.potion.name}</b><span>${USE.potion.desc}</span><em>You carry ${have}${room <= 0 ? ' · no room for more in your Use tab' : ''}</em></div><div class="goods-btns">${buy(1)}${buy(5)}</div></div>`
-      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.greater.color}" aria-hidden="true"></i><div><b>${USE.greater.name}</b><span>Heals 55% of your health. Brewed from ${BREW.potions} Health Potions and ${scrap} scrap.</span><em>You carry ${great} · scrap: ${Math.floor(p.scrap || 0).toLocaleString('en-US')}</em></div><div class="goods-btns"><button type="button" class="ghost" data-brew="1" ${brewable >= 1 ? '' : 'disabled'}>Brew 1</button><button type="button" class="ghost" data-brew="5" ${brewable >= 5 ? '' : 'disabled'}>Brew 5</button></div></div>`
-      + `<p class="goods-note">Your belt of ${CONFIG.MAX_POTIONS} is filled in any town for nothing. What you carry in the Use tab (the bag's second tab) refills it out in the world, a few seconds after a fight.</p>`;
+    const brew = (kind, n, ok) => `<button type="button" class="ghost" data-brew="${n}" data-kind="${kind}" ${ok >= n ? '' : 'disabled'}>Brew ${kind === 'potion' ? n * RP.makes : n}</button>`;
+    box.innerHTML = `<h4 class="goods-h">Potions <small>your gold: ${Math.floor(p.gold).toLocaleString('en-US')} · Wishbloom: ${herb}</small></h4>`
+      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.potion.color}" aria-hidden="true"></i><div><b>${USE.potion.name}</b><span>${USE.potion.desc}</span><em>You carry ${have}${room <= 0 ? ' · no room for more in your Use tab' : ''} · brewed: ${RP.makes} from 1 Wishbloom</em></div><div class="goods-btns">${buy(1)}${buy(5)}${brew('potion', 1, brewP)}${brew('potion', 5, brewP)}</div></div>`
+      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.greater.color}" aria-hidden="true"></i><div><b>${USE.greater.name}</b><span>Heals 55% of your health. Brewed from ${RG.potions} Health Potions and ${RG.herb} Wishbloom.</span><em>You carry ${great}</em></div><div class="goods-btns">${brew('greater', 1, brewG)}${brew('greater', 5, brewG)}</div></div>`
+      + `<p class="goods-note">Wishbloom comes from world events seen through: a meteor, a shrine, a Breach. Your belt of ${CONFIG.MAX_POTIONS} is filled in any town for nothing. What you carry in the Use tab (the bag's second tab) refills it out in the world, a few seconds after a fight.</p>`;
     if (!box.dataset.bound) {
       box.dataset.bound = '1';
       box.addEventListener('click', (e) => {
         const b = e.target.closest('[data-buy], [data-brew]');
         if (!b || b.disabled) return;
-        applyNow(b.dataset.buy ? { type: 'useBuy', id: 'potion', n: Number(b.dataset.buy) } : { type: 'useBrew', n: Number(b.dataset.brew) });
+        applyNow(b.dataset.buy ? { type: 'useBuy', id: 'potion', n: Number(b.dataset.buy) } : { type: 'useBrew', kind: b.dataset.kind, n: Number(b.dataset.brew) });
         renderGoods();
       });
     }
@@ -10318,13 +10328,14 @@ function start(hot = {}) {
       case 'useBrewed':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.upgrade();
-        hud.feedText(`Brewed ${ev.n} ${USE.greater.name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}). Click one in the Use tab to put Greater ones on your belt.`);
+        hud.feedText(ev.id === 'potion' ? `Brewed ${ev.n} ${USE.potion.name}s from ${ev.herb} Wishbloom (you carry ${ev.total}).` : `Brewed ${ev.n} ${USE.greater.name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}). Click one in the Use tab to put Greater ones on your belt.`);
+        if (talkTo && NPCS[talkTo] && NPCS[talkTo].provisioner) renderGoods();
         if (world.mode === 'explore') persist();
         break;
       case 'useFull':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.denied();
-        hud.hint('No room in your Use tab. A Use Token opens two more slots (world events and the festival stall); Shift-click a stack in the Use tab throws it away.', 6);
+        hud.hint(`No room in your Use tab. ${BAG.cost.use} Bag Expansion Tokens open ${BAG.per} more slots (Add slots, under the tab); Shift-click a stack throws it away.`, 6);
         break;
       case 'useDropped':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
@@ -10342,18 +10353,46 @@ function start(hot = {}) {
         hud.flashSlot('potion');
         if (ev.left === 0) hud.feedText(`Your last ${USE[ev.id].name} is on your belt: none left in the Use tab.`);
         break;
-      case 'token': {
+      // (1.99) the bags as MapleStory has them: a tab grown with Bag Expansion Tokens; tokens given back; a world event's goods
+      case 'bagExpanded': {
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        const bag = ev.kind === 'bag';
-        hud.rare(bag ? 'A Bag Token' : 'A Use Token', bag ? `Four more slots in your gear bag: it holds ${ev.bag} now` : `Two more slots in your Use tab: it has ${ev.use} now`);
-        hud.feedText(bag ? `Bag Token: your gear bag holds ${ev.bag} now (${BAG_TOKEN.max + CONFIG.BAG_SIZE} at most).` : `Use Token: your Use tab has ${ev.use} slots now (${USE_SLOTS.max} at most).`);
+        const tab = ev.tab === 'gear' ? 'gear tab' : 'Use tab';
+        hud.rare(`${BAG.per} more slots`, `Your ${tab} holds ${ev.size} now, of ${ev.max}.`);
+        hud.feedText(`${ev.cost === 1 ? 'A Bag Expansion Token' : `${ev.cost} Bag Expansion Tokens`} spent: your ${tab} holds ${ev.size} (${ev.left} token${ev.left === 1 ? '' : 's'} left).`);
         sfx.questDone && sfx.questDone();
+        if (mode === 'gear') inventory.render(world);
         if (world.mode === 'explore') persist();
         break;
       }
+      case 'bagMaxed':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.hint(`Every slot of your ${ev.tab === 'gear' ? 'gear tab' : 'Use tab'} is open: ${BAG.max}.`, 5);
+        break;
+      case 'tokenBack':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        later(2200, () => hud.rare('Your bags are bigger', `Both tabs start at ${BAG.base} slots now and grow to ${BAG.max}. ${ev.n === 1 ? 'A Bag Expansion Token is' : `${ev.n} Bag Expansion Tokens are`} in your Use tab: for the tokens you had spent, and the jobs you have taken.`));
+        if (world.mode === 'explore') persist();
+        break;
+      case 'eventGoods':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.feedText(`From the event: ${ev.herb} Wishbloom (a provisioner brews it into potions) and ${ev.sand} Recasting Sand.${ev.lost > 0 ? ` No room in your Use tab for ${ev.lost} more Wishbloom.` : ''}`);
+        hintOnce('wishbloom', 'Wishbloom: a herb that world events give. Any town\'s provisioner brews one into two Health Potions, or one and two potions into a Greater. It sits in your Use tab.', 9);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'festBar': // the festival's bar filled (or a boss beaten for the first time today)
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        if (ev.paid > 0) { sfx.pickup(1); hud.feedText(`Festival bar filled: +${ev.paid} Frostlight Lanterns (${ev.today} of ${ev.cap} from the bar today).${ev.today >= ev.cap ? ' That is all the bar gives today.' : ''}`); }
+        else if (ev.boss) hud.feedText(`${ev.boss}, for the first time today: the festival bar is at ${ev.bar} of ${ev.need}.`);
+        festivalButton();
+        if (mode === 'festival') renderFestival();
+        break;
+      case 'festLimit':
+        sfx.denied();
+        hud.hint(`${ev.name}: you have bought all ${ev.limit} this festival has for this hero. The next event brings more.`, 6);
+        break;
       case 'milestone': { // (1.93) every tenth level: its gift, said in the middle of the screen once the level's banner has gone
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        const got = [ev.item ? ev.item.name : null, `${ev.sand} Recasting Sand`, `${ev.gold.toLocaleString('en-US')} gold`, ev.ward ? 'an Anvil Ward' : null].filter(Boolean).join(' · ');
+        const got = [ev.item ? ev.item.name : null, `${ev.sand} Recasting Sand`, `${ev.gold.toLocaleString('en-US')} gold`, ev.ward ? 'an Anvil Ward' : null, ev.token ? 'a Bag Expansion Token' : null].filter(Boolean).join(' · ');
         const then = nextMilestone(p);
         later(2600, () => { hud.rare(`Level ${ev.level} milestone`, got); sfx.questDone && sfx.questDone(); });
         if (ev.title && TITLE_BY_ID[ev.title]) hud.feedText(`A new title: ${TITLE_BY_ID[ev.title].name}. Wear it from the emote wheel.`);
@@ -10364,7 +10403,7 @@ function start(hot = {}) {
       }
       case 'milestoneBack': // (1.93) a hero from before milestones: what its level was already past, made good once
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        later(1500, () => hud.rare('Level milestones', `Every tenth level gives a gift now. For the ${ev.n} you were already past: ${ev.sand} Recasting Sand${ev.ward ? `, ${ev.ward > 1 ? `${ev.ward} Anvil Wards` : 'an Anvil Ward'}` : ''} and ${ev.gold.toLocaleString('en-US')} gold.`));
+        later(1500, () => hud.rare('Level milestones', `Every tenth level gives a gift now. For the ${ev.n} you were already past: ${ev.sand} Recasting Sand${ev.ward ? `, ${ev.ward > 1 ? `${ev.ward} Anvil Wards` : 'an Anvil Ward'}` : ''}${ev.token ? `, ${ev.token > 1 ? `${ev.token} Bag Expansion Tokens` : 'a Bag Expansion Token'}` : ''} and ${ev.gold.toLocaleString('en-US')} gold.`));
         if (world.mode === 'explore') persist();
         break;
       case 'regionDone': { // (1.93) a region's log finished: its title, and what it pays

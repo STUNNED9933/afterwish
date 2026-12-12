@@ -11,21 +11,47 @@
 // So potions carried are how long a hero can stay out, not how many can be drunk in one fight. They are found on
 // enemies and in chests, bought from a town's provisioner, and brewed there into Greater ones.
 //
-// The Use tab has a few slots; each holds one kind, stacked. A Use Token adds slots; a Bag Token adds gear-bag slots.
-// Tokens come from world events (a meteor, a shrine, a Breach seen through) and the festival stall: never bought with
-// money, and each is used the moment it is got. Only data and small pure helpers; the doing is in World.
+// (1.99) The bags, as MapleStory has them. Ko Ko, 13 December 2026: "i would like the bag system to be just like
+// maplestory ... Bag expand tokens found in use. Use tab same as gear tab but need more bag expand tokens to expand.
+// (48 default slots in both gears and use tab, up to 256). Bag expand tokens to be rarely, mostly from limited time
+// events (not the world events) so plays will come back and participate when new events drop. world events can just
+// be for materials to do alchemy and craft potions or resources for gear stat reroll". And: "each class will always
+// start with 48 ... slots shared by class not account".
+//   - The gear tab and the Use tab each start at BAG.base slots and grow to BAG.max, BAG.per at a time.
+//   - One Bag Expansion Token, an item in the Use tab: the gear tab takes BAG.cost.gear of them for each BAG.per
+//     slots, the Use tab BAG.cost.use.
+//   - Tokens come from a limited-time event's shop (so many a hero an event: sim/festival.js) and one at each of
+//     the Second, Third and Fourth Job (sim/milestones.js), as MapleStory gives slots on job advancement. Never
+//     from a world event, and never for money.
+//   - A world event gives Wishbloom (the herb a provisioner brews potions from) and Recasting Sand.
+// A hero's bags are that hero's: each class has its own save, so each starts at 48 whatever another class has.
+// Only data and small pure helpers; the doing is in World.
 import { CONFIG } from '../config.js';
 
 export const USE = {
   potion: { name: 'Health Potion', heal: 0.35, stack: 20, color: '#ff6a7a', desc: 'Heals 35% of your health when drunk from the belt. Carried here, it refills your belt a few seconds after a fight.' },
-  greater: { name: 'Greater Health Potion', heal: 0.55, stack: 20, color: '#ffb04a', desc: "Heals 55% of your health. Brewed by a town's provisioner from two Health Potions and a little scrap; Storied enemies and bosses carry one now and then." },
+  greater: { name: 'Greater Health Potion', heal: 0.55, stack: 20, color: '#ffb04a', desc: "Heals 55% of your health. Brewed by a town's provisioner from two Health Potions and a Wishbloom; Storied enemies and bosses carry one now and then." },
+  // (1.99) what a provisioner brews with, and what opens bag slots
+  herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's provisioner brews it into potions. World events give it: a meteor, a shrine, a Breach seen through." },
+  token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From a limited-time event\'s shop, and one at each of the Second, Third and Fourth Job.' },
 };
 export const USE_IDS = Object.keys(USE);
+/** (1.99) The kinds the belt can hold: the ones that heal. */
+export const DRINK_IDS = USE_IDS.filter((id) => USE[id].heal > 0);
+/**
+ * (1.99) The bags: the gear tab and the Use tab each start at `base` slots and grow to `max`, `per` at a time; `cost`:
+ * Bag Expansion Tokens for each `per` slots.
+ */
+export const BAG = { base: 48, max: 256, per: 8, cost: { gear: 1, use: 2 } };
+/** (1.99) What a world event seen through gives a hero who was fully part of it: Wishbloom, and Sand as a boss gives. */
+export const EVENT_GOODS = { herb: 4, sand: 3 };
+/** (1.99) What a token spent before 1.99 opened: a Bag Token four gear slots, a Use Token two. Each comes back as a token. */
+export const OLD_TOKEN = { bag: 4, use: 2 };
 
-/** The Use tab's slots: `base` to start, `per` more for each Use Token, `max` at most. */
-export const USE_SLOTS = { base: 4, per: 2, max: 12 };
-/** The gear bag: `per` more slots for each Bag Token, `max` more at most (on top of CONFIG.BAG_SIZE). */
-export const BAG_TOKEN = { per: 4, max: 24 };
+/** The Use tab's slots ((1.99) the same as the gear tab's: sim BAG). */
+export const USE_SLOTS = { base: BAG.base, per: BAG.per, max: BAG.max };
+/** The most a tab can gain from tokens. */
+export const BAG_PLUS_MAX = BAG.max - BAG.base;
 /** The belt out in the world: `wait` seconds after the last blow given or taken, then one draught every `every`. */
 export const BELT = { wait: 5, every: 1.5 };
 /** What a new hero (and a hero from before) starts with. */
@@ -37,13 +63,14 @@ export const USE_START = { potion: 5 };
 export const USE_DROP = { foe: 0.03, near: 8, elite: 0.25, storiedGreater: 0.25, boss: { potion: 2, greater: 1 } };
 /** A chest that fills the belt also holds these. */
 export const USE_CHEST = { gilded: { potion: 1 }, radiant: { potion: 2, greater: 1 } };
-/** A world event seen through: the chance of a token (the first one a hero sees through always gives one). */
-export const TOKEN = { chance: 0.15 };
 
 /** A Health Potion's price at a provisioner, in gold, for a hero of this level. */
 export const potionPrice = (level) => 20 + 3 * Math.max(1, Math.floor(level || 1));
-/** Brewing one Greater Health Potion: Health Potions and scrap. */
-export const BREW = { potions: 2, scrap: (level) => 5 + Math.floor(Math.max(1, level || 1) / 5) };
+/**
+ * (1.99) Brewing at a provisioner, with Wishbloom (it was scrap, which is plentiful): one Wishbloom makes two Health
+ * Potions; two Health Potions and a Wishbloom make a Greater one.
+ */
+export const BREW = { potion: { herb: 1, makes: 2 }, greater: { potions: 2, herb: 1 }, potions: 2 };
 
 /** How many slots this hero's Use tab has. */
 export const useSlots = (p) => Math.min(USE_SLOTS.max, USE_SLOTS.base + ((p && p.usePlus) || 0));
@@ -101,7 +128,7 @@ export function cleanUse(list, slots) {
 /** The kind the belt draws next: what is on it while any is left, else the hero's choice if carried, else whatever is. */
 export function beltKindNext(p) {
   if (p.potions > 0 && USE[p.potionKind]) return p.potionKind;
-  if (USE[p.beltPref] && useCount(p, p.beltPref) > 0) return p.beltPref;
-  return USE_IDS.find((id) => useCount(p, id) > 0) || null;
+  if (USE[p.beltPref] && USE[p.beltPref].heal && useCount(p, p.beltPref) > 0) return p.beltPref;
+  return DRINK_IDS.find((id) => useCount(p, id) > 0) || null;
 }
 export const BELT_SIZE = () => CONFIG.MAX_POTIONS;

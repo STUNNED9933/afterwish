@@ -376,7 +376,29 @@ body.beyond #level-badge { color: #e8d6ff; border-color: #b07aff; box-shadow: 0 
 #stats { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 15px; }
 #stats dt { color: var(--muted); white-space: nowrap; }
 #stats dd { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
-#bag { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+/* (1.99) the bags as MapleStory has them: eight slots a row (a Bag Expansion Token opens a row), the rows past the
+   first six scrolled to, and the locked rows crossed out. The Use tab is the same grid. */
+#bag, .use-slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-height: min(46vh, 420px); overflow-y: auto; padding: 2px 4px 2px 2px; scrollbar-width: thin; }
+.cell.locked { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px); border-style: dashed; opacity: 0.6; }
+.cell.locked::before, .cell.locked::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; height: 1.5px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; }
+.cell.locked::before { transform: rotate(45deg); }
+.cell.locked::after { transform: rotate(-45deg); }
+.bag-more { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.bag-more .bm-size b { color: var(--bone); font-variant-numeric: tabular-nums; }
+.bag-more .bm-add { padding: 4px 10px; }
+.bag-more .bm-note { font-size: 12px; }
+.use-cell { color: var(--c, var(--line)); font: inherit; }
+.use-cell.has { cursor: pointer; border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: inset 0 0 12px -4px var(--c); }
+.use-cell.has:hover, .use-cell.has:focus-visible { background: rgba(255, 255, 255, 0.08); outline: none; }
+.use-cell.belt { outline: 2px solid var(--c); outline-offset: -2px; }
+.use-cell .use-ico { grid-area: auto; width: 42%; height: 54%; }
+.use-cell .use-ico.g-token { width: 52%; }
+.use-cell .use-n { position: absolute; right: 3px; bottom: 1px; font: 700 12px var(--body); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; }
+/* a leaf (Wishbloom) and a token, in place of a flask */
+.use-ico.g-leaf { border-radius: 2px 60% 2px 60%; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 70%, #fff) 0 50%, var(--c) 50% 100%); transform: rotate(-8deg); }
+.use-ico.g-leaf::before { display: none; }
+.use-ico.g-token { border-radius: 50%; aspect-ratio: 1; height: auto; background: radial-gradient(circle at 50% 50%, transparent 0 26%, var(--c) 27% 100%); }
+.use-ico.g-token::before { display: none; }
 .cell {
   position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 0;
   background: var(--slate); border: 1px solid var(--line); border-radius: 5px; color: var(--rarity, var(--line));
@@ -3956,7 +3978,6 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 .bag-tab span { font-weight: 400; font-size: 12px; margin-left: 4px; }
 .bag-tab.on { background: rgba(242, 200, 96, 0.12); border-color: rgba(242, 200, 96, 0.55); color: var(--bone); }
 .bag-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.use-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .use-slot { position: relative; min-height: 58px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); display: grid; grid-template-columns: 26px 1fr auto; grid-template-areas: 'ico name n' 'ico belt belt'; column-gap: 8px; align-items: center; padding: 8px 10px; color: var(--bone); text-align: left; font: inherit; }
 .use-slot.has { cursor: pointer; border-color: color-mix(in srgb, var(--c) 55%, transparent); }
 .use-slot.has:hover, .use-slot.has:focus-visible { background: rgba(255, 255, 255, 0.08); outline: none; }
@@ -3975,13 +3996,14 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 .goods { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 10px; }
 .goods-h { margin: 0 0 8px; font: 600 16px var(--display, var(--body)); color: var(--bone); display: flex; align-items: baseline; gap: 10px; }
 .goods-h small { font: 400 12px var(--body); color: var(--muted); }
-.goods-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 8px 0; }
+/* (1.99) the buttons under the words: with Buy and Brew there are four, and beside the words they squeezed them to a column */
+.goods-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-items: center; padding: 8px 0; }
 .goods-row > .use-ico { grid-area: auto; }
 .goods-row > div:nth-child(2) { display: grid; gap: 2px; }
 .goods-row b { font-size: 14px; }
 .goods-row span { font-size: 12px; color: #cfd6e6; }
 .goods-row em { font-style: normal; font-size: 12px; color: var(--muted); }
-.goods-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.goods-btns { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
 .goods-btns button { padding: 5px 10px; font-size: 13px; }
 .goods-note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 /* (1.93) a region's log, under its map */
@@ -4026,3 +4048,10 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 .vault-row button.temper { border-color: rgba(255, 154, 138, 0.5); }
 .imprints .imprint-btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 .imprints .imprint-btns button { white-space: nowrap; }
+/* (1.99) the festival's bar */
+.fest-bar { position: relative; height: 22px; border-radius: 11px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(160, 210, 255, 0.35); overflow: hidden; margin: 4px 0 6px; }
+.fest-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #4a8ad0, #9fe6ff); border-radius: 11px; transition: width 0.3s; }
+.fest-bar.full i { background: linear-gradient(90deg, #6a7a8a, #a8b4c0); }
+.fest-bar span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 12px var(--body); color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+.fest-bar-note { margin: 0 0 10px; font-size: 12.5px; color: #cfd6e6; line-height: 1.45; }
+.fest-bar-note b { color: var(--bone); }

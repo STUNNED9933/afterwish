@@ -24,7 +24,7 @@ ok(MILESTONES.length === 10 && MILESTONES.every((M, i) => M.level === (i + 1) * 
 ok(MILESTONES.every((M) => M.rarity >= 4 && M.rarity <= 6 && M.sand > 0 && M.gold > 0) && MILESTONES.every((M, i) => !i || (M.sand > MILESTONES[i - 1].sand && M.gold > MILESTONES[i - 1].gold)), 'each gives gear of a set rarity, Sand and gold, more each time');
 ok([30, 60, 100].every((L) => MILESTONE_AT[L].rarity === 6 && MILESTONE_AT[L].title && MILESTONE_AT[L].job) && MILESTONE_AT[10].job === 'First Job' && MILESTONES.filter((M) => M.title).length === 3, 'the Second, Third and Fourth Job levels give an Immortal and a title');
 ok(MILESTONE_AT[50].ward === 1 && MILESTONE_AT[100].ward === 1 && MILESTONES.filter((M) => M.ward).length === 2, 'an Anvil Ward at 50 and at 100');
-ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold and a title/.test(milestoneSays(MILESTONE_AT[30])) && /a Mythic piece.*2 Recasting Sand and 600 gold/.test(milestoneSays(MILESTONE_AT[10])), 'what one gives, in a sentence', milestoneSays(MILESTONE_AT[30]));
+ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold, a Bag Expansion Token and a title/.test(milestoneSays(MILESTONE_AT[30])) && /a Mythic piece.*2 Recasting Sand and 600 gold/.test(milestoneSays(MILESTONE_AT[10])), 'what one gives, in a sentence', milestoneSays(MILESTONE_AT[30]));
 
 // ---- a new hero
 {

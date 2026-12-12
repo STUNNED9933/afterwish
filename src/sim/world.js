@@ -89,13 +89,13 @@ import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, L
 import { rollTearwoven } from './items.js';
 import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
 import { FIELD_BOSSES, fieldOn, fieldLevel, fieldWait, fieldKind, ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
-import { USE, USE_IDS, USE_SLOTS, BAG_TOKEN, BELT, USE_START, USE_DROP, USE_CHEST, TOKEN, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from './consumables.js'; // (1.94)
+import { USE, DRINK_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, BELT, USE_START, USE_DROP, USE_CHEST, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from './consumables.js'; // (1.94)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
-import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
+import { festivalOn, stallOpen, FEST_BAR, festInRange, festLeft, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
@@ -895,11 +895,13 @@ export class World {
       regionsDone: Array.isArray(save?.regionsDone) ? save.regionsDone.filter((r) => r === 'votum' || REGION_PRIZE[r]) : [],
       // (1.94) the Use tab (sim/consumables.js): what is carried, the slots Use Tokens and Bag Tokens have added, which
       // kind the belt asks for, how many of the belt's draughts are Greater ones, and whether a token has been had
-      usePlus: Math.max(0, Math.min(USE_SLOTS.max - USE_SLOTS.base, Math.floor(Number(save?.usePlus) || 0))),
-      bagPlus: Math.max(0, Math.min(BAG_TOKEN.max, Math.floor(Number(save?.bagPlus) || 0))),
-      beltPref: USE[save?.beltPref] ? save.beltPref : 'potion',
+      // (1.99) slots opened with Bag Expansion Tokens, in each tab: whole rows of BAG.per. A save from before 1.99
+      // (no `bag199`) starts both again at nothing: 48 is as many as anyone had, and its tokens come back (below).
+      usePlus: save?.bag199 ? Math.max(0, Math.min(BAG_PLUS_MAX, Math.floor((Number(save.usePlus) || 0) / BAG.per) * BAG.per)) : 0,
+      bagPlus: save?.bag199 ? Math.max(0, Math.min(BAG_PLUS_MAX, Math.floor((Number(save.bagPlus) || 0) / BAG.per) * BAG.per)) : 0,
+      bag199: true,
+      beltPref: USE[save?.beltPref] && USE[save.beltPref].heal ? save.beltPref : 'potion',
       beltGreater: Math.max(0, Math.min(CONFIG.MAX_POTIONS, Math.floor(Number(save?.beltGreater) || 0))),
-      tokenHad: !!save?.tokenHad,
       // (1.95) field bosses (sim/fieldboss.js): how many times each has been beaten, and how many more enemies
       // before each comes back for this hero
       fieldKills: cleanCounts(save?.fieldKills, FIELD_BOSSES), fieldWait: cleanCounts(save?.fieldWait, FIELD_BOSSES),
@@ -930,7 +932,7 @@ export class World {
     };
     if (save) {
       for (const slot of SLOTS) p.equipped[slot] = migrateItem(save.equipped?.[slot] || null);
-      p.bag = (save.bag || []).slice(0, CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets')).map(migrateItem); // (0.30: rarity names moved)
+      p.bag = (save.bag || []).slice(0, this.bagSize(p)).map(migrateItem); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
       for (const slot of SLOTS) {
         // (0.75) Eternal pieces from before 0.75 made over with every stat, at ten times a made Immortal
         remakeEternal(p.equipped[slot], this.cls);
@@ -1024,6 +1026,13 @@ export class World {
     }
     // (1.94) what is carried in the Use tab; a new hero, and a hero from before there was one, starts with a few potions
     p.use = Array.isArray(save?.use) ? cleanUse(save.use, useSlots(p)) : Object.entries(USE_START).map(([id, n]) => ({ id, n }));
+    if (save && !save.bag199) {
+      // (1.99) a hero from before: each Bag Token and Use Token it had spent comes back as a Bag Expansion Token, and so
+      // does one for each job milestone already had (a hero with no list yet is paid those with its back pay)
+      const back = Math.floor((Number(save.bagPlus) || 0) / OLD_TOKEN.bag) + Math.floor((Number(save.usePlus) || 0) / OLD_TOKEN.use)
+        + (Array.isArray(p.milestones) ? p.milestones.reduce((n, l) => n + ((MILESTONE_AT[l] && MILESTONE_AT[l].token) || 0), 0) : 0);
+      if (back > 0) { useAdd(p, 'token', back); p.tokenBack = back; } // (said once, by the page, on the first step)
+    }
     this.recalcStats();
     p.hp = p.stats.maxHp;
     p.lsPool = p.stats.maxHp * CONFIG.LIFESTEAL_RATE; // the lifesteal budget starts full
@@ -1378,7 +1387,7 @@ export class World {
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
       fieldKills: Object.keys(p.fieldKills || {}).length ? p.fieldKills : undefined, fieldWait: Object.keys(p.fieldWait || {}).length ? p.fieldWait : undefined, // (1.95)
-      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, beltPref: p.beltPref !== 'potion' ? p.beltPref : undefined, beltGreater: p.beltGreater || undefined, tokenHad: p.tokenHad || undefined, // (1.94)
+      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, bag199: true, beltPref: p.beltPref !== 'potion' ? p.beltPref : undefined, beltGreater: p.beltGreater || undefined, tokenHad: p.tokenHad || undefined, // (1.94)
       regionsDone: p.regionsDone && p.regionsDone.length ? p.regionsDone : undefined, // (1.93)
       bounties: p.bounties,
       bank: p.bank,
@@ -1474,7 +1483,8 @@ export class World {
       else if (c.type === 'imprint') this.imprintPress(c.index, c.slot); // (1.90)
       else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
       else if (c.type === 'useBuy') this.useBuy(c.id, c.n); // (1.94) a provisioner's potions
-      else if (c.type === 'useBrew') this.useBrew(c.n);
+      else if (c.type === 'useBrew') this.useBrew(c.kind === 'potion' ? 'potion' : 'greater', c.n); // (1.99) either kind, with Wishbloom
+      else if (c.type === 'bagExpand') this.bagExpand(c.tab); // (1.99) a Bag Expansion Token spent on a tab
       else if (c.type === 'beltPref') this.beltPrefer(c.id);
       else if (c.type === 'useDrop') this.useDrop(c.index);
       else if (c.type === 'enchant') this.rerollLine(c.slot, c.key, !!c.essence);
@@ -6195,9 +6205,9 @@ export class World {
   // =========================================================================
   // Progression: EXP, loot, inventory
   // =========================================================================
-  /** Bag slots: 24, and more with Deep Pockets (Rebirth, 0.43). */
+  /** Gear-tab slots: 48 ((1.99) it was 24), more with Deep Pockets (Rebirth, 0.43), and eight for each Bag Expansion Token spent on it. */
   bagSize(p = this.player) {
-    return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets') + (p.bagPlus || 0); // (1.94) and four for each Bag Token
+    return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets') + (p.bagPlus || 0);
   }
 
   /**
@@ -6930,7 +6940,7 @@ export class World {
   }
 
   /** Lanterns for what the acting hero just did, and today's jobs. */
-  festivalEvent(kind) {
+  festivalEvent(kind, ctx = {}) {
     const p = this.player;
     if (this.trial || !p.festival || !this.festivalNow() || (kind !== 'cheer' && this.mode !== 'explore')) return;
     const f = p.festival;
@@ -6939,13 +6949,18 @@ export class World {
       f.day = day;
       for (const d of FEST_DAILY) f.prog[d.id] = 0;
       f.paid = [];
+      f.bar = 0; // (1.99) the bar starts again each day
+      f.barPaid = 0;
+      f.bossDay = [];
     }
-    let n = 0;
-    if (kind === 'kill') n = this.rng() < LANTERN.kill ? 1 : 0;
-    else if (kind === 'elite') n = LANTERN.elite;
-    else if (kind === 'boss') n = LANTERN.boss;
-    else if (kind === 'event') n = LANTERN.event;
-    if (n) this.giveMisc('lantern', n);
+    // (1.99) the bar (festival.js FEST_BAR): enemies near the hero's level, and bosses; the first of each boss a day, more
+    const e = ctx.e;
+    if (kind === 'kill' && e && festInRange(e.level, p.level)) this.festBar(e.rare ? FEST_BAR.storied : e.elite ? FEST_BAR.elite : FEST_BAR.kill);
+    else if (kind === 'boss' && e) {
+      const first = !f.bossDay.includes(e.type);
+      if (first) f.bossDay.push(e.type);
+      this.festBar(first ? FEST_BAR.daily : FEST_BAR.boss, first ? e.def.name : null);
+    }
     for (const d of FEST_DAILY) {
       if (d.kind !== kind || f.paid.includes(d.id)) continue;
       f.prog[d.id] = Math.min(d.need, (f.prog[d.id] || 0) + 1);
@@ -6957,6 +6972,27 @@ export class World {
     }
   }
 
+  /**
+   * (1.99) Points for the bar. Each time it fills it pays FEST_BAR.pay lanterns, until FEST_BAR.cap have come from it
+   * today; past that it stays empty until tomorrow. `boss`: the name of a boss beaten for the first time today.
+   */
+  festBar(points, boss = null) {
+    const p = this.player, f = p.festival;
+    if (!(points > 0) || (f.barPaid || 0) >= FEST_BAR.cap) return;
+    f.bar = (f.bar || 0) + points;
+    let paid = 0;
+    while (f.bar >= FEST_BAR.need && (f.barPaid || 0) < FEST_BAR.cap) {
+      f.bar -= FEST_BAR.need;
+      const n = Math.min(FEST_BAR.pay, FEST_BAR.cap - (f.barPaid || 0));
+      f.barPaid = (f.barPaid || 0) + n;
+      paid += n;
+    }
+    if (f.barPaid >= FEST_BAR.cap) f.bar = 0;
+    else f.bar = Math.min(f.bar, FEST_BAR.need - 1);
+    if (paid) p.misc.lantern = (p.misc.lantern || 0) + paid;
+    if (paid || boss) this.emit('festBar', { paid, today: f.barPaid, cap: FEST_BAR.cap, bar: f.bar, need: FEST_BAR.need, boss });
+  }
+
   /** Buy at the festival stall. */
   festBuy(id) {
     const p = this.player;
@@ -6964,15 +7000,18 @@ export class World {
     if (!S || !stallOpen(Date.now(), this.festForce)) return;
     const f = p.festival;
     if (S.once && f.owned.includes(id)) return;
+    if (S.limit && festLeft(f, id) <= 0) return this.emit('festLimit', { id, name: S.name, limit: S.limit }); // (1.99) so many a hero, an event
+    if (S.kind === 'use' && useRoom(p, S.use) < S.n) return this.emit('useFull', { id: S.use });
     if (!((p.misc.lantern || 0) >= S.cost)) return this.emit('cantAfford');
     p.misc.lantern -= S.cost;
     if (S.once) f.owned.push(id);
+    if (S.limit) f.bought[id] = (f.bought[id] || 0) + 1;
     if (S.kind === 'glow') this.unlockGlow(S.glow);
     else if (S.kind === 'sticker' && !p.stickers.includes(S.sticker)) p.stickers.push(S.sticker);
     else if (S.kind === 'dust') p.dust += S.n;
     else if (S.kind === 'misc') p.misc[S.misc] = (p.misc[S.misc] || 0) + S.n;
-    else if (S.kind === 'token') this.tokenGive(S.token); // (1.94)
-    this.emit('festBought', { id, name: S.name });
+    else if (S.kind === 'use') this.giveUse(S.use, S.n, true); // (1.99) into the Use tab: Bag Expansion Tokens, Wishbloom
+    this.emit('festBought', { id, name: S.name, left: S.limit ? festLeft(f, id) : undefined });
   }
 
   /**
@@ -7109,7 +7148,7 @@ export class World {
   }
 
   bossRewards(e, fall = 1) {
-    this.festivalEvent('boss'); // (1.9.4)
+    this.festivalEvent('boss', { e }); // (1.9.4); (1.99) with the boss, for the bar
     const p = this.player;
     if (e.nightmare && e.nmWager > 0) {
       // (1.17) a wagered Nightmare boss: Wishglass, more the higher the wager, and now and then a Starseal
@@ -8656,7 +8695,7 @@ export class World {
         items.push(it);
       }
       this.emit('eventPaid', { kind: ev.kind, fragments, dust, tickets, sigil, item: items[0] || null, items: items.length, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
-      this.tokenFromEvent(); // (1.94) a Bag Token or a Use Token, now and then (the first event seen through: always)
+      this.eventGoods(share); // (1.99) Wishbloom and Recasting Sand (it was a chance of a token: those come from limited-time events now)
     }
     this.use(was);
   }
@@ -9200,7 +9239,7 @@ export class World {
   /** Something a bounty might be waiting for happened (to the acting hero). */
   bountyEvent(kind, ctx = {}) {
     const p = this.player;
-    if (kind === 'kill' || kind === 'elite' || kind === 'event') this.festivalEvent(kind); // (1.9.4)
+    if (kind === 'kill' || kind === 'elite' || kind === 'event') this.festivalEvent(kind, ctx); // (1.9.4)
     if (!p.bounties || this.trial) return;
     let used = false;
     for (const b of p.bounties) {
@@ -12656,11 +12695,11 @@ export class World {
 
   // --- (1.94) The Use tab: potions carried, the belt, tokens (sim/consumables.js) -----------------------------
   /** Put some of a kind in the hero's Use tab; what does not fit is left behind, and said so. */
-  giveUse(id, n = 1) {
+  giveUse(id, n = 1, quiet = false) {
     const p = this.player;
     if (!USE[id] || !(n > 0)) return 0;
     const added = useAdd(p, id, n);
-    this.emit('useGot', { id, n: added, total: useCount(p, id), lost: Math.floor(n) - added });
+    if (!quiet) this.emit('useGot', { id, n: added, total: useCount(p, id), lost: Math.floor(n) - added });
     return added;
   }
 
@@ -12685,7 +12724,7 @@ export class World {
     const p = this.player;
     if (p.dead || this.trial || this.twist === 'dry' || p.possess || this.inTown(p)) return;
     if (this.time - (p.combatAt ?? -1e9) < BELT.wait || this.time - (p.beltAt ?? -1e9) < BELT.every) return;
-    const id = USE[p.beltPref] && useCount(p, p.beltPref) > 0 ? p.beltPref : USE_IDS.find((k) => useCount(p, k) > 0);
+    const id = USE[p.beltPref] && USE[p.beltPref].heal && useCount(p, p.beltPref) > 0 ? p.beltPref : DRINK_IDS.find((k) => useCount(p, k) > 0); // (1.99) only what heals
     if (!id) return;
     if (this.enemies.some((e) => !e.dead && e.def && e.def.boss && e.aggro)) return;
     useTake(p, id, 1);
@@ -12698,7 +12737,7 @@ export class World {
   /** Which kind the belt asks the Use tab for. */
   beltPrefer(id) {
     const p = this.player;
-    if (!USE[id] || p.beltPref === id) return;
+    if (!USE[id] || !USE[id].heal || p.beltPref === id) return; // (1.99) only what heals goes on the belt
     p.beltPref = id;
     this.emit('beltPref', { id });
   }
@@ -12736,21 +12775,36 @@ export class World {
     this.emit('useBought', { id, n, gold: n * price, total: useCount(p, id) });
   }
 
-  /** Brew Greater Health Potions at a provisioner: two Health Potions and a little scrap each. */
-  useBrew(n = 1) {
+  /**
+   * (1.99) Brew at a provisioner, with Wishbloom (it was scrap): `kind` 'potion' makes two Health Potions from one
+   * Wishbloom; 'greater' makes a Greater one from two Health Potions and a Wishbloom. As many as asked for, as there
+   * is the makings for, and as fit.
+   */
+  useBrew(kind = 'greater', n = 1) {
     const p = this.player;
-    if (!this.provisionerHere()) return;
-    const scrap = BREW.scrap(p.level);
-    n = Math.max(1, Math.min(USE.greater.stack, Math.floor(Number(n) || 1)));
-    n = Math.min(n, Math.floor(useCount(p, 'potion') / BREW.potions), Math.floor((p.scrap || 0) / scrap));
-    if (n <= 0) return this.emit('cantAfford', { id: 'greater' });
-    // the potions go in first, so the slot they leave is there for what is brewed
-    useTake(p, 'potion', n * BREW.potions);
+    if (!this.provisionerHere() || (kind !== 'potion' && kind !== 'greater')) return;
+    n = Math.max(1, Math.min(USE[kind].stack, Math.floor(Number(n) || 1)));
+    if (kind === 'potion') {
+      const R = BREW.potion;
+      n = Math.min(n, Math.floor(useCount(p, 'herb') / R.herb));
+      if (n <= 0) return this.emit('cantAfford', { id: 'potion', herb: true });
+      // the Wishbloom goes in first, so a slot it leaves is there for what is brewed
+      useTake(p, 'herb', n * R.herb);
+      const made = Math.min(n, Math.floor(useRoom(p, 'potion') / R.makes));
+      if (made < n) useAdd(p, 'herb', (n - made) * R.herb); // no room for all of it: that Wishbloom is put back
+      if (made <= 0) return this.emit('useFull', { id: 'potion' });
+      useAdd(p, 'potion', made * R.makes);
+      return this.emit('useBrewed', { id: 'potion', n: made * R.makes, herb: made * R.herb, total: useCount(p, 'potion') });
+    }
+    const R = BREW.greater;
+    n = Math.min(n, Math.floor(useCount(p, 'potion') / R.potions), Math.floor(useCount(p, 'herb') / R.herb));
+    if (n <= 0) return this.emit('cantAfford', { id: 'greater', herb: useCount(p, 'herb') < R.herb });
+    useTake(p, 'potion', n * R.potions);
+    useTake(p, 'herb', n * R.herb);
     const made = useAdd(p, 'greater', n);
-    if (made < n) useAdd(p, 'potion', (n - made) * BREW.potions); // no room for all of it: those potions are put back
+    if (made < n) { useAdd(p, 'potion', (n - made) * R.potions); useAdd(p, 'herb', (n - made) * R.herb); } // no room for all of it: put back
     if (made <= 0) return this.emit('useFull', { id: 'greater' });
-    p.scrap -= made * scrap;
-    this.emit('useBrewed', { n: made, scrap: made * scrap, total: useCount(p, 'greater') });
+    this.emit('useBrewed', { id: 'greater', n: made, herb: made * R.herb, total: useCount(p, 'greater') });
   }
 
   /** Throw a stack away, to free its slot. */
@@ -12761,30 +12815,33 @@ export class World {
     this.emit('useDropped', { id: s.id, n: s.n });
   }
 
-  /** Which token this hero can still use: the kind with more left to gain (a Bag Token first), or null: both full. */
-  tokenWanted(p = this.player) {
-    const bag = (p.bagPlus || 0) < BAG_TOKEN.max, use = useSlots(p) < USE_SLOTS.max;
-    if (bag && use) return (p.bagPlus || 0) / BAG_TOKEN.max <= (useSlots(p) - USE_SLOTS.base) / (USE_SLOTS.max - USE_SLOTS.base) ? 'bag' : 'use';
-    return bag ? 'bag' : use ? 'use' : null;
-  }
-
-  /** A token, used the moment it is got: four more gear-bag slots, or two more Use slots. */
-  tokenGive(kind) {
+  /**
+   * (1.99) Spend Bag Expansion Tokens from the Use tab on a tab: `tab` 'gear' or 'use'. BAG.per more slots, for good,
+   * for BAG.cost[tab] tokens, up to BAG.max in that tab.
+   */
+  bagExpand(tab) {
     const p = this.player;
-    if (kind === 'bag' && (p.bagPlus || 0) < BAG_TOKEN.max) p.bagPlus = Math.min(BAG_TOKEN.max, (p.bagPlus || 0) + BAG_TOKEN.per);
-    else if (kind === 'use' && useSlots(p) < USE_SLOTS.max) p.usePlus = Math.min(USE_SLOTS.max - USE_SLOTS.base, (p.usePlus || 0) + USE_SLOTS.per);
-    else return false;
-    p.tokenHad = true;
-    this.emit('token', { kind, bag: this.bagSize(p), use: useSlots(p) });
-    return true;
+    if (this.trial || (tab !== 'gear' && tab !== 'use')) return;
+    const key = tab === 'gear' ? 'bagPlus' : 'usePlus', cost = BAG.cost[tab], have = useCount(p, 'token');
+    if ((p[key] || 0) >= BAG_PLUS_MAX) return this.emit('bagMaxed', { tab });
+    if (have < cost) return this.emit('cantAfford', { id: 'token', tab, need: cost, have });
+    useTake(p, 'token', cost);
+    p[key] = Math.min(BAG_PLUS_MAX, (p[key] || 0) + BAG.per);
+    this.emit('bagExpanded', { tab, cost, size: tab === 'gear' ? this.bagSize(p) : useSlots(p), max: BAG.max, left: useCount(p, 'token') });
   }
 
-  /** A world event seen through: the first always gives a token; after that TOKEN.chance (its own luck). */
-  tokenFromEvent() {
-    const p = this.player, kind = this.tokenWanted(p);
-    if (!kind || this.trial) return;
-    const r = this.streamRng('token', (this.tokenN = (this.tokenN || 0) + 1));
-    if (!p.tokenHad || r() < TOKEN.chance) this.tokenGive(kind);
+  /**
+   * (1.99) What a world event seen through gives besides its own pay: Wishbloom to brew with, and Recasting Sand as
+   * a boss of the hero's level gives (it was: a chance of a token). `share`: how much of it was this hero's doing.
+   */
+  eventGoods(share = 1) {
+    const p = this.player;
+    if (this.trial) return;
+    const k = Math.max(0, Math.min(1, share));
+    const herb = Math.max(1, Math.round(EVENT_GOODS.herb * k)), sand = Math.max(1, Math.round(EVENT_GOODS.sand * sandFor(p.level, 1) * k));
+    const got = this.giveUse('herb', herb, true);
+    this.giveMisc('sand', sand);
+    this.emit('eventGoods', { herb: got, lost: herb - got, sand });
   }
 
   /**
@@ -12804,8 +12861,9 @@ export class World {
     this.giveItem(item);
     this.giveMisc('sand', M.sand);
     if (M.ward) this.giveMisc('ward', M.ward);
+    if (M.token) this.giveUse('token', M.token, true); // (1.99) a Bag Expansion Token with the Second, Third and Fourth Job
     p.gold += M.gold;
-    this.emit('milestone', { level, item, slot, sand: M.sand, gold: M.gold, ward: M.ward || 0, title: M.title || null, job: M.job || null });
+    this.emit('milestone', { level, item, slot, sand: M.sand, gold: M.gold, ward: M.ward || 0, title: M.title || null, job: M.job || null, token: M.token || 0 });
   }
 
   /**
@@ -12816,14 +12874,19 @@ export class World {
   lookForwardStep(dt) {
     const p = this.player;
     if (this.trial) return;
+    if (p.tokenBack) { // (1.99) said once: the tokens a hero from before was given back
+      this.emit('tokenBack', { n: p.tokenBack, total: useCount(p, 'token') });
+      p.tokenBack = 0;
+    }
     if (!Array.isArray(p.milestones)) {
       const O = milestonesOwed(p.level);
       p.milestones = O.had;
       if (O.had.length) {
         this.giveMisc('sand', O.sand);
         if (O.ward) this.giveMisc('ward', O.ward);
+        if (O.token) this.giveUse('token', O.token, true); // (1.99)
         p.gold += O.gold;
-        this.emit('milestoneBack', { n: O.had.length, sand: O.sand, gold: O.gold, ward: O.ward });
+        this.emit('milestoneBack', { n: O.had.length, sand: O.sand, gold: O.gold, ward: O.ward, token: O.token });
       }
     }
     if (this.ticks % 30) return; // (no timer kept on the hero: a field that changed every step would ride every snapshot)
@@ -15167,7 +15230,7 @@ export class World {
     p.idleWarned = false;
     if (this.mode === 'explore' && !this.trial && !e.def.summon) {
       // Bounties and fragments (0.33)
-      if (!e.def.thief && !e.def.boss) this.bountyEvent('kill', { map: this.map.id });
+      if (!e.def.thief && !e.def.boss) this.bountyEvent('kill', { map: this.map.id, e }); // (1.99) with the enemy, for the festival's bar
       if (!e.tide) this.keepEvent(e.def.boss ? 'boss' : 'kill', { map: this.map.id, type: e.type }); // (0.80) the Wishkeep's pilgrimages
       if (e.elite && !e.rare && !e.def.boss) this.bountyEvent('elite');
       if (e.rare) {

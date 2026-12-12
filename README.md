@@ -160,6 +160,48 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The bags as MapleStory has them, and an event shop with limits (1.99)
+
+Ko Ko, 13 December: "i would like the bag system to be just like maplestory ... Bag expand tokens found in use. Use tab
+same as gear tab but need more bag expand tokens to expand. (48 default slots in both gears and use tab, up to 256).
+Bag expand tokens to be rarely, mostly from limited time events (not the world events) ... world events can just be
+for materials to do alchemy and craft potions or resources for gear stat reroll". Then: "each class will always start
+with 48 ... slots shared by class not account ... the limited events should have a limit to how many tokens they can
+buy ... The event currency can be earned by filling resource bars (via killing mobs in level range and bosses, with
+more from daily bosses) up to a cap every day". And: "please follow maplestory's current example if there are any
+doubts".
+- **Both tabs start at 48 slots and grow to 256.** The gear tab was 24 (48 at most), the Use tab 4 (12 at most). Both
+  are drawn the same way now: a grid eight slots wide, the next two rows crossed out, and under it the count, your
+  tokens and an Add 8 slots button.
+- **One Bag Expansion Token**, an item in the Use tab. Eight more gear slots cost one, eight more Use slots cost two:
+  26 tokens fill the gear tab, 52 the Use tab.
+- **Each class's hero has its own bags and its own tokens.** They are in that class's save, so a new class starts at
+  48 whatever another has.
+- **Where tokens come from.** The event shop: 10 a hero in one event, 30 lanterns each, counted for each class
+  apart, so a second class can buy its ten after the first has bought out. And one with each of the Second, Third
+  and Fourth Job (MapleStory gives bag slots on job advancement). World events give none now. So the gear tab takes
+  three events to fill and both tabs eight.
+- **The event shop has limits.** Beside the token: 5 Recasting Sand (40 lanterns, 20 an event), an Anvil Ward (150,
+  3 an event) and 5 Wishbloom (15, 20 an event). The token is the cheapest of them. The keepsakes are bought once, as
+  before; Tearglass, Immortal Fragments and Wishdust have no limit.
+- **Lanterns come from a bar now**, not from chance (it was 6% a kill, one an elite, five a boss, with no cap). An
+  enemy within 20 levels of you, above or below, fills it by 1; an elite by 5; a Storied enemy by 10; a boss by 25;
+  the first time you beat each boss in a day, by 100. Each time it reaches 100 it pays 10 lanterns, up to 100 lanterns
+  a day. The day's four small jobs still pay their 36. The Festival window shows the bar and what is left to buy.
+- **World events give Wishbloom and Recasting Sand**: four Wishbloom and as much Sand as a boss of your level, for
+  a hero fully part of it. Wishbloom is a herb in the Use tab. A provisioner brews one into two Health Potions, or one
+  with two Health Potions into a Greater. Brewing no longer takes scrap.
+- **Nobody loses anything.** A hero from before has 48 in both tabs, which is at least what it had. Every Bag Token
+  and Use Token it had spent comes back as a Bag Expansion Token, with one more for each of the Second and Third Job
+  it has already taken; it is told once. The festival's two old tokens are off the stall.
+- **A bug this found, from 1.94.** Loading a hero kept only the first 24 pieces in the gear tab, whatever a Bag Token
+  had added: pieces past the 24th were lost on the next load. Every slot is kept now.
+- **Where I followed MapleStory, and where I chose.** From MapleStory: slots a class's own; eight slots a coupon; a
+  shop limit on each item; currency from monsters within 20 levels and from bosses, with a daily cap. Mine to change:
+  the numbers (10 tokens an event, 30 lanterns, the bar's 100 a day), the name Wishbloom, one token type for both
+  tabs as you asked (MapleStory has one coupon a tab), and the three job tokens.
+- `test/bags.test.mjs` (62), `test/use.test.mjs` (60).
+
 ### A trial for the Second Job and the Third (1.98)
 
 The plan Ko Ko agreed on 12 December: "Each advancement is a visit to a master, a short trial, and then every skill

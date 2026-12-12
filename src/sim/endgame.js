@@ -2,7 +2,7 @@
 // Only data and small pure helpers live here; the World (world.js) uses them.
 
 import { CONFIG } from '../config.js';
-import { expToNext } from './defs.js';
+import { expToNext, levelPace, LEVEL_PACE_188 } from './defs.js';
 
 /**
  * World tiers. Beating The Unmade on a tier unlocks the next. From tier II every map out in
@@ -170,11 +170,21 @@ export const WISH_IDS = Object.keys(WISH_STATS);
 /** EXP for the next Wishborne level (a little more each time). */
 /** (1.8) EXP for the next Beyond level (levels 101 to 200, earned in Lacuna). */
 export function beyondNeed(b) {
-  return Math.round(expToNext(CONFIG.MAX_LEVEL - 1) * 10 * (1 + 0.04 * b)); // about 4 minutes of Lacuna for 101, 20 for 200
+  return Math.round(capExp() * 10 * (1 + 0.04 * b)); // about 4 minutes of Lacuna for 101, 20 for 200
 }
 
 export function wishNeed(w) {
-  return Math.round(expToNext(CONFIG.MAX_LEVEL - 1) * 0.6 * (1 + 0.03 * w));
+  return Math.round(capExp() * 0.6 * (1 + 0.03 * w));
+}
+
+/**
+ * (1.94.1) What the last level before the cap needed before the climb to 100 was timed again in 1.92. Wishborne and
+ * Beyond levels are priced in it, and 1.92 was about the road to 100: without this every level past 100 (and so the
+ * Fourth Job, which waits on 1,000 Wishborne levels) took 4.4 times as long as the day before, which nobody asked for.
+ */
+export function capExp() {
+  const L = CONFIG.MAX_LEVEL - 1;
+  return (expToNext(L) * levelPace(L, LEVEL_PACE_188)) / levelPace(L);
 }
 
 /**

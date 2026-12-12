@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Past level 100, levels cost what they did (1.94.1)
+
+My mistake in 1.92.0, found while planning levels 101 to 200. Wishborne and Beyond levels are priced as a share of
+what level 99 needs. 1.92.0 re-timed the road to 100, which raised that number 4.4 times, so from 1.92.0 to 1.94.0
+every level past 100 took 4.4 times as long as the day before. The Fourth Job waits on 1,000 Wishborne levels, so it
+was 4.4 times further away too. Nobody asked for that and nobody was online to meet it.
+- **Wishborne and Beyond levels need what they needed before 1.92.0 (endgame.js capExp).** Nothing a hero had is
+  changed: their bars were never converted, so they are where they were.
+- Quests handed in at level 100 pay about half the Wishborne EXP they did before 1.92.0 (a quest is half a level's
+  share now, where it was four). Left as it is: say if you want it back.
+- Tests: test/pace.test.mjs (37).
+- **Also here, and used by nothing: the plan for the one conversion** (rebirth removed, Wishborne and Beyond levels
+  become real levels 101 to 200). `src/sim/convert200.js` is the redesign doc's conversion table as code;
+  `tools/convert/dryrun.mjs` runs it over saves and reports what each hero would keep and lose, with Combat Power
+  before and after; `docs/design/convert-200-dryrun.md` is the report for six example heroes. No save is touched:
+  the game and the server do not import it (test/convert200.test.mjs, 27, checks that too). Ko Ko reads the report
+  first.
+
 ### Potions you carry, a provisioner in every town, and tokens that make the bags bigger (1.94)
 
 Ko Ko: "bag size can be unlocked from events just like maple (bag size increase token) I also want health potions to

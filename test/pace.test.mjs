@@ -10,6 +10,7 @@ import { ENEMIES, expToNext, levelPace, LEVEL_PACE, LEVEL_PACE_188 } from '../sr
 import { bestUpgrades, itemScore, rollItem, OUTGROWN } from '../src/sim/items.js';
 import { trainMap, TRAIN_SIDE, nextMain } from '../src/ui/guide.js';
 import { World } from '../src/sim/world.js';
+import { capExp, wishNeed, beyondNeed } from '../src/sim/endgame.js';
 import { geared } from './balance.mjs';
 import './helpers/jobs.mjs';
 let pass = 0, fail = 0;
@@ -48,6 +49,16 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(Math.abs(was.player.exp - 5000 * levelPace(70) / levelPace(70, LEVEL_PACE_188)) < 1e-6 && again.player.exp === was.player.exp, 'a save from 1.88 keeps its place on the bar, once');
   const fresh = new World({ seed: 2, mode: 'explore' });
   ok(fresh.toSave().pace6 === true && fresh.player.exp === 0, 'and a new hero is at the new pace from the start');
+}
+
+// ---- past the cap nothing changed (1.94.1)
+{
+  const L = CONFIG.MAX_LEVEL - 1, was = expToNext(L) * levelPace(L, LEVEL_PACE_188) / levelPace(L);
+  ok(Math.abs(capExp() - was) < 1e-6 && capExp() < expToNext(L) / 4, 'a level at the cap is priced as it was before 1.92 (under a quarter of what level 99 needs now)', `${Math.round(capExp())} of ${expToNext(L)}`);
+  ok(wishNeed(0) === Math.round(was * 0.6) && wishNeed(100) === Math.round(was * 0.6 * 4) && beyondNeed(0) === Math.round(was * 10) && beyondNeed(50) === Math.round(was * 10 * 3), 'so Wishborne and Beyond levels need what they did (1.92.0 to 1.94.0 made them 4.4 times as long by accident)');
+  let wish = 0;
+  for (let w = 0; w < 1000; w++) wish += wishNeed(w);
+  ok(wish / was > 9000 && wish / was < 10000, 'the Fourth Job\'s 1,000 Wishborne levels are about 9,600 old levels\' worth, as they were', (wish / was).toFixed(0));
 }
 
 // ---- when a quest is offered

@@ -3857,13 +3857,15 @@ export class Renderer {
       const bk = walk ? -1.0 : -0.8, sd = walk ? 0.55 : 0.75;
       let tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
       if (this.petLead && s.key === 'me') { tx = this.petLead.x; tz = this.petLead.z; } // (1.73) the opening: the little light goes ahead, and waits there
+      const guard = s.gx != null; // (1.83) Guarding in a fight: out in front, where the sim says it stands (foes chase it there)
+      if (guard) { tx = s.gx; tz = s.gz; }
       // (1.74.30) Ko Ko: "companion sometimes get in the way of interactable like NPCs": its spot is pushed out of the way of
       // anyone or anything that can be clicked (1.6 m clear of them), and it never floats over them on the screen
       if (this.petAvoid) for (const o of this.petAvoid) {
         const dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz), need = (o.r || 0.5) + 1.6;
         if (dd < need) { const ux = dd > 0.01 ? dx / dd : 1, uz = dd > 0.01 ? dz / dd : 0; tx = o.x + ux * need; tz = o.z + uz * need; }
       }
-      const fly = walk ? 0 : C.look.hover != null ? C.look.hover : 1.4; // (1.20) the spirit fox floats low
+      const fly = (walk ? 0 : C.look.hover != null ? C.look.hover : 1.4) * (guard ? 0.7 : 1); // (1.20) the spirit fox floats low; (1.83) lower, on guard
       if (!v) {
         const pet = buildPet(C.look);
         pet.group.position.set(tx, fly + heightAt(tx, tz), tz);
@@ -3875,14 +3877,14 @@ export class Renderer {
       const p = v.pet.group.position;
       const far = Math.hypot(tx - p.x, tz - p.z);
       if (far > 12) p.set(tx, p.y, tz); // left far behind (a portal, a dash): there at once
-      const k = 1 - Math.exp(-dt * (far > 3 ? 6 : 3.5));
+      const k = 1 - Math.exp(-dt * (guard ? 10 : far > 3 ? 6 : 3.5));
       const ox = p.x, oz = p.z;
       p.x += (tx - p.x) * k;
       p.z += (tz - p.z) * k;
       p.y += (fly + heightAt(p.x, p.z) - p.y) * (walk ? 1 : k);
       // it looks where it is going, and where the hero looks when still
       const mv = Math.hypot(p.x - ox, p.z - oz);
-      const want = mv > dt * 0.6 ? Math.atan2(p.x - ox, p.z - oz) : f;
+      const want = guard ? Math.atan2(s.gx - s.x, s.gz - s.z) : mv > dt * 0.6 ? Math.atan2(p.x - ox, p.z - oz) : f; // (1.83) on guard it faces the foes
       let d = want - v.pet.group.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       v.pet.group.rotation.y += d * Math.min(1, dt * 6);
@@ -5953,6 +5955,17 @@ export class Renderer {
         v.signMark.position.y = ((e.def.height || 2) + 1.0 + bob) * inv; v.signMark.scale.setScalar(1.15 * inv);
         v.signRing.scale.setScalar((e.radius + 0.55 + 0.08 * Math.sin(this.time * 5)) * inv);
       } else if (v.signMark && v.signMark.visible) v.signMark.visible = v.signRing.visible = false;
+      // (1.83) held by a Guarding Wishkin: a rose ring, turning, under it
+      if (e.kinOn != null && !e.dead) {
+        if (!v.kinRing) {
+          v.kinRing = new THREE.Mesh(this.sectorGeo(4.4, 0.84), new THREE.MeshBasicMaterial({ color: 0xff9ad0, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
+          v.kinRing.position.y = 0.07;
+          group.add(v.kinRing);
+        }
+        v.kinRing.visible = true;
+        v.kinRing.rotation.y = -this.time * 2.5;
+        v.kinRing.scale.setScalar(e.radius + 0.45);
+      } else if (v.kinRing && v.kinRing.visible) v.kinRing.visible = false;
       // Second Death (on Last Rites): a broken purple ring that closes in until it goes off.
       if (e.markT > 0) {
         if (!v.markRing) {
@@ -7082,14 +7095,14 @@ export class Renderer {
         const id = this.tried('pet') !== undefined ? this.tried('pet') : companionOf(me); // (1.10) or tried on
         const hp = this.hero && this.hero.group ? this.hero.group.position : me;
         const B = id && me.wishkin ? bondOf(me, id) : null; // (1.20) one bond and name, in any shape (tried on too)
-        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0, name: B ? B.name : '', kindred: !!B && B.lv >= BOND_MAX });
+        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0, name: B ? B.name : '', kindred: !!B && B.lv >= BOND_MAX, gx: me.kinX != null ? me.kinX : null, gz: me.kinZ });
         // (1.20) one Wishkin now, so nothing rests round the Hearth: it is always with you
       }
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) {
         if (!a.pet || a.dead || a.troop || a.build) continue;
         const v = this.allyViews && this.allyViews.get(a.pid);
         const at = v && v.model && v.model.group && v.model.group.visible ? v.model.group.position : a;
-        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0, name: a.petName || '', kindred: !!a.petName });
+        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0, name: a.petName || '', kindred: !!a.petName, gx: a.kx != null ? a.kx : null, gz: a.kz });
       }
       // (1.74.30) the people and things here a companion keeps clear of (so a click on them is never caught by it)
       this.petAvoid = world.mode === 'explore' && world.interactables ? world.interactables().filter((o) => o.kind === 'npc' || o.kind === 'merchant' || o.kind === 'sign' || o.kind === 'glasschest') : null;
@@ -7229,10 +7242,11 @@ export class Renderer {
     const ch = world.tide && world.tide.chan != null && world.tide.chanAt;
     this.chanLook = lerp(this.chanLook || 0, ch ? 1 : 0, 1 - Math.exp(-3 * dt));
     if (ch) this.chanAtSeen = world.tide.chanAt;
-    const tx = this.chanAtSeen ? lerp(this.camTarget.x, this.chanAtSeen.x, this.chanLook * 0.75) : this.camTarget.x;
-    const tz = this.chanAtSeen ? lerp(this.camTarget.z, this.chanAtSeen.z, this.chanLook * 0.75) : this.camTarget.z;
+    const cn = this.cine; // (1.83) a boss fight's lean and breath (ui/bosscine.js), already eased
+    const tx = (this.chanAtSeen ? lerp(this.camTarget.x, this.chanAtSeen.x, this.chanLook * 0.75) : this.camTarget.x) + (cn ? cn.ox : 0);
+    const tz = (this.chanAtSeen ? lerp(this.camTarget.z, this.chanAtSeen.z, this.chanLook * 0.75) : this.camTarget.z) + (cn ? cn.oz : 0);
     this.frameK += ((this.frameHero ? 1 : 0) - this.frameK) * Math.min(1, (this.lastDt || 0.016) * 5); // (1.10)
-    const zoom = this.zoom * (1 - 0.18 * this.chanLook) * (1 - 0.42 * this.frameK);
+    const zoom = this.zoom * (1 - 0.18 * this.chanLook) * (1 - 0.42 * this.frameK) * (cn ? cn.zoom : 1);
     const cy = this.camTarget.y || 0; // (1.8)
     this.southPeekNow = lerp(this.southPeekNow || 0, this.southPeek || 0, 1 - Math.exp(-8 * (this.lastDt || 0.016))); // (Ctrl with the mouse at the bottom edge: a longer look south)
     const south = ((this.southLead || 0) + this.southPeekNow) * zoom; // (1.52) the hero stands above the middle of the screen: more of the south shows over the skill bar

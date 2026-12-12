@@ -3750,3 +3750,33 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
 .kn-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .kn-btns { display: flex; gap: 6px; margin-top: 4px; }
 @media (max-width: 800px) { .kn-cols, .kn-slots { grid-template-columns: 1fr; } .kn-top { grid-template-columns: 1fr; } }
+
+/* (1.83) Boss fights, cinematic (ui/bosscine.js): letterbox bars, a lower-third name card, edges that darken for a big
+   blow, a gold rim on a stagger. Under the HUD (earlier in the page), never catching a click. */
+#cine { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.cine-bar { position: absolute; left: 0; right: 0; height: 7vh; background: #020205; opacity: 0.86; transform: scaleY(0); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cine-bar.top { top: 0; transform-origin: top; }
+.cine-bar.bot { bottom: 0; transform-origin: bottom; }
+#cine.bars .cine-bar { transform: scaleY(1); }
+.cine-dim { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 62% at 50% 46%, transparent 55%, rgba(3, 3, 9, 0.5) 100%); opacity: 0; transition: opacity 0.45s; }
+#cine.dim .cine-dim { opacity: 1; }
+.cine-glow { position: absolute; inset: 0; box-shadow: inset 0 0 170px 26px rgba(255, 210, 120, 0.5); opacity: 0; }
+#cine.glow .cine-glow { animation: cineGlow 0.75s ease-out; }
+@keyframes cineGlow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+.cine-card { position: absolute; left: 4.5vw; bottom: 35vh; max-width: min(48vw, 660px); text-align: left; opacity: 0; }
+.cc-name { font: italic 600 clamp(38px, 5.4vw, 76px) / 1.02 var(--display); color: #f5eee0; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 0 1px 2px #000; text-wrap: balance; }
+.cc-rule { display: block; height: 1px; width: min(380px, 38vw); margin: 12px 0 9px; background: linear-gradient(90deg, var(--gold), rgba(232, 196, 120, 0.5) 60%, transparent); transform: scaleX(0); transform-origin: left; }
+.cc-sub { font: italic 400 clamp(17px, 2.1vw, 24px) / 1.25 var(--display); color: var(--gold); text-shadow: 0 2px 6px #000; }
+.cc-sub:empty { display: none; }
+.cine-card.fall .cc-name { color: #fff6df; }
+.cine-card.fall .cc-sub { color: #e8e1d2; }
+#cine.card .cine-card { animation: cineCard var(--card-dur, 2.8s) ease-out forwards; }
+#cine.card .cc-rule { animation: cineRule var(--card-dur, 2.8s) ease-out forwards; }
+@keyframes cineCard { 0% { opacity: 0; letter-spacing: 0.1em; transform: translateX(-18px); } 14% { opacity: 1; letter-spacing: 0.01em; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; letter-spacing: 0; } }
+@keyframes cineRule { 0% { transform: scaleX(0); } 22% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+body:not([data-mode="play"]) #cine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cine-bar { transition: none; }
+  @keyframes cineCard { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes cineRule { 0%, 100% { transform: scaleX(1); } }
+}

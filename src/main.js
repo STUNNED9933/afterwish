@@ -91,6 +91,7 @@ import { trovePage, troveButton, trovePrompt, troveWords, troveTip } from './ui/
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
+import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 
 const $ = (id) => document.getElementById(id);
 const SLOT_LABEL = { q: 'Cleave', w: 'Whirlwind', e: 'Breakthrough', r: 'Skyfall', parry: 'Parry', hero: 'Hero' };
@@ -420,6 +421,7 @@ function start(hot = {}) {
   }
 
   const hud = new Hud(tooltip, (cmd) => world.command(cmd));
+  const cine = makeBossCine({ renderer, hud, sfx, settings }); // (1.83)
   // (1.73) The opening (ui/opening.js, sim/opening.js): a brand-new player's first few minutes, one thing at a time.
   // It plays in a world of this browser's whatever comes next; online, the server is then asked for what it gave.
   let openingNext = null; // 'offline', or what to do next (go online)
@@ -7545,6 +7547,8 @@ function start(hot = {}) {
   // (1.8) hills (drawn only)
   // (1.8.5) Gentle (the default), Full or Off; Very low graphics: flat unless asked (true/false from 1.8.4: Gentle/Off)
   const hillsWanted = () => (settings.hills == null ? (settings.graphics === 'lowest' ? 'off' : 'gentle') : settings.hills === true ? 'gentle' : settings.hills === false ? 'off' : settings.hills);
+  $('boss-cine').value = settings.bossCine === 'calm' || (settings.bossCine == null && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'calm' : 'full'; // (1.83)
+  $('boss-cine').addEventListener('change', (e) => { settings.bossCine = e.target.value === 'calm' ? 'calm' : 'full'; storeSettings(settings); });
   $('hills').value = hillsWanted();
   renderer.setHills(hillsWanted());
   $('hills').addEventListener('change', (e) => {
@@ -7795,6 +7799,7 @@ function start(hot = {}) {
   function handleEvent(ev) {
     if (opening.active) opening.event(ev); // (1.73)
     renderer.onEvent(ev, world);
+    cine.event(ev, world); // (1.83) a boss's entrance, turns, staggers and fall
     voiceEvent(ev); // (0.99)
     const p = world.player;
     switch (ev.type) {
@@ -10404,6 +10409,7 @@ function start(hot = {}) {
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
     renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
+    cine.frame(world, dt); // (1.83) the camera's lean and breath in a boss fight, before the picture is drawn
     renderer.render(world, alpha, dt);
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);

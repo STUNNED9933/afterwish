@@ -63,7 +63,9 @@ import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awaken
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
 import { twistMixin, twistDone } from './questtwist.js'; // (1.80) a twist on every kill quest
-import { kinMethods, cleanKin } from './kin.js'; // (1.82) the Wishkin fights beside you
+import { kinMethods, cleanKin, KIN } from './kin.js'; // (1.82) the Wishkin fights beside you
+/** (1.83) Blows a foe held by a Guarding Wishkin aims at it (the rest stay on its hero: they are built round the hero). */
+const KIN_SHAPES = new Set(['arc', 'circle', 'ring', 'beam', 'rect', 'shot', 'rain']);
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -625,7 +627,8 @@ export class World {
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, lock: p.lockT > 0,
-        shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0 }); // (0.81.3)
+        shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0, // (0.81.3)
+        kx: p.kinX != null ? r2n(p.kinX) : undefined, kz: p.kinX != null ? r2n(p.kinZ) : undefined }); // (1.83) where their Guarding Wishkin stands
     }
     return out;
   }
@@ -13487,7 +13490,7 @@ export class World {
   }
 
   startWindup(e, atk, isChain) {
-    const p = this.player;
+    const p = this.kinDecoy && KIN_SHAPES.has(atk.shape) && !atk.lattice ? this.kinDecoy : this.player; // (1.83) at a Guarding Wishkin
     if (atk.cd) (e.atkCds || (e.atkCds = {}))[atk.name] = atk.cd;
     if (e.def.boss) {
       this.bossLine(e, atk.name);
@@ -13706,6 +13709,11 @@ export class World {
         if (f.doom) this.hitPlayer(0, { doom: f.doom, src });
         else this.hitPlayer(f.dmg, src ? { parryable: !!f.parry, src, lock: f.lock || 0, need: f.need || 0, blowPct: f.blowPct || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
       }
+      if (f.kin != null && !f.doom) {
+        // (1.83) brought down on a Guarding Wishkin: its Ward, if it is still under it
+        const kh = this.heroByPid(f.kin), kq = kh && kh.player;
+        if (kq && kq.kinX != null && dist(kq.kinX, kq.kinZ, f.x, f.z) <= f.r + KIN.guard.body * 0.4) { this.use(kh); this.kinHit(src, f.dmg, f.blowPct || 0); }
+      }
       this.use(was);
       if (f.doom) {
         this.emit('doomImpact', { x: f.x, z: f.z, radius: f.r });
@@ -13745,7 +13753,8 @@ export class World {
   }
 
   resolveAttack(e, atk) {
-    const p = this.player;
+    const kd = this.kinDecoy && KIN_SHAPES.has(atk.shape) && !atk.lattice ? this.kinDecoy : null; // (1.83) aimed at a Guarding Wishkin
+    const p = kd || this.player;
     this.removeTelegraph(e);
     e.cue = 0;
     const a = e.aim;
@@ -13811,7 +13820,7 @@ export class World {
           const ang = this.rng() * TAU;
           c = this.clampToArena(p.x + vx * lead + dCos(ang) * s, p.z + vz * lead + dSin(ang) * s, 1);
         }
-        this.falls.push({ x: c.x, z: c.z, r: atk.radius, t: -i * atk.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) / Math.max(1, atk.count || 1) });
+        this.falls.push({ x: c.x, z: c.z, r: atk.radius, t: -i * atk.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) / Math.max(1, atk.count || 1), kin: kd ? kd.pid : undefined });
       }
       this.emit('starfall', { id: e.id, x: e.x, z: e.z, fx: atk.fx || null });
     } else if (atk.shape === 'ring') {
@@ -13844,6 +13853,7 @@ export class World {
       e.t = 0;
       e.dur = atk.chargeDur;
       e.chargeHit = false;
+      e.chargeHero = false;
       this.emit('strike', { id: e.id, shape: 'rect', x: e.x, z: e.z, dir: a, parryable: false });
       return;
     } else if (atk.shape === 'shot') {
@@ -13873,6 +13883,7 @@ export class World {
           fx: atk.fx || null,
           speed: atk.speed,
           grievous: atk.grievous || 0, // (1.10.3)
+          kin: kd ? kd.pid : undefined, // (1.83) at a Guarding Wishkin: it can be struck by it
         });
       }
       this.emit('strike', { id: e.id, shape: 'shot', x: e.x, z: e.z, dir: a, parryable: atk.parryable, fx: atk.fx || null });
@@ -13911,26 +13922,32 @@ export class World {
       this.emit('enemyHeal', { id: e.id, x: e.x, z: e.z, amount: back });
     }
 
+    if (kd) {
+      // (1.83) the Wishkin takes it in its Ward; its hero is struck too if they stand where it lands
+      if (hit) this.kinHit(e, atk.dmg * e.dmgMult, nightmareBlow(atk.windup));
+      hit = this.blowReaches(e, atk, this.player);
+    }
     if (hit) {
+      const hp = this.player;
       const res = this.hitPlayer(atk.dmg * e.dmgMult, { parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) });
-      if (atk.chill && res === 'hit') p.chillT = Math.max(p.chillT || 0, atk.chill);
-      if (atk.steal && this.limitOpen() && !(p.limitT > 0)) {
+      if (atk.chill && res === 'hit') hp.chillT = Math.max(hp.chillT || 0, atk.chill);
+      if (atk.steal && this.limitOpen() && !(hp.limitT > 0)) {
         // (1.10) the crown's due: landed, it takes a share of your Dimension Step's gauge; parried, you take it from her
         if (res === 'hit') {
-          const took = Math.min(p.limit || 0, atk.steal);
-          p.limit = (p.limit || 0) - took;
-          if (took > 0) this.emit('gaugeStolen', { n: Math.round(took), by: e.def.name, x: p.x, z: p.z });
+          const took = Math.min(hp.limit || 0, atk.steal);
+          hp.limit = (hp.limit || 0) - took;
+          if (took > 0) this.emit('gaugeStolen', { n: Math.round(took), by: e.def.name, x: hp.x, z: hp.z });
         } else if (res === 'parried') {
-          p.limit = Math.min(100, (p.limit || 0) + atk.steal);
-          this.emit('gaugeWon', { n: atk.steal, from: e.def.name, x: p.x, z: p.z });
-          if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
+          hp.limit = Math.min(100, (hp.limit || 0) + atk.steal);
+          this.emit('gaugeWon', { n: atk.steal, from: e.def.name, x: hp.x, z: hp.z });
+          if (hp.limit >= 100) this.emit('limitReady', { x: hp.x, z: hp.z });
         }
       }
-      if (atk.seal && res === 'hit' && p.lastSlot) {
+      if (atk.seal && res === 'hit' && hp.lastSlot) {
         // (0.54) Unasked, Forget, Enough: the last skill you used is sealed for a while
-        p.sealSlot = p.lastSlot;
-        p.sealT = atk.seal;
-        this.emit('sealed', { slot: p.sealSlot, name: this.kit[p.sealSlot] ? this.kit[p.sealSlot].name : '', time: atk.seal, by: e.def.name });
+        hp.sealSlot = hp.lastSlot;
+        hp.sealT = atk.seal;
+        this.emit('sealed', { slot: hp.sealSlot, name: this.kit[hp.sealSlot] ? this.kit[hp.sealSlot].name : '', time: atk.seal, by: e.def.name });
       }
     }
     if (this.turrets.length && !e.dead) this.turretsInBlow(e, atk); // (1.31) and the Grovekeeper's spirits in it
@@ -13960,6 +13977,50 @@ export class World {
       e.t = atk.recover * (e.tempo || 1) * press;
       e.atkCd = (e.def.atkCd[0] + this.rng() * (e.def.atkCd[1] - e.def.atkCd[0])) * (e.tempo || 1) * press;
     }
+  }
+
+  /** (1.83) Does this blow (arc, ring, beam or circle) reach `q`? (The same tests as resolveAttack's.) */
+  blowReaches(e, atk, q) {
+    if (!q || q.dead) return false;
+    const a = e.aim;
+    if (atk.shape === 'arc') {
+      const d = dist(q.x, q.z, e.x, e.z);
+      return d <= atk.range + q.radius * 0.5 && (d < e.radius + q.radius || Math.abs(angDiff(dAtan2(q.z - e.z, q.x - e.x), a)) <= atk.angle / 2 + 0.15);
+    }
+    if (atk.shape === 'ring') {
+      const d = dist(q.x, q.z, e.x, e.z);
+      return d > atk.inner - q.radius * 0.4 && d <= atk.radius + q.radius * 0.4;
+    }
+    if (atk.shape === 'beam') {
+      const dirs = atk.cross ? [0, 1, 2, 3].map((k) => a + (k * Math.PI) / 2) : [a];
+      return dirs.some((dir) => {
+        const along = (q.x - e.x) * dCos(dir) + (q.z - e.z) * dSin(dir);
+        const across = Math.abs(-(q.x - e.x) * dSin(dir) + (q.z - e.z) * dCos(dir));
+        return along > -q.radius && along <= atk.length + q.radius && across <= atk.width / 2 + q.radius * 0.4;
+      });
+    }
+    if (atk.shape === 'circle') {
+      const cx = atk.at === 'target' ? e.atX : e.x + dCos(a) * atk.offset;
+      const cz = atk.at === 'target' ? e.atZ : e.z + dSin(a) * atk.offset;
+      return dist(q.x, q.z, cx, cz) <= atk.radius + q.radius * 0.4;
+    }
+    return false;
+  }
+
+  /** (1.83) What a blow of `raw` takes from this hero after armour (no parry, no shield): what a Guarding Wishkin's Ward takes. */
+  blowDealt(raw, blowPct = 0) {
+    const p = this.player, m = this.mods;
+    let dealt = raw * (100 / (100 + p.stats.armor)) * (1 - m.dmgTaken);
+    if (this.worldTier() === NIGHTMARE_TIER) {
+      if (blowPct > 0) dealt += blowPct * p.stats.maxHp * Math.max(1, 1 - m.dmgTaken);
+      dealt = Math.min(dealt, NIGHTMARE_BLOW.cap * p.stats.maxHp);
+    }
+    return Math.max(1, Math.round(dealt));
+  }
+
+  /** (1.83) A held foe's blow lands on the Wishkin (as its hero). */
+  kinHit(src, raw, blowPct = 0) {
+    this.kinBlow(src, raw, this.blowDealt(raw, blowPct));
   }
 
   /** Parries fill an enemy's posture; when it reaches the enemy's poise, the enemy is stunned. */
@@ -14674,6 +14735,17 @@ export class World {
         this.use(this.targetFor(e));
         p = this.player;
       }
+      // (1.83) held by a Guarding Wishkin: it chases the Wishkin and strikes at it (as its hero, for their armour)
+      this.kinDecoy = null;
+      if (e.kinOn != null && !e.dead) {
+        if (e.kinOnT > 0) e.kinOnT -= dt;
+        const kh = this.kinHolder(e);
+        if (kh) {
+          this.use(kh);
+          this.kinDecoy = kh.kinBody;
+        }
+      }
+      p = this.kinDecoy || this.player;
       e.px = e.x;
       e.pz = e.z;
       e.moving = false;
@@ -14911,7 +14983,16 @@ export class World {
           e.moving = true;
           if (!e.chargeHit && d < e.radius + p.radius + 0.45) {
             e.chargeHit = true;
-            this.hitPlayer(atk.dmg * e.dmgMult, { parryable: false, src: e, blowPct: nightmareBlow(atk.windup) });
+            if (this.kinDecoy) this.kinHit(e, atk.dmg * e.dmgMult, nightmareBlow(atk.windup)); // (1.83) into the Wishkin's Ward
+            else this.hitPlayer(atk.dmg * e.dmgMult, { parryable: false, src: e, blowPct: nightmareBlow(atk.windup) });
+          }
+          if (this.kinDecoy && !e.chargeHero) {
+            // (1.83) a charge at the Wishkin still runs over its hero, if they stand in its path
+            const hp = this.player;
+            if (!hp.dead && dist(hp.x, hp.z, e.x, e.z) < e.radius + hp.radius + 0.45) {
+              e.chargeHero = true;
+              this.hitPlayer(atk.dmg * e.dmgMult, { parryable: false, src: e, blowPct: nightmareBlow(atk.windup) });
+            }
           }
           const edge = dHypot(e.x, e.z) > this.radius - e.radius;
           if (e.t >= e.dur || edge) {
@@ -14924,6 +15005,8 @@ export class World {
       }
     }
 
+    this.kinDecoy = null;
+    p = this.player;
     // Keep bodies from overlapping.
     const list = this.enemies;
     for (let i = 0; i < list.length; i++) {
@@ -15013,9 +15096,10 @@ export class World {
         }
       }
       if (pr.seek > 0 && pr.owner === 'enemy' && !pr.reflected) {
-        // a seeking shot leans toward the nearest hero
+        // a seeking shot leans toward the nearest hero (or the Guarding Wishkin it was loosed at, 1.83)
         let tgt = null, td = 1e9;
         for (const h of this.heroes) { if (h.player.dead) continue; const dd = dist(h.player.x, h.player.z, pr.x, pr.z); if (dd < td) { td = dd; tgt = h.player; } }
+        if (pr.kin != null) { const kq = this.heroByPid(pr.kin); if (kq && kq.player.kinX != null) tgt = { x: kq.player.kinX, z: kq.player.kinZ }; }
         if (tgt) {
           const cur = dAtan2(pr.vz, pr.vx);
           const na = turnToward(cur, dAtan2(tgt.z - pr.z, tgt.x - pr.x), pr.seek * d);
@@ -15080,6 +15164,16 @@ export class World {
           pr.life = 3;
           pr.dmg = pr.dmg * 2.5 + h.player.stats.ad;
           this.emit('reflect', { x: pr.x, z: pr.z });
+          continue;
+        }
+      }
+      if (pr.owner === 'enemy' && pr.kin != null && !pr.spent) {
+        // (1.83) loosed at a Guarding Wishkin: it strikes its Ward if it reaches it
+        const kh = this.heroByPid(pr.kin), kq = kh && kh.player;
+        if (kq && kq.kinX != null && !(kq.kinBroken > 0) && dist(pr.x, pr.z, kq.kinX, kq.kinZ) < pr.radius + KIN.guard.body) {
+          this.as(kh, () => this.kinHit(this.enemyById(pr.srcId), pr.dmg, pr.blowPct || 0));
+          pr.dead = true;
+          if (pr.pool) this.addPool(this.enemyById(pr.srcId), pr.x, pr.z, pr.pool);
           continue;
         }
       }

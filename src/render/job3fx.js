@@ -421,6 +421,11 @@ export function kinFx(r, ev) {
     case 'toll':
       V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: ev.r || 5, color: 0xfff0b0, dur: 0.45, thick: 0.12 });
       break;
+    case 'call':
+      // (1.83) it calls the foes near it: a rose ring out from it, and a bright chirp of light over it
+      V.ring({ x: px, z: pz, r0: 0.5, r1: ev.r || 7, color: 0xff9ad0, dur: 0.5, thick: 0.14 });
+      V.emit({ x: px, y: (at.y || 0.6) + 0.4, z: pz, n: 10, frame: F.STAR, color: 0xffffff, color2: 0xff9ad0, size: 0.35, life: 0.45, speed: 2.2, up: 2.2 });
+      break;
     case 'last':
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: 3, color: 0xffd860, dur: 0.5, thick: 0.18 });
       V.emit({ x: ev.x, y: 1.3, z: ev.z, n: 30, frame: F.STAR, color: 0xffffff, color2: 0xffd860, size: 0.45, life: 0.6, speed: 5, up: 3 });

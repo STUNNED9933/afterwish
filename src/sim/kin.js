@@ -7,6 +7,12 @@
 //   Attack  it strikes your target (or the nearest foe near you), every so often
 //   Guard   it takes a share of every blow aimed at you into its Ward, until the Ward breaks and it catches its breath
 //
+// (1.83) Ko Ko: yes to foes really chasing it. In a fight, a Guarding Wishkin steps out between you and the nearest foe,
+// and the ordinary foes within 7 m of it turn on it: they chase it, wind up at it and strike its Ward with their whole
+// blow (softened by your armour), not you. You still stand in their swings if you stand where they land. When its
+// Ward breaks it comes back to you and they come for you again. Bosses keep their eyes on you (their fights are built
+// round you); against them Guard is the share it takes. kinBody is what a held foe aims at (world.js, stepEnemies).
+//
 // It acts only while it is out (a companion shape chosen, not looking plain) and you are in a fight. Its own EXP comes
 // from the foes it sees you down. Nothing here can be bought.
 import { RARITIES } from './items.js';
@@ -19,7 +25,8 @@ export const KIN = {
   xp: { kill: 1, elite: 5, rare: 12, boss: 40 },
   heal: { every: 3, base: 0.02, perLv: 0.0025, range: 8, low: 0.35, lowMult: 3, lowCd: 20 },
   attack: { every: 1.4, base: 0.25, perLv: 0.03, range: 9 },
-  guard: { share: 0.15, perLv: 0.0075, ward: 0.5, wardPerLv: 0.05, regen: 0.05, broken: 10, toll: 6, tollR: 5 },
+  guard: { share: 0.15, perLv: 0.0075, ward: 0.5, wardPerLv: 0.05, regen: 0.05, broken: 10, toll: 6, tollR: 5,
+    call: 7, hold: 1.2, step: 2.2, speed: 9, body: 0.45, reach: 9 }, // (1.83) it holds foes within `call` m of it
   fight: 12, // a foe this near you (or a blow in the last 4 s) is a fight
   bag: 12,
   drop: { boss: 0.25, rare: 0.15, elite: 0.04 },
@@ -30,7 +37,7 @@ export const kinXpTo = (lv) => Math.round(25 * dExp(1.45 * dLog2(lv) * 0.6931471
 export const STANCES = {
   heal: { name: 'Heal', icon: '✚', text: 'Mends whoever near you is hurt most every few seconds, and a big mend when you fall below a third.' },
   attack: { name: 'Attack', icon: '✦', text: 'Strikes your target (or the nearest foe near you) every so often.' },
-  guard: { name: 'Guard', icon: '⛨', text: 'Takes a share of every blow aimed at you into its Ward, until the Ward breaks and it catches its breath.' },
+  guard: { name: 'Guard', icon: '⛨', text: 'Steps out in front of you and draws the foes near it: they strike its Ward instead of you. Bosses keep their eyes on you, but it takes a share of their blows.' },
 };
 export const STANCE_IDS = Object.keys(STANCES);
 export const KIN_TIERS = [5, 10, 15, 20];
@@ -171,7 +178,7 @@ export const kinMethods = {
   /** Each step, for each hero: its stance at work. */
   kinStep(dt) {
     const p = this.player;
-    if (!this.kinOut(p) || !p.kin.stance) { if (p.kinWard != null && !(p.kin && p.kin.stance === 'guard')) p.kinWard = null; return; }
+    if (!this.kinOut(p) || !p.kin.stance) { if (p.kinWard != null && !(p.kin && p.kin.stance === 'guard')) p.kinWard = null; if (p.kinX != null) this.kinLetGo(p); return; }
     const k = p.kin, N = kinNumbers(k, p.stats.maxHp);
     const near = this.enemies.some((e) => !e.dead && !e.ally && !(e.def && e.def.dummy && !this.practice) && dist(e.x, e.z, p.x, p.z) < KIN.fight);
     const fight = near || this.time - (p.combatAt ?? -99) < 4;
@@ -181,6 +188,8 @@ export const kinMethods = {
       if (p.kinBroken > 0) { p.kinBroken -= dt; if (p.kinBroken <= 0) { p.kinBroken = 0; p.kinWard = N.ward; this.emit('kinAct', { kind: 'ward', pid: this.cur.pid, x: p.x, z: p.z }); } }
       else if (!fight) p.kinWard = Math.min(N.ward, p.kinWard + N.ward * KIN.guard.regen * dt);
       else p.kinWard = Math.min(N.ward, p.kinWard);
+      if (fight && !(p.kinBroken > 0)) this.kinGuardMove(p, dt); // (1.83) out in front, drawing the foes near it
+      else if (p.kinX != null) this.kinLetGo(p);
       if (fight && has(k, 'guard', 'bell')) {
         p.kinTollT = (p.kinTollT || 0) - dt;
         if (p.kinTollT <= 0) {
@@ -193,6 +202,7 @@ export const kinMethods = {
       return;
     }
     p.kinWard = null;
+    if (p.kinX != null) this.kinLetGo(p);
     if (!fight) { p.kinT = Math.min(p.kinT || 0, 0.5); return; }
     p.kinT = (p.kinT || 0) - dt;
     if (k.stance === 'heal') {
@@ -280,15 +290,83 @@ export const kinMethods = {
     }
     const take = Math.min(p.kinWard, dmg * N.share);
     if (!(take > 0)) return dmg;
+    this.kinWardTake(p, take, src, N);
+    return dmg - take;
+  },
+  /** Into its Ward: Thorns, and the Ward breaking (it comes back to you, and the foes it held come for you). */
+  kinWardTake(p, take, src, N = kinNumbers(p.kin, p.stats.maxHp)) {
+    const k = p.kin;
+    const at = p.kinX != null ? { x: p.kinX, z: p.kinZ } : p;
     p.kinWard -= take;
     if (has(k, 'guard', 'thorns') && src && !src.dead && this.enemies.includes(src)) this.hitEnemy(src, take * 0.3, { source: 'kin', canCrit: false, chainEcho: true, sigEcho: true, kin: true });
     if (p.kinWard <= 0.5) {
       p.kinWard = 0;
       p.kinBroken = N.broken;
       if (has(k, 'guard', 'rally')) { p.j3shield = Math.max(p.j3shield || 0, p.stats.maxHp * 0.15); p.j3shieldT = Math.max(p.j3shieldT || 0, 6); }
-      this.emit('kinAct', { kind: 'broken', pid: this.cur.pid, x: p.x, z: p.z });
-    } else if (this.time - (p.kinSoakAt || -9) > 0.6) { p.kinSoakAt = this.time; this.emit('kinAct', { kind: 'soak', pid: this.cur.pid, x: p.x, z: p.z }); }
-    return dmg - take;
+      this.emit('kinAct', { kind: 'broken', pid: this.cur.pid, x: at.x, z: at.z });
+      if (p.kinX != null) this.kinLetGo(p);
+    } else if (this.time - (p.kinSoakAt || -9) > 0.6) { p.kinSoakAt = this.time; this.emit('kinAct', { kind: 'soak', pid: this.cur.pid, x: at.x, z: at.z }); }
+  },
+  /** (1.83) Can a Guarding Wishkin hold this foe? Ordinary foes, elites and Storied ones in a fight; never a boss. */
+  kinCanHold(e) {
+    if (!e || e.dead || e.ally || !(e.hp > 0) || e.hidden || e.trial || e.tide || e.qThief || e.wyrmId || e.riftGuardian || e.remnant || e.offerT > 0) return false;
+    const d = e.def || {};
+    if (d.boss || d.dummy || d.thief || d.still) return false;
+    if (e.state === 'spawn' || e.state === 'waiting' || e.returning) return false;
+    return !!(e.aggro || !e.home);
+  },
+  /** (1.83) In a fight it steps out between you and the nearest foe it can hold, and calls the foes near it. */
+  kinGuardMove(p, dt) {
+    const G = KIN.guard, h = this.cur, pid = h.pid;
+    let foe = null, fd = G.reach;
+    for (const e of this.enemies) {
+      if (!this.kinCanHold(e)) continue;
+      const d = dist(e.x, e.z, p.x, p.z);
+      if (d < fd) { fd = d; foe = e; }
+    }
+    if (!foe) { if (p.kinX != null) this.kinLetGo(p); return; }
+    const u = fd || 1, out = Math.min(G.step, Math.max(0.8, fd - (foe.radius || 0.6) - 0.9));
+    const c = this.clampToArena(p.x + ((foe.x - p.x) / u) * out, p.z + ((foe.z - p.z) / u) * out, G.body);
+    if (p.kinX == null) { p.kinX = p.x; p.kinZ = p.z; }
+    p.kinPX = p.kinX; p.kinPZ = p.kinZ;
+    const dx = c.x - p.kinX, dz = c.z - p.kinZ, dd = dHypot(dx, dz), step = G.speed * dt;
+    if (dd <= step || dd > 12) { p.kinX = c.x; p.kinZ = c.z; } else { p.kinX += (dx / dd) * step; p.kinZ += (dz / dd) * step; }
+    const b = h.kinBody || (h.kinBody = { kin: true, pid, radius: G.body, dead: false });
+    b.pid = pid; b.x = p.kinX; b.z = p.kinZ; b.px = p.kinPX; b.pz = p.kinPZ;
+    let got = 0;
+    for (const e of this.enemies) {
+      if (!this.kinCanHold(e) || (e.kinOn != null && e.kinOn !== pid)) continue;
+      if (dist(e.x, e.z, p.kinX, p.kinZ) > G.call) continue;
+      if (e.kinOn !== pid) got++;
+      e.kinOn = pid;
+      e.kinOnT = G.hold;
+    }
+    if (got && this.time - (p.kinCallAt ?? -9) > 1.5) { p.kinCallAt = this.time; this.emit('kinAct', { kind: 'call', pid, x: p.kinX, z: p.kinZ, r: G.call, n: got }); }
+  },
+  /** (1.83) It comes back to your side, and every foe it held is free. */
+  kinLetGo(p) {
+    const pid = this.cur.pid;
+    for (const e of this.enemies) if (e.kinOn === pid) { e.kinOn = null; e.kinOnT = 0; }
+    p.kinX = p.kinZ = p.kinPX = p.kinPZ = null;
+  },
+  /** (1.83, stepEnemies) The hero whose Wishkin holds this foe, if it still does (else the foe is let go). */
+  kinHolder(e) {
+    const h = e.kinOn != null ? this.heroByPid(e.kinOn) : null;
+    const q = h && h.player;
+    if (!q || q.dead || q.kinX == null || q.kinBroken > 0 || !q.kin || q.kin.stance !== 'guard' || !(e.kinOnT > 0) || !h.kinBody || !this.kinCanHold(e)) {
+      e.kinOn = null;
+      e.kinOnT = 0;
+      return null;
+    }
+    return h;
+  },
+  /** (1.83) A held foe's blow on the Wishkin itself (as its hero): the whole blow, softened by the hero's armour. */
+  kinBlow(src, raw, dealt) {
+    const p = this.player;
+    if (!this.kinOut(p) || !p.kin || p.kin.stance !== 'guard' || p.kinBroken > 0 || !(raw > 0)) return;
+    const N = kinNumbers(p.kin, p.stats.maxHp);
+    if (p.kinWard == null) p.kinWard = N.ward;
+    this.kinWardTake(p, Math.min(p.kinWard, dealt), src, N);
   },
   /** Guardian: a blow at a friend within 6 m of a Guarding Wishkin's hero, shared too. */
   kinGuardian(dmg, src) {
@@ -331,6 +409,7 @@ export const kinMethods = {
     if (!p.wishkin || !p.kin) return;
     const next = stance === 'next' ? STANCE_IDS[(STANCE_IDS.indexOf(p.kin.stance) + 1) % (STANCE_IDS.length + 1)] || null : STANCES[stance] ? stance : null;
     if (p.kin.stance === next) return;
+    if (p.kinX != null) this.kinLetGo(p);
     p.kin.stance = next;
     p.kinWard = null; p.kinBroken = 0; p.kinT = 0.5;
     this.emit('kinStance', { stance: next, x: p.x, z: p.z });

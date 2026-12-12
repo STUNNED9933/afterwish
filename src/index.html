@@ -147,6 +147,7 @@ window.awPickArt();
 <div id="world-ui" aria-hidden="true"></div>
 <div id="vignette" aria-hidden="true"></div>
 <div id="flash" aria-hidden="true"></div>
+<div id="cine" aria-hidden="true"><div class="cine-dim"></div><div class="cine-glow"></div><div class="cine-bar top"></div><div class="cine-bar bot"></div><div class="cine-card"><div class="cc-name"></div><i class="cc-rule"></i><div class="cc-sub"></div></div></div>
 
 <header id="top">
   <div id="wave-box">
@@ -854,6 +855,11 @@ window.awPickArt();
       <label class="setting-label" for="hills">Hills</label>
       <select id="hills"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select>
       <span class="setting-desc">The land rises and falls. Only the picture: where you can walk and what hits you are the same either way. Gentle: lower hills (easier on the eyes if motion bothers you). Off: every map lies flat.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="boss-cine">Boss fights</label>
+      <select id="boss-cine"><option value="full">Cinematic</option><option value="calm">Calm</option></select>
+      <span class="setting-desc">Cinematic: the view leans toward a boss and pulls back for its big blows; bars, its name and music come in on its entrance, its turns and its fall. You keep playing through all of it. Calm: only its name and the music; the view stays put.</span>
     </div>
     <h3 class="ps-head">Combat</h3>
     <div class="setting row">

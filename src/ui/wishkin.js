@@ -23,7 +23,7 @@ export function renderWishkin(root, world, ui, send) {
   const what = {
     heal: `Mends ${pct(N.healPct)} of the health of whoever near you is hurt most, every ${N.healEvery.toFixed(1)} s in a fight; ${pct(N.healPct * KIN.heal.lowMult)} at once when you fall below ${Math.round(KIN.heal.low * 100)}% (every ${Math.round(N.lowCd)} s).`,
     attack: `Strikes your target (or the nearest foe within ${KIN.attack.range} m of you) for ${Math.round(N.hitK * 100)}% of your attack damage, every ${N.hitEvery.toFixed(1)} s.`,
-    guard: `Takes ${Math.round(N.share * 100)}% of every blow aimed at you into its Ward (${Math.round(N.ward)}: ${Math.round(((KIN.guard.ward + KIN.guard.wardPerLv * k.lv) * (1 + g.ward / 100)) * 100)}% of your health). A broken Ward is back in ${N.broken} s; it fills again out of a fight.`,
+    guard: `Steps out in front of you, and the foes within ${KIN.guard.call} m of it turn on it: their blows land on its Ward (${Math.round(N.ward)}: ${Math.round(((KIN.guard.ward + KIN.guard.wardPerLv * k.lv) * (1 + g.ward / 100)) * 100)}% of your health), not on you. Bosses keep their eyes on you; it takes ${Math.round(N.share * 100)}% of each of their blows. A broken Ward is back in ${N.broken} s; it fills again out of a fight.`,
   };
   const picks = STANCE_IDS.map((s) => {
     const rows = KIN_TIERS.map((t) => {

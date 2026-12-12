@@ -102,6 +102,103 @@ function setup(kin = {}, extra = {}) {
   t.run(N.broken + 0.3);
   ok(t.p.kinWard > N.ward * 0.9, 'and is back after', `${t.p.kinWard}`);
 }
+// ---- (1.83) Guard: foes really chase it
+{
+  const t = setup({ stance: 'guard' });
+  const e = t.foe(5);
+  e.aggro = true; e.state = 'chase'; e.t = 0; e.atkCd = 1e9; // (in the fight, not swinging yet)
+  t.run(0.6, () => { e.atkCd = 1e9; });
+  const p = t.p, pid = t.w.cur.pid;
+  const out = p.kinX != null ? Math.hypot(p.kinX - p.x, p.kinZ - p.z) : -1;
+  ok(p.kinX != null && out > 0.5 && out <= KIN.guard.step + 0.01, 'in a fight it steps out in front of you', `${out.toFixed(2)} m`);
+  ok(Math.hypot(e.x - p.kinX, e.z - p.kinZ) < Math.hypot(e.x - p.x, e.z - p.z), 'between you and the foe');
+  ok(e.kinOn === pid, 'and the foe near it turns on it');
+  ok(t.evs.some((v) => v.type === 'kinAct' && v.kind === 'call'), 'its call is seen');
+  // it chases the Wishkin, not you: step the hero away to the side, the foe still goes for the Wishkin
+  const hx = p.x, hz = p.z;
+  t.run(1.0, () => { e.atkCd = 1e9; p.x = hx; p.z = hz; });
+  ok(Math.hypot(e.x - p.kinX, e.z - p.kinZ) < 2.6, 'it chases the Wishkin', `${Math.hypot(e.x - p.kinX, e.z - p.kinZ).toFixed(2)} m from it`);
+  // its blows land on the Ward, not on you
+  p.hp = p.stats.maxHp; const h0 = p.hp, w0 = p.kinWard;
+  let swung = 0;
+  e.atkCd = 0;
+  t.run(4, () => { p.x = hx; p.z = hz; if (e.state === 'windup') swung++; });
+  ok(swung > 0 && p.kinWard < w0, 'its blows land on the Wishkin\'s Ward', `${Math.round(w0)} -> ${Math.round(p.kinWard)}`);
+  ok(p.hp === h0, 'and not on you, standing clear', `${Math.round(h0 - p.hp)} taken`);
+  // the whole blow, softened by your armour
+  const w1 = p.kinWard, raw = 1000;
+  t.w.kinHit(e, raw, 0);
+  ok(Math.abs(w1 - p.kinWard - raw * 100 / (100 + p.stats.armor)) < 2, 'the whole blow, after your armour', `${Math.round(w1 - p.kinWard)}`);
+}
+{
+  // standing where its swing lands, you are struck too
+  const t = setup({ stance: 'guard' });
+  const e = t.foe(4);
+  e.aggro = true; e.state = 'chase'; e.atkCd = 1e9;
+  t.run(0.5, () => { e.atkCd = 1e9; });
+  const p = t.p, b = t.w.cur.kinBody;
+  const atk = e.def.attacks.find((a) => a.shape === 'arc');
+  e.x = b.x + 1.5; e.z = b.z; e.aim = Math.PI; // facing the Wishkin, from 1.5 m
+  p.x = b.x + 0.3; p.z = b.z + 0.4; p.hp = p.stats.maxHp;
+  const h0 = p.hp, w0 = p.kinWard;
+  t.w.kinDecoy = b; t.w.resolveAttack(e, atk); t.w.kinDecoy = null;
+  ok(p.kinWard < w0 && p.hp < h0, 'a swing at the Wishkin still strikes you if you stand in it');
+  p.x = b.x - 4; p.z = b.z + 3; p.hp = p.stats.maxHp; const w1 = p.kinWard;
+  e.state = 'chase'; t.w.kinDecoy = b; t.w.resolveAttack(e, atk); t.w.kinDecoy = null;
+  ok(p.kinWard < w1 && p.hp === p.stats.maxHp, 'and misses you out of it');
+}
+{
+  // a shot loosed at it strikes its Ward
+  const t = setup({ stance: 'guard' });
+  const e = t.foe(4);
+  e.aggro = true; e.state = 'chase'; e.atkCd = 1e9;
+  t.run(0.5, () => { e.atkCd = 1e9; });
+  const p = t.p, b = t.w.cur.kinBody, w0 = p.kinWard;
+  const s = t.w.spawnEnemy('spitter', { x: b.x + 6, z: b.z, level: 60 });
+  s.x = s.px = b.x + 6; s.z = s.pz = b.z; s.aggro = true; s.kinOn = t.w.cur.pid; s.kinOnT = 5;
+  s.aim = Math.PI; t.w.kinDecoy = b; t.w.resolveAttack(s, s.def.attacks.find((a) => a.shape === 'shot')); t.w.kinDecoy = null;
+  p.hp = p.stats.maxHp;
+  const hx = p.x, hz = p.z; // (it stands in front of you: the shot meets it first)
+  t.run(1, () => { e.atkCd = 1e9; s.atkCd = 1e9; p.x = hx; p.z = hz; });
+  ok(p.kinWard < w0 && p.hp === p.stats.maxHp, 'a shot loosed at it strikes its Ward', `${Math.round(w0)} -> ${Math.round(p.kinWard)}`);
+}
+{
+  // when its Ward breaks, it comes back to you and they come for you
+  const t = setup({ stance: 'guard' });
+  const e = t.foe(4);
+  e.aggro = true; e.state = 'chase'; e.atkCd = 1e9;
+  t.run(0.5, () => { e.atkCd = 1e9; });
+  const p = t.p;
+  ok(e.kinOn != null, '(held)');
+  t.w.kinHit(e, 1e9, 0);
+  ok(p.kinBroken > 0 && p.kinX == null && e.kinOn == null, 'a broken Ward: it comes back to you, and lets them go');
+  t.run(0.5, () => { e.atkCd = 1e9; });
+  ok(e.kinOn == null && p.kinX == null, 'and holds nothing while it catches its breath');
+  t.run(KIN.guard.broken * 1.1, () => { e.atkCd = 1e9; });
+  ok(p.kinX != null && e.kinOn != null, 'then it is back out, holding them again');
+}
+{
+  // never a boss; never out of a fight; Resting lets go
+  const t = setup({ stance: 'guard' });
+  const e = t.foe(4);
+  e.def = { ...e.def, boss: true };
+  e.aggro = true; e.state = 'chase'; e.atkCd = 1e9;
+  t.run(0.5, () => { e.atkCd = 1e9; });
+  ok(e.kinOn == null, 'a boss keeps its eyes on you');
+  const u = setup({ stance: 'guard' });
+  u.run(0.5);
+  ok(u.p.kinX == null, 'out of a fight it stays at your side');
+  const v = setup({ stance: 'guard' });
+  const f = v.foe(4); f.aggro = true; f.state = 'chase'; f.atkCd = 1e9;
+  v.run(0.5, () => { f.atkCd = 1e9; });
+  v.w.command({ type: 'kinStance', stance: 'heal' }); v.w.runCommands();
+  ok(f.kinOn == null && v.p.kinX == null, 'a new stance lets them go');
+  const asleep = setup({ stance: 'guard' });
+  const g = asleep.foe(4); // a camp foe that has not woken
+  g.home = { x: g.x, z: g.z };
+  asleep.run(0.5);
+  ok(g.kinOn == null, 'it wakes nothing that is not fighting');
+}
 // ---- levels
 {
   const t = setup({ stance: 'attack' });

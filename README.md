@@ -160,6 +160,45 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Foes chase the Wishkin; boss fights like a film (1.83)
+
+Ko Ko said yes to foes really chasing the Wishkin in Guard, and asked: "can you make boss fights more cinematic (like in
+combat)".
+- **Guard now draws foes (sim/kin.js).** In a fight, a Guarding Wishkin steps out up to 2.2 m in front of you, toward the
+  nearest foe. Every ordinary foe, elite or Storied foe within 7 m of it turns on it. They chase it, wind up at it and
+  strike its Ward instead of you.
+  - **The Ward:** each blow takes the full hit, softened by your armour (and Nightmare's share where it applies). Shots
+    aimed at it hit it, and so do blows brought down on it from above.
+  - **You can still be hit.** If you stand where a swing or a charge lands, it hits you too (P8).
+  - **When the Ward breaks,** the Wishkin comes back to your side and the foes it held come for you again. After 10 s
+    it is back out, drawing them again.
+  - **Where to see it:** a rose ring turns under every foe it holds, and its call sends a rose ring out from it.
+  - **Bosses keep their eyes on you.** Their fights are built around you: cages, tethers, marks that follow you. Against
+    them, Guard still takes its share of every blow. Camps that aren't fighting are never woken by it.
+- **Boss fights are cinematic while you fight (ui/bosscine.js).** None of it takes control, pauses or slows the game
+  (P1, P13).
+  - **Its entrance:** the first time you meet a boss, black bars slide in. The view swings toward it and pulls back so
+    you both show, and its name and title come up in the lower left over drums and horns. Meeting one of its kind again
+    shows only its name, quickly.
+  - **The fight:** the view leans a little toward the boss, more the farther away it is (at most 3.5 m). It pulls back
+    and darkens at the edges while the boss winds up a blow of 1.2 s or longer, so the whole danger shows.
+  - **Its turns:** a new phase, its rage or half its health gone brings a flash, a quick push in and a chord.
+  - **A stagger:** a gold rim and bells.
+  - **Its fall:** bars, a flash, the view swinging onto where it fell, then its name and "falls".
+  - **Settings:** a new choice under Display. **Boss fights: Cinematic or Calm.** Calm keeps only the name and the
+    music. It is the default when your system asks for less motion.
+
+Checked in test/kin.test.mjs (19 new checks) and test/bosscine.test.mjs (18).
+- **The Wishkin (19 checks):** it steps out between you and the foe, holds the foe, and is chased while you stand
+  aside. Blows land on its Ward and not on you; you're struck too only standing in the swing. Shots hit it. A broken
+  Ward lets everything go, then it holds them again. It never holds a boss, never stays out of a fight, lets go on a new
+  stance and wakes no sleeping camp.
+- **The boss moments (18 checks):** the entrance plays once, then the short one; the lean stays within its limit, and
+  it pulls back and darkens for big blows. The turn, stagger and fall play, and the view settles back. A far or waiting
+  boss is not your fight. Calm never moves the camera.
+
+Principles: P1, P3, P8, P11, P13.
+
 ### The Wishkin fights beside you (1.82)
 
 Ko Ko: "i would like the wishkin to do something rather than just cosmetic, maybe different modes where it can heal, deal

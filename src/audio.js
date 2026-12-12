@@ -775,6 +775,56 @@ export class Sfx {
       this.tone(392, 0.4, { type: 'triangle', vol: 0.16, delay: 0.16 });
     }
   }
+  /** (1.83) Boss fights: its entrance (in full, or again), a turn, a heavy turn, a stagger, its fall. Sampled where the
+   *  instruments are in, a synth stand-in otherwise. */
+  cine(kind) {
+    if (kind === 'intro') {
+      if (this.note('taiko', 33, { vol: 0.7 })) {
+        this.note('taiko', 33, { delay: 0.42, vol: 0.55 });
+        this.note('taiko', 40, { delay: 0.62, vol: 0.4 });
+        this.note('strings', 40, { dur: 2.6, vol: 0.28, wet: 0.5 });
+        this.note('horn', 45, { delay: 0.08, dur: 2.2, vol: 0.38, wet: 0.5 });
+        this.note('horn', 52, { delay: 0.08, dur: 2.2, vol: 0.28, wet: 0.5 });
+        this.note('choir', 57, { delay: 0.35, dur: 2.3, vol: 0.26, wet: 0.6 });
+        return;
+      }
+      this.tone(55, 1.6, { type: 'sawtooth', vol: 0.2, wet: 0.4 });
+      this.tone(82, 1.6, { type: 'sawtooth', vol: 0.13, delay: 0.08, wet: 0.4 });
+      this.noise(0.5, { vol: 0.3, freq: 160 });
+      return;
+    }
+    if (kind === 'again') {
+      if (this.note('taiko', 36, { vol: 0.55 })) { this.note('horn', 48, { delay: 0.05, dur: 1.1, vol: 0.3, wet: 0.4 }); return; }
+      this.noise(0.4, { vol: 0.26, freq: 180 });
+      return;
+    }
+    if (kind === 'phase' || kind === 'turn') {
+      const heavy = kind === 'phase';
+      if (this.note('taiko', heavy ? 31 : 36, { vol: heavy ? 0.7 : 0.5 })) {
+        [60, 63, 67].forEach((m, i) => this.note('choir', m - (heavy ? 12 : 0), { delay: 0.04 * i, dur: heavy ? 1.6 : 1, vol: 0.22, wet: 0.6 }));
+        if (heavy) this.note('cello', 36, { dur: 1.6, vol: 0.4 });
+        return;
+      }
+      this.tone(heavy ? 65 : 98, 0.9, { type: 'sawtooth', vol: 0.18, slide: -20, wet: 0.4 });
+      this.noise(0.35, { vol: 0.25, freq: 220 });
+      return;
+    }
+    if (kind === 'stagger') {
+      if (this.note('bells', 84, { vol: 0.32, dur: 1 })) { this.note('glock', 91, { delay: 0.05, vol: 0.22, dur: 0.6 }); return; }
+      this.tone(1318, 0.5, { type: 'triangle', vol: 0.12 });
+      return;
+    }
+    if (kind === 'fall') {
+      if (this.note('bells', 72, { vol: 0.42, dur: 2.4, wet: 0.6 })) {
+        this.note('taiko', 33, { vol: 0.45 });
+        [60, 64, 67, 72].forEach((m, i) => this.note('choir', m, { delay: 0.2 + 0.05 * i, dur: 2.8, vol: 0.2, wet: 0.7 }));
+        this.note('horn', 48, { delay: 0.25, dur: 2.6, vol: 0.32, wet: 0.5 });
+        this.note('strings', 55, { delay: 0.3, dur: 2.8, vol: 0.22, wet: 0.6 });
+        return;
+      }
+      [262, 330, 392, 523].forEach((f, i) => this.tone(f, 1.6, { type: 'triangle', vol: 0.12, delay: 0.06 * i, wet: 0.5 }));
+    }
+  }
   clear() {
     if (this.note('horn', 67, { dur: 0.3, vol: 0.4 })) { this.note('horn', 72, { delay: 0.1, dur: 0.3, vol: 0.4 }); this.note('horn', 76, { delay: 0.2, dur: 0.9, vol: 0.4 }); return; }
     [392, 523, 659].forEach((f, i) => this.tone(f, 0.3, { type: 'triangle', vol: 0.15, delay: i * 0.1 }));

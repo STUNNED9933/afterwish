@@ -36,7 +36,7 @@ import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
-import { MAPS, MAP_IDS, waygateName } from './sim/maps.js';
+import { MAPS, MAP_IDS, waygateName, sharedRoad } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
@@ -5089,6 +5089,14 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'echoes') {
+      // (1.87) who walks this map in another channel or tier: drawn faint
+      net.echoes = msg.list || [];
+      renderer.echoList = net.echoes;
+      renderer.echoMap = msg.map || '';
+      return;
+    }
+    if (msg.t === 'worldEvent') return void eventCall(msg); // (1.87) a wild dragon or a Breach on a road you could walk
     if (msg.t === 'feedback') { // (1.86) the server's answer to the Feedback button
       if (msg.ok) { hud.feedText('Feedback sent. Thank you: every one is read.'); closeConfirm(); }
       else feedbackSay(msg.why || 'That did not send. Try again in a moment.');
@@ -5156,6 +5164,7 @@ function start(hot = {}) {
       // (1.21) everyone's rank; yours is remembered for playing alone, and a new one is celebrated
       net.ranks = new Map((msg.players || []).filter((pl) => pl.rank).map((pl) => [pl.pid, pl.rank]));
       net.trails = new Map((msg.players || []).filter((pl) => pl.trail).map((pl) => [pl.pid, pl.trail]));
+      net.lfg = new Map((msg.players || []).filter((pl) => pl.lfg && pl.pid !== net.pid).map((pl) => [pl.pid, pl.lfg])); // (1.87) over their heads
       const mineR = net.ranks.get(net.pid);
       if (mineR) noteMyRank(mineR);
       updateRoomBadge();
@@ -5163,8 +5172,8 @@ function start(hot = {}) {
       if (playersOpen) renderPlayers();
     } else if (msg.t === 'invite') {
       sfx.ui();
-      hud.banner(`${msg.name} invites you`, 'to their party. Press O to see players and accept.');
       chatLine(`${msg.name} invites you to their party (O: Players).`, true);
+      inviteCard(msg); // (1.87) answered where you are, without opening the list
     } else if (msg.t === 'pong') {
       const rtt = performance.now() - msg.at;
       net.ping = net.ping ? net.ping * 0.6 + rtt * 0.4 : rtt;
@@ -5884,6 +5893,8 @@ function start(hot = {}) {
   playersPanel.id = 'players-panel';
   playersPanel.className = 'hidden';
   document.body.appendChild(playersPanel);
+  const FIELD_CAP = 8; // (1.87) heroes in one channel of a shared road (the server's FIELD.cap)
+  const LFG_WHYS = { level: 'Levelling', quests: 'Quests', breach: 'A Breach', wyrm: 'A wild dragon', boss: 'A boss', any: 'Anything' }; // (1.87) the server's LFG.whys
   const MAP_NAME = (id) => (MAPS[id] ? MAPS[id].name : id === 'rift' ? 'an Echo Rift' : id === 'delve' ? 'a delve' : id === 'ring' ? 'the Echo Ring' : id);
   // (1.21) New cosmetics: a dot on the Inventory and its Cosmetics tab until each is worn or tried on
   function updateCosmeticsDot() {
@@ -5912,6 +5923,7 @@ function start(hot = {}) {
   /** A player's rank ({ ess, cls, here }): yours, or another's from the roster; with no word from a server, the first. */
   const rankFor = (pid) => (pid === 'me' || (net && pid === net.pid) ? myRank : net && net.ranks && net.ranks.get(pid)) || { ess: 0, cls: '', here: 0 };
   hud.rankFor = rankFor;
+  hud.lfgFor = (pid) => (net && net.lfg && net.lfg.get(pid)) || null; // (1.87) looking for a party, over their head
   renderer.rankFor = rankFor;
   renderer.trailFor = (pid) => (pid === 'me' ? !!world.player.rankTrail : !!(net && net.trails && net.trails.get(pid)));
   /** A rank badge for a list: its name in its colour (and the class it came from, when asked). */
@@ -5929,7 +5941,7 @@ function start(hot = {}) {
     const myParty = r.party ? r.party.id : 0;
     const full = !!(r.party && r.party.everyone && r.party.everyone.length >= 4);
     const asks = new Set((r.party && r.party.asks) || []);
-    const where = (pl) => (pl.map === 'town' && pl.haven ? `Haven ${pl.haven}` : MAP_NAME(pl.map));
+    const where = (pl) => (pl.map === 'town' && pl.haven ? `Haven ${pl.haven}` : MAP_NAME(pl.map) + (pl.ch > 1 ? `, channel ${pl.ch}` : '')); // (1.87) a shared road's channel
     const rows = r.players.map((pl) => {
       const mine = pl.pid === me;
       const inParty = party.has(pl.pid);
@@ -5959,16 +5971,145 @@ function start(hot = {}) {
       const leaderName = (r.party.everyone.find((m) => m.lead) || {}).name || 'the leader';
       partyBox = `<div class="party-box"><h4>Your party <small>${lead && sub === me ? `you are sub-leader until ${esc(leaderName)} is back` : lead ? 'you lead it' : 'stays together through class changes and time offline'}</small></h4><ul>${r.party.everyone.map((m) => `<li class="${m.pid ? 'on' : 'off'}"><b>${esc(m.name)}</b>${m.lead ? ' <span class="lead-tag" title="Party leader">♛ leader</span>' : ''}${sub && m.pid === sub ? ` <span class="lead-tag sub-tag" title="Leads while ${esc(leaderName)} is offline: can let people in, remove members and hand on the lead; gives it back the moment ${esc(leaderName)} returns">⚑ sub-leader</span>` : ''}${m.me ? ' <i>(you)</i>' : ''}<span class="pstat ${m.pid ? 'on' : 'off'}"><span class="dot"></span>${m.pid ? 'Online' : 'Offline'}</span>${lead && !m.me ? `<span class="party-acts"><button type="button" data-act="partyLead" data-mid="${m.mid}" class="ghost tiny" title="Make them the leader">Make leader</button><button type="button" data-act="partyKick" data-mid="${m.mid}" class="ghost tiny warn" title="Remove them from the party">Remove</button></span>` : ''}</li>`).join('')}</ul>${lead && sub === me ? `<p class="setting-desc">While ${esc(leaderName)} is offline you are sub-leader: you can remove members or hand on the lead. It goes back to them the moment they return.</p>` : lead ? '<p class="setting-desc">Anyone in the party can invite; you lead, so you can also remove members or hand on the lead.</p>' : `<p class="setting-desc">Anyone in the party can invite. The leader removes members${sub ? ` (while ${esc(leaderName)} is offline, the sub-leader does)` : ''}.</p>`}</div>`;
     }
-    playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3>${partyBox}<table>${rows.join('')}</table>${top}` +
-      `<p class="setting-desc">Haven is shared by everyone here. Out on the road, your party has its own copy of each map: invite friends to fight together. Enter: chat.</p>` +
+    // (1.87) looking for a party: yours to post (what for, and where: a road you know), and everyone else's
+    const mineRow = r.players.find((x) => x.pid === me);
+    const keepWhy = $('lfg-why') ? $('lfg-why').value : 'level', keepMap = $('lfg-map') ? $('lfg-map').value : (world.map && sharedRoad(world.map.id) ? world.map.id : '');
+    const roads = ((world.player && world.player.visited) || []).filter((id) => sharedRoad(id) && id !== 'wishkeep');
+    const lfgOthers = r.players.filter((x) => x.pid !== me && x.lfg);
+    const lfgBox = `<div class="lfg-box"><h4>Looking for a party <small>shown over your head and here, for 15 minutes</small></h4>${mineRow && mineRow.lfg
+      ? `<p class="lfg-mine">You are looking: <b>${esc(LFG_WHYS[mineRow.lfg.why] || 'Anything')}</b>${mineRow.lfg.map ? ` in ${esc(MAP_NAME(mineRow.lfg.map))}` : ''}. <button type="button" data-act="lfgOff" class="ghost tiny">Take it down</button></p>`
+      : full ? '<p class="setting-desc">Your party is full.</p>'
+      : `<p class="lfg-post"><label>For <select id="lfg-why">${Object.entries(LFG_WHYS).map(([k, v]) => `<option value="${k}"${k === keepWhy ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label> <label>in <select id="lfg-map"><option value="">anywhere</option>${roads.map((id) => `<option value="${id}"${id === keepMap ? ' selected' : ''}>${esc(MAP_NAME(id))}</option>`).join('')}</select></label> <button type="button" data-act="lfgPost" class="primary tiny">Post</button></p>`}${lfgOthers.length
+      ? `<ul class="lfg-list">${lfgOthers.map((x) => `<li><b>${esc(x.name)}</b> <span>${esc(CLASSES[x.cls] ? CLASSES[x.cls].name : x.cls || '')} ${x.level || ''}</span> · ${esc(LFG_WHYS[x.lfg.why] || 'Anything')}${x.lfg.map ? ` in ${esc(MAP_NAME(x.lfg.map))}` : ''} <em>${x.lfg.mins ? `${x.lfg.mins} min ago` : 'just now'}</em>${x.party && x.party === myParty ? '' : x.party ? ` <button type="button" data-act="partyAsk" data-pid="${x.pid}" class="ghost tiny">Ask to join</button>` : full ? '' : ` <button type="button" data-act="partyInvite" data-pid="${x.pid}" class="ghost tiny">Invite</button>`}</li>`).join('')}</ul>`
+      : '<p class="setting-desc">Nobody else is looking right now.</p>'}</div>`;
+    playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3>${partyBox}${lfgBox}<table>${rows.join('')}</table>${top}` +
+      `<p class="setting-desc">Everyone here shares Haven and the roads: on the same map and World Tier you meet (up to ${FIELD_CAP} a channel). Right-click someone to wave or invite them. Bosses' rooms, rifts and delves are your party's own. Enter: chat.</p>` +
       (r.party ? `<button type="button" data-act="partyLeave" class="ghost">Leave the party</button>` : '') + ` <button type="button" data-act="close" class="ghost">Close <kbd>O</kbd></button>`;
   }
   playersPanel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !net) return;
     if (b.dataset.act === 'close') return closePlayers();
+    if (b.dataset.act === 'lfgPost') return net.room.send({ t: 'cmd', cmd: { type: 'lfgPost', why: $('lfg-why') ? $('lfg-why').value : 'any', map: $('lfg-map') ? $('lfg-map').value : '' } }); // (1.87)
     net.room.send({ t: 'cmd', cmd: { type: b.dataset.act, pid: Number(b.dataset.pid) || 0, mid: Number(b.dataset.mid) || 0 } });
   });
+  /**
+   * (1.87) Ko Ko: "accidental meetings and sending party requests to those you meet is what makes the game fun".
+   * Right-click someone you meet: who they are, and a wave, a party invite (or a request to join theirs), their gear.
+   * Someone faint (an echo: this map, another channel) can be invited too; once in your party, Go to them.
+   */
+  function openHeroCard(ally, cx, cy) {
+    if (mode !== 'play') return;
+    const r = net && net.roster;
+    const live = !ally.echo && world.allies ? world.allies().find((a) => a.pid === ally.pid) : null;
+    const echo = ally.echo && net && net.echoes ? net.echoes.find((a) => a.pid === ally.pid) : null;
+    const info = live || echo;
+    if (!info) return;
+    const row = r && r.players ? r.players.find((x) => x.pid === ally.pid) : null;
+    const myParty = r && r.party ? r.party.id : 0;
+    const mate = !!(row && myParty && row.party === myParty);
+    const full = !!(r && r.party && r.party.everyone && r.party.everyone.length >= 4);
+    const asked = (net && net.asked) || (net.asked = new Map());
+    const recently = (asked.get(ally.pid) || 0) > performance.now() - 30000;
+    let box = $('hero-card');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'hero-card';
+      box.className = 'hidden';
+      box.dataset.esc = '1';
+      box.setAttribute('role', 'dialog');
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const pid = Number(box.dataset.pid);
+        const act = b.dataset.act;
+        if (act === 'wave') {
+          world.command({ type: 'emote', id: 'wave' });
+        } else if (net && net.server && ['partyInvite', 'partyAsk', 'inspect', 'joinMember'].includes(act)) {
+          net.room.send({ t: 'cmd', cmd: { type: act, pid } });
+          if (act === 'partyInvite' || act === 'partyAsk') {
+            asked.set(pid, performance.now());
+            hud.feedText(act === 'partyInvite' ? `Party invite sent to ${box.dataset.name}.` : `Asked to join ${box.dataset.name}'s party.`);
+          }
+        }
+        box.classList.add('hidden');
+      });
+      document.addEventListener('pointerdown', (e) => { if (!box.classList.contains('hidden') && !box.contains(e.target)) box.classList.add('hidden'); }, true);
+    }
+    const clsName = CLASSES[info.cls] ? CLASSES[info.cls].name : info.cls || '';
+    const where = echo ? `On this map, ${echo.ch ? `channel ${echo.ch}` : 'another channel'}${echo.tier && echo.tier !== world.worldTier() ? `, World Tier ${echo.tier}` : ''}` : mate ? 'In your party' : '';
+    const btns = [];
+    if (!echo) btns.push('<button type="button" data-act="wave" class="ghost">Wave</button>');
+    if (net && net.server && !net.alone) {
+      if (mate && echo) btns.push('<button type="button" data-act="joinMember" class="primary" title="Into their channel">Go to them</button>');
+      else if (!mate && row && row.party && row.party !== myParty) btns.push(`<button type="button" data-act="partyAsk" class="primary"${recently ? ' disabled title="Asked: waiting for their answer"' : ' title="They are in a party: ask its leader to let you in"'}>Ask to join</button>`);
+      else if (!mate && !full) btns.push(`<button type="button" data-act="partyInvite" class="primary"${recently ? ' disabled title="Invited: waiting for their answer"' : ''}>${myParty ? 'Invite to party' : 'Invite to a party'}</button>`);
+      btns.push('<button type="button" data-act="inspect" class="ghost" title="Their gear, combat power and talents">Inspect</button>');
+    }
+    box.dataset.pid = String(ally.pid);
+    box.dataset.name = info.name || '';
+    box.innerHTML = `<b class="hc-name">${esc(info.name || '')}</b>${row && row.title ? ` <span class="title-tag">${esc(row.title)}</span>` : ''}<div class="hc-sub">${esc(clsName)}${info.level ? ` · level ${esc(String(info.level))}` : ''}${where ? ` · ${esc(where)}` : ''}</div><div class="hc-btns">${btns.join('')}</div>`;
+    box.classList.remove('hidden');
+    const w = box.offsetWidth || 220, h = box.offsetHeight || 90;
+    box.style.left = `${Math.round(Math.max(8, Math.min(innerWidth - w - 8, cx + 14)))}px`;
+    box.style.top = `${Math.round(Math.max(8, Math.min(innerHeight - h - 8, cy - h / 2)))}px`;
+    sfx.ui();
+  }
+  /** (1.87) Something happening on a shared road you could walk into: Go there (by the Waygate's rules) or not now. */
+  function eventCall(msg) {
+    if (mode !== 'play' || !net || net.alone) return;
+    let box = $('event-call');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'event-call';
+      box.className = 'hidden';
+      box.dataset.esc = '1';
+      box.setAttribute('role', 'status');
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.act === 'go' && world.map && world.map.id !== box.dataset.map) applyNow({ type: 'travel', to: box.dataset.map });
+        box.classList.add('hidden');
+      });
+    }
+    box.dataset.map = msg.map;
+    const known = world.player && (world.player.visited || []).includes(msg.map);
+    box.innerHTML = `<p>${esc(msg.text)}</p><div class="ec-btns">${known ? '<button type="button" data-act="go" class="primary">Go there</button>' : '<span class="ec-far">You have not been there yet.</span>'}<button type="button" data-act="no" class="ghost">Not now</button></div>`;
+    box.classList.remove('hidden');
+    chatLine(msg.text, true);
+    sfx.ui();
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.classList.add('hidden'), 25000);
+  }
+  /** (1.87) A party invite, answered on the spot: Join or No (it waits in the players list too, for 30 seconds here). */
+  function inviteCard(msg) {
+    let box = $('invite-card');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'invite-card';
+      box.className = 'hidden';
+      box.dataset.esc = '1';
+      box.setAttribute('role', 'alertdialog');
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b || !net) return;
+        const pid = Number(box.dataset.pid);
+        if (b.dataset.act === 'yes') net.room.send({ t: 'cmd', cmd: { type: 'partyAccept', pid } });
+        else net.room.send({ t: 'cmd', cmd: { type: 'partyDecline', pid } });
+        box.classList.add('hidden');
+      });
+    }
+    const row = net && net.roster && net.roster.players ? net.roster.players.find((x) => x.pid === msg.pid) : null;
+    const cn = row && CLASSES[row.cls] ? `${CLASSES[row.cls].name} ${row.level || ''}` : '';
+    box.dataset.pid = String(msg.pid);
+    box.innerHTML = `<p><b>${esc(msg.name || 'Someone')}</b>${cn ? ` <span class="ic-sub">${esc(cn)}</span>` : ''} invites you to their party.</p><div class="ic-btns"><button type="button" data-act="yes" class="primary">Join</button><button type="button" data-act="no" class="ghost">No</button></div>`;
+    box.classList.remove('hidden');
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.classList.add('hidden'), 30000);
+  }
   /** (0.62) Another player's gear, combat power and talents, from the server. */
   function showInspect(msg) {
     let box = $('inspect-panel');
@@ -6330,6 +6471,7 @@ function start(hot = {}) {
   }
 
   const actions = {
+    heroCard: (ally, x, y) => openHeroCard(ally, x, y), // (1.87) right-click someone you meet
     emoteWheel: () => toggleEmoteWheel(), // (1.9)
     help: () => toggleHelp(), // (1.9.23)
     walkToInteract,
@@ -8294,6 +8436,13 @@ function start(hot = {}) {
         if (world.treasureSense && world.treasureSense() > 1) hud.feedText(`Treasure Sense: with a Rogue in the party, gear drops ${Math.round((world.treasureSense() - 1) * 100)}% more often for everyone.`); // (0.94)
         updateRoomBadge();
         break;
+      case 'strangerHere': {
+        // (1.87) someone you don't know, on the same road: a chance meeting
+        const cn = CLASSES[ev.cls] ? CLASSES[ev.cls].name : '';
+        hud.feedText(`${ev.name}${cn ? `, a level ${ev.level} ${cn},` : ''} is on this road too.`);
+        hintOnce('strangers', 'You are not alone out here: everyone on this map and World Tier walks the same road. Right-click another hero to wave, invite them to a party or see their gear. A foe you both strike pays you both.', 12);
+        break;
+      }
       case 'partyLeave':
         hud.feedText(`${ev.name} left the party`);
         updateRoomBadge();

@@ -413,7 +413,7 @@ export const kinMethods = {
   kinGuardian(dmg, src) {
     const me = this.cur;
     for (const h of this.heroes) {
-      if (h === me || h.player.dead || !h.player.kin || h.player.kin.stance !== 'guard' || !has(h.player.kin, 'guard', 'guardian')) continue;
+      if (h === me || !this.sameSide(h, me) || h.player.dead || !h.player.kin || h.player.kin.stance !== 'guard' || !has(h.player.kin, 'guard', 'guardian')) continue; // (1.87) a friend's: not a stranger's
       if (dist(h.player.x, h.player.z, this.player.x, this.player.z) > 6) continue;
       let left = dmg;
       this.as(h, () => { left = this.kinSoak(dmg, src); });

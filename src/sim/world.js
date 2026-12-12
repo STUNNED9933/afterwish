@@ -406,6 +406,20 @@ export class World {
     return this.heroes.length > 1;
   }
   /**
+   * (1.87) Ko Ko: "accidental meetings and sending party requests to those you meet is what makes the game fun". On the
+   * server a road map is shared by everyone on it (`shared`): strangers fight beside each other, but what a party shares
+   * (a kill's rewards, Shield Wall, Hold the Line, healing, a Guardian Wishkin, a Limit gauge, Treasure Sense, the Eternal
+   * odds) goes only to a hero's own party there. `band` is the server's party id on each hero (none: on their own).
+   * Anywhere else (a room, a party's own copy) everyone here is one party, as before.
+   */
+  sameSide(a, b) {
+    return !this.shared || a === b || (!!a && !!b && !!a.band && a.band === b.band);
+  }
+  /** (1.87) Hero h and the heroes of h's party who share this copy (everyone here, off a shared map). */
+  mates(h = this.cur) {
+    return this.shared ? this.heroes.filter((x) => this.sameSide(h, x)) : this.heroes;
+  }
+  /**
    * (1.9.23) Does this hero play from across a network (their screen a little behind this World)? A friend in a
    * room, and on the server every player: there the first hero into a copy is no host, though it was judged as
    * one, with no allowance at all for its delay (a parry pressed in time on screen arrived too late, alone on a map).
@@ -613,7 +627,7 @@ export class World {
     for (const h of this.heroes) {
       if (h === this.cur) continue;
       const p = h.player;
-      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, wlook: p.spec === 'sharpshooter' && p.shop && p.shop.wyrms && p.shop.wyrms.look !== 'goldling' ? p.shop.wyrms.look : undefined, /* (1.63.1) the look her wyrm wears, for the others to see */ // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
+      out.push({ pid: h.pid, name: h.name, cls: h.cls, mate: this.sameSide(this.cur, h) || undefined, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, wlook: p.spec === 'sharpshooter' && p.shop && p.shop.wyrms && p.shop.wyrms.look !== 'goldling' ? p.shop.wyrms.look : undefined, /* (1.63.1) the look her wyrm wears, for the others to see */ // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
         job: jobOf(p) || undefined, bloodied: (jobOf(p) === 'berserker' && p.frenzyOn) || undefined, // (1.74.38) the moon: while the Oath burns (Oathbreaker)
         // (1.24) advanced: their mark (and a Bloodsworn's Blood Moon)
@@ -5344,7 +5358,7 @@ export class World {
     }
     if (this.party && !(p.parryT > 0) && !p.dash && !p.leap) {
       // Shield Wall: a parrying Bulwark standing close catches the hit instead (red ones too, with Iron Answer).
-      const g = this.heroes.find((h) => h !== this.cur && h.mods.guardRange > 0 && (parryable || h.mods.blockRed) && !h.player.dead && h.player.parryT > 0 && dist(h.player.x, h.player.z, p.x, p.z) <= h.mods.guardRange);
+      const g = this.heroes.find((h) => h !== this.cur && this.sameSide(h, this.cur) && h.mods.guardRange > 0 && (parryable || h.mods.blockRed) && !h.player.dead && h.player.parryT > 0 && dist(h.player.x, h.player.z, p.x, p.z) <= h.mods.guardRange);
       if (g) return this.as(g, () => this.hitPlayer(rawDamage, { parryable, src, proj, held: true, lock, need }));
     }
     rawDamage *= CONFIG.ENEMY_DMG * this.gapScale(src ? src.level : proj ? proj.level : 0).taken;
@@ -5353,7 +5367,7 @@ export class World {
     if (this.twist === 'glass') rawDamage *= 1.5; // (0.60) Glass Cannon
     else if (this.twist === 'haste') rawDamage *= 1.3; // (0.60) Haste
     // Hold the Line (Bulwark): you and friends near a Bulwark holding the line take less.
-    const holder = this.heroes.find((h) => h.player.bastionT > 0 && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 8);
+    const holder = this.heroes.find((h) => h.player.bastionT > 0 && this.sameSide(h, this.cur) && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 8);
     if (holder) rawDamage *= 1 - Math.min(0.75, ((holder.spine || holder.kit).r || {}).dr || 0.35);
     // Subclass Immortals that make you harder to hurt in the right moment (0.32).
     if (p.bloodied && m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard; // Blood Rage
@@ -5402,7 +5416,7 @@ export class World {
           this.healPlayer(p.stats.maxHp * (CONFIG.PERFECT_HEAL + m.parryHeal), true);
           if (m.allyParryHeal > 0 && this.party) {
             // Bastion: a perfect parry also heals friends nearby.
-            for (const h of this.heroes) {
+            for (const h of this.mates()) {
               if (h === this.cur || h.player.dead || dist(h.player.x, h.player.z, p.x, p.z) > 8) continue;
               this.as(h, (hp) => this.healPlayer(hp.stats.maxHp * m.allyParryHeal, true));
             }
@@ -6501,7 +6515,7 @@ export class World {
     if (stepHas(p.stepLv, 'breath')) p.limit = Math.max(p.limit || 0, 25); // (Act IV) Held Breath
     if (stepHas(p.stepLv, 'shared')) {
       // (Act IV) Shared: a quarter of a gauge to every ally near
-      for (const h of this.heroes) if (h.player !== p && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 20) h.player.limit = Math.min(100, (h.player.limit || 0) + 25);
+      for (const h of this.mates()) if (h.player !== p && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 20) h.player.limit = Math.min(100, (h.player.limit || 0) + 25);
     }
     const hits = [];
     // each cut: a share of your hardest-hitting skill (so skill ranks, Beyond's too, make it hit harder)
@@ -6754,7 +6768,7 @@ export class World {
 
   /** (0.94) Treasure Sense: a Rogue on this map (you, or anyone in your party here) makes gear drop more often. */
   treasureSense() {
-    const rogue = this.heroes.some((h) => (h === this.cur ? this.cls : h.cls) === 'rogue');
+    const rogue = this.mates().some((h) => (h === this.cur ? this.cls : h.cls) === 'rogue'); // (1.87) your party's Rogue, not a stranger's
     return rogue ? 1 + CLASSES.rogue.passive.loot : 1;
   }
 
@@ -7753,6 +7767,7 @@ export class World {
   /** The world tier the party plays on (the leader's choice). */
   worldTier() {
     if (this.syncTier) return this.syncTier; // a joiner's copy: the host says
+    if (this.fixTier) return this.fixTier; // (1.87) a shared road map: everyone on it is on its tier (the server keys it so)
     // (0.61.3) On the server, Haven is shared with strangers on every tier: there each hero's tier is their
     // own (out on a map, a copy is one party's, and its first hero's tier holds for everyone in it).
     const own = this.travelHook && this.map && this.map.safe;
@@ -12408,6 +12423,7 @@ export class World {
 
   /** New Game+ (0.45): how many times this hero took her place. */
   ngLevel() {
+    if (this.fixNg != null) return this.fixNg; // (1.87) a shared road map's, as the server keyed it
     const p = this.heroes[0] ? this.heroes[0].player : this.player;
     return (p && p.rebirth && p.rebirth.ng) || 0;
   }
@@ -12953,7 +12969,7 @@ export class World {
     // (0.71.1) +2% for every kill without one (reset when one falls), and in a party the chance is shared
     // out among those there: each rolls their own, at a share of it. (0.74.1) A party shares twice the
     // chance: a pair each roll the whole of it, three two-thirds each, four half each.
-    const party = Math.max(1, this.heroes.filter((h) => h.player && !h.player.dead).length || 1);
+    const party = Math.max(1, this.mates().filter((h) => h.player && !h.player.dead).length || 1); // (1.87) your own party's
     const share = party === 1 ? 1 : ETERNAL.partyShare / party;
     const odds = (chance + ETERNAL.pity * (p.eternalPity || 0)) * share;
     if (r() >= odds) {
@@ -14098,6 +14114,7 @@ export class World {
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
+    if (this.shared && base > 0) (e.hitBy || (e.hitBy = new Set())).add(this.cur.pid); // (1.87) who fought it, for its rewards
     if (opts.basic && p.spec === 'windrunner' && !p.form && (p.gale || 0) < FORM.galeMax) {
       // (1.14) the Gale fills with every arrow that lands; full, R calls the storm. (1.16) Ability haste fills it faster
       // (by its log: 100 haste nearly 1.7 times as fast, 700 about 3 times)
@@ -14646,7 +14663,9 @@ export class World {
     // their own loot roll, quest credit and a share of the EXP.
     const killer = this.cur;
     // A teammate who fell in the fight still shares in it; a boss is shared with the whole party on the map.
-    const share = this.party ? this.heroes.filter((h) => h === killer || e.def.boss || dist(h.player.x, h.player.z, e.x, e.z) < CONFIG.PARTY_SHARE_RANGE) : [killer];
+    // (1.87) a shared road map: the killer's party as above, and anyone else who struck it (a stranger who helped is
+    // paid as a party member would be: they fought it too, so nobody's kill is stolen)
+    const share = !this.party ? [killer] : this.heroes.filter((h) => h === killer || (this.sameSide(h, killer) && (e.def.boss || dist(h.player.x, h.player.z, e.x, e.z) < CONFIG.PARTY_SHARE_RANGE)) || (this.shared && e.hitBy && e.hitBy.has(h.pid)));
     for (const h of share) {
       this.use(h);
       this.killRewards(e, share.length);
@@ -16512,12 +16531,14 @@ inTown() {
       }
     }
     const allDown = this.heroes.every((h) => h.player.dead);
+    // (1.87) a shared map: up at the entrance while someone of your own party still stands; your party all down, home
+    const teamDown = (h) => (this.shared ? this.mates(h).every((x) => x.player.dead) : allDown);
     for (const h of this.heroes.slice()) {
       this.use(h);
       const p = this.player;
       if (p.dead) {
         this.respawnT -= dt;
-        if (this.respawnT <= 0 && !allDown) {
+        if (this.respawnT <= 0 && !teamDown(h)) {
           // Back on your feet at the map's entrance, next to the way you came in.
           p.dead = false;
           p.hp = p.stats.maxHp;
@@ -16568,7 +16589,24 @@ inTown() {
       }
     }
     this.use(lead);
-    if (allDown && this.heroes.every((h) => (h === this.cur ? this.respawnT : h.respawnT) <= 0)) {
+    if (this.shared && this.travelHook) {
+      // (1.87) a shared map: a party whose every hero is down (or a hero on their own) wakes in Haven; the others carry on
+      const gone = new Set();
+      for (const h of this.heroes.slice()) {
+        if (gone.has(h) || !h.player.dead) continue;
+        const team = this.mates(h);
+        if (!team.every((x) => x.player.dead && (x === this.cur ? this.respawnT : x.respawnT) <= 0)) continue;
+        for (const x of team) {
+          gone.add(x);
+          this.use(x);
+          this.player.dead = false;
+          this.player.hp = this.player.stats.maxHp;
+          this.emit('respawn');
+          this.travelHook(x, MAPS_START, null, null);
+        }
+      }
+      this.use(this.heroes.includes(lead) ? lead : this.heroes[0]);
+    } else if (allDown && this.heroes.every((h) => (h === this.cur ? this.respawnT : h.respawnT) <= 0)) {
       // The whole party is down: everyone wakes up in Haven.
       this.goMapAll(MAPS_START, null);
       for (const h of this.heroes) {

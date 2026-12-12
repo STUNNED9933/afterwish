@@ -160,6 +160,44 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Shared roads: meet strangers out in the world, and invite them on the spot (1.87)
+
+Ko Ko: "for an mmo, there is very little opportunity for players to see others online with only the haven" and
+"accidental meetings and sending party requests to those you meet is what makes the game fun".
+- **The roads are shared (net/shards.js).** Until now only Haven and the Verge were shared; every other map was a
+  private copy for each party or lone hero. Now everyone on the same road map, World Tier and New Game+ is in one copy,
+  a channel of up to 8. A newcomer joins the fullest channel with room, so people meet rather than spread out, and a
+  party is always kept together.
+  - **Still a party's own:** bosses' rooms, Caelum's arenas, rifts, delves, the Deep, the Echo Ring, the Wishkeep, and
+    Nightmare (fought alone).
+  - **Different World Tiers** are separate copies (a foe has one health, so it can't be Tier I for one hero and III for
+    another). You still see each other as echoes (below). A party plays together whatever its tiers, in the copy of
+    whoever arrived first, as before.
+- **Strangers stay strangers.** What a party shares now reaches only your own party on a shared road: a kill's
+  rewards, Shield Wall, Hold the Line, Bastion's parry heal, a Guardian Wishkin, the shared Limit gauge, Treasure Sense
+  and the Eternal odds. Loot was already each hero's own.
+  - **Nobody's kill is stolen:** a stranger who struck a foe is paid for it as a party member would be. One who only
+    stood by gets nothing.
+  - **Knocked out:** you get up at the map's entrance while someone of your own party still stands; on your own (or
+    with your whole party down), you wake in Haven, whoever else is on the map.
+- **Meeting someone.** When a stranger arrives you're told ("Wes, a level 12 Warrior, is on this road too"), with a
+  one-time tip. Strangers' name tags have no health bar; your party's do.
+  - **Right-click another hero** (squarely, never while steering): their name, class, level and title, and **Wave**,
+    **Invite to a party** (or **Ask to join** theirs) and **Inspect**.
+  - **An invite is answered where you are:** a small card with **Join** or **No**, no need to open the players list.
+- **Looking for a party.** In the players list (O): what for (levelling, quests, a Breach, a wild dragon, a boss,
+  anything) and where (a road you know). It shows over your head and in everyone's list for 15 minutes, or until your
+  party is full. The choices are fixed, with no free text, since there is no moderation yet.
+- **Echoes.** Heroes on the same map in another channel or on another World Tier are drawn faint and pale, named
+  "channel 2" or "World Tier 3", so a road never looks emptier than it is. Right-click one to invite them; once in
+  your party, **Go to them** takes you into their channel.
+- **World events.** A wild dragon about to land, or a Breach opening, on a shared road is told to everyone who could
+  walk into it (same tier, at most once every two minutes), with **Go there**. For a minute and a half, travellers to
+  that map arrive in that channel first.
+- The players list shows each player's channel.
+- **Measured** (tools/perf/serverbench.mjs, 24 players): 9 copies instead of 16, 5.0 ms a step on average (5.2
+  before), 12.5 ms at the worst 1% (the same), 962 KB/s sent (880 before).
+
 ### Ready for a playtest: a Feedback button, a quiet log, a Playtester title, and fresh starts online (1.86)
 
 Ko Ko: "i need feedback on where we could improve ... from other real players". Not a public launch: a small,
@@ -8749,8 +8787,9 @@ Chromium, Firefox and WebKit and compares them with Node (the
 
 An always-on place to play with friends, run on a small server you rent instead of one player's
 browser (0.55). It stays open with nobody hosting: friends join any time with a passcode, meet in
-Haven (shared by everyone, with chat), and each party gets its own copy of every map outside, so
-parties can be on different maps at once. Rifts, delves and the Deep take just your party. Each
+Haven (shared by everyone, with chat), and (1.87) on the roads too: everyone on the same map and World Tier
+shares it, up to 8 to a channel, and parties can be on different maps at once. Bosses' rooms, rifts, delves, the Deep
+and Nightmare take just your party. Each
 player's progress still saves in their own browser, as in a host's room. In the game: Play with
 friends → Server world. **Enter** chats, **O** shows who is on (invite, accept, go to a party member).
 

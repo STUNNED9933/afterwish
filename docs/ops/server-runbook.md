@@ -7,8 +7,9 @@ Last checked: 0.55.2, November 2026.
 ## 1. What a server is
 
 - **One server = one world.** Players join it from the game (Play with friends → Server world), pick
-  it from the server list, and type its passcode. Everyone meets in **Haven**; outside Haven each
-  party gets its own copy of every map (rifts, delves and the Deep too). Progress saves in each
+  it from the server list, and type its passcode. Everyone meets in **Haven**, and (1.87) on the road
+  maps too: everyone on the same map, World Tier and New Game+ shares a copy (a channel of up to 8).
+  Bosses' rooms, Caelum's arenas, rifts, delves, the Deep and Nightmare stay a party's own. Progress saves in each
   player's own browser (the server sends their save every few seconds).
 - **What runs on it:** `game-server/server.mjs` (Node 22, the `ws` package) runs the same rules as the
   game (`src/sim`) for everyone, 60 steps a second, through `src/net/shards.js`. **Caddy** in front

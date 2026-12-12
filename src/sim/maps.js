@@ -320,6 +320,15 @@ export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8],
  * list: you walk in. LAIRS: old map -> [room id, name, what the Waygate-style tooltip says of it].
  * (1.41) The Deep's five are moved too. Still to move: Caelum's four (roads; their Granted stand in the road's arena).
  */
+/**
+ * (1.87) A road everyone shares on the server (in channels, by world tier): not a safe place, a boss's own room, the
+ * Deep, or a map with its boss standing in it (Caelum's arenas). See net/shards.js keyFor.
+ */
+export function sharedRoad(id) {
+  const m = MAPS[id];
+  return !!m && !m.safe && !m.bossOnly && !m.deep && !m.boss && !m.lairOf;
+}
+
 export const LAIRS = {
   keep: ['wardengate', 'The Barred Gate', 'The gate the Warden was set to hold. No one else is posted here'],
   hollow: ['sickroom', 'The Quiet Garden', 'Where the Mycelord tends what he could not cure'],

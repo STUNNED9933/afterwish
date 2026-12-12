@@ -3946,6 +3946,80 @@ export class Renderer {
     return sp;
   }
 
+  /**
+   * (1.87) Echoes: heroes on this map in another channel or on another tier (the server's 'echoes'), drawn faint and
+   * pale, gliding to where the server last saw them. They take no part in anything here; right-click one to invite.
+   * `this.echoList` / `this.echoMap` are set by main.js.
+   */
+  syncEchoes(world, dt) {
+    this.echoViews = this.echoViews || new Map();
+    const list = world.mode === 'explore' && world.map && this.echoMap === world.map.id ? this.echoList || [] : [];
+    const seen = new Set();
+    const ghost = (v) => {
+      v.model.group.traverse((o) => {
+        if (!o.isMesh || !o.material || (o.userData && o.userData.ghost)) return;
+        // (a part already see-through, or hidden until used, such as a swing's arc, stays as faint as it was, times the echo's)
+        const one = (m) => { const c = m.clone(); c.opacity = (m.transparent ? m.opacity : 1) * 0.3; c.transparent = true; c.depthWrite = false; if (c.emissive) { c.emissive.setHex(0x6f8cff); c.emissiveIntensity = 0.35; } return c; };
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+        o.castShadow = false;
+        o.userData.ghost = true;
+      });
+    };
+    for (const e of list) {
+      seen.add(e.pid);
+      let v = this.echoViews.get(e.pid);
+      if (v && v.cls !== e.cls) { this.disposeGroup(v.model.group); this.echoViews.delete(e.pid); v = null; }
+      if (!v) {
+        const model = buildHero(e.cls);
+        upgradeHero(model, e.cls, heroLook(e.cls, null, false, null, null));
+        this.scene.add(model.group);
+        v = { model, cls: e.cls, x: e.x, z: e.z, f: e.f, ghosted: false, meshes: -1 };
+        this.echoViews.set(e.pid, v);
+      }
+      // a rigged model arrives later: ghost what is there whenever its meshes change
+      let n = 0;
+      v.model.group.traverse((o) => { if (o.isMesh) n++; });
+      if (n !== v.meshes) { v.meshes = n; ghost(v); }
+      const k = 1 - Math.exp(-dt * 3);
+      v.x += (e.x - v.x) * k;
+      v.z += (e.z - v.z) * k;
+      const moving = !!e.m || Math.hypot(e.x - v.x, e.z - v.z) > 0.2;
+      const g = v.model.group;
+      g.visible = true;
+      g.position.set(v.x, 0, v.z);
+      g.rotation.y = Math.PI / 2 - e.f;
+      if (v.model.rig) v.model.rig.update(dt, { moving, dead: false });
+    }
+    for (const [pid, v] of this.echoViews) {
+      if (seen.has(pid)) continue;
+      v.model.disposed = true;
+      this.disposeGroup(v.model.group);
+      this.echoViews.delete(pid);
+    }
+  }
+
+  /**
+   * (1.87) Under the cursor: another player's hero (right-click: wave, invite, inspect), squarely on its body, so a
+   * click meant to walk past someone stays a walk. `echoes` too: someone on this map in another channel (seen faint).
+   */
+  pickAlly(clientX, clientY) {
+    const ray = this.setRay(clientX, clientY);
+    let best = null, bestD = 0.5;
+    const look = (views, echo) => {
+      for (const [pid, v] of views || []) {
+        if (typeof pid !== 'number' || !v.model || !v.model.group.visible) continue;
+        const P = v.model.group.position;
+        this.tmpV.set(P.x, P.y + 0.2, P.z);
+        this.tmpV2.set(P.x, P.y + 1.8, P.z);
+        const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
+        if (d < bestD) { bestD = d; best = { pid, x: P.x, z: P.z, echo }; }
+      }
+    };
+    look(this.allyViews, false);
+    look(this.echoViews, true);
+    return best;
+  }
+
   /** Under the cursor: your own companion, or one resting in the Wishkeep (right-click to pat). (1.18) */
   pickPet(clientX, clientY) {
     if (!this.petViews) return null;
@@ -7232,6 +7306,7 @@ export class Renderer {
     if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn);
     this.leyPool(world, dt); // (1.56) // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix
     this.syncAllies(world, alpha, dt);
+    this.syncEchoes(world, dt); // (1.87)
     {
       // (1.9) stickers over heads: yours and every other player's here
       const st = [];

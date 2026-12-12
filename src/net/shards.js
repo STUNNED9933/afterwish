@@ -7,12 +7,12 @@
 // server/src/world-do.js feeds it connections and messages, and test/shards.test.mjs drives it in Node.
 // Each copy is an ordinary World (the same rules as single player); a hero who leaves one is moved
 // to another by goMap's travelHook, carried across in their save.
-import { primordialsOf, emberOf, NM_CHAMPIONS } from '../sim/endgame.js';
+import { primordialsOf, emberOf, NM_CHAMPIONS, NIGHTMARE_TIER } from '../sim/endgame.js';
 import { steadyRatings } from '../power.js';
 import { World } from '../sim/world.js';
 import { CLASSES } from '../sim/classes.js';
 import { CONFIG } from '../config.js';
-import { MAPS } from '../sim/maps.js';
+import { MAPS, sharedRoad } from '../sim/maps.js';
 import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
@@ -29,6 +29,32 @@ const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
 // full Haven opens another, so a crowd never costs anyone frames: each hero in view is ~15 draws).
 /** (0.99.9) Maps everyone shares, like Haven (see hubKey). */
 const HUBS = ['town', 'verge', 'sunmere']; // (1.7) and Lacuna's town
+/**
+ * (1.87) Ko Ko: "accidental meetings and sending party requests to those you meet is what makes the game fun". The road
+ * maps are shared, as Haven is: everyone on the same map, world tier and New Game+ is in one copy of it, a channel of up
+ * to `cap` heroes (the fullest with room first, so people meet; a party kept together). Bosses' rooms, the Deep, rifts,
+ * delves, the Echo Ring and the Wishkeep stay a party's own, and so does Nightmare (fought alone). `echoEvery`: how often
+ * (steps) a hero is told who walks the same map in another channel or tier (seen as echoes, up to `echoes`). A wild
+ * dragon or a Breach on a shared road is told to everyone who could walk into it (`eventGap` seconds apart at most),
+ * and for `eventFor` seconds whoever travels to that map goes to that channel first, if it has room.
+ */
+export const FIELD = { cap: 8, echoEvery: 45, echoes: 6, eventGap: 120, eventFor: 90 };
+/** (1.87) Is this map one everyone shares (in channels)? */
+export function fieldMap(id) {
+  return sharedRoad(id) && id !== KEEP.map;
+}
+/** (1.87) A save's world tier and New Game+ (what a shared map's enemies are made for), or null: Nightmare, its own. */
+export function fieldBand(save) {
+  const tier = Math.max(1, Math.floor(Number(save && save.worldTier) || 1));
+  if (tier >= NIGHTMARE_TIER) return null;
+  const ng = Math.max(0, Math.floor(Number(save && save.rebirth && save.rebirth.ng) || 0));
+  return { tier, ng };
+}
+/**
+ * (1.87) Looking for a party: a player says where and what for (chosen from these, no free text: there is no moderation
+ * yet), shown on the players list and over their head for `life` seconds, until they find a full party or take it down.
+ */
+export const LFG = { whys: { level: 'Levelling', quests: 'Quests', breach: 'A Breach', wyrm: 'A wild dragon', boss: 'A boss', any: 'Anything' }, life: 900 };
 /** (1.86) The Feedback button: what it may say, how long, how often. */
 export const FEEDBACK = { kinds: ['bug', 'confusing', 'idea', 'loved'], len: 1200, gap: 20 };
 export const SERVER_LIMITS = { players: 24, perCopy: 8, haven: 16, chatLen: 140, chatGap: 0.6, partyMax: CONFIG.PARTY_MAX, msgBytes: 64 * 1024 };
@@ -376,6 +402,97 @@ export class ServerWorld {
   }
 
   /**
+   * (1.87) Which channel of a shared road map: the fullest with room (so heroes meet), else a new one. A party member
+   * already there is joined in place() (as on any map). Keys: `greenwood@2.0`, `greenwood@2.0#2`, ...
+   */
+  fieldKey(to, band) {
+    const base = `${to}@${band.tier}.${band.ng}`;
+    let best = null;
+    const rank = (c) => (c.eventUntil > this.ticks ? 100 : 0) + c.world.heroes.length; // (an event's channel first)
+    for (const c of this.copies.values()) {
+      if (c.key !== base && !c.key.startsWith(base + '#')) continue;
+      if (c.world.heroes.length < FIELD.cap && (!best || rank(c) > rank(best))) best = c;
+    }
+    if (best) return best.key;
+    if (!this.copies.has(base)) return base;
+    for (let i = 2; ; i++) if (!this.copies.has(base + '#' + i)) return base + '#' + i;
+  }
+  /** (1.87) A player's world tier and New Game+ as they stand now (which shared roads they would walk into). */
+  bandNow(o) {
+    const w = o.copy && o.copy.world, h = w && w.heroByPid(o.pid), p = h && (h === w.cur ? w.player : h.player);
+    return p ? fieldBand({ worldTier: p.worldTier, rebirth: p.rebirth }) : null;
+  }
+
+  /**
+   * (1.87) A wild dragon about to land, or a Breach opened, on a shared road: everyone else who could walk into it (the
+   * same tier and New Game+) is told, with a way there; for a while, that channel is the one travellers arrive in.
+   */
+  worldEvent(copy, ev) {
+    copy.eventUntil = this.ticks + FIELD.eventFor / CONFIG.TICK;
+    if (this.ticks - (this.lastWorldEvent ?? -1e9) < FIELD.eventGap / CONFIG.TICK) return;
+    this.lastWorldEvent = this.ticks;
+    const map = copy.world.map.id, ch = this.channelOf(copy.key), band = copy.key.split('@')[1].split('#')[0];
+    const what = ev.type === 'wyrmComing' ? `A wild ${ev.name || 'dragon'} is about to land` : 'A Breach has opened';
+    const text = `${what} in ${MAPS[map].name}${ch > 1 ? `, channel ${ch}` : ''}.`;
+    for (const o of this.players.values()) {
+      if (o.alone || !o.copy || o.copy === copy) continue;
+      const b = this.bandNow(o);
+      if (!b || `${b.tier}.${b.ng}` !== band) continue;
+      this.send(o.conn, { t: 'worldEvent', kind: ev.type === 'wyrmComing' ? 'wyrm' : 'breach', text, map });
+    }
+  }
+
+  /**
+   * (1.87) Echoes: on a shared road, who walks the same map in another channel or on another tier, so a road never
+   * looks emptier than it is (right-click one to invite them). Sent every FIELD.echoEvery steps; nothing when none.
+   */
+  sendEchoes() {
+    const byMap = new Map();
+    for (const c of this.copies.values()) {
+      const ch = this.channelOf(c.key);
+      if (!ch) continue;
+      const w = c.world, tier = w.fixTier || 1;
+      for (const h of w.heroes) {
+        const p = h === w.cur ? w.player : h.player;
+        if (!p || p.dead || p.hideT > 0) continue;
+        const o = this.players.get(h.pid);
+        if (!o || o.alone) continue;
+        if (!byMap.has(w.map.id)) byMap.set(w.map.id, []);
+        byMap.get(w.map.id).push({ copy: c, pid: h.pid, name: o.name, cls: h === w.cur ? w.cls : h.cls, level: p.level, x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, f: Math.round((p.facing || 0) * 100) / 100, m: p.moving ? 1 : 0, ch, tier });
+      }
+    }
+    for (const pl of this.players.values()) {
+      if (pl.alone || !pl.copy || !this.channelOf(pl.copy.key)) {
+        if (pl.echoN) { pl.echoN = 0; this.send(pl.conn, { t: 'echoes', map: '', list: [] }); }
+        continue;
+      }
+      const w = pl.copy.world, me = w.heroByPid(pl.pid), mp = me && (me === w.cur ? w.player : me.player);
+      const all = (byMap.get(w.map.id) || []).filter((e) => e.copy !== pl.copy);
+      if (!all.length && !pl.echoN) continue;
+      const list = all.sort((a, b) => (mp ? Math.hypot(a.x - mp.x, a.z - mp.z) - Math.hypot(b.x - mp.x, b.z - mp.z) : 0)).slice(0, FIELD.echoes).map(({ copy, ...e }) => e);
+      pl.echoN = list.length;
+      this.send(pl.conn, { t: 'echoes', map: w.map.id, list });
+    }
+  }
+
+  /** (1.87) A player's party search, while it stands: { map, why, mins } (gone after LFG.life, or once their party is full). */
+  lfgOf(o) {
+    const L = o.lfg;
+    if (!L) return null;
+    const party = o.party && this.parties.get(o.party);
+    if ((this.ticks - L.at) * CONFIG.TICK > LFG.life || (party && party.members.size >= SERVER_LIMITS.partyMax)) {
+      o.lfg = null;
+      return null;
+    }
+    return { map: L.map, why: L.why, mins: Math.floor(((this.ticks - L.at) * CONFIG.TICK) / 60) };
+  }
+  /** (1.87) A shared road map's copy key? Then its channel (1, 2, ...), else 0. */
+  channelOf(key) {
+    const m = /^[a-z0-9]+@\d+\.\d+(?:#(\d+))?$/.exec(key || '');
+    return m ? Number(m[1] || 1) : 0;
+  }
+
+  /**
    * (0.99.9) A shared map (Haven, and the Verge): one copy for everyone, filled up
    * to havenMax, a party kept together, a second copy when it is full. Alone: one of your own.
    */
@@ -393,8 +510,12 @@ export class ServerWorld {
     for (let i = 2; ; i++) if (!this.copies.has(base + '#' + i)) return base + '#' + i;
   }
 
-  keyFor(pl, to, extra) {
+  keyFor(pl, to, extra, hello) {
     if (HUBS.includes(to)) return this.hubKey(pl, to);
+    if (fieldMap(to) && !pl.alone && !(extra && (extra.rift || extra.delve || extra.ring))) {
+      const band = fieldBand(hello && hello.save);
+      if (band) return this.fieldKey(to, band); // (1.87) a shared road map
+    }
     if (to === KEEP.map) return `${KEEP.map}:${pl.pid}`; // (0.80) the Wishkeep: always a copy of your own (it is your account's)
     if (extra && extra.ring) return `ring:${pl.pid}:${this.ticks}`; // (0.59) an Echo Ring run: always a copy of your own
     if (extra && extra.rift) return `rift:${this.partyKey(pl)}:${extra.rift.seed}`;
@@ -405,7 +526,7 @@ export class ServerWorld {
 
   /** Put a hero (described by `hello`: save, name, class...) into the copy for `to`. */
   place(pl, to, from, extra, hello) {
-    let key = this.keyFor(pl, to, extra);
+    let key = this.keyFor(pl, to, extra, hello);
     if (!key || (!MAPS[to] && to !== 'rift' && to !== 'delve' && to !== 'ring')) key = this.havenKey(pl);
     if (extra && extra.joinKey && this.copies.has(extra.joinKey)) key = extra.joinKey; // party members going into a rift or delve
     else if (pl.party && !this.isHaven(key) && to !== KEEP.map && !(extra && (extra.rift || extra.delve || extra.ring))) {
@@ -419,6 +540,10 @@ export class ServerWorld {
       }
     }
     let copy = this.copies.get(key);
+    if (copy && this.channelOf(key) && copy.world.heroes.length >= FIELD.cap) {
+      key = this.fieldKey(to, fieldBand(hello.save) || { tier: 1, ng: 0 }); // (1.87) a full channel (a party member's): the next with room
+      copy = this.copies.get(key);
+    }
     if (copy && copy.world.heroes.length >= SERVER_LIMITS.perCopy && !this.isHaven(key)) {
       key = `${key}:${pl.pid}`; // a full copy (a big party): this hero gets a copy of their own
       copy = this.copies.get(key);
@@ -441,6 +566,13 @@ export class ServerWorld {
       w.recalcStats();
       copy = { key, world: w, map: to };
       w.travelHook = (h, dest, src, ex) => this.moves.push({ pid: h.pid, copy, to: dest, from: src, extra: ex });
+      if (this.channelOf(key)) {
+        // (1.87) a shared road map: strangers meet here; its tier and New Game+ are the key's, whoever came first
+        const band = fieldBand(hello.save);
+        w.shared = true;
+        w.fixTier = band.tier;
+        w.fixNg = band.ng;
+      } else if (this.isHaven(key)) w.shared = true; // (1.87) Haven and the Verge: strangers too
       if (extra && extra.rift) w.startRift(extra.rift);
       else if (extra && extra.delve) w.startDelve(extra.delve);
       else if (!ring) w.loadMap(to, from); // (0.58.1) Haven too: loaded again now it is a shared copy (nobody's own story on it)
@@ -542,6 +674,19 @@ export class ServerWorld {
         return this.partyLead(pl, Number(cmd.mid));
       case 'joinMember':
         return this.joinMember(pl, Number(cmd.pid));
+      case 'lfgPost': {
+        // (1.87) looking for a party: a road map (or anywhere) and what for
+        if (pl.alone) return;
+        const map = fieldMap(cmd.map) ? cmd.map : '';
+        const why = LFG.whys[cmd.why] ? cmd.why : 'any';
+        pl.lfg = { map, why, at: this.ticks };
+        this.rosterDirty = true;
+        return;
+      }
+      case 'lfgOff':
+        pl.lfg = null;
+        this.rosterDirty = true;
+        return;
     }
     if (!SERVER_CMDS.has(cmd.type) || !pl.copy) return;
     if (cmd.type === 'keepClock') cmd = { type: 'keepClock', now: Date.now() }; // (0.81) the server's clock, never the player's
@@ -828,7 +973,7 @@ export class ServerWorld {
       const p = h && (h === w.cur ? w.player : h.player);
       const haven = o.copy && o.copy.key.startsWith('town#') ? Number(o.copy.key.slice(5)) : 0;
       const cls = h ? (h === w.cur ? w.cls : h.cls) : '';
-      return { pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0, rank: this.rankFor(o, cls), trail: (p && p.rankTrail && !p.plain) || undefined }; // (1.21) rank: { ess, cls, here }
+      return { pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, ch: (o.copy && this.channelOf(o.copy.key)) || undefined, lfg: this.lfgOf(o) || undefined, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0, rank: this.rankFor(o, cls), trail: (p && p.rankTrail && !p.plain) || undefined }; // (1.21) rank: { ess, cls, here }
     });
     for (const o of this.players.values()) {
       const party = o.party && this.parties.get(o.party);
@@ -858,9 +1003,11 @@ export class ServerWorld {
     if (this.ticks % 36000 === 0) this.partySweep(); // (1.12.10) every ten minutes
     for (const copy of [...this.copies.values()]) {
       const w = copy.world;
+      if (w.shared) for (const h of w.heroes) { const o = this.players.get(h.pid); h.band = o && o.party ? 'p' + o.party : null; } // (1.87) who is whose party
       w.step(CONFIG.TICK);
       const events = w.events;
       w.events = [];
+      if (w.shared && this.channelOf(copy.key)) for (const ev of events) if (ev.type === 'wyrmComing' || ev.type === 'breachStart') this.worldEvent(copy, ev); // (1.87)
       for (const h of w.heroes) {
         const pl = this.players.get(h.pid);
         if (!pl) continue;
@@ -890,6 +1037,18 @@ export class ServerWorld {
           if (ev.type === 'mapChange' || !eventFor(ev, h.pid)) continue;
           // a hero coming or going in Haven is someone passing through, not a party member
           if ((ev.type === 'partyJoin' || ev.type === 'partyLeave') && this.isHaven(copy.key)) continue;
+          if ((ev.type === 'partyJoin' || ev.type === 'partyLeave') && this.channelOf(copy.key)) {
+            // (1.87) a shared road: someone of your party is a party member arriving; anyone else, a stranger met on the road
+            const o = this.players.get(ev.pid);
+            if (!(o && pl.party && o.party === pl.party)) {
+              const h2 = ev.type === 'partyJoin' && ev.pid !== h.pid ? w.heroByPid(ev.pid) : null;
+              if (h2 && !pl.alone) {
+                const p2 = h2 === w.cur ? w.player : h2.player;
+                pl.pending.push({ type: 'strangerHere', pid: ev.pid, name: ev.name, cls: h2 === w.cur ? w.cls : h2.cls, level: p2 ? p2.level : 0 });
+              }
+              continue;
+            }
+          }
           pl.pending.push(ev);
           // (0.55.2) reborn (or taken her place): the new life wakes in Haven, in a fresh hero
           if (ev.type === 'reborn' && ev.save && ev.hero === h.pid) this.reborn.push({ pid: h.pid, copy, save: ev.save });
@@ -948,6 +1107,7 @@ export class ServerWorld {
         this.send(pl.conn, snap);
       }
     }
+    if (this.ticks % FIELD.echoEvery === 0) this.sendEchoes(); // (1.87)
     if (this.ticks % 300 === 0) for (const pl of this.players.values()) this.sendSave(pl);
     if (this.rosterDirty || this.ticks % 600 === 0) {
       this.rosterDirty = false;

@@ -2610,6 +2610,8 @@ export class Hud {
       const g = renderer.heroGroup();
       if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, job: me.spec && me.job && me.job[me.spec] && !world.trial ? me.spec : undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
     }
+    // (1.87) echoes: this map, another channel or tier (faint, and named so you can find them)
+    if (world.mode === 'explore' && world.map && renderer.echoMap === world.map.id) for (const e of renderer.echoList || []) list.push({ pid: 'echo:' + e.pid, epid: e.pid, name: e.name, level: e.tier && world.worldTier && e.tier !== world.worldTier() ? `World Tier ${e.tier}` : e.ch ? `channel ${e.ch}` : 'elsewhere', echo: true, x: e.x, z: e.z, hp: 1, maxHp: 1, cls: e.cls });
     const bossNear = list.length > 0 && world.enemies.some((e) => e.def.boss && !e.dead && Math.hypot(e.x - me.x, e.z - me.z) < 30);
     document.body.classList.toggle('tags-bossing', bossNear);
     // (1.21) in a fight, the tags step back (fainter) so the fight reads; near a boss they shrink as well (above)
@@ -2628,19 +2630,28 @@ export class Hud {
       if (!t) {
         const el = document.createElement('div');
         el.className = 'ally-tag';
-        el.innerHTML = '<s class="arank"></s><i></i><b></b><div class="abar"><div class="afill"></div></div>'; // (1.21) the rank over the name
+        el.innerHTML = '<u class="alfg"></u><s class="arank"></s><i></i><b></b><div class="abar"><div class="afill"></div></div>'; // (1.21) the rank over the name; (1.87) a party search over that
         if (a.troop) el.classList.add('troop');
         if (a.mine) el.classList.add('mine');
         if (a.build) el.classList.add('build');
+        if (a.echo) el.classList.add('echo');
         this.worldUi.appendChild(el);
-        t = { el, name: el.querySelector('b'), title: el.querySelector('i'), rank: el.querySelector('.arank'), fill: el.querySelector('.afill'), key: '', tkey: null, rkey: null };
+        t = { el, name: el.querySelector('b'), title: el.querySelector('i'), rank: el.querySelector('.arank'), lfg: el.querySelector('.alfg'), fill: el.querySelector('.afill'), key: '', tkey: null, rkey: null, lkey: null };
         this.allyTags.set(a.pid, t);
       }
       seen.add(a.pid);
+      t.el.classList.toggle('stranger', !a.mine && !a.troop && !a.build && !a.mate); // (1.87) not of your party: no health bar
+      const L = !a.mine && !a.troop && !a.build && this.lfgFor ? this.lfgFor(a.echo ? a.epid : a.pid) : null; // (1.87) looking for a party
+      const lkey = L ? `${L.why}|${L.map}` : '';
+      if (t.lkey !== lkey) {
+        t.lkey = lkey;
+        t.lfg.textContent = L ? `Looking for a party${L.why && L.why !== 'any' ? `: ${({ level: 'levelling', quests: 'quests', breach: 'a Breach', wyrm: 'a wild dragon', boss: 'a boss' })[L.why] || ''}` : ''}` : '';
+        t.lfg.style.display = L ? '' : 'none';
+      }
       const key = `${a.name} · ${a.level}${a.dead && !a.build ? ' · down' : ''}`;
       // (1.21) a player's rank: their account's best, in its colour, their name in it too; and on a class weaker than
       // their best, that class's rank beside it (so no one is carried on a rank that isn't theirs here)
-      const rk = !a.troop && !a.build && this.rankFor ? this.rankFor(a.pid) : null;
+      const rk = !a.troop && !a.build && !a.echo && this.rankFor ? this.rankFor(a.pid) : null;
       const R = rk ? rankOf(rk.ess) : null;
       const low = !!(rk && rk.cls && a.cls && rk.cls !== a.cls && rankIndex(rk.here) < R.i);
       const rkey = R ? `${R.id}|${low ? rankOf(rk.here).id : ''}|${a.cls || ''}` : '';
@@ -2670,7 +2681,7 @@ export class Hud {
       }
       t.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, a.hp / a.maxHp))})`;
       // (0.82.6) over the model as it is drawn (it glides between updates), not where it is headed
-      const v = !a.build && !a.mine && renderer.allyViews && renderer.allyViews.get(a.pid);
+      const v = a.echo ? renderer.echoViews && renderer.echoViews.get(a.epid) : !a.build && !a.mine && renderer.allyViews && renderer.allyViews.get(a.pid);
       const at = v && v.model.group.visible ? v.model.group.position : a;
       const s = renderer.project(at.x, a.y || 2.9, at.z);
       t.el.style.visibility = s.visible ? '' : 'hidden'; // (0.85) nothing behind the camera, over the shoulder

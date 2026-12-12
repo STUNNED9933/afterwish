@@ -432,7 +432,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const box = new Map();
   const sv = new ServerWorld({ send: (c, m) => box.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', seed: 29 });
   const k = { name: 'alt' }; box.set(k, []);
-  const save = Object.assign(geared('mage', 100, 4), { rebirth: { n: 1, ember: 10 }, acctLives: { warrior: { prim: [6, 7, 99, '8'], ember: 60, open: true }, archer: { prim: 'no', ember: -5 }, cheat: { prim: [6] } } });
+  const save = Object.assign(geared('mage', 100, 4), { rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7, 99, '8'], ember: 60, open: true }, archer: { prim: 'no', ember: -5 }, cheat: { prim: [6] } } });
   sv.message(k, hello('Alt', 'mage', { save }));
   const pid = box.get(k).find((m) => m.t === 'welcome').pid;
   const w = sv.players.get(pid).copy.world;

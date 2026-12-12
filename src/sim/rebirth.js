@@ -16,15 +16,20 @@ import { emberForGear } from './endgame.js';
 // and it will; it does not forget. The second ending planned for Unwish ("Take her place") is a
 // special rebirth that builds on this one: `past` keeps a short record of each life it can use.
 
+// (1.81) Ko Ko, 12 December 2026: "improve the rebirth compensations greatly (make it at most 2 rebirth to max
+// everything)". Every rebirth now gives at least half of what every perk costs at its cap, so the second fills them
+// all (REBIRTH_FULL); the account's EXP, the Wishkeep's faith, the weapon glows and the Ember the Deep asks for are
+// full by the second too. A hero reborn before this gets what the new rules owe its first two lives (rebirthTopUp).
+export const REBIRTH_FULL = 2; // rebirths that max everything
 export const REBIRTH = {
   level: 100, // the least level to be reborn
   boss: 'boss3', // ...having beaten The Unmade at least once
-  base: 10, // Starmarks for reaching level 100
+  base: 0, // Starmarks for reaching level 100 (set below: half of every perk at its cap)
   wishK: 2, // ...plus wishK x sqrt(Wishborne levels)
   gearDiv: 4, // ...(0.58.2) plus sqrt(what you give up) / gearDiv...
   gearMax: 15, // ...up to this many
-  acctExp: 0.05, // every rebirth on any hero: +5% EXP for every hero on the account
-  acctExpMax: 0.5,
+  acctExp: 0.25, // every rebirth on any hero: +25% EXP for every hero on the account (1.81: was 5%)...
+  acctExpMax: 0.5, // ...full at the second
   pastMax: 12, // lives remembered
 };
 
@@ -40,6 +45,9 @@ export const PERKS = {
   wishes: { name: 'Old Wishes', max: 12, cost: 2, each: '5% quicker Wishborne levels', desc: (r) => `Wishborne levels need ${5 * r}% less EXP.` },
 };
 export const PERK_IDS = Object.keys(PERKS);
+/** (1.81) Starmarks to buy every perk to its cap; a rebirth gives at least 1/REBIRTH_FULL of it. */
+export const PERK_TOTAL = PERK_IDS.reduce((n, id) => n + PERKS[id].max * PERKS[id].cost, 0);
+REBIRTH.base = Math.ceil(PERK_TOTAL / REBIRTH_FULL);
 
 /**
  * Echoes (0.53): what giving up your gear is worth. At a rebirth every piece you wear turns into Echo
@@ -69,7 +77,29 @@ export function essenceFor(item) {
 const memoryRank = (it) => (it ? it.rarity * 1000 + (it.stars || 0) * 100 + (it.plus || 0) : -1);
 
 /** Weapon glows for some rebirths (see sim/cosmetics.js). */
-export const REBIRTH_GLOWS = { 1: 'dawn', 3: 'thrice', 5: 'evermore', 10: 'eternal' };
+// (1.81) all four by the second rebirth (they were at 1, 3, 5 and 10)
+export const REBIRTH_GLOWS = { 1: ['dawn', 'thrice'], 2: ['evermore', 'eternal'] };
+/** Every glow owed to a hero reborn n times. */
+export function rebirthGlows(n) {
+  const out = [];
+  for (const k in REBIRTH_GLOWS) if (n >= Number(k)) out.push(...REBIRTH_GLOWS[k]);
+  return out;
+}
+
+/**
+ * (1.81) What the new rules owe a hero reborn before them: Starmarks and Ember for its first REBIRTH_FULL lives at the
+ * new rate, less what it was given. Changes `rb` and returns what it added ({ marks, ember }, both 0 when nothing).
+ */
+export function rebirthTopUp(rb, emberPer) {
+  const out = { marks: 0, ember: 0 };
+  if (!rb || !(rb.n > 0)) return out;
+  const lives = Math.min(rb.n, REBIRTH_FULL);
+  const marks = lives * REBIRTH.base;
+  if ((rb.earned || 0) < marks) { out.marks = marks - (rb.earned || 0); rb.marks = (rb.marks || 0) + out.marks; rb.earned = marks; }
+  const ember = lives * emberPer;
+  if ((rb.ember || 0) < ember) { out.ember = ember - (rb.ember || 0); rb.ember = ember; }
+  return out;
+}
 
 /**
  * (0.58) What a rebirth turns this hero's gear into: Echo Essence, Ember and Starmarks, all from
@@ -106,7 +136,7 @@ export function rebirthGear(save, heirloomSlot = null) {
 
 /** A hero's rebirth record, from a save (or a fresh one). */
 export function migrateRebirth(r) {
-  const out = { n: 0, marks: 0, earned: 0, perks: {}, past: [], ng: 0, essence: 0, memories: {}, recalled: {}, kindling: {}, deepMax: 0, act3: {}, gifts: {} };
+  const out = { n: 0, marks: 0, earned: 0, perks: {}, past: [], ng: 0, essence: 0, memories: {}, recalled: {}, kindling: {}, deepMax: 0, act3: {}, gifts: {}, ember: 0 }; // (1.81) ember: 0 (a save with no record at all came out NaN)
   if (!r || typeof r !== 'object') return out;
   out.n = Math.max(0, Math.floor(Number(r.n) || 0));
   out.marks = Math.max(0, Math.floor(Number(r.marks) || 0));
@@ -203,8 +233,9 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
   rb.past.push({ n: rb.n, cls: old.cls, level: old.level, wish: old.wish || 0, spec: old.spec || null, marks, tier: old.tierMax || 1 });
   rb.past = rb.past.slice(-REBIRTH.pastMax);
   const glows = Array.isArray(old.glows) ? old.glows.slice() : [];
-  const glow = REBIRTH_GLOWS[rb.n];
-  if (glow && !glows.includes(glow)) glows.push(glow);
+  const fresh = (REBIRTH_GLOWS[rb.n] || []).filter((g) => !glows.includes(g)); // (1.81) two at each of the first two
+  for (const g of rebirthGlows(rb.n)) if (!glows.includes(g)) glows.push(g);
+  const glow = fresh[fresh.length - 1] || null;
   return {
     v: 2,
     cls: old.cls,

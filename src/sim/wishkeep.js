@@ -28,7 +28,7 @@ export const KEEP = {
   faithPerSettlerLvl: 0.01,
   bondPerLvl: 3, // answered wishes for each of a settler's levels
   settlerMax: 5,
-  start: { perWish: 6, wishMax: 400, perRebirth: 20, rebirthMax: 200 }, // Faith the faithful bring on the first day
+  start: { perWish: 6, wishMax: 400, perRebirth: 100, rebirthMax: 200 } /* (1.81) full at the second rebirth (was 20 a rebirth) */, // Faith the faithful bring on the first day
   // (0.81) A Tide: the keep's own heroes defend it; the player is its god (miracles, no sword). Its enemies
   // have their own small numbers (FOES), apart from the hero's world, so a keep's strength is its heroes'.
   tide: {

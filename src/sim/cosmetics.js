@@ -10,9 +10,9 @@ export const GLOWS = {
   star: { name: 'Afterwish', color: 0xfff2c0, how: 'Beat The Unmade on world tier V' },
   // Rebirth (0.43)
   dawn: { name: 'Second Dawn', color: 0xff9e7a, how: 'Be reborn once' },
-  thrice: { name: 'Thrice Wished', color: 0x8fd4ff, how: 'Be reborn three times' },
-  evermore: { name: 'Evermore', color: 0xd38cff, how: 'Be reborn five times' },
-  eternal: { name: 'The Star Remembers', color: 0xffffff, how: 'Be reborn ten times' },
+  thrice: { name: 'Twice Wished', color: 0x8fd4ff, how: 'Be reborn once' }, // (1.81) with Second Dawn (was three times)
+  evermore: { name: 'Evermore', color: 0xd38cff, how: 'Be reborn twice' }, // (1.81) was five times
+  eternal: { name: 'The Star Remembers', color: 0xffffff, how: 'Be reborn twice' }, // (1.81) was ten times
   gloomcap: { name: 'Gloomcap', color: 0xb98aff, how: 'An Ending for Tobin' }, // (0.47)
   hearth: { name: 'Hearthlight', color: 0xffb060, how: 'Haven Grows' },
   primordial: { name: 'Sixfold', color: 0xff9a5a, how: 'Answer the Stillness at the bottom of the Deep' }, // (0.54)

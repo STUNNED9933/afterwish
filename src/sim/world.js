@@ -27,6 +27,7 @@ import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './sh
 import { SPEC_CLASS_SKILLS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
+import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
@@ -951,6 +952,12 @@ export class World {
       }
     }
     restoreRecalled(p); // (0.62) pieces recalled before 0.62 get their prime back
+    {
+      // (1.81) a hero reborn before the rebirth rules changed: what its first two lives are owed now, and its glows
+      const got = rebirthTopUp(p.rebirth, DEEP.emberFloor);
+      for (const g of rebirthGlows(p.rebirth.n)) if (!p.glows.includes(g)) p.glows.push(g);
+      if (got.marks || got.ember) p.rebirthOwed = got; // (said on its first step: the rebirthOwed event)
+    }
     if (p.level >= CONFIG.MAX_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
     if (!p.keepsake && p.quests && p.quests.edric && p.quests.edric.s === 'done') {
       // (0.53) Edric's Colours already earned before the keepsake slot existed: it is yours now too
@@ -4909,6 +4916,7 @@ export class World {
     if (p.bastionT > 0) p.bastionT -= dt;
     if (this.mods.job || (this.j3zones && this.j3zones.length)) this.job3Step(dt); // (1.74.38) Job Advancement v3's patches, pool, storm
     if (!p.enlChk) { p.enlChk = true; this.checkEnlighten(); } // (1.75) a hero that already meets an Enlightenment's terms
+    if (p.rebirthOwed) { this.emit('rebirthOwed', p.rebirthOwed); p.rebirthOwed = null; } // (1.81) the new rebirth rules, made good
     if (p.enlight > 0 || this.practice || (this.enlZones && this.enlZones.length)) this.enlStep(dt); // (1.75) X's and C's things on the ground
     if (this.awZones && this.awZones.length) this.awakenStep(dt); // (1.76)
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
@@ -12088,7 +12096,7 @@ export class World {
       marks: this.rebirthMarks(heirloom), marksGear: p.level >= REBIRTH.level ? starmarksForGear(g.value) : 0, marksWish: p.level >= REBIRTH.level ? starmarksFor(p.level, p.wish || 0) - REBIRTH.base : 0,
       essence: g.essence, essenceWorn: g.worn, essenceBag: g.bag, bagPieces: g.bagPieces, gifts: g.gifts,
       ember: emberForGear(g.value), emberNow: this.ember(p),
-      glow: REBIRTH_GLOWS[next] || null,
+      glow: (REBIRTH_GLOWS[next] || []).length ? REBIRTH_GLOWS[next].slice() : null, // (1.81) two at each of the first two (a list)
       acctExp: acctNext > acctNow ? Math.round((acctNext - acctNow) * 100) : 0,
       remembered,
       left: { fragments: (p.misc && p.misc.fragment) || 0, sigils: (p.misc && p.misc.sigil) || 0 },

@@ -178,7 +178,8 @@ export const DEEP = {
   // rebirth clears Depth VI comfortably; a built set gives 25 to 30, a maxed one up to the cap, so a
   // new Depth opens every rebirth or two.
   emberK: 0.8, // Ember = emberK x sqrt(what you give up)...
-  emberMax: 45, // ...up to this from one rebirth
+  emberMax: 80, // ...up to this from one rebirth (1.81: was 45)...
+  emberFloor: 75, // ...and never less (1.81): two rebirths and the story's 8 are the 155 the deepest Depth asks
   kindlingMax: 5, // Ember from each Depth's Kindling
   kindling: { normal: 0.004, elite: 0.06, boss: 1 }, // chance a kill there finds one (a Primordial: always)
   level: 100, // the least level to go down
@@ -196,7 +197,7 @@ export const EMBER_CURVE = [[1.3, 1.25, 0.8], [1, 1, 1], [0.9, 0.7, 1.3], [0.75,
 
 /** Ember a rebirth gives for gear worth `value` (Echo Essence, see rebirth.js essenceFor). */
 export function emberForGear(value) {
-  return Math.min(DEEP.emberMax, Math.floor(DEEP.emberK * Math.sqrt(Math.max(0, value || 0))));
+  return Math.min(DEEP.emberMax, Math.max(DEEP.emberFloor, Math.floor(DEEP.emberK * Math.sqrt(Math.max(0, value || 0)))));
 }
 
 /**

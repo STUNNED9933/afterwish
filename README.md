@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two rebirths max everything (1.81)
+
+Ko Ko: "improve the rebirth compensations greatly (make it at most 2 rebirth to max everything)". Everything rebirth
+grows is now full by the second:
+- **Starmarks:** a rebirth gives at least 193, half of what every perk costs at its cap (386). Two rebirths buy every
+  perk to the top, however short the lives were. Wishborne levels and the gear you give up still add more. (It was 10,
+  plus about 10 to 35 from Wishborne levels and gear.)
+- **The account's EXP:** +25% for every hero on the account a rebirth, full (+50%) at the second. (It was 5% a rebirth,
+  full at the tenth.)
+- **Ember:** at least 75 a rebirth, up to 80 for a great deal of gear given up. Two rebirths and The Breath Below's 8 are
+  the 155 that the deepest Depth, The Quiet, asks for. (It was up to 45, usually about 25.)
+- **The Wishkeep's faith from rebirths:** 100 a rebirth, full (200) at the second. (It was 20, full at the tenth.)
+- **Weapon glows:** Second Dawn and Twice Wished (it was Thrice Wished) at the first rebirth; Evermore and The Star
+  Remembers at the second. (They were at 1, 3, 5 and 10.)
+- **Heroes already reborn** are topped up the first time they load. Their first two lives get the new Starmarks and
+  Ember, less what those lives gave, and any glows they are owed. Perks already bought are kept. A banner says what came.
+- Fixed: a hero with no rebirth record at all could have its Ember come out as not-a-number after its first rebirth.
+
+Checked in test/rebirthfull.test.mjs (19 checks: two rebirths from nothing buy every perk to its cap, with all four
+glows and the deepest Depth's Ember; the account's EXP and faith are full at the second; a hero reborn three times
+before is made up to two lives' worth exactly once and keeps its perks; one reborn once is made up to one life; one
+never reborn, or already past it, is left alone). Principles: P2, P9, P11.
+
 ### Quests with a twist (1.80)
 
 Ko Ko: "can we make the quests feel fun rather than a chore". 41 of the quests were "kill N of X", with counts up to

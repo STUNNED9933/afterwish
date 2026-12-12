@@ -3259,12 +3259,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     Object.assign(save, { wish: 100, wishPts: 3, wishStats: { might: 40 }, gold: 5000, scrap: 900, dust: 40, tierMax: 4, worldTier: 4, spec: 'assassin', bossKills: { boss3: 2 }, quests: { unmade: { s: 'done', n: 1 } }, glows: ['ember'] });
     const w = new World({ seed: 7, cls: 'rogue', save });
     const p = w.player;
-    check('Rebirth: 10 Starmarks for level 100, plus 2 x the root of Wishborne levels', starmarksFor(100, 100) === 30 && starmarksFor(100, 0) === 10 && starmarksFor(99, 400) === 0);
+    // (1.81) half of every perk at its cap for level 100 (so two rebirths fill them all), plus 2 x the root of Wishborne levels
+    const { PERK_TOTAL, REBIRTH_FULL } = await import('../src/sim/rebirth.js');
+    check('Rebirth (1.81): half of every perk at its cap for level 100, plus 2 x the root of Wishborne levels', REBIRTH.base === Math.ceil(PERK_TOTAL / 2) && starmarksFor(100, 100) === REBIRTH.base + 20 && starmarksFor(100, 0) === REBIRTH.base && starmarksFor(99, 400) === 0, `${REBIRTH.base} of ${PERK_TOTAL}`);
+    check('Rebirth (1.81): two rebirths, however short the lives, buy every perk to its cap', REBIRTH_FULL === 2 && 2 * starmarksFor(100, 0) >= PERK_TOTAL);
     const young = new World({ seed: 7, cls: 'rogue', save: Object.assign(geared('rogue', 100, 3), { bossKills: {} }) });
     young.command({ type: 'rebirth' }); young.runCommands();
     check('Rebirth: not before The Unmade is beaten', !young.events.some((e) => e.type === 'reborn'));
     const M = w.rebirthMarks(); // (0.58.2) 30 for level 100 and Wishborne 100, and more for the gear given up
-    check('Rebirth: what you give up adds Starmarks too', M > 30 && M <= 30 + REBIRTH.gearMax, M);
+    check('Rebirth: what you give up adds Starmarks too', M > REBIRTH.base + 20 && M <= REBIRTH.base + 20 + REBIRTH.gearMax, M);
     w.command({ type: 'rebirth' }); w.runCommands();
     const ev = w.events.find((e) => e.type === 'reborn');
     check('Rebirth: at level 100 with The Unmade beaten, the star begins you again', !!ev && ev.n === 1 && ev.marks === M);
@@ -4252,18 +4255,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { DEEP, DEPTH_IDS, emberScale, emberOf, emberForGear } = await import('../src/sim/endgame.js');
   const { geared } = await import('./balance.mjs');
   check('Ember: what rebirths gave, and up to +5 Kindling a Depth', emberOf({ n: 3, ember: 52, kindling: { 6: 5, 7: 9 } }) === 52 + 5 + 5);
-  check('Ember (0.58.2): a rebirth gives more the more you give up, up to the cap', emberForGear(0) === 0 && emberForGear(400) === 16 && emberForGear(1e6) === DEEP.emberMax && emberForGear(900) > emberForGear(400), [400, 1300, 2800].map(emberForGear).join(' '));
+  check('Ember (1.81): a rebirth gives at least the floor, more for a great deal of gear, up to the cap', emberForGear(0) === DEEP.emberFloor && emberForGear(400) === DEEP.emberFloor && emberForGear(1e6) === DEEP.emberMax && emberForGear(9900) > emberForGear(400), [400, 9000, 9900].map(emberForGear).join(' '));
   {
     // The pace (0.58.2): the first rebirth clears Depth VI comfortably; then a new Depth every rebirth or two
-    const first = 8 + emberForGear(380); // The Breath Below's gift, and a first life's gear
-    check('Ember pace: a first life (with The Breath Below) is well past Depth VI', first / DEEP.depths[6].ember >= 1.3, `${first} of ${DEEP.depths[6].ember}`);
-    let ember = first, lives = 1;
-    const opened = { 6: 1 };
-    const given = [700, 1000, 1300, 1600, 1900, 2200, 2500, 2800];
-    for (const g of given) { ember += emberForGear(g) + DEEP.kindlingMax; lives++; for (const d of DEPTH_IDS) if (!opened[d] && ember >= DEEP.depths[d].ember) opened[d] = lives; }
-    const at = DEPTH_IDS.map((d) => opened[d]);
-    const gaps = at.slice(1).map((n, i) => n - at[i]);
-    check('Ember pace: each Depth after VI comes a rebirth or two after the last', at.every(Boolean) && gaps.every((g) => g >= 1 && g <= 2), `opens at rebirths ${at.join(', ')}`);
+    // (1.81) Ko Ko: "make it at most 2 rebirth to max everything": every Depth is open by the second rebirth
+    const deepest = Math.max(...DEPTH_IDS.map((d) => DEEP.depths[d].ember));
+    check('Ember pace (1.81): the first rebirth (with The Breath Below) is well past Depth VI', (8 + emberForGear(0)) / DEEP.depths[6].ember >= 1.3);
+    check('Ember pace (1.81): two rebirths and The Breath Below open the deepest Depth, whatever was given up', 8 + 2 * emberForGear(0) >= deepest, `${8 + 2 * emberForGear(0)} of ${deepest}`);
   }
   check('Ember: each Depth asks for much more than the last', DEEP.depths[6].ember === 15 && DEEP.depths[10].ember > 5 * DEEP.depths[6].ember);
   const { migrateRebirth } = await import('../src/sim/rebirth.js');
@@ -4316,7 +4314,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { rebirthSave } = await import('../src/sim/rebirth.js');
   const { starterWeapon } = await import('../src/sim/items.js');
   const again = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: rebirthSave(JSON.parse(JSON.stringify(w.toSave())), starterWeapon) });
-  check('Act III: progress, the Depths opened and Kindling are kept through rebirth, and Ember grows with the gear you gave up', again.questState('deep1') === 'done' && again.player.rebirth.deepMax === 6 && again.player.rebirth.lastEmber > 0 && again.ember() === w.ember() + again.player.rebirth.lastEmber && again.player.rebirth.lastEmber === w.rebirthEmber(), `+${again.player.rebirth.lastEmber}`);
+  check('Act III: progress, the Depths opened and Kindling are kept through rebirth, and Ember grows with the gear you gave up', again.questState('deep1') === 'done' && again.player.rebirth.deepMax === 6 && again.player.rebirth.lastEmber > 0 && again.ember() >= w.ember() + again.player.rebirth.lastEmber && again.player.rebirth.lastEmber === w.rebirthEmber(), `+${again.player.rebirth.lastEmber}`); // (1.81) at least: a second life is topped up to two lives' worth
   check('the Deep: back at level 1, no Depth until level 100 again', !again.depthOpen(again.player, 6));
   // a seal
   const a = hero(1); const ap = a.player; a.loadMap('ridge', 'fen');
@@ -4400,7 +4398,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   // under-Embered Primordial kills count, unless someone in the fight meets the Ember
   {
-    const save = Object.assign(geared('warrior', 100, 4), { talents: {}, rebirth: { n: 1, ember: 0 } });
+    const save = Object.assign(geared('warrior', 100, 4), { talents: {}, rebirth: { n: 0, ember: 0 } }); // (1.81) never reborn: a reborn hero has Ember enough
     const w = new World({ seed: 32, mode: 'explore', cls: 'warrior', save });
     const p = w.player;
     w.loadMap('deep6', 'town');
@@ -4478,7 +4476,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('primordialsOf reads the rebirth record', primordialsOf({ act3: { deep6q: true, deep2: true, lives: true } }).join() === '6,10');
   check('The Other Lives follows Enough, from Wren', Q.lives && Q.lives.after === 'deep6q' && Q.lives.giver === 'wren' && Q.lives.act3);
   // on a hero: the head start counts toward the Deep, and Animus is a stat
-  const save = Object.assign(geared('mage', 100, 4), { talents: {}, rebirth: { n: 1, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } });
+  const save = Object.assign(geared('mage', 100, 4), { talents: {}, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up
   const w = new World({ seed: 41, mode: 'explore', cls: 'mage', save });
   check('A hero gets the head start (10 of its own + 30) and Animus from the others', w.ember() === 40 && Math.abs(w.player.animus - 0.1) < 1e-9, `${w.ember()} ${w.player.animus}`);
   // warned early: coming down beside someone who has the Ember

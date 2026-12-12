@@ -4407,7 +4407,7 @@ function start(hot = {}) {
     const acct = Math.round(Math.min(REBIRTH.acctExpMax, REBIRTH.acctExp * (p.acctRebirths || 0)) * 100);
     panel.innerHTML = `<h3>Rebirth${rb.n ? ` · reborn ${rb.n} time${rb.n === 1 ? '' : 's'}` : ''}</h3>
       <p class="setting-desc rb-lore">The star grants exactly what is asked. Ask it to begin again and you will wake in Haven as if for the first time. It does not forget you.</p>
-      <p class="setting-desc"><span class="rb-marks">${rb.marks} Starmark${rb.marks === 1 ? '' : 's'}</span> to spend${rb.earned ? ` (${rb.earned} earned in all)` : ''}. Perks last for every life after this one.${acct ? ` Every hero on this account gets +${acct}% EXP from your rebirths.` : ''}</p>`;
+      <p class="setting-desc"><span class="rb-marks">${rb.marks} Starmark${rb.marks === 1 ? '' : 's'}</span> to spend${rb.earned ? ` (${rb.earned} earned in all)` : ''}. Perks last for every life after this one, and two rebirths are enough to fill them all.${acct ? ` Every hero on this account gets +${acct}% EXP from your rebirths.` : ''}</p>`;
     for (const id of PERK_IDS) {
       const pk = PERKS[id];
       const r = perkRank(rb, id);
@@ -4448,7 +4448,7 @@ function start(hot = {}) {
       if (pv.remembered) gains.push(`<li><b>${pv.remembered} piece${pv.remembered === 1 ? '' : 's'} remembered</b> <span>(the best you have worn in ${pv.remembered === 1 ? 'that slot' : 'those slots'}), to recall in later lives</span></li>`);
       if (SLOTS.some((s) => world.eternalAt(s))) gains.push(`<li><b>Every Eternal piece</b> <span>comes with you, worn where you wore it, back at level 1 (it grows with you; its own level and passives stay)</span></li>`); // (0.71)
       if (rebirthHeir && p.equipped[rebirthHeir]) gains.push(`<li><b>${esc(itemName(p.equipped[rebirthHeir]))}</b> <span>comes with you as your Heirloom, back at level 1</span></li>`);
-      if (pv.glow && GLOWS[pv.glow]) gains.push(`<li><b>${GLOWS[pv.glow].name}</b> <span>weapon glow</span></li>`);
+      for (const g of [].concat(pv.glow || [])) if (GLOWS[g]) gains.push(`<li><b>${GLOWS[g].name}</b> <span>weapon glow</span></li>`); // (1.81) two at each of the first two
       if (pv.acctExp) gains.push(`<li><b>+${pv.acctExp}% EXP</b> <span>for every hero on this account</span></li>`);
       const L = pv.left;
       const lost = [L.fragments && `${L.fragments} Immortal Fragments`, L.dust && `${L.dust} Wishdust`, L.scrap && `${L.scrap.toLocaleString()} scrap`, L.keys && `${L.keys} Warden key${L.keys === 1 ? '' : 's'}`, L.sigils && `${L.sigils} Remnant Sigil${L.sigils === 1 ? '' : 's'}`].filter(Boolean);
@@ -8373,7 +8373,7 @@ function start(hot = {}) {
         sfx.levelUp();
         if (ev.ng) hud.rare(`You took her place · New Game+ ${ev.ng}`, `The wish begins again, stronger. At the top of the mountain, the Unmade wears your face. +${ev.marks} Starmarks.`);
         else hud.rare(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Talents (L), Essence on the gear screen.`);
-        hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Talents (L)${ev.glow ? ', and a new weapon glow is on the gear screen' : ''}.`, 12);
+        hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Talents (L)${ev.glow ? ', and new weapon glows are on the gear screen' : ''}.`, 12);
         break;
       }
       case 'perkBought':
@@ -8563,6 +8563,11 @@ function start(hot = {}) {
           talkNote = QUESTS[ev.id].done;
           hud.feedText(`Quest complete: ${ev.name}` + (ev.item ? ` · received ${itemName(ev.item)}` : ''));
         }
+        persist();
+        break;
+      case 'rebirthOwed': // (1.81) a hero reborn before the rules changed: what the new ones owe its first two lives
+        sfx.levelUp();
+        hud.rare('The star remembers more', `Rebirth gives far more now: two lives fill every perk. ${ev.marks ? `+${ev.marks} Starmarks to spend (Talents, L)` : ''}${ev.marks && ev.ember ? ' and ' : ''}${ev.ember ? `+${ev.ember} Ember` : ''}.`);
         persist();
         break;
       case 'questTwist': { // (1.80) a quest's twist: the leader or thief turns up, gets away, or a step of it is done

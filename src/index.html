@@ -221,7 +221,7 @@ window.awPickArt();
     <div id="abilities"></div>
   </div>
   <div id="hud-buttons">
-    <div id="purse">Gold <b id="hud-gold">0</b> · Shards <b id="hud-tickets">0</b> · <span id="hud-streak" class="hidden" title="Tier bosses beaten in a row without being knocked out: more loot on tier II and up. Being knocked out ends it.">Streak <b id="hud-streak-n">0</b> · </span><span title="Combat Power: how strong your hero is, from level, gear, talents and subclass. It balances how hard you hit (Might) with how much you can take (Resolve).">Power <b id="hud-cp">0</b></span><span id="cp-pop" class="hidden"></span></div>
+    <div id="purse">Gold <b id="hud-gold">0</b> · Shards <b id="hud-tickets">0</b> · <span id="hud-streak" class="hidden" title="Bosses past The Unmade beaten in a row without being knocked out: more loot from each. Being knocked out ends it.">Streak <b id="hud-streak-n">0</b> · </span><span title="Combat Power: how strong your hero is, from level, gear, talents and subclass. It balances how hard you hit (Might) with how much you can take (Resolve).">Power <b id="hud-cp">0</b></span><span id="cp-pop" class="hidden"></span></div>
     <!-- (1.74) Ko Ko: "The roost and other similar collection button should be much more visable to players": your
          subclass's collection (the Roost for a Sharpshooter), big, with its picture and how far along it is -->
     <button type="button" id="btn-trove" class="trove-btn hidden" title="Your subclass's collection (U)"><img alt="" draggable="false"><span><b>Collection</b><small></small><i></i></span><kbd>U</kbd></button>
@@ -849,7 +849,7 @@ window.awPickArt();
     </div>
     <div class="setting">
       <span class="setting-label">Big pop-ups</span>
-      <span class="setting-desc">Which finds get the gold banner in the middle of the screen. One you untick is still told, as a line in the feed. Once-only moments (a rank, a world tier, a job advancement, a rebirth) always get it.</span>
+      <span class="setting-desc">Which finds get the gold banner in the middle of the screen. One you untick is still told, as a line in the feed. Once-only moments (a rank, Nightmare opening, a job advancement, a rebirth) always get it.</span>
       <div class="rare-kinds" id="rare-kinds"></div>
     </div>
     <div class="setting row">
@@ -1087,7 +1087,7 @@ window.awPickArt();
     <div class="card-head"><h2>Ex Voto</h2><button type="button" id="btn-casebook-close" class="ghost">Close <kbd>B</kbd></button></div>
     <div class="case-bar">
       <span class="setting-desc"><i>Ex voto</i>: what is left behind once a wish is granted. Sister Odile's notes on everything the wish made, kept by your account for every class and every life. <b id="case-count"></b></span>
-      <label class="case-toggle">Drops on <select id="case-world" aria-label="Show drop rates on this world"><option value="0">your world</option><option value="1">World I</option><option value="2">World II</option><option value="3">World III</option><option value="4">World IV</option><option value="5">World V</option><option value="6">World VI · Nightmare</option></select></label>
+      <label class="case-toggle">Drops <select id="case-world" aria-label="Show drop rates as met, or on Nightmare"><option value="0">where it lives</option><option value="6">on Nightmare</option></select></label>
       <label class="case-toggle"><input type="checkbox" id="case-detail"> Detailed <span class="setting-desc">(or hold <kbd>Shift</kbd>)</span></label>
     </div>
     <div class="case-cols">

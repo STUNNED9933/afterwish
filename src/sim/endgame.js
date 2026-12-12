@@ -32,7 +32,23 @@ export const MAX_TIER = 5;
 /** (1.9.25) Nightmare: World Tier VI, opened by beating The Unmade on tier V. */
 export const NIGHTMARE_TIER = 6;
 /** (1.13.8) How a tier is named on screen: "World Tier III", and Nightmare simply "Nightmare" (never "VI"). */
-export const tierLabel = (t) => (t === NIGHTMARE_TIER ? 'Nightmare' : TIERS[t] ? `World Tier ${TIERS[t].numeral}` : `World Tier ${t}`);
+// (1.89) World Tiers are no longer chosen: a tier is how strong a place is, shown as its Peril ("Peril IV")
+export const tierLabel = (t) => (t === NIGHTMARE_TIER ? 'Nightmare' : TIERS[t] ? `Peril ${TIERS[t].numeral}` : `Peril ${t}`);
+/**
+ * (1.89) How far past The Unmade a hero has come, 1 to 5: what "reach World Tier N" used to ask (rarer wild wyrms and
+ * troves, some companions and a title, Come Home's rewards). 2: The Unmade has fallen; 3: The Herald (Asterfell);
+ * 4: The Asker (the Starwell); 5: The Cinder (the Deep) or one of Caelum's Granted. A hero from before keeps the
+ * tier they had reached.
+ */
+export function reachOf(p) {
+  const k = (p && p.bossKills) || {};
+  const now = k.cinder > 0 || k.ianitor > 0 || k.arbiter > 0 || k.desiderium > 0 || k.fiat > 0 ? 5 : k.asker > 0 ? 4 : k.herald > 0 ? 3 : k.boss3 > 0 ? 2 : 1;
+  return Math.max(now, Math.min(MAX_TIER, (p && p.tierMax) || 1));
+}
+/** What each step of reachOf asks, in words. */
+export const REACH_HOW = ['', '', 'once The Unmade has fallen', 'once The Herald has fallen (Asterfell)', 'once The Asker has fallen (the Starwell)', "once The Cinder or one of Caelum's Granted has fallen"];
+/** (1.89) Where each strength is met: for the pages that list what each pays. */
+export const TIER_PLACES = ['', 'The road, to level 99', 'Asterfell', 'The Starwell', 'The Shattered Wilds', 'Caelum, the Deep and Lacuna', 'Nightmare'];
 /** ...and short, for a row or a bracket: "III", or "Nightmare". */
 export const tierShort = (t) => (t === NIGHTMARE_TIER ? 'Nightmare' : TIERS[t] ? TIERS[t].numeral : String(t));
 export const TOP_TIER = TIERS.length - 1;

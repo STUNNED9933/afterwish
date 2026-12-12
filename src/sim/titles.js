@@ -2,6 +2,7 @@
 // emote wheel (X). Each is worked out from what the hero has done, so nothing extra is kept but the choice.
 import { CONFIG } from '../config.js';
 import { STICKERS } from './emotes.js';
+import { reachOf } from './endgame.js'; // (1.89) how far past The Unmade (it was: the World Tier reached)
 import { keepStage, isKingdom } from './wishkeep.js';
 
 const BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
@@ -21,7 +22,7 @@ export const TITLES = [
   { id: 'sleepless', name: 'Sleepless', how: 'Beat any boss on Nightmare', ok: (p) => nmBeaten(p) >= 1 },
   { id: 'sealer', name: 'Tear-Sealer', how: 'Seal a level 5 Breach', ok: (p) => best(p) >= 5 },
   { id: 'chatty', name: 'Chatterbox', how: 'Use 100 emotes or stickers', ok: (p) => (p.emotesUsed || 0) >= 100 },
-  { id: 'afterwish', name: 'Afterwish', how: 'Reach World Tier V', ok: (p) => (p.tierMax || 1) >= 5 },
+  { id: 'afterwish', name: 'Afterwish', how: "Beat The Cinder, or one of Caelum's Granted", ok: (p) => reachOf(p) >= 5 },
   { id: 'nightwalker', name: 'Nightwalker', how: 'Beat 10 different bosses on Nightmare', ok: (p) => nmBeaten(p) >= 10 },
   { id: 'tearwalker', name: 'Tearwalker', how: 'Seal a level 15 Breach', ok: (p) => best(p) >= 15 },
   { id: 'hunter', name: 'Hunter', how: 'Finish 9 weekly hunts', ok: (p) => ((p.hunts && p.hunts.total) || 0) >= 9 },

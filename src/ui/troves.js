@@ -3,6 +3,7 @@
 // button should be much more visable to players"), the prompt while a meeting is on, and what each event says.
 import { TROVES, TROVE_RARITY, TROVE_COLOR, TROVE_ODDS, TROVE, WAYS, troveItem, trovePowerText } from '../sim/troves.js';
 import { MAPS } from '../sim/maps.js';
+import { REACH_HOW } from '../sim/endgame.js'; // (1.89)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const troveImg = (spec, id) => `icons/trove/${spec}_${id}.webp`;
@@ -16,7 +17,7 @@ const pct = (v) => `${Math.floor(v * 100)}%`;
 export function trovePage(world) {
   const p = world && world.player, C = world && world.troveOf ? world.troveOf(p) : null;
   if (!C) return null;
-  const { spec, T, st } = C, H = world.troveHunt(p), tier = world.worldTier ? world.worldTier() : 1;
+  const { spec, T, st } = C, H = world.troveHunt(p), tier = world.heroReach ? world.heroReach(p) : 1;
   const n = T.items.filter((I) => st.got[I.id]).length;
   let now = `<div class="roost-eq trove-eq"><img class="trove-emblem" src="${troveEmblem(spec)}" alt="" draggable="false"><div><b style="color:${T.color}">${n} of ${T.items.length} ${esc(T.nouns)}</b>`;
   now += `<p>For good, while you are a ${esc(spec[0].toUpperCase() + spec.slice(1))}: ${n ? `<b class="trove-power">${esc(trovePowerText(spec, st))}</b> <small>(each ${esc(T.noun)} found adds to it; rarer, more)</small>` : `<b class="trove-power">nothing yet</b> <small>(each ${esc(T.noun)} found adds a little ${esc(trovePowerText(spec, st).replace(/^\+[\d.]+%? /, ''))}; rarer, more)</small>`}</p><p class="trove-title">${n >= T.items.length ? `All found: the title <b>${esc(T.title)}</b> is yours (wear it from the emote wheel)` : `Find all ${T.items.length} for the title <b>${esc(T.title)}</b>`}</p></div></div>`;
@@ -35,11 +36,11 @@ export function trovePage(world) {
   const grid = T.items.map((I) => {
     const have = st.got[I.id] || 0, c = TROVE_COLOR[I.rarity], locked = (I.tier || 1) > tier, tracked = H && H.I.id === I.id;
     const odds = `1 in ${TROVE_ODDS[I.rarity].toLocaleString()} kills anywhere; 1 in ${Math.round(TROVE_ODDS[I.rarity] / TROVE.home).toLocaleString()} on its own maps`;
-    const where = `${esc(names(I.maps))}${I.tier ? ` · World Tier ${['', 'I', 'II', 'III', 'IV', 'V'][I.tier]} and up` : ''}`;
+    const where = `${esc(names(I.maps))}${I.tier ? ` · ${REACH_HOW[I.tier] || ''}` : ''}`;
     return `<article class="roost-card trove-card${have ? '' : ' unmet'}${tracked ? ' on' : ''}" style="--c:${c}">
       <div class="trove-pic${have ? '' : ' unknown'}"><img src="${troveImg(spec, I.id)}" alt="" draggable="false" loading="lazy">${have ? '' : '<span>?</span>'}</div>
       <header><span class="roost-dot" style="--c:${c}"></span><b>${have || I.rarity < 4 ? esc(I.name) : '???'}</b><small>${TROVE_RARITY[I.rarity]}${have > 1 ? ` · found ${have}×` : ''}</small></header>
-      <p>${have || I.rarity < 4 ? esc(I.text) : 'The rarest of them. Found only on World Tier III and up.'}</p>
+      <p>${have || I.rarity < 4 ? esc(I.text) : 'The rarest of them. Found only once The Herald has fallen, in Asterfell.'}</p>
       <p class="roost-where"><b>Where:</b> ${where}${locked ? ' <i>(you are on a lower tier)</i>' : ''}</p>
       <p class="roost-where"><b>Odds:</b> ${odds}</p>
       ${have ? '' : `<div class="roost-acts"><button type="button" class="tiny ${tracked && H.pinned ? 'ghost' : 'primary'}" data-trove="${tracked && H.pinned ? 'untrack' : 'track'}" data-id="${I.id}" ${locked ? 'disabled' : ''}>${tracked && H.pinned ? 'Unpin' : 'Track (pin to Focus)'}</button></div>`}

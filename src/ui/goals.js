@@ -14,7 +14,7 @@
 // what opens it.
 import { BOOK_LEVELS } from '../sim/skillbook.js';
 import { JOBS, WISH_CAP } from '../sim/jobs.js';
-import { MAX_TIER, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
+import { MAX_TIER, NIGHTMARE_TIER, reachOf } from '../sim/endgame.js';
 import { STICKERS, hasSticker } from '../sim/emotes.js';
 import { TITLES } from '../sim/titles.js';
 import { COMPANIONS } from '../sim/companions.js';
@@ -30,7 +30,7 @@ import { CODEX_ENTRIES, codexFound } from '../sim/codex.js'; // (1.77)
 import { TECH_TIERS, techPoints } from '../sim/technique.js'; // (1.78)
 
 export const GOAL_GROUPS = [
-  { id: 'grow', name: 'Grow', note: 'Your hero: levels, skills and the world tiers' },
+  { id: 'grow', name: 'Grow', note: 'Your hero: levels, skills and how far you have come' },
   { id: 'hunt', name: 'Hunt', note: 'The hardest fights, and how far into them you have gone' },
   { id: 'collect', name: 'Collect', note: 'Everything there is to find and keep' },
 ];
@@ -86,10 +86,13 @@ export function goalsFor(world) {
       next: advanced ? 'Done.' : lv < 100 ? `Wishborne EXP begins at level 100 (you are ${lv}).` : wish >= WISH_CAP.base ? 'Ready: take its trial.' : `Wishborne ${Math.floor(wish).toLocaleString()} of ${WISH_CAP.base.toLocaleString()}: it grows from every fight at level 100.`,
     });
   }
-  const tm = Math.min(p.tierMax || 1, MAX_TIER);
-  add({ id: 'tier', group: 'grow', name: `World Tier ${TIERS[MAX_TIER].numeral}`, have: tm, need: MAX_TIER, next: tm >= MAX_TIER ? 'Done.' : `Beat ${bossName('boss3')} on World Tier ${TIERS[tm].numeral} to open ${TIERS[tm + 1].numeral}.` });
+  // (1.89) World Tiers are gone: what was "reach World Tier V" is the way past The Unmade, boss by boss
+  const tm = reachOf(p);
+  const STEPS = ['', `Beat ${bossName('boss3')}, at the top of the road.`, `Beat ${bossName('herald')}, in Asterfell.`, `Beat ${bossName('asker')}, in the Starwell.`, `Beat ${bossName('cinder')} in the Deep, or one of Caelum's Granted.`];
+  add({ id: 'tier', group: 'grow', name: 'The way past The Unmade', have: tm, need: MAX_TIER, next: tm >= MAX_TIER ? 'Done.' : STEPS[tm] });
   const nmOpen = (p.tierMax || 1) >= NIGHTMARE_TIER;
-  add({ id: 'nightmare', group: 'grow', name: 'Nightmare (World Tier VI)', have: nmOpen ? 1 : 0, need: 1, open: tm >= MAX_TIER, next: nmOpen ? 'Open.' : tm < MAX_TIER ? `Reach World Tier ${TIERS[MAX_TIER].numeral} first.` : p.unmadeOnV ? `Beat ${bossName('stillness')} to open it.` : `Beat ${bossName('boss3')} on World Tier ${TIERS[MAX_TIER].numeral}, and ${bossName('stillness')}.` });
+  const unmade = !!(p.bossKills && p.bossKills.boss3 > 0) || !!p.unmadeOnV || (p.tierMax || 1) >= 2;
+  add({ id: 'nightmare', group: 'grow', name: 'Nightmare', have: nmOpen ? 1 : 0, need: 1, open: unmade, next: nmOpen ? 'Open.' : unmade ? `Beat ${bossName('stillness')} to open it.` : `Beat ${bossName('boss3')}, and ${bossName('stillness')}.` });
 
   // ---- Hunt
   const wk = huntWeek(Date.now()), hunted = p.hunts && p.hunts.week === wk ? p.hunts.done : [];
@@ -99,7 +102,7 @@ export function goalsFor(world) {
   const nmNext = nmB.find((S) => !beaten(S));
   add({ id: 'nmBosses', group: 'hunt', name: 'Bosses beaten on Nightmare', have: nmB.filter(beaten).length, need: nmB.length, open: nmOpen, next: !nmOpen ? 'Nightmare opens them.' : nmNext ? `Next: ${bossName(nmNext.boss)} (each leaves a sticker).` : 'Every one.' });
   const best = (p.breach && p.breach.best) || 0, lord = (Math.floor(best / WARLORD_EVERY) + 1) * WARLORD_EVERY;
-  add({ id: 'breach', group: 'hunt', name: 'Breach: the next Warlord', have: best % WARLORD_EVERY, need: WARLORD_EVERY, done: false, open: tm >= 2, next: tm < 2 ? 'Breaches open from World Tier II.' : `Best sealed: level ${best}. A Warlord waits at level ${lord}.` });
+  add({ id: 'breach', group: 'hunt', name: 'Breach: the next Warlord', have: best % WARLORD_EVERY, need: WARLORD_EVERY, done: false, open: tm >= 2, next: tm < 2 ? 'Breaches open once The Unmade has fallen.' : `Best sealed: level ${best}. A Warlord waits at level ${lord}.` });
 
   // ---- Collect
   const T = p.spec && TROVES[p.spec];

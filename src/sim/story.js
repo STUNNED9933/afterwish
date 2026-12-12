@@ -919,7 +919,7 @@ export const QUESTS = {
   // (0.58) Once on each world tier, every life: the higher the tier, the more she has kept for you.
   again: {
     giver: 'wren', level: 100, after: 'unmade', repeat: true, perTier: true, name: 'Come Home', goal: { kill: 1, boss: 'boss3' },
-    offer: "She asks every knight who reaches her whether the child is safe. Go up and let her see you are. Then let her sleep.\n\nOn a harder World Tier she has more to give: she keeps whatever the knights before you left behind.",
+    offer: "She asks every knight who reaches her whether the child is safe. Go up and let her see you are. Then let her sleep.\n\nThe further past her you've been, the more she has to give: she keeps whatever the knights before you left behind.",
     done: "Two minutes of quiet on the mountain. That's not nowt. It's all any of us have managed in nineteen years. Take these. They were left for whoever came home.",
     reward: { exp: 0, gold: 900, item: 4, keys: 2 },
     tiers: {
@@ -940,7 +940,7 @@ export const QUESTS = {
   },
   sand: {
     giver: 'wren', level: 100, after: 'w', name: 'Under the Sand', goal: { reach: 'asterfell' },
-    offer: "Asterfell isn't gone. It's under the Dunes, held up by the glass the star made, and everyone who was in it is still in it. Once you're on World Tier II, the Waygate can take you there.\n\nGo careful. They're celebrating.",
+    offer: "Asterfell isn't gone. It's under the Dunes, held up by the glass the star made, and everyone who was in it is still in it. Now The Unmade's fallen, the way down's open. You'll find it in the Dunes.\n\nGo careful. They're celebrating.",
     done: "Banners. Course there are banners. It was your naming day, child. The whole city came out for it, and then the star came down, and the day never ended.",
     reward: { exp: 0, gold: 1200, item: 5, tickets: 2 },
   },

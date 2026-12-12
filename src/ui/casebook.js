@@ -14,10 +14,10 @@
 // The record lives on the account (account.casebook): { seen, kills, falls, rem, old, unread }.
 
 import { ENEMIES } from '../sim/defs.js';
-import { MAPS } from '../sim/maps.js';
+import { MAPS, mapTier } from '../sim/maps.js';
 import { CONFIG } from '../config.js';
 import { RARITIES, REMNANT_UNIQUE, EFFECTS } from '../sim/items.js';
-import { TIERS, ELITE_FROM_LEVEL, DEEP, hoardTop, IMMORTAL_PER_WORLD } from '../sim/endgame.js';
+import { TIERS, ELITE_FROM_LEVEL, DEEP, hoardTop, IMMORTAL_PER_WORLD, tierLabel } from '../sim/endgame.js';
 import { BOSS_LOOT } from '../sim/story.js';
 import { RARE, THIEF, REMNANT, GLASS, FRAGMENTS, SIGIL, ELITE_SPOILS } from '../sim/surprises.js';
 
@@ -131,7 +131,7 @@ const CASES = {
     lore: `Lacuna's ordinary grey wolves, with ash in their fur and grey in their eyes. Sorrel: "Wolves do not roll in ash. Someone has been feeding them something."`,
     more: `Where an ashen wolf falls, the grass stays grey for a day. Sorrel has a jar of it. He will not say what he wants it for.`,
     rest: `Parry the bite. When one backs off, it is about to pounce: step aside.`,
-    tips: [`The same bite and pounce as a wolf, burning instead of freezing.`, `Lacuna's foes are tougher than World Tier V alone: fight them as you would a Depth.`],
+    tips: [`The same bite and pounce as a wolf, burning instead of freezing.`, `Lacuna's foes are tougher than Caelum's: fight them as you would a Depth.`],
   },
   thornhog: {
     lore: `Brightwater's hedge-pigs, quilled like a bramble. Normally they run from dogs. These ones have stopped running.`,
@@ -760,7 +760,11 @@ export function spoilsHtml(b, id, ctx = {}) {
   // there, Caelum's only above the Starwell (tier V, no Depth).
   // (1.9.26) worlds I to VI are the tiers (VI: Nightmare); the Deep's are met in their own Depth's domain, and the Deep
   // and Caelum are built on tier V (VI on Nightmare)
-  const want = Math.max(1, Math.min(TIERS.length - 1, ctx.world || ctx.tier || 1));
+  // (1.89) World Tiers are gone: a thing is as strong as the place it lives in (the road I, Asterfell II, the Starwell
+  // III, the Wilds IV), unless Nightmare is on or asked for
+  const homes = (WHERE[id] || []).filter((k) => k !== 'wilds'), home = homes[0] || (WHERE[id] || [])[0];
+  const lives = home ? mapTier(home) : 1;
+  const want = ctx.chosen ? Math.max(1, Math.min(TIERS.length - 1, ctx.world || 1)) : (ctx.world || 0) >= 6 ? 6 : lives;
   const nm = want >= 6;
   const ownDepth = deep ? Object.values(DEEP.depths).find((D) => D.primordial === id) : null;
   const Dz = deep ? ownDepth || DEEP.depths[6] : null;
@@ -793,7 +797,7 @@ export function spoilsHtml(b, id, ctx = {}) {
         const imm = b && b.rem && b.rem[id] && EFFECTS[REMNANT_UNIQUE[id]] ? EFFECTS[REMNANT_UNIQUE[id]].itemName : 'its own Immortal';
         row('Its Remnant', `(after ${REMNANT.after} kills, ${pct(REMNANT.chance)} of its returns) one more piece, a set piece, ${FRAGMENTS.remnant} Immortal Fragments and ${REMNANT.dust} Wishdust; ${pct(REMNANT.unique)} ${esc(imm)}, ${pct(REMNANT.glow)} its weapon glow, ${pct(GLASS.remnant)} an Unwishing Glass`);
       }
-      rows.push(`<tr><td colspan="2" class="note">A boss far below your level pays less. ${tier >= 2 ? `A streak (bosses beaten without falling) adds ${Math.round(CONFIG.STREAK_LOOT * 100)}% more gear each.` : 'From world tier II, a streak of bosses beaten without falling adds more.'}</td></tr>`);
+      rows.push(`<tr><td colspan="2" class="note">A boss far below your level pays less. ${tier >= 2 ? `A streak (bosses beaten without falling) adds ${Math.round(CONFIG.STREAK_LOOT * 100)}% more gear each.` : 'Past The Unmade, a streak of bosses beaten without falling adds more.'}</td></tr>`);
     } else {
       row('Gear', `2 pieces`);
       row('Each', oddsRow(rarityOdds({ minRarity: Math.max(floor, 2), ilvl, luck })));
@@ -811,7 +815,7 @@ export function spoilsHtml(b, id, ctx = {}) {
     }
     row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${FRAGMENTS.storied} Immortal Fragments, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Remnant Sigil, ${pct(GLASS.storied)} an Unwishing Glass`);
   }
-  const where = Dz ? `At Depth ${Dz.numeral} (${nm ? 'on Nightmare' : 'built on world tier V'}, ${zoneLoot}x the loot)` : sky ? `In Caelum, ${nm ? 'on Nightmare' : 'built on world tier V'}` : nm ? 'On Nightmare' : `On world tier ${T.numeral}`;
+  const where = Dz ? `At Depth ${Dz.numeral} (${nm ? 'on Nightmare' : tierLabel(5)}, ${zoneLoot}x the loot)` : sky ? `In Caelum, ${nm ? 'on Nightmare' : tierLabel(5)}` : nm ? 'On Nightmare' : `Where it lives: ${tierLabel(tier)}`;
   const moved = ctx.chosen && W !== want ? ` (${sky ? 'it is only met in Caelum' : 'it is only met in the Deep'})` : '';
   const at = def.summon ? '' : `<p class="setting-desc">${where}${moved}${floor ? `, nothing below ${rname(floor)}` : ''}, for gear of level ${ilvl}${luck ? `, with Lucky Star (${pct(luck)} a step higher)` : ''}. Boss hoards' Immortal chance grows ${IMMORTAL_PER_WORLD}% each world.</p>`;
   return `<h4>What it leaves</h4><table class="case-spoils"><tbody>${rows.join('')}</tbody></table>${at}`;

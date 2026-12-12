@@ -34,7 +34,7 @@ export const wyrmGift = (rarity) => 3 + 2 * rarity;
  * fx (what it changes in her dragon skills): bite (+share of Circling Wyrm's bite), lasts (+s), leap (+enemies for
  * Wyrmfire), reach (+m for Wyrmfire), slow (reactions slow by this for 2 s), marks (+Wyrmmarks from Wyrmbrand),
  * roar (+m for Wyrm's Roar), brood (+s for its brood), share (+ to every reaction's share), wide (+m to the bite's reach).
- * maps: where it is met; tier: from this World Tier.
+ * maps: where it is met; tier: how far past The Unmade its hunter must have come (endgame.js reachOf; it was a World Tier).
  */
 export const WYRMS = [
   { id: 'goldling', name: 'Goldling', rarity: 0, fx: {}, text: 'The dragon she starts with: the base form.', own: true, tint: 0xffffff },
@@ -99,7 +99,7 @@ export const wyrmMethods = {
   /** (1.65) The wyrm she is tracking: the one chosen in the Roost, else the first she could meet and has not caught. */
   wyrmTracked(p = this.player) {
     if (!p || p.spec !== 'sharpshooter') return null;
-    const S = this.wyrmState(p), tier = this.worldTier ? this.worldTier() : 1;
+    const S = this.wyrmState(p), tier = this.heroReach ? this.heroReach() : 1;
     const T = WYRM_BY_ID[S.track];
     if (T && T.maps && !S.caught.includes(T.id) && (T.tier || 1) <= tier) return T;
     return wyrmsHere(null, tier, S)[0] || null;
@@ -123,7 +123,7 @@ export const wyrmMethods = {
   wyrmKill(e) {
     const p = this.player;
     if (!this.wyrmHunting(p) || e.wyrmId || e.def.dummy) return;
-    const S = this.wyrmState(p), mid = this.map.id, tier = this.worldTier ? this.worldTier() : 1;
+    const S = this.wyrmState(p), mid = this.map.id, tier = this.heroReach ? this.heroReach() : 1;
     const T = this.wyrmTracked(p);
     if (e.wyrmSign) { S.food = (S.food || 0) + 1; this.emit('wyrmSign', { x: e.x, z: e.z, food: S.food }); }
     if (T) S.sign = Math.min(1, (S.sign || 0) + ((e.wyrmSign ? WYRM.markWorth : 1) * wyrmRate(T, mid)) / WYRM.signs[T.rarity]);

@@ -9,7 +9,7 @@
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -38,7 +38,7 @@ const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin:
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
 import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
-import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS } from './maps.js';
+import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier } from './maps.js';
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
 import { cleanCommand } from './cmdguard.js';
@@ -850,7 +850,7 @@ export class World {
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
       tierMax: nmOpen(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(TOP_TIER, save?.tierMax ?? 1)), // (1.9.25) VI: The Unmade on V, or Nightmare wins already
       unmadeOnV: !!save?.unmadeOnV, // (1.16.10) The Unmade beaten on V: Nightmare opens when The Quiet falls too
-      worldTier: Math.max(1, Math.min(nmOpen(save) ? NIGHTMARE_TIER : save?.tierMax ?? 1, save?.worldTier ?? 1)), // (1.9.25) up to VI where it is open
+      worldTier: nmOpen(save) && save.worldTier === NIGHTMARE_TIER ? NIGHTMARE_TIER : 1, // (1.89) 1, or Nightmare where it is open: the only thing still chosen (a save's World Tier II to V is let go)
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
       wish: save?.wish ?? 0,
@@ -1631,7 +1631,7 @@ export class World {
         // (1.9.25) Nightmare is World Tier VI now: on (if open) picks it, off goes back to V
         if ((this.cur === this.heroes[0] || this.travelHook) && this.mode === 'explore' && this.map.safe) {
           const on = c.on == null ? p.worldTier !== NIGHTMARE_TIER : !!c.on;
-          p.worldTier = on && p.tierMax >= NIGHTMARE_TIER ? NIGHTMARE_TIER : Math.min(p.worldTier, MAX_TIER);
+          p.worldTier = on && p.tierMax >= NIGHTMARE_TIER ? NIGHTMARE_TIER : 1;
           p.nightmare = p.worldTier === NIGHTMARE_TIER;
           this.emit('tierSet', { tier: p.worldTier, numeral: TIERS[p.worldTier].numeral, name: TIERS[p.worldTier].name });
         }
@@ -1825,8 +1825,8 @@ export class World {
             else if (this.caelumOpen(c.to, p)) this.goMap(c.to, MAPS[c.to].portals[0].to);
             else if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].unlock && this.questState(MAPS[c.to].unlock) !== 'done') this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[MAPS[c.to].unlock].name });
-          else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].fromTier && this.worldTier() < MAPS[c.to].fromTier) this.emit('wildsLocked', { tier: MAPS[c.to].fromTier, name: MAPS[c.to].name });
-          else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || (MAPS[c.to].fromTier && this.worldTier() >= MAPS[c.to].fromTier))) this.goMap(c.to, MAPS[c.to].portals[0].to);
+          else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].fromTier && !this.northOpen(p)) this.emit('wildsLocked', { name: MAPS[c.to].name });
+          else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || MAPS[c.to].fromTier)) this.goMap(c.to, MAPS[c.to].portals[0].to);
           break;
         case 'setDepth':
           // The Deep (0.54): choose a Depth (0: back to the world above), in Haven, by the party's leader
@@ -1841,7 +1841,7 @@ export class World {
         case 'setTier':
           if ((this.cur === this.heroes[0] || this.travelHook) && this.mode === 'explore' && this.map.safe) {
             p.depth = 0; // a world tier is the world above
-            p.worldTier = Math.max(1, Math.min(p.tierMax, Math.floor(Number(c.tier) || 1)));
+            p.worldTier = Math.floor(Number(c.tier) || 1) === NIGHTMARE_TIER && p.tierMax >= NIGHTMARE_TIER ? NIGHTMARE_TIER : 1; // (1.89) Nightmare, or not
             p.nightmare = p.worldTier === NIGHTMARE_TIER; // (1.9.25)
             this.emit('tierSet', { tier: p.worldTier, numeral: TIERS[p.worldTier].numeral, name: TIERS[p.worldTier].name });
           }
@@ -5613,8 +5613,7 @@ export class World {
     const p = this.player;
     if (p.tierMax >= MAX_TIER || p.level < CONFIG.MAX_LEVEL) return;
     if (!this.roadOpen(p)) return;
-    p.tierMax = MAX_TIER;
-    this.emit('tierUnlocked', { tier: MAX_TIER, numeral: TIERS[MAX_TIER].numeral, name: TIERS[MAX_TIER].name, all: true });
+    p.tierMax = MAX_TIER; // (1.89) nothing to announce: there are no tiers to choose (kept for what a save remembers)
   }
 
   /**
@@ -7098,21 +7097,16 @@ export class World {
     e.falloff = fall;
     e.firstKill = first;
     if (e.type === 'boss3') {
-      // Beating The Unmade opens the next world tier.
-      const t = this.worldTier();
-      if (t >= p.tierMax && t < TOP_TIER) { // (1.9.25) on V it opens VI, Nightmare
-        if (t + 1 === NIGHTMARE_TIER && !(p.bossKills[QUIET_BOSS] > 0)) {
-          // (1.16.10) Nightmare waits for The Quiet too: a smaller step up from V
-          p.unmadeOnV = true;
-          this.emit('nightmareWaits', {});
-        } else {
-          p.tierMax = t + 1;
-          this.emit('tierUnlocked', { tier: t + 1, numeral: TIERS[t + 1].numeral, name: TIERS[t + 1].name });
-        }
+      // (1.89) The Unmade's first fall opens what lies past it: Asterfell, the Wilds, the Breaches. (It opened the next
+      // World Tier.) Nightmare opens once The Quiet has fallen too.
+      if (first && !((p.tierMax || 1) >= 2)) this.emit('northOpen', {});
+      if (p.tierMax < NIGHTMARE_TIER && p.bossKills[QUIET_BOSS] > 0) {
+        p.tierMax = NIGHTMARE_TIER;
+        this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
       }
     }
-    if (e.type === QUIET_BOSS && p.unmadeOnV && p.tierMax < NIGHTMARE_TIER) {
-      // (1.16.10) The Quiet falls, The Unmade on V already beaten: Nightmare opens
+    if (e.type === QUIET_BOSS && p.tierMax < NIGHTMARE_TIER && (p.bossKills.boss3 > 0 || p.unmadeOnV)) {
+      // (1.16.10) The Quiet falls, The Unmade already beaten: Nightmare opens
       p.tierMax = NIGHTMARE_TIER;
       this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
     }
@@ -7186,10 +7180,10 @@ export class World {
     return (st && Array.isArray(st.tiers) && st.tiers) || [];
   }
 
-  /** (0.58) The world tier a once-per-tier quest is for: the one it was taken on, else the one you are on. */
+  /** (0.58) The step a once-per-step quest is for: the one it was taken on, else (1.89) how far the hero has come (it was: the World Tier). */
   questTier(id) {
     const st = this.player.quests[id];
-    return st && st.s !== 'done' && st.tier ? st.tier : this.worldTier();
+    return st && st.s !== 'done' && st.tier ? st.tier : this.heroReach();
   }
 
   /** Can this quest be taken right now? */
@@ -7208,7 +7202,7 @@ export class World {
     if (id === 'path' && this.questState('gate')) return false; // (1.31.2) past it already (it came after them)
     if (q.reward && q.reward.wishkin && this.player.wishkin) return false; // (1.73) met it already (the opening): Pip has another for you
     if (q.needKin && !this.player.wishkin) return false;
-    if (q.perTier && this.questTiersDone(id).includes(this.worldTier())) return false; // (0.58) once on each world tier, each life
+    if (q.perTier && this.questTiersDone(id).includes(this.heroReach())) return false; // (0.58) once at each step past The Unmade (1.89: it was each World Tier), each life
     if (q.act3) {
       // Act III (0.54): after the Unwish ending, and at least one rebirth; level 100 every life.
       // (0.70.5) Or once any class of the account has done both: the next class goes straight on.
@@ -7247,7 +7241,7 @@ export class World {
     const p = this.player;
     const tiersBefore = q.perTier ? this.questTiersDone(id).slice() : null;
     const st = (p.quests[id] = { s: 'active', n: 0 });
-    if (q.perTier) Object.assign(st, { tier: this.worldTier(), tiers: tiersBefore }); // (0.58) it counts on the tier it was taken on
+    if (q.perTier) Object.assign(st, { tier: this.heroReach(), tiers: tiersBefore }); // (0.58) it pays for the step it was taken at
     if (q.give && q.give.glass) this.giveMisc('glass', q.give.glass); // Wren's own Unwishing Glass (0.45)
     if (q.goal.ending && (p.endings.self || p.endings.place)) st.n = 1;
     if (q.goal.stories) this.sideStoryCount();
@@ -7333,7 +7327,6 @@ export class World {
       if (kind === 'kill' && g.kill) {
         hit = (!g.enemy || g.enemy === data.type || g.enemy === data.named) && (!g.boss || g.boss === data.type) && (!g.map || (this.map && this.map.id === g.map));
         if (g.boss && this.mode !== 'explore') hit = false; // the story's bosses are the ones out in the world
-        if (hit && q.perTier && st.tier && this.worldTier() !== st.tier) hit = false; // (0.58) on the tier it was taken on
         if (hit && q.act3 && g.boss) {
           // (0.62) Short of a Depth's Ember, beating its Primordial still counts: fighting under-Embered is
           // a challenge, and it pays. The one exception is being carried, when someone in the fight meets it.
@@ -7423,7 +7416,7 @@ export class World {
     const was = p.quests[id] || {};
     p.quests[id] = { s: 'done', n: this.questNeed(q) };
     this.loomUnlocks(id); // (1.10) Act II opens the Loom a step at a time
-    if (q.perTier) p.quests[id].tiers = [...new Set([...(was.tiers || []), was.tier || this.worldTier()])]; // (0.58)
+    if (q.perTier) p.quests[id].tiers = [...new Set([...(was.tiers || []), was.tier || this.heroReach()])]; // (0.58)
     if (q.act3 && p.rebirth) {
       // (0.54) Act III stays done through rebirth, and opens the next Depth for good
       p.rebirth.act3[id] = true;
@@ -7765,21 +7758,35 @@ export class World {
   // =========================================================================
   // After The Unmade (0.26): world tiers, elites, Echo Rifts, Wishborne
   // =========================================================================
-  /** The world tier the party plays on (the leader's choice). */
+  /**
+   * How strong the place the party stands in is (1 to 5: sim/maps.js mapTier), or Nightmare. (1.89) World Tiers are
+   * gone as a choice: the map says, the same for everyone on it. Nightmare is the one thing still chosen (a hero's
+   * own, fought alone): with it on, everywhere is Nightmare, as it was.
+   */
   worldTier() {
     if (this.syncTier) return this.syncTier; // a joiner's copy: the host says
-    if (this.fixTier) return this.fixTier; // (1.87) a shared road map: everyone on it is on its tier (the server keys it so)
-    // (0.61.3) On the server, Haven is shared with strangers on every tier: there each hero's tier is their
-    // own (out on a map, a copy is one party's, and its first hero's tier holds for everyone in it).
+    if (this.tierOverride) return this.tierOverride; // (tests and tools: every map at this strength)
+    // On the server, a town is shared with strangers: there each hero's own Nightmare choice is theirs (it shows on
+    // their Waygate); out on a map a copy's first hero says, and Nightmare is only for a hero alone.
     const own = this.travelHook && this.map && this.map.safe;
     const lead = !own && this.heroes && this.heroes[0] ? this.heroes[0].player : this.player;
-    let chosen = Math.min(TOP_TIER, (lead && lead.worldTier) || 1);
-    // (1.9.29) Nightmare is played alone: with anyone else here (a party, a room), the world is tier V
-    if (chosen === NIGHTMARE_TIER && !own && this.heroes && this.heroes.length > 1) chosen = MAX_TIER;
-    // the Deep (0.54) and Caelum (0.64) are built on tier V, whatever is chosen; (1.9.25) on Nightmare, on VI
-    if (this.depthNow() || (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id])) return chosen === NIGHTMARE_TIER ? NIGHTMARE_TIER : MAX_TIER;
-    const floor = (this.mode === 'explore' && this.map && MAPS[this.map.id] && MAPS[this.map.id].minTier) || 1; // (1.7) Chapter 2's maps: never under their floor
-    return Math.max(floor, chosen);
+    if (lead && lead.worldTier === NIGHTMARE_TIER && (own || !(this.heroes && this.heroes.length > 1))) return NIGHTMARE_TIER;
+    // the Deep (0.54) and Caelum (0.64) are built on 5
+    if (this.depthNow() || (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id])) return MAX_TIER;
+    if (this.delve) return Math.max(mapTier('asterfell'), this.delve.tier || 1); // (1.89) a palace delve pays as the strength it was entered at
+    return this.mode === 'explore' && this.map ? mapTier(this.map.id) : 1;
+  }
+  /** (1.89) Has this hero opened what lies past The Unmade (Asterfell, the Wilds, the Breaches)? Once it has fallen. */
+  northOpen(p = this.player) {
+    return !!(p && ((p.bossKills && p.bossKills.boss3 > 0) || (p.tierMax || 1) >= 2));
+  }
+  /** (1.89) How far past The Unmade the acting hero has come, 1 to 5 (endgame.js reachOf): what gates the rarer finds. */
+  heroReach(p = this.player) {
+    return reachOf(p);
+  }
+  /** (1.89) The hardest palace delve this hero may enter: one past the hardest cleared (2 at first; a hero from before keeps theirs). */
+  delveMax(p = this.player) {
+    return Math.min(MAX_TIER, Math.max(2, Math.min(MAX_TIER, p.tierMax || 1), (p.delveBest || 0) + 1));
   }
 
   /**
@@ -8683,9 +8690,9 @@ export class World {
   // =========================================================================
   // Unbound Breaches (1.9.1)
   // =========================================================================
-  /** Has this hero opened the Breaches? From World Tier II (The Unmade beaten). */
+  /** Has this hero opened the Breaches? Once The Unmade has fallen. */
   breachUnlocked(p) {
-    return (p.worldTier || 1) >= 2;
+    return this.northOpen(p);
   }
 
   /** Can a Breach open on this map? Out in the world, from World Tier II, or anywhere in Lacuna. */
@@ -9014,9 +9021,9 @@ export class World {
       const fits = (id) => {
         const M = MAPS[id];
         if (M.safe || M.bossOnly) return false; // (1.38) not a boss's room: there is nobody else in it to kill
-        if (M.fromTier) return tier >= M.fromTier; // The Wilds
+        if (M.fromTier) return this.northOpen(p) && (!M.unlock || this.questState(M.unlock) === 'done'); // The Wilds, Asterfell: once open to this hero
         if (!p.visited.includes(id)) return false;
-        return tier >= 2 || (M.level <= p.level + 3 && M.level + M.levelSpan >= p.level - 15);
+        return M.level <= p.level + 3 && M.level + M.levelSpan >= p.level - 15;
       };
       const taken = new Set((p.bounties || []).filter((b) => b && b.kind === 'kill').map((b) => b.map));
       const maps = MAP_IDS.filter((id) => fits(id) && !taken.has(id));
@@ -9034,7 +9041,7 @@ export class World {
     const ex = extra[Math.floor(rng() * extra.length)];
     b.reward = {
       fragments: BOUNTY.fragments[0] + Math.floor(rng() * (BOUNTY.fragments[1] - BOUNTY.fragments[0] + 1)),
-      [ex]: ex === 'tickets' || ex === 'dust' ? BOUNTY.extra[ex][0] + Math.floor(rng() * (BOUNTY.extra[ex][1] - BOUNTY.extra[ex][0] + 1)) : ex === 'sigil' ? 1 : Math.round(60 * (1 + 0.15 * p.level) * (tier >= 2 ? TIERS[tier].loot : 1)),
+      [ex]: ex === 'tickets' || ex === 'dust' ? BOUNTY.extra[ex][0] + Math.floor(rng() * (BOUNTY.extra[ex][1] - BOUNTY.extra[ex][0] + 1)) : ex === 'sigil' ? 1 : Math.round(60 * (1 + 0.15 * p.level) * (this.northOpen(p) ? TIERS[2].loot : 1)), // (1.89) a board job pays a hero past The Unmade as tier II did
       glass: rng() < BOUNTY.glass ? 1 : 0,
     };
     if (BOUNTY.kinds[kind].glass) b.reward.tearglass = BOUNTY.kinds[kind].glass; // (1.9.16)
@@ -11976,7 +11983,7 @@ export class World {
   enterDelve(tier) {
     const p = this.player;
     if ((this.cur !== this.heroes[0] && !this.travelHook) || this.mode !== 'explore' || this.trial || this.delve || !this.map || this.map.id !== 'asterfell') return;
-    const t = Math.max(1, Math.min(p.tierMax, Math.floor(Number(tier) || 1)));
+    const t = Math.max(1, Math.min(this.delveMax(p), Math.floor(Number(tier) || 1))); // (1.89) one past the hardest cleared
     const rooms = 3 + (t >= 3 ? 1 : 0) + (t >= 5 ? 1 : 0);
     const delve = { tier: t, rooms, room: 0, route: delveRoute(rooms), seed: Math.floor(this.rng() * 1e9), state: 'fight', wait: 0 };
     this.goMap('delve', 'asterfell', { delve });
@@ -14764,7 +14771,7 @@ export class World {
         if (REMNANT_GLOW[e.type] && this.rng() < REMNANT.glow) this.unlockGlow(REMNANT_GLOW[e.type]);
         if (this.rng() < GLASS.remnant) this.giveMisc('glass', 1);
       }
-      if (e.type === 'boss3' && e.def.boss && !e.riftGuardian && this.worldTier() >= 5) this.unlockGlow('star');
+      if (e.type === 'boss3' && e.def.boss && !e.riftGuardian && (this.worldTier() >= 5 || p.bossKills.asker > 0)) this.unlockGlow('star'); // (1.89) once The Asker has fallen (it was: on World Tier V)
     }
     const fall = this.bossFalloff(e);
     p.gold += Math.round(e.goldValue * fall * (1 + 0.1 * perkRank(p.rebirth, 'fortune'))); // Fortune (Rebirth)
@@ -15468,7 +15475,7 @@ inTown() {
       // (1.16.20) on Nightmare, how hard its foes are now, as a boss's crest says it: the rank of their health over
       // their tier V selves (they rise to match the strongest hero here), boss or no boss
       const nm = tier === NIGHTMARE_TIER ? this.nightmareMobRank() : null;
-      return { name: m.name, sub: `Tier ${TIERS[tier].numeral} · ${TIERS[tier].name}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} tier V health)` : ''} · enemy level ${CONFIG.MAX_LEVEL}` };
+      return { name: m.name, sub: `${tierLabel(tier)}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} Peril V health)` : ''} · enemy level ${CONFIG.MAX_LEVEL}` };
     }
     if (this.portalOn && this.portalArmed) return { name: m.name, sub: `travelling to ${this.portalOn.name}…` };
     if (m.safe) return { name: m.name, sub: 'safe · you heal here' };
@@ -16298,7 +16305,7 @@ inTown() {
     const shut = (ev, data) => { this.emit(ev, data); this.portalArmed = false; this.portalT = 0; return true; };
     if (this.openingLock) return shut('openingLocked', {}); // (1.74.27) Bram's yard: the gate opens when the lessons are done
     if (M && M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return shut('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
-    if (M && M.fromTier && this.worldTier() < M.fromTier) return shut('wildsLocked', { tier: M.fromTier, name: M.name });
+    if (M && M.fromTier && !this.northOpen()) return shut('wildsLocked', { name: M.name });
     if (to !== KEEP.map && to !== 'verge') return false;
     const why = !this.keepOpen() ? 'keepLocked' : to === KEEP.map && this.heroes.length > 1 && !this.travelHook ? 'keepAlone' : null;
     if (!why) return false;

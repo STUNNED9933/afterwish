@@ -3,7 +3,7 @@
 // guideTarget(world, questId) works out a point on the map you're on: the person, glimmer, board, boss or enemy the
 // quest wants, if it's here; if not, the portal (or Haven's Waygate) that is the first step of the shortest way to the
 // map it's on. guidePath(world, target) is the walk there, round anything solid. Both only read the world.
-import { MAPS } from '../sim/maps.js';
+import { MAPS, mapTier } from '../sim/maps.js';
 import { NPCS, SIGNS, QUESTS, QUEST_IDS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
@@ -105,7 +105,7 @@ export function mapReady(world, id) {
     if (D && world.ember && world.ember(p) < D.ember) return false;
   }
   if (m.unlock && world.questState && world.questState(m.unlock) !== 'done') return false;
-  if (m.fromTier && world.worldTier && world.worldTier() < m.fromTier) return false;
+  if (m.fromTier && world.northOpen && !world.northOpen(p)) return false; // (1.89) once The Unmade has fallen
   if (m.beyond && (p.beyond || 0) < m.beyond) return false;
   return true;
 }
@@ -133,7 +133,8 @@ export function bossNeed(world, questId) {
   const q = QUESTS[questId];
   if (!q || !q.goal || !q.goal.boss || !(questId in BOSS_CP)) return null;
   const t = BOSS_CP[questId];
-  const tier = Math.min(NIGHTMARE_TIER - 1, Math.max(1, world.worldTier ? world.worldTier() : 1));
+  const home = Object.keys(MAPS).find((id) => MAPS[id].boss === q.goal.boss); // (1.89) as strong as its own place (it was: the World Tier chosen)
+  const tier = Math.min(NIGHTMARE_TIER - 1, Math.max(1, home ? mapTier(home) : 1));
   return { cp: Array.isArray(t) ? t[tier - 1] : t, level: Math.max(1, (q.level || 1) - 3) };
 }
 
@@ -159,16 +160,8 @@ export function bossReady(world, questId) {
  * (1.31.5) Is a world tier all that keeps these places shut: { tier, open } (open: the hero has earned that tier,
  * and only has to choose it at Haven's Waygate), or null.
  */
-export function tierWait(world, wants) {
-  const p = world.player, now = world.worldTier ? world.worldTier() : 1;
-  let tier = 0;
-  for (const w of wants || []) {
-    const m = MAPS[w.map];
-    if (!m || !m.fromTier || now >= m.fromTier) continue;
-    if (m.unlock && world.questState && world.questState(m.unlock) !== 'done') continue;
-    if (!tier || m.fromTier < tier) tier = m.fromTier;
-  }
-  return tier ? { tier, open: (p.tierMax || 1) >= tier } : null;
+export function tierWait() {
+  return null; // (1.89) World Tiers are gone: nothing waits on one (a place past The Unmade waits on The Unmade: mapReady)
 }
 
 /** (1.26.1) Why the trail waits on this quest, for the tracker: "Needs 50% Animus" (or null: it doesn't). */
@@ -189,8 +182,7 @@ export function notReadyWhy(world, questId) {
   if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
   const D = wants.map((w) => MAPS[w.map] && MAPS[w.map].deep && DEEP.depths[MAPS[w.map].deep]).find(Boolean);
   if (D && world.ember && world.ember(p) < D.ember) return `Needs ${D.ember} Ember (you have ${world.ember(p)})`;
-  const T = tierWait(world, wants);
-  if (T) return T.open ? `Opens on World Tier ${TIERS[T.tier].numeral} · choose it at the Waygate in Haven` : `Opens on World Tier ${TIERS[T.tier].numeral} · beat The Unmade on Tier ${TIERS[T.tier - 1].numeral} to open it`; // (1.31.5) say what it waits on
+  if (world.northOpen && !world.northOpen(p) && wants.some((w) => MAPS[w.map] && MAPS[w.map].fromTier)) return 'Opens once The Unmade has fallen'; // (1.89; it was: a World Tier)
   return 'Not open to you yet';
 }
 
@@ -247,11 +239,7 @@ export function guideTarget(world, questId) {
   const wants = world && world.map ? questWants(world, questId) : null;
   const t = guideTo(world, wants);
   if (t || !wants || !wants.length || world.mode !== 'explore' || world.trial) return t;
-  // (1.31.5) only a world tier in the way, and it is yours to choose: to Haven's Waygate, where tiers are chosen
-  const T = tierWait(world, wants);
-  if (!T || !T.open) return null;
-  if (world.map.id === 'town') { const g = world.map.waygate; return g ? { x: g.x, z: g.z, r: g.r, tier: T.tier } : null; }
-  return guideTo(world, [{ map: 'town' }]);
+  return null; // (1.89) it led to Haven's Waygate when only a World Tier was in the way: there are none now
 }
 
 /** The same, for a list of wants (questWants' shape): e.g. [{ map, npc }] for whoever gives the next quest. */

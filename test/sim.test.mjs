@@ -1,6 +1,7 @@
 // Headless playtest: a simple bot plays the simulation with no graphics.
 // Run with: npm test
 import { World } from '../src/sim/world.js';
+import { oldTier } from './helpers/tiers.mjs'; // (1.89) a hero's worldTier 2 to 5 stands for "every map at this strength" in these checks
 import { CONFIG } from '../src/config.js';
 import * as DEFS from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -691,9 +692,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (const id of Object.keys(MAPS)) {
     const m = MAPS[id];
     if (m.safe || m.bossOnly || m.deep || m.caelum || m.lacuna) continue; // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own; (1.7) Lacuna is World Tier V, after Caelum)
-    const level = Math.min(99, m.level + Math.round(m.levelSpan / 2));
-    const o = farm({ cls: 'warrior', map: id, level, minutes: 1.5, rarity: 2, parrySkill: 0.6 });
-    check(`balance: a level ${level} warrior can farm ${m.name}`, o.kills >= 5 && o.downs <= 1, `${o.kills} kills, knocked out ${o.downs}x, lowest health ${Math.round(o.minHp * 100)}%`); // (1.27: 5 kills, not 8: the road's enemies grow steeper, and gear is meant to matter)
+    // (1.89) a place past The Unmade is as strong as it is (Asterfell II, the Wilds IV), for a level 100 hero: in ordinary
+    // gear in Asterfell, where that road starts; in the best gear in the Wilds, where it ends
+    const past = !!m.fromTier, tier = (await import('../src/sim/maps.js')).mapTier(id);
+    const level = past ? 100 : Math.min(99, m.level + Math.round(m.levelSpan / 2));
+    const o = farm({ cls: 'warrior', map: id, level, minutes: 1.5, rarity: past && tier >= 4 ? 6 : past && tier >= 3 ? 5 : 2, parrySkill: 0.6 });
+    check(`balance: a level ${level} warrior can farm ${m.name}${past ? ` at its own strength (${tier})` : ''}`, o.kills >= 5 && o.downs <= 1, `${o.kills} kills, knocked out ${o.downs}x, lowest health ${Math.round(o.minHp * 100)}%`); // (1.27: 5 kills, not 8: the road's enemies grow steeper, and gear is meant to matter)
   }
 }
 // --- Act II (0.39): Wren's letter, Asterfell, Tobin's survey ---------------------
@@ -898,23 +902,21 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     f.hitEnemy(f.enemies.find((e) => e.type === 'boss3'), 1e12); step(f);
     const fr0 = f.player.misc.fragment || 0, dust0 = f.player.dust, r1 = f.questReward('again');
     f.command({ type: 'claimQuest', id: 'again' }); step(f);
-    check('Come Home (0.58): handed in on tier I gives Immortal Fragments and Wishdust', f.player.misc.fragment === fr0 + 20 && f.player.dust === dust0 + 6, `${f.player.misc.fragment} ${f.player.dust}`);
-    check('Come Home: once on each world tier, so not again on tier I', f.questState('again') === 'done' && !f.questOpen('again') && f.player.tierMax >= 2);
-    const tier = (t) => { f.loadMap('town', 'sanctum'); f.command({ type: 'setTier', tier: t }); step(f); f.loadMap('cradle', 'sanctum'); };
+    // (1.89) once at each step past The Unmade (it was: once on each World Tier): The Unmade down is step 2
+    check('Come Home (0.58, 1.89): its first hand-in pays what The Unmade\'s fall has earned (step 2): Immortal Fragments and Wishdust', r1.fragments > 0 && r1.dust > 0 && f.player.misc.fragment === fr0 + r1.fragments && f.player.dust === dust0 + r1.dust && f.heroReach() === 2, `${f.player.misc.fragment} ${f.player.dust}`);
+    check('Come Home: once at each step, so not again until the hero has gone further', f.questState('again') === 'done' && !f.questOpen('again'));
     const unmade = () => { const e = f.enemies.find((x) => x.type === 'boss3' && !x.dead) || (f.camps.find((c) => c.def.type === 'boss3').slots[0].timer = 0.01, step(f, 80), f.enemies.find((x) => x.type === 'boss3')); f.hitEnemy(e, 1e12); step(f); };
-    tier(2);
+    f.player.bossKills.herald = 1; // The Herald has fallen, in Asterfell: step 3
     const r2 = f.questReward('again');
-    check('Come Home: open again on tier II, and it gives more there', f.questOpen('again') && r2.fragments > r1.fragments && r2.gold > r1.gold && r2.keys > r1.keys, `${r1.fragments} -> ${r2.fragments}`);
+    check('Come Home: open again once The Herald has fallen, and it gives more', f.heroReach() === 3 && f.questOpen('again') && r2.fragments > r1.fragments && r2.gold > r1.gold && r2.keys >= r1.keys, `${r1.fragments} -> ${r2.fragments}`);
     f.command({ type: 'acceptQuest', id: 'again' }); step(f);
-    tier(1);
-    unmade();
-    check('Come Home: taken on tier II, The Unmade on tier I does not count', f.questState('again') === 'active' && f.questReward('again').fragments === r2.fragments);
-    tier(2);
+    f.player.bossKills.asker = 1; // further still, while it is in hand
+    check('Come Home: it pays for the step it was taken at', f.questState('again') === 'active' && f.questReward('again').fragments === r2.fragments);
     unmade();
     f.command({ type: 'claimQuest', id: 'again' }); step(f);
-    check('Come Home: done on tier II too, remembered for this life', f.questTiersDone('again').join() === '1,2' && !f.questOpen('again'), f.questTiersDone('again').join());
+    check('Come Home: done at that step too, remembered for this life; open again at the next', f.questTiersDone('again').join() === '2,3' && f.questOpen('again'), f.questTiersDone('again').join());
     const after = new World({ seed: 5, mode: 'explore', save: f.toSave() });
-    check('...and remembered after a save and load', after.questTiersDone('again').join() === '1,2');
+    check('...and remembered after a save and load', after.questTiersDone('again').join() === '2,3');
   }
 }
 {
@@ -2510,22 +2512,22 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // World tiers
   {
     const w = hero();
-    check('tiers: a new hero is on tier I with only tier I open', w.player.worldTier === 1 && w.player.tierMax === 1);
+    // (1.89) World Tiers are gone as a choice (test/tiers.test.mjs has the new rules); the strengths are all still
+    // there, met by place. Here: what strength II does to a map, asked for the old way (helpers/tiers.mjs).
+    check('tiers: a new hero has nothing chosen and nothing past The Unmade open', w.player.worldTier === 1 && w.player.tierMax === 1 && !w.northOpen());
     w.loadMap('cradle', 'town');
     const boss = w.enemies.find((e) => e.type === 'boss3');
     w.killEnemy(boss, 'basic');
-    check('tiers: beating The Unmade opens tier II', w.player.tierMax === 2 && w.events.some((e) => e.type === 'tierUnlocked' && e.tier === 2));
-    w.command({ type: 'setTier', tier: 2 }); w.runCommands();
-    check('tiers: the tier can only be changed in Haven', w.player.worldTier === 1);
+    check('tiers (1.89): The Unmade\'s fall opens what lies past it, and says so; no tier is unlocked', w.northOpen() && w.events.some((e) => e.type === 'northOpen') && !w.events.some((e) => e.type === 'tierUnlocked'));
     w.loadMap('town', 'sanctum');
     w.command({ type: 'setTier', tier: 5 }); w.runCommands();
-    check('tiers: you cannot pick a tier you have not opened', w.player.worldTier === 2);
+    check('tiers (1.89): a tier can no longer be chosen', w.player.worldTier === 1 && w.worldTier() === 1);
+    oldTier(w, 2);
     const base = hero(); base.loadMap('greenwood', 'town');
     w.loadMap('greenwood', 'town');
     const a = base.enemies.find((e) => e.type === 'grunt' && !e.elite), b = w.enemies.find((e) => e.type === 'grunt' && !e.elite);
-    check('tiers: on tier II every map is level 100 and much tougher', w.enemies.every((e) => e.level === 100) && b.maxHp > a.maxHp * 10, `${a.level}/${a.maxHp} -> ${b.level}/${b.maxHp}`);
-    check('tiers: the zone line says so', /Tier II/.test(w.zone().sub));
-    check('tiers: saved with the hero', w.toSave().tierMax === 2 && w.toSave().worldTier === 2);
+    check('tiers: at strength II a map is level 100 and much tougher', w.enemies.every((e) => e.level === 100) && b.maxHp > a.maxHp * 10, `${a.level}/${a.maxHp} -> ${b.level}/${b.maxHp}`);
+    check('tiers: the zone line says so', /Peril II/.test(w.zone().sub), w.zone().sub);
   }
   // Elites
   {
@@ -3893,14 +3895,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   // The Wilds
   {
-    const save = Object.assign(geared('mage', 100, 5), { tierMax: 2, worldTier: 1, bossKills: { boss: 1, boss2: 1, boss3: 1 } });
+    const save = Object.assign(geared('mage', 100, 5), { tierMax: 1, worldTier: 1, bossKills: { boss: 1, boss2: 1 } });
     const w = new World({ seed: 4, mode: 'explore', cls: 'mage', save });
     w.loadMap('town', 'greenwood');
     w.command({ type: 'travel', to: 'wilds' }); w.runCommands();
-    check('The Wilds: closed on world tier I', w.map.id === 'town');
-    w.player.worldTier = 2;
+    check('The Wilds (1.89): closed until The Unmade has fallen', w.map.id === 'town' && w.events.some((e) => e.type === 'wildsLocked'));
+    w.player.bossKills.boss3 = 1;
     w.command({ type: 'travel', to: 'wilds' }); w.runCommands();
-    check('The Wilds: open by the Waygate from world tier II, no walking needed', w.map.id === 'wilds' && w.map.radius > 1.5 * MM.sanctum.radius, String(w.map.id));
+    check('The Wilds: open by the Waygate once it has, no walking needed; its own strength (Peril IV), the same for everyone there', w.map.id === 'wilds' && w.map.radius > 1.5 * MM.sanctum.radius && w.worldTier() === 4, `${w.map.id} ${w.worldTier()}`);
     check('The Wilds: more of everything', WD.events < 120 && WD.eventChance > 0.2 && WD.thiefIn > 0.3 && WD.storied >= 2);
     tick(w, 30);
     check('The Wilds: a world event clock that runs faster', w.eventClock <= WD.events);
@@ -4637,7 +4639,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const save = Object.assign(geared('warrior', 100, 4), { talents: {}, worldTier: 5, tierMax: 5 });
     const w = new World({ seed: 61, mode: 'explore', cls: 'warrior', save });
-    w.player.worldTier = 5;
+    w.player.worldTier = 5; w.player.tierMax = Math.max(w.player.tierMax || 1, 5);
     w.loadMap('maw', 'town');
     const e = w.enemies.find((o) => !o.dead && !o.def.boss);
     check('...a tier V enemy carries its pace', e && Math.abs(e.pace - TT[5].pace) < 1e-9 && Math.abs(e.tempo - TT[5].tempo) < 1e-9 && e.move === TT[5].move, e && `${e.pace} ${e.tempo}`);
@@ -4699,7 +4701,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.loadMap('feverend', 'deep6');
     const c = w.enemies.find((e) => e.type === 'cinder');
     w.killEnemy(c, 'test');
-    check('The Cinder (0.66): beating it opens all five world tiers', w.player.tierMax === MT && w.events.some((e) => e.type === 'tierUnlocked' && e.all));
+    check('The Cinder (0.66, 1.89): beating it is the last step past The Unmade (it opened all five World Tiers)', w.player.tierMax === MT && w.heroReach() === 5 && !w.events.some((e) => e.type === 'tierUnlocked'));
     const again = new World({ seed: 70, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 4), { tierMax: 1, rebirth: { n: 1, act3: { deep2: true } } }) });
     check('...and stays open in every life after, once back at level 100', again.player.tierMax === MT);
     const young = new World({ seed: 70, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 60, 2), { tierMax: 1, rebirth: { n: 1, act3: { deep2: true } } }) });
@@ -5044,7 +5046,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.loadMap('spire', MAPS.spire.portals[0].to);
     for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
     const sub = w.zone().sub;
-    check('Nightmare (1.16.20): the map title gives its foes\' rank and their health over tier V', w.worldTier() === 6 && /Nightmare · \w+ \d+ \(×[\d,]+ tier V health\)/.test(sub), sub);
+    check('Nightmare (1.16.20): the map title gives its foes\' rank and their health over Peril V', w.worldTier() === 6 && /Nightmare · \w+ \d+ \(×[\d,]+ Peril V health\)/.test(sub), sub);
   }
   // Rogue's Fire Bomb and Frost Trap: passives that set the status on every blow
   {
@@ -7765,9 +7767,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const b0 = tame.enemies.find((e) => e.def.boss);
   // (1.9.25) Nightmare is World Tier VI: opened by The Unmade on V; everything five times tier V
   w.loadMap('town', 'greenwood');
-  p.tierMax = 5; p.worldTier = 5;
+  p.tierMax = 5; p.worldTier = 5; p.tierMax = Math.max(p.tierMax || 1, 5);
   w.command({ type: 'setTier', tier: 6 }); w.step(CONFIG.TICK);
-  const lockedOut = p.worldTier === 5 && !p.nightmare;
+  const lockedOut = p.worldTier !== 6 && !p.nightmare;
+  oldTier(w, 5); // (the measure Nightmare is five times: strength V on the road)
   w.loadMap('wardengate', 'town');
   const plainFoe = (e) => !e.def.boss && !e.elite && !e.rare && !e.remnant;
   const b5 = w.enemies.find((e) => e.def.boss); w.loadMap('keep', 'town'); const m5 = w.enemies.find(plainFoe); /* (1.38) the boss in its room, an ordinary enemy on the map it opens off */
@@ -7775,7 +7778,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('town', 'keep');
   p.tierMax = 6;
   w.command({ type: 'setTier', tier: 6 }); w.step(CONFIG.TICK);
-  check('Nightmare (1.9.25): World Tier VI, opened only once The Unmade has fallen on V', lockedOut && p.worldTier === 6 && p.nightmare && w.worldTier() === 6);
+  check('Nightmare (1.9.25): it cannot be chosen until it is open', lockedOut && p.worldTier === 6 && p.nightmare && w.worldTier() === 6);
   w.loadMap('wardengate', 'town');
   const b = w.enemies.find((e) => e.def.boss); w.loadMap('keep', 'town'); const m6 = w.enemies.find((e) => plainFoe(e) && (!m5 || e.type === m5.type)) || w.enemies.find(plainFoe);
   check('Nightmare (1.9.25): every enemy has five times tier V\'s health and damage', m6 && m5 && Math.abs(m6.dmgMult / m5dmg - 5) < 0.6 && m6.maxHp / m5hp > 4.2, m6 && m5 && `${(m6.maxHp / m5hp).toFixed(2)}x hp, ${(m6.dmgMult / m5dmg).toFixed(2)}x dmg`);
@@ -7786,7 +7789,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     u.loadMap('cradle', 'town');
     const un = u.enemies.find((e) => e.type === 'boss3');
     if (un) { un.hp = 1; u.hitEnemy(un, 1e9, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
-    check('Nightmare (1.16.10): The Unmade beaten on tier V does not open VI alone', !un || (u.player.tierMax === 5 && u.player.unmadeOnV), un ? u.player.tierMax : 'no Unmade on its map');
+    check('Nightmare (1.16.10): The Unmade beaten does not open it alone', !un || u.player.tierMax === 5, un ? u.player.tierMax : 'no Unmade on its map');
     // ...The Quiet falls too: now it opens
     const q = u.spawnEnemy('stillness', { x: u.player.x + 3, z: u.player.z, level: 100 });
     if (q) { q.hp = 1; u.hitEnemy(q, 1e12, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
@@ -7795,7 +7798,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     u2.loadMap('cradle', 'town');
     const un2 = u2.enemies.find((e) => e.type === 'boss3');
     if (un2) { un2.hp = 1; u2.hitEnemy(un2, 1e9, {}); for (let i = 0; i < 5; i++) u2.step(CONFIG.TICK); }
-    check('Nightmare (1.16.10): with The Quiet already fallen, The Unmade on V opens it at once', !un2 || u2.player.tierMax === 6, un2 ? u2.player.tierMax : 'no Unmade');
+    check('Nightmare (1.16.10): with The Quiet already fallen, The Unmade opens it at once', !un2 || u2.player.tierMax === 6, un2 ? u2.player.tierMax : 'no Unmade');
     const old = new World({ seed: 45, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 2, nightmare: true, nightmareKills: { boss: 1 } }) });
     check('Nightmare (1.9.25): someone who already won on Nightmare keeps it open, and isn\'t dropped onto it', old.player.tierMax === 6 && old.player.worldTier <= 2 && !old.player.nightmare);
   }
@@ -7812,10 +7815,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { BREACH, breachNeed, breachLevelFor, breachPay } = await import('../src/sim/breach.js');
   const { EVENTS } = await import('../src/sim/surprises.js');
   const save = geared('warrior', 100, 6);
-  save.worldTier = 3;
+  save.worldTier = 3; save.tierMax = Math.max(save.tierMax || 1, 3);
   const w = new World({ seed: 77, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
-  p.worldTier = 3;
+  p.worldTier = 3; p.tierMax = Math.max(p.tierMax || 1, 3);
   w.step(CONFIG.TICK);
   w.loadMap('greenwood', 'town');
   w.eventClock = 1e9;
@@ -8019,7 +8022,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const b = r.enemies.find((e) => e.nightmare);
     const before = r.worldTier();
     r.addHero(7, { save: geared('rogue', 100, 6), name: 'Friend' });
-    check('Nightmare (1.9.29): fought alone: with a friend here the world is tier V, and its boss withdraws', before === 6 && r.worldTier() === 5 && b && !r.enemies.includes(b) && r.events.some((e) => e.type === 'nmWithdrew'));
+    check('Nightmare (1.9.29): fought alone: with a friend here the world is as it is for everyone, and its boss withdraws', before === 6 && r.worldTier() === 1 && b && !r.enemies.includes(b) && r.events.some((e) => e.type === 'nmWithdrew'));
     const s2 = mk(6);
     s2.loadMap('wardengate', 'town');
     const nb = s2.enemies.find((e) => e.nightmare);
@@ -8147,10 +8150,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (let wk = 0; wk < 50; wk++) { const t = breachTwists(wk); if (t[0] === t[1] || !t.every((x) => BREACH_TWIST_IDS.includes(x))) ok = false; }
   check('Breach twists (1.9.7): two different twists every week; none below level 5', ok && twistsFor(3, 4).length === 0 && twistsFor(3, 5).length === 1 && twistsFor(3, 15).length === 2);
   const save = geared('warrior', 100, 6);
-  save.worldTier = 3;
+  save.worldTier = 3; save.tierMax = Math.max(save.tierMax || 1, 3);
   const w = new World({ seed: 12, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
-  p.worldTier = 3;
+  p.worldTier = 3; p.tierMax = Math.max(p.tierMax || 1, 3);
   w.step(CONFIG.TICK);
   w.loadMap('greenwood', 'town');
   w.startEvent('breach');
@@ -8207,12 +8210,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   const { geared } = await import('./balance.mjs');
   const save = geared('warrior', 100, 5);
-  save.worldTier = 3;
+  save.worldTier = 3; save.tierMax = Math.max(save.tierMax || 1, 3);
   save.breach = { best: 9, pick: 10 };
   const { EVENTS } = await import('../src/sim/surprises.js');
   const w = new World({ seed: 21, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
-  p.worldTier = 3;
+  p.worldTier = 3; p.tierMax = Math.max(p.tierMax || 1, 3);
   w.step(CONFIG.TICK);
   w.loadMap('greenwood', 'town');
   w.startEvent('breach');
@@ -8258,10 +8261,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   const { geared } = await import('./balance.mjs');
   const save = geared('warrior', 100, 5);
-  save.worldTier = 3; save.tierMax = 3;
+  save.worldTier = 3; save.tierMax = Math.max(save.tierMax || 1, 3); save.tierMax = 3;
   const w = new World({ seed: 17, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
-  p.worldTier = 3;
+  p.worldTier = 3; p.tierMax = Math.max(p.tierMax || 1, 3);
   w.step(CONFIG.TICK);
   const kinds = new Set();
   for (let i = 0; i < 60; i++) { p.bounties = []; kinds.add(w.makeBounty().kind); }
@@ -8506,7 +8509,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   // (1.10.5) the surge: reaches 14 m, and what it cuts down never bursts (a Volatile week used to kill whoever held V)
   const { geared: gv } = await import('./balance.mjs');
-  const save = gv('warrior', 100, 6); save.worldTier = 5; save.tierMax = 5;
+  const save = gv('warrior', 100, 6); save.worldTier = 5; save.tierMax = Math.max(save.tierMax || 1, 5); save.tierMax = 5;
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save });
   w.loadMap('sickroom', 'town');
   const p = w.player;

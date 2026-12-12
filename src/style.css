@@ -1958,6 +1958,7 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .ev-pay tr.on { background: rgba(242, 200, 96, 0.12); }
 .ev-pay tr.on th { color: #f2c860; }
 .ev-pay tr.nm th { color: #ff8aa0; }
+.ev-pay tbody th small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); } /* (1.89) where that Peril is met */
 .ev-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .case-tips li.ev-first { list-style: none; margin-left: -1em; } /* (1.9.27) ✓ or ○ instead of a bullet */
 
@@ -2488,11 +2489,8 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .party-box .pstat.off { color: var(--muted); }
 .party-box li.off { opacity: 0.75; }
 
-/* (1.13.8) the Waygate's difficulty: I to V on Votum's tab; on the Deep's, Caelum's and Lacuna's, Standard (tier V) or Nightmare */
-.tier-block .tier-std, .tier-block .tier-note-fixed { display: none; }
-.tier-block.fixed .tier-n, .tier-block.fixed .tier-note-full { display: none; }
-.tier-block.fixed .tier-std { display: inline-flex; }
-.tier-block.fixed .tier-note-fixed { display: block; }
+/* (1.89) the Waygate's difficulty is Standard or Nightmare on every tab (it was World Tiers I to V on Votum's) */
+.tier-block .tier-std { display: inline-flex; }
 /* (1.13.8) a glimmer one of your quests wants */
 .plabel.sign.quest { color: #2a1d08; background: linear-gradient(180deg, #ffe7a6, #f0c45a); border-color: #ffd36a; box-shadow: 0 0 10px rgba(255, 211, 106, 0.6); font-weight: 700; }
 /* (1.13.8) The Journal holds still: its height is fixed and each column (the quests, and whichever tab is open) scrolls

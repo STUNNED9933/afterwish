@@ -23,14 +23,14 @@ function questLines(key) {
     const give = q.give || {};
     const ns = rewards.map((r) => r[key] || 0).concat(give[key] ? [give[key]] : []).filter((n) => n > 0);
     if (!ns.length) continue;
-    const when = q.perTier ? ', once on each world tier every life' : q.repeat ? ', again and again' : q.act3 ? ', once a hero' : '';
+    const when = q.perTier ? ', once at each step past The Unmade, every life' : q.repeat ? ', again and again' : q.act3 ? ', once a hero' : '';
     out.push({ name: q.name, n: range(Math.min(...ns), Math.max(...ns)), when });
   }
   if (!out.length) return [];
   const show = (o) => `${o.name} (${o.n}${o.when})`;
   if (out.length <= 3) return [`${out.length === 1 ? 'The quest' : 'Quests:'} ${out.map(show).join(', ')}`];
   // many: name the ones you can do again, and count the rest
-  const again = out.filter((o) => o.when.includes('again') || o.when.includes('each world tier'));
+  const again = out.filter((o) => o.when.includes('again') || o.when.includes('each step past'));
   const rest = out.length - again.length;
   return [...again.map((o) => `The quest ${show(o)}`), ...(rest ? [`${rest} ${again.length ? 'other ' : ''}quests along the story`] : [])];
 }

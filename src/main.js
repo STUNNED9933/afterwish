@@ -7,7 +7,7 @@ import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says s
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
 import { threadName } from './sim/loom.js'; // (1.10)
@@ -36,7 +36,7 @@ import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
-import { MAPS, MAP_IDS, waygateName, sharedRoad } from './sim/maps.js';
+import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier } from './sim/maps.js';
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from './sim/regions.js'; // (1.88)
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
@@ -1215,13 +1215,14 @@ function start(hot = {}) {
   let travelGate = null; // (1.0) the Verge crossing it was opened from ('deep' or 'caelum'; null: not a crossing)
   let riftPick = null; // the rift tier chosen at the Waygate
   /**
-   * (0.61.3) The world tier you are on, for the Waygate. In Haven your own choice counts at once (on the server
+   * (0.61.3) How strong the world is where you stand, for the Waygate ((1.89) the place's own strength, or Nightmare:
+   * the one thing chosen). In Haven your own choice counts at once (on the server
    * world the copy's tier only catches up with the next update, so the picker showed the old one).
    */
   function myTier() {
     const p = world.player;
     const lead = !(net && net.role === 'client') || !!(net && net.server);
-    if (lead && world.map && world.map.safe && p && p.worldTier) return Math.max(1, Math.min(TOP_TIER, p.worldTier));
+    if (lead && world.map && world.map.safe && p && p.worldTier === NIGHTMARE_TIER) return NIGHTMARE_TIER; // (1.89) Nightmare is the only thing chosen
     return world.worldTier();
   }
   /** (0.62) The Ring's next-wave key: X unless chosen otherwise ('enter' means Enter only). */
@@ -1250,9 +1251,9 @@ function start(hot = {}) {
       d.textContent = text;
       root.appendChild(d);
     };
-    if (p.tierMax >= 2) {
-      // (1.12.9) Difficulty: its own block above the Waygate's tabs (whichever world you look at), I to V and Nightmare
-      // in one row; Nightmare's card behind "What's Nightmare?"
+    if (world.northOpen ? world.northOpen(p) : p.tierMax >= 2) {
+      // (1.12.9) Difficulty: its own block above the Waygate's tabs (whichever world you look at). (1.89) World Tiers
+      // are gone: the one choice left is Standard or Nightmare, with Nightmare's card behind "What's Nightmare?"
       const block = document.createElement('div');
       block.className = 'tier-block';
       root.appendChild(block);
@@ -1263,35 +1264,20 @@ function start(hot = {}) {
       row.className = 'tier-row';
       const cur = myTier();
       {
-        // (1.13.8) The Deep, Caelum and Lacuna are always built on tier V (or Nightmare): on their tabs the row is
-        // just Standard and Nightmare (the I to V buttons show on Votum's tab only)
+        // (1.89) Standard: every place as hard as it is, the same for everyone there (there are no tiers to pick)
         const sb = document.createElement('button');
         sb.type = 'button';
         sb.className = 'ghost tiny tier-std' + (cur !== NIGHTMARE_TIER ? ' on' : '');
         sb.textContent = 'Standard';
-        sb.disabled = !lead || cur !== NIGHTMARE_TIER;
-        sb.title = 'Every map here is built on World Tier V, whatever tier you have picked for Votum';
+        sb.disabled = !lead;
+        sb.title = 'Every place is as hard as it is, the same for everyone there';
         sb.addEventListener('click', () => {
-          const t = Math.min(MAX_TIER, p.tierMax);
-          applyNow({ type: 'setTier', tier: t });
-          if (net && net.server) p.worldTier = t;
+          if (myTier() !== NIGHTMARE_TIER) return; // (already so)
+          applyNow({ type: 'setTier', tier: 1 });
+          if (net && net.server) p.worldTier = 1;
           renderTravel();
         });
         row.appendChild(sb);
-      }
-      for (let t = 1; t <= MAX_TIER; t++) { // (1.9.25) VI, Nightmare, is its own (below)
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ghost tiny tier-n' + (t === cur ? ' on' : '');
-        b.textContent = `${TIERS[t].numeral} · ${TIERS[t].name}`;
-        b.disabled = t > p.tierMax || !lead;
-        b.title = t > p.tierMax ? 'Beat The Unmade on the tier before to open this one' : t === 1 ? 'The world as it was' : `Every map at level 100: enemies ${TIERS[t].hp}x health, ${TIERS[t].dmg}x damage; ${TIERS[t].exp}x EXP, more and better loot, more elites`;
-        b.addEventListener('click', () => {
-          applyNow({ type: 'setTier', tier: t });
-          if (net && net.server && t <= p.tierMax) p.worldTier = t; // (0.61.3) shown at once; the server's next update agrees
-          renderTravel();
-        });
-        row.appendChild(b);
       }
       root.appendChild(row);
       // (1.9.25) World Tier VI: Nightmare. Its own button and a card that says what it is, what it pays, and how to open it
@@ -1305,7 +1291,7 @@ function start(hot = {}) {
           nb.className = 'ghost tiny tier-nm' + (on ? ' on' : '');
           nb.textContent = 'Nightmare';
           nb.disabled = !open || !lead;
-          nb.title = open ? 'The hardest difficulty: fought alone, and it grows to match you' : 'Beat The Unmade on tier V, and The Quiet, to open Nightmare';
+          nb.title = open ? 'The hardest way to play: fought alone, and it grows to match you' : 'Beat The Unmade and The Quiet (the Deep\'s tenth Depth) to open Nightmare';
           nb.addEventListener('click', () => {
             applyNow({ type: 'setTier', tier: NIGHTMARE_TIER });
             if (net && net.server) p.worldTier = NIGHTMARE_TIER;
@@ -1337,24 +1323,24 @@ function start(hot = {}) {
         };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
         card.innerHTML = `<div class="nm-head"><span class="nm-num">☾</span><div><b>Nightmare</b><small>${on ? 'You are on it' : open ? 'Open to you' : 'Locked'}</small></div></div>
-          <p class="nm-lede x-simple">The hardest tier: <b>fought alone</b>, and every enemy grows to match you, so nothing is ever easy. Every blow also takes a share of your max health that <b>armour can't stop</b> (big wind-ups the most), so dodge and parry. Bosses are long fights that pay <b>Eternity Essence</b>, the real prize.</p>
-          <p class="nm-lede x-detail">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: however hard you hit, nothing falls to a single blow, and the more health you have, the harder they hit. Every blow also deals <b>true damage</b>: 12% of your max health for a quick one, up to 45% for a long wind-up, which no armour or damage reduction lowers (taking more damage, as in a frenzy, raises it). No single hit takes more than 60% of your max health, so at full health you can't be one-shot; already hurt, you can. Dodge and parry.</p>
+          <p class="nm-lede x-simple">The hardest way to play: <b>fought alone</b>, and every enemy grows to match you, so nothing is ever easy. Every blow also takes a share of your max health that <b>armour can't stop</b> (big wind-ups the most), so dodge and parry. Bosses are long fights that pay <b>Eternity Essence</b>, the real prize.</p>
+          <p class="nm-lede x-detail">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} the health and damage of Caelum's and the Deep's (Peril V)</b>, then rises to match you: however hard you hit, nothing falls to a single blow, and the more health you have, the harder they hit. Every blow also deals <b>true damage</b>: 12% of your max health for a quick one, up to 45% for a long wind-up, which no armour or damage reduction lowers (taking more damage, as in a frenzy, raises it). No single hit takes more than 60% of your max health, so at full health you can't be one-shot; already hurt, you can. Dodge and parry.</p>
           <p class="nm-lede x-detail"><b>Bosses are a long fight for every class, sized to you.</b> The game measures how much damage you do a second, on bosses and on everything else (the second never below part of the first). A boss lasts its fight at your pace, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on); the first one you meet takes your measure for ${NIGHTMARE_FIGHT.calib} seconds. Everything else takes at least ${NIGHTMARE_FIGHT.mob} seconds of your damage (${NIGHTMARE_FIGHT.elite} for an elite): never a one-shot, and each pays more EXP the more health that gives it (a hundred times the health, ten times the EXP). A boss pays as much Eternity Essence as its damage would on the Zenith's Granted, so the harder you hit, the more you earn a minute. They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
           <table class="nm-bosses"><thead><tr><th></th><th>Lasts</th><th>Pays you (Essence)</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
           <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Chapter 1's bosses: half as much again from their hoard (less in the Deep), and a better Immortal</span><span>Every boss: its <b>sticker</b> (${got} of ${all})</span></div>
           <p class="nm-hunt x-detail"><b>Eternity Essence is the real prize.</b> A longer Dimension Step (the Loom) ends a Nightmare boss sooner for the same Essence: more an hour.</p>
-          ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so out in the world you are on tier V until you are on your own.</p>' : ''}
+          ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so with others the world is as it is for everyone, until you are on your own.</p>' : ''}
           <p class="nm-hunt x-detail"><b>The Nightmare Board</b> in every town ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear wings of light, a laurel of gold and a trail of golden dust while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
         go.type = 'button';
         go.className = on ? 'ghost' : 'nm-go';
-        go.textContent = !open ? 'Beat The Unmade on tier V, and The Quiet, to open it' : on ? `Back to tier ${V.numeral}` : 'Enter Nightmare';
+        go.textContent = !open ? 'Beat The Unmade and The Quiet to open it' : on ? 'Back to the standard world' : 'Enter Nightmare';
         go.disabled = !open || !lead;
         go.addEventListener('click', () => {
-          const t = on ? MAX_TIER : NIGHTMARE_TIER;
+          const t = on ? 1 : NIGHTMARE_TIER;
           applyNow({ type: 'setTier', tier: t });
-          if (net && net.server && t <= p.tierMax) p.worldTier = t; // (shown at once; the server's next update agrees)
+          if (net && net.server && (t === 1 || p.tierMax >= NIGHTMARE_TIER)) p.worldTier = t; // (shown at once; the server's next update agrees)
           renderTravel();
         });
         card.appendChild(go);
@@ -1377,10 +1363,7 @@ function start(hot = {}) {
           root.appendChild(wr);
         }
       }
-      note(lead ? 'Every map out in Votum uses this difficulty. Beat The Unmade on your highest one to open the next.' : 'The party leader picks the difficulty.');
-      root.lastChild.classList.add('tier-note-full');
-      note(lead ? 'The Deep, Caelum and Lacuna are always built on World Tier V. Your only choice here is Standard or Nightmare.' : 'The party leader picks the difficulty.');
-      root.lastChild.classList.add('tier-note-fixed');
+      note(lead ? 'Every place is as hard as it is, the same for everyone there: nobody picks a tier. Nightmare is the one choice, and it is yours alone.' : 'The party leader picks the difficulty.');
       root = outer;
     }
     sub('Echo Rift');
@@ -1443,7 +1426,7 @@ function start(hot = {}) {
     box.innerHTML = `<p class="deep-eyebrow">Below the Starwell</p>
       <h3 class="deep-name">The Deep</h3>
       <p class="deep-lede x-simple">Each Depth asks for a certain amount of <b>Ember</b>. Have less and your blows barely land. You gain Ember by being reborn, and you never lose it.</p>
-      <p class="deep-lede x-detail">It does not scale to you, and it is not a world tier. What lives down here answers only to Ember: short of what a Depth asks, your blows barely land; below half of it, every one is 1.</p>
+      <p class="deep-lede x-detail">It does not scale to you. What lives down here answers only to Ember: short of what a Depth asks, your blows barely land; below half of it, every one is 1.</p>
       <p class="deep-note x-detail">A Primordial counts for you (its quest, and Mastery) only if you have its Depth's Ember yourself, or nobody beside you does. Being carried down does not count.</p>
       <div class="deep-ember">
         <div class="deep-ember-n"><b>${ember}</b><span>Ember</span></div>
@@ -1466,7 +1449,7 @@ function start(hot = {}) {
       const pick = document.createElement('div'); // (1.9.25) what this Depth is (no longer a choice for every map)
       pick.className = 'deep-pick';
       pick.dataset.map = D.map;
-      pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies ${D.hp}x tier V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
+      pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies ${D.hp}x Peril V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
       pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}${qmD[D.map] ? questMarks(qmD[D.map]) : ''}</b><small>${D.title} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
       row.appendChild(pick);
       const dom = DEEP.depths[d].map;
@@ -1821,9 +1804,9 @@ function start(hot = {}) {
     } else if (m.fromTier) {
       const told = !m.unlock || world.questState(m.unlock) === 'done';
       hidden = !!m.unlock && !world.questState(m.unlock) && !here;
-      can = told && myTier() >= m.fromTier;
+      can = told && world.northOpen(p); // (1.89) once The Unmade has fallen (it was: from World Tier II)
       known = can;
-      why = !told ? `Finish ${QUESTS[m.unlock].name} first.` : can ? '' : `Opens on World Tier ${TIERS[m.fromTier] ? TIERS[m.fromTier].numeral : m.fromTier}.`;
+      why = !told ? `Finish ${QUESTS[m.unlock].name} first.` : can ? '' : 'Opens once The Unmade has fallen.';
     } else if (m.safe) known = can = true;
     else {
       known = can = knows(id);
@@ -1834,10 +1817,11 @@ function start(hot = {}) {
     }
     const seen = known || here || (m.portals || []).some((g) => MAPS[g.to] && !MAPS[g.to].lairOf && knows(g.to));
     if (here) can = false;
-    const tierUp = !m.fromTier && !m.safe && world.worldTier && world.worldTier() > 1; // (every road map is level 100 there)
+    const nmOn = !m.safe && myTier() === NIGHTMARE_TIER; // (on Nightmare every enemy is level 100, sized to the hero)
     let fit = '', note = '';
-    if (lv && tierUp) { fit = 'fit'; note = `On World Tier ${TIERS[world.worldTier()] ? TIERS[world.worldTier()].numeral : ''} every enemy here is level ${CONFIG.MAX_LEVEL}.`; }
-    else if (lv && !m.fromTier) {
+    if (lv && nmOn) { fit = 'fit'; note = `On Nightmare every enemy here is level ${CONFIG.MAX_LEVEL}, sized to you.`; }
+    else if (lv && m.fromTier) { fit = p.level >= CONFIG.MAX_LEVEL ? 'fit' : 'hard'; note = `Every enemy here is level ${CONFIG.MAX_LEVEL}: ${tierLabel(mapTier(id))}.`; }
+    else if (lv) {
       const over = lv[0] - p.level;
       if (p.level > lv[1] + 2) { fit = 'old'; note = p.level > lv[1] + LEVEL_BAND.full ? 'You have outgrown it: its enemies pay little EXP.' : 'You have nearly outgrown it: only its strongest enemies still pay in full.'; }
       else if (over > LEVEL_BAND.full) { fit = 'hard'; note = `${over} levels above you: ${over >= 10 ? 'very dangerous' : 'dangerous'}, and less EXP than enemies within ${LEVEL_BAND.full} levels of you.`; }
@@ -1945,11 +1929,10 @@ function start(hot = {}) {
     // (Ko Ko, 8 December 2026: "The dotted line guides do not help after bringing the players to the waystone, where
     // new players might not know which map to teleport to.")
     {
-      let dest = null, why = '', tierNeed = 0, tierWhy = '', tierMap = null;
+      let dest = null, why = '';
       for (const q of hud.trailQuests || []) {
         const t = guideTarget(world, q);
         if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[q] ? QUESTS[q].name : ''; break; }
-        if (t && t.tier && world.map.waygate && travelStone == null) { tierNeed = t.tier; tierWhy = QUESTS[q] ? QUESTS[q].name : ''; tierMap = (questWants(world, q) || []).map((x) => x.map).find((m) => m && MAPS[m]) || null; break; }
         if (t) break; // (its trail ends on this map: nothing to travel for)
       }
       if (!dest && !(hud.trailQuests || []).some((q) => QUESTS[q] && QUESTS[q].cat === 'main')) {
@@ -1961,16 +1944,6 @@ function start(hot = {}) {
       // waygate". With a quest whose boss the hero is not ready for, the trail leads to a map to grow on instead; the
       // label called that "your quest", and this window said nothing. Both now say which it is and why; and a quest's
       // leg that stops short of its map says where it goes on to.
-      // (1.52.2) Ko Ko: "under the sand main quest does not guide players to change the world difficulty to access the
-      // waystone teleport to asterfell". The trail did lead to this Waygate for the tier, and then said nothing here.
-      if (tierNeed && TIERS[tierNeed]) {
-        const go = document.createElement('button');
-        go.type = 'button';
-        go.className = 'travel-guide';
-        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>Your quest needs World Tier ${TIERS[tierNeed].numeral} (${esc(TIERS[tierNeed].name)})</b><small>${tierWhy ? esc(tierWhy) + ' · ' : ''}${tierMap ? esc(MAPS[tierMap].name) + ' only opens on it · ' : ''}click to change the world to it now</small></span>`;
-        go.addEventListener('click', () => { applyNow({ type: 'setTier', tier: tierNeed }); if (net && net.server && tierNeed <= world.player.tierMax) world.player.worldTier = tierNeed; renderTravel(); });
-        ($('travel-guide-slot') || here).appendChild(go);
-      }
       let head = 'Your quest leads to', onward = '';
       if (dest) {
         const q = (hud.trailQuests || []).find((x) => QUESTS[x] && QUESTS[x].name === why), last = q ? (questWants(world, q) || []).map((x) => x.map).find((m) => m && MAPS[m]) : null;
@@ -2121,7 +2094,7 @@ function start(hot = {}) {
       btn.className = 'travel-row' + (known && !locked ? ' fit' : '');
       btn.dataset.map = id;
       btn.disabled = !known || locked;
-      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : 'World tier V'}</span><span>${gateL ? `Not yet: ${[gateL.level ? `level ${gateL.level}` : '', gateL.cp ? `Combat Power ${gateL.cp.toLocaleString()} (you have ${Math.round(gateL.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there through the portals'}</span>`;
+      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : tierLabel(MAX_TIER)}</span><span>${gateL ? `Not yet: ${[gateL.level ? `level ${gateL.level}` : '', gateL.cp ? `Combat Power ${gateL.cp.toLocaleString()} (you have ${Math.round(gateL.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there through the portals'}</span>`;
       btn.addEventListener('click', () => {
         setMode('play');
         applyNow({ type: 'travel', to: id });
@@ -2937,21 +2910,21 @@ function start(hot = {}) {
     list.appendChild(note);
   }
 
-  /** The palace stair (0.46): go down into an Asterfell delve, at any world tier you have reached. */
+  /** The palace stair (0.46): go down into an Asterfell delve, at any strength up to one past the hardest cleared (1.89). */
   function renderDelve() {
     const p = world.player;
     $('talk-role').textContent = 'Asterfell, under the palace';
     $('talk-name').textContent = 'The palace stair';
     $('talk-keys').classList.add('hidden');
-    $('talk-line').textContent = talkNote || `A stair of starglass goes down under the palace, room after room, to the Throne Room. Every room must be cleared before the next one opens; something waits beside the empty throne. Higher tiers go deeper. The first clear of each tier gives a Remnant Sigil and an Unwishing Glass.${p.delveBest ? ` (Cleared up to tier ${TIERS[p.delveBest].numeral}.)` : ''}`;
+    $('talk-line').textContent = talkNote || `A stair of starglass goes down under the palace, room after room, to the Throne Room. Every room must be cleared before the next one opens; something waits beside the empty throne. Each one down is harder and goes deeper; clearing one opens the next. The first clear of each gives a Remnant Sigil and an Unwishing Glass.${p.delveBest ? ` (Cleared up to tier ${TIERS[p.delveBest].numeral}.)` : ''}`;
     const list = $('talk-quests');
     list.innerHTML = '';
     const leader = !net || net.role === 'host' || !!net.server;
-    for (let t = 1; t <= p.tierMax; t++) {
+    for (let t = 1; t <= world.delveMax(p); t++) {
       const rooms = 3 + (t >= 3 ? 1 : 0) + (t >= 5 ? 1 : 0);
       const el = document.createElement('div');
       el.className = 'quest';
-      el.innerHTML = `<h4>Tier ${TIERS[t].numeral} · ${TIERS[t].name}<small>${rooms} rooms</small></h4><div class="goal">${(p.delveBest || 0) >= t ? 'Cleared' : 'Not cleared yet: a Remnant Sigil and an Unwishing Glass the first time'}</div>`;
+      el.innerHTML = `<h4>${tierLabel(t)} · ${TIERS[t].name}<small>${rooms} rooms</small></h4><div class="goal">${(p.delveBest || 0) >= t ? 'Cleared' : 'Not cleared yet: a Remnant Sigil and an Unwishing Glass the first time'}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -3190,6 +3163,7 @@ function start(hot = {}) {
     return speak(h.who, moment, pri, () => { const tr = (world.troops || []).find((o) => o.id === id); return tr && !tr.dead ? { x: tr.x, y: 2.7, z: tr.z } : null; }, h.t.name);
   }
   const later = (ms, fn) => setTimeout(fn, ms);
+  const perilTold = new Set(); // (1.89) places whose Peril has been said this visit
   let hearthSaidAt = 0, fellSaidAt = 0;
   const hurtSaid = new Set();
   function voiceEvent(ev) {
@@ -3520,10 +3494,9 @@ function start(hot = {}) {
         const plainGate = el.className.trim() === 'plabel way' || el.className.trim() === 'plabel way quest'; // the Waygate itself
         const mine = dn && (el.classList.contains('stone') ? !!t.stone : !!t.gate && plainGate);
         const lead = id === 'train' ? 'to grow stronger' : id === 'fight' || id === 'onward' ? 'the way on' : 'your quest'; // (1.52.2) it said "your quest" for all three
-        const tierHere = plainGate && t.tier && TIERS[t.tier] ? `${el.dataset.base} · your quest: choose World Tier ${TIERS[t.tier].numeral} here` : null; // (1.52.2)
-        const want = tierHere || (mine ? `${el.dataset.base} · ${lead}: travel to ${dn}` : el.dataset.base);
+        const want = mine ? `${el.dataset.base} · ${lead}: travel to ${dn}` : el.dataset.base;
         if (el.textContent !== want) el.textContent = want;
-        el.classList.toggle('quest', !!mine || !!tierHere);
+        el.classList.toggle('quest', !!mine);
       }
     }
   }
@@ -4292,7 +4265,7 @@ function start(hot = {}) {
     $('case-detail').checked = !!settings.caseDetail;
     const p = world.player;
     const here = world.depthNow && world.depthNow() ? world.depthNow() : world.worldTier ? world.worldTier() : 1;
-    const ctx = { tier: Math.min(5, here), world: caseWorld || here, chosen: !!caseWorld, luck: p && p.rebirth ? 0.04 * perkRank(p.rebirth, 'luck') : 0 }; // (0.61.2) for its drop rates; (0.66) any world I to X
+    const ctx = { tier: Math.min(5, here), world: caseWorld || (myTier() === NIGHTMARE_TIER ? NIGHTMARE_TIER : 0), chosen: !!caseWorld, luck: p && p.rebirth ? 0.04 * perkRank(p.rebirth, 'luck') : 0 }; // (0.61.2) for its drop rates; (0.66) any world I to X
     // (1.9.27) the world's events first: what they are and what they pay, by world tier (and the Tearglass exchange)
     const evItem = (id, label) => `<button type="button" class="case-item seen ${caseSel === id ? 'on' : ''}" data-case="${id}">${label}</button>`;
     $('case-list').innerHTML = `<h3>The world's events<small>what happens out there, and what it pays</small></h3>${evItem('ev:events', 'Meteors, shrines, Breaches')}${evItem('ev:breach', 'Breaches and Tearglass')}` + $('case-list').innerHTML;
@@ -4314,16 +4287,16 @@ function start(hot = {}) {
     if (id === 'ev:events') {
       const rows = tiers.map((t) => {
         const P = EVENT_PAY[t], lv = t >= 2 ? breachLevelFor(t) : 0;
-        return `<tr class="${t === tier ? 'on' : ''}${t === NIGHTMARE_TIER ? ' nm' : ''}"><th>${tierShort(t)}</th><td>${P.fragments}</td><td>${P.dust}</td><td>${P.tickets}</td><td>${P.immortal ? pct(P.immortal) : '–'}</td><td>${lv ? `level ${lv} · ${breachPay(lv)}` : '–'}</td></tr>`;
+        return `<tr class="${t === tier ? 'on' : ''}${t === NIGHTMARE_TIER ? ' nm' : ''}"><th>${t === NIGHTMARE_TIER ? 'Nightmare' : `${tierLabel(t)}<small>${TIER_PLACES[t]}</small>`}</th><td>${P.fragments}</td><td>${P.dust}</td><td>${P.tickets}</td><td>${P.immortal ? pct(P.immortal) : '–'}</td><td>${lv ? `level ${lv} · ${breachPay(lv)}` : '–'}</td></tr>`;
       }).join('');
       return `<h3 class="case-name">The world's events<small>meteors, shrines and Unbound Breaches</small></h3>
-        <p class="case-lore">Now and then something happens on the map you're on${tier >= 2 ? ', and more often from World Tier II' : ''}. A banner says where; your map shows it. See it through and everyone there who helped is paid: a radiant chest where it happened, and what the table below says for the world tier.</p>
+        <p class="case-lore">Now and then something happens on the map you're on, and more often in the places past The Unmade. A banner says where; your map shows it. See it through and everyone there who helped is paid: a radiant chest where it happened, and what the table below says for how perilous the place is.</p>
         <h4>A meteor</h4><p class="case-rest">It lands with a warning circle (step out). A pack crawls out of the crater: clear all of it within ${Math.round(EVENTS.meteor.time / 60)} minutes.</p>
         <h4>A shrine</h4><p class="case-rest">Step into its ring to wake it, then hold it for ${EVENTS.shrine.hold} seconds while waves come at you. Leave it empty for ${EVENTS.shrine.grace} seconds and it goes dark.</p>
-        <h4>An Unbound Breach <small>(from World Tier II)</small></h4><p class="case-rest">A tear opens. Stand at it and kill what pours through until it's sealed, before it closes by itself; its captain comes at half. It's as strong as your world tier, and it pays Tearglass as well (see Breaches and Tearglass).</p>
+        <h4>An Unbound Breach <small>(once The Unmade has fallen)</small></h4><p class="case-rest">A tear opens. Stand at it and kill what pours through until it's sealed, before it closes by itself; its captain comes at half. It's as strong as the place it opens in, and it pays Tearglass as well (see Breaches and Tearglass).</p>
         <h4>What each pays, every hero there</h4>
-        <table class="ev-pay"><thead><tr><th>World tier</th><th>Immortal Fragments</th><th>Wishdust</th><th>Shards</th><th>An Immortal</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="setting-desc">You're on ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Remnant Sigil each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
+        <table class="ev-pay"><thead><tr><th>Where</th><th>Immortal Fragments</th><th>Wishdust</th><th>Shards</th><th>An Immortal</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="setting-desc">Where you are now is ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Remnant Sigil each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
     }
     // ev:breach
     const b = p.breach || {};
@@ -4336,8 +4309,8 @@ function start(hot = {}) {
     const marks = BREACH_MILESTONES.map((m) => { const t = onTier(m.lv); return `<li class="ev-first">${(b.best || 0) >= m.lv ? '✓' : '○'} Level ${m.lv}${t ? ` (${tierLabel(t)})` : ''}: ${m.label}</li>`; }).join('');
     const shop = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost || (S.needBest && (b.best || 0) < S.needBest) ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
     return `<h3 class="case-name">Unbound Breaches<small>and the Tearglass they pay</small></h3>
-      <p class="case-lore">Since the tear opened, the Unbound push through wherever the world is thin. From World Tier II a Breach is one of the world's events: it opens by itself, as strong as your world tier, and you seal it by killing what comes through.</p>
-      <p class="case-counts">${tier >= 2 ? `On your tier (${tierShort(tier)}) a Breach is level ${lv}: ${breachPay(lv)} Tearglass, ${tearwovenChance(lv) ? `${pct(tearwovenChance(lv))} a Tearwoven piece (a set for any class)` : 'Tearwoven from tier III'}.` : 'Beat The Unmade (World Tier II) and Breaches start to open.'} Today's double pay: ${doubles} of ${BREACH.daily} left. Best sealed: ${b.best ? `level ${b.best}` : 'none yet'}.</p>
+      <p class="case-lore">Since the tear opened, the Unbound push through wherever the world is thin. Once The Unmade has fallen a Breach is one of the world's events, in the places past it: it opens by itself, as strong as the place it opens in, and you seal it by killing what comes through.</p>
+      <p class="case-counts">${tier >= 2 ? `Where you are (${tierShort(tier)}) a Breach is level ${lv}: ${breachPay(lv)} Tearglass, ${tearwovenChance(lv) ? `${pct(tearwovenChance(lv))} a Tearwoven piece (a set for any class)` : 'Tearwoven from Peril III (the Starwell)'}.` : 'Breaches open in the places past The Unmade (Asterfell, the Starwell, the Shattered Wilds) and in Lacuna, not here.'} Today's double pay: ${doubles} of ${BREACH.daily} left. Best sealed: ${b.best ? `level ${b.best}` : 'none yet'}.</p>
       <h4>Firsts</h4><ul class="case-tips">${marks}</ul>
       <h4>This week's twists</h4><ul class="case-tips">${twists}</ul>
       <h4>The exchange <small>· you have ${glass} Tearglass</small></h4>
@@ -4543,7 +4516,7 @@ function start(hot = {}) {
     go.textContent = why ? `Begin again: ${why}` : rebirthSure
       ? `Are you sure? Click again to begin again with ${marks} Starmarks`
       : `Begin again · +${marks} Starmarks${block ? '' : ` · +${world.rebirthEssence(rebirthHeir)} Essence · +${world.rebirthEmber(rebirthHeir)} Ember`}`;
-    go.title = 'A fresh start for this hero: level 1 and a starter weapon (plus your Heirloom, if you keep one); your gear becomes Echo Essence, and the story, quests, world tiers, talents and Wishborne levels begin again. Kept: Starmarks and perks, Echo Essence and the gear the star remembers, Ember, scrap, Wishdust and Warden keys, your Echo Ring start, Edric\'s Colours and weapon glows. Gold and shards are the account\'s and stay. Starmarks: 10 for level 100, plus 2 x the square root of your Wishborne levels, plus more the more you give up.';
+    go.title = 'A fresh start for this hero: level 1 and a starter weapon (plus your Heirloom, if you keep one); your gear becomes Echo Essence, and the story, quests, talents and Wishborne levels begin again. Kept: Starmarks and perks, Echo Essence and the gear the star remembers, Ember, scrap, Wishdust and Warden keys, your Echo Ring start, Edric\'s Colours and weapon glows. Gold and shards are the account\'s and stay. Starmarks: 10 for level 100, plus 2 x the square root of your Wishborne levels, plus more the more you give up.';
     go.addEventListener('click', () => {
       if (!rebirthSure) {
         rebirthSure = true;
@@ -4559,7 +4532,7 @@ function start(hot = {}) {
     if (!block) {
       const note = document.createElement('p');
       note.className = 'setting-desc';
-      note.textContent = `Begin again: level 1, a starter weapon (and your Heirloom, if you keep one). Your gear, worn and in the bag, turns into Echo Essence; story, quests, world tiers, talents and ${p.wish || 0} Wishborne levels all go. Kept: Starmarks and perks, Echo Essence and the gear the star remembers, Ember, scrap, Wishdust and Warden keys, your Echo Ring start, Edric's Colours, and your weapon glows (gold and shards belong to the account).`;
+      note.textContent = `Begin again: level 1, a starter weapon (and your Heirloom, if you keep one). Your gear, worn and in the bag, turns into Echo Essence; story, quests, talents and ${p.wish || 0} Wishborne levels all go. Kept: Starmarks and perks, Echo Essence and the gear the star remembers, Ember, scrap, Wishdust and Warden keys, your Echo Ring start, Edric's Colours, and your weapon glows (gold and shards belong to the account).`;
       panel.appendChild(note);
     }
   }
@@ -6053,7 +6026,7 @@ function start(hot = {}) {
       ? `<ul class="lfg-list">${lfgOthers.map((x) => `<li><b>${esc(x.name)}</b> <span>${esc(CLASSES[x.cls] ? CLASSES[x.cls].name : x.cls || '')} ${x.level || ''}</span> · ${esc(LFG_WHYS[x.lfg.why] || 'Anything')}${x.lfg.map ? ` in ${esc(MAP_NAME(x.lfg.map))}` : ''} <em>${x.lfg.mins ? `${x.lfg.mins} min ago` : 'just now'}</em>${x.party && x.party === myParty ? '' : x.party ? ` <button type="button" data-act="partyAsk" data-pid="${x.pid}" class="ghost tiny">Ask to join</button>` : full ? '' : ` <button type="button" data-act="partyInvite" data-pid="${x.pid}" class="ghost tiny">Invite</button>`}</li>`).join('')}</ul>`
       : '<p class="setting-desc">Nobody else is looking right now.</p>'}</div>`;
     playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3>${partyBox}${lfgBox}<table>${rows.join('')}</table>${top}` +
-      `<p class="setting-desc">Everyone here shares Haven and the roads: on the same map and World Tier you meet (up to ${FIELD_CAP} a channel). Right-click someone to wave or invite them. Bosses' rooms, rifts and delves are your party's own. Enter: chat.</p>` +
+      `<p class="setting-desc">Everyone here shares Haven and the roads: on the same map you meet (up to ${FIELD_CAP} a channel). Right-click someone to wave or invite them. Bosses' rooms, rifts and delves are your party's own. Enter: chat.</p>` +
       (r.party ? `<button type="button" data-act="partyLeave" class="ghost">Leave the party</button>` : '') + ` <button type="button" data-act="close" class="ghost">Close <kbd>O</kbd></button>`;
   }
   playersPanel.addEventListener('click', (e) => {
@@ -6108,7 +6081,7 @@ function start(hot = {}) {
       document.addEventListener('pointerdown', (e) => { if (!box.classList.contains('hidden') && !box.contains(e.target)) box.classList.add('hidden'); }, true);
     }
     const clsName = CLASSES[info.cls] ? CLASSES[info.cls].name : info.cls || '';
-    const where = echo ? `On this map, ${echo.ch ? `channel ${echo.ch}` : 'another channel'}${echo.tier && echo.tier !== world.worldTier() ? `, World Tier ${echo.tier}` : ''}` : mate ? 'In your party' : '';
+    const where = echo ? `On this map, ${echo.ch ? `channel ${echo.ch}` : 'another channel'}` : mate ? 'In your party' : '';
     const btns = [];
     if (!echo) btns.push('<button type="button" data-act="wave" class="ghost">Wave</button>');
     if (net && net.server && !net.alone) {
@@ -6418,7 +6391,7 @@ function start(hot = {}) {
       <div class="hp-head">How drops work</div>
       <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more gear drops. <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
       <div class="hp-notes x-detail">
-        <p><b>Boss streak.</b> From world tier II, every tier boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
+        <p><b>Boss streak.</b> Once The Unmade has fallen, every boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
@@ -7511,7 +7484,7 @@ function start(hot = {}) {
 
   // ---- (1.61) The Roost: the account's wyrms (sim/wyrms.js; docs/design/wyrms.md)
   function renderRoost() {
-    const p = world.player, S = world.wyrmState(p), sharp = p.spec === 'sharpshooter', tier = world.worldTier ? world.worldTier() : 1;
+    const p = world.player, S = world.wyrmState(p), sharp = p.spec === 'sharpshooter', tier = world.heroReach ? world.heroReach(p) : 1; // (1.89) how far past The Unmade (it was: the World Tier)
     const pct = (x) => `${Math.round(x * 100)}%`;
     const adOf = (W) => WYRM_AD[W.rarity] * (0.5 + (0.5 * ((S.lv[W.id] || 1) - 1)) / (WYRM.maxLv - 1));
     const on = WYRM_BY_ID[S.on], look = WYRM_BY_ID[S.look];
@@ -7523,14 +7496,14 @@ function start(hot = {}) {
     const tracked = sharp && world.wyrmTracked ? world.wyrmTracked(p) : null;
     $('roost-grid').innerHTML = WYRMS.map((W) => {
       const have = S.caught.includes(W.id), lv = S.lv[W.id] || 1, c = WYRM_COLOR[W.rarity];
-      const where = W.own ? 'Hers from the start' : W.all ? `Comes when all five Immortal wyrms are caught (${IMMORTAL_WYRMS.filter((id) => S.caught.includes(id)).length} of 5)` : `any map, 1 in ${WYRM_ODDS[W.rarity].toLocaleString()} kills. ${WYRM.home}× in ${W.maps.map((m) => MAPS[m] ? MAPS[m].name : m).join(', ').replace(/, ([^,]*)$/, ' and $1')}: 1 in ${(WYRM_ODDS[W.rarity] / WYRM.home).toLocaleString()}${W.tier ? ` · World Tier ${TIERS[W.tier].numeral} and up` : ''}`;
+      const where = W.own ? 'Hers from the start' : W.all ? `Comes when all five Immortal wyrms are caught (${IMMORTAL_WYRMS.filter((id) => S.caught.includes(id)).length} of 5)` : `any map, 1 in ${WYRM_ODDS[W.rarity].toLocaleString()} kills. ${WYRM.home}× in ${W.maps.map((m) => MAPS[m] ? MAPS[m].name : m).join(', ').replace(/, ([^,]*)$/, ' and $1')}: 1 in ${(WYRM_ODDS[W.rarity] / WYRM.home).toLocaleString()}${W.tier ? ` · ${REACH_HOW[W.tier] || ''}` : ''}`;
       const need = wyrmPlums(lv), canFeed = have && lv < WYRM.maxLv && (S.food || 0) >= need;
       const canTrack = sharp && !have && W.maps && (W.tier || 1) <= tier, isTracked = !!tracked && tracked.id === W.id;
       return `<article class="roost-card${have ? '' : ' unmet'}${S.on === W.id ? ' on' : ''}" style="--c:${c}">
         <div class="roost-ico${have ? '' : ' unknown'}"><img src="icons/wyrm_${have ? W.id : 'unknown'}.webp" alt="" draggable="false" loading="lazy">${have ? '' : '<span>?</span>'}</div>
         <header><span class="roost-dot" style="--c:${c}"></span><b>${have || W.rarity < 4 ? esc(W.name) : '???'}</b><small>${WYRM_RARITY[W.rarity]}${have ? ` · level ${lv}` : ''}</small></header>
         <p>${esc(W.text)}</p><p class="roost-ad">${have ? `+${pct(adOf(W))} attack damage now` : `up to +${pct(WYRM_AD[W.rarity])} attack damage`}${have && lv < WYRM.maxLv ? ` (${pct(WYRM_AD[W.rarity])} at level ${WYRM.maxLv})` : ''}</p>
-        <p class="roost-where">${have ? '' : '<b>Where:</b> '}${have ? '' : esc(where)}${!have && W.tier && tier < W.tier ? ' <i>(you are on a lower tier)</i>' : ''}</p>
+        <p class="roost-where">${have ? '' : '<b>Where:</b> '}${have ? '' : esc(where)}${!have && W.tier && tier < W.tier ? ' <i>(not yet)</i>' : ''}</p>
         ${have ? `<div class="roost-acts"><button type="button" class="tiny ${S.on === W.id ? 'ghost' : 'primary'}" data-wyrm="equip" data-id="${W.id}" ${S.on === W.id ? 'disabled' : ''}>${S.on === W.id ? 'Flying' : 'Fly this one'}</button><button type="button" class="tiny ghost" data-wyrm="look" data-id="${W.id}" ${S.look === W.id ? 'disabled' : ''}>${S.look === W.id ? 'Look worn' : 'Wear its look'}</button><button type="button" class="tiny ghost" data-wyrm="feed" data-id="${W.id}" ${canFeed ? '' : 'disabled'} title="${lv >= WYRM.maxLv ? 'Fully grown' : `It eats ${need} Ember Plum${need === 1 ? '' : 's'} to reach level ${lv + 1} (you have ${(S.food || 0).toLocaleString()}). Sign-bearers drop them, and every wild wyrm you wear down leaves some.`}">${lv >= WYRM.maxLv ? 'Fully grown' : `Feed · ${need} Ember Plum${need === 1 ? '' : 's'}`}</button></div>` : canTrack ? `<div class="roost-acts"><button type="button" class="tiny ${isTracked ? 'ghost' : 'primary'}" data-wyrm="track" data-id="${W.id}" ${isTracked ? 'disabled' : ''}>${isTracked ? 'Tracking' : 'Track this one'}</button></div>` : ''}
       </article>`;
     }).join('');
@@ -8510,7 +8483,7 @@ function start(hot = {}) {
         // (1.87) someone you don't know, on the same road: a chance meeting
         const cn = CLASSES[ev.cls] ? CLASSES[ev.cls].name : '';
         hud.feedText(`${ev.name}${cn ? `, a level ${ev.level} ${cn},` : ''} is on this road too.`);
-        hintOnce('strangers', 'You are not alone out here: everyone on this map and World Tier walks the same road. Right-click another hero to wave, invite them to a party or see their gear. A foe you both strike pays you both.', 12);
+        hintOnce('strangers', 'You are not alone out here: everyone on this map walks the same road. Right-click another hero to wave, invite them to a party or see their gear. A foe you both strike pays you both.', 12);
         break;
       }
       case 'partyLeave':
@@ -8524,16 +8497,15 @@ function start(hot = {}) {
         setTimeout(() => hud.rare(`The ${ev.name} is mastered`, text), 6000);
         break;
       }
-      case 'nightmareWaits': // (1.16.10)
-        hud.banner('Nightmare waits', 'The Unmade has fallen on tier V. Nightmare opens once The Quiet falls too (the Deep\'s tenth depth).');
+      case 'northOpen': // (1.89) The Unmade's first fall: what lies past it is open (it opened World Tier II)
+        later(4000, () => hud.rare('The way past The Unmade is open', 'Harder places lie beyond the road now, and Breaches begin to tear there.'));
         break;
       case 'tierUnlocked':
-        if (ev.all) hud.rare('Every world tier is open', 'The Cinder has fallen: tiers I to V are yours to choose at the Waygate in Haven, in this life and every one after.');
-        else hud.rare(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare unlocked' : `World tier ${ev.numeral} unlocked`, `${ev.name} · choose it at the Waygate in Haven`);
+        if (ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI') hud.rare('Nightmare unlocked', 'The Unmade and The Quiet have both fallen · choose it at the Waygate in any town'); // (1.89) the only thing left to unlock here
         sfx.levelUp();
         break;
       case 'tierSet':
-        hud.feedText(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare' : `World tier ${ev.numeral}: ${ev.name}`); // (1.13.8) no sound of its own: the click already made one (online the server's echo made a second, later)
+        hud.feedText(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare' : 'The standard world'); // (1.13.8) no sound of its own: the click already made one (online the server's echo made a second, later)
         break;
       case 'riftStart':
         hud.banner(`Echo Rift · Tier ${ev.tier}`, `An echo of ${ev.name}. Clear enough of it to call the guardian`);
@@ -9389,9 +9361,9 @@ function start(hot = {}) {
         hud.banner(`${ev.name} has your measure`, `A ${ev.mins}-minute fight at the pace you hit.`);
         break;
       case 'nmWithdrew': // (1.9.29)
-        hud.banner(`${ev.name} withdrew`, 'Nightmare is fought alone: with someone else here, the world is tier V.');
+        hud.banner(`${ev.name} withdrew`, 'Nightmare is fought alone: with someone else here, the world is as it is for everyone.');
         // (1.9.30) and why, in plain words, for anyone left wondering where their boss went
-        hud.hint(`Why did ${ev.name} leave? Nightmare is fought alone. Someone joined you on this map, so the Nightmare boss withdrew and the world here is tier V while you're together. To fight it on Nightmare, come back on your own (leave the party, or go to a map nobody else is on).`, 14);
+        hud.hint(`Why did ${ev.name} leave? Nightmare is fought alone. Someone joined you on this map, so the Nightmare boss withdrew and the world here is the standard one while you're together. To fight it on Nightmare, come back on your own (leave the party, or go to a map nobody else is on).`, 14);
         break;
       case 'keepTribute': // (1.9.36)
         if (ev.none) hud.feedText('The keep is too small to pay a tribute yet.');
@@ -9970,7 +9942,7 @@ function start(hot = {}) {
         hud.hint(`${ev.name}'s Remnant only answers once you have beaten it three times.`, 4);
         break;
       case 'wildsLocked':
-        hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
+        hud.hint(`${ev.name || 'The Shattered Wilds'} opens once The Unmade has fallen, at the top of the Starfall.`, 5);
         break;
       case 'tempo': // (1.51) the beat count by the hero's skills
         if (!ev.ally) {
@@ -10251,6 +10223,14 @@ function start(hot = {}) {
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
           const over = MAPS[world.map.id].level - world.player.level;
           if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name}: its enemies are ${over} or more levels above you. They hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
+        }
+        // (1.89) a place past The Unmade that is more perilous than anything this hero has beaten yet: said once each visit to the game
+        if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && MAPS[world.map.id].fromTier && world.worldTier() <= MAX_TIER) {
+          const t = mapTier(world.map.id), T = TIERS[t], id = world.map.id;
+          if (T && t > world.heroReach(world.player) && !perilTold.has(id)) {
+            perilTold.add(id);
+            later(1500, () => hud.hint(`${world.map.name} is ${tierLabel(t)}: its enemies have ${T.hp}× the health and ${T.dmg}× the damage of the road's at level ${CONFIG.MAX_LEVEL}, and pay ${T.loot}× the loot. It is the same for everyone here.`, 10));
+          }
         }
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
         if (world.map && world.map.id === 'glade' && !world.questState('l_wake')) later(2200, () => playMoment('arrive:glade')); // (1.7) the first time through the crack

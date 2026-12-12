@@ -92,7 +92,7 @@ export const MAPS = {
   // The Wilds (0.33): one big open map for world tier II and up (so always level 100), with a bit of
   // every late region in it, more events, thieves, Storied enemies and merchants. Only by the Waygate.
   wilds: {
-    name: 'The Shattered Wilds', theme: 'volcano', radius: 92, level: 90, levelSpan: 9, wilds: true, fromTier: 2,
+    name: 'The Shattered Wilds', theme: 'volcano', radius: 92, level: 90, levelSpan: 9, wilds: true, fromTier: 2, tier: 4,
     blurb: 'Huge and restless: world events, Wishthieves, Storied enemies and the merchant turn up far more often',
     roster: { wraith: 3, knight: 3, golem: 2, shaman: 2, wolf: 2, scarab: 2, sporecap: 2, imp: 2 }, spawns: 56, trees: 110, rocks: 80,
     portals: [{ to: 'town', angle: 0 }, { to: 'spire', angle: Math.PI }],
@@ -100,7 +100,7 @@ export const MAPS = {
   // Act II (0.39): the Queen's city under the Dunes, held up by star-glass. By the Waygate only,
   // once Wren has told you about it (quest 'w') and from world tier II (so level 100).
   asterfell: {
-    name: 'Asterfell', theme: 'glass', radius: 62, level: 90, levelSpan: 9, fromTier: 2, unlock: 'w',
+    name: 'Asterfell', theme: 'glass', radius: 62, level: 90, levelSpan: 9, fromTier: 2, tier: 2, unlock: 'w',
     blurb: "The Queen's city under the Dunes, still celebrating your naming day",
     roster: { glassbound: 4, courtguard: 3, wishling: 2, knight: 2, wraith: 1 }, spawns: 32, trees: 40, rocks: 30, houses: 22,
     boss: 'herald', // in the Frozen Court, the middle of the city (0.40)
@@ -108,7 +108,7 @@ export const MAPS = {
   },
   // The Starwell (0.40): the round chamber where the star came down. Only the Asker is here.
   starwell: {
-    name: 'The Starwell', theme: 'glass', radius: 30, level: 90, levelSpan: 9, fromTier: 2, unlock: 'court', song: 'starwell', bossOnly: true,
+    name: 'The Starwell', theme: 'glass', radius: 30, level: 90, levelSpan: 9, fromTier: 2, tier: 3, unlock: 'court', song: 'starwell', bossOnly: true,
     blurb: 'Where the star came down. It will ask you what you want',
     roster: {}, spawns: 0, trees: 14, rocks: 10, boss: 'asker',
     portals: [{ to: 'town', angle: 0 }, { to: 'sanctum', angle: Math.PI }],
@@ -437,7 +437,23 @@ export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8],
  * (1.41) The Deep's five are moved too. Still to move: Caelum's four (roads; their Granted stand in the road's arena).
  */
 /**
- * (1.87) A road everyone shares on the server (in channels, by world tier): not a safe place, a boss's own room, the
+ * (1.89) How strong a place is. Ko Ko, 12 December 2026: "i don't believe in the world tier system anymore, as it gets
+ * in the way of natural interaction between player (world 5 players may not be in the same map as world 1). feel free
+ * to delete that system." Nobody chooses a World Tier any more: a place is as hard as it is, the same for everyone
+ * there. The road and its side and danger maps are 1 (their own levels). Past The Unmade, every enemy is level 100
+ * and the place's own strength (endgame.js TIERS: health, damage, pace, loot) says how hard: Asterfell 2, the
+ * Starwell 3, the Shattered Wilds 4, and Caelum, the Deep and Lacuna 5, as they always were. On screen it is the
+ * place's Peril (endgame.js tierLabel). `fromTier` on a map now only means it opens once The Unmade has fallen.
+ */
+export function mapTier(id) {
+  const m = MAPS[id];
+  if (!m) return 1;
+  if (m.deep || m.caelum) return 5;
+  return m.tier || m.minTier || 1;
+}
+
+/**
+ * (1.87) A road everyone shares on the server (in channels): not a safe place, a boss's own room, the
  * Deep, or a map with its boss standing in it (Caelum's arenas). See net/shards.js keyFor.
  */
 export function sharedRoad(id) {
@@ -469,7 +485,7 @@ for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
     roster: {}, spawns: 0, trees: Math.min(10, P.trees >> 2), rocks: Math.min(14, P.rocks >> 1), boss: P.boss,
     portals: [{ to: parent, angle: Math.PI }],
   };
-  for (const k of ['fromTier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth)
+  for (const k of ['fromTier', 'tier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth)
   P.lair = id;
   P.lairBoss = P.boss;
   P.boss = null;

@@ -142,7 +142,7 @@ check('every enemy on the road has a page', ['grunt', 'spitter', 'brute', 'stalk
   const unmade = C.spoilsHtml(b, 'boss3', { tier: 1 });
   check('the Unmade: an Immortal on the first kill, 5% after', /first one <span[^>]*>Immortal<\/span> for certain/.test(unmade) && /Immortal 5%/.test(unmade), unmade.slice(0, 200));
   check('a Remnant\'s Immortal is not named until you have met it', !unmade.includes('Unwished') && (b.rem.boss3 = 1, C.spoilsHtml(b, 'boss3', {}).includes('The Unwished Crown')));
-  check('the Deep is always read as world tier V', /tier V/.test(C.spoilsHtml(b, 'ashwalker', { tier: 1 })));
+  check('the Deep is always read as Peril V', /Peril V/.test(C.spoilsHtml(b, 'ashwalker', { tier: 1 })));
   check('a summoned shade leaves nothing', /Nothing/.test(C.spoilsHtml(b, 'oathshade', {})));
   check('a grunt drops gear a fifth of the time on tier I', /Gear<\/th><td>20% of kills/.test(C.spoilsHtml(b, 'grunt', { tier: 1 })));
 }

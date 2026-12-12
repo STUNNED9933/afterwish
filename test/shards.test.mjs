@@ -224,23 +224,27 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
 }
 
 
-// (0.61.3) A shared Haven: each hero's world tier is their own, in their snapshots and at the Waygate
+// (0.61.3) A shared Haven: each hero's choice is their own, in their snapshots and at the Waygate. (1.89) The only
+// choice left is Nightmare: World Tiers II to V cannot be chosen.
 {
   const box = new Map();
   const sv = new ServerWorld({ send: (c, m) => box.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', seed: 17 });
   const mk = (name, save) => { const k = { name }; box.set(k, []); sv.message(k, hello(name, 'warrior', { save })); return k; };
   const pidOf = (k) => box.get(k).find((m) => m.t === 'welcome').pid;
   const low = geared('warrior', 100, 4); low.tierMax = 1; low.worldTier = 1;
-  const high = geared('warrior', 100, 4); high.tierMax = 4; high.worldTier = 1;
+  const high = geared('warrior', 100, 4); high.tierMax = 6; high.worldTier = 1;
   const a = mk('Low', low), b = mk('High', high);
   sv.message(b, { t: 'cmd', cmd: { type: 'setTier', tier: 3 } });
   for (let i = 0; i < 8; i++) sv.tick();
+  check('(1.89) a World Tier cannot be chosen any more', sv.players.get(pidOf(b)).copy.world.as(sv.players.get(pidOf(b)).copy.world.heroByPid(pidOf(b)), (p) => p.worldTier) === 1);
+  sv.message(b, { t: 'cmd', cmd: { type: 'setTier', tier: 6 } });
+  for (let i = 0; i < 8; i++) sv.tick();
   const lastSnap = (k) => box.get(k).filter((m) => m.t === 'snap' && m.tier).pop();
   const pa = sv.players.get(pidOf(a)), pb = sv.players.get(pidOf(b));
-  check('two heroes on different tiers share one Haven', pa.copy === pb.copy);
-  check("each one's updates carry their own world tier", lastSnap(b) && lastSnap(b).tier === 3 && lastSnap(a) && lastSnap(a).tier === 1, `${lastSnap(a) && lastSnap(a).tier} / ${lastSnap(b) && lastSnap(b).tier}`);
+  check('one on Nightmare and one not share one Haven', pa.copy === pb.copy);
+  check("each one's updates carry their own choice", lastSnap(b) && lastSnap(b).tier === 6 && lastSnap(a) && lastSnap(a).tier === 1, `${lastSnap(a) && lastSnap(a).tier} / ${lastSnap(b) && lastSnap(b).tier}`);
   const w = pb.copy.world;
-  check('...and the server reads each one as their own (the Wilds open for one, not the other)', w.as(w.heroByPid(pidOf(b)), () => w.worldTier()) === 3 && w.as(w.heroByPid(pidOf(a)), () => w.worldTier()) === 1);
+  check('...and the server reads each one as their own', w.as(w.heroByPid(pidOf(b)), () => w.worldTier()) === 6 && w.as(w.heroByPid(pidOf(a)), () => w.worldTier()) === 1);
 }
 
 // (0.59) The Echo Ring on the server world: a run of your own, spoils and all

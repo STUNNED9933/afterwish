@@ -31,7 +31,7 @@ const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
 const HUBS = ['town', 'verge', 'sunmere']; // (1.7) and Lacuna's town
 /**
  * (1.87) Ko Ko: "accidental meetings and sending party requests to those you meet is what makes the game fun". The road
- * maps are shared, as Haven is: everyone on the same map, world tier and New Game+ is in one copy of it, a channel of up
+ * maps are shared, as Haven is: everyone on the same map (and New Game+) is in one copy of it, a channel of up
  * to `cap` heroes (the fullest with room first, so people meet; a party kept together). Bosses' rooms, the Deep, rifts,
  * delves, the Echo Ring and the Wishkeep stay a party's own, and so does Nightmare (fought alone). `echoEvery`: how often
  * (steps) a hero is told who walks the same map in another channel or tier (seen as echoes, up to `echoes`). A wild
@@ -43,12 +43,14 @@ export const FIELD = { cap: 8, echoEvery: 45, echoes: 6, eventGap: 120, eventFor
 export function fieldMap(id) {
   return sharedRoad(id) && id !== KEEP.map;
 }
-/** (1.87) A save's world tier and New Game+ (what a shared map's enemies are made for), or null: Nightmare, its own. */
+/**
+ * (1.87) What a shared map's enemies are made for: a save's New Game+ (or null: on Nightmare, a copy of its own).
+ * (1.89) World Tiers are gone, so everyone not on Nightmare shares: a place's strength is the place's.
+ */
 export function fieldBand(save) {
-  const tier = Math.max(1, Math.floor(Number(save && save.worldTier) || 1));
-  if (tier >= NIGHTMARE_TIER) return null;
+  if (Math.floor(Number(save && save.worldTier) || 1) >= NIGHTMARE_TIER) return null;
   const ng = Math.max(0, Math.floor(Number(save && save.rebirth && save.rebirth.ng) || 0));
-  return { tier, ng };
+  return { tier: 1, ng };
 }
 /**
  * (1.87) Looking for a party: a player says where and what for (chosen from these, no free text: there is no moderation
@@ -417,7 +419,7 @@ export class ServerWorld {
     if (!this.copies.has(base)) return base;
     for (let i = 2; ; i++) if (!this.copies.has(base + '#' + i)) return base + '#' + i;
   }
-  /** (1.87) A player's world tier and New Game+ as they stand now (which shared roads they would walk into). */
+  /** (1.87) A player's band (New Game+, or none on Nightmare) as they stand now (which shared roads they would walk into). */
   bandNow(o) {
     const w = o.copy && o.copy.world, h = w && w.heroByPid(o.pid), p = h && (h === w.cur ? w.player : h.player);
     return p ? fieldBand({ worldTier: p.worldTier, rebirth: p.rebirth }) : null;
@@ -425,7 +427,7 @@ export class ServerWorld {
 
   /**
    * (1.87) A wild dragon about to land, or a Breach opened, on a shared road: everyone else who could walk into it (the
-   * same tier and New Game+) is told, with a way there; for a while, that channel is the one travellers arrive in.
+   * same New Game+, not on Nightmare; (1.89) and past The Unmade, where the place is) is told, with a way there; for a while, that channel is the one travellers arrive in.
    */
   worldEvent(copy, ev) {
     copy.eventUntil = this.ticks + FIELD.eventFor / CONFIG.TICK;
@@ -438,6 +440,10 @@ export class ServerWorld {
       if (o.alone || !o.copy || o.copy === copy) continue;
       const b = this.bandNow(o);
       if (!b || `${b.tier}.${b.ng}` !== band) continue;
+      if (MAPS[map].fromTier) { // (1.89) a place past The Unmade: only to those it is open to
+        const ow = o.copy.world, oh = ow.heroByPid(o.pid), op = oh && (oh === ow.cur ? ow.player : oh.player);
+        if (!op || !ow.northOpen(op)) continue;
+      }
       this.send(o.conn, { t: 'worldEvent', kind: ev.type === 'wyrmComing' ? 'wyrm' : 'breach', text, map });
     }
   }
@@ -451,7 +457,7 @@ export class ServerWorld {
     for (const c of this.copies.values()) {
       const ch = this.channelOf(c.key);
       if (!ch) continue;
-      const w = c.world, tier = w.fixTier || 1;
+      const w = c.world, tier = 1;
       for (const h of w.heroes) {
         const p = h === w.cur ? w.player : h.player;
         if (!p || p.dead || p.hideT > 0) continue;
@@ -567,10 +573,9 @@ export class ServerWorld {
       copy = { key, world: w, map: to };
       w.travelHook = (h, dest, src, ex) => this.moves.push({ pid: h.pid, copy, to: dest, from: src, extra: ex });
       if (this.channelOf(key)) {
-        // (1.87) a shared road map: strangers meet here; its tier and New Game+ are the key's, whoever came first
+        // (1.87) a shared road map: strangers meet here; its New Game+ is the key's, whoever came first
         const band = fieldBand(hello.save);
         w.shared = true;
-        w.fixTier = band.tier;
         w.fixNg = band.ng;
       } else if (this.isHaven(key)) w.shared = true; // (1.87) Haven and the Verge: strangers too
       if (extra && extra.rift) w.startRift(extra.rift);

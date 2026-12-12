@@ -115,7 +115,7 @@ import { FORMS, FORM, FINALE } from '../sim/forms.js'; // (1.14)
 
 import { QUESTS, NPCS, SIGNS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
-import { MAPS, waygateName } from '../sim/maps.js';
+import { MAPS, waygateName, mapTier } from '../sim/maps.js';
 import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
@@ -273,8 +273,8 @@ export function rankPips(rank) {
 }
 
 export function goalText(q, tier = 0) {
-  const t = q.perTier && tier && TIERS[tier] ? ` on ${tierLabel(tier).replace('World Tier', 'world tier')}` : ''; // (0.58)
-  return goalWords(q) + t;
+  void tier; // (1.89) once per World Tier it said which; there are none to say now
+  return goalWords(q);
 }
 function goalWords(q) {
   const g = q.goal;
@@ -1390,7 +1390,7 @@ export class Hud {
         let pips = '';
         for (let i = 0; i < 5; i++) pips += `<i class="${i < Math.round(inBand * 5) ? 'on' : ''}"></i>`;
         el.innerHTML = `<div class="nm-crest"><span class="nm-num">${R.rank}</span></div><div class="nm-crest-text"><b>${R.band.name}</b><small>${boss.nmWager > 0 && boss.nmMeasured > 0 ? `Measured rank ${nightmareRank(boss.nmMeasured).rank} · fighting at ${R.rank} (wagered +${boss.nmWager})` : `Nightmare rank ${R.rank} · ×${Math.round(boss.nmMult).toLocaleString()} its tier V health`}</small><span class="nm-pips">${pips}</span></div>`;
-        el.title = `Rank ${R.rank}: this one has about ${Math.round(boss.nmMult).toLocaleString()} times the health it has on World Tier V, sized to how hard you hit bosses. Every ten ranks is ten times the health, and ten times the Essence for the whole fight.${boss.nmWager > 0 ? ` You wagered ${boss.nmWager} ranks above your measure: it hits ${Math.round(boss.nmWager * 3)}% harder, and pays Wishglass when it falls.` : ''}${R.next ? ` ${R.next.name} starts at rank ${R.next.at}.` : ''}`;
+        el.title = `Rank ${R.rank}: this one has about ${Math.round(boss.nmMult).toLocaleString()} times the health it has at Peril V (Caelum's and the Deep's), sized to how hard you hit bosses. Every ten ranks is ten times the health, and ten times the Essence for the whole fight.${boss.nmWager > 0 ? ` You wagered ${boss.nmWager} ranks above your measure: it hits ${Math.round(boss.nmWager * 3)}% harder, and pays Wishglass when it falls.` : ''}${R.next ? ` ${R.next.name} starts at rank ${R.next.at}.` : ''}`;
         if (was === 'measuring' || was === '' || was == null) {
           el.classList.remove('reveal');
           void el.offsetWidth; // (restart the animation)
@@ -1419,7 +1419,6 @@ export class Hud {
       if (!want) continue;
       if (g.map && !(world.map && world.map.id === g.map)) continue;
       if (g.boss && world.mode !== 'explore') continue;
-      if (q.perTier && st.tier && world.worldTier && world.worldTier() !== st.tier) continue;
       const need = world.questNeed(q);
       (out[want] = out[want] || []).push(`${q.name}${need > 1 ? `: ${st.n}/${need}` : ''}`);
     }
@@ -1790,6 +1789,11 @@ export class Hud {
             lv.textContent = `${M.danger ? 'Danger · ' : ''}Lv ${M.level} to ${M.level + M.levelSpan}`;
             el.appendChild(lv);
             if (M.danger) el.classList.add('danger');
+          } else if (M && M.fromTier && !M.safe && !(world.worldTier && world.worldTier() === NIGHTMARE_TIER_HUD)) {
+            // (1.89) a place past The Unmade: level 100, and how perilous (its own strength, the same for everyone)
+            lv = document.createElement('small');
+            lv.textContent = `Lv ${CONFIG.MAX_LEVEL} · ${tierLabel(mapTier(to))}`;
+            el.appendChild(lv);
           }
           this.worldUi.appendChild(el);
           this.portalLabels.push({ el, gate, to, sealed: null, lv });
@@ -2621,7 +2625,7 @@ export class Hud {
       if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, job: me.spec && me.job && me.job[me.spec] && !world.trial ? me.spec : undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
     }
     // (1.87) echoes: this map, another channel or tier (faint, and named so you can find them)
-    if (world.mode === 'explore' && world.map && renderer.echoMap === world.map.id) for (const e of renderer.echoList || []) list.push({ pid: 'echo:' + e.pid, epid: e.pid, name: e.name, level: e.tier && world.worldTier && e.tier !== world.worldTier() ? `World Tier ${e.tier}` : e.ch ? `channel ${e.ch}` : 'elsewhere', echo: true, x: e.x, z: e.z, hp: 1, maxHp: 1, cls: e.cls });
+    if (world.mode === 'explore' && world.map && renderer.echoMap === world.map.id) for (const e of renderer.echoList || []) list.push({ pid: 'echo:' + e.pid, epid: e.pid, name: e.name, level: e.ch ? `channel ${e.ch}` : 'elsewhere', echo: true, x: e.x, z: e.z, hp: 1, maxHp: 1, cls: e.cls });
     const bossNear = list.length > 0 && world.enemies.some((e) => e.def.boss && !e.dead && Math.hypot(e.x - me.x, e.z - me.z) < 30);
     document.body.classList.toggle('tags-bossing', bossNear);
     // (1.21) in a fight, the tags step back (fainter) so the fight reads; near a boss they shrink as well (above)

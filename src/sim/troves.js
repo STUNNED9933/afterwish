@@ -317,7 +317,7 @@ export const troveMethods = {
   troveTracked(p = this.player) {
     const C = this.troveOf(p);
     if (!C) return null;
-    const tier = this.worldTier ? this.worldTier() : 1, I = troveItem(C.spec, C.st.track);
+    const tier = this.heroReach ? this.heroReach() : 1, I = troveItem(C.spec, C.st.track);
     if (I && (I.tier || 1) <= tier && !C.st.got[I.id]) return I;
     return trovesHere(C.spec, null, tier, C.st)[0] || null;
   },
@@ -336,7 +336,7 @@ export const troveMethods = {
   troveKill(e) {
     const p = this.player;
     if (!this.troveHunting(p) || e.trove || e.def.dummy || e.wyrmId || e.summoner != null) return;
-    const C = this.troveOf(p), W = WAYS[C.T.method], mid = this.map.id, tier = this.worldTier ? this.worldTier() : 1;
+    const C = this.troveOf(p), W = WAYS[C.T.method], mid = this.map.id, tier = this.heroReach ? this.heroReach() : 1;
     const T = this.troveTracked(p);
     if (T) C.st.sign = Math.min(1, (C.st.sign || 0) + troveRate(T, mid) / TROVE.signs[T.rarity]);
     const r = this.rng();
@@ -644,7 +644,7 @@ export const troveMethods = {
       return;
     }
     if (sd) return;
-    const T = this.troveTracked(p), tier = this.worldTier ? this.worldTier() : 1, mid = this.map.id;
+    const T = this.troveTracked(p), tier = this.heroReach ? this.heroReach() : 1, mid = this.map.id;
     let pick = null;
     if (T && C.st.sign >= 1) pick = T;
     else { let acc = 0; for (const I of trovesHere(C.spec, mid, tier, C.st)) { acc += troveRate(I, mid) / TROVE_ODDS[I.rarity]; if (r < acc) { pick = I; break; } } }
@@ -663,7 +663,7 @@ export const troveMethods = {
     if (sd.n < this.troveGrowNeed(sd)) return;
     // picked: sometimes it blooms one rarer than its seed (one not yet found, that can be met here)
     let I = troveItem(C.spec, sd.id);
-    const tier = this.worldTier ? this.worldTier() : 1;
+    const tier = this.heroReach ? this.heroReach() : 1;
     if (this.rng() < W.up) { const up = C.T.items.find((J) => J.rarity === I.rarity + 1 && !C.st.got[J.id] && (J.tier || 1) <= tier); if (up) I = up; }
     C.st.seed = null;
     this.troveWin(sd.x, sd.z, I.id);
@@ -696,7 +696,7 @@ export const troveMethods = {
     if (p.troveDigT < W.dig) return;
     p.troveDigT = 0;
     // the dice: two of them; the sum decides the rarity, doubles one higher (the Immortal only on World Tier III+)
-    const tier = this.worldTier ? this.worldTier() : 1, d1 = 1 + Math.floor(this.rng() * 6), d2 = 1 + Math.floor(this.rng() * 6), sum = d1 + d2;
+    const tier = this.heroReach ? this.heroReach() : 1, d1 = 1 + Math.floor(this.rng() * 6), d2 = 1 + Math.floor(this.rng() * 6), sum = d1 + d2;
     let rar = sum >= 12 ? 3 : sum >= 10 ? 2 : sum >= 7 ? 1 : 0;
     if (d1 === d2) rar = Math.min(tier >= 3 ? 4 : 3, rar + 1);
     let I = X.id ? troveItem(C.spec, X.id) : null;

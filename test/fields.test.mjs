@@ -33,11 +33,12 @@ const a = join('warrior'), b = join('mage'), c = join('archer');
 go(a, 'hollow'); go(b, 'hollow'); go(c, 'hollow');
 run(3);
 ok(copyOf(a) === copyOf(b) && copyOf(b) === copyOf(c) && copyOf(a).key === 'hollow@1.0' && copyOf(a).world.shared, 'three strangers on the same map and tier share one copy', copyOf(a).key);
+// (1.89) World Tiers are gone: a hero whose save still says "tier II" walks the same road as everyone else
 const t2 = join('rogue', { worldTier: 2, tierMax: 2 });
 go(t2, 'hollow');
 run(3);
-ok(copyOf(t2).key === 'hollow@2.0' && copyOf(t2) !== copyOf(a), 'a hero on another world tier has a copy of that tier', copyOf(t2).key);
-ok(copyOf(t2).world.worldTier() === 2 && copyOf(a).world.worldTier() === 1, 'each copy\'s enemies are made for its own tier');
+ok(copyOf(t2).key === 'hollow@1.0' && copyOf(t2) === copyOf(a), 'a hero whose save was on World Tier II shares the same copy (there are no tiers to split by)', copyOf(t2).key);
+ok(copyOf(t2).world.worldTier() === 1 && pl(t2) && copyOf(t2).world.as(copyOf(t2).world.heroByPid(t2.pid), (p) => p.worldTier) === 1, 'the road is as strong as it is, and the old choice is let go');
 const nm = join('rogue', { worldTier: 6, tierMax: 6 });
 go(nm, 'hollow');
 run(3);
@@ -96,7 +97,7 @@ ok(last(crowd[FIELD.cap].c, 'roster').players.find((x) => x.pid === crowd[FIELD.
 // a stranger leaving: the copy carries on, on its tier
 const F = copyOf(crowd[0]);
 sw.move(pl(crowd[0]), 'town', 'fen', null); run(2);
-ok(F.world.worldTier() === 1 && F.world.fixTier === 1 && F.world.heroes.length === FIELD.cap - 1, 'the first hero leaving changes nothing for the rest');
+ok(F.world.worldTier() === 1 && F.world.heroes.length === FIELD.cap - 1, 'the first hero leaving changes nothing for the rest');
 
 // echoes: channel 2 sees channel 1, faint (and channel 1 sees channel 2)
 for (let i = 0; i < FIELD.echoEvery; i++) sw.tick();
@@ -109,13 +110,13 @@ ok(!last(a.c, 'echoes') || last(a.c, 'echoes').list.every((e) => e.pid !== lone.
 // a world event: told to whoever could walk into it, and its channel is where travellers arrive
 const C2 = copyOf(lone);
 const far = join('mage'); // in Haven, tier I: could walk into it
-const other = join('mage', { worldTier: 3, tierMax: 3 }); // tier III: could not
+const other = join('mage', { worldTier: 6, tierMax: 6 }); // on Nightmare (a world of their own): could not
 run(1);
 C2.world.emit('breachStart', { x: 0, z: 0, lv: 1, secs: 60, twists: [], n: 5 });
 run(1);
 const call = last(far.c, 'worldEvent');
 ok(call && call.map === 'fen' && /Breach/.test(call.text) && /channel 2/.test(call.text), 'a Breach on a shared road is told to someone who could go', call && call.text);
-ok(!last(other.c, 'worldEvent'), '...not to someone on another World Tier');
+ok(!last(other.c, 'worldEvent'), '...not to someone on Nightmare');
 ok(!last(lone.c, 'worldEvent'), '...nor to those already there');
 sw.move(pl(crowd[2]), 'town', 'fen', null); run(1); // room in channel 1 again
 go(far, 'fen'); run(2);

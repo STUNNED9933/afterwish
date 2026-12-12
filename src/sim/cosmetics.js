@@ -7,7 +7,7 @@ export const GLOWS = {
   void: { name: 'Voidlight', color: 0xa64bff, how: 'Sometimes dropped by the Remnant of The Unmade' },
   rift: { name: 'Riftfire', color: 0x7fd8ff, how: 'Clear Echo Rift tier 10' },
   gold: { name: "Thief's Gold", color: 0xffd27a, how: 'Catch 10 Wishthieves' },
-  star: { name: 'Afterwish', color: 0xfff2c0, how: 'Beat The Unmade on world tier V' },
+  star: { name: 'Afterwish', color: 0xfff2c0, how: 'Beat The Unmade again, once The Asker has fallen' },
   // Rebirth (0.43)
   dawn: { name: 'Second Dawn', color: 0xff9e7a, how: 'Be reborn once' },
   thrice: { name: 'Twice Wished', color: 0x8fd4ff, how: 'Be reborn once' }, // (1.81) with Second Dawn (was three times)

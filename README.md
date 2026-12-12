@@ -160,6 +160,41 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### World Tiers are gone: a place is as hard as it is, for everyone (1.89)
+
+Ko Ko: "i don't believe in the world tier system anymore, as it gets in the way of natural interaction between player
+(world 5 players may not be in the same map as world 1). feel free to delete that system". The second release of the
+world map redesign.
+- **Nothing to choose.** The Waygate's World Tier I to V buttons are gone, and with them the copies of every road
+  map on every tier. A place is as strong as it is (sim/maps.js `mapTier`), the same for everyone who walks into it:
+  the road to level 99 as it always was, then **Asterfell Peril II**, **the Starwell Peril III**, **the Shattered
+  Wilds Peril IV**, and **Caelum, the Deep and Lacuna Peril V**. The strengths themselves (health, damage, Doom,
+  pace, elites, loot) are the old tiers' numbers, unchanged, and are called Peril I to V.
+- **Everyone not on Nightmare shares the road.** A shared road no longer splits by tier (net/shards.js `fieldBand`),
+  so a veteran and a new hero in the Greenwood see each other. Asterfell and the Wilds are shared roads too.
+- **The Unmade's fall opens what lies past her** (it opened World Tier II): Asterfell, the Wilds, the Starwell, and
+  Breaches, which open in those places at the place's own strength. A banner says so once. A way into such a place
+  says "Lv 100 · Peril IV", the region map says it on hover, and the first time a hero walks into one more perilous
+  than anything they have beaten, a line says what that means.
+- **Nightmare stays, as the one thing chosen**: at the Waygate, Standard or Nightmare. Fought alone, everywhere, as
+  before. It opens once The Unmade and The Quiet have both fallen (it also asked for The Unmade on World Tier V).
+  With someone else on the map, the place is as it is for everyone.
+- **What asked for a higher World Tier asks how far past The Unmade a hero has come** (sim/endgame.js `reachOf`):
+  The Unmade, The Herald, The Asker, then The Cinder or one of Caelum's Granted. That gates the rarer wild dragons
+  and troves, the Starling, Ember Fox and Frost Hare, the Afterwish title, and what Come Home pays (once at each
+  step, where it was once on each tier). The Journal's "World Tier V" goal is "The way past The Unmade".
+- **The palace stair** under Asterfell keeps its five strengths: each one cleared opens the next, and it pays as the
+  strength it was entered at.
+- **Existing heroes keep everything.** A save's old tier choice is let go on loading; what it had opened stays open
+  (a hero who had reached tier IV counts as having come that far). Nothing is reset.
+- **What this changes at level 100, plainly.** The road no longer scales up to level 100 on a higher tier. Past The
+  Unmade the places to fight are Asterfell, the Starwell, the Wilds, Caelum and the Deep (and the whole road again,
+  alone, on Nightmare). That is fewer places than before until the regions above level 100 are built.
+- Ex Voto shows a thing's drops for where it lives (or on Nightmare); its events page lists what each Peril pays
+  and where that Peril is met.
+- Tests: test/tiers.test.mjs (33); the older checks that say "on tier III" ask for that strength through
+  test/helpers/tiers.mjs, which the game itself never uses.
+
 ### The world as a web: regions, a map in the Waygate, thirteen new maps, and a steadier climb (1.88)
 
 Ko Ko: "we should make a map system, rather than our super linear world so that the mmo feel can work ... more

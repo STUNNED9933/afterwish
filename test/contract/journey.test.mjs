@@ -55,16 +55,19 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   ok(p.quests.stones.s === 'active' && !!t && !!t.portal, `Other People's Words, Haven's glimmers read: the trail leads to a portal (it says ${JSON.stringify(t)})`);
 }
 
-// 4. A map that waits on a world tier says so, and the trail leads to the Waygate.
+// 4. (1.89) World Tiers are gone: a place past The Unmade waits on The Unmade and says so; once she has fallen the
+// trail leads there (it led to Haven's Waygate, to choose World Tier II).
 {
-  const s = lateSave('mage'); s.worldTier = 1; s.tierMax = 2;
+  const s = lateSave('mage'); s.worldTier = 1; s.tierMax = 1; s.bossKills = Object.assign({}, s.bossKills, { boss3: 0 });
   const w = new World({ seed: 4, mode: 'explore', cls: 'mage', save: s });
   const p = w.player;
   for (const id of ['road', 'husks', 'stones', 'path', 'gate', 'warden', 'pass', 'gardener', 'stair', 'unmade', 'w']) p.quests[id] = { s: 'done', n: 1 };
   w.command({ type: 'acceptQuest', id: 'sand' }); steps(w, 5);
-  const why = notReadyWhy(w, 'sand'), t = guideTarget(w, 'sand');
-  ok(p.quests.sand && /World Tier II/.test(why || '') && /Waygate/.test(why || ''), `Under the Sand on tier I says which tier, and where to choose it (it says "${why}")`);
-  ok(!!t, 'Under the Sand on tier I: the trail leads to the Waygate');
+  const why = notReadyWhy(w, 'sand');
+  ok(p.quests.sand && /The Unmade has fallen/.test(why || '') && !/Tier/.test(why || ''), `Under the Sand before The Unmade has fallen says what it waits on (it says "${why}")`);
+  p.bossKills.boss3 = 1;
+  const why2 = notReadyWhy(w, 'sand'), t = guideTarget(w, 'sand');
+  ok(!/Tier|Unmade/.test(why2 || '') && !!t, `Under the Sand once she has: nothing in the way, and the trail leads on (it says "${why2}", ${JSON.stringify(t)})`);
 }
 
 // 4b. (1.32) Wishstruck, the long shot: it falls when its turn comes, far above what falls there; never in a trial,

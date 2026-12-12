@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishkin stays put (1.81.1)
+
+Ko Ko: "the rabbit png can be dragged". A click that moved a little could pick up the title's Wishkin as a picture and
+drag it across the page. It can no longer be dragged; clicks still make it hop.
+
 ### Two rebirths max everything (1.81)
 
 Ko Ko: "improve the rebirth compensations greatly (make it at most 2 rebirth to max everything)". Everything rebirth

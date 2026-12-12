@@ -242,6 +242,8 @@ function start(hot = {}) {
   {
     const bun = document.querySelector('#title .lg-mascot');
     let hops = 0, lastHop = 0, airborne = false;
+    // (1.81.1) Ko Ko: "the rabbit png can be dragged": a press that moves a little picked the picture up instead of clicking
+    if (bun) for (const ev of ['dragstart', 'mousedown']) bun.addEventListener(ev, (e) => e.preventDefault());
     if (bun) bun.addEventListener('click', () => {
       // (1.79.2) Ko Ko: "only let players click the rabbit after it lands from a jump so it won't spazz out"
       if (airborne) return;

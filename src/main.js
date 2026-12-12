@@ -37,7 +37,7 @@ import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
-import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier } from './sim/maps.js';
+import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim/maps.js';
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
@@ -190,6 +190,53 @@ function start(hot = {}) {
       return r >= 1 && warm && warmedAll && shaders && quiet ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? 1 : 0.95) : 0.9);
     }, { min, max });
   };
+  // (1.96) Moving between maps without a loading screen. Ko Ko, 13 December 2026: "Can you make teleporting across
+  // various maps instant without a loading time every map players change? Maybe 1 big load going to each region. I
+  // want moving across maps to be instant just like maplestory".
+  // What the wait was: building a map's scenery takes about a tenth of a second; the rest (a second or more, every
+  // time, even back to a map just left) was the loading screen holding until every model was in, every shader
+  // compiled and the graphics card had gone quiet (1.52, 1.58: without it a new map hitched as those arrived).
+  // Now that is done once a region: arriving in a region not yet loaded this visit to the game, the loading screen
+  // stays up while the scenery of every map in the region is built once behind it (which loads their enemies' and
+  // people's models and compiles their shaders). After that, a map already loaded is shown at once, with no screen.
+  const warmMaps = new Set(); // maps whose models and shaders the graphics card already has
+  const warmWhy = { quick: 0, region: 0, single: 0 }; // (for the checks, and the Performance log)
+  /** Can this arrival skip the loading screen? */
+  const quickArrival = (map) => !!map && warmMaps.has(map.id) && !loading.open; // (its own models stay loaded once they are in; others still on their way do not hold it up)
+  /** The other maps of a map's region that a loading screen should take in while it is up. */
+  const regionRest = (map) => {
+    const rid = map && regionOf(map.id);
+    if (!rid || !REGIONS[rid]) return [];
+    return Object.keys(REGIONS[rid].maps).filter((id) => id !== map.id && !warmMaps.has(id) && MAPS[id] && id !== 'town'); // (Haven is built for who stands in it: it loads when walked into)
+  };
+  const nextFrame = () => new Promise((res) => requestAnimationFrame(res));
+  /**
+   * Behind the loading screen: build each other map of the region once, long enough for its models to be asked for
+   * and its shaders compiled, then leave the last word to `after` (which builds the map the hero is really on).
+   * Gives up quietly if the hero has moved on, or after `budget` ms: whatever was not reached loads when walked into.
+   */
+  async function warmRegion(target, after, budget = 6000) { // (a hero just arrived is safe for 8 seconds: sim/gates.js ARRIVE)
+    const rest = regionRest(target), t0 = performance.now(), done = [];
+    try {
+      for (let i = 0; i < rest.length; i++) {
+        if (world.map !== target || performance.now() - t0 > budget) break;
+        loading.set(0.05 + (0.6 * i) / rest.length);
+        let m = null;
+        try { m = buildMap(rest[i]); } catch { m = null; }
+        if (!m) continue;
+        renderer.setMap(m);
+        const job = renderer.warmScene ? renderer.warmScene() : null;
+        const t1 = performance.now();
+        while (job && job.pending && performance.now() - t1 < 2500) await nextFrame();
+        if (renderer.warmDraw) renderer.warmDraw();
+        await nextFrame();
+        done.push(rest[i]);
+        warmMaps.add(rest[i]); // its scenery has been built and its shaders compiled; a model still on its way shows when it is in
+      }
+    } catch (err) { console.warn('region load', err); }
+    if (world.map === target) after(done);
+  }
+
   const canvas = $('game');
   let renderer;
   try {
@@ -1143,7 +1190,7 @@ function start(hot = {}) {
     resetViews();
     sfx.unlock();
     setMode('play');
-    arrive(world.map ? world.map.name : 'Into the world'); // (1.5)
+    { const first = world.map; arrive(world.map ? world.map.name : 'Into the world').then(() => { if (first && world.map === first) warmMaps.add(first.id); }); } // (1.5); (1.96) and that map is loaded for the rest of the visit
     // (1.0) once the Wishkeep is open, the day starts there (Haven is a walk or the Waygate away)
     if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: KEEP.map });
     else hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10);
@@ -10528,21 +10575,37 @@ function start(hot = {}) {
           // (1.8.5) the loading screen first, and only once it is on screen the new map is built behind it (building
           // takes a moment: before, that moment showed the old map frozen)
           const target = world.map, name = target.name;
-          loading.show(name, target.id); // (1.13.5) sometimes a painting of where you are going
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (world.map !== target) return; // moved on again meanwhile: that arrival builds its own
+          if (quickArrival(target)) {
+            // (1.96) a map this visit has already loaded: its scenery is built now (about a tenth of a second) and
+            // shown, with no screen
+            warmWhy.quick++;
             renderer.setMap(target);
-            renderer.reset();
-            renderer.camTarget.set(world.player.x, 0, world.player.z);
-            arrive(name, { min: 600, max: 6000 }); // and until its people can be drawn
-          }));
+            if (renderer.fightWarm) renderer.fightWarm(world);
+          } else {
+            const rest = regionRest(target), region = rest.length ? REGIONS[regionOf(target.id)] : null;
+            loading.show(region ? region.name : name, target.id); // (1.13.5) sometimes a painting of where you are going
+            const finish = (others = []) => {
+              if (world.map !== target) return; // moved on again meanwhile: that arrival builds its own
+              renderer.setMap(target);
+              renderer.reset();
+              renderer.camTarget.set(world.player.x, 0, world.player.z);
+              loading.title(name);
+              // and until its people (and, after a region's load, every map's) can be drawn
+              arrive(name, { min: 600, max: others.length ? 12000 : 6000 }).then(() => { if (world.map === target) warmMaps.add(target.id); });
+            };
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              if (world.map !== target) return;
+              if (rest.length) { warmWhy.region++; warmRegion(target, finish); } else { warmWhy.single++; finish(); }
+            }));
+          }
         } else {
           if (!renderer.exploreGroup.visible) renderer.setEnvironment('explore');
           // (1.5) people here who have not loaded yet: the loading screen until they can be drawn (not a hitch per face)
           const name = world.map.name;
           // (1.52) Ko Ko: "it still lags on entering new map. please add loading screen even when swapping 1 map": always,
-          // and nothing is shown until everything on it has been drawn once behind the screen (arrive)
-          if (!loading.open) arrive(name, { min: 600, max: 6000 });
+          // and nothing is shown until everything on it has been drawn once behind the screen (arrive); (1.96) unless
+          // this visit has already loaded it
+          if (!loading.open && !quickArrival(world.map)) { const here = world.map; arrive(name, { min: 600, max: 6000 }).then(() => { if (world.map === here) warmMaps.add(here.id); }); }
         }
         renderer.reset();
         renderer.camTarget.set(p.x, 0, p.z);
@@ -10987,6 +11050,7 @@ function start(hot = {}) {
       return mode;
     },
     renderer,
+    get warm() { return { maps: [...warmMaps], why: { ...warmWhy } }; }, // (1.96) for tests: which maps are loaded, and how arrivals went
     opening, // (1.73) for tests: its step
     sfx, // (0.93) for tests
     act: (c) => applyNow(c), // (0.61.1) a command as the game's own buttons send it (tests, the console)

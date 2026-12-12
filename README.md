@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One load a region, then no loading screen between maps (1.96)
+
+Ko Ko: "Can you make teleporting across various maps instant without a loading time every map players change? Maybe 1
+big load going to each region. I want moving across maps to be instant just like maplestory".
+- **What the wait was.** Building a map's scenery takes about a tenth of a second. The rest, a second or more on
+  every map change (even back to the map just left), was the loading screen holding until every model was in, every
+  shader compiled and the graphics card had gone quiet. That hold was added in 1.52 and 1.58 because without it a
+  new map hitched while those arrived.
+- **Now that is done once a region.** Arriving in a region not yet loaded this visit, one loading screen (titled
+  with the region) stays up while the scenery of every map in the region is built once behind it: the town, the
+  roads, the side map and the danger map. That asks for their enemies' and people's models and compiles their
+  shaders. It takes at most 6 seconds on top of the usual load (a hero just arrived is safe for 8); on a slow
+  machine whatever was not reached is taken in by the region's next loading screen.
+- **After that, a map already loaded is shown at once, with no screen**: its scenery is built in the same frame.
+  That covers every map of a loaded region, Haven once it has been stood in, and going back to any earlier region.
+- Places outside the seven regions (the Wishkeep, the Deep, Lacuna, rifts) load one at a time as before, and are
+  then also shown at once when come back to.
+- The same on the server world (test/server-world.py, 21 checks: the Greenwood loads once; walking back into it
+  shows no loading screen).
+- Measured here on a slow test machine with no graphics card: the Frostfall region's one load, then 7 map changes
+  in a row with no screen, each a 30 to 100 ms scenery build. Before, each of those was a loading screen.
+- Not changed: how long the first load of the game takes.
+
 ### A field boss for each region that had no boss (1.95)
 
 The road to 100 has three bosses (the Warden at 38, the Gardener at 68, The Unmade at 98) and four regions with

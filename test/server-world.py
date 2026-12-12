@@ -114,6 +114,25 @@ with sync_playwright() as pw:
     check('1.31.5, 1.91 (server): a hand-in in Haven takes a level-9 hero to 10', lv0 == 9 and lv1 >= 10 and not had, [lv0, lv1, had])
     check('1.31.5 (server): the instructor stands by the well at once', r.evaluate("() => game.world.obstacles.some(o => o.id === 'm_rogue')"), r.evaluate("() => game.world.obstacles.filter(o => o.kind === 'npc').map(o => o.id).join()"))
     r.screenshot(path=str(out / '05-instructor.png'))
+    # (1.96) Moving between maps: the first walk into a region loads the whole region behind one loading screen; after
+    # that a map already loaded is shown with no screen at all (on the server too, where Ko Ko plays).
+    WALK = "(to) => { const g = game.world.map.portals.find((p) => p.to === to); game.world.command({ type: 'move', x: g.x, z: g.z }); }"
+    GONE = "() => document.getElementById('boot').classList.contains('gone')"
+    def walk(to):
+        r.evaluate(WALK, to)
+        r.wait_for_function("(to) => game.world.map.id === to && game.renderer.mapId === to", arg=to, timeout=40000)
+    walk('greenwood')
+    r.wait_for_function(GONE, timeout=90000); r.wait_for_timeout(600)
+    region = r.evaluate("() => game.warm")
+    check('1.96 (server): walking into the Greenwood loads the region once', region['why']['region'] >= 1 and all(m in region['maps'] for m in ['greenwood', 'thistledown', 'fen', 'oldgrowth']), region)
+    walk('town')
+    r.wait_for_function(GONE, timeout=90000); r.wait_for_timeout(600)
+    r.evaluate("() => { window.__boot = 0; const t = () => { if (!document.getElementById('boot').classList.contains('gone')) window.__boot++; requestAnimationFrame(t); }; t(); }")
+    q0 = r.evaluate("() => game.warm.why.quick")
+    walk('greenwood'); r.wait_for_timeout(1200)
+    seen = r.evaluate("() => window.__boot")
+    check('1.96 (server): back into a map already loaded, there is no loading screen', seen == 0 and r.evaluate("() => game.warm.why.quick") == q0 + 1 and r.evaluate("() => game.world.enemies.length") > 3, [seen, r.evaluate("() => game.warm.why")])
+    r.screenshot(path=str(out / '06-quick-map.png'))
     check('no errors in the pages', not errs)
     b.close()
 sys.exit(1 if fails else 0)

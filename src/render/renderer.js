@@ -364,6 +364,25 @@ function teleMaterial(shape, inner) {
 
 // (1.74.29) what is drawn of each small clickable thing, for picking (renderer.pickInteractable): its body from lo to hi
 // metres up, w metres to either side, and the ring at its foot (foot metres)
+// (1.81.2) Ko Ko: "clicking on the track near the black tree opens the field (similar everywhere else). can we greatly
+// improve all the movement command inputs". The keep's works were picked as a post 6 m tall and 3 m round at their
+// centre: flat on the ground, a field still caught every click on the ground drawn above it on screen (the track past
+// it). Now a work is picked by its own ground (its plot, in its own turned frame, as drawn below) and, for the mine, its
+// mound; a hall's building by a real cylinder the building's size, not a post with round ends larger than it.
+const WORKS_FOOT = { mine: { x: 4.2, z0: -6.9, z1: 2.1, mound: { z: -2.8, r: 3.4, h: 3.2 } }, fields: { x: 3.6, z0: -4.1, z1: 1.4 } };
+/** Does the ray pass through an upright cylinder (centre cx, cz; radius r; from y0 up to y1)? */
+function rayCylinder(ray, cx, cz, r, y0, y1) {
+  const ox = ray.origin.x - cx, oz = ray.origin.z - cz, dx = ray.direction.x, dz = ray.direction.z, dy = ray.direction.y;
+  const a = dx * dx + dz * dz, b = 2 * (ox * dx + oz * dz), c = ox * ox + oz * oz - r * r;
+  const yAt = (t) => ray.origin.y + dy * t;
+  if (a < 1e-9) return c <= 0; // looking straight down: inside its circle
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return false;
+  const q = Math.sqrt(disc), t0 = (-b - q) / (2 * a), t1 = (-b + q) / (2 * a);
+  // inside the infinite cylinder between t0 and t1: it is hit if any of that span is between y0 and y1
+  const ya = yAt(t0), yb = yAt(t1), lo = Math.min(ya, yb), hi = Math.max(ya, yb);
+  return t1 > 0 && hi >= y0 && lo <= y1;
+}
 const PICK_SHAPE = {
   sign: { lo: 0.75, hi: 2.0, w: 0.35, foot: 0.95 }, // a glimmer: the crystal floats at 1.35, its halo reaches 0.9 m
   npc: { lo: 0, hi: 1.95, w: 0.42, foot: 0.55 },
@@ -796,7 +815,13 @@ export class Renderer {
       timber.color.set(0x8a6a48);
     }
     g.add(houseFallback);
+    // (1.81.2) what is drawn for each of the keep's works and halls, by its id: picked by what is drawn (pickInteractable)
+    this.pickGroups = new Map();
+    const addToMap = g.add.bind(g);
+    let pickId = null;
+    g.add = (...objs) => { if (pickId) for (const ob of objs) if (ob && ob.isObject3D) this.pickGroups.set(pickId, (this.pickGroups.get(pickId) || []).concat(ob)); return addToMap(...objs); };
     for (const o of map.obstacles) {
+      pickId = o.kind === 'works' || o.kind === 'hall' ? o.id : null;
       if (o.kind === 'house') {
         houseList.push({ x: o.x, z: o.z, rot: -o.rot, sx: o.hw * 2 + 0.3, sz: o.hd * 2 + 0.3, o });
         const house = new THREE.Group();
@@ -1275,6 +1300,8 @@ export class Renderer {
         });
       }
     }
+    pickId = null;
+    g.add = addToMap; // (1.81.2)
 
     if (houseList.length) {
       // (0.99.3) each house its own building (KayKit, CC0): Haven's tavern, chapel and mill, Bram's forge, the
@@ -1341,6 +1368,8 @@ export class Renderer {
         if (TS && TS.smoke) this.chimneys = built.filter((b, i) => b && i % 2 === 0).map((b) => ({ x: b.position.x, z: b.position.z, y: (b.userData.height || 5) * 0.92, t: Math.random() }));
         if (built.some((b, i) => pick[i] && !b)) return oldProp(houseList).then((ok) => ok && (houseFallback.visible = false)); // the pack did not come: the old ones
         built.forEach((b) => b && g.add(b));
+        // (1.81.2) a hall's building, so a click on it (and only on it) opens the hall: pickInteractable
+        built.forEach((b, i) => { if (b && houseList[i].o.hall && this.pickGroups) this.pickGroups.set('hallb_' + houseList[i].o.hall, [b]); });
         const rest = houseList.filter((h, i) => !pick[i]);
         if (!rest.length) return (houseFallback.visible = false);
         return oldProp(rest).then((ok) => ok && (houseFallback.visible = false));
@@ -2063,6 +2092,50 @@ export class Renderer {
    * feet to 1.8 m (and a 3.6 m one round a hall), far wider than the body on screen. Now 80% of that, from the knees to
    * the head, and a building's 70%; `tight` (the player steering with clicks) halves it again and leaves the water out.
    */
+  /**
+   * (1.81.2) How squarely a click is on one of the keep's works (under 1: on it; Infinity: not), by what is drawn of it:
+   * the ground inside the box round its drawn pieces (in its own turned frame, so a field turned to face the Hearth is
+   * its own rectangle, not a wider one), and a ray through a drawn piece standing up.
+   */
+  worksPick(o, ray, ground, tight) {
+    const parts = this.pickGroups && this.pickGroups.get(o.id);
+    const root = parts && parts.find((x) => x.isGroup);
+    if (!root) return Infinity;
+    const now = performance.now();
+    if (!root.userData.pickBox || now - root.userData.pickAt > 2000) {
+      // the box round its drawn (visible) pieces, in its own frame; again every 2 s (its models load after it)
+      root.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), box = new THREE.Box3(), tmp = new THREE.Box3();
+      root.traverse((m) => {
+        if (!m.isMesh || !m.geometry) return;
+        for (let a = m; a && a !== root; a = a.parent) if (!a.visible) return;
+        if (m.isInstancedMesh) { if (!m.boundingBox) m.computeBoundingBox(); tmp.copy(m.boundingBox); } // (all its copies: the rows of wheat)
+        else { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); tmp.copy(m.geometry.boundingBox); }
+        tmp.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+        box.union(tmp);
+      });
+      root.userData.pickBox = box.isEmpty() ? null : box;
+      root.userData.pickAt = now;
+    }
+    const box = root.userData.pickBox;
+    if (!box) return Infinity;
+    if (ground) {
+      const l = root.worldToLocal(this.tmpV.set(ground.x, 0, ground.z));
+      const m = tight ? 0.4 : 0;
+      if (l.x >= box.min.x + m && l.x <= box.max.x - m && l.z >= box.min.z + m && l.z <= box.max.z - m) return 0.5;
+    }
+    // standing up: the ray through one of its drawn pieces taller than a hand (the mound, the scarecrow, the timbers)
+    if (box.max.y > 0.8) {
+      const hits = this.raycaster.intersectObject(root, true);
+      for (const h of hits) {
+        let shown = true;
+        for (let a = h.object; a; a = a.parent) if (!a.visible) { shown = false; break; }
+        if (shown && h.point.y > 0.3) return 0.6;
+      }
+    }
+    return Infinity;
+  }
+
   pickInteractable(clientX, clientY, world, tight = false) {
     if (world.mode !== 'explore' || !world.interactables) return null;
     const ray = this.setRay(clientX, clientY);
@@ -2090,14 +2163,26 @@ export class Renderer {
       if (o.kind === 'pool') { pool = pool || o; continue; }
       if (tagId != null && o.id === tagId) { best = o; bestD = -1; continue; } // on its tag: that's meant
       const oh = heightAt(o.x, o.z); // (1.8) on the hills
+      if (o.kind === 'works') {
+        // (1.81.2) its own ground (the plot as drawn: the box round what is drawn of it, in its own turned frame) and
+        // what is drawn of it standing up (the mine's mound, a scarecrow); nothing above it on the screen
+        const k = this.worksPick(o, ray, ground, tight);
+        if (k < bestD) { bestD = k; best = o; }
+        continue;
+      }
       // (1.74.27) Ko Ko: "now when i am clicking on the fields on the edge, it does not do the proper interact": what is big
       // (the keep's fields and mines, a hall, the Echo Ring, a crack, anything picked wide) keeps its whole reach
       const big = o.kind === 'works' || o.kind === 'hall' || o.kind === 'ring' || (o.pickR || 0) >= 1.8;
       if (big) {
+        // (1.81.2) its ground (within its reach of its foot) or close to what stands there: not the round-ended post as wide
+        // as its reach, whose top caught clicks on the ground drawn beyond it on the screen
+        const R = (o.pickR || 0.95) * (tight ? 0.85 : 1);
         this.tmpV.set(o.x, 0.45 + oh, o.z);
-        this.tmpV2.set(o.x, 1.7 + oh, o.z);
-        const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
-        if (d < (o.pickR || 0.95) * (tight ? 0.85 : 1) && d < bestD) { bestD = d; best = o; }
+        this.tmpV2.set(o.x, (o.kind === 'hall' ? 4 : 2.2) + oh, o.z);
+        const post = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2))) / (0.55 * R);
+        const foot = ground ? Math.hypot(ground.x - o.x, ground.z - o.z) / R : Infinity;
+        const k = Math.min(post, foot);
+        if (k < 1 && k < bestD) { bestD = k; best = o; }
       } else {
         const S = PICK_SHAPE[o.kind] || PICK_SHAPE.other;
         const a = toPx(o.x, oh + S.lo, o.z), b = toPx(o.x, oh + S.hi, o.z), c = toPx(o.x + right.x, oh + S.lo, o.z + right.z);
@@ -2112,14 +2197,24 @@ export class Renderer {
       }
       // (1.71) Ko Ko: "click the lodge and the 3 other structures do not open their UI (only can click on the flag)":
       // a hall's (or a work's) building answers for it too
-      if (o.kind === 'hall' || o.kind === 'works') {
+      if (o.kind === 'hall') {
         // the hall's building stands a third further out than its banner (as the tier ring at its foot does)
-        const at = o.kind === 'hall' ? { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) } : o, rr = (o.kind === 'hall' ? 3.6 : 3) * (tight ? 0.85 : 1); // (1.74.27) whole again (fields are walked up to and clicked at their edges)
-        const hh = heightAt(at.x, at.z);
-        this.tmpV.set(at.x, 0.1 + hh, at.z);
-        this.tmpV2.set(at.x, 6 + hh, at.z);
-        const d2 = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
-        if (d2 < rr && d2 + 0.5 < bestD) { bestD = d2 + 0.5; best = o; }
+        // (1.81.2) the building as drawn: a click on it (once its model is in), else a cylinder its size, not a post with
+        // round ends larger than it
+        const bld = this.pickGroups && this.pickGroups.get('hallb_' + o.cls);
+        let on = false;
+        if (bld && bld[0]) {
+          for (const h of this.raycaster.intersectObject(bld[0], true)) {
+            let shown = true;
+            for (let a = h.object; a; a = a.parent) if (!a.visible) { shown = false; break; }
+            if (shown) { on = true; break; }
+          }
+        } else {
+          const at = { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) }, rr = 3.2 * (tight ? 0.85 : 1);
+          const hh = heightAt(at.x, at.z);
+          on = rayCylinder(ray, at.x, at.z, rr, hh, hh + 5.5);
+        }
+        if (on && 0.7 < bestD) { bestD = 0.7; best = o; }
       }
     }
     if (!best && pool && ray.direction.y < -0.01) { // (1.74.27) the water counts while steering too: nobody walks on it (Ko Ko: "clicking on the lake doesn't start fishing")

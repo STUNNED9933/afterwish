@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Clicks that walk, a steady opening, a plainer last card (1.81.2)
+
+- **Ko Ko: "clicking on the track near the black tree opens the field (similar everywhere else). can we greatly improve
+  all the movement command inputs".** The keep's fields and mine were picked as an invisible post 6 m tall and 3 m round.
+  A field lies flat, but the post stood up over it on the screen and caught clicks on the ground drawn behind it, like
+  the track past it. Now:
+  - A field or mine is picked by its own ground (the box round what is drawn of it, in its own turned frame) and by what
+    is drawn of it standing up.
+  - A hall is picked by its building as drawn, not by a cylinder wider than the building.
+  - Anything else picked wide (the Hearth, the Seraph, the boards, the Echo Ring, the cracks) is picked by its own
+    ground or close to what stands there, not by a round-ended post as wide as its reach.
+  - I checked a grid of clicks over the keep in a browser: the track beside a field walks, and clicks on the field
+    itself still open it.
+- **Ko Ko: "bram message keeps moving as the tips appears or disappears which is hard to read".** Bram's line was
+  stacked on the opening's tip, so it dropped when a tip went and rose when one came. Now the tip's place is kept free
+  while the opening runs. The panel holds one width and height, and each new line fades in where the last one was.
+- **The opening's last card** (Ko Ko: "just keep it simple like uncovering the mystery of this world or finding where
+  the world has gone"): "Nobody remembers where the rest of the world went. Someone has to find out."
+
 ### The Wishkin stays put (1.81.1)
 
 Ko Ko: "the rabbit png can be dragged". A click that moved a little could pick up the title's Wishkin as a picture and

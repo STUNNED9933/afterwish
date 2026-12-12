@@ -18,9 +18,10 @@ export const COLD = [
   // confusing": the place, plainly, and no riddle
   { art: 'land_haven_frost_hr', line: 'Below it, the village of Haven carried on as best it could.' },
   // (1.79.1) Ko Ko: "Nineteen years later in the opening scene seems random": a number nothing before it explains.
-  // (1.79.2) Ko Ko: the next try "lacks mystery to arouse player's curiosity". So a hook the story pays off without
-  // spoiling it: Asterfell, held in glass on the naming day, and the herald who never finished reading your name
-  { line: 'Up on the mountain, a whole city is still waiting to hear your name.', end: true },
+  // (1.79.2) Ko Ko: the next try "lacks mystery to arouse player's curiosity".
+  // (1.81.2) ...and the city waiting for your name was "weird city i am not too familiar with": "just keep it simple
+  // like uncovering the mystery of this world or finding where the world has gone"
+  { line: 'Nobody remembers where the rest of the world went. Someone has to find out.', end: true },
 ];
 const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
 const WHO = { bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' } };
@@ -72,7 +73,12 @@ export function createOpening(env) {
     say.querySelector('img').src = W ? W.face : '';
     say.querySelector('b').textContent = W ? W.name : '';
     say.querySelector('span').textContent = text;
-    show(say, true); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
+    // (1.81.2) Ko Ko: "bram message keeps moving as the tips appears or disappears which is hard to read". The panel
+    // was as wide and as tall as each line, and slid up again with every one: now it holds its size and place (style.css),
+    // and only its first line pops in; the next ones fade in where the last one was
+    const was = !say.classList.contains('hidden');
+    show(say, true);
+    say.classList.remove('pop', 'swap'); void say.offsetWidth; say.classList.add(was ? 'swap' : 'pop');
     sayRead = readSecs(text); sayAt = 0;
     sayT = Math.max(secs, sayRead);
   }

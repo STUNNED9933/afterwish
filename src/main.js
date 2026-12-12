@@ -10185,11 +10185,27 @@ function start(hot = {}) {
     let y = 0;
     for (const sel of ['#opening .op-tip', '#opening .op-say', '#prompt', '#hint', '#combo']) {
       const el = document.querySelector(sel);
-      if (!shown(el)) continue;
+      if (!shown(el)) {
+        // (1.81.2) Ko Ko: "bram message keeps moving as the tips appears or disappears which is hard to read". While the
+        // opening runs, the tip's place is kept for it whether it is up or not, so Bram's line above it never moves
+        if (sel === '#opening .op-tip' && document.body.classList.contains('op-on')) {
+          const say = document.querySelector('#opening .op-say');
+          const r = say && shown(say) ? say.getBoundingClientRect() : { left: window.innerWidth / 2 - 300, right: window.innerWidth / 2 + 300 };
+          y = Math.max(y, clearFor(r) + 10) + (layoutOverlays.tipH || 64) + 8;
+        }
+        continue;
+      }
       const r = el.getBoundingClientRect();
-      const at = Math.max(y, clearFor(r) + 10);
+      let col = r;
+      if (sel === '#opening .op-tip') {
+        layoutOverlays.tipH = Math.max(layoutOverlays.tipH || 64, Math.round(r.height)); // (the tallest it has been)
+        // (1.81.2) cleared for the wider of the two (Bram's line over it), as when it is down: the same place either way
+        const say = document.querySelector('#opening .op-say');
+        if (say && shown(say)) { const q = say.getBoundingClientRect(); col = { left: Math.min(r.left, q.left), right: Math.max(r.right, q.right) }; }
+      }
+      const at = Math.max(y, clearFor(col) + 10);
       place(el, at);
-      y = at + r.height + 8;
+      y = at + (sel === '#opening .op-tip' ? Math.max(r.height, layoutOverlays.tipH || 64) : r.height) + 8;
     }
     const feed = $('feed');
     if (feed) place(feed, clearFor(feed.getBoundingClientRect()) + 10);

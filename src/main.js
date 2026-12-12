@@ -92,6 +92,7 @@ import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
+import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
 
 const $ = (id) => document.getElementById(id);
 const SLOT_LABEL = { q: 'Cleave', w: 'Whirlwind', e: 'Breakthrough', r: 'Skyfall', parry: 'Parry', hero: 'Hero' };
@@ -154,7 +155,7 @@ function start(hot = {}) {
     'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
     `T opens your talents; at level ${CONFIG.SPEC_LEVEL} you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
     'Haven heals you. Stand in a blue portal to travel on.',
-    'From level 10 the 2 key is a class skill of your own; from level 18 the 3 key is another.', // (1.32)
+    'Your skill bar fills row by row as you level: Q W E R, then A S D F, then Z X C V. A locked skill shows the level it opens at.', // (1.84)
     'Wishstruck: any enemy near your level may leave something far above what should fall there. It is rare. Keep fighting.', // (1.32)
     'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
     'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
@@ -8582,9 +8583,16 @@ function start(hot = {}) {
         persist();
         break;
       case 'kinStance': { // (1.82) the Wishkin's stance
-        const S = { heal: 'Heal: it mends whoever near you is hurt most', attack: 'Attack: it strikes your target', guard: 'Guard: it takes a share of every blow at you' };
+        const S = { heal: 'Heal: it mends whoever near you is hurt most', attack: 'Attack: it strikes your target', guard: 'Guard: it draws the foes near it and takes their blows' };
         hud.feedText(ev.stance ? `${bondName()} · ${S[ev.stance]}` : `${bondName()} rests`);
         sfx.ui();
+        // (1.84) and on the Wishkin itself: its new stance's name over it, in the role's colour, and a burst of that light
+        const pv = renderer.petViews && renderer.petViews.get('me');
+        if (pv && pv.pet && pv.pet.group) {
+          const P = pv.pet.group.position, St = ev.stance && KIN_STANCES[ev.stance];
+          hud.float(renderer, P.x, P.y + 1.1, P.z, St ? St.name : 'Resting', `word kst kst-${ev.stance || 'off'}`);
+          if (St) renderer.burst(P.x, P.y, P.z, { count: 22, color: St.color, speed: 3.4, up: 2.2, size: 0.8, life: 0.55, gravity: 1.5 });
+        }
         break;
       }
       case 'kinLevel':

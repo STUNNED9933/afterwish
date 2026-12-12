@@ -4,7 +4,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
-import { AIM, FREE_AIM, aimsItself } from '../src/sim/aim.js';
+import { AIM, FREE_AIM, aimsItself, arriveTime, LEAD } from '../src/sim/aim.js';
 import { cleanCommand } from '../src/sim/cmdguard.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -76,6 +76,35 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   ok(s.foeFor(q.x, q.z + 15, 3.5, 8) === n2, 'pointed at nobody, the strike takes the one nearest you');
   ok(s.foeFor(n2.x + 0.5, n2.z, 3.5, 8) === n2, 'pointed at one in reach, that one');
   ok(s.strikeTargetFor('q', { range: 8 }, f2.x, f2.z) === null && def.range === 8, 'strikeTargetFor follows it');
+}
+{ // (1.84) a shot leads a running enemy: aimed where it will be when the shot gets there
+  const w = make('mage', 'leymage'), p = w.player; // (Ley Bolt: a bolt that flies)
+  const slot = Object.keys(w.kit).find((k) => w.kit[k] && w.kit[k].type === 'bolt' && w.abilityUnlocked(k));
+  const B = w.kit[slot];
+  const e = foe(w, 14, 0);
+  const v = 8; // m/s, across your line of fire
+  e.px = e.x; e.pz = e.z - v * CONFIG.TICK;
+  const r = w.aimFor(slot, e.x, e.z), T = arriveTime(B, Math.hypot(e.x - p.x, e.z - p.z));
+  ok(r[2] === e.id && r[1] - e.z > v * T * 0.8 && r[1] - e.z < v * LEAD.time + 0.01, `${B.name} leads it: aimed ${(r[1] - e.z).toFixed(2)} m ahead (it moves ${(v * T).toFixed(2)} m while the shot flies)`);
+  const inst = Object.keys(w.kit).find((k) => w.kit[k] && ['cone', 'line', 'strike'].includes(w.kit[k].type) && aimsItself(w.kit[k]));
+  ok(!!inst && near(w.aimFor(inst, e.x, e.z)[1], e.z), 'an instant skill (a line, a cone, a strike) aims where it stands', inst && w.kit[inst].name);
+  e.px = e.x - 2; e.pz = e.z; // flung 2 m in a step (120 m/s): a blink or a knockback, not running
+  const f = w.aimFor(slot, e.x, e.z);
+  ok(near(f[0], e.x) && near(f[1], e.z), 'a foe that blinked or was flung is not led');
+  // and it lands: the same shot, cast at a foe running across your line, hits it; aimed by hand at where it stood, misses
+  const shoot = (free) => {
+    const u = make('mage', 'leymage'), q = u.player;
+    const g = foe(u, 14, 0);
+    g.state = 'stunned'; g.stunT = 1e9; g.maxHp = g.hp = 1e9;
+    const step = () => { g.z += v * CONFIG.TICK; };
+    for (let i = 0; i < 3; i++) { u.step(CONFIG.TICK); step(); }
+    u.p0 = q.cd[slot] = 0;
+    u.command({ type: 'cast', slot, x: g.x, z: g.z, free });
+    for (let i = 0; i < 60; i++) { u.step(CONFIG.TICK); step(); }
+    return g.hp < g.maxHp;
+  };
+  ok(shoot(false), 'auto-aimed, the shot meets the running foe');
+  ok(!shoot(true), '(aimed by hand at where it stood, it misses: the lead is what hit)');
 }
 console.log(`aim: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

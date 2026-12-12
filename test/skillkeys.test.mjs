@@ -69,5 +69,32 @@ for (const cls of CLASS_IDS) {
   setCurrentKeys(DEFAULT_SKILL_KEYS);
 }
 
+// (1.84) the bar opens row by row, as it reads (Q W E R, then A S D F, then Z X C V), for every class and subclass
+{
+  const { BAR_ROWS } = await import('../src/ui/skillkeys.js');
+  const { SPECS } = await import('../src/sim/talents.js');
+  const order = BAR_ROWS.flat();
+  // (X and C open with their Enlightenments, not a level: kept as they were, as Ko Ko chose)
+  const levels = (w) => order.filter((s) => w.kit[s] && typeof w.kit[s].unlock === 'number' && w.kit[s].type !== 'enl' && !s.startsWith('en')).map((s) => [DEFAULT_SKILL_KEYS[s] || s, w.kit[s].unlock]);
+  const rising = (L) => L.every((x, i) => i === 0 || x[1] >= L[i - 1][1]);
+  for (const cls of CLASS_IDS) {
+    const w = new World({ seed: 1, mode: 'explore', cls });
+    const L = levels(w);
+    ok(rising(L) && L.slice(0, 6).map((x) => x[0]).join('') === 'qweras' && L[0][1] === 1, `${cls}: the bar opens row by row`, L.map((x) => x.join(' ')).join(', '));
+    for (const sp of Object.keys(SPECS).filter((k) => SPECS[k].cls === cls)) {
+      const v = new World({ seed: 1, mode: 'explore', cls, save: { level: 90, spec: sp } });
+      const M = levels(v);
+      if (!rising(M)) ok(false, `${cls} as ${sp}: the bar opens row by row`, M.map((x) => x.join(' ')).join(', '));
+      else pass++;
+    }
+  }
+}
+
+{ // (1.84) a hero below 15 who had ranked A (it opened at 2 before): those points come back to spend
+  const young = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: { v: 2, rankV: 2, level: 8, ranks: { q: 2, w: 3, e: 1, r: 1 }, skillPoints: 1 } });
+  ok(young.player.ranks.w === 1 && young.player.skillPoints === 3 && young.player.ranks.q === 2, 'below level 15: points spent on A come back', JSON.stringify([young.player.ranks, young.player.skillPoints]));
+  const old = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: { v: 2, rankV: 2, level: 30, ranks: { q: 2, w: 3, e: 1, r: 1 }, skillPoints: 1 } });
+  ok(old.player.ranks.w === 3 && old.player.skillPoints === 1, 'from 15 up, nothing changes');
+}
 console.log(`skill keys: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

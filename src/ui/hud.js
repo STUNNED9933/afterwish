@@ -875,7 +875,13 @@ export class Hud {
       chip.classList.toggle('hidden', !on);
       if (on) {
         const s = k.stance || 'off';
-        if (chip.dataset.s !== s) { chip.dataset.s = s; chip.querySelector('.kc-ic').textContent = s === 'off' ? '◌' : STANCES[s].icon; chip.title = `Your Wishkin: ${s === 'off' ? 'resting' : STANCES[s].name} (U to change)`; }
+        if (chip.dataset.s !== s) {
+          // (1.84) its stance in its role's colour and icon (Attack red, Heal green, Guard blue), as on the Wishkin itself
+          chip.dataset.s = s;
+          chip.querySelector('.kc-ic').innerHTML = s === 'off' ? '◌' : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STANCES[s].path}"/></svg>`;
+          chip.style.setProperty('--kc', s === 'off' ? '#ffd6ec' : STANCES[s].css);
+          chip.title = `Your Wishkin: ${s === 'off' ? 'resting' : `${STANCES[s].name} (${STANCES[s].role})`} (U to change)`;
+        }
         const g = s === 'guard' && p.kinWard != null ? kinNumbers(k, p.stats.maxHp).ward : 0;
         const f = g > 0 ? Math.max(0, Math.min(1, p.kinWard / g)) : 0;
         const fs = f.toFixed(2);

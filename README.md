@@ -160,6 +160,51 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The bar opens row by row; a Wishkin you can read, with a mind of its own; shots that lead (1.84)
+
+Four of Ko Ko's notes from this morning.
+- **The skill bar opens row by row (sim/classskills.js SLOT_LEVELS).** Ko Ko: "Can you unlock skills down the column
+  before going to the next row? Now its like q then a then something". He chose row by row. The bar now opens in
+  reading order: Q at 1, W at 2, E at 3, R at 10, then A at 15 and S at 18, then the subclass's D, F and Z at 26, 46
+  and 66. T stays at 6. Every skill stays on its key; only the levels move.
+  - The same order holds for every class, subclass and form, set where the kit is built, so no data can disagree.
+  - For a warrior, Lunge now comes at 2, Rising Cut at 10 and Whirlwind at 15. Each class's escape on E stays at 3.
+  - A hero below 15 who had put points into A gets them back to spend.
+  - X and C still open with their Enlightenments, as Ko Ko chose.
+- **You can see the Wishkin's stance (sim/kin.js STANCES).** Ko Ko: "can u add visual clearity to show what mode the
+  wishkin is in? (dps, heal or tank)". Each stance has the colour its role has in other games: Attack red with a
+  sword, Heal green with a plus, Guard blue with a shield.
+  - **On the Wishkin itself:** a round badge over it, a ring under it and a soft glow round it. Friends see yours
+    too.
+  - **On its chip:** the same icon, filled in the stance's colour.
+  - **In its tab:** each stance button and column carries the colour and its role (damage, healer, tank).
+  - **Changing stance:** the stance's name rises over the Wishkin in its colour, with a burst of that light.
+- **The Wishkin goes where the fight is.** Ko Ko: "the wishkin also doesn't have good ai, and is always stuck with the
+  player".
+  - **Attack:** it runs to its foe (at 11 m/s), circles it facing it, and strikes once it is close.
+  - **Heal:** it flies to whoever it looks after and hovers on their far side from the nearest foe.
+  - **Guard:** it steps out in front of you, as in 1.83.
+  - It never strays more than 12 m from you.
+  - **Out of a fight:** while you walk it sways from side to side and now and then scouts ahead of you. When you stand
+    still it wanders off a few metres to look about, then comes back. This part only changes the picture.
+- **Auto-aimed shots lead a moving target (sim/aim.js leadAt).** Ko Ko: "the skill-shot skills (with auto aim) would
+  miss targets that are running around quickly".
+  - **What leads:** any skill that takes time to arrive. That covers bolts, kunai, orbs, ricochets, flintlock shots,
+    thrown and rolled signature skills, and meteors and anything else that lands after a wait.
+  - **How:** it aims where the foe will be when the shot gets there, worked out from the foe's last step: at most
+    1.2 s or 6 m ahead.
+  - **What doesn't lead:** a foe that blinked or was flung. Instant swings, thrusts and strikes also aim where the foe
+    stands, as before.
+
+Checked in test/skillkeys.test.mjs, test/kin.test.mjs and test/aim.test.mjs.
+- **Skill keys:** every class and all twelve subclasses open row by row, and the A refund works.
+- **The Wishkin (8 new checks):** Attack runs to its foe, strikes, circles it, faces it, keeps to its leash and comes
+  home after. Heal hovers beside you, away from the foe.
+- **Aim (6 new checks):** a shot leads a running foe, an instant skill and a flung foe don't, and the led shot hits a
+  foe running across your line where one aimed at its old spot misses.
+
+Principles: P1, P2, P5, P8, P11.
+
 ### Foes chase the Wishkin; boss fights like a film (1.83)
 
 Ko Ko said yes to foes really chasing the Wishkin in Guard, and asked: "can you make boss fights more cinematic (like in

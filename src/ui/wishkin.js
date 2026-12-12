@@ -1,6 +1,8 @@
 // (1.82) The Wishkin tab (the Inventory): its level, its stance, a choice in each stance every five levels, and its
 // collar, charm and bell (sim/kin.js).
 import { KIN, kinXpTo, STANCES, STANCE_IDS, KIN_PICKS, KIN_TIERS, KIN_SLOTS, KIN_SLOT_NAMES, KIN_STATS, kinGear, kinNumbers, KIN_RARITIES } from '../sim/kin.js';
+/** (1.84) A stance's icon, the same drawing as on the Wishkin and its chip. */
+const stanceSvg = (s) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STANCES[s].path}"/></svg>`;
 import { bondOf, companionOf, WISHKIN } from '../sim/companions.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -18,7 +20,7 @@ export function renderWishkin(root, world, ui, send) {
   const bar = need ? Math.min(100, (k.xp / need) * 100) : 100;
   const stanceBtns = [null, ...STANCE_IDS].map((s) => {
     const on = (k.stance || null) === s;
-    return `<button type="button" class="kn-stance${on ? ' on' : ''}" data-kstance="${s || 'off'}">${s ? `${STANCES[s].icon} ${STANCES[s].name}` : 'Resting'}</button>`;
+    return `<button type="button" class="kn-stance${on ? ' on' : ''}" data-kstance="${s || 'off'}"${s ? ` style="--kc:${STANCES[s].css}"` : ''}>${s ? `${stanceSvg(s)} ${STANCES[s].name}` : 'Resting'}</button>`;
   }).join('');
   const what = {
     heal: `Mends ${pct(N.healPct)} of the health of whoever near you is hurt most, every ${N.healEvery.toFixed(1)} s in a fight; ${pct(N.healPct * KIN.heal.lowMult)} at once when you fall below ${Math.round(KIN.heal.low * 100)}% (every ${Math.round(N.lowCd)} s).`,
@@ -30,7 +32,7 @@ export function renderWishkin(root, world, ui, send) {
       const open = k.lv >= t, cur = k.picks[s][t];
       return `<div class="kn-row${open ? '' : ' locked'}"><span class="kn-tier">${t}</span>${KIN_PICKS[s][t].map((o, i) => `<button type="button" class="kn-pick${cur === i ? ' on' : ''}" data-kpick="${s}:${t}:${i}"${open ? '' : ' disabled'}><b>${esc(o.name)}</b><small>${esc(o.text)}</small></button>`).join('')}</div>`;
     }).join('');
-    return `<div class="kn-col${(k.stance || null) === s ? ' cur' : ''}"><h4>${STANCES[s].icon} ${STANCES[s].name}</h4><p class="setting-desc">${esc(what[s])}</p>${rows}</div>`;
+    return `<div class="kn-col${(k.stance || null) === s ? ' cur' : ''}" style="--kc:${STANCES[s].css}"><h4>${stanceSvg(s)} ${STANCES[s].name} <small>${STANCES[s].role}</small></h4><p class="setting-desc">${esc(what[s])}</p>${rows}</div>`;
   }).join('');
   const slots = KIN_SLOTS.map((sl) => {
     const it = k.gear[sl];

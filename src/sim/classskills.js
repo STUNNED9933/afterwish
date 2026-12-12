@@ -7,24 +7,32 @@
 // skills should be on the resting buttons for the fingers (q w e r) ... I plan to have many skills (think maplestory)."
 //
 // They sit on the bar from level 1, locked, so there is always a next skill in sight: the kit's at 1, 2, 3 and 6, then
-// slot z at 10, slot x at 15, slot c at 18, the subclass at 20 ((1.74.28) Ko Ko: "subclasses should be unlocked after all
+// slot z at 10, slot x at 15, slot c at 18, the subclass at 20 ((1.84) now row by row: see SLOT_LEVELS below) ((1.74.28) Ko Ko: "subclasses should be unlocked after all
 // the basic class skills are already learnt": c came at 30, after the subclass; now it is the last before it).
 //
 // Each is made of a skill type the game already has (a line, a bolt, a cone, a nova), so its hit, its effect and its
 // sound are the engine's own. They take no skill points: each grows with the rank of a kit skill (`rankOf`), as a
 // borrowed skill grows with Q.
+//
+// (1.84) Ko Ko, 12 December 2026: "Can you unlock skills down the column before going to the next row? Now its like q
+// then a then something. The skill placements can still be the same". He chose row by row: the bar fills as it reads,
+// Q W E R, then A S D F, then Z X C V. The skills stay on their keys; the levels move with the key (SLOT_LEVELS), for
+// every class, subclass and form (World.recalcMods): Q 1, W 2, E 3, R 10, A 15, S 18, then the subclass's D F Z at 26,
+// 46, 66. T (the kit's big skill) stays at 6.
 export const CLASS_SLOTS = ['z', 'x', 'c'];
-export const CLASS_SKILL_LEVELS = { z: 10, x: 15, c: 30 };
+export const CLASS_SKILL_LEVELS = { z: 2, x: 10, c: 18 };
+/** (1.84) The level each slot opens at, whatever skill stands in it (keys: q Q, z W, e E, x R, w A, c S, r T). */
+export const SLOT_LEVELS = { q: 1, z: 2, e: 3, r: 6, x: 10, w: 15, c: 18 };
 
 export const CLASS_SKILLS = {
   warrior: {
     z: {
-      name: 'Lunge', type: 'line', icon: 'lunge', unlock: 10, cd: 3, range: 6.5, width: 1.5, rankOf: 'q',
+      name: 'Lunge', type: 'line', icon: 'lunge', unlock: 2, cd: 3, range: 6.5, width: 1.5, rankOf: 'q',
       dmg: (s, lvl) => 0.85 * s.ad + 8 + 3 * lvl,
       desc: 'A straight thrust toward your cursor that runs through everything in a line 6.5 m long. Quick to come back.',
     },
     x: {
-      name: 'Rising Cut', type: 'cone', icon: 'rising_cut', unlock: 15, cd: 5, range: 4.6, angle: 2.0, slow: 0.3, slowDur: 1.5, rankOf: 'e',
+      name: 'Rising Cut', type: 'cone', icon: 'rising_cut', unlock: 10, cd: 5, range: 4.6, angle: 2.0, slow: 0.3, slowDur: 1.5, rankOf: 'e',
       dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
       desc: 'An upward cut across everything in front of you, 4.6 m deep, that staggers what it hits: slowed by 30% for 1.5 seconds.',
     },
@@ -36,12 +44,12 @@ export const CLASS_SKILLS = {
   },
   archer: {
     z: {
-      name: 'Snap Shot', type: 'bolt', icon: 'snap_shot', unlock: 10, cd: 2.5, range: 12, speed: 46, rankOf: 'q',
+      name: 'Snap Shot', type: 'bolt', icon: 'snap_shot', unlock: 2, cd: 2.5, range: 12, speed: 46, rankOf: 'q',
       dmg: (s, lvl) => 0.9 * s.ad + 8 + 3 * lvl,
       desc: 'A quick arrow from the hip at the first enemy toward your cursor. Quick to come back.',
     },
     x: {
-      name: 'Pinning Shot', type: 'line', icon: 'pinning_shot', unlock: 15, cd: 5.5, range: 13, width: 1.3, slow: 0.45, slowDur: 2, rankOf: 'e',
+      name: 'Pinning Shot', type: 'line', icon: 'pinning_shot', unlock: 10, cd: 5.5, range: 13, width: 1.3, slow: 0.45, slowDur: 2, rankOf: 'e',
       dmg: (s, lvl) => 1.1 * s.ad + 14 + 5 * lvl,
       desc: 'A heavy arrow that goes through every enemy in a line 13 m long and pins their feet: slowed by 45% for 2 seconds.',
     },
@@ -53,12 +61,12 @@ export const CLASS_SKILLS = {
   },
   rogue: {
     z: {
-      name: 'Flying Dagger', type: 'bolt', icon: 'flying_dagger', unlock: 10, cd: 3, range: 11, speed: 40, rankOf: 'q',
+      name: 'Flying Dagger', type: 'bolt', icon: 'flying_dagger', unlock: 2, cd: 3, range: 11, speed: 40, rankOf: 'q',
       dmg: (s, lvl) => 0.85 * s.ad + 8 + 3 * lvl,
       desc: 'Throw a dagger at the first enemy toward your cursor, up to 11 m away. Quick to come back.',
     },
     x: {
-      name: 'Whirl of Blades', type: 'nova', icon: 'whirl_of_blades', unlock: 15, cd: 5, radius: 3.4, knockback: 0, rankOf: 'e',
+      name: 'Whirl of Blades', type: 'nova', icon: 'whirl_of_blades', unlock: 10, cd: 5, radius: 3.4, knockback: 0, rankOf: 'e',
       dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
       desc: 'Spin once with both blades out: everything within 3.4 m of you is cut.',
     },
@@ -70,12 +78,12 @@ export const CLASS_SKILLS = {
   },
   mage: {
     z: {
-      name: 'Spark Lance', type: 'line', icon: 'spark_lance', unlock: 10, cd: 3, range: 14, width: 1.2, rankOf: 'q',
+      name: 'Spark Lance', type: 'line', icon: 'spark_lance', unlock: 2, cd: 3, range: 14, width: 1.2, rankOf: 'q',
       dmg: (s, lvl) => 0.9 * s.ad + 8 + 3 * lvl,
       desc: 'A thin lance of light that passes through every enemy in a line 14 m long. Quick to come back.',
     },
     x: {
-      name: 'Flame Fan', type: 'sig', sig: 'fan', icon: 'flame_fan', unlock: 15, cd: 5.5, range: 7.5, angle: 1.3, rankOf: 'e', // (1.45) five tongues and their fires (sim/signature2.js)
+      name: 'Flame Fan', type: 'sig', sig: 'fan', icon: 'flame_fan', unlock: 10, cd: 5.5, range: 7.5, angle: 1.3, rankOf: 'e', // (1.45) five tongues and their fires (sim/signature2.js)
       dmg: (s, lvl) => 1.1 * s.ad + 14 + 5 * lvl,
       desc: 'Sweep your open hand: five tongues of fire fan out one after another, 7.5 m long, the other way each time. Each burns what is on its line (up close, an enemy stands in two or three of them) and leaves a small fire where it ends for 3 seconds. A Pyromancer can call those fires in with Backdraft.',
     },

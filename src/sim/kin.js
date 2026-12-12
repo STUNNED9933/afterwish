@@ -17,7 +17,7 @@
 // from the foes it sees you down. Nothing here can be bought.
 import { RARITIES } from './items.js';
 import { companionOf } from './companions.js';
-import { dHypot, dExp, dLog2 } from './dmath.js';
+import { dHypot, dExp, dLog2, dAtan2, dCos, dSin } from './dmath.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 
 export const KIN = {
@@ -27,6 +27,10 @@ export const KIN = {
   attack: { every: 1.4, base: 0.25, perLv: 0.03, range: 9 },
   guard: { share: 0.15, perLv: 0.0075, ward: 0.5, wardPerLv: 0.05, regen: 0.05, broken: 10, toll: 6, tollR: 5,
     call: 7, hold: 1.2, step: 2.2, speed: 9, body: 0.45, reach: 9 }, // (1.83) it holds foes within `call` m of it
+  // (1.84) where it goes in a fight: Attack runs to its foe and circles it (striking once it is within `bite` of its
+  // edge), Heal flies to whoever it looks after and hovers on their far side from the foes; never more than `leash` m
+  // from you. Out of a fight it is yours to wander round you (the picture: renderer.js syncPets).
+  move: { attack: 11, heal: 9, bite: 1.8, ring: 0.9, orbit: 0.7, beside: 1.4, leash: 12 },
   fight: 12, // a foe this near you (or a blow in the last 4 s) is a fight
   bag: 12,
   drop: { boss: 0.25, rare: 0.15, elite: 0.04 },
@@ -34,10 +38,13 @@ export const KIN = {
 /** EXP from one level to the next: about 14 000 in all to the top, a few evenings of play. */
 export const kinXpTo = (lv) => Math.round(25 * dExp(1.45 * dLog2(lv) * 0.6931471805599453)); // 25 x lv^1.45 (deterministic maths)
 
+// (1.84) Ko Ko: "can u add visual clearity to show what mode the wishkin is in? (dps, heal or tank)". Each stance has the
+// colour players already know for its role (damage red, healer green, tank blue) and an icon drawn the same everywhere:
+// on the Wishkin itself (a badge over it and an aura under it), on its chip, in its tab. `path` is a 24 x 24 SVG path.
 export const STANCES = {
-  heal: { name: 'Heal', icon: '✚', text: 'Mends whoever near you is hurt most every few seconds, and a big mend when you fall below a third.' },
-  attack: { name: 'Attack', icon: '✦', text: 'Strikes your target (or the nearest foe near you) every so often.' },
-  guard: { name: 'Guard', icon: '⛨', text: 'Steps out in front of you and draws the foes near it: they strike its Ward instead of you. Bosses keep their eyes on you, but it takes a share of their blows.' },
+  heal: { name: 'Heal', role: 'healer', color: 0x5fe08e, css: '#5fe08e', path: 'M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z', icon: '✚', text: 'Mends whoever near you is hurt most every few seconds, and a big mend when you fall below a third.' },
+  attack: { name: 'Attack', role: 'damage', color: 0xff6a55, css: '#ff6a55', path: 'M21 3v3.6L10.7 16.9l-3.6-3.6L17.4 3zM4.4 14.2l1.5-1.5 5.4 5.4-1.5 1.5zM6.4 16.2l1.5 1.5-3.6 3.6L2.8 19.8z', icon: '✦', text: 'Strikes your target (or the nearest foe near you) every so often.' },
+  guard: { name: 'Guard', role: 'tank', color: 0x62a8ff, css: '#62a8ff', path: 'M12 2l8.5 3.2v6.3c0 5.3-3.6 9.4-8.5 10.9-4.9-1.5-8.5-5.6-8.5-10.9V5.2z', icon: '⛨', text: 'Steps out in front of you and draws the foes near it: they strike its Ward instead of you. Bosses keep their eyes on you, but it takes a share of their blows.' },
 };
 export const STANCE_IDS = Object.keys(STANCES);
 export const KIN_TIERS = [5, 10, 15, 20];
@@ -202,10 +209,10 @@ export const kinMethods = {
       return;
     }
     p.kinWard = null;
-    if (p.kinX != null) this.kinLetGo(p);
-    if (!fight) { p.kinT = Math.min(p.kinT || 0, 0.5); return; }
+    if (!fight) { if (p.kinX != null) this.kinLetGo(p); p.kinT = Math.min(p.kinT || 0, 0.5); return; }
     p.kinT = (p.kinT || 0) - dt;
     if (k.stance === 'heal') {
+      this.kinHealMove(p, dt); // (1.84) to whoever it looks after
       if (has(k, 'heal', 'glow')) this.healPlayer(p.stats.maxHp * 0.005 * dt, false);
       if (p.hp < p.stats.maxHp * KIN.heal.low && !(p.kinLowCd > 0)) {
         // the big mend
@@ -230,13 +237,46 @@ export const kinMethods = {
       return;
     }
     if (k.stance === 'attack') {
-      if (p.kinT > 0) return;
-      p.kinT = N.hitEvery;
+      // (1.84) it runs to its foe and circles it, and strikes once it is there
       const tgt = this.kinTarget(p, has(k, 'attack', 'hunter'));
-      if (!tgt) { p.kinT = 0.3; return; }
+      if (!tgt) { if (p.kinX != null) this.kinLetGo(p); p.kinT = Math.max(p.kinT, 0.3); return; }
+      const M = KIN.move, r = (tgt.radius || 0.6) + M.ring;
+      const fx = p.kinX != null ? p.kinX : p.x, fz = p.kinX != null ? p.kinZ : p.z;
+      const ang = dAtan2(fz - tgt.z, fx - tgt.x) + M.orbit * dt;
+      this.kinGo(p, tgt.x + dCos(ang) * r, tgt.z + dSin(ang) * r, M.attack, dt, tgt);
+      if (p.kinT > 0 || dist(p.kinX, p.kinZ, tgt.x, tgt.z) > (tgt.radius || 0.6) + M.bite) return;
+      p.kinT = N.hitEvery;
       p.kinHits = (p.kinHits || 0) + 1;
       this.kinStrike(p, tgt, N.hitK, has(k, 'attack', 'pounce') && p.kinHits % 5 === 0);
     }
+  },
+  /** (1.84) It flies toward (tx, tz), never more than the leash from you, and looks at `face` (a foe or a friend). */
+  kinGo(p, tx, tz, speed, dt, face = null) {
+    const M = KIN.move;
+    const lx = tx - p.x, lz = tz - p.z, ll = dHypot(lx, lz);
+    if (ll > M.leash) { tx = p.x + (lx / ll) * M.leash; tz = p.z + (lz / ll) * M.leash; }
+    const c = this.clampToArena(tx, tz, KIN.guard.body);
+    if (p.kinX == null) { p.kinX = p.x; p.kinZ = p.z; }
+    p.kinPX = p.kinX; p.kinPZ = p.kinZ;
+    const dx = c.x - p.kinX, dz = c.z - p.kinZ, dd = dHypot(dx, dz), step = speed * dt;
+    if (dd <= step || dd > 20) { p.kinX = c.x; p.kinZ = c.z; } else { p.kinX += (dx / dd) * step; p.kinZ += (dz / dd) * step; }
+    if (face) { p.kinFX = Math.round(face.x * 10) / 10; p.kinFZ = Math.round(face.z * 10) / 10; } else p.kinFX = p.kinFZ = null;
+  },
+  /** (1.84) Heal: beside whoever near you is hurt most (you, if no one), on their far side from the nearest foe. */
+  kinHealMove(p, dt) {
+    const M = KIN.move;
+    let who = p, low = p.hp / p.stats.maxHp;
+    for (const h of this.heroes) {
+      const q = h.player;
+      if (h === this.cur || q.dead || dist(q.x, q.z, p.x, p.z) > KIN.heal.range) continue;
+      if (q.hp / q.stats.maxHp < low - 0.02) { low = q.hp / q.stats.maxHp; who = q; }
+    }
+    let foe = null, fd = 14;
+    for (const e of this.enemies) { if (e.dead || e.ally || e.hidden) continue; const d = dist(e.x, e.z, who.x, who.z); if (d < fd) { fd = d; foe = e; } }
+    const sway = 0.6 * dSin(this.time * 0.8);
+    const base = foe ? dAtan2(who.z - foe.z, who.x - foe.x) : this.time * M.orbit;
+    const a = base + sway;
+    this.kinGo(p, who.x + dCos(a) * M.beside, who.z + dSin(a) * M.beside, M.heal, dt, who === p ? (foe || null) : who);
   },
   /** A foe near you to strike: your own target if it is near, else the nearest (or, Hunter, the weakest). */
   kinTarget(p, weakest = false) {
@@ -331,6 +371,7 @@ export const kinMethods = {
     p.kinPX = p.kinX; p.kinPZ = p.kinZ;
     const dx = c.x - p.kinX, dz = c.z - p.kinZ, dd = dHypot(dx, dz), step = G.speed * dt;
     if (dd <= step || dd > 12) { p.kinX = c.x; p.kinZ = c.z; } else { p.kinX += (dx / dd) * step; p.kinZ += (dz / dd) * step; }
+    p.kinFX = Math.round(foe.x * 10) / 10; p.kinFZ = Math.round(foe.z * 10) / 10; // (1.84) it faces the foe
     const b = h.kinBody || (h.kinBody = { kin: true, pid, radius: G.body, dead: false });
     b.pid = pid; b.x = p.kinX; b.z = p.kinZ; b.px = p.kinPX; b.pz = p.kinPZ;
     let got = 0;
@@ -347,7 +388,7 @@ export const kinMethods = {
   kinLetGo(p) {
     const pid = this.cur.pid;
     for (const e of this.enemies) if (e.kinOn === pid) { e.kinOn = null; e.kinOnT = 0; }
-    p.kinX = p.kinZ = p.kinPX = p.kinPZ = null;
+    p.kinX = p.kinZ = p.kinPX = p.kinPZ = p.kinFX = p.kinFZ = null;
   },
   /** (1.83, stepEnemies) The hero whose Wishkin holds this foe, if it still does (else the foe is let go). */
   kinHolder(e) {

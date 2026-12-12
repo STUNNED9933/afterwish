@@ -55,6 +55,7 @@ import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companions.js'; // (1.9.8); (1.18) bonds
+import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's stance, shown on it
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { Vfx, F as VF } from './vfx.js'; // (1.14) real skill effects
@@ -3802,6 +3803,102 @@ export class Renderer {
     v.react = { sp, at: now, kind, t: 0 };
   }
 
+  /** (1.84) Ko Ko: "the wishkin also doesn't have good ai, and is always stuck with the player". Out of a fight it has a
+   *  mind of its own (only the picture: nothing here touches the game). Walking, it keeps near you but sways from side
+   *  to side, and now and then scouts ahead of you and comes back. Standing still, after a moment it wanders off to
+   *  nose about within a few metres (round anything it may not float over), stops to look round, and comes back to you.
+   *  Returns where it wants to be now. */
+  petWander(s, tx, tz, dt) {
+    this.petMind = this.petMind || new Map();
+    this.petLook = this.petLook || new Map();
+    let M = this.petMind.get(s.key);
+    const now = this.petClock || 0;
+    if (!M) { M = { still: 0, at: null, next: now + 1.5, scout: now + 9 + Math.random() * 6, scoutTill: 0, look: null }; this.petMind.set(s.key, M); }
+    const f = s.facing;
+    if (s.moving) {
+      M.still = 0; M.at = null; this.petLook.delete(s.key);
+      if (now > M.scout && !M.scoutTill) { M.scoutTill = now + 1.6; M.scout = now + 10 + Math.random() * 8; }
+      if (M.scoutTill && now < M.scoutTill) { const ahead = 3.2, side = 0.9 * Math.sin(now * 2.2); return [s.x + Math.sin(f) * ahead + Math.cos(f) * side, s.z + Math.cos(f) * ahead - Math.sin(f) * side, 5]; }
+      M.scoutTill = 0;
+      const sway = 0.55 * Math.sin(now * 0.9 + (s.key === 'me' ? 0 : 1.3));
+      return [tx + Math.cos(f) * sway, tz - Math.sin(f) * sway];
+    }
+    M.still += dt;
+    if (M.still < 1.5) return [tx, tz];
+    if (!M.at || now > M.next) {
+      // somewhere near you to nose about (or, one time in three, back at your side)
+      if (M.at && Math.random() < 0.34) { M.at = null; M.next = now + 2 + Math.random() * 2; this.petLook.delete(s.key); return [tx, tz]; }
+      const a = Math.random() * Math.PI * 2, r = 1.6 + Math.random() * 2.4;
+      let x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
+      if (this.petAvoid) for (const o of this.petAvoid) { const dx = x - o.x, dz = z - o.z, dd = Math.hypot(dx, dz), need = (o.r || 0.5) + 1.6; if (dd < need) { const ux = dd > 0.01 ? dx / dd : 1, uz = dd > 0.01 ? dz / dd : 0; x = o.x + ux * need; z = o.z + uz * need; } }
+      M.at = { x, z };
+      M.next = now + 2.5 + Math.random() * 3;
+      M.look = null;
+    }
+    if (!M.at) return [tx, tz];
+    // there: it looks this way and that
+    const v = this.petViews && this.petViews.get(s.key);
+    if (v && Math.hypot(v.pet.group.position.x - M.at.x, v.pet.group.position.z - M.at.z) < 0.4) {
+      if (M.look == null || Math.random() < dt * 0.8) M.look = Math.random() * Math.PI * 2;
+      this.petLook.set(s.key, M.look);
+    } else this.petLook.delete(s.key);
+    return [M.at.x, M.at.z, 1.6]; // (an amble, not a dash)
+  }
+
+  /** (1.84) The Wishkin's stance, plain to see: a round badge with the stance's icon over it, a ring of its colour on
+   *  the ground under it and a soft glow round it (Attack red, Heal green, Guard blue). Nothing while it rests. */
+  petStance(v, st, p, top, fly, walk) {
+    const S = st && KIN_STANCES[st];
+    if (!S) { if (v.st) this.petStanceDrop(v); return; }
+    if (!v.st || v.st.id !== st) {
+      this.petStanceDrop(v);
+      const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.stanceTex(st), transparent: true, depthTest: false, depthWrite: false }));
+      badge.renderOrder = 40;
+      const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: S.color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: S.color, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+      glow.position.y = walk ? 0.4 : 0;
+      this.scene.add(badge); this.scene.add(ring); v.pet.group.add(glow);
+      v.st = { id: st, badge, ring, glow, at: this.petClock || 0 };
+    }
+    const T = v.st, t = (this.petClock || 0) + v.phase, born = Math.min(1, ((this.petClock || 0) - T.at) / 0.25);
+    if (T.badge.parent !== this.scene) this.scene.add(T.badge);
+    if (T.ring.parent !== this.scene) this.scene.add(T.ring);
+    T.badge.position.set(p.x, top + (v.label ? 0.62 : 0.38) + 0.05 * Math.sin(t * 2.4), p.z);
+    T.badge.scale.setScalar(0.62 * (0.6 + 0.4 * born));
+    T.ring.position.set(p.x, p.y - fly + 0.06, p.z);
+    T.ring.scale.setScalar(0.62 + 0.05 * Math.sin(t * 3));
+    T.ring.material.opacity = 0.5 + 0.15 * Math.sin(t * 3);
+    T.glow.scale.setScalar(1.25 + 0.12 * Math.sin(t * 2));
+    T.glow.material.opacity = 0.32 + 0.1 * Math.sin(t * 2);
+  }
+  petStanceDrop(v) {
+    if (!v || !v.st) return;
+    this.scene.remove(v.st.badge); v.st.badge.material.dispose();
+    this.scene.remove(v.st.ring); v.st.ring.material.dispose();
+    if (v.st.glow.parent) v.st.glow.parent.remove(v.st.glow);
+    v.st.glow.material.dispose();
+    v.st = null;
+  }
+  /** (1.84) A stance's badge: its icon (the same path as on the chip) in its colour, on a dark disc ringed in it. */
+  stanceTex(st) {
+    this.texCache = this.texCache || new Map();
+    const tk = 'kinst:' + st;
+    let tex = this.texCache.get(tk);
+    if (tex) return tex;
+    const S = KIN_STANCES[st];
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(14, 12, 22, 0.88)'; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = S.css; g.lineWidth = 5; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.stroke();
+    g.save(); g.translate(48 - 26, 48 - 26); g.scale(52 / 24, 52 / 24);
+    g.fillStyle = S.css;
+    try { g.fill(new Path2D(S.path)); } catch { g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.icon, 12, 13); }
+    g.restore();
+    tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.keep = true;
+    this.texCache.set(tk, tex);
+    return tex;
+  }
+
   /** (1.18) A companion's name, as a small sprite. */
   petNameSprite(text, kindred) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 48;
@@ -3848,6 +3945,7 @@ export class Renderer {
         this.burst(gp.x, gp.y + 0.3, gp.z, { count: 16, color: 0xffd6ec, speed: 3, up: 2, size: 0.8, life: 0.6, gravity: 2 });
         if (v.pet.group.userData.petGone) v.pet.group.userData.petGone();
         if (v.label) { this.scene.remove(v.label); v.label.material.map.dispose(); v.label.material.dispose(); }
+        this.petStanceDrop(v);
         this.disposeGroup(v.pet.group);
         this.petViews.delete(s.key);
         v = null;
@@ -3857,8 +3955,10 @@ export class Renderer {
       const bk = walk ? -1.0 : -0.8, sd = walk ? 0.55 : 0.75;
       let tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
       if (this.petLead && s.key === 'me') { tx = this.petLead.x; tz = this.petLead.z; } // (1.73) the opening: the little light goes ahead, and waits there
-      const guard = s.gx != null; // (1.83) Guarding in a fight: out in front, where the sim says it stands (foes chase it there)
+      const guard = s.gx != null; // (1.83) in a fight: where the sim says it stands (Guard: out in front; (1.84) Attack: at its foe; Heal: by the hurt)
       if (guard) { tx = s.gx; tz = s.gz; }
+      let amble = 0;
+      if (!guard && (!this.petLead || s.key !== 'me')) { const W = this.petWander(s, tx, tz, dt); tx = W[0]; tz = W[1]; amble = W[2] || 0; } // (1.84) out of a fight: a mind of its own
       // (1.74.30) Ko Ko: "companion sometimes get in the way of interactable like NPCs": its spot is pushed out of the way of
       // anyone or anything that can be clicked (1.6 m clear of them), and it never floats over them on the screen
       if (this.petAvoid) for (const o of this.petAvoid) {
@@ -3877,14 +3977,15 @@ export class Renderer {
       const p = v.pet.group.position;
       const far = Math.hypot(tx - p.x, tz - p.z);
       if (far > 12) p.set(tx, p.y, tz); // left far behind (a portal, a dash): there at once
-      const k = 1 - Math.exp(-dt * (guard ? 10 : far > 3 ? 6 : 3.5));
+      const k = 1 - Math.exp(-dt * (guard ? 10 : amble || (far > 3 ? 6 : 3.5)));
       const ox = p.x, oz = p.z;
       p.x += (tx - p.x) * k;
       p.z += (tz - p.z) * k;
       p.y += (fly + heightAt(p.x, p.z) - p.y) * (walk ? 1 : k);
       // it looks where it is going, and where the hero looks when still
       const mv = Math.hypot(p.x - ox, p.z - oz);
-      const want = guard ? Math.atan2(s.gx - s.x, s.gz - s.z) : mv > dt * 0.6 ? Math.atan2(p.x - ox, p.z - oz) : f; // (1.83) on guard it faces the foes
+      const look = this.petLook && this.petLook.get(s.key);
+      const want = guard && s.fx != null ? Math.atan2(s.fx - p.x, s.fz - p.z) : guard ? Math.atan2(s.gx - s.x, s.gz - s.z) : mv > dt * 0.6 ? Math.atan2(p.x - ox, p.z - oz) : look != null ? look : f; // (1.83) in a fight it faces its foe (or whoever it mends); (1.84) at rest it looks about
       let d = want - v.pet.group.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       v.pet.group.rotation.y += d * Math.min(1, dt * 6);
@@ -3905,6 +4006,7 @@ export class Renderer {
         v.halo.position.y = walk ? 0.4 : 0;
       }
       if (v.halo) { v.halo.visible = !!s.kindred; v.halo.material.opacity = 0.35 + 0.15 * Math.sin(this.petClock * 2 + v.phase); }
+      this.petStance(v, s.st, p, top, fly, walk); // (1.84) its stance: a badge over it, an aura under it, in the role's colour
       if (v.react) {
         v.react.t += dt;
         const k2 = v.react.t / 1.8;
@@ -3920,6 +4022,7 @@ export class Renderer {
       if (seen.has(k)) continue;
       if (v.label) { this.scene.remove(v.label); v.label.material.map.dispose(); v.label.material.dispose(); }
       if (v.react) { this.scene.remove(v.react.sp); v.react.sp.material.dispose(); }
+      this.petStanceDrop(v);
       if (v.pet.group.userData.petGone) v.pet.group.userData.petGone();
       this.disposeGroup(v.pet.group);
       this.petViews.delete(k);
@@ -7095,14 +7198,14 @@ export class Renderer {
         const id = this.tried('pet') !== undefined ? this.tried('pet') : companionOf(me); // (1.10) or tried on
         const hp = this.hero && this.hero.group ? this.hero.group.position : me;
         const B = id && me.wishkin ? bondOf(me, id) : null; // (1.20) one bond and name, in any shape (tried on too)
-        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0, name: B ? B.name : '', kindred: !!B && B.lv >= BOND_MAX, gx: me.kinX != null ? me.kinX : null, gz: me.kinZ });
+        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0, name: B ? B.name : '', kindred: !!B && B.lv >= BOND_MAX, gx: me.kinX != null ? me.kinX : null, gz: me.kinZ, fx: me.kinFX, fz: me.kinFZ, st: (me.wishkin && me.kin && me.kin.stance) || null, moving: !!me.moving });
         // (1.20) one Wishkin now, so nothing rests round the Hearth: it is always with you
       }
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) {
         if (!a.pet || a.dead || a.troop || a.build) continue;
         const v = this.allyViews && this.allyViews.get(a.pid);
         const at = v && v.model && v.model.group && v.model.group.visible ? v.model.group.position : a;
-        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0, name: a.petName || '', kindred: !!a.petName, gx: a.kx != null ? a.kx : null, gz: a.kz });
+        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0, name: a.petName || '', kindred: !!a.petName, gx: a.kx != null ? a.kx : null, gz: a.kz, fx: a.kfx, fz: a.kfz, st: a.kst || null, moving: !!a.moving });
       }
       // (1.74.30) the people and things here a companion keeps clear of (so a click on them is never caught by it)
       this.petAvoid = world.mode === 'explore' && world.interactables ? world.interactables().filter((o) => o.kind === 'npc' || o.kind === 'merchant' || o.kind === 'sign' || o.kind === 'glasschest') : null;

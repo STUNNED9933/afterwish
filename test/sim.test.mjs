@@ -31,7 +31,7 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
     }
     if (near && nd < 4) {
       if (p.cd.q <= 0) w.command({ type: 'cast', slot: 'q', x: near.x, z: near.z });
-      if (p.cd.w <= 0 && p.level >= 2 && w.enemies.length > 2) w.command({ type: 'cast', slot: 'w', x: near.x, z: near.z });
+      if (p.cd.w <= 0 && w.abilityUnlocked('w') && w.enemies.length > 2) w.command({ type: 'cast', slot: 'w', x: near.x, z: near.z });
     }
     if (near && p.level >= 6 && p.cd.r <= 0) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z });
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
@@ -452,13 +452,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('archer: Arrow Storm ends', w.zones.length === 0 && w.telegraphs.length === 0);
     {
       // Barrage: five arrows, each a basic attack (so one of them is Steady Aim's crit).
-      const b = duel('archer', 8);
+      const b = duel('archer', 8, 15); // (1.84) A opens at 15 now
       b.e.maxHp = b.e.hp = 1e9;
       b.p.swingCount = 0;
       b.w.command({ type: 'cast', slot: 'w', x: b.e.x, z: b.e.z }); run(b.w, 1.2);
       const hits = b.w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.basic);
       check('archer: Barrage looses five arrows that count as basic attacks', b.p.swingCount >= 5 && hits.length >= 5 && hits.some((h) => h.crit), `${hits.length} arrow hits, ${hits.filter((h) => h.crit).length} crits`);
-      const c = duel('archer', 8);
+      const c = duel('archer', 8, 15);
       c.e.x = 40; c.e.z = 0;
       c.w.command({ type: 'cast', slot: 'w', x: 40, z: 0 }); run(c.w, 0.1);
       check('archer: Barrage needs a target in range', c.p.cd.w === 0);
@@ -574,7 +574,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const a = withAug('mage', 'mage_q_twin'); a.w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); run(a.w, 0.05);
     check('mage Twin Bolt: two bolts', a.w.projectiles.filter((pr) => pr.kind === 'bolt').length === 2);
-    const b = withAug('mage', 'mage_w_freeze', 3); b.e.state = 'chase'; b.w.command({ type: 'cast', slot: 'w', x: 3, z: 0 }); run(b.w, 0.5);
+    const b = withAug('mage', 'mage_w_freeze', 3); b.p.level = 15; b.w.recalcStats(); b.e.state = 'chase'; b.w.command({ type: 'cast', slot: 'w', x: 3, z: 0 }); run(b.w, 0.5); // (1.84) A opens at 15 now
     check("mage Deep Freeze: Frozen Orb's shatter stuns", b.e.state === 'stunned');
     const c = withAug('mage', 'mage_r_twin'); c.w.command({ type: 'cast', slot: 'r', x: 6, z: 0 }); run(c.w, 2.3);
     const spell = hits(c.w).filter((h) => !h.basic);

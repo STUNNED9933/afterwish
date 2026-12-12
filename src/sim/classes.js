@@ -53,7 +53,7 @@ export const CLASSES = {
         desc: 'Loose an arrow that pierces every enemy in a line.',
       },
       w: {
-        key: 'W', name: 'Barrage', type: 'barrage', icon: 'barrage', unlock: 2, cd: 8, range: 11, count: 5, gap: 0.09,
+        key: 'W', name: 'Barrage', type: 'barrage', icon: 'barrage', unlock: 15, cd: 8, range: 11, count: 5, gap: 0.09,
         dmg: (s, lvl) => 0.55 * s.ad + 2 + 1 * lvl, // per arrow
         desc: 'Loose 5 arrows at one target in quick succession. Each arrow counts as a basic attack: it advances Steady Aim, can be its guaranteed crit, and steals life.',
       },
@@ -85,7 +85,7 @@ export const CLASSES = {
         desc: 'Stab the enemy nearest your cursor. 60% more damage from behind or against a stunned enemy.',
       },
       w: {
-        key: 'W', name: 'Fan of Knives', type: 'nova', icon: 'knives', unlock: 2, cd: 8, radius: 4.5, knockback: 0, bleed: 0.8,
+        key: 'W', name: 'Fan of Knives', type: 'nova', icon: 'knives', unlock: 15, cd: 8, radius: 4.5, knockback: 0, bleed: 0.8,
         dmg: (s, lvl) => 0.9 * s.ad + 10 + 4 * lvl,
         desc: 'Throw knives all around you. Enemies hit bleed for 80% attack damage over 3 seconds.',
       },
@@ -117,7 +117,7 @@ export const CLASSES = {
         desc: 'Hurl a bolt at your cursor. It bursts on the first enemy and scorches others nearby for 60%.',
       },
       w: {
-        key: 'W', name: 'Frozen Orb', type: 'orb', icon: 'frostorb', unlock: 2, cd: 9, range: 16, minRange: 2.5, speed: 15, radius: 3.9, burst: 6.4, // (1.14) faster and much bigger
+        key: 'W', name: 'Frozen Orb', type: 'orb', icon: 'frostorb', unlock: 15, cd: 9, range: 16, minRange: 2.5, speed: 15, radius: 3.9, burst: 6.4, // (1.14) faster and much bigger
        
         tick: 0.25, shard: 0.16, chill: 0.3, slow: 0.5, slowDur: 3,
         dmg: (s, lvl) => 1.05 * s.ad + 14 + 5 * lvl,

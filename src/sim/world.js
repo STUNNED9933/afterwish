@@ -24,7 +24,7 @@ import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
-import { SPEC_CLASS_SKILLS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
+import { SPEC_CLASS_SKILLS, SLOT_LEVELS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
@@ -628,7 +628,9 @@ export class World {
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, lock: p.lockT > 0,
         shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0, // (0.81.3)
-        kx: p.kinX != null ? r2n(p.kinX) : undefined, kz: p.kinX != null ? r2n(p.kinZ) : undefined }); // (1.83) where their Guarding Wishkin stands
+        kx: p.kinX != null ? r2n(p.kinX) : undefined, kz: p.kinX != null ? r2n(p.kinZ) : undefined, // (1.83) where their Guarding Wishkin stands
+        kst: (p.wishkin && p.kin && p.kin.stance) || undefined, // (1.84) and its stance, shown on it
+        kfx: p.kinFX != null ? p.kinFX : undefined, kfz: p.kinFX != null ? p.kinFZ : undefined }); // (1.84) and what it faces
     }
     return out;
   }
@@ -963,6 +965,11 @@ export class World {
       for (const g of rebirthGlows(p.rebirth.n)) if (!p.glows.includes(g)) p.glows.push(g);
       if (got.marks || got.ember) p.rebirthOwed = got; // (said on its first step: the rebirthOwed event)
     }
+    if (p.level < SLOT_LEVELS.w && (p.ranks.w || 1) > 1) {
+      // (1.84) the bar opens row by row now: A opens at 15. Points a hero below 15 put into it come back to spend.
+      p.skillPoints += Math.min(CONFIG.MAX_RANK, p.ranks.w) - 1;
+      p.ranks.w = 1;
+    }
     if (p.level >= CONFIG.MAX_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
     if (!p.keepsake && p.quests && p.quests.edric && p.quests.edric.s === 'done') {
       // (0.53) Edric's Colours already earned before the keepsake slot existed: it is yours now too
@@ -1027,6 +1034,7 @@ export class World {
         });
       }
     }
+    this.slotLevels(); // (1.84) the bar opens row by row, whatever stands in each slot
     // (1.14) a form lays its own Q W E R over the subclass's (D and F stay); the subclass's kit is kept as the spine,
     // for everything that reads what the hero really is (Hurricane, Crimson Oath, Hold the Line)
     this.spine = this.kit;
@@ -1046,6 +1054,7 @@ export class World {
       }
       if (form.basic) this.basic = Object.assign({}, this.basic, form.basic);
       if (form.ms) m.msPct += form.ms;
+      this.slotLevels(); // (1.84) a form's skills open as the slots they stand in
     }
     if (spec) for (const t of spec.talents) if (this.player.talents[t.id] > 0) t.apply(m, this.player.talents[t.id]);
     // Sets (0.29): two pieces worn give the first bonus, four the second too.
@@ -1984,6 +1993,14 @@ export class World {
     if (this.player.possess) return ((this.player.keep && this.player.keep.statue && this.player.keep.statue.lvl) || 1) >= this.kit[slot].unlock; // (0.92) the Seraph's level
     if (this.kit[slot].type === 'enl') return enlightOf(this.player) >= this.kit[slot].enlN || !!this.practice; // (1.75) opened by an Enlightenment, never lost again (the Practice Yard opens everything)
     return this.player.level >= this.kit[slot].unlock || (slot === 'r' && this.mods.rUnlock);
+  }
+
+  /** (1.84) Each slot of the kit opens at its slot's level (SLOT_LEVELS): the bar fills row by row, as it reads. */
+  slotLevels() {
+    for (const k in SLOT_LEVELS) {
+      const d = this.kit[k];
+      if (d && d.unlock !== SLOT_LEVELS[k]) this.kit[k] = Object.assign({}, d, { unlock: SLOT_LEVELS[k] });
+    }
   }
 
   /** Cooldown in seconds after ranks, augments and ability haste, before Overflow's floor. */
@@ -13712,7 +13729,7 @@ export class World {
       if (f.kin != null && !f.doom) {
         // (1.83) brought down on a Guarding Wishkin: its Ward, if it is still under it
         const kh = this.heroByPid(f.kin), kq = kh && kh.player;
-        if (kq && kq.kinX != null && dist(kq.kinX, kq.kinZ, f.x, f.z) <= f.r + KIN.guard.body * 0.4) { this.use(kh); this.kinHit(src, f.dmg, f.blowPct || 0); }
+        if (kq && kq.kinX != null && kq.kin && kq.kin.stance === 'guard' && dist(kq.kinX, kq.kinZ, f.x, f.z) <= f.r + KIN.guard.body * 0.4) { this.use(kh); this.kinHit(src, f.dmg, f.blowPct || 0); }
       }
       this.use(was);
       if (f.doom) {
@@ -15099,7 +15116,7 @@ export class World {
         // a seeking shot leans toward the nearest hero (or the Guarding Wishkin it was loosed at, 1.83)
         let tgt = null, td = 1e9;
         for (const h of this.heroes) { if (h.player.dead) continue; const dd = dist(h.player.x, h.player.z, pr.x, pr.z); if (dd < td) { td = dd; tgt = h.player; } }
-        if (pr.kin != null) { const kq = this.heroByPid(pr.kin); if (kq && kq.player.kinX != null) tgt = { x: kq.player.kinX, z: kq.player.kinZ }; }
+        if (pr.kin != null) { const kq = this.heroByPid(pr.kin); if (kq && kq.player.kinX != null && kq.player.kin && kq.player.kin.stance === 'guard') tgt = { x: kq.player.kinX, z: kq.player.kinZ }; }
         if (tgt) {
           const cur = dAtan2(pr.vz, pr.vx);
           const na = turnToward(cur, dAtan2(tgt.z - pr.z, tgt.x - pr.x), pr.seek * d);
@@ -15170,7 +15187,7 @@ export class World {
       if (pr.owner === 'enemy' && pr.kin != null && !pr.spent) {
         // (1.83) loosed at a Guarding Wishkin: it strikes its Ward if it reaches it
         const kh = this.heroByPid(pr.kin), kq = kh && kh.player;
-        if (kq && kq.kinX != null && !(kq.kinBroken > 0) && dist(pr.x, pr.z, kq.kinX, kq.kinZ) < pr.radius + KIN.guard.body) {
+        if (kq && kq.kinX != null && kq.kin && kq.kin.stance === 'guard' && !(kq.kinBroken > 0) && dist(pr.x, pr.z, kq.kinX, kq.kinZ) < pr.radius + KIN.guard.body) {
           this.as(kh, () => this.kinHit(this.enemyById(pr.srcId), pr.dmg, pr.blowPct || 0));
           pr.dead = true;
           if (pr.pool) this.addPool(this.enemyById(pr.srcId), pr.x, pr.z, pr.pool);

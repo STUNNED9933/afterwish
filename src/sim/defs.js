@@ -22,7 +22,7 @@ export const ABILITIES = {
     key: 'W',
     name: 'Whirlwind',
     icon: 'whirl', // (1.3)
-    unlock: 2,
+    unlock: 15,
     cd: 9,
     radius: 4.2,
     knockback: 9,

@@ -199,6 +199,34 @@ function setup(kin = {}, extra = {}) {
   asleep.run(0.5);
   ok(g.kinOn == null, 'it wakes nothing that is not fighting');
 }
+// ---- (1.84) where it goes: Attack runs to its foe, Heal to whoever it looks after, never far from you
+{
+  const t = setup({ stance: 'attack' });
+  const e = t.foe(7, 2);
+  t.run(1.2);
+  const p = t.p;
+  ok(p.kinX != null && Math.hypot(p.kinX - e.x, p.kinZ - e.z) <= e.radius + KIN.move.bite + 0.05, 'Attack: it runs to its foe', p.kinX == null ? 'not out' : `${Math.hypot(p.kinX - e.x, p.kinZ - e.z).toFixed(2)} m from it`);
+  ok(e.hp < e.maxHp && t.evs.some((v) => v.type === 'kinAct' && v.kind === 'strike'), 'and strikes it there');
+  const a0 = Math.atan2(p.kinZ - e.z, p.kinX - e.x);
+  t.run(1);
+  ok(Math.abs(Math.atan2(p.kinZ - e.z, p.kinX - e.x) - a0) > 0.2, 'it circles its foe, not standing still');
+  ok(p.kinFX != null && Math.abs(p.kinFX - e.x) < 0.2, 'and faces it');
+  e.x = e.px = p.x + 8.5; e.z = e.pz = p.z; // at the edge of its reach from you
+  t.run(1);
+  ok(Math.hypot(p.kinX - p.x, p.kinZ - p.z) <= KIN.move.leash + 0.01, 'never further than its leash from you');
+  t.w.enemies.length = 0;
+  t.run(5);
+  ok(p.kinX == null, 'the fight over, it comes back to you');
+}
+{
+  const t = setup({ stance: 'heal' });
+  const e = t.foe(5);
+  t.p.hp = t.p.stats.maxHp * 0.5;
+  t.run(1);
+  const p = t.p, d = Math.hypot(p.kinX - p.x, p.kinZ - p.z);
+  ok(p.kinX != null && Math.abs(d - KIN.move.beside) < 0.3, 'Heal: it hovers beside whoever it looks after', `${d.toFixed(2)} m`);
+  ok(Math.hypot(p.kinX - e.x, p.kinZ - e.z) > Math.hypot(p.x - e.x, p.z - e.z), 'on their far side from the foe');
+}
 // ---- levels
 {
   const t = setup({ stance: 'attack' });

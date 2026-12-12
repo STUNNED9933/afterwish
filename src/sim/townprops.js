@@ -73,13 +73,13 @@ export function townPropSpots(mapId, houses, smithyAt = null) {
     if ((style.landmarks || []).some((lm) => lm.id === pick[i]) || pick[i] === style.smithy) {
       // banners either side of the door (the door faces the square)
       const flags = style.flags || ['flag_red'];
-      for (const sd of [-1, 1]) list.push({ id: flags[(i + (sd > 0 ? 1 : 0)) % flags.length], x: h.x + ix * (h.hd + 0.9) + tx * sd * (h.hw + 0.3), z: h.z + iz * (h.hd + 0.9) + tz * sd * (h.hw + 0.3), rot: a + Math.PI / 2, s: 2.6, r: 0.25 });
+      for (const sd of [-1, 1]) list.push({ id: flags[(i + (sd > 0 ? 1 : 0)) % flags.length], x: h.x + ix * ((h.hd0 ?? h.hd) + 0.9) + tx * sd * ((h.hw0 ?? h.hw) + 0.3), z: h.z + iz * ((h.hd0 ?? h.hd) + 0.9) + tz * sd * ((h.hw0 ?? h.hw) + 0.3), rot: a + Math.PI / 2, s: 2.6, r: 0.25 });
       return;
     }
     const set = style.props[i % style.props.length];
     const side = i % 2 ? 1 : -1;
     set.forEach((id, k) => {
-      const along = h.hw + 0.6 + (PROP_R[id] || 0.4) * SC * 0.6, back = (k - (set.length - 1) / 2) * 1.1;
+      const along = (h.hw0 ?? h.hw) + 0.6 + (PROP_R[id] || 0.4) * SC * 0.6, back = (k - (set.length - 1) / 2) * 1.1;
       list.push({ id, x: h.x + tx * side * along + ix * back, z: h.z + tz * side * along + iz * back, rot: a + k * 0.7 + i, s: SC, r: Math.max(0.3, (PROP_R[id] || 0.4) * SC * 0.32) });
     });
   });

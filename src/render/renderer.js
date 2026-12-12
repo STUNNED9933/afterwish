@@ -51,7 +51,7 @@ import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
-import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
+import { instanceBuilding, placeBuilding, measureBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3); (1.85) measureBuilding: tooling
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companions.js'; // (1.9.8); (1.18) bonds
@@ -824,7 +824,7 @@ export class Renderer {
     for (const o of map.obstacles) {
       pickId = o.kind === 'works' || o.kind === 'hall' ? o.id : null;
       if (o.kind === 'house') {
-        houseList.push({ x: o.x, z: o.z, rot: -o.rot, sx: o.hw * 2 + 0.3, sz: o.hd * 2 + 0.3, o });
+        houseList.push({ x: o.x, z: o.z, rot: -o.rot, sx: o.fw || o.hw * 2 + 0.3, sz: o.fd || o.hd * 2 + 0.3, o }); // (1.85) fitted into its old box (fw, fd); solid as its walls (hw, hd)
         const house = new THREE.Group();
         const base = new THREE.Mesh(new THREE.BoxGeometry(o.hw * 2, o.height, o.hd * 2), wall);
         base.position.y = o.height / 2;
@@ -875,6 +875,7 @@ export class Renderer {
       } else if (o.kind === 'npc') {
         const npc = buildNpc(NPCS[o.id].look);
         (this.mapNpcs = this.mapNpcs || []).push(npc);
+        (this.npcGroups = this.npcGroups || new Map()).set(o.id, npc); // (1.85) picked by its drawn height (pickInteractable)
         npc.position.set(o.x, 0, o.z);
         npc.rotation.y = Math.atan2(-o.x, -o.z); // face the middle of the plaza
         if (map.wishkeep) {
@@ -1325,6 +1326,7 @@ export class Renderer {
       const homes = (TS && TS.homes) || KEEP_HOMES;
       const townPick = TS && TS.set ? pickTownBuildings(TS, houseList.map((h) => ({ x: h.x, z: h.z })), bram || null) : null;
       const pick = houseList.map((h, i) => {
+        if (h.o.building !== undefined) return h.o.building; // (1.85) the game chose it (sim/housefoot.js), so the walls are what it made solid
         if (h.o.hall) return KEEP_HALLS[h.o.hall] || null;
         if (h.o.castle) return 'castle_red'; // (1.9.33) a kingdom's castle
         if (h.o.cottage) return homes[home++ % homes.length];
@@ -2185,7 +2187,13 @@ export class Renderer {
         const k = Math.min(post, foot);
         if (k < 1 && k < bestD) { bestD = k; best = o; }
       } else {
-        const S = PICK_SHAPE[o.kind] || PICK_SHAPE.other;
+        let S = PICK_SHAPE[o.kind] || PICK_SHAPE.other;
+        // (1.85) Ko Ko: "when i tried to click the face of the job advancement npc it doesn't work and i have to click on
+        // the legs": a person is picked by how tall they are drawn (the instructors stand taller than 1.95 m)
+        if ((o.kind === 'npc' || o.kind === 'merchant') && this.npcGroups && this.npcGroups.get(o.id)) {
+          const tall = this.npcHeight(o.id);
+          if (tall > S.hi - 0.05) S = Object.assign({}, S, { hi: tall + 0.1, w: Math.max(S.w || 0, Math.min(0.8, tall * 0.2)) });
+        }
         const a = toPx(o.x, oh + S.lo, o.z), b = toPx(o.x, oh + S.hi, o.z), c = toPx(o.x + right.x, oh + S.lo, o.z + right.z);
         const ppm = Math.hypot(c[0] - a[0], c[1] - a[1]); // screen pixels to a metre, there
         const w = S.w != null ? S.w : (o.pickR || 0.95) * 0.6;
@@ -2244,6 +2252,28 @@ export class Renderer {
       if (on && on.length) best = on.reduce((a, b) => (!a || Math.hypot(b.x - gx, b.z - gz) < Math.hypot(a.x - gx, a.z - gz) ? b : a), null);
     }
     return best;
+  }
+
+  /** (1.85) How tall a person of the map is drawn (its rig once it is in), looked at again every 2 s. */
+  npcHeight(id) {
+    const g = this.npcGroups && this.npcGroups.get(id);
+    if (!g || !g.parent) return 0;
+    this.npcTall = this.npcTall || new Map();
+    const now = this.time || 0, c = this.npcTall.get(id);
+    if (c && c.g === g && now - c.at < 2) return c.h;
+    g.updateMatrixWorld(true);
+    let top = 0;
+    const v = this.npcV || (this.npcV = new THREE.Vector3());
+    g.traverse((m) => {
+      if (!m.isMesh || !m.visible || !m.geometry) return;
+      for (let a = m; a && a !== g; a = a.parent) if (!a.visible) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      const bb = m.geometry.boundingBox;
+      for (const y of [bb.min.y, bb.max.y]) { v.set((bb.min.x + bb.max.x) / 2, y, (bb.min.z + bb.max.z) / 2).applyMatrix4(m.matrixWorld); top = Math.max(top, v.y - g.position.y); }
+    });
+    const h = Math.min(6, top);
+    this.npcTall.set(id, { g, h, at: now });
+    return h;
   }
 
   pickEnemy(clientX, clientY, world) {
@@ -3899,6 +3929,9 @@ export class Renderer {
     return tex;
   }
 
+  /** (1.85) Tooling (tools/measure-buildings.py): a building's size and wall footprint, for sim/housefoot.js. */
+  measureBuilding(id) { return measureBuilding(id); }
+
   /** (1.18) A companion's name, as a small sprite. */
   petNameSprite(text, kindred) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 48;
@@ -3917,7 +3950,7 @@ export class Renderer {
   pickPet(clientX, clientY) {
     if (!this.petViews) return null;
     const ray = this.setRay(clientX, clientY);
-    let best = null, bestD = 0.9;
+    let best = null, bestD = 0.55; // (1.85) on its body (it was 0.9 m out from it: clicks to walk past it patted it)
     for (const [k, v] of this.petViews) {
       if (k !== 'me' && !String(k).startsWith('keep:')) continue;
       const P = v.pet.group.position;
@@ -6058,6 +6091,20 @@ export class Renderer {
         v.signMark.position.y = ((e.def.height || 2) + 1.0 + bob) * inv; v.signMark.scale.setScalar(1.15 * inv);
         v.signRing.scale.setScalar((e.radius + 0.55 + 0.08 * Math.sin(this.time * 5)) * inv);
       } else if (v.signMark && v.signMark.visible) v.signMark.visible = v.signRing.visible = false;
+      // (1.85) a running thief: a gold ring under it, closing as its time to get away runs out
+      if (e.thiefK != null && !e.dead) {
+        const k = Math.max(0.02, Math.min(1, e.thiefK));
+        if (!v.thiefRing || v.thiefRingK == null || Math.abs(v.thiefRingK - k) > 0.02) {
+          if (v.thiefRing) { group.remove(v.thiefRing); v.thiefRing.geometry.dispose(); }
+          else v.thiefMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+          v.thiefRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40, 1, Math.PI / 2, k * Math.PI * 2).rotateX(-Math.PI / 2), v.thiefMat);
+          v.thiefRing.position.y = 0.09;
+          v.thiefRingK = k;
+          group.add(v.thiefRing);
+        }
+        v.thiefRing.visible = true;
+        v.thiefRing.scale.setScalar(e.radius + 0.75);
+      } else if (v.thiefRing && v.thiefRing.visible) v.thiefRing.visible = false;
       // (1.83) held by a Guarding Wishkin: a rose ring, turning, under it
       if (e.kinOn != null && !e.dead) {
         if (!v.kinRing) {

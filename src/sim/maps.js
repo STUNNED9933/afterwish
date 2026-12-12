@@ -18,6 +18,7 @@ import { NPCS, SIGNS } from './story.js';
 import { KINGDOM, SETTLERS, SETTLER_SPOTS, GROWTH, WORKS, WORK_IDS, STATUE } from './wishkeep.js';
 import { makeRng } from './rng.js';
 import { townPropSpots } from './townprops.js'; // (1.9.24)
+import { fitHouses } from './housefoot.js'; // (1.85)
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
 
 // roster:  enemy types and how common each is on this map
@@ -409,7 +410,7 @@ export function buildMap(id, custom = null) {
       if (portals.some((g) => !g.door && Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.3)) continue;
       const x = dCos(a) * R * ring, z = dSin(a) * R * ring;
       if (Object.values(SIGNS).some((sg) => sg.map === id && Array.isArray(sg.spot) && dHypot(sg.spot[0] - x, sg.spot[1] - z) < 7)) continue; // not on a sign
-      obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 2.4 + rng() * 1.2, hd: 2.0 + rng(), rot: a + Math.PI / 2, height: 3.2 + rng() * 2.4, r: 3.6 });
+      obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 2.4 + rng() * 1.2, hd: 2.0 + rng(), rot: a + Math.PI / 2, height: 3.2 + rng() * 2.4, r: 3.6, city: true }); // (1.85) city: its buildings are the buried city's (housefoot.js)
       keepClear.push({ x, z, r: 4.5 });
     }
   }
@@ -631,6 +632,8 @@ export function buildMap(id, custom = null) {
     }
   }
 
+  // (1.85) each house as solid as its building's walls, no more (sim/housefoot.js)
+  fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null);
   return {
     id, name: def.name, theme: def.theme, song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds,
     level: def.level, levelMax: def.level + def.levelSpan, deep: def.deep || 0,

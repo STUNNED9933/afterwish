@@ -4625,6 +4625,8 @@ function start(hot = {}) {
       + `<p class="tech-parry">Every parry answers with a riposte (150% of your Q at whoever struck; 250% and a crit on a perfect one) and gives Momentum (+8% to your skills for each stack, up to 3, for 6 seconds; a perfect parry gives two).</p>`
       + rows;
   }
+  /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
+  const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
   function renderTalents() {
     renderWish();
     renderRebirth();
@@ -4652,6 +4654,7 @@ function start(hot = {}) {
         const sp = SPECS[id];
         const card = document.createElement('div');
         card.className = 'spec-card';
+        if (SPEC_ACCENT[id]) card.style.setProperty('--sc', SPEC_ACCENT[id]); // (1.85) each path its own colour: the frame, the name's glow, its ratings
         const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
         const R = SPEC_RATINGS[id];
         const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
@@ -8617,6 +8620,8 @@ function start(hot = {}) {
         } else if (ev.what === 'thief') {
           sfx.pickup(3);
           hud.feedText(`${ev.name} is here (the gold dot on the minimap). Catch it before it gets away.`);
+          // (1.85) say plainly what a thief is, the first time one comes: it runs because it is a thief, not a fault
+          hintOnce('qthief', `${ev.name} is a thief: it runs when you come near and gets away if you are too slow (the ring under it is its time). Take half its health and it is cornered: it turns and fights for what it took.`, 10);
         } else if (ev.what === 'escaped') {
           hud.feedText(`${ev.name} got away. It will be back.`);
         } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {
@@ -8878,7 +8883,12 @@ function start(hot = {}) {
         hintOnce('thief', 'A Wishthief (the gold dot on the minimap): it runs when you come near and gets away after 25 seconds. Every hit spills gold; catch it for a burst of loot, a shard and Wishdust.', 10);
         break;
       case 'thiefFlee':
-        hud.float(renderer, ev.x, 2.6, ev.z, 'It bolts!', 'word perfect');
+        hud.float(renderer, ev.x, 2.6, ev.z, 'Stop, thief!', 'word perfect');
+        break;
+      case 'thiefCornered': // (1.85) a quest's thief, half its health gone: it turns and fights
+        sfx.parry(true);
+        hud.float(renderer, ev.x, 2.8, ev.z, 'Cornered!', 'word warn');
+        hud.feedText(`${ev.name} is cornered. It turns to fight.`);
         break;
       case 'thiefCoins':
         sfx.pickup(1);

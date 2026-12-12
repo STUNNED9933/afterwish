@@ -35,6 +35,7 @@ export const THIEF = {
   speed: 0.9, // times the move speed of whoever is nearest: you can catch it, just
   run: 3, // it runs this long...
   stumble: 0.8, // ...then stops to catch its breath this long (a window for aimed shots)
+  corner: 0.5, // (1.85) a quest's thief with this share of its health left is cornered: it turns and fights
   coins: 0.06, // gold spilled for every tenth of its health, as a share of its gold value
   dust: 5,
   items: 3, // gear when caught (one of them Mythic or better)

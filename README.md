@@ -160,6 +160,58 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Clicks that land, chests on dry ground, thieves that turn, and subclass cards worth framing (1.85)
+
+Ko Ko's notes from this afternoon.
+- **Houses are only as solid as their walls (sim/housefoot.js).** "many buildings have still invisible boxes that get
+  in the way of many movement commands".
+  - **The cause:** a house's solid box was the box its building is fitted into. The building is scaled evenly to fit,
+    so it filled one side of the box and fell short of the other. Haven's cottages stood 3.6 to 4.3 m wide in boxes
+    5.2 m wide: up to 0.8 m of nothing on each side that you could not walk into.
+  - **The fix:** the game now works out which building stands on each house (the same choice the picture makes) and
+    makes its walls the solid box. Each building's size and wall footprint was measured from its model by
+    tools/measure-buildings.py. Haven alone loses over 5 square metres of invisible wall.
+  - Every town, Asterfell, the Wishkeep's cottages and halls, and Bram's yard work this way.
+- **Clicks on something solid, and walks beside it (World.freeNear, lineFree).**
+  - **A right-click on a house, the well or a rock** walks you to the free spot nearest it, on your side if that is as
+    near. Before, the target was a spot inside it, and the hero walked round and round.
+  - **Whether the way is straight** is now decided by the real shapes, not the walking grid. The grid is a metre a cell
+    and padded 0.6 m, so it called the ground a metre and more from every wall blocked. A hero by a house, or walking to
+    a spot beside one, went the long way round or paced. The grid's paths also cut any corner the real shapes allow.
+  - **The Wishkin no longer takes your clicks.** A right-click only pats it if it lands squarely on it, and never while
+    you are steering. Since 1.84 it wanders around you, so clicks meant as moves were patting it.
+- **People are picked by how tall they are drawn.** "when i tried to click the face of the job advancement npc it
+  doesn't work". A person's click area stopped at 1.95 m. It now reaches their drawn height; Bram is 2.15 m.
+- **The land's water is known to the game (sim/landwater.js).** "I also see chests spawning on lakes". The ponds, ice,
+  glowing pools and holes into the stars were laid out by the picture alone. The layout now lives in the game, the
+  picture draws the same pools, and a chest never lands within 1.2 m of one.
+- **Thieves read as thieves, and turn when cornered.** "the wire-gut from the early side quest and some elites only
+  runs away (a bit weird not sure if its a bug)". It is the quest's thief twist (1.80): the thief runs with what it
+  took, and you catch it.
+  - **Now it says so:** its bar reads "Thief · catch it", a gold ring under it closes as its time to get away runs
+    out, it shouts "Stop, thief!" as it bolts, and the first one explains itself.
+  - **Cornered:** once it has lost half its health, a quest's thief stops running and turns to fight for what it took.
+  - A Wishthief has no blows, so it keeps running and spilling gold.
+- **A chime when a quest is ready to hand in.** "can you play a pleasant sound when quests are completed? (before turned
+  in for rewards)". The old two soft harp notes went unheard in a fight. Now a bright rising harp run plays, with a
+  celesta and glockenspiel over it and a soft bell to close.
+- **The subclass cards are framed.** "the sub-class frames could look much better".
+  - **The frame:** each card is framed in its path's own colour, the colour of its skills and form, with a fine inner
+    frame and corner marks.
+  - **The portrait** runs to the card's edges and fades into it. The name sits over its foot, glowing that colour.
+  - **The ratings** are bars in that colour. The button is in sentence case.
+  - **Hovered or picked,** the frame lights and the portrait leans in.
+
+Checked in test/land.test.mjs (23).
+- **Houses:** every house in four maps knows its building and is as solid as its walls, and the picture and the game
+  choose the same buildings.
+- **Chests and water:** no chest out of more than 60 lies in water, and the water is the same on every machine.
+- **Clicks and walks:** a click on the well walks to its near side at once, and a walk a hand from a house's wall goes
+  straight.
+- **Thieves:** a thief shows its time, is cornered at half health and fights. A Wishthief keeps running.
+
+Principles: P1, P8, P11, P13.
+
 ### The bar opens row by row; a Wishkin you can read, with a mind of its own; shots that lead (1.84)
 
 Four of Ko Ko's notes from this morning.

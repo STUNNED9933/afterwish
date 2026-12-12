@@ -3791,3 +3791,42 @@ body:not([data-mode="play"]) #cine { display: none; }
 /* (1.84) a Wishkin stance's name over it as it changes: in the role's colour */
 .float.kst { font: italic 700 19px var(--display); text-shadow: 0 2px 4px #000, 0 0 10px rgba(0, 0, 0, 0.6); }
 .float.kst-attack { color: #ff6a55; } .float.kst-heal { color: #5fe08e; } .float.kst-guard { color: #62a8ff; } .float.kst-off { color: #ffd6ec; }
+
+/* (1.85) Ko Ko: "the sub-class frames could look much better". Each card is framed in its path's own colour (--sc, the
+   colour of its skills and form): the portrait runs to the card's edges and fades into it, the name sits over the
+   foot of the picture with a glow of that colour and a short rule under it, a fine inner frame and corner marks hold
+   it all, and the ratings are bars in that colour. Hovered or picked, the frame lights and the portrait leans in. */
+.spec-pick { gap: 16px; }
+.spec-card { --sc: #ffd27a; position: relative; padding: 0 0 22px; gap: 9px; overflow: hidden; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--sc) 30%, rgba(255, 255, 255, 0.08));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 9%, #0e111b) 0%, #0b0d15 62%);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45); transition: transform 0.18s ease-out, border-color 0.18s, box-shadow 0.18s; }
+.spec-card::after { content: ''; position: absolute; inset: 5px; border: 1px solid color-mix(in srgb, var(--sc) 22%, transparent); border-radius: 7px; pointer-events: none; z-index: 2; }
+.spec-card::before { content: ''; position: absolute; inset: 9px; pointer-events: none; z-index: 2; opacity: 0.85;
+  background:
+    linear-gradient(var(--sc), var(--sc)) top left / 14px 2px no-repeat, linear-gradient(var(--sc), var(--sc)) top left / 2px 14px no-repeat,
+    linear-gradient(var(--sc), var(--sc)) top right / 14px 2px no-repeat, linear-gradient(var(--sc), var(--sc)) top right / 2px 14px no-repeat,
+    linear-gradient(var(--sc), var(--sc)) bottom left / 14px 2px no-repeat, linear-gradient(var(--sc), var(--sc)) bottom left / 2px 14px no-repeat,
+    linear-gradient(var(--sc), var(--sc)) bottom right / 14px 2px no-repeat, linear-gradient(var(--sc), var(--sc)) bottom right / 2px 14px no-repeat; }
+.spec-card > *:not(.spec-art) { margin-left: 18px; margin-right: 18px; position: relative; z-index: 1; }
+.spec-card .spec-art { position: relative; margin: 0; aspect-ratio: 1 / 0.92; border-radius: 0; background: #070910; }
+.spec-card .spec-art img { transition: transform 0.6s ease-out; }
+.spec-card .spec-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, color-mix(in srgb, #0b0d15 70%, transparent) 80%, #0c0e17 100%), radial-gradient(120% 70% at 50% 108%, color-mix(in srgb, var(--sc) 22%, transparent), transparent 60%); pointer-events: none; }
+.spec-card h3 { margin-top: -54px; font-size: 32px; color: #fff7e8; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 22px color-mix(in srgb, var(--sc) 60%, transparent); }
+.spec-pick .spec-card h3 { font-size: 30px; }
+.spec-card h3::after { content: ''; display: block; width: 46px; height: 2px; margin-top: 9px; border-radius: 2px; background: linear-gradient(90deg, var(--sc), transparent); }
+.spec-card .spec-short { font-weight: 500; color: #ece4d2; font-size: 14px; line-height: 1.45; margin: 0 16px 2px; }
+.spec-card .spec-rates { gap: 5px; padding: 10px 12px; border-radius: 7px; background: rgba(255, 255, 255, 0.025); border-color: color-mix(in srgb, var(--sc) 16%, rgba(255, 255, 255, 0.05)); }
+.spec-card .sr-row { grid-template-columns: 74px 1fr 26px; font-size: 13px; color: #d9d2c2; }
+.spec-card .sr-row b { text-align: right; color: color-mix(in srgb, var(--sc) 55%, #cfc8b8); }
+.spec-card .sr-stars { font-size: 0; height: 7px; border-radius: 2px; letter-spacing: 0;
+  background: linear-gradient(90deg, var(--sc) calc(var(--v) / 5 * 100%), rgba(255, 255, 255, 0.1) 0);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 3px), transparent calc(20% - 3px) 20%);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 3px), transparent calc(20% - 3px) 20%); }
+.spec-card .primary { align-self: stretch; margin-top: auto; text-align: center; font-size: 16px; letter-spacing: 0.01em; text-transform: none; padding: 11px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spec-card:hover, .spec-card.armed { transform: translateY(-3px); border-color: color-mix(in srgb, var(--sc) 70%, transparent); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 26px color-mix(in srgb, var(--sc) 26%, transparent); }
+.spec-card:hover .spec-art img, .spec-card.armed .spec-art img { transform: scale(1.04); }
+.spec-card.armed::after { border-color: color-mix(in srgb, var(--sc) 60%, transparent); }
+.spec-card .primary:hover { box-shadow: 0 0 22px color-mix(in srgb, var(--sc) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { .spec-card, .spec-card .spec-art img { transition: none; } .spec-card:hover, .spec-card.armed { transform: none; } .spec-card:hover .spec-art img, .spec-card.armed .spec-art img { transform: none; } }
+.spec-card .primary.spec-confirm { white-space: normal; } /* (1.85) "Confirm: become a ..." may take two lines */

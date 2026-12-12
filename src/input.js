@@ -307,7 +307,8 @@ export class Input {
       const prop = enemy ? null : this.pickThing(e.clientX, e.clientY, world, steering, performance.now());
       // (1.74.30) Ko Ko: "companion sometimes get in the way of interactable like NPCs, which makes players accidentally click on
       // them instead": a person or a thing under the pointer wins; the companion is patted only when nothing else is there
-      const pet = enemy || prop || !this.renderer.pickPet ? null : this.renderer.pickPet(e.clientX, e.clientY);
+      // (1.85) and never while steering: a Wishkin that wanders about you (1.84) was patted by clicks meant as moves
+      const pet = enemy || prop || steering || !this.renderer.pickPet ? null : this.renderer.pickPet(e.clientX, e.clientY);
       if (pet && this.actions.patPet) {
         // (1.18) right-click your companion: a pat
         this.actions.patPet(pet);

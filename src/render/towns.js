@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { ProxyLight } from './lightpool.js'; // (1.53) a light three does not count (see lightpool.js)
 import { loadProps } from './buildings.js';
+import { WISHKEEP_HOMES } from '../sim/housefoot.js';
 import { TOWN_LAYOUT, pickTownBuildings as pickShared, townPropSpots } from '../sim/townprops.js'; // (1.9.24) solid, so the game lays them out
 
 export const TOWN_STYLES = {
@@ -32,7 +33,7 @@ export const TOWN_STYLES = {
     // (1.21.1) a castle's courtyard: eight-sided, dark slate flags in a grid, a crimson border, and the wish-star laid in
     // gold round the Hearth (not Haven's round cobbles)
     plaza: { shape: 'octagon', size: 11, pattern: 'grid', stone: [218, 232, 26, 36], sat: [10, 18], line: 'rgba(10, 12, 20, 0.75)', star: true, border: 'rgba(150, 34, 44, 0.95)' },
-    homes: ['home_a_blue', 'home_b_blue', 'tavern_blue', 'windmill_blue', 'lumbermill_blue', 'home_a_green', 'watermill_blue', 'market_blue'],
+    homes: WISHKEEP_HOMES, // (1.85) sim/housefoot.js, which the game builds its walls from
   },
 };
 

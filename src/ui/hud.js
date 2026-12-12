@@ -1462,6 +1462,9 @@ export class Hud {
         if (e.def.thief) {
           el.classList.add('thief');
           bar.affix.textContent = 'Wishthief';
+        } else if ((e.qThief || e.thiefK != null) && e.rare) {
+          el.classList.add('thief'); // (1.85) a quest's thief says so: it runs because it is one
+          bar.affix.textContent = 'Thief · catch it';
         }
         // (1.63.1) a wild wyrm: its name over its bar, in its rarity's colour (it had a level and nothing else)
         if (e.wyrmId && WYRM_BY_ID[e.wyrmId]) {

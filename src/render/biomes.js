@@ -4,40 +4,12 @@
 import * as THREE from 'three';
 import { TREES, ROCKS, DECOR } from './species.js';
 import { kitSpecies, kitReady, kitTexture, KIT_TEX, KIT_LEAFY, MADE_GLOW } from './naturekit.js'; // (1.64)
-import { makeRnd, scatterSpots } from './environment.js';
-import { NPCS, SIGNS } from '../sim/story.js';
-import { LAIRS } from '../sim/maps.js';
-const LAIR_OF = Object.fromEntries(Object.entries(LAIRS).map(([parent, [id]]) => [id, parent])); // (1.38) a boss's room -> the map it opens off
+import { makeRnd } from './environment.js';
+import { lookOf, landPools, poolRadius, scatterSpots } from '../sim/landwater.js'; // (1.85) where the water lies: the game's to know too
 
-/**
- * (1.8.5) Every place on this map where the story puts someone or something, whether or not it is there yet (a
- * missing child waiting to be found, a sign): water never goes there. Fixed, so a map's ponds never move or appear
- * as the story goes on (the map's own obstacles change with it).
- */
-function storySpots(id) {
-  const out = [];
-  for (const n of Object.values(NPCS)) {
-    if (n.map === id && Array.isArray(n.at)) out.push(n.at);
-    if (n.where === id && Array.isArray(n.hide)) out.push(n.hide);
-  }
-  for (const s of Object.values(SIGNS)) if (s.map === id && Array.isArray(s.spot)) out.push(s.spot);
-  return out;
-}
 
-/**
- * (1.22) Lacuna, each map its own place, none of them Votum's: the Tear Glade at first light, Brightwater's fields in
- * high summer, Cairnfold's heather moor under cloud, the North Watchtower's ridge in autumn at dusk, the Tear's woods
- * out of a memory, the Ash Den burnt and greening, the Ash Court's camp in the first snow, the Broken Circle under the
- * aurora, the Unspun Throne in plum and gold, the Drowned Archive's sunken library, and the Seam's four held moments
- * (the Seam itself keeps its amber, the Pale Keep its white and violet).
- */
-export const LACUNA_LOOK = {
-  glade: 'dawnglade', brightwater: 'farmland', cairnfold: 'moor', watchtower: 'autumn', tear: 'bluehour', ashden: 'regrowth', ashcourt: 'wintercamp',
-  brokencircle: 'aurora', throne: 'velvet', archive: 'sunkenlib', lastmoment: 'sepia', loosening: 'loosen', holding: 'radiance',
-};
-/** The look a map is drawn with (the Wilds have their own since 0.41). */
-export const lookOf = (map) => (map.wilds ? 'shattered' : LACUNA_LOOK[map.id] || LACUNA_LOOK[LAIR_OF[map.id]] || (map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme)); // (1.38) a boss's room looks like the map it opens off
-const MAP_LOOK = {};
+// (1.85) lookOf and LACUNA_LOOK live in sim/landwater.js (the game needs them to know where the water is)
+export { lookOf, LACUNA_LOOK } from '../sim/landwater.js';
 
 // species: [builder name, options, weight]
 const S = (name, opts = {}, w = 1) => ({ name, opts, w });
@@ -388,24 +360,8 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
   };
   const PB = B.pools || (fishing.length ? { kind: 'water', count: 0, size: [4, 6], edge: SHORE[look] || [S('reeds', {}, 3), S('lilypads', {}, 2)] } : null);
   if (PB) {
-    for (const q of fishing) pools.push({ x: q.x, z: q.z, r: q.r * 1.3, turn: 0.7, wob: [2.1, 3.3], fish: true });
-    const spots = scatterSpots(map, PB.count * 40 + 1, map.id.length * 337 + 1, { minGap: 2.5 });
-    const story = storySpots(map.id);
-    for (const [x, z, a, b] of spots) {
-      if (pools.length >= PB.count + fishing.length) break;
-      const r = PB.size[0] + a * (PB.size[1] - PB.size[0]);
-      if (Math.hypot(x, z) + r > R - 3) continue;
-      if (pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 3)) continue;
-      // keep pools off the portals and the boss's ground
-      if ((map.portals || []).some((g) => Math.hypot(g.x - x, g.z - z) < r + 6)) continue;
-      if ((map.spawns || []).some((sp) => sp.r >= 10 && Math.hypot(sp.x - x, sp.z - z) < r + 8)) continue;
-      // and out from under the trees and rocks (a pine standing on a frozen pond looks wrong)
-      // (only the land's own: trees, rocks; never what the story stands there for a while, see storySpots)
-      if (map.obstacles.some((o) => o.shape === 'circle' && !o.soft && o.kind !== 'npc' && o.kind !== 'sign' && Math.hypot(o.x - x, o.z - z) < r * 1.15 + (o.r || 1))) continue;
-      if (story.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < r + 4)) continue;
-      if (map.obstacles.some((o) => o.kind === 'house' && Math.hypot(o.x - x, o.z - z) < r + 6)) continue;
-      pools.push({ x, z, r, turn: b * 6.28, wob: [a * 7, b * 5] });
-    }
+    // (1.85) laid out by the game (sim/landwater.js), so chests and the like keep off them; dressed here
+    for (const p of landPools(map).pools) pools.push(p);
     // ground cover around the shores
     for (const p of pools) {
       const n = Math.round(p.r * 2.2);
@@ -514,9 +470,7 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
 /** The radius of a pool at angle a (an irregular, wobbly blob). */
 /** (1.69) What this land's pools are made of (plain water where it has none of its own but a fishing pool). */
 export const poolKind = (B, pools) => (B && B.pools && B.pools.kind) || (pools && pools.length ? 'water' : undefined);
-export function poolRadius(p, a) {
-  return p.r * (1 + 0.18 * Math.sin(a * 3 + p.wob[0]) + 0.1 * Math.sin(a * 5 + p.wob[1]) + 0.06 * Math.sin(a * 9 + p.turn));
-}
+export { poolRadius } from '../sim/landwater.js'; // (1.85)
 
 /** Materials shared by every species on a map. */
 /**

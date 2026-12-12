@@ -733,11 +733,20 @@ export class Sfx {
     if (this.note('celesta', 79, { dur: 0.25, vol: 0.045, wet: 0.2 })) return;
     this.tone(1175, 0.06, { type: 'sine', vol: 0.02 });
   }
-  /** (1.4.1) A quest's work done (go back to them): a soft two-note harp, nothing sharp. */
+  /** (1.4.1) A quest's work done (go back to them). (1.85) Ko Ko: "can you play a pleasant sound when quests are
+   *  completed? (before turned in for rewards)": the old two soft harp notes went unheard in a fight. Now a bright
+   *  little rising run (harp up a major chord, a celesta and a glockenspiel sparkling over it, a soft bell to close),
+   *  clear over the fighting but still nothing sharp. */
   questReady() {
-    if (this.note('harp', 62, { vol: 0.15, wet: 0.3 })) { this.note('harp', 69, { delay: 0.09, vol: 0.15, wet: 0.3 }); this.note('celesta', 74, { delay: 0.2, vol: 0.07, wet: 0.4 }); return; }
-    this.tone(392, 0.2, { type: 'sine', vol: 0.05 });
-    this.tone(587, 0.3, { type: 'sine', vol: 0.045, delay: 0.09 });
+    if (this.note('harp', 62, { vol: 0.26, wet: 0.35 })) {
+      [62, 66, 69, 74].forEach((m, i) => this.note('harp', m, { delay: i * 0.075, vol: 0.26, wet: 0.35 }));
+      this.note('celesta', 78, { delay: 0.3, dur: 0.7, vol: 0.13, wet: 0.45 });
+      this.note('glock', 86, { delay: 0.36, dur: 0.6, vol: 0.09, wet: 0.5 });
+      this.note('bells', 74, { delay: 0.32, dur: 1.8, vol: 0.12, wet: 0.55 });
+      return;
+    }
+    [587, 740, 880, 1175].forEach((f, i) => this.tone(f, 0.35, { type: 'triangle', vol: 0.07, delay: i * 0.075, wet: 0.3 }));
+    this.tone(1480, 0.6, { type: 'sine', vol: 0.04, delay: 0.32, wet: 0.5 });
   }
   /**
    * (1.4.1) A quest handed in: a warm cadence (a horn lifting from G to C over a cello, the harp running up into a

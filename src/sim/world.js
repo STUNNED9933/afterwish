@@ -63,6 +63,7 @@ import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awaken
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
 import { twistMixin, twistDone } from './questtwist.js'; // (1.80) a twist on every kill quest
+import { inLandWater } from './landwater.js'; // (1.85) where the land's water lies
 import { kinMethods, cleanKin, KIN } from './kin.js'; // (1.82) the Wishkin fights beside you
 /** (1.83) Blows a foe held by a Guarding Wishkin aims at it (the rest stay on its hero: they are built round the hero). */
 const KIN_SHAPES = new Set(['arc', 'circle', 'ring', 'beam', 'rect', 'shot', 'rain']);
@@ -1627,7 +1628,9 @@ export class World {
           const max = this.radius - p.radius;
           const k = r > max ? max / r : 1;
           this.breakWindup();
-          p.moveTarget = { x: c.x * k, z: c.z * k };
+          // (1.85) a click on a house, a well or a rock: the free spot nearest it (on your side of it if that is as near),
+          // not a spot inside it to walk round and round for
+          p.moveTarget = this.obstacles.length ? this.freeNear(c.x * k, c.z * k, p.radius, p.x, p.z) : { x: c.x * k, z: c.z * k };
           p.bestLeft = null;
           p.targetId = null;
           p.autoAcquire = false;
@@ -1640,7 +1643,8 @@ export class World {
           const r = dHypot(c.x, c.z);
           const max = this.radius - p.radius;
           const k = r > max ? max / r : 1;
-          const am = { x: c.x * k, z: c.z * k, near: c.near === 'hero' ? 'hero' : 'cursor' };
+          const at = this.obstacles.length ? this.freeNear(c.x * k, c.z * k, p.radius, p.x, p.z) : { x: c.x * k, z: c.z * k }; // (1.85)
+          const am = { x: at.x, z: at.z, near: c.near === 'hero' ? 'hero' : 'cursor' };
           this.breakWindup();
           p.targetId = null;
           p.bestLeft = null;
@@ -5173,7 +5177,17 @@ export class World {
       // every 0.6 s; with a clear way, or no way at all, it walks straight as before.
       let tx = p.moveTarget.x, tz = p.moveTarget.z, via = false;
       p.navT = (p.navT || 0) - dt;
-      if (this.obstacles.length && dHypot(tx - p.x, tz - p.z) > 1.2 && !this.navClear(p.x, p.z, tx, tz)) {
+      // (1.85) whether the way is straight is the real shapes' to say (a little slimmer than the hero, who slides along
+      // what it brushes), looked at again every 0.2 s: the walking grid is a metre a cell and padded 0.6 m, so it called
+      // the ground a metre and more from every wall blocked, and a hero by a house, or walking to a spot beside one,
+      // went the long way round or paced
+      p.lineT = (p.lineT || 0) - dt;
+      if (p.lineT <= 0 || !p.lineGoal || p.lineGoal.x !== tx || p.lineGoal.z !== tz) {
+        p.lineT = 0.2;
+        p.lineGoal = { x: tx, z: tz };
+        p.lineOk = !this.obstacles.length || this.lineFree(p.x, p.z, tx, tz, p.radius * 0.85);
+      }
+      if (this.obstacles.length && dHypot(tx - p.x, tz - p.z) > 1.2 && !p.lineOk) {
         if (!p.navPath || p.navT <= 0 || !p.navGoal || dHypot(p.navGoal.x - tx, p.navGoal.z - tz) > 1.5) {
           if (!p.navGoal || dHypot(p.navGoal.x - tx, p.navGoal.z - tz) > 1.5) p.bestPath = null; // another spot: its own measure
           p.navPath = this.navPath(p.x, p.z, tx, tz, 2500) || [];
@@ -5181,6 +5195,8 @@ export class World {
           p.navT = 0.6;
         }
         while (p.navPath.length > 1 && dHypot(p.navPath[0].x - p.x, p.navPath[0].z - p.z) < 0.6) p.navPath.shift();
+        // (1.85) and a corner of the grid's path that the real shapes let it cut, it cuts (looked at with the way above)
+        if (p.lineT === 0.2) while (p.navPath.length > 1 && this.lineFree(p.x, p.z, p.navPath[1].x, p.navPath[1].z, p.radius * 0.85)) p.navPath.shift();
         if (p.navPath.length > 1 || (p.navPath.length === 1 && dHypot(p.navPath[0].x - tx, p.navPath[0].z - tz) > 0.8)) { tx = p.navPath[0].x; tz = p.navPath[0].z; via = true; }
       } else p.navPath = null;
       // how far is left along the path (what "getting nearer" means while going round something: collide())
@@ -7714,6 +7730,7 @@ export class World {
       const x = dCos(a) * r, z = dSin(a) * r;
       const probe = { x, z };
       if (this.pushOut(probe, 1.1)) continue; // inside or touching a tree, rock or house
+      if (inLandWater(map, x, z, 1.2)) continue; // (1.85) Ko Ko: "I also see chests spawning on lakes": never in a pond, ice or a hole into the stars
       if (map.portals.some((g) => dist(g.x, g.z, x, z) < 8)) continue;
       if (this.chests.some((c) => dist(c.x, c.z, x, z) < 12)) continue;
       if (this.heroes.some((h) => dist(h.player.x, h.player.z, x, z) < 8)) continue; // never appear right under you
@@ -8012,6 +8029,22 @@ export class World {
       this.emit('thiefFlee', { id: e.id, x: e.x, z: e.z });
     }
     e.lifeT -= dt;
+    e.thiefK = Math.max(0, Math.round((e.lifeT / THIEF.life) * 100) / 100); // (1.85) how long it has left to get away, shown under it
+    // (1.85) Ko Ko: "the wire-gut from the early side quest and some elites only runs away (a bit weird not sure if its a
+    // bug)". A quest's thief runs, but once you have taken half its health it is cornered: it turns and fights you for
+    // what it took (a Wishthief, which has no blows, keeps running and spilling gold)
+    if (e.qThief && e.hp <= e.maxHp * THIEF.corner && (e.def.attacks || []).some((a) => a.name !== 'none')) {
+      e.cornered = true;
+      e.fleeing = false;
+      e.panting = false;
+      e.thiefK = null;
+      e.aggro = true;
+      e.state = 'recover';
+      e.t = 0.6;
+      e.atkCd = 0.4;
+      this.emit('thiefCornered', { id: e.id, x: e.x, z: e.z, name: e.rare || e.def.name });
+      return;
+    }
     if (e.lifeT <= 0) {
       e.dead = true;
       e.escaped = true;
@@ -14836,8 +14869,8 @@ export class World {
         e.kz *= f;
         if (Math.abs(e.kx) + Math.abs(e.kz) < 0.2) e.kx = e.kz = 0;
       }
-      if (e.def.thief || e.qThief) {
-        this.stepThief(e, dt); // (1.80) a quest's thief runs the same way
+      if ((e.def.thief || e.qThief) && !e.cornered) {
+        this.stepThief(e, dt); // (1.80) a quest's thief runs the same way; (1.85) until it is cornered
         continue;
       }
       if (e.def.still) {
@@ -15597,6 +15630,59 @@ inTown() {
   }
 
   /** Keep a round body out of everything solid on the map. Returns true if it was pushed. */
+  /** (1.85) Does a body of radius r at (x, z) overlap anything solid (the real shapes, as pushOut sees them)? */
+  solidAt(x, z, r) {
+    const indoors = !!(this.tide && this.tide.state === 'on' && this.map && this.map.id === KEEP.map);
+    for (const ob of this.obstacles) {
+      if (ob.soft || (indoors && ob.kind === 'npc')) continue;
+      const dx = x - ob.x, dz = z - ob.z;
+      if (ob.shape === 'box') {
+        if (Math.abs(dx) + Math.abs(dz) > ob.hw + ob.hd + r + 2) continue;
+        const c = dCos(ob.rot), sn = dSin(ob.rot), lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+        if (dHypot(lx - clamp(lx, -ob.hw, ob.hw), lz - clamp(lz, -ob.hd, ob.hd)) < r) return true;
+      } else if (Math.abs(dx) < ob.r + r && Math.abs(dz) < ob.r + r && dHypot(dx, dz) < ob.r + r) return true;
+    }
+    return false;
+  }
+  /** (1.85) A straight walk for a body of radius r from a to b meets nothing solid (the real shapes, every 0.25 m). */
+  lineFree(ax, az, bx, bz, r) {
+    const L = dHypot(bx - ax, bz - az);
+    if (L < 1e-6) return !this.solidAt(bx, bz, r);
+    const ux = (bx - ax) / L, uz = (bz - az) / L, near = [];
+    for (const ob of this.obstacles) {
+      // only what lies near the line is looked at
+      const ext = (ob.shape === 'box' ? dHypot(ob.hw, ob.hd) : ob.r) + r + 0.1;
+      const t = clamp((ob.x - ax) * ux + (ob.z - az) * uz, 0, L);
+      if (dHypot(ax + ux * t - ob.x, az + uz * t - ob.z) < ext) near.push(ob);
+    }
+    if (!near.length) return true;
+    const all = this.obstacles;
+    this.obstacles = near;
+    try {
+      const n = Math.ceil(L / 0.25);
+      for (let k = 1; k <= n; k++) if (this.solidAt(ax + (ux * L * k) / n, az + (uz * L * k) / n, r)) return false;
+      return true;
+    } finally {
+      this.obstacles = all;
+    }
+  }
+  /** (1.85) The free spot nearest (x, z) for a body of radius r (rings out 0.25 m at a time, up to 6 m; on a tie, the
+   *  side facing (fx, fz)), or (x, z) itself if it is free. */
+  freeNear(x, z, r, fx = x, fz = z) {
+    if (!this.solidAt(x, z, r)) return { x, z };
+    const a0 = dAtan2(fz - z, fx - x);
+    for (let rr = 0.25; rr <= 6; rr += 0.25) {
+      const n = Math.max(12, Math.ceil((rr * 2 * Math.PI) / 0.35));
+      for (let i = 0; i < n; i++) {
+        const k = i === 0 ? 0 : (i % 2 ? (i + 1) / 2 : -i / 2); // facing side first, then either way round
+        const a = a0 + (k * 2 * Math.PI) / n;
+        const px = x + dCos(a) * rr, pz = z + dSin(a) * rr;
+        if (!this.solidAt(px, pz, r)) return { x: px, z: pz };
+      }
+    }
+    return { x, z };
+  }
+
   /**
    * (0.82.1) A walking grid for the Wishkeep (one cell a metre), so its heroes and the Unmade go round the
    * halls, cottages, trees and rocks instead of pressing into them. Built once a map.

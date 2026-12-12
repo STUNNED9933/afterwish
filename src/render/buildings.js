@@ -96,6 +96,32 @@ export function placeBuilding(id, { x, z, rot = 0, fw, fd, tint = null, scale = 
 }
 
 /**
+ * (1.85) Tooling: a building's size and the footprint of its walls (what stands from knee to head height once placed:
+ * below the eaves, above the steps), in its own units, for sim/housefoot.js's table (tools/measure-buildings.py).
+ */
+export { TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from '../sim/housefoot.js'; // (1.85) the game chooses houses' buildings now
+
+export function measureBuilding(id) {
+  return loadBuilding(id).then((b) => {
+    if (!b) return null;
+    b.scene.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), lo = 0.07, hi = 0.4; // (in its own units: placed, a building is about 4 to 5.5 times this, so knee to head height)
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    b.scene.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const P = o.geometry.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        v.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(o.matrixWorld);
+        if (v.y < lo || v.y > hi) continue;
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z);
+      }
+    });
+    const r = (n) => Math.round(n * 1000) / 1000;
+    return { s: [r(b.size.x), r(b.size.z)], w: [r(x1 - x0), r(z1 - z0)] };
+  });
+}
+
+/**
  * (1.9.33) Many copies of one building, drawn as instances (a kingdom's wall): list of { x, z, rot, len } (len: how
  * long along its local x, metres; its height follows). Resolves to a group, or null.
  */
@@ -129,7 +155,3 @@ export function instanceBuilding(id, list) {
 }
 
 // Which building each house becomes, map by map (cycled in order of the map's houses).
-export const TOWN_SET = ['tavern_yellow', 'home_a_blue', 'church_blue', 'home_b_yellow', 'windmill_yellow', 'home_a_green'];
-export const KEEP_HOMES = ['home_a_red', 'home_b_red', 'tavern_red', 'windmill_red', 'lumbermill_red', 'home_b_yellow', 'home_a_green', 'watermill_blue'];
-export const KEEP_HALLS = { warrior: 'barracks_red', archer: 'archeryrange_green', mage: 'tower_b_blue', rogue: 'market_yellow' };
-export const CITY_SET = ['home_a_blue', 'home_b_blue', 'tavern_yellow', 'church_blue', 'home_b_red', 'tower_a_yellow', 'home_a_green', 'market_red', 'watermill_blue', 'lumbermill_green', 'home_b_yellow', 'blacksmith_red'];

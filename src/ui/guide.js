@@ -58,8 +58,8 @@ export function questWants(world, id) {
   if (g.ending) return [{ map: 'starwell' }];
   if (g.enemy === 'edric') return [{ map: 'keep', enemy: 'edric' }];
   if (g.boss) return enemyMaps(g.boss).slice(0, 1).map((m) => ({ map: m, enemy: g.boss }));
-  if (g.enemy && ENEMIES[g.enemy]) return (g.map ? [g.map] : enemyMaps(g.enemy).slice(0, 2)).map((m) => ({ map: m, enemy: g.enemy }));
-  if (g.kill && g.map) return [{ map: g.map, any: true }];
+  if (g.enemy && ENEMIES[g.enemy]) return (g.map ? [g.map] : enemyMaps(g.enemy).slice(0, 2)).map((m) => ({ map: m, enemy: g.enemy, qid: id }));
+  if (g.kill && g.map) return [{ map: g.map, any: true, qid: id }]; // (1.80) qid: its twist's leader or thief, first
   return null;
 }
 
@@ -77,6 +77,9 @@ function pointHere(world, w) {
     return s ? { x: s.x, z: s.z, r: 1.6 } : null;
   }
   if (w.enemy || w.any) {
+    // (1.80) a quest's leader or thief, when it is here: the trail leads to it first
+    const tw = w.qid && (world.enemies || []).find((e) => !e.dead && (e.qLead === w.qid || e.qThief === w.qid));
+    if (tw) return { x: tw.x, z: tw.z, r: (tw.radius || 1) + 7, foe: true };
     const alive = (world.enemies || []).filter((e) => !e.dead && !e.ally && (w.any ? !e.def.summon : e.type === w.enemy)).sort((a, b) => near2(p, a) - near2(p, b))[0];
     if (alive) return { x: alive.x, z: alive.z, r: (alive.radius || 1) + 7, foe: true }; // (close enough: the fight is yours to see)
     const sp = ((M && M.spawns) || []).filter((s) => w.any || s.type === w.enemy).sort((a, b) => near2(p, a) - near2(p, b))[0]; // its camp, while it's away

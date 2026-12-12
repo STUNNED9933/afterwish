@@ -50,6 +50,7 @@ import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // 
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
 import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Techniques
+import { twistText } from './sim/questtwist.js'; // (1.80) quest twists
 import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
@@ -1674,7 +1675,8 @@ function start(hot = {}) {
         continue;
       }
       const need = world.questNeed(q);
-      const text = goalText(q, st.tier) + (need > 1 ? ` · ${st.n || 0}/${need}` : '');
+      const tw = q.twist ? twistText(world, id, q, st) : ''; // (1.80) the quest's twist
+      const text = goalText(q, st.tier) + (need > 1 ? ` · ${st.n || 0}/${need}` : '') + (tw ? `; ${tw}` : '');
       for (const m of questMaps(q)) add(m, { id, name: q.name, cat, text });
     }
     return out;
@@ -3764,7 +3766,8 @@ function start(hot = {}) {
       // taken; now the offer says so too (glimmers already read count from the start)
       const pre = !st && (q.goal.read || q.goal.sign || q.goal.signs) && world.signsFor ? Math.min(need, world.signsFor(q.goal)) : 0;
       const prog = st === 'active' && need > 1 ? ` · ${world.player.quests[id].n}/${need}` : pre > 0 ? ` · ${pre}/${need} already: the ones you have read count` : '';
-      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : q.offer)}</p><div class="goal">${goalText(q, q.perTier ? world.questTier(id) : 0)}${prog}</div><div class="rewards">Reward: ${rewardText(id)}</div>`;
+      const twist = q.twist && st !== 'ready' ? `<div class="goal twist">${esc(twistText(world, id, q, world.player.quests[id] || { t: 0, n: 0 }))}</div>` : ''; // (1.80)
+      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : q.offer)}</p><div class="goal">${goalText(q, q.perTier ? world.questTier(id) : 0)}${prog}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       if (st === 'ready') {
@@ -4135,7 +4138,7 @@ function start(hot = {}) {
     const card = (id, st, q) => {
       const need = world.questNeed(q), key = 'q:' + id, pinned = questPins.pinned(key), hidden = questPins.hidden(key);
       const tools = `<span class="jq-tools"><button type="button" class="jq-pin${pinned ? ' on' : ''}" data-jpin="${key}" title="${pinned ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus'}">${pinned ? '★ Pinned' : '☆ Pin'}</button><button type="button" class="jq-hide${hidden ? ' on' : ''}" data-jhide="${key}" title="${hidden ? 'Show it in the tracker again' : 'Hide it from the tracker (it stays here)'}">${hidden ? 'Show' : 'Hide'}</button></span>`;
-      return `<div class="quest ${st.s === 'ready' ? 'ready' : ''}${hidden ? ' muted' : ''}"><div class="jq-top">${catBadge(q)}${tools}</div><h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in ' + townOf(world.questTaker(q.giver)) + '.' : goalText(q, st.tier) + (need > 1 ? ` · ${st.n}/${need}` : '')}</div><div class="rewards">Reward: ${rewardText(id)}</div></div>`;
+      return `<div class="quest ${st.s === 'ready' ? 'ready' : ''}${hidden ? ' muted' : ''}"><div class="jq-top">${catBadge(q)}${tools}</div><h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in ' + townOf(world.questTaker(q.giver)) + '.' : goalText(q, st.tier) + (need > 1 ? ` · ${st.n}/${need}` : '')}</div>${q.twist && st.s !== 'ready' ? `<div class="goal twist">${esc(twistText(world, id, q, st))}</div>` : ''}<div class="rewards">Reward: ${rewardText(id)}</div></div>`;
     };
     const pinnedQ = [], hiddenQ = [], byCat = {};
     for (const id of QUEST_IDS) {
@@ -8562,6 +8565,24 @@ function start(hot = {}) {
         }
         persist();
         break;
+      case 'questTwist': { // (1.80) a quest's twist: the leader or thief turns up, gets away, or a step of it is done
+        const q = QUESTS[ev.id];
+        if (ev.what === 'leader') {
+          sfx.pickup(4);
+          hud.feedText(`${ev.name} has come for you (${ev.quest}).`);
+          hud.float(renderer, ev.x, 3, ev.z, ev.name, 'word perfect');
+        } else if (ev.what === 'thief') {
+          sfx.pickup(3);
+          hud.feedText(`${ev.name} is here (the gold dot on the minimap). Catch it before it gets away.`);
+        } else if (ev.what === 'escaped') {
+          hud.feedText(`${ev.name} got away. It will be back.`);
+        } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {
+          const word = { parry: 'Parried', riposte: 'Ripostes', many: 'Caught together', streak: 'In a row', leader: q.twist.name, thief: q.twist.name }[q.twist.kind];
+          hud.progress('qt:' + ev.id, `${q.name} · ${word}`, ev.n, ev.need, ev.what === 'done');
+          if (!ev.ready) sfx.questTick();
+        }
+        break;
+      }
       case 'lore':
         hud.feedText(`A glimmer remembers: "${ev.title}" (${ev.found} of ${SIGN_IDS.length})`);
         if (!account.signs.includes(ev.id)) {

@@ -1,0 +1,238 @@
+// (1.80) Quest twists. Ko Ko, 12 December 2026: "can we make the quests feel fun rather than a chore". 43 of the 129
+// quests were "kill N of X", with counts up to 25, and almost none used the combat. He chose: fewer kills, and a twist
+// on every kill quest. Each twist is one of:
+//   leader   partway through, their leader turns up: a named one with one elite trick, to beat
+//   thief    partway through, one of them carries something and bolts: catch it before it gets away (it comes back)
+//   parry    turn N of their blows aside (the parry; a shot counts)
+//   riposte  finish N of them with the parry's riposte
+//   many     catch K of them with one skill, N times
+//   streak   K in a row, each within `gap` seconds of the last
+// A quest is ready when its kills are done and its twist is. The twist is written in each quest (story.js `twist`), with
+// a line in its giver's voice at the end of the offer.
+import { QUESTS, NPCS } from './story.js';
+import { AFFIXES } from './endgame.js';
+import { ENEMIES } from './defs.js';
+import { MAPS } from './maps.js';
+import { dCos, dSin, dHypot } from './dmath.js';
+
+export const TWIST = {
+  leaderAt: 0.6, // the leader comes once this share of the kills is done
+  thiefAt: 0.5,
+  leaderHp: 4, // times one of them (a Storied enemy is 5, an elite 2.6)
+  leaderDmg: 1.25,
+  leaderScale: 1.3,
+  leaderReward: 4, // EXP and gold
+  thiefHp: 3, // so it takes more than one blow, and there is a chase
+  back: 12, // seconds before a thief that got away (or a leader left behind) comes back
+  gap: 6, // a streak's seconds between kills
+  near: [9, 13], // how far away a leader turns up
+  far: [14, 18], // ...and a thief hides
+};
+const SKILL = new Set(['q', 'w', 'e', 'r', 'z', 'en1', 'en2', 'job']);
+
+/** How much of the twist is needed: a count, a streak's length, or 1 (a leader beaten, a thief caught). */
+export function twistNeed(q) {
+  const t = q && q.twist;
+  if (!t) return 0;
+  return t.kind === 'streak' ? t.k : t.n || 1;
+}
+export function twistDone(q, st) {
+  return !q.twist || (st.t || 0) >= twistNeed(q);
+}
+/** The kills after which the leader or thief comes. */
+export function twistAt(world, q) {
+  const t = q.twist, need = world.questNeed(q);
+  return Math.max(1, Math.ceil(need * (t.at || (t.kind === 'thief' ? TWIST.thiefAt : TWIST.leaderAt))));
+}
+
+/** What the quest log and tracker say about the twist, now. */
+export function twistText(world, id, q, st) {
+  const t = q.twist;
+  if (!t || !st) return '';
+  const n = st.t || 0, done = twistDone(q, st);
+  const trick = t.affix && AFFIXES[t.affix] ? ` (${AFFIXES[t.affix].name})` : '';
+  const mid = (name) => name.replace(/^(The|A) /, (a) => a.toLowerCase()); // "Catch the Belled Hog", not "Catch The"
+  const times = (k) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
+  switch (t.kind) {
+    case 'parry': return done ? `Parried ${twistNeed(q)} of their blows` : `Parry ${twistNeed(q)} of their blows · ${n}/${twistNeed(q)}`;
+    case 'riposte': return done ? `Finished ${t.n} with a riposte` : `Finish ${t.n} with the parry's riposte · ${n}/${t.n}`;
+    case 'many': return done ? `Caught ${t.k} at once, ${times(t.n)}` : `Catch ${t.k} at once with one skill, ${times(t.n)} · ${n}/${t.n}`;
+    case 'streak': return done ? `${t.k} in a row` : `${t.k} in a row, each within ${t.gap || TWIST.gap} s of the last · best ${n}/${t.k}`;
+    case 'leader': {
+      if (done) return `${t.name} beaten`;
+      const here = world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
+      return here ? `Beat ${mid(t.name)}${trick}: here now` : `Their leader, ${mid(t.name)}${trick}, comes after ${twistAt(world, q)}`;
+    }
+    case 'thief': {
+      if (done) return `${t.name} caught`;
+      const here = world.enemies && world.enemies.some((e) => !e.dead && e.qThief === id);
+      return here ? `Catch ${mid(t.name)} before it gets away` : `${t.name} turns up after ${twistAt(world, q)}${st.got ? ' (it got away; it will be back)' : ''}`;
+    }
+  }
+  return '';
+}
+
+export const twistMixin = {
+  /** Does this enemy count for this quest's goal (its kind, and its map)? */
+  twistFits(q, e) {
+    const g = q.goal;
+    if (!e || !e.def || e.def.boss || e.def.summon) return false;
+    if (g.enemy && g.enemy !== e.type) return false;
+    if (g.map && !(this.map && this.map.id === g.map)) return false;
+    return true;
+  },
+  /** The quests in hand with a twist of this kind, that this enemy counts for. */
+  twistQuests(kind, e) {
+    const p = this.player, out = [];
+    for (const id in p.quests) {
+      const st = p.quests[id], q = QUESTS[id];
+      if (!q || !q.twist || q.twist.kind !== kind || st.s !== 'active' || twistDone(q, st)) continue;
+      if (e && !this.twistFits(q, e)) continue;
+      out.push([id, q, st]);
+    }
+    return out;
+  },
+  /** Some of the twist done: count it, say so, and see whether the quest is ready. */
+  twistGain(id, q, st, amount = 1, set = null) {
+    const need = twistNeed(q);
+    const was = st.t || 0;
+    st.t = set != null ? Math.max(was, Math.min(need, set)) : Math.min(need, was + amount);
+    if (st.t === was) return;
+    this.twistCheck(id, q, st, true);
+  },
+  /** Ready when the kills and the twist are both done. */
+  twistCheck(id, q, st, said) {
+    const need = this.questNeed(q);
+    const done = twistDone(q, st);
+    const was = st.s;
+    if (st.n >= need && done) st.s = 'ready';
+    this.questStamp++;
+    if (said) this.emit('questTwist', { id, what: done ? 'done' : 'progress', name: q.name, n: st.t || 0, need: twistNeed(q), kind: q.twist.kind, ready: st.s === 'ready' });
+    if (was !== 'ready' && st.s === 'ready') { // the usual "Done. Return to..." banner
+      const giver = NPCS[this.questTaker(q.giver)];
+      this.emit('quest', { id, what: 'ready', name: q.name, n: st.n, need, giver: giver ? giver.name : '' });
+    }
+  },
+  /** (questEvent) a kill that counted for the quest: the leader or thief down, and the streak. */
+  twistKill(id, q, st, e) {
+    const t = q.twist;
+    if (!t || twistDone(q, st)) return;
+    if (t.kind === 'leader' && e.qLead === id) this.twistGain(id, q, st, 1);
+    else if (t.kind === 'thief' && e.qThief === id) this.twistGain(id, q, st, 1);
+    else if (t.kind === 'streak') {
+      this.twistRun = this.twistRun || {};
+      const key = this.cur.pid + ':' + id, r = this.twistRun[key];
+      const run = r && this.time - r.at <= (t.gap || TWIST.gap) ? r.n + 1 : 1;
+      this.twistRun[key] = { n: run, at: this.time };
+      if (run > (st.t || 0)) this.twistGain(id, q, st, 0, run);
+    }
+  },
+  /** (the parry) a blow turned aside: `e` struck it (or fired the shot). */
+  twistParry(e) {
+    for (const [id, q, st] of this.twistQuests('parry', e)) this.twistGain(id, q, st, 1);
+  },
+  /** (the riposte) an enemy it finished. */
+  twistRiposte(e) {
+    for (const [id, q, st] of this.twistQuests('riposte', e)) this.twistGain(id, q, st, 1);
+  },
+  /** (hitEnemy) a skill's hit: once K that count are caught by one cast, it counts once. */
+  twistHit(e, opts) {
+    const p = this.player;
+    if (!p.twMany || !SKILL.has(opts.source)) return;
+    const seq = this.castSeq || 0;
+    if (!p.twCast || p.twCast.seq !== seq) p.twCast = { seq, ids: new Set(), counted: new Set() };
+    p.twCast.ids.add(e.id);
+    for (const [id, q, st] of this.twistQuests('many', e)) {
+      if (p.twCast.counted.has(id)) continue;
+      let n = 0;
+      for (const o of this.enemies) if (p.twCast.ids.has(o.id) && this.twistFits(q, o)) n++;
+      if (n >= q.twist.k) { p.twCast.counted.add(id); this.twistGain(id, q, st, 1); }
+    }
+  },
+  /** Once a second, for each hero: bring a leader or thief that is due, and note which twists to watch hits for. */
+  twistStep(dt) {
+    const p = this.player;
+    p.twT = (p.twT || 0) - dt;
+    if (p.twT > 0) return;
+    p.twT = 1;
+    let many = false;
+    for (const id in p.quests) {
+      const st = p.quests[id], q = QUESTS[id];
+      if (!q || !q.twist || st.s !== 'active' || twistDone(q, st)) continue;
+      if (q.twist.kind === 'many') many = true;
+      if (q.twist.kind === 'leader' || q.twist.kind === 'thief') this.twistBring(id, q, st);
+    }
+    p.twMany = many;
+  },
+  /** Where this quest's leader or thief may come: out in the world, on a map where its kind lives. */
+  twistWhere(q) {
+    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.rift || (this.instanced && this.instanced())) return null;
+    if (MAPS[this.map.id] && MAPS[this.map.id].lairOf) return null;
+    const g = q.goal, spawns = (this.map.spawns || []).filter((s) => ENEMIES[s.type] && !ENEMIES[s.type].boss);
+    if (g.map && this.map.id !== g.map) return null;
+    if (g.enemy) return spawns.some((s) => s.type === g.enemy) || (g.map && this.map.id === g.map && ENEMIES[g.enemy]) ? g.enemy : null;
+    if (!spawns.length) return null;
+    const count = {};
+    for (const s of spawns) count[s.type] = (count[s.type] || 0) + 1;
+    return Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1))[0];
+  },
+  twistBring(id, q, st) {
+    const p = this.player, t = q.twist;
+    if (st.n < twistAt(this, q)) return;
+    const mark = t.kind === 'leader' ? 'qLead' : 'qThief';
+    if (this.enemies.some((e) => !e.dead && e[mark] === id)) return; // one each, shared by everyone on the quest
+    this.twistWait = this.twistWait || {};
+    const key = this.cur.pid + ':' + id;
+    if (this.twistWait[key] && this.time < this.twistWait[key] && this.time > this.twistWait[key] - TWIST.back - 1) return;
+    const type = this.twistWhere(q);
+    if (!type || p.dead) return;
+    const r = this.streamRng('twist', (this.twistN = (this.twistN || 0) + 1));
+    const [d0, d1] = t.kind === 'leader' ? TWIST.near : TWIST.far;
+    let x = p.x, z = p.z;
+    for (let i = 0; i < 20; i++) {
+      const a = r() * Math.PI * 2, d = d0 + r() * (d1 - d0);
+      const c = this.clampToArena(p.x + dCos(a) * d, p.z + dSin(a) * d, 1);
+      x = c.x;
+      z = c.z;
+      if (!this.obstacles.some((o) => dHypot(o.x - x, o.z - z) < (o.r || 1) + 1.2)) break;
+    }
+    const level = Math.max(1, this.map.levelMax || this.map.level || p.level);
+    const e = this.spawnEnemy(type, { x, z, level });
+    e.x = e.px = x;
+    e.z = e.pz = z;
+    e.rare = t.name; // its name over its head, the gold ring and dot, and a Storied enemy's spoils
+    e.named = 'twist:' + id; // never banked for another quest
+    e[mark] = id;
+    if (t.kind === 'leader') {
+      e.elite = t.affix ? [t.affix] : null;
+      e.swift = t.affix === 'swift';
+      e.maxHp = e.hp = Math.round(e.maxHp * TWIST.leaderHp);
+      e.dmgMult *= TWIST.leaderDmg;
+      e.expValue *= TWIST.leaderReward;
+      e.goldValue = Math.round(e.goldValue * TWIST.leaderReward);
+      e.radius *= TWIST.leaderScale;
+      e.home = null;
+      e.aggro = true; // it comes for you
+    } else {
+      e.maxHp = e.hp = Math.round(e.maxHp * TWIST.thiefHp);
+      e.home = null;
+      e.fleeing = false;
+      e.state = 'recover';
+      e.t = 0;
+    }
+    this.emit('questTwist', { id, what: t.kind, name: t.name, quest: q.name, eid: e.id, x, z, affix: t.affix || null });
+  },
+  /** (stepThief) a quest's thief got away: it comes back a little later. */
+  twistEscaped(e) {
+    const id = e.qThief, q = QUESTS[id];
+    this.twistWait = this.twistWait || {};
+    for (const h of this.heroes) {
+      const st = h.player.quests && h.player.quests[id];
+      if (!st || st.s !== 'active') continue;
+      st.got = true;
+      this.twistWait[h.pid + ':' + id] = this.time + TWIST.back;
+    }
+    this.questStamp++;
+    this.emit('questTwist', { id, what: 'escaped', name: q && q.twist ? q.twist.name : 'It', x: e.x, z: e.z });
+  },
+};

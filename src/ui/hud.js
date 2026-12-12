@@ -123,6 +123,7 @@ import { WYRM_RARITY, WYRM } from '../sim/wyrms.js'; // (1.65) the hunt, in the 
 import { WATER_NAME } from '../sim/fishing.js'; // (1.66)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
 import { PARRY2, TECH_TIERS, TECH_BY_ID, hasTech } from '../sim/technique.js'; // (1.78)
+import { twistText, twistDone } from '../sim/questtwist.js'; // (1.80) quest twists
 
 const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** (0.87) What each of the god's cards does, for its tooltip. */
@@ -1970,7 +1971,7 @@ export class Hud {
         const key = 'q:' + id, ready = st.s === 'ready';
         const html = ready
           ? `<div class="qt ready">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in ${townOf(world.questTaker(q.giver))}</span></div>`
-          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span>${(() => { const why = notReadyWhy(world, id); return why ? `<span class="qt-wait">${escT(why)}</span>` : ''; })()}</div>`; // (1.26.1) why the trail waits
+          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span>${q.twist ? `<span class="qt-twist${twistDone(q, st) ? ' done' : ''}">${escT(twistText(world, id, q, st))}</span>` : ''}${(() => { const why = notReadyWhy(world, id); return why ? `<span class="qt-wait">${escT(why)}</span>` : ''; })()}</div>`; // (1.26.1) why the trail waits
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
         (byCat[cat] = byCat[cat] || []).push({ key, html, ready, cat });
       }

@@ -61,6 +61,7 @@ import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js';
 import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awakenings
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
+import { twistMixin, twistDone } from './questtwist.js'; // (1.80) a twist on every kill quest
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -4911,6 +4912,7 @@ export class World {
     if (p.enlight > 0 || this.practice || (this.enlZones && this.enlZones.length)) this.enlStep(dt); // (1.75) X's and C's things on the ground
     if (this.awZones && this.awZones.length) this.awakenStep(dt); // (1.76)
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
+    if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -5400,6 +5402,7 @@ export class World {
           this.addPosture(src, (perfect ? 2 : 1) + this.postureMore(), perfect); // (1.78) a guard breaks one parry sooner
           if (m.riposte > 0 && !src.dead) this.hitEnemy(src, p.stats.ad * m.riposte, { source: 'riposte', canCrit: false });
         }
+        this.twistParry(proj ? this.enemies.find((o) => o.id === proj.srcId) : src); // (1.80) a quest's parry twist
         this.parry2(proj ? null : src, proj || null, perfect); // (1.78) the riposte and Momentum (sim/technique.js)
         if (m.retribution && this.basic.range > 5) {
           // Archer and Mage: a bolt of starlight at the nearest enemy instead of a shockwave they would never be close enough to use.
@@ -7204,7 +7207,7 @@ export class World {
         st.pre = (st.pre || 0) + take;
       }
     }
-    if (st.n >= this.questNeed(q)) st.s = 'ready';
+    if (st.n >= this.questNeed(q) && twistDone(q, st)) st.s = 'ready'; // (1.80) a twist is done after taking it
     this.questStamp++;
     this.emit('quest', { id, what: 'accepted', name: q.name, state: st.s, pre: st.pre || 0 });
   }
@@ -7273,8 +7276,9 @@ export class World {
           }
         }
         if (hit) {
-          st.n++;
+          st.n = q.twist ? Math.min(this.questNeed(q), st.n + 1) : st.n + 1; // (1.80) a twist can keep it open past its kills
           used = true;
+          if (q.twist) this.twistKill(id, q, st, data); // (1.80) the leader or thief down; the streak
         }
       } else if (kind === 'reach' && g.reach === data) {
         hit = true;
@@ -7309,7 +7313,7 @@ export class World {
       }
       if (!hit) continue;
       const need = this.questNeed(q);
-      if (st.n >= need) st.s = 'ready';
+      if (st.n >= need && twistDone(q, st)) st.s = 'ready'; // (1.80) and its twist done
       this.questStamp++;
       this.emit('quest', { id, what: st.s === 'ready' ? 'ready' : 'progress', name: q.name, n: st.n, need, giver: NPCS[this.questTaker(q.giver)].name });
     }
@@ -7972,7 +7976,8 @@ export class World {
     if (e.lifeT <= 0) {
       e.dead = true;
       e.escaped = true;
-      this.emit('thiefEscape', { id: e.id, x: e.x, z: e.z });
+      if (e.qThief) this.twistEscaped(e); // (1.80) a quest's thief: it comes back
+      else this.emit('thiefEscape', { id: e.id, x: e.x, z: e.z });
       return;
     }
     if (e.state === 'stunned') {
@@ -14333,6 +14338,7 @@ export class World {
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if ((p.enlight > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
+    if (p.twMany && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
     if (this.mods.job && !opts.job && !opts.dot && dmg > 0) this.jobOnHit(e, dmg, opts); // (1.24) the advanced subclasses' own
     if (!opts.dot && dmg > 0 && e.hp > 0 && this.mods.pot && this.mods.pot.star > 0 && opts.source !== 'potential' && !opts.echo) {
@@ -14719,8 +14725,8 @@ export class World {
         e.kz *= f;
         if (Math.abs(e.kx) + Math.abs(e.kz) < 0.2) e.kx = e.kz = 0;
       }
-      if (e.def.thief) {
-        this.stepThief(e, dt);
+      if (e.def.thief || e.qThief) {
+        this.stepThief(e, dt); // (1.80) a quest's thief runs the same way
         continue;
       }
       if (e.def.still) {
@@ -16370,6 +16376,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
+Object.assign(World.prototype, twistMixin); // (1.80) sim/questtwist.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js

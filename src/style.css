@@ -3703,3 +3703,10 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
 .slot .mo { position: absolute; right: -4px; top: -6px; z-index: 4; min-width: 22px; padding: 1px 5px; border-radius: 9px; font: 800 12px var(--body); color: #06222e; background: #9fe8ff; box-shadow: 0 0 8px #6fd8ff; text-align: center; display: none; pointer-events: none; }
 .slot.momentum .mo { display: block; }
 .slot.momentum { box-shadow: 0 0 0 2px #9fe8ff, 0 0 12px #6fd8ff; }
+
+/* (1.80) a quest's twist, under its goal */
+#quest-track .qt .qt-twist { display: block; color: #f3d48a; font-size: 11.5px; }
+#quest-track .qt .qt-twist::before { content: '\2726  '; opacity: 0.8; }
+#quest-track .qt .qt-twist.done { color: #9fd89a; }
+.quest .goal.twist { color: #f3d48a; }
+.quest .goal.twist::before { content: '\2726  '; opacity: 0.8; }

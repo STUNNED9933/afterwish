@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Quests with a twist (1.80)
+
+Ko Ko: "can we make the quests feel fun rather than a chore". 41 of the quests were "kill N of X", with counts up to
+25, and almost none used the combat. He chose fewer kills and a twist on every one of them, the main story's included.
+- **Fewer kills:** about 40% fewer. Twenty-five is fifteen now, ten is six, and no kill quest asks for more than 15.
+- **One twist on each** (sim/questtwist.js), written into the quest with a line at the end of the offer, in its giver's
+  voice:
+  - **A leader** (10 quests). Partway through, their leader comes for you: a named one with one elite trick, such as
+    Greymuzzle (Swift), the Foreman (Shielded), the Precentor (Reflective) or Maelis's Second (Vampiric). It drops what a
+    Storied enemy drops.
+  - **A thief** (7). One of them carries something and bolts, such as the Belled Hog, the Wire-Gut or the Page-Eater.
+    Catch it before it gets away. If it does get away, it comes back a little later.
+  - **Parries** (7). Turn N of their blows aside. The Road Out asks for two, the way Bram taught.
+  - **Ripostes** (3). Finish N of them with the parry's riposte.
+  - **Several with one skill** (7). Catch K of them with one cast, N times.
+  - **A streak** (7). K in a row, each within six seconds of the last.
+- **A quest is ready when its kills and its twist are both done.** The tracker, the Journal and the quest's offer show
+  the twist and how far along it is. Each step pops up with the rest of the quest's progress. The quest arrow leads to a
+  leader or thief while it is on the map.
+- **Old saves:** a quest already taken keeps its kills and waits for its twist. One already done or ready stays as it
+  is.
+- The journey bot (test/contract/journey.mjs) now parries as a blow is about to land, and holds its attacks to let one
+  swing when a quest still wants parries.
+
+Checked in test/questtwist.test.mjs (43 checks: every kill quest has a full twist; no count over 15; parry and riposte
+twists only on enemies whose blows can be parried; each kind counts only for the right enemy on the right map; a
+leader comes once, at the right point, named and with its trick; a thief bolts, gets away, comes back and is caught; a
+streak resets after a pause; the quest is ready only with both parts; old saves). Principles: P1, P2, P5, P8, P9, P11.
+
 ### A last opening card with a question in it (1.79.2)
 
 Ko Ko on 1.79.1's last card: it "lacks mystery to arouse player's curiosity". It now reads "Up on the mountain, a

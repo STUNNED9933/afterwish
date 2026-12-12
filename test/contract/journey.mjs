@@ -141,13 +141,27 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   function fight(e) {
     const p = w.player;
     if (evade()) return d2(e, p);
-    if (p.targetId !== e.id) w.command({ type: 'attack', id: e.id });
+    // (1.80) a quest twist that wants parries (The Road Out: two): with the kills done, a player stops hitting one and
+    // lets it swing, close by. So does this hero: it walks up, holds its attacks, and parries the blow.
+    const fq = focus && focus.id && QUESTS[focus.id], fst = fq && p.quests[focus.id];
+    const hold = fq && fst && fst.s === 'active' && fq.twist && (fq.twist.kind === 'parry' || fq.twist.kind === 'riposte') && (fst.t || 0) < fq.twist.n
+      && fst.n >= w.questNeed(fq) && (!fq.goal.enemy || fq.goal.enemy === e.type);
+    if (hold) {
+      if (p.targetId) w.command({ type: 'stop' });
+      if (d2(e, p) > 4) w.command({ type: 'move', x: e.x, z: e.z });
+      e.aggro = e.aggro || d2(e, p) < 64; // (it has seen you)
+    } else if (p.targetId !== e.id) w.command({ type: 'attack', id: e.id });
     const d = d2(e, p);
     for (const o of w.enemies) {
       if (o.dead || o.state !== 'windup' || !o.cue) continue;
-      if (d2(o, p) < 9 && p.parryT <= 0 && rnd() < skill * 0.5) { w.command({ type: 'parry' }); R.fights.parries++; break; }
+      // (1.80) a quest can ask for parries now (The Road Out asks for two), so the parry is pressed the way a player
+      // learns to: as the blow is about to land (inside the parry's window), not the moment the wind-up starts
+      if (o.atk && o.atk.parryable === false) continue;
+      const left = (o.dur || 0) - (o.t || 0);
+      if (d2(o, p) < 9 && p.parryT <= 0 && left <= w.parry.window * 0.8 && rnd() < 0.2 + skill * 0.6) { w.command({ type: 'parry' }); R.fights.parries++; break; }
     }
     for (const k of ['r', 'b3', 'b2', 'b1', 'q', 'w', 'e', 'c', 'x', 'z']) { // (1.32) and the class skills; (1.33) the third
+      if (hold) break; // (1.80) waiting for a blow to parry
       if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.25 + skill * 0.5) {
         w.command({ type: 'cast', slot: k, x: e.x, z: e.z });
         break;

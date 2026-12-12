@@ -4286,6 +4286,15 @@ export class Renderer {
       case 'thiefCoins':
         this.burst(ev.x, 1.2, ev.z, { count: 8, color: 0xffd27a, speed: 6, up: 6, life: 0.6 });
         break;
+      case 'questTwist': // (1.80) a quest's leader or thief arrives, or the thief gets away
+        if (ev.what === 'leader' || ev.what === 'thief') {
+          this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: 0xffd27a, from: 3.4, to: 0.6, dur: 0.6, opacity: 1 });
+          this.burst(ev.x, 1.2, ev.z, { count: 20, color: 0xfff2c0, speed: 4, up: 4, life: 0.6 });
+        } else if (ev.what === 'escaped') {
+          this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0xffd27a, from: 0.4, to: 3, dur: 0.4, opacity: 1 });
+          this.burst(ev.x, 1, ev.z, { count: 24, color: 0xfff2c0, speed: 7, up: 5, life: 0.5 });
+        }
+        break;
       case 'thiefEscape':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0xffd27a, from: 0.4, to: 3, dur: 0.4, opacity: 1 });
         this.burst(ev.x, 1, ev.z, { count: 24, color: 0xfff2c0, speed: 7, up: 5, life: 0.5 });

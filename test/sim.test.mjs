@@ -837,8 +837,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('quests (1.74.29): at level 1 only Wren\'s road is offered (the side quests come a level before their own)', !w.questOpen('scarf') && !w.questOpen('ringglass') && w.npcMarker('pip') !== 'available');
   w.loadMap('greenwood', 'town'); step(w);
   check('quests (1.74.29): walking into the map is not the whole of "The Road Out": its Husks are', w.questState('road') === 'active');
-  { let k0 = 0; for (let i = 0; i < 4000 && k0 < 10; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k0++; } step(w); } }
-  check('quests: ten Husks on the road complete "The Road Out"', w.questState('road') === 'ready' && w.npcMarker('wren') === 'ready', `${p.quests.road.n}`);
+  { let k0 = 0; for (let i = 0; i < 4000 && k0 < 6; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k0++; } step(w); } }
+  // (1.80) six Husks and two of their blows parried (its twist: test/questtwist.test.mjs)
+  check('quests (1.80): six Husks alone do not finish "The Road Out": two parries are asked too', w.questState('road') === 'active' && p.quests.road.n === 6, `${p.quests.road.n} ${w.questState('road')}`);
+  { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); w.twistParry(e); w.twistParry(e); }
+  check('quests: six Husks on the road and two parries complete "The Road Out"', w.questState('road') === 'ready' && w.npcMarker('wren') === 'ready', `${p.quests.road.n}`);
   w.loadMap('town', 'greenwood'); step(w);
   const gold0 = p.gold, lvl0 = p.level, exp0 = p.exp;
   w.command({ type: 'claimQuest', id: 'road' }); step(w);
@@ -850,8 +853,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'acceptQuest', id: 'stones' }); w.command({ type: 'acceptQuest', id: 'scarf' }); step(w);
   w.loadMap('greenwood', 'town'); step(w);
   let k = 0;
-  for (let i = 0; i < 4000 && k < 8; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k++; } step(w); }
-  check('quests: kills count, only for the right enemy', w.questState('scarf') === 'ready', `${p.quests.scarf.n}/8`);
+  for (let i = 0; i < 4000 && k < 5; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k++; } step(w); }
+  { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); w.twistParry(e); w.twistParry(e); } // (1.80) its twist: two parries
+  check('quests: kills count, only for the right enemy', w.questState('scarf') === 'ready', `${p.quests.scarf.n}/5`);
   w.loadMap('town', 'greenwood'); step(w);
   // Signs
   const sign = w.map.obstacles.find((o) => o.kind === 'sign');
@@ -4042,12 +4046,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   qp.quests.wolves = undefined; delete qp.quests.wolves;
   const open = q.questOpen.bind(q); q.questOpen = () => true; // (just the bank here, not when the quest is offered)
   q.acceptQuest('wolves');
-  check('bank: a side quest taken later counts them, and is ready at once if there were enough', q.questState('wolves') === 'ready' && qp.quests.wolves.pre === 10 && qp.bank.q['wolf@frost'] === 3);
+  // (1.80) Something Howling asks for six now, and its twist (the one that howls) is still to do
+  check('bank: a side quest taken later counts them (only what it needs), and waits only for its twist', q.questState('wolves') === 'active' && qp.quests.wolves.n === 6 && qp.quests.wolves.pre === 6 && qp.bank.q['wolf@frost'] === 7);
   q.acceptQuest('husks');
   check("bank: Elder Wren's story quests start from nothing", qp.quests.husks.n === 0 && qp.bank.q['grunt@frost'] === 15);
   q.questOpen = open;
   const again = new World({ seed: 4, mode: 'explore', save: JSON.parse(JSON.stringify(q.toSave())) });
-  check('bank: saved with the character', again.player.bank.q['wolf@frost'] === 3);
+  check('bank: saved with the character', again.player.bank.q['wolf@frost'] === 7);
 }
 // --- The keepsake slot (0.53): Edric's Colours for everyone, at your level, kept through rebirth ---
 {

@@ -33,6 +33,8 @@ export const FEST_SHOP = [
   { id: 'st_snow', name: 'Snowpal sticker', desc: 'A grinning snowman.', cost: 30, once: true, kind: 'sticker', sticker: 'f_snow' },
   { id: 'st_gift', name: 'Gift sticker', desc: 'For you!', cost: 30, once: true, kind: 'sticker', sticker: 'f_gift' },
   { id: 'st_cocoa', name: 'Cocoa sticker', desc: 'Something warm to hold.', cost: 30, once: true, kind: 'sticker', sticker: 'f_cocoa' },
+  { id: 'bagtoken', name: 'Bag Token', desc: 'Four more slots in your gear bag, for good.', cost: 60, once: true, kind: 'token', token: 'bag' }, // (1.94)
+  { id: 'usetoken', name: 'Use Token', desc: 'Two more slots in your Use tab, for good.', cost: 45, once: true, kind: 'token', token: 'use' }, // (1.94)
   { id: 'glass', name: '6 Tearglass', desc: 'For the Breach exchange.', cost: 15, kind: 'misc', misc: 'tearglass', n: 6 },
   { id: 'frag', name: '3 Immortal Fragments', desc: 'Toward an Immortal.', cost: 12, kind: 'misc', misc: 'fragment', n: 3 },
   { id: 'dust', name: '6 Wishdust', desc: 'For reforging.', cost: 6, kind: 'dust', n: 6 },

@@ -37,7 +37,7 @@ ok(towns.every((id) => MAPS[id].portals.every((g) => { const back = MAPS[g.to].p
 for (const id of towns) {
   const m = buildMap(id);
   const npcs = m.obstacles.filter((o) => o.kind === 'npc'), signs = m.obstacles.filter((o) => o.kind === 'sign'), houses = m.obstacles.filter((o) => o.kind === 'house');
-  ok(m.waygate && npcs.length === 3 && signs.length === 2 && houses.length >= 5 && TOWN_LAYOUT[id] && TOWN_LAYOUT[id].set.length >= houses.length, `${MAPS[id].name}: a Waygate, three people, two glimmers, its own buildings`, `${npcs.length} ${signs.length} ${houses.length}`);
+  ok(m.waygate && npcs.length === 4 && npcs.filter((o) => NPCS[o.id] && NPCS[o.id].provisioner).length === 1 && signs.length === 2 && houses.length >= 5 && TOWN_LAYOUT[id] && TOWN_LAYOUT[id].set.length >= houses.length, `${MAPS[id].name}: a Waygate, three people and (1.94) a provisioner, two glimmers, its own buildings`, `${npcs.length} ${signs.length} ${houses.length}`);
   const clear = (o) => m.obstacles.every((x) => x === o || x.kind === 'npc' || x.kind === 'sign' ? true : Math.hypot(x.x - o.x, x.z - o.z) > (x.r || 1) + 0.4);
   ok(npcs.every(clear) && signs.every(clear) && npcs.every((o) => Math.hypot(o.x - m.waygate.x, o.z - m.waygate.z) > m.waygate.r + 1), `${MAPS[id].name}: nobody stands in a house, a prop or the Waygate`);
   const qs = Object.entries(QUESTS).filter(([, q]) => NPCS[q.giver] && NPCS[q.giver].map === id);

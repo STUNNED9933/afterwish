@@ -262,6 +262,9 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     // (1.93) a milestone's gift and a region's log are once a hero, not once a life
     milestones: Array.isArray(old.milestones) ? old.milestones.slice() : MILESTONES.filter((M) => M.level <= (old.level || 1)).map((M) => M.level),
     regionsDone: Array.isArray(old.regionsDone) ? old.regionsDone.slice() : [],
+    // (1.94) what is carried in the Use tab, and what tokens have added, stay with the hero
+    use: Array.isArray(old.use) ? old.use.map((x) => ({ id: x.id, n: x.n })) : undefined,
+    usePlus: old.usePlus || undefined, bagPlus: old.bagPlus || undefined, beltPref: old.beltPref, tokenHad: old.tokenHad || undefined,
     eternalEssence: old.eternalEssence || 0,
     // (1.10) the Loom stays with the hero, like the Eternals: what is woven, Skeins, and how long the Step is
     stepLv: old.stepLv || 0, skein: old.skein || 0, threads: old.threads || [], woven: old.woven || {}, threadN: old.threadN || 0, mends: old.mends || 0, loomAutoAt: old.loomAutoAt == null ? null : old.loomAutoAt, loomKeep: old.loomKeep || [], loom: old.loom || {},

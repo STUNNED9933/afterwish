@@ -291,8 +291,16 @@ window.awPickArt();
         <p id="trade-status" class="setting-desc"></p>
         <div class="trade-buttons"><button type="button" id="btn-trade-ok" class="primary">Accept</button><button type="button" id="btn-trade-cancel" class="ghost">Cancel</button></div>
       </div>
-      <h3>Bag <span id="bag-count"></span></h3>
+      <!-- (1.94) the bag has two tabs, as in MapleStory: Gear (what was the bag) and Use (potions carried) -->
+      <div class="bag-tabs" role="tablist">
+        <button type="button" id="bagtab-gear" class="bag-tab on" role="tab" aria-selected="true">Gear <span id="bag-count"></span></button>
+        <button type="button" id="bagtab-use" class="bag-tab" role="tab" aria-selected="false">Use <span id="use-count"></span></button>
+      </div>
       <div id="bag"></div>
+      <div id="usebag" class="hidden">
+        <div id="use-slots" class="use-slots"></div>
+        <p class="inv-help" id="use-help"></p>
+      </div>
       <div class="inv-actions">
         <button type="button" id="btn-equip-all" class="ghost" title="Puts on the best upgrade (green arrow) for each slot. It never takes off an Immortal or a set piece for an ordinary item.">Equip every upgrade</button>
         <button type="button" id="btn-scrap" class="ghost">Scrap everything that is not an upgrade</button>

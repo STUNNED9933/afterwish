@@ -21,6 +21,7 @@ import { emberOf, DEEP, DEPTH_IDS } from '../sim/endgame.js';
 import { renderArmory } from './armory.js'; // (0.82)
 import { ETERNAL, ETERNAL_PASSIVES, passiveText, slotsOpen, xpToMax, feedValue, nextSlotAt, feed as feedPreview } from '../sim/eternal.js';
 import { renderWishkin } from './wishkin.js'; // (1.82)
+import { USE, USE_SLOTS, useSlots } from '../sim/consumables.js'; // (1.94)
 
 // Set while the gear drawer is open: Combat Power if an item were worn (for its tooltip).
 let powerProbe = null;
@@ -292,6 +293,48 @@ export class Inventory {
   }
 
   /** Rebuild the whole drawer from the current world state. */
+  /**
+   * (1.94) The bag's Use tab: potions carried, a slot a kind (stacked), empty slots, and the ones a Use Token would
+   * open. Click a potion to ask the belt for that kind; Shift-click throws the stack away.
+   */
+  renderUse(world) {
+    const p = world.player, box = $('use-slots');
+    if (!box) return;
+    if (!this.bagTabBound) {
+      this.bagTabBound = true;
+      const show = (use) => {
+        this.bagTab = use ? 'use' : 'gear';
+        $('bag').classList.toggle('hidden', use);
+        $('usebag').classList.toggle('hidden', !use);
+        for (const [id, on] of [['bagtab-gear', !use], ['bagtab-use', use]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', on ? 'true' : 'false'); }
+        for (const el of document.querySelectorAll('.inv-actions, .keep-row, #inv-help')) el.classList.toggle('hidden', use);
+      };
+      $('bagtab-gear').addEventListener('click', () => show(false));
+      $('bagtab-use').addEventListener('click', () => show(true));
+    }
+    const slots = useSlots(p), list = p.use || [];
+    $('use-count').textContent = `${list.length} / ${slots}`;
+    const cells = [];
+    for (let i = 0; i < USE_SLOTS.max; i++) {
+      const s = list[i];
+      if (s && USE[s.id]) cells.push(`<button type="button" class="use-slot has${p.beltPref === s.id ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}"><i class="use-ico" aria-hidden="true"></i><b>${USE[s.id].name}</b><span class="use-n">${s.n}</span>${p.beltPref === s.id ? '<em>on the belt</em>' : ''}</button>`);
+      else if (i < slots) cells.push('<span class="use-slot empty" aria-label="An empty slot"></span>');
+      else cells.push('<span class="use-slot locked" title="A Use Token opens two more slots. Tokens come from world events seen through (a meteor, a shrine, a Breach) and the festival stall."><i aria-hidden="true">+</i></span>');
+    }
+    box.innerHTML = cells.join('');
+    const belt = `Your belt holds ${CONFIG.MAX_POTIONS}${(p.beltGreater || 0) > 0 ? ` (${p.beltGreater} Greater)` : ''}. A town fills it for nothing. Out in the world it fills itself from here, a few seconds after a fight.`;
+    $('use-help').textContent = `${belt} Click a potion to ask the belt for that kind. Shift-click throws a stack away.`;
+    for (const el of box.querySelectorAll('.use-slot.has')) {
+      const i = Number(el.dataset.use), s = list[i];
+      el.addEventListener('click', (ev) => {
+        if (ev.shiftKey) return this.send({ type: 'useDrop', index: i });
+        this.send({ type: 'beltPref', id: s.id });
+      });
+      el.addEventListener('mouseenter', () => this.tooltip.show(`<b style="color:${USE[s.id].color}">${USE[s.id].name}</b> × ${s.n}<br><span class="tt-as">${USE[s.id].desc}</span><br><span class="tt-as">Up to ${USE[s.id].stack} in a slot.</span>`, el, USE[s.id].color));
+      el.addEventListener('mouseleave', () => this.tooltip.hide());
+    }
+  }
+
   render(world) {
     this.world = world;
     const p = world.player;
@@ -511,6 +554,7 @@ export class Inventory {
       bag.appendChild(el);
     }
     $('bag-count').textContent = `${p.bag.length} / ${world.bagSize()}`;
+    this.renderUse(world); // (1.94) the Use tab
     // The pouch (0.32): stackable things that do not take a bag slot.
     const pouch = $('pouch');
     if (pouch) {

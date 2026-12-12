@@ -41,6 +41,7 @@ import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier } from './sim/maps.js';
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
+import { USE, USE_SLOTS, BAG_TOKEN, BREW, potionPrice, useCount, useRoom, useSlots } from './sim/consumables.js'; // (1.94)
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
@@ -3759,6 +3760,29 @@ function start(hot = {}) {
     img.onload = () => { if (img.dataset.face === url) img.style.visibility = ''; };
     img.src = url;
   }
+  /** (1.94) A provisioner's goods, at the foot of the talk window: Health Potions to buy, Greater ones to brew. */
+  function renderGoods() {
+    const list = $('talk-quests'), p = world.player;
+    let box = list.querySelector('.goods');
+    if (!box) { box = document.createElement('div'); box.className = 'goods'; list.appendChild(box); }
+    const price = potionPrice(p.level), room = useRoom(p, 'potion'), have = useCount(p, 'potion'), great = useCount(p, 'greater');
+    const can = (n) => Math.min(n, room, Math.floor(p.gold / price));
+    const scrap = BREW.scrap(p.level), brewable = Math.min(Math.floor(have / BREW.potions), Math.floor((p.scrap || 0) / scrap));
+    const buy = (n) => `<button type="button" class="${n === 1 ? 'primary' : 'ghost'}" data-buy="${n}" ${can(n) >= n ? '' : 'disabled'}>Buy ${n} · ${(price * n).toLocaleString('en-US')} gold</button>`;
+    box.innerHTML = `<h4 class="goods-h">Potions <small>your gold: ${Math.floor(p.gold).toLocaleString('en-US')}</small></h4>`
+      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.potion.color}" aria-hidden="true"></i><div><b>${USE.potion.name}</b><span>${USE.potion.desc}</span><em>You carry ${have}${room <= 0 ? ' · no room for more in your Use tab' : ''}</em></div><div class="goods-btns">${buy(1)}${buy(5)}</div></div>`
+      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.greater.color}" aria-hidden="true"></i><div><b>${USE.greater.name}</b><span>Heals 55% of your health. Brewed from ${BREW.potions} Health Potions and ${scrap} scrap.</span><em>You carry ${great} · scrap: ${Math.floor(p.scrap || 0).toLocaleString('en-US')}</em></div><div class="goods-btns"><button type="button" class="ghost" data-brew="1" ${brewable >= 1 ? '' : 'disabled'}>Brew 1</button><button type="button" class="ghost" data-brew="5" ${brewable >= 5 ? '' : 'disabled'}>Brew 5</button></div></div>`
+      + `<p class="goods-note">Your belt of ${CONFIG.MAX_POTIONS} is filled in any town for nothing. What you carry in the Use tab (the bag's second tab) refills it out in the world, a few seconds after a fight.</p>`;
+    if (!box.dataset.bound) {
+      box.dataset.bound = '1';
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-buy], [data-brew]');
+        if (!b || b.disabled) return;
+        applyNow(b.dataset.buy ? { type: 'useBuy', id: 'potion', n: Number(b.dataset.buy) } : { type: 'useBrew', n: Number(b.dataset.brew) });
+        renderGoods();
+      });
+    }
+  }
   function renderTalk() {
     const face = $('talk-face');
     if (face) {
@@ -3815,6 +3839,7 @@ function start(hot = {}) {
     $('talk-name').textContent = npc.name;
     const list = $('talk-quests');
     list.innerHTML = '';
+    if (npc.provisioner) queueMicrotask(() => { if (talkTo && NPCS[talkTo] === npc) renderGoods(); }); // (1.94) under whatever quests they have, once those are drawn
     let shown = 0, later = null;
     let keyNo = 0;
     // (1.11.5) a reward waiting first, then the main story, then side stories, then the repeatable ones (in the
@@ -10163,6 +10188,55 @@ function start(hot = {}) {
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
         talentBadge();
+        break;
+      }
+      // (1.94) the Use tab: potions found, bought, brewed; the belt; tokens
+      case 'useGot':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        if (ev.n > 0) { sfx.pickup(2); hud.feedText(`Found: ${ev.n > 1 ? `${ev.n} ` : ''}${USE[ev.id].name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}).`); hintOnce('usetab', 'A potion for your Use tab (the bag\'s second tab, TAB). What you carry there refills your belt a few seconds after a fight; a town fills the belt for nothing.', 9); }
+        if (ev.lost > 0) hud.feedText(`No room in your Use tab for ${ev.lost > 1 ? `${ev.lost} ${USE[ev.id].name}s` : `a ${USE[ev.id].name}`}: it was left behind.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'useBought':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.pickup(2);
+        hud.feedText(`Bought ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''} for ${ev.gold.toLocaleString('en-US')} gold (you carry ${ev.total}).`);
+        if (world.mode === 'explore') persist();
+        break;
+      case 'useBrewed':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.upgrade();
+        hud.feedText(`Brewed ${ev.n} ${USE.greater.name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}). Click one in the Use tab to put Greater ones on your belt.`);
+        if (world.mode === 'explore') persist();
+        break;
+      case 'useFull':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.denied();
+        hud.hint('No room in your Use tab. A Use Token opens two more slots (world events and the festival stall); Shift-click a stack in the Use tab throws it away.', 6);
+        break;
+      case 'useDropped':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.feedText(`Thrown away: ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''}.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'beltPref':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.ui && sfx.ui();
+        hud.feedText(`The belt takes ${USE[ev.id].name}s first now.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'beltFill':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.flashSlot('potion');
+        if (ev.left === 0) hud.feedText(`Your last ${USE[ev.id].name} is on your belt: none left in the Use tab.`);
+        break;
+      case 'token': {
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        const bag = ev.kind === 'bag';
+        hud.rare(bag ? 'A Bag Token' : 'A Use Token', bag ? `Four more slots in your gear bag: it holds ${ev.bag} now` : `Two more slots in your Use tab: it has ${ev.use} now`);
+        hud.feedText(bag ? `Bag Token: your gear bag holds ${ev.bag} now (${BAG_TOKEN.max + CONFIG.BAG_SIZE} at most).` : `Use Token: your Use tab has ${ev.use} slots now (${USE_SLOTS.max} at most).`);
+        sfx.questDone && sfx.questDone();
+        if (world.mode === 'explore') persist();
         break;
       }
       case 'milestone': { // (1.93) every tenth level: its gift, said in the middle of the screen once the level's banner has gone

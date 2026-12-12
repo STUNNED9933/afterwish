@@ -1173,6 +1173,17 @@ export class Hud {
     this.setCooldown(ps, p.parryT > 0 || (guardF && p.guardT > 0) ? 0 : p.parryCd, guardF ? guardF.cd : world.parry.cooldown);
     const pot = this.slots.potion;
     pot.count.textContent = p.potions;
+    // (1.94) behind the belt: how many potions are carried in the Use tab (they refill it after a fight); a warm rim
+    // when the next draught is a Greater one
+    const carried = (p.use || []).reduce((n, s) => n + (s.n || 0), 0), great = (p.beltGreater || 0) > 0;
+    if (pot.carried !== carried || pot.great !== great) {
+      pot.carried = carried; pot.great = great;
+      let tag = pot.el.querySelector('.pot-carried');
+      if (!tag) { tag = document.createElement('span'); tag.className = 'pot-carried'; pot.el.appendChild(tag); }
+      tag.textContent = carried > 0 ? `+${carried}` : '';
+      tag.title = carried > 0 ? `${carried} carried in your Use tab: they refill the belt a few seconds after a fight` : '';
+      pot.el.classList.toggle('greater', great);
+    }
     this.setCooldown(pot, p.potions > 0 ? p.potionCd : 0, CONFIG.POTION_COOLDOWN);
     pot.el.style.opacity = p.potions > 0 ? 1 : 0.4;
 

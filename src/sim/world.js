@@ -88,6 +88,7 @@ function migrateBuilds(saved) {
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven } from './items.js';
 import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
+import { USE, USE_IDS, USE_SLOTS, BAG_TOKEN, BELT, USE_START, USE_DROP, USE_CHEST, TOKEN, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from './consumables.js'; // (1.94)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
@@ -885,6 +886,13 @@ export class World {
       // before has neither list: see below, where what its level is already past is made good
       milestones: Array.isArray(save?.milestones) ? save.milestones.filter((n) => MILESTONE_AT[n]) : null,
       regionsDone: Array.isArray(save?.regionsDone) ? save.regionsDone.filter((r) => r === 'votum' || REGION_PRIZE[r]) : [],
+      // (1.94) the Use tab (sim/consumables.js): what is carried, the slots Use Tokens and Bag Tokens have added, which
+      // kind the belt asks for, how many of the belt's draughts are Greater ones, and whether a token has been had
+      usePlus: Math.max(0, Math.min(USE_SLOTS.max - USE_SLOTS.base, Math.floor(Number(save?.usePlus) || 0))),
+      bagPlus: Math.max(0, Math.min(BAG_TOKEN.max, Math.floor(Number(save?.bagPlus) || 0))),
+      beltPref: USE[save?.beltPref] ? save.beltPref : 'potion',
+      beltGreater: Math.max(0, Math.min(CONFIG.MAX_POTIONS, Math.floor(Number(save?.beltGreater) || 0))),
+      tokenHad: !!save?.tokenHad,
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
@@ -1004,6 +1012,8 @@ export class World {
       p.keepsake = rollUnique(this.streamRng('keepsake', 1), p.level, 'bluetrim', this.cls);
       p.keepsake.keepsake = true;
     }
+    // (1.94) what is carried in the Use tab; a new hero, and a hero from before there was one, starts with a few potions
+    p.use = Array.isArray(save?.use) ? cleanUse(save.use, useSlots(p)) : Object.entries(USE_START).map(([id, n]) => ({ id, n }));
     this.recalcStats();
     p.hp = p.stats.maxHp;
     p.lsPool = p.stats.maxHp * CONFIG.LIFESTEAL_RATE; // the lifesteal budget starts full
@@ -1355,6 +1365,7 @@ export class World {
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
+      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, beltPref: p.beltPref !== 'potion' ? p.beltPref : undefined, beltGreater: p.beltGreater || undefined, tokenHad: p.tokenHad || undefined, // (1.94)
       regionsDone: p.regionsDone && p.regionsDone.length ? p.regionsDone : undefined, // (1.93)
       bounties: p.bounties,
       bank: p.bank,
@@ -1449,6 +1460,10 @@ export class World {
       else if (c.type === 'upgrade') this.upgradeItem(c.slot, c.ward !== false);
       else if (c.type === 'imprint') this.imprintPress(c.index, c.slot); // (1.90)
       else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
+      else if (c.type === 'useBuy') this.useBuy(c.id, c.n); // (1.94) a provisioner's potions
+      else if (c.type === 'useBrew') this.useBrew(c.n);
+      else if (c.type === 'beltPref') this.beltPrefer(c.id);
+      else if (c.type === 'useDrop') this.useDrop(c.index);
       else if (c.type === 'enchant') this.rerollLine(c.slot, c.key, !!c.essence);
       else if (c.type === 'autoRoll') this.autoRoll(c.slot, c.targets, c.max, !!c.essence); // (0.81.6)
       else if (c.type === 'recall') this.recallMemory(c.slot);
@@ -2015,8 +2030,12 @@ export class World {
     if (p.potions <= 0 || p.potionCd > 0 || p.hp >= p.stats.maxHp) return;
     p.potions--;
     p.potionCd = CONFIG.POTION_COOLDOWN;
-    this.healPlayer(p.stats.maxHp * CONFIG.POTION_HEAL, true);
-    this.emit('potion');
+    // (1.94) a Greater one on the belt is drunk first: the strongest heal when the key is pressed in a hurry
+    const greater = (p.beltGreater || 0) > 0;
+    if (greater) p.beltGreater--;
+    if ((p.beltGreater || 0) > p.potions) p.beltGreater = p.potions;
+    this.healPlayer(p.stats.maxHp * (greater ? USE.greater.heal : CONFIG.POTION_HEAL), true);
+    this.emit('potion', { greater });
   }
 
   healPlayer(amount, show) {
@@ -4992,6 +5011,7 @@ export class World {
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
     if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
     if (this.mode === 'explore') this.lookForwardStep(dt); // (1.93) milestones made good for an old hero; a region's log finished
+    if (this.mode === 'explore' && p.potions < CONFIG.MAX_POTIONS) this.beltStep(); // (1.94) the belt fills itself from the Use tab after a fight
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
@@ -6163,7 +6183,7 @@ export class World {
   // =========================================================================
   /** Bag slots: 24, and more with Deep Pockets (Rebirth, 0.43). */
   bagSize(p = this.player) {
-    return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets');
+    return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets') + (p.bagPlus || 0); // (1.94) and four for each Bag Token
   }
 
   /**
@@ -6937,6 +6957,7 @@ export class World {
     else if (S.kind === 'sticker' && !p.stickers.includes(S.sticker)) p.stickers.push(S.sticker);
     else if (S.kind === 'dust') p.dust += S.n;
     else if (S.kind === 'misc') p.misc[S.misc] = (p.misc[S.misc] || 0) + S.n;
+    else if (S.kind === 'token') this.tokenGive(S.token); // (1.94)
     this.emit('festBought', { id, name: S.name });
   }
 
@@ -8590,6 +8611,7 @@ export class World {
         items.push(it);
       }
       this.emit('eventPaid', { kind: ev.kind, fragments, dust, tickets, sigil, item: items[0] || null, items: items.length, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
+      this.tokenFromEvent(); // (1.94) a Bag Token or a Use Token, now and then (the first event seen through: always)
     }
     this.use(was);
   }
@@ -12527,6 +12549,139 @@ export class World {
   }
 
   /** Something for the pouch (0.32). */
+  // --- (1.94) The Use tab: potions carried, the belt, tokens (sim/consumables.js) -----------------------------
+  /** Put some of a kind in the hero's Use tab; what does not fit is left behind, and said so. */
+  giveUse(id, n = 1) {
+    const p = this.player;
+    if (!USE[id] || !(n > 0)) return 0;
+    const added = useAdd(p, id, n);
+    this.emit('useGot', { id, n: added, total: useCount(p, id), lost: Math.floor(n) - added });
+    return added;
+  }
+
+  /** In a town: the belt is filled for nothing with Health Potions; a hero who asks for Greater ones gets them from the Use tab. */
+  beltTown(p) {
+    const size = CONFIG.MAX_POTIONS;
+    p.potions = size;
+    if ((p.beltGreater || 0) > size) p.beltGreater = size;
+    if (p.beltPref === 'greater' && this.mode === 'explore' && !this.trial) {
+      const want = size - (p.beltGreater || 0);
+      if (want > 0) p.beltGreater = (p.beltGreater || 0) + useTake(p, 'greater', want);
+    }
+  }
+
+  /**
+   * Out in the world: once nothing has been struck or has struck the hero for BELT.wait seconds, the belt takes a
+   * draught from the Use tab every BELT.every seconds until it is full: the kind the hero asked for if carried, else
+   * the other. Never with a boss awake (a boss is fought on the belt it was met with), in a trial, or on a Dry Spell.
+   * Nothing is kept on the hero from step to step but when the last one was drawn.
+   */
+  beltStep() {
+    const p = this.player;
+    if (p.dead || this.trial || this.twist === 'dry' || p.possess || this.inTown(p)) return;
+    if (this.time - (p.combatAt ?? -1e9) < BELT.wait || this.time - (p.beltAt ?? -1e9) < BELT.every) return;
+    const id = USE[p.beltPref] && useCount(p, p.beltPref) > 0 ? p.beltPref : USE_IDS.find((k) => useCount(p, k) > 0);
+    if (!id) return;
+    if (this.enemies.some((e) => !e.dead && e.def && e.def.boss && e.aggro)) return;
+    useTake(p, id, 1);
+    p.potions++;
+    if (id === 'greater') p.beltGreater = (p.beltGreater || 0) + 1;
+    p.beltAt = this.time;
+    this.emit('beltFill', { id, left: useCount(p, id), belt: p.potions });
+  }
+
+  /** Which kind the belt asks the Use tab for. */
+  beltPrefer(id) {
+    const p = this.player;
+    if (!USE[id] || p.beltPref === id) return;
+    p.beltPref = id;
+    this.emit('beltPref', { id });
+  }
+
+  /** A kill: a potion, now and then (its own luck). Ordinary enemies only when they are near the hero's level. */
+  useFromKill(e) {
+    const p = this.player;
+    if (this.mode !== 'explore' || this.trial || this.rift) return;
+    const r = this.streamRng('usedrop', (this.useN = (this.useN || 0) + 1));
+    if (e.def.boss) {
+      for (const id in USE_DROP.boss) this.giveUse(id, USE_DROP.boss[id]);
+    } else if (e.rare) {
+      this.giveUse('potion', 1);
+      if (r() < USE_DROP.storiedGreater) this.giveUse('greater', 1);
+    } else if (e.elite) {
+      if (r() < USE_DROP.elite) this.giveUse('potion', 1);
+    } else if ((e.level || p.level) >= p.level - USE_DROP.near && r() < USE_DROP.foe) this.giveUse('potion', 1);
+  }
+
+  /** Is there a provisioner here to buy from? (A town, or the travelling merchant's map is not one: towns only.) */
+  provisionerHere() {
+    return this.mode === 'explore' && !this.trial && !!this.map && isTown(this.map.id);
+  }
+
+  /** Buy Health Potions from a town's provisioner: as many as asked for, fit, and can be paid for. */
+  useBuy(id, n = 1) {
+    const p = this.player;
+    if (id !== 'potion' || !this.provisionerHere()) return;
+    const price = potionPrice(p.level);
+    n = Math.max(1, Math.min(USE.potion.stack, Math.floor(Number(n) || 1)));
+    n = Math.min(n, useRoom(p, id), Math.floor(p.gold / price));
+    if (n <= 0) return this.emit(useRoom(p, id) <= 0 ? 'useFull' : 'cantAfford', { id });
+    p.gold -= n * price;
+    useAdd(p, id, n);
+    this.emit('useBought', { id, n, gold: n * price, total: useCount(p, id) });
+  }
+
+  /** Brew Greater Health Potions at a provisioner: two Health Potions and a little scrap each. */
+  useBrew(n = 1) {
+    const p = this.player;
+    if (!this.provisionerHere()) return;
+    const scrap = BREW.scrap(p.level);
+    n = Math.max(1, Math.min(USE.greater.stack, Math.floor(Number(n) || 1)));
+    n = Math.min(n, Math.floor(useCount(p, 'potion') / BREW.potions), Math.floor((p.scrap || 0) / scrap));
+    if (n <= 0) return this.emit('cantAfford', { id: 'greater' });
+    // the potions go in first, so the slot they leave is there for what is brewed
+    useTake(p, 'potion', n * BREW.potions);
+    const made = useAdd(p, 'greater', n);
+    if (made < n) useAdd(p, 'potion', (n - made) * BREW.potions); // no room for all of it: those potions are put back
+    if (made <= 0) return this.emit('useFull', { id: 'greater' });
+    p.scrap -= made * scrap;
+    this.emit('useBrewed', { n: made, scrap: made * scrap, total: useCount(p, 'greater') });
+  }
+
+  /** Throw a stack away, to free its slot. */
+  useDrop(index) {
+    const p = this.player, s = p.use && p.use[index];
+    if (!s) return;
+    p.use.splice(index, 1);
+    this.emit('useDropped', { id: s.id, n: s.n });
+  }
+
+  /** Which token this hero can still use: the kind with more left to gain (a Bag Token first), or null: both full. */
+  tokenWanted(p = this.player) {
+    const bag = (p.bagPlus || 0) < BAG_TOKEN.max, use = useSlots(p) < USE_SLOTS.max;
+    if (bag && use) return (p.bagPlus || 0) / BAG_TOKEN.max <= (useSlots(p) - USE_SLOTS.base) / (USE_SLOTS.max - USE_SLOTS.base) ? 'bag' : 'use';
+    return bag ? 'bag' : use ? 'use' : null;
+  }
+
+  /** A token, used the moment it is got: four more gear-bag slots, or two more Use slots. */
+  tokenGive(kind) {
+    const p = this.player;
+    if (kind === 'bag' && (p.bagPlus || 0) < BAG_TOKEN.max) p.bagPlus = Math.min(BAG_TOKEN.max, (p.bagPlus || 0) + BAG_TOKEN.per);
+    else if (kind === 'use' && useSlots(p) < USE_SLOTS.max) p.usePlus = Math.min(USE_SLOTS.max - USE_SLOTS.base, (p.usePlus || 0) + USE_SLOTS.per);
+    else return false;
+    p.tokenHad = true;
+    this.emit('token', { kind, bag: this.bagSize(p), use: useSlots(p) });
+    return true;
+  }
+
+  /** A world event seen through: the first always gives a token; after that TOKEN.chance (its own luck). */
+  tokenFromEvent() {
+    const p = this.player, kind = this.tokenWanted(p);
+    if (!kind || this.trial) return;
+    const r = this.streamRng('token', (this.tokenN = (this.tokenN || 0) + 1));
+    if (!p.tokenHad || r() < TOKEN.chance) this.tokenGive(kind);
+  }
+
   /**
    * (1.93) A level milestone (sim/milestones.js): once a hero, at every tenth level. A piece of gear of the hero's
    * level for the weakest slot worn (an empty one first; an Eternal's slot last), Recasting Sand, gold, and at some an
@@ -12636,7 +12791,11 @@ export class World {
     const gold = Math.round((12 + c.level * 3) * T.gold * (1 + 0.1 * perkRank(p.rebirth, 'fortune')));
     p.gold += gold;
     if (T.tickets) p.tickets += T.tickets;
-    if (T.potions) p.potions = CONFIG.MAX_POTIONS;
+    if (T.potions) {
+      p.potions = CONFIG.MAX_POTIONS;
+      const C = this.mode === 'explore' && !this.trial ? USE_CHEST[c.tier] : null; // (1.94) and a potion or two to carry
+      if (C) for (const id in C) this.giveUse(id, C[id]);
+    }
     const tierNow = this.worldTier();
     const odds = (o) => (o.immortal ? o.weights.map((w, i) => (i === IMMORTAL ? (tierNow >= o.immortalFromTier ? o.immortalHigh : o.immortal) : w)) : o.weights);
     const items = T.items.map((o) => rollItem(rng, c.level, o.weights ? { weights: odds(o), cls: this.cls } : { minRarity: o.min, cls: this.cls }));
@@ -14920,6 +15079,7 @@ export class World {
         this.giveMisc('fragment', FRAGMENTS.remnant);
       }
       if (!e.def.thief && !e.tide) this.sandFromKill(e); // (1.90) Recasting Sand
+      if (!e.def.thief && !e.tide && !e.def.summon) this.useFromKill(e); // (1.94) a potion, now and then
       if (e.depth && p.rebirth) {
         // Kindling (0.54): each Depth's own, up to +5 Ember for good (a Primordial always gives one)
         const K = DEEP.kindling, have = p.rebirth.kindling[e.depth] || 0;
@@ -16429,7 +16589,7 @@ inTown() {
     }
     if (this.inTown(p) && !this.seraphFighting(p)) { // (0.98) not the Seraph in a night or the trial
       p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * CONFIG.TOWN_HEAL * dt);
-      p.potions = CONFIG.MAX_POTIONS;
+      this.beltTown(p); // (1.94)
       p.undyingUsed = false;
     }
     if (this.partySeen > 1 || this.enemies.some((e) => e.partyN > 1)) this.scaleBossesForParty(); // (0.61) the party went: back to one
@@ -16760,7 +16920,7 @@ inTown() {
       }
       if (this.inTown(p) && !this.seraphFighting(p)) { // (0.98)
         p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * CONFIG.TOWN_HEAL * dt);
-        p.potions = CONFIG.MAX_POTIONS;
+        this.beltTown(p); // (1.94) filled for nothing, as it always was; Greater ones from the Use tab if the hero asks for them
         p.undyingUsed = false;
       }
       const wg = this.map.waygate;

@@ -160,6 +160,37 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Potions you carry, a provisioner in every town, and tokens that make the bags bigger (1.94)
+
+Ko Ko: "bag size can be unlocked from events just like maple (bag size increase token) I also want health potions to
+be consumables that players can pick up or craft (new tab in inventory). this tab will be like the use tab in
+maplestory, which will also need tokens to expand the bag size."
+- **The bag has two tabs: Gear and Use.** Gear is what the bag was. Use holds potions: a kind to a slot, 20 to a
+  stack, 4 slots to start.
+- **Two potions (sim/consumables.js).** The Health Potion heals 35%, as the belt's always did. The Greater Health
+  Potion heals 55%.
+- **The belt is still three, eight seconds apart**, so every boss is the fight it was. What changes is where it is
+  filled from. In any town it is filled for nothing, as before: nobody is worse off. Out in the world it now fills
+  itself from the Use tab, one draught every 1.5 seconds, once 5 seconds have passed since a blow was struck or
+  taken. Never with a boss awake, or in a trial. So potions carried are how long you can stay out, not how many you
+  can drink in one fight. The potion button shows how many you carry behind the belt.
+- **Picked up.** An ordinary enemy near your level carries a Health Potion 3% of the time, an elite 25%, a Storied
+  enemy always (and a Greater one a quarter of the time), a boss two and a Greater one. A gilded chest holds one; a
+  radiant chest two and a Greater one. A new hero, and a hero from before, starts with five.
+- **Bought.** Every town has a provisioner: Sister Odile's stall in Haven (Lark, when she has gone), and Hesta
+  Ashby, Sunna, Tavi, Osk, Marlo and Ilse in the six towns, each in their town's way of talking. A Health Potion
+  costs 20 gold and 3 a level (170 at level 50).
+- **Crafted.** The provisioner brews a Greater Health Potion from two Health Potions and a little scrap (14 at
+  level 46). Click a Greater one in the Use tab and the belt takes those first; one on the belt is drunk first.
+- **Tokens.** A Bag Token adds four slots to the gear bag (24 now, 48 at most: six tokens). A Use Token adds two
+  slots to the Use tab (12 at most: four tokens). A token is used the moment it is got. They come from world
+  events seen through (a meteor, a shrine, a Breach): the first one a hero sees through always gives a token, after
+  that 15% of the time; and the Frostlight stall sells one of each, once (60 and 45 lanterns). Never bought with
+  money.
+- For Ko Ko to decide: the numbers above are mine (prices, drop chances, 15%, the caps). Milestones and region logs
+  could give tokens too; they do not yet, because you said events.
+- Tests: test/use.test.mjs (64).
+
 ### Something at every tenth level, and a log for every region (1.93)
 
 Ko Ko, going to bed: "please make sure the game progression is good, player have worth while goals, and you may take

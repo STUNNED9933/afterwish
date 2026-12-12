@@ -60,7 +60,7 @@ import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
-import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
+import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore, TEMPER, temperChance, temperBreak, checkpointOf, plusMult, imprintWhyNot, imprintSand, lineTier } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
@@ -3958,7 +3958,8 @@ function start(hot = {}) {
       const how = document.createElement('div');
       how.className = 'quest anvil-how';
       how.innerHTML = `<h4>How the anvil works</h4><ul>
-        <li><b>Each pass</b> adds 8% to every stat on the piece, up to <b>+10</b> (+80%).</li>
+        <li><b>Each pass</b> adds 8% to every stat on the piece, and to <b>+10</b> (+80%) it always lands.</li>
+        <li><b>Past +10 is tempering</b>, up to +20: a pass may fail, and a failed one now and then breaks the piece. What that means is written under the anvil, below.</li>
         <li>It costs <b>scrap and gold</b>, more for each pass and for rarer pieces. Scrap comes from scrapping gear you don't need (the Inventory's Scrap button).</li>
         <li>It <b>stays with the piece</b>. Upgrade what you'll keep wearing (an Immortal, an Eternal), not what you'll swap out next week.</li>
         <li><b>Shift+click</b> goes as far as your scrap and gold allow.</li>
@@ -3967,7 +3968,17 @@ function start(hot = {}) {
     }
     const box = document.createElement('div');
     box.className = 'quest vault' + (world.questState('anvil') === 'active' ? ' anvil-learn' : '');
-    box.innerHTML = `<h4>Bram's anvil<small>${(p.scrap || 0).toLocaleString()} scrap &middot; ${(p.gold || 0).toLocaleString()} gold</small></h4><p>"Leave it with me a minute. Every pass on the anvil and it's that bit better, up to ten."</p><p class="setting-desc">Each upgrade adds 8% to every stat on the piece, up to +10. Hold Shift and click to go as far as your scrap and gold allow.</p>`;
+    box.innerHTML = `<h4>Bram's anvil<small>${(p.scrap || 0).toLocaleString()} scrap &middot; ${(p.gold || 0).toLocaleString()} gold</small></h4><p>"Leave it with me a minute. Every pass on the anvil and it's that bit better. Up to ten, it's sure as sunrise. Past ten the metal starts arguing back."</p><p class="setting-desc">Each upgrade adds 8% to every stat on the piece, and to +10 it always lands. Hold Shift and click to go as far as your scrap and gold allow, up to +10.</p>
+      <details class="temper-how"><summary>Tempering: +11 to +${MAX_PLUS}</summary><ul>
+        <li>Each pass adds <b>${Math.round(TEMPER.step[1] * 100)}%</b> to every stat from +11 to +15, and <b>${Math.round(TEMPER.step[2] * 100)}%</b> from +16 to +${MAX_PLUS} (a +${MAX_PLUS} piece has ${plusMult(MAX_PLUS).toFixed(1)} times its stats).</li>
+        <li>A pass <b>may fail</b>: it lands ${Math.round(TEMPER.chance[0] * 100)}% of the time at +11, down to ${Math.round(TEMPER.chance[9] * 100)}% at +${MAX_PLUS}. The scrap and gold are spent either way. <b>Every failure adds ${Math.round(TEMPER.pity * 100)} points</b> to the next try at that level, until it lands.</li>
+        <li>A failed pass usually leaves the piece as it was. Now and then it <b>breaks</b> it: ${(TEMPER.breaks[0] * 100).toFixed(0)}% of failures at +11, up to ${(TEMPER.breaks[9] * 100).toFixed(0)}% at +${MAX_PLUS}. Each row says its own chance.</li>
+        <li>A broken piece is gone and leaves an <b>Imprint</b>: its lines exactly as good as they were, its Potential, its stars, and its + level at the last checkpoint (<b>+10</b>, or <b>+15</b> for a piece that had reached it). Press the Imprint onto another piece of the same slot and main stat, of the same rarity or better, and that piece takes all of it. The broken piece's own Immortal effect is lost.</li>
+        <li>An <b>Anvil Ward</b> stops one break, and is used up only when it does. Wards come from Nightmare bosses, sealed Breaches and the Breach's exchange.</li>
+        <li>An <b>Eternal never breaks</b>: it falls back to its checkpoint instead.</li>
+      </ul></details>
+      <label class="temper-ward"><input type="checkbox" id="temper-ward" ${useWard ? 'checked' : ''}> Let an Anvil Ward stop a break <span class="setting-desc">(you have ${(p.misc && p.misc.ward) || 0})</span></label>`;
+    box.querySelector('#temper-ward').addEventListener('change', (e) => { useWard = e.target.checked; });
     for (const slot of SLOTS) {
       const item = p.equipped[slot];
       const row = document.createElement('div');
@@ -3982,17 +3993,21 @@ function start(hot = {}) {
       } else {
         const plus = item.plus || 0;
         const cost = upgradeCost(item);
-        row.innerHTML = `<div><b style="color:${RARITIES[item.rarity].color}">${esc(itemName(item))}</b><div class="odds">${SLOT_NAMES[slot]}${plus >= MAX_PLUS ? ' &middot; fully upgraded' : ` &middot; ${cost.scrap.toLocaleString()} scrap + ${cost.gold.toLocaleString()} gold`}</div></div>`;
-        b.textContent = plus >= MAX_PLUS ? 'Max' : `Upgrade to +${plus + 1}`;
+        const temper = plus >= TEMPER.safe && plus < MAX_PLUS; // (1.90) past +10: a chance, and a risk
+        const chance = temperChance(plus + 1, item.tf), brk = temperBreak(plus + 1), back = checkpointOf(plus);
+        const risk = temper ? ` &middot; <b class="temper-odds">lands ${Math.round(chance * 100)}%</b>${item.tf ? ` <span class="temper-pity">(+${Math.round(Math.min(1, TEMPER.pity * item.tf) * 100)} from ${item.tf} failed)</span>` : ''} &middot; <span class="temper-risk">a failure ${item.eternal ? 'drops it to' : 'breaks it'} ${(brk * 100).toFixed(brk < 0.1 ? 1 : 0).replace(/\.0$/, '')}% of the time${item.eternal ? ` +${back}` : `, leaving an Imprint at +${back}`}</span>` : '';
+        row.innerHTML = `<div><b style="color:${RARITIES[item.rarity].color}">${esc(itemName(item))}</b><div class="odds">${SLOT_NAMES[slot]}${plus >= MAX_PLUS ? ' &middot; fully tempered' : ` &middot; ${cost.scrap.toLocaleString()} scrap + ${cost.gold.toLocaleString()} gold${risk}`}</div></div>`;
+        b.textContent = plus >= MAX_PLUS ? 'Max' : temper ? `Temper to +${plus + 1}` : `Upgrade to +${plus + 1}`;
         b.disabled = plus >= MAX_PLUS || p.scrap < cost.scrap || p.gold < cost.gold;
-        b.title = 'Shift+click: as many upgrades as you can afford, up to +10';
+        if (temper) b.classList.add('temper');
+        b.title = temper ? 'One pass. It may fail, and a failure may break the piece.' : 'Shift+click: as many upgrades as you can afford, up to +10';
         b.addEventListener('click', (ev) => {
           // Shift: work out how many it can afford from here, and send that many
           let n = 1;
-          if (ev.shiftKey) {
+          if (ev.shiftKey && !temper) {
             let scrap = p.scrap, gold = p.gold;
             n = 0;
-            for (let k = plus; k < MAX_PLUS; k++) {
+            for (let k = plus; k < TEMPER.safe; k++) { // (1.90) never into tempering: each of those is its own choice
               const c = upgradeCost(Object.assign({}, item, { plus: k }));
               if (scrap < c.scrap || gold < c.gold) break;
               scrap -= c.scrap;
@@ -4000,7 +4015,7 @@ function start(hot = {}) {
               n++;
             }
           }
-          for (let i = 0; i < Math.max(1, n); i++) applyNow({ type: 'upgrade', slot });
+          for (let i = 0; i < Math.max(1, n); i++) applyNow({ type: 'upgrade', slot, ward: useWard });
           renderTalk();
         });
       }
@@ -4008,7 +4023,48 @@ function start(hot = {}) {
       box.appendChild(row);
     }
     list.appendChild(box);
+    // (1.90) Imprints: what broken pieces left, waiting to be pressed onto another piece
+    if (p.imprints && p.imprints.length) {
+      const ib = document.createElement('div');
+      ib.className = 'quest vault imprints';
+      ib.innerHTML = `<h4>Imprints<small>${p.imprints.length} waiting</small></h4><p class="setting-desc">What a broken piece left behind. Press one onto the piece you are wearing in that slot (the same main stat, the same rarity or better): it takes the Imprint's lines, Potential, + level and stars in place of its own, and keeps its own rarity, level, set and effect.</p>`;
+      p.imprints.forEach((imp, i) => {
+        const row = document.createElement('div');
+        row.className = 'vault-row';
+        const worn = p.equipped[imp.slot], why = imprintWhyNot(imp, worn);
+        const lines = imp.lines.map(([k, q]) => `<span style="color:${RARITIES[lineTier({ stats: { [k]: 1 }, q: { [k]: q }, qv: { [k]: 1 } }, k)].color}">${STATS[k] ? STATS[k].label : k}</span>`).join(', ');
+        row.innerHTML = `<div><b style="color:${RARITIES[imp.rarity].color}">Imprint of ${esc(imp.from)}${imp.plus ? ` +${imp.plus}` : ''}${imp.stars ? ' ' + '★'.repeat(imp.stars) : ''}</b><div class="odds">${SLOT_NAMES[imp.slot]} &middot; ${RARITIES[imp.rarity].name} or better &middot; ${lines}${imp.pot ? ' &middot; its Potential' : ''}${why ? `<br><span class="temper-risk">${esc(why)}</span>` : worn ? `<br>Onto ${esc(itemName(worn))}: its own lines${worn.plus ? `, +${worn.plus}` : ''}${worn.stars ? ', stars' : ''}${worn.pot ? ', Potential' : ''} are replaced.` : ''}</div></div>`;
+        const press = document.createElement('button');
+        press.type = 'button';
+        press.className = 'primary tiny';
+        press.textContent = 'Press it on';
+        press.disabled = !!why;
+        press.addEventListener('click', () => confirmModal({
+          title: `Press the Imprint of ${esc(imp.from)} onto ${esc(itemName(worn))}?`,
+          html: `<p>${esc(itemName(worn))} takes the Imprint's lines, Potential, +${imp.plus} and ${imp.stars} star${imp.stars === 1 ? '' : 's'} in place of its own. This cannot be undone.</p>`,
+          ok: 'Press it on',
+          onOk: () => { applyNow({ type: 'imprint', index: i, slot: imp.slot }); renderTalk(); },
+        }));
+        const scrap = document.createElement('button');
+        scrap.type = 'button';
+        scrap.className = 'ghost tiny';
+        scrap.textContent = `Scrap for ${imprintSand(imp)} Sand`;
+        scrap.addEventListener('click', () => confirmModal({
+          title: `Scrap the Imprint of ${esc(imp.from)}?`,
+          html: `<p>It is gone for good, for ${imprintSand(imp)} Recasting Sand.</p>`,
+          ok: 'Scrap it',
+          onOk: () => { applyNow({ type: 'imprintScrap', index: i }); renderTalk(); },
+        }));
+        const btns = document.createElement('div');
+        btns.className = 'imprint-btns';
+        btns.append(press, scrap);
+        row.appendChild(btns);
+        ib.appendChild(row);
+      });
+      list.appendChild(ib);
+    }
   }
+  let useWard = true; // (1.90) the Anvil: let a Ward stop a break
 
   /**
    * (0.62) Bram's vault: Warden keys (and gold) open caches right here in Haven, so they are worth having
@@ -10135,8 +10191,8 @@ function start(hot = {}) {
         const best = Math.max(...ev.lines.map((l) => l.tier));
         if (ev.rolls) sfx.upgrade();
         if (ev.lines.some((l) => l.tier === 7 && l.fromTier < 7)) sfx.eternal();
-        const paid = ev.essence ? `${ev.essence} Echo Essence` : `${ev.gold.toLocaleString()} gold + ${ev.scrap.toLocaleString()} scrap`;
-        const why = ev.why === 'done' ? 'every chosen line is there' : ev.why === 'limit' ? 'stopped at the reroll limit' : 'stopped: not enough to reroll again';
+        const paid = (ev.essence ? `${ev.essence} Echo Essence` : `${ev.gold.toLocaleString()} gold + ${ev.scrap.toLocaleString()} scrap`) + (ev.sand ? ` + ${ev.sand} Sand` : '');
+        const why = ev.why === 'done' ? 'every chosen line is there' : ev.why === 'limit' ? 'stopped at the reroll limit' : ev.why === 'sand' ? 'stopped: out of Recasting Sand' : 'stopped: not enough to reroll again';
         const msg = `${ev.name}: ${ev.rolls} reroll${ev.rolls === 1 ? '' : 's'}${ev.rolls ? ` (${paid})` : ''}, ${why}.${up.length ? ' ' + up.map((l) => `${STATS[l.key].label} <span style="color:${RARITIES[l.tier].color}">${RARITIES[l.tier].name}</span>`).join(', ') : ''}`;
         gearToast(msg);
         hud.feedText(msg.replace(/<[^>]+>/g, ''));
@@ -10161,8 +10217,40 @@ function start(hot = {}) {
         refreshMenus();
         break;
       }
+      case 'temperFail': // (1.90) a tempering pass that did not land
+        sfx.denied();
+        gearToast(`${itemName(ev.item)}: the pass to +${ev.target} did not land.${ev.warded ? ` It would have broken: an Anvil Ward took the blow (${ev.wards} left).` : ''} The next try lands ${Math.round(ev.next * 100)}% of the time.`, ev.warded ? '#8fd0ff' : null);
+        if (mode === 'talk') renderTalk();
+        break;
+      case 'temperFell': // an Eternal never breaks: it fell back to its checkpoint
+        sfx.denied();
+        hud.banner('The Eternal held', `${itemName(ev.item)} did not break. It fell back to +${ev.to}.`);
+        if (mode === 'talk') renderTalk();
+        refreshMenus();
+        break;
+      case 'temperBreak':
+        sfx.shatter();
+        hud.rare(`${ev.name} broke`, `The pass to +${ev.target} broke it. It left an Imprint at +${ev.to}${ev.stars ? ` with its ${ev.stars} star${ev.stars === 1 ? '' : 's'}` : ''}: press it onto another piece at the anvil.`);
+        hud.feedText(`${ev.name} broke on the anvil and left an Imprint (+${ev.to}).`);
+        if (mode === 'talk') renderTalk();
+        refreshMenus();
+        break;
+      case 'imprintPressed':
+        sfx.levelUp();
+        gearToast(`${itemName(ev.item)} took the Imprint of ${ev.from}.`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color);
+        if (mode === 'talk') renderTalk();
+        refreshMenus();
+        break;
+      case 'imprintNo':
+        hud.hint(`That Imprint cannot go there. ${ev.why}`, 5);
+        break;
+      case 'needSand':
+        sfx.denied();
+        hud.hint(`A reroll of this piece takes ${ev.need} Recasting Sand (you have ${ev.have}). Sand comes from elites, Storied enemies, bosses, danger maps and sealed Breaches.`, 7);
+        break;
       case 'upgrade':
         sfx.upgrade();
+        if (ev.temper) gearToast(`${itemName(ev.item)}: tempered.`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color);
         if (ev.lucky) { sfx.levelUp(); gearToast(`Lucky strike! ${itemName(ev.item)} went up twice for the price of one`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color); } // (1.32)
         if (mode === 'talk') renderTalk(); // (0.75) Bram's anvil
         break;

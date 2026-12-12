@@ -160,6 +160,43 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Anvil past +10: tempering, Imprints, Anvil Wards, and Recasting Sand (1.90)
+
+Ko Ko: "I was planning on making stat reroll a lot more rare (on top of the scrap and gold needed, extra reroll cubes
+[call it a different name] will be needed, more of which is needed to reroll higher tier gear). I also want the +10
+blacksmith system to become like starforce from maplestory, with the chance of breaking the item into dust [dust
+maintains stat rerolled and some stars but needs another gear to place the stats]. This will become a worthy goal for
+players to try and max their gear which can be quite rng heavy (add some pity)". And his answers in the redesign doc:
+checkpoints, not a fixed five levels down; Eternal gear cannot break but still falls; a break gives the stars back;
+breaks 1% to 3% from +11 to +15. Built first so that removing rebirth has somewhere to send Starborn.
+- **Tempering: +11 to +20 (sim/items.js TEMPER).** To +10 a pass always lands, as it did, at the same price. Past it
+  each pass adds more (10% to every stat to +15, 12% to +20: a +20 piece has 2.9 times its stats, a +10 piece 1.8) and
+  may fail: it lands 70% of the time at +11 down to 50% at +15, then 40% down to 20% at +20. The scrap and gold are
+  spent either way, and tempering costs more again each level.
+- **The Anvil's patience.** Every failure at a level adds 10 points to the next try at that level, until it lands.
+  +20 never takes more than nine tries; about three on average.
+- **Breaks.** A failed pass usually leaves the piece as it was. Now and then it breaks it: 1% of failures at +11
+  rising to 3% at +15, then 3% rising to 10% at +20. Each row at Bram's anvil says its chance to land and its chance
+  to break before you click.
+- **Imprints.** A broken piece is gone and leaves an Imprint: every line exactly as good as it was rolled, its
+  reforge, its Potential, its stars, and its + level at the last checkpoint (+10; +15 for a piece that had reached
+  it). Press it onto a worn piece of the same slot and main stat, of the same rarity or better (never an Eternal),
+  and that piece takes all of it and keeps its own rarity, level, set and effect. The broken piece's own effect is
+  lost. Imprints wait at Bram's anvil, are saved with the hero, and can be scrapped for Sand.
+- **Anvil Wards** stop one break and are used up only when they do. From Nightmare bosses (1 in 4), sealed Breaches
+  (6%; a Warlord's, half), and the Breach's exchange (45 Tearglass, after a level 10 seal).
+- **An Eternal never breaks:** where another piece would, it falls back to its checkpoint and stays worn.
+- **Recasting Sand.** Every line reroll now takes Sand as well as its gold and scrap (or Essence): 1 for Common to
+  Rare, 2 Epic, 4 Mythic, 6 Ancient, 8 Immortal, 10 Eternal. The 30-roll pity stays; the auto-roller stops when the
+  Sand runs out. Sand comes from elites (35%), Storied enemies and bosses (always), ordinary kills on a danger map
+  (4%), sealed Breaches, the Breach's exchange and scrapped Imprints; stronger enemies and more perilous places
+  leave more (1 to 3 by level, one more for each Peril past the first). Reforging and Potentials are unchanged.
+- **For existing heroes:** nothing worn changes. Rerolls need Sand from now on, so a hero starts with none and
+  finds it in play. The Echo recall still restores a piece to +10 at most.
+- Not built yet (they need boss modes): Wards from bosses on Hard. Names (Recasting Sand, Anvil Ward, Imprint) are
+  still Ko Ko's to change.
+- Tests: test/anvil.test.mjs (37). The older reroll checks get Sand to spare through test/helpers/sand.mjs.
+
 ### World Tiers are gone: a place is as hard as it is, for everyone (1.89)
 
 Ko Ko: "i don't believe in the world tier system anymore, as it gets in the way of natural interaction between player

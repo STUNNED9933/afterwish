@@ -65,6 +65,8 @@ export const BREACH_SHOP = [
   { id: 'fragments', name: '5 Immortal Fragments', desc: 'Toward an Immortal of the slot you choose.', cost: 18, kind: 'misc', misc: 'fragment', n: 5 },
   { id: 'sigil', name: 'Remnant Sigil', desc: "Calls up a beaten boss's Remnant at its altar.", cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
   { id: 'dust', name: '10 Wishdust', desc: 'For reforging.', cost: 10, kind: 'dust', n: 10 },
+  { id: 'sand', name: '10 Recasting Sand', desc: 'For rerolling lines.', cost: 12, kind: 'misc', misc: 'sand', n: 10 }, // (1.90)
+  { id: 'ward', name: 'Anvil Ward', desc: 'Stops one break on the Anvil. Needs a level 10 seal.', cost: 45, kind: 'misc', misc: 'ward', n: 1, needBest: 10 }, // (1.90)
   { id: 'glass', name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
   { id: 'tearwoven', name: 'Tearwoven piece', desc: 'A piece of the Tearwoven set (any class), in a random slot. Needs a level 10 seal.', cost: 60, kind: 'tearwoven', needBest: 10 },
 ];

@@ -138,7 +138,7 @@ export class Town {
         const maxed = (item.plus || 0) >= MAX_PLUS;
         const cost = upgradeCost(item);
         text.innerHTML = `<div class="eq-name" style="color:${RARITIES[item.rarity].color}">${itemName(item)}</div><div class="eq-slot">${maxed ? 'Fully upgraded' : costText(cost)}</div>`;
-        btn.textContent = maxed ? 'Max' : `Upgrade to +${(item.plus || 0) + 1}`;
+        btn.textContent = maxed ? 'Max' : (item.plus || 0) >= 10 ? `Temper to +${(item.plus || 0) + 1}` : `Upgrade to +${(item.plus || 0) + 1}`; // (1.90) past +10 a pass may fail: Bram's anvil says how
         btn.disabled = maxed || p.scrap < cost.scrap || p.gold < cost.gold;
         btn.addEventListener('click', () => this.send({ type: 'upgrade', slot }));
       }

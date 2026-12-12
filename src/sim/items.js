@@ -501,6 +501,8 @@ export const MISC = {
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)
+  sand: { name: 'Recasting Sand', desc: 'What a line reroll takes besides gold and scrap, more for rarer gear. From elites, Storied enemies, bosses, danger maps and sealed Breaches.', color: '#e8c98a' }, // (1.90)
+  ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
   sigil: { name: 'Remnant Sigil', desc: "Press it into a boss's altar (where it fights) to call up its Remnant at once, if you have beaten that boss three times.", color: '#a64bff' },
 };
 export const MISC_IDS = Object.keys(MISC);
@@ -551,7 +553,8 @@ function nominalStat(item, key) {
  */
 export const ETERNAL_LINE = 10;
 export function eternalLineMult() {
-  const maxedTop = RARITIES[IMMORTAL].mult * (1 + ROLL_SPREAD) * (1 + PLUS_BONUS * MAX_PLUS) * (1 + STAR_BONUS * MAX_STARS);
+  // (1.90) measured against an Immortal at +10, as it always was: the Anvil going on to +20 does not remake Eternal gear
+  const maxedTop = RARITIES[IMMORTAL].mult * (1 + ROLL_SPREAD) * (1 + PLUS_BONUS * 10) * (1 + STAR_BONUS * MAX_STARS);
   return (ETERNAL_LINE * maxedTop) / (1 - ROLL_SPREAD);
 }
 /** Lowest and highest whole number a line can roll. */
@@ -633,8 +636,117 @@ export function dustValue(item) {
 }
 
 // --- Blacksmith upgrades ---------------------------------------------------
-export const MAX_PLUS = 10;
-export const PLUS_BONUS = 0.08; // each +1 adds 8% to every stat on the item
+export const MAX_PLUS = 20; // (1.90) it was 10: past +10 a pass is tempering (TEMPER), which can fail and now and then breaks the piece
+export const PLUS_BONUS = 0.08; // each +1 adds 8% to every stat on the item, to +10
+
+/**
+ * (1.90) Tempering: the Anvil past +10. Ko Ko, 12 December 2026: "I also want the +10 blacksmith system to become like
+ * starforce from maplestory, with the chance of breaking the item into dust [dust maintains stat rerolled and some
+ * stars but needs another gear to place the stats]. This will become a worthy goal for players to try and max their
+ * gear which can be quite rng heavy (add some pity)". And: "we should have a fixed checkpoint instead of a constant -5
+ * level on failure (lv 12 break -> dust returns to lv 10 ... lv 17 break -> lv 15)", "Eternal can't break but the plus
+ * rating will still fall", "we should return the star level too", and the break chances below are his word.
+ *
+ * To +10 a pass always lands, as it did. From +11 it has a chance (`chance`, by the level tried for); a pass that fails
+ * usually leaves the piece as it was, and now and then (`breaks`) breaks it: the piece is gone and an Imprint is left
+ * (makeImprint), at the last checkpoint. Every failure at a level adds `pity` to the next try at that level. An Anvil
+ * Ward stops one break. An Eternal never breaks: it falls back to its checkpoint instead.
+ */
+export const TEMPER = {
+  safe: 10, // to here every pass lands
+  step: [0.08, 0.1, 0.12], // what each + adds to every stat: +1 to +10, +11 to +15, +16 to +20
+  chance: [0.7, 0.65, 0.6, 0.55, 0.5, 0.4, 0.35, 0.3, 0.25, 0.2], // a pass to +11 ... +20 lands this often
+  breaks: [0.01, 0.015, 0.02, 0.025, 0.03, 0.03, 0.0475, 0.065, 0.0825, 0.1], // a FAILED pass to +11 ... +20 breaks the piece this often
+  checkpoints: [10, 15], // a break leaves the highest of these the piece had reached
+  pity: 0.1, // the Anvil's patience: each failure at a level adds this to the next try at it
+  costUp: 0.35, // each level past +10 costs this much more again, on top of the old rise
+};
+/** What a piece's + level multiplies its every stat by: 8% a level to +10, 10% to +15, 12% to +20 (+20: 2.9 times). */
+export function plusMult(plus) {
+  const n = Math.max(0, Math.min(MAX_PLUS, plus || 0)), [a, b, c] = TEMPER.step;
+  return 1 + a * Math.min(n, 10) + b * Math.max(0, Math.min(n, 15) - 10) + c * Math.max(0, n - 15);
+}
+/** The chance a pass to `target` lands, after `fails` failures at that level. */
+export function temperChance(target, fails = 0) {
+  if (target <= TEMPER.safe) return 1;
+  return Math.min(1, TEMPER.chance[Math.min(TEMPER.chance.length, target - TEMPER.safe) - 1] + TEMPER.pity * Math.max(0, fails || 0));
+}
+/** The chance a failed pass to `target` breaks the piece. */
+export function temperBreak(target) {
+  return target <= TEMPER.safe ? 0 : TEMPER.breaks[Math.min(TEMPER.breaks.length, target - TEMPER.safe) - 1];
+}
+/** The checkpoint under a piece at this + level: what a break (or an Eternal's fall) leaves. */
+export function checkpointOf(plus) {
+  let c = 0;
+  for (const k of TEMPER.checkpoints) if ((plus || 0) >= k) c = k;
+  return c;
+}
+
+/**
+ * (1.90) Recasting Sand: what a line reroll takes besides its gold and scrap, more for rarer gear. Ko Ko: "I was
+ * planning on making stat reroll a lot more rare (on top of the scrap and gold needed, extra reroll cubes [call it a
+ * different name] will be needed, more of which is needed to reroll higher tier gear)".
+ */
+export const SAND_COST = [1, 1, 1, 2, 4, 6, 8]; // by rarity, Common to Immortal
+export const SAND_ETERNAL = 10;
+export const sandCost = (item) => (item && item.eternal ? SAND_ETERNAL : SAND_COST[Math.max(0, Math.min(SAND_COST.length - 1, (item && item.rarity) || 0))]);
+/**
+ * Where Sand comes from: elites, Storied enemies, bosses, anything on a danger map now and then, and a sealed Breach;
+ * more of it from stronger enemies and more perilous places. Never sold for money.
+ */
+export const SAND = { elite: 0.35, storied: 2, boss: 3, danger: 0.04, breach: [4, 0.5], imprint: 5 };
+/** (1.90) Anvil Wards: from a Nightmare boss, a sealed Breach (a Warlord's more often), and the Breach's exchange. */
+export const WARD = { nightmare: 0.25, breach: 0.06, warlord: 0.5 };
+/** Sand one such kill is worth: 1 to level 33, 2 to 67, 3 above, and one more for each Peril past the first. */
+export const sandFor = (level, peril = 1) => 1 + Math.floor(Math.max(1, level || 1) / 34) + Math.max(0, Math.min(5, peril || 1) - 1);
+
+/**
+ * (1.90) An Imprint: what a broken piece leaves. It keeps the piece's lines exactly as good as they were rolled (each
+ * line's stat and the quality of its roll), its reforge, its Potential, its stars, and its + level at the checkpoint.
+ * Pressed onto another piece of the same slot and main stat, of at least the same rarity (never an Eternal: its lines
+ * are its own), that piece takes all of those and keeps its own rarity, level, set and effect.
+ */
+export function makeImprint(item, plus) {
+  const lines = Object.keys(item.stats).map((k) => [k, Math.round(rollQuality(item, k) * 10000) / 10000]);
+  const o = { slot: item.slot, rarity: item.rarity, ilvl: item.ilvl || 1, from: item.effect && item.cls ? effectFor(item.effect, item.cls).itemName : item.name, lines, plus: Math.max(0, plus || 0), stars: item.stars || 0 };
+  if (item.enchants) o.enchants = item.enchants;
+  if (item.enchantKey) o.enchantKey = item.enchantKey;
+  if (item.pot) o.pot = JSON.parse(JSON.stringify(item.pot));
+  return o;
+}
+/** Why this Imprint cannot go onto this piece, in words (or '' when it can). */
+export function imprintWhyNot(imp, item) {
+  if (!imp || !item) return 'Nothing worn there.';
+  if (item.slot !== imp.slot) return 'A different slot.';
+  if (item.eternal) return "An Eternal's lines are its own.";
+  if (item.rarity < imp.rarity) return `Needs a piece that is ${RARITIES[imp.rarity].name} or better.`;
+  if (Object.keys(item.stats)[0] !== imp.lines[0][0]) return 'Its main stat is a different one.';
+  return '';
+}
+/** Press an Imprint onto a piece (imprintWhyNot says whether it may): the piece takes its lines, reforge, Potential, + and stars. */
+export function pressImprint(imp, item) {
+  const stats = {};
+  for (const [k] of imp.lines) stats[k] = 1;
+  item.stats = stats;
+  item.q = {};
+  item.qv = {};
+  for (const [k, q] of imp.lines) {
+    const { lo, hi } = statRange(item, k);
+    item.stats[k] = Math.max(1, Math.round(lo + q * (hi - lo)));
+    item.q[k] = q;
+    item.qv[k] = item.stats[k];
+  }
+  item.plus = imp.plus || 0;
+  item.stars = imp.stars || 0;
+  if (imp.enchants) item.enchants = imp.enchants; else delete item.enchants;
+  if (imp.enchantKey) item.enchantKey = imp.enchantKey; else delete item.enchantKey;
+  if (imp.pot) item.pot = JSON.parse(JSON.stringify(imp.pot)); else delete item.pot;
+  delete item.tf;
+  delete item.pity;
+  return item;
+}
+/** Sand for scrapping an Imprint unused: more for a rarer piece's, and for each star on it. */
+export const imprintSand = (imp) => SAND.imprint * SAND_COST[Math.max(0, Math.min(SAND_COST.length - 1, imp.rarity || 0))] * (1 + (imp.stars || 0));
 
 /** The stats an item actually gives, including its blacksmith upgrades. */
 export function itemStats(item) {
@@ -643,7 +755,7 @@ export function itemStats(item) {
   const grown = item.eternal ? 1 + 0.02 * ((item.level || 1) - 1) : 1; // (0.71) an Eternal grows with its level (ETERNAL.statPerLevel, 0.73.1)
   if (!plus && !stars && grown === 1) return item.stats;
   const out = {};
-  for (const k in item.stats) out[k] = Math.round(item.stats[k] * (1 + PLUS_BONUS * plus) * (1 + STAR_BONUS * stars) * grown);
+  for (const k in item.stats) out[k] = Math.round(item.stats[k] * plusMult(plus) * (1 + STAR_BONUS * stars) * grown);
   return out;
 }
 
@@ -677,7 +789,8 @@ export function scrapValue(item) {
 export function upgradeCost(item) {
   const n = (item.plus || 0) + 1;
   const lv = 1 + 0.1 * ((item.ilvl || 1) - 1); // better gear costs more to work on, in step with what enemies of that level pay
-  return { scrap: Math.round(6 * n * (1 + item.rarity * 0.5) * lv), gold: Math.round(25 * n * n * (1 + item.rarity * 0.25) * lv) };
+  const steep = n > TEMPER.safe ? 1 + TEMPER.costUp * (n - TEMPER.safe) : 1; // (1.90) tempering costs more again
+  return { scrap: Math.round(6 * n * (1 + item.rarity * 0.5) * lv * steep), gold: Math.round(25 * n * n * (1 + item.rarity * 0.25) * lv * steep) };
 }
 
 export function itemScore(item) {

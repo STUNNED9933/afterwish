@@ -8,7 +8,7 @@ import { renderPotentials } from './potentials.js'; // (1.17)
 import { canPotential } from '../sim/potentials.js';
 import { renderCosmetics } from './cosmetics.js';
 import { stepCost } from '../sim/loom.js';
-import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
+import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, sandCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
 import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
 import { FRAGMENTS, SIGIL, GLASS, BOUNTY, MERCHANT } from '../sim/surprises.js';
@@ -875,12 +875,13 @@ export class Inventory {
     const box = document.createElement('div');
     box.className = 'ench-panel';
     const rc = rerollCost(item);
-    const canRoll = p.gold >= rc.gold && p.scrap >= rc.scrap;
+    const sand = sandCost(item), haveSand = (p.misc && p.misc.sand) || 0; // (1.90) Recasting Sand
+    const canRoll = p.gold >= rc.gold && p.scrap >= rc.scrap && haveSand >= sand;
     const fc = enchantCost(item);
     const canForge = p.gold >= fc.gold && (p.dust || 0) >= fc.dust;
     const open = enchantable(item);
     const choices = reforgeChoices(item);
-    box.innerHTML = `<p class="setting-desc"><b>Reroll</b> a line for a fresh number of the same stat, as often as you like: <b>${rc.gold.toLocaleString()} gold + ${rc.scrap.toLocaleString()} scrap</b> a time. The mark beside each line shows how good its roll is, in the rarity colours, from Common up to Immortal for the very best. ${this.reforgeKey || item.eternal ? '' : `<b>Reforge</b> turns a bonus line into a stat you choose: ${fc.gold.toLocaleString()} gold + ${fc.dust} Wishdust; once reforged, only that line can be reforged again, and each time costs more.`}</p>`;
+    box.innerHTML = `<p class="setting-desc"><b>Reroll</b> a line for a fresh number of the same stat, as often as your Sand allows: <b>${rc.gold.toLocaleString()} gold + ${rc.scrap.toLocaleString()} scrap + ${sand} Recasting Sand</b> a time (you have <b${haveSand < sand ? ' style="color:#ff8a8a"' : ''}>${haveSand}</b> Sand; it comes from elites, Storied enemies, bosses, danger maps and sealed Breaches). The mark beside each line shows how good its roll is, in the rarity colours, from Common up to Immortal for the very best. ${this.reforgeKey || item.eternal ? '' : `<b>Reforge</b> turns a bonus line into a stat you choose: ${fc.gold.toLocaleString()} gold + ${fc.dust} Wishdust; once reforged, only that line can be reforged again, and each time costs more.`}</p>`;
     // (0.62) the pity count, and a guard against rerolling an Immortal-tier line by accident
     const guard = guardImmortal();
     const left = REROLL_PITY - (item.pity || 0);
@@ -1057,7 +1058,7 @@ export class Inventory {
     const go = document.createElement('button');
     go.type = 'button';
     go.className = 'primary tiny';
-    const afford = ess ? Math.floor((p.rebirth.essence || 0) / ECHOES.reroll) : Math.min(Math.floor(p.gold / rc.gold), Math.floor(p.scrap / rc.scrap));
+    const afford = Math.min(Math.floor(((p.misc && p.misc.sand) || 0) / sandCost(item)), ess ? Math.floor((p.rebirth.essence || 0) / ECHOES.reroll) : Math.min(Math.floor(p.gold / rc.gold), Math.floor(p.scrap / rc.scrap))); // (1.90) and the Sand
     go.disabled = !need || afford < 1;
     go.textContent = !need ? (Object.values(cfg.targets).some((t) => t > 0) ? 'Every chosen line is there' : 'Choose a tier for a line first') : afford < 1 ? 'Not enough to reroll' : `Auto-roll ${need} line${need > 1 ? 's' : ''}`;
     go.title = ess ? `Up to ${Math.min(n, afford)} rerolls, ${ECHOES.reroll} Echo Essence each` : `Up to ${Math.min(n, afford)} rerolls, ${rc.gold.toLocaleString()} gold + ${rc.scrap.toLocaleString()} scrap each (at most ${(rc.gold * Math.min(n, afford)).toLocaleString()} gold + ${(rc.scrap * Math.min(n, afford)).toLocaleString()} scrap)`;

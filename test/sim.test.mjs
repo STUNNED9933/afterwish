@@ -1,7 +1,8 @@
 // Headless playtest: a simple bot plays the simulation with no graphics.
 // Run with: npm test
 import { World } from '../src/sim/world.js';
-import { oldTier } from './helpers/tiers.mjs'; // (1.89) a hero's worldTier 2 to 5 stands for "every map at this strength" in these checks
+import { oldTier } from './helpers/tiers.mjs';
+import './helpers/sand.mjs'; // (1.90) the checks about rerolling's own rules have Sand to spare // (1.89) a hero's worldTier 2 to 5 stands for "every map at this strength" in these checks
 import { CONFIG } from '../src/config.js';
 import * as DEFS from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -5796,7 +5797,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const all = { warrior: { prim: [6, 7, 8, 9, 10] }, archer: { prim: [6, 7, 8, 9, 10] }, mage: { prim: [6, 7, 8, 9, 10] }, rogue: { prim: [6, 7, 8, 9, 10] } };
   const e = rollEternal(() => 0, 100, 'helm', 'rogue');
   const imm = { rarity: 6, ilvl: 100, slot: 'helm', stats: { hp: 1 } };
-  const madeTop = (k) => { const o = Object.assign({}, imm, { stats: { [k]: 1 } }); return I.statRange(o, k).hi * (1 + I.PLUS_BONUS * I.MAX_PLUS) * (1 + I.STAR_BONUS * I.MAX_STARS); };
+  const madeTop = (k) => { const o = Object.assign({}, imm, { stats: { [k]: 1 } }); return I.statRange(o, k).hi * (1 + I.PLUS_BONUS * 10) * (1 + I.STAR_BONUS * I.MAX_STARS); };
   const keys = Object.keys(e.stats);
   check('Eternal (0.75): every stat on every piece (the power line its class\'s own)', keys.length === 8 && keys[0] === 'hp' && keys.includes('ad') && !keys.includes('sp') && eternalLines('ring', 'mage').includes('sp') && !eternalLines('ring', 'mage').includes('ad'), keys.join());
   check('...even the lowest roll is ten times the best line a made Immortal (+10, five stars) can have', keys.every((k) => e.stats[k] >= 10 * madeTop(k) * 0.96), keys.map((k) => `${k} ${e.stats[k]}/${Math.round(madeTop(k))}`).join(' '));

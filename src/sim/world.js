@@ -29,7 +29,7 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
+import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
@@ -873,6 +873,8 @@ export class World {
       glow: save?.glow ?? null, // ...and the one shown
       thieves: save?.thieves ?? 0, // Wishthieves caught
       misc: Object.assign({}, save?.misc), // stackable things in the pouch (0.32): { glass: 2, ... }
+      imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => JSON.parse(JSON.stringify(x))) : [], // (1.90) what broken pieces left, waiting at the Anvil
+      temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
@@ -1338,6 +1340,8 @@ export class World {
       glow: p.glow,
       thieves: p.thieves,
       misc: p.misc,
+      imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
+      temperN: p.temperN || undefined,
       bounties: p.bounties,
       bank: p.bank,
       keepsake: p.keepsake,
@@ -1428,7 +1432,9 @@ export class World {
       else if (c.type === 'autoScrap') this.setAutoScrap(c.to == null ? null : Number(c.to), c.keep, !!c.custom); // (0.75.3); (1.3.2) with Never scrap
       else if (c.type === 'autoScrapKeep') this.player.autoScrapKeep = keepList(c.keep); // (1.3.2) Never scrap changed
       else if (c.type === 'scrap') this.scrapNonUpgrades(c.keep);
-      else if (c.type === 'upgrade') this.upgradeItem(c.slot);
+      else if (c.type === 'upgrade') this.upgradeItem(c.slot, c.ward !== false);
+      else if (c.type === 'imprint') this.imprintPress(c.index, c.slot); // (1.90)
+      else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
       else if (c.type === 'enchant') this.rerollLine(c.slot, c.key, !!c.essence);
       else if (c.type === 'autoRoll') this.autoRoll(c.slot, c.targets, c.max, !!c.essence); // (0.81.6)
       else if (c.type === 'recall') this.recallMemory(c.slot);
@@ -8113,6 +8119,12 @@ export class World {
     const p = this.player;
     const item = p.equipped[slot];
     if (!item || !(key in item.stats)) return false;
+    // (1.90) Recasting Sand: every reroll takes some, more for rarer gear (on top of the gold and scrap, or the Essence)
+    const sand = this.trial ? 0 : sandCost(item);
+    if ((p.misc.sand || 0) < sand) {
+      if (!quiet) this.emit('needSand', { need: sand, have: p.misc.sand || 0 });
+      return false;
+    }
     if (essence) {
       // Echoes (0.53): a reroll for Echo Essence instead of gold and scrap
       if (!p.rebirth || p.rebirth.essence < ECHOES.reroll) return quiet ? false : this.emit('cantAfford');
@@ -8126,6 +8138,7 @@ export class World {
       p.gold -= cost.gold;
       p.scrap -= cost.scrap;
     }
+    if (sand) p.misc.sand -= sand;
     const from = item.stats[key];
     item.stats[key] = rollLine(key, item, this.rng);
     item.rerolls = (item.rerolls || 0) + 1;
@@ -8165,7 +8178,7 @@ export class World {
     max = Math.max(1, Math.min(AUTO_ROLL_MAX, Math.floor(Number(max)) || 50));
     const before = {};
     for (const k in want) before[k] = { tier: lineTier(item, k), value: item.stats[k] };
-    const g0 = p.gold, s0 = p.scrap, e0 = p.rebirth ? p.rebirth.essence : 0;
+    const g0 = p.gold, s0 = p.scrap, e0 = p.rebirth ? p.rebirth.essence : 0, sand0 = p.misc.sand || 0;
     let rolls = 0, why = 'done';
     for (;;) {
       const k = Object.keys(want).find((x) => lineTier(item, x) < want[x] && rollQuality(item, x) < 1);
@@ -8175,14 +8188,14 @@ export class World {
         break;
       }
       if (!this.rerollLine(slot, k, essence, true)) {
-        why = 'funds';
+        why = (p.misc.sand || 0) < sandCost(item) && !this.trial ? 'sand' : 'funds'; // (1.90) it stops when the Sand runs out
         break;
       }
       rolls++;
     }
     if (rolls) this.recalcStats();
     const lines = Object.keys(want).map((k) => ({ key: k, from: before[k].value, to: item.stats[k], fromTier: before[k].tier, tier: lineTier(item, k), want: want[k] }));
-    this.emit('autoRolled', { slot, name: item.name, rolls, why, gold: g0 - p.gold, scrap: s0 - p.scrap, essence: e0 - (p.rebirth ? p.rebirth.essence : 0), lines });
+    this.emit('autoRolled', { slot, name: item.name, rolls, why, gold: g0 - p.gold, scrap: s0 - p.scrap, essence: e0 - (p.rebirth ? p.rebirth.essence : 0), sand: sand0 - (p.misc.sand || 0), lines });
   }
   /** (0.81.6) The auto-roller opens with the first class on the account to beat the Quiet. */
   autoRollOpen(p = this.player) {
@@ -8848,6 +8861,8 @@ export class World {
       const lordK = ev.warlord ? 1.5 : 1; // (1.9.11) a Warlord's Breach pays half again
       const glass = Math.max(1, Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1) * lordK * share * mult)); // (1.9.47) by your share, and how tough they were
       this.giveMisc('tearglass', glass);
+      this.giveMisc('sand', Math.round(SAND.breach[0] + SAND.breach[1] * ev.lv)); // (1.90) Recasting Sand, more from a deeper Breach
+      if (this.streamRng('ward', (this.sandN = (this.sandN || 0) + 1))() < (ev.warlord ? WARD.warlord : WARD.breach)) this.giveMisc('ward', 1); // (1.90) and now and then an Anvil Ward
       if (ev.warlord || this.rng() < tearwovenChance(ev.lv)) {
         // (1.9.5) the cloth the tear leaves behind: a Tearwoven piece
         const item = rollTearwoven(this.rng, Math.max(1, p.level), this.cls);
@@ -12228,7 +12243,7 @@ export class World {
     const mem = rb && rb.memories && rb.memories[slot];
     if (!item || !mem) return;
     let cost = 0, what = null;
-    if ((item.plus || 0) < Math.min(MAX_PLUS, mem.plus || 0)) [cost, what] = [ECHOES.plusCost, 'plus'];
+    if ((item.plus || 0) < Math.min(TEMPER.safe, mem.plus || 0)) [cost, what] = [ECHOES.plusCost, 'plus']; // (1.90) to +10: past it is the Anvil's own risk
     else if (item.rarity === IMMORTAL && item.effect && (item.stars || 0) < Math.min(MAX_STARS, mem.stars || 0)) [cost, what] = [ECHOES.starCost, 'star'];
     if (!what) return;
     if (rb.essence < cost) {
@@ -13076,8 +13091,13 @@ export class World {
   }
 
   // --- Town: blacksmith, caches, trainer -----------------------------------
-  /** Blacksmith: raise an equipped item by +1 for scrap and gold. */
-  upgradeItem(slot) {
+  /**
+   * Blacksmith: raise an equipped item by +1 for scrap and gold. To +10 it always lands. (1.90) Past +10 it is tempering
+   * (items.js TEMPER): the pass has a chance; a failed one usually leaves the piece as it was (and the next try at that
+   * level is likelier), and now and then breaks it, leaving an Imprint at the last checkpoint. `ward`: let an Anvil Ward
+   * stop a break (used up only when it does). An Eternal never breaks: it falls back to its checkpoint.
+   */
+  upgradeItem(slot, ward = true) {
     const p = this.player;
     const item = p.equipped[slot];
     if (!this.anvilOpen()) return; // (1.28) from level 100, The Anvil taken
@@ -13089,14 +13109,80 @@ export class World {
     }
     p.scrap -= cost.scrap;
     p.gold -= cost.gold;
-    item.plus = (item.plus || 0) + 1;
-    // (1.32) the anvil's luck: now and then the blow lands twice, for the price of one (never past the top)
+    const target = (item.plus || 0) + 1;
+    if (target > TEMPER.safe) {
+      const r = this.streamRng('temper', (p.temperN = (p.temperN || 0) + 1));
+      const chance = temperChance(target, item.tf);
+      if (r() < chance) {
+        item.plus = target;
+        delete item.tf;
+        this.recalcStats();
+        this.emit('upgrade', { item, temper: true, chance });
+        this.questEvent('upgrade', item);
+        return;
+      }
+      item.tf = (item.tf || 0) + 1;
+      const next = temperChance(target, item.tf);
+      if (r() >= temperBreak(target)) return void this.emit('temperFail', { item, target, next });
+      if (ward && (p.misc.ward || 0) > 0) {
+        p.misc.ward--;
+        return void this.emit('temperFail', { item, target, next, warded: true, wards: p.misc.ward });
+      }
+      const to = checkpointOf(item.plus || 0);
+      delete item.tf;
+      if (item.eternal) {
+        item.plus = to;
+        this.recalcStats();
+        return void this.emit('temperFell', { item, target, to });
+      }
+      const imp = makeImprint(item, to);
+      p.imprints.push(imp);
+      p.equipped[slot] = null;
+      this.recalcStats();
+      return void this.emit('temperBreak', { slot, name: imp.from, target, to, stars: imp.stars, rarity: imp.rarity });
+    }
+    item.plus = target;
+    // (1.32) the anvil's luck: now and then the blow lands twice, for the price of one (never past +10, where every pass still lands)
     this.luck = (Math.imul((this.luck ?? (this.seed >>> 0) ^ 0x9e3779b9) >>> 0, 1664525) + 1013904223) >>> 0;
-    const lucky = this.luck / 4294967296 < WISHSTRUCK.anvil && item.plus < MAX_PLUS;
+    const lucky = this.luck / 4294967296 < WISHSTRUCK.anvil && item.plus < TEMPER.safe;
     if (lucky) item.plus++;
     this.recalcStats();
     this.emit('upgrade', { item, lucky });
     this.questEvent('upgrade', item); // (1.28) The Anvil
+  }
+
+  /** (1.90) Press an Imprint onto the piece worn in `slot`: it takes the Imprint's lines, reforge, Potential, + level and stars. */
+  imprintPress(index, slot) {
+    const p = this.player, i = Math.floor(Number(index)), imp = p.imprints[i];
+    if (!imp || !this.anvilOpen() || this.trial) return;
+    const item = p.equipped[SLOTS.includes(slot) ? slot : imp.slot];
+    const why = imprintWhyNot(imp, item);
+    if (why) return void this.emit('imprintNo', { why });
+    pressImprint(imp, item);
+    p.imprints.splice(i, 1);
+    this.recalcStats();
+    this.emit('imprintPressed', { item, from: imp.from });
+  }
+  /** (1.90) Scrap an Imprint unused, for Recasting Sand. */
+  imprintScrap(index) {
+    const p = this.player, i = Math.floor(Number(index)), imp = p.imprints[i];
+    if (!imp || this.trial) return;
+    p.imprints.splice(i, 1);
+    this.giveMisc('sand', imprintSand(imp));
+  }
+  /** (1.90) Recasting Sand from a kill (items.js SAND), on its own rolls so nothing else's luck moves. */
+  sandFromKill(e) {
+    const p = this.player, m = this.map && MAPS[this.map.id];
+    const r = this.streamRng('sand', (this.sandN = (this.sandN || 0) + 1));
+    const each = sandFor(e.level, Math.min(MAX_TIER, this.worldTier()));
+    let n = 0;
+    if (e.def.boss) n = SAND.boss * each;
+    else if (e.rare) n = SAND.storied * each;
+    else if (e.elite) n = r() < SAND.elite ? each : 0;
+    else if (m && m.danger && r() < SAND.danger) n = each;
+    if (n > 0) this.giveMisc('sand', n);
+    // an Anvil Ward, now and then, from a Nightmare boss
+    if (e.def.boss && e.nightmare && r() < WARD.nightmare) this.giveMisc('ward', 1);
   }
 
   /** Open a loot cache. The item goes to the bag. */
@@ -14724,6 +14810,7 @@ export class World {
         this.bountyEvent('remnant');
         this.giveMisc('fragment', FRAGMENTS.remnant);
       }
+      if (!e.def.thief && !e.tide) this.sandFromKill(e); // (1.90) Recasting Sand
       if (e.depth && p.rebirth) {
         // Kindling (0.54): each Depth's own, up to +5 Ember for good (a Primordial always gives one)
         const K = DEEP.kindling, have = p.rebirth.kindling[e.depth] || 0;

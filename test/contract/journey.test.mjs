@@ -90,7 +90,7 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   ok(late.loot.some((l) => l.item && l.item.struck && l.item.rarity === 6), 'Wishstruck: from level 70 the piece is an Immortal');
   const s = lateSave('warrior'); for (const k in s.equipped) s.equipped[k].plus = 0;
   const a = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: s }); a.player.quests.anvil = { s: 'done', n: 1 }; a.player.gold = a.player.scrap = 1e12;
-  let lucky = 0, ups = 0; for (let i = 0; i < 400; i++) { for (const slot of Object.keys(a.player.equipped)) { a.command({ type: 'upgrade', slot }); } a.step(TICK); for (const x of a.events) if (x.type === 'upgrade') { ups++; if (x.lucky) lucky++; } a.events.length = 0; }
+  let lucky = 0, ups = 0; for (let i = 0; i < 400; i++) { for (const slot of Object.keys(a.player.equipped)) { if ((a.player.equipped[slot].plus || 0) < 10) a.command({ type: 'upgrade', slot }); } /* (1.90) to +10: past it is tempering (test/anvil.test.mjs) */ a.step(TICK); for (const x of a.events) if (x.type === 'upgrade') { ups++; if (x.lucky) lucky++; } a.events.length = 0; }
   ok(Object.values(a.player.equipped).every((it) => it.plus === 10) && lucky >= 1 && lucky <= ups / 4, `The anvil's luck: some upgrades land twice (${lucky} of ${ups}), none past +10`);
 }
 

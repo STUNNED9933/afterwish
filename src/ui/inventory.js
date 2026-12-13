@@ -543,7 +543,7 @@ export class Inventory {
       ['Health', s.maxHp],
       ['Mana', s.maxMp || 0], // (1.100)
       [world.cls === 'mage' ? 'Spell Power' : 'Attack Damage', s.ad],
-      ['Armor', `${s.armor} (${reduction}% less damage)`],
+      ['Armor', `${s.armor} <span class="st-sub">(${reduction}% less damage)</span>`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],
       ['Move Speed', s.ms.toFixed(1) + (s.msRaw > s.ms + 0.05 ? `<span class="x-detail"> (${s.msRaw.toFixed(1)} on paper: speed past +25% counts for less, and never past +45%)</span>` : '')],
       ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? `<span class="x-detail"> (cooldowns at their shortest; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)</span>` : '')],
@@ -566,7 +566,16 @@ export class Inventory {
       if (fel > 0) rows.splice(1, 0, ['Fellowship', `+${Math.round(fel * 100)}% attack and health<span class="x-detail">, from your other heroes' levels</span>`]);
     }
     if (p.animus > 0) rows.splice(2, 0, ['Animus', p.animus >= 1 - 1e-6 ? '100%: never Mind-Locked' : `${Math.round(p.animus * 100)}%: no Mind-Lock where ${Math.round(p.animus * 100)}% or less is asked`]); // (0.63); (0.71.1)
-    $('stats').innerHTML = rows.map(([k, v, more]) => `<dt${more ? ' class="x-detail"' : ''}>${k}</dt><dd${more ? ' class="x-detail"' : ''}>${v}</dd>`).join('');
+    // (1.105.1) Ko Ko: "I would like the stats looks better, making it easier to look at each stat row." In groups, each
+    // row its own band (the label left, the number right), so the eye can follow a row across
+    const GROUP_OF = { Level: 'You', Ember: 'You', Fellowship: 'You', Animus: 'You', Health: 'Health and mana', Mana: 'Health and mana', Armor: 'Defense and movement', 'Move Speed': 'Defense and movement', 'Attack Speed': 'Offense', 'Ability Haste': 'Offense', 'Crit Chance': 'Offense', 'Crit Damage': 'Offense', 'Spell Power': 'Offense', 'Attack Damage': 'Offense' };
+    const ORDER = ['You', 'Health and mana', 'Offense', 'Defense and movement', 'Other'];
+    const byGroup = {};
+    for (const r of rows) (byGroup[GROUP_OF[r[0]] || 'Other'] = byGroup[GROUP_OF[r[0]] || 'Other'] || []).push(r);
+    $('stats').innerHTML = ORDER.filter((g) => byGroup[g]).map((g) => {
+      const list = byGroup[g], allMore = list.every((r) => r[2]);
+      return `<section class="st-group${allMore ? ' x-detail' : ''}"><h4>${g}</h4><dl>${list.map(([k, v, more]) => `<div class="st-row${more ? ' x-detail' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>`;
+    }).join('');
 
     const bag = $('bag');
     bag.innerHTML = '';

@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Stats that are easier to read (1.105.1)
+
+Ko Ko, 13 December: **"I would like the stats looks better, making it easier to look at each stat row."** The stats
+in the Inventory stand in groups now (You; Health and mana; Offense; Defense and movement; and Other, in Detailed),
+each row a band of its own, every other one shaded and the one under the pointer lit, the name on the left in a
+lighter grey and the number on the right in bold, lined up. Armor's "(n% less damage)" is set lighter than the number.
+
 ### Tester tools, offline (1.105.0)
 
 Ko Ko, 13 December: **"I would like to make a better testing environment for myself and maybe testers for this game.

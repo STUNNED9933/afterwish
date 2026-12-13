@@ -4131,6 +4131,94 @@
    "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
    "faceLimit": 9000,
    "prompt": "Ilse, a provisioner of a starlit mountain-top outpost, a practical woman in her forties, grey hair pinned up neatly, an attentive face with mouth closed, a grey wool coat with ochre trim and many pockets, a ledger tucked under her belt, fingerless gloves, fitted trousers and boots"
+  },
+  "n_cw_odo": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Odo Barrow, a carter of an ash-grey hill town, a stout cheerful man in his fifties, dark auburn hair going thin and a bushy auburn moustache, mouth closed with a slight smile, an ochre work smock with near-black trim and patched elbows, a coiled driving whip on his belt, a flat cap, sturdy trousers and dusty boots"
+  },
+  "n_cw_bran": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Brannoch, an old soldier off a ruined keep's wall, a tall grim man in his fifties, short near-black hair greying at the temples, a stern face with an old scar, mouth closed, a grey padded gambeson with faded red trim and a dented steel gorget, leather bracers, a plain sword sheathed at his hip, sturdy trousers and boots"
+  },
+  "n_hs_tove": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Tove, an ice-fisher of a snowbound northern village, a wiry woman in her thirties, straw-blonde hair under a pale blue knitted hood, wind-reddened cheeks, mouth closed, a blue quilted wool smock with pale blue trim, thick mittens tucked in her belt, a short ice-fishing rod strapped across her back, fur-lined boots"
+  },
+  "n_hs_arne": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Arne, a quiet old man of a snowbound northern village who once walked back alone from the high pass, in his sixties, white hair and a long white beard, a weathered thoughtful face with mouth closed, a grey heavy wool coat with blue trim, a walking staff of pale wood held at his side, fur wraps on his legs, fur-lined boots"
+  },
+  "n_sg_nilo": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Nilo, a glass-picker of a desert trading town, a lean young man in his twenties, short dark auburn hair, sun-browned skin, a curious face with mouth closed, a rust-orange linen tunic with pale blue trim, a wide-brimmed straw hat hanging on his back, a pouch of glittering glass shards on his belt, thick gloves, wrapped sandals"
+  },
+  "n_sg_dalia": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Dalia, a caravan guide of a desert trading town, a tall confident woman in her thirties, long dark red hair in a thick braid, sharp eyes, mouth closed, a plum-coloured riding coat with ochre trim over a pale linen shirt, a sand scarf around her neck, a coiled rope and a water skin on her belt, loose trousers tucked into tall riding boots"
+  },
+  "n_lr_mirren": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Mirren, a spore-farmer of a mushroom-cave village, a cheerful round-faced woman in her forties, dark plum hair tied up in a scarf, mouth closed with a small smile, a violet work dress with pale green trim and a stained canvas apron, a basket of glowing mushrooms on her hip, thick gloves, sturdy boots"
+  },
+  "n_wb_tam": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Tam Kiteman, a kite-flyer of a windswept cliff-top town, a lanky young man in his twenties, messy rust-orange hair, freckles, an eager face with mouth closed, a sand-coloured padded jacket with blue trim, goggles pushed up on his forehead, a spool of kite line on his belt, fitted trousers and soft boots"
+  },
+  "n_wb_corrin": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Corrin, who keeps the lower watch of a windswept cliff-top town, a broad steady man in his forties, short grey hair and a trimmed grey beard, a calm watchful face with mouth closed, a grey wool watch-coat with off-white trim, a horn hanging on a strap, a short spear held upright at his side, sturdy boots"
+  },
+  "n_la_corin": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Corin, a lens-grinder of a starlit mountain-top outpost, a slight careful man in his thirties, dark auburn hair tied back, round spectacles, mouth closed, a dark rust-orange leather work apron over a shirt with pale blue trim, a small brass lens loupe on a cord, a polishing cloth tucked in his belt, fitted trousers and boots"
+  },
+  "n_la_wend": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Wend, a veteran of the first watch of a starlit mountain-top outpost, a tall woman in her fifties, light grey hair cropped short, a firm weathered face with mouth closed, a grey long coat with red trim and a fur-lined collar, a brass spyglass on her belt, leather gloves, tall boots"
   }
  }
 }

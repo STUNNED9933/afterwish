@@ -426,3 +426,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 14:31 1.105.0: Tester tools (F8, offline): replay the opening as a preview, story jump and quest states, hero level/jobs/gear/gold/potions, snapshots; test heroes marked and refused by the server.
 - 15:27 1.105.1: Inventory stats in groups, banded rows.
 - 16:21 1.105.2: faded banners no longer eat clicks (moves lost); weapon taken off leaves the slot empty (no staff copies), skills wait for a weapon, empty hands.
+- 18:36 1.106.0: 24 town NPC models and portraits; 51 painted icons (passives, Hyper Stats, Traits, borrowed).

@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The towns' people, and a painting for every passive (1.106.0)
+
+Ko Ko, 13 December: **"1,005.00 credits have been topped up to tripo, please make the remaining NPCs and icons (like
+passive icons) not yet made."** Made with Tripo on his account (runs 49094858330, 49094860674, 49094862988, 49096168748,
+49096170807), each checked by eye before it went in:
+
+- **All 24 people of the six towns** (Charwick, Hearthstead, Saltgate, Lanternrest, Windbreak, Last Light) stand in
+  their own models now, each dressed for their trade and their town, with a portrait in the talk panel. They had the
+  plain robed figure. Every person in the game now has a model of their own.
+- **51 painted icons:** each of the 36 subclass passives its own picture (they shared five: Living Ember and Kindling,
+  say, were both a generic one), the ten Hyper Stats (for the level-200 build), the Traits star, and the four
+  borrowed skills still drawn as lines (Frenzy, Strike, Veil, Line). Every icon the game uses is painted now.
+- About 1,570 credits in all (the NPCs about 55 each, the icons 5 each).
+
+Checks: all 68 commands clean; a town and the passive strip looked at in a browser; server world 21 PASS; UI overlap
+none.
+
 ### Every right-click a move, and no more training weapons (1.105.2)
 
 Ko Ko, 13 December:

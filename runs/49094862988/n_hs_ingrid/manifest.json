@@ -1,0 +1,72 @@
+{
+  "id": "n_hs_ingrid",
+  "prompt": "Ingrid, the hearth-keeper of a snowbound northern village, a tall woman in her thirties, long light blonde hair in two thick braids, rosy cheeks, a kind calm face with mouth closed, a deep red wool tunic with pale gold embroidered trim, a thick cream fur collar, quilted wool trousers, fur-lined boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:52:28.019Z",
+  "creditsBefore": 840,
+  "steps": {
+    "model": {
+      "task": "f99dbe5e-9074-4b16-8d8e-a8c9eab13b8b",
+      "result": {
+        "task_id": "f99dbe5e-9074-4b16-8d8e-a8c9eab13b8b",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_hs_ingrid/1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_ingrid/1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/model.glb",
+        "preview": "out/models/n_hs_ingrid/1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/preview.png"
+      }
+    },
+    "check": {
+      "task": "fbf8dcb8-8f50-42e4-b1fe-daec4b53ff2d",
+      "result": {
+        "task_id": "fbf8dcb8-8f50-42e4-b1fe-daec4b53ff2d",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_hs_ingrid/2-check/tripo-out/rig-check-2-fbf8dcb8",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "a7f82f62-b6fe-47d6-bc6f-40685d38c3d7",
+      "rigType": "biped",
+      "result": {
+        "task_id": "a7f82f62-b6fe-47d6-bc6f-40685d38c3d7",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_hs_ingrid/3-rig/tripo-out/rig-2-a7f82f62",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_ingrid/3-rig/tripo-out/rig-2-a7f82f62/model.glb",
+        "preview": "out/models/n_hs_ingrid/3-rig/tripo-out/rig-2-a7f82f62/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 715,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T09:53:45.804Z",
+  "files": [
+    "1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/generated_image.jpeg",
+    "1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/model.glb",
+    "1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/preview.png",
+    "1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/rendered_image.webp",
+    "1-model/tripo-out/ingrid-the-hearth-keeper-of-a-sn-f99dbe5e/task.json",
+    "2-check/tripo-out/rig-check-2-fbf8dcb8/task.json",
+    "3-rig/tripo-out/rig-2-a7f82f62/model.glb",
+    "3-rig/tripo-out/rig-2-a7f82f62/preview.png",
+    "3-rig/tripo-out/rig-2-a7f82f62/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-a7f82f62/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "n_sg_sefa",
+  "prompt": "Sefa Longmeasure, master of the salt scale in a desert trading town, a dignified woman in her fifties, dark auburn hair under a pale linen head wrap, sharp attentive eyes, mouth closed, a long sand-coloured linen coat with deep blue trim and embroidered cuffs, a brass balance scale hanging from her belt, loose trousers, soft leather sandals with ankle wraps. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:53:45.805Z",
+  "creditsBefore": 715,
+  "steps": {
+    "model": {
+      "task": "09f8cdc4-e09f-4802-a109-477b29b85f5b",
+      "result": {
+        "task_id": "09f8cdc4-e09f-4802-a109-477b29b85f5b",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_sg_sefa/1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_sefa/1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/model.glb",
+        "preview": "out/models/n_sg_sefa/1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/preview.png"
+      }
+    },
+    "check": {
+      "task": "33d169c6-538e-42e6-80fd-dddd51cedc47",
+      "result": {
+        "task_id": "33d169c6-538e-42e6-80fd-dddd51cedc47",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_sg_sefa/2-check/tripo-out/rig-check-3-33d169c6",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "1764983b-f09c-4dee-8f92-afd623a47eff",
+      "rigType": "biped",
+      "result": {
+        "task_id": "1764983b-f09c-4dee-8f92-afd623a47eff",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_sg_sefa/3-rig/tripo-out/rig-3-1764983b",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_sefa/3-rig/tripo-out/rig-3-1764983b/model.glb",
+        "preview": "out/models/n_sg_sefa/3-rig/tripo-out/rig-3-1764983b/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 590,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T09:55:01.394Z",
+  "files": [
+    "1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/generated_image.jpeg",
+    "1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/model.glb",
+    "1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/preview.png",
+    "1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/rendered_image.webp",
+    "1-model/tripo-out/sefa-longmeasure-master-of-the-s-09f8cdc4/task.json",
+    "2-check/tripo-out/rig-check-3-33d169c6/task.json",
+    "3-rig/tripo-out/rig-3-1764983b/model.glb",
+    "3-rig/tripo-out/rig-3-1764983b/preview.png",
+    "3-rig/tripo-out/rig-3-1764983b/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-1764983b/task.json",
+    "manifest.json"
+  ]
+}

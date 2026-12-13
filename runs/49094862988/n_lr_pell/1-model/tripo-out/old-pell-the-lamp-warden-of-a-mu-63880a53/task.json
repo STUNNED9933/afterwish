@@ -1,0 +1,32 @@
+{
+  "task_id": "63880a53-5773-4b4b-9e78-b7c9ec64a973",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Old Pell, the lamp-warden of a mushroom-cave village, a slight elderly man in his seventies, long white hair and a short white beard, a gentle patient face with mouth closed, a dark grey hooded coat with pale gold trim, a small unlit brass lantern hanging at his belt, a long thin lamp-lighting pole strapped to his back, soft boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T09:55:02.520651Z",
+  "completed_at": "2026-12-13T09:56:53.349979Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

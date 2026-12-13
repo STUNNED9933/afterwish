@@ -1,0 +1,72 @@
+{
+  "id": "n_lr_hush",
+  "prompt": "Hush, a quiet cave-scout in their thirties who goes deeper than anyone, a lean adult with short near-black hair, a calm watchful face with mouth closed, a close-fitting near-black hooded jacket with muted green trim, a coil of rope over one shoulder, a small glowing green mushroom lamp clipped to the belt, wrapped forearms, soft climbing boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:59:53.355Z",
+  "creditsBefore": 1230,
+  "steps": {
+    "model": {
+      "task": "caf597b8-1128-4008-b421-4d34df16ebf5",
+      "result": {
+        "task_id": "caf597b8-1128-4008-b421-4d34df16ebf5",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_lr_hush/1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_lr_hush/1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/model.glb",
+        "preview": "out/models/n_lr_hush/1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/preview.png"
+      }
+    },
+    "check": {
+      "task": "09c59621-fc7a-42f4-a2cd-d25e544792fc",
+      "result": {
+        "task_id": "09c59621-fc7a-42f4-a2cd-d25e544792fc",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_lr_hush/2-check/tripo-out/rig-check-7-09c59621",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "e76e4fe9-5778-4855-8b37-096ffa6f3340",
+      "rigType": "biped",
+      "result": {
+        "task_id": "e76e4fe9-5778-4855-8b37-096ffa6f3340",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_lr_hush/3-rig/tripo-out/rig-7-e76e4fe9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_lr_hush/3-rig/tripo-out/rig-7-e76e4fe9/model.glb",
+        "preview": "out/models/n_lr_hush/3-rig/tripo-out/rig-7-e76e4fe9/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1160,
+  "creditsUsed": 70,
+  "finished": "2026-12-13T10:01:44.089Z",
+  "files": [
+    "1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/generated_image.jpeg",
+    "1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/model.glb",
+    "1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/preview.png",
+    "1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/rendered_image.webp",
+    "1-model/tripo-out/hush-a-quiet-cave-scout-in-their-caf597b8/task.json",
+    "2-check/tripo-out/rig-check-7-09c59621/task.json",
+    "3-rig/tripo-out/rig-7-e76e4fe9/model.glb",
+    "3-rig/tripo-out/rig-7-e76e4fe9/preview.png",
+    "3-rig/tripo-out/rig-7-e76e4fe9/rendered_image.webp",
+    "3-rig/tripo-out/rig-7-e76e4fe9/task.json",
+    "manifest.json"
+  ]
+}

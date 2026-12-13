@@ -1,0 +1,72 @@
+{
+  "id": "n_la_ansel",
+  "prompt": "Ansel, the watch-mother of a starlit mountain-top outpost, a composed woman in her sixties, long silver-white hair in a single braid, kind wise eyes, mouth closed, a dark blue high-collared coat with pale gold star-like embroidery on the cuffs and hem, a round brass lens on a chain at her neck, fitted trousers, tall soft boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:58:32.798Z",
+  "creditsBefore": 1325,
+  "steps": {
+    "model": {
+      "task": "cc9bcb8f-6a9b-45c7-97b0-767b8647b468",
+      "result": {
+        "task_id": "cc9bcb8f-6a9b-45c7-97b0-767b8647b468",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_la_ansel/1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_la_ansel/1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/model.glb",
+        "preview": "out/models/n_la_ansel/1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/preview.png"
+      }
+    },
+    "check": {
+      "task": "0a155d5c-824b-433a-83ac-87efcf349aaa",
+      "result": {
+        "task_id": "0a155d5c-824b-433a-83ac-87efcf349aaa",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_la_ansel/2-check/tripo-out/rig-check-6-0a155d5c",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "ed179205-6e89-4a18-95c8-cdf7a8d7264c",
+      "rigType": "biped",
+      "result": {
+        "task_id": "ed179205-6e89-4a18-95c8-cdf7a8d7264c",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_la_ansel/3-rig/tripo-out/rig-6-ed179205",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_la_ansel/3-rig/tripo-out/rig-6-ed179205/model.glb",
+        "preview": "out/models/n_la_ansel/3-rig/tripo-out/rig-6-ed179205/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1230,
+  "creditsUsed": 95,
+  "finished": "2026-12-13T09:59:53.354Z",
+  "files": [
+    "1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/generated_image.jpeg",
+    "1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/model.glb",
+    "1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/preview.png",
+    "1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/rendered_image.webp",
+    "1-model/tripo-out/ansel-the-watch-mother-of-a-star-cc9bcb8f/task.json",
+    "2-check/tripo-out/rig-check-6-0a155d5c/task.json",
+    "3-rig/tripo-out/rig-6-ed179205/model.glb",
+    "3-rig/tripo-out/rig-6-ed179205/preview.png",
+    "3-rig/tripo-out/rig-6-ed179205/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-ed179205/task.json",
+    "manifest.json"
+  ]
+}

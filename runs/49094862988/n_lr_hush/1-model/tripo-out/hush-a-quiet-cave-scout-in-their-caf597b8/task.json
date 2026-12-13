@@ -1,0 +1,32 @@
+{
+  "task_id": "caf597b8-1128-4008-b421-4d34df16ebf5",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Hush, a quiet cave-scout in their thirties who goes deeper than anyone, a lean adult with short near-black hair, a calm watchful face with mouth closed, a close-fitting near-black hooded jacket with muted green trim, a coil of rope over one shoulder, a small glowing green mushroom lamp clipped to the belt, wrapped forearms, soft climbing boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T09:59:54.869996Z",
+  "completed_at": "2026-12-13T10:01:07.090230Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

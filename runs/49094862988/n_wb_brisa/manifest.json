@@ -1,0 +1,72 @@
+{
+  "id": "n_wb_brisa",
+  "prompt": "Brisa, the gale-warden of a windswept cliff-top town, a strong woman in her thirties, rust-orange hair cropped short and windblown, a determined face with mouth closed, a dark blue wind-cut coat with red trim and buckled straps, leather gloves, a brass spyglass on her belt, sturdy trousers and tall boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:57:17.292Z",
+  "creditsBefore": 450,
+  "steps": {
+    "model": {
+      "task": "39e1e8da-91dd-4b3b-9945-42ba908154a5",
+      "result": {
+        "task_id": "39e1e8da-91dd-4b3b-9945-42ba908154a5",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_wb_brisa/1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_brisa/1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/model.glb",
+        "preview": "out/models/n_wb_brisa/1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/preview.png"
+      }
+    },
+    "check": {
+      "task": "c5c44100-ad09-4bef-94ac-95b3bafba206",
+      "result": {
+        "task_id": "c5c44100-ad09-4bef-94ac-95b3bafba206",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_wb_brisa/2-check/tripo-out/rig-check-5-c5c44100",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "8c896a63-2759-4624-900d-24fe3edd1445",
+      "rigType": "biped",
+      "result": {
+        "task_id": "8c896a63-2759-4624-900d-24fe3edd1445",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_wb_brisa/3-rig/tripo-out/rig-5-8c896a63",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_brisa/3-rig/tripo-out/rig-5-8c896a63/model.glb",
+        "preview": "out/models/n_wb_brisa/3-rig/tripo-out/rig-5-8c896a63/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1325,
+  "creditsUsed": -875,
+  "finished": "2026-12-13T09:58:32.796Z",
+  "files": [
+    "1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/generated_image.jpeg",
+    "1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/model.glb",
+    "1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/preview.png",
+    "1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/rendered_image.webp",
+    "1-model/tripo-out/brisa-the-gale-warden-of-a-winds-39e1e8da/task.json",
+    "2-check/tripo-out/rig-check-5-c5c44100/task.json",
+    "3-rig/tripo-out/rig-5-8c896a63/model.glb",
+    "3-rig/tripo-out/rig-5-8c896a63/preview.png",
+    "3-rig/tripo-out/rig-5-8c896a63/rendered_image.webp",
+    "3-rig/tripo-out/rig-5-8c896a63/task.json",
+    "manifest.json"
+  ]
+}

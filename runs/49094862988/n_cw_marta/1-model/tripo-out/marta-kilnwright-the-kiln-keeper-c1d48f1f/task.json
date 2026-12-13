@@ -1,0 +1,32 @@
+{
+  "task_id": "c1d48f1f-a2da-407f-af67-10794d5025a4",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Marta Kilnwright, the kiln-keeper of an ash-grey hill town, a sturdy woman in her fifties, broad forearms, short grey hair tied back with a cloth, soot on her cheek, a warm steady expression with mouth closed, a dark rust-orange work dress with sleeves rolled up and a heavy scorched leather apron with rust-orange stitching, thick leather gloves tucked in her belt, sturdy boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T09:50:43.387231Z",
+  "completed_at": "2026-12-13T09:52:01.599294Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

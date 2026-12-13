@@ -1,0 +1,72 @@
+{
+  "id": "n_cw_marta",
+  "prompt": "Marta Kilnwright, the kiln-keeper of an ash-grey hill town, a sturdy woman in her fifties, broad forearms, short grey hair tied back with a cloth, soot on her cheek, a warm steady expression with mouth closed, a dark rust-orange work dress with sleeves rolled up and a heavy scorched leather apron with rust-orange stitching, thick leather gloves tucked in her belt, sturdy boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:50:41.946Z",
+  "creditsBefore": 970,
+  "steps": {
+    "model": {
+      "task": "c1d48f1f-a2da-407f-af67-10794d5025a4",
+      "result": {
+        "task_id": "c1d48f1f-a2da-407f-af67-10794d5025a4",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_cw_marta/1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_marta/1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/model.glb",
+        "preview": "out/models/n_cw_marta/1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/preview.png"
+      }
+    },
+    "check": {
+      "task": "82eddcfc-696d-4422-a12d-bca4ae53b22f",
+      "result": {
+        "task_id": "82eddcfc-696d-4422-a12d-bca4ae53b22f",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_cw_marta/2-check/tripo-out/rig-check-82eddcfc",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "ca35b498-ab46-459d-9e5a-7b0c7f11e990",
+      "rigType": "biped",
+      "result": {
+        "task_id": "ca35b498-ab46-459d-9e5a-7b0c7f11e990",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_cw_marta/3-rig/tripo-out/rig-ca35b498",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_marta/3-rig/tripo-out/rig-ca35b498/model.glb",
+        "preview": "out/models/n_cw_marta/3-rig/tripo-out/rig-ca35b498/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 840,
+  "creditsUsed": 130,
+  "finished": "2026-12-13T09:52:28.017Z",
+  "files": [
+    "1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/generated_image.jpeg",
+    "1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/model.glb",
+    "1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/preview.png",
+    "1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/rendered_image.webp",
+    "1-model/tripo-out/marta-kilnwright-the-kiln-keeper-c1d48f1f/task.json",
+    "2-check/tripo-out/rig-check-82eddcfc/task.json",
+    "3-rig/tripo-out/rig-ca35b498/model.glb",
+    "3-rig/tripo-out/rig-ca35b498/preview.png",
+    "3-rig/tripo-out/rig-ca35b498/rendered_image.webp",
+    "3-rig/tripo-out/rig-ca35b498/task.json",
+    "manifest.json"
+  ]
+}

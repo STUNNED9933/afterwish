@@ -29,7 +29,8 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
-import { BOSS_HALL, DIFFS, PAY, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js'; // (level 200) the Boss Hall (adds its bosses and rooms)
+import { BOSS_HALL, DIFFS, PAY, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
+import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
  * December 2026: "Maybe we should make immortal gear only dropped by daily bosses rather than letting players farm
@@ -1216,7 +1217,7 @@ export class World {
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
     p.headStart = M.headStart;
-    p.animus = M.animus; // (0.63) Animus: Mind-Locked is shorter by this much
+    p.animus = Math.max(M.animus, animusByLevel(p.level)); /* (level 200) or from level */ // (0.63) Animus: Mind-Locked is shorter by this much
     for (const slot of SLOTS) if (p.equipped[slot] && (p.equipped[slot].heirloom || p.equipped[slot].recalled)) relevelItem(p.equipped[slot], p.level); // ...and an Heirloom, and (0.62) a recalled piece
     for (const it of p.bag) if (it && (it.heirloom || it.recalled)) relevelItem(it, p.level);
     for (const slot of SLOTS) {
@@ -7229,7 +7230,8 @@ export class World {
   zenithHp() {
     const C = CAELUM.maps.zenith;
     const ng = this.mode === 'explore' && !this.trial ? this.ngLevel() : 0;
-    return ENEMIES.fiat.hp * enemyScale(CONFIG.ENDGAME_LEVEL).hp * (1 + 0.33 * ng) * TIERS[MAX_TIER].hp * C.hp * CAELUM.hard.hp * CAELUM.tone * CAELUM.bossHp; // (level 200) the Zenith's Granted as it is now
+    const M = MAPS.zenith;
+    return ENEMIES.fiat.hp * enemyScale(M.level + (M.levelSpan || 0) + 1).hp * (1 + 0.33 * ng) * C.hp * CAELUM.hard.hp * CAELUM.tone * CAELUM.bossHp * (BOSS_FIT.fiat || 1); // (level 200) the Zenith's Granted as it is: at its level, no tier V on top (levels200.js) now
   }
   /** (1.9.29) Nightmare is fought alone: with someone else arriving, its bosses withdraw (they come back as tier V). */
   nightmareAlone() {
@@ -7348,8 +7350,8 @@ export class World {
     // and before the crossing took its share): past the Eternal-level-10 hero it was tuned for, Lacuna rises with
     // you, nearly all the way, so no build walks through it. Beyond still lets you outgrow it.
     const R = CONFIG.LACUNA_REF, p = this.player;
-    const gh = 1 + Math.max(0, (p.powAd || R.ad) / R.ad - 1) * R.follow;
-    const gd = 1 + Math.max(0, (p.powHp || R.hp) / R.hp - 1) * R.follow;
+    // (level 200) no more: Lacuna sits at levels 170 to 200 (levels200.js) and its enemies are as strong as their level
+    const gh = 1, gd = 1; void R;
     const k0 = this.lacunaScaleRaw(f);
     return { hp: k0.hp * gh, dmg: k0.dmg * gd };
   }
@@ -7357,7 +7359,7 @@ export class World {
   lacunaScaleRaw(f) {
     if (f >= 1) {
       // (1.8) at full strength, they rise with your Beyond levels, a little slower than you do
-      const b = this.player.level >= CONFIG.ENDGAME_LEVEL ? this.player.beyond || 0 : 0;
+      const b = 0; // (level 200) the map's level does what Beyond did
       return { hp: 1 + CONFIG.BEYOND.foeHp * b, dmg: 1 + CONFIG.BEYOND.foeDmg * b };
     }
     const k = Math.sqrt(f) * Math.sqrt(Math.sqrt(Math.sqrt(f))); // f to the 5/8 (sqrt is exact everywhere)
@@ -8087,7 +8089,7 @@ export class World {
     // docs/design/level200-build.md) a hero's Ember follows their level: 15 at 100 (Depth VI), 50 at 125 (VII), 85 at
     // 150 (VIII), 120 at 175 (IX), 155 at 200 (X).
     // On top: what the Deep itself gives (the Breath Below's gift, Kindling from each Depth), kept in the record.
-    const byLevel = p.level >= CONFIG.ENDGAME_LEVEL ? Math.round(15 + 1.4 * (p.level - CONFIG.ENDGAME_LEVEL)) : 0;
+    const byLevel = p.level >= CONFIG.ENDGAME_LEVEL ? Math.round(EMBER_BY_LEVEL.at100 + EMBER_BY_LEVEL.per * (p.level - CONFIG.ENDGAME_LEVEL)) : 0; // (level 200) each Depth's need met as its level is reached (levels200.js)
     return byLevel + emberOf(p.rebirth);
   }
 
@@ -8104,7 +8106,8 @@ export class World {
     const nmOn = false;
     let at = camp.def;
     if (rift) at = Object.assign({}, camp.def, { level: Math.max(1, this.heroes[0].player.level) });
-    else if (tier >= 2 || nmOn) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
+    const onClimb = !rift && this.map && placed200(this.map.id); // (level 200) at its own level (levels200.js)
+    if (!rift && !onClimb && (tier >= 2 || nmOn)) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
     const e = this.spawnEnemy(slot.type, at);
     let hp = 1, dmg = 1, exp = 1;
     if (rift) {
@@ -8113,6 +8116,8 @@ export class World {
       dmg = sc.dmg;
       exp = 1 + 0.08 * (rift.tier - 1);
       slot.respawn = 1e9; // nothing comes back in a rift
+    } else if (onClimb) {
+      exp = climbExp(e.level) * areaExp(this.map.id); // (level 200) its level makes it strong; this keeps a level a fair number of kills
     } else if (tier >= 2 || nmOn) {
       const tt = nmOn ? MAX_TIER : tier;
       hp = TIERS[tt].hp;
@@ -8169,6 +8174,7 @@ export class World {
         if (r() < REMNANT.chance) this.makeRemnant(e);
       }
     }
+    if (onClimb && e.def.boss) { hp *= BOSS_FIT[e.type] || 1; dmg *= bossDmgFix(this.map.id); } // (level 200) each boss on the climb asks for the hero expected there
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     if (e.roadBoss) {
       // (1.27) a road boss: never more than about a minute's fight for a hero in the stage's expected gear

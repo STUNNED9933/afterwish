@@ -9,6 +9,8 @@ CONFIG.WAY_TOWNS = false; // (1.92) the Waygate reaches towns only now (test/tow
 import { CONFIG } from '../src/config.js';
 import * as DEFS from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
+import { animusByLevel } from '../src/sim/levels200.js'; // (level 200)
+import { CAELUM } from '../src/sim/endgame.js'; import { QUESTS } from '../src/sim/story.js'; // (level 200)
 
 function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save = null, cls = undefined }) {
   const w = new World({ seed, parryPreset: preset, save, cls });
@@ -4211,7 +4213,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('the Deep (1.9.25): a Depth is no longer a world tier: the maps up top stay as they are', p.depth === 0 && w.depthNow() === 0 && plain && !plain.ember);
   w.loadMap('deep6', 'town');
   const e = w.enemies.find((x) => !x.def.boss) || w.enemies[0];
-  check('the Deep: a Depth\'s domain is at that Depth: level 100, an Ember requirement, tier V and more', w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level === 100 && w.worldTier() === 5);
+  check('the Deep: a Depth\'s domain is at that Depth: at its level (level 200: VI at 100 to 103), an Ember requirement, tier V and more', w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level >= MAPS.deep6.level && e.level <= MAPS.deep6.level + MAPS.deep6.levelSpan && w.worldTier() === 5);
   const hit = (ember) => { p.level = 99; p.rebirth.ember = ember; e.hp = e.maxHp = 1e9; /* (level 200) at 99, no Ember from level */ w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
   const full = hit(20), short = hit(0);
   check('the Deep: with Ember short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
@@ -4225,6 +4227,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('the Deep: a Primordial always gives Kindling, and the quest after opens the next Depth', (p.rebirth.kindling[6] || 0) === k0 + 1);
   // the story asks you to stand there yourself: a Primordial counts for its quest only at its Depth's Ember
   w.loadMap('town', 'greenwood');
+  p.level = Math.max(p.level, QUESTS.deep2.level); w.recalcStats(); // (level 200) What Ends opens at the Cinder's level
   w.command({ type: 'acceptQuest', id: 'deep2' }); w.step(CONFIG.TICK);
   w.loadMap('deep6', 'town');
   p.rebirth.ember = 5; p.rebirth.kindling = {};
@@ -4498,13 +4501,16 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.step(CONFIG.TICK);
     check('Travel: the Sky Road stays shut until The Sky Road is taken', w.map.id === 'town' && w.events.some((e) => e.type === 'mapLocked'));
     w.player.quests.sky1 = { s: 'active' };
-    { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; w.player.level = 100; } // (1.52) Caelum asks every hero for level 100 and Combat Power (test/gates.test.mjs)
+    { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; w.player.level = GATES.caelum.level; w.recalcStats(); } // (1.52; level 200: its gate level) Caelum asks every hero for a level and Combat Power (test/gates.test.mjs)
     w.command({ type: 'travel', to: 'answers' });
     w.step(CONFIG.TICK);
     check('...then the next maps open only once walked to', w.map.id === 'town');
+    const askWas = CAELUM.maps.skyroad.animus; CAELUM.maps.skyroad.animus = 0.3; // (level 200) a hero at the gate's level has the Sky Road's quarter: ask for more
     w.command({ type: 'travel', to: 'skyroad' });
     w.step(CONFIG.TICK);
-    check('...and short of its Animus you may go, warned on arrival', w.map.id === 'skyroad' && w.events.some((e) => e.type === 'animusShort' && e.need === 0.25));
+    CAELUM.maps.skyroad.animus = askWas;
+    check('...and short of its Animus you may go, warned on arrival', w.map.id === 'skyroad' && w.events.some((e) => e.type === 'animusShort' && e.need === 0.3));
+    check('(level 200) ...and a hero at Caelum\'s gate level has the Sky Road\'s Animus from that level, the Zenith\'s all of it at its own', w.player.animus >= askWas && animusByLevel(MAPS.zenith.level) === 1);
   }
 }
 
@@ -5249,7 +5255,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true);
     e.bars = 0;
   }
-  check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
+  check('Caelum (level 200): its strength is its level now (145 to 166), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 145 && MAPS.zenith.level === 166);
 }
 
 // --- 0.70.1: the road opens for the whole account once the Cinder has fallen ---------------------
@@ -7291,10 +7297,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('...but once any class of the account has beaten all four Granted, all four maps are open on every class', CAELUM.ids.every((id) => w.caelumOpen(id)));
   w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
   check('...yet a hero below level 100 is not taken there on the account\'s strength alone (1.45)', w.map.id !== 'zenith', w.map.id);
-  p.level = 100;
-  { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; } // (1.52) its Combat Power gate is checked in test/gates.test.mjs
+  { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; p.level = GATES.caelum.level; } // (1.52) its Combat Power gate is checked in test/gates.test.mjs; (level 200) its level is the Sky Road's
   w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
-  check('...and the Waygate (or a waystone) takes a level 100 hero to any of them', w.map.id === 'zenith', w.map.id);
+  check('...and the Waygate (or a waystone) takes a hero of Caelum\'s level to any of them', w.map.id === 'zenith', w.map.id);
   check('...the account learns it from a class\'s save: its four Granted beaten', lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, desiderium: 1, fiat: 1 } }).caelum && !lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, fiat: 1 } }).caelum);
 }
 
@@ -7341,7 +7346,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Chapter 2: the crack stays shut until all four Granted have fallen', w.map.id === 'verge');
   p.bossKills = Object.assign({}, p.bossKills);
   for (const id of CAELUM.ids) p.bossKills[CAELUM.maps[id].boss] = 1;
-  { const { GATES } = await import('../src/sim/gates.js'); GATES.lacuna.cp = 0; p.level = Math.max(p.level, 100); } // (1.45) this hero's own level; its Combat Power gate is checked in test/gates.test.mjs
+  { const { GATES } = await import('../src/sim/gates.js'); GATES.lacuna.cp = 0; p.level = Math.max(p.level, GATES.lacuna.level); } // (level 200) Lacuna is 170 and up // (1.45) this hero's own level; its Combat Power gate is checked in test/gates.test.mjs
   w.command({ type: 'travel', to: 'glade' });
   w.step(CONFIG.TICK);
   const hounds = w.map.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id).sort().join();
@@ -7370,11 +7375,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { farm } = await import('./balance.mjs');
   const { rollEternal } = await import('../src/sim/eternal.js');
   const rng = makeRng(11), equipped = {};
-  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(rng, 100, slot, 'warrior'); it.level = 10; equipped[slot] = it; }
-  const save = { v: 2, cls: 'warrior', level: 100, equipped, bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
-  const quick = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
-  const full = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 3, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
-  check('Chapter 2 balance: Vesper falls to a hero in Eternal 10 within three minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 3 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
+  const VL = MAPS.tear.level; // (level 200) a hero at the Tear's level (180)
+  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(rng, VL, slot, 'warrior'); it.level = 10; it.plus = 10; equipped[slot] = it; } // (level 200) and upgraded, as a hero there would have it
+  const save = { v: 2, cls: 'warrior', level: VL, equipped, bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
+  const quick = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
+  const full = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
+  check('Chapter 2 balance (level 200): Vesper falls to a hero of her level in Eternal 10 +10 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
 }
 // (1.7) Chapter 2's side stories: Tam and Elsie are out on the roads while Benno's quest is open, and found by asking them home
 {
@@ -7601,7 +7607,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return w;
   };
   const base = mk(1).lacunaFoeScale(), strong = mk(4).lacunaFoeScale();
-  check('Lacuna (1.8.6): a hero four times as strong as it was tuned for finds it about that much stronger too', strong.hp > base.hp * 3.5 && strong.dmg > base.dmg * 3.5);
+  check('Lacuna (level 200): its people are as strong as their level (170 to 200); a stronger hero no longer finds them stronger too', strong.hp === base.hp && strong.dmg === base.dmg);
   const w = mk(0);
   const p = w.player;
   p.powAd = p.powHp = 0;

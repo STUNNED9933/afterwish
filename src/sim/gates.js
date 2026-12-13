@@ -10,16 +10,17 @@
 // and its crossroads, with nothing in them that fights unasked: every hero may stand there.)
 import { CONFIG } from '../config.js';
 import { BOSS_CP } from './bosscp.js';
+import { LEVELS_200 } from './levels200.js'; // (level 200)
 import { steadyRatings } from '../power.js';
 
 // (level 200) to two figures (it was to the nearest 100,000: the gates are smaller numbers now)
 const round = (x) => { let k = 1; while (x >= 100 * k) k *= 10; return Math.round(x / k) * k; }; // whole-number steps: no Math.log10 in the simulation
 export const GATES = {
-  lacuna: { level: CONFIG.ENDGAME_LEVEL, cp: round(Math.min(BOSS_CP.l_cairn, BOSS_CP.l_vesper) * 0.5) },
+  lacuna: { level: LEVELS_200.glade, cp: round(Math.min(BOSS_CP.l_cairn, BOSS_CP.l_vesper) * 0.5) },
   // (1.52) Ko Ko: "Caelum unlock conditions need to add combat power and level requirements (it is even harder than
   // the deep's final boss)": level 100 and half the Combat Power its first Granted asks for, for every hero going up
   // from below (one already in Caelum may move about it).
-  caelum: { level: CONFIG.ENDGAME_LEVEL, cp: round(BOSS_CP.sky1 * 0.5) },
+  caelum: { level: LEVELS_200.skyroad, cp: round(BOSS_CP.sky1 * 0.5) },
 };
 
 /** Its Combat Power as the HUD shows it (0 if it cannot be worked out). */

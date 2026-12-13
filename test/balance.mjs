@@ -66,6 +66,8 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
     }
     w.events.length = 0;
     if (!p.dead) out.minHp = Math.min(out.minHp, p.hp / p.stats.maxHp);
+    if (!p.dead && out.lastHp != null && p.hp < out.lastHp) out.hurt = (out.hurt || 0) + (out.lastHp - p.hp) / p.stats.maxHp; // (level 200) health lost, in whole bars
+    out.lastHp = p.dead ? null : p.hp;
     if (!Number.isFinite(p.x) || !Number.isFinite(p.hp)) throw new Error('bad state');
   }
   // EXP earned, counted in levels gained

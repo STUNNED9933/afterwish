@@ -94,7 +94,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   p.x = p.px = door.x; p.z = p.pz = door.z; p.moveTarget = null;
   for (let i = 0; i < 600 && w.map.id === 'deep6'; i++) w.step(CONFIG.TICK);
   const c = w.enemies[0];
-  ok(w.map.id === 'feverend' && w.depthNow() === 6 && w.enemies.length === 1 && c.type === 'cinder' && c.ember === DEEP.depths[6].ember && c.level === 100 && w.worldTier() === 5, 'through it: the Cinder alone, at Depth VI (its Ember asked, level 100, tier V)', `${w.map.id} depth ${w.depthNow()} ${w.enemies.length}`);
+  ok(w.map.id === 'feverend' && w.depthNow() === 6 && w.enemies.length === 1 && c.type === 'cinder' && c.ember === DEEP.depths[6].ember && c.level === MAPS.feverend.level + MAPS.feverend.levelSpan + 1 && c.level === 104 && w.worldTier() === 5, 'through it: the Cinder alone, at Depth VI (its Ember asked, level 104 (level 200: one above Depth VI), tier V)', `${w.map.id} depth ${w.depthNow()} ${w.enemies.length}`);
   ok(w.homeOf('town') !== undefined && w.map.portals.length === 1 && w.map.portals[0].to === 'deep6', '...and the only way out is back to the Ashen Deep');
 }
 console.log(`guide and music: ${pass} passed, ${fail} failed`);

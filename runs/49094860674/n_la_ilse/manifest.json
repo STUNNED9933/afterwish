@@ -1,0 +1,72 @@
+{
+  "id": "n_la_ilse",
+  "prompt": "Ilse, a provisioner of a starlit mountain-top outpost, a practical woman in her forties, grey hair pinned up neatly, an attentive face with mouth closed, a grey wool coat with ochre trim and many pockets, a ledger tucked under her belt, fingerless gloves, fitted trousers and boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:58:11.192Z",
+  "creditsBefore": 1385,
+  "steps": {
+    "model": {
+      "task": "2092115b-c779-46f7-b710-f09c66fc384e",
+      "result": {
+        "task_id": "2092115b-c779-46f7-b710-f09c66fc384e",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_la_ilse/1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_la_ilse/1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/model.glb",
+        "preview": "out/models/n_la_ilse/1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/preview.png"
+      }
+    },
+    "check": {
+      "task": "08c2e3a9-153c-4a5e-9a77-55100125b439",
+      "result": {
+        "task_id": "08c2e3a9-153c-4a5e-9a77-55100125b439",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_la_ilse/2-check/tripo-out/rig-check-6-08c2e3a9",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "6a37d0f7-c2f1-42de-9a5f-68c353a0886b",
+      "rigType": "biped",
+      "result": {
+        "task_id": "6a37d0f7-c2f1-42de-9a5f-68c353a0886b",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_la_ilse/3-rig/tripo-out/rig-6-6a37d0f7",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_la_ilse/3-rig/tripo-out/rig-6-6a37d0f7/model.glb",
+        "preview": "out/models/n_la_ilse/3-rig/tripo-out/rig-6-6a37d0f7/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1260,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T09:59:32.217Z",
+  "files": [
+    "1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/generated_image.jpeg",
+    "1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/model.glb",
+    "1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/preview.png",
+    "1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/rendered_image.webp",
+    "1-model/tripo-out/ilse-a-provisioner-of-a-starlit-2092115b/task.json",
+    "2-check/tripo-out/rig-check-6-08c2e3a9/task.json",
+    "3-rig/tripo-out/rig-6-6a37d0f7/model.glb",
+    "3-rig/tripo-out/rig-6-6a37d0f7/preview.png",
+    "3-rig/tripo-out/rig-6-6a37d0f7/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-6a37d0f7/task.json",
+    "manifest.json"
+  ]
+}

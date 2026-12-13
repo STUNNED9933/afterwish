@@ -1,0 +1,72 @@
+{
+  "id": "n_sg_tavi",
+  "prompt": "Tavi, a provisioner of a desert trading town, a lean young man in his twenties, short dark auburn hair, sun-browned skin, an easy friendly face with mouth closed, a short ochre linen tunic with deep blue sash and trim, loose trousers tucked into wrapped leather boots, a canvas satchel and water skins on his belt. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:53:12.083Z",
+  "creditsBefore": 775,
+  "steps": {
+    "model": {
+      "task": "e94432a3-aac7-49f1-81fd-0b065f5bb3be",
+      "result": {
+        "task_id": "e94432a3-aac7-49f1-81fd-0b065f5bb3be",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_sg_tavi/1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_tavi/1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/model.glb",
+        "preview": "out/models/n_sg_tavi/1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/preview.png"
+      }
+    },
+    "check": {
+      "task": "2fa467af-4cf9-47cd-bd14-53ba078d206d",
+      "result": {
+        "task_id": "2fa467af-4cf9-47cd-bd14-53ba078d206d",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_sg_tavi/2-check/tripo-out/rig-check-3-2fa467af",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "abfa8b0e-32c8-49f7-900f-8df37ce5837a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "abfa8b0e-32c8-49f7-900f-8df37ce5837a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_sg_tavi/3-rig/tripo-out/rig-3-abfa8b0e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_tavi/3-rig/tripo-out/rig-3-abfa8b0e/model.glb",
+        "preview": "out/models/n_sg_tavi/3-rig/tripo-out/rig-3-abfa8b0e/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 650,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T09:54:28.563Z",
+  "files": [
+    "1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/generated_image.jpeg",
+    "1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/model.glb",
+    "1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/preview.png",
+    "1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/rendered_image.webp",
+    "1-model/tripo-out/tavi-a-provisioner-of-a-desert-t-e94432a3/task.json",
+    "2-check/tripo-out/rig-check-3-2fa467af/task.json",
+    "3-rig/tripo-out/rig-3-abfa8b0e/model.glb",
+    "3-rig/tripo-out/rig-3-abfa8b0e/preview.png",
+    "3-rig/tripo-out/rig-3-abfa8b0e/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-abfa8b0e/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "n_wb_marlo",
+  "prompt": "Marlo, a provisioner of a windswept cliff-top town, a broad cheerful man in his forties, rust-orange hair and a short beard, mouth closed with a slight smile, a blue padded vest over a cream shirt with pale gold trim, a coil of kite line and a small pack on his belt, sturdy trousers and boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:56:52.789Z",
+  "creditsBefore": 510,
+  "steps": {
+    "model": {
+      "task": "5271c66c-f8ca-47fa-b005-f595ba559939",
+      "result": {
+        "task_id": "5271c66c-f8ca-47fa-b005-f595ba559939",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_wb_marlo/1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_marlo/1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/model.glb",
+        "preview": "out/models/n_wb_marlo/1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/preview.png"
+      }
+    },
+    "check": {
+      "task": "644f1aa6-9810-40e2-b807-f1f539ca932c",
+      "result": {
+        "task_id": "644f1aa6-9810-40e2-b807-f1f539ca932c",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_wb_marlo/2-check/tripo-out/rig-check-5-644f1aa6",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "146cda34-07f8-4a38-a677-6847f000ab12",
+      "rigType": "biped",
+      "result": {
+        "task_id": "146cda34-07f8-4a38-a677-6847f000ab12",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_wb_marlo/3-rig/tripo-out/rig-5-146cda34",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_marlo/3-rig/tripo-out/rig-5-146cda34/model.glb",
+        "preview": "out/models/n_wb_marlo/3-rig/tripo-out/rig-5-146cda34/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1385,
+  "creditsUsed": -875,
+  "finished": "2026-12-13T09:58:11.191Z",
+  "files": [
+    "1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/generated_image.jpeg",
+    "1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/model.glb",
+    "1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/preview.png",
+    "1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/rendered_image.webp",
+    "1-model/tripo-out/marlo-a-provisioner-of-a-windswe-5271c66c/task.json",
+    "2-check/tripo-out/rig-check-5-644f1aa6/task.json",
+    "3-rig/tripo-out/rig-5-146cda34/model.glb",
+    "3-rig/tripo-out/rig-5-146cda34/preview.png",
+    "3-rig/tripo-out/rig-5-146cda34/rendered_image.webp",
+    "3-rig/tripo-out/rig-5-146cda34/task.json",
+    "manifest.json"
+  ]
+}

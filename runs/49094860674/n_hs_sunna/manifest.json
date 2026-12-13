@@ -1,0 +1,72 @@
+{
+  "id": "n_hs_sunna",
+  "prompt": "Sunna, a provisioner of a snowbound northern village, a cheerful woman in her twenties, light blonde hair under a knitted cap, freckles, mouth closed with a small smile, a rust-orange quilted wool coat with pale gold trim and toggles, a satchel across her chest, wool mittens tucked in the belt, fur-lined boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:51:53.741Z",
+  "creditsBefore": 900,
+  "steps": {
+    "model": {
+      "task": "cca16ed0-8ac5-4844-8130-92c370394c99",
+      "result": {
+        "task_id": "cca16ed0-8ac5-4844-8130-92c370394c99",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_hs_sunna/1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_sunna/1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/model.glb",
+        "preview": "out/models/n_hs_sunna/1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/preview.png"
+      }
+    },
+    "check": {
+      "task": "f13dfcc1-a1a3-4294-84cb-b626adf561a1",
+      "result": {
+        "task_id": "f13dfcc1-a1a3-4294-84cb-b626adf561a1",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_hs_sunna/2-check/tripo-out/rig-check-2-f13dfcc1",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "1666bdbf-1ead-44a5-812b-86d39dc6a9a1",
+      "rigType": "biped",
+      "result": {
+        "task_id": "1666bdbf-1ead-44a5-812b-86d39dc6a9a1",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_hs_sunna/3-rig/tripo-out/rig-2-1666bdbf",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_sunna/3-rig/tripo-out/rig-2-1666bdbf/model.glb",
+        "preview": "out/models/n_hs_sunna/3-rig/tripo-out/rig-2-1666bdbf/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 775,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T09:53:12.082Z",
+  "files": [
+    "1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/generated_image.jpeg",
+    "1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/model.glb",
+    "1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/preview.png",
+    "1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/rendered_image.webp",
+    "1-model/tripo-out/sunna-a-provisioner-of-a-snowbou-cca16ed0/task.json",
+    "2-check/tripo-out/rig-check-2-f13dfcc1/task.json",
+    "3-rig/tripo-out/rig-2-1666bdbf/model.glb",
+    "3-rig/tripo-out/rig-2-1666bdbf/preview.png",
+    "3-rig/tripo-out/rig-2-1666bdbf/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-1666bdbf/task.json",
+    "manifest.json"
+  ]
+}

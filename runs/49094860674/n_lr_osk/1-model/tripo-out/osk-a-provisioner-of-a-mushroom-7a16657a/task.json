@@ -1,0 +1,32 @@
+{
+  "task_id": "7a16657a-8230-4164-bd34-374744d94bf9",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Osk, a provisioner of a mushroom-cave village, a stocky man in his forties, short grey hair and a trimmed grey beard, a calm face with mouth closed, a blue knee-length work coat with pale green trim, a wide belt with jars and small sacks of dried mushrooms, sturdy trousers and boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T09:54:29.609470Z",
+  "completed_at": "2026-12-13T09:55:52.410380Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

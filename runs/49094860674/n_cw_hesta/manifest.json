@@ -1,0 +1,72 @@
+{
+  "id": "n_cw_hesta",
+  "prompt": "Hesta Ashby, a provisioner of an ash-grey hill town, a brisk woman in her forties, grey-streaked hair in a neat bun, a friendly practical face with mouth closed, a rust-orange long-sleeved bodice over a cream blouse with near-black trim, a dark belt hung with small pouches and a tally slate, a near-black skirt to mid-calf over sturdy boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T09:50:35.699Z",
+  "creditsBefore": 1000,
+  "steps": {
+    "model": {
+      "task": "521f273f-9f22-478a-bbad-4815f3acab98",
+      "result": {
+        "task_id": "521f273f-9f22-478a-bbad-4815f3acab98",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_cw_hesta/1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_hesta/1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/model.glb",
+        "preview": "out/models/n_cw_hesta/1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/preview.png"
+      }
+    },
+    "check": {
+      "task": "10c40af1-66f0-4fef-aac7-25cbac3dc96b",
+      "result": {
+        "task_id": "10c40af1-66f0-4fef-aac7-25cbac3dc96b",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_cw_hesta/2-check/tripo-out/rig-check-10c40af1",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "01ae90f4-7b41-4aad-8c12-ba50f3632c04",
+      "rigType": "biped",
+      "result": {
+        "task_id": "01ae90f4-7b41-4aad-8c12-ba50f3632c04",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_cw_hesta/3-rig/tripo-out/rig-01ae90f4",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_hesta/3-rig/tripo-out/rig-01ae90f4/model.glb",
+        "preview": "out/models/n_cw_hesta/3-rig/tripo-out/rig-01ae90f4/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 900,
+  "creditsUsed": 100,
+  "finished": "2026-12-13T09:51:53.740Z",
+  "files": [
+    "1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/generated_image.jpeg",
+    "1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/model.glb",
+    "1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/preview.png",
+    "1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/rendered_image.webp",
+    "1-model/tripo-out/hesta-ashby-a-provisioner-of-an-521f273f/task.json",
+    "2-check/tripo-out/rig-check-10c40af1/task.json",
+    "3-rig/tripo-out/rig-01ae90f4/model.glb",
+    "3-rig/tripo-out/rig-01ae90f4/preview.png",
+    "3-rig/tripo-out/rig-01ae90f4/rendered_image.webp",
+    "3-rig/tripo-out/rig-01ae90f4/task.json",
+    "manifest.json"
+  ]
+}

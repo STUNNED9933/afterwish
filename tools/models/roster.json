@@ -4027,6 +4027,110 @@
    },
    "prompt": "seen exactly from straight above, the packed earth floor of a training yard: firm sandy dirt scuffed with footprints and drag marks, a few flat worn flagstones set into it, a scatter of straw and small pebbles, tufts of grass only at the very edges, hand-painted in thick oil paint with visible brushwork, even soft daylight, the floor fills the whole square picture edge to edge, seamless, nothing standing on it, no text, no border, no watermark, no people",
    "note": "(1.71.5) Ko Ko, 10 December 2026, 07:41: \"the training ground in wishkeep still has that poor flooring ... Lark's stall in haven is still drawn. Please give it a real model. Again, no more drawn models please\"."
+  },
+  "n_cw_marta": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Marta Kilnwright, the kiln-keeper of an ash-grey hill town, a sturdy woman in her fifties, broad forearms, short grey hair tied back with a cloth, soot on her cheek, a warm steady expression with mouth closed, a dark rust-orange work dress with sleeves rolled up and a heavy scorched leather apron with rust-orange stitching, thick leather gloves tucked in her belt, sturdy boots"
+  },
+  "n_cw_hesta": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Hesta Ashby, a provisioner of an ash-grey hill town, a brisk woman in her forties, grey-streaked hair in a neat bun, a friendly practical face with mouth closed, a rust-orange long-sleeved bodice over a cream blouse with near-black trim, a dark belt hung with small pouches and a tally slate, a near-black skirt to mid-calf over sturdy boots"
+  },
+  "n_hs_ingrid": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Ingrid, the hearth-keeper of a snowbound northern village, a tall woman in her thirties, long light blonde hair in two thick braids, rosy cheeks, a kind calm face with mouth closed, a deep red wool tunic with pale gold embroidered trim, a thick cream fur collar, quilted wool trousers, fur-lined boots"
+  },
+  "n_hs_sunna": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Sunna, a provisioner of a snowbound northern village, a cheerful woman in her twenties, light blonde hair under a knitted cap, freckles, mouth closed with a small smile, a rust-orange quilted wool coat with pale gold trim and toggles, a satchel across her chest, wool mittens tucked in the belt, fur-lined boots"
+  },
+  "n_sg_sefa": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Sefa Longmeasure, master of the salt scale in a desert trading town, a dignified woman in her fifties, dark auburn hair under a pale linen head wrap, sharp attentive eyes, mouth closed, a long sand-coloured linen coat with deep blue trim and embroidered cuffs, a brass balance scale hanging from her belt, loose trousers, soft leather sandals with ankle wraps"
+  },
+  "n_sg_tavi": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Tavi, a provisioner of a desert trading town, a lean young man in his twenties, short dark auburn hair, sun-browned skin, an easy friendly face with mouth closed, a short ochre linen tunic with deep blue sash and trim, loose trousers tucked into wrapped leather boots, a canvas satchel and water skins on his belt"
+  },
+  "n_lr_pell": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Old Pell, the lamp-warden of a mushroom-cave village, a slight elderly man in his seventies, long white hair and a short white beard, a gentle patient face with mouth closed, a dark grey hooded coat with pale gold trim, a small unlit brass lantern hanging at his belt, a long thin lamp-lighting pole strapped to his back, soft boots"
+  },
+  "n_lr_osk": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Osk, a provisioner of a mushroom-cave village, a stocky man in his forties, short grey hair and a trimmed grey beard, a calm face with mouth closed, a blue knee-length work coat with pale green trim, a wide belt with jars and small sacks of dried mushrooms, sturdy trousers and boots"
+  },
+  "n_lr_hush": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Hush, a quiet cave-scout in their thirties who goes deeper than anyone, a lean adult with short near-black hair, a calm watchful face with mouth closed, a close-fitting near-black hooded jacket with muted green trim, a coil of rope over one shoulder, a small glowing green mushroom lamp clipped to the belt, wrapped forearms, soft climbing boots"
+  },
+  "n_wb_brisa": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Brisa, the gale-warden of a windswept cliff-top town, a strong woman in her thirties, rust-orange hair cropped short and windblown, a determined face with mouth closed, a dark blue wind-cut coat with red trim and buckled straps, leather gloves, a brass spyglass on her belt, sturdy trousers and tall boots"
+  },
+  "n_wb_marlo": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Marlo, a provisioner of a windswept cliff-top town, a broad cheerful man in his forties, rust-orange hair and a short beard, mouth closed with a slight smile, a blue padded vest over a cream shirt with pale gold trim, a coil of kite line and a small pack on his belt, sturdy trousers and boots"
+  },
+  "n_la_ansel": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Ansel, the watch-mother of a starlit mountain-top outpost, a composed woman in her sixties, long silver-white hair in a single braid, kind wise eyes, mouth closed, a dark blue high-collared coat with pale gold star-like embroidery on the cuffs and hem, a round brass lens on a chain at her neck, fitted trousers, tall soft boots"
+  },
+  "n_la_ilse": {
+   "rigType": "biped",
+   "rigModel": "v1.0",
+   "animations": [],
+   "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+   "faceLimit": 9000,
+   "prompt": "Ilse, a provisioner of a starlit mountain-top outpost, a practical woman in her forties, grey hair pinned up neatly, an attentive face with mouth closed, a grey wool coat with ochre trim and many pockets, a ledger tucked under her belt, fingerless gloves, fitted trousers and boots"
   }
  }
 }

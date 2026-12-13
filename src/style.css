@@ -4252,3 +4252,23 @@ body.no-weapon #skill-grid > .slot:not(.parry), body.no-weapon #abilities > .slo
 #boss-hall .rt-card { width: min(880px, 96vw); }
 #boss-hall td { vertical-align: top; padding: 6px 8px; }
 #boss-hall tr.past { opacity: 0.6; }
+
+/* (level 200) knocked out: the world in grey, a card with the countdown and what would help */
+body.is-down canvas { filter: grayscale(1) brightness(0.7); transition: filter 0.6s ease; }
+#down-screen { position: fixed; inset: 0; z-index: 55; display: grid; justify-items: center; align-items: start; padding-top: 16vh; pointer-events: none; }
+#down-screen.hidden { display: none; }
+#down-screen .ds-card { pointer-events: auto; min-width: 320px; max-width: 440px; padding: 22px 26px; border-radius: 10px; background: rgba(14, 14, 18, 0.86); border: 1px solid rgba(220, 220, 230, 0.18); color: #e6e6ea; text-align: center; }
+#down-screen h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: 0.02em; color: #f0f0f2; }
+#down-screen .ds-sub { margin: 0 0 4px; color: #b8b8c2; }
+#down-screen .ds-time { margin: 0 0 12px; font-size: 18px; color: #fff; font-variant-numeric: tabular-nums; }
+#down-screen .ds-tips { margin: 0 0 16px; padding: 0; list-style: none; text-align: left; font-size: 14px; color: #cfcfd8; }
+#down-screen .ds-tips li { margin: 6px 0; padding-left: 14px; position: relative; }
+#down-screen .ds-tips li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: #d8b860; }
+#down-screen .ds-go { padding: 8px 18px; border-radius: 6px; border: 1px solid #d8b860; background: #2a2416; color: #f4e2b0; cursor: pointer; font-size: 15px; }
+#down-screen .ds-go:hover, #down-screen .ds-go:focus-visible { background: #3a3220; outline: 2px solid #f4e2b0; outline-offset: 2px; }
+body.is-down #vignette, body.is-down #flash, body.is-down #slowtint { opacity: 0 !important; }
+body.is-down #world-ui { filter: grayscale(1); }
+
+/* (level 200) the Deep, Caelum and Lacuna off the road on the Votum map */
+.atlas-stage svg line.beyond { stroke-dasharray: 1.2 1.2; opacity: 0.7; }
+.at-region.at-beyond .at-med { border-color: rgba(190, 210, 255, 0.75); }

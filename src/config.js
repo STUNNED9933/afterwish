@@ -258,7 +258,8 @@ export const CONFIG = {
   RESPAWN_TIME: 25, // seconds before a killed enemy returns
   PORTAL_TIME: 0.9, // seconds you must stand in a portal before it takes you
   WANDER_RANGE: 4, // idle enemies drift this far from their spot
-  EXPLORE_RESPAWN_DELAY: 3, // seconds knocked out before you wake up in town
+  EXPLORE_RESPAWN_DELAY: 60, // seconds knocked out before you wake up in town (level 200: a minute, as in MapleStory; Return sooner)
+  REVIVE: { range: 2.5, time: 3, hp: 0.3 }, // (level 200) a friend standing this close this long raises you, with this much health
   TICKET_CHANCE: 0.06, // chance a kill in the wilds drops an arena ticket (big enemies always do)
   START_TICKETS: 0, // a new account starts with no shards: the road first, the Echo Ring once you have found some
 

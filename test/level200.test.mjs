@@ -87,5 +87,35 @@ ok(Math.abs(statFactor(autoStats(80, 'mage', 'leymage'), 80, 'mage', 'leymage') 
 }
 ok(CONFIG.CRIT_MULT === 1.35, "a crit: MapleStory's 35% on average, and Crit Damage on top");
 
+// (level 200) knocked out: a minute, a friend who stands over you raises you, Return goes home at once
+{
+  const w = new World({ seed: 31, mode: 'explore', save: geared('warrior', 45, 2) });
+  w.addHero(1, { save: geared('archer', 45, 2), name: 'Far', parry: 'standard' });
+  w.loadMap('greenwood', 'town');
+  for (const e of w.enemies) e.dead = true; w.enemies = [];
+  const lead = w.heroes[0], friend = w.heroByPid(1), p = lead.player;
+  const stepN = (n) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
+  w.use(lead); w.takeDamage(1e9, null); w.use(lead);
+  friend.player.x = p.x + 20; friend.player.z = p.z;
+  stepN(60 * 5);
+  ok(p.dead, 'a hero knocked out stays down while no friend is near', String(p.dead));
+  friend.player.x = p.x + 1; friend.player.z = p.z; friend.player.moveTarget = null;
+  stepN(Math.round(60 * (CONFIG.REVIVE.time + 0.3)));
+  ok(!p.dead && Math.abs(p.hp - Math.round(p.stats.maxHp * CONFIG.REVIVE.hp)) <= p.stats.maxHp * 0.05 && w.map.id === 'greenwood', 'a friend standing over them for a few seconds raises them where they fell, with some health', `${p.dead} ${p.hp}/${p.stats.maxHp}`);
+  ok(CONFIG.EXPLORE_RESPAWN_DELAY === 60, 'the wait is a minute');
+}
+{
+  const w = new World({ seed: 32, mode: 'explore', save: geared('warrior', 45, 2) });
+  w.loadMap('greenwood', 'town');
+  for (const e of w.enemies) e.dead = true; w.enemies = [];
+  const p = w.player;
+  w.takeDamage(1e9, null);
+  for (let i = 0; i < 60 * 5; i++) w.step(CONFIG.TICK);
+  const still = p.dead && w.map.id === 'greenwood';
+  w.command({ type: 'wakeTown' });
+  for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  ok(still && !p.dead && w.map.id !== 'greenwood', 'alone: still down after five seconds; Return wakes them in town at once', `${still} ${p.dead} ${w.map.id}`);
+}
+
 console.log(`level200: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

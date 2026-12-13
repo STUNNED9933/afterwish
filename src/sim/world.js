@@ -1493,7 +1493,8 @@ export class World {
       if (this.trial && TRIAL_LOCKED.has(c.type)) continue; // the week fixes gear and build
       // Inventory commands work even while dead or between waves.
       if (ETERNAL_LOCKED.has(c.type) && p.equipped[c.slot] && p.equipped[c.slot].eternal) continue; // (0.71) an Eternal grows only by Feeding
-      if (c.type === 'equip') this.equip(c.index);
+      if (c.type === 'wakeTown') { if (p.dead && this.mode === 'explore') this.respawnT = Math.min(this.respawnT, 0); } // (level 200) the knocked-out screen's Return
+      else if (c.type === 'equip') this.equip(c.index);
       else if (c.type === 'unequip') this.unequip(c.slot); // (1.102)
       else if (c.type === 'wearEternal') this.wearEternal(c.slot);
       else if (c.type === 'stowEternal') this.stowEternal(c.slot);
@@ -6311,7 +6312,8 @@ export class World {
       p.spin = null;
       if (this.mode === 'explore') {
         // Out in the wilds you are only knocked out: you wake up in town (in a party, at the map's entrance).
-        this.respawnT = CONFIG.EXPLORE_RESPAWN_DELAY * (this.party ? 2 : 1);
+        this.respawnT = CONFIG.EXPLORE_RESPAWN_DELAY; // (level 200) a minute: a friend standing by can raise you (CONFIG.REVIVE), or Return
+        p.reviveT = 0;
         this.emit('playerDown', { x: p.x, z: p.z, foe: this.fellTo(p, src) });
         if (p.streak > 0 && this.worldTier() !== NIGHTMARE_TIER) {
           // (1.9.50) not in Nightmare: it is there to push your limits, so a knock-out keeps every stack
@@ -17331,6 +17333,16 @@ inTown() {
       const p = this.player;
       if (p.dead) {
         this.respawnT -= dt;
+        // (level 200) a friend who stands over you for a few seconds raises you where you fell
+        const R = CONFIG.REVIVE, by = this.mode === 'explore' && this.mates(h).find((x) => x !== h && !x.player.dead && dist(x.player.x, x.player.z, p.x, p.z) <= R.range);
+        p.reviveT = by ? (p.reviveT || 0) + dt : 0;
+        if (by && p.reviveT >= R.time) {
+          p.dead = false; p.reviveT = 0; this.respawnT = 0;
+          p.hp = Math.round(p.stats.maxHp * R.hp);
+          p.arriveT = ARRIVE.max; p.arriveAt = this.time; // a moment to stand up in
+          this.emit('revived', { by: this.heroes.indexOf(by), x: p.x, z: p.z });
+          continue;
+        }
         if (this.respawnT <= 0 && !teamDown(h)) {
           // Back on your feet at the map's entrance, next to the way you came in.
           p.dead = false;

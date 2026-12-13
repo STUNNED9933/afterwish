@@ -47,6 +47,8 @@ import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
 import { ENLIGHTEN, enlightOf, nextEnlighten, enlightWhy, job3Owed } from './sim/enlight.js'; // (1.98) the Third Job's trial
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
+import { BOSS_CP } from './sim/bosscp.js';
+import { LEVELS_200 } from './sim/levels200.js'; // (level 200) the Deep, Caelum and Lacuna on the Votum map // (level 200) the knocked-out screen says what a boss asks
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
@@ -2025,8 +2027,26 @@ function start(hot = {}) {
         tips.set(rid, `<b class="at-tn">${esc(R.name)}</b><div class="at-tl">${band ? `Levels ${band[0]} to ${band[1]}` : ''}</div><div class="at-tb">${esc(R.land)}</div>${found ? '' : '<div class="at-tnote hard">You have not been there yet.</div>'}${n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} there</div>` : ''}<div class="at-ta">Click to open its map.</div>`);
         return `<button type="button" class="at-region${here ? ' here' : ''}${found ? '' : ' unfound'}${fits ? ' fit' : ''}" data-rg="${rid}" style="${pct(R.at)}"><span class="at-med"><img alt="" draggable="false" src="art/${R.art}.webp"></span><b>${esc(R.name)}</b><small>${band ? `Lv ${band[0]} to ${band[1]}` : ''}${found && lg.length ? ` · ${(p.regionsDone || []).includes(rid) ? 'log ✓' : `log ${lg.filter((x) => x.done).length}/${lg.length}`}` : ''}</small>${quest ? '<i class="at-q" title="One of your quests needs you here">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${here ? '<i class="at-you">You</i>' : ''}</button>`;
       }).join('');
-      box.innerHTML = `<div class="atlas-bar"><b>Votum</b><span>The mountain road, from Haven up to where the star fell</span></div>`
-        + `<div class="atlas-stage world"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${meds}</div>`;
+      // (level 200) and the places off the road: the Deep under Haven, Lacuna through the crack past the Starfall,
+      // Caelum above Stormspire; each opens its own tab of the Waygate once it is open to this hero
+      const card = $('travel-list').parentElement;
+      const BEYOND = [
+        ['deep', 'The Deep', 'land_deep_ash', [32, 53], 'greenwood', 'Under Haven: five Depths, each asking more Ember', ['deep6', 'deep10']],
+        ['caelum', 'Caelum', 'land_skyroad', [93, 12], 'stormspire', 'The sky above the mountain: four Granted', ['skyroad', 'zenith']],
+        ['lacuna', 'Lacuna', 'land_glade', [55, 14], 'starfall', 'Through the crack past the Starfall: Chapter 2', ['glade', 'holding']],
+      ];
+      let beyondLines = '';
+      const beyond = BEYOND.map(([tab, name, art, at, from, land, [a, b]]) => {
+        const tabHere = !!card.querySelector(`[data-region="${tab}"]:not(.travel-tab)`); // its tab at this gate
+        const open = tabHere || (tab === 'deep' ? !!(p.rebirth && p.rebirth.deepMax >= 6) : tab === 'caelum' ? CAELUM.ids.some((id) => world.caelumOpen(id)) : !!(world.questState('l_wake') || (p.visited || []).includes('glade')));
+        const lo = LEVELS_200[a], hi = Math.min(CONFIG.MAX_LEVEL, LEVELS_200[b] + 4), here = regionOfMap(world.map.id) === tab;
+        const fits = p.level >= lo - 2 && p.level <= hi;
+        beyondLines += `<line class="beyond" x1="${REGIONS[from].at[0]}" y1="${REGIONS[from].at[1]}" x2="${at[0]}" y2="${at[1]}"/>`;
+        tips.set('tab:' + tab, `<b class="at-tn">${esc(name)}</b><div class="at-tl">Levels ${lo} to ${hi}</div><div class="at-tb">${esc(land)}</div>${tabHere ? '<div class="at-tnote">Click to see its maps</div>' : open ? '<div class="at-tnote">Its maps are a tab of the Waygate</div>' : '<div class="at-tnote hard">Not open to you yet: the story leads there</div>'}`);
+        return `<button type="button" class="at-region at-beyond${here ? ' here' : ''}${open ? '' : ' unfound'}${fits ? ' fit' : ''}" data-tab="${tab}" aria-disabled="${!tabHere}" style="${pct(at)}"><span class="at-med"><img alt="" draggable="false" src="art/${art}.webp"></span><b>${esc(name)}</b><small>Lv ${lo} to ${hi}</small>${here ? '<i class="at-you">You</i>' : ''}</button>`;
+      }).join('');
+      box.innerHTML = `<div class="atlas-bar"><b>Votum</b><span>The mountain road, from Haven up to where the star fell, and what lies under and beyond it</span></div>`
+        + `<div class="atlas-stage world"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${beyondLines}</svg>${meds}${beyond}</div>`;
     } else {
       const rid = atlasRegion, R = REGIONS[rid], band = regionBand(rid), L = regionLinks(rid);
       const st = {};
@@ -2052,6 +2072,8 @@ function start(hot = {}) {
         + atlasLog(rid);
     }
     box.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-tab]'); // (level 200) the Deep, Caelum, Lacuna: their own tab
+      if (t) { if (t.getAttribute('aria-disabled') !== 'true') { tooltip.hide(); travelTab = t.dataset.tab; travelTabAt = `${world.map.id}|${travelStone}`; applyTravelTabs(); } return; }
       const r = e.target.closest('[data-rg]');
       if (r) { atlasRegion = r.dataset.rg || null; tooltip.hide(); return renderTravel(); }
       const d = e.target.closest('.at-dot');
@@ -2060,7 +2082,7 @@ function start(hot = {}) {
       setMode('play');
       applyNow({ type: 'travel', to: d.dataset.at });
     });
-    const tipFor = (e) => { const t = e.target.closest('.at-dot, .at-region'); const h = t && tips.get(t.dataset.at || t.dataset.rg); if (h) tooltip.show(h, t.querySelector('.at-pip, .at-med') || t); };
+    const tipFor = (e) => { const t = e.target.closest('.at-dot, .at-region'); const h = t && tips.get(t.dataset.at || t.dataset.rg || (t.dataset.tab && 'tab:' + t.dataset.tab)); if (h) tooltip.show(h, t.querySelector('.at-pip, .at-med') || t); };
     box.addEventListener('mouseover', tipFor);
     box.addEventListener('focusin', tipFor);
     box.addEventListener('mouseout', (e) => { if (e.target.closest('.at-dot, .at-region')) tooltip.hide(); });
@@ -11095,7 +11117,10 @@ function start(hot = {}) {
         caseNote('fall', ev.foe);
         sfx.defeat();
         persist();
-        hud.banner('Knocked out', world.party || (net && net.role === 'client') ? 'Back on your feet at the entrance soon, unless the whole party falls' : 'You wake up in town');
+        downFoe = ev.foe || null; downTipsFor = null; // (level 200) the grey screen (downScreen) says the rest
+        break;
+      case 'revived':
+        hud.feedText(ev.by >= 0 && world.heroes[ev.by] && world.heroes[ev.by] !== world.cur ? 'A friend raised you. Back in the fight.' : 'Back on your feet.');
         break;
       case 'ticket':
         sfx.pickup(4);
@@ -11327,9 +11352,55 @@ function start(hot = {}) {
       }
     }
   }
+  /**
+   * (level 200) Knocked out: the world goes grey, a minute counts down, and a friend who stands over you raises you
+   * (CONFIG.REVIVE); Return takes you to town at once. Below it, what would make the hero stronger, from their own state.
+   */
+  let downEl = null, downFoe = null, downTipsFor = null;
+  function strongerTips() {
+    const p = world.player, t = [];
+    const foeQ = downFoe && QUEST_IDS.find((id) => QUESTS[id].goal && QUESTS[id].goal.boss === downFoe && BOSS_CP[id]);
+    if (foeQ) {
+      const cp = measureCp();
+      if (cp && cp < BOSS_CP[foeQ]) t.push(`${ENEMIES[downFoe] ? ENEMIES[downFoe].name : 'This boss'} asks for about <b>${fmtCp(BOSS_CP[foeQ])}</b> Combat Power; you have <b>${fmtCp(cp)}</b>.`);
+    }
+    if (p.ap && p.ap.free > 0) t.push(`You have <b>${p.ap.free}</b> Ability Points to place (Stats).`);
+    const hy = p.level > CONFIG.ENDGAME_LEVEL ? hyperFree(p.level, p.hyper) : 0;
+    if (hy > 0) t.push(`You have <b>${hy}</b> Hyper Stat points to spend.`);
+    if (p.spec && world.talentPoints() > 0) t.push('You have talent points to spend.');
+    const worn = Object.values(p.equipped || {}).filter(Boolean);
+    const low = worn.length ? Math.min(...worn.map((it) => it.plus || 0)) : 0;
+    if (worn.length < 5) t.push('Fill every gear slot: an empty one is a lot of power missing.');
+    else if (low < 10) t.push(`Upgrade your gear: your weakest piece is <b>+${low}</b>.`);
+    if (p.level >= CONFIG.ENDGAME_LEVEL) t.push('The Boss Hall (<b>K</b>) gives Immortal Fragments every day, Eternal Fragments every week.');
+    else t.push('A level or two more, or a friend at your side, makes a big difference.');
+    return t.slice(0, 3);
+  }
+  function fmtCp(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)); }
+  function downScreen() {
+    const p = world && world.player;
+    const on = !!(mode === 'play' && p && p.dead && world.mode === 'explore' && !world.trial);
+    document.body.classList.toggle('is-down', on);
+    if (!on) { if (downEl) downEl.classList.add('hidden'); downTipsFor = null; return; }
+    if (!downEl) {
+      downEl = document.createElement('div');
+      downEl.id = 'down-screen';
+      downEl.innerHTML = '<div class="ds-card"><h2>Knocked out</h2><p class="ds-sub"></p><p class="ds-time"></p><ul class="ds-tips"></ul><button type="button" class="ds-go">Return to town</button></div>';
+      downEl.querySelector('.ds-go').addEventListener('click', () => applyNow({ type: 'wakeTown' }));
+      document.body.appendChild(downEl);
+    }
+    downEl.classList.remove('hidden');
+    const friends = world.mates ? world.mates(world.cur).filter((h) => h !== world.cur && !h.player.dead).length : 0;
+    const raising = (p.reviveT || 0) > 0;
+    downEl.querySelector('.ds-sub').textContent = raising ? 'A friend is raising you...' : friends ? 'A friend who stands over you can raise you.' : 'Rest a moment, or go back to town now.';
+    downEl.querySelector('.ds-time').textContent = `Back in town in ${Math.max(0, Math.ceil(world.respawnT || 0))} s`;
+    if (downTipsFor !== p) { downTipsFor = p; downEl.querySelector('.ds-tips').innerHTML = strongerTips().map((x) => `<li>${x}</li>`).join(''); }
+  }
+
   function frame(now) {
     requestAnimationFrame(frame);
     layoutOverlays(now);
+    downScreen();
     const jsStart = performance.now();
     if (world) world.festForce = festForce; // (1.9.4) ?fest=1 shows the festival whatever the date (for testing)
     renderer.festForce = festForce;

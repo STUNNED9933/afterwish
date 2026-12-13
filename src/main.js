@@ -4725,7 +4725,8 @@ function start(hot = {}) {
     const p = world.player;
     const panel = $('rebirth-panel');
     const rb = p.rebirth;
-    const show = !world.trial && (p.level >= CONFIG.ENDGAME_LEVEL || (rb && rb.n > 0));
+    const show = false; // (level 200) rebirth is gone: the panel never shows (its code stays until the conversion is live, then goes)
+    void rb;
     panel.classList.toggle('hidden', !show);
     if (!show) return;
     const block = rebirthBlock(p);

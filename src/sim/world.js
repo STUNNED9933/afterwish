@@ -1918,8 +1918,8 @@ export class World {
         case 'ringOn':
           if (this.ring) this.ring.hold = false;
           break;
-        case 'rebirth':
-          this.rebirth(c.heirloom || null);
+        case 'rebirth': // (level 200) gone
+          void this;
           break;
         case 'unwish':
           this.unwish(c.choice);
@@ -1939,9 +1939,7 @@ export class World {
         case 'metTomas':
           this.player.tomasMet = true;
           break;
-        case 'rebirthPerk':
-          this.buyPerk(c.id, c.n); // (0.71.7) Shift: up to 10 at once
-          break;
+        case 'rebirthPerk': break; // (level 200) gone with rebirth
         case 'hyperSpend': this.hyperSpend(c.stat); break; // (level 200)
         case 'hyperReset': this.hyperReset(); break;
         case 'wishSpend': break; // (level 200) Wishborne is gone
@@ -5800,14 +5798,13 @@ export class World {
     if (this.questState('deep1') || this.questOpen('deep1')) return null;
     if (this.actThreeReady(p)) return p.level < QUESTS.deep1.level ? 'level' : null;
     if (!(p.endings && p.endings.self > 0)) return 'unwish';
-    if (!(p.rebirth && p.rebirth.n >= 1)) return 'rebirth';
     if (p.level < QUESTS.deep1.level) return 'level';
     return null;
   }
 
   /** (0.70.5) Has this hero (or any class of the account) seen the Unwish and begun again once? */
   actThreeReady(p = this.player) {
-    if (p.endings && p.endings.self > 0 && p.rebirth && p.rebirth.n >= 1) return true;
+    if (p.endings && p.endings.self > 0 && p.level >= CONFIG.ENDGAME_LEVEL) return true; // (level 200) the Unwish seen and level 100: no rebirth asked
     return !!(p.lives && Object.values(p.lives).some((l) => l && l.act3));
   }
 
@@ -7383,7 +7380,7 @@ export class World {
     if (q.needKin && !this.player.wishkin) return false;
     if (q.perTier && this.questTiersDone(id).includes(this.heroReach())) return false; // (0.58) once at each step past The Unmade (1.89: it was each World Tier), each life
     if (q.act3) {
-      // Act III (0.54): after the Unwish ending, and at least one rebirth; level 100 every life.
+      // Act III (0.54): after the Unwish ending, at level 100 ((level 200) it asked for a rebirth too: there are none now).
       // (0.70.5) Or once any class of the account has done both: the next class goes straight on.
       const p = this.player;
       if (!this.actThreeReady(p) || p.level < q.level) return false;
@@ -8027,7 +8024,10 @@ export class World {
 
   /** This hero's Ember (0.54). */
   ember(p = this.player) {
-    return emberOf(p.rebirth) + (p.headStart || 0); // (0.63) plus the head start from the account's other classes
+    // (level 200) Ember came from rebirths, and rebirth is gone. Until the Deep is placed at levels 180 to 200 (stage 2 of
+    // docs/design/level200-build.md) a hero's Ember follows their level: 15 at 100 (Depth VI), 50 at 125 (VII), 85 at
+    // 150 (VIII), 120 at 175 (IX), 155 at 200 (X).
+    return p.level >= CONFIG.ENDGAME_LEVEL ? Math.round(15 + 1.4 * (p.level - CONFIG.ENDGAME_LEVEL)) : 0;
   }
 
   /** (0.63) Mastery: the account's Primordials beaten class by class, Animus, the Ember head start. */
@@ -12666,7 +12666,8 @@ export class World {
   ngLevel() {
     if (this.fixNg != null) return this.fixNg; // (1.87) a shared road map's, as the server keyed it
     const p = this.heroes[0] ? this.heroes[0].player : this.player;
-    return (p && p.rebirth && p.rebirth.ng) || 0;
+    void p;
+    return 0; // (level 200) New Game+ went with rebirth
   }
 
   /** Starmarks the hero would get for a rebirth now. */

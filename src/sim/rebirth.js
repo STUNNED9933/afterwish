@@ -176,16 +176,19 @@ export function starmarksForGear(given) {
 
 /** Why this hero cannot be reborn yet, or null if they can. */
 export function rebirthBlock(p) {
+  if (p) return 'gone'; // (level 200) there is no rebirth any more
   if (p.level < REBIRTH.level) return `Reach level ${REBIRTH.level} first.`;
   if (!((p.bossKills && p.bossKills[REBIRTH.boss]) > 0)) return 'Beat The Unmade first.';
   return null;
 }
 
-export const perkRank = (rb, id) => (rb && rb.perks && rb.perks[id]) || 0;
+// (level 200) rebirth is gone: no perk counts any more (the conversion moved Deep Pockets into bag slots and paid the
+// Starborn Legacy for the rest: sim/convert200.js)
+export const perkRank = () => 0;
 
 /** EXP multiplier from Quick Study and the account's rebirths. */
-export function expMult(rb, acctRebirths = 0) {
-  return 1 + 0.1 * perkRank(rb, 'study') + Math.min(REBIRTH.acctExpMax, REBIRTH.acctExp * Math.max(0, acctRebirths || 0));
+export function expMult() {
+  return 1; // (level 200) Quick Study and the account's rebirths no longer add EXP: there are no rebirths
 }
 
 /**

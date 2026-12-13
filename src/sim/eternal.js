@@ -18,6 +18,7 @@ export const ETERNAL = {
   slotsAt: [1, 6, 12, 20, 30], // the levels that open a passive slot (one at level 1)
   statPerLevel: 0.02, // +2% to every stat a level, on top of what it rolled (+58% at 30)
   potencyPerLevel: 0.025, // and +2.5% to its passives (+72.5% at 30)
+  copyShare: 0.25, // (level 200) the same passive on a second piece adds this share of its own (the strongest counts in full)
   /** Experience from one level to the next: 54 at 1, 750 at 10, 4,520 at 29. */
   xpFor: (level) => 50 * level + 4 * level * level,
   // What Feeding gives
@@ -51,16 +52,18 @@ const NAMES = {
  * number and {o} the one for everything else, worked out, in the text.
  */
 export const OTHER_SHARE = 1; // (1.9.37) full strength on everything (was half off bosses)
+// (level 200) a quarter to a fifth of what they were, and they add to one bonus (world.js) where they multiplied each
+// other: a full set at level 30 adds about +100% on a boss in a fight that meets most of their conditions.
 export const ETERNAL_PASSIVES = {
-  colossus: { name: 'Colossus Breaker', range: [0.25, 0.4], pct: true, desc: 'You deal {v} more damage.' },
-  sunder: { name: 'Sunder', range: [0.005, 0.008], pct: true, dec: 1, all: true, desc: 'Each of your hits makes the enemy take {v} more from you, stacking up to 30 times (for 8 s after your last hit).' },
-  focus: { name: 'Fixed Gaze', range: [0.02, 0.03], pct: true, dec: 1, all: true, desc: 'Each hit on the same enemy deals {v} more than the last, up to 30 hits. Hitting another starts again.' },
-  titanfall: { name: 'Titanfall', range: [2, 3], pct: true, desc: 'Your hits deal an extra {v} of your attack damage (at most 4 times a second).' },
-  openwound: { name: 'Open Wound', range: [0.5, 0.8], pct: true, desc: 'Your critical hits deal {v} more.' },
-  relentless: { name: 'Relentless', range: [0.04, 0.06], pct: true, dec: 1, desc: 'For every tenth of its health an enemy has lost, you deal {v} more to it: up to ten times that near the end.' },
-  guardbreak: { name: 'Guardbreaker', range: [0.5, 0.8], pct: true, desc: 'An enemy that is stunned or slowed takes {v} more from you. (The passing slow of a class skill or of your subclass\'s Z X C skills does not count.)' },
-  duelist: { name: 'Duelist', range: [0.25, 0.35], pct: true, all: true, desc: 'You deal {v} more to an enemy with no other within 12 m of you. A boss counts as alone with only its lesser enemies around.' },
-  deathmark: { name: 'Death Mark', range: [3, 5], pct: true, desc: 'Every 8 seconds, your next hit deals {v} more.' },
+  colossus: { name: 'Colossus Breaker', range: [0.06, 0.1], pct: true, desc: 'You deal {v} more damage.' },
+  sunder: { name: 'Sunder', range: [0.0012, 0.002], pct: true, dec: 1, all: true, desc: 'Each of your hits makes the enemy take {v} more from you, stacking up to 30 times (for 8 s after your last hit).' },
+  focus: { name: 'Fixed Gaze', range: [0.004, 0.006], pct: true, dec: 1, all: true, desc: 'Each hit on the same enemy deals {v} more than the last, up to 30 hits. Hitting another starts again.' },
+  titanfall: { name: 'Titanfall', range: [0.4, 0.6], pct: true, desc: 'Your hits deal an extra {v} of your attack damage (at most 4 times a second).' },
+  openwound: { name: 'Open Wound', range: [0.12, 0.2], pct: true, desc: 'Your critical hits deal {v} more.' },
+  relentless: { name: 'Relentless', range: [0.01, 0.015], pct: true, dec: 1, desc: 'For every tenth of its health an enemy has lost, you deal {v} more to it: up to ten times that near the end.' },
+  guardbreak: { name: 'Guardbreaker', range: [0.1, 0.16], pct: true, desc: 'An enemy that is stunned or slowed takes {v} more from you. (The passing slow of a class skill or of your subclass\'s Z X C skills does not count.)' },
+  duelist: { name: 'Duelist', range: [0.06, 0.09], pct: true, all: true, desc: 'You deal {v} more to an enemy with no other within 12 m of you. A boss counts as alone with only its lesser enemies around.' },
+  deathmark: { name: 'Death Mark', range: [0.6, 1], pct: true, desc: 'Every 8 seconds, your next hit deals {v} more.' },
 };
 export const ETERNAL_KEYS = Object.keys(ETERNAL_PASSIVES);
 
@@ -215,11 +218,19 @@ export const eternalMissing = (p) => SLOTS.filter((s) => !eternalsOwned(p)[s]);
 
 /** The passives of every Eternal worn, added up by key. */
 export function eternalMods(equipped) {
-  const out = {};
+  // (level 200) a passive counts once, at its strongest; the same one on another piece adds a quarter of its own.
+  // Ko Ko, 13 December 2026: "eternals passive may be too strong" (a full set of 25 passives, each multiplying the rest,
+  // hit about a thousand times an Immortal +10 set); he chose to rework them, each "unique but also give dmg bonus".
+  const all = {};
   for (const slot of SLOTS) {
     const it = equipped && equipped[slot];
     if (!it || !it.eternal) continue;
-    for (const p of it.passives || []) out[p.key] = (out[p.key] || 0) + passiveValue(p, it);
+    for (const p of it.passives || []) (all[p.key] = all[p.key] || []).push(passiveValue(p, it));
+  }
+  const out = {};
+  for (const k in all) {
+    const v = all[k].sort((a, b) => b - a);
+    out[k] = v[0] + ETERNAL.copyShare * v.slice(1).reduce((a, b) => a + b, 0);
   }
   return out;
 }
@@ -232,4 +243,16 @@ export function cleanEternals(raw) {
     out[slot] = it && it.eternal && it.slot === slot ? it : null;
   }
   return out;
+}
+
+/**
+ * (level 200) What a set's passives add in an ordinary boss fight, for Combat Power (power.js): each at the share of
+ * its condition a fight usually meets (stacks half built, half the enemy's health gone, a crit as often as you crit).
+ */
+export const TYPICAL = { colossus: 1, sunder: 15, focus: 15, relentless: 5, guardbreak: 0.4, duelist: 0.7, deathmark: 0.08, titanfall: 0.3 };
+export function eternalTypical(ev, crit = 0) {
+  if (!ev) return 0;
+  let b = 0;
+  for (const k in ev) b += k === 'openwound' ? ev[k] * Math.min(1, crit / 100) : ev[k] * (TYPICAL[k] || 0);
+  return b;
 }

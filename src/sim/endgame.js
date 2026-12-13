@@ -243,6 +243,11 @@ export const CAELUM = {
   },
   ids: ['skyroad', 'answers', 'wants', 'zenith'],
   hard: { hp: 1.5, dmg: 1.2 }, // (0.70) every map, on top of its own: the borrowed skills (beat the Quiet first) came with a price
+  // (level 200) every enemy in Caelum at a twelfth of the health: it was sized for Eternal gear about a thousand times an
+  // Immortal +10 set; now a set at level 30 is 2.5 times one. The first Granted asks about what an Immortal +10 hero has,
+  // the Zenith's what a full Eternal 30 set does. (Essence for damage counts against the Zenith as it is now: zenithHp.)
+  tone: 1 / 12,
+  toneDmg: 1 / 25, // and its blows a twenty-fifth: an Eternal hero has about a twenty-fifth of the health it had
   bossHp: 50, // (0.71) the Granted themselves: a hundred bars (they let Eternal gear fall); (0.74) halved, 50 times the health
   bossBars: 100,
   // (0.71.1) ...and paid for it: 20x the gold, twice the hoard, a better best piece, a sure Immortal, 3x keys and shards

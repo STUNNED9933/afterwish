@@ -6,6 +6,8 @@
 //   Combat Power = Might^0.85 x Resolve^0.15: mostly how hard you hit, with toughness
 //   counting too. Tanks shine in their own rating, Resolve.
 import { CONFIG } from './config.js';
+import { eternalTypical } from './sim/eternal.js'; // (level 200)
+import { eternalShare, ETERNAL_POWER } from './sim/balance.js';
 
 // How each subclass's trait shows up in the two ratings (on top of the stats it changes).
 // Tanky traits count toward Resolve, damage traits toward Might.
@@ -66,7 +68,13 @@ export function ratings(world) {
   const [tm, tr] = (p.spec && TRAIT[p.spec]) || [1, 1];
   let imm = 1;
   for (const slot in p.equipped) if (p.equipped[slot] && p.equipped[slot].effect) imm *= 1.05; // Immortal effects
-  const might = Math.round(offense * 16 * tm * imm * (CLASS_MIGHT[world.cls] || 1));
+  // (level 200) what the stats leave out and the damage has: the Eternal passives at a fight's usual share, the subclass's
+  // Eternal power (balance.js, as its levels grow), and Hyper Stats' Damage (and half its Boss Damage)
+  const eter = 1 + eternalTypical(m.eternal, s.crit || 0);
+  const eshare = world.trial ? 0 : eternalShare(p.equipped);
+  const epow = p.spec && eshare > 0 ? 1 + ((ETERNAL_POWER[p.spec] || 1) - 1) * Math.min(1, eshare) : 1;
+  const hyper = 1 + (m.hyperDmg || 0) + 0.5 * (m.bossDmg || 0);
+  const might = Math.round(offense * 16 * tm * imm * (CLASS_MIGHT[world.cls] || 1) * eter * epow * hyper);
   const resolve = Math.round((ehp / 2) * tr * imm);
   // Combat Power leans toward Might (how fast you clear things); Resolve still counts,
   // and tanks show it off in their own Resolve rating.

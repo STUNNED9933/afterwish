@@ -615,7 +615,7 @@ function nominalStat(item, key) {
  * (0.75) Eternal lines: even the lowest roll is ETERNAL_LINE (10) times the best a fully made Immortal
  * line can be (the top of its roll, +10 at the blacksmith and five stars). The best roll is about 11.7 times.
  */
-export const ETERNAL_LINE = 10;
+export const ETERNAL_LINE = 0.45; // (level 200) it was 10: an Eternal 30 set carries about 1.6x an Immortal +10 set's attack (passives and its level do the rest)
 export function eternalLineMult() {
   // (1.90) measured against an Immortal at +10, as it always was: the Anvil going on to +20 does not remake Eternal gear
   const maxedTop = RARITIES[IMMORTAL].mult * (1 + ROLL_SPREAD) * (1 + PLUS_BONUS * 10) * (1 + STAR_BONUS * MAX_STARS);

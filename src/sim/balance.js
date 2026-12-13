@@ -1,3 +1,4 @@
+import { dExp, dLog2 } from './dmath.js'; // (level 200) bookPower's blend
 // Class power (0.51): the last step of balancing, one damage multiplier per base class and one per
 // subclass (a subclass's stacks on its class's). It scales everything the hero deals: abilities, basic
 // attacks, burns, bleeds and procs. Tuned on the boss bench (late game: level 100, Immortals +10 with 5
@@ -19,11 +20,11 @@ export const POWER = {
     // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1);
     // (1.14.2) with the damage talents, all eight even at about 52k (bench MID=1); (1.16.24) evened for an average player
     // instead (AVG=1 MID=1: about 46k), so the hard-to-play kits are not punished for their ceiling
-    spec: { berserker: 1.218, bulwark: 2.18, sharpshooter: 1.737, windrunner: 0.962, assassin: 0.902, shadowdancer: 0.484, pyromancer: 1.245, frostbinder: 0.698, samurai: 0.462, grovekeeper: 0.466, leymage: 1.456, corsair: 0.365 }, // (1.31) the new four, set to about 46k too
+    spec: { berserker: 1.278, bulwark: 1.374, samurai: 0.587, sharpshooter: 0.506, windrunner: 1.057, grovekeeper: 0.392, assassin: 0.378, shadowdancer: 0.391, corsair: 0.201, pyromancer: 0.896, frostbinder: 0.827, leymage: 1.33 }, // (1.31) the new four, set to about 46k too
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
-    spec: { berserker: 1.58, bulwark: 1.1, sharpshooter: 0.61, windrunner: 0.645, assassin: 1.8, shadowdancer: 0.98, pyromancer: 1.29, frostbinder: 1.54, samurai: 0.822, grovekeeper: 0.736, leymage: 2.51, corsair: 0.727 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
+    spec: { berserker: 0.61, bulwark: 0.834, samurai: 0.465, sharpshooter: 0.564, windrunner: 0.235, grovekeeper: 0.419, assassin: 0.762, shadowdancer: 0.226, corsair: 0.915, pyromancer: 1.46, frostbinder: 1.002, leymage: 3.935 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
   },
 };
 
@@ -34,7 +35,7 @@ export const POWER = {
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
 // (1.32) each times what holds it where it was under the skills' own floors (ETERNAL=1 AVG=1, before and after, with SHARE_CURVE in)
-export const ETERNAL_POWER = { berserker: 4.15, bulwark: 1.433, sharpshooter: 27.867, windrunner: 5.396, assassin: 10.232, shadowdancer: 3.211, pyromancer: 1.588, frostbinder: 3.873, samurai: 4.332, grovekeeper: 3.434, leymage: 3.695, corsair: 4.165 }; // (1.31)
+export const ETERNAL_POWER = { berserker: 2.012, bulwark: 1.189, samurai: 1.902, sharpshooter: 0.975, windrunner: 2.08, grovekeeper: 0.946, assassin: 0.902, shadowdancer: 1.974, corsair: 0.548, pyromancer: 0.79, frostbinder: 1.623, leymage: 0.652 }; // (1.31)
 
 /**
  * (1.32) Skills have floors of their own now (CONFIG.CD_SHARE): past about 150 haste a skill comes back less often and
@@ -97,12 +98,13 @@ export const earlyFactor = (spec, level) => (spec && EARLY_POWER[spec] ? 1 + (EA
  * when her dragon wakes (one Deadeye after Steady Breath that lands or goes wide), and no power on the shared skills
  * moves that; she has the middle of the others there.
  */
+// (level 200) fitted again (node test/book-fit.mjs) after gear was toned down and BOOK_HASTE re-anchored
 export const BOOK_POWER = {
-  early: { berserker: 1.61, bulwark: 0.56, samurai: 0.86, sharpshooter: 1.61, windrunner: 2.86, grovekeeper: 1.82, assassin: 1.77, shadowdancer: 1.51, corsair: 0.53, pyromancer: 2.89, frostbinder: 2.11, leymage: 1.23 },
-  mid: { berserker: 1.48, bulwark: 1.14, samurai: 0.62, sharpshooter: 12.57, windrunner: 3.18, grovekeeper: 1.11, assassin: 0.66, shadowdancer: 2.02, corsair: 0.52, pyromancer: 2.19, frostbinder: 1.14, leymage: 0.67 },
-  high: { berserker: 2.97, bulwark: 0.87, samurai: 1.47, sharpshooter: 11.34, windrunner: 5.99, grovekeeper: 4.32, assassin: 0.34, shadowdancer: 5.83, corsair: 1.9, pyromancer: 2.74, frostbinder: 3.8, leymage: 1.55 },
-  late: { berserker: 9.34, bulwark: 0.59, samurai: 1.42, sharpshooter: 9.23, windrunner: 7.29, grovekeeper: 3.19, assassin: 2.29, shadowdancer: 40, corsair: 2.33, pyromancer: 5.4, frostbinder: 2.29, leymage: 1.63 },
-  eternal: { berserker: 2.02, bulwark: 8.31, samurai: 3.69, sharpshooter: 3.35, windrunner: 4.48, grovekeeper: 4.37, assassin: 1.3, shadowdancer: 0.86, corsair: 3.35, pyromancer: 1.5, frostbinder: 9.61, leymage: 2.63 },
+  early: { berserker: 1.65, bulwark: 2.9, samurai: 3.88, sharpshooter: 1.82, windrunner: 1.61, grovekeeper: 1.16, assassin: 0.67, shadowdancer: 1.99, corsair: 0.3, pyromancer: 2.38, frostbinder: 5.32, leymage: 1.82 },
+  mid: { berserker: 1.6, bulwark: 5.06, samurai: 3.47, sharpshooter: 0.42, windrunner: 2.98, grovekeeper: 1.1, assassin: 1.41, shadowdancer: 1.68, corsair: 12.96, pyromancer: 14.09, frostbinder: 4.74, leymage: 2.98 },
+  high: { berserker: 1.96, bulwark: 32.98, samurai: 25.66, sharpshooter: 4.15, windrunner: 4.06, grovekeeper: 5.98, assassin: 1.84, shadowdancer: 1.89, corsair: 9.82, pyromancer: 32.64, frostbinder: 18.06, leymage: 4.42 },
+  late: { berserker: 6.71, bulwark: 29.25, samurai: 11.6, sharpshooter: 0.83, windrunner: 16.32, grovekeeper: 6.47, assassin: 0.33, shadowdancer: 3.29, corsair: 7.8, pyromancer: 7.8, frostbinder: 14.97, leymage: 0.88 },
+  eternal: { berserker: 0.7, bulwark: 0.58, samurai: 0.3, sharpshooter: 0.3, windrunner: 0.32, grovekeeper: 0.3, assassin: 1.56, shadowdancer: 1.51, corsair: 1.45, pyromancer: 3.57, frostbinder: 0.5, leymage: 0.3 },
 };
 /**
  * Up to level 75 the rung is the level's (early at 40 and below, mid at 75). From there to level 100 it climbs to the
@@ -111,13 +113,16 @@ export const BOOK_POWER = {
  * gear, not with the level. (By level alone, a level 100 hero in Epic gear had the top rung's power on a kit not yet
  * there: measured, the new skills doubled a Berserker's and a Shadowdancer's damage. This way: within a third.)
  */
-export const BOOK_HASTE = { high: 256, late: 1140 };
+export const BOOK_HASTE = { high: 150, late: 268 }; // (level 200) the haste those rungs carry now (it was 256 and 1,140: gear's haste toned down, and no longer raised by upgrades)
 export function bookPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   if (!spec) return classPower(cls, null, level, 0, 0);
   const B = BOOK_POWER, v = (k) => B[k][spec] ?? 1, H = BOOK_HASTE;
   const mix = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
   // at level 100: `high` up to the haste of Epic gear, `late` at the haste of Immortals +10, the line between
-  const top = mix(v('high'), v('late'), (haste - H.high) / (H.late - H.high));
+  // (level 200) on a log scale: the haste between the rungs is a narrow band now (150 to 268), and a straight line
+  // across it moved a kit by a fifth for a few points of haste
+  const kt = Math.min(1, Math.max(0, (haste - H.high) / (H.late - H.high)));
+  const top = v('high') * dExp(0.6931471805599453 * dLog2(v('late') / v('high')) * kt);
   const road = level <= 75 ? mix(v('early'), v('mid'), (level - 40) / 35) : mix(v('mid'), top, (level - 75) / 25);
   return road * (1 + (v('eternal') - 1) * Math.min(1, Math.max(0, eterShare)));
 }

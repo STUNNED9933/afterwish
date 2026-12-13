@@ -27,7 +27,7 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   const it = { rarity: 6, ilvl: 100, plus: 9 }, it2 = { rarity: 6, ilvl: 100, plus: 10 }, it3 = { rarity: 6, ilvl: 100, plus: 19 };
   const old = (n) => Math.round(25 * n * n * (1 + 6 * 0.25) * (1 + 0.1 * 99));
   ok(I.upgradeCost(it).gold === old(10) && I.upgradeCost(it2).gold > old(11) * 1.3 && I.upgradeCost(it3).gold > old(20) * 4, 'to +10 it costs what it did; tempering costs more again, steeply');
-  ok(near(I.eternalLineMult(), (10 * I.RARITIES[6].mult * (1 + I.ROLL_SPREAD) * 1.8 * (1 + I.STAR_BONUS * I.MAX_STARS)) / (1 - I.ROLL_SPREAD), 1e-6), 'Eternal lines are measured against an Immortal at +10, as they were');
+  ok(near(I.eternalLineMult(), (I.ETERNAL_LINE * I.RARITIES[6].mult * (1 + I.ROLL_SPREAD) * 1.8 * (1 + I.STAR_BONUS * I.MAX_STARS)) / (1 - I.ROLL_SPREAD), 1e-6), 'Eternal lines are measured against an Immortal at +10, as they were');
   ok(I.sandCost({ rarity: 0 }) === 1 && I.sandCost({ rarity: 2 }) === 1 && I.sandCost({ rarity: 3 }) === 2 && I.sandCost({ rarity: 4 }) === 4 && I.sandCost({ rarity: 5 }) === 6 && I.sandCost({ rarity: 6 }) === 8 && I.sandCost({ rarity: 6, eternal: true }) === 10, 'Sand a reroll: 1, 2, 4, 6, 8, and 10 for an Eternal');
   ok(I.sandFor(10) === 1 && I.sandFor(50) === 2 && I.sandFor(100) === 3 && I.sandFor(100, 4) === 6, 'stronger enemies and more perilous places leave more Sand');
   ok(I.MISC.sand && I.MISC.ward && FRIEND_CMDS.has('imprint') && FRIEND_CMDS.has('imprintScrap') && BREACH_SHOP_BY_ID.sand && BREACH_SHOP_BY_ID.ward, 'Sand and Wards are in the pouch and the Breach\'s exchange; the server world takes the Imprint commands');

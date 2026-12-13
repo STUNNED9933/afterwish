@@ -7185,7 +7185,7 @@ export class World {
   zenithHp() {
     const C = CAELUM.maps.zenith;
     const ng = this.mode === 'explore' && !this.trial ? this.ngLevel() : 0;
-    return ENEMIES.fiat.hp * enemyScale(CONFIG.ENDGAME_LEVEL).hp * (1 + 0.33 * ng) * TIERS[MAX_TIER].hp * C.hp * CAELUM.hard.hp * CAELUM.bossHp;
+    return ENEMIES.fiat.hp * enemyScale(CONFIG.ENDGAME_LEVEL).hp * (1 + 0.33 * ng) * TIERS[MAX_TIER].hp * C.hp * CAELUM.hard.hp * CAELUM.tone * CAELUM.bossHp; // (level 200) the Zenith's Granted as it is now
   }
   /** (1.9.29) Nightmare is fought alone: with someone else arriving, its bosses withdraw (they come back as tier V). */
   nightmareAlone() {
@@ -8088,11 +8088,12 @@ export class World {
     if (C) {
       // Caelum (0.64): tier V times the map's own; no Ember, an Animus instead (see hitPlayer)
       hp *= C.hp * CAELUM.hard.hp; // (0.70) and harder again, now that borrowed skills are earned before it
+      hp *= CAELUM.tone; // (level 200) a twelfth: it was sized for Eternal gear a thousand times an Immortal set
       if (e.def.boss && e.def.granted) {
         hp *= CAELUM.bossHp; // (0.71) a hundred lives deep
         e.bars = CAELUM.bossBars;
       }
-      dmg *= C.dmg * CAELUM.hard.dmg;
+      dmg *= C.dmg * CAELUM.hard.dmg; dmg *= CAELUM.toneDmg; // (level 200)
       exp *= C.exp;
       e.animusNeed = C.animus;
     }
@@ -14864,16 +14865,19 @@ export class World {
         dmg += extra;
       }
       const ev = im.eternal; // (0.71) Eternal passives; (0.75.1) all damage, full on a boss, OTHER_SHARE on the rest
-      if (ev) {
+      // (level 200) not again on a hit made from a share of one (a reaction, an echo, a copy): that hit had them already
+      if (ev && !opts.chainEcho && !opts.sigEcho && !opts.echo) {
         const boss = !!e.def.boss;
         const sh = 1; // (1.9.37) every passive at full strength on every enemy (was OTHER_SHARE off bosses)
         const hit = !opts.dot;
         const pid = this.cur.pid;
-        if (ev.colossus) dmg *= 1 + ev.colossus * sh;
+        // (level 200) every passive that applies adds to one bonus, taken once (they multiplied each other)
+        let eb = 0;
+        if (ev.colossus) eb += ev.colossus * sh;
         if (ev.sunder) {
           const st = (e.sund || (e.sund = {}))[pid] || (e.sund[pid] = { n: 0, t: 0 });
           if (st.t < this.time) st.n = 0; // 8 s since your last hit
-          dmg *= 1 + ev.sunder * st.n;
+          eb += ev.sunder * st.n;
           if (hit) {
             st.n = Math.min(30, st.n + 1); // (1.9.37) 30 on anything
             st.t = this.time + 8;
@@ -14881,18 +14885,19 @@ export class World {
         }
         if (ev.focus && hit) {
           if (p.focusId !== e.id) { p.focusId = e.id; p.focusN = 0; }
-          dmg *= 1 + ev.focus * (p.focusN || 0);
+          eb += ev.focus * (p.focusN || 0);
           p.focusN = Math.min(30, (p.focusN || 0) + 1); // (1.9.37) 30 on anything
         }
-        if (ev.openwound && crit) dmg *= 1 + ev.openwound * sh;
-        if (ev.relentless && e.maxHp > 0) dmg *= 1 + ev.relentless * sh * Math.min(10, Math.floor(10 * (1 - Math.max(0, e.hp) / e.maxHp)));
-        if (ev.guardbreak && (stunned || this.slowedHard(e))) dmg *= 1 + ev.guardbreak * sh; // (1.35.1) not for a class skill's light slow
-        if (ev.duelist && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && (!boss || o.def.boss) && dist(o.x, o.z, p.x, p.z) <= 12)) dmg *= 1 + ev.duelist;
+        if (ev.openwound && crit) eb += ev.openwound * sh;
+        if (ev.relentless && e.maxHp > 0) eb += ev.relentless * sh * Math.min(10, Math.floor(10 * (1 - Math.max(0, e.hp) / e.maxHp)));
+        if (ev.guardbreak && (stunned || this.slowedHard(e))) eb += ev.guardbreak * sh; // (1.35.1) not for a class skill's light slow
+        if (ev.duelist && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && (!boss || o.def.boss) && dist(o.x, o.z, p.x, p.z) <= 12)) eb += ev.duelist;
         if (ev.deathmark && hit && !(p.markAt > this.time) && !(p.form && p.form.id === 'sharpshooter' && (opts.source === 'q' || opts.source === 'w'))) { // (1.30) in Dragonsight the Q's and W's dragons leave it for the Wyrmshot
-          dmg *= 1 + ev.deathmark * sh;
+          eb += ev.deathmark * sh;
           p.markAt = this.time + 8;
           if (boss) this.emit('deathMark', { id: e.id, x: e.x, z: e.z });
         }
+        dmg *= 1 + eb;
         if (ev.titanfall && hit && !(p.titanAt > this.time)) {
           dmg += p.stats.ad * ev.titanfall * sh;
           p.titanAt = this.time + 0.25;

@@ -38,13 +38,13 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
 }
 { // spent and not caught: it flies off
   const w = make(), p = w.player, e = w.wyrmAppear('fernwing', p.x + 5, p.z);
-  w.hitEnemy(e, e.maxHp, { source: 'q' }); const evs = run(w, WYRM.spentFor + 0.5);
+  w.hitEnemy(e, e.maxHp * 50, { source: 'q' }); /* (level 200) well past its health, whatever the subclass's power */ const evs = run(w, WYRM.spentFor + 0.5);
   ok(e.dead && evs.some((x) => x.type === 'wyrmFled') && !w.wyrmState(p).caught.includes('fernwing'), 'left too long, it flies off uncaught');
 }
 { // (1.101) hard to lose: it lies 30 seconds, it comes again, and it never comes in a crowd
   ok(WYRM.spentFor >= 30, 'a spent wyrm lies thirty seconds', WYRM.spentFor);
   const w = make(), p = w.player, S = w.wyrmState(p), e = w.wyrmAppear('fernwing', p.x + 5, p.z);
-  w.hitEnemy(e, e.maxHp, { source: 'q' }); const evs = run(w, WYRM.spentFor + 0.5);
+  w.hitEnemy(e, e.maxHp * 50, { source: 'q' }); const evs = run(w, WYRM.spentFor + 0.5);
   const fled = evs.find((x) => x.type === 'wyrmFled');
   ok(fled && fled.back === WYRM.back && S.back && S.back.id === 'fernwing' && S.back.wait === WYRM.back, 'one that flew off is coming again', JSON.stringify(S.back));
   ok(cleanWyrms(JSON.parse(JSON.stringify(S))).back.id === 'fernwing', 'and a save keeps that');
@@ -94,7 +94,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
 { // the Eternal comes with the fifth Immortal
   const w = make(), p = w.player, S = w.wyrmState(p);
   for (const id of IMMORTAL_WYRMS.slice(0, 4)) { S.caught.push(id); S.lv[id] = 1; }
-  const e = w.wyrmAppear(IMMORTAL_WYRMS[4], p.x + 5, p.z); w.hitEnemy(e, e.maxHp, { source: 'q' }); run(w, 0.1);
+  const e = w.wyrmAppear(IMMORTAL_WYRMS[4], p.x + 5, p.z); w.hitEnemy(e, e.maxHp * 50, { source: 'q' }); run(w, 0.1);
   p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const evs = run(w, 0.3);
   ok(S.caught.includes('evenstar') && evs.some((x) => x.type === 'wyrmCaught' && x.eternal), 'all five Immortal wyrms caught: The Evenstar Drake comes');
 }
@@ -116,7 +116,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   w.wyrmKill({ x: p.x, z: p.z, def: {} });
   ok(w.wyrmDue && w.wyrmDue.id === T.id, 'a full meter brings it, by no chance at all');
   const e0 = run(w, WYRM.warn + 0.3), e = w.enemies.find((o) => o.wyrmId); void e0;
-  w.hitEnemy(e, e.maxHp, { source: 'q' }); run(w, 0.1);
+  w.hitEnemy(e, e.maxHp * 50, { source: 'q' }); run(w, 0.1);
   p.cd.b1 = 0; p.castLock = 0; const chests = w.chests.length, food = S.food || 0;
   w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const ev = run(w, 0.3);
   ok(S.caught.includes(T.id) && S.sign === 0 && w.chests.length === chests + 1 && S.food === food + wyrmGift(T.rarity) && ev.some((x) => x.type === 'wyrmCaught' && x.plums === wyrmGift(T.rarity) && !x.owned), 'caught: the meter empties, and it leaves a chest and Ember Plums', `${S.sign} ${w.chests.length - chests} ${S.food - food}`);

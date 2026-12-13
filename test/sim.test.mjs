@@ -275,7 +275,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Lacuna: every map but those the story opens is walked to from the glade', lac.filter((id) => !MAPS[id].bossOnly && !MAPS[id].unlock).every((id) => seen2.has(id)), [...seen2].join(' > '));
     check('Lacuna: every portal between its maps has a way back', lac.every((id) => buildMap(id).portals.every((g) => !MAPS[g.to].lacuna || MAPS[id].bossOnly || MAPS[id].unlock || buildMap(g.to).portals.some((b) => b.to === id))));
     check('Lacuna: Sunmere is safe, has the Hounds and the Guild, and none of Haven\'s own things', (() => { const m = buildMap('sunmere'); const ids = m.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id); return m.safe && ['rowan', 'ilse', 'juni', 'sorrel', 'corve'].every((i) => ids.includes(i)) && !ids.includes('wren') && !m.obstacles.some((o) => o.id === 'ringstones' || o.id === 'bounties'); })());
-    check('Lacuna: never under World Tier V, and tuned for heroes in Eternal gear', lac.filter((id) => !MAPS[id].safe).every((id) => MAPS[id].minTier === 5 && MAPS[id].power && MAPS[id].power.hp > 100));
+    check('Lacuna: never under World Tier V, and tuned for heroes in Eternal gear', lac.filter((id) => !MAPS[id].safe).every((id) => MAPS[id].minTier === 5 && MAPS[id].power && MAPS[id].power.hp > 1));
   }
   {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
@@ -5426,17 +5426,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   dw.player.equipped.chest = Object.assign(rollEternal(() => 0.5, 100, 'chest', 'rogue'), { passives: [{ key: 'colossus', q: 1 }] });
   dw.recalcStats();
   const ethit = hit();
-  check('...Colossus Breaker: 40% more to a boss (a top roll at level 1; 0.75.1)', Math.abs(ethit / plainHit - 1.4) < 0.02, `${plainHit} ${ethit}`);
+  check('...Colossus Breaker: 10% more to a boss (a top roll at level 1; level 200: it was 40%)', Math.abs(ethit / plainHit - 1.1) < 0.02, `${plainHit} ${ethit}`);
   e.def = Object.assign({}, e.def, { boss: false });
   const mobHit = hit();
-  check('...(1.9.37) and the same to anything else (was half)', Math.abs(mobHit / plainHit - 1.4) < 0.02, `${plainHit} ${mobHit}`);
+  check('...(1.9.37) and the same to anything else (was half)', Math.abs(mobHit / plainHit - 1.1) < 0.02, `${plainHit} ${mobHit}`);
   e.def = Object.assign({}, e.def, { boss: true });
   dw.player.equipped.chest.passives = [{ key: 'relentless', q: 1 }];
   dw.recalcStats();
   const full = hit();
   e.hp = e.maxHp * 0.35;
   const low = (() => { const b = e.hp; dw.hitEnemy(e, 1000, { forceCrit: false, canCrit: false }); const d = b - e.hp; e.hp = e.maxHp; return d; })();
-  check('...Relentless (0.75.1): more the more health a boss has lost (6 tenths gone: +36% at the top roll)', Math.abs(full / plainHit - 1) < 0.02 && Math.abs(low / plainHit - 1.36) < 0.03, `${plainHit} ${full} ${low}`);
+  check('...Relentless (0.75.1): more the more health a boss has lost (6 tenths gone: +9% at the top roll; level 200: it was +36%)', Math.abs(full / plainHit - 1) < 0.02 && Math.abs(low / plainHit - 1.09) < 0.02, `${plainHit} ${full} ${low}`);
   dw.player.equipped.chest.passives = [{ key: 'colossus', q: 1 }];
   dw.recalcStats();
   // save and rebirth
@@ -5701,10 +5701,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const madeTop = (k) => { const o = Object.assign({}, imm, { stats: { [k]: 1 } }); return I.statRange(o, k).hi * (1 + I.PLUS_BONUS * 10) * (1 + I.STAR_BONUS * I.MAX_STARS); };
   const keys = Object.keys(e.stats);
   check('Eternal (0.75): every stat on every piece (the power line its class\'s own)', keys.length === 7 && keys[0] === 'hp' && keys.includes('ad') && !keys.includes('sp') && eternalLines('ring', 'mage').includes('sp') && !eternalLines('ring', 'mage').includes('ad'), keys.join());
-  check('...even the lowest roll is ten times the best line a made Immortal (+10, five stars) can have', keys.every((k) => e.stats[k] >= 10 * madeTop(k) * 0.96), keys.map((k) => `${k} ${e.stats[k]}/${Math.round(madeTop(k))}`).join(' '));
+  check('...even the lowest roll is ETERNAL_LINE times the best line a made Immortal (+10, five stars) can have (level 200: 0.45, it was 10)', keys.every((k) => e.stats[k] >= I.ETERNAL_LINE * madeTop(k) * 0.96), keys.map((k) => `${k} ${e.stats[k]}/${Math.round(madeTop(k))}`).join(' '));
   const old = { eternal: true, rarity: 7, slot: 'weapon', ilvl: 100, stats: { ad: 400, as: 30 }, level: 7, xp: 12, plus: 2, passives: [{ key: 'colossus', q: 0.5 }], cls: 'archer', rv: 2 };
   remakeEternal(old, 'warrior');
-  check('...a piece from before is made over (level, passives and + kept)', old.ev === 3 && Object.keys(old.stats).length === 7 && old.stats.ad > 10000 && old.level === 7 && old.plus === 2 && old.passives.length === 1);
+  check('...a piece from before is made over (level, passives and + kept)', old.ev === 3 && Object.keys(old.stats).length === 7 && old.stats.ad > 400 && old.level === 7 && old.plus === 2 && old.passives.length === 1);
   // worn: the speeds stop at their ceiling, the rest is huge; rerolls work and stay in range
   const w = new World({ seed: 7, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 6), { acctLives: all, tierMax: 5 }) });
   const p = w.player;
@@ -5712,7 +5712,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (const s of I.SLOTS) p.equipped[s] = rollEternal(() => 0.5, 100, s, 'rogue');
   w.recalcStats();
   const g = I.sumGearStats(p.equipped);
-  check('...worn, power and health leap (many times), while attack speed, move speed and haste stop at their ceiling', p.stats.ad > 20 * ad0 && p.stats.maxHp > 20 * hp0 && p.stats.haste <= CONFIG.ETERNAL_GEAR_CAP.haste + 200 && p.stats.ms < 6.4 * 3 && p.stats.as < 12 && g.as > 1000, `${ad0}->${p.stats.ad} ${hp0}->${p.stats.maxHp} as ${p.stats.as.toFixed(2)} ms ${p.stats.ms.toFixed(1)} haste ${p.stats.haste}`);
+  check('...worn, power and health rise well past it (level 200: no longer twenty times), while attack speed, move speed and haste stop at their ceiling', p.stats.ad > 2 * ad0 && p.stats.maxHp > 1.5 * hp0 && p.stats.haste <= CONFIG.ETERNAL_GEAR_CAP.haste + 200 && p.stats.ms < 6.4 * 3 && p.stats.as < 12, `${ad0}->${p.stats.ad} ${hp0}->${p.stats.maxHp} as ${p.stats.as.toFixed(2)} ms ${p.stats.ms.toFixed(1)} haste ${p.stats.haste}`);
   p.gold = 1e12; p.scrap = 1e9;
   const before = p.equipped.weapon.stats.crit;
   const { lo, hi } = I.statRange(p.equipped.weapon, 'crit');
@@ -9243,13 +9243,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     // (1.26.1) never to a Caelum boss short of its map's Animus (nor through a map you aren't ready for)
     const { guideTarget, notReadyWhy } = await import('../src/ui/guide.js');
-    // a hero strong enough for Caelum's bosses (Eternals, level 10: 1.26.2 asks Combat Power of them too)
+    // a hero strong enough for Caelum's bosses (Eternals, level 30 since level 200: 1.26.2 asks Combat Power of them too)
     const { geared } = await import('./balance.mjs');
     const { rollEternal, fillSlots } = await import('../src/sim/eternal.js');
     const sv = geared('warrior', 100, 6);
     let k = 0.31;
-    for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(() => 0.7, 100, slot, 'warrior'); it.level = 10; fillSlots(it, () => (k = (k * 9301 + 0.4927) % 1)); sv.equipped[slot] = it; }
-    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) });
+    for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(() => 0.7, 100, slot, 'warrior'); it.level = 30; /* (level 200) Caelum asks a full Eternal set now */ fillSlots(it, () => (k = (k * 9301 + 0.4927) % 1)); sv.equipped[slot] = it; }
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { spec: 'berserker', visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) }); // (level 200) a subclass: its Eternal power counts
     w.player.animus = 0;
     check('Quest trail (1.26.1): short of a Caelum map\'s Animus, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 25% Animus/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
     w.player.animus = 0.3;

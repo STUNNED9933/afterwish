@@ -97,6 +97,8 @@ for (const [name, mk, job] of LADDER) {
 // (kept rising: a rung that hits less than the one below takes its damage), straight on past either end
 for (let i = 1; i < rungs.length; i++) rungs[i][1] = Math.max(rungs[i][1], rungs[i - 1][1] * 1.01);
 rungs.sort((a, b) => a[0] - b[0]);
+// (level 200) two rungs at one Combat Power (the Job adds damage, not power): keep the one that hits harder
+for (let i = rungs.length - 1; i > 0; i--) if (rungs[i][0] <= rungs[i - 1][0] * 1.001) { rungs[i - 1][1] = Math.max(rungs[i - 1][1], rungs[i][1]); rungs.splice(i, 1); }
 console.log('\nrungs (CP, DPS):', rungs.map(([c, d]) => `${c.toExponential(2)}:${d.toExponential(2)}`).join('  '));
 const cpFor = (dps) => {
   const L = rungs.map(([c, d]) => [Math.log(c), Math.log(d)]), y = Math.log(dps);

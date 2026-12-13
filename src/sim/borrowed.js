@@ -28,7 +28,7 @@ const ICE_PASSIVE = ' Passive while slotted: your blows give Hoarfrost (6 freeze
 
 /** What a Blood Oath does for each subclass's signature move, while it holds. */
 export const OATH = {
-  hpTo: 0.4, hpCap: 0.49, leech: 25, leechFloor: 2, duration: 8, cd: 3, dmg: 0.2, // (0.71.5) under an Oath: lifesteal x25, uncapped (at least 2%), health no higher than 49%
+  hpTo: 0.4, hpCap: 0.49, drain: 0.5, abilityShare: 0.33, duration: 8, cd: 3, dmg: 0.2, // (1.104) under an Oath: you heal half of what a basic attack deals (a third of that from an ability), never above 49% health
   // health held at 40%; everything you deal +20%. (0.71.2) A toggle: cd is the wait between presses
   sharpshooter: { name: 'Deadeye', text: 'Deadeye fires with no draw, 2.2 times as wide, and deals 40% more.', width: 2.2, mult: 1.4, noChannel: true },
   windrunner: { name: 'Hurricane', text: 'Hurricane looses 3 more arrows, each 50% stronger.', extra: 3, mult: 1.5 },
@@ -43,10 +43,10 @@ export const OATH = {
 // subclass yet, a surge of red strength instead. (The old Blood Oath, kept below for old saves' sake, is no longer lent.)
 export const PACT = { hpTo: 0.5, dur: 9, extend: 4, cd: 45, surge: 0.25 };
 // (1.16.13) The Blood Pact, a passive in place of the Crimson Pact (it was hard to read and, on a Rogue, weak): while
-// you carry it your health stays at or under 49%, but your lifesteal is 5 times over (no cap, at least 4%), and the
+// you carry it your health stays at or under 49%, but your blows heal you (1.104: 20% of a basic attack), and the
 // abilities your subclass lives by hit 40% harder (with no subclass yet, every ability 25%)
 export const BLOOD_PACT = {
-  hpCap: 0.49, leech: 5, leechFloor: 4, mult: 1.4, noneMult: 1.25, multOf: { pyromancer: 1.5, frostbinder: 1.5 }, // (a Mage's damage is spread wider: each key a little more)
+  hpCap: 0.49, drain: 0.2, mult: 1.4, noneMult: 1.25, multOf: { pyromancer: 1.5, frostbinder: 1.5 }, // (a Mage's damage is spread wider: each key a little more)
   // each subclass's own gift besides (as the Blood Oath gave them, without its extra damage)
   perks: {
     sharpshooter: { name: 'Deadeye', noChannel: true, width: 2.2, mult: 1 },
@@ -60,7 +60,7 @@ export const BLOOD_PACT = {
 };
 const pactFor = (keys, gifts = '') => ({
   name: 'Blood Pact', passive: true, icon: 'blood_pact', apply: (m) => { m.bloodPact = 1; },
-  desc: `Live by the blade: while you carry it your health never rises above ${BLOOD_PACT.hpCap * 100}%, but your lifesteal is ${BLOOD_PACT.leech} times over, with no cap (at least ${BLOOD_PACT.leechFloor}%), and the abilities your subclass lives by hit ${Math.round((BLOOD_PACT.mult - 1) * 100)}% harder (a Mage's 50%): ${keys}. ${gifts ? ' ' + gifts : ''} (With no subclass yet: every ability ${Math.round((BLOOD_PACT.noneMult - 1) * 100)}% harder.)`,
+  desc: `Live by the blade: while you carry it your health never rises above ${BLOOD_PACT.hpCap * 100}%, but your basic attacks heal you for ${BLOOD_PACT.drain * 100}% of what they deal (your abilities a third of that), and the abilities your subclass lives by hit ${Math.round((BLOOD_PACT.mult - 1) * 100)}% harder (a Mage's 50%): ${keys}. ${gifts ? ' ' + gifts : ''} (With no subclass yet: every ability ${Math.round((BLOOD_PACT.noneMult - 1) * 100)}% harder.)`,
 });
 const crimsonPact = {
   name: 'Crimson Pact', type: 'pact', icon: 'oath', unlock: 1, cd: PACT.cd, dmg: () => 0,
@@ -68,7 +68,7 @@ const crimsonPact = {
 };
 const bloodOath = {
   name: 'Blood Oath', type: 'bloodoath', icon: 'frenzy', unlock: 1, cd: OATH.cd, toggleCd: OATH.cd, toggle: true, duration: OATH.duration, hpTo: OATH.hpTo, dmg: () => 0,
-  desc: `A toggle. Turn it on to drain yourself to ${OATH.hpTo * 100}% health; until you turn it off nothing takes you above ${OATH.hpCap * 100}%, but your lifesteal is ${OATH.leech} times over, with no cap (at least ${OATH.leechFloor}%), so you live by hitting: you deal ${OATH.dmg * 100}% more, and your subclass's signature move goes past its limits.`,
+  desc: `A toggle. Turn it on to drain yourself to ${OATH.hpTo * 100}% health; until you turn it off nothing takes you above ${OATH.hpCap * 100}%, but your basic attacks heal you for ${OATH.drain * 100}% of what they deal (your abilities a third of that), so you live by hitting: you deal ${OATH.dmg * 100}% more, and your subclass's signature move goes past its limits.`,
 };
 
 /**

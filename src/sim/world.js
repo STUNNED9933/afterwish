@@ -86,11 +86,13 @@ function migrateBuilds(saved) {
   return out;
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
-import { rollTearwoven } from './items.js';
+import { rollTearwoven, unLifesteal, unLifestealImprint } from './items.js';
+const unLifestealAll = (store) => { for (const k in store) unLifesteal(store[k]); return store; }; // (1.104)
 import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
 import { FIELD_BOSSES, fieldOn, fieldLevel, fieldWait, fieldKind, ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
 import { USE, HP_IDS, MP_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, USE_START, USE_WELCOME, USE_DROP, USE_CHEST, potionPrice, useSlots, useCount, useRoom, useAdd, useTake, cleanUse, sizeFor, slotKind, useRestores, migrateUse } from './consumables.js';
-import { MANA, maxMana, manaCostOf, hasManaShield } from './mana.js'; // (1.100) mana: every skill costs it; the mages' shield // (1.94)
+import { MANA, maxMana, manaCostOf, hasManaShield, shieldSoak } from './mana.js'; // (1.100) mana: every skill costs it; the mages' shield // (1.94)
+import { mendFor, mendRoll, GATE as MEND_GATE } from './mend.js'; // (1.104) a skill's chance to restore health or mana, in place of lifesteal
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
@@ -802,7 +804,7 @@ export class World {
       ranks: Object.assign({ q: 1, w: 1, e: 1, r: 1 }, rv.ranks, { d: 1, f: 1 }), // (1.28: five ranks; rankSave)
       frenzyOn: false, // (0.71.5) the Oath toggles, always present so a friend's game always hears when they go off
       oathOn: false,
-      eternals: cleanEternals(save?.eternals), // (0.71) the Eternal pieces not being worn (sim/eternal.js)
+      eternals: unLifestealAll(cleanEternals(save?.eternals)), // (1.104) Lifesteal lines made over; (0.71) the Eternal pieces not being worn (sim/eternal.js)
       eternalEssence: Math.max(0, Number(save?.eternalEssence) || 0),
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
@@ -890,7 +892,7 @@ export class World {
       // trial gives, is not asked for it.
       job2: save && 'job2' in save ? !!save.job2 : !!save && (!!save.spec || (save.level || 1) >= CONFIG.SPEC_LEVEL),
       job3: save && 'job3' in save ? !!save.job3 : !!save && ((save.enlight | 0) > 0 || (save.level || 1) >= ENLIGHTEN[0].level),
-      imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => JSON.parse(JSON.stringify(x))) : [], // (1.90) what broken pieces left, waiting at the Anvil
+      imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => unLifestealImprint(JSON.parse(JSON.stringify(x)))) : [], // (1.104) a Lifesteal line made over // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
       // (1.93) level milestones had (sim/milestones.js), and region logs paid for (sim/regionlog.js). A save from
       // before has neither list: see below, where what its level is already past is made good
@@ -915,7 +917,6 @@ export class World {
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
       keepsake: save?.keepsake ? migrateItem(save.keepsake) : null, // (0.53) the keepsake slot: Edric's Colours, kept through rebirth, at your level
       bountyN: save?.bountyN ?? 0,
-      lsPool: 0, // lifesteal you can still heal this second (0.32)
       unwishedT: 0, // The Unwished Crown: > 0 after avoiding a Doom
       sporeT: 0, // Sporeheart: time to the next heal
       nightcutT: 0, // Nightcut set: > 0 after a Clean Kill
@@ -1048,7 +1049,6 @@ export class World {
     this.recalcStats();
     p.hp = p.stats.maxHp;
     p.mp = p.stats.maxMp; // (1.100)
-    p.lsPool = p.stats.maxHp * CONFIG.LIFESTEAL_RATE; // the lifesteal budget starts full
     return p;
   }
 
@@ -1249,7 +1249,6 @@ export class World {
       haste: g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0), // (1.31) in the Ley Mage's circle
       hasteSteady: g.haste + m.haste + c.haste, // (1.32) the haste of gear, talents and class alone: what class power reads (a circle's or a buff's haste must never cost damage)
       crit: g.crit + m.crit + c.crit,
-      lifesteal: g.lifesteal + m.lifesteal,
       regen: 1 + 0.1 * p.level,
       maxMp: maxMana(this.cls, p.level), // (1.100) mana: by class and level
     };
@@ -1278,7 +1277,7 @@ export class World {
       p.stats.ms *= 1 + 0.2 * p.wished.speed;
       p.stats.as *= 1 + 0.2 * p.wished.speed;
     }
-    if (p.possess) Object.assign(p.stats, { as: STATUE.as, ms: STATUE.ms, crit: STATUE.crit, haste: 0, lifesteal: 0 }); // (0.92) the Seraph's own pace
+    if (p.possess) Object.assign(p.stats, { as: STATUE.as, ms: STATUE.ms, crit: STATUE.crit, haste: 0 }); // (0.92) the Seraph's own pace
     if (prevMax && p.stats.maxHp > prevMax && !p.possess) p.hp += p.stats.maxHp - prevMax;
     p.hp = Math.min(p.hp, p.stats.maxHp);
   }
@@ -2144,11 +2143,31 @@ export class World {
     p.mp = Math.min(max, p.mp + max * rate * dt);
   }
 
+  /** (1.104) A skill that landed: if sim/mend.js names it, it rolls (once every GATE seconds) to restore health or mana. */
+  mendHit(key) {
+    const p = this.player;
+    const m = mendFor(this.cls, p.spec, key, !!p.spec && this.jobOn() === p.spec);
+    if (!m) return;
+    const pid = this.cur ? this.cur.pid : 0;
+    const book = this.mendBook || (this.mendBook = new Map());
+    let g = book.get(pid);
+    if (!g) book.set(pid, (g = { n: 0 }));
+    if ((g[key] ?? -1e9) > this.time) return;
+    g[key] = this.time + MEND_GATE;
+    g.n++;
+    if (mendRoll(Math.round(this.time * 60), pid, key, g.n) >= Math.min(0.6, m.chance + (this.mods.mendPlus || 0))) return;
+    const hp0 = p.hp, mp0 = p.mp || 0;
+    if (m.hp) this.healPlayer(p.stats.maxHp * m.hp, false);
+    if (m.mp && p.stats.maxMp > 0) p.mp = Math.min(p.stats.maxMp, mp0 + p.stats.maxMp * m.mp);
+    const hp = Math.round(p.hp - hp0), mp = Math.round((p.mp || 0) - mp0);
+    if (hp > 0 || mp > 0) this.emit('mend', { x: p.x, z: p.z, key, hp, mp });
+  }
+
   healPlayer(amount, show) {
     const p = this.player;
     if (p.dead) return 0; // a fallen teammate's level-up waits until they are back up
     const before = p.hp;
-    if (p.woundT > 0) amount *= 0.5; // (1.10.3) a grievous wound: half of every heal, lifesteal too
+    if (p.woundT > 0) amount *= 0.5; // (1.10.3) a grievous wound: half of every heal, an Oath's drain and a mend too
     p.hp = Math.min(p.stats.maxHp * (this.oathLeech(p) ? OATH.hpCap : 1), p.hp + amount); // (0.71.5) no higher than 49% under an Oath
     const healed = Math.round(p.hp - before);
     if (show && healed > 0) this.emit('heal', { x: p.x, z: p.z, amount: healed });
@@ -4157,7 +4176,7 @@ export class World {
           this.emit('bloodCost', { x: p.x, z: p.z, amount: Math.round(cost) });
         }
         if (m.bloodRage && !p.bloodied) {
-          p.bloodied = true; // Bloodied from this moment, so the roar's lifesteal already stops below half
+          p.bloodied = true; // Bloodied from this moment, so the roar's drain already stops below half
           this.recalcStats();
           this.emit('bloodied', { on: true, x: p.x, z: p.z });
         }
@@ -4889,8 +4908,6 @@ export class World {
     this.stepSigHero(p, dt); // (1.36)
     if (p.fangT > 0) p.fangT -= dt;
     p.idleT = (p.idleT || 0) + dt; // reset by any input (applyCommands)
-    // Lifesteal budget (0.32): it fills at LIFESTEAL_RATE of max health a second, holding one second's worth.
-    p.lsPool = Math.min(p.stats.maxHp * CONFIG.LIFESTEAL_RATE, (p.lsPool || 0) + p.stats.maxHp * CONFIG.LIFESTEAL_RATE * dt);
     if (p.unwishedT > 0) p.unwishedT -= dt;
     if (p.nightcutT > 0) p.nightcutT -= dt;
     if (p.surgeT > 0 && (p.surgeT -= dt) <= 0) p.surgeN = 0;
@@ -4907,8 +4924,8 @@ export class World {
     }
     if (p.dead) p.oathOn = p.frenzyOn = false; // (0.71.2) the toggles go off when you fall
     if (p.oathT > 0) p.oathT -= dt;
-    // (0.71.5) While an Oath is on, nothing takes you above 49%: you stay alive by hitting (lifesteal
-    // 25 times over, uncapped, see hitEnemy), not by waiting.
+    // (0.71.5) While an Oath is on, nothing takes you above 49%: you stay alive by hitting (1.104: a
+    // set drain, see hitEnemy), not by waiting.
     if (p.frenzyOn && !((this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy')) p.frenzyOn = false; // no longer a Berserker (a respec)
     if (!p.dead && this.oathLeech(p) && p.hp > p.stats.maxHp * OATH.hpCap) p.hp = p.stats.maxHp * OATH.hpCap;
     if (p.heldT > 0) {
@@ -5936,7 +5953,7 @@ export class World {
     this.emit('potRolled', { slot, grade: it.pot.g, up: r.up || !was, lines: it.pot.l, name: POT_GRADES[it.pot.g].name });
   }
 
-  /** (0.71.5) Is an Oath on that turns lifesteal up (Crimson Oath, or the Berserker's Blood Oath borrowed)? */
+  /** (0.71.5) Is an Oath on that drains health from your blows (Crimson Oath, or the Berserker's Blood Oath borrowed)? */
   oathLeech(p = this.player) {
     return this.frenzyActive(p) || !!(p && (p.oathOn || p.oathT > 0)) || (p === this.player && this.mods.bloodPact > 0); // (1.16.13) the Blood Pact caps health the same
   }
@@ -6236,8 +6253,9 @@ export class World {
     else if (dmg > 0 && this.heroes.length > 1) dmg = this.kinGuardian(dmg, src); // (1.82) a friend's Guardian Wishkin
     if (dmg > 0 && !doom && p.mp > 0 && this.manaShieldOn(p)) { // (never Doom: it is not softened by anything)
       // (1.100) the mages' shield: part of the blow is paid in mana, while there is mana
-      const soak = Math.min(dmg * MANA.shield.share, p.mp * MANA.shield.per);
-      p.mp = Math.max(0, p.mp - soak / MANA.shield.per);
+      // (1.104) at the hero's own rate, and no more than a tenth of their mana a blow (sim/mana.js shieldSoak)
+      const { soak, cost } = shieldSoak(dmg, p.mp, p.stats.maxMp, p.stats.maxHp);
+      p.mp = Math.max(0, p.mp - cost);
       dmg -= soak;
       this.emit('manaShield', { amount: Math.round(soak), left: Math.round(p.mp), x: p.x, z: p.z });
     }
@@ -15083,24 +15101,17 @@ export class World {
       e.returning = false;
     }
     if (!p.dead && !opts.dot) {
-      // Lifesteal: full from basic attacks, a third from abilities, capped (see CONFIG).
-      // (0.71.5) Under an Oath (Crimson or Blood): no cap and no budget, 25 times over, up to 49% health.
-      const oath = this.oathLeech(p);
-      const pact = oath && !this.frenzyActive(p) && !(p.oathOn || p.oathT > 0); // (1.16.13) the Blood Pact alone: 5 times, not 25
-      let ls = (oath ? Math.max(p.stats.lifesteal, pact ? BLOOD_PACT.leechFloor : OATH.leechFloor) : Math.min(p.stats.lifesteal, CONFIG.LIFESTEAL_CAP)) + (p.bloodied ? this.mods.bloodLeech : 0);
-      if (!opts.basic) ls *= CONFIG.ABILITY_LIFESTEAL;
-      if (oath) ls *= pact ? BLOOD_PACT.leech : OATH.leech;
-      let heal = (dmg * ls) / 100;
-      if (oath) heal = Math.min(heal, Math.max(0, p.stats.maxHp * OATH.hpCap - p.hp));
-      else {
-        // The budget (0.32): no more than LIFESTEAL_RATE of max health a second.
-        heal = Math.min(heal, p.lsPool || 0);
-        p.lsPool = Math.max(0, (p.lsPool || 0) - heal);
-        // Blood Rage: while Bloodied, lifesteal stops just below half health, so it keeps you Bloodied.
-        // (0.95) only while Crimson Oath is on: turned off, lifesteal heals you all the way again
-        if (this.mods.bloodCap && p.bloodied && this.frenzyActive(p)) heal = Math.min(heal, Math.max(0, p.stats.maxHp * 0.495 - p.hp));
+      // (1.104) There is no lifesteal any more. Under an Oath (Crimson or Blood) you drain a set share of what you deal
+      // (what the old floors gave: half of a basic attack, a third of that from an ability), up to 49% health; the Blood
+      // Pact alone, a fifth. Everyone else mends by chance, from the skills named in sim/mend.js.
+      if (this.oathLeech(p)) {
+        const pact = !this.frenzyActive(p) && !(p.oathOn || p.oathT > 0); // (1.16.13) the Blood Pact alone
+        let share = pact ? BLOOD_PACT.drain : OATH.drain;
+        if (!opts.basic) share *= OATH.abilityShare;
+        const heal = Math.min(dmg * share, Math.max(0, p.stats.maxHp * OATH.hpCap - p.hp));
+        if (heal > 0) this.healPlayer(heal, false);
       }
-      if (heal > 0) this.healPlayer(heal, false);
+      if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if ((p.enlight > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
@@ -15879,7 +15890,7 @@ export class World {
         if (!pr.spent && !p.dead && dist(pr.x, pr.z, p.x, p.z) < pr.radius + p.radius) {
           const res = this.hitPlayer(pr.dmg, { parryable: pr.parryable, src: this.enemyById(pr.srcId), proj: pr, blowPct: pr.blowPct || 0 });
           if (pr.grievous && res === 'hit') {
-            // (1.10.3) a grievous bolt: healing and lifesteal halved for a while (so lifesteal alone can't shrug off a boss's volleys)
+            // (1.10.3) a grievous bolt: healing halved for a while (so an Oath's drain alone can't shrug off a boss's volleys)
             if (!(p.woundT > 0)) this.emit('wounded', { x: p.x, z: p.z, secs: pr.grievous });
             p.woundT = Math.max(p.woundT || 0, pr.grievous);
           }

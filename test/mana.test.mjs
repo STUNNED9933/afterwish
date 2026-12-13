@@ -5,7 +5,7 @@
 //   node test/mana.test.mjs
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { MANA, manaPool, maxMana, manaCostOf, hasManaShield } from '../src/sim/mana.js';
+import { MANA, manaPool, maxMana, manaCostOf, hasManaShield, shieldSoak, shieldPer } from '../src/sim/mana.js';
 import { KIN } from '../src/sim/kin.js';
 import { FETCH, fetchRange } from '../src/sim/companions.js';
 import { CLASS_IDS } from '../src/sim/classes.js';
@@ -114,13 +114,20 @@ ok(manaCostOf(4, 60) === Math.round(0.001 * 4 * manaPool(60)) && manaCostOf(90, 
   w.takeDamage(400, null);
   const evs = w.events.filter((e) => e.type === 'manaShield'); w.events.length = 0;
   const lost = hp0 - p.hp, spent = max - p.mp;
-  ok(near(spent * MANA.shield.per + lost, 400, 2) && near(spent * MANA.shield.per, 400 * MANA.shield.share, 2) && evs.length === 1 && near(evs[0].amount, 200, 2), 'half of a blow is paid in mana, two damage a point; the rest is taken', `hp -${lost.toFixed(0)} mana -${spent.toFixed(0)}`);
+  const per = shieldPer(max, p.stats.maxHp);
+  ok(near(per, Math.max(2, (1.5 * p.stats.maxHp) / max), 1e-9) && per > 2, '(1.104) a point of mana pays for 1.5% of the most health per 1% of the most mana', per.toFixed(2));
+  ok(near(spent * per + lost, 400, 2) && near(spent * per, 400 * MANA.shield.share, 2) && evs.length === 1 && near(evs[0].amount, 200, 2), 'half of a blow is paid in mana, at that rate; the rest is taken', `hp -${lost.toFixed(0)} mana -${spent.toFixed(1)}`);
   // little mana: it pays what it can
-  p.hp = p.stats.maxHp; p.mp = 10;
+  p.hp = p.stats.maxHp; p.mp = 2;
   const hp1 = p.hp;
   w.takeDamage(400, null); w.events.length = 0;
-  ok(p.mp === 0 && near(hp1 - p.hp, 400 - 10 * MANA.shield.per, 2), 'with little mana left it pays what it has');
-  p.hp = p.stats.maxHp;
+  ok(p.mp === 0 && near(hp1 - p.hp, 400 - 2 * per, 2), 'with little mana left it pays what it has');
+  // (1.104) a huge blow takes no more than a tenth of the mana
+  p.hp = p.stats.maxHp * 10; p.mp = max;
+  w.takeDamage(p.stats.maxHp * 3, null); w.events.length = 0;
+  ok(near(max - p.mp, max * MANA.shield.perBlow, 0.5), 'one blow, however hard, takes at most a tenth of the mana', `${Math.round(max - p.mp)} of ${max}`);
+  ok(shieldSoak(1e9, 1700, 1700, 400000).cost === 170 && shieldSoak(0, 10, 10, 10).cost === 0 && shieldSoak(100, 0, 10, 10).soak === 0, '...a late hero\'s 1,700 mana is not gone in one boss blow (170 of it at most)');
+  p.hp = p.stats.maxHp; p.mp = 0;
   const hp2 = p.hp;
   w.takeDamage(400, null);
   ok(near(hp2 - p.hp, 400, 1) && !w.events.some((e) => e.type === 'manaShield'), 'with none, the blow lands whole');

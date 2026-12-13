@@ -197,6 +197,8 @@ body.slowmo #slowtint { opacity: 1; }
 .float.crit.huge { font-size: 28px; color: #fff0b8; text-shadow: 0 0 8px rgba(255, 190, 80, 0.7), 0 2px 3px #000; }
 .float.hurt { color: var(--danger); font-size: 22px; }
 .float.heal { color: var(--life); }
+.float.mana { color: #8ab8ff; } /* (1.104) a mend's mana */
+.float.mend span { font-size: 0.86em; }
 .float.dot { color: #ff9aa2; font-size: 14px; }
 /* (1.23) burns: fire numbers that grow with the burn, the last tier roaring white-gold */
 .float.burn { color: #ffb040; text-shadow: 0 0 6px #ff4a08, 0 1px 2px #000; font-weight: 800; }
@@ -3068,7 +3070,6 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #skill-grid > .slot[data-slot="step"].ready { color: #e9d6ff; border-color: #b07aff; box-shadow: 0 0 16px rgba(176, 122, 255, 0.7); }
 #bar-side { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; margin-left: 4px; }
 #passive-strip { position: relative; display: flex; gap: 6px; padding: 6px 8px; border-radius: 10px; background: rgba(10, 14, 24, 0.42); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-#passive-strip:not(:has(.slot:not(.hidden))) { display: none; }
 #passive-strip .mb-cap { position: absolute; top: -15px; left: 0; right: 0; text-align: center; font: 700 9px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-shadow: 0 1px 4px #000; }
 #passive-strip > .slot { width: 38px; height: 38px; }
 #passive-strip > .slot kbd { display: none; }
@@ -4154,3 +4155,40 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #opening .op-note { position: absolute; left: 18px; top: 62px; margin: 0; max-width: 330px; padding: 7px 11px; border-radius: 8px; background: rgba(9, 12, 20, 0.88); border: 1px solid rgba(159, 230, 255, 0.45); color: #dff6ff; font: 500 13.5px/1.35 var(--body); pointer-events: none; }
 
 #trove-prompt { transition: opacity 0.2s, transform 0.2s, top 0.2s; }
+
+/* (1.104) Traits: the cell in the passive strip, and its window */
+#passive-strip > .traits-cell { cursor: pointer; color: #f2d58a; box-shadow: inset 0 0 0 1px rgba(242, 213, 138, 0.45); }
+#passive-strip > .traits-cell svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+#passive-strip > .traits-cell:hover, #passive-strip > .traits-cell:focus-visible { box-shadow: inset 0 0 0 2px #f2d58a; outline: none; }
+.tr-group { margin-top: 6px; }
+.tr-head { font-weight: 700; color: #f2d58a; margin-bottom: 2px; }
+.tr-line { margin: 2px 0 4px; }
+.tr-line b { display: block; color: #fff; }
+.tr-line span { display: block; color: #cfd6e4; line-height: 1.45; }
+#traits-panel { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 12, 0.55); }
+#traits-panel.hidden { display: none; }
+#traits-panel .tp-card { position: relative; width: min(620px, 92vw); max-height: 80vh; overflow: auto; padding: 20px 24px 18px; border-radius: 12px; background: #141a28; box-shadow: 0 0 0 1px rgba(242, 213, 138, 0.35), 0 18px 48px rgba(0, 0, 0, 0.55); font-size: 15px; }
+#traits-panel h2 { margin: 0 0 2px; font-size: 22px; color: #f2d58a; }
+#traits-panel .tp-sub { margin: 0 0 10px; color: #9aa4b8; }
+#traits-panel .tr-group { margin-top: 14px; }
+#traits-panel .tr-head { font-size: 13px; letter-spacing: 0.04em; border-bottom: 1px solid rgba(242, 213, 138, 0.25); padding-bottom: 3px; margin-bottom: 6px; }
+#traits-panel .tr-line { margin: 0 0 10px; }
+#traits-panel .tr-line span { max-width: 68ch; }
+#traits-panel .tp-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #cfd6e4; font-size: 24px; cursor: pointer; }
+#traits-panel .tp-x:hover, #traits-panel .tp-x:focus-visible { background: rgba(255, 255, 255, 0.08); }
+
+/* (1.104) a quest's conditions, one a line: a box (ticked when done), what to do, how far along at the right */
+.qsteps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.qsteps li { display: grid; grid-template-columns: 14px 1fr auto; align-items: baseline; column-gap: 7px; line-height: 1.35; }
+.qsteps .qs-box { width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: 0.75; transform: translateY(1px); }
+.qsteps li.done .qs-box { background: #9fd89a; box-shadow: none; opacity: 1; }
+.qsteps li.done .qs-box::after { content: ''; display: block; width: 3px; height: 6px; margin: 1px 0 0 3.5px; border: solid #10261a; border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.qsteps li.done .qs-text { color: #9fd89a; }
+.qsteps .qs-text small { display: block; font-size: 0.88em; opacity: 0.8; }
+.qsteps .qs-n { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.qsteps.one li { grid-template-columns: 1fr auto; }
+.qsteps.one .qs-box { display: none; }
+#quest-track .qt .qsteps { font-size: 13px; color: var(--muted); }
+#quest-track .qt .qsteps .qs-n { color: #e8ecf4; }
+.job-state .qsteps { margin: 6px 0 4px; font-size: 15px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

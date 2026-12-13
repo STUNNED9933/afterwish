@@ -36,6 +36,7 @@ import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY, JOB1 } from '../sim/classskills.js'; // (1.32) the class skills
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
+import { traitsHtml } from './traits.js'; // (1.104)
 import { REACTIONS } from '../sim/chains.js'; // (1.55)
 import { followOf, followInto, FOLLOW } from '../sim/follows.js'; // (1.72) follow-ups
 import { WYRM_BY_ID, WYRM_COLOR } from '../sim/wyrms.js'; // (1.63.1)
@@ -125,7 +126,7 @@ import { WYRM_RARITY, WYRM } from '../sim/wyrms.js'; // (1.65) the hunt, in the 
 import { WATER_NAME } from '../sim/fishing.js'; // (1.66)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
 import { PARRY2, TECH_TIERS, TECH_BY_ID, hasTech } from '../sim/technique.js'; // (1.78)
-import { twistText, twistDone } from '../sim/questtwist.js'; // (1.80) quest twists
+import { twistText, twistDone, twistStep } from '../sim/questtwist.js'; // (1.80) quest twists; (1.104) as steps
 import { STANCES, kinNumbers } from '../sim/kin.js'; // (1.82)
 
 const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -274,6 +275,26 @@ export function rankPips(rank) {
   return html;
 }
 
+/**
+ * (1.104) A quest's conditions, each its own step: its goal, then its twist. `{ text, n, need, done, note }`, the same
+ * shape for every one, so they all read the same way (what to do; how far along at the right; a note under it).
+ */
+export function questSteps(world, id, q, st) {
+  const need = world.questNeed(q), n = Math.min(need, (st && st.n) || 0);
+  const steps = [{ text: goalWords(q), n, need, done: !!st && (st.s === 'ready' || n >= need) }];
+  const tw = q.twist && twistStep(world, id, q, st || { t: 0, n: 0 });
+  if (tw) steps.push(tw);
+  return steps;
+}
+/** The steps as a list: a box (ticked when done), the words, and "3 / 6" where there is more than one to do. */
+export function questStepsHtml(steps, esc = (x) => x) {
+  if (!steps.length) return '';
+  const one = steps.length === 1;
+  return `<ul class="qsteps${one ? ' one' : ''}">${steps.map((S) => `<li class="${S.done ? 'done' : ''}"><i class="qs-box" aria-hidden="true"></i><span class="qs-text">${esc(S.text)}${S.note ? `<small>${esc(S.note)}</small>` : ''}</span>${S.need > 1 ? `<span class="qs-n">${S.n} / ${S.need}</span>` : ''}<span class="sr-only">${S.done ? ' (done)' : ''}</span></li>`).join('')}</ul>`;
+}
+/** ...and as one line of plain words, for a map's marks: "Defeat 6 Husks (3/6); Parry their blows (1/2)". */
+export const questStepsLine = (steps) => steps.map((S) => `${S.text}${S.need > 1 ? ` (${S.n}/${S.need})` : S.done ? ' (done)' : ''}`).join('; ');
+
 export function goalText(q, tier = 0) {
   void tier; // (1.89) once per World Tier it said which; there are none to say now
   return goalWords(q);
@@ -343,6 +364,7 @@ const $ = (id) => document.getElementById(id);
 
 export const ICONS = {
   borrow: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/><path d="M12 8v8M8 12h8"/>', // (0.70) an empty borrowed slot
+  traits: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5l1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/>', // (1.104) the Traits: what is always on
   parry: '<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
   limit: '<path d="M4 6l16 12M4 18L20 6M12 3v18"/><circle cx="12" cy="12" r="2.5"/>', // (1.8) Dimension Step: strings through a still point
   q: '<path d="M4 19C5 10 11 5 20 4"/><path d="M8 20c1-6 5-10 11-11"/>',
@@ -694,6 +716,23 @@ export class Hud {
     }
   }
 
+  /** (1.104) The Traits window: everything always on for this hero, in full. Esc, the cross or a click outside closes it. */
+  openTraits() {
+    let box = document.getElementById('traits-panel');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'traits-panel';
+      box.className = 'hidden';
+      box.dataset.esc = '1';
+      box.innerHTML = '<div class="tp-card" role="dialog" aria-labelledby="traits-title"><button type="button" class="tp-x" aria-label="Close">&times;</button><h2 id="traits-title">Traits</h2><p class="tp-sub">What is always on for you: nothing to press.</p><div class="tp-body"></div></div>';
+      box.addEventListener('mousedown', (e) => { if (e.target === box) box.classList.add('hidden'); });
+      box.querySelector('.tp-x').addEventListener('click', () => box.classList.add('hidden'));
+      document.body.appendChild(box);
+    }
+    box.querySelector('.tp-body').innerHTML = traitsHtml(this.world);
+    box.classList.remove('hidden');
+  }
+
   buildAbilityBar() {
     const root = $('abilities');
     this.slots = {};
@@ -782,6 +821,22 @@ export class Hud {
     const passiveBox = document.createElement('div');
     passiveBox.id = 'passive-strip';
     passiveBox.innerHTML = '<span class="mb-cap">Passive</span>';
+    // (1.104) the Traits: always here, first in the strip. Hover for the names, click for every one in full
+    {
+      const el = document.createElement('div');
+      el.className = 'slot traits-cell';
+      el.dataset.slot = 'traits';
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', 'Traits: what is always on for you');
+      el.innerHTML = svg('traits');
+      el.addEventListener('mouseenter', () => this.tooltip.show(() => `<div class="tt-name">Traits</div><div class="tt-meta">Always on &middot; click for the details</div>${traitsHtml(this.world, true)}`, el));
+      el.addEventListener('mouseleave', () => this.tooltip.hide());
+      const open = () => { this.tooltip.hide(); this.openTraits(); };
+      el.addEventListener('click', open);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      passiveBox.appendChild(el);
+    }
     for (const s of PASSIVE_SLOTS) passiveBox.appendChild(this.slots[s].el);
     this.passiveBox = passiveBox;
     // (1.35) the masteries stand apart from your own skills, in a box of their own with its name over it (Ko Ko: "make
@@ -2072,7 +2127,7 @@ export class Hud {
         const key = 'q:' + id, ready = st.s === 'ready';
         const html = ready
           ? `<div class="qt ready">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in ${townOf(world.questTaker(q.giver))}</span></div>`
-          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span>${q.twist ? `<span class="qt-twist${twistDone(q, st) ? ' done' : ''}">${escT(twistText(world, id, q, st))}</span>` : ''}${(() => { const why = notReadyWhy(world, id); return why ? `<span class="qt-wait">${escT(why)}</span>` : ''; })()}</div>`; // (1.26.1) why the trail waits
+          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b>${questStepsHtml(questSteps(world, id, q, st), escT)}${(() => { const why = notReadyWhy(world, id); return why ? `<span class="qt-wait">${escT(why)}</span>` : ''; })()}</div>`; // (1.26.1) why the trail waits
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
         (byCat[cat] = byCat[cat] || []).push({ key, html, ready, cat });
       }

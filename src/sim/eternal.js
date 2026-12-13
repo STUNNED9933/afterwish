@@ -167,7 +167,7 @@ export function rollEternal(rng, ilvl, slot, cls) {
   const item = {
     id: 'e' + slot + '-' + Math.floor(rng() * 1e9).toString(36),
     name: typeof n === 'string' ? n : n[cls] || n.warrior,
-    slot, rarity: ETERNAL_RARITY, ilvl, stats: {}, plus: 0, rv: 2, ev: 3, ecls: cls || 'warrior',
+    slot, rarity: ETERNAL_RARITY, ilvl, stats: {}, plus: 0, rv: 3, ev: 3, ecls: cls || 'warrior',
     eternal: true, level: 1, xp: 0, passives: [],
   };
   if (slot === 'weapon' && cls && WEAPONS[cls]) item.cls = cls;

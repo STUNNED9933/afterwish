@@ -733,7 +733,7 @@ for (const id of ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'ianit
 //    winds up (a dash does it), or dash through the eruption; spend your dash early and you are caught.
 //  - spiral: shots turn out of the boss in arms for a few seconds: weave between them, or parry them back.
 //  - lattice and tether, as in Act II.
-//  - grievous: some volleys halve your healing and lifesteal for a few seconds when they land, so lifesteal alone
+//  - grievous: some volleys halve your healing for a few seconds when they land, so an Oath's drain alone
 //    doesn't shrug a boss's ranged attacks off.
 const SIG = {
   boss: { name: 'lockdown', shape: 'cage', trigger: 16, radius: 4.5, windup: 0.9, recover: 1.0, dmg: 46, parryable: false, lockAt: 0, fuse: 1.2, hold: 2.4, cd: 13, hpBelow: 0.85, fx: 'iron' },

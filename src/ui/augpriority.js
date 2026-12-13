@@ -8,7 +8,7 @@ function score(a) {
   if (a.rank != null) return a.rank; // (1.27.1) the skill augments: first
   const d = `${a.name} ${a.desc}`.toLowerCase();
   let s = 1;
-  if (/health|lifesteal|heal|shield|armou?r|block|taunt|ward/.test(d)) s = 0;
+  if (/health|restore|heal|shield|armou?r|block|taunt|ward/.test(d)) s = 0;
   if (/wider|further|reach|slow|stun|freeze|pull|lasts|longer|range/.test(d)) s = 1;
   if (/cooldown|sooner|reset|haste|faster|attack speed|unlocked now/.test(d)) s = 2;
   if (/damage|deals|% more\b|\bcrits?\b|crit chance|burn|bleed|erupts|strikes one more|\d+ more (arrows?|motes|stacks|times)|two bolts|1 more (arrow|hoarfrost)|takes? \d+% more/.test(d)) s = 3;

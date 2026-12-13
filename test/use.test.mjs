@@ -28,7 +28,7 @@ ok(USE.elixir.hpPct === 0.5 && USE.elixir.mpPct === 0.5 && USE.wishing.hpPct ===
 ok(DRINK_IDS.length === 10 && HP_IDS.join() === 'hp1,hp2,hp3,hp4,elixir,wishing' && MP_IDS.join() === 'mp1,mp2,mp3,mp4,elixir,wishing' && !DRINK_IDS.includes('herb') && !DRINK_IDS.includes('token'), 'ten things to drink; an elixir counts as both; Wishbloom and the token are not drunk');
 ok(USE_IDS.every((id) => USE[id].desc && USE[id].name && USE[id].color) && /450 health/.test(useSays('hp2')) && /220 mana/.test(useSays('mp2')) && /50% of your health and mana/.test(useSays('elixir')) && /all of your health and mana/.test(useSays('wishing')), 'each says what it restores');
 ok(sizeFor('hp', 1) === 'hp1' && sizeFor('hp', 19) === 'hp1' && sizeFor('hp', 20) === 'hp2' && sizeFor('mp', 46) === 'mp3' && sizeFor('hp', 100) === 'hp4' && potionPrice('hp1') === 15 && potionPrice('mp4') === 190 && potionPrice('elixir') === 0, 'the size for a level is the largest sold at it; prices are by size, not by the hero\'s level');
-ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 30 && CONFIG.MAX_POTIONS === 3, 'a potion key rests 8 seconds, 30 with a boss awake; where there is no bag (the Ring) a run still has three draughts');
+ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 15 && CONFIG.MAX_POTIONS === 3, 'a potion key rests 8 seconds, 15 with a boss awake (1.104: was 30); where there is no bag (the Ring) a run still has three draughts');
 
 // ---- the helpers
 {

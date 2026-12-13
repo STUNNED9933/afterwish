@@ -32,7 +32,7 @@ export function heroLine(k, v) {
   if (k === 'hp') return `+${pc(v)} health`;
   const B = HERO_GEAR.bonus[k];
   if (!B) return '';
-  if (k === 'leech') return `${pc(v)} lifesteal`;
+  if (k === 'leech') return `${pc(v)} of damage back as health`;
   return `${B.less ? '−' : '+'}${pc(v)} ${B.name.toLowerCase()}`;
 }
 /** A piece, for its tooltip and the detail box. */

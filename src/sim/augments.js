@@ -26,14 +26,14 @@ export function defaultMods() {
     rRadius: 1, rDmg: 1, rCd: 1, rAftershock: 0, rUnlock: false,
     // Parry
     parryWindow: 1, perfectWin: 1, riposte: 0, reflectDmg: 1, slowDur: 1,
-    // Hero stats (fractions: 0.25 = +25%; crit, lifesteal and haste are flat points)
-    hpPct: 0, adPct: 0, asPct: 0, msPct: 0, crit: 0, lifesteal: 0, haste: 0,
+    // Hero stats (fractions: 0.25 = +25%; crit and haste are flat points; mendPlus adds to every mend chance, 0.05 = 5 points)
+    hpPct: 0, adPct: 0, asPct: 0, msPct: 0, crit: 0, haste: 0, mendPlus: 0,
     feedMore: 1, formTime: 0, formDmg: 0, requiemChain: false, verdictCrowd: false, markLeap: 0, shadowFade: false, /* (1.74.39) */ turretDmg: 1, turretHp: 1, turretMax: 0, turretTwin: 0, wDuration: 0, leyPer: 0, leyMax: 0, iaiCross: 0, iaiExtra: 0, iaiStep: 0, luck: 0, leyLines: 0, masteryDmg: 0, masteryPct: 0, bookPct: 0, qTwice: 0, /* (1.14.2) more damage while in your form */ rStrikes: 0, verdictPop: 0, verdictTime: 0, chainBurn: 0, // (1.14) the new kits' talents
     tearBane: 0, // (1.9.5) Tearwoven's four: more to elites, bosses and the Unbound from a Breach
     // Used by talents (sim/talents.js)
     armorPct: 0, asMult: 1, critMult: 0, dmgTaken: 0, lowHpDmg: 0, parryHeal: 0,
     // Subclass traits and talents: Berserker (Bloodied below half health), Bulwark (The Warden's Call, Shield Wall, Bastion)
-    bloodRage: false, bloodAs: 0, bloodCost: 0, bloodLeech: 0, wTaunt: 0, wPullHeavy: false, guardRange: 0, allyParryHeal: 0,
+    bloodRage: false, bloodAs: 0, bloodCost: 0, wTaunt: 0, wPullHeavy: false, guardRange: 0, allyParryHeal: 0,
     // Shadowdancer (Afterimage and its talents)
     shadowStep: false, shadowDur: 0, shadowSlash: 0, rMark: 0, rShadow: false, veilCopy: 0, veilTime: 0, killReset: false, reckoning: false, wSpinTime: 0, reckonMax: 0, killResetR: 0, spinGuard: false, reckonBreak: false, steadyPierce: false, galeHurricane: 0, nightcutChain: false, swapVeil: false, ashBurst: false, shatterChain: false, oathsignet: false, sporeheart: false, unwished: false, edric: false, bluetrim: false,
     // Subclass Immortals (0.32)
@@ -85,7 +85,7 @@ export const AUGMENTS = {
   h_giant: { name: 'Giant', slot: 'hero', cls: 'warrior', spec: 'bulwark', tier: 1, desc: '+25% maximum health.', apply: (m) => { m.hpPct += 0.25; } }, // (0.61.1) only the tank wants it
   h_berserk: { name: 'Berserker', slot: 'hero', tier: 1, desc: '+25% attack speed.', apply: (m) => { m.asPct += 0.25; } },
   h_might: { name: 'Whetstone', slot: 'hero', tier: 1, desc: '+20% attack damage.', apply: (m) => { m.adPct += 0.2; } },
-  h_leech: { name: 'Bloodthirst', slot: 'hero', tier: 1, desc: '+8% lifesteal.', apply: (m) => { m.lifesteal += 8; } },
+  h_leech: { name: 'Second Wind', slot: 'hero', tier: 1, desc: 'Skills that can restore health or mana get a 5-point better chance to (see Passives).', apply: (m) => { m.mendPlus += 0.05; } }, // (1.104) was +8% lifesteal; the id is kept for old saves
   h_keen: { name: 'Keen Eye', slot: 'hero', tier: 1, desc: '+20% crit chance.', apply: (m) => { m.crit += 20; } },
   h_glass: { name: 'Glass Cannon', slot: 'hero', tier: 2, desc: '+45% attack damage, but 20% less maximum health.', apply: (m) => { m.adPct += 0.45; m.hpPct -= 0.2; } },
 };

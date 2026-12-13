@@ -18,8 +18,12 @@ export const MANA = {
   regenRest: 0.06, // out of a fight
   regenTown: 0.34, // in a town: full in three seconds
   rest: 5,
-  // The mages' shield: this share of every blow is paid in mana while there is mana, `per` damage for each point
-  shield: { share: 0.5, per: 2 },
+  // The mages' shield: `share` of every blow is paid in mana while there is mana. (1.104) What a point of mana buys
+  // follows the hero, not a fixed 2: 1% of their most mana pays for `hpPerMp`% of their most health (never less than
+  // `minPer` damage a point), and one blow takes at most `perBlow` of their most mana. Ko Ko: "Mages currently may feel
+  // confused why they suddenly lose all their mana mid boss fight. In the first place mana shouldn't drop so quickly
+  // from damage." At 2 a point, a late hero's mana (about 1,700) was gone in one boss blow.
+  shield: { share: 0.5, hpPerMp: 1.5, minPer: 2, perBlow: 0.1 },
   // Outside the world (the Ring, a Weekly Echo run) there is no bag: the three draughts held there restore this share of mana too
   draught: 0.35,
 };
@@ -29,5 +33,15 @@ export const manaPool = (level) => MANA.base + MANA.per * (Math.max(1, Math.floo
 export const maxMana = (cls, level) => Math.round(manaPool(level) * (MANA.cls[cls] || 1));
 /** What a skill with this cooldown (seconds, as written: no haste) costs a hero of this level. */
 export const manaCostOf = (cd, level) => Math.max(1, Math.round(MANA.rate * Math.min(MANA.cdCap, Math.max(MANA.cdMin, cd || 0)) * manaPool(level)));
+/** (1.104) The shield against one blow of `dmg`: `{ soak, cost }`, the damage it takes and the mana that costs. */
+export function shieldSoak(dmg, mp, maxMp, maxHp) {
+  const S = MANA.shield;
+  if (!(dmg > 0) || !(mp > 0) || !(maxMp > 0)) return { soak: 0, cost: 0 };
+  const per = Math.max(S.minPer, (S.hpPerMp * maxHp) / maxMp); // damage one point of mana pays for
+  const cost = Math.min(mp, maxMp * S.perBlow, (dmg * S.share) / per);
+  return { soak: cost * per, cost };
+}
+/** (1.104) What a point of mana pays for, for this hero (for the Passives panel). */
+export const shieldPer = (maxMp, maxHp) => (maxMp > 0 ? Math.max(MANA.shield.minPer, (MANA.shield.hpPerMp * maxHp) / maxMp) : 0);
 /** Does this class have the shield? */
 export const hasManaShield = (cls) => cls === 'mage';

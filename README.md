@@ -160,6 +160,55 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Lifesteal gone, skills that mend, a gentler Mana Shield, Traits, and quest steps (1.104.0)
+
+Ko Ko, 13 December:
+
+- **"i would like to delete the lifesteal stat completely as it is too strong. Instead, classes will have certain
+  skills that has a small chance to restore a small percentage of their max hp (like maplestory). Some mastery skills
+  can also have version of these."** and **"mages should have chances to restore percentage of max mana on top of
+  certain skills".** Lifesteal is gone: from gear, enchants, the stats page, Combat Power and the hit itself. In its
+  place (sim/mend.js), every class has one or two skills, and every subclass its own, that restore a share of your
+  most health each time they land, by chance: 12 to 25%, for 2 to 4%, rolled at most once every 0.6 s. Every mage
+  has quick spells that restore mana that way (Fire Bolt; Searing Chain, Frost Lance, Ley Bolt), and Frozen Orb
+  restores both. Job Advancement (the mastery) makes your subclass's own mends land 10 points more often and restore
+  1% more. A mend shows a small green (health) or blue (mana) number. Rolls come from a stream of their own, so they
+  move nothing else in a fight.
+- **Old gear keeps its worth.** Every Lifesteal line (worn, in the bag, stored Eternals, Imprints, the keepsake)
+  becomes its slot's next stat at the same roll quality, in the same place: weapon and ring Health, helm Attack
+  Speed, chest Crit, boots Armor (another if the piece already has that one). A reforge to Lifesteal goes with it.
+  What it was is kept on the piece, so this can be undone.
+- **Crimson Oath and the Blood Pact** never needed the stat: they now drain a set share of what you deal (the Oath half
+  of a basic attack, the Pact a fifth; abilities a third of that), exactly what their old floors gave. They play as
+  before; gear simply no longer stacks on them. The augment **Bloodthirst** (+8% lifesteal) is **Second Wind** now:
+  every mend chance 5 points better. The Barrage text no longer says its arrows steal life.
+- **What the loss of lifesteal cost, and what was given back.** Measured with the bots: enemy damage had been raised
+  to 1.5x over time while lifesteal grew, and a level-55 warrior lost about 11% of their health a second to the Dunes'
+  golems with nothing to answer it. Enemy damage is 1.2x now (it was 1.3 until 0.17, then 1.5). A boss fight's
+  potion wait is 15 s (it was 30), one drink for every Doom. Late bosses now ask for Elixirs and for stepping out
+  of Doom, where lifesteal used to fill you back up. The farm bots carry the potions a player of their level buys (they had
+  15 Small ones at any level), and dash out of Doom as often as they parry; a map one seed misses is played twice
+  more and passes if two of three do. Every map passes; Vesper falls to the Eternal-10 test hero in 91 to 101 s (it
+  was 106).
+- **"In the first place mana shouldn't drop so quickly from damage, please improve the calculation for mana spent to
+  block dmg."** The Mana Shield still takes half of every blow, but a point of mana is now worth what the hero is:
+  1% of your mana pays for 1.5% of your health (it was a flat 2 damage a point, so a late hero's 1,700 mana went in
+  one boss blow), and one blow can take no more than a tenth of your mana.
+- **"Add transparency (write them in a new passives skill slot, with good readability) for the mana shield passive
+  ... and other hidden passives afterwards on all sub classes (archer also has the block 1 hit dragon passive not
+  clearly explained)."** A **Traits** slot (the gold star) is always first in the Passive strip. Hover for the names;
+  click for a window with every one in full, grouped: your class's passive, your subclass's (and the Sharpshooter's
+  Dragon Guard: what it blocks, what it bites for, when it comes back, and whether it is with you now), your
+  advancement's, and Recovery (the Mana Shield with your own numbers, each mend, an Oath's drain). Esc closes it.
+- **"quests with multiple conditions (even the first one where player has to kill 6 hucks and parry 2 times) should
+  list them clearly with good readability. Currently they are indexed different for each condition".** Every
+  condition is its own line now, the same way everywhere (the tracker, the Journal, the quest offer, the instructor's
+  tests): a box that ticks when it is done, what to do, and "3 / 6" at the right. Anything else (where a leader is,
+  your best streak so far) is a small note under the line.
+
+Checks: test/mend.test.mjs (51, new); mana.test (52), questtwist (44), sim.test; all 67 commands clean; server world
+21 PASS; feedback files 15 PASS; UI overlap none; story bots to level 98 in 3.5 to 3.9 h, 0 or 1 deaths each.
+
 ### The rabbit on the ground, the opening left behind, and a smaller banner (1.103.1)
 
 Ko Ko, 13 December:

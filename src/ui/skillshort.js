@@ -13,7 +13,7 @@ export const SKILL_SHORT = {
   'Rising Cut': 'Cut upward in front of you and slow what you hit.',
   'Groundbreaker': 'Break the ground around you: hits and slows everything nearby.',
   'Bloodletter': 'A red cleave that makes your Whirlwind spin longer and harder.',
-  'Crimson Oath': 'Switch on: trade health for huge lifesteal and harder hits. Switch off to end it.',
+  'Crimson Oath': 'Switch on: trade health for harder hits that heal you. Switch off to end it.',
   'Hold the Line': 'Pull nearby enemies in and make them fight you, while you and your friends take less damage.',
   'Rend': 'Three claws tear through everything in front of you.',
   'Shield Bash': 'Shove everything in front of you back with your shield.',

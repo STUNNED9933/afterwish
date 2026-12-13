@@ -200,7 +200,7 @@ export const CONFIG = {
   // --- Level gap (like MapleStory) ---
   // Enemies above your level hit harder and shrug off more of your damage;
   // enemies below it hit softer and take more. gap = enemy level - hero level.
-  ENEMY_DMG: 1.5, // every enemy hits this much harder than before 0.10 (1.3 until 0.17)
+  ENEMY_DMG: 1.2, // every enemy hits this much harder than before 0.10 (1.3 until 0.17, 1.5 until 1.104: lifesteal is gone, and what it carried with it)
   // Damage taken from an enemy above you: +7% per level, plus a part that grows with the
   // square of the gap, so a few levels is a nudge and twenty levels is deadly:
   // about 1.4x at +5, 2x at +10, 3.8x at +20 (most hits take half your health,
@@ -214,19 +214,11 @@ export const CONFIG = {
   GAP_DMG_DEALT_UP_MIN: 0.2, // ...down to 20%: a level 1 hero cannot farm level 30s
   GAP_DMG_DEALT_DOWN: 0.02, // +2% per level it is below you...
   GAP_DMG_DEALT_DOWN_MAX: 1.3, // ...up to +30%
-  // --- Lifesteal ---
-  // Lifesteal heals in full from basic attacks only. Ability hits heal a third as much
-  // (an ability that hits ten enemies would otherwise refill you at once), damage over
-  // time does not heal at all, and lifesteal above the cap does nothing.
-  LIFESTEAL_CAP: 25,
+  // (1.104) Lifesteal is gone: a skill's chance to mend (sim/mend.js) and an Oath's drain (sim/borrowed.js) took its place.
   // (0.75) Eternal lines are ten times a made Immortal's, too much for the speeds: with Eternal gear worn, these
   // gear totals stop here (or at what the rest of your gear gives, if that is more). A full set of made
   // Immortals comes to about 300% attack speed, 80% move speed, 590 haste and 190% crit.
   ETERNAL_GEAR_CAP: { as: 400, ms: 100, haste: 700, crit: 250 },
-  ABILITY_LIFESTEAL: 0.33,
-  // 0.32: lifesteal heals at most this share of max health per second (it fills back at that rate,
-  // holding one second's worth), so a single huge hit late in the game cannot heal you to full.
-  LIFESTEAL_RATE: 0.15,
   MAX_LEVEL: 100,
   SPEC_LEVEL: 30, // level at which you choose a subclass: the Second Job ((1.91) it was 20; 1.31.2: was 15; Elder Wren's A Path of Your Own sends you to choose)
   TALENT_LEVEL: 16, // first talent point; then one more every TALENT_EVERY levels
@@ -249,7 +241,7 @@ export const CONFIG = {
   MAX_POTIONS: 3,
   POTION_HEAL: 0.35,
   POTION_COOLDOWN: 8,
-  POTION_COOLDOWN_BOSS: 30, // (1.100) with a boss awake: potions are drunk from the bag now, with no limit of three, so the wait is what a boss fight is balanced on
+  POTION_COOLDOWN_BOSS: 15, // (1.100) with a boss awake: potions are drunk from the bag now, with no limit of three, so the wait is what a boss fight is balanced on. (1.104: 30 until lifesteal went; one drink for every Doom now)
 
   // --- Exploration mode -------------------------------------------------
   TOWN_HEAL: 0.08, // fraction of max health restored per second in town

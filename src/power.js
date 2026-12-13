@@ -2,7 +2,7 @@
 // talents, a subclass, Immortal effects). It is only shown, never used by the rules.
 //
 //   Might    how hard you hit: attack damage, attack speed, crits and ability haste.
-//   Resolve  how much you can take: health, armor, damage reduction and lifesteal.
+//   Resolve  how much you can take: health, armor and damage reduction.
 //   Combat Power = Might^0.85 x Resolve^0.15: mostly how hard you hit, with toughness
 //   counting too. Tanks shine in their own rating, Resolve.
 import { CONFIG } from './config.js';
@@ -62,8 +62,7 @@ export function ratings(world) {
   const basicMult = (world.basic && world.basic.mult) || 1;
   const offense = s.ad * critF * (0.5 * s.as * basicMult + 0.5 * (1 + (s.haste || 0) / 100));
   const taken = Math.max(0.3, 1 - (m.dmgTaken || 0));
-  const leech = Math.min(s.lifesteal || 0, CONFIG.LIFESTEAL_CAP) / 100;
-  const ehp = ((s.maxHp * (1 + (s.armor || 0) / 100)) / taken) * (1 + leech * 1.5);
+  const ehp = (s.maxHp * (1 + (s.armor || 0) / 100)) / taken; // (1.104) no lifesteal any more
   const [tm, tr] = (p.spec && TRAIT[p.spec]) || [1, 1];
   let imm = 1;
   for (const slot in p.equipped) if (p.equipped[slot] && p.equipped[slot].effect) imm *= 1.05; // Immortal effects

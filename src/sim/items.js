@@ -15,8 +15,14 @@ export const STATS = {
   ms: { label: 'Move Speed', base: 4, growth: 0.03, weight: 1.3, pct: true },
   haste: { label: 'Ability Haste', base: 8, growth: 0.05, weight: 1 },
   crit: { label: 'Crit Chance', base: 5, growth: 0.03, weight: 1.3, pct: true },
-  lifesteal: { label: 'Lifesteal', base: 2, growth: 0.01, weight: 2.2, pct: true },
 };
+// (1.104) Lifesteal is gone. Ko Ko, 13 December 2026: "i would like to delete the lifesteal stat completely as it is
+// too strong. Instead, classes will have certain skills that has a small chance to restore a small percentage of their
+// max hp (like maplestory)" (sim/mend.js). Nothing rolls it now; a piece that carries it has that line made into
+// another stat at the same quality of roll (migrateItem, below), by its slot.
+const OLD_LIFESTEAL = { base: 2, growth: 0.01 };
+/** What a Lifesteal line becomes, by slot: the stat that took its place in that slot's order. */
+export const LIFESTEAL_TO = { weapon: 'hp', helm: 'as', chest: 'crit', boots: 'armor', ring: 'hp' };
 export const STAT_KEYS = Object.keys(STATS);
 
 const MAIN_STAT = { weapon: 'ad', helm: 'hp', chest: 'armor', boots: 'ms', ring: 'haste' };
@@ -24,12 +30,12 @@ const MAIN_STAT = { weapon: 'ad', helm: 'hp', chest: 'armor', boots: 'ms', ring:
 // Every slot has one main stat and a fixed order of bonus stats. A rarity with
 // n bonus stats gets the first n of them, so a higher rarity has everything the
 // rarity below has, plus more.
-const BONUS_STATS = {
-  weapon: ['as', 'crit', 'lifesteal', 'haste'],
-  helm: ['armor', 'haste', 'crit', 'lifesteal'],
-  chest: ['hp', 'lifesteal', 'haste', 'as'],
+export const BONUS_STATS = {
+  weapon: ['as', 'crit', 'hp', 'haste'], // (1.104) each 'lifesteal' here became the stat LIFESTEAL_TO names
+  helm: ['armor', 'haste', 'crit', 'as'],
+  chest: ['hp', 'crit', 'haste', 'as'],
   boots: ['as', 'hp', 'armor', 'crit'],
-  ring: ['crit', 'lifesteal', 'ad', 'as'],
+  ring: ['crit', 'hp', 'ad', 'as'],
 };
 
 // How rarity works:
@@ -315,13 +321,13 @@ export function applyPotent(m, fn, k, base) {
 //   bonus  its bonus stats in order; the first one is on EVERY weapon of the type,
 //          even a Common one (bows are fast, daggers crit, staves cast more often)
 export const WEAPONS = {
-  warrior: { type: 'Sword', main: 'ad', bonus: ['as', 'crit', 'lifesteal', 'haste'], starter: 'Training Sword',
+  warrior: { type: 'Sword', main: 'ad', bonus: ['as', 'crit', 'hp', 'haste'], starter: 'Training Sword',
     names: ['Rusted Blade', 'Iron Sword', 'Steel Saber', 'Runed Longsword', 'Frostbrand', 'Sunscar Scimitar', 'Gloomthorn Blade', 'Stormcleaver', 'Obsidian Greatsword', 'Starforged Edge'] },
-  archer: { type: 'Bow', main: 'ad', bonus: ['as', 'crit', 'haste', 'lifesteal'], starter: 'Training Bow',
+  archer: { type: 'Bow', main: 'ad', bonus: ['as', 'crit', 'haste', 'hp'], starter: 'Training Bow',
     names: ['Bent Shortbow', 'Hunter Bow', 'Recurve Bow', 'Runed Longbow', 'Frostwood Bow', 'Sunscar Greatbow', 'Gloomthorn Bow', 'Stormcall Bow', 'Obsidian Warbow', 'Starstring Bow'] },
-  rogue: { type: 'Daggers', main: 'ad', bonus: ['crit', 'as', 'lifesteal', 'haste'], starter: 'Training Daggers',
+  rogue: { type: 'Daggers', main: 'ad', bonus: ['crit', 'as', 'hp', 'haste'], starter: 'Training Daggers',
     names: ['Rusted Shivs', 'Iron Daggers', 'Steel Stilettos', 'Runed Fangs', 'Frostbite Knives', 'Sunscar Kris', 'Gloomthorn Needles', 'Stormcut Blades', 'Obsidian Claws', 'Starforged Fangs'] },
-  mage: { type: 'Staff', main: 'sp', bonus: ['haste', 'crit', 'lifesteal', 'as'], starter: 'Training Staff',
+  mage: { type: 'Staff', main: 'sp', bonus: ['haste', 'crit', 'hp', 'as'], starter: 'Training Staff',
     names: ['Cracked Wand', 'Oak Staff', 'Iron-shod Staff', 'Runed Staff', 'Rimewood Staff', 'Sunscar Rod', 'Gloomcap Staff', 'Stormcall Staff', 'Obsidian Scepter', 'Starcall Staff'] },
 };
 
@@ -383,7 +389,7 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
 
   // One name per ten levels, so gear from each map sounds like it came from there.
   const tier = Math.min(9, Math.floor((ilvl - 1) / 10));
-  const item = { id: 'i' + Date.now().toString(36) + '-' + itemCounter++, name: '', slot, rarity: ri, ilvl, stats, plus: 0, rv: 2 };
+  const item = { id: 'i' + Date.now().toString(36) + '-' + itemCounter++, name: '', slot, rarity: ri, ilvl, stats, plus: 0, rv: 3 };
   if (rarity.effect) {
     item.effect = EFFECT_FOR_SLOT[slot];
     item.name = effectFor(item.effect, weapon ? cls : null).itemName;
@@ -397,7 +403,7 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
 
 export function starterWeapon(cls = 'warrior') {
   const w = WEAPONS[cls] || WEAPONS.warrior;
-  return { id: 'starter', name: w.starter, slot: 'weapon', cls, rarity: 0, ilvl: 1, stats: { [w.main]: 5, [w.bonus[0]]: 3 }, plus: 0, rv: 2 };
+  return { id: 'starter', name: w.starter, slot: 'weapon', cls, rarity: 0, ilvl: 1, stats: { [w.main]: 5, [w.bonus[0]]: 3 }, plus: 0, rv: 3 };
 }
 
 /**
@@ -407,18 +413,61 @@ export function starterWeapon(cls = 'warrior') {
  * Legendary and are Ancient now, so they move up a step (and their stats with them). Safe to run twice.
  */
 export function migrateItem(item) {
-  if (!item || item.rv === 2) return item;
-  if (item.set && item.rarity === 4) {
-    const k = RARITIES[5].mult / RARITIES[4].mult;
-    for (const s in item.stats) item.stats[s] = Math.max(1, Math.round(item.stats[s] * k));
-    item.rarity = 5;
-  } else if (item.rarity === 4 && typeof item.name === 'string' && item.name.startsWith('Ancient ')) {
-    item.name = 'Mythic ' + item.name.slice(8);
-  } else if (item.rarity === 5 && typeof item.name === 'string' && item.name.startsWith('Mythic ')) {
-    item.name = 'Ancient ' + item.name.slice(7);
+  if (!item || item.rv >= 3) return item;
+  if (item.rv !== 2) {
+    if (item.set && item.rarity === 4) {
+      const k = RARITIES[5].mult / RARITIES[4].mult;
+      for (const s in item.stats) item.stats[s] = Math.max(1, Math.round(item.stats[s] * k));
+      item.rarity = 5;
+    } else if (item.rarity === 4 && typeof item.name === 'string' && item.name.startsWith('Ancient ')) {
+      item.name = 'Mythic ' + item.name.slice(8);
+    } else if (item.rarity === 5 && typeof item.name === 'string' && item.name.startsWith('Mythic ')) {
+      item.name = 'Ancient ' + item.name.slice(7);
+    }
   }
-  item.rv = 2;
+  unLifesteal(item); // (1.104)
+  item.rv = 3;
   return item;
+}
+/** The stat a Lifesteal line on this piece (or Imprint) becomes: its slot's, or the first it does not already have. */
+function lifestealTo(slot, has) {
+  return [LIFESTEAL_TO[slot], 'hp', 'armor', 'crit', 'as', 'haste', 'ms', 'ad'].find((k) => k && !has(k)) || 'hp';
+}
+/**
+ * (1.104) A piece's Lifesteal line made into another stat, as good a roll as it was: the same place in its lines, the
+ * same quality (how far between the lowest and highest it could have rolled), at the new stat's numbers. A reforge to
+ * Lifesteal goes with it. What the line was is kept on the piece (`ls104`), so this can be undone. Safe to run twice.
+ */
+export function unLifesteal(item) {
+  if (!item || !item.stats || item.stats.lifesteal == null) return item;
+  const was = item.stats.lifesteal;
+  // how good the old roll was (as rollQuality reads any line, with the old stat's own numbers)
+  let q = item.q && item.qv && item.q.lifesteal != null && item.qv.lifesteal === was ? item.q.lifesteal : null;
+  if (q == null) {
+    const mult = item.eternal ? eternalLineMult() : RARITIES[item.rarity].mult * (Object.keys(item.stats)[0] === 'lifesteal' ? 1 : 0.5);
+    const n = OLD_LIFESTEAL.base * (1 + OLD_LIFESTEAL.growth * ((item.ilvl || 1) - 1)) * mult;
+    const lo = Math.max(1, Math.round(n * (1 - ROLL_SPREAD))), hi = Math.max(1, Math.round(n * (1 + ROLL_SPREAD)));
+    q = hi <= lo ? 0.5 : Math.max(0, Math.min(1, (was - lo) / (hi - lo))); // (the old ranges were a point or two wide: a line on its only value counts as the middle)
+  }
+  const to = lifestealTo(item.slot, (k) => k in item.stats);
+  const stats = {};
+  for (const k in item.stats) stats[k === 'lifesteal' ? to : k] = item.stats[k];
+  item.stats = stats;
+  const { lo, hi } = statRange(item, to);
+  item.stats[to] = Math.max(1, Math.round(lo + q * (hi - lo)));
+  if (item.q) { delete item.q.lifesteal; item.q[to] = q; }
+  if (item.qv) { delete item.qv.lifesteal; item.qv[to] = item.stats[to]; }
+  if (item.enchantKey === 'lifesteal') item.enchantKey = to;
+  item.ls104 = was;
+  return item;
+}
+/** (1.104) An Imprint's Lifesteal line, the same way (its line keeps its quality: the stat's name changes). */
+export function unLifestealImprint(imp) {
+  if (!imp || !Array.isArray(imp.lines) || !imp.lines.some((l) => l && l[0] === 'lifesteal')) return imp;
+  const to = lifestealTo(imp.slot, (k) => imp.lines.some((l) => l && l[0] === k));
+  imp.lines = imp.lines.map((l) => (l && l[0] === 'lifesteal' ? [to, l[1]] : l));
+  if (imp.enchantKey === 'lifesteal') imp.enchantKey = to;
+  return imp;
 }
 
 // --- Sets (0.29) -------------------------------------------------------------
@@ -513,7 +562,7 @@ export const MISC_IDS = Object.keys(MISC);
 // in the rarity colours: Common for a low roll up to Immortal for the very best.
 // Reforge: turn one bonus line into a stat you choose (never at random), for gold and Wishdust. Once an
 // item is reforged only that line can be reforged again, and each time costs more.
-export const ENCHANT_POOL = ['as', 'crit', 'lifesteal', 'haste', 'armor', 'hp'];
+export const ENCHANT_POOL = ['as', 'crit', 'haste', 'armor', 'hp'];
 const itemLv = (item) => 1 + 0.1 * ((item.ilvl || 1) - 1);
 /** Price of one reroll of one line: the same every time. */
 export function rerollCost(item) {
@@ -797,7 +846,7 @@ export function itemScore(item) {
   if (!item) return 0;
   const stats = itemStats(item);
   let s = 0;
-  for (const k in stats) s += stats[k] * STATS[k].weight;
+  for (const k in stats) if (STATS[k]) s += stats[k] * STATS[k].weight; // (1.104) a stat the game no longer has counts for nothing
   if (item.effect) s *= 1.15;
   if (item.eternal) s *= 1.3;
   return s;
@@ -810,13 +859,13 @@ export function sumGearStats(equipped) {
     const it = equipped[slot];
     if (!it) continue;
     const stats = itemStats(it);
-    for (const k in stats) total[k] += stats[k];
+    for (const k in stats) if (k in total) total[k] += stats[k];
   }
   return total;
 }
 
 export function formatStat(key, value) {
-  const s = STATS[key];
+  const s = STATS[key] || { label: key };
   return `${value > 0 ? '+' : ''}${value}${s.pct ? '%' : ''} ${s.label}`;
 }
 

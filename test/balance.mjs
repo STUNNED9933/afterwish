@@ -5,13 +5,17 @@ import { CONFIG } from '../src/config.js';
 import { MAPS, MAP_IDS } from '../src/sim/maps.js';
 import { rollItem } from '../src/sim/items.js';
 import { expToNext } from '../src/sim/defs.js';
+import { USE } from '../src/sim/consumables.js';
 
 export function geared(cls, level, rarity = 1, seed = 5) {
   let s = seed * 9301 + level;
   const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const equipped = {};
   for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) equipped[slot] = rollItem(rng, level, { minRarity: rarity, weights: [0, 0, 0, 0, 0, 0, 0].map((_, i) => (i === rarity ? 1 : 0)), slot, cls });
-  return { v: 2, cls, level, equipped, bag: [], skillPoints: level - 1 };
+  // (1.104) and the potions a player of that level carries: the best each kind a provisioner sells them at their level
+  // (it was the 15 Small Health Potions every hero starts with, a few % of a late hero's health each)
+  const best = (k) => ['1', '2', '3', '4'].map((n) => k + n).filter((id) => USE[id] && USE[id].level <= level).pop();
+  return { v: 2, cls, level, equipped, bag: [], skillPoints: level - 1, mana100: true, use: [{ id: best('hp'), n: 60 }, { id: best('mp'), n: 40 }] };
 }
 
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null }) {
@@ -24,10 +28,25 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
   const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
   const out = { kills: 0, downs: 0, exp: 0, bossKills: 0, minHp: 1 };
   const ranged = w.basic.range > 5;
+  // (1.104) a Doom circle (a boss's share of your health that nothing reduces: only a dash or a leap escapes it) is
+  // dashed out of as often as the bot parries, when its E is ready. Before, lifesteal filled the bot back up between
+  // them; there is none now.
+  const seen = new Set(), dodge = new Set();
   for (let tick = 0; tick < minutes * 3600; tick++) {
     if (w.map.id !== map) { if (!p.dead && p.hp >= p.stats.maxHp * 0.95) w.command({ type: 'travel', to: map }); w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'playerDown') out.downs++; w.events.length = 0; continue; }
     let near = null, nd = 1e9;
     for (const e of w.enemies) { if (boss !== !!e.def.boss && boss) continue; if (!boss && e.def.boss) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } }
+    for (const f of w.falls) {
+      if (!(f.doom > 0) || seen.has(f) || f.x == null || Math.hypot(f.x - p.x, f.z - p.z) > f.r + 0.5) continue;
+      seen.add(f);
+      if (rnd() >= parrySkill) continue;
+      dodge.add(f);
+    }
+    // just before it lands: Doom never touches a hero mid-dash
+    for (const f of w.falls) if (f.doom > 0 && dodge.has(f) && f.dur - f.t < 0.25 && f.dur - f.t > 0.08 && p.cd.e <= 0 && w.abilityUnlocked('e') && Math.hypot(f.x - p.x, f.z - p.z) < f.r + 0.5) {
+      const d = Math.hypot(p.x - f.x, p.z - f.z) || 1;
+      w.command({ type: 'cast', slot: 'e', x: p.x + ((p.x - f.x) / d || 1) * 6, z: p.z + ((p.z - f.z) / d) * 6 });
+    }
     if (tick % 20 === 0 && near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
     for (const e of w.enemies) {
       if (e.state !== 'windup') continue;

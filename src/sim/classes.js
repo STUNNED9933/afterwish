@@ -55,7 +55,7 @@ export const CLASSES = {
       w: {
         key: 'W', name: 'Barrage', type: 'barrage', icon: 'barrage', unlock: 15, cd: 8, range: 11, count: 5, gap: 0.09,
         dmg: (s, lvl) => 0.55 * s.ad + 2 + 1 * lvl, // per arrow
-        desc: 'Loose 5 arrows at one target in quick succession. Each arrow counts as a basic attack: it advances Steady Aim, can be its guaranteed crit, and steals life.',
+        desc: 'Loose 5 arrows at one target in quick succession. Each arrow counts as a basic attack: it advances Steady Aim and can be its guaranteed crit.',
       },
       e: {
         key: 'E', name: 'Evasive Roll', type: 'dash', icon: 'roll', unlock: 3, cd: 9, range: 5.5, minRange: 3, duration: 0.3, width: 0,

@@ -62,7 +62,7 @@ import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Technique
 import { twistText } from './sim/questtwist.js'; // (1.80) quest twists
 import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
-import { goalText, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
+import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
@@ -1734,9 +1734,7 @@ function start(hot = {}) {
         add(town, { id, name: q.name, cat, ready: true, text: `Done: hand it in to ${NPCS[giver] ? NPCS[giver].name : 'its giver'}` });
         continue;
       }
-      const need = world.questNeed(q);
-      const tw = q.twist ? twistText(world, id, q, st) : ''; // (1.80) the quest's twist
-      const text = goalText(q, st.tier) + (need > 1 ? ` · ${st.n || 0}/${need}` : '') + (tw ? `; ${tw}` : '');
+      const text = questStepsLine(questSteps(world, id, q, st)); // (1.104) every condition, the same way
       for (const m of questMaps(q)) add(m, { id, name: q.name, cat, text });
     }
     return out;
@@ -3971,8 +3969,11 @@ function start(hot = {}) {
       // taken; now the offer says so too (glimmers already read count from the start)
       const pre = !st && (q.goal.read || q.goal.sign || q.goal.signs) && world.signsFor ? Math.min(need, world.signsFor(q.goal)) : 0;
       const prog = st === 'active' && need > 1 ? ` · ${world.player.quests[id].n}/${need}` : pre > 0 ? ` · ${pre}/${need} already: the ones you have read count` : '';
-      const twist = q.twist && st !== 'ready' ? `<div class="goal twist">${esc(twistText(world, id, q, world.player.quests[id] || { t: 0, n: 0 }))}</div>` : ''; // (1.80)
-      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${goalText(q, q.perTier ? world.questTier(id) : 0)}${prog}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
+      const twist = ''; // (1.104) the twist is a step of the list below now
+      void prog; // (1.104) the counts are the steps' own
+      const offerSteps = questSteps(world, id, q, world.player.quests[id] || null);
+      if (pre > 0 && offerSteps[0]) Object.assign(offerSteps[0], { n: pre, note: 'the ones you have read already count' });
+      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       if (st === 'ready') {
@@ -4064,7 +4065,7 @@ function start(hot = {}) {
       const skills = JOB1.slots.map((k) => world.kit[k] ? `<div class="job-perk"><b>${esc(world.kit[k].name)}</b><span class="job-key">${esc((slotKey(k) || k).toUpperCase())}</span><p>${esc(world.kit[k].desc || '')}</p></div>` : '').join('');
       const list = $('talk-quests');
       const state = s1 === 'ready' ? '<p class="job-state ready">The test is passed. Take your First Job, and all four are yours at once.</p>'
-        : s1 === 'active' ? `<p class="job-state">The test: defeat <b>${need}</b> enemies on the Greenwood Trail with what you have now (${(st1 && st1.n) || 0} of ${need}), and: <b>${esc(twistText(world, q1, Q1, st1))}</b>. The Trail is through Haven's gate.</p>`
+        : s1 === 'active' ? `<div class="job-state"><p>The test, on the Greenwood Trail (through Haven's gate), with what you have now:</p>${questStepsHtml(questSteps(world, q1, Q1, st1), esc)}</div>` // (1.104) each condition its own line
         : p.level >= JOB1.level ? '<p class="job-state">The test: a dozen enemies on the Greenwood Trail, with what you have now. Then come back.</p>'
         : `<p class="job-state">Come back at level ${JOB1.level} (you are ${p.level}).</p>`;
       list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>First Job</small><h4>${esc(CLASSES[npc.masterCls].name)}</h4><em>Four skills, all at once.</em></div>${state}<div class="job-perks">${skills}</div></div>`;
@@ -4085,7 +4086,7 @@ function start(hot = {}) {
       const list = $('talk-quests');
       const trick = T.affix && AFFIXES[T.affix] ? `<b>${esc(AFFIXES[T.affix].name)}</b>: ${esc(AFFIXES[T.affix].desc)}` : '';
       const state = s2 === 'ready' ? '<p class="job-state ready">The trial is passed. The three paths are open to you.</p>'
-        : s2 === 'active' ? `<p class="job-state">The trial: defeat <b>${need}</b> enemies on the Warden's Keep (${(st2 && st2.n) || 0} of ${need}), and then: <b>${esc(twistText(world, q2, Q2, st2))}</b>.${trick ? ` ${trick}` : ''}</p>`
+        : s2 === 'active' ? `<div class="job-state"><p>The trial, on the Warden's Keep:</p>${questStepsHtml(questSteps(world, q2, Q2, st2), esc)}${trick ? `<p>${trick}</p>` : ''}</div>` // (1.104)
         : `<p class="job-state">The trial: ${need} enemies on the Warden's Keep, and then <b>${esc(T.name)}</b>. Pass it, and you choose your path.</p>`;
       list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>Second Job</small><h4>The trial</h4><em>Then a subclass: its remade skills and its three new ones, all at once.</em></div>${state}<div class="job-perks">${paths}</div></div>`;
       const btn = document.createElement('button');
@@ -4439,7 +4440,7 @@ function start(hot = {}) {
     const card = (id, st, q) => {
       const need = world.questNeed(q), key = 'q:' + id, pinned = questPins.pinned(key), hidden = questPins.hidden(key);
       const tools = `<span class="jq-tools"><button type="button" class="jq-pin${pinned ? ' on' : ''}" data-jpin="${key}" title="${pinned ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus'}">${pinned ? '★ Pinned' : '☆ Pin'}</button><button type="button" class="jq-hide${hidden ? ' on' : ''}" data-jhide="${key}" title="${hidden ? 'Show it in the tracker again' : 'Hide it from the tracker (it stays here)'}">${hidden ? 'Show' : 'Hide'}</button></span>`;
-      return `<div class="quest ${st.s === 'ready' ? 'ready' : ''}${hidden ? ' muted' : ''}"><div class="jq-top">${catBadge(q)}${tools}</div><h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in ' + townOf(world.questTaker(q.giver)) + '.' : goalText(q, st.tier) + (need > 1 ? ` · ${st.n}/${need}` : '')}</div>${q.twist && st.s !== 'ready' ? `<div class="goal twist">${esc(twistText(world, id, q, st))}</div>` : ''}<div class="rewards">Reward: ${rewardText(id)}</div></div>`;
+      return `<div class="quest ${st.s === 'ready' ? 'ready' : ''}${hidden ? ' muted' : ''}"><div class="jq-top">${catBadge(q)}${tools}</div><h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in ' + townOf(world.questTaker(q.giver)) + '.' : questStepsHtml(questSteps(world, id, q, st), esc)}</div><div class="rewards">Reward: ${rewardText(id)}</div></div>`;
     };
     const pinnedQ = [], hiddenQ = [], byCat = {};
     for (const id of QUEST_IDS) {
@@ -8599,6 +8600,14 @@ function start(hot = {}) {
       case 'heal':
         hud.float(renderer, ev.x, 2.8, ev.z, '+' + ev.amount, 'heal');
         break;
+      case 'mend': { // (1.104) a skill's chance to restore health or mana came up (sim/mend.js)
+        if (ev.hp > 0) hud.float(renderer, ev.x, 3.0, ev.z, '+' + shortNum(ev.hp), 'heal mend');
+        if (ev.mp > 0) hud.float(renderer, ev.x, 3.4, ev.z, '+' + shortNum(ev.mp), 'mana mend');
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        const k = world.kit && world.kit[ev.key];
+        hintOnce('mend', `${k ? k.name : 'That skill'} restored ${[ev.hp > 0 ? 'health' : '', ev.mp > 0 ? 'mana' : ''].filter(Boolean).join(' and ')}: some skills have a small chance to, each time they land. Your Passives (beside the skill bar) list which.`, 9);
+        break;
+      }
       case 'bloodOath':
         sfx.oathOn(); // (0.72)
         hud.screenFlash(0.15);
@@ -10278,7 +10287,7 @@ function start(hot = {}) {
         if (mode === 'gear') inventory.render(world);
         break;
       case 'wounded': // (1.10.3)
-        hud.feedText(`A grievous wound: healing and lifesteal are halved for ${ev.secs} s.`);
+        hud.feedText(`A grievous wound: healing is halved for ${ev.secs} s.`);
         break;
       case 'cageRise':
         sfx.slam && sfx.slam();
@@ -10629,7 +10638,7 @@ function start(hot = {}) {
       case 'manaShield': // the mages' shield took part of a blow: the mana bar flashes; said once
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         hud.manaHit();
-        hintOnce('manashield', 'Your Mana Shield: half of every blow is paid from your mana, two damage a point, while you have any. Mana spent on skills is mana it cannot use.', 10);
+        hintOnce('manashield', 'Your Mana Shield: half of every blow is paid from your mana while you have any, never more than a tenth of it in one blow. The Passives beside your skill bar show what it is worth.', 10);
         break;
       case 'noPotion':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;

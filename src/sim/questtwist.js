@@ -47,32 +47,41 @@ export function twistAt(world, q) {
   return Math.max(1, Math.ceil(need * (t.at || (t.kind === 'thief' ? TWIST.thiefAt : TWIST.leaderAt))));
 }
 
-/** What the quest log and tracker say about the twist, now. */
-export function twistText(world, id, q, st) {
+/**
+ * (1.104) The twist as a step of the quest, like its goal: `{ text, n, need, done, note }`. Ko Ko: "quests with
+ * multiple conditions ... should list them clearly with good readability. Currently they are indexed different for each
+ * condition which can be confusing." So every condition reads the same way: what to do, then how far along (n of need),
+ * with anything else (where the leader is) as a note under it.
+ */
+export function twistStep(world, id, q, st) {
   const t = q.twist;
-  if (!t || !st) return '';
-  const n = st.t || 0, done = twistDone(q, st);
+  if (!t || !st) return null;
+  const n = st.t || 0, need = twistNeed(q), done = twistDone(q, st);
   const trick = t.affix && AFFIXES[t.affix] ? ` (${AFFIXES[t.affix].name})` : '';
   const mid = (name) => name.replace(/^(The|A) /, (a) => a.toLowerCase()); // "Catch the Belled Hog", not "Catch The"
   const times = (k) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
   switch (t.kind) {
-    case 'parry': return done ? `Parried ${twistNeed(q)} of their blows` : `Parry ${twistNeed(q)} of their blows · ${n}/${twistNeed(q)}`;
-    case 'riposte': return done ? `Finished ${t.n} with a riposte` : `Finish ${t.n} with the parry's riposte · ${n}/${t.n}`;
-    case 'many': return done ? `Caught ${t.k} at once, ${times(t.n)}` : `Catch ${t.k} at once with one skill, ${times(t.n)} · ${n}/${t.n}`;
-    case 'streak': return done ? `${t.k} in a row` : `${t.k} in a row, each within ${t.gap || TWIST.gap} s of the last · best ${n}/${t.k}`;
+    case 'parry': return { text: 'Parry their blows', n, need, done };
+    case 'riposte': return { text: "Finish them with the parry's riposte", n, need, done };
+    case 'many': return { text: `Catch ${t.k} at once with one skill`, n, need, done, note: done ? '' : `${times(t.n)} in all` };
+    case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
     case 'leader': {
-      if (done) return `${t.name} beaten`;
-      const here = world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
-      if (t.trial) return here ? `Beat ${mid(t.name)}${trick}: here now` : `${t.name}${trick} comes once ${twistAt(world, q)} are down`; // (1.98)
-      return here ? `Beat ${mid(t.name)}${trick}: here now` : `Their leader, ${mid(t.name)}${trick}, comes after ${twistAt(world, q)}`;
+      const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
+      return { text: `Beat ${mid(t.name)}${trick}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now' : `${t.trial ? 'comes' : 'their leader comes'} once ${twistAt(world, q)} are down` };
     }
     case 'thief': {
-      if (done) return `${t.name} caught`;
-      const here = world.enemies && world.enemies.some((e) => !e.dead && e.qThief === id);
-      return here ? `Catch ${mid(t.name)} before it gets away` : `${t.name} turns up after ${twistAt(world, q)}${st.got ? ' (it got away; it will be back)' : ''}`;
+      const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qThief === id);
+      return { text: `Catch ${mid(t.name)}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now: catch it before it gets away' : `turns up once ${twistAt(world, q)} are down${st.got ? ' (it got away; it will be back)' : ''}` };
     }
   }
-  return '';
+  return null;
+}
+
+/** What the quest log and tracker say about the twist, now, as one line (kept for anything that wants it whole). */
+export function twistText(world, id, q, st) {
+  const S = twistStep(world, id, q, st);
+  if (!S) return '';
+  return `${S.text}${S.need > 1 ? ` · ${S.n}/${S.need}` : S.done ? ' · done' : ''}${S.note ? ` (${S.note})` : ''}`;
 }
 
 export const twistMixin = {

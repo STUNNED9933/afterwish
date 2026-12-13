@@ -6,7 +6,7 @@ import { CONFIG } from '../src/config.js';
 import { QUESTS } from '../src/sim/story.js';
 import { AFFIXES } from '../src/sim/endgame.js';
 import { ENEMIES } from '../src/sim/defs.js';
-import { TWIST, twistNeed, twistDone, twistText } from '../src/sim/questtwist.js';
+import { TWIST, twistNeed, twistDone, twistText, twistStep } from '../src/sim/questtwist.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 
@@ -58,7 +58,8 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
   ok(q.goal.kill === 6 && q.twist.kind === 'parry' && q.twist.n === 2, 'The Road Out: six Husks and two parries');
   for (let i = 0; i < 6; i++) t.kill(t.husk(3, 0));
   ok(st.n === 6 && st.s === 'active', 'the kills alone do not finish it', `${st.n} ${st.s}`);
-  ok(/Parry 2 of their blows · 0\/2/.test(twistText(t.w, 'road', q, st)), 'and the tracker says what is left', twistText(t.w, 'road', q, st));
+  ok(/Parry their blows · 0\/2/.test(twistText(t.w, 'road', q, st)), 'and the tracker says what is left', twistText(t.w, 'road', q, st));
+  { const S = twistStep(t.w, 'road', q, st); ok(S.text === 'Parry their blows' && S.n === 0 && S.need === 2 && !S.done, '(1.104) as a step: what to do, then how far along, the way the goal reads', JSON.stringify(S)); }
   // a real parry of a Husk's blow
   const e = t.husk(1.5, 0);
   let r;
@@ -130,7 +131,7 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
   t.run(1.2);
   ok(t.w.enemies.filter((e) => !e.dead && e.qLead === '__lead').length === 1, 'only one at a time');
   ok(t.evs.some((v) => v.type === 'questTwist' && v.what === 'leader' && v.name === 'Old Thistle'), 'its arrival is announced');
-  ok(/Beat Old Thistle \(Shielded\): here now/.test(twistText(t.w, '__lead', q, st)), 'the tracker names it and its trick', twistText(t.w, '__lead', q, st));
+  ok(/Beat old Thistle \(Shielded\) · .*here now|Beat Old Thistle \(Shielded\).*here now/i.test(twistText(t.w, '__lead', q, st)), 'the tracker names it and its trick', twistText(t.w, '__lead', q, st));
   t.kill(L);
   ok(st.t === 1 && st.n === 4, 'beating it counts (and as one of them)', `${st.t} ${st.n}`);
   t.kill(t.husk(3, 0));

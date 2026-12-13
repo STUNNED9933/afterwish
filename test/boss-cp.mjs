@@ -121,7 +121,7 @@ for (const [id, q] of Object.entries(QUESTS)) {
   if (!map) continue;
   const byTier = [];
   for (const tier of [1, 2, 3, 4, 5]) {
-    const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 3), { worldTier: tier, tierMax: tier }) });
+    const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 3), { worldTier: tier, tierMax: tier, quests: { l_vesper: { s: 'done', n: 1 } } }) }); // (level 200) Lacuna's at full strength (guide.js bossCp)
     w.loadMap(MAPS[map].lair || map, null);
     const e = w.enemies.find((x) => x.type === type);
     // (level 200) health as it is behind its Defence, against the boss the ladder hit (The Unmade, in the cradle)

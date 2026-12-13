@@ -70,8 +70,8 @@ for (const q of Object.values(QUESTS)) {
  */
 export const AREA_TUNE = {
   deep: { hp: [1.2, 1.3, 1.45, 1.6, 1.8], dmg: [1.2, 1.6, 2.2, 3.2, 4.5], exp: 1 }, // Depths VI to X
-  caelum: { hp: 3, dmg: 9, exp: 0.7 },
-  lacuna: { hp: 1.6, dmg: 35, exp: 3.7 },
+  caelum: { hp: 3, dmg: 5, exp: 2 },
+  lacuna: { hp: 1.6, dmg: 15, exp: 5 },
 };
 for (const D of Object.values(DEEP.depths)) Object.assign(D, { hp: AREA_TUNE.deep.hp[D.n - 6], dmg: AREA_TUNE.deep.dmg[D.n - 6], exp: AREA_TUNE.deep.exp });
 for (const C of Object.values(CAELUM.maps)) Object.assign(C, { hp: AREA_TUNE.caelum.hp, dmg: AREA_TUNE.caelum.dmg, exp: AREA_TUNE.caelum.exp });
@@ -112,10 +112,10 @@ export const heroCp = (level) => 170000 * dExp((LN93 * (Math.max(100, Math.min(2
  * Each placed boss's health on top of its level and area (fitted by tools: test/boss-cp.mjs then /tmp/work/bossfit.mjs):
  * a boss asks about 0.6 of the Combat Power expected at its level, so the hero who has kept up beats it in about a minute.
  */
-export const BOSS_FIT = {"cinder":6.1,"undertow":5.3,"rootmother":5.2,"choir":5.9,"stillness":5.1,"ianitor":0.061,"arbiter":0.058,"desiderium":0.054,"fiat":0.05,"vesper":59,"cairnlord":69,"circlekeeper":45,"ashmother":43,"ondra":45,"lookback":43,"seneschal":40,"regent":33,"clockless":45,"threadbearer":31,"orison":44,"weight":31};
+export const BOSS_FIT = {"cinder":6.1,"undertow":5.3,"rootmother":5.2,"choir":5.9,"stillness":5.1,"ianitor":0.061,"arbiter":0.058,"desiderium":0.054,"fiat":0.05,"vesper":17,"cairnlord":20,"circlekeeper":14,"ashmother":13,"ondra":13,"lookback":13,"seneschal":12,"regent":10,"clockless":14,"threadbearer":9.6,"orison":13,"weight":9.5};
 
 /** A boss's damage on the climb: its level's, times this for its area (the area's own, set for its people, is taken off). */
-export const BOSS_DMG = { deep: 0.45, caelum: 0.45, lacuna: 0.45 };
+export const BOSS_DMG = { deep: 0.45, caelum: 0.33, lacuna: 0.45 }; // Caelum: the Granted live on the maps people train on
 export function bossDmgFix(id) {
   const M = MAPS[id];
   if (!M) return 1;

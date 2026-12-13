@@ -5,11 +5,12 @@
 // map it's on. guidePath(world, target) is the walk there, round anything solid. Both only read the world.
 import { MAPS, mapTier, isTown, TOWN_IDS } from '../sim/maps.js';
 import { CONFIG } from '../config.js'; // (1.92) WAY_TOWNS
-import { NPCS, SIGNS, QUESTS, QUEST_IDS, questOpensAt } from '../sim/story.js';
+import { NPCS, SIGNS, QUESTS, QUEST_IDS, questOpensAt, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
 import { BOSS_CP } from '../sim/bosscp.js';
 import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
+import { gateLack } from '../sim/gates.js';
 import { steadyRatings } from '../power.js';
 
 /** Where an enemy (or boss) lives on the road: its boss map first, then by level. */
@@ -163,8 +164,25 @@ export function bossReady(world, questId) {
   // to kill her very easily". It was the level, not the power: a hero reborn with Eternal gear is level 66 and many
   // times strong enough, and the rule asked for level 97 whatever their power. Power decides: twice the Combat Power
   // the boss asks for is ready at any level (the level still counts for a hero only just strong enough).
-  const cp = heroCp(world);
+  const cp = bossCp(world, questId);
   return cp >= need.cp && (world.player.level >= need.level || cp >= need.cp * BOSS_CP_OVER);
+}
+/**
+ * (level 200) The hero's Combat Power as it counts against this quest's boss. In Lacuna before Vesper a hero is only
+ * part of themselves (lacunaMight, f) and its people only f to the 5/8 of theirs, so against a boss there the hero
+ * counts as their full power times f to the 3/8 (the asks are measured at full strength, test/boss-cp.mjs).
+ */
+export function bossCp(world, questId) {
+  const cp = heroCp(world), q = QUESTS[questId], g = q && q.goal;
+  const lair = g && g.boss && Object.keys(MAPS).find((m) => MAPS[m].boss === g.boss || MAPS[m].lairBoss === g.boss);
+  if (!lair || !(MAPS[lair].lacuna || (MAPS[lair].lairOf && MAPS[MAPS[lair].lairOf].lacuna)) || !world.lacunaMight) return cp;
+  const p = world.player, done = (id) => world.questState && world.questState(id) === 'done';
+  let f = LACUNA_MIGHT_BASE;
+  const v = world.questState && world.questState('l_vesper');
+  if (p.lacunaSurge || v === 'ready' || v === 'done') f = 1;
+  else for (const [id, x] of LACUNA_MIGHT) if (done(id)) { f = x; break; }
+  const here = world.map && MAPS[world.map.id] && MAPS[world.map.id].lacuna ? world.lacunaMight() : 1; // what heroCp already took off
+  return (cp / Math.max(0.01, here)) * Math.sqrt(Math.sqrt(Math.sqrt(f * f * f)));
 }
 
 /**
@@ -185,9 +203,9 @@ export function notReadyWhy(world, questId) {
     if (bossReady(world, questId)) return null;
     // (1.26.2) the map is open, the hero isn't strong enough yet
     const need = bossNeed(world, questId);
-    if (p.level < need.level && heroCp(world) >= need.cp) return `Recommended level ${need.level + 3} (you are ${p.level}), or Combat Power ${(need.cp * BOSS_CP_OVER).toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
+    if (p.level < need.level && bossCp(world, questId) >= need.cp) return `Recommended level ${need.level + 3} (you are ${p.level}), or Combat Power ${(need.cp * BOSS_CP_OVER).toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
     if (p.level < need.level) return `Recommended level ${need.level + 3} (you are ${p.level})`;
-    return `Recommended Combat Power ${need.cp.toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
+    return `Recommended Combat Power ${need.cp.toLocaleString()} (you have ${Math.round(bossCp(world, questId)).toLocaleString()})`;
   }
   const C = wants.map((w) => CAELUM.maps[w.map]).find(Boolean);
   if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
@@ -202,6 +220,9 @@ function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
   const dom = m && m.deep && DEEP.depths[m.deep] && DEEP.depths[m.deep].map === id; // (level 200) a Depth's own map: the Waygate's Descend
   if (dom) return !!(world.depthOpen && world.depthOpen(p, m.deep));
+  // (level 200) Lacuna by the Waygate's Lacuna tab (the crack): the Tear Glade, or a map of it already walked, once the
+  // four Granted have fallen and the hero has Lacuna's level and Combat Power (world.js travel)
+  if (m && m.lacuna && !m.lairOf) return !!(world.caelumAll && world.caelumAll(p) && !gateLack(world, 'lacuna', p) && (id === 'glade' || (p.visited || []).includes(id)));
   if (m && CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p)); // (1.26.1) Caelum: by its own rule (the first map once The Sky Road is taken)
   if (CONFIG.WAY_TOWNS && !isTown(id)) return false; // (1.92) the Waygate reaches towns only: the rest is walked
   return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep && !m.lairOf)); // (1.38) not into a boss's room: that is through its door
@@ -232,7 +253,7 @@ function firstStep(world, goals) {
     // a quest in is not the best way home (one map back is still a walk: a little of the road is good for you).
     // (1.92) and each town of the road the hero has walked into: a waystone's list is the Waygate's
     if (stonesHome(world, id)) for (const tn of TOWN_IDS) if (tn !== id && gateTo(world, tn)) edges.push([tn, 1.5, { stone: tn }]);
-    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps), ...Object.values(DEEP.depths).map((D) => D.map)])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
+    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps), ...Object.values(DEEP.depths).map((D) => D.map), 'glade'])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
       if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
       const nd = d + c;
@@ -359,6 +380,7 @@ export function trainMap(world) {
   let best = null;
   for (const [id, m] of Object.entries(MAPS)) {
     const climb = LEVELS_200[id] != null && !m.bossOnly && !m.safe; // (level 200) the Deep, Caelum and Lacuna are where 100 to 200 is trained
+    if (m.hall || m.bossOnly) continue; // (level 200) a boss's room is no place to train (the Boss Hall's rooms are level 100 to 190)
     if (climb ? !climbOpen(world, id) : m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
     if (m.danger) continue; // (1.88) a danger map is the hero's own idea
     // (1.92) never a map above the hero (it was: up to two levels above). The story bot's new heroes were led to train in

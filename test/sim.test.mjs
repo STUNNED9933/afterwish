@@ -7376,11 +7376,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { rollEternal } = await import('../src/sim/eternal.js');
   const rng = makeRng(11), equipped = {};
   const VL = MAPS.tear.level; // (level 200) a hero at the Tear's level (180)
-  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(rng, VL, slot, 'warrior'); it.level = 10; it.plus = 10; equipped[slot] = it; } // (level 200) and upgraded, as a hero there would have it
-  const save = { v: 2, cls: 'warrior', level: VL, equipped, bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
+  { const { geared } = await import('./balance.mjs'); const g = geared('warrior', VL, 6); for (const slot in g.equipped) { g.equipped[slot].plus = 8; equipped[slot] = g.equipped[slot]; } } // (level 200) Immortal +8: what the climb expects of a hero there (levels200.js heroCp); void rng, rollEternal
+  const { hyperBuild } = await import('../tools/convert/dryrun.mjs');
+  const save = { v: 2, cls: 'warrior', level: VL, equipped, hyper: hyperBuild(VL), bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
   const quick = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
   const full = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
-  check('Chapter 2 balance (level 200): Vesper falls to a hero of her level in Eternal 10 +10 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
+  check('Chapter 2 balance (level 200): Vesper falls to a hero of her level in Immortal +8 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
 }
 // (1.7) Chapter 2's side stories: Tam and Elsie are out on the roads while Benno's quest is open, and found by asking them home
 {

@@ -4223,16 +4223,7 @@
   "b_lantern": {
    "rigType": "biped",
    "rigModel": "v1.0",
-   "animations": [
-    "preset:biped:idle",
-    "preset:biped:walk",
-    "preset:biped:slash",
-    "preset:biped:chop",
-    "preset:biped:cast_a_spell",
-    "preset:biped:hit_to_body_01",
-    "preset:biped:fall",
-    "preset:biped:angry_02"
-   ],
+   "animations": [],
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "The Lantern Matron, a tall gaunt ghostly woman in a long drowned sea-green dress heavy with seaweed and barnacles, her face hidden behind a veil of dripping water, an old brass ship's lantern with a cold blue-white flame hanging from a chain at her hip, pale translucent hands, loose wet hair floating as if underwater, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"
@@ -4240,16 +4231,7 @@
   "b_grindstone": {
    "rigType": "biped",
    "rigModel": "v1.0",
-   "animations": [
-    "preset:biped:idle",
-    "preset:biped:walk",
-    "preset:biped:slash",
-    "preset:biped:chop",
-    "preset:biped:cast_a_spell",
-    "preset:biped:hit_to_body_01",
-    "preset:biped:fall",
-    "preset:biped:angry_02"
-   ],
+   "animations": [],
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "Old Grindstone, a huge broad-shouldered giant made of stacked quarry blocks and cut granite slabs bound with rusted iron bands, a great round millstone set into its chest turning slowly, glowing amber cracks between the stones, heavy block fists, moss and chisel marks on its shoulders, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"
@@ -4257,16 +4239,7 @@
   "b_hollowmaw": {
    "rigType": "biped",
    "rigModel": "v1.0",
-   "animations": [
-    "preset:biped:idle",
-    "preset:biped:walk",
-    "preset:biped:slash",
-    "preset:biped:chop",
-    "preset:biped:cast_a_spell",
-    "preset:biped:hit_to_body_01",
-    "preset:biped:fall",
-    "preset:biped:angry_02"
-   ],
+   "animations": [],
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "Hollowmaw, a hulking hunched bog giant covered in dark peat, reeds and hanging moss, its belly split open into a wide round toothed maw ringed with pale fangs, small glowing green eyes under a heavy brow, long arms dragging mud, a crown of bent reeds, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"
@@ -4274,16 +4247,7 @@
   "b_sablewing": {
    "rigType": "biped",
    "rigModel": "v1.0",
-   "animations": [
-    "preset:biped:idle",
-    "preset:biped:walk",
-    "preset:biped:slash",
-    "preset:biped:chop",
-    "preset:biped:cast_a_spell",
-    "preset:biped:hit_to_body_01",
-    "preset:biped:fall",
-    "preset:biped:angry_02"
-   ],
+   "animations": [],
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "The Sablewing Matriarch, a tall regal moth-woman with huge soft black and deep violet moth wings patterned with pale silver eye-spots folded behind her, a fur ruff of grey down around her neck, feathered antennae, a smooth dark insect face with large dim silver eyes, long elegant limbs in a gown of layered dusk-coloured wing-scales, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"
@@ -4291,16 +4255,7 @@
   "b_vaelmor": {
    "rigType": "biped",
    "rigModel": "v1.0",
-   "animations": [
-    "preset:biped:idle",
-    "preset:biped:walk",
-    "preset:biped:slash",
-    "preset:biped:chop",
-    "preset:biped:cast_a_spell",
-    "preset:biped:hit_to_body_01",
-    "preset:biped:fall",
-    "preset:biped:angry_02"
-   ],
+   "animations": [],
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "Vaelmor the Unslept, a tall gaunt knight in dark blackened plate armour dented and scratched from endless battle, a torn midnight-blue cape, an open helm showing a hollow-cheeked pale face with wide sleepless eyes and dark rings under them, a long notched greatsword, faint candle-flame wisps around his shoulders, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"
@@ -4308,16 +4263,7 @@
   "b_hollowcrown": {
    "rigType": "biped",
    "rigModel": "v1.0",
-   "animations": [
-    "preset:biped:idle",
-    "preset:biped:walk",
-    "preset:biped:slash",
-    "preset:biped:chop",
-    "preset:biped:cast_a_spell",
-    "preset:biped:hit_to_body_01",
-    "preset:biped:fall",
-    "preset:biped:angry_02"
-   ],
+   "animations": [],
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "The Hollow Crown, a towering empty royal robe of heavy crimson and gold brocade with no body inside, a great floating golden crown with long spikes hovering where the head should be with a dim ember light inside it, long empty sleeves with golden gauntlets floating at their ends, a heavy ermine-trimmed mantle trailing on the ground, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"

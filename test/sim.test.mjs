@@ -8994,10 +8994,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // (1.21) ranks: the ladder, written-out numbers, an account's best with the class it came from
   const RK = await import('../src/sim/ranks.js');
   const nm = (e) => RK.rankOf(e).name;
-  check('Ranks (1.21): the ladder, from Bronze Third Rate to Unrivaled Lonsdaleite', nm(0) === 'Bronze Third Rate' && nm(9.99) === 'Bronze Third Rate' && nm(10) === 'Silver Second Rate' && nm(999) === 'Silver Second Rate' && nm(1000) === 'Gold First Rate' && nm(10000) === 'Platinum Early Peak' && nm(100000) === 'Emerald True Peak' && nm(1e6) === 'Diamond Ultimate Peak' && nm(1e7) === 'Lower Supreme Master' && nm(1e8) === 'Middle Supreme Master' && nm(1e9) === 'Higher Supreme Master' && nm(1e10) === 'Unrivaled Lonsdaleite' && nm(1e12) === 'Unrivaled Lonsdaleite');
+  check('Ranks (1.21; level 200: tenfold a rank from Silver at 10): the ladder, from Bronze Third Rate to Unrivaled Lonsdaleite', nm(0) === 'Bronze Third Rate' && nm(9.99) === 'Bronze Third Rate' && nm(10) === 'Silver Second Rate' && nm(99) === 'Silver Second Rate' && nm(100) === 'Gold First Rate' && nm(1000) === 'Platinum Early Peak' && nm(10000) === 'Emerald True Peak' && nm(1e5) === 'Diamond Ultimate Peak' && nm(1e6) === 'Lower Supreme Master' && nm(1e7) === 'Middle Supreme Master' && nm(1e8) === 'Higher Supreme Master' && nm(1e9) === 'Unrivaled Lonsdaleite' && nm(1e12) === 'Unrivaled Lonsdaleite');
   check('Ranks (1.21): numbers written out in full, never 10M', RK.fmtEss(10000000) === '10,000,000' && RK.fmtEss(1234.567) === '1,235' && RK.fmtEss(12.345) === '12.35' && RK.rankOf(250).toNext === 750, RK.fmtEss(10000000));
   const A = RK.accountRank({ mage: { ess: 5000 }, rogue: { ess: 20 } }, 'rogue');
-  check('Ranks (1.21): an account wears its best class\'s rank; the class played is kept beside it', A.ess === 5000 && A.cls === 'mage' && A.here === 20 && RK.rankOf(A.ess).id === 'gold' && RK.rankOf(A.here).id === 'silver');
+  check('Ranks (1.21): an account wears its best class\'s rank; the class played is kept beside it', A.ess === 5000 && A.cls === 'mage' && A.here === 20 && RK.rankOf(A.ess).id === 'plat' && RK.rankOf(A.here).id === 'silver');
 }
 {
   // (1.21.1) the level shown in every menu: 100 and the Beyond levels past it, never stuck at 100

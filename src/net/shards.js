@@ -17,6 +17,7 @@ import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { huntWeek } from '../sim/breach.js';
+import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
@@ -134,6 +135,13 @@ export class ServerWorld {
     pl.seen = this.ticks;
     if (msg.t === 'cmd' && msg.cmd && typeof msg.cmd.type === 'string') this.command(pl, msg.cmd);
     else if (msg.t === 'resync') pl.memo = {};
+    else if (msg.t === 'boardPage' && typeof msg.cls === 'string') {
+      // (level 200) a page of a class's Nightmare Board: page 0 is the one this player is on
+      if (!this.accounts || !this.accounts.nmPage) return;
+      const c = msg.cls.slice(0, 16);
+      const list = (this.nmAll && this.nmAll[c]) || this.accounts.nmTops(1e6)[c] || [];
+      this.send(conn, { t: 'boardPage', ...this.accounts.nmPage(msg.cls.slice(0, 16), Number(msg.page) || 0, pl.accountId, list) });
+    }
     else if (msg.t === 'ping') {
       pl.rtt = Number(msg.rtt) || 0;
       this.send(conn, { t: 'pong', at: msg.at });
@@ -1045,7 +1053,7 @@ export class ServerWorld {
           }
           if (ev.type === 'nightmareEssence' && ev.hero === h.pid && pl.accountId && this.accounts && this.accounts.nmRecord) {
             // (1.9.35) the Nightmare board, from the server's own fight
-            if (this.accounts.nmRecord(pl.accountId, ev.cls || h.cls, ev.n, ev.name)) {
+            if (this.accounts.nmRecord(pl.accountId, ev.cls || h.cls, ev.n * BOARD_SCORE, ev.name)) { // (level 200) as a score
               this.nmTopAt = 0;
               this.rosterDirty = true;
             }

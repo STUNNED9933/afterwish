@@ -2,7 +2,7 @@
 // Nightmare Board alone: the most Eternity Essence any of the account's heroes has taken from one Nightmare boss. An
 // account wears its highest (the class it came from is shown beside it), so a player on a weaker class is plain to see.
 //
-// The ladder rises tenfold a rank (Silver to Gold a hundredfold). Numbers are always written out in full
+// The ladder rises tenfold a rank. Numbers are always written out in full
 // (10,000,000, never 10M): the size of the number is half the feel.
 
 /**
@@ -12,15 +12,27 @@
 export const RANKS = [
   { id: 'bronze', name: 'Bronze Third Rate', at: 0, color: 0xd08a52, group: 'Rates' },
   { id: 'silver', name: 'Silver Second Rate', at: 10, color: 0xd4dce8, group: 'Rates' },
-  { id: 'gold', name: 'Gold First Rate', at: 1000, color: 0xffcf4a, group: 'Rates' },
-  { id: 'plat', name: 'Platinum Early Peak', at: 10000, color: 0x7ff0e0, group: 'Peak', glow: true, trail: 'peak' },
-  { id: 'emerald', name: 'Emerald True Peak', at: 100000, color: 0x3fe08a, group: 'Peak', glow: true, trail: 'peak' },
-  { id: 'diamond', name: 'Diamond Ultimate Peak', at: 1000000, color: 0x9fdcff, group: 'Peak', glow: true, trail: 'peak' },
-  { id: 'smlow', name: 'Lower Supreme Master', at: 10000000, color: 0xc89aff, group: 'Supreme', glow: true, trail: 'supreme' },
-  { id: 'smmid', name: 'Middle Supreme Master', at: 100000000, color: 0xb06cff, group: 'Supreme', glow: true, trail: 'supreme' },
-  { id: 'smhigh', name: 'Higher Supreme Master', at: 1000000000, color: 0xff6ad0, group: 'Supreme', glow: true, trail: 'supreme' },
-  { id: 'unrivaled', name: 'Unrivaled Lonsdaleite', at: 10000000000, color: 0xffffff, group: 'Unrivaled', glow: true, trail: 'unrivaled' },
+  { id: 'gold', name: 'Gold First Rate', at: 100, color: 0xffcf4a, group: 'Rates' },
+  { id: 'plat', name: 'Platinum Early Peak', at: 1000, color: 0x7ff0e0, group: 'Peak', glow: true, trail: 'peak' },
+  { id: 'emerald', name: 'Emerald True Peak', at: 10000, color: 0x3fe08a, group: 'Peak', glow: true, trail: 'peak' },
+  { id: 'diamond', name: 'Diamond Ultimate Peak', at: 100000, color: 0x9fdcff, group: 'Peak', glow: true, trail: 'peak' },
+  { id: 'smlow', name: 'Lower Supreme Master', at: 1000000, color: 0xc89aff, group: 'Supreme', glow: true, trail: 'supreme' },
+  { id: 'smmid', name: 'Middle Supreme Master', at: 10000000, color: 0xb06cff, group: 'Supreme', glow: true, trail: 'supreme' },
+  { id: 'smhigh', name: 'Higher Supreme Master', at: 100000000, color: 0xff6ad0, group: 'Supreme', glow: true, trail: 'supreme' },
+  { id: 'unrivaled', name: 'Unrivaled Lonsdaleite', at: 1000000000, color: 0xffffff, group: 'Unrivaled', glow: true, trail: 'unrivaled' },
 ];
+/**
+ * (level 200) The board's score: a fight's Eternity Essence times this (Ko Ko, 13 December 2026: "you can reset the
+ * nightmare board"). With gear toned down, a first Nightmare win pays about 0.01 Essence and a hero in Eternal 30
+ * about 10,000: as a score, about 100 and 100,000,000, so the ladder above rises tenfold a rank from Silver at 10.
+ */
+export const BOARD_SCORE = 10000;
+/** (level 200) Where the game's Nightmare fights sit on the board: a first win, and a hero at the top of today's gear. */
+export const BOARD_SPAN = { early: 100, late: 100000000 };
+/** (level 200) The board's season: a new one starts it again (the records before are kept aside, not shown). */
+export const BOARD_SEASON = 2;
+/** (level 200) Rows on a page of the board. */
+export const BOARD_PAGE = 10;
 export const RANK_BY_ID = Object.fromEntries(RANKS.map((R, i) => [R.id, { ...R, i }]));
 /** The most a Nightmare Board score can be (a little past the top rank, so it can be reached and held). */
 export const RANK_SCORE_CAP = 1e12;

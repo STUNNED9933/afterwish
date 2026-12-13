@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { RANK_SCORE_CAP, accountRank } from '../src/sim/ranks.js';
+import { RANK_SCORE_CAP, accountRank, BOARD_SEASON, BOARD_PAGE } from '../src/sim/ranks.js';
 import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
 
@@ -44,11 +44,24 @@ export class AccountStore {
     this.accounts = data.accounts || {};
     this.sessions = data.sessions || {};
     this.bots = data.botsV === BOTS_VERSION ? data.bots || {} : {}; // (1.21) the Nightmare Board's bots (boardbots.mjs); (1.21.2) remade when their rules change
+    // (level 200) a new season of the Nightmare Board (ranks.js BOARD_SEASON): every record starts again. Ko Ko, 13 December
+    // 2026: "you can reset the nightmare board". What each account had is kept aside (`nmPast`, by season), never shown.
+    this.boardSeason = Number(data.boardV) || 1;
+    if (this.boardSeason !== BOARD_SEASON) {
+      for (const a of Object.values(this.accounts)) {
+        if (a.nmBoard && Object.keys(a.nmBoard).length) (a.nmPast = a.nmPast || {})[this.boardSeason] = a.nmBoard;
+        a.nmBoard = {};
+      }
+      this.boardSeason = BOARD_SEASON;
+      this.bots = {};
+      this.seasonTurned = true; // written at the first save
+    }
     this.index = new Map(); // 'google:<sub>' -> account id
     for (const a of Object.values(this.accounts)) for (const p of PROVIDERS) if (a[p]) this.index.set(`${p}:${a[p]}`, a.id);
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
     this.dirty = new Set(); // 'accounts' and/or account ids whose characters changed
     this.timer = null;
+    if (this.seasonTurned) this.dirty.add('accounts'); // (level 200) the new season, written at the next save
     // (1.13.8) one-off corrections, each applied once (and only where the record matches exactly what was reported)
     for (const a of Object.values(this.accounts)) {
       for (const F of SCORE_FIXES) {
@@ -213,7 +226,8 @@ export class AccountStore {
    */
   nmRecord(accountId, cls, ess, boss = '') {
     const a = this.accounts[accountId];
-    ess = Math.round(Math.min(RANK_SCORE_CAP, Number(ess) || 0) * 100) / 100; // (1.21) room for every rank
+    // (level 200) the board keeps a score: the fight's Essence times BOARD_SCORE (the caller converts), whole
+    ess = Math.round(Math.min(RANK_SCORE_CAP, Number(ess) || 0)); // (1.21) room for every rank
     cls = String(cls || '').slice(0, 16);
     if (!a || !cls || !(ess > 0)) return false;
     const board = a.nmBoard || (a.nmBoard = {});
@@ -256,6 +270,20 @@ export class AccountStore {
     const all = this.nmTops(1e6)[cls] || [];
     const i = all.findIndex((r) => r.id === accountId);
     return i < 0 ? null : { place: i + 1, of: all.length, above: i > 0 ? { name: all[i - 1].name, ess: all[i - 1].ess } : null };
+  }
+  /**
+   * (level 200) One page of a class's board (everyone, bots too): { page, pages, of, rows: [{ place, name, ess, boss, best, me }] }.
+   * page: 1 and up, or 0 for the page the account is on (its first page if it is not on the board). Ko Ko, 13 December
+   * 2026: "different pages so players below top 10 can see who is sitting near them for them to aim to beat".
+   */
+  nmPage(cls, page, accountId = null, all = null) {
+    const list = all || this.nmTops(1e6)[cls] || [];
+    const pages = Math.max(1, Math.ceil(list.length / BOARD_PAGE));
+    let pg = Math.floor(Number(page) || 0);
+    if (pg <= 0) { const i = accountId ? list.findIndex((r) => r.id === accountId) : -1; pg = i < 0 ? 1 : Math.floor(i / BOARD_PAGE) + 1; }
+    pg = Math.max(1, Math.min(pages, pg));
+    const rows = list.slice((pg - 1) * BOARD_PAGE, pg * BOARD_PAGE).map((r, k) => ({ place: (pg - 1) * BOARD_PAGE + k + 1, name: r.name, ess: r.ess, boss: r.boss, best: r.best, me: !!accountId && r.id === accountId }));
+    return { cls, page: pg, pages, of: list.length, rows };
   }
   setWallet(accountId, w) {
     const a = this.accounts[accountId];
@@ -378,7 +406,7 @@ export class AccountStore {
     clearTimeout(this.timer);
     this.timer = null;
     for (const what of this.dirty) {
-      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots, botsV: BOTS_VERSION });
+      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots, botsV: BOTS_VERSION, boardV: this.boardSeason });
       else if (this.chars.has(what)) write(path.join(this.dir, 'chars', `${what}.json`), this.chars.get(what));
     }
     this.dirty.clear();

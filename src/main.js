@@ -19,7 +19,7 @@ import { loadHall, recordWave, recordRift, keepTrialRun, markTrialSent, loadTria
 import * as trialApi from './net/trial-api.js';
 import { CLASSES, CLASS_IDS } from './sim/classes.js';
 import { JOB1 } from './sim/classskills.js'; // (1.91) the First Job
-import { RANKS, rankOf, rankIndex, fmtEss, rankCss } from './sim/ranks.js'; // (1.21)
+import { RANKS, rankOf, rankIndex, fmtEss, rankCss, BOARD_SCORE, BOARD_PAGE } from './sim/ranks.js'; // (1.21)
 import { countNewCosmetics } from './ui/cosmetics.js'; // (1.21)
 import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
@@ -3111,7 +3111,7 @@ function start(hot = {}) {
     $('talk-keys').classList.add('hidden');
     const list = $('talk-quests');
     list.innerHTML = '';
-    $('talk-line').textContent = `Names cut into black stone, with what each one earned from a single Nightmare boss. A Nightmare boss pays Eternity Essence for every point of damage it takes, and it is sized to how hard you hit, so the only way up this board is to hit harder. The top ${NM_CHAMPIONS} on each class's board are its Champions: while they hold the place they wear the Champion's look, wings of white-gold light, a laurel of gold over the head and a trail of golden dust, for everyone to see.`;
+    $('talk-line').textContent = `Names cut into black stone, with what each one earned from a single Nightmare boss. A Nightmare boss pays Eternity Essence for every point of damage it takes, and it is sized to how hard you hit, so the only way up this board is to hit harder. The board counts ${fmtEss(BOARD_SCORE)} points for each Essence. The top ${NM_CHAMPIONS} on each class's board are its Champions: while they hold the place they wear the Champion's look, wings of white-gold light, a laurel of gold over the head and a trail of golden dust, for everyone to see.`;
     const boards = (net && net.roster && net.roster.nmTop) || null;
     const cls = nmBoardCls && CLASSES[nmBoardCls] ? nmBoardCls : world.cls in CLASSES ? world.cls : Object.keys(CLASSES)[0];
     const box = document.createElement('div');
@@ -3125,26 +3125,34 @@ function start(hot = {}) {
       b.setAttribute('aria-pressed', id === cls ? 'true' : 'false');
       b.addEventListener('click', () => {
         nmBoardCls = id;
+        if (net) net.boardPage = null; // (level 200) back to its top page
         renderNightmareBoard();
       });
       seg.appendChild(b);
     }
     box.appendChild(seg);
-    const rows = boards ? boards[cls] || [] : null;
+    const pg = net && net.boardPage && net.boardPage.cls === cls ? net.boardPage : null; // (level 200) a page asked for
+    const rows = pg ? pg.rows : boards ? boards[cls] || [] : null;
     const myName = net && net.roster ? ((net.roster.players || []).find((pl) => pl.pid === net.pid) || {}).name : null;
     let html = '';
     if (!boards) html += `<p class="setting-desc">The board is kept on a server world: play there to be on it. Your best is still yours.</p>`;
     else if (!rows.length) html += `<p class="setting-desc">No ${esc(CLASSES[cls].name)} has fought a Nightmare boss here yet. Be the first.</p>`;
     else {
       html += '<ol class="nm-rows">' + rows.map((r, i) => {
-        const champ = i < NM_CHAMPIONS;
-        const mine = myName && r.name === myName && cls === world.cls;
-        return `<li class="${champ ? 'champ champ' + (i + 1) : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : i + 1}</span><b>${esc(r.name)}</b>${rankBadge(r.best != null ? r.best : r.ess)}<em>${fmtEss(r.ess)} Essence</em><small>${esc(r.boss || '')}</small></li>`; // (1.21) each with their rank
+        const place = r.place || i + 1;
+        const champ = place <= NM_CHAMPIONS;
+        const mine = r.me || (myName && r.name === myName && cls === world.cls);
+        return `<li class="${champ ? 'champ champ' + place : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : place}</span><b>${esc(r.name)}</b>${rankBadge(r.best != null ? r.best : r.ess)}<em>${fmtEss(r.ess)} points</em><small>${esc(r.boss || '')}</small></li>`; // (1.21) each with their rank
       }).join('');
       html += '</ol>';
+      // (level 200) pages: Ko Ko, "so players below top 10 can see who is sitting near them for them to aim to beat"
+      {
+        const page = pg ? pg.page : 1, pages = pg ? pg.pages : Math.max(1, Math.ceil(((net.roster.nmMine || {})[cls] || {}).of / BOARD_PAGE) || 1);
+        html += `<div class="nm-pager"><button type="button" class="ghost tiny" data-bpage="${page - 1}"${page <= 1 ? ' disabled' : ''}>‹ Higher</button><button type="button" class="ghost tiny" data-bpage="0">Near me</button><span>Page ${page}${pg ? ` of ${pages}` : ''}</span><button type="button" class="ghost tiny" data-bpage="${page + 1}"${pg && page >= pages ? ' disabled' : ''}>Lower ›</button></div>`;
+      }
       // (1.21.3) under the top ten, always: your own row, set apart with a border (your place on this class's board)
-      const meRow = net && net.roster && ((net.roster.nmMine || {})[cls] || (cls === world.cls && net.roster.nmMe));
-      if (meRow) html += `<ol class="nm-rows nm-mine-row"><li class="me${meRow.place <= NM_CHAMPIONS ? ' champ champ' + meRow.place : ''}"><span class="nm-place">${meRow.place}</span><b>${esc(myName || 'You')} <i>you · ${meRow.place} of ${meRow.of}</i></b>${rankBadge(meRow.best != null ? meRow.best : meRow.ess)}<em>${fmtEss(meRow.ess)} Essence</em><small>${esc(meRow.boss || '')}</small></li></ol>`;
+      const meRow = pg && pg.rows.some((r) => r.me) ? null : net && net.roster && ((net.roster.nmMine || {})[cls] || (cls === world.cls && net.roster.nmMe));
+      if (meRow) html += `<ol class="nm-rows nm-mine-row"><li class="me${meRow.place <= NM_CHAMPIONS ? ' champ champ' + meRow.place : ''}"><span class="nm-place">${meRow.place}</span><b>${esc(myName || 'You')} <i>you · ${meRow.place} of ${meRow.of}</i></b>${rankBadge(meRow.best != null ? meRow.best : meRow.ess)}<em>${fmtEss(meRow.ess)} points</em><small>${esc(meRow.boss || '')}</small></li></ol>`;
     }
     // (1.21) your rank, the next one and how far; who is just above you on this board
     {
@@ -3152,13 +3160,13 @@ function start(hot = {}) {
       const pct = R.next ? Math.max(0, Math.min(100, (Math.log10(Math.max(1e-3, myRank ? myRank.ess : 0) + 1) - Math.log10(R.at + 1)) / (Math.log10(R.next.at + 1) - Math.log10(R.at + 1)) * 100)) : 100;
       const me2 = net && net.roster && net.roster.nmMe;
       html += `<div class="nm-rank"><div class="nm-rank-top">Your rank ${rankBadge(myRank ? myRank.ess : 0, myRank && myRank.ess > 0 ? myRank.cls : '')}<button type="button" class="ghost tiny" data-ranktable="1">Rank table</button></div>`
-        + (R.next ? `<div class="nm-rank-bar" style="--rc:${rankCss(R.next)}"><i style="width:${pct.toFixed(1)}%"></i><span><b>${fmtEss(R.toNext)}</b> Essence to <b style="color:${rankCss(R.next)}">${esc(R.next.name)}</b> (a best of ${fmtEss(R.next.at)} from one boss)</span></div>` : '<p class="setting-desc">The highest rank there is.</p>')
-        + (cls === world.cls && me2 && me2.above ? `<p class="nm-above">Just above you: <b>${esc(me2.above.name)}</b>, ${fmtEss(me2.above.ess)} Essence. You are ${me2.place} of ${me2.of}.</p>` : cls === world.cls && me2 && me2.place === 1 ? '<p class="nm-above">You are first on this board.</p>' : '')
+        + (R.next ? `<div class="nm-rank-bar" style="--rc:${rankCss(R.next)}"><i style="width:${pct.toFixed(1)}%"></i><span><b>${fmtEss(R.toNext)}</b> points to <b style="color:${rankCss(R.next)}">${esc(R.next.name)}</b> (a best of ${fmtEss(R.next.at)} from one boss)</span></div>` : '<p class="setting-desc">The highest rank there is.</p>')
+        + (cls === world.cls && me2 && me2.above ? `<p class="nm-above">Just above you: <b>${esc(me2.above.name)}</b>, ${fmtEss(me2.above.ess)} points. You are ${me2.place} of ${me2.of}.</p>` : cls === world.cls && me2 && me2.place === 1 ? '<p class="nm-above">You are first on this board.</p>' : '')
         + (!boards ? '<p class="setting-desc">Ranks rise only on a server world (your best there counts, on any class).</p>' : '')
         + '</div>';
     }
     const mine = cls === world.cls && p.nmBest;
-    html += `<p class="nm-mine">${cls === world.cls ? (mine ? `Your best as a ${esc(CLASSES[cls].name)}: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence</b> (${esc(p.nmBest.boss || 'a Nightmare boss')}).` : `You have not taken Essence from a Nightmare boss as a ${esc(CLASSES[cls].name)} yet.`) : ''}</p>`;
+    html += `<p class="nm-mine">${cls === world.cls ? (mine ? `Your best as a ${esc(CLASSES[cls].name)}: <b>${fmtEss(Math.round(p.nmBest.ess * BOARD_SCORE))} points</b> (${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence) (${esc(p.nmBest.boss || 'a Nightmare boss')}).` : `You have not taken Essence from a Nightmare boss as a ${esc(CLASSES[cls].name)} yet.`) : ''}</p>`;
     const champHere = net && net.champs && net.champs.get(net.pid);
     if (champHere) html += `<p class="nm-champ-you">You are a Nightmare Champion: place ${champHere} of the ${esc(CLASSES[world.cls].name)}s.</p>`;
     const body = document.createElement('div');
@@ -3167,6 +3175,7 @@ function start(hot = {}) {
     list.appendChild(box);
     const rt = box.querySelector('[data-ranktable]');
     if (rt) rt.addEventListener('click', () => showRankTable());
+    for (const b of box.querySelectorAll('[data-bpage]')) b.addEventListener('click', () => { if (net && net.room) net.room.send({ t: 'boardPage', cls, page: Number(b.dataset.bpage) }); });
   }
   /** (1.21) Every rank, what reaches it and what it brings; yours marked. */
   function showRankTable() {
@@ -3186,7 +3195,7 @@ function start(hot = {}) {
       group = R.group;
       return `${head}<tr class="${i === mineI ? 'me' : i < mineI ? 'past' : ''}"><td><span class="rank-badge" style="--rc:${rankCss(R)}">${esc(R.name)}</span>${i === mineI ? ' <i>you</i>' : ''}</td><td class="rt-at">${i ? `${fmtEss(R.at)}` : 'to start'}</td><td>${esc(bring(R))}</td></tr>`;
     }).join('');
-    box.innerHTML = `<div class="rt-card"><h3>Ranks</h3><p class="setting-desc">Your rank is your account's best on the Nightmare Board: the most Eternity Essence any of your heroes has taken from one Nightmare boss, on a server world. It only rises. Your rank on the class you play is shown beside it when it is lower.</p><table><thead><tr><th>Rank</th><th>Essence from one boss</th><th>Brings</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="ghost" data-act="close">Close</button></div>`;
+    box.innerHTML = `<div class="rt-card"><h3>Ranks</h3><p class="setting-desc">Your rank is your account's best on the Nightmare Board: the best score any of your heroes has made against one Nightmare boss (${fmtEss(BOARD_SCORE)} points for each Eternity Essence it paid), on a server world. It only rises. Your rank on the class you play is shown beside it when it is lower.</p><table><thead><tr><th>Rank</th><th>Points from one boss</th><th>Brings</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="ghost" data-act="close">Close</button></div>`;
     box.classList.remove('hidden');
   }
   function renderRingStones() {
@@ -5489,6 +5498,9 @@ function start(hot = {}) {
       sfx.eternal();
     } else if (msg.t === 'inspect') {
       showInspect(msg); // (0.62)
+    } else if (msg.t === 'boardPage') {
+      net.boardPage = msg; // (level 200) a page of the Nightmare Board, shown if the board is open
+      if ($('talk-name').textContent === 'The Nightmare Board') renderNightmareBoard();
     } else if (msg.t === 'roster') {
       hud.myName = ((msg.players || []).find((pl) => pl.pid === net.pid) || {}).name || hud.myName; // (1.12.10) your own name tag
       net.roster = msg;

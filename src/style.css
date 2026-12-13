@@ -2094,6 +2094,8 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 /* (1.9.35) the Nightmare Board */
 .nm-board .segmented { margin-bottom: 10px; }
 .nm-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.nm-pager { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; }
+.nm-pager span { flex: 1; text-align: center; color: var(--muted); font-size: 12px; }
 .nm-rows li { display: grid; grid-template-columns: 28px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
 .nm-rows li small { grid-column: 2 / 4; color: var(--muted); font-size: 11px; }
 .nm-rows .nm-place { grid-row: 1 / 3; align-self: center; text-align: center; font-weight: 800; color: var(--muted); }

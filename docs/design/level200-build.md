@@ -119,6 +119,12 @@ The places that exist, at the levels a hero comes to them (`src/sim/levels200.js
   Immortals gathering through the 140s, Immortal +10 by 190) and hits with its level's damage times 0.45 (`BOSS_DMG`).
   Fights measured: 64 to 205 seconds for a warrior in that gear, no knock-outs (the Weight needs her adds killed).
 - Lacuna no longer rises with the hero (`lacunaFoeScale`): its level does that.
+- Story bots from past the Unwish (geared as `heroCp` expects, no upgrades, no Boss Hall): Depths VI to VIII, 100 to 120,
+  about 25 minutes a level, no knock-outs; Caelum 145 to 160 about 48 minutes a level before its pay went up to 2
+  (about 30 expected now); Lacuna 170 to 175 and Vesper beaten by a Berserker in Immortal +8. An Archer training on the
+  Sky Road still falls to the Ianitor now and then (the Granted live on the maps people train on).
+- The guide: into a Depth by the Waygate's Descend, into Lacuna by the crack, trains on the climb's maps past 100, never
+  in a boss's room. Against a Lacuna boss before Vesper it counts the hero's strength as Lacuna scales its people.
 - The conversion: old gear gets its class's stat lines (`statGear`) and pieces of item level 90 and up rise to the
   hero's new level (`levelGear`). Veterans keep 3.3M Combat Power at 200 (see level200-dryrun.md).
 

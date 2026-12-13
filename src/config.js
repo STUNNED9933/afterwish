@@ -186,8 +186,10 @@ export const CONFIG = {
   // damage at CRIT_OVERFLOW a point: a quarter of a percent for each point on paper, where it was a whole one.
   // (1.52) The boss guard of 1.49 (no blow past 12%, no faster than 4% a second) is gone. Ko Ko: "we should not use hard
   // guards. I will trust your calculations that the characters are already balanced."
-  CRIT_SOFT: { full: 50, rate: 0.5 },
-  CRIT_OVERFLOW: 0.005,
+  // (level 200) every point counts in full now, up to 100%, and nothing past it becomes crit damage: with crit 45% as
+  // common on gear, 100% is rare (Ko Ko: crit rate "way more valuable, excess crit rate is not converted to crit dmg")
+  CRIT_SOFT: { full: 100, rate: 1 },
+  CRIT_OVERFLOW: 0,
   // Move speed from gear and talents counts in full up to +25%; past it each point counts for 0.3; never past +45%.
   MS_SOFT: { full: 0.25, rate: 0.3, cap: 0.45 },
   CD_FLOOR: 1, // (0.50) no ability cooldown goes below this; haste past it makes the ability stronger (world.js overflowMult)
@@ -218,7 +220,7 @@ export const CONFIG = {
   // (0.75) Eternal lines are ten times a made Immortal's, too much for the speeds: with Eternal gear worn, these
   // gear totals stop here (or at what the rest of your gear gives, if that is more). A full set of made
   // Immortals comes to about 300% attack speed, 80% move speed, 590 haste and 190% crit.
-  ETERNAL_GEAR_CAP: { as: 400, ms: 100, haste: 700, crit: 250 },
+  ETERNAL_GEAR_CAP: { as: 400, ms: 100, haste: 250, crit: 60 }, // (level 200) haste 700 and crit 250 before the tone-down
   MAX_LEVEL: 200, // (level 200) the true cap: Wishborne and Beyond levels became real levels 101 to 200
   ENDGAME_LEVEL: 100, // the end of the road to 100: where the places past The Unmade, the gates and the old tier places stand
   SPEC_LEVEL: 30, // level at which you choose a subclass: the Second Job ((1.91) it was 20; 1.31.2: was 15; Elder Wren's A Path of Your Own sends you to choose)

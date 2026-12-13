@@ -13,8 +13,12 @@ export const STATS = {
   armor: { label: 'Armor', base: 7, growth: 0.14, weight: 1.4 },
   as: { label: 'Attack Speed', base: 6, growth: 0.04, weight: 1.1, pct: true },
   ms: { label: 'Move Speed', base: 4, growth: 0.03, weight: 1.3, pct: true },
-  haste: { label: 'Ability Haste', base: 8, growth: 0.05, weight: 1 },
-  crit: { label: 'Crit Chance', base: 5, growth: 0.03, weight: 1.3, pct: true },
+  // (level 200) Ko Ko, 13 December 2026: "i would like the gears are quite strong right now and i wanted to lower the number
+  // of multipliers from things like crit rate or crit damage ... players need spaces to push their damage to the limit
+  // (with good rotations rather than brute force stat check with gear)" and "ability haste should also be reduced in the
+  // game as abilites reach 1 sec cd too easily". Crit lines are 30% of what they were (base 5: Level 100 Immortal gear about 50% crit, not 115%), haste 62.5% (base 8).
+  haste: { label: 'Ability Haste', base: 5, growth: 0.05, weight: 1 },
+  crit: { label: 'Crit Chance', base: 1.5, growth: 0.03, weight: 1.3, pct: true },
 };
 // (1.104) Lifesteal is gone. Ko Ko, 13 December 2026: "i would like to delete the lifesteal stat completely as it is
 // too strong. Instead, classes will have certain skills that has a small chance to restore a small percentage of their
@@ -389,7 +393,7 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
 
   // One name per ten levels, so gear from each map sounds like it came from there.
   const tier = Math.min(9, Math.floor((ilvl - 1) / 10));
-  const item = { id: 'i' + Date.now().toString(36) + '-' + itemCounter++, name: '', slot, rarity: ri, ilvl, stats, plus: 0, rv: 3 };
+  const item = { id: 'i' + Date.now().toString(36) + '-' + itemCounter++, name: '', slot, rarity: ri, ilvl, stats, plus: 0, rv: 4 };
   if (rarity.effect) {
     item.effect = EFFECT_FOR_SLOT[slot];
     item.name = effectFor(item.effect, weapon ? cls : null).itemName;
@@ -403,7 +407,7 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
 
 export function starterWeapon(cls = 'warrior') {
   const w = WEAPONS[cls] || WEAPONS.warrior;
-  return { id: 'starter', name: w.starter, slot: 'weapon', cls, rarity: 0, ilvl: 1, stats: { [w.main]: 5, [w.bonus[0]]: 3 }, plus: 0, rv: 3 };
+  return { id: 'starter', name: w.starter, slot: 'weapon', cls, rarity: 0, ilvl: 1, stats: { [w.main]: 5, [w.bonus[0]]: 3 }, plus: 0, rv: 4 };
 }
 
 /**
@@ -412,8 +416,19 @@ export function starterWeapon(cls = 'warrior') {
  * name moves: the old Legendary (4) is a Mythic now and the old Mythic (5) is Ancient. Set pieces were
  * Legendary and are Ancient now, so they move up a step (and their stats with them). Safe to run twice.
  */
+/** (level 200) What a crit or haste line keeps of itself, on a piece made before the tone-down (STATS above). */
+export const TONE_DOWN = { crit: 0.3, haste: 0.625 };
+/** (level 200) A piece made before the tone-down: its crit and haste lines scaled as the stats were (the same roll quality). */
+export function toneDown(item) {
+  if (!item || !item.stats || item.rv >= 4) return item;
+  for (const k in TONE_DOWN) if (item.stats[k] > 0) item.stats[k] = Math.max(1, Math.round(item.stats[k] * TONE_DOWN[k]));
+  if (item.qv) for (const k in TONE_DOWN) if (item.qv[k] != null && item.stats[k] != null) item.qv[k] = item.stats[k];
+  item.rv = 4;
+  return item;
+}
 export function migrateItem(item) {
-  if (!item || item.rv >= 3) return item;
+  if (!item) return item;
+  if (item.rv >= 3) return toneDown(item);
   if (item.rv !== 2) {
     if (item.set && item.rarity === 4) {
       const k = RARITIES[5].mult / RARITIES[4].mult;
@@ -427,7 +442,7 @@ export function migrateItem(item) {
   }
   unLifesteal(item); // (1.104)
   item.rv = 3;
-  return item;
+  return toneDown(item);
 }
 /** The stat a Lifesteal line on this piece (or Imprint) becomes: its slot's, or the first it does not already have. */
 function lifestealTo(slot, has) {

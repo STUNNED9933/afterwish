@@ -97,6 +97,7 @@ import { FRIEND_CMDS } from './net/cmds.js';
 import { popFresh, popTooSoon } from './ui/popguard.js';
 import { createOpening, openingDue } from './ui/opening.js'; // (1.73) the opening
 import { trovePage, troveButton, trovePrompt, troveWords, troveTip } from './ui/troves.js'; // (1.74) every subclass's collection
+import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/feedbackfiles.js'; // (1.103) pictures and clips with feedback
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
@@ -5391,8 +5392,15 @@ function start(hot = {}) {
       return;
     }
     if (msg.t === 'worldEvent') return void eventCall(msg); // (1.87) a wild dragon or a Breach on a road you could walk
+    if (msg.t === 'feedbackTicket') { if (fbTicketWait) { const r = fbTicketWait; fbTicketWait = null; r(msg); } return; } // (1.103) a ticket to send files by
     if (msg.t === 'feedback') { // (1.86) the server's answer to the Feedback button
-      if (msg.ok) { hud.feedText('Feedback sent. Thank you: every one is read.'); closeConfirm(); }
+      if (msg.ok) {
+        hud.feedText('Feedback sent. Thank you: every one is read.');
+        if (fbState && fbState.missed) hud.feedText(fbState.missed); // (1.103) the words went; a file did not
+        if (fbState) for (const f of fbState.files || []) URL.revokeObjectURL(f.url);
+        fbState = null;
+        closeConfirm();
+      }
       else feedbackSay(msg.why || 'That did not send. Try again in a moment.');
       return;
     }
@@ -6536,12 +6544,22 @@ function start(hot = {}) {
   // (feedback.jsonl) for Ko Ko to read.
   const FEEDBACK_KINDS = [['bug', 'A bug'], ['confusing', 'Confusing'], ['idea', 'An idea'], ['loved', 'Loved it']];
   function feedbackSay(t) { const el = $('fb-say'); if (el) el.textContent = t; }
-  function openFeedback() {
+  // (1.103) Ko Ko: "can you also allow player feedbacks to include photos or screen recoding?" Up to four files with a
+  // feedback: a screenshot of the game as it is now, a picture or clip picked or pasted, a 20-second recording of this
+  // tab. A picture is made small here (ui/feedbackfiles.js); the server gives a ticket over the game's own connection
+  // and takes each file on it (game-server/uploads.mjs); the feedback names the files it sent.
+  let fbState = null; // what the window holds while it is closed for a recording: { kind, text, files }
+  let fbTicketWait = null; // the ticket the server is asked for, as it answers
+  let fbBusy = false;
+  function openFeedback(keep = null) {
     if (!net || !net.server) return;
-    let kind = 'bug';
+    const S = keep || { kind: 'bug', text: '', files: [] };
+    fbState = S;
     confirmModal({
       title: 'Send feedback',
-      html: `<p class="fb-lead">What happened, or what would make it better? Where you are and your level are sent with it.</p><div class="fb-kinds" role="radiogroup" aria-label="What kind">${FEEDBACK_KINDS.map(([k, l], i) => `<button type="button" class="fb-kind${i === 0 ? ' on' : ''}" role="radio" aria-checked="${i === 0}" data-kind="${k}">${l}</button>`).join('')}</div><textarea id="fb-text" maxlength="1200" rows="5" placeholder="A few words is plenty."></textarea><div id="fb-say" class="fb-say" role="status"></div>`,
+      html: `<p class="fb-lead">What happened, or what would make it better? Where you are and your level are sent with it.</p><div class="fb-kinds" role="radiogroup" aria-label="What kind">${FEEDBACK_KINDS.map(([k, l]) => `<button type="button" class="fb-kind${k === S.kind ? ' on' : ''}" role="radio" aria-checked="${k === S.kind}" data-kind="${k}">${l}</button>`).join('')}</div><textarea id="fb-text" maxlength="1200" rows="5" placeholder="A few words is plenty."></textarea>`
+        + `<div class="fb-files"><div id="fb-thumbs" class="fb-thumbs"></div><div class="fb-add"><button type="button" class="ghost tiny" data-add="shot">Add a screenshot of the game</button><button type="button" class="ghost tiny" data-add="file">Add a picture or clip</button><button type="button" class="ghost tiny" data-add="rec">Record ${FB_FILES.secs} seconds</button><input type="file" id="fb-pick" accept="image/png,image/jpeg,image/webp,video/webm,video/mp4" multiple hidden></div>`
+        + `<p class="fb-note">You can also paste a screenshot here (Ctrl+V). Up to ${FB_FILES.max} files; only the game's maker sees them.</p></div><div id="fb-say" class="fb-say" role="status"></div>`,
       ok: 'Send',
       arm: 300,
       onOk: () => {},
@@ -6549,22 +6567,131 @@ function start(hot = {}) {
     const box = $('confirm-modal');
     box.querySelectorAll('.fb-kind').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
-      kind = b.dataset.kind;
+      S.kind = b.dataset.kind;
       box.querySelectorAll('.fb-kind').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
     }));
     const ta = $('fb-text');
+    ta.value = S.text || '';
+    ta.addEventListener('input', () => { S.text = ta.value; });
     setTimeout(() => ta && ta.focus(), 50);
+    // the files: a thumbnail each, with a way to take it out again
+    const thumbs = () => {
+      const el = $('fb-thumbs');
+      if (!el) return;
+      el.innerHTML = '';
+      S.files.forEach((f, i) => {
+        const d = document.createElement('div');
+        d.className = 'fb-thumb ' + f.kind;
+        if (f.kind === 'image') { const im = document.createElement('img'); im.alt = ''; im.src = f.url; d.appendChild(im); }
+        else { const v = document.createElement('video'); v.src = f.url; v.muted = true; v.preload = 'metadata'; d.appendChild(v); const tag = document.createElement('span'); tag.className = 'fb-clip'; tag.textContent = 'Clip'; d.appendChild(tag); }
+        const sz = document.createElement('small'); sz.textContent = sizeText(f.blob.size); d.appendChild(sz);
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'fb-x'; x.setAttribute('aria-label', 'Remove this file'); x.textContent = '×';
+        x.addEventListener('click', (e) => { e.stopPropagation(); URL.revokeObjectURL(f.url); S.files.splice(i, 1); thumbs(); });
+        d.appendChild(x);
+        el.appendChild(d);
+      });
+      box.querySelectorAll('[data-add]').forEach((b) => (b.disabled = S.files.length >= FB_FILES.max));
+    };
+    const addBlob = async (blob, name = '') => {
+      if (S.files.length >= FB_FILES.max) return feedbackSay(`${FB_FILES.max} files at most.`);
+      try {
+        if (/^image\//.test(blob.type)) { const small = await shrinkImage(blob); S.files.push({ kind: 'image', blob: small, url: URL.createObjectURL(small) }); }
+        else if (/^video\/(webm|mp4)$/.test(blob.type)) {
+          if (blob.size > FB_FILES.video) return feedbackSay(`That clip is ${sizeText(blob.size)}: ${sizeText(FB_FILES.video)} at most. A shorter one will do.`);
+          S.files.push({ kind: 'video', blob, url: URL.createObjectURL(blob) });
+        } else return feedbackSay(`${name ? name + ': ' : ''}only pictures (PNG, JPEG, WebP) and clips (WebM, MP4).`);
+        feedbackSay('');
+        thumbs();
+      } catch (err) { feedbackSay(/too large/.test((err && err.message) || '') ? err.message : `${name ? name + ': ' : ''}that is not a picture the game can read (PNG, JPEG or WebP).`); }
+    };
+    thumbs();
+    const pick = $('fb-pick');
+    pick.addEventListener('change', async () => { for (const f of [...pick.files].slice(0, FB_FILES.max)) await addBlob(f, f.name); pick.value = ''; });
+    pick.addEventListener('click', (e) => e.stopPropagation());
+    box.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (fbBusy) return;
+      if (b.dataset.add === 'file') return pick.click();
+      if (b.dataset.add === 'shot') {
+        // the game as it is behind this window (the 3D view; for the bars and buttons too, paste a screenshot)
+        const blob = await renderer.shot();
+        if (!blob) return feedbackSay('The screenshot could not be taken. You can paste one instead (Ctrl+V).');
+        return addBlob(blob);
+      }
+      // a recording: this window steps aside so the game can be played, and comes back with the clip
+      S.text = ta.value;
+      closeConfirm();
+      let R = null;
+      const pill = recPill();
+      try {
+        R = await recordClip({ canvas: renderer.renderer.domElement, onTick: (s, of) => pill.tick(s, of) });
+        pill.onStop = () => R.stop();
+        pill.show(R.how);
+        const { blob } = await R.done;
+        pill.hide();
+        openFeedback(S);
+        await addBlob(blob);
+      } catch (err) {
+        pill.hide();
+        openFeedback(S);
+        feedbackSay((err && err.message) || 'The recording failed.');
+      }
+    }));
+    box.addEventListener('paste', fbPaste);
     const yes = box.querySelector('[data-act="yes"]');
     // the modal closes itself on Send: here it stays open until the server says it has it
-    yes.addEventListener('click', (e) => {
+    yes.addEventListener('click', async (e) => {
       e.stopPropagation();
       e.preventDefault();
+      if (fbBusy) return;
       const text = (ta.value || '').trim();
       if (text.length < 3) return feedbackSay('Write a few words first.');
       const q = hud.trailQuests && hud.trailQuests[0];
-      net.room.send({ t: 'feedback', kind, text, ctx: { fps: Math.round(fbFps), w: innerWidth, h: innerHeight, gfx: gfx.level, ua: navigator.userAgent, quest: q || '' } });
+      const ids = [];
+      let missed = '';
+      if (S.files.length) {
+        fbBusy = true;
+        feedbackSay('Sending the files...');
+        const T = await new Promise((res) => { fbTicketWait = res; net.room.send({ t: 'feedbackTicket' }); setTimeout(() => { if (fbTicketWait === res) { fbTicketWait = null; res({ ok: false, why: 'The server did not answer about the files.' }); } }, 8000); });
+        if (T.ok && T.ticket) {
+          for (let i = 0; i < S.files.length; i++) {
+            feedbackSay(`Sending file ${i + 1} of ${S.files.length}...`);
+            const r = await uploadFile(net.base, T.ticket, S.files[i].blob);
+            if (r.ok) ids.push(r.id); else missed = r.why;
+          }
+        } else missed = T.why || 'The files could not be sent.';
+        fbBusy = false;
+      }
+      fbState = Object.assign(S, { missed: missed ? `${S.files.length - ids.length} of ${S.files.length} file${S.files.length === 1 ? '' : 's'} did not go: ${missed}` : '' });
+      net.room.send({ t: 'feedback', kind: S.kind, text, files: ids, ctx: { fps: Math.round(fbFps), w: innerWidth, h: innerHeight, gfx: gfx.level, ua: navigator.userAgent, quest: q || '' } });
       feedbackSay('Sending...');
     }, true);
+  }
+  /** A screenshot pasted into the Feedback window (Win+Shift+S, then Ctrl+V). */
+  function fbPaste(e) {
+    const items = e.clipboardData ? [...e.clipboardData.items] : [];
+    const img = items.find((it) => it.kind === 'file' && /^image\//.test(it.type));
+    if (!img || !fbState || !$('fb-text') || $('confirm-modal').classList.contains('hidden')) return;
+    e.preventDefault();
+    const blob = img.getAsFile();
+    if (!blob) return;
+    (async () => {
+      if (fbState.files.length >= FB_FILES.max) return feedbackSay(`${FB_FILES.max} files at most.`);
+      try { const small = await shrinkImage(blob); fbState.files.push({ kind: 'image', blob: small, url: URL.createObjectURL(small) }); const S = fbState; S.text = ($('fb-text') || {}).value || S.text; openFeedback(S); }
+      catch (err) { feedbackSay((err && err.message) || 'That picture could not be read.'); }
+    })();
+  }
+  /** The little bar while a recording runs: how long, and Stop. */
+  function recPill() {
+    let el = $('fb-rec');
+    if (!el) { el = document.createElement('div'); el.id = 'fb-rec'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const P = {
+      onStop: null,
+      show(how) { el.innerHTML = `<i></i><span><b>Recording</b> <span id="fb-rec-t">0:00</span>${how === 'game' ? ' · the game view only' : ''}</span><button type="button" class="ghost tiny">Stop and attach</button>`; el.classList.add('on'); el.querySelector('button').addEventListener('click', () => P.onStop && P.onStop()); },
+      tick(s, of) { const t = $('fb-rec-t'); if (t) t.textContent = `0:${String(Math.floor(s)).padStart(2, '0')} of 0:${String(of).padStart(2, '0')}`; },
+      hide() { el.classList.remove('on'); },
+    };
+    return P;
   }
 
   /** (1.9.53) Keep going's countdown to the next Night, with a button to stop it (n 0: take it away). */

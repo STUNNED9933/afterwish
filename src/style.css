@@ -4122,3 +4122,23 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #trove-prompt.steps.urgent { font-size: inherit; padding: 12px 18px 14px; }
 #trove-prompt.steps.urgent .tp-steps li.now { font-size: 24px; }
 #trove-prompt.steps.urgent .tp-steps li.now b.now { font: italic 800 32px/1 var(--display); color: #fff; text-shadow: 0 0 14px var(--c, #ffd98a); }
+
+/* (1.103) pictures and clips with feedback: what is attached, the three ways to add one, and the bar while recording */
+#confirm-modal .fb-files { margin-top: 10px; }
+#confirm-modal .fb-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+#confirm-modal .fb-thumbs:not(:empty) { margin-bottom: 8px; }
+#confirm-modal .fb-thumb { position: relative; width: 112px; height: 70px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(233, 196, 106, 0.4); background: #0b0e17; }
+#confirm-modal .fb-thumb img, #confirm-modal .fb-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#confirm-modal .fb-thumb small { position: absolute; left: 4px; bottom: 3px; padding: 1px 5px; border-radius: 4px; background: rgba(6, 8, 14, 0.82); color: #e9e2d0; font-size: 11px; }
+#confirm-modal .fb-thumb .fb-clip { position: absolute; left: 4px; top: 3px; padding: 1px 6px; border-radius: 4px; background: #e9c46a; color: #15120a; font-size: 11px; font-weight: 700; }
+#confirm-modal .fb-thumb .fb-x { position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(6, 8, 14, 0.85); color: #fff; font: 700 15px/1 var(--body); cursor: pointer; }
+#confirm-modal .fb-thumb .fb-x:hover { border-color: #ff9a8a; color: #ff9a8a; }
+#confirm-modal .fb-add { display: flex; flex-wrap: wrap; gap: 6px; }
+#confirm-modal .fb-note { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
+#fb-rec { position: fixed; left: 50%; top: 64px; transform: translate(-50%, -8px); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 14px; border-radius: 999px;
+  background: rgba(9, 12, 20, 0.95); border: 1px solid #ff6a5c; color: #f6f0e2; font-size: 15px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; }
+#fb-rec.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#fb-rec i { width: 11px; height: 11px; border-radius: 50%; background: #ff4a3c; animation: fbRec 1.1s ease-in-out infinite; }
+#fb-rec #fb-rec-t { font-variant-numeric: tabular-nums; }
+@keyframes fbRec { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { #fb-rec i { animation: none; } }

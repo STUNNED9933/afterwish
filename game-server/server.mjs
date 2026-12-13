@@ -20,6 +20,8 @@
 //   PLAYTEST            'on' (default) makes every hero that joins a Playtester (a title, kept for good); 'off' stops it
 //   IMPORT              'on' lets a signed-in player bring their browser's characters over once (off by default since
 //                       1.86: online characters start fresh, so everything on the server was earned on it)
+//   FEEDBACK_FILES      'off' stops pictures and clips being sent with feedback (on by default; game-server/uploads.mjs)
+//   FEEDBACK_MAX_MB     how much room they may take in <state>/feedback-files (default 1500; the oldest go first)
 //   Feedback (the in-game button) and one line per visit go to feedback.jsonl and sessions.jsonl in the state
 //   directory. Read them with `node tools/playtest-report.mjs <that directory>` (docs/ops/server-runbook.md).
 import http from 'node:http';
@@ -32,6 +34,7 @@ import { CONFIG } from '../src/config.js';
 import { NET_VERSION } from '../src/net/sync.js'; // (1.54) reported at /health
 import { AccountStore } from './accounts.mjs';
 import { createApi } from './api.mjs';
+import { createUploads } from './uploads.mjs'; // (1.103) pictures and clips with feedback
 import { LandRoom } from '../src/lacuna/room.js'; // (0.99.12) Lacuna's test land, at /lacuna
 import { linkFrom } from '../src/lacuna/sim.js';
 
@@ -58,6 +61,7 @@ const logTo = (kind, data) => {
   }
 };
 
+let uploads = null; // (1.103) made below, once originOk exists
 const world = new ServerWorld({
   accounts,
   requireAccount: accountsOn && process.env.ACCOUNTS !== 'optional',
@@ -68,6 +72,8 @@ const world = new ServerWorld({
   havenMax: Number(process.env.HAVEN_MAX) || SERVER_LIMITS.haven,
   playtest: process.env.PLAYTEST !== 'off', // (1.86)
   onLog: logTo,
+  onTicket: (key) => (uploads ? uploads.ticket(key) : null), // (1.103)
+  onFiles: (key, ids) => (uploads ? uploads.claim(key, ids) : []),
   send(ws, msg) {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
   },
@@ -112,6 +118,7 @@ const stats = { stepMs: 0, worst: 0, started: Date.now() };
 let api = null; // (made below, once originOk exists)
 const httpServer = http.createServer(async (req, res) => {
   if (api && (await api(req, res, ipOf(req)))) return;
+  if (uploads && (await uploads.handle(req, res))) return; // (1.103) POST /feedback/file
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
     res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
@@ -122,6 +129,10 @@ const httpServer = http.createServer(async (req, res) => {
 });
 
 if (accounts) api = createApi({ store: accounts, cfg: AUTH, originOk: (o) => o !== 'null' && originOk(o) });
+if (process.env.FEEDBACK_FILES !== 'off') {
+  uploads = createUploads({ dir: path.join(STATE_DIR, 'feedback-files'), originOk, maxMB: Number(process.env.FEEDBACK_MAX_MB) || 1500, log: (...a) => console.error(...a) });
+  setInterval(() => uploads.sweep(), 5 * 60 * 1000).unref();
+}
 
 const wss = new WebSocketServer({
   server: httpServer,

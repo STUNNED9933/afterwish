@@ -7602,7 +7602,14 @@ export class Renderer {
 
     if (this.post) this.post.render();
     else this.renderer.render(this.scene, this.camera);
+    // (1.103) a picture of this frame, asked for by the Feedback window: read here, while the frame is still in the canvas
+    if (this.shotAsk) { const ask = this.shotAsk; this.shotAsk = null; try { this.renderer.domElement.toBlob((b) => ask(b), 'image/jpeg', 0.9); } catch (err) { ask(null); } }
     this.pinPrograms(); // (1.53) whatever this frame compiled stays compiled
+  }
+
+  /** (1.103) The next frame as a JPEG (the 3D view: the HUD is the page's, not the canvas's). Resolves null if it cannot. */
+  shot() {
+    return new Promise((res) => { this.shotAsk = res; setTimeout(() => { if (this.shotAsk === res) { this.shotAsk = null; res(null); } }, 1500); });
   }
 
   /** Remove every enemy / projectile / loot view (used when a new run starts). */

@@ -160,6 +160,33 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Pictures and clips with feedback (1.103)
+
+Ko Ko, 13 December: "can you also allow player feedbacks to include photos or screen recoding? maybe we can use my
+workspace account that i am paying for as storage (let me know if it is not helpful and there are better
+alternatives)".
+
+- **The Send feedback window takes up to four files**: a screenshot of the game as it is (one click), a picture or
+  clip picked from the computer or pasted (Ctrl+V), and a recording of up to 20 seconds. For a recording the window
+  steps aside so the game can be played, a bar shows the time with Stop, and the window comes back with the clip
+  and the words as they were. The recording is of this tab (the browser asks first, and never offers a whole
+  screen); where a browser cannot share a tab, the game view alone is recorded.
+- **Made small before it is sent.** A picture is brought down to 1920 on its long side as a JPEG under 3 MB. A clip
+  is 16 MB at most.
+- **Where they go.** The game server's own disk, next to the feedback's words (`feedback-files/`), named by the
+  server, listed in the feedback's line and in the playtest report. Only PNG, JPEG, WebP, WebM and MP4 are kept,
+  told by their first bytes. A file can only be sent by someone playing (a ticket over the game's connection: four
+  files, fifteen minutes, six tickets an hour). The server never sends a file back out. The folder is capped
+  (1500 MB, oldest first), nothing is written with under 1 GB of disk free, and `FEEDBACK_FILES=off` turns it off.
+- **Google Workspace.** The server cannot write to a Drive by itself without holding a Google key, and a service
+  account has no Drive storage of its own. The runbook has four lines that copy new files from the server to a
+  Drive folder with `rclone`, signed in as Ko Ko: the files open in the browser and sit in Workspace's storage, and
+  the game server still holds no Google key.
+
+Checks: uploads 29 (new), playtest 10; `test/feedback-files.py` (new): a browser joins a local server, attaches a
+screenshot, a picked picture and a recording, sends, and the three files are in the server's folder: 15 pass.
+Not checked by a machine: the recording of the whole tab (a headless browser cannot grant it); its fallback is.
+
 ### The map on M, portals where the map shows them, and steps for a rare spawn (1.102)
 
 Ko Ko, 13 December, over a morning of playing:

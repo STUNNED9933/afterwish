@@ -188,6 +188,43 @@ The report gives the visits and testers, the median visit length, how far tester
 the quests open when they stopped (the likeliest walls), what felled them, the classes played and everything
 testers wrote, grouped by kind and newest first.
 
+### Pictures and clips with feedback (1.103)
+
+The Send feedback window can attach up to four files: a screenshot of the game, a picture the tester picks or
+pastes, a recording of up to 20 seconds. They are kept in `/var/lib/afterwish/feedback-files/`, named by the
+server (`20261213-031945-582fb03f6d09.jpg`), and the feedback's line in `feedback.jsonl` lists them (`files`).
+The report prints the names under each feedback.
+
+- Only PNG, JPEG and WebP pictures and WebM and MP4 clips are kept, told by their first bytes. A picture is 3 MB
+  at most (the game shrinks it to 1920 on its long side first), a clip 16 MB.
+- A file can only be sent by someone playing: the game is given a ticket over its own connection, good for four
+  files and fifteen minutes. Six tickets an hour for one player.
+- The server never sends these files back out: there is no address that serves them. They are read on this
+  machine, or copied off it.
+- The folder is kept under `FEEDBACK_MAX_MB` megabytes (1500 unless `/etc/afterwish.env` says otherwise): the
+  oldest files go first. Nothing is written when the disk has under 1 GB free. `FEEDBACK_FILES=off` (and a
+  restart) stops files being taken at all; the words still send.
+
+To look at them, copy the folder to your own computer (run this on your computer, not the server):
+
+```
+scp -r root@YOUR_SERVER:/var/lib/afterwish/feedback-files ./feedback-files
+```
+
+Or have the server copy new files to a folder in your Google Drive, so they open in the browser. This uses
+`rclone`, which signs in to Drive as you (so the files count against your own Workspace storage, and nobody
+else sees them). You do the sign-in yourself, once; the key it stores stays on the server:
+
+```
+apt install rclone
+rclone config            # new remote, name it "drive", type "drive", scope "drive.file"; follow the sign-in link
+rclone copy /var/lib/afterwish/feedback-files drive:"Afterwish feedback"     # try it once
+( crontab -l 2>/dev/null; echo '*/10 * * * * rclone copy --max-age 2d /var/lib/afterwish/feedback-files drive:"Afterwish feedback" >/dev/null 2>&1' ) | crontab -
+```
+
+`copy` only ever adds to the Drive folder: a file pruned on the server stays in Drive. The game server itself
+holds no Google key and never talks to Google.
+
 Bringing a character over from a browser save is **closed**: online characters start fresh, so everyone in
 the playtest starts level with everyone else. `IMPORT=on` in `/etc/afterwish.env` (and a restart) opens it
 again.

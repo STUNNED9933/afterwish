@@ -46,7 +46,7 @@ export function report(sessions, feedback) {
     const list = feedback.filter((f) => f.kind === k).sort((a, b) => String(b.at).localeCompare(String(a.at)));
     if (!list.length) continue;
     out.push(`### ${kinds[k]} (${list.length})`, '');
-    for (const f of list) out.push(`- ${String(f.text).replace(/\s+/g, ' ')} _(${f.name || '?'}, ${f.cls || '?'} level ${f.level ?? '?'}, ${f.map || '?'}${f.fps ? `, ${f.fps} fps` : ''}, ${String(f.at || '').slice(0, 16).replace('T', ' ')})_`);
+    for (const f of list) out.push(`- ${String(f.text).replace(/\s+/g, ' ')} _(${f.name || '?'}, ${f.cls || '?'} level ${f.level ?? '?'}, ${f.map || '?'}${f.fps ? `, ${f.fps} fps` : ''}, ${String(f.at || '').slice(0, 16).replace('T', ' ')})_${Array.isArray(f.files) && f.files.length ? `\n  - files (in feedback-files/): ${f.files.map((n) => '`' + String(n).replace(/[^0-9A-Za-z_.-]/g, '') + '`').join(', ')}` : ''}`); // (1.103) the pictures and clips sent with it
     out.push('');
   }
   return out.join('\n');

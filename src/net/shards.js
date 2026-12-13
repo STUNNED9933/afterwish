@@ -83,12 +83,14 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null }) {
+  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null }) {
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
     // what felled them, where they stopped). Nothing about the person but the account's id and the hero's name.
     this.playtest = !!playtest;
     this.onLog = typeof onLog === 'function' ? onLog : null;
+    this.onTicket = typeof onTicket === 'function' ? onTicket : null; // (1.103) files with feedback: (key) => ticket or null
+    this.onFiles = typeof onFiles === 'function' ? onFiles : null; // (key, ids) => the ids that are really theirs
     this.trialApi = String(trialApi || '').replace(/\/+$/, ''); // (0.60) the Weekly Echo boards, for their rewards and titles
     this.fetcher = fetcher || (typeof fetch === 'function' ? fetch : null);
     Object.assign(this, { send, close, congested, passcode: String(passcode || ''), name });
@@ -138,6 +140,20 @@ export class ServerWorld {
     } else if (msg.t === 'bye') this.leave(conn, true);
     else if (msg.t === 'weekly') this.weekly(pl, msg.token);
     else if (msg.t === 'feedback') this.feedback(pl, msg);
+    else if (msg.t === 'feedbackTicket') this.feedbackTicket(pl); // (1.103)
+  }
+
+  /**
+   * (1.103) Pictures and clips with feedback: a ticket to send files by (game-server/uploads.mjs). Only someone playing
+   * can ask, and the server's own store says how many. Without a store (a room hosted in a browser) there is none.
+   */
+  feedbackTicket(pl) {
+    const t = this.onTicket ? this.onTicket(this.uploadKey(pl)) : null;
+    this.send(pl.conn, { t: 'feedbackTicket', ok: !!t, ticket: t || undefined, why: t ? undefined : this.onTicket ? 'That is a lot of files: your words still send.' : 'This server does not take files: your words still send.' });
+  }
+  /** Who a file belongs to: the account, or (with none) this visit's connection. */
+  uploadKey(pl) {
+    return pl.accountId ? `a:${pl.accountId}` : `c:${pl.pid}:${pl.name}`;
   }
 
   /** (1.86) A tester's word from the Feedback button: what kind, what they wrote, and where they were. */
@@ -153,7 +169,9 @@ export class ServerWorld {
     const ctx = { fps: num(c.fps, 0, 500), w: num(c.w, 0, 10000), h: num(c.h, 0, 10000), gfx: String(c.gfx || '').slice(0, 16), ua: String(c.ua || '').slice(0, 160), quest: String(c.quest || '').slice(0, 60) };
     const { w, p, cls } = this.heroOf(pl);
     pl.feedbackAt = now;
-    if (this.onLog) this.onLog('feedback', { at: new Date(now).toISOString(), acct: pl.accountId || null, name: pl.name, cls, kind, text, map: w ? w.map.id : null, level: p ? p.level : null, hp: p ? Math.round((p.hp / p.stats.maxHp) * 100) : null, ...ctx });
+    // (1.103) the files sent with it: only those that came in on this player's own ticket
+    const files = this.onFiles && Array.isArray(msg.files) ? this.onFiles(this.uploadKey(pl), msg.files.filter((x) => typeof x === 'string').slice(0, 4)) : [];
+    if (this.onLog) this.onLog('feedback', { at: new Date(now).toISOString(), acct: pl.accountId || null, name: pl.name, cls, kind, text, map: w ? w.map.id : null, level: p ? p.level : null, hp: p ? Math.round((p.hp / p.stats.maxHp) * 100) : null, ...ctx, ...(files.length ? { files } : {}) });
     tell({ ok: true });
   }
 

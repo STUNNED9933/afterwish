@@ -62,6 +62,7 @@ import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Technique
 import { twistText } from './sim/questtwist.js'; // (1.80) quest twists
 import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
+import { createTester } from './ui/tester.js'; // (1.105)
 import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
@@ -424,6 +425,7 @@ function start(hot = {}) {
   let freeze = 0; // brief hit-stop after a parry
   // Multiplayer: null alone; { role: 'host' | 'client', room, pid, code, ... } in a room.
   let net = null;
+  let openingPreview = null; // (1.105) { save, cls } of the hero left while the tester replays the opening
   let leaving = false; // (1.5.1) on the way to the other world: the page may go without asking
   /** (1.5.1) Once the hero's story in Lacuna has begun, the first world is a flashback: before the crack. */
   // (1.7) Lacuna's story is told in this game now (Chapter 2, docs/design/chapter-2-topdown.md): no flashback
@@ -441,6 +443,7 @@ function start(hot = {}) {
   // ---------------------------------------------------------------- saving
   function persist() {
     if (stale) return; // a newer tab of the game is open: it does the saving now
+    if (openingPreview) return; // (1.105) the tester's replay of the opening keeps nothing
     if (net && net.role === 'client') return; // the host sends this player's save (see onNetMessage)
     if (world.trial) return; // a Weekly Echo (or a replay of one) never touches the character's save
     if (world.practice) return; // (1.74.23) nor does the Practice Yard
@@ -494,6 +497,7 @@ function start(hot = {}) {
     loading: () => loading.open, // (1.74.29) its lines wait behind the loading screen
     onDone: ({ name }) => {
       document.body.classList.remove('op-on');
+      if (openingPreview) return endPreview(); // (1.105) the tester's replay: back to the hero left, nothing kept
       // the yard itself again (safe, and healing). (1.103.1) The built map, with the opening's two marks taken off: it was
       // swapped for the map's bare description, which has no obstacles, and the minimap threw an error every frame until
       // the next world was made (after the opening, online)
@@ -523,6 +527,48 @@ function start(hot = {}) {
     opening.start();
   }
   const openingNow = () => openingDue(settings, CLASS_IDS.map((c) => loadSave(c)));
+  // (1.105) The tester's tools (ui/tester.js): F8, offline only.
+  function endPreview() {
+    const back = openingPreview;
+    openingPreview = null;
+    if (opening.active && opening.cancel) opening.cancel();
+    document.body.classList.remove('op-on');
+    renderer.petLead = null;
+    if (!back) return;
+    save = back.save;
+    settings.cls = back.cls;
+    startExplore(true);
+    hud.feedText('The opening is over: back with your hero. Nothing of it was kept.');
+  }
+  const testerAllowed = () => !net && mode === 'play' && world && world.mode === 'explore' && !world.trial && !world.practice && !world.party && !opening.active && !openingPreview;
+  const tester = createTester({
+    world: () => world,
+    allowed: testerAllowed,
+    persist: () => persist(),
+    account: () => account,
+    toast: (t) => hud.feedText(t),
+    restart: ({ save: s2, cls, account: a2 }) => {
+      if (a2 && typeof a2 === 'object') { Object.assign(account, a2); storeAccount(account); }
+      settings.cls = cls;
+      storeSettings(settings);
+      save = s2;
+      storeSave(save, cls);
+      startExplore(true);
+    },
+    previewOpening: () => {
+      if (!testerAllowed()) return;
+      persist();
+      openingPreview = { save: world.toSave(), cls: world.cls };
+      startOpening('offline');
+    },
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'F8' || e.repeat) return;
+    if (openingPreview) { e.preventDefault(); endPreview(); return; } // F8 in the replay: leave it
+    if (!testerAllowed()) { if (mode === 'play' && net) hud.feedText('The tester tools are for offline play only.'); return; }
+    e.preventDefault();
+    tester.toggle();
+  });
   if (!Array.isArray(settings.keepRarities)) settings.keepRarities = [6]; // Immortal items are safe from bulk scrapping unless you say so
   let trade = null; // the trade window's latest state (from 'trade' events), while one is open
   const inParty = () => !!(world.party || (net && net.role === 'client'));
@@ -745,6 +791,7 @@ function start(hot = {}) {
     } // (1.12.10) a try-on lasts while the Gear window is open
     // (1.103.1) the opening, left for the title: it is over (and starts again next time)
     if (next === 'title' && opening.active) { opening.cancel(); openingNext = null; document.body.classList.remove('op-on'); renderer.petLead = null; }
+    if (next === 'title' && openingPreview) { save = openingPreview.save; settings.cls = openingPreview.cls; openingPreview = null; } // (1.105) the tester's replay, left for the title: the hero is as it was
     mode = next;
     document.body.dataset.mode = mode;
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';

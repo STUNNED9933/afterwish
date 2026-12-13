@@ -868,6 +868,7 @@ export class World {
       wish: save?.wish ?? 0,
       wishExp: (save?.wishExp ?? 0) * (save && !save.pace4 ? 4 : 1),
       wishPts: save?.wishPts ?? 0,
+      testHero: !!save?.testHero, // (1.105)
       wishStats: Object.assign({}, save?.wishStats),
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
       job: Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])),
@@ -1375,6 +1376,7 @@ export class World {
       worldTier: p.worldTier,
       riftMax: p.riftMax,
       riftBest: p.riftBest,
+      testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
       wish: p.wish,
       wishExp: p.wishExp,
       wishPts: p.wishPts,

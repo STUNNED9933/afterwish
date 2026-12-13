@@ -160,6 +160,30 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Tester tools, offline (1.105.0)
+
+Ko Ko, 13 December: **"I would like to make a better testing environment for myself and maybe testers for this game.
+Currently i keep deleting offline characters and starting over from fresh to view the opening. I also need to do every
+quest many times which i feel is time inefficient."** He chose: just him, offline; all four kinds of tool.
+
+- **F8 in offline play** opens Tester tools (never online, in a Weekly Echo, the Practice Yard or a party).
+- **Story & quests.** *Replay the opening* plays it as a new player sees it; nothing of it is kept, and when it ends
+  (or F8, or leaving to the title) you are back with the hero you left. *Jump in the main story* marks every story
+  quest before the one picked done (no rewards) and that one and the rest not taken. *Any quest*, found by name or
+  giver: Take, Ready (its conditions met: hand it in at its giver for the reward as usual), Done (no reward), Reset.
+- **Hero.** Set the level (going up earns the EXP, so milestones and skill points come as they would; down only
+  sets it), pass the jobs of that level and pick the subclass, a full set of gear of any rarity at that level,
+  +100,000 gold, 50 potions of each kind for that level, spend skill points, full health, mana and cooldowns.
+- **Snapshots.** Save the hero as it is (with the account's gold and Wishkeep), restore it to try the same thing
+  again, copy one as a code and paste it back.
+- **A test hero stays a test hero.** Anything the tools change marks the hero (`testHero`, shown in the panel), and
+  the server refuses such a save. It is a mark of its own: the 1.86 Playtester title is untouched.
+- The mana bar's hover text named the Mana Shield's old rate; it points to Traits now. (Ko Ko's missing mana bar in the
+  Wishkeep is as meant: skills cost nothing there, so the bar hides.)
+
+Checks: test/tester.test.mjs (21, new); all 68 commands clean; the panel, a snapshot restored and the opening replayed
+in a browser with no page errors; server world 21 PASS; feedback files 15 PASS; UI overlap none.
+
 ### Lifesteal gone, skills that mend, a gentler Mana Shield, Traits, and quest steps (1.104.0)
 
 Ko Ko, 13 December:

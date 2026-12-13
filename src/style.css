@@ -4192,3 +4192,28 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #quest-track .qt .qsteps .qs-n { color: #e8ecf4; }
 .job-state .qsteps { margin: 6px 0 4px; font-size: 15px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* (1.105) the tester's tools: offline only, F8 */
+#tester { position: fixed; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 12, 0.5); }
+#tester.hidden { display: none; }
+#tester .ts-card { position: relative; width: min(760px, 94vw); max-height: 86vh; overflow: auto; padding: 18px 22px; border-radius: 12px; background: #141a28; box-shadow: 0 0 0 1px rgba(140, 200, 255, 0.35), 0 18px 48px rgba(0, 0, 0, 0.55); font-size: 14px; color: #dfe5f0; }
+#tester h2 { margin: 0; font-size: 20px; color: #9fd0ff; }
+#tester h3 { margin: 14px 0 4px; font-size: 14px; color: #fff; }
+#tester p { margin: 2px 0 6px; color: #aab3c5; }
+#tester .ts-sub { color: #f3d48a; }
+#tester .ts-x { position: absolute; top: 8px; right: 10px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #cfd6e4; font-size: 24px; cursor: pointer; }
+#tester .ts-tabs { display: flex; gap: 6px; margin: 10px 0 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+#tester .ts-tabs button { border: 0; background: transparent; color: #aab3c5; padding: 6px 10px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; }
+#tester .ts-tabs button[aria-selected="true"] { color: #fff; border-bottom-color: #9fd0ff; }
+#tester .ts-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+#tester input, #tester select { background: #0d1220; color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; padding: 5px 8px; font: inherit; }
+#tester #ts-qfind, #tester #ts-code, #tester #ts-sname { flex: 1; min-width: 220px; }
+#tester .ts-btn, #tester .ts-qbtns button { background: #22314c; color: #e8f1ff; border: 1px solid rgba(159, 208, 255, 0.35); border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+#tester .ts-btn:hover, #tester .ts-qbtns button:hover, #tester button:focus-visible { background: #2d4266; outline: none; }
+#tester .ts-quests, #tester .ts-snaps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+#tester .ts-quests li, #tester .ts-snaps li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+#tester li small { display: block; color: #8d97ab; }
+#tester .ts-qbtns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+#tester .ts-qbtns button { padding: 3px 8px; font-size: 12.5px; }
+#tester .ts-note { font-size: 12.5px; }
+#tester .ts-mark { color: #f3d48a; }

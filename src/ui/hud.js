@@ -994,7 +994,7 @@ export class Hud {
         if (this.mpF !== f) { this.mpF = f; $('mp-fill').style.transform = `scaleX(${f})`; bar.classList.toggle('low', mp < max * 0.15); }
         if (this.mpT !== t) { this.mpT = t; $('mp-text').textContent = t; }
         const sh = world.manaShieldOn(p);
-        if (this.mpSh !== sh) { this.mpSh = sh; bar.classList.toggle('shield', sh); bar.title = sh ? 'Mana. Your Mana Shield pays half of every blow from it, two damage a point, while any is left. Every skill costs some.' : 'Mana: every skill costs some. It comes back slowly in a fight, quickly out of one.'; }
+        if (this.mpSh !== sh) { this.mpSh = sh; bar.classList.toggle('shield', sh); bar.title = sh ? 'Mana. Your Mana Shield pays half of every blow from it, never more than a tenth of it a blow (see Traits, by the skill bar). Every skill costs some.' : 'Mana: every skill costs some. It comes back slowly in a fight, quickly out of one.'; }
       }
     }
     // Arcane Ward (Mage): drawn over the start of the bar, as a share of max health.

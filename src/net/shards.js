@@ -262,7 +262,7 @@ export class ServerWorld {
     this.partyRejoin(pl); // (1.12.10) back in your party, before Haven is picked (so it's theirs)
     const cls = CLASSES[hello.cls] ? hello.cls : 'warrior';
     this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined }); // (1.86) playtest: the Feedback button shows
-    let save = hello.save && typeof hello.save === 'object' ? hello.save : null;
+    let save = hello.save && typeof hello.save === 'object' && !hello.save.testHero ? hello.save : null; // (1.105) a test hero (ui/tester.js) is never taken
     let gold = hello.gold, tickets = hello.tickets;
     let echo = null; // (1.5) an account's Lacuna echo
     let keep = cleanKeep(hello.keep); // (0.80) the account's Wishkeep, like the wallet

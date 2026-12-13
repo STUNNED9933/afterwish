@@ -1145,8 +1145,17 @@ export function levelPace(level, P = LEVEL_PACE) {
 }
 
 export function expToNext(level) {
-  return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level) * levelPace(level));
+  return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level) * levelPace(level) * paceAbove(level));
 }
+/**
+ * (level 200) Levels 101 to 200: the same bar as below (its formula already grows: level 199 is about 3.4 times 99,
+ * counted in kills of the hero's own level), and each level 0.6% longer again on top. In all about 300 of level 99's
+ * bars, at about 5 minutes each for a person: some 25 hours from 100 to 200, against enemies of the hero's own level
+ * (an enemy's EXP rises with its level as the bar's formula does). Lengthened towards 50 hours as the regions and daily
+ * bosses arrive (Ko Ko, 13 December: leaning to 50, "but i am scared it will make the game too boring").
+ */
+export const PACE_ABOVE = { from: 100, rise: 0.006 };
+export const paceAbove = (level) => (level >= PACE_ABOVE.from ? Math.pow(1 + PACE_ABOVE.rise, level - PACE_ABOVE.from + 1) : 1);
 
 /**
  * The middle of the climb (0.54.3): the 40s felt stagnant, so the bar there is shorter. Levels 38 to 48 need

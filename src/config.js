@@ -219,7 +219,8 @@ export const CONFIG = {
   // gear totals stop here (or at what the rest of your gear gives, if that is more). A full set of made
   // Immortals comes to about 300% attack speed, 80% move speed, 590 haste and 190% crit.
   ETERNAL_GEAR_CAP: { as: 400, ms: 100, haste: 700, crit: 250 },
-  MAX_LEVEL: 100,
+  MAX_LEVEL: 200, // (level 200) the true cap: Wishborne and Beyond levels became real levels 101 to 200
+  ENDGAME_LEVEL: 100, // the end of the road to 100: where the places past The Unmade, the gates and the old tier places stand
   SPEC_LEVEL: 30, // level at which you choose a subclass: the Second Job ((1.91) it was 20; 1.31.2: was 15; Elder Wren's A Path of Your Own sends you to choose)
   TALENT_LEVEL: 16, // first talent point; then one more every TALENT_EVERY levels
   TALENT_EVERY: 4,
@@ -282,7 +283,7 @@ export const CONFIG = {
 /** (1.21.1) The level a hero is shown at, from a save or a hero: 100 and their Beyond levels past it (a save stores 100). */
 export const shownLevel = (s) => {
   const lv = Math.max(1, Math.floor(Number(s && s.level) || 1));
-  return lv + (lv >= CONFIG.MAX_LEVEL ? Math.max(0, Math.floor(Number(s && s.beyond) || 0)) : 0);
+  return lv + (lv >= CONFIG.ENDGAME_LEVEL ? Math.max(0, Math.floor(Number(s && s.beyond) || 0)) : 0);
 };
 
 /** (1.48) Crit chance as it counts, from crit chance on paper (CONFIG.CRIT_SOFT). */

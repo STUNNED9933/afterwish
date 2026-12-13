@@ -183,7 +183,7 @@ export function wishNeed(w) {
  * Fourth Job, which waits on 1,000 Wishborne levels) took 4.4 times as long as the day before, which nobody asked for.
  */
 export function capExp() {
-  const L = CONFIG.MAX_LEVEL - 1;
+  const L = CONFIG.ENDGAME_LEVEL - 1;
   return (expToNext(L) * levelPace(L, LEVEL_PACE_188)) / levelPace(L);
 }
 

@@ -53,7 +53,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 
 // ---- past the cap nothing changed (1.94.1)
 {
-  const L = CONFIG.MAX_LEVEL - 1, was = expToNext(L) * levelPace(L, LEVEL_PACE_188) / levelPace(L);
+  const L = CONFIG.ENDGAME_LEVEL - 1, was = expToNext(L) * levelPace(L, LEVEL_PACE_188) / levelPace(L);
   ok(Math.abs(capExp() - was) < 1e-6 && capExp() < expToNext(L) / 4, 'a level at the cap is priced as it was before 1.92 (under a quarter of what level 99 needs now)', `${Math.round(capExp())} of ${expToNext(L)}`);
   ok(wishNeed(0) === Math.round(was * 0.6) && wishNeed(100) === Math.round(was * 0.6 * 4) && beyondNeed(0) === Math.round(was * 10) && beyondNeed(50) === Math.round(was * 10 * 3), 'so Wishborne and Beyond levels need what they did (1.92.0 to 1.94.0 made them 4.4 times as long by accident)');
   let wish = 0;

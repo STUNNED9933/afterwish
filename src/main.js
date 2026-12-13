@@ -1964,8 +1964,8 @@ function start(hot = {}) {
     }
     const nmOn = !m.safe && myTier() === NIGHTMARE_TIER; // (on Nightmare every enemy is level 100, sized to the hero)
     let fit = '', note = '';
-    if (lv && nmOn) { fit = 'fit'; note = `On Nightmare every enemy here is level ${CONFIG.MAX_LEVEL}, sized to you.`; }
-    else if (lv && m.fromTier) { fit = p.level >= CONFIG.MAX_LEVEL ? 'fit' : 'hard'; note = `Every enemy here is level ${CONFIG.MAX_LEVEL}: ${tierLabel(mapTier(id))}.`; }
+    if (lv && nmOn) { fit = 'fit'; note = `On Nightmare every enemy here is level ${CONFIG.ENDGAME_LEVEL}, sized to you.`; }
+    else if (lv && m.fromTier) { fit = p.level >= CONFIG.ENDGAME_LEVEL ? 'fit' : 'hard'; note = `Every enemy here is level ${CONFIG.ENDGAME_LEVEL}: ${tierLabel(mapTier(id))}.`; }
     else if (lv) {
       const over = lv[0] - p.level;
       if (p.level > lv[1] + 2) { fit = 'old'; note = p.level > lv[1] + LEVEL_BAND.full ? 'You have outgrown it: its enemies pay little EXP.' : 'You have nearly outgrown it: only its strongest enemies still pay in full.'; }
@@ -4675,7 +4675,7 @@ function start(hot = {}) {
   function renderWish() {
     const p = world.player;
     const panel = $('wish-panel');
-    const show = p.level >= CONFIG.MAX_LEVEL && !world.trial;
+    const show = p.level >= CONFIG.ENDGAME_LEVEL && !world.trial;
     panel.classList.toggle('hidden', !show);
     if (!show) return;
     // (1.24) the cap, and what is banked at it
@@ -4749,7 +4749,7 @@ function start(hot = {}) {
     const p = world.player;
     const panel = $('rebirth-panel');
     const rb = p.rebirth;
-    const show = !world.trial && (p.level >= CONFIG.MAX_LEVEL || (rb && rb.n > 0));
+    const show = !world.trial && (p.level >= CONFIG.ENDGAME_LEVEL || (rb && rb.n > 0));
     panel.classList.toggle('hidden', !show);
     if (!show) return;
     const block = rebirthBlock(p);
@@ -10923,7 +10923,7 @@ function start(hot = {}) {
           const t = mapTier(world.map.id), T = TIERS[t], id = world.map.id;
           if (T && t > world.heroReach(world.player) && !perilTold.has(id)) {
             perilTold.add(id);
-            later(1500, () => hud.hint(`${world.map.name} is ${tierLabel(t)}: its enemies have ${T.hp}× the health and ${T.dmg}× the damage of the road's at level ${CONFIG.MAX_LEVEL}, and pay ${T.loot}× the loot. It is the same for everyone here.`, 10));
+            later(1500, () => hud.hint(`${world.map.name} is ${tierLabel(t)}: its enemies have ${T.hp}× the health and ${T.dmg}× the damage of the road's at level ${CONFIG.ENDGAME_LEVEL}, and pay ${T.loot}× the loot. It is the same for everyone here.`, 10));
           }
         }
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)

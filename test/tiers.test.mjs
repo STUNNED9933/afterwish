@@ -41,7 +41,7 @@ ok(fieldMap('asterfell') && fieldMap('wilds') && sharedRoad('asterfell'), 'Aster
   ok(w.worldTier() === 1 && g.level < 20, 'the Greenwood is the Greenwood, whoever walks it', `${w.worldTier()} level ${g.level}`);
   ok(!/Peril/.test(w.zone().sub || ''), 'the road\'s title says nothing of Peril', w.zone().sub);
   w.loadMap('asterfell', 'dunes');
-  ok(w.worldTier() === 2 && w.enemies.filter((e) => !e.def.boss).every((e) => e.level === CONFIG.MAX_LEVEL) && /Peril II/.test(w.zone().sub), 'Asterfell is Peril II: level 100, and its title says so', w.zone().sub);
+  ok(w.worldTier() === 2 && w.enemies.filter((e) => !e.def.boss).every((e) => e.level === CONFIG.ENDGAME_LEVEL) && /Peril II/.test(w.zone().sub), 'Asterfell is Peril II: level 100, and its title says so', w.zone().sub);
   w.loadMap('wilds', 'town');
   ok(w.worldTier() === 4 && /Peril IV/.test(w.zone().sub), 'the Wilds are Peril IV', w.zone().sub);
   w.loadMap('deep6', 'town');
@@ -81,7 +81,7 @@ ok(fieldMap('asterfell') && fieldMap('wilds') && sharedRoad('asterfell'), 'Aster
   w.loadMap('town', 'sanctum');
   w.command({ type: 'setTier', tier: NIGHTMARE_TIER }); step(w);
   w.loadMap('greenwood', 'town');
-  ok(p.worldTier === NIGHTMARE_TIER && w.worldTier() === NIGHTMARE_TIER && w.enemies.every((e) => e.level === CONFIG.MAX_LEVEL), 'on Nightmare every place is Nightmare, alone', `${w.worldTier()}`);
+  ok(p.worldTier === NIGHTMARE_TIER && w.worldTier() === NIGHTMARE_TIER && w.enemies.every((e) => e.level === CONFIG.ENDGAME_LEVEL), 'on Nightmare every place is Nightmare, alone', `${w.worldTier()}`);
   w.addHero(7, { save: geared('rogue', 100, 5), name: 'Friend' });
   ok(w.worldTier() === 1, 'with someone else here, the place is as it is for everyone');
 }

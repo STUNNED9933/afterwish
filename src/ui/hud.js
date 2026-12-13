@@ -1028,10 +1028,10 @@ export class Hud {
         // (1.8) in Lacuna after Act I the bar fills Beyond levels
         const bneed = beyondNeed(p.beyond || 0);
         $('xp-fill').style.transform = `scaleX(${Math.min(1, (p.beyondExp || 0) / bneed)})`;
-        $('xp-text').textContent = `Beyond · level ${CONFIG.MAX_LEVEL + (p.beyond || 0)} · ${p.beyondExp || 0} / ${bneed}`;
+        $('xp-text').textContent = `Beyond · level ${CONFIG.ENDGAME_LEVEL + (p.beyond || 0)} · ${p.beyondExp || 0} / ${bneed}`;
       }
     }
-    document.body.classList.toggle('beyond', (p.beyond || 0) > 0 && p.level >= CONFIG.MAX_LEVEL); // (1.8)
+    document.body.classList.toggle('beyond', (p.beyond || 0) > 0 && p.level >= CONFIG.ENDGAME_LEVEL); // (1.8)
     if (p.gold !== this.lastGold || p.tickets !== this.lastTickets) {
       this.lastGold = p.gold;
       this.lastTickets = p.tickets;
@@ -1912,7 +1912,7 @@ export class Hud {
           } else if (M && M.fromTier && !M.safe && !(world.worldTier && world.worldTier() === NIGHTMARE_TIER_HUD)) {
             // (1.89) a place past The Unmade: level 100, and how perilous (its own strength, the same for everyone)
             lv = document.createElement('small');
-            lv.textContent = `Lv ${CONFIG.MAX_LEVEL} · ${tierLabel(mapTier(to))}`;
+            lv.textContent = `Lv ${CONFIG.ENDGAME_LEVEL} · ${tierLabel(mapTier(to))}`;
             el.appendChild(lv);
           }
           this.worldUi.appendChild(el);

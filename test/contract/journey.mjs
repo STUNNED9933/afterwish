@@ -34,7 +34,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   // quest hand-ins and everything else (kills, bosses), so a pacing change can be read as "quests are N of 100 levels"
   R.from = { quest: 0, kill: 0 };
   { const gain = w.gainExp.bind(w), claim = w.claimQuest && w.claimQuest.bind(w); let inClaim = false;
-    w.gainExp = (a) => { const lv = Math.min(w.player.level, CONFIG.MAX_LEVEL - 1); if (w.player.level < CONFIG.MAX_LEVEL) R.from[inClaim ? 'quest' : 'kill'] += a / expToNext(lv); return gain(a); };
+    w.gainExp = (a) => { const lv = Math.min(w.player.level, CONFIG.ENDGAME_LEVEL - 1); if (w.player.level < CONFIG.ENDGAME_LEVEL) R.from[inClaim ? 'quest' : 'kill'] += a / expToNext(lv); return gain(a); };
     if (claim) w.claimQuest = (...a) => { inClaim = true; try { return claim(...a); } finally { inClaim = false; } }; }
   const say = (m) => { if (log) log(`${T().toFixed(0).padStart(6)}s L${String(w.player.level).padStart(3)} ${w.map.id.padEnd(10)} ${m}`); };
   const origWarn = console.warn, origErr = console.error;

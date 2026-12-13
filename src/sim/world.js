@@ -92,7 +92,8 @@ import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
 import { FIELD_BOSSES, fieldOn, fieldLevel, fieldWait, fieldKind, ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
 import { USE, HP_IDS, MP_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, USE_START, USE_WELCOME, USE_DROP, USE_CHEST, potionPrice, useSlots, useCount, useRoom, useAdd, useTake, cleanUse, sizeFor, slotKind, useRestores, migrateUse } from './consumables.js';
 import { MANA, maxMana, manaCostOf, hasManaShield, shieldSoak } from './mana.js'; // (1.100) mana: every skill costs it; the mages' shield // (1.94)
-import { mendFor, mendRoll, GATE as MEND_GATE } from './mend.js'; // (1.104) a skill's chance to restore health or mana, in place of lifesteal
+import { mendFor, mendRoll, GATE as MEND_GATE } from './mend.js';
+import { HYPER, HYPER_IDS, HYPER_FROM, hyperFree, hyperNextCost, cleanHyper, hyperResetCost } from './hyper.js'; // (level 200) Hyper Stats, in place of Wishborne // (1.104) a skill's chance to restore health or mana, in place of lifesteal
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
@@ -168,7 +169,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['hyperSpend', 'hyperReset', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -868,6 +869,8 @@ export class World {
       wish: save?.wish ?? 0,
       wishExp: (save?.wishExp ?? 0) * (save && !save.pace4 ? 4 : 1),
       wishPts: save?.wishPts ?? 0,
+      hyper: cleanHyper(save?.hyper, save?.level || 1), // (level 200) Hyper Stats: { stat: level }
+      hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
       testHero: !!save?.testHero, // (1.105)
       wishStats: Object.assign({}, save?.wishStats),
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
@@ -1028,7 +1031,7 @@ export class World {
       p.skillPoints += Math.min(CONFIG.MAX_RANK, p.ranks.w) - 1;
       p.ranks.w = 1;
     }
-    if (p.level >= CONFIG.MAX_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
+    if (p.level >= CONFIG.ENDGAME_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
     if (!p.keepsake && p.quests && p.quests.edric && p.quests.edric.s === 'done') {
       // (0.53) Edric's Colours already earned before the keepsake slot existed: it is yours now too
       p.keepsake = rollUnique(this.streamRng('keepsake', 1), p.level, 'bluetrim', this.cls);
@@ -1158,6 +1161,7 @@ export class World {
     if (m.eternal && !Object.keys(m.eternal).length) m.eternal = null;
     // Wishborne points (past level 100), never in the Weekly Echo (its build is fixed).
     if (!this.trial) for (const k of WISH_IDS) if (this.player.wishStats && this.player.wishStats[k] > 0) WISH_STATS[k].apply(m, this.player.wishStats[k], this.cls, this.player.spec);
+    if (!this.trial && this.player.hyper) for (const k of HYPER_IDS) if (this.player.hyper[k] > 0) HYPER[k].apply(m, HYPER[k].per(this.player.hyper[k])); // (level 200) Hyper Stats (not in a Weekly Echo: the week fixes the hero)
     // Rebirth perks (0.43): Starborn, never in the Weekly Echo either
     const star = this.trial ? 0 : perkRank(this.player.rebirth, 'starborn');
     if (star > 0) { m.adPct += 0.02 * star; m.hpPct += 0.02 * star; }
@@ -1254,7 +1258,7 @@ export class World {
       hasteSteady: g.haste + m.haste + c.haste, // (1.32) the haste of gear, talents and class alone: what class power reads (a circle's or a buff's haste must never cost damage)
       crit: g.crit + m.crit + c.crit,
       regen: 1 + 0.1 * p.level,
-      maxMp: maxMana(this.cls, p.level), // (1.100) mana: by class and level
+      maxMp: Math.round(maxMana(this.cls, p.level) * (1 + (m.mpPct || 0))), // (1.100) mana: by class and level; (level 200) Hyper Stats' Mana
     };
     // (1.48) speed and crit past a point count for less (config.js: CRIT_SOFT, MS_SOFT); `critRaw`, `msRaw`: as on paper
     p.stats.critRaw = p.stats.crit; p.stats.crit = critCurve(p.stats.crit);
@@ -1269,7 +1273,7 @@ export class World {
     p.powAd = p.stats.ad; // (1.8.6) how strong you are, before Beyond and Lacuna (lacunaFoeScale)
     p.powHp = p.stats.maxHp;
     // (1.8) Beyond: past 100, mostly damage
-    if (p.level >= CONFIG.MAX_LEVEL && p.beyond > 0 && !p.possess) {
+    if (p.level >= CONFIG.ENDGAME_LEVEL && p.beyond > 0 && !p.possess) {
       p.stats.ad = Math.round(p.stats.ad * (1 + CONFIG.BEYOND.ad * p.beyond));
       p.stats.maxHp = Math.round(p.stats.maxHp * (1 + CONFIG.BEYOND.hp * p.beyond));
     }
@@ -1380,6 +1384,8 @@ export class World {
       riftMax: p.riftMax,
       riftBest: p.riftBest,
       testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
+      hyper: Object.assign({}, p.hyper || {}), // (level 200)
+      hyperResets: p.hyperResets || 0,
       wish: p.wish,
       wishExp: p.wishExp,
       wishPts: p.wishPts,
@@ -1895,7 +1901,7 @@ export class World {
             if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
             else if (lack) this.emit('mapLocked', { name: 'Lacuna', lack });
             else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
-            else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.MAX_LEVEL + M.beyond }); // (1.8)
+            else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.ENDGAME_LEVEL + M.beyond }); // (1.8)
             else if (c.to === 'glade' || M.bossOnly || M.act2 || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.id === 'verge' ? 'verge' : M.portals[0].to); // (1.10.2) Act II's maps: by the Waygate from the start
           } else if (this.mode === 'explore' && CAELUM.maps[c.to]) {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
@@ -1973,6 +1979,8 @@ export class World {
         case 'rebirthPerk':
           this.buyPerk(c.id, c.n); // (0.71.7) Shift: up to 10 at once
           break;
+        case 'hyperSpend': this.hyperSpend(c.stat); break; // (level 200)
+        case 'hyperReset': this.hyperReset(); break;
         case 'wishSpend':
           this.wishSpend(c.stat, c.n);
           break;
@@ -5808,7 +5816,7 @@ export class World {
    */
   cinderTiers() {
     const p = this.player;
-    if (p.tierMax >= MAX_TIER || p.level < CONFIG.MAX_LEVEL) return;
+    if (p.tierMax >= MAX_TIER || p.level < CONFIG.ENDGAME_LEVEL) return;
     if (!this.roadOpen(p)) return;
     p.tierMax = MAX_TIER; // (1.89) nothing to announce: there are no tiers to choose (kept for what a save remembers)
   }
@@ -6761,7 +6769,7 @@ export class World {
 
   /** (1.8) Is the hero open to Beyond (levels past 100): level 100 and Chapter 2's Act I done. */
   beyondOpen(p = this.player) {
-    return p.level >= CONFIG.MAX_LEVEL && !!p.quests && !!p.quests.l_letter && p.quests.l_letter.s === 'done';
+    return p.level >= CONFIG.ENDGAME_LEVEL && !!p.quests && !!p.quests.l_letter && p.quests.l_letter.s === 'done';
   }
 
   /** (1.8) ...and does EXP earned here go to it: in Lacuna, until 200. */
@@ -6881,54 +6889,9 @@ export class World {
     if (this.trial) return; // the Weekly Echo fixes your level
     amount *= expMult(p.rebirth, p.acctRebirths); // Quick Study, and every rebirth on the account (0.43)
     amount *= 1 + this.masteryExp(); // (0.70.4) and each class mastered on the account
-    if (p.level >= CONFIG.MAX_LEVEL && this.beyondHere()) {
-      // (1.8) Beyond: in Lacuna, after Act I, levels 101 to 200
-      p.beyondExp = (p.beyondExp || 0) + Math.round(amount);
-      while (p.beyond < CONFIG.BEYOND.max && p.beyondExp >= beyondNeed(p.beyond)) {
-        p.beyondExp -= beyondNeed(p.beyond);
-        p.beyond++;
-        p.beyondShards = (p.beyondShards || 0) + 1; // (1.28) a Beyond point every five Beyond levels
-        if (p.beyondShards >= CONFIG.SKILL_SHARDS) { p.beyondShards -= CONFIG.SKILL_SHARDS; p.beyondPts = (p.beyondPts || 0) + 1; }
-        this.recalcStats();
-        this.healPlayer(p.stats.maxHp * 0.25, false);
-        this.emit('beyondUp', { beyond: p.beyond, level: CONFIG.MAX_LEVEL + p.beyond, x: p.x, z: p.z });
-      }
-      if (p.beyond >= CONFIG.BEYOND.max) p.beyondExp = 0;
-      return;
-    }
-    if (p.level >= CONFIG.MAX_LEVEL) {
-      // Wishborne: endless small levels past 100, each a Wish point.
-      // (1.9.39) a gain worth more than a level counts on a log scale past it: worth L levels, it fills 1 + log2(L)
-      // (2 → 2, 4 → 3, 1,000 → about 11), so EXP that grows with your damage can never run away from what a level needs
-      const need = this.wishNeedNow();
-      let gain = Math.round(amount);
-      if (gain > need) gain = Math.round(need * (1 + dLog2(gain / need)));
-      const cap = wishCap(p);
-      if (p.wish >= cap) {
-        // (1.24) at the cap: banked, not lost (paid out when Job Advancement lifts it), counted in levels at the cap's pace
-        const was = Math.floor(p.wishBank / need);
-        p.wishBank = (p.wishBank || 0) + gain;
-        p.wishExp = 0;
-        if (Math.floor(p.wishBank / need) > was && !this.trial) this.emit('wishBanked', { levels: Math.floor(p.wishBank / need), cap });
-        return;
-      }
-      p.wishExp += gain;
-      let n = 0;
-      while (p.wishExp >= this.wishNeedNow() && p.wish < cap) {
-        p.wishExp -= this.wishNeedNow();
-        p.wish++;
-        p.wishPts++;
-        n++;
-      }
-      if (p.wish >= cap && p.wishExp > 0) {
-        // (1.24) what is left over at the cap goes into the bank
-        p.wishBank = (p.wishBank || 0) + p.wishExp;
-        p.wishExp = 0;
-        this.emit('wishCapped', { cap, job: !!jobOf(p) || Object.keys(p.job || {}).length > 0 });
-      }
-      if (n) this.emit('wishUp', { wish: p.wish, n, x: p.x, z: p.z }); // (1.9.39) once, however many came at once (a hundred fanfares at once choked the sound)
-      return;
-    }
+    // (level 200) Past 100 the levels simply go on, to 200: no Wishborne, no Beyond levels (see docs/design/level200-build.md).
+    // Hyper Stat points come with each (sim/hyper.js), counted from the level.
+    amount *= 1 + ((this.mods && this.mods.hyperExp) || 0); // Bonus EXP, a Hyper Stat
     if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
     p.exp += Math.round(amount);
     const levelWas = p.level;
@@ -6947,7 +6910,8 @@ export class World {
       if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
-      if (p.level >= CONFIG.MAX_LEVEL) this.cinderTiers();
+      if (p.level >= CONFIG.ENDGAME_LEVEL) this.cinderTiers();
+      if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
     }
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
     if ((levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) || (levelWas < JOB1.level && p.level >= JOB1.level)) this.townPeople(); // (1.31.5) your instructor, by the well; (1.91) from the First Job's level
@@ -7270,7 +7234,7 @@ export class World {
   zenithHp() {
     const C = CAELUM.maps.zenith;
     const ng = this.mode === 'explore' && !this.trial ? this.ngLevel() : 0;
-    return ENEMIES.fiat.hp * enemyScale(CONFIG.MAX_LEVEL).hp * (1 + 0.33 * ng) * TIERS[MAX_TIER].hp * C.hp * CAELUM.hard.hp * CAELUM.bossHp;
+    return ENEMIES.fiat.hp * enemyScale(CONFIG.ENDGAME_LEVEL).hp * (1 + 0.33 * ng) * TIERS[MAX_TIER].hp * C.hp * CAELUM.hard.hp * CAELUM.bossHp;
   }
   /** (1.9.29) Nightmare is fought alone: with someone else arriving, its bosses withdraw (they come back as tier V). */
   nightmareAlone() {
@@ -7348,7 +7312,7 @@ export class World {
     }
     p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
     if (ENLIGHTEN.some((E) => E.boss === e.type)) this.checkEnlighten(); // (1.75)
-    this.shopEarn((e.level || 0) >= CONFIG.MAX_LEVEL ? TOKENS.big : TOKENS.boss, 'boss'); // (1.46) Wish Tokens for the shop
+    this.shopEarn((e.level || 0) >= CONFIG.ENDGAME_LEVEL ? TOKENS.big : TOKENS.boss, 'boss'); // (1.46) Wish Tokens for the shop
     this.lookCheck(p); // (1.21.3) an earned look (the grown Berserker: all four of Caelum's Granted)
     this.eternalDrop(e); // (0.71) a Granted, in Caelum
     if (e.type === DEEP.depths[6].primordial) this.cinderTiers();
@@ -7397,7 +7361,7 @@ export class World {
   lacunaScaleRaw(f) {
     if (f >= 1) {
       // (1.8) at full strength, they rise with your Beyond levels, a little slower than you do
-      const b = this.player.level >= CONFIG.MAX_LEVEL ? this.player.beyond || 0 : 0;
+      const b = this.player.level >= CONFIG.ENDGAME_LEVEL ? this.player.beyond || 0 : 0;
       return { hp: 1 + CONFIG.BEYOND.foeHp * b, dmg: 1 + CONFIG.BEYOND.foeDmg * b };
     }
     const k = Math.sqrt(f) * Math.sqrt(Math.sqrt(Math.sqrt(f))); // f to the 5/8 (sqrt is exact everywhere)
@@ -7456,7 +7420,7 @@ export class World {
     if (!q || (st && !(q.repeat && st === 'done'))) return false;
     if (q.retired) return false; // (1.74.29) folded into another quest
     if (q.after && this.questState(q.after) !== 'done') return false;
-    if (q.beyond && (this.player.level < CONFIG.MAX_LEVEL || (this.player.beyond || 0) < q.beyond)) return false; // (1.8) a Beyond level first
+    if (q.beyond && (this.player.level < CONFIG.ENDGAME_LEVEL || (this.player.beyond || 0) < q.beyond)) return false; // (1.8) a Beyond level first
     if (q.job) {
       // (1.24) Job Advancement: in that subclass, at the Wishborne cap, not yet advanced in it
       const p = this.player;
@@ -7672,7 +7636,7 @@ export class World {
     const r = (q.tiers && q.tiers[this.questTier(id)]) || q.reward || {};
     const scale = 1 + 0.12 * (q.level - 1);
     return {
-      exp: r.exp ? Math.round(expToNext(Math.min(Math.max(q.level, Math.min(this.player.level, q.level + CONFIG.QUEST_EXP_LATE)), CONFIG.MAX_LEVEL - 1)) * r.exp * CONFIG.QUEST_EXP) : 0,
+      exp: r.exp ? Math.round(expToNext(Math.min(Math.max(q.level, Math.min(this.player.level, q.level + CONFIG.QUEST_EXP_LATE)), CONFIG.ENDGAME_LEVEL - 1)) * r.exp * CONFIG.QUEST_EXP) : 0,
       gold: r.gold ? Math.round((r.gold * scale) / 5) * 5 : 0,
       scrap: r.scrap ? Math.round(r.scrap * scale) : 0,
       keys: r.keys || 0, tickets: r.tickets || 0, skill: r.skill || 0, fragments: r.fragments || 0, dust: r.dust || 0,
@@ -8132,7 +8096,7 @@ export class World {
     const nmOn = false;
     let at = camp.def;
     if (rift) at = Object.assign({}, camp.def, { level: Math.max(1, this.heroes[0].player.level) });
-    else if (tier >= 2 || nmOn) at = Object.assign({}, camp.def, { level: CONFIG.MAX_LEVEL });
+    else if (tier >= 2 || nmOn) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
     const e = this.spawnEnemy(slot.type, at);
     let hp = 1, dmg = 1, exp = 1;
     if (rift) {
@@ -8317,7 +8281,7 @@ export class World {
       z = c.z;
       if (!this.obstacles.some((o) => dist(o.x, o.z, x, z) < (o.r || 1) + 1)) break;
     }
-    const level = tier >= 2 ? CONFIG.MAX_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
+    const level = tier >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
     const e = this.spawnEnemy('wishthief', { x, z, level });
     e.x = e.px = x;
     e.z = e.pz = z;
@@ -8742,7 +8706,7 @@ export class World {
     const rng = this.streamRng('chest', ++this.chestCount);
     const map = this.map;
     const depth = map.portals && map.portals[0] ? Math.min(1, dist(x, z, map.portals[0].x, map.portals[0].z) / (2 * this.radius - 12)) : 0.5;
-    const level = this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : Math.max(1, (map.level || 1) + Math.round((map.levelSpan || 0) * depth));
+    const level = this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (map.level || 1) + Math.round((map.levelSpan || 0) * depth));
     const chest = { id: this.nextId++, x, z, tier, level, seed: Math.floor(rng() * 1e9) };
     this.chests.push(chest);
     return chest;
@@ -9027,7 +8991,7 @@ export class World {
   /** One of the Unbound through the tear, at this Breach's level. */
   breachSpawn(ev, type, a, d) {
     const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
-    const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
+    const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : this.map.level || 1);
     const e = this.spawnCamp({ type, respawn: 1e9 }, { def: { x: c.x, z: c.z, level, type } });
     const sc = breachScale(ev.lv);
     const pm = this.map.lacuna ? { hp: 1, dmg: 1 } : this.breachMatch(); // (1.9.11) Lacuna already matches its foes to you
@@ -9074,7 +9038,7 @@ export class World {
       delete ev.pos[id];
       if (!at) continue;
       if (tw.includes('volatile') && !(ev.calm && ev.calm[id])) {
-        const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
+        const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : this.map.level || 1);
         const dmg = TWIST.burstDmg * enemyScale(level).dmg * TIERS[this.worldTier()].dmg * breachScale(ev.lv).dmg;
         this.falls.push({ x: at[0], z: at[1], r: TWIST.burstR, t: 0, dur: TWIST.burstWarn, dmg, level, srcId: null, tele: null, fx: 'ember' });
       }
@@ -9216,7 +9180,7 @@ export class World {
     const rng = this.streamRng('merchant', this.surpriseN++);
     const c = this.spotAway(rng, 9, 14);
     if (!c) return null;
-    const L = this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
+    const L = this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
     const lv = 1 + 0.1 * (L - 1);
     const stock = MERCHANT.stock.filter((s) => !s.chance || rng() < s.chance).map((s) => Object.assign({}, s, { gold: s.gold ? Math.round(s.gold * lv) : 0, tickets: s.tickets || 0, bought: {} }));
     // (0.66) and five wares, fresh each visit
@@ -12309,7 +12273,7 @@ export class World {
     const idx = D.route[D.room];
     const last = D.room === D.rooms - 1;
     const T = TIERS[Math.max(1, D.tier)];
-    const lvl = CONFIG.MAX_LEVEL;
+    const lvl = CONFIG.ENDGAME_LEVEL;
     const pools = [
       ['glassbound', 'glassbound', 'wishling', 'courtguard'], // Bakers' Row: the city's people
       ['courtguard', 'courtguard', 'knight', 'knight', 'wraith'], // the Guard Hall
@@ -12439,6 +12403,32 @@ export class World {
       this.emit('riftDone', { tier: r.tier, won, secs, opened: p.riftMax > before ? p.riftMax : 0, cls: this.cls, spec: p.spec });
     }
     this.use(was);
+  }
+
+  /** (level 200) Hyper Stats: one more level of a stat, if the points are there (its cost rises: sim/hyper.js). */
+  hyperSpend(stat) {
+    const p = this.player;
+    if (!HYPER[stat] || this.trial) return;
+    p.hyper = p.hyper || {};
+    const cost = hyperNextCost(p.hyper, stat);
+    if (cost == null) return this.emit('hyperFull', { stat });
+    if (hyperFree(p.level, p.hyper) < cost) return this.emit('hyperShort', { stat, need: cost, have: hyperFree(p.level, p.hyper) });
+    p.hyper[stat] = (p.hyper[stat] || 0) + 1;
+    this.recalcStats();
+    this.emit('hyperSpent', { stat, level: p.hyper[stat], free: hyperFree(p.level, p.hyper) });
+  }
+
+  /** (level 200) Every Hyper Stat point back, for gold that doubles with each reset (up to ten). */
+  hyperReset() {
+    const p = this.player;
+    if (this.trial || !p.hyper || !Object.keys(p.hyper).length) return;
+    const cost = hyperResetCost(p.hyperResets || 0);
+    if ((p.gold || 0) < cost) return this.emit('hyperShort', { gold: cost });
+    p.gold -= cost;
+    p.hyperResets = (p.hyperResets || 0) + 1;
+    p.hyper = {};
+    this.recalcStats();
+    this.emit('hyperReset', { gold: cost, free: hyperFree(p.level, p.hyper) });
   }
 
   /** Wishborne: put Wish points into a bonus. */
@@ -14846,6 +14836,8 @@ export class World {
       }
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
+      if (this.mods.hyperDmg > 0) dmg *= 1 + this.mods.hyperDmg; // (level 200) Hyper Stats: Damage
+      if (this.mods.bossDmg > 0 && (e.def.boss || e.boss)) dmg *= 1 + this.mods.bossDmg; // ...and Boss Damage
       if (stunned) dmg *= CONFIG.STUN_DAMAGE_BONUS;
       if (e.vulnT > 0) dmg *= 1 + e.vuln;
       if (e.exposedT > 0 && e.exposedPid === this.cur.pid) dmg *= 1.15;
@@ -16112,7 +16104,7 @@ inTown() {
       // (1.16.20) on Nightmare, how hard its foes are now, as a boss's crest says it: the rank of their health over
       // their tier V selves (they rise to match the strongest hero here), boss or no boss
       const nm = tier === NIGHTMARE_TIER ? this.nightmareMobRank() : null;
-      return { name: m.name, sub: `${tierLabel(tier)}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} Peril V health)` : ''} · enemy level ${CONFIG.MAX_LEVEL}` };
+      return { name: m.name, sub: `${tierLabel(tier)}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} Peril V health)` : ''} · enemy level ${CONFIG.ENDGAME_LEVEL}` };
     }
     if (this.portalOn && this.portalArmed) return { name: m.name, sub: `travelling to ${this.portalOn.name}…` };
     if (m.safe) return { name: m.name, sub: 'safe · you heal here' };

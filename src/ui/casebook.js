@@ -740,7 +740,7 @@ const orBetter = (i) => (i >= 6 ? rname(i) : `${rname(i)} or better`);
 
 /** The level its gear drops at: 100 from world tier II, else the middle of the first map it lives on. */
 function dropLevel(id, tier) {
-  if (tier >= 2) return CONFIG.MAX_LEVEL;
+  if (tier >= 2) return CONFIG.ENDGAME_LEVEL;
   const m = (WHERE[id] || []).filter((k) => k !== 'wilds').map((k) => MAPS[k])[0];
   return m ? Math.max(1, (m.level || 1) + Math.round((m.levelSpan || 0) * 0.5)) : 30;
 }

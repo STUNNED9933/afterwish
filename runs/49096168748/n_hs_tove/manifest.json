@@ -1,0 +1,72 @@
+{
+  "id": "n_hs_tove",
+  "prompt": "Tove, an ice-fisher of a snowbound northern village, a wiry woman in her thirties, straw-blonde hair under a pale blue knitted hood, wind-reddened cheeks, mouth closed, a blue quilted wool smock with pale blue trim, thick mittens tucked in her belt, a short ice-fishing rod strapped across her back, fur-lined boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:07:32.007Z",
+  "creditsBefore": 925,
+  "steps": {
+    "model": {
+      "task": "eb9236d5-6dfa-48ce-87c7-e4005d2afed5",
+      "result": {
+        "task_id": "eb9236d5-6dfa-48ce-87c7-e4005d2afed5",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_hs_tove/1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_tove/1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/model.glb",
+        "preview": "out/models/n_hs_tove/1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/preview.png"
+      }
+    },
+    "check": {
+      "task": "8cdc096e-9dc0-4819-b708-decbc1aafab1",
+      "result": {
+        "task_id": "8cdc096e-9dc0-4819-b708-decbc1aafab1",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_hs_tove/2-check/tripo-out/rig-check-3-8cdc096e",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "9e78e2ff-5e2d-409b-8f7d-3fa19bc40b4c",
+      "rigType": "biped",
+      "result": {
+        "task_id": "9e78e2ff-5e2d-409b-8f7d-3fa19bc40b4c",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_hs_tove/3-rig/tripo-out/rig-3-9e78e2ff",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_tove/3-rig/tripo-out/rig-3-9e78e2ff/model.glb",
+        "preview": "out/models/n_hs_tove/3-rig/tripo-out/rig-3-9e78e2ff/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 800,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T10:08:49.452Z",
+  "files": [
+    "1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/generated_image.jpeg",
+    "1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/model.glb",
+    "1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/preview.png",
+    "1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/rendered_image.webp",
+    "1-model/tripo-out/tove-an-ice-fisher-of-a-snowboun-eb9236d5/task.json",
+    "2-check/tripo-out/rig-check-3-8cdc096e/task.json",
+    "3-rig/tripo-out/rig-3-9e78e2ff/model.glb",
+    "3-rig/tripo-out/rig-3-9e78e2ff/preview.png",
+    "3-rig/tripo-out/rig-3-9e78e2ff/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-9e78e2ff/task.json",
+    "manifest.json"
+  ]
+}

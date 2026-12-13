@@ -1,0 +1,72 @@
+{
+  "id": "n_cw_odo",
+  "prompt": "Odo Barrow, a carter of an ash-grey hill town, a stout cheerful man in his fifties, dark auburn hair going thin and a bushy auburn moustache, mouth closed with a slight smile, an ochre work smock with near-black trim and patched elbows, a coiled driving whip on his belt, a flat cap, sturdy trousers and dusty boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:04:48.695Z",
+  "creditsBefore": 1140,
+  "steps": {
+    "model": {
+      "task": "30982edf-ffa3-49c8-8144-22b7013c2fb2",
+      "result": {
+        "task_id": "30982edf-ffa3-49c8-8144-22b7013c2fb2",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_cw_odo/1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_odo/1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/model.glb",
+        "preview": "out/models/n_cw_odo/1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/preview.png"
+      }
+    },
+    "check": {
+      "task": "7c5f7a6c-1dd0-4b96-9c5f-172f6e375d89",
+      "result": {
+        "task_id": "7c5f7a6c-1dd0-4b96-9c5f-172f6e375d89",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_cw_odo/2-check/tripo-out/rig-check-7c5f7a6c",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "9ff547ec-6bac-4ed0-bdc1-7649260a4479",
+      "rigType": "biped",
+      "result": {
+        "task_id": "9ff547ec-6bac-4ed0-bdc1-7649260a4479",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_cw_odo/3-rig/tripo-out/rig-9ff547ec",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_odo/3-rig/tripo-out/rig-9ff547ec/model.glb",
+        "preview": "out/models/n_cw_odo/3-rig/tripo-out/rig-9ff547ec/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1050,
+  "creditsUsed": 90,
+  "finished": "2026-12-13T10:06:16.487Z",
+  "files": [
+    "1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/generated_image.jpeg",
+    "1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/model.glb",
+    "1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/preview.png",
+    "1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/rendered_image.webp",
+    "1-model/tripo-out/odo-barrow-a-carter-of-an-ash-gr-30982edf/task.json",
+    "2-check/tripo-out/rig-check-7c5f7a6c/task.json",
+    "3-rig/tripo-out/rig-9ff547ec/model.glb",
+    "3-rig/tripo-out/rig-9ff547ec/preview.png",
+    "3-rig/tripo-out/rig-9ff547ec/rendered_image.webp",
+    "3-rig/tripo-out/rig-9ff547ec/task.json",
+    "manifest.json"
+  ]
+}

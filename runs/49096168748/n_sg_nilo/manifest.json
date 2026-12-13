@@ -1,0 +1,72 @@
+{
+  "id": "n_sg_nilo",
+  "prompt": "Nilo, a glass-picker of a desert trading town, a lean young man in his twenties, short dark auburn hair, sun-browned skin, a curious face with mouth closed, a rust-orange linen tunic with pale blue trim, a wide-brimmed straw hat hanging on his back, a pouch of glittering glass shards on his belt, thick gloves, wrapped sandals. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:10:05.082Z",
+  "creditsBefore": 675,
+  "steps": {
+    "model": {
+      "task": "4829bea9-e5a9-4d94-a2ce-1aaf2ba8f621",
+      "result": {
+        "task_id": "4829bea9-e5a9-4d94-a2ce-1aaf2ba8f621",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_sg_nilo/1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_nilo/1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/model.glb",
+        "preview": "out/models/n_sg_nilo/1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/preview.png"
+      }
+    },
+    "check": {
+      "task": "c2e9c54b-623d-4642-ac53-394a98816a28",
+      "result": {
+        "task_id": "c2e9c54b-623d-4642-ac53-394a98816a28",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_sg_nilo/2-check/tripo-out/rig-check-5-c2e9c54b",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "eed1f4d1-1f73-446d-b7e7-461384d9b9d6",
+      "rigType": "biped",
+      "result": {
+        "task_id": "eed1f4d1-1f73-446d-b7e7-461384d9b9d6",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_sg_nilo/3-rig/tripo-out/rig-5-eed1f4d1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_nilo/3-rig/tripo-out/rig-5-eed1f4d1/model.glb",
+        "preview": "out/models/n_sg_nilo/3-rig/tripo-out/rig-5-eed1f4d1/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 535,
+  "creditsUsed": 140,
+  "finished": "2026-12-13T10:12:28.390Z",
+  "files": [
+    "1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/generated_image.jpeg",
+    "1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/model.glb",
+    "1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/preview.png",
+    "1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/rendered_image.webp",
+    "1-model/tripo-out/nilo-a-glass-picker-of-a-desert-4829bea9/task.json",
+    "2-check/tripo-out/rig-check-5-c2e9c54b/task.json",
+    "3-rig/tripo-out/rig-5-eed1f4d1/model.glb",
+    "3-rig/tripo-out/rig-5-eed1f4d1/preview.png",
+    "3-rig/tripo-out/rig-5-eed1f4d1/rendered_image.webp",
+    "3-rig/tripo-out/rig-5-eed1f4d1/task.json",
+    "manifest.json"
+  ]
+}

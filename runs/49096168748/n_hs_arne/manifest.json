@@ -1,0 +1,72 @@
+{
+  "id": "n_hs_arne",
+  "prompt": "Arne, a quiet old man of a snowbound northern village who once walked back alone from the high pass, in his sixties, white hair and a long white beard, a weathered thoughtful face with mouth closed, a grey heavy wool coat with blue trim, a walking staff of pale wood held at his side, fur wraps on his legs, fur-lined boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:08:49.453Z",
+  "creditsBefore": 800,
+  "steps": {
+    "model": {
+      "task": "b33381cf-c03b-48b7-8e06-37959b386df8",
+      "result": {
+        "task_id": "b33381cf-c03b-48b7-8e06-37959b386df8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_hs_arne/1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_arne/1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/model.glb",
+        "preview": "out/models/n_hs_arne/1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/preview.png"
+      }
+    },
+    "check": {
+      "task": "6f3ed0ca-f07f-42c6-ba77-ae0a001ebc49",
+      "result": {
+        "task_id": "6f3ed0ca-f07f-42c6-ba77-ae0a001ebc49",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_hs_arne/2-check/tripo-out/rig-check-4-6f3ed0ca",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "84697b7b-5ff8-4601-afe6-bd8ee480ba7d",
+      "rigType": "biped",
+      "result": {
+        "task_id": "84697b7b-5ff8-4601-afe6-bd8ee480ba7d",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_hs_arne/3-rig/tripo-out/rig-4-84697b7b",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_hs_arne/3-rig/tripo-out/rig-4-84697b7b/model.glb",
+        "preview": "out/models/n_hs_arne/3-rig/tripo-out/rig-4-84697b7b/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 675,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T10:10:05.080Z",
+  "files": [
+    "1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/generated_image.jpeg",
+    "1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/model.glb",
+    "1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/preview.png",
+    "1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/rendered_image.webp",
+    "1-model/tripo-out/arne-a-quiet-old-man-of-a-snowbo-b33381cf/task.json",
+    "2-check/tripo-out/rig-check-4-6f3ed0ca/task.json",
+    "3-rig/tripo-out/rig-4-84697b7b/model.glb",
+    "3-rig/tripo-out/rig-4-84697b7b/preview.png",
+    "3-rig/tripo-out/rig-4-84697b7b/rendered_image.webp",
+    "3-rig/tripo-out/rig-4-84697b7b/task.json",
+    "manifest.json"
+  ]
+}

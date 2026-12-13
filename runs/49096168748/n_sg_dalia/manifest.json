@@ -1,0 +1,72 @@
+{
+  "id": "n_sg_dalia",
+  "prompt": "Dalia, a caravan guide of a desert trading town, a tall confident woman in her thirties, long dark red hair in a thick braid, sharp eyes, mouth closed, a plum-coloured riding coat with ochre trim over a pale linen shirt, a sand scarf around her neck, a coiled rope and a water skin on her belt, loose trousers tucked into tall riding boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:12:28.391Z",
+  "creditsBefore": 535,
+  "steps": {
+    "model": {
+      "task": "b7930693-d4a2-438a-b22b-d5d977dcb34c",
+      "result": {
+        "task_id": "b7930693-d4a2-438a-b22b-d5d977dcb34c",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_sg_dalia/1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_dalia/1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/model.glb",
+        "preview": "out/models/n_sg_dalia/1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/preview.png"
+      }
+    },
+    "check": {
+      "task": "7d6619d8-fc60-4e99-b35a-6cffa88a8f87",
+      "result": {
+        "task_id": "7d6619d8-fc60-4e99-b35a-6cffa88a8f87",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_sg_dalia/2-check/tripo-out/rig-check-6-7d6619d8",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "acbb325a-4d28-4ab9-9639-6358539efeb2",
+      "rigType": "biped",
+      "result": {
+        "task_id": "acbb325a-4d28-4ab9-9639-6358539efeb2",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_sg_dalia/3-rig/tripo-out/rig-6-acbb325a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_sg_dalia/3-rig/tripo-out/rig-6-acbb325a/model.glb",
+        "preview": "out/models/n_sg_dalia/3-rig/tripo-out/rig-6-acbb325a/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 440,
+  "creditsUsed": 95,
+  "finished": "2026-12-13T10:13:48.944Z",
+  "files": [
+    "1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/generated_image.jpeg",
+    "1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/model.glb",
+    "1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/preview.png",
+    "1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/rendered_image.webp",
+    "1-model/tripo-out/dalia-a-caravan-guide-of-a-deser-b7930693/task.json",
+    "2-check/tripo-out/rig-check-6-7d6619d8/task.json",
+    "3-rig/tripo-out/rig-6-acbb325a/model.glb",
+    "3-rig/tripo-out/rig-6-acbb325a/preview.png",
+    "3-rig/tripo-out/rig-6-acbb325a/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-acbb325a/task.json",
+    "manifest.json"
+  ]
+}

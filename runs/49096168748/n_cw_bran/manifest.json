@@ -1,0 +1,72 @@
+{
+  "id": "n_cw_bran",
+  "prompt": "Brannoch, an old soldier off a ruined keep's wall, a tall grim man in his fifties, short near-black hair greying at the temples, a stern face with an old scar, mouth closed, a grey padded gambeson with faded red trim and a dented steel gorget, leather bracers, a plain sword sheathed at his hip, sturdy trousers and boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:06:16.489Z",
+  "creditsBefore": 1050,
+  "steps": {
+    "model": {
+      "task": "6326e69c-edfa-474c-82f6-4f9f7452d8c7",
+      "result": {
+        "task_id": "6326e69c-edfa-474c-82f6-4f9f7452d8c7",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_cw_bran/1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_bran/1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/model.glb",
+        "preview": "out/models/n_cw_bran/1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/preview.png"
+      }
+    },
+    "check": {
+      "task": "7bc4d25d-e07e-43fe-aae4-5dbd2979281e",
+      "result": {
+        "task_id": "7bc4d25d-e07e-43fe-aae4-5dbd2979281e",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_cw_bran/2-check/tripo-out/rig-check-2-7bc4d25d",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "39040776-f5db-4573-a932-4075c52b097a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "39040776-f5db-4573-a932-4075c52b097a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_cw_bran/3-rig/tripo-out/rig-2-39040776",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_cw_bran/3-rig/tripo-out/rig-2-39040776/model.glb",
+        "preview": "out/models/n_cw_bran/3-rig/tripo-out/rig-2-39040776/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 925,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T10:07:32.005Z",
+  "files": [
+    "1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/generated_image.jpeg",
+    "1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/model.glb",
+    "1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/preview.png",
+    "1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/rendered_image.webp",
+    "1-model/tripo-out/brannoch-an-old-soldier-off-a-ru-6326e69c/task.json",
+    "2-check/tripo-out/rig-check-2-7bc4d25d/task.json",
+    "3-rig/tripo-out/rig-2-39040776/model.glb",
+    "3-rig/tripo-out/rig-2-39040776/preview.png",
+    "3-rig/tripo-out/rig-2-39040776/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-39040776/task.json",
+    "manifest.json"
+  ]
+}

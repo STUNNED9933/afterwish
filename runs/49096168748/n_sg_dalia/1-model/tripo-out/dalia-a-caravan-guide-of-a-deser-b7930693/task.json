@@ -1,0 +1,32 @@
+{
+  "task_id": "b7930693-d4a2-438a-b22b-d5d977dcb34c",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Dalia, a caravan guide of a desert trading town, a tall confident woman in her thirties, long dark red hair in a thick braid, sharp eyes, mouth closed, a plum-coloured riding coat with ochre trim over a pale linen shirt, a sand scarf around her neck, a coiled rope and a water skin on her belt, loose trousers tucked into tall riding boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T10:12:29.598299Z",
+  "completed_at": "2026-12-13T10:13:17.134157Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

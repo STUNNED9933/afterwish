@@ -1,0 +1,72 @@
+{
+  "id": "n_wb_corrin",
+  "prompt": "Corrin, who keeps the lower watch of a windswept cliff-top town, a broad steady man in his forties, short grey hair and a trimmed grey beard, a calm watchful face with mouth closed, a grey wool watch-coat with off-white trim, a horn hanging on a strap, a short spear held upright at his side, sturdy boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:08:02.440Z",
+  "creditsBefore": 865,
+  "steps": {
+    "model": {
+      "task": "b73eec73-d661-4c1d-ac2a-63a59c37e3cb",
+      "result": {
+        "task_id": "b73eec73-d661-4c1d-ac2a-63a59c37e3cb",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_wb_corrin/1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_corrin/1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/model.glb",
+        "preview": "out/models/n_wb_corrin/1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/preview.png"
+      }
+    },
+    "check": {
+      "task": "bf0d26ce-71e0-4e4f-8688-dd9b8a653b4b",
+      "result": {
+        "task_id": "bf0d26ce-71e0-4e4f-8688-dd9b8a653b4b",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_wb_corrin/2-check/tripo-out/rig-check-3-bf0d26ce",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "ebbc859b-7d8a-453b-96a6-bd97c1ff997d",
+      "rigType": "biped",
+      "result": {
+        "task_id": "ebbc859b-7d8a-453b-96a6-bd97c1ff997d",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_wb_corrin/3-rig/tripo-out/rig-3-ebbc859b",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_corrin/3-rig/tripo-out/rig-3-ebbc859b/model.glb",
+        "preview": "out/models/n_wb_corrin/3-rig/tripo-out/rig-3-ebbc859b/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 735,
+  "creditsUsed": 130,
+  "finished": "2026-12-13T10:09:23.806Z",
+  "files": [
+    "1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/generated_image.jpeg",
+    "1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/model.glb",
+    "1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/preview.png",
+    "1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/rendered_image.webp",
+    "1-model/tripo-out/corrin-who-keeps-the-lower-watch-b73eec73/task.json",
+    "2-check/tripo-out/rig-check-3-bf0d26ce/task.json",
+    "3-rig/tripo-out/rig-3-ebbc859b/model.glb",
+    "3-rig/tripo-out/rig-3-ebbc859b/preview.png",
+    "3-rig/tripo-out/rig-3-ebbc859b/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-ebbc859b/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "n_lr_mirren",
+  "prompt": "Mirren, a spore-farmer of a mushroom-cave village, a cheerful round-faced woman in her forties, dark plum hair tied up in a scarf, mouth closed with a small smile, a violet work dress with pale green trim and a stained canvas apron, a basket of glowing mushrooms on her hip, thick gloves, sturdy boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:04:50.612Z",
+  "creditsBefore": 1110,
+  "steps": {
+    "model": {
+      "task": "b9879dd1-1344-4547-9cf3-44223352f38a",
+      "result": {
+        "task_id": "b9879dd1-1344-4547-9cf3-44223352f38a",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_lr_mirren/1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_lr_mirren/1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/model.glb",
+        "preview": "out/models/n_lr_mirren/1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/preview.png"
+      }
+    },
+    "check": {
+      "task": "745c9a09-551e-45d1-b28d-3361d78d8595",
+      "result": {
+        "task_id": "745c9a09-551e-45d1-b28d-3361d78d8595",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_lr_mirren/2-check/tripo-out/rig-check-745c9a09",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "bb5c96fd-3ead-4325-83c1-3f9b81046db9",
+      "rigType": "biped",
+      "result": {
+        "task_id": "bb5c96fd-3ead-4325-83c1-3f9b81046db9",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_lr_mirren/3-rig/tripo-out/rig-bb5c96fd",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_lr_mirren/3-rig/tripo-out/rig-bb5c96fd/model.glb",
+        "preview": "out/models/n_lr_mirren/3-rig/tripo-out/rig-bb5c96fd/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 990,
+  "creditsUsed": 120,
+  "finished": "2026-12-13T10:06:42.068Z",
+  "files": [
+    "1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/generated_image.jpeg",
+    "1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/model.glb",
+    "1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/preview.png",
+    "1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/rendered_image.webp",
+    "1-model/tripo-out/mirren-a-spore-farmer-of-a-mushr-b9879dd1/task.json",
+    "2-check/tripo-out/rig-check-745c9a09/task.json",
+    "3-rig/tripo-out/rig-bb5c96fd/model.glb",
+    "3-rig/tripo-out/rig-bb5c96fd/preview.png",
+    "3-rig/tripo-out/rig-bb5c96fd/rendered_image.webp",
+    "3-rig/tripo-out/rig-bb5c96fd/task.json",
+    "manifest.json"
+  ]
+}

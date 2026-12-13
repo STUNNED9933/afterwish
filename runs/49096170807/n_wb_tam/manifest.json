@@ -1,0 +1,72 @@
+{
+  "id": "n_wb_tam",
+  "prompt": "Tam Kiteman, a kite-flyer of a windswept cliff-top town, a lanky young man in his twenties, messy rust-orange hair, freckles, an eager face with mouth closed, a sand-coloured padded jacket with blue trim, goggles pushed up on his forehead, a spool of kite line on his belt, fitted trousers and soft boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-13T10:06:42.069Z",
+  "creditsBefore": 990,
+  "steps": {
+    "model": {
+      "task": "3f355d3d-40d6-48bf-a7da-8d07847d87f2",
+      "result": {
+        "task_id": "3f355d3d-40d6-48bf-a7da-8d07847d87f2",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_wb_tam/1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_tam/1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/model.glb",
+        "preview": "out/models/n_wb_tam/1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/preview.png"
+      }
+    },
+    "check": {
+      "task": "06801632-fd33-40dd-b4fe-dde8dee27332",
+      "result": {
+        "task_id": "06801632-fd33-40dd-b4fe-dde8dee27332",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_wb_tam/2-check/tripo-out/rig-check-2-06801632",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "2a771204-dd6b-465b-b45f-b1e85b4b294f",
+      "rigType": "biped",
+      "result": {
+        "task_id": "2a771204-dd6b-465b-b45f-b1e85b4b294f",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_wb_tam/3-rig/tripo-out/rig-2-2a771204",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_wb_tam/3-rig/tripo-out/rig-2-2a771204/model.glb",
+        "preview": "out/models/n_wb_tam/3-rig/tripo-out/rig-2-2a771204/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 865,
+  "creditsUsed": 125,
+  "finished": "2026-12-13T10:08:02.439Z",
+  "files": [
+    "1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/generated_image.jpeg",
+    "1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/model.glb",
+    "1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/preview.png",
+    "1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/rendered_image.webp",
+    "1-model/tripo-out/tam-kiteman-a-kite-flyer-of-a-wi-3f355d3d/task.json",
+    "2-check/tripo-out/rig-check-2-06801632/task.json",
+    "3-rig/tripo-out/rig-2-2a771204/model.glb",
+    "3-rig/tripo-out/rig-2-2a771204/preview.png",
+    "3-rig/tripo-out/rig-2-2a771204/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-2a771204/task.json",
+    "manifest.json"
+  ]
+}

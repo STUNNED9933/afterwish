@@ -1,0 +1,32 @@
+{
+  "task_id": "3f355d3d-40d6-48bf-a7da-8d07847d87f2",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Tam Kiteman, a kite-flyer of a windswept cliff-top town, a lanky young man in his twenties, messy rust-orange hair, freckles, an eager face with mouth closed, a sand-coloured padded jacket with blue trim, goggles pushed up on his forehead, a spool of kite line on his belt, fitted trousers and soft boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T10:06:43.850097Z",
+  "completed_at": "2026-12-13T10:07:37.760414Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

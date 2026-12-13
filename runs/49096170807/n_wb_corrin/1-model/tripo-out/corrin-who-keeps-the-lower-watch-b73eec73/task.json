@@ -1,0 +1,32 @@
+{
+  "task_id": "b73eec73-d661-4c1d-ac2a-63a59c37e3cb",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Corrin, who keeps the lower watch of a windswept cliff-top town, a broad steady man in his forties, short grey hair and a trimmed grey beard, a calm watchful face with mouth closed, a grey wool watch-coat with off-white trim, a horn hanging on a strap, a short spear held upright at his side, sturdy boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T10:08:04.963346Z",
+  "completed_at": "2026-12-13T10:09:01.704313Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

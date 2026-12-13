@@ -1566,8 +1566,8 @@ function start(hot = {}) {
       const pick = document.createElement('div'); // (1.9.25) what this Depth is (no longer a choice for every map)
       pick.className = 'deep-pick';
       pick.dataset.map = D.map;
-      pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies ${D.hp}x Peril V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
-      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}${qmD[D.map] ? questMarks(qmD[D.map]) : ''}</b><small>${D.title} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
+      pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies of level ${MAPS[D.map].level} to ${MAPS[D.map].level + MAPS[D.map].levelSpan}, Ember ${D.ember} asked.` : ''; // (level 200)
+      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}${qmD[D.map] ? questMarks(qmD[D.map]) : ''}</b><small>${D.title} · Lv ${MAPS[D.map].level} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
       row.appendChild(pick);
       const dom = DEEP.depths[d].map;
       if (seen && MAPS[dom]) {
@@ -9633,7 +9633,7 @@ function start(hot = {}) {
         sfx.levelUp();
         break;
       case 'depthLocked':
-        hud.feedText(`${ev.name} is not open to you yet (level 100, and the story first).`);
+        hud.feedText(`${ev.name} is not open to you yet (its level, and the story first).`);
         break;
       case 'kindling':
         hud.float(renderer, ev.x, 3, ev.z, `Kindling ${ev.n}/${ev.max} · Ember ${ev.ember}`, 'word perfect');

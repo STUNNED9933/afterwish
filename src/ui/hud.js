@@ -1,4 +1,5 @@
 import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
+import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
 import { aimsItself } from '../sim/aim.js';
 import { popFresh } from './popguard.js';
 import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
@@ -1896,7 +1897,8 @@ export class Hud {
           // (1.88) a web of maps: each way out says what levels it leads to; a danger map's is marked as one
           const M = MAPS[to];
           let lv = null;
-          if (M && !M.safe && !M.bossOnly && !M.deep && !M.lacuna && !M.fromTier && M.levelSpan > 0 && !(world.worldTier && world.worldTier() > 1)) {
+          const onClimb = M && LEVELS_200[to] != null; // (level 200) the Deep, Caelum and Lacuna have levels of their own now
+          if (M && !M.safe && !M.bossOnly && (onClimb || (!M.deep && !M.lacuna && !M.fromTier && M.levelSpan > 0 && !(world.worldTier && world.worldTier() > 1)))) {
             lv = document.createElement('small');
             lv.textContent = `${M.danger ? 'Danger · ' : ''}Lv ${M.level} to ${M.level + M.levelSpan}`;
             el.appendChild(lv);

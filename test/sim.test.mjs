@@ -1068,10 +1068,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.as(w.heroByPid(2), (p) => w.hitPlayer(1e9, { parryable: false }));
   check('party: a knocked-out friend is down', w.heroByPid(2).player.dead);
   for (let i = 0; i < 60 * 8; i++) { for (const h of w.heroes) if (h.pid !== 2) h.player.hp = h.player.stats.maxHp; w.step(CONFIG.TICK); }
-  check('party: ...and gets back up on the same map', !w.heroByPid(2).player.dead && w.map.id === 'ridge');
-  // Everyone down: the party wakes up in Haven.
-  for (const h of w.heroes) w.as(h, () => w.hitPlayer(1e9, { parryable: false }));
-  for (let i = 0; i < 60 * 10; i++) w.step(CONFIG.TICK);
+  check('party: ...and gets back up on the same map (level 200: raised by the friends standing near)', !w.heroByPid(2).player.dead && w.map.id === 'ridge');
+  // Everyone down: the party wakes up in Haven. (level 200: the one just raised has a moment's safety; it is over)
+  for (const h of w.heroes) { h.player.arriveT = 0; w.as(h, () => w.hitPlayer(1e9, { parryable: false })); }
+  for (let i = 0; i < 60 * (CONFIG.EXPLORE_RESPAWN_DELAY + 4); i++) w.step(CONFIG.TICK); // (level 200) a minute
   check('party: if everyone falls, the party wakes up in Haven', w.map.id === 'town' && w.heroes.every((h) => !h.player.dead));
   // Leaving
   w.removeHero(1);

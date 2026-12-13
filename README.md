@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every right-click a move, and no more training weapons (1.105.2)
+
+Ko Ko, 13 December:
+
+- **"When i was doing this movement exercise of bobbing back and forth, some of the inputs don't register ... even in
+  maps with no NPCs".** A banner (the place's name as you arrive, a level-up, a collection's notice) faded out but
+  stayed on the page, and its words are clickable while it shows (to pop it away, since 1.71.4). Invisible, it still
+  caught every click over the middle of the screen, above the hero, until the next banner. The pop-up code meant to
+  let a click "go on" through a faded one, but the game listens on its canvas and never heard it. Now a banner is
+  gone when it has faded; a click through any faded pop-up is handed to the game; and a right-click on one still
+  showing pops it and walks you there, so a move is never eaten by a notice. Reproduced first: 28 of 30 quick
+  right-clicks over Haven were lost; now 0 of 30, there and on the Greenwood Trail (tools/playtest/move_clicks.py).
+- **"players can duplicate the training staff easily ... make it so there is no weapon equipped when the weapon is
+  double clicked to unequip".** Taking a weapon off put a training weapon in its place, and putting the weapon back on
+  sent that one to the bag: one more each time. Now a weapon taken off (an Eternal too) leaves the slot empty. With no
+  weapon worn the hands are empty, the skills are greyed and do not cast (a line says why), and basic attacks are
+  bare-handed. The parry still works. A save from before that never had a weapon (or none at all) still starts with
+  the training weapon. Training weapons already copied stay in bags; they scrap like any other piece.
+
+Checks: bags.test (70: off and on five times copies nothing; no weapon, no skill, but a basic attack lands); all 68
+commands clean; an unarmed warrior and archer in a browser, no page errors; server world 21 PASS; UI overlap none.
+
 ### Stats that are easier to read (1.105.1)
 
 Ko Ko, 13 December: **"I would like the stats looks better, making it easier to look at each stat row."** The stats

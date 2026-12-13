@@ -425,3 +425,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 13:37 1.104.0: lifesteal removed (gear made over); skill mends (hp, and mana for mages) in sim/mend.js; Oath/Pact drain fixed shares; enemy damage 1.5 -> 1.2, boss potion wait 30 -> 15 s; Mana Shield scales with the hero and takes at most 10% mana a blow; Traits slot and window; quest conditions as steps everywhere.
 - 14:31 1.105.0: Tester tools (F8, offline): replay the opening as a preview, story jump and quest states, hero level/jobs/gear/gold/potions, snapshots; test heroes marked and refused by the server.
 - 15:27 1.105.1: Inventory stats in groups, banded rows.
+- 16:21 1.105.2: faded banners no longer eat clicks (moves lost); weapon taken off leaves the slot empty (no staff copies), skills wait for a weapon, empty hands.

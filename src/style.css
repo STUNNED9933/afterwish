@@ -279,6 +279,7 @@ body.slowmo #slowtint { opacity: 1; }
 /* ---------- Banner, hint, loot feed ---------- */
 #banner { position: fixed; top: 21%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0; padding: 0 16px; }
 #banner.show { animation: banner 2.4s ease-out forwards; }
+#banner:not(.show) { visibility: hidden; } /* (1.105.2) faded and done: not there at all (it caught clicks, see hud.banner) */
 #banner-title { font: italic 600 clamp(40px, 7vw, 76px) / 1 var(--display); text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9); text-wrap: balance; }
 #banner-sub { margin-top: 8px; font-size: 17px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 4px #000; }
 @keyframes banner {
@@ -4225,3 +4226,6 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #tester .ts-qbtns button { padding: 3px 8px; font-size: 12.5px; }
 #tester .ts-note { font-size: 12.5px; }
 #tester .ts-mark { color: #f3d48a; }
+
+/* (1.105.2) no weapon worn: the skills wait (the basic attack and the parry do not) */
+body.no-weapon #skill-grid > .slot:not(.parry), body.no-weapon #abilities > .slot[data-slot="r"] { filter: grayscale(1) brightness(0.6); }

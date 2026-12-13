@@ -1470,6 +1470,14 @@ export function instantiate(tpl) {
       held.push({ obj: w, hand: h, mode: 'blade', grip: forwardGrip(h), palm: gripAt(h), z0: Math.min(0, bb.min.z / sc), z1: Math.max(0.3 / sc, bb.max.z / sc) });
       root.add(w);
     },
+    /** (1.105.2) No weapon worn: nothing in the hands (the bow, and every held blade or staff, hidden); worn again: shown. */
+    setArmed(on) {
+      on = !!on;
+      if (this.armed === on) return;
+      this.armed = on;
+      if (bow && bow.group) bow.group.visible = on;
+      for (const h of held) if (h.obj) h.obj.visible = on;
+    },
     /** Hold a bow made here (spec.bow): wood for the limbs, the string glows like a blade. */
     holdBow(wood, string) {
       if (!hand || !spec.bow) return;

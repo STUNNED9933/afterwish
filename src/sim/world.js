@@ -939,6 +939,9 @@ export class World {
     };
     if (save) {
       for (const slot of SLOTS) p.equipped[slot] = migrateItem(save.equipped?.[slot] || null);
+      // (1.105.2) a weapon taken off is saved as an empty slot and stays empty; a save that never said (no gear in it, or
+      // from before) has the training weapon, as a new hero does
+      if (!(save.equipped && typeof save.equipped === 'object' && 'weapon' in save.equipped)) p.equipped.weapon = starterWeapon(this.cls);
       p.bag = (save.bag || []).slice(0, this.bagSize(p)).map(migrateItem); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
       for (const slot of SLOTS) {
         // (0.75) Eternal pieces from before 0.75 made over with every stat, at ten times a made Immortal
@@ -3374,6 +3377,13 @@ export class World {
       const L = p.ley;
       p.ley = null;
       this.emit('leyOff', { x: L.x, z: L.z, r: L.r, pid: this.cur ? this.cur.pid : 0 });
+      return;
+    }
+    // (1.105.2) Ko Ko: "Since there is no weapon equipped ... the game should disable all skills until a weapon is in
+    // place." A cast the player made, with nothing in the weapon slot, is not cast (basic attacks still are: bare hands).
+    // Not as stone or the Seraph, nor in a form (it holds its own), nor what a skill casts for itself.
+    if (this.castPaid && !this.castDepth && !this.recasting && !this.castNow && !p.dead && !p.possess && !p.form && this.kit[slot] && p.equipped && !p.equipped.weapon) {
+      this.emit('noWeapon', { slot, x: p.x, z: p.z });
       return;
     }
     // (1.100) every skill costs mana. Asked of a cast the player made (a key, or the cast time that key began), once,
@@ -13293,11 +13303,13 @@ export class World {
    */
   unequip(slot) {
     const p = this.player, it = p.equipped && p.equipped[slot];
-    if (!it || it.id === 'starter') return;
+    if (!it) return;
     if (it.eternal) return this.stowEternal(slot);
     if (p.bag.length >= this.bagSize()) { this.emit('bagFull', {}); return; }
     p.bag.push(it);
-    p.equipped[slot] = slot === 'weapon' ? starterWeapon(this.cls) : null;
+    // (1.105.2) the slot is left empty, the weapon's too: a training weapon put in its place was copied every time
+    // (take it off, put it back on: one more in the bag). With no weapon, skills wait (castAbility) and the hands are empty.
+    p.equipped[slot] = null;
     this.recalcStats();
     this.emit('unequip', { item: it, bag: true });
   }
@@ -13328,7 +13340,7 @@ export class World {
     const it = p.equipped[slot];
     if (!it || !it.eternal) return;
     p.eternals[slot] = it;
-    p.equipped[slot] = slot === 'weapon' ? starterWeapon(this.cls) : null;
+    p.equipped[slot] = null; // (1.105.2) empty, the weapon slot too (see unequip)
     this.recalcStats();
     this.emit('unequip', { item: it });
   }

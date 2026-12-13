@@ -7681,8 +7681,15 @@ function start(hot = {}) {
     // (1.74.33) Ko Ko: "sometimes clicking in the space where notifications happens, can dismiss notification bubbles that
     // were not even there before clicking": a bubble that had faded out (still in the page, see-through) caught the
     // click and popped into view as it went. Only one you can see is popped; through a faded one the click goes on.
-    { const cs = getComputedStyle(el); if (+cs.opacity < 0.2 || cs.visibility === 'hidden' || el.getBoundingClientRect().width < 2) return; }
+    // (1.105.2) Ko Ko: "some of the inputs don't register" (right-clicks bobbing back and forth, on any map). "Goes on"
+    // was not true: the game listens on the canvas, and a click whose target is the faded pop-up never reached it. Most
+    // often the region or Haven banner, faded but still on the page, over the middle of the screen above the hero. Now
+    // the click is handed to the game: through a faded one, and (a right-click) through one still showing, which pops
+    // as the hero walks: a move is never eaten by a notice.
+    const toGame = () => { if (mode === 'play' && input && input.onMouseDown) input.onMouseDown(e); };
+    { const cs = getComputedStyle(el); if (+cs.opacity < 0.2 || cs.visibility === 'hidden' || el.getBoundingClientRect().width < 2) { toGame(); return; } }
     e.preventDefault(); e.stopImmediatePropagation(); popAway(el);
+    if (e.button === 2) toGame();
   }, true);
   function gradePop(grade) {
     let el = $('fish-grade-pop');
@@ -10681,6 +10688,11 @@ function start(hot = {}) {
         hud.noMana(ev.slot);
         sfx.denied && sfx.denied();
         hintOnce('nomana', 'Not enough mana. Every skill costs some; it comes back slowly in a fight and quickly out of one. Key 2 drinks a Mana Potion.', 8);
+        break;
+      case 'noWeapon': // (1.105.2) a skill pressed with no weapon worn
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.denied && sfx.denied();
+        hud.hint('No weapon in hand: your skills wait until you wear one (Inventory, Tab). Basic attacks are bare-handed.', 5);
         break;
       case 'manaShield': // the mages' shield took part of a blow: the mana bar flashes; said once
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;

@@ -985,6 +985,7 @@ export class Hud {
       }
     }
     $('hp-text').textContent = `${Math.ceil(p.hp)} / ${p.stats.maxHp}`;
+    { const bare = !!(p.equipped && !p.equipped.weapon && !p.possess && !p.form); if (this.bareHid !== bare) { this.bareHid = bare; document.body.classList.toggle('no-weapon', bare); } } // (1.105.2) skills wait for a weapon
     { // (1.100) mana
       const max = p.stats.maxMp || 0, mp = Math.max(0, Math.min(max, p.mp || 0)), bar = $('mp-bar');
       const free = !(max > 0) || world.manaFree();
@@ -2618,6 +2619,9 @@ export class Hud {
     void el.offsetWidth;
     el.classList.add('show');
     popFresh(el); // (1.73) Ko Ko: big pop-ups cannot be clicked away in their first second (ui/popguard.js)
+    // (1.105.2) gone when it has faded: a banner left 'show' at no opacity caught every click over it (its words are
+    // clickable while shown) until the next banner, which ate right-clicks meant as moves
+    if (!el.dataset.endsOn) { el.dataset.endsOn = '1'; el.addEventListener('animationend', (ev) => { if (ev.target === el && !ev.pseudoElement && (ev.animationName === 'banner' || ev.animationName === 'bannerRare')) el.classList.remove('show'); }); }
   }
 
   hint(text, seconds = 6) {

@@ -5856,6 +5856,11 @@ export class Renderer {
     const wantGlow = triedGlow !== undefined ? triedGlow : p.plain ? null : p.glow || (p.equipped && p.equipped.weapon && p.equipped.weapon.effect === 'edric' ? 'edricblue' : null);
     if ((wantGlow || null) !== (h.glowId ?? null)) this.applyGlow(h, wantGlow);
     if (h.rig) setWeaponLook(h, world.cls, weaponLook(p.equipped && p.equipped.weapon)); // its look by rarity (0.48)
+    { // (1.105.2) no weapon worn: empty hands (a form holds its own)
+      const armed = !!(p.equipped && p.equipped.weapon) || !!p.form || !!p.possess;
+      if (h.rig && h.rig.setArmed) h.rig.setArmed(armed);
+      if (h.parts) for (const k of ['heldWeapon', 'heldOff']) if (h.parts[k] && h.parts[k].visible !== armed) h.parts[k].visible = armed;
+    }
     this.formClock(p, h, dt); // (1.23)
     const an = this.heroAnim;
     const g = h.group;

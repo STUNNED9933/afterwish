@@ -228,11 +228,24 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   w.command({ type: 'unequip', slot: 'helm' }); let ev = run();
   ok(p.equipped.helm === null && p.bag.includes(helm) && p.bag.length === n0 + 1 && ev.some((e) => e.type === 'unequip' && e.bag) && p.stats.maxHp < hp0, 'unequip: the helm goes to the bag, the slot is empty, and its stats are gone', `${hp0} -> ${p.stats.maxHp}`);
   const wp = p.equipped.weapon; w.command({ type: 'unequip', slot: 'weapon' }); run();
-  ok(p.equipped.weapon && p.equipped.weapon.id === 'starter' && p.bag.includes(wp), 'unequip: the weapon slot takes the training weapon');
-  const n1 = p.bag.length; w.command({ type: 'unequip', slot: 'weapon' }); run();
-  ok(p.bag.length === n1 && p.equipped.weapon.id === 'starter', 'unequip: the training weapon stays on');
+  ok(p.equipped.weapon === null && p.bag.includes(wp), '(1.105.2) unequip: the weapon slot is left empty (no training weapon put in its place)');
+  // no weapon: skills wait, basic attacks do not
+  w.loadMap('greenwood', 'town'); for (const e of w.enemies) e.dead = true; w.enemies.length = 0;
+  const foe = w.spawnEnemy('grunt', { x: p.x + 1.5, z: p.z, level: 60 }); foe.hp = foe.maxHp = 1e9; foe.state = 'recover'; foe.t = 1e9;
+  p.cd.q = 0; p.mp = p.stats.maxMp; w.events.length = 0;
+  w.command({ type: 'cast', slot: 'q', x: foe.x, z: foe.z }); ev = run();
+  ok(ev.some((e) => e.type === 'noWeapon') && !(p.cd.q > 0) && foe.hp === 1e9, '(1.105.2) no weapon: a skill is not cast, and it says why');
+  w.command({ type: 'attack', id: foe.id }); for (let i = 0; i < 90; i++) w.step(CONFIG.TICK);
+  ok(foe.hp < 1e9, '(1.105.2) no weapon: basic attacks still land (bare hands)');
+  // the copying: take it off, put it on, again and again: the bag holds the one weapon, never a training weapon more
+  const idx = p.bag.indexOf(wp);
+  w.command({ type: 'equip', index: idx }); run();
+  const n1 = p.bag.length;
+  for (let i = 0; i < 5; i++) { w.command({ type: 'unequip', slot: 'weapon' }); run(); w.command({ type: 'equip', index: p.bag.indexOf(wp) }); run(); }
+  ok(p.equipped.weapon === wp && p.bag.length === n1 && !p.bag.some((it) => it && it.id === 'starter'), '(1.105.2) off and on five times: nothing copied', `${n1} -> ${p.bag.length}`);
+  w.command({ type: 'unequip', slot: 'weapon' }); run();
   const w2 = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
-  ok(w2.player.equipped.helm == null && w2.player.bag.length === p.bag.length, 'unequip: an empty slot is kept by the save');
+  ok(w2.player.equipped.helm == null && w2.player.equipped.weapon == null && w2.player.bag.length === p.bag.length, 'unequip: an empty slot (the weapon\'s too) is kept by the save');
   while (p.bag.length < w.bagSize()) p.bag.push(Object.assign({}, helm, { id: 'f' + p.bag.length }));
   w.command({ type: 'unequip', slot: 'chest' }); ev = run();
   ok(!!p.equipped.chest && ev.some((e) => e.type === 'bagFull'), 'unequip: with a full bag the piece stays on, and it says so');

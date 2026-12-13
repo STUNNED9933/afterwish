@@ -24,7 +24,10 @@ export const WYRM_ODDS = [300, 600, 1000, 1500, 2500];
  * chosen. warn: seconds of warning before it lands. visit: one caught wyrm comes back for this many kills (a fight,
  * a chest and plums; nothing to catch). hpBy: more health a rarity. size: how many times her own dragon's size.
  */
-export const WYRM = { spentAt: 0.1, spentFor: 14, maxLv: 30, home: 5, signs: [300, 700, 1500, 3000, 6000], markWorth: 10, marks: 3, markEvery: 9, warn: 6, visit: 1200, hpBy: 0.25, size: 2.6 };
+// (1.101) hard to fail, as the other collections are (sim/troves.js TROVE_BACK): a spent wyrm lies 30 seconds (it was
+// 14); one that flies off comes again after `back` more enemies; and none is heralded while a world event is on or a
+// boss is awake (it waits, and she is told)
+export const WYRM = { back: 12, spentAt: 0.1, spentFor: 30, maxLv: 30, home: 5, signs: [300, 700, 1500, 3000, 6000], markWorth: 10, marks: 3, markEvery: 9, warn: 6, visit: 1200, hpBy: 0.25, size: 2.6 };
 /** Ember Plums to raise a wyrm from this level to the next (104 for all thirty). */
 export const wyrmPlums = (lv) => 1 + Math.floor(lv / 5);
 /** Ember Plums a wild wyrm leaves when it is caught (or, one already hers, when it is calmed). */
@@ -63,7 +66,11 @@ export function cleanWyrms(s) {
   for (const id of caught) lv[id] = Math.max(1, Math.min(WYRM.maxLv, Math.floor(Number(s && s.lv && s.lv[id]) || 1)));
   const on = s && caught.includes(s.on) ? s.on : 'goldling', look = s && caught.includes(s.look) ? s.look : on;
   const track = s && WYRM_BY_ID[s.track] && WYRM_BY_ID[s.track].maps && !caught.includes(s.track) ? s.track : null; // (1.65) the one she is tracking
-  return { caught, lv, on, look, track, sign: Math.max(0, Math.min(1, Number(s && s.sign) || 0)), food: Math.max(0, Math.floor(Number(s && s.food) || 0)) };
+  const out = { caught, lv, on, look, track, sign: Math.max(0, Math.min(1, Number(s && s.sign) || 0)), food: Math.max(0, Math.floor(Number(s && s.food) || 0)) };
+  // (1.101) one that flew off and is coming again; one held until a crowd is over
+  if (s && s.back && WYRM_BY_ID[s.back.id] && WYRM_BY_ID[s.back.id].maps) out.back = { id: s.back.id, wait: Math.max(0, Math.min(WYRM.back, Math.floor(Number(s.back.wait) || 0))) };
+  if (s && WYRM_BY_ID[s.owed] && WYRM_BY_ID[s.owed].maps) out.owed = s.owed;
+  return out;
 }
 /** The wyrms that can be met at this World Tier and are not yet caught (1.65: on every map, her own maps' first). */
 export function wyrmsHere(mapId, tier, state) {
@@ -128,13 +135,28 @@ export const wyrmMethods = {
     if (e.wyrmSign) { S.food = (S.food || 0) + 1; this.emit('wyrmSign', { x: e.x, z: e.z, food: S.food }); }
     if (T) S.sign = Math.min(1, (S.sign || 0) + ((e.wyrmSign ? WYRM.markWorth : 1) * wyrmRate(T, mid)) / WYRM.signs[T.rarity]);
     if (e.wyrmSign) this.shopSync(p);
-    if (this.wyrmAbout()) return;
-    if (T && S.sign >= 1) return void this.wyrmHerald(T.id, p, null, e);
+    if (this.wyrmAbout() || S.owed) return;
+    // (1.101) one that flew off comes again, before anything new
+    if (S.back) {
+      S.back.wait = Math.max(0, (S.back.wait || 0) - 1);
+      if (S.back.wait <= 0) { const id = S.back.id; S.back = null; this.wyrmBegin(id, p, null, e); }
+      return;
+    }
+    if (T && S.sign >= 1) return void this.wyrmBegin(T.id, p, null, e);
     const r = this.streamRng ? this.rng() : Math.random();
     let acc = 0;
-    for (const W of wyrmsHere(mid, tier, S)) { acc += wyrmRate(W, mid) / WYRM_ODDS[W.rarity]; if (r < acc) return void this.wyrmHerald(W.id, p, e); }
+    for (const W of wyrmsHere(mid, tier, S)) { acc += wyrmRate(W, mid) / WYRM_ODDS[W.rarity]; if (r < acc) return void this.wyrmBegin(W.id, p, e); }
     const back = S.caught.filter((id) => WYRM_BY_ID[id].maps);
-    if (back.length && r < acc + 1 / WYRM.visit) this.wyrmHerald(back[Math.floor((r - acc) * WYRM.visit * back.length) % back.length], p, e);
+    if (back.length && r < acc + 1 / WYRM.visit) this.wyrmBegin(back[Math.floor((r - acc) * WYRM.visit * back.length) % back.length], p, e);
+  },
+  /** (1.101) A wyrm is due: it is heralded, or, in a crowd (a world event, a boss awake), it is held until that is over (wyrmTick). */
+  wyrmBegin(id, p = this.player, at = null, like = at) {
+    if (!(this.troveBusy && this.troveBusy())) return this.wyrmHerald(id, p, at, like);
+    const S = this.wyrmState(p), W = WYRM_BY_ID[id];
+    if (!W || S.owed) return null;
+    S.owed = id;
+    this.emit('wyrmHeld', { id, name: W.name, rarity: W.rarity, why: this.happening ? this.happening.kind : 'boss' });
+    return null;
   },
   /** (1.65) The warning: the whole map is told, and a shadow circles where it will land, WYRM.warn seconds before it does. */
   wyrmHerald(id, p = this.player, at = null, like = at) {
@@ -157,7 +179,12 @@ export const wyrmMethods = {
     const D = this.wyrmDue;
     if (D && (!this.map || D.map !== this.map.id)) this.wyrmDue = null;
     else if (D && this.time >= D.at) { this.wyrmDue = null; this.wyrmAppear(D.id, D.x, D.z, D.ref); }
-    if (!this.wyrmHunting(p) || this.time < (this.wyrmMarkAt || 0)) return;
+    if (!this.wyrmHunting(p)) return;
+    { // (1.101) one held for a crowd is heralded once the crowd is over
+      const S = this.wyrmState(p);
+      if (S.owed && !this.wyrmAbout() && !p.dead && !(this.troveBusy && this.troveBusy())) { const id = S.owed; S.owed = null; this.wyrmHerald(id, p); }
+    }
+    if (this.time < (this.wyrmMarkAt || 0)) return;
     this.wyrmMarkAt = this.time + WYRM.markEvery;
     let n = 0; const free = [];
     for (const o of this.enemies) {
@@ -225,7 +252,12 @@ export const wyrmMethods = {
   wyrmStep(e, dt) {
     if (!(e.spentT > 0)) return;
     e.spentT -= dt;
-    if (e.spentT <= 0 && !e.dead) { e.dead = true; e.hp = 0; e.caught = true; this.emit('wyrmFled', { id: e.wyrmId, x: e.x, z: e.z }); }
+    if (e.spentT <= 0 && !e.dead) {
+      e.dead = true; e.hp = 0; e.caught = true;
+      // (1.101) it has not gone far: for every Sharpshooter here it comes again after WYRM.back more enemies
+      for (const h of this.heroes || []) this.as(h, () => { const q = this.player; if (!q || q.spec !== 'sharpshooter') return; const S = this.wyrmState(q); if (WYRM_BY_ID[e.wyrmId] && WYRM_BY_ID[e.wyrmId].maps) { S.back = { id: e.wyrmId, wait: WYRM.back }; if (this.shopSync) this.shopSync(q); } });
+      this.emit('wyrmFled', { id: e.wyrmId, x: e.x, z: e.z, back: WYRM.back });
+    }
   },
   /** Commands from the Roost: equip, wear a look, feed, track. */
   wyrmCommand(c) {

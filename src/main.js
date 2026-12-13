@@ -4582,7 +4582,8 @@ function start(hot = {}) {
     const borrow = borrowWaiting() ? 1 : 0; // (0.70.2) a borrowed skill slot still empty
     const n = world.trial ? 0 : !p.spec && p.level >= CONFIG.SPEC_LEVEL ? '!' : (p.spec ? world.talentPoints() : 0) + (p.wishPts || 0) + perkable + borrow;
     const b = $('talent-badge');
-    b.textContent = n;
+    b.textContent = typeof n === 'number' && n > 99 ? '99+' : n;
+    b.classList.toggle('alert', n === '!'); // (1.101) a choice waiting: the gold coin
     b.classList.toggle('hidden', !n);
   }
 
@@ -8507,7 +8508,8 @@ function start(hot = {}) {
         else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
         else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
         else if (ev.what === 'cue') { hud.screenFlash(0.25); hud.float(renderer, ev.x, 4.2, ev.z, 'NOW!', 'chain big'); sfx.slam(); }
-        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : '', 'chain'); sfx.ping(); }
+        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'draw' && ev.phase === 'early' ? 'Too soon: wait for NOW' : ev.kind === 'draw' && ev.phase === 'late' ? 'Too late: again' : ev.kind === 'edge' && ev.held ? 'It will not fall while you are above half health' : '', 'chain'); sfx.ping(); }
+        else if (ev.what === 'held') { hud.rare(W.banner[0], W.banner[1], 'trove'); sfx.ping(); } // (1.101) due in a crowd: it waits
         else if (W.banner) { hud.banner(W.banner[0], W.banner[1]); sfx.ping(); }
         else if (W.hint) hud.hint(W.hint, 5);
         if (!$('trove').classList.contains('hidden')) renderTrove();
@@ -8546,7 +8548,11 @@ function start(hot = {}) {
       }
       case 'wyrmFled':
         wyrmPrompt(null);
-        hud.feedText('The wyrm shook itself awake and flew off. Your sign of it is kept: it will be back.');
+        hud.feedText(`The wyrm shook itself awake and flew off. It has not gone far: it comes again after ${ev.back || 12} more enemies.`);
+        break;
+      case 'wyrmHeld': // (1.101) due in a crowd: it waits until that is over
+        hud.rare(`A wild ${ev.name} has seen you`, `It will wait until ${ev.why === 'boss' ? 'the boss has fallen' : ev.why === 'breach' ? 'the Breach is over' : 'this is over'}, then come.`, 'wyrm');
+        sfx.ping();
         break;
       case 'wyrmSign': // (1.65) a sign-bearer fell
         hud.float(renderer, ev.x, 2.6, ev.z, '+1 Ember Plum', 'chain');

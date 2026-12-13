@@ -2667,7 +2667,7 @@ export class Hud {
   setGearBadge(n) {
     for (const id of ['gear-badge', 'town-gear-badge']) {
       const b = $(id);
-      b.textContent = n;
+      b.textContent = n > 99 ? '99+' : n;
       b.classList.toggle('hidden', n <= 0);
     }
   }

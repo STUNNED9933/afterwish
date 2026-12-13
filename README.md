@@ -160,6 +160,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Collections that are hard to fail, and the count badges (1.101)
+
+Ko Ko, 13 December: "the duel scrolls system is too harsh, as it is very easy to miss capturing the rare spawn, which
+feels really bad. Can you make it more forgiving and easier to pass? Can you make sure all the collection system on
+every sub-class is hard to fail? You can balance it by making it rarer, but also make the collection more worth while.
+The highest drop chance is probably during breaches (world event) with a lot of enemies, which can make it harder to
+pass so please take care. (either spawn the rare spawn at the end or give a meaningful warning). The notification
+bubbles do not really look great right now, could you please improve it?"
+
+- **A missed meeting comes back.** Whatever the collection, one that gets away (time ran out, the mark slipped, the
+  master walked on) comes again after 12 more enemies, and easier each time: half again as long on the clock and one
+  fewer parry, ring or shatter asked, up to three times. Leaving the map or being knocked out does not lose it either.
+  It is no longer counted as gone until it has been found.
+- **Never in a crowd.** A meeting that falls due while a Breach, a meteor, a shrine or a boss is on does not start. A
+  banner says who has seen you and that it is waiting; it comes when the crowd is over. The Sharpshooter's wild wyrms
+  wait the same way.
+- **The Duel Scrolls.** Drawing too soon or too late no longer ends the duel: the master waits and gives the moment
+  again, a quarter longer each time, for two minutes. The moment itself is longer (1.2 seconds on a Common scroll down
+  to 0.8 on an Immortal one; it was 0.75 down to 0.4).
+- **The others.** The Berserker's Challenger cannot fall while the hero is above half health (it holds at its last
+  breath and says so) and a party member's blow cannot take the kill. The Assassin's mark gives 10 to 6 seconds once
+  struck, and nobody else can finish it. The Windrunner's rings stay longer and are wider. The herald knight, the
+  starglass, the brazier, the ice and the ley node all give two minutes or more. A spent wyrm lies 30 seconds (it was
+  14) and one that flies off comes back after 12 enemies.
+- **Rarer, and worth more.** A meeting is half again as rare (one in 360 kills for a Common, up to 3,300 for an
+  Immortal, five times likelier on its own maps). Each thing found gives 1.6 times the stat it gave, three times the
+  gold, twice the Wishdust, a better chest, and now Recasting Sand (1, 2, 3, 5, 8 by rarity). The wyrms' odds and worth are
+  unchanged: they were already the rarest and the easiest to pass.
+- **The count badges** on Inventory, Talents, Ex Voto and Festival are small dark coins with a gold rim and gold
+  numerals, in the window frames' colours, in place of the flat green pill. One that asks for a choice ("!") is the
+  coin turned over, gold, and it breathes. Counts over 99 read "99+".
+
+Checks: collections 110, wyrms 49; every other suite unchanged.
+
 ### Mana, potions drunk from the bag, and the Wishkin (1.100)
 
 Ko Ko, 13 December: "I would like to add mana into the game. This will also add mana potions. Also there should only

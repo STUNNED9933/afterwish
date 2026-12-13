@@ -2,7 +2,7 @@
 // simulation; a meeting ends if its hero changes subclass; tracking, the account's record and the lasting power.
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { TROVES, TROVE_SPECS, TROVE_ODDS, TROVE, WAYS, cleanTroves, trovePower, troveItem, ringTurn } from '../src/sim/troves.js';
+import { TROVES, TROVE_SPECS, TROVE_ODDS, TROVE, TROVE_BACK, TROVE_STAT, WAYS, cleanTroves, trovePower, troveItem, ringTurn } from '../src/sim/troves.js';
 import { SPECS } from '../src/sim/talents.js';
 import { ENEMIES } from '../src/sim/defs.js';
 import { cleanShop } from '../src/sim/shop.js';
@@ -53,8 +53,13 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   p.hp = p.stats.maxHp * 0.3; w.hitEnemy(e, 1e12, { source: 'q' }); const ev2 = run(w, 0.2);
   ok(got(w, 'berserker', I.id) && tro(ev2, 'found').length === 1 && !w.troveOn, 'felled below half health: its trophy is yours');
   const v = make('berserker', 5), q = v.player, J = first('berserker', 1), o2 = begin(v, 'berserker', J.id).on;
-  q.hp = q.stats.maxHp; v.hitEnemy(v.enemyById(o2.eid), 1e12, { source: 'q' }); const e3 = run(v, 0.2);
-  ok(!got(v, 'berserker', J.id) && tro(e3, 'lost').some((x) => x.why === 'above'), 'felled above half: no trophy (a small chest for the fight)');
+  // (1.101) above half it will not fall: it is held at its last breath until the hero is below half (it was: it fell,
+  // and the trophy was lost)
+  const ch = v.enemyById(o2.eid);
+  q.hp = q.stats.maxHp; v.hitEnemy(ch, 1e12, { source: 'q' }); const e3 = run(v, 0.2);
+  ok(!ch.dead && ch.hp >= 1 && ch.hp < 2 && v.troveOn === o2 && !tro(e3, 'lost').length && tro(e3, 'step').some((x) => x.kind === 'edge' && x.held), '(1.101) struck down above half: the Challenger does not fall, and the hero is told why');
+  q.hp = q.stats.maxHp * 0.4; v.hitEnemy(ch, 5, { source: 'q' }); const e4 = run(v, 0.2);
+  ok(ch.dead && got(v, 'berserker', J.id) && tro(e4, 'found').length === 1, '(1.101) below half, the next blow fells it: the trophy is yours');
 }
 { // Bulwark: parry the herald's blows
   const w = make('bulwark'), p = w.player, I = first('bulwark');
@@ -76,7 +81,16 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   const v = make('samurai', 9), q = v.player, o2 = begin(v, 'samurai', first('samurai', 1).id).on, e2 = v.enemyById(o2.eid);
   q.x = q.px = e2.x - 5; q.z = q.pz = e2.z; run(v, 0.2);
   q.cd.q = 0; q.castLock = 0; v.command({ type: 'cast', slot: 'q', x: e2.x, z: e2.z }); const ev = run(v, 0.05);
-  ok(!got(v, 'samurai', first('samurai', 1).id) && tro(ev, 'lost').some((x) => x.why === 'early'), 'too soon: the master bows and walks on');
+  // (1.101) too soon is not the end: the master waits again (it was: they bowed and walked on)
+  ok(!got(v, 'samurai', first('samurai', 1).id) && !tro(ev, 'lost').length && v.troveOn === o2 && o2.phase === 'ready' && tro(ev, 'step').some((x) => x.kind === 'draw' && x.phase === 'early'), '(1.101) drawn too soon: the master steps back and waits again');
+  let cue2 = null; for (let i = 0; i < 60 * 6 && !cue2; i++) { v.step(CONFIG.TICK); cue2 = v.events.find((x) => x.type === 'trove' && x.what === 'cue'); v.events.length = 0; }
+  // too late is not the end either: the moment passes, and comes again, a little longer
+  const w1 = cue2 && cue2.secs; const lateEv = run(v, (w1 || 1) + 0.2);
+  ok(cue2 && v.troveOn === o2 && o2.phase === 'ready' && o2.tries === 1 && tro(lateEv, 'step').some((x) => x.kind === 'draw' && x.phase === 'late') && !tro(lateEv, 'lost').length, '(1.101) the moment missed: the master waits again');
+  let cue3 = null; for (let i = 0; i < 60 * 6 && !cue3; i++) { v.step(CONFIG.TICK); cue3 = v.events.find((x) => x.type === 'trove' && x.what === 'cue'); v.events.length = 0; }
+  ok(cue3 && cue3.secs > w1 * 1.2, '(1.101) and the next moment is a quarter longer', `${w1} -> ${cue3 && cue3.secs}`);
+  q.cd.q = 0; q.castLock = 0; q.mp = q.stats.maxMp; q.mpUntil = {}; v.command({ type: 'cast', slot: 'q', x: e2.x, z: e2.z }); run(v, 0.05);
+  ok(got(v, 'samurai', first('samurai', 1).id), '(1.101) drawn inside it: the scroll is yours after all');
 }
 { // Windrunner: through every ring in time
   const w = make('windrunner'), p = w.player, I = first('windrunner');
@@ -98,8 +112,14 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   ok(got(w, 'assassin', I.id), 'finished in time: its name in the ledger');
   const v = make('assassin', 6), q = v.player; for (let i = 0; i < 2; i++) { const g = v.spawnEnemy('grunt', { x: q.x + 8, z: q.z + i * 2, level: 60 }); g.x = g.px = q.x + 8; } run(v, 1.5);
   const o2 = begin(v, 'assassin', first('assassin', 1).id).on, e2 = v.enemyById(o2.mark);
-  v.hitEnemy(e2, 1, { source: 'q' }); const ev = run(v, WAYS.mark.window[1] + 0.3);
-  ok(e2.dead && tro(ev, 'lost').some((x) => x.why === 'slipped'), 'too slow: it slips away');
+  v.hitEnemy(e2, 1, { source: 'q' });
+  ok(o2.t === WAYS.mark.window[1] && WAYS.mark.window[1] === 9, '(1.101) struck: nine seconds to finish it (it was five)');
+  o2.t = 1; const ev = run(v, 1.3);
+  const lost = tro(ev, 'lost').find((x) => x.why === 'slipped');
+  ok(e2.dead && lost, 'too slow: it slips away');
+  // (1.101) but it has not gone far
+  const bk = v.troveState().assassin.back;
+  ok(lost && lost.back === TROVE_BACK.kills && bk && bk.id === o2.id && bk.n === 1 && bk.wait === TROVE_BACK.kills, '(1.101) and it is coming again: after twelve more enemies, counted once missed');
 }
 { // Shadowdancer: the shadow shows it; trade places onto it
   const w = make('shadowdancer'), p = w.player, I = first('shadowdancer');
@@ -170,7 +190,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   v.command({ type: 'trove', do: 'untrack', spec: 'bulwark' }); run(v, 0.05);
   ok(v.troveState().bulwark.track == null && !v.troveHunt().pinned, 'unpinned');
   const s = make('samurai'), K = first('samurai', 3), st = s.troveState().samurai; st.track = K.id; st.sign = 0;
-  let n = 0; while (st.sign < 1 && n < 20000) { const g = s.spawnEnemy('grunt', { x: s.player.x + 3, z: s.player.z, level: 60 }); s.hitEnemy(g, 1e12, { source: 'q' }); n++; if (s.troveOn && s.troveOn.id !== K.id) s.troveEnd('time'); s.events.length = 0; }
+  let n = 0; while (st.sign < 1 && n < 20000) { const g = s.spawnEnemy('grunt', { x: s.player.x + 3, z: s.player.z, level: 60 }); s.hitEnemy(g, 1e12, { source: 'q' }); n++; if (s.troveOn && s.troveOn.id !== K.id) { s.troveEnd('time'); st.back = null; } s.events.length = 0; }
   ok(s.troveOn && s.troveOn.id === K.id, 'a full meter brings the tracked one for certain', `${n} kills`);
   const h = make('bulwark'); h.map = { ...h.map, safe: true };
   for (let i = 0; i < 400; i++) { const g = h.spawnEnemy('grunt', { x: h.player.x + 3, z: h.player.z, level: 60 }); h.hitEnemy(g, 1e12, { source: 'q' }); }
@@ -183,7 +203,10 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   ok(w.troveOn === on && on.pid === 0, "another hero's step does not end your meeting");
   const e = w.enemyById(on.eid), friend = w.heroes.find((h) => h.pid === 5);
   w.as(friend, () => w.hitEnemy(e, 1e12, { source: 'q' })); const ev = run(w, 0.2);
-  ok(!got(w, 'berserker', I.id) && tro(ev, 'lost').some((x) => x.why === 'taken'), "felled by another hero: it is not yours");
+  // (1.101) a friend may fight beside you, but cannot take it from you (it was: their last blow lost it for you)
+  ok(!e.dead && e.hp >= 1 && w.troveOn === on && !tro(ev, 'lost').length, "(1.101) another hero's blow cannot fell it: it is left at its last breath for you");
+  w.player.hp = w.player.stats.maxHp * 0.3; w.hitEnemy(e, 5, { source: 'q' }); run(w, 0.2);
+  ok(got(w, 'berserker', I.id), '(1.101) and your own blow, below half, takes the trophy');
 }
 { // finishing a collection: its title
   const { hasTitle } = await import('../src/sim/titles.js');
@@ -209,5 +232,72 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   const lost = troveWords({ what: 'lost', why: 'time', kind: 'parry', spec: 'bulwark' }, w);
   ok(/Space/.test(lost.hint || '') && /parry/.test(lost.hint || ''), 'when it marches off, it says what to do next time', lost.hint);
 }
+// ---- (1.101) hard to fail: it comes again, easier; never in a crowd; rarer and worth more
+{
+  ok(TROVE_BACK.kills === 12 && TROVE_BACK.ease === 0.5 && TROVE_BACK.max === 3, 'one that got away comes again after 12 enemies, half again as easy each time, up to three times over');
+  ok(TROVE_ODDS.join() === '360,720,1300,2000,3300' && TROVE.signs.join() === '360,900,1950,3900,7800', 'half again as rare, by chance and by the meter');
+  ok(TROVE.gold.join() === '180,420,900,1800,3600' && TROVE.dust.join() === '4,8,16,28,48' && TROVE.sand.join() === '1,2,3,5,8' && TROVE.chest.join() === 'wooden,gilded,gilded,radiant,radiant', 'a find pays three times the gold, twice the Wishdust, Recasting Sand, and a better chest');
+  ok(Object.values(TROVE_STAT).every((v) => v.length === 5 && v.every((x, i) => i === 0 || x > v[i - 1])) && TROVE_STAT.ad[0] === 0.008 && TROVE_STAT.ad[4] === 0.048, 'each kind found is worth 1.6 times the lasting power it was');
+  { const all = {}; for (const I of TROVES.berserker.items) all[I.id] = 1; const P = trovePower('berserker', { got: all }); ok(P.ad > 0.13 && P.ad < 0.16, 'a whole collection: about 14% of its stat (it was 9%)', String(P.ad)); }
+  ok(WAYS.draw.window.every((x) => x >= 0.8) && WAYS.draw.secs === 120 && WAYS.parry.secs === 120 && WAYS.edge.secs === 240 && WAYS.gale.per.every((x) => x >= 3.7) && WAYS.mark.window.every((x) => x >= 6) && WAYS.shade.secs === 120 && WAYS.kindle.secs === 150 && WAYS.glacier.secs === 150 && WAYS.dowse.secs === 150, 'every way has longer clocks and wider windows');
+  // it comes again after twelve kills, and easier
+  const w = make('bulwark'), p = w.player, I = first('bulwark', 2), st = w.troveState().bulwark;
+  const { on } = begin(w, 'bulwark', I.id);
+  ok(on.ease === 1 && on.again === 0 && on.need === WAYS.parry.need[2] && on.t === WAYS.parry.secs, 'a first meeting: its way\'s own numbers');
+  on.t = 0.05; const lostEv = run(w, 0.2);
+  ok(!w.troveOn && tro(lostEv, 'lost').some((x) => x.why === 'time' && x.back === 12) && st.back && st.back.id === I.id && st.back.n === 1 && st.back.wait === 12, 'its clock runs out: it is not gone, it is coming again');
+  const kill = () => { const g = w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 60 }); w.hitEnemy(g, 1e12, { source: 'q' }); };
+  for (let i = 0; i < 11; i++) kill();
+  ok(!w.troveOn && st.back.wait === 1, 'eleven enemies later: not yet');
+  kill(); w.events.length = 0;
+  const on2 = w.troveOn;
+  ok(on2 && on2.id === I.id && on2.again === 1 && on2.ease === 1.5 && on2.need === WAYS.parry.need[2] - 1 && Math.abs(on2.t - WAYS.parry.secs * 1.5) < 0.01, 'the twelfth: it is back, with half again the time and one parry fewer to make');
+  on2.t = 0.05; run(w, 0.2);
+  ok(st.back.n === 2, 'missed again: counted twice');
+  for (let i = 0; i < 12; i++) kill();
+  const on3 = w.troveOn;
+  ok(on3 && on3.ease === 2 && on3.need === Math.max(1, WAYS.parry.need[2] - 2), 'back again, twice as easy as the first time');
+  // walking off is not counted as a miss, but it still comes again
+  w.troveEnd('left');
+  ok(st.back.n === 2 && st.back.wait === 12, 'a hero who walks off has not missed it: it comes again as easy as it was');
+  // won: nothing is owed
+  for (let i = 0; i < 12; i++) kill();
+  const on4 = w.troveOn, e4 = w.enemyById(on4.eid);
+  for (let i = 0; i < on4.need; i++) w.troveParry(e4);
+  ok(got(w, 'bulwark', I.id) && !st.back && !w.troveOn, 'won: it is in the collection, and nothing is coming again');
+  ok(w.events.some((x) => x.type === 'trove' && x.what === 'found' && x.sand === TROVE.sand[2] && x.gold === TROVE.gold[2]), 'and it pays its gold and its Recasting Sand');
+  w.events.length = 0;
+  // saved: what is coming again is kept
+  const c = cleanTroves({ bulwark: { got: {}, back: { id: I.id, n: 99, wait: 500 }, owed: I.id }, samurai: { back: { id: 'nonsense', n: 1, wait: 3 }, owed: 'nonsense' } });
+  ok(c.bulwark.back.id === I.id && c.bulwark.back.n === 3 && c.bulwark.back.wait === 12 && c.bulwark.owed === I.id && !c.samurai.back && !c.samurai.owed, 'what is coming again, and what is held, are saved and made safe');
+}
+{ // never in a crowd: held while a world event is on or a boss is awake, and the hero is told
+  const w = make('samurai'), p = w.player, I = first('samurai'), st = w.troveState().samurai, C = w.troveOf();
+  w.happening = { kind: 'breach', state: 'open', ids: [], x: 0, z: 0, r: 10, t: 99 };
+  ok(w.troveBusy(), 'a Breach is a crowd');
+  w.troveBegin(C, I.id);
+  const held = w.events.filter((x) => x.type === 'trove' && x.what === 'held'); w.events.length = 0;
+  ok(!w.troveOn && st.owed === I.id && held.length === 1 && held[0].why === 'breach' && held[0].name === I.name, 'due in a Breach: it does not begin; it is held, and the hero is told it is waiting');
+  w.troveBegin(C, I.id);
+  ok(!w.events.some((x) => x.type === 'trove' && x.what === 'held'), 'said once');
+  const tick = (secs) => { const out = []; for (let i = 0; i < secs * 60; i++) { w.time += CONFIG.TICK; w.troveTick(p, CONFIG.TICK); out.push(...w.events); w.events.length = 0; } return out; };
+  ok(!tro(tick(2), 'coming').length && !w.troveOn, 'while the Breach lasts it waits');
+  w.happening = null;
+  const came = tro(tick(0.1), 'coming');
+  ok(w.troveOn && w.troveOn.id === I.id && came.length === 1 && !st.owed, 'the Breach over: it begins, with its warning');
+  // one already begun: its clock stops in a crowd
+  const on = w.troveOn, t0 = on.t;
+  w.happening = { kind: 'meteor', state: 'falling', ids: [], x: 0, z: 0, r: 10, t: 99 };
+  tick(3);
+  ok(Math.abs(on.t - t0) < 0.05 && w.troveOn === on, 'a meteor falls during a meeting: its clock stops');
+  w.happening = null;
+  tick(2);
+  ok(on.t < t0 - 1.5, 'and runs again when the crowd is gone');
+  // a boss awake is a crowd too
+  const boss = w.spawnEnemy('boss', { x: p.x + 30, z: p.z, level: 60 }); boss.aggro = true; boss.state = 'recover'; boss.t = 1e9;
+  ok(w.troveBusy(), 'so is a boss awake');
+  boss.dead = true;
+}
+
 console.log(`collections: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

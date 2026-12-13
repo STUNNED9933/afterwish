@@ -364,7 +364,16 @@ body.beyond #level-badge { color: #e8d6ff; border-color: #b07aff; box-shadow: 0 
 #purse { flex-basis: 100%; }
 .hud-btn { position: relative; padding: 6px 12px; background: var(--slate); border: 1px solid var(--line); border-radius: 5px; font-size: 15px; }
 .hud-btn:hover { border-color: var(--bone); }
-.badge { position: absolute; right: -8px; top: -8px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; background: var(--life); color: var(--ink); border-radius: 10px; font: 600 12px var(--body); }
+/* (1.101) Ko Ko: "The notification bubbles do not really look great right now". They were a flat green pill. Now a
+   small dark coin with a gold rim and gold numerals, in the window frames' own colours, set into the button's corner
+   with a ring of the HUD's dark round it. One that asks for a choice (the "!") is the coin turned over: gold, with a
+   dark mark, and it breathes. The Festival's takes the festival's blue. */
+.badge { position: absolute; right: -7px; top: -9px; min-width: 21px; height: 21px; padding: 0 6px; box-sizing: border-box; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 30%, #2a3350, #121829 70%); color: #f6d98a; border: 1.5px solid #e9c46a; border-radius: 11px;
+  font: 700 11.5px/1 var(--body); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 2px rgba(7, 9, 16, 0.92), 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 9px rgba(233, 196, 106, 0.35); pointer-events: none; z-index: 2; }
+.badge.alert { background: radial-gradient(circle at 50% 30%, #ffe9a8, #e9b949 75%); color: #1a1408; border-color: #fff3c4; text-shadow: none; font-size: 13px; }
+.festival-btn .badge { border-color: #9fe6ff; color: #dff6ff; box-shadow: 0 0 0 2px rgba(7, 9, 16, 0.92), 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 9px rgba(159, 230, 255, 0.4); }
 
 /* ---------- Gear drawer ---------- */
 .drawer {
@@ -1401,8 +1410,10 @@ button.cell { transition: background-color 0.12s, border-color 0.12s, transform 
 button.cell:active { transform: scale(0.96); }
 .badge:not(.hidden) { animation: badgePop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes badgePop { from { transform: scale(0.4); } to { transform: scale(1); } }
+.badge.alert:not(.hidden) { animation: badgePop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1), badgeBreathe 2.4s ease-in-out 0.4s infinite; }
+@keyframes badgeBreathe { 0%, 100% { box-shadow: 0 0 0 2px rgba(7, 9, 16, 0.92), 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 6px rgba(233, 196, 106, 0.35); } 50% { box-shadow: 0 0 0 2px rgba(7, 9, 16, 0.92), 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 15px rgba(255, 226, 150, 0.85); } }
 @media (prefers-reduced-motion: reduce) {
-  .drawer:not(.hidden), .screen:not(.hidden), .screen:not(.hidden) .menu-card, .menu-overlay:not(.hidden), #tooltip:not(.hidden), .badge:not(.hidden), .float.crit > span { animation: none; }
+  .drawer:not(.hidden), .screen:not(.hidden), .screen:not(.hidden) .menu-card, .menu-overlay:not(.hidden), #tooltip:not(.hidden), .badge:not(.hidden), .badge.alert:not(.hidden), .float.crit > span { animation: none; }
 }
 /* (0.74.1) the gear drawer's tabs */
 /* (1.12.7) the gear window's head: title, one row of wallet chips, Close; then the systems' tab strip under it */

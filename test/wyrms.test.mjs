@@ -41,6 +41,28 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   w.hitEnemy(e, e.maxHp, { source: 'q' }); const evs = run(w, WYRM.spentFor + 0.5);
   ok(e.dead && evs.some((x) => x.type === 'wyrmFled') && !w.wyrmState(p).caught.includes('fernwing'), 'left too long, it flies off uncaught');
 }
+{ // (1.101) hard to lose: it lies 30 seconds, it comes again, and it never comes in a crowd
+  ok(WYRM.spentFor >= 30, 'a spent wyrm lies thirty seconds', WYRM.spentFor);
+  const w = make(), p = w.player, S = w.wyrmState(p), e = w.wyrmAppear('fernwing', p.x + 5, p.z);
+  w.hitEnemy(e, e.maxHp, { source: 'q' }); const evs = run(w, WYRM.spentFor + 0.5);
+  const fled = evs.find((x) => x.type === 'wyrmFled');
+  ok(fled && fled.back === WYRM.back && S.back && S.back.id === 'fernwing' && S.back.wait === WYRM.back, 'one that flew off is coming again', JSON.stringify(S.back));
+  ok(cleanWyrms(JSON.parse(JSON.stringify(S))).back.id === 'fernwing', 'and a save keeps that');
+  const foe = { x: p.x + 3, z: p.z, type: 'grunt', kind: 'melee', def: {} };
+  let n = 0;
+  while (n < WYRM.back + 2 && !w.wyrmAbout()) { w.wyrmKill(foe, p); n++; }
+  ok(n === WYRM.back && w.wyrmAbout() && !S.back && w.wyrmDue && w.wyrmDue.id === 'fernwing', `it is heralded again after ${WYRM.back} more enemies`, `${n} ${JSON.stringify(S.back)}`);
+  // in a crowd it waits
+  const w2 = make(), p2 = w2.player, S2 = w2.wyrmState(p2);
+  S2.back = { id: 'fernwing', wait: 1 };
+  w2.happening = { kind: 'breach', state: 'open', ids: [], x: 0, z: 0, r: 10, t: 99 };
+  w2.events.length = 0; w2.wyrmKill({ x: p2.x + 3, z: p2.z, type: 'grunt', kind: 'melee', def: {} }, p2);
+  ok(S2.owed === 'fernwing' && !w2.wyrmAbout() && w2.events.some((x) => x.type === 'wyrmHeld' && x.why === 'breach'), 'due in a Breach: it is held, and she is told');
+  run(w2, 3);
+  ok(S2.owed === 'fernwing' && !w2.wyrmAbout(), 'and it stays held while the Breach lasts');
+  w2.happening = null; run(w2, 3);
+  ok(!S2.owed && w2.wyrmAbout(), 'the Breach over, it is heralded');
+}
 { // equip, stats, effect, look, feed
   const w = make(), p = w.player, S = w.wyrmState(p);
   S.caught.push('emberling', 'sunmane'); S.lv.emberling = 1; S.lv.sunmane = 1;

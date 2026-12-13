@@ -3,7 +3,7 @@
 // report and said yes.
 //   node test/convert200.test.mjs
 import fs from 'node:fs';
-import { convert200, levelAfter, legacyFor, wishPointsOf, WISH_PER_LEVEL, LEGACY, CAP_200 } from '../src/sim/convert200.js';
+import { statGear, levelGear, LEVEL_GEAR_FROM, convert200, levelAfter, legacyFor, wishPointsOf, WISH_PER_LEVEL, LEGACY, CAP_200 } from '../src/sim/convert200.js';
 import { examples, report, markdown } from '../tools/convert/dryrun.mjs';
 import { World } from '../src/sim/world.js';
 let pass = 0, fail = 0;
@@ -68,6 +68,16 @@ ok(legacyFor(100).sand === 2000 && legacyFor(100).wards === 10 && legacyFor(100)
   ok(rows.every((r) => r.after.level === r.receipt.level.becomes), 'every hero loads at the level the receipt says');
   const md = markdown(rows);
   ok(/\| Hero \|/.test(md) && md.split('\n').length >= 10 && /6 heroes: 5 would change level, 4 have been reborn/.test(md), 'the report is a table and a count');
+}
+
+{ // (level 200) old gear gets its class's stat lines, and endgame gear rises with its hero
+  const save = { cls: 'warrior', level: 200, equipped: { weapon: { slot: 'weapon', rarity: 6, ilvl: 100, stats: { ad: 120, as: 12 }, plus: 10 }, helm: { slot: 'helm', rarity: 0, ilvl: 40, stats: { hp: 200 } } }, bag: [{ slot: 'ring', rarity: 3, ilvl: 95, stats: { crit: 4 } }] };
+  const n = statGear(save);
+  const W = save.equipped.weapon;
+  ok(n === 2 && W.stats.str > 0 && W.stats.dex > 0 && save.equipped.helm.stats.str == null && save.bag[0].stats.str > 0 && save.bag[0].stats.dex > 0, 'gear from before stats gets its class\'s main stat from Uncommon and secondary from Epic, as new drops do', JSON.stringify([W.stats, save.equipped.helm.stats, save.bag[0].stats]));
+  const ad0 = W.stats.ad, m = levelGear(save, 200);
+  ok(m === 2 && W.ilvl === 200 && W.stats.ad > ad0 * 1.6 && save.bag[0].ilvl === 200 && save.equipped.helm.ilvl === 40 && W.plus === 10, `pieces of item level ${LEVEL_GEAR_FROM} and up rise to the hero's level with their stats; lower ones and upgrades stay`, `${m} ${W.ilvl} ${ad0}->${W.stats.ad}`);
+  ok(statGear(save) === 0, 'and it is done once: a piece with stat lines is left alone');
 }
 
 console.log(`convert200: ${pass} passed, ${fail} failed`);

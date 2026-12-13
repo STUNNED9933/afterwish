@@ -13033,6 +13033,7 @@ export class World {
     const why = hallWhy(rec, id, diff, p.level);
     if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level });
     p.hallRun = { id, diff, from: this.map.id };
+    p.hallFrom = this.map.id; // (kept after the run: the room's door goes back there, homeOf)
     this.goMap('bh_' + id, null);
   }
   /** (level 200) Each step in a Boss Hall room: its boss at the difficulty of the hero who came in for it. */
@@ -17102,6 +17103,9 @@ inTown() {
   }
 
   homeOf(to) {
+    // (level 200) out of a Boss Hall room: back to the town the hero came in from
+    const hf = this.player && this.player.hallFrom;
+    if (to === 'town' && this.map && MAPS[this.map.id] && MAPS[this.map.id].hall && hf && MAPS[hf] && MAPS[hf].safe) return hf;
     if (to !== 'town' || !this.map || !(this.map.deep || CAELUM.maps[this.map.id])) return to;
     return this.keepOpen() ? 'verge' : to;
   }

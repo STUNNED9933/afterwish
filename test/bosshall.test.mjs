@@ -102,5 +102,15 @@ const hero = (level = 120, extra = {}) => {
   w.command({ type: 'feedEternal', slot: 'helm', essence: 5 }); w.runCommands();
   ok(it.level === 2, 'nothing is fed to it any more');
 }
+{ // (level 200) the room's door goes back to the town the hero came in from
+  const w = new World({ seed: 9, mode: 'explore', save: geared('warrior', 130, 5) });
+  const p = w.player;
+  const town = Object.keys(MAPS).find((id) => MAPS[id].safe && id !== 'town' && MAPS[id].waygate !== false && !MAPS[id].lacuna) || 'town';
+  w.loadMap(town, null); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  w.command({ type: 'bossHall', id: 'lantern', diff: 'normal' }); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  const inRoom = w.map.id === 'bh_lantern';
+  ok(inRoom && w.homeOf('town') === town, 'out of a Boss Hall room, the door leads back to the town the hero came from', `${w.map.id} ${town} ${w.homeOf('town')}`);
+}
+
 console.log(`bosshall: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -401,11 +401,7 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
 
   // (level 200) the class's main stat from Uncommon, its secondary from Epic: at the middle of their range (no roll of
   // the dice, so every other roll after this one is as it was)
-  if (cls && CLASS_STATS[cls]) {
-    const [m, s2] = CLASS_STATS[cls], mid = (k, mult) => { const S = STATS[k]; return Math.max(1, Math.round(S.base * (1 + S.growth * (ilvl - 1)) * mult)); };
-    if (ri >= 1) stats[m] = mid(m, rarity.mult * 0.5);
-    if (ri >= 3) stats[s2] = mid(s2, rarity.mult * 0.25);
-  }
+  classStatLines(stats, cls, ri, ilvl);
   // One name per ten levels, so gear from each map sounds like it came from there.
   const tier = Math.min(9, Math.floor((ilvl - 1) / 10));
   const item = { id: 'i' + Date.now().toString(36) + '-' + itemCounter++, name: '', slot, rarity: ri, ilvl, stats, plus: 0, rv: 4 };
@@ -967,4 +963,17 @@ export function bestUpgrades(equipped, bag, cls, skip = new Set()) {
     if (best >= 0) out[slot] = best;
   }
   return out;
+}
+
+/**
+ * (level 200) The class's main stat from Uncommon, its secondary from Epic, at the middle of their range (rollItem; and
+ * convert200 gives them to gear dropped before stats existed, so a piece from before is not worse than one from after).
+ */
+export function classStatLines(stats, cls, ri, ilvl) {
+  if (!cls || !CLASS_STATS[cls]) return stats;
+  const [m, s2] = CLASS_STATS[cls], rarity = RARITIES[ri] || RARITIES[0];
+  const mid = (k, mult) => { const S = STATS[k]; return Math.max(1, Math.round(S.base * (1 + S.growth * (ilvl - 1)) * mult)); };
+  if (ri >= 1) stats[m] = mid(m, rarity.mult * 0.5);
+  if (ri >= 3) stats[s2] = mid(s2, rarity.mult * 0.25);
+  return stats;
 }

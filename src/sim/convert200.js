@@ -15,11 +15,14 @@
 //   Deep Pockets   kept as bag slots, for good
 //   Ember, New Game+   gone; every Depth already opened stays open
 //   remembered gear not yet recalled   refunded as Echo Essence (what the recall would have cost)
-//   everything else (gear, gold, quests, titles, Nightmare records, Eternals, the Loom, the Wishkeep)   untouched
+//   gear       its class's STR/DEX/INT/LUK lines added (statGear); item level 90 and up rises to the hero's level (levelGear)
+//   everything else (gold, quests, titles, Nightmare records, Eternals, the Loom, the Wishkeep)   untouched
 //
 // Only data and pure functions.
 import { PERKS, ECHOES, migrateRebirth } from './rebirth.js';
 import { WISH_IDS } from './endgame.js';
+import { relevelItem, classStatLines } from './items.js';
+import { AP_STATS } from './apstats.js';
 
 export const CAP_200 = 200;
 /** This many Wishborne levels are one real level above 100; a real level's stat point is worth this many Wish points. */
@@ -169,5 +172,50 @@ export function convertSave(save) {
   }
   // gear: only what the Legacy raised changes, on the very pieces
   if (receipt.legacy) for (const r of receipt.legacy.gearRaised) if (save.equipped && save.equipped[r.slot]) save.equipped[r.slot].plus = LEGACY.plus;
+  receipt.gearStats = statGear(save);
+  receipt.gearLevelled = levelGear(save, int(save.level));
   return receipt;
+}
+
+/**
+ * Endgame gear grows with its hero (13 December): every piece of item level 90 or more that the hero owned at the old
+ * cap rises to the hero's new level, its stats as a piece of that level would have them. Without it a veteran made
+ * level 200 wore level-100 gear and stood at a twentieth of what the climb's content expects of a hero there; with it
+ * their Immortals and Eternals keep the place they had. Anything with an item level, wherever it is kept (worn, bag,
+ * Eternal stash, the Loom). Returns how many pieces rose.
+ */
+/**
+ * Gear from before STR, DEX, INT and LUK gets its class's lines, as a piece dropped now would have them (rollItem's
+ * classStatLines): the hero's class, or the piece's own if it has one. Eternals make their own (remakeEternal).
+ */
+export function statGear(save) {
+  let n = 0;
+  const one = (it) => {
+    if (!it || typeof it !== 'object' || it.eternal || !it.stats || typeof it.ilvl !== 'number') return;
+    if (AP_STATS.some((k) => it.stats[k] != null)) return;
+    classStatLines(it.stats, it.cls || save.cls, it.rarity | 0, it.ilvl);
+    if (!AP_STATS.some((k) => it.stats[k] != null)) return; // a Common piece has none
+    if (it.q) for (const k of AP_STATS) if (it.stats[k] != null) it.q[k] = 0.5;
+    if (it.qv) for (const k of AP_STATS) if (it.stats[k] != null) it.qv[k] = it.stats[k];
+    n++;
+  };
+  for (const s of Object.keys(save.equipped || {})) one(save.equipped[s]);
+  for (const it of Array.isArray(save.bag) ? save.bag : []) one(it);
+  return n;
+}
+export const LEVEL_GEAR_FROM = 90;
+export function levelGear(save, level) {
+  let n = 0;
+  const grow = (it) => {
+    if (!(it.ilvl >= LEVEL_GEAR_FROM) || !(level > it.ilvl)) return;
+    relevelItem(it, level); // its rolls kept as a share of the range, the range that of its new level
+    n++;
+  };
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 6) return;
+    if (typeof o.ilvl === 'number' && o.stats && typeof o.stats === 'object' && typeof o.slot === 'string') return grow(o);
+    for (const k of Object.keys(o)) walk(o[k], depth + 1);
+  };
+  walk({ equipped: save.equipped, bag: save.bag, eternals: save.eternals, stash: save.stash, loom: save.loom }, 0);
+  return n;
 }

@@ -9,40 +9,55 @@ is converted until Ko Ko has read the dry-run report.
 ## Stage 1: the core
 
 ### 1a. Levels 101 to 200 (replace Wishborne and Beyond)
-- [ ] `CONFIG.MAX_LEVEL` 200. Every `>= CONFIG.MAX_LEVEL` that meant "at 100" is looked at: most become `>= 100`
+- [x] `CONFIG.MAX_LEVEL` 200. Every `>= CONFIG.MAX_LEVEL` that meant "at 100" is looked at: most become `>= 100`
       (`CONFIG.OLD_CAP` / a named constant `ENDGAME_LEVEL = 100`), a few really mean the cap.
-- [ ] EXP above 100 (`expToNext`): priced from `capExp()` rising each level (like `beyondNeed`), sized for about 25
+- [x] EXP above 100 (`expToNext`): priced from `capExp()` rising each level (like `beyondNeed`), sized for about 25
       hours from 100 to 200 for now; lengthened later as content arrives (Ko Ko leans to about 50 hours).
-- [ ] Base stats keep growing per level past 100 as they do below it (`recalcStats`: `L` already drives them; check
+- [x] Base stats keep growing per level past 100 as they do below it (`recalcStats`: `L` already drives them; check
       the class curves and gear `ilvl` caps).
-- [ ] Wishborne removed: `gainExp`'s branch, `wishNeed`, `WISH_STATS`, `wishSpend`, `wishReset`, the Wishborne UI,
+- [x] Wishborne removed: `gainExp`'s branch, `wishNeed`, `WISH_STATS`, `wishSpend`, `wishReset`, the Wishborne UI,
       `WISH_CAP`/`wishCap` (Job Advancement at level 100 instead of 1,000 Wishborne levels: `jobs.js`, the trial
       quest's check at world.js ~7451), `wishBank`, events `wishUp`/`wishBanked`/`wishCapped`/`wishCut`.
-- [ ] Beyond removed: `beyondHere`, `beyondExp`, `beyond`, Beyond ranks/points (`RANK_DAMAGE_BEYOND`, `beyondPts`,
+- [x] Beyond removed: `beyondHere`, `beyondExp`, `beyond`, Beyond ranks/points (`RANK_DAMAGE_BEYOND`, `beyondPts`,
       `beyondShards`), Lacuna's own level; Lacuna counts the real level.
-- [ ] Enemy and gear levels above 100 allowed (map levels, `rollItem` level, `relevelItem`, Eternal `ilvl`).
+- [x] Enemy and gear levels above 100 allowed (map levels, `rollItem` level, `relevelItem`, Eternal `ilvl`).
 
 ### 1b. Hyper Stats (MapleStory's)
-- [ ] `sim/hyper.js`: the ten stats, the cost ladder (1, 2, 4, 8, 10, 15, 20, 25, 30, 35, 50, 65, 80, 95, 110),
+- [x] `sim/hyper.js`: the ten stats, the cost ladder (1, 2, 4, 8, 10, 15, 20, 25, 30, 35, 50, 65, 80, 95, 110),
       points per level from 101 (10, 12, 14, 16, 18 for each band of 20), spend and reset (gold, rising).
-- [ ] Applied in `recalcStats`; commands `hyperSpend`, `hyperReset` (FRIEND_CMDS); saved.
-- [ ] UI: a Hyper Stats panel (the old Wishborne panel's place), icons from the 1.105 run (`hs_*`).
+- [x] Applied in `recalcStats`; commands `hyperSpend`, `hyperReset` (FRIEND_CMDS); saved.
+- [x] UI: a Hyper Stats panel (the old Wishborne panel's place), icons from the 1.105 run (`hs_*`).
 
 ### 1c. Rebirth removed
-- [ ] `rebirth.js` perks, Starmarks, `expMult`'s rebirth parts, New Game+, Ember (`emberScale` and the Depths' Ember
+- [x] `rebirth.js` perks, Starmarks, `expMult`'s rebirth parts, New Game+, Ember (`emberScale` and the Depths' Ember
       gates: opened by level and the Primordial before), the Rebirth UI and the Starborn record.
 - [ ] Story: Wren's next chapter and the way into the Deep ask for level 100 and The Unmade beaten (wording to Ko Ko).
 - [ ] Places tuned against Starborn heroes (the Deep, Caelum, Lacuna) re-tuned for levels (stage 2 finishes this).
 
 ### 1d. Gear toned down
-- [ ] Crit lines at 45% (no soft cap, no overflow to crit damage, Eternal crit limit 60), crit damage sources fewer,
+- [x] Crit lines at 45% (no soft cap, no overflow to crit damage, Eternal crit limit 60), crit damage sources fewer,
       ability haste lower (skills should not reach 1 s cooldowns easily), other multipliers trimmed.
-- [ ] Owned gear rescaled at the same roll quality (in the conversion).
+- [x] Owned gear rescaled at the same roll quality (in the conversion).
 
 ### 1e. The conversion
-- [ ] `convert200.js` wired: levels from Beyond / Wishborne / 20, Hyper Stat points from levels, rebirth gone, the
+- [x] `convert200.js` wired: levels from Beyond / Wishborne / 20, Hyper Stat points from levels, rebirth gone, the
       Starborn Legacy paid, gear rescaled. A `v200` mark on the save so it runs once.
 - [ ] The dry run (`tools/convert/dryrun.mjs`) updated; its report to Ko Ko before release.
+
+### As built, 13 December (where it differs from the plan above)
+- Crit lines are 30% of before, not 45%: 45% still gave Level-100 Immortal gear 78 to 86% crit. Upgrades (+levels,
+  stars, an Eternal's growth) no longer raise Crit Chance or Ability Haste (MapleStory's Star Force adds attack, not
+  crit); what they gave goes to Attack and Spell Power, which upgrades raise by the square. Attack and Spell Power
+  lines are 1.5x (base 9). Ability Haste lines are 62.5% of before; Eternal limits crit 60, haste 250.
+- On the bench (Immortal +10, an average player) crit is 50 to 80% (it was about 265%) and haste about 270 (it was
+  1,150); a median subclass hits 0.63x of before. On the road, heroes hit 0.75 to 0.9x of before.
+- Lacuna's health 260 (was 440); field bosses hit 1.2x (was 1.35), elders 1.15x (was 1.3). The boss Combat Power table
+  is measured again (it had not been since 1.74.2; Caelum's first boss asks 8.6M, it said 17M).
+- The conversion runs as a save loads, in place, once (`v200`); it never lowers a level; Kindling and the Depths
+  opened are kept in the record; Ember follows level (15 at 100) plus what the Deep gives.
+- Open: the warrior and mage fall further than the archer and rogue in Eternal gear (they leaned on haste and crit);
+  a class pass raises them. Live today the spread is far wider (Eternal 30: rogue and archer about 2e13 a second,
+  warrior 3e10, mage 9e9).
 
 ### Tests to keep green
 sim.test (balance farms past 100 re-pointed at levels), mana, mend, jobs/jobtrials, rebirth tests (removed with it),

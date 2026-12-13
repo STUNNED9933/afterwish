@@ -15,7 +15,7 @@ import { MAPS } from './maps.js';
 
 export const FIELD = {
   hp: 16, // times an ordinary enemy's health (an elite is 2.6, a Storied enemy 5)
-  dmg: 1.35,
+  dmg: 1.2, // (level 200) 1.35 before gear was toned down: fights run 10 to 20% longer, so a blow is a little lighter
   scale: 1.75,
   reward: 25, // EXP and gold, times an ordinary enemy's
   kills: 60, // enemies a hero beats before it comes back for them

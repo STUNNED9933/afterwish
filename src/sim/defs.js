@@ -1155,7 +1155,12 @@ export function expToNext(level) {
  * bosses arrive (Ko Ko, 13 December: leaning to 50, "but i am scared it will make the game too boring").
  */
 export const PACE_ABOVE = { from: 100, rise: 0.006 };
-export const paceAbove = (level) => (level >= PACE_ABOVE.from ? Math.pow(1 + PACE_ABOVE.rise, level - PACE_ABOVE.from + 1) : 1);
+/** Plain multiplication, one step a level (the same in every browser: no Math.pow in the simulation). */
+export function paceAbove(level) {
+  let m = 1;
+  for (let l = PACE_ABOVE.from; l <= level; l++) m *= 1 + PACE_ABOVE.rise;
+  return m;
+}
 
 /**
  * The middle of the climb (0.54.3): the 40s felt stagnant, so the bar there is shorter. Levels 38 to 48 need

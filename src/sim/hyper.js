@@ -68,7 +68,7 @@ export function cleanHyper(raw, level) {
 }
 
 /** Gold to reset every point (rises with each reset, as MapleStory's does; the first is cheap). */
-export const hyperResetCost = (resets) => 10000 * Math.pow(2, Math.min(10, resets | 0));
+export const hyperResetCost = (resets) => 10000 * (1 << Math.max(0, Math.min(10, resets | 0))); // whole numbers: the same in every browser
 
 /** "+25% crit chance" */
 export const hyperText = (k, n) => `+${HYPER[k].per(n)}${HYPER[k].unit}`;

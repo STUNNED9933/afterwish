@@ -1,4 +1,5 @@
-// THE PLAN FOR ONE CONVERSION. NOT USED BY THE GAME: nothing imports this but tools/convert-dryrun.mjs and its test.
+// THE CONVERSION TO LEVEL 200. (level 200, as built) The World runs it on every save it loads that is not yet marked
+// `v200` (makePlayer). It ships only once Ko Ko has read the dry run's report (tools/convert/dryrun.mjs).
 //
 // Ko Ko, 12 December 2026: "this way we can remove world tiers. I also don't like the rebirth system to be honest";
 // asked how, he chose: raise the level cap, convert existing characters, do not wait for the playtest. The redesign
@@ -36,6 +37,7 @@ export function levelAfter(save) {
   const byWish = Math.floor(wish / WISH_PER_LEVEL), up = Math.min(100, Math.max(beyond, byWish));
   // Wishborne levels that did not make a whole level are a share of the next level's bar
   const carry = up === byWish && up < 100 ? (wish % WISH_PER_LEVEL) / WISH_PER_LEVEL : 0;
+  if (level > 100 + up) return { level: Math.min(CAP_200, level), from: 'unchanged', beyond, wish, carry: 0 }; // never lower
   return { level: 100 + up, from: up === 0 ? 'unchanged' : beyond >= byWish ? 'beyond' : 'wishborne', beyond, wish, carry };
 }
 
@@ -101,21 +103,29 @@ export function convert200(save) {
     memories.push({ slot, rarity: it.rarity, essence: e });
   }
   const bagKept = 4 * (rb.perks.pockets || 0);
+  // (level 200, as built) the game still keeps a record of what lasts (Act III, the Depths opened, story gifts, Echo
+  // Essence, memories, the Primordials beaten) in `rebirth`: it stays, with rebirth's own parts emptied. Hyper Stat
+  // points come from the level itself, so the old Wish points are not re-spread (`spread` is kept for the report).
+  // Ember from rebirths goes (it follows level now); Kindling, earned in the Deep, stays
+  const record = Object.assign({}, rb, { perks: {}, marks: 0, ember: 0, ng: 0, essence: rb.essence + refund });
   const after = Object.assign({}, before, {
+    v200: true, // converted: never again
     level: L.level,
     expShare: L.carry || undefined, // how far along the next level's bar (the new curve decides the EXP)
-    statPoints: points ? spread : undefined, // one a level above 100
     equipped,
     bagLegacy: bagKept || undefined,
     lives: rb.n || undefined, // how many times it was reborn: a title, nothing more
     essence: rb.essence + refund || undefined, // Echo Essence stays a currency (rerolls)
     deepOpen: rb.deepMax || undefined, // every Depth already opened stays open
-    kindling: Object.keys(rb.kindling).length ? rb.kindling : undefined,
     act3: Object.keys(rb.act3).length ? rb.act3 : undefined,
     legacy: legacy.rank ? { starborn: legacy.rank, sand: legacy.sand, wards: legacy.wards, favours: legacy.favours } : undefined,
     misc: Object.assign({}, before.misc, legacy.rank ? { sand: int(before.misc && before.misc.sand) + legacy.sand, ward: int(before.misc && before.misc.ward) + legacy.wards } : null),
   });
-  for (const k of ['rebirth', 'wish', 'wishExp', 'wishPts', 'wishStats', 'wishBank', 'beyond', 'beyondExp', 'beyondPts', 'beyondShards', 'acctRebirths', 'headStart']) delete after[k];
+  for (const k of ['wish', 'wishExp', 'wishPts', 'wishStats', 'wishBank', 'beyond', 'beyondExp', 'acctRebirths', 'headStart']) delete after[k];
+  after.rebirth = record;
+  // at 100 the EXP went to Beyond or Wishborne: the share of the next bar is in expShare, priced by the new curve when
+  // the World loads it. Below 100 nothing changes: the EXP stays as it was saved (the World's own pace marks turn it over)
+  if (int(before.level) >= 100) after.exp = 0;
   const receipt = {
     cls: before.cls || null,
     level: { was: int(before.level) || 1, beyond: L.beyond, wishborne: L.wish, becomes: L.level, from: L.from, carry: Math.round((L.carry || 0) * 100) },
@@ -157,4 +167,25 @@ export function previewToday(save) {
   today.wishStats = stats;
   today.wishPts = 0;
   return { today, receipt };
+}
+
+/**
+ * (level 200, as built) What the World runs on a save it loads: convert200, written back onto the same save (its gear,
+ * bag and the rest keep their identity: only the fields the conversion changes are set, and the ones it drops are
+ * deleted). A save already marked `v200` is left alone. Returns the receipt, or null when there was nothing to do.
+ */
+/** What convert200 sets on a save, and what it takes away. */
+const SET = ['v200', 'level', 'expShare', 'exp', 'bagLegacy', 'lives', 'essence', 'deepOpen', 'act3', 'legacy', 'misc', 'rebirth'];
+const DROPPED = ['statPoints', 'wish', 'wishExp', 'wishPts', 'wishStats', 'wishBank', 'beyond', 'beyondExp', 'acctRebirths', 'headStart'];
+export function convertSave(save) {
+  if (!save || typeof save !== 'object' || save.v200) return null;
+  const { after, receipt } = convert200(save);
+  for (const k of DROPPED) delete save[k];
+  for (const k of SET) {
+    if (after[k] === undefined) delete save[k];
+    else save[k] = after[k];
+  }
+  // gear: only what the Legacy raised changes, on the very pieces
+  if (receipt.legacy) for (const r of receipt.legacy.gearRaised) if (save.equipped && save.equipped[r.slot]) save.equipped[r.slot].plus = LEGACY.plus;
+  return receipt;
 }

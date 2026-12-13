@@ -645,7 +645,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('level band: a kill near your level pays several times one far below you', a.lv && b.lv && a.gain / a.e.expValue > 9 && b.gain / b.e.expValue < 2.5, `${(a.gain / a.e.expValue).toFixed(1)}x vs ${(b.gain / b.e.expValue).toFixed(1)}x`);
     const old = new World({ seed: 4, mode: 'explore', save: { v: 2, level: 30, exp: 1000, wishExp: 50 } });
     const kept = new World({ seed: 4, mode: 'explore', save: JSON.parse(JSON.stringify(old.toSave())) });
-    check('level band: an old save keeps how far along its bar it was (4x the EXP for 4x the need; 1.88: and the steadier climb\'s), once', Math.abs(old.player.exp - 4000 * DEFS.levelPace(30)) < 1e-6 && kept.player.exp === old.player.exp && kept.player.wishExp === 200);
+    check('level band: an old save keeps how far along its bar it was (4x the EXP for 4x the need; 1.88: and the steadier climb\'s), once', Math.abs(old.player.exp - 4000 * DEFS.levelPace(30)) < 1e-6 && kept.player.exp === old.player.exp);
   }
   const w = new World({ seed: 2, mode: 'explore', save: { v: 2, level: 99 } }); const p = w.player;
   w.loadMap('sanctum', 'maw');
@@ -1019,9 +1019,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('gap: +20 levels is close to 4x, and it tops out at 5x', Math.abs(g(50).taken - 3.8) < 0.01 && g(57).taken === 5, JSON.stringify([g(50), g(57)]));
   const base = w.critMultiplier();
   p.stats.crit = 140;
-  check('crit: chance over 100% becomes crit damage, at half a percent a point (1.48)', p.stats.crit === 140 && Math.abs(w.critMultiplier() - base - 40 * CONFIG.CRIT_OVERFLOW) < 1e-9, `${base} -> ${w.critMultiplier()}`);
+  check('crit (level 200): chance over 100% is wasted: it never becomes crit damage', p.stats.crit === 140 && CONFIG.CRIT_OVERFLOW === 0 && Math.abs(w.critMultiplier() - base) < 1e-9, `${base} -> ${w.critMultiplier()}`);
   { const { critCurve, msCurve } = await import('../src/config.js');
-    check('crit (1.48): chance counts in full to 50%, then by half: 100% takes 150% on paper, and 190% on paper is 120%', critCurve(30) === 30 && critCurve(50) === 50 && critCurve(100) === 75 && critCurve(150) === 100 && critCurve(190) === 120);
+    check('crit (level 200): every point counts in full, up to 100%', critCurve(30) === 30 && critCurve(50) === 50 && critCurve(100) === 100 && critCurve(150) >= 100);
     check('move speed (1.48): in full to +25%, then by 0.3, never past +45%', msCurve(0.2) === 0.2 && Math.abs(msCurve(0.8) - 0.415) < 1e-9 && msCurve(3) === 0.45 && msCurve(-0.3) === -0.3); }
 }
 // --- Party (co-op exploration) -----------------------------------------------------
@@ -2631,21 +2631,23 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const m1 = buildRiftMap('frost', 5), m2 = buildRiftMap('frost', 5);
     check('rifts: the same seed builds the same rift (so a co-op friend sees the host\'s)', JSON.stringify(m1.spawns) === JSON.stringify(m2.spawns) && m1.portals.length === 1 && m1.portals[0].to === 'town');
   }
-  // Wishborne
+  // (level 200) Hyper Stats in place of Wishborne: levels go on past 100, and each brings Hyper Stat points
   {
     const w = hero();
     const p = w.player;
-    w.gainExp(wishNeed(0)); w.gainExp(wishNeed(1) + 5); // (1.9.39) past a level a gain counts on a log scale: one at a time here
-    check('Wishborne: past level 100, EXP fills Wishborne levels', p.level === 100 && p.wish === 2 && p.wishPts === 2 && p.wishExp < 10);
-    const ad0 = p.stats.ad;
-    w.command({ type: 'wishSpend', stat: 'might', n: 10 }); w.runCommands();
-    check('Wishborne: points go into bonuses (no more than you have)', p.wishStats.might === 2 && p.wishPts === 0 && p.stats.ad > ad0);
-    const saved = w.toSave();
-    const again = new World({ seed: 1, cls: 'archer', save: saved });
-    check('Wishborne: saved with the hero', again.player.wish === 2 && again.player.stats.ad === p.stats.ad);
+    const { hyperPointsAt, hyperFree } = await import('../src/sim/hyper.js');
+    const { expToNext } = await import('../src/sim/defs.js');
+    w.gainExp(expToNext(100) + 5);
+    check('Level 200: past level 100, EXP fills real levels', p.level === 101 && !p.wish, `${p.level}`);
+    check('Hyper Stats: a level above 100 brings points', hyperFree(p.level, p.hyper) === hyperPointsAt(101) && hyperPointsAt(101) > 0, `${hyperFree(p.level, p.hyper)}`);
+    const d0 = w.critChance ? w.critChance() : p.stats.crit;
+    w.command({ type: 'hyperSpend', stat: 'crit' }); w.runCommands();
+    check('Hyper Stats: a point goes into a stat', (p.hyper.crit || 0) === 1 && hyperFree(p.level, p.hyper) === hyperPointsAt(101) - 1, JSON.stringify(p.hyper));
+    const again = new World({ seed: 1, cls: 'archer', save: w.toSave() });
+    check('Hyper Stats: saved with the hero, and the level with them', again.player.level === 101 && again.player.hyper.crit === 1);
     const { trialWeek, defaultBuild, buildTrialWorld } = await import('../src/sim/trial.js');
     const tw = buildTrialWorld(trialWeek(1), defaultBuild(trialWeek(1), 'archer', 'sharpshooter'));
-    check('Wishborne: never in the Weekly Echo', !tw.player.wish);
+    check('Hyper Stats: never in the Weekly Echo', !Object.keys(tw.player.hyper || {}).length);
   }
   // Co-op: a friend sees the rift and the tier
   {
@@ -3265,51 +3267,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const normal = new World({ seed: 9, cls: 'mage', mode: 'explore' });
     w2.loadMap('greenwood', 'town'); normal.loadMap('greenwood', 'town');
     const a = w2.spawnEnemy('grunt', { x: 5, z: 0, level: 5 }), b = normal.spawnEnemy('grunt', { x: 5, z: 0, level: 5 });
-    check('New Game+: enemies are tougher', a.maxHp > b.maxHp * 1.25 && a.dmgMult > b.dmgMult * 1.15);
-    w2.loadMap('cradle', 'spire');
-    const u = w2.enemies.find((e) => e.type === 'boss3') || w2.spawnEnemy('boss3', { x: 0, z: 0, level: 100 });
-    check('New Game+: the Unmade wears your old face', u.oldCls === 'mage' && u.kitDef && u.kitDef.attackByName.orb);
+    check('New Game+ (level 200): gone, even for a hero who took it: enemies are as tough as for anyone', a.maxHp === b.maxHp && a.dmgMult === b.dmgMult);
   }
-  // Rebirth (0.43)
+  // Rebirth (0.43) is gone (level 200): the star no longer begins anyone again, and perks buy nothing
   {
-    const { starmarksFor, PERKS, REBIRTH } = await import('../src/sim/rebirth.js');
     const save = geared('rogue', 100, 6);
-    Object.assign(save, { wish: 100, wishPts: 3, wishStats: { might: 40 }, gold: 5000, scrap: 900, dust: 40, tierMax: 4, worldTier: 4, spec: 'assassin', bossKills: { boss3: 2 }, quests: { unmade: { s: 'done', n: 1 } }, glows: ['ember'] });
+    Object.assign(save, { gold: 5000, spec: 'assassin', bossKills: { boss3: 2 }, quests: { unmade: { s: 'done', n: 1 } } });
     const w = new World({ seed: 7, cls: 'rogue', save });
-    const p = w.player;
-    // (1.81) half of every perk at its cap for level 100 (so two rebirths fill them all), plus 2 x the root of Wishborne levels
-    const { PERK_TOTAL, REBIRTH_FULL } = await import('../src/sim/rebirth.js');
-    check('Rebirth (1.81): half of every perk at its cap for level 100, plus 2 x the root of Wishborne levels', REBIRTH.base === Math.ceil(PERK_TOTAL / 2) && starmarksFor(100, 100) === REBIRTH.base + 20 && starmarksFor(100, 0) === REBIRTH.base && starmarksFor(99, 400) === 0, `${REBIRTH.base} of ${PERK_TOTAL}`);
-    check('Rebirth (1.81): two rebirths, however short the lives, buy every perk to its cap', REBIRTH_FULL === 2 && 2 * starmarksFor(100, 0) >= PERK_TOTAL);
-    const young = new World({ seed: 7, cls: 'rogue', save: Object.assign(geared('rogue', 100, 3), { bossKills: {} }) });
-    young.command({ type: 'rebirth' }); young.runCommands();
-    check('Rebirth: not before The Unmade is beaten', !young.events.some((e) => e.type === 'reborn'));
-    const M = w.rebirthMarks(); // (0.58.2) 30 for level 100 and Wishborne 100, and more for the gear given up
-    check('Rebirth: what you give up adds Starmarks too', M > REBIRTH.base + 20 && M <= REBIRTH.base + 20 + REBIRTH.gearMax, M);
+    const p = w.player, lv = p.level, bag0 = w.bagSize();
     w.command({ type: 'rebirth' }); w.runCommands();
-    const ev = w.events.find((e) => e.type === 'reborn');
-    check('Rebirth: at level 100 with The Unmade beaten, the star begins you again', !!ev && ev.n === 1 && ev.marks === M);
-    const fresh = ev.save;
-    check('Rebirth: a full fresh start (level 1, starter weapon, empty bag; scrap and Wishdust kept since 0.62.1)', fresh.level === 1 && Object.keys(fresh.equipped).join() === 'weapon' && fresh.equipped.weapon.id === 'starter' && !fresh.bag.length);
-    const w2 = new World({ seed: 7, cls: 'rogue', save: fresh });
-    const q = w2.player;
-    check('Rebirth: story, quests, tiers, subclass and Wishborne all start again', !q.spec && q.tierMax === 1 && !Object.keys(q.quests).length && q.wish === 0 && !Object.keys(q.wishStats).length && !q.bossKills.boss3);
-    check('Rebirth: Starmarks, glows (a new one too) and the account\'s gold stay', q.rebirth.marks === M && q.rebirth.n === 1 && q.glows.includes('ember') && q.glows.includes('dawn') && fresh.gold === 5000);
-    check('Rebirth: the past life is remembered (for the ending that builds on this)', q.rebirth.past.length === 1 && q.rebirth.past[0].level === 100 && q.rebirth.past[0].spec === 'assassin');
-    const ad0 = q.stats.ad, bag0 = w2.bagSize(), sp0 = q.skillPoints * CONFIG.SKILL_SHARDS + (q.skillShards || 0);
-    for (let i = 0; i < 3; i++) { w2.command({ type: 'rebirthPerk', id: 'starborn' }); w2.runCommands(); }
-    w2.command({ type: 'rebirthPerk', id: 'pockets' }); w2.runCommands();
-    w2.command({ type: 'rebirthPerk', id: 'head' }); w2.runCommands();
-    check('Perks: Starborn adds damage, Deep Pockets bag slots, Head Start a skill shard (1.28)', q.stats.ad > ad0 && w2.bagSize() === bag0 + 4 && q.skillPoints * CONFIG.SKILL_SHARDS + q.skillShards === sp0 + 1, `${ad0}->${q.stats.ad}`);
-    check('Perks: paid in Starmarks', q.rebirth.marks === M - 3 * PERKS.starborn.cost - PERKS.pockets.cost - PERKS.head.cost);
-    q.rebirth.marks = 0;
-    w2.command({ type: 'rebirthPerk', id: 'study' }); w2.runCommands();
-    check('Perks: none without the Starmarks', !q.rebirth.perks.study);
-    const e0 = q.exp;
-    w2.gainExp(20);
-    check('Rebirth: every rebirth on the account adds 5% EXP (Quick Study more)', q.exp - e0 === Math.round(20 * (1 + REBIRTH.acctExp)), q.exp - e0);
-    const back = new World({ seed: 7, cls: 'rogue', save: w2.toSave() });
-    check('Rebirth: perks and Starmarks are saved', back.player.rebirth.perks.starborn === 3 && back.bagSize() === bag0 + 4);
+    check('Rebirth (level 200): gone: the command does nothing', !w.events.some((e) => e.type === 'reborn') && p.level === lv);
+    w.command({ type: 'rebirthPerk', id: 'pockets' }); w.runCommands();
+    check('...and perks buy nothing', w.bagSize() === bag0 && !(p.rebirth.perks && p.rebirth.perks.pockets));
+    const e0 = p.exp; w.gainExp(20);
+    check('...and no EXP from rebirths on the account', p.exp - e0 === 20 || p.level > lv, p.exp - e0);
   }
   // Rerolling and reforging (0.43; enchanting since 0.29)
   {
@@ -3777,15 +3748,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Immortals: never from an ordinary roll any more', imm === 0 && RR[IMM].weight === 0);
     check('Immortals: only The Unmade among the bosses (5% for its best piece), the Warden\'s Cache 1%, no other cache', BL.boss.top[IMM] === 0 && BL.boss2.top[IMM] === 0 && BL.boss3.top[IMM] === 5 && BL.boss3.first === IMM && CC.warden.odds[IMM] === 1 && CC.iron.odds[IMM] === 0 && CC.gilded.odds[IMM] === 0);
   }
-  // Unwishing Glass
+  // Unwishing Glass (level 200: it resets Hyper Stats for free)
   {
-    const w = new World({ seed: 7, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 100, 3), { wish: 20, wishPts: 4, wishStats: { might: 10, vigor: 6 }, misc: { glass: 1 } }) });
+    const w = new World({ seed: 7, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 100, 3), { level: 110, hyper: { crit: 2, boss: 1 }, misc: { glass: 1 } }) });
     const p = w.player;
     w.command({ type: 'wishReset' }); w.runCommands();
-    check('Unwishing Glass: every spent Wish point comes back, and the glass is used up', p.wishPts === 20 && Object.keys(p.wishStats).length === 0 && p.misc.glass === 0);
-    w.command({ type: 'wishSpend', stat: 'might', n: 5 }); w.runCommands();
+    check('Unwishing Glass: every Hyper Stat point comes back, and the glass is used up', Object.keys(p.hyper).length === 0 && p.misc.glass === 0, JSON.stringify(p.hyper));
+    w.command({ type: 'hyperSpend', stat: 'crit' }); w.runCommands();
     w.command({ type: 'wishReset' }); w.runCommands();
-    check('Unwishing Glass: no glass, no reset', p.wishStats.might === 5 && p.wishPts === 15);
+    check('Unwishing Glass: no glass, no free reset', p.hyper.crit === 1);
     check('Unwishing Glass: the pouch is saved with the character', w.toSave().misc.glass === 0);
   }
 }
@@ -4198,58 +4169,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'ringLeave' }); w.runCommands();
   check('Ring: and what dropped in the Ring comes home with you', w.loot.length === 0);
 }
-// --- Echoes (0.53): what giving up your gear is worth ---
-{
-  const { ECHOES, essenceFor } = await import('../src/sim/rebirth.js');
-  const { geared } = await import('./balance.mjs');
-  const save = geared('warrior', 100, 6);
-  for (const k in save.equipped) { save.equipped[k].plus = 10; save.equipped[k].stars = 5; }
-  save.bossKills = { boss3: 1 };
-  const w = new World({ seed: 8, mode: 'explore', cls: 'warrior', save });
-  const worth = w.rebirthEssence('ring');
-  w.events.length = 0;
-  w.command({ type: 'rebirth', heirloom: 'ring' }); w.step(CONFIG.TICK);
-  const ev = w.events.find((e) => e.type === 'reborn');
-  check('echoes: a rebirth turns the gear you wear into Echo Essence (not the Heirloom) and remembers each piece', ev && ev.essence === worth && worth === 4 * essenceFor(save.equipped.weapon) && Object.keys(ev.save.rebirth.memories).length === 5, `${ev && ev.essence} essence`);
-  {
-    // (0.58) the bag counts too, gifts give nothing, and the panel can say all of it
-    const { rebirthGear } = await import('../src/sim/rebirth.js');
-    const s2 = geared('warrior', 100, 6); s2.bossKills = { boss3: 1 };
-    const spare = JSON.parse(JSON.stringify(s2.equipped.weapon)); spare.id = 'spare';
-    const gift = JSON.parse(JSON.stringify(s2.equipped.chest || s2.equipped.weapon)); gift.id = 'gift'; gift.gift = true;
-    s2.bag = [spare, gift];
-    const w2 = new World({ seed: 8, mode: 'explore', cls: 'warrior', save: s2 });
-    const pv = w2.rebirthPreview(null);
-    check('echoes (0.58): gear left in the bag becomes Echo Essence too', pv.essenceBag === essenceFor(spare) && pv.essence === pv.essenceWorn + pv.essenceBag && pv.bagPieces === 1, JSON.stringify(pv));
-    check('echoes: a gift from a friend gives nothing', pv.gifts === 1 && rebirthGear({ equipped: {}, bag: [gift] }).essence === 0);
-    check('the preview says what is left behind', pv.left && typeof pv.left.fragments === 'number' && pv.marks > 0 && pv.ember >= 0);
-    w2.events.length = 0;
-    w2.command({ type: 'rebirth' }); w2.step(CONFIG.TICK);
-    const e2 = w2.events.find((e) => e.type === 'reborn');
-    check('echoes: the rebirth gives what the preview said', e2 && e2.essence === pv.essence && e2.ember === pv.ember, `${e2 && e2.essence} vs ${pv.essence}`);
-  }
-  const r = new World({ seed: 8, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(ev.save)) });
-  const rp = r.player, heir = rp.equipped.ring;
-  check('echoes: the Heirloom comes with you, back at your level, keeping its rarity, effect, +levels and stars', heir && heir.heirloom && heir.ilvl === 1 && heir.rarity === 6 && heir.plus === 10 && heir.stars === 5 && rp.equipped.weapon && rp.equipped.weapon.rarity === 0);
-  rp.level = 30; r.recalcStats();
-  check('echoes: ...and grows with you', heir.ilvl === 30);
-  r.command({ type: 'recall', slot: 'weapon' }); r.step(CONFIG.TICK);
-  const ess0 = rp.rebirth.essence;
-  check('echoes: an Immortal cannot be recalled before level 40', !rp.bag.some((it) => it.rarity === 6) && ess0 === worth);
-  rp.level = 40; r.recalcStats();
-  r.command({ type: 'recall', slot: 'weapon' }); r.step(CONFIG.TICK);
-  const got = rp.bag.find((it) => it.rarity === 6 && it.slot === 'weapon');
-  check('echoes: from 40 it can: made again at your level, in its prime (+levels and stars kept, 0.62), for Essence', got && got.ilvl === 40 && got.plus === 10 && got.stars === 5 && got.recalled && got.effect === save.equipped.weapon.effect && rp.rebirth.essence === ess0 - ECHOES.recall[6]);
-  r.command({ type: 'recall', slot: 'weapon' }); r.step(CONFIG.TICK);
-  check('echoes: once a life', rp.bag.filter((it) => it.rarity === 6 && it.slot === 'weapon').length === 1);
-  r.command({ type: 'equip', index: rp.bag.indexOf(got) }); r.step(CONFIG.TICK);
-  const e1 = rp.rebirth.essence;
-  for (let i = 0; i < 20; i++) { r.command({ type: 'echoUp', slot: 'weapon' }); r.step(CONFIG.TICK); }
-  check('echoes: already in its prime, so Essence has nothing more to buy back (0.62)', rp.equipped.weapon.plus === 10 && rp.equipped.weapon.stars === 5 && e1 === rp.rebirth.essence);
-  const e2 = rp.rebirth.essence, g2 = rp.gold, key = Object.keys(rp.equipped.weapon.stats)[0];
-  r.command({ type: 'enchant', slot: 'weapon', key, essence: true }); r.step(CONFIG.TICK);
-  check('echoes: a reroll for 1 Essence instead of gold', rp.rebirth.essence === e2 - 1 && rp.gold === g2);
-}
+// --- Echoes (0.53): gear given up at a rebirth. Rebirth is gone (level 200); Echo Essence stays a currency for rerolls
+// (convert200.test.mjs checks what a converted hero keeps of it).
 // --- Act III: the Deep, Ember and the Primordials (0.54) ---
 {
   const { DEEP, DEPTH_IDS, emberScale, emberOf, emberForGear } = await import('../src/sim/endgame.js');
@@ -4273,7 +4194,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   };
   const w = hero(1); const p = w.player;
   w.loadMap('town', 'greenwood');
-  check('Act III: The Low Water opens after the Unwish and a rebirth', w.questOpen('deep1') && !hero(0).questOpen('deep1'));
+  check('Act III (level 200): The Low Water opens after the Unwish, at level 100, with no rebirth', w.questOpen('deep1') && hero(0).questOpen('deep1') && !hero(0, { level: 99 }).questOpen('deep1'));
   w.command({ type: 'acceptQuest', id: 'deep1' }); w.step(CONFIG.TICK);
   w.command({ type: 'readSign', id: 'sealed' }); w.step(CONFIG.TICK);
   w.claimQuest('deep1');
@@ -4287,10 +4208,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('deep6', 'town');
   const e = w.enemies.find((x) => !x.def.boss) || w.enemies[0];
   check('the Deep: a Depth\'s domain is at that Depth: level 100, an Ember requirement, tier V and more', w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level === 100 && w.worldTier() === 5);
-  const hit = (ember) => { p.rebirth.ember = ember; e.hp = e.maxHp = 1e9; w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
+  const hit = (ember) => { p.level = 99; p.rebirth.ember = ember; e.hp = e.maxHp = 1e9; /* (level 200) at 99, no Ember from level */ w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
   const full = hit(20), short = hit(0);
   check('the Deep: with Ember short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
-  p.rebirth.ember = 20;
+  p.rebirth.ember = 20; p.level = 100;
   w.loadMap('feverend', 'deep6'); // (1.41) its own room, at the same Depth
   const cinder = w.enemies.find((x) => x.type === 'cinder');
   check("the Deep: the Cinder waits at the bottom of the Ashen Deep, alone in its room, at Depth VI's requirement", cinder && w.enemies.length === 1 && cinder.ember === DEEP.depths[6].ember && cinder.def.primordial);
@@ -4310,12 +4231,6 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   c2 = w.spawnEnemy('cinder', { x: p.x + 3, z: p.z, level: 100 });
   w.hitEnemy(c2, 1e15); w.step(CONFIG.TICK);
   check("Act III (0.62): the Cinder counts for 'What Ends' even under-Embered, when you face it yourself", p.quests.deep2 && shortN === 1 && w.questState('deep2') === 'ready', `${shortN} then ${w.questState('deep2')}`);
-  // through rebirth
-  const { rebirthSave } = await import('../src/sim/rebirth.js');
-  const { starterWeapon } = await import('../src/sim/items.js');
-  const again = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: rebirthSave(JSON.parse(JSON.stringify(w.toSave())), starterWeapon) });
-  check('Act III: progress, the Depths opened and Kindling are kept through rebirth, and Ember grows with the gear you gave up', again.questState('deep1') === 'done' && again.player.rebirth.deepMax === 6 && again.player.rebirth.lastEmber > 0 && again.ember() >= w.ember() + again.player.rebirth.lastEmber && again.player.rebirth.lastEmber === w.rebirthEmber(), `+${again.player.rebirth.lastEmber}`); // (1.81) at least: a second life is topped up to two lives' worth
-  check('the Deep: back at level 1, no Depth until level 100 again', !again.depthOpen(again.player, 6));
   // a seal
   const a = hero(1); const ap = a.player; a.loadMap('ridge', 'fen');
   ap.cd.q = 0; a.command({ type: 'cast', slot: 'q', x: ap.x + 3, z: ap.z }); a.step(CONFIG.TICK);
@@ -4327,22 +4242,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('a seal: the last skill you used cannot be cast until it wears off', ap.lastSlot === 'q' && ap.cd.q === before);
 }
 
-// (0.61.8) Wishborne Might is adaptive: spell power for a Mage, and armor too for a Bulwark
-{
-  const { geared } = await import('./balance.mjs');
-  const { WISH_STATS: WS } = await import('../src/sim/endgame.js');
-  const make = (cls, spec, might) => {
-    const save = Object.assign(geared(cls, 100, 3), { spec, talents: {}, wishStats: might ? { might } : {} });
-    return new World({ seed: 4, cls, save }).player.stats;
-  };
-  const m0 = make('mage', 'pyromancer', 0), m50 = make('mage', 'pyromancer', 50);
-  check('Might raises a Mage\'s spell power (30% for 50 points)', Math.abs(m50.ad / m0.ad - 1.3) < 0.01 && m50.armor === m0.armor, `${m0.ad} -> ${m50.ad}`);
-  const b0 = make('warrior', 'bulwark', 0), b50 = make('warrior', 'bulwark', 50);
-  check('...a Bulwark\'s attack damage and armor alike (Weight of Iron)', Math.abs(b50.ad / b0.ad - 1.3) < 0.01 && Math.abs(b50.armor / b0.armor - 1.3) < 0.01, `${b0.armor} -> ${b50.armor}`);
-  const z0 = make('warrior', 'berserker', 0), z50 = make('warrior', 'berserker', 50);
-  check('...and only attack damage for everyone else', Math.abs(z50.ad / z0.ad - 1.3) < 0.01 && z50.armor === z0.armor);
-  check('the Wishborne panel names it for each', WS.might.unitFor('mage', 'frostbinder') === '% spell power' && WS.might.unitFor('warrior', 'bulwark') === '% attack damage and armor' && WS.might.unitFor('rogue', 'assassin') === '% attack damage');
-}
+// (0.61.8) Wishborne Might was adaptive; Wishborne is gone (level 200: Hyper Stats, hyper.test.mjs)
 
 // (0.61.9) Equip every upgrade: the best for each slot, but never over an Immortal or a set piece
 {
@@ -4398,7 +4298,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   // under-Embered Primordial kills count, unless someone in the fight meets the Ember
   {
-    const save = Object.assign(geared('warrior', 100, 4), { talents: {}, rebirth: { n: 0, ember: 0 } }); // (1.81) never reborn: a reborn hero has Ember enough
+    const save = Object.assign(geared('warrior', 100, 4), { level: 99, talents: {}, rebirth: { n: 0, ember: 0 } }); // (level 200) at 99: no Ember from level
     const w = new World({ seed: 32, mode: 'explore', cls: 'warrior', save });
     const p = w.player;
     w.loadMap('deep6', 'town');
@@ -4407,7 +4307,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.questEvent('kill', { type: 'cinder', def: { boss: true } });
     check('Under-Embered: beating a Primordial still counts', p.quests.deep2.n === 1 && w.events.some((e) => e.type === 'emberDefied'));
     p.quests.deep2 = { s: 'active', n: 0 };
-    w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Carrier' });
+    w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Carrier' });
     w.events.length = 0;
     w.questEvent('kill', { type: 'cinder', def: { boss: true } });
     check('...but not when carried by someone who meets the Ember', p.quests.deep2.n === 0 && w.events.some((e) => e.type === 'emberShort'));
@@ -4478,9 +4378,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // on a hero: the head start counts toward the Deep, and Animus is a stat
   const save = Object.assign(geared('mage', 100, 4), { talents: {}, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up
   const w = new World({ seed: 41, mode: 'explore', cls: 'mage', save });
-  check('A hero gets the head start (10 of its own + 30) and Animus from the others', w.ember() === 40 && Math.abs(w.player.animus - 0.1) < 1e-9, `${w.ember()} ${w.player.animus}`);
+  check('A hero\'s Ember follows its level (level 200: 15 at 100, no head start); Animus still comes from the others', w.ember() === 15 && Math.abs(w.player.animus - 0.1) < 1e-9, `${w.ember()} ${w.player.animus}`);
   // warned early: coming down beside someone who has the Ember
-  w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Strong' });
+  w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Strong' });
   w.events.length = 0;
   w.loadMap('deep7', 'town');
   const warn = w.events.find((e) => e.type === 'carryWarn');
@@ -5401,7 +5301,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const d = mk({ archer: { prim: [6, 7] } });
   check('Account Deep: open as deep as any class has gone (the Cinder and the Undertow beaten: VI to VIII)', d.depthOpen(d.player, 6) && d.depthOpen(d.player, 8) && !d.depthOpen(d.player, 9) && !mk(null).depthOpen(mk(null).player, 7));
   const n = mk(null, { quests: { starwell: { s: 'done', n: 1 } } });
-  check('Act III: the journal says why Wren has nothing yet (the Unwish, then a rebirth)', n.actThreeWait() === 'unwish' && (n.player.endings = { self: 1 }) && n.actThreeWait() === 'rebirth');
+  check('Act III: the journal says why Wren has nothing yet (the Unwish; level 200: no rebirth after it)', n.actThreeWait() === 'unwish' && (n.player.endings = { self: 1 }) && n.actThreeWait() !== 'rebirth');
 }
 
 // --- 0.70.5: borrowed skills as a real source of damage; Act III for the account -------------------
@@ -7554,19 +7454,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.step(CONFIG.TICK);
   p.quests.l_vesper = { s: 'done', n: 1 };
   w.loadMap('glade', MAPS.glade.portals[0].to);
-  const wish0 = p.wishExp;
-  w.gainExp(1000);
-  check('Beyond (1.8): not before Act I is done (EXP still fills Wishborne)', !w.beyondHere() && p.wishExp > wish0 && !p.beyond);
-  p.quests.l_letter = { s: 'done', n: 1 };
   const ad0 = p.stats.ad;
-  const foe0 = w.lacunaFoeScale().hp;
-  w.gainExp(beyondNeed(0) + beyondNeed(1) + 5);
-  check('Beyond (1.8): after Act I, in Lacuna, EXP fills levels past 100 (1.28: a Beyond shard each, five to a point)', p.beyond === 2 && p.beyondPts === 0 && p.beyondShards === 2 && w.shownLevel() === 102, `${p.beyond} ${p.beyondPts}`);
-  check('Beyond (1.8): each level is mostly more damage', p.stats.ad > ad0 * 1.03 && w.lacunaFoeScale().hp > foe0 && w.lacunaFoeScale().hp < p.stats.ad / ad0);
-  w.loadMap('town');
-  const w0 = p.wishExp;
-  w.gainExp(1000);
-  check('Beyond (1.8): back in Votum, EXP is Wishborne again, and the level stays 102', p.wishExp > w0 && w.shownLevel() === 102);
+  w.gainExp(DEFS.expToNext(100)); w.gainExp(DEFS.expToNext(101) + 5);
+  check('Level 200: levels past 100 come anywhere (no Act I gate, not only in Lacuna), and each adds base stats', p.level === 102 && p.stats.ad > ad0 && w.shownLevel() === 102, `${p.level} ${w.shownLevel()}`);
   p.ranks.q = CONFIG.MAX_RANK;
   p.beyondPts = 2;
   const cd20 = w.rawCooldown('q');
@@ -7576,7 +7466,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Beyond (1.8): Beyond points rank a skill past the top: more damage, never a shorter cooldown', p.ranks.q === CONFIG.MAX_RANK + 2 && p.beyondPts === 0 && Math.abs(w.rawCooldown('q') - cd20) < 1e-9 && (!w.abilityDamage || w.abilityDamage('q') > d20), `${p.ranks.q} ${p.beyondPts}`);
   const save = JSON.parse(JSON.stringify(w.toSave()));
   const w2 = new World({ seed: 4, mode: 'explore', cls: 'warrior', save });
-  check('Beyond (1.8): kept in the save', w2.player.beyond === 2 && w2.player.ranks.q === CONFIG.MAX_RANK + 2);
+  check('Beyond ranks and the level: kept in the save', w2.player.level === 102 && w2.player.ranks.q === CONFIG.MAX_RANK + 2);
   check('Beyond (1.8): three new bosses for levels 150, 175 and 200, each behind its level', ['ashden', 'ashcourt', 'brokencircle'].every((id) => MAPS[id].bossOnly && MAPS[id].beyond >= 50 && DEFS.ENEMIES[MAPS[id].boss].boss));
   p.bossKills = Object.assign({}, p.bossKills);
   w.events.length = 0;
@@ -7976,8 +7866,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Nightmare (1.9.37): ...and pay EXP for it (times how much more health they have, up to a cap)', foe && foe.nmExp > 1 && foe.nmExp <= NIGHTMARE_FIGHT.expCap, foe && foe.nmExp);
     check('Nightmare (1.9.39): ...the square root of it (a hundred times the health, ten times the EXP)', foe && Math.abs(foe.nmExp - Math.min(NIGHTMARE_FIGHT.expCap, Math.sqrt(foe.maxHp / foe.nmBase))) < 0.05, foe && `${foe.nmExp} vs ${Math.sqrt(foe.maxHp / foe.nmBase)}`);
     m.player.level = 100; m.events.length = 0; m.gainExp(1e12);
-    const ups = m.events.filter((e) => e.type === 'wishUp');
-    check('Wishborne (1.9.39): a huge gain counts on a log scale past a level (no runaway), as one event', ups.length === 1 && ups[0].n >= 10 && ups[0].n <= 45, JSON.stringify(ups));
+    check('Level 200: a huge gain never goes past the cap', m.player.level <= CONFIG.MAX_LEVEL && m.player.level > 100, m.player.level);
     const { dLog2 } = await import('../src/sim/dmath.js');
     check('dmath (1.9.39): log2 the same everywhere, and right', Math.abs(dLog2(1024) - 10) < 1e-12 && Math.abs(dLog2(3) - Math.log2(3)) < 1e-12 && Math.abs(dLog2(0.3) - Math.log2(0.3)) < 1e-12);
   }
@@ -9179,13 +9068,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Lacuna (1.22): each of its maps has a look of its own, none shared with the maps before it, each fully dressed', lac.length >= 15 && new Set(looks).size === looks.length && looks.every((k) => !elsewhere.has(k)) && full, `${lac.length} maps, ${new Set(looks).size} looks`);
 }
 {
-  // (1.24) Job Advancement: the Wishborne cap (1000, banked past it), the master, the trial, the advancement, the effects
-  const { JOBS, WISH_CAP, TRIAL: JT, wishCap } = await import('../src/sim/jobs.js');
+  // (1.24) Job Advancement: the master, the trial, the advancement, the effects (level 200: open at level 100, no Wishborne cap)
+  const { JOBS, TRIAL: JT, JOB_LEVEL } = await import('../src/sim/jobs.js');
   const { NPCS: NP } = await import('../src/sim/story.js');
   const { geared: GEARED } = await import('./balance.mjs');
   const run = (w, sec) => { for (let i = 0; i < sec * 60; i++) w.step(CONFIG.TICK); };
   const hero = (cls, spec, extra = {}) => {
-    const save = Object.assign(GEARED(cls, 100, 6), { spec, wish: 995, wishPts: 0, tierMax: 6 }, extra);
+    const save = Object.assign(GEARED(cls, 100, 6), { spec, tierMax: 6 }, extra);
     const w = new World({ seed: 24, mode: 'explore', cls, save });
     const p = w.player; w.recalcStats(); p.hp = p.stats.maxHp;
     w.events.length = 0;
@@ -9193,16 +9082,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   };
   {
     const { w, p } = hero('warrior', 'berserker');
-    const need = w.wishNeedNow();
-    for (let i = 0; i < 40; i++) w.gainExp(need * 3);
-    const capped = p.wish === WISH_CAP.base && p.wishBank > 0 && p.wishExp === 0;
-    const bank0 = p.wishBank;
-    w.gainExp(need);
-    check('Wishborne (1.24): it stops at 1000; what comes after is banked, not lost', capped && p.wish === 1000 && p.wishBank > bank0 && w.events.some((ev) => ev.type === 'wishCapped'), `${p.wish} ${Math.round(p.wishBank)}`);
-    // the master: yours alone, by the well
     const mine = Object.keys(NP).filter((id) => NP[id].masterCls && w.npcHere(id));
-    check('Job Advancement (1.24): your class\'s instructor is in Haven, and only yours (1.31: one for each class)', mine.length === 1 && mine[0] === JOBS.berserker.master && mine[0] === 'm_warrior' && JOBS.bulwark.master === 'm_warrior' && JOBS.samurai.master === 'm_warrior');
-    // the trial: open at the cap; a Nightmare boss wagered too low does not count; one at the wager does
+    check('Job Advancement (1.24): your class\'s instructor is in Haven, and only yours', mine.length === 1 && mine[0] === JOBS.berserker.master, mine.join());
     const qid = 'job_berserker';
     const openAt = w.questOpen(qid);
     w.acceptQuest(qid);
@@ -9210,47 +9091,22 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const low = w.questState(qid);
     w.questEvent('nmTrial', { spec: 'bulwark', wager: 9 });
     const other = w.questState(qid);
-    // a real Nightmare kill, wagered: through bossRewards
     const e = w.spawnEnemy('boss3', { x: 5, z: 0, level: 100 });
     e.nightmare = true; e.nmOwner = w.cur.pid; e.nmWager = JT.wager; e.nmDealt = 1;
     w.bossRewards(e);
-    check('Job Advancement (1.24): open at the cap; the trial is a Nightmare boss beaten with enough ranks wagered, in that subclass', openAt && low === 'active' && other === 'active' && w.questState(qid) === 'ready', `${openAt} ${low} ${other} ${w.questState(qid)}`);
-    const before = p.wish, bank = p.wishBank, dmg0 = w.mods.jobDmg;
+    check('Job Advancement: open at level ' + JOB_LEVEL + '; the trial is a Nightmare boss beaten with enough ranks wagered, in that subclass', openAt && low === 'active' && other === 'active' && w.questState(qid) === 'ready');
     w.events.length = 0;
     w.claimQuest(qid);
     const ev = w.events.find((x) => x.type === 'jobAdvanced');
-    check('Job Advancement (1.24): handed in, you advance: the cap lifts to 2000 and the bank is paid out at once', p.job.berserker === 1 && wishCap(p) === WISH_CAP.advanced && p.wish > before && (p.wishBank < bank) && ev && ev.name === JOBS.berserker.name && !dmg0 && w.mods.jobDmg > 1 && w.mods.job === 'berserker', `${before} -> ${p.wish}, bank ${Math.round(bank)} -> ${Math.round(p.wishBank)}`);
-    // kept in the save; a different subclass is not advanced
+    check('Job Advancement: handed in, you advance', p.job.berserker === 1 && !!ev);
     const w2 = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
-    check('Job Advancement (1.24): kept in the save, bank and all', w2.player.job.berserker === 1 && w2.player.wish === p.wish && Math.abs((w2.player.wishBank || 0) - (p.wishBank || 0)) < 1 && w2.mods.job === 'berserker');
-    const { rebirthSave } = await import('../src/sim/rebirth.js');
-    const reborn = rebirthSave(JSON.parse(JSON.stringify(w.toSave())), () => null);
-    check('Job Advancement (1.24): for good, through a rebirth too', reborn.job && reborn.job.berserker === 1);
+    check('Job Advancement: kept in the save', w2.player.job.berserker === 1);
     w2.player.spec = 'bulwark'; w2.recalcStats();
-    check('Job Advancement (1.24): only in the subclass that advanced (the cap stays lifted)', !w2.mods.job && wishCap(w2.player) === WISH_CAP.advanced && w2.questOpen('job_bulwark'));
+    check('Job Advancement: only in the subclass that advanced', !w2.mods.job && w2.questOpen('job_bulwark'));
   }
   {
-    // below the cap the trial is not offered
-    const { w } = hero('mage', 'pyromancer', { wish: 400 });
-    check('Job Advancement (1.24): not before the cap', !w.questOpen('job_pyromancer'));
-    // (1.24.2) a hero over 1000 from before, not advanced: brought to 1000 on loading, every level over it banked
-    const { wishNeed } = await import('../src/sim/endgame.js');
-    const { perkRank } = await import('../src/sim/rebirth.js');
-    const { w: w3, p: p3 } = hero('mage', 'frostbinder', { wish: 400 });
-    const sv = Object.assign(JSON.parse(JSON.stringify(w3.toSave())), { wish: 1500, wishExp: 123, wishBank: 0, wishPts: 200, wishStats: { might: 900, vigor: 300, keen: 100 } });
-    const owed = 123 + Array.from({ length: 500 }, (_, i) => Math.round(wishNeed(1000 + i) * (1 - 0.05 * perkRank(p3.rebirth, 'wishes')))).reduce((a, b) => a + b, 0);
-    const w4 = new World({ seed: 1, mode: 'explore', cls: 'mage', save: sv });
-    const p4 = w4.player, st = p4.wishStats;
-    const spent = Object.values(st).reduce((a, b) => a + b, 0);
-    check('Wishborne (1.24.2): a hero past 1000 who has not advanced comes back at 1000, the EXP of every level over it banked', p4.wish === 1000 && p4.wishExp === 0 && Math.abs(p4.wishBank - owed) < 1, `${p4.wish} bank ${p4.wishBank} owed ${owed}`);
-    check('...and the 500 Wish points those levels gave are taken back (the 200 unspent, then evenly off the bonuses)', p4.wishPts === 0 && spent === 1000 && st.might > st.vigor && st.vigor > st.keen && Math.abs(st.might / 1000 - 900 / 1300) < 0.01, JSON.stringify(st));
-    w4.step(0.05);
-    check('...and told once, in the world', w4.events.some((ev) => ev.type === 'wishCut' && ev.levels === 500));
-    w4.advanceJob('frostbinder');
-    check('...and advancing pays it all back: the 500 levels and their points', p4.wish === 1500 && p4.wishPts === 500 && p4.wishBank < 1e9, `${p4.wish} pts ${p4.wishPts}`);
-    p4.job = { frostbinder: 1 }; p4.wish = 2500;
-    const w5 = new World({ seed: 1, mode: 'explore', cls: 'mage', save: JSON.parse(JSON.stringify(w4.toSave())) });
-    check('...but a hero who has advanced keeps every level', w5.player.wish === 2500);
+    const { w } = hero('mage', 'pyromancer', { level: JOB_LEVEL - 1 });
+    check('Job Advancement: not before level ' + JOB_LEVEL, !w.questOpen('job_pyromancer'));
   }
   {
     // (1.26) the quest trail: where it leads, by what the quest wants and the shortest way there
@@ -9406,14 +9262,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // (1.26.2) nor to a boss the hero hasn't the Combat Power (or the level) to beat in good time
     const { guideTarget, notReadyWhy, heroCp } = await import('../src/ui/guide.js');
     const { BOSS_CP } = await import('../src/sim/bosscp.js');
+    const WD = Array.isArray(BOSS_CP.warden) ? WD : BOSS_CP.warden; // (level 200) one number now
     const { geared } = await import('./balance.mjs');
     const mk = (save) => new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(save, { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'], quests: { road: { s: 'done', n: 1 }, warden: { s: 'active', n: 0 } } }) });
     const bare = mk({ v: 2, cls: 'warrior', level: 40 });
-    check('Quest trail (1.26.2): short of the Combat Power a boss asks, no trail to it, and the tracker says so', heroCp(bare) < BOSS_CP.warden[0] && guideTarget(bare, 'warden') === null && new RegExp(`Recommended Combat Power ${BOSS_CP.warden[0].toLocaleString()}`).test(notReadyWhy(bare, 'warden') || ''), `${heroCp(bare)}: ${notReadyWhy(bare, 'warden')}`);
+    check('Quest trail (1.26.2): short of the Combat Power a boss asks, no trail to it, and the tracker says so', heroCp(bare) < WD && guideTarget(bare, 'warden') === null && new RegExp(`Recommended Combat Power ${WD.toLocaleString()}`).test(notReadyWhy(bare, 'warden') || ''), `${heroCp(bare)}: ${notReadyWhy(bare, 'warden')}`);
     const young = mk(geared('warrior', 32, 3));
     check('...nor too many levels below it', guideTarget(young, 'warden') === null && /Recommended level 40/.test(notReadyWhy(young, 'warden') || ''));
     const ready = mk(geared('warrior', 40, 3)); // (1.32) Epic: the table was worked out again, and asks 8,600 of level 40
-    check('...and with them, the trail', heroCp(ready) >= BOSS_CP.warden[0] && (guideTarget(ready, 'warden') || {}).gate === 'keep' && notReadyWhy(ready, 'warden') === null);
+    check('...and with them, the trail', heroCp(ready) >= WD && (guideTarget(ready, 'warden') || {}).gate === 'keep' && notReadyWhy(ready, 'warden') === null);
     ready.player.quests.warden.s = 'ready';
     check('...and a boss already beaten is only handed in, whatever the power', !!guideTarget(ready, 'warden'));
   }

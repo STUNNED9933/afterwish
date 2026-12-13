@@ -21,7 +21,7 @@ const CLASSES = ['warrior', 'archer', 'rogue', 'mage'];
 function late(cls, plus) {
   const s = geared(cls, 100, 6);
   for (const k in s.equipped) { s.equipped[k].plus = plus; s.equipped[k].stars = Math.round(plus / 2); }
-  s.wish = 120; s.wishPts = 0; s.wishStats = { might: 50, swift: 40, keen: 30 };
+  // (level 200) Wishborne is gone: the ladder's late heroes are plain level 100 (Hyper Stats come from levels past 100)
   return s;
 }
 function eternal(cls, lv) {
@@ -101,7 +101,8 @@ console.log('\nrungs (CP, DPS):', rungs.map(([c, d]) => `${c.toExponential(2)}:$
 const cpFor = (dps) => {
   const L = rungs.map(([c, d]) => [Math.log(c), Math.log(d)]), y = Math.log(dps);
   let i = L.findIndex((r) => r[1] >= y);
-  if (i <= 0) i = i === 0 ? 1 : L.length - 1;
+  if (i === 0) return rungs[0][0]; // (level 200) never below the ladder's first rung: no guessing past what was measured
+  if (i < 0) i = L.length - 1;
   const [x0, y0] = L[i - 1], [x1, y1] = L[i];
   return Math.exp(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
 };

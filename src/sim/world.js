@@ -28,6 +28,7 @@ import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1 } from './classskills.js'; // (1.5
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
+import { convertSave } from './convert200.js'; // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { RARITIES, relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
@@ -733,6 +734,9 @@ export class World {
   // Player
   // =========================================================================
   makePlayer(save) {
+    // (level 200) a save from before levels 101 to 200: converted once (sim/convert200.js): Wishborne and Beyond levels
+    // become real levels, rebirth's perks go, the Starborn Legacy is paid
+    if (save && typeof save === 'object' && !save.v200 && !this.trial) convertSave(save);
     const rv = rankSave(save); // (1.28) ranks and points, in fives (a save from before, turned over)
     const p = {
       id: 0,
@@ -743,7 +747,7 @@ export class World {
       facing: Math.PI / 2,
       radius: 0.6,
       level: save?.level ?? 1,
-      exp: (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1) * (save && !save.pace5 ? levelPace(save.level ?? 1, LEVEL_PACE_188) : 1) * (save && !save.pace6 ? levelPace(save.level ?? 1) / levelPace(save.level ?? 1, LEVEL_PACE_188) : 1), // (0.49) levels need 4x the EXP: keep how far along the bar you were; (1.88) and the steadier climb's
+      exp: save?.expShare > 0 ? Math.floor(save.expShare * expToNext(save.level ?? 1)) : (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1) * (save && !save.pace5 ? levelPace(save.level ?? 1, LEVEL_PACE_188) : 1) * (save && !save.pace6 ? levelPace(save.level ?? 1) / levelPace(save.level ?? 1, LEVEL_PACE_188) : 1), // (0.49) levels need 4x; (level 200) a converted save brings a share of its bar the EXP: keep how far along the bar you were; (1.88) and the steadier climb's
       hp: 1,
       stats: {},
       equipped: { weapon: null, helm: null, chest: null, boots: null, ring: null },
@@ -841,6 +845,8 @@ export class World {
       cachePity: Object.assign({}, save?.cachePity), // (1.28) openings since the last piece of each cache's floor
       struck: Math.max(0, Math.floor(Number(save?.struck) || 0)), struckDry: Math.max(0, Math.floor(Number(save?.struckDry) || 0)), // (1.32) Wishstruck finds, and kills since the last
       tester: !!save?.tester, // (1.86) played in the first playtest: its title
+      bagLegacy: Math.max(0, Math.floor(Number(save?.bagLegacy) || 0)), // (level 200) Deep Pockets' slots, kept
+      v200: true,
       beyondShards: rv.beyondShards, // ...and the next Beyond point
       beyond: 0, // (level 200) worked out from the level (recalcStats): the levels past 100. Was: (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
@@ -1351,6 +1357,7 @@ export class World {
       worldTier: p.worldTier,
       riftMax: p.riftMax,
       riftBest: p.riftBest,
+      v200: true, bagLegacy: p.bagLegacy || undefined, // (level 200)
       testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
       hyper: Object.assign({}, p.hyper || {}), // (level 200)
       hyperResets: p.hyperResets || 0,
@@ -6306,7 +6313,7 @@ export class World {
   // =========================================================================
   /** Gear-tab slots: 48 ((1.99) it was 24), more with Deep Pockets (Rebirth, 0.43), and eight for each Bag Expansion Token spent on it. */
   bagSize(p = this.player) {
-    return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets') + (p.bagPlus || 0);
+    return CONFIG.BAG_SIZE + (p.bagLegacy || 0) + (p.bagPlus || 0); // (level 200) Deep Pockets' slots kept as bagLegacy
   }
 
   /**
@@ -8027,7 +8034,9 @@ export class World {
     // (level 200) Ember came from rebirths, and rebirth is gone. Until the Deep is placed at levels 180 to 200 (stage 2 of
     // docs/design/level200-build.md) a hero's Ember follows their level: 15 at 100 (Depth VI), 50 at 125 (VII), 85 at
     // 150 (VIII), 120 at 175 (IX), 155 at 200 (X).
-    return p.level >= CONFIG.ENDGAME_LEVEL ? Math.round(15 + 1.4 * (p.level - CONFIG.ENDGAME_LEVEL)) : 0;
+    // On top: what the Deep itself gives (the Breath Below's gift, Kindling from each Depth), kept in the record.
+    const byLevel = p.level >= CONFIG.ENDGAME_LEVEL ? Math.round(15 + 1.4 * (p.level - CONFIG.ENDGAME_LEVEL)) : 0;
+    return byLevel + emberOf(p.rebirth);
   }
 
   /** (0.63) Mastery: the account's Primordials beaten class by class, Animus, the Ember head start. */

@@ -7,8 +7,8 @@ export const SLOT_NAMES = { weapon: 'Weapon', helm: 'Helm', chest: 'Armor', boot
 // growth: extra fraction per item level
 // weight: how much one point is worth when scoring an item (used for the upgrade arrow)
 export const STATS = {
-  ad: { label: 'Attack Damage', base: 6, growth: 0.17, weight: 3 },
-  sp: { label: 'Spell Power', base: 6, growth: 0.17, weight: 3 }, // only on staves; powers the Mage like Attack Damage
+  ad: { label: 'Attack Damage', base: 9, growth: 0.17, weight: 3 },
+  sp: { label: 'Spell Power', base: 9, growth: 0.17, weight: 3 }, // only on staves; powers the Mage like Attack Damage
   hp: { label: 'Health', base: 38, growth: 0.17, weight: 0.33 },
   armor: { label: 'Armor', base: 7, growth: 0.14, weight: 1.4 },
   as: { label: 'Attack Speed', base: 6, growth: 0.04, weight: 1.1, pct: true },

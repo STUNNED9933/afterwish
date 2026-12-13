@@ -1,0 +1,38 @@
+{
+  "id": "b_vaelmor",
+  "prompt": "Vaelmor the Unslept, a tall gaunt knight in dark blackened plate armour dented and scratched from endless battle, a torn midnight-blue cape, an open helm showing a hollow-cheeked pale face with wide sleepless eyes and dark rings under them, a long notched greatsword, faint candle-flame wisps around his shoulders, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+  "started": "2026-12-13T15:15:03.522Z",
+  "creditsBefore": 205,
+  "steps": {
+    "model": {
+      "task": "658a21a2-2f53-4d95-94df-faed70e7bd20",
+      "result": {
+        "task_id": "658a21a2-2f53-4d95-94df-faed70e7bd20",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_vaelmor/1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_vaelmor/1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/model.glb",
+        "preview": "out/models/b_vaelmor/1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/preview.png"
+      }
+    }
+  },
+  "error": "Command failed: tripo anim check 658a21a2-2f53-4d95-94df-faed70e7bd20 -o out/models/b_vaelmor/2-check --json --yes --no-open",
+  "creditsAfter": 175,
+  "creditsUsed": 30,
+  "finished": "2026-12-13T15:36:21.895Z",
+  "files": [
+    "1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/generated_image.jpeg",
+    "1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/model.glb",
+    "1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/preview.png",
+    "1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/rendered_image.webp",
+    "1-model/tripo-out/vaelmor-the-unslept-a-tall-gaunt-658a21a2/task.json",
+    "manifest.json"
+  ]
+}

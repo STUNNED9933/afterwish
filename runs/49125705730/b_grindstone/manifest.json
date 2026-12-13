@@ -1,0 +1,72 @@
+{
+  "id": "b_grindstone",
+  "prompt": "Old Grindstone, a huge broad-shouldered giant made of stacked quarry blocks and cut granite slabs bound with rusted iron bands, a great round millstone set into its chest turning slowly, glowing amber cracks between the stones, heavy block fists, moss and chisel marks on its shoulders, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+  "started": "2026-12-13T15:10:05.454Z",
+  "creditsBefore": 370,
+  "steps": {
+    "model": {
+      "task": "b450f0d6-f954-439e-8f36-8becaeff8143",
+      "result": {
+        "task_id": "b450f0d6-f954-439e-8f36-8becaeff8143",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_grindstone/1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_grindstone/1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/model.glb",
+        "preview": "out/models/b_grindstone/1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/preview.png"
+      }
+    },
+    "check": {
+      "task": "14e2f27e-0c5a-42b7-a771-e56cb3a05cde",
+      "result": {
+        "task_id": "14e2f27e-0c5a-42b7-a771-e56cb3a05cde",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_grindstone/2-check/tripo-out/rig-check-2-14e2f27e",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "7ae71ad2-c954-4d9b-bd83-43fdd7756c9d",
+      "rigType": "biped",
+      "result": {
+        "task_id": "7ae71ad2-c954-4d9b-bd83-43fdd7756c9d",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_grindstone/3-rig/tripo-out/rig-2-7ae71ad2",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_grindstone/3-rig/tripo-out/rig-2-7ae71ad2/model.glb",
+        "preview": "out/models/b_grindstone/3-rig/tripo-out/rig-2-7ae71ad2/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 315,
+  "creditsUsed": 55,
+  "finished": "2026-12-13T15:12:02.091Z",
+  "files": [
+    "1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/generated_image.jpeg",
+    "1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/model.glb",
+    "1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/preview.png",
+    "1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/rendered_image.webp",
+    "1-model/tripo-out/old-grindstone-a-huge-broad-shou-b450f0d6/task.json",
+    "2-check/tripo-out/rig-check-2-14e2f27e/task.json",
+    "3-rig/tripo-out/rig-2-7ae71ad2/model.glb",
+    "3-rig/tripo-out/rig-2-7ae71ad2/preview.png",
+    "3-rig/tripo-out/rig-2-7ae71ad2/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-7ae71ad2/task.json",
+    "manifest.json"
+  ]
+}

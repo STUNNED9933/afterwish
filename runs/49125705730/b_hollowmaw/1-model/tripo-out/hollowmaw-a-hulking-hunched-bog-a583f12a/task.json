@@ -1,0 +1,32 @@
+{
+  "task_id": "a583f12a-4f9e-4b78-8570-43a7c220acd5",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Hollowmaw, a hulking hunched bog giant covered in dark peat, reeds and hanging moss, its belly split open into a wide round toothed maw ringed with pale fangs, small glowing green eyes under a heavy brow, long arms dragging mud, a crown of bent reeds, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 12000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T15:12:02.937102Z",
+  "completed_at": "2026-12-13T15:13:23.560372Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

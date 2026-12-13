@@ -1,0 +1,32 @@
+{
+  "task_id": "724c01f3-5b03-45c3-9e8c-d23018c47bdc",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "The Lantern Matron, a tall gaunt ghostly woman in a long drowned sea-green dress heavy with seaweed and barnacles, her face hidden behind a veil of dripping water, an old brass ship's lantern with a cold blue-white flame hanging from a chain at her hip, pale translucent hands, loose wet hair floating as if underwater, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 12000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-13T15:08:09.434424Z",
+  "completed_at": "2026-12-13T15:09:15.211568Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

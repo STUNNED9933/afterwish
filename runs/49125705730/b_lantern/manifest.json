@@ -1,0 +1,72 @@
+{
+  "id": "b_lantern",
+  "prompt": "The Lantern Matron, a tall gaunt ghostly woman in a long drowned sea-green dress heavy with seaweed and barnacles, her face hidden behind a veil of dripping water, an old brass ship's lantern with a cold blue-white flame hanging from a chain at her hip, pale translucent hands, loose wet hair floating as if underwater, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+  "started": "2026-12-13T15:08:08.282Z",
+  "creditsBefore": 430,
+  "steps": {
+    "model": {
+      "task": "724c01f3-5b03-45c3-9e8c-d23018c47bdc",
+      "result": {
+        "task_id": "724c01f3-5b03-45c3-9e8c-d23018c47bdc",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_lantern/1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_lantern/1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/model.glb",
+        "preview": "out/models/b_lantern/1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/preview.png"
+      }
+    },
+    "check": {
+      "task": "aee8c3bf-9841-4b2e-9288-c1c7b6cf527d",
+      "result": {
+        "task_id": "aee8c3bf-9841-4b2e-9288-c1c7b6cf527d",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_lantern/2-check/tripo-out/rig-check-aee8c3bf",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "216a1f80-588e-4e14-884d-f8f5e21d7113",
+      "rigType": "biped",
+      "result": {
+        "task_id": "216a1f80-588e-4e14-884d-f8f5e21d7113",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_lantern/3-rig/tripo-out/rig-216a1f80",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_lantern/3-rig/tripo-out/rig-216a1f80/model.glb",
+        "preview": "out/models/b_lantern/3-rig/tripo-out/rig-216a1f80/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 370,
+  "creditsUsed": 60,
+  "finished": "2026-12-13T15:10:05.453Z",
+  "files": [
+    "1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/generated_image.jpeg",
+    "1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/model.glb",
+    "1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/preview.png",
+    "1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/rendered_image.webp",
+    "1-model/tripo-out/the-lantern-matron-a-tall-gaunt-724c01f3/task.json",
+    "2-check/tripo-out/rig-check-aee8c3bf/task.json",
+    "3-rig/tripo-out/rig-216a1f80/model.glb",
+    "3-rig/tripo-out/rig-216a1f80/preview.png",
+    "3-rig/tripo-out/rig-216a1f80/rendered_image.webp",
+    "3-rig/tripo-out/rig-216a1f80/task.json",
+    "manifest.json"
+  ]
+}

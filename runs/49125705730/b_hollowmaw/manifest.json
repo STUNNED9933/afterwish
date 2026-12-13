@@ -1,0 +1,72 @@
+{
+  "id": "b_hollowmaw",
+  "prompt": "Hollowmaw, a hulking hunched bog giant covered in dark peat, reeds and hanging moss, its belly split open into a wide round toothed maw ringed with pale fangs, small glowing green eyes under a heavy brow, long arms dragging mud, a crown of bent reeds, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+  "started": "2026-12-13T15:12:02.092Z",
+  "creditsBefore": 315,
+  "steps": {
+    "model": {
+      "task": "a583f12a-4f9e-4b78-8570-43a7c220acd5",
+      "result": {
+        "task_id": "a583f12a-4f9e-4b78-8570-43a7c220acd5",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_hollowmaw/1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_hollowmaw/1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/model.glb",
+        "preview": "out/models/b_hollowmaw/1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/preview.png"
+      }
+    },
+    "check": {
+      "task": "d8c0affb-8048-47d9-ab82-94d8e9b5ddaa",
+      "result": {
+        "task_id": "d8c0affb-8048-47d9-ab82-94d8e9b5ddaa",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_hollowmaw/2-check/tripo-out/rig-check-3-d8c0affb",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "b08ee6d8-d39a-4fa2-a7c5-77b9ea30a842",
+      "rigType": "biped",
+      "result": {
+        "task_id": "b08ee6d8-d39a-4fa2-a7c5-77b9ea30a842",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_hollowmaw/3-rig/tripo-out/rig-3-b08ee6d8",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_hollowmaw/3-rig/tripo-out/rig-3-b08ee6d8/model.glb",
+        "preview": "out/models/b_hollowmaw/3-rig/tripo-out/rig-3-b08ee6d8/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 260,
+  "creditsUsed": 55,
+  "finished": "2026-12-13T15:13:47.302Z",
+  "files": [
+    "1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/generated_image.jpeg",
+    "1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/model.glb",
+    "1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/preview.png",
+    "1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/rendered_image.webp",
+    "1-model/tripo-out/hollowmaw-a-hulking-hunched-bog-a583f12a/task.json",
+    "2-check/tripo-out/rig-check-3-d8c0affb/task.json",
+    "3-rig/tripo-out/rig-3-b08ee6d8/model.glb",
+    "3-rig/tripo-out/rig-3-b08ee6d8/preview.png",
+    "3-rig/tripo-out/rig-3-b08ee6d8/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-b08ee6d8/task.json",
+    "manifest.json"
+  ]
+}

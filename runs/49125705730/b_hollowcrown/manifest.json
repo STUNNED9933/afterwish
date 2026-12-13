@@ -1,0 +1,72 @@
+{
+  "id": "b_hollowcrown",
+  "prompt": "The Hollow Crown, a towering empty royal robe of heavy crimson and gold brocade with no body inside, a great floating golden crown with long spikes hovering where the head should be with a dim ember light inside it, long empty sleeves with golden gauntlets floating at their ends, a heavy ermine-trimmed mantle trailing on the ground, standing upright in T-pose, arms straight out to the sides, both legs straight and apart. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
+  "started": "2026-12-13T15:36:21.896Z",
+  "creditsBefore": 175,
+  "steps": {
+    "model": {
+      "task": "9ecb0472-bf47-4778-9296-6a64facba8bf",
+      "result": {
+        "task_id": "9ecb0472-bf47-4778-9296-6a64facba8bf",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_hollowcrown/1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_hollowcrown/1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/model.glb",
+        "preview": "out/models/b_hollowcrown/1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/preview.png"
+      }
+    },
+    "check": {
+      "task": "1325679e-70d3-4b26-90a8-fe987500de4b",
+      "result": {
+        "task_id": "1325679e-70d3-4b26-90a8-fe987500de4b",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_hollowcrown/2-check/tripo-out/rig-check-6-1325679e",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "3f94fe58-3a14-45fa-8199-036803a19f54",
+      "rigType": "biped",
+      "result": {
+        "task_id": "3f94fe58-3a14-45fa-8199-036803a19f54",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_hollowcrown/3-rig/tripo-out/rig-5-3f94fe58",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_hollowcrown/3-rig/tripo-out/rig-5-3f94fe58/model.glb",
+        "preview": "out/models/b_hollowcrown/3-rig/tripo-out/rig-5-3f94fe58/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 120,
+  "creditsUsed": 55,
+  "finished": "2026-12-13T15:39:39.160Z",
+  "files": [
+    "1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/generated_image.jpeg",
+    "1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/model.glb",
+    "1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/preview.png",
+    "1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/rendered_image.webp",
+    "1-model/tripo-out/the-hollow-crown-a-towering-empt-9ecb0472/task.json",
+    "2-check/tripo-out/rig-check-6-1325679e/task.json",
+    "3-rig/tripo-out/rig-5-3f94fe58/model.glb",
+    "3-rig/tripo-out/rig-5-3f94fe58/preview.png",
+    "3-rig/tripo-out/rig-5-3f94fe58/rendered_image.webp",
+    "3-rig/tripo-out/rig-5-3f94fe58/task.json",
+    "manifest.json"
+  ]
+}

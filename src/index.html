@@ -231,6 +231,7 @@ window.awPickArt();
     <button type="button" id="btn-talents" class="hud-btn">Talents <kbd>L</kbd><span id="talent-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-journal" class="hud-btn">Journal <kbd>J</kbd></button>
     <button type="button" id="btn-casebook" class="hud-btn" title="Ex Voto: the bestiary. Everything the wish made, and how to give it rest">Ex Voto <kbd>B</kbd><span id="casebook-badge" class="badge hidden"></span></button>
+    <button type="button" id="btn-map" class="hud-btn" title="The map: where you are, and every map around you (M)">Map <kbd>M</kbd></button>
     <button type="button" id="btn-emotes" class="hud-btn" title="Emotes and stickers (Shift+X)">Emotes <kbd>⇧X</kbd></button>
     <button type="button" id="btn-help" class="hud-btn" title="Every key, and a few tips">Help <kbd>?</kbd></button>
     <button type="button" id="btn-menu" class="hud-btn">Menu <kbd>Esc</kbd></button>
@@ -312,7 +313,7 @@ window.awPickArt();
       <div class="keep-row"><span>Never scrap:</span><span id="keep-rarities"></span></div>
       <label class="keep-row"><input type="checkbox" id="ask-imm"> <span>Ask before scrapping an Immortal</span></label>
       <label class="keep-row auto-scrap-row" title="New gear of this rarity or lower is broken down for scrap and Wishdust as it comes to you (picked up, from caches, the Ring). Never a rarity ticked under Never scrap (Custom: every rarity not ticked there), a set piece, a locked piece, or an Immortal. A piece better than anything you have for its slot (worn or in the bag) is kept, one per slot, so a fresh life (after a rebirth) is not left bare. Choosing a rarity also clears the gear box of it once."><span>Auto-scrap new gear:</span><select id="auto-scrap"></select></label>
-      <p class="inv-help" id="inv-help">Click an item to equip it. Shift-click to break it down into scrap for the blacksmith. Alt-click (or Lock items) locks it so nothing can use it up. A green arrow marks an upgrade. The fight is paused while this is open.</p>
+      <p class="inv-help" id="inv-help">Click an item to equip it. Double-click a piece you are wearing to take it off. Shift-click to break it down into scrap for the blacksmith. Alt-click (or Lock items) locks it so nothing can use it up. A green arrow marks an upgrade. The fight is paused while this is open.</p>
       <!-- 0.37.2: the pouch and crafting sit below the bag's own controls (a tab of their own later) -->
       <div class="pouch-area">
         <div id="pouch" class="pouch"></div>
@@ -798,6 +799,11 @@ window.awPickArt();
       <label class="setting-label" for="music-volume">Music volume</label>
       <input type="range" id="music-volume" min="0" max="100" step="5" value="25">
     </div>
+    <div class="setting row">
+      <label class="setting-label" for="mute-all">Mute</label>
+      <button type="button" id="mute-all" class="ghost" aria-pressed="false">Sound is on</button>
+      <span class="setting-desc">Turns every sound and the music off, and on again. (It was the M key: M opens the map now.)</span>
+    </div>
     <div class="setting hidden"><!-- (0.99.2) spoken lines are off for now; back with voices -->
       <label class="setting-label" for="voice-volume">Voice volume</label>
       <input type="range" id="voice-volume" min="0" max="100" step="5" value="80">
@@ -1125,7 +1131,7 @@ window.awPickArt();
 <section id="travel" class="screen hidden">
   <div class="menu-card travel-card">
     <div class="travel-eyebrow-row"><p class="eyebrow" id="travel-eyebrow">Waygate</p><span class="detail-hint" role="button" tabindex="0" title="Simple or Detailed explanations (also in Settings). Hold Shift to peek."><span class="on-s">Simple · <kbd>Shift</kbd> for more</span><span class="on-d">Detailed · click for simple</span></span></div>
-    <h2>Where to?</h2>
+    <h2 id="travel-title">Where to?</h2>
     <div id="travel-guide-slot"></div>
     <p class="setting-desc" id="travel-desc">The Waygate reaches any map you have walked into. Maps you have not found yet stay locked: get there on foot through the portals first.</p>
     <div id="travel-here"></div>

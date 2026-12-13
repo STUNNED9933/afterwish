@@ -41,6 +41,31 @@ const gates = (id) => MAPS[id].portals.filter((g) => !g.door);
 ok(web.every((id) => gates(id).every((g) => gates(g.to).some((b) => b.to === id))), 'every way into a new map has a way back');
 ok(web.every((id) => gates(id).every((g) => { const back = gates(g.to).find((b) => b.to === id); const d = Math.abs(Math.atan2(Math.sin(g.angle - back.angle - Math.PI), Math.cos(g.angle - back.angle - Math.PI))); return d < 0.05; })), 'and it comes out on the side it went in from');
 ok(Object.keys(MAPS).filter((id) => regionOf(id)).every((id) => { const g = gates(id); return g.every((a, i) => g.every((b, j) => i === j || Math.abs(Math.atan2(Math.sin(a.angle - b.angle), Math.cos(a.angle - b.angle))) >= 0.45)); }), 'no two portals on a map stand too close');
+// (1.102) Ko Ko: "the map says the portal to old woodgrowth from greenwood trail should be at the top, please make sure
+// they are accurate to the portal location on the map". A portal stands on the side of its map that the region map
+// shows its destination on (screen right is +x, screen down is +z, as the region map's own x and y run): toward the
+// other map's dot, or toward where the road leaves the page for the next region. Not held to it: a boss's room (its
+// door is in the middle of its map) and the far places' own way back to Haven.
+{
+  const off = [];
+  for (const id of Object.keys(MAPS)) {
+    const rid = regionOf(id);
+    if (!rid || MAPS[id].lairOf) continue;
+    const R = REGIONS[rid], at = R.maps[id];
+    for (const g of gates(id)) {
+      const r2 = regionOf(g.to);
+      if (!r2 || MAPS[g.to].lairOf || (g.to === 'town' && rid !== 'greenwood')) continue;
+      const to = r2 === rid ? R.maps[g.to] : R.exits && R.exits[r2];
+      if (!to) { off.push(`${id} to ${g.to}: no exit drawn for ${r2}`); continue; }
+      const want = Math.atan2(to[1] - at[1], to[0] - at[0]);
+      const d = Math.abs(Math.atan2(Math.sin(g.angle - want), Math.cos(g.angle - want)));
+      if (d > 0.3) off.push(`${id} to ${g.to}: ${Math.round((d * 180) / Math.PI)} degrees off`);
+    }
+  }
+  ok(!off.length, 'every portal stands where the region map shows its destination', off.join('; '));
+  const up = MAPS.greenwood.portals.find((g) => g.to === 'oldgrowth');
+  ok(Math.sin(up.angle) < -0.9, 'The Old Growth is above Greenwood Trail on the map, and its portal is at the top of the Trail', String(up.angle));
+}
 ok(web.every((id) => sharedRoad(id)), 'the new maps are shared roads on a server: strangers meet there');
 
 // built, dressed, signed

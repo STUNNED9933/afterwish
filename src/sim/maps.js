@@ -39,55 +39,55 @@ export const MAPS = {
   greenwood: {
     name: 'Greenwood Trail', theme: 'forest', radius: 46, level: 1, levelSpan: 8,
     roster: { grunt: 5, spitter: 1 }, spawns: 16, trees: 75, rocks: 10,
-    portals: [{ to: 'town', angle: Math.PI }, { to: 'fen', angle: 0.35 }],
+    portals: [{ to: 'town', angle: 2.88 }, { to: 'fen', angle: -0.17 }],
   },
   fen: {
     name: 'Spitter Fen', theme: 'swamp', radius: 46, level: 10, levelSpan: 9,
     roster: { spitter: 4, stalker: 2, grunt: 2 }, spawns: 18, trees: 42, rocks: 16,
-    portals: [{ to: 'greenwood', angle: Math.PI + 0.35 }, { to: 'ridge', angle: -0.7 }],
+    portals: [{ to: 'greenwood', angle: 2.98 }, { to: 'ridge', angle: -0.64 }],
   },
   ridge: {
     name: 'Ashen Ridge', theme: 'ash', radius: 48, level: 20, levelSpan: 9,
     roster: { imp: 4, grunt: 2, brute: 2, stalker: 2 }, spawns: 18, trees: 20, rocks: 48,
-    portals: [{ to: 'fen', angle: Math.PI - 0.7 }, { to: 'keep', angle: 0.9 }],
+    portals: [{ to: 'fen', angle: -2.51 }, { to: 'keep', angle: -0.21 }],
   },
   keep: {
     name: "Warden's Keep", theme: 'keep', radius: 44, level: 30, levelSpan: 9,
     roster: { knight: 4, brute: 2, stalker: 2, spitter: 2 }, spawns: 15, trees: 6, rocks: 34,
     boss: 'boss', // The Warden waits in the middle and returns a minute after it falls
-    portals: [{ to: 'ridge', angle: Math.PI + 0.9 }, { to: 'frost', angle: -0.5 }],
+    portals: [{ to: 'ridge', angle: 2.93 }, { to: 'frost', angle: 0.43 }],
   },
   frost: {
     name: 'Frostfall Pass', theme: 'frost', radius: 48, level: 40, levelSpan: 9,
     roster: { wolf: 5, shaman: 3, brute: 1 }, spawns: 18, trees: 55, rocks: 22,
-    portals: [{ to: 'keep', angle: Math.PI - 0.5 }, { to: 'dunes', angle: 0.6 }],
+    portals: [{ to: 'keep', angle: 3.07 }, { to: 'dunes', angle: 0.24 }],
   },
   dunes: {
     name: 'Sunscar Dunes', theme: 'desert', radius: 52, level: 50, levelSpan: 9,
     roster: { scarab: 4, golem: 2, imp: 3 }, spawns: 18, trees: 16, rocks: 30,
-    portals: [{ to: 'frost', angle: Math.PI + 0.6 }, { to: 'hollow', angle: -0.3 }, { to: 'asterfell', angle: 2.0 }],
+    portals: [{ to: 'frost', angle: 2.85 }, { to: 'hollow', angle: 0.17 }, { to: 'asterfell', angle: -0.44 }],
   },
   hollow: {
     name: 'Gloomcap Hollow', theme: 'fungal', radius: 46, level: 60, levelSpan: 9,
     roster: { sporecap: 4, wolf: 2, shaman: 2, golem: 1 }, spawns: 17, trees: 60, rocks: 14,
     boss: 'boss2',
-    portals: [{ to: 'dunes', angle: Math.PI - 0.3 }, { to: 'spire', angle: 0.8 }],
+    portals: [{ to: 'dunes', angle: 3.04 }, { to: 'spire', angle: 0.19 }],
   },
   spire: {
     name: 'Stormspire Cliffs', theme: 'storm', radius: 50, level: 70, levelSpan: 9,
     roster: { wraith: 4, knight: 3, wolf: 2 }, spawns: 18, trees: 24, rocks: 44,
-    portals: [{ to: 'hollow', angle: Math.PI + 0.8 }, { to: 'maw', angle: -0.6 }, { to: 'wilds', angle: 2.0 }],
+    portals: [{ to: 'hollow', angle: 2.69 }, { to: 'maw', angle: -1.32 }, { to: 'wilds', angle: -0.46 }],
   },
   maw: {
     name: 'Obsidian Maw', theme: 'volcano', radius: 50, level: 80, levelSpan: 9,
     roster: { imp: 4, golem: 3, knight: 2, wraith: 2 }, spawns: 19, trees: 26, rocks: 46,
-    portals: [{ to: 'spire', angle: Math.PI - 0.6 }, { to: 'sanctum', angle: 0.4 }],
+    portals: [{ to: 'spire', angle: 2.42 }, { to: 'sanctum', angle: -0.26 }],
   },
   sanctum: {
     name: 'Starfall Sanctum', theme: 'astral', radius: 48, level: 90, levelSpan: 9,
     roster: { wraith: 3, knight: 3, shaman: 3, golem: 2 }, spawns: 18, trees: 34, rocks: 28,
     boss: 'boss3', // The Unmade: the level 100 fight
-    portals: [{ to: 'maw', angle: Math.PI + 0.4 }, { to: 'starwell', angle: 0 }],
+    portals: [{ to: 'maw', angle: 2.88 }, { to: 'starwell', angle: 0 }],
   },
   // The Wilds (0.33): one big open map for world tier II and up (so always level 100), with a bit of
   // every late region in it, more events, thieves, Storied enemies and merchants. Only by the Waygate.
@@ -95,7 +95,7 @@ export const MAPS = {
     name: 'The Shattered Wilds', theme: 'volcano', radius: 92, level: 90, levelSpan: 9, wilds: true, fromTier: 2, tier: 4,
     blurb: 'Huge and restless: world events, Wishthieves, Storied enemies and the merchant turn up far more often',
     roster: { wraith: 3, knight: 3, golem: 2, shaman: 2, wolf: 2, scarab: 2, sporecap: 2, imp: 2 }, spawns: 56, trees: 110, rocks: 80,
-    portals: [{ to: 'town', angle: 0 }, { to: 'spire', angle: Math.PI }],
+    portals: [{ to: 'town', angle: 0 }, { to: 'spire', angle: 2.68 }],
   },
   // Act II (0.39): the Queen's city under the Dunes, held up by star-glass. By the Waygate only,
   // once Wren has told you about it (quest 'w') and from world tier II (so level 100).
@@ -104,14 +104,14 @@ export const MAPS = {
     blurb: "The Queen's city under the Dunes, still celebrating your naming day",
     roster: { glassbound: 4, courtguard: 3, wishling: 2, knight: 2, wraith: 1 }, spawns: 32, trees: 40, rocks: 30, houses: 22,
     boss: 'herald', // in the Frozen Court, the middle of the city (0.40)
-    portals: [{ to: 'town', angle: 0 }, { to: 'dunes', angle: Math.PI }],
+    portals: [{ to: 'town', angle: 0 }, { to: 'dunes', angle: 2.7 }],
   },
   // The Starwell (0.40): the round chamber where the star came down. Only the Asker is here.
   starwell: {
     name: 'The Starwell', theme: 'glass', radius: 30, level: 90, levelSpan: 9, fromTier: 2, tier: 3, unlock: 'court', song: 'starwell', bossOnly: true,
     blurb: 'Where the star came down. It will ask you what you want',
     roster: {}, spawns: 0, trees: 14, rocks: 10, boss: 'asker',
-    portals: [{ to: 'town', angle: 0 }, { to: 'sanctum', angle: Math.PI }],
+    portals: [{ to: 'town', angle: 0 }, { to: 'sanctum', angle: 3.14 }],
   },
   // The Deep (0.54, Act III): each Primordial's own domain, at the bottom of its Depth (sim/endgame.js DEEP).
   // Reached by the Waygate once that Depth is open; always at its own Depth, whatever is chosen in Haven.
@@ -325,99 +325,99 @@ const WEB = {
     name: 'Thistledown Meadow', theme: 'forest', look: 'meadow', side: true, hills: 0.6, radius: 44, level: 5, levelSpan: 8,
     blurb: 'Open grass between the trail and the fen. The Husks here walk in from both',
     roster: { grunt: 3, stalker: 2, spitter: 2 }, spawns: 16, trees: 24, rocks: 8,
-    portals: [{ to: 'greenwood', angle: 2.04 }, { to: 'fen', angle: -0.94 }],
+    portals: [{ to: 'greenwood', angle: -2.48 }, { to: 'fen', angle: -0.84 }],
   },
   oldgrowth: {
     name: 'The Old Growth', theme: 'forest', danger: true, radius: 48, level: 32, levelSpan: 6,
     blurb: 'The oldest trees in the Greenwood. Nothing that went in to cut them came back out',
     roster: { brute: 3, stalker: 3, wolf: 2 }, spawns: 17, trees: 120, rocks: 14,
-    portals: [{ to: 'greenwood', angle: 4.84 }],
+    portals: [{ to: 'greenwood', angle: 1.49 }],
   },
   // The Ashen Marches (20 to 39)
   cinderhollow: {
     name: 'Cinder Hollow', theme: 'ash', side: true, hills: 1.0, radius: 44, level: 24, levelSpan: 9,
     blurb: 'A burnt valley under the Ridge, and the back way up to the Keep',
     roster: { imp: 4, brute: 2, knight: 1 }, spawns: 16, trees: 10, rocks: 60,
-    portals: [{ to: 'ridge', angle: 2.64 }, { to: 'keep', angle: -0.44 }],
+    portals: [{ to: 'ridge', angle: -2.68 }, { to: 'keep', angle: -0.79 }],
   },
   smoulder: {
     name: 'The Smoulder', theme: 'ash', look: 'deepash', danger: true, radius: 46, level: 52, levelSpan: 6,
     blurb: 'Behind the Keep the ground never went out. The Warden was posted to keep people from it',
     roster: { imp: 4, golem: 3, knight: 2 }, spawns: 17, trees: 12, rocks: 40,
-    portals: [{ to: 'keep', angle: 4.64 }],
+    portals: [{ to: 'keep', angle: 2.64 }],
   },
   // Frostfall (40 to 49)
   tarn: {
     name: 'Stillwater Tarn', theme: 'frost', side: true, hills: 0.5, radius: 44, level: 43, levelSpan: 6,
     blurb: 'A frozen lake off the Pass. The wolves come down to it',
     roster: { wolf: 3, shaman: 2, knight: 2 }, spawns: 16, trees: 30, rocks: 30,
-    portals: [{ to: 'frost', angle: 2.24 }],
+    portals: [{ to: 'frost', angle: -0.67 }],
   },
   longnight: {
     name: 'The Long Night', theme: 'frost', look: 'quiet', danger: true, radius: 46, level: 62, levelSpan: 6,
     blurb: 'Past the last cairn the sun does not come up. Something there likes it that way',
     roster: { wolf: 4, wraith: 3, shaman: 2 }, spawns: 17, trees: 10, rocks: 24,
-    portals: [{ to: 'frost', angle: 5.04 }],
+    portals: [{ to: 'frost', angle: 2.45 }],
   },
   // Sunscar (50 to 59)
   glassflats: {
     name: 'The Glass Flats', theme: 'desert', side: true, radius: 48, level: 53, levelSpan: 6,
     blurb: 'Where the sand melted and set. The scarabs nest under it',
     roster: { scarab: 4, imp: 2, shaman: 2 }, spawns: 17, trees: 6, rocks: 44,
-    portals: [{ to: 'dunes', angle: 4.04 }],
+    portals: [{ to: 'dunes', angle: 0.94 }],
   },
   singingsands: {
     name: 'The Singing Sands', theme: 'desert', look: 'choir', danger: true, radius: 48, level: 72, levelSpan: 6,
     blurb: 'The wind over the glass sounds like voices. Some of them know your name',
     roster: { scarab: 3, golem: 3, wraith: 3 }, spawns: 17, trees: 8, rocks: 36,
-    portals: [{ to: 'dunes', angle: 1.64 }],
+    portals: [{ to: 'dunes', angle: -2.36 }],
   },
   // Gloomcap (60 to 69)
   sporefall: {
     name: 'Sporefall Grotto', theme: 'fungal', side: true, radius: 42, level: 63, levelSpan: 6,
     blurb: 'Low caves where the caps grow thickest and the spores never settle',
     roster: { sporecap: 4, shaman: 2, stalker: 2 }, spawns: 16, trees: 80, rocks: 10,
-    portals: [{ to: 'hollow', angle: 2.34 }],
+    portals: [{ to: 'hollow', angle: -0.67 }],
   },
   motherbed: {
     name: 'The Mother Bed', theme: 'fungal', look: 'rootdeep', danger: true, radius: 46, level: 82, levelSpan: 6,
     blurb: 'Every cap in the Hollow is one growth. This is where it starts',
     roster: { sporecap: 4, golem: 3, wraith: 2 }, spawns: 17, trees: 60, rocks: 16,
-    portals: [{ to: 'hollow', angle: 5.04 }],
+    portals: [{ to: 'hollow', angle: 2.52 }],
   },
   // Stormspire (70 to 79)
   thunderhead: {
     name: 'Thunderhead Shelf', theme: 'storm', side: true, hills: 1.4, radius: 46, level: 73, levelSpan: 6,
     blurb: 'A ledge above the clouds. The lightning comes up from underneath',
     roster: { wraith: 3, wolf: 3, brute: 2 }, spawns: 16, trees: 14, rocks: 50,
-    portals: [{ to: 'spire', angle: 3.54 }],
+    portals: [{ to: 'spire', angle: 0.89 }],
   },
   drownedstair: {
     name: 'The Drowned Stair', theme: 'storm', look: 'drowned', danger: true, radius: 46, level: 92, levelSpan: 6,
     blurb: 'A stair cut down into the cliff, flooded to the third landing. It still goes down',
     roster: { wraith: 4, knight: 3, golem: 2 }, spawns: 17, trees: 8, rocks: 40,
-    portals: [{ to: 'spire', angle: 4.34 }],
+    portals: [{ to: 'spire', angle: -2.51 }],
   },
   // The Starfall (80 to 100)
   glassfields: {
     name: 'The Black Glass Fields', theme: 'volcano', side: true, hills: 0.7, radius: 48, level: 84, levelSpan: 8,
     blurb: 'The crater floor, set hard and sharp. A second way up to the Sanctum',
     roster: { imp: 3, golem: 3, wraith: 2, shaman: 1 }, spawns: 18, trees: 10, rocks: 56,
-    portals: [{ to: 'maw', angle: 2.24 }, { to: 'sanctum', angle: -0.74 }],
+    portals: [{ to: 'maw', angle: -2.57 }, { to: 'sanctum', angle: -0.98 }],
   },
 };
 /** Where each new map joins the maps that were there (the far side of each of its portals). */
 const WEB_JOINS = {
-  greenwood: [{ to: 'thistledown', angle: -1.1 }, { to: 'oldgrowth', angle: 1.7 }],
-  fen: [{ to: 'thistledown', angle: 2.2 }],
-  ridge: [{ to: 'cinderhollow', angle: -0.5 }],
-  keep: [{ to: 'cinderhollow', angle: 2.7 }, { to: 'smoulder', angle: 1.5 }],
-  frost: [{ to: 'tarn', angle: -0.9 }, { to: 'longnight', angle: 1.9 }],
-  dunes: [{ to: 'glassflats', angle: 0.9 }, { to: 'singingsands', angle: -1.5 }],
-  hollow: [{ to: 'sporefall', angle: -0.8 }, { to: 'motherbed', angle: 1.9 }],
-  spire: [{ to: 'thunderhead', angle: 0.4 }, { to: 'drownedstair', angle: 1.2 }],
-  maw: [{ to: 'glassfields', angle: -0.9 }],
-  sanctum: [{ to: 'glassfields', angle: 2.4 }],
+  greenwood: [{ to: 'thistledown', angle: 0.66 }, { to: 'oldgrowth', angle: -1.65 }],
+  fen: [{ to: 'thistledown', angle: 2.3 }],
+  ridge: [{ to: 'cinderhollow', angle: 0.46 }],
+  keep: [{ to: 'cinderhollow', angle: 2.36 }, { to: 'smoulder', angle: -0.5 }],
+  frost: [{ to: 'tarn', angle: 2.47 }, { to: 'longnight', angle: -0.69 }],
+  dunes: [{ to: 'glassflats', angle: -2.2 }, { to: 'singingsands', angle: 0.79 }],
+  hollow: [{ to: 'sporefall', angle: 2.47 }, { to: 'motherbed', angle: -0.62 }],
+  spire: [{ to: 'thunderhead', angle: -2.26 }, { to: 'drownedstair', angle: 0.63 }],
+  maw: [{ to: 'glassfields', angle: 0.57 }],
+  sanctum: [{ to: 'glassfields', angle: 2.16 }],
 };
 Object.assign(MAPS, WEB);
 for (const [id, list] of Object.entries(WEB_JOINS)) MAPS[id].portals = [...MAPS[id].portals, ...list];
@@ -436,32 +436,32 @@ const TOWNS = {
   charwick: {
     name: 'Charwick', town: 'marches', look: 'ash', song: 'ridge',
     blurb: "Charcoal-burners and smiths, under the Keep's wall. They fed the fortress its fire",
-    houses: 6, trees: 6, portals: [{ to: 'ridge', angle: 1.05 }, { to: 'keep', angle: 5.24 }],
+    houses: 6, trees: 6, portals: [{ to: 'ridge', angle: 2.1 }, { to: 'keep', angle: 0.39 }],
   },
   hearthstead: {
     name: 'Hearthstead', town: 'frostfall', look: 'frost', song: 'frost',
     blurb: 'One great fire in the pass, never let go out. Anyone may sit at it',
-    houses: 6, trees: 10, portals: [{ to: 'frost', angle: 1.05 }, { to: 'tarn', angle: 2.09 }],
+    houses: 6, trees: 10, portals: [{ to: 'frost', angle: 1.03 }, { to: 'tarn', angle: 1.79 }],
   },
   saltgate: {
     name: 'Saltgate', town: 'sunscar', look: 'desert', song: 'dunes',
     blurb: 'The caravan town at the edge of the sand: salt, glass, and water by the measure',
-    houses: 6, trees: 6, portals: [{ to: 'dunes', angle: 0 }, { to: 'glassflats', angle: 4.19 }],
+    houses: 6, trees: 6, portals: [{ to: 'dunes', angle: 1.84 }, { to: 'glassflats', angle: 3.14 }],
   },
   lanternrest: {
     name: 'Lanternrest', town: 'gloomcap', look: 'fungal', song: 'hollow',
     blurb: 'A lamp at every door, down where the caps grow. Nobody here lets a light go out',
-    houses: 6, trees: 10, portals: [{ to: 'hollow', angle: 1.05 }, { to: 'sporefall', angle: 2.09 }],
+    houses: 6, trees: 10, portals: [{ to: 'hollow', angle: 1.01 }, { to: 'sporefall', angle: 1.87 }],
   },
   windbreak: {
     name: 'Windbreak', town: 'stormspire', look: 'storm', song: 'spire',
     blurb: 'Behind the one wall the wind has not taken: kite-flyers, signal-keepers, and their flags',
-    houses: 6, trees: 4, portals: [{ to: 'spire', angle: 0 }, { to: 'thunderhead', angle: 4.19 }],
+    houses: 6, trees: 4, portals: [{ to: 'spire', angle: 0.14 }, { to: 'thunderhead', angle: -1.06 }],
   },
   lastlight: {
     name: 'Last Light', town: 'starfall', look: 'astral', song: 'sanctum',
     blurb: 'The last camp before the crater. Its beacon has faced the Sanctum for nineteen years',
-    houses: 6, trees: 6, portals: [{ to: 'maw', angle: 1.05 }, { to: 'sanctum', angle: 4.19 }],
+    houses: 6, trees: 6, portals: [{ to: 'maw', angle: 2.1 }, { to: 'sanctum', angle: 0.45 }],
   },
 };
 for (const id in TOWNS) MAPS[id] = Object.assign({ theme: 'town', safe: true, radius: 24, level: 0, levelSpan: 0, roster: {}, spawns: 0, rocks: 0 }, TOWNS[id]);
@@ -787,6 +787,31 @@ export function buildMap(id, custom = null) {
     spawns.push({ x, z, type, level: def.level + Math.round(def.levelSpan * depth), r: 6.5 });
   }
   { const di = spawns.findIndex((sp) => sp.door); if (di >= 0) spawns.splice(di, 1); } // (1.38) the door's place was only kept: nothing spawns there
+  // (1.102) Each kind gets its share of the map. A kind was drawn for each place by chance, so a map could come out
+  // with one place for a kind its roster gives a sixth of (Greenwood Trail had two spitters' places, and one after
+  // its portals moved: "Scrap for the Forge" asks for six). Now the places are shared out by the roster's weights
+  // (largest remainders), and no kind has fewer than two while there are places enough. Where each place stands, and
+  // its level, are as drawn.
+  if (!road && types.length > 1) {
+    const mine = spawns.filter((sp) => def.roster[sp.type] != null && !sp.door && sp.r === 6.5);
+    const n = mine.length, floor = n >= types.length * 2 ? 2 : n >= types.length ? 1 : 0;
+    const want = {}, frac = [];
+    let given = 0;
+    for (const t of types) { const q = (n * def.roster[t]) / total; want[t] = Math.max(floor, Math.floor(q)); given += want[t]; frac.push([q - Math.floor(q), t]); }
+    frac.sort((a, b) => b[0] - a[0] || types.indexOf(a[1]) - types.indexOf(b[1]));
+    for (let i = 0; given < n; i = (i + 1) % frac.length) { want[frac[i][1]]++; given++; }
+    for (let guard = 0; given > n && guard < 99; guard++) { const t = types.slice().sort((a, b) => want[b] - want[a])[0]; want[t]--; given--; } // (the floor gave out more than there are)
+    const have = {};
+    for (const t of types) have[t] = 0;
+    for (const sp of mine) have[sp.type]++;
+    for (let i = mine.length - 1; i >= 0; i--) {
+      const sp = mine[i];
+      if (have[sp.type] <= want[sp.type]) continue;
+      const to = types.find((t) => have[t] < want[t]);
+      if (!to) break;
+      have[sp.type]--; have[to]++; sp.type = to;
+    }
+  }
   for (const s of spawns) keepClear.push({ x: s.x, z: s.z, r: 2.5 });
 
   // Trees and rocks: solid, scattered wherever there is room.

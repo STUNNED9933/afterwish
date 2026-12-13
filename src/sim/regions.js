@@ -7,6 +7,9 @@
 // join which is not written here: it is read from the maps' portals (sim/maps.js), so the picture can never disagree
 // with the world. Only data and small pure helpers.
 //
+// (1.102) The portals of the world stand where this page shows their destinations (test/regions.test.mjs), so a dot
+// or an exit moved here moves a portal: the towns' dots and the exits are placed so that every map's portals are at
+// least 0.55 rad apart and a town's roads leave between its houses (test/towns.test.mjs).
 // `at`: [x, y] in a 100 x 62 frame (the region map; the world map for a region's own `at`). `art`: the region's
 // painting (assets/art), behind its map and on its medallion. `exits`: where the road on to each neighbouring region
 // leaves the page.
@@ -20,33 +23,33 @@ export const REGIONS = {
   },
   marches: {
     name: 'The Ashen Marches', land: 'Burnt borderland, and the fortress set to hold it', art: 'land_ridge', at: [31, 30],
-    maps: { ridge: [24, 42], charwick: [42, 30], cinderhollow: [44, 52], keep: [62, 34], wardengate: [62, 13], smoulder: [84, 22] },
-    exits: { greenwood: [5, 28], frostfall: [95, 48] },
+    maps: { ridge: [24, 42], charwick: [35, 23], cinderhollow: [44, 52], keep: [62, 34], wardengate: [62, 13], smoulder: [84, 22] },
+    exits: { greenwood: [5, 28], frostfall: [95, 49] },
   },
   frostfall: {
     name: 'Frostfall', land: 'The high pass, under snow all year', art: 'land_frost', at: [47, 44],
-    maps: { frost: [46, 34], hearthstead: [24, 28], tarn: [26, 50], longnight: [70, 14] },
-    exits: { marches: [5, 24], sunscar: [95, 46] },
+    maps: { frost: [46, 34], hearthstead: [34, 14], tarn: [26, 50], longnight: [70, 14] },
+    exits: { marches: [5, 37], sunscar: [95, 46] },
   },
   sunscar: {
     name: 'Sunscar', land: 'The dunes, and what the sand covered', art: 'land_dunes', at: [62, 28],
-    maps: { dunes: [38, 36], saltgate: [44, 14], glassflats: [22, 14], singingsands: [60, 54], asterfell: [68, 22], frozencourt: [86, 12] },
-    exits: { frostfall: [5, 46], gloomcap: [95, 42] },
+    maps: { dunes: [38, 36], saltgate: [44, 14], glassflats: [22, 14], singingsands: [58, 56], asterfell: [68, 22], frozencourt: [86, 12] },
+    exits: { frostfall: [5, 46], gloomcap: [95, 46] },
   },
   gloomcap: {
     name: 'Gloomcap', land: 'Caves of pale caps and standing spores', art: 'land_hollow', at: [75, 46],
-    maps: { hollow: [44, 36], lanternrest: [26, 28], sickroom: [44, 13], sporefall: [24, 52], motherbed: [72, 16] },
-    exits: { sunscar: [5, 28], stormspire: [95, 46] },
+    maps: { hollow: [44, 36], lanternrest: [34, 20], sickroom: [49, 12], sporefall: [24, 52], motherbed: [72, 16] },
+    exits: { sunscar: [5, 40], stormspire: [95, 46] },
   },
   stormspire: {
     name: 'Stormspire', land: 'Cliffs above the weather', art: 'land_spire', at: [86, 26],
-    maps: { spire: [40, 38], windbreak: [18, 38], thunderhead: [22, 16], drownedstair: [62, 54], wilds: [76, 20] },
-    exits: { gloomcap: [5, 50], starfall: [50, 7] },
+    maps: { spire: [40, 38], windbreak: [12, 34], thunderhead: [22, 16], drownedstair: [62, 54], wilds: [76, 20] },
+    exits: { gloomcap: [5, 55], starfall: [48, 7] },
   },
   starfall: {
     name: 'The Starfall', land: 'The crater where the star came down, and what stands in it', art: 'land_sanctum', at: [70, 10],
-    maps: { maw: [22, 40], lastlight: [40, 22], glassfields: [44, 54], sanctum: [60, 30], cradle: [60, 10], starwell: [84, 30] },
-    exits: { stormspire: [5, 54] },
+    maps: { maw: [22, 40], lastlight: [35, 18], glassfields: [44, 54], sanctum: [60, 30], cradle: [60, 10], starwell: [84, 30] },
+    exits: { stormspire: [5, 55] },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS);

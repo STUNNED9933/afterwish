@@ -82,6 +82,25 @@ export function buildPet(look) {
   if (!M) return drawn;
   // (1.20) the model, when it comes: the drawn shape goes, the model takes its place (it walks or floats the same way)
   let mixer = null, acts = {}, now = null, model = null, gone = false, pace = 0;
+  // (1.102) Ko Ko: "the rabbit shadow makes it look like it's floating in the air". The model was set down by its rest
+  // pose, but sitting or running its feet were up to 0.1 m off the ground, and under a low sun (the snow maps) that put
+  // its shadow a body's length away. A walker's lowest point is now measured each frame (every third vertex, as the
+  // bones have them) and kept on the ground: `floor` falls to it at once and rises slowly, so a hop still leaves the ground.
+  let skins = [], floor = null, baseY = 0;
+  const vtx = new THREE.Vector3();
+  const lowest = () => {
+    let lo = Infinity;
+    for (const o of skins) {
+      const a = o.geometry.attributes.position, e = o.matrixWorld.elements;
+      for (let i = 0; i < a.count; i += 3) {
+        vtx.fromBufferAttribute(a, i);
+        if (o.isSkinnedMesh) o.applyBoneTransform(i, vtx);
+        const y = e[1] * vtx.x + e[5] * vtx.y + e[9] * vtx.z + e[13];
+        if (y < lo) lo = y;
+      }
+    }
+    return lo;
+  };
   const group = drawn.group;
   loadModel(M.url).then(async (got) => {
     if (!got || gone) return;
@@ -95,6 +114,7 @@ export function buildPet(look) {
     for (const c of group.children.slice()) if (c !== drawn.body) group.remove(c);
     drawn.body.clear();
     if (!look.walk) drawn.body.add(halo(look.glow, 1.1));
+    else { drawn.body.position.y = 0; baseY = model.position.y; model.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) skins.push(o); }); } // (1.102) (the drawn hare's hop no longer holds it up)
     drawn.body.add(model);
     if (got.clips.length) {
       mixer = new THREE.AnimationMixer(model);
@@ -120,6 +140,13 @@ export function buildPet(look) {
     if (!look.walk) {
       drawn.body.position.y = 0.08 * Math.sin(t * 2.2);
       model.rotation.z = 0.06 * Math.sin(t * 1.3);
+    } else if (skins.length && dt > 0) {
+      // (1.102) feet on the ground (the matrices are the last frame's, as it was drawn: so is model.position.y)
+      const lo = lowest() - group.matrixWorld.elements[13] - model.position.y;
+      if (Number.isFinite(lo) && Math.abs(lo) < 2) {
+        floor = floor == null ? lo : Math.min(lo, floor + dt * 0.12);
+        model.position.y = -floor;
+      }
     }
   };
   group.userData.petGone = () => { gone = true; if (mixer) mixer.stopAllAction(); };

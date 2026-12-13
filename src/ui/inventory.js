@@ -388,6 +388,11 @@ export class Inventory {
         cell.innerHTML = gearIcon(slot);
         cell.style.opacity = 0.35;
       }
+      // (1.102) a double-click takes the piece off: into the bag, the slot left empty
+      if (item && item.id !== 'starter' && !world.trial) {
+        cell.style.cursor = 'pointer';
+        row.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; e.preventDefault(); this.tooltip.hide(); this.send({ type: 'unequip', slot }); });
+      }
       const text = document.createElement('div');
       text.innerHTML = `<div class="eq-slot">${SLOT_NAMES[slot]}${item ? ' · gear score ' + Math.round(itemScore(item)) : ''}${item && item.set ? ` · <span class="set-tag">${SETS[item.set].name} ${setsWorn[item.set] || 0}/4</span>` : ''}</div><div class="eq-name${item && RARITIES[item.rarity].effect ? ' immortal' : ''}${item && item.eternal ? ' eternal' : ''}" style="color:${item ? RARITIES[item.rarity].color : 'var(--muted)'}">${item ? itemName(item) : 'Empty'}</div>`;
       row.append(cell, text);

@@ -166,7 +166,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -1475,6 +1475,7 @@ export class World {
       // Inventory commands work even while dead or between waves.
       if (ETERNAL_LOCKED.has(c.type) && p.equipped[c.slot] && p.equipped[c.slot].eternal) continue; // (0.71) an Eternal grows only by Feeding
       if (c.type === 'equip') this.equip(c.index);
+      else if (c.type === 'unequip') this.unequip(c.slot); // (1.102)
       else if (c.type === 'wearEternal') this.wearEternal(c.slot);
       else if (c.type === 'stowEternal') this.stowEternal(c.slot);
       else if (c.type === 'feedEternal') this.feedEternal(c.slot, c.index, c.essence, c.ids);
@@ -13262,6 +13263,23 @@ export class World {
     else p.bag.splice(index, 1);
     this.recalcStats();
     this.emit('equip', { item });
+  }
+
+  /**
+   * (1.102) Ko Ko: "let players unequip their equipped gear by double clicking (so they can have empty slot)". The piece
+   * worn in this slot goes to the bag (if there is room) and the slot is left empty; an Eternal goes back to its own
+   * place; the weapon slot takes the training weapon, as it does when an Eternal weapon is taken off. Not in a trial
+   * (TRIAL_LOCKED: the week fixes gear).
+   */
+  unequip(slot) {
+    const p = this.player, it = p.equipped && p.equipped[slot];
+    if (!it || it.id === 'starter') return;
+    if (it.eternal) return this.stowEternal(slot);
+    if (p.bag.length >= this.bagSize()) { this.emit('bagFull', {}); return; }
+    p.bag.push(it);
+    p.equipped[slot] = slot === 'weapon' ? starterWeapon(this.cls) : null;
+    this.recalcStats();
+    this.emit('unequip', { item: it, bag: true });
   }
 
   /** (0.71) Wear the Eternal piece for this slot; what was worn there goes to the gear box (if there is room). */

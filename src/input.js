@@ -474,8 +474,8 @@ export class Input {
       else this.actions.interact();
       return;
     }
-    if (key === 'm' && !typing) {
-      this.actions.toggleMute();
+    if (key === 'm' && !typing && !e.repeat) { // (1.102) M is the map (mute is a button in Settings)
+      this.actions.toggleMap();
       return;
     }
     if (!typing && this.actions.menuKey && this.actions.menuKey(key)) {

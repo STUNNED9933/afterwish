@@ -2627,6 +2627,7 @@ export class Hud {
     const el = document.createElement('div');
     el.className = 'feed-item';
     el.style.color = RARITIES[item.rarity].color;
+    el.style.borderRightColor = RARITIES[item.rarity].color; // (1.102) the rim in the piece's own colour
     el.textContent = itemName(item);
     if (equipped || upgrade) {
       const up = document.createElement('span');

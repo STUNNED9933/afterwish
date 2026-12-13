@@ -5693,10 +5693,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('greenwood', 'town');
   for (let i = 0; i < 150; i++) w.step(CONFIG.TICK);
   const p = w.player;
-  const e = w.enemies.find((o) => !o.dead && o.state !== 'spawn' && !o.def.boss);
+  // (1.102) on open ground: an enemy with nothing solid between it and where the hero will stand, and no other enemy
+  // near (it was the first enemy on the map, whatever stood round it: a tree in the way stops the drag)
+  const open = (o) => !w.map.obstacles.some((b) => !b.soft && Math.abs(b.z - o.z) < (b.r || 1) + 2.5 && b.x > o.x - 3 - (b.r || 1) && b.x < o.x + 9.5 + (b.r || 1)) && Math.hypot(o.x + 6.5, o.z) < w.radius - 6
+    && !w.enemies.some((x) => x !== o && !x.dead && Math.hypot(x.x - o.x - 3, x.z - o.z) < 14);
+  const e = w.enemies.find((o) => !o.dead && o.state !== 'spawn' && !o.def.boss && open(o)) || w.enemies.find((o) => !o.dead && o.state !== 'spawn' && !o.def.boss);
   e.hp = e.maxHp = 1e8;
   p.x = p.px = e.x + 6.5; p.z = p.pz = e.z;
-  const boss = Object.assign({}, e, { id: w.nextId++, def: Object.assign({}, e.def, { boss: true }), x: p.x - 7, z: p.z + 0.01, px: p.x - 7, pz: p.z, kx: 0, kz: 0, hp: 1e9, maxHp: 1e9, frostStacks: 0, frostT: 0 });
+  const boss = Object.assign({}, e, { id: w.nextId++, def: Object.assign({}, e.def, { boss: true, speed: 0 }), x: p.x - 7, z: p.z + 0.01, px: p.x - 7, pz: p.z, kx: 0, kz: 0, hp: 1e9, maxHp: 1e9, frostStacks: 0, frostT: 0 });
   w.enemies.push(boss);
   const b0 = dist(boss.x, boss.z, p.x, p.z);
   p.cd.r = 0;
@@ -7835,8 +7839,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   if (ev) {
     p.x = ev.x + 1; p.z = ev.z;
     p.invuln = 1e9;
+    // (1.102) nothing reads p.invuln, so the hero stood only while nothing of the map's own was near the Breach: with the map
+    // at this strength one of its grunts' slams takes a whole health bar. The map's own enemies are sent away: the Breach is what is checked.
+    const alive = () => { for (const o of w.enemies) if (!o.dead && !ev.ids.includes(o.id) && o.id !== ev.captainId) { o.x = o.px = -ev.x; o.z = o.pz = -ev.z; o.aggro = false; if (o.home) { o.home.x = -ev.x; o.home.z = -ev.z; } } if (w.falls) w.falls.length = 0; }; // (and nothing falls on the hero: a level-100 spitter's lob lands after it is dead)
     let started = false, captain = false, steps = 0;
     while (w.happening && steps++ < 4000) {
+      alive();
       w.step(CONFIG.TICK);
       p.hp = p.stats.maxHp;
       p.idleT = 0;
@@ -7844,6 +7852,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       if (ev.state === 'fight') started = true;
       if (ev.captain) captain = true;
       for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead && e.hp > 0) w.hitEnemy(e, e.hp + 1, { raw: true, canCrit: false }); }
+      // (1.102) and its captain, once it has come through: left standing, its slam takes the hero's whole health bar
+      // (whether it reached the hero in time was the map's lie; nothing reads p.invuln)
+      { const c = ev.captainId != null ? w.enemyById(ev.captainId) : null; if (c && !c.dead && c.hp > 0) w.hitEnemy(c, c.hp + 1, { raw: true, canCrit: false }); }
     }
     check('Breaches (1.9.1): stand at it and it starts; a captain comes through (1.9.47: with its second wave), over in 15 seconds', started && captain && steps <= 60 * EVENTS.quick.time + 5, steps);
     check('Breaches (1.9.17): this week\'s best is kept too', p.breach.weekBest === LV && p.breach.week > 0);

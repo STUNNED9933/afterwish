@@ -220,5 +220,23 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   ok(events.gear === 3 && events.both === 8, 'the gear tab is filled in three events, both tabs in eight (with the three job tokens)');
 }
 
+// ---- (1.102) a worn piece taken off by a double-click: into the bag, the slot left empty
+{
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 3) });
+  const p = w.player, run = () => { for (let i = 0; i < 3; i++) w.step(CONFIG.TICK); const e = w.events.slice(); w.events.length = 0; return e; };
+  const helm = p.equipped.helm, hp0 = p.stats.maxHp, n0 = p.bag.length;
+  w.command({ type: 'unequip', slot: 'helm' }); let ev = run();
+  ok(p.equipped.helm === null && p.bag.includes(helm) && p.bag.length === n0 + 1 && ev.some((e) => e.type === 'unequip' && e.bag) && p.stats.maxHp < hp0, 'unequip: the helm goes to the bag, the slot is empty, and its stats are gone', `${hp0} -> ${p.stats.maxHp}`);
+  const wp = p.equipped.weapon; w.command({ type: 'unequip', slot: 'weapon' }); run();
+  ok(p.equipped.weapon && p.equipped.weapon.id === 'starter' && p.bag.includes(wp), 'unequip: the weapon slot takes the training weapon');
+  const n1 = p.bag.length; w.command({ type: 'unequip', slot: 'weapon' }); run();
+  ok(p.bag.length === n1 && p.equipped.weapon.id === 'starter', 'unequip: the training weapon stays on');
+  const w2 = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
+  ok(w2.player.equipped.helm == null && w2.player.bag.length === p.bag.length, 'unequip: an empty slot is kept by the save');
+  while (p.bag.length < w.bagSize()) p.bag.push(Object.assign({}, helm, { id: 'f' + p.bag.length }));
+  w.command({ type: 'unequip', slot: 'chest' }); ev = run();
+  ok(!!p.equipped.chest && ev.some((e) => e.type === 'bagFull'), 'unequip: with a full bag the piece stays on, and it says so');
+  ok(FRIEND_CMDS.has('unequip'), 'unequip: a hero on the server may do it');
+}
 console.log(`bags: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

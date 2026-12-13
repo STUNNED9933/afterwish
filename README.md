@@ -160,6 +160,45 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The map on M, portals where the map shows them, and steps for a rare spawn (1.102)
+
+Ko Ko, 13 December, over a morning of playing:
+
+- **"the rabbit shadow makes it look like it's floating in the air".** The Wishkin's bunny model took the drawn
+  hare's place wherever the hare's hop happened to be, and stayed that high; its run adds a hop of its own. Its lowest
+  point is now measured every frame and kept on the ground (a hop still leaves it).
+- **"also hard to read the small notifications on the bottom right".** The feed lines were 15px on a see-through
+  strip, gone in five seconds, and the lowest ones sat under the HUD's bottom shade, which greyed them. They are 17px
+  on a near-solid panel with a gold rim, stay eight seconds, and sit above the shade.
+- **"can you also make a map button with m to see the map? Mute can be placed somewhere else maybe as a button in
+  pause setting".** A Map button (M) opens the region map anywhere in the open world, to look at: nothing travels
+  from it. Mute is a button under Sound in Settings.
+- **"the map says the portal to old woodgrowth from greenwood trail should be at the top, please make sure they are
+  accurate to the portal location on the map."** 69 of the world's 89 portals stood on a different side of their map
+  from the one the region map shows. Every portal now stands toward its destination's dot (or toward where the road
+  leaves the page), and a test holds them to it. Six town dots, one side map's and six road exits moved a little on
+  the region maps so that no two portals crowd each other and a town's roads leave between its houses. Not held to
+  it: a boss's room (its door is in the middle of its map) and the far places' own way back to Haven.
+- **Each kind of enemy gets its share of a map.** Moving the portals redrew the maps, and Greenwood Trail came out
+  with one place for spitters: "Scrap for the Forge" asks for six. Kinds were drawn by chance for each place; they
+  are now shared out by the roster's weights, never fewer than two places for a kind.
+- **"make the guide temporarily lead to important events on the map like collection rare spawns".** The Guide
+  already took its line to a collection meeting and a wild wyrm; it now says "Rare spawn: here now". A world event
+  on the map (a Breach, a meteor, a shrine) takes the line too while it lasts, and the quest's way stays as the
+  second line.
+- **"make sure the instruction are clear when it is time to collect the rare spawns without confusion".** A meeting's
+  steps are listed in order under the map's name: the one to do now large and marked, those done ticked, the clock
+  beside the name. The long tip at the bottom, which said the same thing a third way, is gone. A wild wyrm has the
+  same card.
+- **"let players unequip their equipped gear by double clicking (so they can have empty slot)".** A double-click on a
+  worn piece puts it in the bag and leaves the slot empty (the weapon slot takes the training weapon; an Eternal goes
+  to its own place). With a full bag it stays on and says so.
+
+Three sim checks stood on the old lie of Greenwood Trail (which enemy was first, what stood near a Breach). Their
+set-ups now say what they mean; no threshold changed.
+
+Checks: regions 80 (two new: every portal against the map), bags 68 (six new: unequip), collections 110, wyrms 49.
+
 ### Collections that are hard to fail, and the count badges (1.101)
 
 Ko Ko, 13 December: "the duel scrolls system is too harsh, as it is very easy to miss capturing the rare spawn, which

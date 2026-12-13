@@ -596,8 +596,8 @@ function start(hot = {}) {
     $('inv-help').textContent = trade && trade.state === 'open'
       ? 'Click items in your bag to add them to your offer (or take them out). Both of you must press Accept; any change un-readies both.'
       : inParty()
-        ? 'Click an item to equip it. Shift-click to scrap it. Ctrl-click to drop it on the ground for a friend. A green arrow marks an upgrade.'
-        : 'Click an item to equip it. Shift-click to break it down into scrap for the blacksmith. A green arrow marks an upgrade. The fight is paused while this is open.';
+        ? 'Click an item to equip it. Double-click a piece you are wearing to take it off. Shift-click to scrap it. Ctrl-click to drop it on the ground for a friend. A green arrow marks an upgrade.'
+        : 'Click an item to equip it. Double-click a piece you are wearing to take it off. Shift-click to break it down into scrap for the blacksmith. A green arrow marks an upgrade. The fight is paused while this is open.';
     const panel = $('trade-panel');
     panel.classList.toggle('hidden', !trade || trade.state !== 'open');
     if (!trade || trade.state !== 'open') return;
@@ -1268,6 +1268,9 @@ function start(hot = {}) {
   /** The Waygate's list: every map in order, with the ones not yet reached locked. */
   let travelStone = null; // the waystone the travel menu was opened from (null: the town Waygate)
   let travelGate = null; // (1.0) the Verge crossing it was opened from ('deep' or 'caelum'; null: not a crossing)
+  // (1.102) Ko Ko: "can you also make a map button with m to see the map?" The atlas, opened anywhere to look at:
+  // the same regions and dots, nothing travels (that is a Waygate's or a waystone's to do)
+  let travelLook = false;
   let riftPick = null; // the rift tier chosen at the Waygate
   /**
    * (0.61.3) How strong the world is where you stand, for the Waygate ((1.89) the place's own strength, or Nightmare:
@@ -1661,7 +1664,7 @@ function start(hot = {}) {
     // (1.9.20) say so once, the first time a hero sees it
     if (mode === 'play') festSeen++;
     // (1.9.23) the keys nobody guesses, told once, after the opening minute
-    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press Shift+X for emotes and stickers, and M to mute the sound. The Help button (or ?) lists every key.', 9);
+    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press Shift+X for emotes and stickers, and M for the map. The Help button (or ?) lists every key.', 9);
     if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Beat enemies near your level, and bosses, to fill the festival's bar: each time it fills it pays lanterns. The blue Festival button (by Menu) has the bar, today's jobs and the stall.", 10);
   }
   function renderFestival() {
@@ -1827,6 +1830,23 @@ function start(hot = {}) {
     }
   }
   function renderTravel() {
+    const look = travelLook;
+    $('travel-title').textContent = look ? 'The map' : 'Where to?';
+    $('btn-travel-close').innerHTML = look ? 'Close <kbd>M</kbd>' : 'Stay here <kbd>Esc</kbd>';
+    document.querySelector('.travel-card').classList.toggle('looking', look);
+    if (look) {
+      // (1.102) the map alone: no tabs, no waystones, nothing to travel by
+      const bar = $('travel-tabs');
+      if (bar) { bar.innerHTML = ''; bar.classList.add('hidden'); }
+      document.querySelectorAll('.travel-card > .tier-block').forEach((x) => x.remove());
+      for (const id of ['travel-here', 'travel-deep', 'travel-guide-slot', 'travel-list']) { const el = $(id); if (el) el.innerHTML = ''; }
+      $('travel-eyebrow').textContent = MAPS[world.map.id] ? MAPS[world.map.id].name : 'Map';
+      $('travel-desc').textContent = 'Each dot is a map, joined as their portals join them. Point at one for its enemies and their levels. ◆ marks a map one of your quests needs you on. To travel, use a Waygate or a waystone.';
+      renderAtlas($('travel-list'), questMapsNow());
+      mapBadges(document.querySelector('.travel-card') || document);
+      return;
+    }
+    { const bar = $('travel-tabs'); if (bar) bar.classList.remove('hidden'); }
     if (travelGate) {
       const bar = $('travel-tabs');
       if (bar) bar.classList.add('hidden');
@@ -1884,6 +1904,7 @@ function start(hot = {}) {
     }
     const seen = known || here || (m.portals || []).some((g) => MAPS[g.to] && !MAPS[g.to].lairOf && knows(g.to));
     if (here) can = false;
+    if (can && travelLook) { can = false; why = (world.wayReaches && !world.wayReaches(id)) ? 'Reached on foot, through the portals.' : 'A Waygate or a waystone travels there.'; } // (1.102) the map is for looking
     if (can && world.wayReaches && !world.wayReaches(id)) {
       // (1.92) the Waygate and the waystones reach towns only: everything else is walked to
       can = false;
@@ -1928,7 +1949,7 @@ function start(hot = {}) {
     return `<div class="atlas-log${paid ? ' paid' : ''}"><div class="al-head"><b>Region log</b><span>${n} of ${L.length}</span><em>${paid ? `Finished: the title ${esc(Z.name)} is yours` : `Finish it for the title ${esc(Z.name)}, ${Z.sand} Recasting Sand and ${Z.gold.toLocaleString('en-US')} gold`}</em></div><ul>${rows}</ul></div>`;
   }
   function renderAtlas(list, qm) {
-    const key = `${world.map.id}|${travelStone}`;
+    const key = `${world.map.id}|${travelStone}|${travelLook ? 'look' : ''}`;
     if (atlasAt !== key) { atlasAt = key; atlasRegion = regionOf(world.map.id); }
     const crowd = atlasPlayers(), p = world.player;
     const box = document.createElement('div');
@@ -3410,9 +3431,10 @@ function start(hot = {}) {
     if (on && id) {
       const q = QUESTS[String(id).replace('+', '')];
       if (id === 'fight') what = 'Fight what is near';
+      else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
       else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
-      else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = B ? `${B.name}: ${world.troveOn && world.troveOn.spec === world.player.spec ? 'here now' : H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.74) what the line brings you to
+      else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn: here now' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm: here now' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
       else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
     } else if (on) what = world.player && world.player.dead ? '' : 'You are there';
     const html = `<span>${on ? 'Guide' : 'Guide line off'}</span>${what ? `<b>${esc(what)}</b>` : ''}<i aria-hidden="true"></i>`;
@@ -3548,6 +3570,14 @@ function start(hot = {}) {
       const cw = hud.trailCollect, here = world.troveOn && world.troveOn.spec === world.player.spec;
       if (here || (cw && cw.followed) || (!t && cw && cw.pinned)) { const w = collectWay(); if (w) { t = w; id = 'collect'; } }
     }
+    // (1.102) Ko Ko: "make the guide temporarily lead to important events on the map like collection rare spawns".
+    // A meeting or a wild wyrm already takes the line (above). A world event on this map (a Breach, a meteor, a shrine)
+    // takes it too while it lasts, unless a meeting is on; the quest's own way stays, as the second line.
+    if (!off && world.happening && world.happening.x != null && id !== 'wyrm' && !(id === 'collect' && world.troveOn)) {
+      const ev = world.happening;
+      if (t && !t2 && id && id !== 'collect' && id !== 'train') { t2 = t; id2 = id; }
+      t = { x: ev.x, z: ev.z, r: Math.max(2, (ev.r || 6) * 0.5), fight: true }; id = 'event';
+    }
     let fb = null;
     if (!off && !t) { fb = guideFallback(world); if (fb) { t = fb; id = fb.fight ? 'fight' : 'onward'; } }
     const p = world && world.player;
@@ -3557,7 +3587,7 @@ function start(hot = {}) {
     guideSwitch(off, id, t, fb);
     const on = t ? id : null, on2 = t2 ? id2 : null;
     if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
-    const colOf = (x) => { if (x === 'wyrm' || x === 'collect') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
+    const colOf = (x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
     renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
@@ -6605,7 +6635,7 @@ function start(hot = {}) {
         ${row('Enter', 'Chat (online)')}
         ${row('O', 'Who is playing (online)')}
         <div class="hp-head">Handy</div>
-        ${row('M', 'Mute or unmute the sound')}
+        ${row('M', 'The map: where you are and every map around you')}
         ${row('Shift', 'Hold over an item for its full details')}
         ${row('?', 'This list')}
       </div></div>
@@ -6828,6 +6858,17 @@ function start(hot = {}) {
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
+    /** (1.102) M, and the Map button: the atlas to look at, from anywhere in the open world. */
+    toggleMap() {
+      if (mode === 'travel' && travelLook) { setMode('play'); sfx.ui(); return; }
+      if (mode !== 'play') return;
+      if (world.mode !== 'explore' || !MAPS[world.map && world.map.id]) { hud.feedText('The map opens out in the world.'); return; }
+      travelLook = true;
+      travelStone = null;
+      travelGate = null;
+      setMode('travel');
+      sfx.ui();
+    },
     toggleMute() {
       settings.muted = !settings.muted;
       sfx.setMuted(settings.muted);
@@ -6836,6 +6877,7 @@ function start(hot = {}) {
       storeSettings(settings);
       if (!settings.muted) sfx.heal(true);
       hud.feedText(settings.muted ? 'Sound off' : 'Sound on');
+      showMute();
     },
     attackMoveNear: () => (settings.attackMoveNear === 'hero' ? 'hero' : 'cursor'),
     heldAim: () => settings.heldAim !== false, // (0.61.2) Deadeye aims while R is held
@@ -7305,6 +7347,7 @@ function start(hot = {}) {
   $('btn-journal').addEventListener('click', () => actions.toggleJournal());
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
+  $('btn-map').addEventListener('click', () => actions.toggleMap()); // (1.102)
   $('btn-feedback').addEventListener('click', () => openFeedback()); // (1.86) the playtest's Feedback button
   $('btn-emotes').addEventListener('click', () => { if (mode === 'play') toggleEmoteWheel(); }); // (1.13.8)
   { // (1.13.8) the Immortal-scrap check, on or off
@@ -7784,12 +7827,17 @@ function start(hot = {}) {
     }
     let el = $('trove-prompt');
     const P = world && mode === 'play' ? trovePrompt(world, (s) => (s === 'Space' ? 'Space' : slotKey(s) || s)) : null;
-    const pk = P ? P.html + P.color + !!P.urgent : '';
+    const pk = P ? P.html + P.color + !!P.urgent + (P.steps ? P.at + '|' + P.done.join('') + '|' + (P.secs == null ? '' : Math.ceil(P.secs)) : '') : '';
     if (pk === trovePromptKey) return;
     trovePromptKey = pk;
     if (!el) { el = document.createElement('div'); el.id = 'trove-prompt'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.classList.toggle('on', !!P); el.classList.toggle('urgent', !!(P && P.urgent));
-    if (P) { el.innerHTML = `<span>${P.html}</span>`; el.style.setProperty('--c', P.color); }
+    el.classList.toggle('on', !!P); el.classList.toggle('urgent', !!(P && P.urgent)); el.classList.toggle('steps', !!(P && P.steps));
+    if (P && P.steps) {
+      // (1.102) the meeting's steps in order: the one to do now marked, those done ticked, the clock by the name
+      const s = P.secs == null ? null : Math.ceil(P.secs), clock = s == null ? '' : `<span class="tp-clock${s < 10 ? ' warn' : ''}">${s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`} left</span>`;
+      el.innerHTML = `<div class="tp-head"><b>${P.title}</b>${clock}</div><ol class="tp-steps">${P.steps.map((h, i) => `<li class="${i === P.at ? 'now' : P.done[i] ? 'done' : 'later'}"><i>${P.done[i] ? '✓' : i + 1}</i><span>${h}</span></li>`).join('')}</ol>`;
+      el.style.setProperty('--c', P.color);
+    } else if (P) { el.innerHTML = `<span>${P.html}</span>`; el.style.setProperty('--c', P.color); }
   }
   document.addEventListener('roost-open', () => toggleRoost(true)); // (1.65) the tracker's hunt row
   document.addEventListener('goals-open', () => { if (mode === 'play') setMode('journal'); if (mode === 'journal') $('jt-goals').click(); }); // (1.74.25) the tracker's next goal
@@ -7850,6 +7898,10 @@ function start(hot = {}) {
   $('btn-reroll').addEventListener('click', () => { if (!popTooSoon($('augment-cards'))) applyNow({ type: 'reroll' }); }); // (1.73)
 
   // Settings controls
+  // (1.102) mute is a button here (M is the map)
+  function showMute() { const b = $('mute-all'); if (!b) return; b.textContent = settings.muted ? 'Sound is off: turn it on' : 'Sound is on: mute it'; b.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); b.classList.toggle('on', !!settings.muted); }
+  $('mute-all').addEventListener('click', () => actions.toggleMute());
+  showMute();
   $('volume').value = Math.round(settings.volume * 100);
   $('volume').addEventListener('input', (e) => {
     settings.volume = e.target.value / 100;
@@ -8387,7 +8439,7 @@ function start(hot = {}) {
         if (!ev.ally) { sfx.pickup(ev.rarity); gearToast(`Recalled ${ev.name}`, RARITIES[ev.rarity] && RARITIES[ev.rarity].color); }
         break;
       case 'unequip':
-        if (!ev.ally) { sfx.ui(); gearToast(`Stowed ${itemName(ev.item)}`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color); }
+        if (!ev.ally) { sfx.ui(); gearToast(ev.bag ? `Took off ${itemName(ev.item)}: it is in your bag` : `Stowed ${itemName(ev.item)}`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color); } // (1.102) `bag`: an ordinary piece, taken off by a double-click
         break;
       case 'cdReset':
         hud.flashSlot(ev.slot);
@@ -8501,9 +8553,10 @@ function start(hot = {}) {
           if (W.rare) hud.rare(W.banner[0], W.banner[1], 'trove'); else hud.banner(W.banner[0], W.banner[1]);
           if (ev.x != null) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col });
           sfx.breath(); sfx.ping();
-          // (1.74.17) and what to do, as the wyrm's catch is told (Ko Ko: "doesn't say what to do ... no tip like the dragon catching")
-          const tip = troveTip(ev, (k) => (k === 'Space' ? 'Space' : slotKey(k) || k));
-          if (tip) hud.hint(tip, 12);
+          // (1.74.17) and what to do, as the wyrm's catch is told (Ko Ko: "doesn't say what to do ... no tip like the dragon catching").
+          // (1.102) The steps under the map's name say it now, one at a time (trovePrompt): the long tip at the bottom said
+          // the same thing a third way, and is kept only for a seed, which has no steps card
+          if (ev.kind === 'grow') { const tip = troveTip(ev, (k) => (k === 'Space' ? 'Space' : slotKey(k) || k)); if (tip) hud.hint(tip, 12); }
         }
         else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
         else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
@@ -10628,6 +10681,7 @@ function start(hot = {}) {
       case 'waygate':
         if (mode === 'play') {
           sfx.ui();
+          travelLook = false;
           travelStone = null;
           travelGate = null;
           setMode('travel');
@@ -10636,6 +10690,7 @@ function start(hot = {}) {
       case 'crossing': // (1.0) the Verge: the way down or the way up
         if (mode === 'play') {
           sfx.ui();
+          travelLook = false;
           travelStone = null;
           travelGate = ev.kind;
           setMode('travel');
@@ -10644,6 +10699,7 @@ function start(hot = {}) {
       case 'waystone':
         if (mode === 'play') {
           sfx.ui();
+          travelLook = false;
           travelStone = ev.index;
           travelGate = null; // (1.1.3) not still the Verge's crossing from before: that showed the Way Up's 'shut' page at every waystone since
           setMode('travel');

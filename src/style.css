@@ -290,11 +290,18 @@ body.slowmo #slowtint { opacity: 1; }
   padding: 10px 16px; background: rgba(10, 13, 22, 0.9); border: 1px solid var(--line); border-left: 3px solid var(--steel);
   border-radius: 4px; font-size: 17px; text-align: center; pointer-events: none;
 }
-#feed { position: fixed; right: 16px; bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
+/* (1.102) above the HUD's bottom shade: under it, the lowest lines were greyed out (that was the dimness in Ko Ko's picture) */
+#feed { position: fixed; right: 16px; bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; z-index: 2; }
 /* (1.97) a long line wraps in its own corner: on one line it ran left across the hint in the middle of the screen */
-.feed-item { padding: 4px 10px; background: rgba(10, 13, 22, 0.85); border-right: 3px solid currentColor; border-radius: 3px; font-size: 15px; animation: feed 5s forwards; max-width: 26vw; text-align: right; }
+/* (1.102) Ko Ko: "also hard to read the small notifications on the bottom right". They were 15px, on a see-through
+   strip, and gone in five seconds. Now 17px in the bone white with a dark edge to the letters, on a near-solid panel
+   with the gold rim the count badges have, and they stay eight seconds (a line that wraps reads from the left). */
+.feed-item { padding: 7px 14px 7px 13px; background: linear-gradient(180deg, rgba(20, 25, 41, 0.96), rgba(9, 12, 20, 0.96)); color: #f6f0e2;
+  border: 1px solid rgba(233, 196, 106, 0.34); border-right: 3px solid #e9c46a; border-radius: 7px; font-size: 17px; font-weight: 500; line-height: 1.3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); animation: feed 8s forwards; max-width: min(34vw, 560px); text-align: left; }
+.feed-item kbd { font-size: 14px; }
 .feed-item .up { color: var(--life); margin-left: 6px; }
-@keyframes feed { 0% { opacity: 0; transform: translateX(20px); } 6% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes feed { 0% { opacity: 0; transform: translateX(20px); } 4% { opacity: 1; transform: none; } 92% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- Bottom HUD ---------- */
 #hud {
@@ -2616,7 +2623,7 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .lm-keep { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 
 /* (1.13.8) the HUD's buttons in a tidy grid: four a row, the purse across the top */
-#hud-buttons { display: grid; grid-template-columns: repeat(4, auto); gap: 5px; width: auto; justify-content: end; align-items: stretch; }
+#hud-buttons { display: grid; grid-template-columns: repeat(5, auto); gap: 5px; width: auto; justify-content: end; align-items: stretch; } /* (1.102) five across: the Map button */
 #hud-buttons #purse { grid-column: 1 / -1; justify-self: end; }
 #hud-buttons .hud-btn { padding: 5px 9px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 #hud-buttons .hud-btn kbd { font-size: 10px; }
@@ -4090,3 +4097,28 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 .fest-bar span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 12px var(--body); color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
 .fest-bar-note { margin: 0 0 10px; font-size: 12.5px; color: #cfd6e6; line-height: 1.45; }
 .fest-bar-note b { color: var(--bone); }
+
+/* (1.102) the map, opened with M: only the atlas */
+.travel-card.looking .at-dot { cursor: default; }
+#mute-all.on { border-color: #e9c46a; color: #f6d98a; }
+
+/* (1.102) the steps of a collection meeting, under the map's name: the one to do now is large and bright, with the
+   meeting's colour on its number; done steps are ticked and quiet; later ones wait, dimmed */
+#trove-prompt.steps { border-radius: 12px; padding: 10px 16px 12px; text-align: left; width: min(560px, 92vw); max-width: none; background: rgba(9, 12, 20, 0.93); }
+#trove-prompt .tp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin-bottom: 7px; font-size: 13.5px; color: #b9b2a2; }
+#trove-prompt .tp-head b { font-weight: 600; }
+#trove-prompt .tp-clock { font-variant-numeric: tabular-nums; color: #8ff0a4; white-space: nowrap; font-weight: 600; }
+#trove-prompt .tp-clock.warn { color: #ff9a8a; }
+#trove-prompt .tp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+#trove-prompt .tp-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 9px; align-items: start; font-size: 14px; line-height: 1.35; color: #8f8a7e; }
+#trove-prompt .tp-steps li i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; border: 1.5px solid #4a5068; color: #8f8a7e; margin-top: 1px; }
+#trove-prompt .tp-steps li b { color: inherit; }
+#trove-prompt .tp-steps li.now { font-size: 17px; color: #f6f0e2; font-weight: 500; }
+#trove-prompt .tp-steps li.now i { background: var(--c, #ffd98a); border-color: var(--c, #ffd98a); color: #10131d; width: 24px; height: 24px; font-size: 13px; box-shadow: 0 0 10px -2px var(--c, #ffd98a); }
+#trove-prompt .tp-steps li.now b { color: var(--c, #ffd98a); }
+#trove-prompt .tp-steps li.now b.ok { color: #8ff0a4; } #trove-prompt .tp-steps li.now b.warn { color: #ff9a8a; }
+#trove-prompt .tp-steps li.done { color: #7fae8a; }
+#trove-prompt .tp-steps li.done i { border-color: #4f9a66; color: #8ff0a4; }
+#trove-prompt.steps.urgent { font-size: inherit; padding: 12px 18px 14px; }
+#trove-prompt.steps.urgent .tp-steps li.now { font-size: 24px; }
+#trove-prompt.steps.urgent .tp-steps li.now b.now { font: italic 800 32px/1 var(--display); color: #fff; text-shadow: 0 0 14px var(--c, #ffd98a); }

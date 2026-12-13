@@ -3,6 +3,7 @@
 // button should be much more visable to players"), the prompt while a meeting is on, and what each event says.
 import { TROVES, TROVE_RARITY, TROVE_COLOR, TROVE_ODDS, TROVE, WAYS, troveItem, trovePowerText } from '../sim/troves.js';
 import { MAPS } from '../sim/maps.js';
+import { WYRM, WYRM_BY_ID, WYRM_COLOR } from '../sim/wyrms.js'; // (1.102) the wild wyrm's steps
 import { REACH_HOW } from '../sim/endgame.js'; // (1.89)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -73,27 +74,77 @@ export function troveButton(world) {
 /** While a meeting (or a seed, or an X) is on this map: what to do now, in one line with its keys. null: nothing. */
 export function trovePrompt(world, keyOf) {
   const p = world && world.player, on = world && world.troveOn, k = (s) => `<kbd>${esc(String(keyOf(s) || s).toUpperCase())}</kbd>`;
+  // (1.102) the Sharpshooter's wild wyrm, in the same steps
+  if (p && p.spec === 'sharpshooter') {
+    const wild = world.enemies && world.enemies.find((e) => !e.dead && e.wyrmId);
+    if (!wild) return null;
+    const far = Math.hypot(wild.x - p.x, wild.z - p.z), spent = wild.spentT > 0 || wild.hp <= wild.maxHp * (WYRM.spentAt + 0.01), W = WYRM_BY_ID[wild.wyrmId];
+    const steps = [
+      [`Go to <b>the wild ${esc(W ? W.name : 'wyrm')}</b>.`, far < 14],
+      ['Wear it down. It cannot die: at a tenth of its health it lies spent.', spent],
+      [`Cast Circling Wyrm (${k('b1')}) on it to catch it${wild.spentT > 0 ? `: <b class="${wild.spentT < 8 ? 'warn' : 'ok'}">${Math.ceil(wild.spentT)} s</b> before it flies off` : ''}.`, false],
+    ];
+    const at = Math.max(0, steps.findIndex((x) => !x[1]));
+    return { html: steps[at][0], color: W ? WYRM_COLOR[W.rarity] : '#ffd98a', urgent: false, title: `The Roost · ${esc(W ? W.name : 'a wild wyrm')}`, steps: steps.map((x) => x[0]), done: steps.map((x, i) => !!x[1] && i !== at), at, secs: null };
+  }
   const C = world && world.troveOf ? world.troveOf(p) : null;
   if (!p || !C) return null;
   const { spec, T, st } = C;
   if (on && on.spec === spec) {
-    const I = troveItem(spec, on.id), secs = Math.max(0, on.t), s1 = secs < 900 ? `${secs.toFixed(secs < 10 ? 1 : 0)} s` : '';
+    const I = troveItem(spec, on.id), secs = Math.max(0, on.t);
     const name = esc(I ? I.name : ''), c = TROVE_COLOR[I ? I.rarity : 0];
-    // (1.74.17) how long before it is gone, on every meeting that has a clock (Ko Ko: "feels bad when it escapes")
-    const left = () => (secs < 900 ? ` · <b class="${secs < 10 ? 'warn' : 'ok'}">${Math.ceil(secs)} s left</b>` : '');
+    // (1.102) Ko Ko: "make sure the instruction are clear when it is time to collect the rare spawns without confusion".
+    // It was one line that changed its words. Now the meeting's steps are listed in order, the one to do now marked,
+    // those done ticked, and the clock beside the name. steps: [text, done?]; `at` is the step to do now.
+    const foe = on.eid != null && world.enemies ? world.enemies.find((e) => e.id === on.eid && !e.dead) : null;
+    const far = Math.hypot((on.x || 0) - p.x, (on.z || 0) - p.z), close = far < 9;
+    const below = p.hp < p.stats.maxHp * WAYS.edge.below, pcHp = Math.round((p.hp / Math.max(1, p.stats.maxHp)) * 100);
+    const last = !!foe && foe.hp <= Math.max(2, foe.maxHp * 0.03);
+    const inLey = !!p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r;
     const L = {
-      edge: () => { const below = p.hp < p.stats.maxHp * WAYS.edge.below; return `<b>${esc(I.foe)}</b> challenges you. Fell it while <b class="${below ? 'ok' : 'warn'}">below half your health</b> ${below ? '(you are)' : '(you are not, yet)'} or no trophy.${left()}`; },
-      parry: () => `<b>The herald knight</b> cannot be harmed. When it flashes white, ${k('Space')} parry: <b>${on.n} of ${on.need}</b>${left()}`,
-      draw: () => on.phase === 'wait' ? '<b>A wandering master</b> waits. Walk up to them (within 10 m).' : on.phase === 'now' ? `<b class="now">NOW!</b> Draw: any skill` : 'Wait for it... <b>do not move first</b>. When it says NOW, use any skill.',
-      gale: () => `<b>The gust</b>: through ring ${on.i + 1} of ${on.rings.length}${s1 ? ` · ${s1}` : ''}. Rolling through gives a little time back.`,
-      mark: () => on.hitAt != null ? `<b>Finish it!</b> ${s1} before it slips away` : `<b>${name}</b> hides among the foes here. Look for the red thread up close, and strike it.`,
-      shade: () => (on.seen ? `<b>There it is!</b> Trade places with your shadow (${k('w')} again) to take it.` : `<b>Starglass</b> fell nearby. Throw your shadow (${k('w')}) to search: only the shadow shows it.`) + left(),
-      kindle: () => `<b>A cold brazier</b>: ring it with your Line of Fire (${k('w')}), all the way round.${left()}`,
-      glacier: () => `<b>A blade in the ice</b>: pile on Hoarfrost and Shatter it: <b>${on.n} of ${on.need}</b>${left()}`,
-      dowse: () => (p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r ? `<b>The needle points</b>: ${Math.round(Math.hypot(on.x - p.x, on.z - p.z))} m. Draw your Ley Circle (${k('w')}) on the node.` : `<b>A ley node stirs</b> nearby. Stand in your Ley Circle (${k('w')}): its needle points the way.`) + left(),
+      edge: () => [
+        [`Fight <b>${esc(I.foe)}</b> down to its last breath. It cannot fall while you are above half health.`, last],
+        [`Get <b class="${below ? 'ok' : 'warn'}">below half your health</b> (you are at ${pcHp}%).`, below],
+        ['Land the last blow: the trophy is yours.', false],
+      ],
+      parry: () => [
+        ['Stand close to <b>the herald knight</b>. Do not attack: no blow harms it.', close],
+        [`When it flashes white, press ${k('Space')} to parry: <b>${on.n || 0} of ${on.need}</b>.`, false],
+      ],
+      draw: () => [
+        [`Walk up to <b>the wandering master</b> (within ${WAYS.draw.reach} m).`, on.phase !== 'wait'],
+        ['Stand ready. <b>Press nothing</b> until it says NOW.', on.phase === 'now'],
+        [on.phase === 'now' ? '<b class="now">NOW!</b> Press any skill.' : 'When <b>NOW!</b> shows, press any skill at once. Miss it and they wait for you to try again.', false],
+      ],
+      gale: () => [[`Run through the glowing ring: <b>ring ${on.i + 1} of ${on.rings.length}</b>. Rolling through one gives a little time back.`, false]],
+      mark: () => [
+        [`<b>${name}</b> hides among the enemies here. Get close: a red thread gives it away. Strike it.`, on.hitAt != null],
+        ['<b>Finish it</b> before it slips back into the crowd.', false],
+      ],
+      shade: () => [
+        [`Throw your shadow (${k('w')}) around: only the shadow shows the <b>starglass</b>.`, !!on.seen],
+        [`<b>There it is.</b> Press ${k('w')} again to trade places with your shadow and take it.`, false],
+      ],
+      kindle: () => [
+        ['Go to <b>the cold brazier</b>.', close],
+        [`Lay your Line of Fire (${k('w')}) in a ring <b>all the way round</b> it.`, false],
+      ],
+      glacier: () => [
+        ['Go to <b>the blade in the ice</b>. Blows only chip it.', close],
+        [`Pile Hoarfrost on the ice, then Shatter it: <b>${on.n || 0} of ${on.need}</b>.`, false],
+      ],
+      dowse: () => [
+        [`Draw your Ley Circle (${k('w')}) and stand in it: its needle points to <b>the ley node</b>.`, inLey],
+        [`Follow the needle: <b>${Math.round(far)} m</b> to go.`, inLey && far < 6],
+        [`Draw your Ley Circle (${k('w')}) on the node.`, false],
+      ],
     };
     const f = L[on.kind];
-    return f ? { html: f(), color: c, urgent: on.kind === 'draw' && on.phase === 'now' } : null;
+    if (!f) return null;
+    const steps = f(), at = Math.max(0, steps.findIndex((x) => !x[1]));
+    const clock = secs < 900 && !(on.kind === 'draw' && on.phase === 'now') ? secs : null; // (the moment itself has no clock to read: it says NOW)
+    const leftHtml = clock == null ? '' : ` · <b class="${clock < 10 ? 'warn' : 'ok'}">${Math.ceil(clock)} s left</b>`;
+    return { html: steps[at][0] + leftHtml, color: c, urgent: on.kind === 'draw' && on.phase === 'now', title: `${esc(T.name)} · ${name}`, steps: steps.map((x) => x[0]), done: steps.map((x, i) => !!x[1] && i !== at), at, secs: clock };
   }
   if (!world.map) return null;
   if (T.method === 'grow' && st.seed && st.seed.map === world.map.id) {

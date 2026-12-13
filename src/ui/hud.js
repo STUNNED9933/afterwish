@@ -4,7 +4,7 @@ import { popFresh } from './popguard.js';
 import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
-import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
+import { JOBS, JOB_LEVEL } from '../sim/jobs.js'; // (1.24)
 import { JOB3, ROT } from '../sim/jobs3.js'; // (1.74.38) the combos
 import { ENL_SLOTS, ENLIGHTEN, enlightOf, enlightWhy } from '../sim/enlight.js'; // (1.75) X and C
 import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76) Skill Awakenings
@@ -25,7 +25,7 @@ import { holdToRank } from '../input.js'; // (0.91.1)
 // Plain DOM on top of the 3D canvas.
 import { itemIconInner, paintedIcon } from './itemicons.js';
 import { steadyRatings, signed } from '../power.js';
-import { AFFIXES, wishNeed, beyondNeed } from '../sim/endgame.js';
+import { AFFIXES } from '../sim/endgame.js';
 import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
@@ -1011,8 +1011,6 @@ export class Hud {
     bar.classList.toggle('bloodied', zerk && !p.dead && hpFrac < 0.5);
     const need = expToNext(p.level);
     const maxed = p.level >= CONFIG.MAX_LEVEL;
-    // Past 100 the bar fills Wishborne levels instead (0.26).
-    const wneed = maxed ? (world.wishNeedNow ? world.wishNeedNow(p) : wishNeed(p.wish || 0)) : 0;
     const st = p.possess && p.keep && p.keep.statue; // (0.94) in the Seraph: its own growth on the bar
     document.body.classList.toggle('seraph-xp', !!st);
     if (st) {
@@ -1021,15 +1019,9 @@ export class Hud {
       $('xp-text').textContent = st.lvl >= cap ? `Seraph level ${st.lvl} · as high as your best Night` : `Seraph level ${st.lvl} · ${st.xp} / ${sneed}`;
       $('level-badge').textContent = st.lvl;
     } else {
-      $('xp-fill').style.transform = `scaleX(${maxed ? Math.min(1, (p.wishExp || 0) / wneed) : p.exp / need})`;
-      $('xp-text').textContent = maxed ? `Wishborne ${p.wish || 0} · ${p.wishExp || 0} / ${wneed}` : `${p.exp} / ${need} EXP`;
+      $('xp-fill').style.transform = `scaleX(${maxed ? 1 : p.exp / need})`; // (level 200) the bar is the level's, to 200
+      $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}: the top` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP`;
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
-      if (world.beyondHere && world.beyondHere()) {
-        // (1.8) in Lacuna after Act I the bar fills Beyond levels
-        const bneed = beyondNeed(p.beyond || 0);
-        $('xp-fill').style.transform = `scaleX(${Math.min(1, (p.beyondExp || 0) / bneed)})`;
-        $('xp-text').textContent = `Beyond · level ${CONFIG.ENDGAME_LEVEL + (p.beyond || 0)} · ${p.beyondExp || 0} / ${bneed}`;
-      }
     }
     document.body.classList.toggle('beyond', (p.beyond || 0) > 0 && p.level >= CONFIG.ENDGAME_LEVEL); // (1.8)
     if (p.gold !== this.lastGold || p.tickets !== this.lastTickets) {
@@ -2284,9 +2276,9 @@ export class Hud {
     let jobRow = '';
     { const hp = world && world.player, J = hp && hp.spec && JOBS[hp.spec];
       if (J && !(hp.job && hp.job[hp.spec]) && !world.trial) {
-        const wish = hp.wish || 0, col = '#' + J.color.toString(16).padStart(6, '0');
-        const where = hp.level < 100 ? `Wishborne begins at level 100 (you are ${hp.level})` : `Wishborne ${wish.toLocaleString()} of ${WISH_CAP.base.toLocaleString()}`;
-        jobRow = `<div class="qt job" data-job-peek role="button" tabindex="0" style="--job:${col}"><b>Job Advancement: ${escT(J.name)}</b><span>${where} · click to see what changes</span><i style="width:${Math.min(100, (wish / WISH_CAP.base) * 100).toFixed(1)}%"></i></div>`;
+        const col = '#' + J.color.toString(16).padStart(6, '0');
+        const where = hp.level < JOB_LEVEL ? `At level ${JOB_LEVEL} (you are ${hp.level})` : 'Ready: its trial waits by the well in Haven'; // (level 200)
+        jobRow = `<div class="qt job" data-job-peek role="button" tabindex="0" style="--job:${col}"><b>Job Advancement: ${escT(J.name)}</b><span>${where} · click to see what changes</span><i style="width:${Math.min(100, (hp.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>`;
       } }
     // (1.74.25) the next goal (ui/goals.js): the one pinned in the Journal's Goals, else from level 100 the ladder's
     // first (Job Advancement shows as its own row above). Worked out once a second, not every frame. A click opens Goals.

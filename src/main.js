@@ -7,7 +7,7 @@ import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says s
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
 import { threadName } from './sim/loom.js'; // (1.10)
@@ -55,7 +55,8 @@ import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
-import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
+import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
+import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
 import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Techniques
@@ -4166,17 +4167,15 @@ function start(hot = {}) {
     $('talk-line').textContent = line;
     const col = '#' + J.color.toString(16).padStart(6, '0');
     const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
-    const wish = p.wish || 0, cap = WISH_CAP.base;
-    const bankLv = p.wishBank > 0 ? Math.floor(p.wishBank / Math.max(1, world.wishNeedNow())) : 0;
     let state = '';
-    if (done) state = `<p class="job-state done">You are ${esc(J.name)}. Wishborne ${wish.toLocaleString()} of ${wishCap(p).toLocaleString()}.</p>`;
-    else if (st === 'ready') state = `<p class="job-state ready">Trial beaten. Advance, and ${bankLv ? `the ${bankLv.toLocaleString()} Wishborne level${bankLv === 1 ? '' : 's'} you banked at the cap come at once` : 'the cap lifts to ' + WISH_CAP.advanced.toLocaleString()}.</p>`;
+    if (done) state = `<p class="job-state done">You are ${esc(J.name)}.</p>`;
+    else if (st === 'ready') state = `<p class="job-state ready">Trial beaten. Advance.</p>`;
     else if (st === 'active') state = `<p class="job-state">The trial: beat a Nightmare boss with at least <b>${JOB_TRIAL.wager} ranks wagered</b> (set the wager on the Nightmare board), as ${esc(SPECS[spec].name)}.</p>`;
-    else if (open) state = `<p class="job-state">You have reached Wishborne ${cap.toLocaleString()}, the cap. The trial is ready for you.</p>`;
+    else if (open) state = `<p class="job-state">You have reached level ${JOB_LEVEL}. The trial is ready for you.</p>`;
     else if (p.spec !== spec) state = `<p class="job-state">For ${esc(SPECS[spec].name)}s only.</p>`;
-    else state = `<p class="job-state">Wishborne ${wish.toLocaleString()} of ${cap.toLocaleString()}</p><div class="job-bar"><i style="width:${Math.min(100, (wish / cap) * 100).toFixed(1)}%"></i></div>`;
+    else state = `<p class="job-state">Level ${p.level} of ${JOB_LEVEL}</p><div class="job-bar"><i style="width:${Math.min(100, (p.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>`;
     const list = $('talk-quests');
-    list.innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>${state}${perks}<div class="job-perk all"><b>In all</b><p>About a third more damage (with the above, for an average player on a boss), a mark of ${esc(J.name)} that others can see, and the Wishborne cap lifted from ${cap.toLocaleString()} to ${WISH_CAP.advanced.toLocaleString()}.${p.wishBank > 0 && !done ? ` What you have banked at the cap (${bankLv.toLocaleString()} level${bankLv === 1 ? '' : 's'} at today's pace) is paid out at once.` : ''}</p></div></div>`;
+    list.innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>${state}${perks}<div class="job-perk all"><b>In all</b><p>About a third more damage (with the above, for an average player on a boss), and a mark of ${esc(J.name)} that others can see.</p></div></div>`;
     const btn = document.createElement('button');
     btn.type = 'button';
     if (st === 'ready') {
@@ -4664,81 +4663,58 @@ function start(hot = {}) {
     // A Weekly Echo build is set on its own screen before the run, so nothing to spend here.
     const perkable = p.rebirth && PERK_IDS.some((id) => perkRank(p.rebirth, id) < PERKS[id].max && p.rebirth.marks >= PERKS[id].cost) ? 1 : 0; // Starmarks to spend (0.43)
     const borrow = borrowWaiting() ? 1 : 0; // (0.70.2) a borrowed skill slot still empty
-    const n = world.trial ? 0 : !p.spec && p.level >= CONFIG.SPEC_LEVEL ? '!' : (p.spec ? world.talentPoints() : 0) + (p.wishPts || 0) + perkable + borrow;
+    const n = world.trial ? 0 : !p.spec && p.level >= CONFIG.SPEC_LEVEL ? '!' : (p.spec ? world.talentPoints() : 0) + (hyperFree(p.level, p.hyper) > 0 && HYPER_IDS.some((k) => { const c = hyperNextCost(p.hyper, k); return c != null && c <= hyperFree(p.level, p.hyper); }) ? 1 : 0) + perkable + borrow; // (level 200) a Hyper Stat level that can be bought
     const b = $('talent-badge');
     b.textContent = typeof n === 'number' && n > 99 ? '99+' : n;
     b.classList.toggle('alert', n === '!'); // (1.101) a choice waiting: the gold coin
     b.classList.toggle('hidden', !n);
   }
 
-  /** Wishborne (0.26): past level 100, Wish points go into small, endless bonuses. */
+  /**
+   * (level 200) Hyper Stats, in Wishborne's place (0.26): from level 101 each level gives points, and each level of a
+   * stat costs more than the last (sim/hyper.js, as MapleStory's). The panel shows what each stat gives now, its level
+   * of 15, and what its next level costs.
+   */
   function renderWish() {
     const p = world.player;
     const panel = $('wish-panel');
     const show = p.level >= CONFIG.ENDGAME_LEVEL && !world.trial;
     panel.classList.toggle('hidden', !show);
     if (!show) return;
-    // (1.24) the cap, and what is banked at it
-    const wcap = wishCap(p), adv = Object.keys(p.job || {}).length > 0;
-    const banked = p.wishBank > 0 ? Math.floor(p.wishBank / Math.max(1, world.wishNeedNow())) : 0;
-    const capLine = p.wish >= wcap ? `<p class="wish-cap">At the cap (${wcap.toLocaleString()}). EXP from here is banked${banked ? `: ${banked.toLocaleString()} level${banked === 1 ? '' : 's'} so far` : ''}${adv ? '.' : `, and paid out when you advance: your subclass's master is by the well in Haven.`}</p>` : `<p class="wish-cap">Cap: ${wcap.toLocaleString()}${adv ? '' : ` (Job Advancement lifts it to ${WISH_CAP.advanced.toLocaleString()})`}.</p>`;
-    panel.innerHTML = `<h3>Wishborne ${p.wish}</h3>${capLine}<p class="setting-desc">Past level 100, EXP fills Wishborne levels: each one is a Wish point for a small bonus with no limit. ${p.wishPts ? `<b>${p.wishPts} point${p.wishPts === 1 ? '' : 's'} to spend.</b>` : 'No points to spend right now.'} <b>Hold Shift and click</b> to place 10 at a time.</p>`;
-    for (const k of WISH_IDS) {
-      const st = WISH_STATS[k];
-      const unit = st.unitFor ? st.unitFor(world.cls, p.spec) : st.unit; // (0.61.8) Might names what it raises for you
-      const n = (p.wishStats && p.wishStats[k]) || 0;
+    const free = hyperFree(p.level, p.hyper), all = hyperPointsAt(p.level);
+    panel.innerHTML = `<h3>Hyper Stats</h3><p class="setting-desc">From level 101 every level gives points (${HYPER_BANDS.join(', ')} a level, rising every 20 levels). Each level of a stat costs more than the last, up to 15; level 200 is not enough for every one, so choose. <b>${free.toLocaleString()} of ${all.toLocaleString()} point${all === 1 ? '' : 's'} to spend.</b></p>`;
+    for (const k of HYPER_IDS) {
+      const st = HYPER[k], n = (p.hyper && p.hyper[k]) || 0, cost = hyperNextCost(p.hyper, k);
       const row = document.createElement('div');
-      row.className = 'wish-row';
-      row.innerHTML = `<span>${st.name}</span><span class="v">+${+(st.each * n).toFixed(1)}${unit}</span><span class="v">${n}</span>`;
+      row.className = 'wish-row hyper-row';
+      row.innerHTML = `<span class="hy-icon">${svg(st.icon)}</span><span>${st.name}</span><span class="v">${n ? hyperText(k, n) : '<span class="dim">none</span>'}</span><span class="v">${n} / ${HYPER_MAX}</span>`;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ghost tiny';
-      b.textContent = '+';
-      b.disabled = !p.wishPts;
-      b.title = `+${st.each}${unit} per point · Shift+click: 10 points`;
-      b.addEventListener('click', (ev) => {
-        applyNow({ type: 'wishSpend', stat: k, n: ev.shiftKey ? 10 : 1 });
-        renderTalents();
-      });
+      b.textContent = cost == null ? 'Max' : `+ (${cost})`;
+      b.disabled = cost == null || free < cost;
+      b.title = cost == null ? `${st.name} is at its top: ${hyperText(k, n)}` : `Level ${n + 1}: ${hyperText(k, n + 1)}, for ${cost} point${cost === 1 ? '' : 's'}`;
+      b.setAttribute('aria-label', `${st.name}: ${b.title}`);
+      b.addEventListener('click', () => { applyNow({ type: 'hyperSpend', stat: k }); renderTalents(); });
       row.appendChild(b);
-      // (0.75.4) All in: every point on this one stat, after a check in the middle of the screen
-      const all = document.createElement('button');
-      all.type = 'button';
-      all.className = 'ghost tiny wish-all';
-      all.textContent = 'All in';
-      all.disabled = !p.wishPts;
-      all.title = `Put all ${p.wishPts || 0} points into ${st.name} (asks first)`;
-      all.addEventListener('click', () => {
-        const pts = world.player.wishPts || 0;
-        if (!pts) return;
-        const now = +(st.each * n).toFixed(1), after = +(st.each * (n + pts)).toFixed(1);
-        confirmModal({
-          title: `All in on ${st.name}?`,
-          html: `<p>Put <b>all ${pts.toLocaleString()} Wish point${pts === 1 ? '' : 's'}</b> into <b>${esc(st.name)}</b>.</p>
-            <div class="cm-change"><span>${esc(st.name)}</span><b>+${now}${unit}</b><span class="cm-arrow">→</span><b class="cm-new">+${after}${unit}</b></div>
-            <p class="setting-desc">${n.toLocaleString()} → ${(n + pts).toLocaleString()} points on it. Nothing is left for the other stats; only an Unwishing Glass takes spent points back.</p>`,
-          ok: `Put all ${pts.toLocaleString()} into ${st.name}`,
-          onOk: () => {
-            applyNow({ type: 'wishSpend', stat: k, n: pts });
-            renderTalents();
-          },
-        });
-      });
-      row.appendChild(all);
       panel.appendChild(row);
     }
-    // An Unwishing Glass (0.32) takes every spent point back.
-    const spent = Object.values(p.wishStats || {}).reduce((a, b) => a + (b || 0), 0);
-    const glass = (p.misc && p.misc.glass) || 0;
+    // Reset: an Unwishing Glass does it for nothing; otherwise gold, doubling each time (up to ten)
+    const spent = HYPER_IDS.some((k) => p.hyper && p.hyper[k] > 0);
+    const glass = (p.misc && p.misc.glass) || 0, gold = hyperResetCost(p.hyperResets || 0);
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'ghost tiny wish-reset';
-    reset.textContent = glass ? `Reset with an Unwishing Glass (you have ${glass})` : 'Reset: needs an Unwishing Glass';
-    reset.title = 'Takes back every Wish point you have spent, to spend again. Unwishing Glass comes from the travelling merchant, Remnants, the Wishthief and Storied enemies.';
-    reset.disabled = !glass || !spent;
+    reset.textContent = glass ? `Reset with an Unwishing Glass (you have ${glass})` : `Reset for ${gold.toLocaleString()} gold`;
+    reset.title = 'Every point you have spent comes back, to spend again. An Unwishing Glass does it for nothing; without one it costs gold, twice as much each time.';
+    reset.disabled = !spent || (!glass && (p.gold || 0) < gold);
     reset.addEventListener('click', () => {
-      applyNow({ type: 'wishReset' });
-      renderTalents();
+      confirmModal({
+        title: 'Reset your Hyper Stats?',
+        html: `<p>Every point comes back to spend again${glass ? ', for one Unwishing Glass' : `, for <b>${gold.toLocaleString()} gold</b> (the next reset costs twice that)`}.</p>`,
+        ok: 'Reset',
+        onOk: () => { applyNow({ type: glass ? 'wishReset' : 'hyperReset' }); renderTalents(); },
+      });
     });
     panel.appendChild(reset);
   }
@@ -6499,7 +6475,7 @@ function start(hot = {}) {
         }).join('')
       : '<p class="setting-desc">No talents taken yet.</p>';
     box.innerHTML = `<div class="insp-head"><div><h3>${esc(w.name)}${w.title ? ` <span class="title-tag">${esc(w.title)}</span>` : ''}</h3>
-      <div class="setting-desc">${esc(CLASSES[w.cls] ? CLASSES[w.cls].name : w.cls)}${spec ? ` · ${esc(spec.name)}` : ''} · level ${w.level}${w.wish ? ` · Wishborne ${w.wish}` : ''}${w.rebirths ? ` · reborn ${w.rebirths}×` : ''}${w.breach ? ` · Breach level ${w.breach} sealed` : ''}</div></div>
+      <div class="setting-desc">${esc(CLASSES[w.cls] ? CLASSES[w.cls].name : w.cls)}${spec ? ` · ${esc(spec.name)}` : ''} · level ${w.level}${w.rebirths ? ` · reborn ${w.rebirths}×` : ''}${w.breach ? ` · Breach level ${w.breach} sealed` : ''}</div></div>
       <div class="insp-cp"><b>${Math.round(w.cp).toLocaleString()}</b><span>Combat power</span><small>Might ${Math.round(w.might).toLocaleString()} · Resolve ${Math.round(w.resolve).toLocaleString()}</small></div></div>
       <h4>Gear</h4><div class="insp-gear"></div><h4>Talents</h4>${talents}
       <button type="button" data-act="close" class="ghost">Close</button>`;
@@ -7557,19 +7533,18 @@ function start(hot = {}) {
   function jobPeek() {
     const p = world && world.player, J = p && p.spec && JOBS[p.spec];
     if (!J) return;
-    const col = '#' + J.color.toString(16).padStart(6, '0'), wish = p.wish || 0, cap = WISH_CAP.base, st = world.questState(`job_${p.spec}`);
+    const col = '#' + J.color.toString(16).padStart(6, '0'), st = world.questState(`job_${p.spec}`);
     const master = Object.values(NPCS).find((n) => n && n.id === J.master) || NPCS[J.master] || {};
     const steps = [
       [`Reach level 100`, p.level >= 100, `you are level ${p.level}`],
-      [`Reach Wishborne ${cap.toLocaleString()} (the levels past 100)`, wish >= cap, `you are at ${wish.toLocaleString()}`],
       [`Take the trial from ${esc(master.name || 'your instructor')} in Haven: beat a Nightmare boss with ${JOB_TRIAL.wager} ranks wagered`, st === 'ready' || st === 'done', st === 'active' ? 'taken' : 'not yet'],
     ];
     const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
     $('job-peek-body').innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[p.spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>
-      <div class="job-bar"><i style="width:${Math.min(100, (wish / cap) * 100).toFixed(1)}%"></i></div>
+      <div class="job-bar"><i style="width:${Math.min(100, (p.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>
       <ul class="need-list">${steps.map(([what, ok, has]) => `<li class="${ok ? 'met' : 'unmet'}"><i aria-hidden="true">${ok ? '\u2713' : '\u2715'}</i> ${what}${ok ? '' : ` <small>(${has})</small>`}</li>`).join('')}</ul>
       <h5 class="job-what">What changes when you advance</h5>${perks}
-      <div class="job-perk all"><b>In all</b><p>A new name under yours, about a third more damage (with the above, for an average player on a boss), the Wishborne cap lifted from ${cap.toLocaleString()} to ${WISH_CAP.advanced.toLocaleString()} with everything you banked paid at once, and ${TOKENS.job} Wish Tokens for the Wishing Shop.</p></div></div>`;
+      <div class="job-perk all"><b>In all</b><p>A new name under yours, about a third more damage (with the above, for an average player on a boss), and ${TOKENS.job} Wish Tokens for the Wishing Shop.</p></div></div>`;
     $('job-peek').classList.remove('hidden');
   }
   document.addEventListener('job-peek', jobPeek);
@@ -8616,9 +8591,6 @@ function start(hot = {}) {
       case 'skillPoint':
         if (!ev.ally) { sfx.rankUp(); hud.feedText(`A skill point earned (${ev.have} to spend).`); }
         break;
-      case 'wishBanked':
-        if (!ev.ally) hud.feedText(`Your Wish is at its cap: a level banked for later (${ev.levels} waiting).`);
-        break;
       case 'petNamed':
         if (!ev.ally) { sfx.ui(); hud.feedText(ev.name ? `Your companion answers to ${ev.name} now.` : 'Your companion has no name again.'); }
         break;
@@ -9142,27 +9114,14 @@ function start(hot = {}) {
       case 'limitEmpty':
         hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Dimension Step: nothing close enough to step to.', 3);
         break;
-      case 'beyondUp':
-        // (1.8) a level past 100
-        hud.float(renderer, ev.x, 3.4, ev.z, `Level ${ev.level}`, 'word perfect');
-        hud.banner(`Level ${ev.level}`, ev.beyond === CONFIG.BEYOND.max ? 'As far past what you were as anyone has gone' : 'Beyond: a Beyond point for a skill rank past 20, and more power');
-        sfx.levelUp();
-        hintOnce('beyond', keyed('Beyond: in Lacuna, EXP now fills levels past 100. Each gives a Beyond point: hold Shift or Alt and press Q W E R to rank a skill past 20.'), 10);
+      case 'hyperPoints': // (level 200) a level past 100: Hyper Stat points
+        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'Past level 100 every level gives Hyper Stat points: spend them in Talents (L). Each level of a stat costs more than the last.', 8); }
         break;
-      case 'wishUp':
-        hud.float(renderer, ev.x, 3.2, ev.z, `Wishborne ${ev.wish}${ev.n > 1 ? ` (+${ev.n})` : ''}`, 'word perfect');
-        sfx.levelUp();
+      case 'hyperSpent': case 'hyperReset': case 'hyperShort': case 'hyperFull':
+        if (ev.type === 'hyperShort' && !ev.ally) hud.hint(ev.gold ? `A reset costs ${ev.gold.toLocaleString()} gold.` : `Not enough points: that level costs ${ev.need}, you have ${ev.have}.`, 4);
+        if (ev.type === 'hyperReset' && !ev.ally) { sfx.upgrade(); hud.banner('Hyper Stats reset', `${ev.free.toLocaleString()} points to spend again`); }
         talentBadge();
-        hintOnce('wish', 'Past level 100, EXP fills Wishborne levels. Each one is a Wish point: spend them in Talents (L).', 8);
-        break;
-      case 'wishCapped':
-        // (1.24)
-        hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, ev.job ? 'The cap. EXP from here is banked.' : 'The cap. EXP from here is banked until you advance: your master is waiting by the well in Haven.');
-        hintOnce('wishCap', `Wishborne stops at ${WISH_CAP.base.toLocaleString()} until Job Advancement. Nothing is lost: EXP is banked and paid out when you advance. Talk to your subclass's master by the well in Haven.`, 10);
-        break;
-      case 'wishCut':
-        // (1.24.2) a hero who was past the cap before Job Advancement came
-        hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
+        if (mode === 'talents') renderTalents();
         break;
       case 'parryRiposte': // (1.78) the parry answered
         if (!ev.ally) sfx.hit(true);
@@ -9216,17 +9175,13 @@ function start(hot = {}) {
       }
       case 'jobAdvanced': {
         // (1.24) the ceremony's words (the light is the renderer's)
-        hud.rare(`Job Advancement: ${ev.name}`, ev.levels > 0 ? `Wishborne ${ev.wish.toLocaleString()} (+${ev.levels.toLocaleString()} from the bank) · cap ${ev.cap.toLocaleString()}` : `The Wishborne cap is now ${ev.cap.toLocaleString()}`);
+        hud.rare(`Job Advancement: ${ev.name}`, 'Your key skills are remade. See them in Talents (L).');
         hud.screenFlash(0.5);
         sfx.levelUp();
         talentBadge();
         if (mode === 'talk') renderTalk();
         break;
       }
-      case 'wishSpent':
-        talentBadge();
-        if (mode === 'talents') renderTalents(); // (0.75.5) online the points arrive after the click: show them
-        break;
       case 'shieldBreak':
         hud.float(renderer, ev.x, 2.6, ev.z, 'Shield broken', 'word');
         sfx.shatter();
@@ -10477,7 +10432,7 @@ function start(hot = {}) {
         break;
       case 'mapLocked':
         if (ev.lack) hud.hint(`${ev.name}: this hero is not strong enough yet. ${[ev.lack.level ? `Reach level ${ev.lack.level}` : '', ev.lack.cp ? `Combat Power ${ev.lack.cp.toLocaleString()} (you have ${Math.round(ev.lack.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}. Another hero's strength does not carry this one through.`, 7); // (1.45)
-        else hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (Beyond levels come from Lacuna, after Act I).` : `${ev.name}: finish ${ev.quest} first.`, 5);
+        else hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (levels past 100 come from anywhere now).` : `${ev.name}: finish ${ev.quest} first.`, 5);
         break;
       case 'merchantWait':
         talkNote = `"You've been shopping with my cousin, I can tell." Come back in ${Math.ceil(ev.left / 60)} minute${ev.left > 60 ? 's' : ''}.`;
@@ -10505,10 +10460,6 @@ function start(hot = {}) {
       case 'miscGot':
         sfx.pickup(ev.id === 'lantern' ? 1 : 4);
         hud.feedText(`Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`);
-        break;
-      case 'wishReset':
-        sfx.upgrade();
-        hud.banner('Unwished', `${ev.points} Wish points to spend again`);
         break;
       case 'streak':
         hud.feedText(`Streak ${ev.n}: +${ev.pct}% loot on this tier until you are knocked out.`);

@@ -20,7 +20,7 @@ const r2n = (n) => Math.round((n || 0) * 100) / 100;
 // How long a friend's hits may wait for their parry to arrive (0.41.1): about a slow connection's round trip.
 const LAG_CAP = 0.5;
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'manaPotion', 'warp', 'travel']);
-import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
+import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
@@ -842,7 +842,7 @@ export class World {
       struck: Math.max(0, Math.floor(Number(save?.struck) || 0)), struckDry: Math.max(0, Math.floor(Number(save?.struckDry) || 0)), // (1.32) Wishstruck finds, and kills since the last
       tester: !!save?.tester, // (1.86) played in the first playtest: its title
       beyondShards: rv.beyondShards, // ...and the next Beyond point
-      beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
+      beyond: 0, // (level 200) worked out from the level (recalcStats): the levels past 100. Was: (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
       fish: cleanFish(save?.fish), // (1.66) the fishing journal
       nightmare: false, // (1.9.25) Nightmare is World Tier VI now; this says whether it's the one chosen (set below and by setTier)
@@ -857,7 +857,6 @@ export class World {
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
       sticker: null, // (1.9) { id, until } over their head
-      beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
       beyondPts: rv.beyondPts, // (1.8) for skill ranks past the top (1.28: 5)
       ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
@@ -866,16 +865,11 @@ export class World {
       worldTier: nmOpen(save) && save.worldTier === NIGHTMARE_TIER ? NIGHTMARE_TIER : 1, // (1.89) 1, or Nightmare where it is open: the only thing still chosen (a save's World Tier II to V is let go)
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
-      wish: save?.wish ?? 0,
-      wishExp: (save?.wishExp ?? 0) * (save && !save.pace4 ? 4 : 1),
-      wishPts: save?.wishPts ?? 0,
       hyper: cleanHyper(save?.hyper, save?.level || 1), // (level 200) Hyper Stats: { stat: level }
       hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
       testHero: !!save?.testHero, // (1.105)
-      wishStats: Object.assign({}, save?.wishStats),
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
       job: Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])),
-      wishBank: Math.max(0, Number(save?.wishBank) || 0),
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
@@ -976,28 +970,6 @@ export class World {
       // (1.24.2) a hero already past Wishborne 1000 who has not advanced: brought to 1000, every level over it put in the
       // bank as the EXP it took (paid out when they advance, as far as the next cap), and the Wish points those levels
       // gave taken back (unspent ones first; then evenly off the bonuses, so the build keeps its shape)
-      if (p.wish > WISH_CAP.base && !Object.keys(p.job).length) {
-        const from = p.wish, drop = from - WISH_CAP.base, off = 1 - 0.05 * perkRank(p.rebirth, 'wishes');
-        let exp = p.wishExp || 0;
-        for (let L = WISH_CAP.base; L < from; L++) exp += Math.round(wishNeed(L) * off);
-        p.wishBank += exp;
-        p.wishExp = 0;
-        p.wish = WISH_CAP.base;
-        let owe = drop;
-        const free = Math.min(p.wishPts, owe);
-        p.wishPts -= free;
-        owe -= free;
-        if (owe > 0) {
-          const ids = Object.keys(p.wishStats).filter((k) => p.wishStats[k] > 0);
-          const spent = ids.reduce((q, k) => q + p.wishStats[k], 0);
-          const keep = Math.max(0, spent - owe);
-          let left = keep;
-          for (const k of ids) { const v = Math.floor((p.wishStats[k] * keep) / Math.max(1, spent)); p.wishStats[k] = v; left -= v; }
-          for (const k of ids.sort((a, b) => p.wishStats[b] - p.wishStats[a])) { if (left <= 0) break; p.wishStats[k]++; left--; }
-          for (const k of ids) if (!p.wishStats[k]) delete p.wishStats[k];
-        }
-        p.wishCut = { from, levels: drop }; // told once the hero is in the world
-      }
       // (0.71) an Eternal is never in the gear box, and one a slot: a worn one is not also stowed
       p.bag = p.bag.filter((it) => it && !it.eternal);
       for (const slot of SLOTS) if (p.equipped[slot] && p.equipped[slot].eternal) { if (p.equipped[slot].slot !== slot) p.equipped[slot] = null; else p.eternals[slot] = null; }
@@ -1160,7 +1132,6 @@ export class World {
     m.eternal = this.trial ? null : eternalMods(this.player.equipped); // (0.71) Eternal passives, never in the Weekly Echo
     if (m.eternal && !Object.keys(m.eternal).length) m.eternal = null;
     // Wishborne points (past level 100), never in the Weekly Echo (its build is fixed).
-    if (!this.trial) for (const k of WISH_IDS) if (this.player.wishStats && this.player.wishStats[k] > 0) WISH_STATS[k].apply(m, this.player.wishStats[k], this.cls, this.player.spec);
     if (!this.trial && this.player.hyper) for (const k of HYPER_IDS) if (this.player.hyper[k] > 0) HYPER[k].apply(m, HYPER[k].per(this.player.hyper[k])); // (level 200) Hyper Stats (not in a Weekly Echo: the week fixes the hero)
     // Rebirth perks (0.43): Starborn, never in the Weekly Echo either
     const star = this.trial ? 0 : perkRank(this.player.rebirth, 'starborn');
@@ -1273,10 +1244,9 @@ export class World {
     p.powAd = p.stats.ad; // (1.8.6) how strong you are, before Beyond and Lacuna (lacunaFoeScale)
     p.powHp = p.stats.maxHp;
     // (1.8) Beyond: past 100, mostly damage
-    if (p.level >= CONFIG.ENDGAME_LEVEL && p.beyond > 0 && !p.possess) {
-      p.stats.ad = Math.round(p.stats.ad * (1 + CONFIG.BEYOND.ad * p.beyond));
-      p.stats.maxHp = Math.round(p.stats.maxHp * (1 + CONFIG.BEYOND.hp * p.beyond));
-    }
+    // (level 200) the levels past 100, as Lacuna, its maps and its quests still count them (they were Beyond levels); the
+    // stats come from the level itself now, as below 100
+    p.beyond = Math.max(0, Math.min(CONFIG.BEYOND.max, p.level - CONFIG.ENDGAME_LEVEL));
     // (1.8) in Lacuna the crossing has taken most of it (lacunaMight)
     const might = this.lacunaMight();
     if (might < 1 && !p.possess) { p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp * might)); p.stats.ad = Math.max(1, Math.round(p.stats.ad * might)); }
@@ -1356,7 +1326,6 @@ export class World {
       struck: p.struck || 0, struckDry: p.struckDry || 0, tester: p.tester || undefined, // (1.86)
       beyondShards: p.beyondShards || 0,
       rankV: 2, // (1.28) five ranks a skill
-      beyond: p.beyond || 0, // (1.8)
       stickers: (p.stickers || []).slice(), // (1.9)
       fish: cleanFish(p.fish), // (1.66)
       nightmare: !!p.nightmare,
@@ -1368,7 +1337,6 @@ export class World {
       outfit: p.outfit || null,
       emotesUsed: p.emotesUsed || 0,
       festival: JSON.parse(JSON.stringify(p.festival || {})), // (1.9.4)
-      beyondExp: p.beyondExp || 0,
       beyondPts: p.beyondPts || 0,
       stepLv: p.stepLv || 0, // (1.10) the Loom
       skein: p.skein || 0,
@@ -1386,18 +1354,13 @@ export class World {
       testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
       hyper: Object.assign({}, p.hyper || {}), // (level 200)
       hyperResets: p.hyperResets || 0,
-      wish: p.wish,
-      wishExp: p.wishExp,
-      wishPts: p.wishPts,
       rebirth: p.rebirth,
       acctRebirths: p.acctRebirths,
       endings: p.endings,
       tomasMet: p.tomasMet,
       delveBest: p.delveBest,
       choices: p.choices,
-      wishStats: p.wishStats,
       job: p.job && Object.keys(p.job).length ? p.job : undefined, // (1.24)
-      wishBank: p.wishBank || undefined,
       streak: p.streak,
       dust: p.dust,
       glows: p.glows,
@@ -1981,9 +1944,7 @@ export class World {
           break;
         case 'hyperSpend': this.hyperSpend(c.stat); break; // (level 200)
         case 'hyperReset': this.hyperReset(); break;
-        case 'wishSpend':
-          this.wishSpend(c.stat, c.n);
-          break;
+        case 'wishSpend': break; // (level 200) Wishborne is gone
         case 'dropItem':
           this.dropItem(c.index);
           break;
@@ -4938,10 +4899,6 @@ export class World {
       this.emit('vetGift', p.vetGift); // (0.74) told once, in the world
       p.vetGift = null;
     }
-    if (p.wishCut) {
-      this.emit('wishCut', { ...p.wishCut, cap: WISH_CAP.base }); // (1.24.2) told once, in the world
-      p.wishCut = null;
-    }
     if (p.dead) p.oathOn = p.frenzyOn = false; // (0.71.2) the toggles go off when you fall
     if (p.oathT > 0) p.oathT -= dt;
     // (0.71.5) While an Oath is on, nothing takes you above 49%: you stay alive by hitting (1.104: a
@@ -6789,28 +6746,16 @@ export class World {
   }
 
   /**
-   * (1.24) Job Advancement: the hero advances in a subclass. The Wishborne cap lifts, and the EXP banked at the old cap
-   * is paid out at once (as far as the new cap; anything over stays banked).
+   * (1.24) Job Advancement: the hero advances in a subclass. (level 200) The Fourth Job, at level 100: no Wishborne cap to lift.
    */
   advanceJob(spec) {
     const p = this.player;
     if (!JOBS[spec] || (p.job && p.job[spec])) return;
     p.job = Object.assign({}, p.job, { [spec]: 1 });
-    const cap = wishCap(p);
-    const was = p.wish;
-    p.wishExp = (p.wishExp || 0) + (p.wishBank || 0);
-    p.wishBank = 0;
-    while (p.wish < cap && p.wishExp >= this.wishNeedNow()) {
-      p.wishExp -= this.wishNeedNow();
-      p.wish++;
-      p.wishPts++;
-    }
-    if (p.wish >= cap && p.wishExp > 0) { p.wishBank = p.wishExp; p.wishExp = 0; }
     this.recalcStats();
     p.hp = p.stats.maxHp;
     this.shopEarn(TOKENS.job, 'job'); // (1.51) a reward to hold in the hand, with what it changes
-    this.emit('jobAdvanced', { spec, name: JOBS[spec].name, x: p.x, z: p.z, levels: p.wish - was, wish: p.wish, cap, color: JOBS[spec].color });
-    if (p.wish > was) this.emit('wishUp', { wish: p.wish, n: p.wish - was, x: p.x, z: p.z });
+    this.emit('jobAdvanced', { spec, name: JOBS[spec].name, x: p.x, z: p.z, color: JOBS[spec].color });
   }
 
   /**
@@ -6880,9 +6825,6 @@ export class World {
   }
 
   /** EXP for the next Wishborne level, with Old Wishes (Rebirth, 0.43). */
-  wishNeedNow(p = this.player) {
-    return Math.round(wishNeed(p.wish) * (1 - 0.05 * perkRank(p.rebirth, 'wishes')));
-  }
 
   gainExp(amount) {
     const p = this.player;
@@ -6911,6 +6853,11 @@ export class World {
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
       if (p.level >= CONFIG.ENDGAME_LEVEL) this.cinderTiers();
+      if (p.level > CONFIG.ENDGAME_LEVEL) {
+        // (level 200) a Beyond point every five levels past 100, as every five Beyond levels gave one (the Beyond ranks)
+        p.beyondShards = (p.beyondShards || 0) + 1;
+        if (p.beyondShards >= CONFIG.SKILL_SHARDS) { p.beyondShards -= CONFIG.SKILL_SHARDS; p.beyondPts = (p.beyondPts || 0) + 1; }
+      }
       if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
     }
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
@@ -7424,7 +7371,7 @@ export class World {
     if (q.job) {
       // (1.24) Job Advancement: in that subclass, at the Wishborne cap, not yet advanced in it
       const p = this.player;
-      if (p.spec !== q.job || (p.job && p.job[q.job]) || (p.wish || 0) < WISH_CAP.base || this.trial) return false;
+      if (p.spec !== q.job || (p.job && p.job[q.job]) || p.level < JOB_LEVEL || this.trial) return false; // (level 200) the Fourth Job at level 100
     }
     if (id === 'path' && this.player.spec) return false; // (1.31.2) past it already; (1.91) that is: a subclass chosen (The Locked Gate no longer comes after it)
     if (q.cls && q.cls !== this.cls) return false; // (1.91) another class's instructor's
@@ -9274,7 +9221,7 @@ export class World {
   /** A new job for the board, fitted to what this hero can do now. */
   makeBounty() {
     const p = this.player;
-    const rng = this.streamRng('bounty', (p.bountyN = (p.bountyN || 0) + 1) + (p.wish || 0) * 1000 + p.level * 7);
+    const rng = this.streamRng('bounty', (p.bountyN = (p.bountyN || 0) + 1) + p.level * 7);
     const tier = this.worldTier();
     const kinds = ['kill', 'kill', 'storied', 'event', 'thief'];
     if (p.level >= BOUNTY.kinds.elite.from || tier >= 2) kinds.push('elite');
@@ -9368,7 +9315,7 @@ export class World {
     const p = this.player;
     const halls = masteryFor(p.lives, this.cls, p.rebirth).mastered.slice();
     const relics = new Set(), echoes = new Set();
-    let wish = p.wish || 0;
+    let wish = 20 * Math.max(0, p.level - CONFIG.ENDGAME_LEVEL); // (level 200) each level above 100 counts as 20 Wishborne levels did (the conversion's rate)
     for (const s of SLOTS) if ((p.equipped[s] && p.equipped[s].eternal) || (p.eternals && p.eternals[s])) relics.add(s);
     for (const t of p.eternalFirsts || []) echoes.add(t);
     for (const c in p.lives || {}) {
@@ -9376,7 +9323,7 @@ export class World {
       const L = p.lives[c];
       for (const s of Array.isArray(L.et) ? L.et : []) if (SLOTS.includes(s)) relics.add(s);
       for (const t of Array.isArray(L.gr) ? L.gr : []) echoes.add(String(t));
-      wish += Math.max(0, Math.floor(Number(L.wish) || 0));
+      wish += Math.max(0, Math.floor(Number(L.wish) || 0)) + 20 * Math.max(0, (Number(L.level) || 0) - CONFIG.ENDGAME_LEVEL);
     }
     return { halls, relics: SLOTS.filter((s) => relics.has(s)), echoes: [...echoes].sort(), wish, rebirths: p.acctRebirths || 0 };
   }
@@ -12431,17 +12378,6 @@ export class World {
     this.emit('hyperReset', { gold: cost, free: hyperFree(p.level, p.hyper) });
   }
 
-  /** Wishborne: put Wish points into a bonus. */
-  wishSpend(stat, n) {
-    const p = this.player;
-    if (!WISH_STATS[stat]) return;
-    const k = Math.max(0, Math.min(p.wishPts, Math.floor(Number(n) || 1)));
-    if (!k) return;
-    p.wishStats[stat] = (p.wishStats[stat] || 0) + k;
-    p.wishPts -= k;
-    this.recalcStats();
-    this.emit('wishSpent', { stat, n: k });
-  }
 
   /**
    * Rebirth (0.43): ask the star to begin again. The world does not rebuild itself: it hands the new
@@ -13005,18 +12941,15 @@ export class World {
     this.emit('miscGot', { id, n, total: p.misc[id] });
   }
 
-  /** An Unwishing Glass: every Wish point spent comes back to spend again. */
+  /** An Unwishing Glass: (level 200) every Hyper Stat point spent comes back to spend again, for no gold. */
   wishReset() {
     const p = this.player;
-    if (!(p.misc.glass > 0)) return;
-    let back = 0;
-    for (const k in p.wishStats) back += p.wishStats[k] || 0;
-    if (!back) return;
+    if (!(p.misc.glass > 0) || this.trial) return;
+    if (!p.hyper || !Object.keys(p.hyper).length) return;
     p.misc.glass--;
-    p.wishStats = {};
-    p.wishPts += back;
+    p.hyper = {};
     this.recalcStats();
-    this.emit('wishReset', { points: back });
+    this.emit('hyperReset', { glass: true, free: hyperFree(p.level, p.hyper) });
   }
 
   stepChests() {

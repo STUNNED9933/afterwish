@@ -283,7 +283,8 @@ export const CONFIG = {
 /** (1.21.1) The level a hero is shown at, from a save or a hero: 100 and their Beyond levels past it (a save stores 100). */
 export const shownLevel = (s) => {
   const lv = Math.max(1, Math.floor(Number(s && s.level) || 1));
-  return lv + (lv >= CONFIG.ENDGAME_LEVEL ? Math.max(0, Math.floor(Number(s && s.beyond) || 0)) : 0);
+  // (level 200) a level past 100 is a real level now; only a save from before (at 100, with Beyond levels) adds them
+  return lv + (lv === CONFIG.ENDGAME_LEVEL ? Math.max(0, Math.floor(Number(s && s.beyond) || 0)) : 0);
 };
 
 /** (1.48) Crit chance as it counts, from crit chance on paper (CONFIG.CRIT_SOFT). */

@@ -13,7 +13,7 @@
 // system is closed to this hero (no subclass yet, Nightmare not open) is `open: false` and is listed, greyed, with
 // what opens it.
 import { BOOK_LEVELS } from '../sim/skillbook.js';
-import { JOBS, WISH_CAP } from '../sim/jobs.js';
+import { JOBS, JOB_LEVEL } from '../sim/jobs.js';
 import { MAX_TIER, NIGHTMARE_TIER, reachOf } from '../sim/endgame.js';
 import { STICKERS, hasSticker } from '../sim/emotes.js';
 import { TITLES } from '../sim/titles.js';
@@ -106,10 +106,10 @@ export function goalsFor(world) {
   const J = p.spec && JOBS[p.spec];
   if (!J) add({ id: 'job', group: 'grow', name: 'Job Advancement', have: 0, need: 1, open: false, next: 'Choose a subclass first.' });
   else {
-    const advanced = !!(p.job && p.job[p.spec]), wish = Math.min(p.wish || 0, WISH_CAP.base);
+    const advanced = !!(p.job && p.job[p.spec]);
     add({
-      id: 'job', group: 'grow', name: `Job Advancement: ${J.name}`, have: advanced ? WISH_CAP.base : wish, need: WISH_CAP.base, done: advanced, open: lv >= 100,
-      next: advanced ? 'Done.' : lv < 100 ? `Wishborne EXP begins at level 100 (you are ${lv}).` : wish >= WISH_CAP.base ? 'Ready: take its trial.' : `Wishborne ${Math.floor(wish).toLocaleString()} of ${WISH_CAP.base.toLocaleString()}: it grows from every fight at level 100.`,
+      id: 'job', group: 'grow', name: `Job Advancement: ${J.name}`, have: advanced ? JOB_LEVEL : Math.min(lv, JOB_LEVEL), need: JOB_LEVEL, done: advanced, open: lv >= JOB_LEVEL,
+      next: advanced ? 'Done.' : lv < JOB_LEVEL ? `At level ${JOB_LEVEL} (you are ${lv}).` : 'Ready: take its trial from your master by the well in Haven.', // (level 200) the Fourth Job at 100
     });
   }
   // (1.89) World Tiers are gone: what was "reach World Tier V" is the way past The Unmade, boss by boss

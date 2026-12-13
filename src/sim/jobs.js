@@ -1,8 +1,7 @@
-// (1.24) Job Advancement. Wishborne stops at level 1000 (WISH_CAP.base); EXP earned there is banked, not lost. Each
-// subclass has a master in Haven (only yours stands there) who sets you a trial when you reach the cap: beat a Nightmare
+// (1.24) Job Advancement, the Fourth Job. Each subclass has a master in Haven (only yours stands there) who sets you a
+// trial once you reach level 100 (JOB_LEVEL; before level 200 it waited on 1,000 Wishborne levels): beat a Nightmare
 // boss with at least TRIAL.wager ranks wagered, as that subclass. Hand it in and you advance: a new name, key skills
-// remade, about a third more damage for an average player (tools: test/bench-dps.mjs JOB=1), a mark that shows it, and
-// the cap lifted to WISH_CAP.advanced with everything banked paid out at once.
+// remade, about a third more damage for an average player (tools: test/bench-dps.mjs JOB=1), and a mark that shows it.
 //
 // The numbers (measured on the AVG bench, Eternal and late game, see README 1.24):
 // - each subclass's own effects add what they add on a boss (some are mostly for packs, some mostly for bosses);
@@ -16,7 +15,8 @@ import { JOB3, job3Lines } from './jobs3.js';
 export const MASTER_FOR = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage' };
 const CLASS_OF = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
 
-export const WISH_CAP = { base: 1000, advanced: 2000 };
+/** (level 200) The Fourth Job: at level 100 (it was 1,000 Wishborne levels, which are gone). */
+export const JOB_LEVEL = 100;
 
 /** The trial: a Nightmare boss beaten with at least this many ranks wagered (each a tenth of a power of ten more health,
  *  and 3% harder blows: at 3, about twice the health of an even fight, and 9% harder), as the subclass advancing. */
@@ -129,6 +129,5 @@ export const MASTER_OF = Object.fromEntries(Object.entries(JOBS).map(([spec, j])
 /** The Job Advancement quest's id for a subclass. */
 export const jobQuestId = (spec) => `job_${spec}`;
 /** The Wishborne cap for a hero: lifted once any of its subclasses has advanced. */
-export const wishCap = (p) => (p && p.job && Object.keys(p.job).some((k) => p.job[k]) ? WISH_CAP.advanced : WISH_CAP.base);
 /** The subclass this hero has advanced in, if it is the one it wears (null otherwise). */
 export const jobOf = (p) => (p && p.spec && p.job && p.job[p.spec] && JOBS[p.spec] ? p.spec : null);

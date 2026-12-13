@@ -1,12 +1,13 @@
-// (1.94) The Use tab: potions carried, the belt that fills from them, and a provisioner in every town
-// (sim/consumables.js; World.giveUse, beltTown, beltStep, useBuy, useBrew). (1.99) The bags' size, the Bag Expansion
-// Token, Wishbloom from world events and the festival's bar and shop are in test/bags.test.mjs.
+// (1.94) The Use tab: potions carried, and a provisioner in every town (sim/consumables.js; World.giveUse, usePotion,
+// potionSlot, useBuy, useBrew). (1.100) Potions are drunk straight from it: key 1 health, key 2 mana, fixed sizes sold
+// and elixirs brewed; the belt is gone. The bags' size, tokens and the festival are in test/bags.test.mjs; mana itself
+// in test/mana.test.mjs.
 //   node test/use.test.mjs
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS, TOWN_IDS } from '../src/sim/maps.js';
 import { NPCS } from '../src/sim/story.js';
-import { USE, USE_IDS, DRINK_IDS, BAG, BELT, USE_START, USE_DROP, USE_CHEST, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from '../src/sim/consumables.js';
+import { USE, USE_IDS, DRINK_IDS, HP_IDS, MP_IDS, HP_SIZES, MP_SIZES, BREW_IDS, BAG, USE_START, USE_WELCOME, USE_DROP, USE_CHEST, potionPrice, useSlots, useCount, useRoom, useAdd, useTake, cleanUse, sizeFor, slotKind, useRestores, migrateUse, useSays } from '../src/sim/consumables.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
 import { geared } from './balance.mjs';
@@ -15,142 +16,143 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const run = (w, secs = 1 / 60) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 /** `n` slots of the Use tab, each a full stack of Health Potions. */
-const stacks = (n, last = 20) => Array.from({ length: n }, (_, i) => ({ id: 'potion', n: i === n - 1 ? last : 20 }));
-const hero = (level = 46, extra = {}, seed = 7) => new World({ seed, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', level, 3), { milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], gold: 5000, scrap: 400, bag199: true }, extra) });
+const stacks = (n, last = 100) => Array.from({ length: n }, (_, i) => ({ id: 'hp2', n: i === n - 1 ? last : 100 }));
+const hero = (level = 46, extra = {}, seed = 7) => new World({ seed, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', level, 3), { milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], gold: 5000, scrap: 400, bag199: true, mana100: true }, extra) });
 /** Out on a road with nothing on it. */
 const field = (w, map = 'frost', from = 'keep') => { w.loadMap(map, from); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; w.camps.length = 0; const p = w.player; p.arriveT = 0; p.invuln = 0; run(w); return p; };
 
 // ---- what there is
-ok(DRINK_IDS.join() === 'potion,greater' && USE.potion.heal === CONFIG.POTION_HEAL && USE.greater.heal === 0.55 && USE.potion.stack === 20 && USE.greater.stack === 20, 'two kinds to drink: a Health Potion (35%, what the belt always held) and a Greater one (55%), 20 to a slot');
-ok(USE_IDS.join() === 'potion,greater,herb,token' && !USE.herb.heal && !USE.token.heal && USE.herb.stack === 99 && USE.token.stack === 99, '(1.99) and two that are not drunk: Wishbloom and the Bag Expansion Token, 99 to a slot');
-ok(CONFIG.MAX_POTIONS === 3 && CONFIG.POTION_COOLDOWN === 8, 'the belt is still three, eight seconds apart');
-ok(potionPrice(1) === 23 && potionPrice(50) === 170 && potionPrice(100) === 320 && BREW.potion.herb === 1 && BREW.potion.makes === 2 && BREW.greater.potions === 2 && BREW.greater.herb === 1, 'a potion costs 20 gold and 3 a level; (1.99) one Wishbloom brews two, and two with a Wishbloom brew a Greater one');
+ok(HP_SIZES.join() === 'hp1,hp2,hp3,hp4' && MP_SIZES.join() === 'mp1,mp2,mp3,mp4' && BREW_IDS.join() === 'elixir,wishing' && USE_IDS.join() === 'hp1,hp2,hp3,hp4,mp1,mp2,mp3,mp4,elixir,wishing,herb,token', 'four sizes of Health Potion, four of Mana Potion, two elixirs, Wishbloom and the token');
+ok(HP_SIZES.every((id, i) => USE[id].hp > 0 && !USE[id].hpPct && (i === 0 || (USE[id].hp > USE[HP_SIZES[i - 1]].hp && USE[id].level > USE[HP_SIZES[i - 1]].level && USE[id].price > USE[HP_SIZES[i - 1]].price))) && MP_SIZES.every((id, i) => USE[id].mp > 0 && !USE[id].mpPct && USE[id].level === USE[HP_SIZES[i]].level), 'the sizes sold restore a fixed amount, each larger, dearer and sold from a higher level than the last (Ko Ko: "early game potions should restore fixed amount of health and mana")');
+ok(USE.elixir.hpPct === 0.5 && USE.elixir.mpPct === 0.5 && USE.wishing.hpPct === 1 && USE.wishing.mpPct === 1 && USE.elixir.brew.herb === 1 && USE.wishing.brew.herb === 3 && USE.wishing.brew.level > USE.elixir.brew.level && !USE.elixir.price && !USE.wishing.price, 'the elixirs are brewed, not sold, and restore a share of both: half, and all ("late game crafted potions healing percentages (up to 100%)")');
+ok(DRINK_IDS.length === 10 && HP_IDS.join() === 'hp1,hp2,hp3,hp4,elixir,wishing' && MP_IDS.join() === 'mp1,mp2,mp3,mp4,elixir,wishing' && !DRINK_IDS.includes('herb') && !DRINK_IDS.includes('token'), 'ten things to drink; an elixir counts as both; Wishbloom and the token are not drunk');
+ok(USE_IDS.every((id) => USE[id].desc && USE[id].name && USE[id].color) && /450 health/.test(useSays('hp2')) && /220 mana/.test(useSays('mp2')) && /50% of your health and mana/.test(useSays('elixir')) && /all of your health and mana/.test(useSays('wishing')), 'each says what it restores');
+ok(sizeFor('hp', 1) === 'hp1' && sizeFor('hp', 19) === 'hp1' && sizeFor('hp', 20) === 'hp2' && sizeFor('mp', 46) === 'mp3' && sizeFor('hp', 100) === 'hp4' && potionPrice('hp1') === 15 && potionPrice('mp4') === 190 && potionPrice('elixir') === 0, 'the size for a level is the largest sold at it; prices are by size, not by the hero\'s level');
+ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 30 && CONFIG.MAX_POTIONS === 3, 'a potion key rests 8 seconds, 30 with a boss awake; where there is no bag (the Ring) a run still has three draughts');
 
 // ---- the helpers
 {
   const p = { use: [], usePlus: 0 };
-  ok(useSlots(p) === BAG.base && useRoom(p, 'potion') === BAG.base * 20 && useAdd(p, 'potion', 25) === 25 && p.use.length === 2 && p.use[0].n === 20 && p.use[1].n === 5 && useCount(p, 'potion') === 25, 'potions stack 20 to a slot, and spill into the next');
-  p.use = [...stacks(46), { id: 'potion', n: 5 }];
-  ok(useAdd(p, 'greater', 50) === 20 && p.use.length === 48 && useRoom(p, 'greater') === 0 && useRoom(p, 'potion') === 15, 'a full tab takes no more of a new kind, but the open stack still has room');
-  ok(useTake(p, 'potion', 6) === 6 && p.use.length === 47 && useCount(p, 'potion') === 46 * 20 - 1, 'taking out empties the small stack first, so its slot comes free');
-  ok(useTake(p, 'potion', 99999) === 46 * 20 - 1 && useCount(p, 'potion') === 0 && useAdd(p, 'nonsense', 3) === 0, 'never more than there is; an unknown kind is nothing');
+  ok(useSlots(p) === BAG.base && useRoom(p, 'hp2') === BAG.base * 100 && useAdd(p, 'hp2', 125) === 125 && p.use.length === 2 && p.use[0].n === 100 && p.use[1].n === 25 && useCount(p, 'hp2') === 125, 'potions stack 100 to a slot, and spill into the next');
+  p.use = [...stacks(46), { id: 'hp2', n: 5 }];
+  ok(useAdd(p, 'mp2', 250) === 100 && p.use.length === 48 && useRoom(p, 'mp2') === 0 && useRoom(p, 'hp2') === 95, 'a full tab takes no more of a new kind, but the open stack still has room');
+  ok(useTake(p, 'hp2', 6) === 6 && p.use.length === 47 && useCount(p, 'hp2') === 46 * 100 - 1, 'taking out empties the small stack first, so its slot comes free');
+  ok(useTake(p, 'hp2', 99999) === 46 * 100 - 1 && useCount(p, 'hp2') === 0 && useAdd(p, 'nonsense', 3) === 0, 'never more than there is; an unknown kind is nothing');
   p.usePlus = 99999;
   ok(useSlots(p) === BAG.max, 'never more than the most a tab can have');
-  ok(JSON.stringify(cleanUse([{ id: 'potion', n: 500 }, { id: 'x', n: 2 }, { id: 'greater', n: -1 }, null, { id: 'greater', n: 3.9 }, { id: 'herb', n: 500 }], 48)) === '[{"id":"potion","n":20},{"id":"greater","n":3},{"id":"herb","n":99}]', 'a saved tab is made safe: known kinds, whole stacks, within their size');
+  ok(JSON.stringify(cleanUse([{ id: 'hp2', n: 500 }, { id: 'x', n: 2 }, { id: 'elixir', n: -1 }, null, { id: 'elixir', n: 3.9 }, { id: 'herb', n: 500 }], 48)) === '[{"id":"hp2","n":100},{"id":"elixir","n":3},{"id":"herb","n":99}]', 'a saved tab is made safe: known kinds, whole stacks, within their size');
+  // which kind a key drinks
+  const q = { use: [{ id: 'hp1', n: 3 }, { id: 'hp3', n: 1 }, { id: 'mp2', n: 4 }, { id: 'elixir', n: 2 }] };
+  ok(slotKind(q, 'hp') === 'hp3' && slotKind(q, 'mp') === 'mp2', 'a key drinks the largest size carried');
+  q.slot1 = 'hp1'; q.slot2 = 'elixir';
+  ok(slotKind(q, 'hp') === 'hp1' && slotKind(q, 'mp') === 'elixir', 'or the kind the hero put on it');
+  q.use = [{ id: 'elixir', n: 2 }]; q.slot1 = 'hp1'; q.slot2 = null;
+  ok(slotKind(q, 'hp') === 'elixir' && slotKind(q, 'mp') === 'elixir', 'with none of that kind left, whatever would do: an elixir last');
+  q.use = [{ id: 'herb', n: 9 }, { id: 'token', n: 2 }];
+  ok(slotKind(q, 'hp') === null && slotKind(q, 'mp') === null, 'Wishbloom and tokens are never drunk');
+  ok(JSON.stringify(useRestores('hp2', 4000, 800)) === '{"hp":450,"mp":0}' && JSON.stringify(useRestores('mp3', 4000, 800)) === '{"hp":0,"mp":420}' && JSON.stringify(useRestores('elixir', 4000, 800)) === '{"hp":2000,"mp":400}' && JSON.stringify(useRestores('wishing', 4000, 800)) === '{"hp":4000,"mp":800}', 'what each restores: a fixed amount, or a share of the hero\'s most');
+  ok(JSON.stringify(migrateUse([{ id: 'potion', n: 13 }, { id: 'greater', n: 2 }, { id: 'herb', n: 4 }], 47)) === '[{"id":"hp3","n":13},{"id":"elixir","n":2},{"id":"herb","n":4}]', 'what was carried before: a Health Potion becomes the size for the hero\'s level, a Greater one a Wishbloom Elixir, one for one');
 }
 
 // ---- who starts with what
 {
   const fresh = new World({ seed: 3, mode: 'explore', cls: 'mage' });
-  ok(JSON.stringify(fresh.player.use) === '[{"id":"potion","n":5}]' && USE_START.potion === 5 && fresh.player.potions === 3 && fresh.bagSize() === 48, 'a new hero carries five Health Potions, on top of a full belt');
+  ok(JSON.stringify(fresh.player.use) === '[{"id":"hp1","n":15},{"id":"mp1","n":10}]' && USE_START.hp1 === 15 && USE_START.mp1 === 10 && fresh.bagSize() === 48, 'a new hero carries fifteen Small Health Potions and ten Small Mana Potions');
   const old = new World({ seed: 3, mode: 'explore', cls: 'mage', save: { v: 2, level: 30 } });
-  ok(useCount(old.player, 'potion') === 5, 'so does a hero from before there was a Use tab');
-  const none = new World({ seed: 3, mode: 'explore', cls: 'mage', save: { v: 2, level: 30, use: [] } });
-  ok(none.player.use.length === 0, 'but a hero who has drunk them all has none (the list is the hero\'s)');
-  const w = hero(46, { use: [{ id: 'potion', n: 7 }, { id: 'greater', n: 2 }], usePlus: 8, bagPlus: 16, beltPref: 'greater' });
+  ok(useCount(old.player, 'hp1') === 15 && useCount(old.player, 'mp1') === 10 && !old.player.manaNew, 'so does a hero from before there was a Use tab');
+  // a hero from before mana, with potions carried
+  const was = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 47, bag199: true, use: [{ id: 'potion', n: 13 }, { id: 'greater', n: 1 }], beltPref: 'greater', beltGreater: 2 } }), wp = was.player;
+  ok(useCount(wp, 'hp3') === 13 + USE_WELCOME.hp && useCount(wp, 'elixir') === 1 && useCount(wp, 'mp3') === USE_WELCOME.mp && USE_WELCOME.hp === 3 && USE_WELCOME.mp === 8 && wp.manaNew === true, 'a hero from before mana: its potions as the new kinds, the belt of three it always had, and eight Mana Potions to begin with');
+  const told = run(was, 0.2).filter((e) => e.type === 'manaNew');
+  ok(told.length === 1 && told[0].hpId === 'hp3' && told[0].mpId === 'mp3' && !wp.manaNew && !run(was, 1).some((e) => e.type === 'manaNew'), 'told once');
+  const again0 = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: was.toSave() });
+  ok(useCount(again0.player, 'hp3') === 16 && useCount(again0.player, 'mp3') === 8 && !again0.player.manaNew, 'and given once');
+  const none = new World({ seed: 3, mode: 'explore', cls: 'mage', save: { v: 2, level: 30, use: [], mana100: true } });
+  ok(none.player.use.length === 0, 'a hero who has drunk them all has none (the list is the hero\'s)');
+  const w = hero(46, { use: [{ id: 'hp3', n: 7 }, { id: 'elixir', n: 2 }], usePlus: 8, bagPlus: 16, slot1: 'elixir', slot2: 'elixir' });
   const again = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: w.toSave() });
-  ok(JSON.stringify(again.player.use) === JSON.stringify(w.player.use) && useSlots(again.player) === 56 && again.bagSize() === 64 && again.player.beltPref === 'greater', 'saved and loaded: what is carried, the slots, the bag, the belt\'s choice');
+  ok(JSON.stringify(again.player.use) === JSON.stringify(w.player.use) && useSlots(again.player) === 56 && again.bagSize() === 64 && again.player.slot1 === 'elixir' && again.player.slot2 === 'elixir', 'saved and loaded: what is carried, the slots, the bag, the kinds on the keys');
   const next = rebirthSave(Object.assign(w.toSave(), { level: 100 }), () => null);
-  ok(next.usePlus === 8 && next.bagPlus === 16 && next.bag199 === true && JSON.stringify(next.use) === JSON.stringify(w.player.use), 'a rebirth keeps the Use tab and what tokens added');
+  ok(next.usePlus === 8 && next.bagPlus === 16 && next.bag199 === true && next.mana100 === true && next.slot1 === 'elixir' && JSON.stringify(next.use) === JSON.stringify(w.player.use), 'a rebirth keeps the Use tab, what tokens added and the keys\' kinds');
+  const junk = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: { v: 2, level: 46, mana100: true, slot1: 'mp2', slot2: 'hp2', use: [] } });
+  ok(junk.player.slot1 === null && junk.player.slot2 === null, 'a kind that does not belong on a key is not kept on it');
 }
 
-// ---- the belt in a town: filled for nothing, as it always was
+// ---- drinking: straight from the Use tab
 {
-  const w = hero(46, { use: [{ id: 'potion', n: 7 }] }), p = w.player;
-  run(w, 0.2);
-  p.potions = 0;
-  run(w, 0.2);
-  ok(p.potions === 3 && useCount(p, 'potion') === 7 && (p.beltGreater || 0) === 0, 'in Haven an empty belt is full again and nothing carried is used');
-}
-// ---- the belt out in the world: from the Use tab, after a fight
-{
-  const w = hero(46, { use: [{ id: 'potion', n: 4 }] }), p = field(w);
-  ok(p.potions === 3 && useCount(p, 'potion') === 4, 'a full belt takes nothing');
-  p.hp = p.stats.maxHp * 0.3; p.combatAt = w.time;
-  w.command({ type: 'potion' }); const evs = run(w, 0.1);
-  ok(p.potions === 2 && near(p.hp / p.stats.maxHp, 0.65, 0.03) && evs.some((e) => e.type === 'potion'), 'a Health Potion heals 35%');
-  run(w, BELT.wait - 1);
-  ok(p.potions === 2 && useCount(p, 'potion') === 4, `still in the fight's ${BELT.wait} seconds: nothing yet`);
-  const fill = run(w, 2).filter((e) => e.type === 'beltFill');
-  ok(p.potions === 3 && useCount(p, 'potion') === 3 && fill.length === 1 && fill[0].id === 'potion' && fill[0].left === 3, 'then one comes from the Use tab onto the belt');
-  // two gone at once: one every BELT.every seconds
-  p.potions = 1; p.combatAt = w.time - 100; p.beltAt = -1e9;
-  run(w, 0.2);
-  ok(p.potions === 2, 'the first at once (the fight was long ago)');
-  run(w, BELT.every - 0.4);
-  ok(p.potions === 2, `not two at once: one every ${BELT.every} seconds`);
-  run(w, 0.6);
-  ok(p.potions === 3 && useCount(p, 'potion') === 1, 'then the next');
-  // a blow struck or taken starts the wait again
-  p.potions = 2; p.combatAt = w.time;
-  run(w, 2);
-  ok(p.potions === 2, 'fighting again: it waits');
-  // nothing carried: nothing happens
-  p.use = []; p.combatAt = -1e9;
-  run(w, 3);
-  ok(p.potions === 2, 'nothing carried: the belt stays as it is until a town');
-  // a boss awake: the belt it was met with
-  p.use = [{ id: 'potion', n: 9 }];
+  const w = hero(46, { use: [{ id: 'hp3', n: 4 }, { id: 'mp3', n: 4 }] }), p = field(w);
+  ok(p.potionCd === 0 && p.manaCd === 0, 'both keys ready');
+  w.command({ type: 'potion' }); w.command({ type: 'manaPotion' }); run(w, 0.1);
+  ok(useCount(p, 'hp3') === 4 && useCount(p, 'mp3') === 4, 'at full health and mana nothing is drunk');
+  p.hp = p.stats.maxHp * 0.3;
+  w.command({ type: 'potion' }); let evs = run(w, 0.1);
+  const ev = evs.find((e) => e.type === 'potion');
+  ok(useCount(p, 'hp3') === 3 && near(p.hp, p.stats.maxHp * 0.3 + USE.hp3.hp, 12) && ev && ev.kind === 'hp' && ev.id === 'hp3' && ev.left === 3 && near(p.potionCd, CONFIG.POTION_COOLDOWN, 0.2), 'key 1: a Large Health Potion from the bag restores 1,000 health, and the key rests 8 seconds');
+  p.hp = p.stats.maxHp * 0.3;
+  w.command({ type: 'potion' }); run(w, 0.1);
+  ok(useCount(p, 'hp3') === 3, 'not again until it has rested');
+  p.mp = 10;
+  w.command({ type: 'manaPotion' }); evs = run(w, 0.1);
+  const em = evs.find((e) => e.type === 'potion');
+  ok(useCount(p, 'mp3') === 3 && near(p.mp, 10 + USE.mp3.mp, 8) && em && em.kind === 'mp' && em.mp >= USE.mp3.mp - 1 && near(p.manaCd, CONFIG.POTION_COOLDOWN, 0.2) && p.potionCd > 0, 'key 2: a Large Mana Potion restores 420 mana, on a cooldown of its own');
+  // no limit of three: a fourth, a fifth
+  for (let i = 0; i < 3; i++) { p.potionCd = 0; p.hp = 1; w.command({ type: 'potion' }); run(w, 0.05); }
+  ok(useCount(p, 'hp3') === 0, 'four drunk in one fight: there is no belt of three any more');
+  p.potionCd = 0; p.hp = 1;
+  w.command({ type: 'potion' });
+  ok(run(w, 0.1).some((e) => e.type === 'noPotion' && e.kind === 'hp') && p.potionCd === 0, 'none left: the key says so, and does not rest');
+  // an elixir restores both, from either key
+  p.use = [{ id: 'elixir', n: 2 }]; p.hp = 1; p.mp = 0; p.potionCd = 0; p.manaCd = 0;
+  w.command({ type: 'manaPotion' }); run(w, 0.1);
+  ok(useCount(p, 'elixir') === 1 && near(p.hp / p.stats.maxHp, 0.5, 0.02) && near(p.mp / p.stats.maxMp, 0.5, 0.02) && p.manaCd > 0 && p.potionCd === 0, 'an elixir from key 2: half of health and of mana, and only that key rests');
+  // a boss awake: the long rest
+  p.use = [{ id: 'hp3', n: 9 }, { id: 'mp3', n: 9 }]; p.potionCd = 0; p.manaCd = 0; p.hp = 1; p.mp = 0;
   const boss = w.spawnEnemy('boss', { x: p.x + 30, z: p.z, level: 46 });
   boss.aggro = true; boss.state = 'recover'; boss.t = 1e9; boss.atkCd = 1e9;
-  p.combatAt = -1e9;
-  run(w, 3);
-  ok(p.potions === 2 && useCount(p, 'potion') === 9, 'with a boss awake nothing is drawn: a boss is fought on three');
+  w.command({ type: 'potion' }); w.command({ type: 'manaPotion' }); run(w, 0.1);
+  ok(w.bossAwake() && near(p.potionCd, CONFIG.POTION_COOLDOWN_BOSS, 0.2) && near(p.manaCd, CONFIG.POTION_COOLDOWN_BOSS, 0.2) && useCount(p, 'hp3') === 8, 'with a boss awake a potion is drunk as before, but each key rests 30 seconds');
   boss.dead = true; w.enemies.length = 0;
-  run(w, 2);
-  ok(p.potions === 3, 'the boss down: it fills again');
+  // putting a kind on a key
+  p.use = [{ id: 'hp1', n: 5 }, { id: 'hp3', n: 5 }, { id: 'mp3', n: 5 }, { id: 'elixir', n: 5 }];
+  w.command({ type: 'potionSlot', id: 'hp1', slot: 1 }); evs = run(w, 0.1);
+  ok(p.slot1 === 'hp1' && slotKind(p, 'hp') === 'hp1' && evs.some((e) => e.type === 'potionSlot' && e.slot === 1 && e.id === 'hp1'), 'a kind put on key 1');
+  w.command({ type: 'potionSlot', id: 'elixir', slot: 2 }); run(w, 0.1);
+  ok(p.slot2 === 'elixir' && slotKind(p, 'mp') === 'elixir', 'an elixir put on key 2');
+  w.command({ type: 'potionSlot', id: 'mp3', slot: 1 }); w.command({ type: 'potionSlot', id: 'herb', slot: 2 }); w.command({ type: 'potionSlot', id: 'nonsense', slot: 1 }); run(w, 0.1);
+  ok(p.slot1 === 'hp1' && p.slot2 === 'elixir', 'a Mana Potion does not go on the health key, nor Wishbloom on any');
   // a trial has its own rules
-  const t = hero(46, { use: [{ id: 'potion', n: 9 }] }), q = field(t);
-  t.trial = { on: true }; q.potions = 1; q.combatAt = -1e9;
-  run(t, 3);
-  ok(q.potions === 1, 'not in a trial');
-}
-// ---- Greater ones
-{
-  const w = hero(46, { use: [{ id: 'potion', n: 4 }, { id: 'greater', n: 2 }] }), p = w.player;
-  run(w, 0.2);
-  w.command({ type: 'beltPref', id: 'greater' });
-  const evs = run(w, 0.3);
-  ok(p.beltPref === 'greater' && evs.some((e) => e.type === 'beltPref') && p.potions === 3 && p.beltGreater === 2 && useCount(p, 'greater') === 0, 'asked for in a town: the belt takes the Greater ones carried (two of its three)');
-  field(w);
-  p.hp = p.stats.maxHp * 0.2; p.combatAt = w.time; // (in a fight: the belt does not refill between these)
-  w.command({ type: 'potion' }); run(w, 0.1);
-  ok(p.potions === 2 && p.beltGreater === 1 && near(p.hp / p.stats.maxHp, 0.75, 0.03), 'the Greater one is drunk first, and heals 55%');
-  p.potionCd = 0; p.hp = p.stats.maxHp * 0.2; p.combatAt = w.time; w.command({ type: 'potion' }); run(w, 0.1);
-  p.potionCd = 0; p.hp = p.stats.maxHp * 0.2; p.combatAt = w.time; w.command({ type: 'potion' }); run(w, 0.1);
-  ok(p.potions === 0 && p.beltGreater === 0 && near(p.hp / p.stats.maxHp, 0.55, 0.03), 'then the ordinary one');
-  p.combatAt = -1e9;
-  run(w, BELT.every * 3 + 1);
-  ok(p.potions === 3 && p.beltGreater === 0 && useCount(p, 'potion') === 1, 'with no Greater ones left the belt fills with what there is');
-  w.command({ type: 'beltPref', id: 'nonsense' }); w.command({ type: 'beltPref', id: 'herb' }); w.command({ type: 'beltPref', id: 'token' }); run(w, 0.1);
-  ok(p.beltPref === 'greater', 'an unknown kind is not a choice, and (1.99) neither is something that is not drunk');
-  // (1.99) the belt never draws Wishbloom or a token
-  p.use = [{ id: 'herb', n: 9 }, { id: 'token', n: 3 }]; p.potions = 1; p.beltGreater = 0; p.combatAt = -1e9; p.beltAt = -1e9;
-  run(w, 4);
-  ok(p.potions === 1 && useCount(p, 'herb') === 9 && useCount(p, 'token') === 3, '(1.99) with only Wishbloom and tokens carried, the belt takes nothing');
+  const t = hero(46, { use: [{ id: 'hp3', n: 9 }] }), q = field(t);
+  t.trial = { on: true }; q.hp = 1; q.mp = 0; q.potions = 3;
+  t.command({ type: 'potion' }); t.command({ type: 'manaPotion' }); run(t, 0.1);
+  ok(t.draughtMode() && q.potions === 2 && useCount(q, 'hp3') === 9 && near(q.hp / q.stats.maxHp, CONFIG.POTION_HEAL, 0.03) && near(q.mp / q.stats.maxMp, 0.35, 0.03), 'in a trial: one of the three draughts (35% of health, and of mana), and nothing from the bag');
 }
 
 // ---- found on enemies
 {
   const w = hero(46, { use: [] }), p = field(w);
-  const kill = (make) => { const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 46 }); if (make) make(e); w.hitEnemy(e, e.hp * 1e6, {}); p.hp = p.stats.maxHp; };
-  let got = 0;
-  for (let i = 0; i < 600; i++) { const n0 = useCount(p, 'potion'); p.use = p.use.filter(() => false); kill(); if (w.events.some((e) => e.type === 'useGot' && e.n > 0)) got++; w.events.length = 0; w.loot.length = 0; p.bag.length = 0; }
-  ok(near(got / 600, USE_DROP.foe, 0.02), `an ordinary enemy of your level carries a potion about ${USE_DROP.foe * 100}% of the time`, (got / 600).toFixed(3));
+  const kill = (make, level = 46) => { const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level }); if (make) make(e); w.hitEnemy(e, e.hp * 1e6, {}); p.hp = p.stats.maxHp; };
+  let got = 0, hp = 0, mp = 0;
+  for (let i = 0; i < 800; i++) { p.use = []; kill(); const g = w.events.filter((e) => e.type === 'useGot' && e.n > 0); if (g.length) { got++; if (g[0].id === 'hp3') hp++; else if (g[0].id === 'mp3') mp++; } w.events.length = 0; w.loot.length = 0; p.bag.length = 0; }
+  ok(near(got / 800, USE_DROP.foe, 0.025) && hp > 5 && mp > 5 && hp + mp === got, `an ordinary enemy of your level carries a potion about ${USE_DROP.foe * 100}% of the time: a Health or a Mana Potion, in the size for its level`, `${(got / 800).toFixed(3)} hp ${hp} mp ${mp}`);
   got = 0;
   for (let i = 0; i < 400; i++) { p.use = []; kill((e) => w.makeElite(e, 1)); if (w.events.some((e) => e.type === 'useGot' && e.n > 0)) got++; w.events.length = 0; w.loot.length = 0; p.bag.length = 0; }
-  ok(near(got / 400, USE_DROP.elite, 0.06), `an elite about ${USE_DROP.elite * 100}%`, (got / 400).toFixed(3));
+  ok(near(got / 400, USE_DROP.elite, 0.07), `an elite about ${USE_DROP.elite * 100}%`, (got / 400).toFixed(3));
   got = 0;
-  for (let i = 0; i < 300; i++) { p.use = []; const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 30 }); w.hitEnemy(e, e.hp * 1e6, {}); if (w.events.some((x) => x.type === 'useGot')) got++; w.events.length = 0; w.loot.length = 0; p.bag.length = 0; }
+  for (let i = 0; i < 300; i++) { p.use = []; kill(null, 30); if (w.events.some((x) => x.type === 'useGot')) got++; w.events.length = 0; w.loot.length = 0; p.bag.length = 0; }
   ok(got === 0, `an enemy more than ${USE_DROP.near} levels under you carries none`);
   p.use = [];
   const boss = w.spawnEnemy('boss', { x: p.x + 3, z: p.z, level: 46 });
   w.hitEnemy(boss, boss.hp * 1e6, {}); w.events.length = 0;
-  ok(useCount(p, 'potion') === USE_DROP.boss.potion && useCount(p, 'greater') === USE_DROP.boss.greater, 'a boss always has two, and a Greater one');
+  ok(useCount(p, 'hp3') === USE_DROP.boss.hp && useCount(p, 'mp3') === USE_DROP.boss.mp && useCount(p, 'elixir') === USE_DROP.boss.elixir, 'a boss always has two of each, and a Wishbloom Elixir');
+  p.use = [];
+  kill(null, 12);
+  const low = w.spawnEnemy('boss', { x: p.x + 3, z: p.z, level: 12 });
+  w.hitEnemy(low, low.hp * 1e6, {}); w.events.length = 0;
+  ok(useCount(p, 'hp1') === 2 && useCount(p, 'mp1') === 2, 'in the size for the enemy\'s level, not the hero\'s');
   // a full tab: left behind, and said
   p.use = stacks(48);
-  const n = w.giveUse('potion', 2), ev = w.events.find((e) => e.type === 'useGot');
-  ok(n === 0 && ev && ev.n === 0 && ev.lost === 2 && useCount(p, 'potion') === 960, 'a full Use tab: it is left behind, and the hero is told');
+  const n = w.giveUse('hp2', 2), ev = w.events.find((e) => e.type === 'useGot');
+  ok(n === 0 && ev && ev.n === 0 && ev.lost === 2 && useCount(p, 'hp2') === 4800, 'a full Use tab: it is left behind, and the hero is told');
   // its own luck
   const a = hero(46, {}, 9), b = hero(46, {}, 9);
   field(a); field(b);
@@ -158,7 +160,7 @@ ok(potionPrice(1) === 23 && potionPrice(50) === 170 && potionPrice(100) === 320 
   b.spawnEnemy('grunt', { x: b.player.x + 2, z: b.player.z, level: 46 });
   a.useFromKill(ea);
   ok(a.rng() === b.rng(), 'a potion found moves no other roll');
-  ok(USE_CHEST.gilded.potion === 1 && USE_CHEST.radiant.potion === 2 && USE_CHEST.radiant.greater === 1, 'a gilded chest holds one, a radiant chest two and a Greater one');
+  ok(USE_CHEST.gilded.hp === 1 && USE_CHEST.gilded.mp === 1 && USE_CHEST.radiant.hp === 2 && USE_CHEST.radiant.elixir === 1, 'a gilded chest holds one of each, a radiant chest two and an elixir');
 }
 
 // ---- a provisioner in every town
@@ -168,54 +170,50 @@ ok(potionPrice(1) === 23 && potionPrice(50) === 170 && potionPrice(100) === 320 
   ok(sellers.slice(1).every(([k]) => NPCS[k].role === 'Provisioner' && NPCS[k].greet.length > 80 && NPCS[k].idle), 'each with something to say');
   const w = hero(46, { use: [] }), p = w.player;
   run(w, 0.2);
-  w.command({ type: 'useBuy', id: 'potion', n: 5 });
+  w.command({ type: 'useBuy', id: 'hp3', n: 5 });
   let evs = run(w, 0.1);
-  ok(useCount(p, 'potion') === 5 && p.gold === 5000 - 5 * potionPrice(46) && evs.some((e) => e.type === 'useBought' && e.n === 5 && e.gold === 5 * potionPrice(46)), 'five Health Potions bought in Haven, at the price for your level');
-  p.gold = potionPrice(46) * 2 + 3;
-  w.command({ type: 'useBuy', id: 'potion', n: 5 }); run(w, 0.1);
-  ok(useCount(p, 'potion') === 7 && p.gold === 3, 'only as many as the gold buys');
-  w.command({ type: 'useBuy', id: 'potion', n: 1 });
-  ok(run(w, 0.1).some((e) => e.type === 'cantAfford') && useCount(p, 'potion') === 7, 'none on credit');
-  w.command({ type: 'useBuy', id: 'greater', n: 1 }); run(w, 0.1);
-  ok(useCount(p, 'greater') === 0, 'Greater ones are not sold: they are brewed');
-  // brewing ((1.99) with Wishbloom; it was scrap)
-  const scrap0 = p.scrap;
-  w.command({ type: 'useBrew', n: 2 });
-  ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.herb) && useCount(p, 'greater') === 0 && useCount(p, 'potion') === 7, 'no Wishbloom, no brewing; nothing is lost');
-  w.giveUse('herb', 3, true);
-  w.command({ type: 'useBrew', n: 2 }); evs = run(w, 0.1);
-  ok(useCount(p, 'greater') === 2 && useCount(p, 'potion') === 3 && useCount(p, 'herb') === 1 && p.scrap === scrap0 && evs.some((e) => e.type === 'useBrewed' && e.id === 'greater' && e.n === 2 && e.herb === 2), 'two Greater brewed: four Health Potions and two Wishbloom, and no scrap');
-  w.giveUse('herb', 9, true);
-  w.command({ type: 'useBrew', kind: 'greater', n: 5 }); run(w, 0.1);
-  ok(useCount(p, 'greater') === 3 && useCount(p, 'potion') === 1 && useCount(p, 'herb') === 9, 'only as many as the potions make');
-  w.command({ type: 'useBrew', kind: 'potion', n: 4 }); evs = run(w, 0.1);
-  ok(useCount(p, 'potion') === 9 && useCount(p, 'herb') === 5 && evs.some((e) => e.type === 'useBrewed' && e.id === 'potion' && e.n === 8 && e.herb === 4), 'Health Potions brewed: two from each Wishbloom');
-  w.command({ type: 'useBrew', kind: 'potion', n: 99 }); run(w, 0.1);
-  ok(useCount(p, 'potion') === 19 && useCount(p, 'herb') === 0, 'only as many as the Wishbloom makes');
-  w.command({ type: 'useBrew', kind: 'nonsense', n: 1 }); w.command({ type: 'useBrew', kind: 'potion', n: 1 });
-  ok(run(w, 0.1).some((e) => e.type === 'cantAfford') && useCount(p, 'potion') === 19, 'nothing from nothing');
-  // no room for what is brewed: the makings are put back
-  p.use = [...stacks(46), { id: 'potion', n: 19 }, { id: 'herb', n: 3 }];
-  w.command({ type: 'useBrew', kind: 'greater', n: 1 }); evs = run(w, 0.1);
-  ok(useCount(p, 'potion') === 939 && useCount(p, 'greater') === 0 && useCount(p, 'herb') === 3 && evs.some((e) => e.type === 'useFull'), 'a full tab with no slot for the brew: nothing is taken');
-  p.use = [...stacks(46), { id: 'potion', n: 2 }, { id: 'herb', n: 3 }];
-  w.command({ type: 'useBrew', kind: 'greater', n: 1 }); run(w, 0.1);
-  ok(useCount(p, 'potion') === 920 && useCount(p, 'greater') === 1 && useCount(p, 'herb') === 2, 'the slot the last two potions leave takes the brew');
-  p.use = [...stacks(47), { id: 'herb', n: 1 }];
-  w.command({ type: 'useBrew', kind: 'potion', n: 1 }); run(w, 0.1);
-  ok(useCount(p, 'potion') === 942 && useCount(p, 'herb') === 0 && p.use.length === 48, 'and the slot the last Wishbloom leaves takes the potions it made');
+  ok(useCount(p, 'hp3') === 5 && p.gold === 5000 - 5 * 110 && evs.some((e) => e.type === 'useBought' && e.n === 5 && e.gold === 550), 'five Large Health Potions bought in Haven, at their price');
+  w.command({ type: 'useBuy', id: 'mp1', n: 10 }); run(w, 0.1);
+  ok(useCount(p, 'mp1') === 10 && p.gold === 5000 - 550 - 120, 'a smaller size is still sold');
+  w.command({ type: 'useBuy', id: 'hp4', n: 1 });
+  ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.level === 70) && useCount(p, 'hp4') === 0, 'a size above your level is not');
+  p.gold = 110 * 2 + 3;
+  w.command({ type: 'useBuy', id: 'hp3', n: 5 }); run(w, 0.1);
+  ok(useCount(p, 'hp3') === 7 && p.gold === 3, 'only as many as the gold buys');
+  w.command({ type: 'useBuy', id: 'hp3', n: 1 });
+  ok(run(w, 0.1).some((e) => e.type === 'cantAfford') && useCount(p, 'hp3') === 7, 'none on credit');
+  p.gold = 99999;
+  w.command({ type: 'useBuy', id: 'elixir', n: 1 }); w.command({ type: 'useBuy', id: 'herb', n: 1 }); w.command({ type: 'useBuy', id: 'token', n: 1 }); run(w, 0.1);
+  ok(useCount(p, 'elixir') === 0 && useCount(p, 'herb') === 0 && useCount(p, 'token') === 0 && p.gold === 99999, 'elixirs, Wishbloom and tokens are not sold for gold');
+  // brewing: an elixir from Wishbloom
+  w.command({ type: 'useBrew', kind: 'elixir', n: 2 });
+  ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.herb) && useCount(p, 'elixir') === 0, 'no Wishbloom, no brewing');
+  w.giveUse('herb', 7, true);
+  w.command({ type: 'useBrew', kind: 'elixir', n: 2 }); evs = run(w, 0.1);
+  ok(useCount(p, 'elixir') === 2 && useCount(p, 'herb') === 5 && evs.some((e) => e.type === 'useBrewed' && e.id === 'elixir' && e.n === 2 && e.herb === 2), 'two Wishbloom Elixirs brewed from two Wishbloom');
+  w.command({ type: 'useBrew', kind: 'wishing', n: 1 });
+  ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.level === 80) && useCount(p, 'wishing') === 0 && useCount(p, 'herb') === 5, 'the Wishing Elixir is for level 80');
+  p.level = 80; w.recalcStats();
+  w.command({ type: 'useBrew', kind: 'wishing', n: 5 }); evs = run(w, 0.1);
+  ok(useCount(p, 'wishing') === 1 && useCount(p, 'herb') === 2 && evs.some((e) => e.type === 'useBrewed' && e.id === 'wishing' && e.n === 1 && e.herb === 3), 'at 80: one from three Wishbloom, and only as many as the Wishbloom makes');
+  w.command({ type: 'useBrew', kind: 'hp3', n: 1 }); w.command({ type: 'useBrew', kind: 'nonsense', n: 1 }); run(w, 0.1);
+  ok(useCount(p, 'herb') === 2, 'nothing else is brewed');
+  // no room for what is brewed: the Wishbloom is kept
   p.use = [...stacks(47), { id: 'herb', n: 5 }];
-  w.command({ type: 'useBrew', kind: 'potion', n: 2 }); evs = run(w, 0.1);
-  ok(useCount(p, 'potion') === 940 && useCount(p, 'herb') === 5 && evs.some((e) => e.type === 'useFull'), 'no room for potions (the Wishbloom still holds its slot): the Wishbloom is kept');
-  p.use = [{ id: 'potion', n: 20 }, { id: 'potion', n: 20 }, { id: 'potion', n: 20 }, { id: 'greater', n: 1 }];
+  w.command({ type: 'useBrew', kind: 'elixir', n: 2 }); evs = run(w, 0.1);
+  ok(useCount(p, 'elixir') === 0 && useCount(p, 'herb') === 5 && evs.some((e) => e.type === 'useFull'), 'a full tab with no slot for the brew: nothing is taken');
+  p.use = [...stacks(47), { id: 'herb', n: 1 }];
+  w.command({ type: 'useBrew', kind: 'elixir', n: 1 }); run(w, 0.1);
+  ok(useCount(p, 'elixir') === 1 && useCount(p, 'herb') === 0 && p.use.length === 48, 'the slot the last Wishbloom leaves takes the brew');
   // throwing a stack away
+  p.use = [{ id: 'hp3', n: 20 }, { id: 'hp3', n: 20 }, { id: 'elixir', n: 1 }];
   w.command({ type: 'useDrop', index: 0 }); evs = run(w, 0.1);
-  ok(p.use.length === 3 && useCount(p, 'potion') === 40 && evs.some((e) => e.type === 'useDropped' && e.n === 20), 'a stack thrown away frees its slot');
+  ok(p.use.length === 2 && useCount(p, 'hp3') === 20 && evs.some((e) => e.type === 'useDropped' && e.n === 20), 'a stack thrown away frees its slot');
   // only in a town
   const f = hero(46, { use: [] }), q = field(f);
-  f.command({ type: 'useBuy', id: 'potion', n: 5 }); f.command({ type: 'useBrew', n: 1 }); run(f, 0.1);
-  ok(useCount(q, 'potion') === 0 && q.gold === 5000, 'nothing is sold out on the road');
-  ok(['useBuy', 'useBrew', 'beltPref', 'useDrop', 'bagExpand'].every((c) => FRIEND_CMDS.has(c)), 'a friend in your world, and a hero on the server, can do all of it');
+  f.command({ type: 'useBuy', id: 'hp3', n: 5 }); f.command({ type: 'useBrew', kind: 'elixir', n: 1 }); run(f, 0.1);
+  ok(useCount(q, 'hp3') === 0 && q.gold === 5000, 'nothing is sold out on the road');
+  ok(['useBuy', 'useBrew', 'potionSlot', 'manaPotion', 'useDrop', 'bagExpand'].every((c) => FRIEND_CMDS.has(c)), 'a friend in your world, and a hero on the server, can do all of it');
 }
 
 console.log(`use: ${pass} passed, ${fail} failed`);

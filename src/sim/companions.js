@@ -33,7 +33,7 @@ export const WISHKIN = 'Wishkin';
 /** The companion a hero has out, or null (one they no longer hold is put away). */
 export const companionOf = (p) => (p && p.pet && !p.plain && hasCompanion(p, p.pet) ? p.pet : null); // (1.10) none while looking plain
 /** How far a companion fetches from (m). */
-export const FETCH = 7;
+export const FETCH = 16; // (1.100) it was 7: Ko Ko asked for it to loot as MapleStory's pets do, so it fetches from about as far as you can see
 
 // ---- (1.18) Bonds: the longer a companion is out with you, the closer you grow. Each has its own bond (1 to 10), a
 // name you can give it, and small jobs it takes on as the bond grows. Bond comes from fights it sees you through and the

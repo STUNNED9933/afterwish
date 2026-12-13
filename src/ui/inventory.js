@@ -21,7 +21,7 @@ import { emberOf, DEEP, DEPTH_IDS } from '../sim/endgame.js';
 import { renderArmory } from './armory.js'; // (0.82)
 import { ETERNAL, ETERNAL_PASSIVES, passiveText, slotsOpen, xpToMax, feedValue, nextSlotAt, feed as feedPreview } from '../sim/eternal.js';
 import { renderWishkin } from './wishkin.js'; // (1.82)
-import { USE, BAG, BAG_PLUS_MAX, useSlots, useCount } from '../sim/consumables.js'; // (1.94); (1.99) the bags as MapleStory has them
+import { USE, BAG, BAG_PLUS_MAX, HP_IDS, MP_IDS, useSlots, useCount, slotKind, useSays } from '../sim/consumables.js'; // (1.94); (1.99) the bags as MapleStory has them
 
 // Set while the gear drawer is open: Combat Power if an item were worn (for its tooltip).
 let powerProbe = null;
@@ -316,8 +316,8 @@ export class Inventory {
 
   /**
    * (1.94) The bag's Use tab. (1.99) Drawn as the gear tab is: a grid of slots, a kind to a slot (stacked), the empty
-   * ones, and the next two rows a Bag Expansion Token would open, crossed out. Click a potion to ask the belt for that
-   * kind; Shift-click throws the stack away.
+   * ones, and the next two rows a Bag Expansion Token would open, crossed out. (1.100) Click a potion to put it on its
+   * key (health on 1, mana on 2; right-click an elixir for 2); Shift-click throws the stack away.
    */
   renderUse(world) {
     const p = world.player, box = $('use-slots');
@@ -338,24 +338,31 @@ export class Inventory {
     const slots = useSlots(p), list = p.use || [];
     $('use-count').textContent = `${list.length} / ${slots}`;
     const cells = [];
+    const k1 = slotKind(p, 'hp'), k2 = slotKind(p, 'mp');
     const locked = Math.min(BAG.per * 2, BAG.max - slots);
     for (let i = 0; i < slots + locked; i++) {
       const s = list[i];
-      if (s && USE[s.id]) cells.push(`<button type="button" class="cell use-cell has${p.beltPref === s.id ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}" aria-label="${USE[s.id].name}, ${s.n}"><i class="use-ico${USE[s.id].glyph ? ' g-' + USE[s.id].glyph : ''}" aria-hidden="true"></i><span class="use-n">${s.n}</span></button>`);
+      if (s && USE[s.id]) {
+        const key = s.id === k1 && s.id === k2 ? '1 2' : s.id === k1 ? '1' : s.id === k2 ? '2' : ''; // (1.100) the key that drinks this kind now
+        cells.push(`<button type="button" class="cell use-cell has${key ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}" aria-label="${USE[s.id].name}, ${s.n}${key ? `, on key ${key}` : ''}"><i class="use-ico${USE[s.id].glyph ? ' g-' + USE[s.id].glyph : ''}" aria-hidden="true"></i>${key ? `<span class="use-key">${key}</span>` : ''}<span class="use-n">${s.n}</span></button>`);
+      }
       else if (i < slots) cells.push('<span class="cell use-cell" aria-label="An empty slot"></span>');
       else cells.push('<span class="cell locked" aria-label="A locked slot"></span>');
     }
     box.innerHTML = cells.join('');
     this.bagMore(world, 'use');
-    const belt = `Your belt holds ${CONFIG.MAX_POTIONS}${(p.beltGreater || 0) > 0 ? ` (${p.beltGreater} Greater)` : ''}. A town fills it for nothing. Out in the world it fills itself from here, a few seconds after a fight.`;
-    $('use-help').textContent = `${belt} Click a potion to ask the belt for that kind (the one ringed). Shift-click throws a stack away.`;
+    $('use-help').textContent = 'Key 1 drinks a health potion and key 2 a mana potion, straight from here. Each key takes the largest size you carry unless you click another kind (right-click an elixir to put it on key 2). Shift-click throws a stack away.';
     for (const el of box.querySelectorAll('.use-cell.has')) {
       const i = Number(el.dataset.use), s = list[i], U = USE[s.id];
+      const hp = HP_IDS.includes(s.id), mp = MP_IDS.includes(s.id);
       el.addEventListener('click', (ev) => {
         if (ev.shiftKey) return this.send({ type: 'useDrop', index: i });
-        if (U.heal) this.send({ type: 'beltPref', id: s.id });
+        if (hp) this.send({ type: 'potionSlot', id: s.id, slot: 1 });
+        else if (mp) this.send({ type: 'potionSlot', id: s.id, slot: 2 });
       });
-      el.addEventListener('mouseenter', () => this.tooltip.show(`<b style="color:${U.color}">${U.name}</b> × ${s.n}<br><span class="tt-as">${U.desc}</span><br><span class="tt-as">Up to ${U.stack} in a slot.${U.heal ? (p.beltPref === s.id ? ' Your belt asks for this kind.' : ' Click: your belt asks for this kind.') : ''}</span>`, el));
+      el.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (mp) this.send({ type: 'potionSlot', id: s.id, slot: 2 }); });
+      const how = hp && mp ? ' Click: key 1 drinks this. Right-click: key 2 drinks this.' : hp ? ' Click: key 1 drinks this.' : mp ? ' Click: key 2 drinks this.' : '';
+      el.addEventListener('mouseenter', () => this.tooltip.show(`<b style="color:${U.color}">${U.name}</b> × ${s.n}<br><span class="tt-as">${hp || mp ? useSays(s.id) : U.desc}</span><br><span class="tt-as">Up to ${U.stack} in a slot.${how}</span>`, el));
       el.addEventListener('mouseleave', () => this.tooltip.hide());
     }
   }
@@ -529,6 +536,7 @@ export class Inventory {
     const rows = [
       ['Level', p.level],
       ['Health', s.maxHp],
+      ['Mana', s.maxMp || 0], // (1.100)
       [world.cls === 'mage' ? 'Spell Power' : 'Attack Damage', s.ad],
       ['Armor', `${s.armor} (${reduction}% less damage)`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],

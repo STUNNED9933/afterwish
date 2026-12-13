@@ -23,15 +23,23 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 export const KIN = {
   maxLv: 20,
   xp: { kill: 1, elite: 5, rare: 12, boss: 40 },
-  heal: { every: 3, base: 0.02, perLv: 0.0025, range: 8, low: 0.35, lowMult: 3, lowCd: 20 },
+  // (1.100) mana: a mend restores this share as much of the hero's mana as of its health (Ko Ko: "heal mana too
+  // (make it feel way more valuable, but not restore too much)"); manaAt: with nobody hurt, it mends mana alone once
+  // the hero's has fallen below this
+  heal: { every: 3, base: 0.02, perLv: 0.0025, range: 8, low: 0.35, lowMult: 3, lowCd: 20, mana: 0.4, manaAt: 0.9 },
   attack: { every: 1.4, base: 0.25, perLv: 0.03, range: 9 },
   guard: { share: 0.15, perLv: 0.0075, ward: 0.5, wardPerLv: 0.05, regen: 0.05, broken: 10, toll: 6, tollR: 5,
     call: 7, hold: 1.2, step: 2.2, speed: 9, body: 0.45, reach: 9 }, // (1.83) it holds foes within `call` m of it
   // (1.84) where it goes in a fight: Attack runs to its foe and circles it (striking once it is within `bite` of its
   // edge), Heal flies to whoever it looks after and hovers on their far side from the foes; never more than `leash` m
   // from you. Out of a fight it is yours to wander round you (the picture: renderer.js syncPets).
-  move: { attack: 11, heal: 9, bite: 1.8, ring: 0.9, orbit: 0.7, beside: 1.4, leash: 12 },
+  // (1.100) Ko Ko: "the pet stays too close to the player, maybe you can extend its leash range": the leash was 12 m
+  // and Heal hovered 1.4 m from whoever it looks after
+  move: { attack: 11, heal: 9, bite: 1.8, ring: 0.9, orbit: 0.7, beside: 2.6, leash: 18 },
   fight: 12, // a foe this near you (or a blow in the last 4 s) is a fight
+  // (1.100) Ko Ko: "Make toggling between different companion modes (heal, dps, guard) only work 5 seconds out of
+  // combat (prevent unfun metas of constant swaping)": seconds since the last blow given or taken
+  swapRest: 5,
   bag: 12,
   drop: { boss: 0.25, rare: 0.15, elite: 0.04 },
 };
@@ -230,7 +238,12 @@ export const kinMethods = {
         if (h === this.cur || q.dead || dist(q.x, q.z, p.x, p.z) > KIN.heal.range) continue;
         if (q.hp / q.stats.maxHp < low - 0.02) { low = q.hp / q.stats.maxHp; who = h; }
       }
-      if (low >= 0.999) { p.kinT = 0.4; return; } // nobody hurt: it waits
+      if (low >= 0.999) {
+        // nobody hurt: it waits, unless your mana has run down ((1.100) a mend for mana alone)
+        if ((p.mp || 0) < (p.stats.maxMp || 0) * KIN.heal.manaAt) { this.kinMana(p, N.healPct); this.emit('kinAct', { kind: 'mend', mana: true, pid: this.cur.pid, x: p.x, z: p.z, tx: p.x, tz: p.z }); return; }
+        p.kinT = 0.4;
+        return;
+      }
       p.kinMends = (p.kinMends || 0) + 1;
       const big = has(k, 'heal', 'well') && p.kinMends % 5 === 0;
       this.kinMend(p, who, N.healPct * (big ? 3 : 1), big);
@@ -311,11 +324,18 @@ export const kinMethods = {
   /** A mend on hero `h` (a share of their health), with the picks that go with it. */
   kinMend(p, h, pct, big = false) {
     const kin = p.kin;
-    const heal = (hh, k) => this.as(hh, () => { const q = this.player; this.healPlayer(q.stats.maxHp * pct * k, true); if (has(kin, 'heal', 'cleanse')) { q.slowT = 0; q.chillT = 0; } });
+    const heal = (hh, k) => this.as(hh, () => { const q = this.player; this.healPlayer(q.stats.maxHp * pct * k, true); this.kinMana(q, pct * k); if (has(kin, 'heal', 'cleanse')) { q.slowT = 0; q.chillT = 0; } }); // (1.100) and mana
     heal(h, 1);
     const at = h.player;
     if (has(kin, 'heal', 'shared')) for (const o of this.heroes) if (o !== h && !o.player.dead && dist(o.player.x, o.player.z, at.x, at.z) < 6) heal(o, 0.5);
     this.emit('kinAct', { kind: big ? 'bigmend' : 'mend', pid: this.cur.pid, x: p.x, z: p.z, tx: at.x, tz: at.z });
+  },
+  /** (1.100) A mend's mana: KIN.heal.mana of the share of health it mends, of this hero's most mana. Returns what came back. */
+  kinMana(q, pct) {
+    const max = q.stats.maxMp || 0, was = q.mp || 0;
+    if (!(max > 0) || was >= max || q.dead) return 0;
+    q.mp = Math.min(max, was + max * pct * KIN.heal.mana);
+    return q.mp - was;
   },
   /** (takeDamage) Guard: its share of a blow aimed at you, into its Ward. Returns what is left for you. */
   kinSoak(dmg, src, p = this.player, lethal = false) {
@@ -450,6 +470,9 @@ export const kinMethods = {
     if (!p.wishkin || !p.kin) return;
     const next = stance === 'next' ? STANCE_IDS[(STANCE_IDS.indexOf(p.kin.stance) + 1) % (STANCE_IDS.length + 1)] || null : STANCES[stance] ? stance : null;
     if (p.kin.stance === next) return;
+    // (1.100) not in a fight, nor for KIN.swapRest seconds after one (a town, the Practice Yard and its first stance: any time)
+    const since = this.time - (p.combatAt ?? -1e9);
+    if (since < KIN.swapRest && p.kin.stance && !this.practice && !this.inTown(p)) return void this.emit('kinBusy', { wait: Math.ceil(KIN.swapRest - since), x: p.x, z: p.z });
     if (p.kinX != null) this.kinLetGo(p);
     p.kin.stance = next;
     p.kinWard = null; p.kinBroken = 0; p.kinT = 0.5;

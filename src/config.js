@@ -249,6 +249,7 @@ export const CONFIG = {
   MAX_POTIONS: 3,
   POTION_HEAL: 0.35,
   POTION_COOLDOWN: 8,
+  POTION_COOLDOWN_BOSS: 30, // (1.100) with a boss awake: potions are drunk from the bag now, with no limit of three, so the wait is what a boss fight is balanced on
 
   // --- Exploration mode -------------------------------------------------
   TOWN_HEAL: 0.08, // fraction of max health restored per second in town

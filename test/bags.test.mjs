@@ -18,7 +18,7 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const run = (w, secs = 1 / 60) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 const ALL = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-const hero = (level = 46, extra = {}, cls = 'warrior', seed = 7) => new World({ seed, mode: 'explore', cls, save: Object.assign(geared(cls, level, 3), { milestones: ALL.filter((l) => l <= level), gold: 5000, bag199: true, use: [] }, extra) });
+const hero = (level = 46, extra = {}, cls = 'warrior', seed = 7) => new World({ seed, mode: 'explore', cls, save: Object.assign(geared(cls, level, 3), { milestones: ALL.filter((l) => l <= level), gold: 5000, bag199: true, mana100: true, use: [] }, extra) });
 const field = (w, map = 'frost', from = 'keep') => { w.loadMap(map, from); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; w.camps.length = 0; const p = w.player; p.arriveT = 0; p.invuln = 0; run(w); return p; };
 
 // ---- the size of the bags

@@ -160,6 +160,54 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Mana, potions drunk from the bag, and the Wishkin (1.100)
+
+Ko Ko, 13 December: "I would like to add mana into the game. This will also add mana potions. Also there should only
+be 1 number on the potion use slot to avoid confusion (it should be the number of potions available, which can be
+changed if player wants to use a different potion). We will need 2 to be the mana potion. early game potions should
+restore fixed amount of health and mana, with late game crafted potions healing percentages (up to 100%). We should
+also have mana as a new stat, using it as resource for defense for mages". Asked three things, he chose: every skill
+costs mana; potions are drunk straight from the bag with no limit of three; the mages' shield is always on.
+- **Mana.** A blue bar under health, and a line in your stats. A hero's most is 60 at level 1 and 9 more a level; an
+  archer and a rogue have a tenth more than a warrior, a mage 1.8 times as much. It comes back at 1% a second in a
+  fight, 6% a second out of one, and in three seconds in a town.
+- **Every skill costs mana**; basic attacks and the parry are free. A skill's cost comes from its cooldown, so the
+  skills that come back sooner cost less each time, and its tooltip says the number. A skill your kit hands straight
+  back (a reset) is free until its own cooldown would have ended, so no class pays twice for one wait. Not enough
+  mana: the skill is not cast, its slot and the bar flash blue.
+- **How much it bites.** Measured for all twelve subclasses at level 100, casting every skill the moment it is back
+  against something that will not fall: none runs dry in the first 35 seconds, most of those who are not mages do
+  within a minute and a half, and no mage does. Below the First Job (three skills) mana never runs out. The story
+  bot, which casts without pause for four hours, drank about one Mana Potion every 80 seconds and reached level 98 in
+  the same time as before (3.5 to 3.9 hours).
+- **The mages' shield.** Every mage from the First Job: half of every blow is paid from mana, two damage a point,
+  while there is any. Nothing to press. Doom is never softened by it.
+- **Potions are drunk from the bag.** The belt of three is gone. Key 1 drinks a health potion and key 2 a mana
+  potion, straight from the Use tab, and each slot shows one number: how many of its kind you carry. Each key takes
+  the largest size you carry; click another kind in the Use tab to put it on the key instead (right-click an elixir
+  for key 2). A key rests 8 seconds, or 30 with a boss awake: with no limit of three, that rest is what a boss fight
+  is balanced on. The story bosses were beaten first try by all four classes as before.
+- **The potions.** Sold by every provisioner and carried by enemies, in the size for their level: Small, plain, Large
+  and Grand Health Potions (150, 450, 1,000 and 2,000 health; from levels 1, 20, 45 and 70; 15 to 240 gold) and the
+  same four Mana Potions (80, 220, 420 and 700 mana). Brewed from Wishbloom: the Wishbloom Elixir (half of your
+  health and mana, one Wishbloom, from level 40) and the Wishing Elixir (all of both, three Wishbloom, from level
+  80). A hundred to a slot.
+- **Nobody loses anything.** Each Health Potion a hero carried becomes the Health Potion for its level, and each
+  Greater one a Wishbloom Elixir. A hero from before is also given three health potions (the belt it always had) and
+  eight mana potions, and told once. A new hero starts with fifteen and ten of the small ones. A town still heals
+  you for nothing, and now restores your mana.
+- **In the Ring and a Weekly Echo run** there is no bag: a run still has its three draughts, which now restore 35%
+  of mana as well as health. Skills cost mana there too. In the Practice Yard they cost nothing.
+- **The Wishkin.** Its Heal stance restores mana with every mend (0.4 of the share of health it mends), and with
+  nobody hurt it mends mana alone once yours is below nine tenths. Its stance changes only five seconds out of a
+  fight (in a town, at once). Its leash is 18 m (it was 12), Heal hovers further from you, and out of a fight it
+  wanders and scouts about twice as far. It fetches loot from 16 m (it was 7), about as far as you can see.
+- **The Gear tab is called Items**, now that it holds more than gear.
+- Key 2 is the Mana Potion's, so a skill can no longer be bound to it.
+- Mine to change: every number above, and the names Wishbloom Elixir and Wishing Elixir. Not done here: mana on
+  gear (it is a stat of the hero, by class and level, for now).
+- `test/mana.test.mjs` (49), `test/use.test.mjs` (67).
+
 ### The bags as MapleStory has them, and an event shop with limits (1.99)
 
 Ko Ko, 13 December: "i would like the bag system to be just like maplestory ... Bag expand tokens found in use. Use tab

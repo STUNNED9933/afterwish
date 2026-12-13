@@ -253,6 +253,16 @@ body.slowmo #slowtint { opacity: 1; }
 .bar.boss { height: 14px; }
 .bar.boss .fill { background: linear-gradient(#ff7a4a, #c93232); }
 .bar.hp .fill { background: linear-gradient(#6fdc9c, #3aa66c); }
+/* (1.100) mana, under health */
+.bar.mp { height: 12px; margin-top: 2px; }
+.bar.mp .fill { background: linear-gradient(#6aa8ff, #2f62d8); }
+.bar.mp .bar-text { font-size: 10.5px; }
+.bar.mp.low { border-color: #6a9aff; box-shadow: 0 0 8px rgba(90, 140, 255, 0.6); }
+.bar.mp.shield .fill { background: linear-gradient(#b8d4ff, #5a8cff); }
+.bar.mp.hit { animation: mphit 0.3s ease-out; }
+@keyframes mphit { 0% { box-shadow: 0 0 0 2px #d8e8ff, 0 0 16px #8ab8ff; } 100% { box-shadow: none; } }
+.bar.mp.nomana { animation: nomana 0.35s ease-out; }
+.tt-mana { color: #8ab8ff; }
 .bar.hp .hp-half { display: none; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(rgba(255, 255, 255, 0.8) 0 4px, transparent 4px calc(100% - 4px), rgba(255, 255, 255, 0.8) calc(100% - 4px)); }
 .bar.hp.berserk .hp-half { display: block; }
 /* Arcane Ward (Mage): a pale blue layer over the health it guards */
@@ -1747,6 +1757,20 @@ body.shoulder-on #boss-box { transform: translateY(40px); }
 .slot.parry { --hue: #9fd8ff; border: 0; color: #f4f7ff; }
 .slot.parry.active { background: radial-gradient(circle, #e6f7ff, #7fc8ff); color: var(--ink); box-shadow: 0 0 26px #9fd8ff; }
 .slot.potion { --hue: #7fe39a; color: #f4f7ff; }
+/* (1.100) the Mana Potion's slot, beside the Health Potion's */
+.slot.potion.mana { --hue: #6a9aff; margin-left: 0; }
+.pot-pair { display: flex; align-items: center; gap: 6px; margin-left: 10px; }
+.pot-pair .slot.potion { margin-left: 0; }
+/* on a narrow window the two potions stand one over the other, and the health and mana bars keep their width */
+@media (max-width: 1440px) {
+  .pot-pair { flex-direction: column; gap: 4px; margin-left: 6px; }
+  .pot-pair .slot.potion { width: 46px; height: 46px; }
+  .pot-pair .slot.potion svg { width: 22px; height: 22px; }
+  #hero-box { width: 170px; flex-shrink: 0; }
+}
+.slot.nomana { animation: nomana 0.35s ease-out; }
+@keyframes nomana { 0% { box-shadow: 0 0 0 2px #6a9aff, 0 0 18px #4a78f0; } 100% { box-shadow: none; } }
+.use-cell .use-key { position: absolute; left: 3px; top: 1px; font: 700 10px var(--body); color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 3px; padding: 0 3px; line-height: 13px; }
 #abilities > .slot[data-slot="r"] { width: 80px; height: 80px; } /* the R: the big one (1.16.14: by name) */
 #level-badge {
   font: 800 22px var(--body); font-style: normal; color: #fff6d8; border: 0;

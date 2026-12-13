@@ -150,13 +150,13 @@ ok(new Set(FIELD_IDS.map((id) => FIELD_BOSSES[id].name)).size === FIELD_IDS.leng
   const plain = w.spawnEnemy('wraith', { x: 0, z: 0, level: 68 });
   ok(Math.abs(b.maxHp / plain.maxHp - FIELD_BOSSES.longwatcher.hp) < 0.01 && b.troveSize === ELDER.scale && !b.def.boss, 'its own multiple of a wraith of its level, drawn taller than a field boss, and not a boss');
   plain.dead = true;
-  const greater0 = (p.use.find((u) => u.id === 'greater') || { n: 0 }).n, sand0 = p.misc.sand || 0;
+  const greater0 = (p.use.find((u) => u.id === 'elixir') || { n: 0 }).n, sand0 = p.misc.sand || 0;
   for (const e of w.enemies) if (!e.field) e.dead = true;
   p.x = p.px = b.x + 3; p.z = p.pz = b.z; p.invuln = 5;
   w.hitEnemy(b, b.hp * 100, {});
   const down = run(w, 0.2).filter((e) => e.type === 'fieldDown');
   ok(b.dead && down.length === 1 && down[0].elder === true && down[0].first === true && down[0].item.rarity === 5 && down[0].item.ilvl === 68 && down[0].wait === ELDER.kills, 'down: an Ancient piece of its level');
-  ok((p.use.find((u) => u.id === 'greater') || { n: 0 }).n === greater0 + 1 && (p.misc.sand || 0) > sand0 && fieldBeaten(p, 'longwatcher') && fieldWait(p, 'longwatcher') === ELDER.kills, 'and a Greater Health Potion, Sand, and the wait before it comes back');
+  ok((p.use.find((u) => u.id === 'elixir') || { n: 0 }).n === greater0 + 1 && (p.misc.sand || 0) > sand0 && fieldBeaten(p, 'longwatcher') && fieldWait(p, 'longwatcher') === ELDER.kills, 'and a Wishbloom Elixir ((1.100) it was a Greater Health Potion), Sand, and the wait before it comes back');
   ok(regionLog(p, 'frostfall').find((x) => x.id === 'elder').done && !regionLog(p, 'frostfall').find((x) => x.id === 'field').done, "the region's log has its elder line done, and the field boss's line is its own");
   ok(REGION_IDS.filter((r) => regionLog(p, r).some((x) => x.id === 'elder')).length === 6 && !regionLog(p, 'starfall').some((x) => x.id === 'elder'), 'six logs have an elder line; the Starfall, with no danger map, has none');
 }

@@ -89,7 +89,7 @@ export const castMethods = {
     if (this.foeMissing(slot, def, x, z)) return false; // (1.73) and so does every other skill that needs an enemy (castAbility says so at once)
     const a = dAtan2(z - p.z, x - p.x);
     if (Number.isFinite(a) && dHypot(x - p.x, z - p.z) > 0.05) p.facing = a;
-    p.casting = { slot, x, z, t, total: t, aimId: this.aimedId != null ? this.aimedId : null, caught: [] }; // (1.73) the enemy it aimed itself at; (1.74.17) everyone who stands in it
+    p.casting = { slot, x, z, t, total: t, aimId: this.aimedId != null ? this.aimedId : null, caught: [], paid: !!this.castPaid || undefined }; // (1.100) paid: the player's own cast (it costs mana when it goes off) // (1.73) the enemy it aimed itself at; (1.74.17) everyone who stands in it
     p.moveTarget = null; p.castLock = t;
     this.emit('castStart', { slot, secs: t, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
     return true;
@@ -106,7 +106,8 @@ export const castMethods = {
     let { x, z } = C; // (1.73) aimed at an enemy: it goes off at where that enemy has got to
     if (C.aimId != null) { const e = this.enemyById(C.aimId); if (e && !e.dead) { x = e.x; z = e.z; } }
     this.castCaught = C.caught && C.caught.length ? new Set(C.caught) : null; // (1.74.17) they are hit wherever they went
-    try { this.castAbility(C.slot, x, z); } finally { this.castNow = false; this.castCaught = null; }
+    this.castPaid = !!C.paid; // (1.100)
+    try { this.castAbility(C.slot, x, z); } finally { this.castNow = false; this.castCaught = null; this.castPaid = false; }
   },
   /**
    * (1.74.17) Ko Ko, 11 December 2026: "make sure it add hit correction for bulwark's q (like the sharpshooter ultimate

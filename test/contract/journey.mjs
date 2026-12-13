@@ -9,6 +9,7 @@
 //   node test/contract/journey.mjs <cls> <spec> [seed] [skill 0..1] [hours] [until-quest]
 import { World, CONFIG, MAPS, TICK, badNumber } from './harness.mjs';
 import { QUESTS, NPCS, SIGNS } from '../../src/sim/story.js';
+import { slotKind, sizeFor, useCount } from '../../src/sim/consumables.js'; // (1.100)
 import { expToNext } from '../../src/sim/defs.js';
 import { questWants, guideTarget, guideTo, nextMain, idlePick, trainMap, notReadyWhy } from '../../src/ui/guide.js';
 
@@ -208,8 +209,13 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
         break;
       }
     }
+    // (1.100) potions are drunk from the Use tab: a health potion when hurt, a mana potion when mana is low
     if (p.hp < p.stats.maxHp * 0.4) {
-      if (p.potions > 0 && !(p.potionCd > 0)) { w.command({ type: 'potion' }); R.fights.potions++; } else if (p.potions <= 0 && p.hp < p.stats.maxHp * 0.25) R.fights.dry++;
+      const have = slotKind(p, 'hp');
+      if (have && !(p.potionCd > 0)) { w.command({ type: 'potion' }); R.fights.potions++; } else if (!have && p.hp < p.stats.maxHp * 0.25) R.fights.dry++;
+    }
+    if ((p.mp || 0) < (p.stats.maxMp || 0) * 0.3) {
+      if (slotKind(p, 'mp') && !(p.manaCd > 0)) { w.command({ type: 'manaPotion' }); R.fights.mana = (R.fights.mana || 0) + 1; } else if (!slotKind(p, 'mp')) R.fights.noMana = (R.fights.noMana || 0) + 1;
     }
     return d;
   }
@@ -278,6 +284,8 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
       for (const k of open.slice(0, Math.min(open.length, p.skillPoints))) w.command({ type: 'rankUp', slot: k });
     }
     if (p.spec && w.talentPoints && w.talentPoints() > 0) w.command({ type: 'autoTalents' });
+    // (1.100) in a town: potions bought up to thirty of each, in the size for the hero's level
+    if (w.provisionerHere && w.provisionerHere()) for (const kind of ['hp', 'mp']) { const id = sizeFor(kind, p.level), n = 30 - useCount(p, id); if (n > 0) w.command({ type: 'useBuy', id, n }); }
     if (!careful) return;
     if (p.wishPts > 0) { const v = Math.floor(p.wishPts / 3); w.command({ type: 'wishSpend', stat: 'might', n: p.wishPts - v }); if (v) w.command({ type: 'wishSpend', stat: 'vigor', n: v }); }
     const room = p.bag.length < w.bagSize(p) - 4;

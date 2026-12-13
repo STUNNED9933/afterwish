@@ -29,6 +29,8 @@ import { AFFIXES, wishNeed, beyondNeed } from '../sim/endgame.js';
 import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
+import { USE, slotKind, useCount, useSays } from '../sim/consumables.js'; // (1.100) the potion slots
+import { MANA } from '../sim/mana.js';
 import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
@@ -564,7 +566,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
   const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
   html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
@@ -816,11 +818,27 @@ export class Hud {
     add('limit', 'limit hidden', 'V', 'limit', limitTip);
     { const sb = $('surge-bar'); if (sb) { sb.addEventListener('mouseenter', () => this.tooltip.show(limitTip(), sb)); sb.addEventListener('mouseleave', () => this.tooltip.hide()); } } // (1.13.8)
     { const bar = $('limit-bar'); bar.addEventListener('mouseenter', () => this.tooltip.show(limitTip, bar)); bar.addEventListener('mouseleave', () => this.tooltip.hide()); }
-    const potion = add('potion', 'potion', '1', 'potion', () => `<div class="tt-name">Health potion</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health. You get one back for every wave you clear.</div>`);
-    const count = document.createElement('span');
-    count.className = 'count';
-    potion.appendChild(count);
-    this.slots.potion.count = count;
+    // (1.100) two potion slots, each with one number: how many of its kind you carry (out in the world they are drunk
+    // from the Use tab; in the Ring and a Weekly Echo run there are three draughts and no Mana Potion)
+    const potTip = (kind) => () => {
+      const w = this.world, p = w && w.player;
+      if (!p) return '';
+      if (w.draughtMode()) return `<div class="tt-name">Draught</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health and ${Math.round(MANA.draught * 100)}% of your mana. You have ${p.potions}, and get one back for every wave you clear.</div>`;
+      const id = slotKind(p, kind), U = id && USE[id], what = kind === 'mp' ? 'mana' : 'health';
+      const wait = `${CONFIG.POTION_COOLDOWN}s cooldown (${CONFIG.POTION_COOLDOWN_BOSS}s with a boss awake)`;
+      if (!U) return `<div class="tt-name">${kind === 'mp' ? 'Mana Potion' : 'Health Potion'}</div><div class="tt-meta">${wait}</div><div>You carry nothing that restores ${what}. A provisioner in any town sells potions, and enemies carry them.</div>`;
+      return `<div class="tt-name" style="color:${U.color}">${U.name}</div><div class="tt-meta">${wait}</div><div>${useSays(id)} You carry <b>${useCount(p, id)}</b>.</div><div class="tt-desc">To drink a different kind with this key, click it in your bag's Use tab${kind === 'mp' ? ' (right-click an elixir)' : ''}.</div>`;
+    };
+    const pair = document.createElement('div'); // (the two side by side; one over the other on a narrow window)
+    pair.className = 'pot-pair';
+    root.appendChild(pair);
+    for (const [key, cls, label, kind] of [['potion', 'potion', '1', 'hp'], ['mana', 'potion mana', '2', 'mp']]) {
+      const el = add(key, cls, label, 'potion', potTip(kind), pair);
+      const count = document.createElement('span');
+      count.className = 'count';
+      el.appendChild(count);
+      this.slots[key].count = count;
+    }
   }
 
   setCooldown(slot, remaining, total) {
@@ -844,6 +862,25 @@ export class Hud {
       if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return l.gate.id;
     }
     return null;
+  }
+
+  /** (1.100) Not enough mana for this skill: its slot and the mana bar flash blue. */
+  noMana(key) {
+    for (const el of [this.slots[key] && this.slots[key].el, $('mp-bar')]) {
+      if (!el) continue;
+      el.classList.remove('nomana');
+      void el.offsetWidth;
+      el.classList.add('nomana');
+    }
+  }
+
+  /** (1.100) The mages' shield took part of a blow: the mana bar flashes. */
+  manaHit() {
+    const el = $('mp-bar');
+    if (!el) return;
+    el.classList.remove('hit');
+    void el.offsetWidth;
+    el.classList.add('hit');
   }
 
   flashSlot(key) {
@@ -893,6 +930,18 @@ export class Hud {
       }
     }
     $('hp-text').textContent = `${Math.ceil(p.hp)} / ${p.stats.maxHp}`;
+    { // (1.100) mana
+      const max = p.stats.maxMp || 0, mp = Math.max(0, Math.min(max, p.mp || 0)), bar = $('mp-bar');
+      const free = !(max > 0) || world.manaFree();
+      if (this.mpHid !== free) { this.mpHid = free; bar.classList.toggle('hidden', free); }
+      if (!free) {
+        const f = (mp / max).toFixed(3), t = `${Math.floor(mp)} / ${max}`;
+        if (this.mpF !== f) { this.mpF = f; $('mp-fill').style.transform = `scaleX(${f})`; bar.classList.toggle('low', mp < max * 0.15); }
+        if (this.mpT !== t) { this.mpT = t; $('mp-text').textContent = t; }
+        const sh = world.manaShieldOn(p);
+        if (this.mpSh !== sh) { this.mpSh = sh; bar.classList.toggle('shield', sh); bar.title = sh ? 'Mana. Your Mana Shield pays half of every blow from it, two damage a point, while any is left. Every skill costs some.' : 'Mana: every skill costs some. It comes back slowly in a fight, quickly out of one.'; }
+      }
+    }
     // Arcane Ward (Mage): drawn over the start of the bar, as a share of max health.
     const wardFrac = Math.min(1, (p.ward || 0) / p.stats.maxHp);
     if (wardFrac !== this.lastWard) {
@@ -1171,21 +1220,22 @@ export class Hud {
     // was toggle('active', undefined), which flips the class every frame instead of setting it. Always a true or false now.
     ps.el.classList.toggle('active', !!(p.parryT > 0 || (guardF && p.guardT > 0)));
     this.setCooldown(ps, p.parryT > 0 || (guardF && p.guardT > 0) ? 0 : p.parryCd, guardF ? guardF.cd : world.parry.cooldown);
-    const pot = this.slots.potion;
-    pot.count.textContent = p.potions;
-    // (1.94) behind the belt: how many potions are carried in the Use tab (they refill it after a fight); a warm rim
-    // when the next draught is a Greater one
-    const carried = (p.use || []).reduce((n, s) => n + (s.n || 0), 0), great = (p.beltGreater || 0) > 0;
-    if (pot.carried !== carried || pot.great !== great) {
-      pot.carried = carried; pot.great = great;
-      let tag = pot.el.querySelector('.pot-carried');
-      if (!tag) { tag = document.createElement('span'); tag.className = 'pot-carried'; pot.el.appendChild(tag); }
-      tag.textContent = carried > 0 ? `+${carried}` : '';
-      tag.title = carried > 0 ? `${carried} carried in your Use tab: they refill the belt a few seconds after a fight` : '';
-      pot.el.classList.toggle('greater', great);
+    { // (1.100) the potion slots: one number each, the potions of that key's kind you carry
+      const draught = world.draughtMode();
+      for (const [key, kind, cdKey] of [['potion', 'hp', 'potionCd'], ['mana', 'mp', 'manaCd']]) {
+        const pot = this.slots[key];
+        const hide = draught && kind === 'mp';
+        if (pot.hid !== hide) { pot.hid = hide; pot.el.classList.toggle('hidden', hide); }
+        if (hide) continue;
+        const id = draught ? null : slotKind(p, kind), n = draught ? p.potions : id ? useCount(p, id) : 0;
+        if (pot.n !== n) { pot.n = n; pot.count.textContent = n; }
+        const hue = id ? USE[id].color : '';
+        if (pot.hue !== hue) { pot.hue = hue; if (hue) pot.el.style.setProperty('--hue', hue); else pot.el.style.removeProperty('--hue'); }
+        const cd = p[cdKey] || 0;
+        this.setCooldown(pot, n > 0 ? cd : 0, cd > CONFIG.POTION_COOLDOWN ? CONFIG.POTION_COOLDOWN_BOSS : CONFIG.POTION_COOLDOWN);
+        pot.el.style.opacity = n > 0 ? 1 : 0.4;
+      }
     }
-    this.setCooldown(pot, p.potions > 0 ? p.potionCd : 0, CONFIG.POTION_COOLDOWN);
-    pot.el.style.opacity = p.potions > 0 ? 1 : 0.4;
 
     // Augments taken this run
     const key = world.augments.join(',');

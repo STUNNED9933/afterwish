@@ -38,7 +38,7 @@ export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X
  * Keys a skill may not take: each does something a player cannot do without, and a skill on it would hide that.
  * (A, S and T are not here: a skill takes them, and attack-move stays on Shift+click, stop moves to `, talents to L.)
  */
-export const RESERVED_KEYS = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', '1', 'v', 'i', 'j', 'b', 'm', 'p', 'o', 'l', 'k', 'y', 'n', '`', '?', '[', ']']);
+export const RESERVED_KEYS = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', '1', '2', 'v', 'i', 'j', 'b', 'm', 'p', 'o', 'l', 'k', 'y', 'n', '`', '?', '[', ']']);
 
 /** A key as a skill may be bound to it: one letter, digit or punctuation mark, lower case. */
 export const cleanKey = (k) => {

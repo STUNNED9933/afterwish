@@ -27,7 +27,7 @@ export const FIELD = {
  * (1.97) An elder: the field boss of a danger map. A danger map is ten to thirty levels above the rest of its region
  * and had nothing on it to come back for but its enemies; each one's own words already said something was there
  * ("Something there likes it that way"). Greater than a field boss in every way, and it gives an Ancient piece and
- * a Greater Health Potion.
+ * a Wishbloom Elixir ((1.100) it was a Greater Health Potion).
  */
 export const ELDER = { hp: 24, dmg: 1.3, scale: 2.1, reward: 40, kills: 60, rarity: 5, sand: 5, greater: 1 };
 /** What a field boss is made with: an elder's numbers, or a field boss's. */

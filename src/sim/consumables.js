@@ -28,16 +28,75 @@
 // Only data and small pure helpers; the doing is in World.
 import { CONFIG } from '../config.js';
 
+// (1.100) Mana, and potions drunk from the bag. Ko Ko, 13 December 2026: "I would like to add mana into the game. This
+// will also add mana potions. Also there should only be 1 number on the potion use slot to avoid confusion (it should
+// be the number of potions available, which can be changed if player wants to use a different potion). We will need 2
+// to be the mana potion. early game potions should restore fixed amount of health and mana, with late game crafted
+// potions healing percentages (up to 100%)." He chose: no belt, as in MapleStory; keys 1 and 2 drink straight from the
+// Use tab, limited only by a cooldown.
+//   - Sold by a provisioner, and carried by enemies: four sizes of Health Potion and four of Mana Potion, each a
+//     fixed amount (`hp`, `mp`), each sold from a level on (`level`) at a set price.
+//   - Brewed from Wishbloom: the Wishbloom Elixir (half of both) and the Wishing Elixir (all of both).
+// A slot's number is how many of its kind are carried. `hp`/`mp`: a fixed amount; `hpPct`/`mpPct`: a share of the most.
+const P = (name, o) => ({ name, stack: 100, ...o });
 export const USE = {
-  potion: { name: 'Health Potion', heal: 0.35, stack: 20, color: '#ff6a7a', desc: 'Heals 35% of your health when drunk from the belt. Carried here, it refills your belt a few seconds after a fight.' },
-  greater: { name: 'Greater Health Potion', heal: 0.55, stack: 20, color: '#ffb04a', desc: "Heals 55% of your health. Brewed by a town's provisioner from two Health Potions and a Wishbloom; Storied enemies and bosses carry one now and then." },
+  hp1: P('Small Health Potion', { hp: 150, level: 1, price: 15, color: '#ff8a96' }),
+  hp2: P('Health Potion', { hp: 450, level: 20, price: 45, color: '#ff6a7a' }),
+  hp3: P('Large Health Potion', { hp: 1000, level: 45, price: 110, color: '#f04860' }),
+  hp4: P('Grand Health Potion', { hp: 2000, level: 70, price: 240, color: '#d02848' }),
+  mp1: P('Small Mana Potion', { mp: 80, level: 1, price: 12, color: '#8ab8ff' }),
+  mp2: P('Mana Potion', { mp: 220, level: 20, price: 36, color: '#6a9aff' }),
+  mp3: P('Large Mana Potion', { mp: 420, level: 45, price: 90, color: '#4a78f0' }),
+  mp4: P('Grand Mana Potion', { mp: 700, level: 70, price: 190, color: '#3058d8' }),
+  elixir: P('Wishbloom Elixir', { hpPct: 0.5, mpPct: 0.5, brew: { herb: 1, level: 40 }, color: '#ffb04a' }),
+  wishing: P('Wishing Elixir', { hpPct: 1, mpPct: 1, brew: { herb: 3, level: 80 }, color: '#f2e27a' }),
   // (1.99) what a provisioner brews with, and what opens bag slots
-  herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's provisioner brews it into potions. World events give it: a meteor, a shrine, a Breach seen through." },
+  herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's provisioner brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
   token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From a limited-time event\'s shop, and one at each of the Second, Third and Fourth Job.' },
 };
 export const USE_IDS = Object.keys(USE);
-/** (1.99) The kinds the belt can hold: the ones that heal. */
-export const DRINK_IDS = USE_IDS.filter((id) => USE[id].heal > 0);
+/** What a kind restores, in words: "150 health", "half your health and mana". */
+export function useSays(id) {
+  const U = USE[id];
+  if (!U) return '';
+  if (U.hp) return `Restores ${U.hp.toLocaleString('en-US')} health.`;
+  if (U.mp) return `Restores ${U.mp.toLocaleString('en-US')} mana.`;
+  if (U.hpPct) return U.hpPct >= 1 ? 'Restores all of your health and mana.' : `Restores ${Math.round(U.hpPct * 100)}% of your health and mana.`;
+  return U.desc || '';
+}
+for (const id of USE_IDS) if (!USE[id].desc) USE[id].desc = useSays(id) + (USE[id].brew ? ` Brewed by a town's provisioner from ${USE[id].brew.herb === 1 ? 'a Wishbloom' : `${USE[id].brew.herb} Wishbloom`}, from level ${USE[id].brew.level}.` : ` Sold by a town's provisioner from level ${USE[id].level}; enemies carry them too.`);
+/** The kinds that restore health, weakest fixed size first and the elixirs last; and those that restore mana. */
+export const HP_IDS = USE_IDS.filter((id) => USE[id].hp > 0 || USE[id].hpPct > 0);
+export const MP_IDS = USE_IDS.filter((id) => USE[id].mp > 0 || USE[id].mpPct > 0);
+/** Everything that is drunk. */
+export const DRINK_IDS = USE_IDS.filter((id) => HP_IDS.includes(id) || MP_IDS.includes(id));
+/** The sizes sold, weakest first. */
+export const HP_SIZES = ['hp1', 'hp2', 'hp3', 'hp4'], MP_SIZES = ['mp1', 'mp2', 'mp3', 'mp4'];
+/** The size of potion for this level: the largest sold at it. `kind`: 'hp' or 'mp'. */
+export const sizeFor = (kind, level) => (kind === 'mp' ? MP_SIZES : HP_SIZES).filter((id) => USE[id].level <= Math.max(1, level || 1)).pop();
+/**
+ * Which kind a slot drinks now. `kind`: 'hp' (key 1) or 'mp' (key 2). The one the hero put on the slot while any is
+ * carried; else the largest fixed size carried; else an elixir. Null: nothing carried that would do.
+ */
+export function slotKind(p, kind) {
+  const ids = kind === 'mp' ? MP_IDS : HP_IDS, want = p && (kind === 'mp' ? p.slot2 : p.slot1);
+  if (want && ids.includes(want) && useCount(p, want) > 0) return want;
+  const sizes = (kind === 'mp' ? MP_SIZES : HP_SIZES).slice().reverse();
+  return sizes.find((id) => useCount(p, id) > 0) || ids.find((id) => !sizes.includes(id) && useCount(p, id) > 0) || null;
+}
+/** How much of each a kind restores for this hero: { hp, mp }. */
+export function useRestores(id, maxHp, maxMp) {
+  const U = USE[id] || {};
+  return { hp: (U.hp || 0) + (U.hpPct || 0) * (maxHp || 0), mp: (U.mp || 0) + (U.mpPct || 0) * (maxMp || 0) };
+}
+/**
+ * (1.100) What a hero carried before: a Health Potion (35%) becomes the Health Potion of the hero's level, one for
+ * one; a Greater one (55%) becomes a Wishbloom Elixir, one for one (half of both).
+ */
+export function migrateUse(list, level) {
+  if (!Array.isArray(list)) return list;
+  return list.map((s) => (!s ? s : s.id === 'potion' ? { id: sizeFor('hp', level), n: s.n } : s.id === 'greater' ? { id: 'elixir', n: s.n } : s));
+}
 /**
  * (1.99) The bags: the gear tab and the Use tab each start at `base` slots and grow to `max`, `per` at a time; `cost`:
  * Bag Expansion Tokens for each `per` slots.
@@ -53,24 +112,22 @@ export const USE_SLOTS = { base: BAG.base, per: BAG.per, max: BAG.max };
 /** The most a tab can gain from tokens. */
 export const BAG_PLUS_MAX = BAG.max - BAG.base;
 /** The belt out in the world: `wait` seconds after the last blow given or taken, then one draught every `every`. */
-export const BELT = { wait: 5, every: 1.5 };
-/** What a new hero (and a hero from before) starts with. */
-export const USE_START = { potion: 5 };
+/** What a new hero starts with. */
+export const USE_START = { hp1: 15, mp1: 10 };
+/** (1.100) What a hero from before mana is given, once, in the size for its level: the belt of three, and mana to begin with. */
+export const USE_WELCOME = { hp: 3, mp: 8 };
 /**
- * What enemies carry. `foe`: the chance on an ordinary enemy no more than `near` levels under the hero; `elite`: on
- * an elite; a Storied enemy always has one, and a Greater one `storiedGreater` of the time; a boss has `boss`.
+ * What enemies carry, in the size for the enemy's level. `foe`: the chance on an ordinary enemy no more than `near`
+ * levels under the hero (a health or a mana potion, evenly); `elite`: on an elite; a Storied enemy always has one of
+ * each, and a Wishbloom Elixir `storiedElixir` of the time; a boss has `boss`.
  */
-export const USE_DROP = { foe: 0.03, near: 8, elite: 0.25, storiedGreater: 0.25, boss: { potion: 2, greater: 1 } };
-/** A chest that fills the belt also holds these. */
-export const USE_CHEST = { gilded: { potion: 1 }, radiant: { potion: 2, greater: 1 } };
-
-/** A Health Potion's price at a provisioner, in gold, for a hero of this level. */
-export const potionPrice = (level) => 20 + 3 * Math.max(1, Math.floor(level || 1));
-/**
- * (1.99) Brewing at a provisioner, with Wishbloom (it was scrap, which is plentiful): one Wishbloom makes two Health
- * Potions; two Health Potions and a Wishbloom make a Greater one.
- */
-export const BREW = { potion: { herb: 1, makes: 2 }, greater: { potions: 2, herb: 1 }, potions: 2 };
+export const USE_DROP = { foe: 0.06, near: 8, elite: 0.35, storiedElixir: 0.25, boss: { hp: 2, mp: 2, elixir: 1 } };
+/** A chest that held potions holds these. */
+export const USE_CHEST = { gilded: { hp: 1, mp: 1 }, radiant: { hp: 2, mp: 2, elixir: 1 } };
+/** A potion's price at a provisioner, in gold. */
+export const potionPrice = (id) => (USE[id] && USE[id].price) || 0;
+/** (1.100) Brewing at a provisioner: an elixir from Wishbloom alone, from the level it says (USE[id].brew). */
+export const BREW_IDS = USE_IDS.filter((id) => USE[id].brew);
 
 /** How many slots this hero's Use tab has. */
 export const useSlots = (p) => Math.min(USE_SLOTS.max, USE_SLOTS.base + ((p && p.usePlus) || 0));
@@ -125,10 +182,3 @@ export function cleanUse(list, slots) {
   }
   return out;
 }
-/** The kind the belt draws next: what is on it while any is left, else the hero's choice if carried, else whatever is. */
-export function beltKindNext(p) {
-  if (p.potions > 0 && USE[p.potionKind]) return p.potionKind;
-  if (USE[p.beltPref] && USE[p.beltPref].heal && useCount(p, p.beltPref) > 0) return p.beltPref;
-  return DRINK_IDS.find((id) => useCount(p, id) > 0) || null;
-}
-export const BELT_SIZE = () => CONFIG.MAX_POTIONS;

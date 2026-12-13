@@ -3848,9 +3848,9 @@ export class Renderer {
     if (s.moving) {
       M.still = 0; M.at = null; this.petLook.delete(s.key);
       if (now > M.scout && !M.scoutTill) { M.scoutTill = now + 1.6; M.scout = now + 10 + Math.random() * 8; }
-      if (M.scoutTill && now < M.scoutTill) { const ahead = 3.2, side = 0.9 * Math.sin(now * 2.2); return [s.x + Math.sin(f) * ahead + Math.cos(f) * side, s.z + Math.cos(f) * ahead - Math.sin(f) * side, 5]; }
+      if (M.scoutTill && now < M.scoutTill) { const ahead = 5.5, side = 1.4 * Math.sin(now * 2.2); /* (1.100) further: it kept too close */ return [s.x + Math.sin(f) * ahead + Math.cos(f) * side, s.z + Math.cos(f) * ahead - Math.sin(f) * side, 5]; }
       M.scoutTill = 0;
-      const sway = 0.55 * Math.sin(now * 0.9 + (s.key === 'me' ? 0 : 1.3));
+      const sway = 1.3 * Math.sin(now * 0.9 + (s.key === 'me' ? 0 : 1.3)); // (1.100) it was 0.55
       return [tx + Math.cos(f) * sway, tz - Math.sin(f) * sway];
     }
     M.still += dt;
@@ -3858,7 +3858,7 @@ export class Renderer {
     if (!M.at || now > M.next) {
       // somewhere near you to nose about (or, one time in three, back at your side)
       if (M.at && Math.random() < 0.34) { M.at = null; M.next = now + 2 + Math.random() * 2; this.petLook.delete(s.key); return [tx, tz]; }
-      const a = Math.random() * Math.PI * 2, r = 1.6 + Math.random() * 2.4;
+      const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 5; // (1.100) it was 1.6 to 4 m
       let x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
       if (this.petAvoid) for (const o of this.petAvoid) { const dx = x - o.x, dz = z - o.z, dd = Math.hypot(dx, dz), need = (o.r || 0.5) + 1.6; if (dd < need) { const ux = dd > 0.01 ? dx / dd : 1, uz = dd > 0.01 ? dz / dd : 0; x = o.x + ux * need; z = o.z + uz * need; } }
       M.at = { x, z };

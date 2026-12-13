@@ -550,6 +550,8 @@ export class Input {
       if (!e.repeat || (world.surgeOn && world.surgeOn())) world.command({ type: 'limit' }); // (1.8) Dimension Step, with a full gauge; (1.9.47) in an event, hold it: the surge
     } else if (key === '1') {
       if (!e.repeat) world.command({ type: 'potion' });
+    } else if (key === '2') {
+      if (!e.repeat) world.command({ type: 'manaPotion' }); // (1.100) the Mana Potion
     } else if (key === 'a') {
       if (!e.repeat) this.attackMove(); // as in League: A attack-moves to the cursor
     } else if (key === 's' || key === '`') {

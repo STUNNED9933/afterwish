@@ -41,7 +41,8 @@ import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
-import { USE, BAG, BREW, potionPrice, useCount, useRoom, useSlots } from './sim/consumables.js'; // (1.94); (1.99) the bags as MapleStory has them
+import { USE, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
+import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
 import { ENLIGHTEN, enlightOf, nextEnlighten, enlightWhy, job3Owed } from './sim/enlight.js'; // (1.98) the Third Job's trial
@@ -3824,24 +3825,30 @@ function start(hot = {}) {
     const list = $('talk-quests'), p = world.player;
     let box = list.querySelector('.goods');
     if (!box) { box = document.createElement('div'); box.className = 'goods'; list.appendChild(box); }
-    const price = potionPrice(p.level), room = useRoom(p, 'potion'), have = useCount(p, 'potion'), great = useCount(p, 'greater');
-    const can = (n) => Math.min(n, room, Math.floor(p.gold / price));
-    // (1.99) brewing takes Wishbloom (it was scrap): one makes two Health Potions; two potions and one make a Greater
-    const herb = useCount(p, 'herb'), RP = BREW.potion, RG = BREW.greater;
-    const brewP = Math.min(Math.floor(herb / RP.herb), Math.floor(room / RP.makes));
-    const brewG = Math.min(Math.floor(have / RG.potions), Math.floor(herb / RG.herb));
-    const buy = (n) => `<button type="button" class="${n === 1 ? 'primary' : 'ghost'}" data-buy="${n}" ${can(n) >= n ? '' : 'disabled'}>Buy ${n} · ${(price * n).toLocaleString('en-US')} gold</button>`;
-    const brew = (kind, n, ok) => `<button type="button" class="ghost" data-brew="${n}" data-kind="${kind}" ${ok >= n ? '' : 'disabled'}>Brew ${kind === 'potion' ? n * RP.makes : n}</button>`;
+    // (1.100) the shelves: Health and Mana Potions in the two largest sizes sold at your level (fixed amounts, fixed
+    // prices), and the elixirs brewed from Wishbloom (a share of your health and mana)
+    const herb = useCount(p, 'herb');
+    const sold = (sizes) => sizes.filter((id) => USE[id].level <= p.level).slice(-2);
+    const ico = (id) => `<i class="use-ico" style="--c:${USE[id].color}" aria-hidden="true"></i>`;
+    const buyRow = (id) => {
+      const price = potionPrice(id), room = useRoom(p, id), can = Math.min(room, Math.floor(p.gold / price));
+      const btn = (n) => `<button type="button" class="${n === 1 ? 'primary' : 'ghost'}" data-buy="${n}" data-id="${id}" ${can >= n ? '' : 'disabled'}>Buy ${n} · ${(price * n).toLocaleString('en-US')} gold</button>`;
+      return `<div class="goods-row">${ico(id)}<div><b>${USE[id].name}</b><span>${useSays(id)}</span><em>You carry ${useCount(p, id)}${room <= 0 ? ' · no room for more in your Use tab' : ''}</em></div><div class="goods-btns">${btn(1)}${btn(10)}${btn(50)}</div></div>`;
+    };
+    const brewRow = (id) => {
+      const R = USE[id].brew, ok = p.level >= R.level, can = ok ? Math.floor(herb / R.herb) : 0;
+      const btn = (n) => `<button type="button" class="ghost" data-brew="${n}" data-kind="${id}" ${can >= n ? '' : 'disabled'}>Brew ${n}</button>`;
+      return `<div class="goods-row">${ico(id)}<div><b>${USE[id].name}</b><span>${useSays(id)} Brewed from ${R.herb === 1 ? 'a Wishbloom' : `${R.herb} Wishbloom`}.</span><em>${ok ? `You carry ${useCount(p, id)}` : `From level ${R.level} (you are ${p.level})`}</em></div><div class="goods-btns">${btn(1)}${btn(5)}</div></div>`;
+    };
     box.innerHTML = `<h4 class="goods-h">Potions <small>your gold: ${Math.floor(p.gold).toLocaleString('en-US')} · Wishbloom: ${herb}</small></h4>`
-      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.potion.color}" aria-hidden="true"></i><div><b>${USE.potion.name}</b><span>${USE.potion.desc}</span><em>You carry ${have}${room <= 0 ? ' · no room for more in your Use tab' : ''} · brewed: ${RP.makes} from 1 Wishbloom</em></div><div class="goods-btns">${buy(1)}${buy(5)}${brew('potion', 1, brewP)}${brew('potion', 5, brewP)}</div></div>`
-      + `<div class="goods-row"><i class="use-ico" style="--c:${USE.greater.color}" aria-hidden="true"></i><div><b>${USE.greater.name}</b><span>Heals 55% of your health. Brewed from ${RG.potions} Health Potions and ${RG.herb} Wishbloom.</span><em>You carry ${great}</em></div><div class="goods-btns">${brew('greater', 1, brewG)}${brew('greater', 5, brewG)}</div></div>`
-      + `<p class="goods-note">Wishbloom comes from world events seen through: a meteor, a shrine, a Breach. Your belt of ${CONFIG.MAX_POTIONS} is filled in any town for nothing. What you carry in the Use tab (the bag's second tab) refills it out in the world, a few seconds after a fight.</p>`;
+      + [...sold(HP_SIZES), ...sold(MP_SIZES)].map(buyRow).join('') + BREW_IDS.map(brewRow).join('')
+      + `<p class="goods-note">Key 1 drinks a health potion and key 2 a mana potion, straight from your Use tab (the bag's second tab). Larger sizes are sold as you level. Wishbloom comes from world events seen through: a meteor, a shrine, a Breach.</p>`;
     if (!box.dataset.bound) {
       box.dataset.bound = '1';
       box.addEventListener('click', (e) => {
         const b = e.target.closest('[data-buy], [data-brew]');
         if (!b || b.disabled) return;
-        applyNow(b.dataset.buy ? { type: 'useBuy', id: 'potion', n: Number(b.dataset.buy) } : { type: 'useBrew', kind: b.dataset.kind, n: Number(b.dataset.brew) });
+        applyNow(b.dataset.buy ? { type: 'useBuy', id: b.dataset.id, n: Number(b.dataset.buy) } : { type: 'useBrew', kind: b.dataset.kind, n: Number(b.dataset.brew) });
         renderGoods();
       });
     }
@@ -10303,7 +10310,7 @@ function start(hot = {}) {
       }
       case 'fieldDown': {
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        hud.rare(`${ev.name} is down`, `${ev.item ? ev.item.name : ''} · ${ev.sand} Recasting Sand${ev.elder ? ' · a Greater Health Potion' : ''}${ev.first ? ' · counted in the region log' : ''}`);
+        hud.rare(`${ev.name} is down`, `${ev.item ? ev.item.name : ''} · ${ev.sand} Recasting Sand${ev.elder ? ' · a Wishbloom Elixir' : ''}${ev.first ? ' · counted in the region log' : ''}`);
         // (1.97) an elder, the first time: how many of the six, and the title with the last
         if (ev.elder && ev.first) hud.feedText(ev.title ? `Every elder beaten. The title ${ev.title} is yours (the emote wheel).` : `Elders beaten: ${ev.elders} of ${ev.of}. All ${ev.of}: the title Came Back Stronger.`);
         hud.feedText(`${ev.name} comes back for you once you have beaten ${ev.wait} more enemies.`);
@@ -10315,7 +10322,7 @@ function start(hot = {}) {
       // (1.94) the Use tab: potions found, bought, brewed; the belt; tokens
       case 'useGot':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        if (ev.n > 0) { sfx.pickup(2); hud.feedText(`Found: ${ev.n > 1 ? `${ev.n} ` : ''}${USE[ev.id].name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}).`); hintOnce('usetab', 'A potion for your Use tab (the bag\'s second tab, TAB). What you carry there refills your belt a few seconds after a fight; a town fills the belt for nothing.', 9); }
+        if (ev.n > 0) { sfx.pickup(2); hud.feedText(`Found: ${ev.n > 1 ? `${ev.n} ` : ''}${USE[ev.id].name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}).`); hintOnce('usetab', 'A potion for your Use tab (the bag\'s second tab, TAB). Key 1 drinks a health potion and key 2 a mana potion, straight from there.', 9); }
         if (ev.lost > 0) hud.feedText(`No room in your Use tab for ${ev.lost > 1 ? `${ev.lost} ${USE[ev.id].name}s` : `a ${USE[ev.id].name}`}: it was left behind.`);
         if (mode === 'gear') inventory.render(world);
         break;
@@ -10328,7 +10335,7 @@ function start(hot = {}) {
       case 'useBrewed':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.upgrade();
-        hud.feedText(ev.id === 'potion' ? `Brewed ${ev.n} ${USE.potion.name}s from ${ev.herb} Wishbloom (you carry ${ev.total}).` : `Brewed ${ev.n} ${USE.greater.name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}). Click one in the Use tab to put Greater ones on your belt.`);
+        hud.feedText(`Brewed ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''} from ${ev.herb} Wishbloom (you carry ${ev.total}). Click one in the Use tab to put it on a potion key.`);
         if (talkTo && NPCS[talkTo] && NPCS[talkTo].provisioner) renderGoods();
         if (world.mode === 'explore') persist();
         break;
@@ -10341,17 +10348,6 @@ function start(hot = {}) {
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         hud.feedText(`Thrown away: ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''}.`);
         if (mode === 'gear') inventory.render(world);
-        break;
-      case 'beltPref':
-        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        sfx.ui && sfx.ui();
-        hud.feedText(`The belt takes ${USE[ev.id].name}s first now.`);
-        if (mode === 'gear') inventory.render(world);
-        break;
-      case 'beltFill':
-        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        hud.flashSlot('potion');
-        if (ev.left === 0) hud.feedText(`Your last ${USE[ev.id].name} is on your belt: none left in the Use tab.`);
         break;
       // (1.99) the bags as MapleStory has them: a tab grown with Bag Expansion Tokens; tokens given back; a world event's goods
       case 'bagExpanded': {
@@ -10375,8 +10371,8 @@ function start(hot = {}) {
         break;
       case 'eventGoods':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        hud.feedText(`From the event: ${ev.herb} Wishbloom (a provisioner brews it into potions) and ${ev.sand} Recasting Sand.${ev.lost > 0 ? ` No room in your Use tab for ${ev.lost} more Wishbloom.` : ''}`);
-        hintOnce('wishbloom', 'Wishbloom: a herb that world events give. Any town\'s provisioner brews one into two Health Potions, or one and two potions into a Greater. It sits in your Use tab.', 9);
+        hud.feedText(`From the event: ${ev.herb} Wishbloom (a provisioner brews it into elixirs) and ${ev.sand} Recasting Sand.${ev.lost > 0 ? ` No room in your Use tab for ${ev.lost} more Wishbloom.` : ''}`);
+        hintOnce('wishbloom', 'Wishbloom: a herb that world events give. Any town\'s provisioner brews it into elixirs, which restore a share of your health and mana. It sits in your Use tab.', 9);
         if (mode === 'gear') inventory.render(world);
         break;
       case 'festBar': // the festival's bar filled (or a boss beaten for the first time today)
@@ -10426,8 +10422,44 @@ function start(hot = {}) {
         sfx.rankUp();
         break;
       case 'potion':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.potion();
-        hud.flashSlot('potion');
+        hud.flashSlot(ev.kind === 'mp' ? 'mana' : 'potion');
+        if (ev.id && ev.left === 0) hud.feedText(`That was your last ${USE[ev.id].name}.`); // (1.100)
+        if (mode === 'gear') inventory.render(world);
+        break;
+      // (1.100) mana
+      case 'noMana':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.noMana(ev.slot);
+        sfx.denied && sfx.denied();
+        hintOnce('nomana', 'Not enough mana. Every skill costs some; it comes back slowly in a fight and quickly out of one. Key 2 drinks a Mana Potion.', 8);
+        break;
+      case 'manaShield': // the mages' shield took part of a blow: the mana bar flashes; said once
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.manaHit();
+        hintOnce('manashield', 'Your Mana Shield: half of every blow is paid from your mana, two damage a point, while you have any. Mana spent on skills is mana it cannot use.', 10);
+        break;
+      case 'noPotion':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.denied && sfx.denied();
+        hud.hint(ev.kind === 'mp' ? 'You carry no mana potions. A provisioner in any town sells them.' : 'You carry no health potions. A provisioner in any town sells them.', 5);
+        break;
+      case 'potionSlot':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.ui && sfx.ui();
+        if (ev.id) hud.feedText(`Key ${ev.slot} drinks ${USE[ev.id].name}s now.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'manaNew':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        later(4200, () => hud.rare('Mana', `Every skill costs mana now (the blue bar). Key 1 drinks a health potion and key 2 a mana potion, straight from your bag. For you: ${ev.hp} ${USE[ev.hpId].name}s and ${ev.mp} ${USE[ev.mpId].name}s.`));
+        if (world.mode === 'explore') persist();
+        break;
+      case 'kinBusy':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.denied && sfx.denied();
+        hud.hint(`${bondName()} changes stance only out of a fight: ${ev.wait} more second${ev.wait === 1 ? '' : 's'}.`, 3);
         break;
       case 'pickup':
         sfx.pickup(ev.item.rarity);

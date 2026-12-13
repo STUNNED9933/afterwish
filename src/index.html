@@ -201,6 +201,7 @@ window.awPickArt();
     <div id="level-badge" title="Level">1</div>
     <div id="bars">
       <div class="bar hp" id="hp-bar"><div id="hp-fill" class="fill"></div><div id="ward-fill" class="ward" title="Arcane Ward"></div><i class="hp-half" title="Below this line a Berserker is Bloodied"></i><span id="hp-text" class="bar-text"></span></div>
+      <div class="bar mp" id="mp-bar" title="Mana: every skill costs some. It comes back slowly in a fight, quickly out of one."><div id="mp-fill" class="fill"></div><span id="mp-text" class="bar-text"></span></div>
       <div class="bar xp"><div id="xp-fill" class="fill"></div><span id="xp-text" class="bar-text"></span></div>
     </div>
     <button type="button" id="kin-chip" class="hidden" title="Your Wishkin's stance (U)"><span class="kc-ic"></span><span class="kc-ward"><i></i></span><kbd>U</kbd></button>
@@ -248,7 +249,7 @@ window.awPickArt();
   <div class="inv-tabbar">
     <button type="button" class="inv-scroll left" aria-label="Scroll the tabs left" tabindex="-1">‹</button>
     <div class="inv-tabs" role="tablist">
-      <button type="button" id="tab-gear" class="ghost inv-tab on" role="tab" aria-selected="true" data-icon="◈" data-desc="What you wear, your stats, and everything in your bag">◈ Gear</button>
+      <button type="button" id="tab-gear" class="ghost inv-tab on" role="tab" aria-selected="true" data-icon="◈" data-desc="What you wear, your stats, and everything in your bags: gear, potions and materials">◈ Items</button>
       <button type="button" id="tab-eternal" class="ghost inv-tab et-tab hidden" role="tab" aria-selected="false" data-icon="✧" data-desc="Soulbound gear above Immortal, kept through every rebirth">✧ Eternal</button>
       <button type="button" id="tab-heroes" class="ghost inv-tab hg-tab hidden" role="tab" aria-selected="false" data-icon="⚔" data-desc="The Armory: your other heroes and what they lend you">⚔ Heroes</button>
       <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false" data-icon="❋" data-desc="Threads in your skills, Patterns, and the Step">❋ Loom</button>
@@ -564,6 +565,7 @@ window.awPickArt();
       <dt>Tempo</dt><dd>The diamonds over your skill bar in a fight. Use different skills one after another, each within 4 seconds of the last: every new one adds a beat (up to 5), and each beat makes your skills 3% stronger (up to +15%). Repeating a skill keeps the beat but adds none; stop for 4 seconds and it falls away.</dd>
       <dt><kbd>Alt</kbd> or <kbd>Shift</kbd> + a skill's key</dt><dd>Spend a skill point to rank that skill up.</dd>
       <dt><kbd>1</kbd></dt><dd>Drink a health potion.</dd>
+      <dt><kbd>2</kbd></dt><dd>Drink a mana potion.</dd>
       <dt><kbd>O</kbd></dt><dd>On a server world: everyone online. Inspect their gear, invite them to a party, or go to them. <kbd>Enter</kbd> chats.</dd>
       <dt><kbd>Esc</kbd></dt><dd>Closes the pop-up on top (players, someone's gear, augment priority, a check); with none open, pauses: settings, save and quit.</dd>
       <dt><kbd>Tab</kbd> or <kbd>I</kbd></dt><dd>Your inventory: gear and stats.</dd>

@@ -19,7 +19,7 @@ const INTERACT_KINDS = new Set(['npc', 'sign', 'board', 'delve', 'ring', 'hall',
 const r2n = (n) => Math.round((n || 0) * 100) / 100;
 // How long a friend's hits may wait for their parry to arrive (0.41.1): about a slow connection's round trip.
 const LAG_CAP = 0.5;
-const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'warp', 'travel']);
+const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'manaPotion', 'warp', 'travel']);
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
@@ -89,7 +89,8 @@ import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, L
 import { rollTearwoven } from './items.js';
 import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
 import { FIELD_BOSSES, fieldOn, fieldLevel, fieldWait, fieldKind, ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
-import { USE, DRINK_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, BELT, USE_START, USE_DROP, USE_CHEST, potionPrice, BREW, useSlots, useCount, useRoom, useAdd, useTake, cleanUse } from './consumables.js'; // (1.94)
+import { USE, HP_IDS, MP_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, USE_START, USE_WELCOME, USE_DROP, USE_CHEST, potionPrice, useSlots, useCount, useRoom, useAdd, useTake, cleanUse, sizeFor, slotKind, useRestores, migrateUse } from './consumables.js';
+import { MANA, maxMana, manaCostOf, hasManaShield } from './mana.js'; // (1.100) mana: every skill costs it; the mages' shield // (1.94)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
@@ -744,8 +745,10 @@ export class World {
       stats: {},
       equipped: { weapon: null, helm: null, chest: null, boots: null, ring: null },
       bag: [],
-      potions: CONFIG.MAX_POTIONS, // every run starts with a full belt
+      potions: CONFIG.MAX_POTIONS, // every run starts with three draughts ((1.100) out in the world potions are drunk from the Use tab: usePotion)
       potionCd: 0,
+      manaCd: 0, // (1.100) the Mana Potion's own cooldown
+      mp: 0, // (1.100) mana: filled below, once the hero's most is known
       possess: null, // (0.94) always present, so a snapshot clears it on a friend's or a server player's screen
       walkPace: false,
       keepWalk: false,
@@ -900,8 +903,10 @@ export class World {
       usePlus: save?.bag199 ? Math.max(0, Math.min(BAG_PLUS_MAX, Math.floor((Number(save.usePlus) || 0) / BAG.per) * BAG.per)) : 0,
       bagPlus: save?.bag199 ? Math.max(0, Math.min(BAG_PLUS_MAX, Math.floor((Number(save.bagPlus) || 0) / BAG.per) * BAG.per)) : 0,
       bag199: true,
-      beltPref: USE[save?.beltPref] && USE[save.beltPref].heal ? save.beltPref : 'potion',
-      beltGreater: Math.max(0, Math.min(CONFIG.MAX_POTIONS, Math.floor(Number(save?.beltGreater) || 0))),
+      // (1.100) the kind each potion key drinks, if the hero has chosen one (else the largest size carried: slotKind)
+      slot1: HP_IDS.includes(save?.slot1) ? save.slot1 : null,
+      slot2: MP_IDS.includes(save?.slot2) ? save.slot2 : null,
+      mana100: true,
       // (1.95) field bosses (sim/fieldboss.js): how many times each has been beaten, and how many more enemies
       // before each comes back for this hero
       fieldKills: cleanCounts(save?.fieldKills, FIELD_BOSSES), fieldWait: cleanCounts(save?.fieldWait, FIELD_BOSSES),
@@ -1025,7 +1030,14 @@ export class World {
       p.keepsake.keepsake = true;
     }
     // (1.94) what is carried in the Use tab; a new hero, and a hero from before there was one, starts with a few potions
-    p.use = Array.isArray(save?.use) ? cleanUse(save.use, useSlots(p)) : Object.entries(USE_START).map(([id, n]) => ({ id, n }));
+    p.use = Array.isArray(save?.use) ? cleanUse(migrateUse(save.use, p.level), useSlots(p)) : Object.entries(USE_START).map(([id, n]) => ({ id, n })); // (1.100) what was carried, as the new kinds
+    if (save && !save.mana100 && Array.isArray(save.use)) {
+      // (1.100) a hero from before mana: the belt of three it always had, and Mana Potions to begin with, in the size for
+      // its level; told once (lookForwardStep)
+      useAdd(p, sizeFor('hp', p.level), USE_WELCOME.hp);
+      useAdd(p, sizeFor('mp', p.level), USE_WELCOME.mp);
+      p.manaNew = true;
+    }
     if (save && !save.bag199) {
       // (1.99) a hero from before: each Bag Token and Use Token it had spent comes back as a Bag Expansion Token, and so
       // does one for each job milestone already had (a hero with no list yet is paid those with its back pay)
@@ -1035,6 +1047,7 @@ export class World {
     }
     this.recalcStats();
     p.hp = p.stats.maxHp;
+    p.mp = p.stats.maxMp; // (1.100)
     p.lsPool = p.stats.maxHp * CONFIG.LIFESTEAL_RATE; // the lifesteal budget starts full
     return p;
   }
@@ -1238,6 +1251,7 @@ export class World {
       crit: g.crit + m.crit + c.crit,
       lifesteal: g.lifesteal + m.lifesteal,
       regen: 1 + 0.1 * p.level,
+      maxMp: maxMana(this.cls, p.level), // (1.100) mana: by class and level
     };
     // (1.48) speed and crit past a point count for less (config.js: CRIT_SOFT, MS_SOFT); `critRaw`, `msRaw`: as on paper
     p.stats.critRaw = p.stats.crit; p.stats.crit = critCurve(p.stats.crit);
@@ -1387,7 +1401,7 @@ export class World {
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
       fieldKills: Object.keys(p.fieldKills || {}).length ? p.fieldKills : undefined, fieldWait: Object.keys(p.fieldWait || {}).length ? p.fieldWait : undefined, // (1.95)
-      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, bag199: true, beltPref: p.beltPref !== 'potion' ? p.beltPref : undefined, beltGreater: p.beltGreater || undefined, tokenHad: p.tokenHad || undefined, // (1.94)
+      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, bag199: true, slot1: p.slot1 || undefined, slot2: p.slot2 || undefined, mana100: true, // (1.94); (1.100) the potion keys' kinds
       regionsDone: p.regionsDone && p.regionsDone.length ? p.regionsDone : undefined, // (1.93)
       bounties: p.bounties,
       bank: p.bank,
@@ -1483,9 +1497,9 @@ export class World {
       else if (c.type === 'imprint') this.imprintPress(c.index, c.slot); // (1.90)
       else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
       else if (c.type === 'useBuy') this.useBuy(c.id, c.n); // (1.94) a provisioner's potions
-      else if (c.type === 'useBrew') this.useBrew(c.kind === 'potion' ? 'potion' : 'greater', c.n); // (1.99) either kind, with Wishbloom
+      else if (c.type === 'useBrew') this.useBrew(c.kind, c.n); // (1.100) an elixir, from Wishbloom
       else if (c.type === 'bagExpand') this.bagExpand(c.tab); // (1.99) a Bag Expansion Token spent on a tab
-      else if (c.type === 'beltPref') this.beltPrefer(c.id);
+      else if (c.type === 'potionSlot') this.potionSlot(c.id, c.slot); // (1.100) which kind a potion key drinks
       else if (c.type === 'useDrop') this.useDrop(c.index);
       else if (c.type === 'enchant') this.rerollLine(c.slot, c.key, !!c.essence);
       else if (c.type === 'autoRoll') this.autoRoll(c.slot, c.targets, c.max, !!c.essence); // (0.81.6)
@@ -1562,8 +1576,8 @@ export class World {
         if (c.type === 'parry') this.breakLock(c.seen); // (0.64) the only way out of a Mind-Lock
         continue;
       }
-      if (this.tide && this.tide.chan != null && ['move', 'attack', 'attackMove', 'potion', 'parry'].includes(c.type)) continue; // (0.85) channelling: still, gathering aura
-      if (p.limitT > 0 && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'swing', 'dodge', 'limit'].includes(c.type)) continue; // (1.8) mid-Step
+      if (this.tide && this.tide.chan != null && ['move', 'attack', 'attackMove', 'potion', 'manaPotion', 'parry'].includes(c.type)) continue; // (0.85) channelling: still, gathering aura
+      if (p.limitT > 0 && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'manaPotion', 'swing', 'dodge', 'limit'].includes(c.type)) continue; // (1.8) mid-Step
       if (c.type === 'limit') {
         this.limitBreak(); // (1.8) Dimension Step
         continue;
@@ -1695,7 +1709,7 @@ export class World {
         }
         continue;
       }
-      if (p.emote && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'swing', 'dodge', 'travel', 'interact'].includes(c.type)) p.emote = null; // (1.9) doing something else
+      if (p.emote && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'manaPotion', 'swing', 'dodge', 'travel', 'interact'].includes(c.type)) p.emote = null; // (1.9) doing something else
       switch (c.type) {
         case 'move': {
           const r = dHypot(c.x, c.z);
@@ -1758,7 +1772,8 @@ export class World {
           { // (1.73) a skill-shot aims itself: at the enemy nearest the cursor, else nearest you (sim/aim.js); `free`: by hand
             const [ax, az, aid] = c.free || this.job3RawAim(c.slot) ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z); // (1.74.38) Early Rise and Gale Step go where you point
             this.aimedId = aid;
-            try { this.castAbility(c.slot, ax, az); } finally { this.aimedId = null; }
+            this.castPaid = true; // (1.100) the player's own cast: it costs mana
+            try { this.castAbility(c.slot, ax, az); } finally { this.aimedId = null; this.castPaid = false; }
           }
           this.castHeld = false;
           break;
@@ -1810,6 +1825,9 @@ export class World {
           break;
         case 'potion':
           this.usePotion();
+          break;
+        case 'manaPotion': // (1.100) key 2
+          this.usePotion('mp');
           break;
         case 'acceptQuest':
           this.acceptQuest(c.id);
@@ -2046,19 +2064,83 @@ export class World {
     for (const x of due) this.hitPlayer(x.dmg, Object.assign({}, x.opts, { held: true, noParry: true }));
   }
 
-  usePotion() {
+  /** (1.100) Is this somewhere with no bag (the Ring, a Weekly Echo run, the Practice Yard)? There the hero has three draughts. */
+  draughtMode() {
+    return this.mode !== 'explore' || !!this.trial || !!this.practice;
+  }
+
+  /** (1.100) Is a boss awake here? Potions sit heavier then (CONFIG.POTION_COOLDOWN_BOSS). */
+  bossAwake() {
+    return this.enemies.some((e) => !e.dead && e.def && e.def.boss && e.aggro);
+  }
+
+  /**
+   * Drink. `kind`: 'hp' (key 1) or 'mp' (key 2). (1.100) Out in the world it is drunk from the Use tab: the kind on
+   * that key (slotKind), limited only by the key's cooldown, which is longer while a boss is awake. Where there is no
+   * bag (draughtMode) the hero has three draughts, as before: each restores 35% of health, and now of mana too.
+   */
+  usePotion(kind = 'hp') {
     const p = this.player;
-    if (p.possess) return; // (0.92) stone drinks nothing
+    if (p.possess || p.dead) return; // (0.92) stone drinks nothing
     if (this.twist === 'dry') return; // (0.60) Dry Spell
-    if (p.potions <= 0 || p.potionCd > 0 || p.hp >= p.stats.maxHp) return;
-    p.potions--;
-    p.potionCd = CONFIG.POTION_COOLDOWN;
-    // (1.94) a Greater one on the belt is drunk first: the strongest heal when the key is pressed in a hurry
-    const greater = (p.beltGreater || 0) > 0;
-    if (greater) p.beltGreater--;
-    if ((p.beltGreater || 0) > p.potions) p.beltGreater = p.potions;
-    this.healPlayer(p.stats.maxHp * (greater ? USE.greater.heal : CONFIG.POTION_HEAL), true);
-    this.emit('potion', { greater });
+    const mp = kind === 'mp', cdKey = mp ? 'manaCd' : 'potionCd';
+    const hpFull = p.hp >= p.stats.maxHp, mpFull = (p.mp || 0) >= (p.stats.maxMp || 0);
+    if (this.draughtMode()) {
+      if (mp || p.potions <= 0 || p.potionCd > 0 || (hpFull && mpFull)) return;
+      p.potions--;
+      p.potionCd = CONFIG.POTION_COOLDOWN;
+      this.healPlayer(p.stats.maxHp * CONFIG.POTION_HEAL, true);
+      p.mp = Math.min(p.stats.maxMp || 0, (p.mp || 0) + (p.stats.maxMp || 0) * MANA.draught);
+      this.emit('potion', { kind: 'hp', draught: true });
+      return;
+    }
+    if (p[cdKey] > 0) return;
+    const id = slotKind(p, kind);
+    if (!id) return void this.emit('noPotion', { kind });
+    const R = useRestores(id, p.stats.maxHp, p.stats.maxMp || 0);
+    if ((!(R.hp > 0) || hpFull) && (!(R.mp > 0) || mpFull)) return; // nothing it would restore
+    useTake(p, id, 1);
+    p[cdKey] = this.bossAwake() ? CONFIG.POTION_COOLDOWN_BOSS : CONFIG.POTION_COOLDOWN;
+    if (R.hp > 0) this.healPlayer(R.hp, true);
+    let gained = 0;
+    if (R.mp > 0) { const was = p.mp || 0; p.mp = Math.min(p.stats.maxMp || 0, was + R.mp); gained = Math.round(p.mp - was); }
+    this.emit('potion', { kind, id, mp: gained, left: useCount(p, id), cd: p[cdKey], x: p.x, z: p.z });
+  }
+
+  /** (1.100) Put a kind on a potion key: `slot` 1 (health) or 2 (mana). An elixir can go on either. Null: back to the largest carried. */
+  potionSlot(id, slot) {
+    const p = this.player, two = Number(slot) === 2, ids = two ? MP_IDS : HP_IDS, key = two ? 'slot2' : 'slot1';
+    if (id != null && !ids.includes(id)) return;
+    if ((p[key] || null) === (id || null)) return;
+    p[key] = id || null;
+    this.emit('potionSlot', { slot: two ? 2 : 1, id: p[key] });
+  }
+
+  /** (1.100) Has this hero the mages' shield? Every mage from the First Job (where there is no First Job to take, every mage). */
+  manaShieldOn(p = this.player) {
+    return hasManaShield(this.cls) && !p.possess && (!!p.job1 || this.mode !== 'explore' || !!this.trial);
+  }
+
+  /** (1.100) What this skill costs in mana, for this hero now (0: free here). */
+  manaCost(slot) {
+    const p = this.player, def = this.kit && this.kit[slot];
+    if (!def || this.manaFree()) return 0;
+    return manaCostOf(def.cd, p.level);
+  }
+
+  /** (1.100) Where skills cost nothing: as stone or the Seraph, in the Practice Yard, and in the Wishkeep (its miracles are not skills). */
+  manaFree() {
+    const p = this.player;
+    return !!(p.possess || this.practice || (this.map && this.map.id === KEEP.map));
+  }
+
+  /** (1.100) Each step: mana comes back. Slowly with a blow given or taken lately, quickly out of a fight, at once in a town. */
+  manaStep(dt) {
+    const p = this.player, max = p.stats.maxMp || 0;
+    if (p.dead) return;
+    if (!(p.mp < max)) { p.mp = max; return; }
+    const rate = this.inTown(p) ? MANA.regenTown : this.time - (p.combatAt ?? -1e9) < MANA.rest ? MANA.regenFight : MANA.regenRest;
+    p.mp = Math.min(max, p.mp + max * rate * dt);
   }
 
   healPlayer(amount, show) {
@@ -3272,6 +3354,15 @@ export class World {
       this.emit('leyOff', { x: L.x, z: L.z, r: L.r, pid: this.cur ? this.cur.pid : 0 });
       return;
     }
+    // (1.100) every skill costs mana. Asked of a cast the player made (a key, or the cast time that key began), once,
+    // and never of what a skill casts for itself (a shade, a form's finale, a release). Not enough: it is not cast.
+    // A skill a kit hands straight back (a reset, a refund) is free until the cooldown it was paid on would have
+    // ended: those are the kit's gift, and a hero is never charged twice for one wait (p.mpUntil).
+    const pay = !!this.castPaid && !this.castDepth && !this.recasting && !(this.time < ((p.mpUntil && p.mpUntil[slot]) || 0)) ? this.manaCost(slot) : 0;
+    if (pay > 0 && !this.castNow && !p.dead && this.abilityUnlocked(slot) && !(p.cd[slot] > 0) && (p.mp || 0) < pay) {
+      this.emit('noMana', { slot, need: pay, have: Math.floor(p.mp || 0), x: p.x, z: p.z });
+      return;
+    }
     if (this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
@@ -3279,7 +3370,14 @@ export class World {
     const rel = p.tech && !this.recasting ? this.techRelease() : null; // (1.78) Release, armed
     if (rel) { p.release = (this.castSeq || 0) + 1; p.momentum = 0; p.momentumT = 0; }
     const j3 = this.mods.job ? { x: p.x, z: p.z, form: !!p.form, reso: p.reso || 0, oath: !!p.frenzyOn, draws: p.form ? p.form.j3draws || 0 : 0, saplings: p.form ? p.form.j3saplings || [] : [], mirrors: p.form ? p.form.j3mirrors || [] : [] } : null;
-    const out = this.castAbility0(slot, x, z);
+    let out;
+    this.castDepth = (this.castDepth || 0) + 1;
+    try { out = this.castAbility0(slot, x, z); } finally { this.castDepth--; }
+    if (pay > 0 && (this.castSeq || 0) > seq) { // (1.100) it went off: paid (and casting is fighting: mana comes back slowly)
+      p.mp = Math.max(0, (p.mp || 0) - pay);
+      p.combatAt = this.time;
+      (p.mpUntil || (p.mpUntil = {}))[slot] = this.time + Math.max(p.cd[slot] || 0, this.abilityCooldown(slot)); // the wait this skill has, by rights
+    }
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
@@ -4941,6 +5039,7 @@ export class World {
     p.attackCd = Math.max(0, p.attackCd - dt);
     p.parryCd = Math.max(0, p.parryCd - dt);
     p.potionCd = Math.max(0, p.potionCd - dt);
+    p.manaCd = Math.max(0, (p.manaCd || 0) - dt); // (1.100)
     p.castLock = Math.max(0, p.castLock - dt);
     if (p.seraphWind && p.seraphWind.track != null) {
       // (0.98) gathering over a foe: it follows it (within the skill's reach)
@@ -5034,7 +5133,7 @@ export class World {
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
     if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
     if (this.mode === 'explore') this.lookForwardStep(dt); // (1.93) milestones made good for an old hero; a region's log finished
-    if (this.mode === 'explore' && p.potions < CONFIG.MAX_POTIONS) this.beltStep(); // (1.94) the belt fills itself from the Use tab after a fight
+    this.manaStep(dt); // (1.100) mana comes back: slowly in a fight, quickly out of one, at once in a town
     if (this.mode === 'explore' && this.ticks % 120 === 0) this.fieldStep(); // (1.95) a field boss, where one walks
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
@@ -6134,6 +6233,13 @@ export class World {
     }
     if (dmg > 0 && p.kin && p.kin.stance === 'guard') dmg = this.kinSoak(dmg, src, p, dmg >= p.hp); // (1.82) the Wishkin's Guard takes its share
     else if (dmg > 0 && this.heroes.length > 1) dmg = this.kinGuardian(dmg, src); // (1.82) a friend's Guardian Wishkin
+    if (dmg > 0 && !doom && p.mp > 0 && this.manaShieldOn(p)) { // (never Doom: it is not softened by anything)
+      // (1.100) the mages' shield: part of the blow is paid in mana, while there is mana
+      const soak = Math.min(dmg * MANA.shield.share, p.mp * MANA.shield.per);
+      p.mp = Math.max(0, p.mp - soak / MANA.shield.per);
+      dmg -= soak;
+      this.emit('manaShield', { amount: Math.round(soak), left: Math.round(p.mp), x: p.x, z: p.z });
+    }
     p.hp -= dmg;
     if (this.mode === 'arena' && dmg + warded > 0) this.wave.hurt = true; // no Flawless bonus this floor
     if (src && src.elite && !src.dead) {
@@ -12687,7 +12793,7 @@ export class World {
     this.giveItem(item);
     const sand = K.sand * SAND.storied * sandFor(e.level, Math.min(MAX_TIER, this.worldTier()));
     this.giveMisc('sand', sand);
-    if (K.greater) this.giveUse('greater', K.greater); // (1.97) an elder's Greater Health Potion
+    if (K.greater) this.giveUse('elixir', K.greater); // (1.97) an elder's elixir ((1.100) it was a Greater Health Potion)
     // (1.97) the last of the six elders, the first time: the title Came Back Stronger (sim/titles.js reads the record)
     const elders = F.elder ? eldersBeaten(p) : 0;
     this.emit('fieldDown', { id, name: F.name, first, item, sand, wait: K.kills, elder: !!F.elder, elders, of: ELDER_IDS.length, title: F.elder && first && elders >= ELDER_IDS.length ? ELDER_TITLE.name : undefined });
@@ -12703,58 +12809,26 @@ export class World {
     return added;
   }
 
-  /** In a town: the belt is filled for nothing with Health Potions; a hero who asks for Greater ones gets them from the Use tab. */
-  beltTown(p) {
-    const size = CONFIG.MAX_POTIONS;
-    p.potions = size;
-    if ((p.beltGreater || 0) > size) p.beltGreater = size;
-    if (p.beltPref === 'greater' && this.mode === 'explore' && !this.trial) {
-      const want = size - (p.beltGreater || 0);
-      if (want > 0) p.beltGreater = (p.beltGreater || 0) + useTake(p, 'greater', want);
-    }
-  }
-
   /**
-   * Out in the world: once nothing has been struck or has struck the hero for BELT.wait seconds, the belt takes a
-   * draught from the Use tab every BELT.every seconds until it is full: the kind the hero asked for if carried, else
-   * the other. Never with a boss awake (a boss is fought on the belt it was met with), in a trial, or on a Dry Spell.
-   * Nothing is kept on the hero from step to step but when the last one was drawn.
+   * A kill: a potion, now and then (its own luck), in the size for the enemy's level ((1.100) a Health or a Mana
+   * Potion). Ordinary enemies only when they are near the hero's level.
    */
-  beltStep() {
-    const p = this.player;
-    if (p.dead || this.trial || this.twist === 'dry' || p.possess || this.inTown(p)) return;
-    if (this.time - (p.combatAt ?? -1e9) < BELT.wait || this.time - (p.beltAt ?? -1e9) < BELT.every) return;
-    const id = USE[p.beltPref] && USE[p.beltPref].heal && useCount(p, p.beltPref) > 0 ? p.beltPref : DRINK_IDS.find((k) => useCount(p, k) > 0); // (1.99) only what heals
-    if (!id) return;
-    if (this.enemies.some((e) => !e.dead && e.def && e.def.boss && e.aggro)) return;
-    useTake(p, id, 1);
-    p.potions++;
-    if (id === 'greater') p.beltGreater = (p.beltGreater || 0) + 1;
-    p.beltAt = this.time;
-    this.emit('beltFill', { id, left: useCount(p, id), belt: p.potions });
-  }
-
-  /** Which kind the belt asks the Use tab for. */
-  beltPrefer(id) {
-    const p = this.player;
-    if (!USE[id] || !USE[id].heal || p.beltPref === id) return; // (1.99) only what heals goes on the belt
-    p.beltPref = id;
-    this.emit('beltPref', { id });
-  }
-
-  /** A kill: a potion, now and then (its own luck). Ordinary enemies only when they are near the hero's level. */
   useFromKill(e) {
     const p = this.player;
     if (this.mode !== 'explore' || this.trial || this.rift) return;
     const r = this.streamRng('usedrop', (this.useN = (this.useN || 0) + 1));
+    const lv = e.level || p.level, hp = sizeFor('hp', lv), mp = sizeFor('mp', lv);
     if (e.def.boss) {
-      for (const id in USE_DROP.boss) this.giveUse(id, USE_DROP.boss[id]);
+      this.giveUse(hp, USE_DROP.boss.hp);
+      this.giveUse(mp, USE_DROP.boss.mp);
+      this.giveUse('elixir', USE_DROP.boss.elixir);
     } else if (e.rare) {
-      this.giveUse('potion', 1);
-      if (r() < USE_DROP.storiedGreater) this.giveUse('greater', 1);
+      this.giveUse(hp, 1);
+      this.giveUse(mp, 1);
+      if (r() < USE_DROP.storiedElixir) this.giveUse('elixir', 1);
     } else if (e.elite) {
-      if (r() < USE_DROP.elite) this.giveUse('potion', 1);
-    } else if ((e.level || p.level) >= p.level - USE_DROP.near && r() < USE_DROP.foe) this.giveUse('potion', 1);
+      if (r() < USE_DROP.elite) this.giveUse(r() < 0.5 ? hp : mp, 1);
+    } else if (lv >= p.level - USE_DROP.near && r() < USE_DROP.foe) this.giveUse(r() < 0.5 ? hp : mp, 1);
   }
 
   /** Is there a provisioner here to buy from? (A town, or the travelling merchant's map is not one: towns only.) */
@@ -12762,12 +12836,16 @@ export class World {
     return this.mode === 'explore' && !this.trial && !!this.map && isTown(this.map.id);
   }
 
-  /** Buy Health Potions from a town's provisioner: as many as asked for, fit, and can be paid for. */
+  /**
+   * Buy from a town's provisioner: a Health or a Mana Potion of a size sold at the hero's level ((1.100) fixed prices
+   * by size), as many as asked for, fit, and can be paid for.
+   */
   useBuy(id, n = 1) {
-    const p = this.player;
-    if (id !== 'potion' || !this.provisionerHere()) return;
-    const price = potionPrice(p.level);
-    n = Math.max(1, Math.min(USE.potion.stack, Math.floor(Number(n) || 1)));
+    const p = this.player, U = USE[id];
+    if (!U || !(U.price > 0) || !this.provisionerHere()) return;
+    if (p.level < U.level) return this.emit('cantAfford', { id, level: U.level });
+    const price = potionPrice(id);
+    n = Math.max(1, Math.min(U.stack, Math.floor(Number(n) || 1)));
     n = Math.min(n, useRoom(p, id), Math.floor(p.gold / price));
     if (n <= 0) return this.emit(useRoom(p, id) <= 0 ? 'useFull' : 'cantAfford', { id });
     p.gold -= n * price;
@@ -12776,35 +12854,22 @@ export class World {
   }
 
   /**
-   * (1.99) Brew at a provisioner, with Wishbloom (it was scrap): `kind` 'potion' makes two Health Potions from one
-   * Wishbloom; 'greater' makes a Greater one from two Health Potions and a Wishbloom. As many as asked for, as there
-   * is the makings for, and as fit.
+   * (1.100) Brew an elixir at a provisioner, from Wishbloom alone: `kind` 'elixir' (one Wishbloom, from level 40) or
+   * 'wishing' (three, from level 80). As many as asked for, as there is Wishbloom for, and as fit.
    */
-  useBrew(kind = 'greater', n = 1) {
-    const p = this.player;
-    if (!this.provisionerHere() || (kind !== 'potion' && kind !== 'greater')) return;
-    n = Math.max(1, Math.min(USE[kind].stack, Math.floor(Number(n) || 1)));
-    if (kind === 'potion') {
-      const R = BREW.potion;
-      n = Math.min(n, Math.floor(useCount(p, 'herb') / R.herb));
-      if (n <= 0) return this.emit('cantAfford', { id: 'potion', herb: true });
-      // the Wishbloom goes in first, so a slot it leaves is there for what is brewed
-      useTake(p, 'herb', n * R.herb);
-      const made = Math.min(n, Math.floor(useRoom(p, 'potion') / R.makes));
-      if (made < n) useAdd(p, 'herb', (n - made) * R.herb); // no room for all of it: that Wishbloom is put back
-      if (made <= 0) return this.emit('useFull', { id: 'potion' });
-      useAdd(p, 'potion', made * R.makes);
-      return this.emit('useBrewed', { id: 'potion', n: made * R.makes, herb: made * R.herb, total: useCount(p, 'potion') });
-    }
-    const R = BREW.greater;
-    n = Math.min(n, Math.floor(useCount(p, 'potion') / R.potions), Math.floor(useCount(p, 'herb') / R.herb));
-    if (n <= 0) return this.emit('cantAfford', { id: 'greater', herb: useCount(p, 'herb') < R.herb });
-    useTake(p, 'potion', n * R.potions);
+  useBrew(kind = 'elixir', n = 1) {
+    const p = this.player, U = USE[kind], R = U && U.brew;
+    if (!R || !this.provisionerHere()) return;
+    if (p.level < R.level) return this.emit('cantAfford', { id: kind, level: R.level });
+    n = Math.max(1, Math.min(U.stack, Math.floor(Number(n) || 1)));
+    n = Math.min(n, Math.floor(useCount(p, 'herb') / R.herb));
+    if (n <= 0) return this.emit('cantAfford', { id: kind, herb: true });
+    // the Wishbloom goes in first, so a slot it leaves is there for what is brewed
     useTake(p, 'herb', n * R.herb);
-    const made = useAdd(p, 'greater', n);
-    if (made < n) { useAdd(p, 'potion', (n - made) * R.potions); useAdd(p, 'herb', (n - made) * R.herb); } // no room for all of it: put back
-    if (made <= 0) return this.emit('useFull', { id: 'greater' });
-    this.emit('useBrewed', { id: 'greater', n: made, herb: made * R.herb, total: useCount(p, 'greater') });
+    const made = useAdd(p, kind, n);
+    if (made < n) useAdd(p, 'herb', (n - made) * R.herb); // no room for all of it: that Wishbloom is put back
+    if (made <= 0) return this.emit('useFull', { id: kind });
+    this.emit('useBrewed', { id: kind, n: made, herb: made * R.herb, total: useCount(p, kind) });
   }
 
   /** Throw a stack away, to free its slot. */
@@ -12874,6 +12939,10 @@ export class World {
   lookForwardStep(dt) {
     const p = this.player;
     if (this.trial) return;
+    if (p.manaNew) { // (1.100) said once: mana, and what a hero from before was given
+      p.manaNew = false;
+      this.emit('manaNew', { hp: USE_WELCOME.hp, mp: USE_WELCOME.mp, hpId: sizeFor('hp', p.level), mpId: sizeFor('mp', p.level) });
+    }
     if (p.tokenBack) { // (1.99) said once: the tokens a hero from before was given back
       this.emit('tokenBack', { n: p.tokenBack, total: useCount(p, 'token') });
       p.tokenBack = 0;
@@ -12962,7 +13031,7 @@ export class World {
     if (T.potions) {
       p.potions = CONFIG.MAX_POTIONS;
       const C = this.mode === 'explore' && !this.trial ? USE_CHEST[c.tier] : null; // (1.94) and a potion or two to carry
-      if (C) for (const id in C) this.giveUse(id, C[id]);
+      if (C) for (const k in C) this.giveUse(k === 'hp' || k === 'mp' ? sizeFor(k, c.level || p.level) : k, C[k]); // (1.100) in the size for the chest's level
     }
     const tierNow = this.worldTier();
     const odds = (o) => (o.immortal ? o.weights.map((w, i) => (i === IMMORTAL ? (tierNow >= o.immortalFromTier ? o.immortalHigh : o.immortal) : w)) : o.weights);
@@ -16758,7 +16827,7 @@ inTown() {
     }
     if (this.inTown(p) && !this.seraphFighting(p)) { // (0.98) not the Seraph in a night or the trial
       p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * CONFIG.TOWN_HEAL * dt);
-      this.beltTown(p); // (1.94)
+      p.potions = CONFIG.MAX_POTIONS; // (the three draughts of a run: usePotion)
       p.undyingUsed = false;
     }
     if (this.partySeen > 1 || this.enemies.some((e) => e.partyN > 1)) this.scaleBossesForParty(); // (0.61) the party went: back to one
@@ -17089,7 +17158,7 @@ inTown() {
       }
       if (this.inTown(p) && !this.seraphFighting(p)) { // (0.98)
         p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * CONFIG.TOWN_HEAL * dt);
-        this.beltTown(p); // (1.94) filled for nothing, as it always was; Greater ones from the Use tab if the hero asks for them
+        p.potions = CONFIG.MAX_POTIONS;
         p.undyingUsed = false;
       }
       const wg = this.map.waygate;

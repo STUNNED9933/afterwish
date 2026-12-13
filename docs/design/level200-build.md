@@ -97,3 +97,34 @@ convert dry-run test, and new: hyper.test, level200.test.
   Boss%), x (1 - enemy Defence x (1 - Ignore Defence)), x crit (base +35%, plus Crit Damage), x final damage.
 - Gear: Attack / Magic Attack lines (today's Attack Damage / Spell Power), and STR / DEX / INT / LUK lines.
 - Then: the subclass characters and their regions (a stage of its own), the bosses, Eternal fragments.
+
+## Stage 2, first pass (built 13 to 14 December, overnight)
+The places that exist, at the levels a hero comes to them (`src/sim/levels200.js`):
+
+| Area | Maps | Levels | Boss levels |
+| --- | --- | --- | --- |
+| The Deep | Depths VI to X | 100, 110, 120, 130, 140 (each 8 deep) | the Primordials 104 to 144 |
+| Caelum | Sky Road, Court of Answers, Hall of Wants, Zenith | 145, 152, 159, 166 | the Granted 149 to 170 |
+| Lacuna | Act I 170 to 180, Act II 182 to 188, Act III 190 to 194, Act IV 196 to 200 | | 175 to 201 |
+| The Boss Hall | daily 100, 125, 150, 175; weekly 160, 190 | | |
+
+- Enemies there are their own level now (not tier V's 100 with multipliers); tier V keeps its pace, elites and Doom.
+- Quests follow their maps (two levels below); a hunt anywhere follows its quarry's first map.
+- Ember follows level: 15 at 100 and 3.5 a level, so each Depth's need is met as its level is reached. Animus too:
+  a quarter at 145, all of it at 166. The gates ask level 145 (Caelum) and 170 (Lacuna).
+- Pay: kills a level rise from about 650 at 100 to about 2,000 at 200 (`climbExp`); measured with the farming bot,
+  a level takes about 20 minutes at 100, 30 at 140, 20 in Caelum, 35 to 50 in Lacuna: about 55 hours from 100 to 200
+  before quests and bosses (Ko Ko asked for about 50).
+- Each boss on the climb asks about 0.6 of the Combat Power expected at its level (`heroCp`: Ancient at 100,
+  Immortals gathering through the 140s, Immortal +10 by 190) and hits with its level's damage times 0.45 (`BOSS_DMG`).
+  Fights measured: 64 to 205 seconds for a warrior in that gear, no knock-outs (the Weight needs her adds killed).
+- Lacuna no longer rises with the hero (`lacunaFoeScale`): its level does that.
+- The conversion: old gear gets its class's stat lines (`statGear`) and pieces of item level 90 and up rise to the
+  hero's new level (`levelGear`). Veterans keep 3.3M Combat Power at 200 (see level200-dryrun.md).
+
+Also built that night: the knocked-out screen (grey, a minute, raised by a friend standing over you for three
+seconds, Return to town at once, tips to get stronger); the Votum map shows the Deep, Caelum and Lacuna; five Boss
+Hall bosses in their own models (Vaelmor's model failed Tripo's rigging check: a stand-in for now).
+
+Not yet: new regions between 100 and 200 (the plan's stage 2 proper), the subclass characters (see
+subclass-characters.md), boss difficulties for story bosses, Fifth Job, the marketplace.

@@ -427,3 +427,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 15:27 1.105.1: Inventory stats in groups, banded rows.
 - 16:21 1.105.2: faded banners no longer eat clicks (moves lost); weapon taken off leaves the slot empty (no staff copies), skills wait for a weapon, empty hands.
 - 18:36 1.106.0: 24 town NPC models and portraits; 51 painted icons (passives, Hyper Stats, Traits, borrowed).
+- 14 Dec, overnight (level200 branch, not released): the Deep, Caelum and Lacuna placed on the climb 100 to 200 and tuned; knocked-out screen with revives; Votum map shows the endgame; Boss Hall models; conversion levels gear; subclass-characters proposal.

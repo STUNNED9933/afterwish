@@ -35,19 +35,25 @@ for (const [id, lv] of Object.entries(LEVELS_200)) {
   const M = MAPS[id];
   if (!M) continue;
   M.level = lv;
-  if (!M.bossOnly && !M.safe) M.levelSpan = Math.max(M.levelSpan || 0, 3);
+  // each map spans the levels up to the next one's (a Depth 8, Caelum's maps 6, Lacuna's 3), so the hero always has
+  // enemies at their level while the next quest waits (the story bot trained ten levels at Depth VI's 100 to 103)
+  if (!M.bossOnly && !M.safe) M.levelSpan = M.deep ? 8 : CAELUM.maps[id] ? 6 : 3;
 }
 // a boss's room is at its map's level, as every lair is (its boss one above the map's top: VI's Cinder at 104)
 for (const id of Object.keys(MAPS)) {
   const M = MAPS[id], P = M.lairOf && LEVELS_200[M.lairOf] != null && MAPS[M.lairOf];
   if (!P) continue;
-  M.level = P.level; M.levelSpan = P.levelSpan; LEVELS_200[id] = P.level;
+  M.level = P.level; M.levelSpan = 3; LEVELS_200[id] = P.level; // its boss at the map's level and four
 }
 // quests sent to these places open two levels below them
 for (const q of Object.values(QUESTS)) {
   const g = q.goal || {};
   const where = g.map || g.reach || (g.boss && Object.keys(MAPS).find((m) => MAPS[m].boss === g.boss));
-  if (where && LEVELS_200[where] != null) q.level = Math.max(q.level || 1, LEVELS_200[where] - 2);
+  if (where && LEVELS_200[where] != null) {
+    // a boss's quest opens four below the boss (its room's level and span, and one), a place's two below the place
+    const M = MAPS[where], at = g.boss && !g.map && !g.reach ? M.level + (M.levelSpan || 0) + 1 - 4 : LEVELS_200[where] - 2;
+    q.level = Math.max(q.level || 1, at);
+  }
   else if (!where && g.enemy && (q.level || 1) >= 100) {
     // a hunt anywhere: the first placed map its quarry lives on
     const at = Object.keys(LEVELS_200).filter((m) => MAPS[m] && MAPS[m].roster && MAPS[m].roster[g.enemy]).map((m) => LEVELS_200[m]);

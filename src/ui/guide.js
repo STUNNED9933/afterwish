@@ -9,6 +9,7 @@ import { NPCS, SIGNS, QUESTS, QUEST_IDS, questOpensAt } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
 import { BOSS_CP } from '../sim/bosscp.js';
+import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
 import { steadyRatings } from '../power.js';
 
 /** Where an enemy (or boss) lives on the road: its boss map first, then by level. */
@@ -199,6 +200,8 @@ export function notReadyWhy(world, questId) {
 /** Can the Waygate take you to this map now (one you've been to; not the special ones it opens by its own rules). */
 function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
+  const dom = m && m.deep && DEEP.depths[m.deep] && DEEP.depths[m.deep].map === id; // (level 200) a Depth's own map: the Waygate's Descend
+  if (dom) return !!(world.depthOpen && world.depthOpen(p, m.deep));
   if (m && CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p)); // (1.26.1) Caelum: by its own rule (the first map once The Sky Road is taken)
   if (CONFIG.WAY_TOWNS && !isTown(id)) return false; // (1.92) the Waygate reaches towns only: the rest is walked
   return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep && !m.lairOf)); // (1.38) not into a boss's room: that is through its door
@@ -229,7 +232,7 @@ function firstStep(world, goals) {
     // a quest in is not the best way home (one map back is still a walk: a little of the road is good for you).
     // (1.92) and each town of the road the hero has walked into: a waystone's list is the Waygate's
     if (stonesHome(world, id)) for (const tn of TOWN_IDS) if (tn !== id && gateTo(world, tn)) edges.push([tn, 1.5, { stone: tn }]);
-    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps)])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
+    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps), ...Object.values(DEEP.depths).map((D) => D.map)])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
       if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
       const nd = d + c;
@@ -344,11 +347,19 @@ export function idlePick(world, skip = []) {
 export const TRAIN_SIDE = 3;
 const trainFrom = (id) => (MAPS[id].level || 1) + (MAPS[id].side ? TRAIN_SIDE : 0);
 /** (1.29) No side quest left: the road map that suits the hero's level best, to grow stronger on (or null). */
+/** (level 200) A map of the climb this hero can get to: a Depth they have opened, Caelum's by its rule, Lacuna's once walked. */
+function climbOpen(world, id) {
+  const m = MAPS[id], p = world.player;
+  if (m.deep) return !!(world.depthOpen && world.depthOpen(p, m.deep));
+  if (CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p));
+  return (p.visited || []).includes(id);
+}
 export function trainMap(world) {
   const p = world.player;
   let best = null;
   for (const [id, m] of Object.entries(MAPS)) {
-    if (m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
+    const climb = LEVELS_200[id] != null && !m.bossOnly && !m.safe; // (level 200) the Deep, Caelum and Lacuna are where 100 to 200 is trained
+    if (climb ? !climbOpen(world, id) : m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
     if (m.danger) continue; // (1.88) a danger map is the hero's own idea
     // (1.92) never a map above the hero (it was: up to two levels above). The story bot's new heroes were led to train in
     // the Fen at level 8 and died there, three classes of four; and again on the Ridge at 19 and in the Keep at 28.

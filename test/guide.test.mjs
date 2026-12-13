@@ -3,6 +3,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { guideFallback, guideTo } from '../src/ui/guide.js';
 import { MAPS, LAIRS } from '../src/sim/maps.js';
+import { LEVELS_200 } from '../src/sim/levels200.js'; // (level 200) a placed Depth's room spans 3 (its boss four above the Depth)
 import { RECORDED, RECORDED_FIGHT, PIECES, musicCredit } from '../src/music/recorded.js';
 import { MAP_SONG, MAP_ID_SONG, FIGHT_SONG, BOSS_SONG } from '../src/music/songs.js';
 import { CREDITS, BOSS_LINES, BOSS_NARRATED } from '../src/sim/story.js';
@@ -58,7 +59,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 }
 { // (1.38) boss rooms: the guide leads to the door, then to the boss; out again by the door
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 38, visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'wardengate'] } }), p = w.player;
-  ok(Object.keys(LAIRS).length === 14 && Object.entries(LAIRS).every(([par, [id]]) => MAPS[id].lairOf === par && MAPS[par].lair === id && !MAPS[par].boss && MAPS[id].boss === MAPS[par].lairBoss && MAPS[id].level === MAPS[par].level && MAPS[id].levelSpan === MAPS[par].levelSpan && (MAPS[id].deep || 0) === (MAPS[par].deep || 0) && !Object.keys(MAPS[id].roster).length), 'fourteen bosses have a room of their own, at their old map\'s level (and Depth), with no one else in it');
+  ok(Object.keys(LAIRS).length === 14 && Object.entries(LAIRS).every(([par, [id]]) => MAPS[id].lairOf === par && MAPS[par].lair === id && !MAPS[par].boss && MAPS[id].boss === MAPS[par].lairBoss && MAPS[id].level === MAPS[par].level && (MAPS[id].levelSpan === MAPS[par].levelSpan || (LEVELS_200[par] != null && MAPS[id].levelSpan === 3)) && (MAPS[id].deep || 0) === (MAPS[par].deep || 0) && !Object.keys(MAPS[id].roster).length), 'fourteen bosses have a room of their own, at their old map\'s level (and Depth), with no one else in it');
   w.loadMap('keep', 'ridge'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
   const door = w.map.portals.find((g) => g.door);
   const t = guideTo(w, [{ map: 'wardengate' }]);

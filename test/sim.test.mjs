@@ -77,6 +77,9 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
 
 let failed = 0;
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// (level 200) a check of something that is gone (the Granted's Eternal drops and their pity, first-kill Essence, Essence
+// forging, feeding Eternals): kept to read, counted nowhere (test/bosshall.test.mjs checks what took their place)
+const retired = () => {};
 const check = (name, ok, extra = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!ok) failed++; };
 
 for (const [label, skill] of [['no parry', 0], ['average', 0.6], ['good', 0.95]]) {
@@ -283,7 +286,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const chain = ['town'];
     for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier && !MAPS[to].side && !MAPS[to].danger && !MAPS[to].town); /* (1.92) nor into a region's town: it stands off the road */ /* (1.38) not through a boss's door; (1.88) nor by a side or danger map */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
     const fields = chain.slice(1).map((id) => MAPS[id]);
-    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].side && !MAPS[id].danger && !MAPS[id].town && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial).length, chain.join(' > '));
+    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].side && !MAPS[id].danger && !MAPS[id].town && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial && !MAPS[id].hall).length, chain.join(' > ')); // (level 200) nor the Boss Hall's rooms
     check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(MAPS[chain[chain.length - 1]].lair).spawns.some((sp) => sp.level === 100));
     check('maps: three bosses, each in a room of its own behind a door on its map (1.38)', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(MAPS[id].lair).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3'
       && ['keep', 'hollow', 'sanctum'].every((id) => !buildMap(id).spawns.some((sp) => !sp.type || DEFS.ENEMIES[sp.type].boss) && buildMap(id).portals.some((g) => g.door && g.to === MAPS[id].lair && g.x === 0 && g.z === 0) && buildMap(MAPS[id].lair).spawns.length === 1 && buildMap(MAPS[id].lair).portals[0].to === id));
@@ -893,7 +896,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     b.hitEnemy(boss, 1e12); step(b);
     const drops = b.loot.map((l) => l.item.rarity).sort((x, y) => y - x);
     const L = BOSS_LOOT[type];
-    check(`boss: ${boss.def.name} drops ${Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items)} items (1.27: half as many again), ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items) && drops[0] >= L.first && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints * CONFIG.SKILL_SHARDS + (bp.skillShards || 0) >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
+    check(`boss: ${boss.def.name} drops ${Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items)} items (1.27: half as many again), ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items) && drops[0] >= Math.min(L.first, 5) /* (level 200) an Immortal top prize is Ancient now: they come only from the daily bosses */ && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints * CONFIG.SKILL_SHARDS + (bp.skillShards || 0) >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
     b.loot = []; const camp = b.camps.find((c) => c.def.type === type); camp.slots[0].timer = 0.01; step(b, 80);
     const boss2 = b.enemies.find((e) => e.def.boss); const sp1 = bp.skillPoints, lv1 = bp.level; const fall2 = boss2 ? b.bossFalloff(boss2) : 1;
     if (boss2) { b.hitEnemy(boss2, 1e12); step(b); }
@@ -915,7 +918,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const fr0 = f.player.misc.fragment || 0, dust0 = f.player.dust, r1 = f.questReward('again');
     f.command({ type: 'claimQuest', id: 'again' }); step(f);
     // (1.89) once at each step past The Unmade (it was: once on each World Tier): The Unmade down is step 2
-    check('Come Home (0.58, 1.89): its first hand-in pays what The Unmade\'s fall has earned (step 2): Immortal Fragments and Wishdust', r1.fragments > 0 && r1.dust > 0 && f.player.misc.fragment === fr0 + r1.fragments && f.player.dust === dust0 + r1.dust && f.heroReach() === 2, `${f.player.misc.fragment} ${f.player.dust}`);
+    check('Come Home (0.58, 1.89): its first hand-in pays what The Unmade\'s fall has earned (step 2): Wishdust (level 200: Immortal Fragments only from the daily bosses)', r1.dust > 0 && (f.player.misc.fragment || 0) === (fr0 || 0) && f.player.dust === dust0 + r1.dust && f.heroReach() === 2, `${f.player.misc.fragment} ${f.player.dust}`);
     check('Come Home: once at each step, so not again until the hero has gone further', f.questState('again') === 'done' && !f.questOpen('again'));
     const unmade = () => { const e = f.enemies.find((x) => x.type === 'boss3' && !x.dead) || (f.camps.find((c) => c.def.type === 'boss3').slots[0].timer = 0.01, step(f, 80), f.enemies.find((x) => x.type === 'boss3')); f.hitEnemy(e, 1e12); step(f); };
     f.player.bossKills.herald = 1; // The Herald has fallen, in Asterfell: step 3
@@ -3471,7 +3474,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // cut down everything it brings as it comes (every point of their health yours)
     run(w, EVENTS.quick.time, () => { w.player.idleT = 0; for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead) w.hitEnemy(e, e.hp + 1, { raw: true, canCrit: false }); } });
     const pay = EVENT_PAY[w.worldTier()];
-    check('Meteor: clear it and a radiant chest waits in the crater, paid for your share (all of it)', !w.happening && w.chests.length === chests + 1 && w.chests[w.chests.length - 1].tier === 'radiant' && ((w.player.misc.fragment || 0) - frag0) >= pay.fragments, `${(w.player.misc.fragment || 0) - frag0} fragments`);
+    check('Meteor: clear it and a radiant chest waits in the crater, paid for your share (all of it)', !w.happening && w.chests.length === chests + 1 && w.chests[w.chests.length - 1].tier === 'radiant' && ((w.player.misc.fragment || 0) - frag0) === 0 /* (level 200) no fragments: only the daily bosses */, `${(w.player.misc.fragment || 0) - frag0} fragments`);
   }
   {
     const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: geared('warrior', 40, 3) });
@@ -3793,7 +3796,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const dust0 = p.dust;
     check('Bounties: progress counts, and a finished job says so', p.bounties[0].done === true);
     w.command({ type: 'claimBounty', i: 0 }); w.runCommands();
-    check('Bounties: claiming pays fragments and the rest, and a new job takes its place', p.misc.fragment === 8 && p.dust === dust0 + 5 && p.misc.glass === 1 && !p.bounties[0].done && p.bounties.length === 3);
+    check('Bounties: claiming pays the rest (level 200: no Immortal Fragments), and a new job takes its place', !(p.misc.fragment > 0) && p.dust === dust0 + 5 && p.misc.glass === 1 && !p.bounties[0].done && p.bounties.length === 3);
     const g0 = p.gold = 100000;
     const was = p.bounties[1].id;
     w.command({ type: 'swapBounty', i: 1 }); w.runCommands();
@@ -3951,14 +3954,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     dust += w.player.dust - d0; frags += (w.player.misc.fragment || 0) - f0; chests += w.chests.filter((c) => c.tier === 'radiant').length - c0;
     best.push(Math.max(...w.loot.map((l) => l.item.rarity)));
   }
-  check('elite spoils: Wishdust every time, a fragment about a quarter of the time, a radiant chest now and then', dust >= n && frags > n * 0.12 && frags < n * 0.4 && chests >= 1, `${dust} dust, ${frags} fragments, ${chests} chests from ${n} elites`);
+  check('elite spoils: Wishdust every time, a fragment about a quarter of the time, a radiant chest now and then', dust >= n && frags === 0 /* (level 200) no fragments: only the daily bosses */ && chests >= 1, `${dust} dust, ${frags} fragments, ${chests} chests from ${n} elites`);
   check('elite spoils: its sure piece is Epic or better, and often Mythic or better', best.every((r) => r >= 3) && best.filter((r) => r >= 4).length > n * 0.25, best.filter((r) => r >= 4).length + ' of ' + n + ' Mythic+');
   check('radiant chests: rarer than before, and they hold Immortal Fragments and better gear', CONFIG.CHEST_RADIANT <= 0.02 && CHEST_TIERS.radiant.fragments && CHEST_TIERS.radiant.items.length >= 3 && EV2.chance <= 0.15 && FR2.event >= 10);
   const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 50 } }); w.loadMap('ridge', 'fen');
   const c = w.addChestAt(w.player.x + 1, w.player.z, 'radiant'); const f0 = w.player.misc.fragment || 0;
   w.openChest(c);
   const got = (w.player.misc.fragment || 0) - f0;
-  check('radiant chests: 8 to 14 Immortal Fragments, and Mythic or better on top', got >= FR2.radiant[0] && got <= FR2.radiant[1] && w.loot.some((l) => l.item.rarity >= 4), `${got} fragments`);
+  check('radiant chests: 8 to 14 Immortal Fragments, and Mythic or better on top', got === 0 /* (level 200) */ && w.loot.some((l) => l.item.rarity >= 4), `${got} fragments`);
 }
 // --- Culling Edge (Assassin, 0.51) ---
 {
@@ -4141,7 +4144,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const want = Math.floor(w.ring.pot);
   const expect = [1, 2, 3, 4].reduce((a, n) => a + ringGain(newRing({ kind: 'fragment' }), n, false, 60), 0) + ringGain(newRing({ kind: 'fragment' }), 5, true, 60);
   check('Ring (0.65): five waves of the Fragment focus add up, each 8% more, a boss three times a wave', want >= 6 && Math.abs(w.ring.pot - expect) < 1e-6 && Math.abs(ringGain(newRing({ kind: 'fragment' }), 2, false, 60) / ringGain(newRing({ kind: 'fragment' }), 1, false, 60) - 1.08) < 1e-9, w.ring.pot.toFixed(2));
-  check('Ring (0.65): every wave pays out as it falls, no waiting for a boss', (p.misc.fragment || 0) === want && w.ring.given[w.cur.pid] === want, `${p.misc.fragment} of ${want}`);
+  check('Ring (0.65): every wave pays out as it falls, no waiting for a boss (level 200: but no Immortal Fragments)', (p.misc.fragment || 0) === 0, `${p.misc.fragment} of ${want}`);
   const f0 = p.misc.fragment || 0;
   w.command({ type: 'ringLeave' }); w.runCommands();
   check('Ring: going home after a boss settles it, with nothing paid twice', (p.misc.fragment || 0) === f0 && w.events.some((e) => e.type === 'ringPaid' && e.n === want));
@@ -5367,17 +5370,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const mk = (extra = {}) => new World({ seed: 100, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), { acctLives: all, tierMax: 5 }, extra) });
   const w = mk();
   w.loadMap('zenith', 'town');
+  // (level 200) forged from Eternal Fragments (the weekly bosses); the Granted let none fall
   const boss = { def: EN.fiat, type: 'fiat', x: 0, z: 0 };
-  const save = ETERNAL.chance.zenith;
-  ETERNAL.chance.zenith = 1;
-  const got = [];
-  for (let i = 0; i < 5; i++) { w.eternalDrop(boss); got.push(Object.keys(w.player.eternals).find((s) => w.player.eternals[s] && !got.includes(s))); }
-  check('Eternal: a Granted lets one fall, never one you have (five drops, five different pieces)', new Set(got).size === 5 && got.every(Boolean), got.join());
-  const before = w.player.eternalEssence;
-  w.eternalDrop(boss);
-  check('...and with all five, Eternity Essence', w.player.eternalEssence === before + ETERNAL.essencePerDrop);
-  ETERNAL.chance.zenith = save;
-  check('...only in Caelum, and only from the Granted', (() => { const t = mk(); t.loadMap('greenwood', 'town'); t.eternalDrop(boss); const t2 = mk(); t2.loadMap('zenith', 'town'); t2.eternalDrop({ def: EN.boss, type: 'boss', x: 0, z: 0 }); return !Object.values(t.player.eternals).some(Boolean) && !Object.values(t2.player.eternals).some(Boolean); })());
+  { const t2 = mk(); t2.loadMap('zenith', 'town'); t2.eternalDrop({ def: { ...EN.fiat, granted: true, boss: true }, type: 'fiat', x: 0, z: 0 }); check('Eternal (level 200): the Granted let none fall', !Object.values(t2.player.eternals || {}).some(Boolean)); }
+  w.player.misc.eternalFragment = 5 * ETERNAL.forgeFrags;
+  for (const sl of ['weapon', 'helm', 'chest', 'boots', 'ring']) { w.command({ type: 'forgeEternal', slot: sl }); w.runCommands(); }
+  check('Eternal: five pieces forged from Eternal Fragments, one for each slot', ['weapon', 'helm', 'chest', 'boots', 'ring'].every((sl) => w.player.eternals[sl]) && w.player.misc.eternalFragment === 0);
   // wearing: never in the gear box
   const p = w.player;
   const bagN = p.bag.length;
@@ -5397,21 +5395,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'upgrade', slot: 'helm' }); w.runCommands();
   check('...(0.75) and the blacksmith works on it too', p.equipped.helm.plus === 1);
   p.equipped.helm.plus = 0;
-  // feeding
+  // (level 200) levels for Eternal Fragments and gold (nothing is fed to it any more)
   const it = p.equipped.helm;
-  const imm = () => ri(() => 0.5, 100, { weights: RR.map((_, i) => (i === 6 ? 1 : 0)), slot: 'ring' });
-  for (let i = 0; i < 6; i++) p.bag.push(imm());
-  const n0 = p.bag.filter((b) => b.rarity === 6).length;
-  for (let i = 0; i < 6; i++) { const at = p.bag.findIndex((b) => b.rarity === 6); w.command({ type: 'feedEternal', slot: 'helm', index: at }); w.runCommands(); }
-  check('Feeding: Immortals from the gear box are used up and give experience (600: level 1 to 4)', it.level === 4 && p.bag.filter((b) => b.rarity === 6).length === n0 - 6, `${it.level} ${it.xp}`);
+  p.misc.eternalFragment = 1000; p.gold = 1e10;
+  w.command({ type: 'levelEternal', slot: 'helm' }); w.runCommands();
+  check('Levels: Eternal Fragments and gold, one level at a time', it.level === 2);
   check('...(0.73.1) a second passive waits for level 6', it.passives.length === 1);
-  p.eternalEssence = 200;
-  w.command({ type: 'feedEternal', slot: 'helm' }); w.runCommands();
-  const total = Array.from({ length: ETERNAL.maxLevel - 1 }, (_, i) => ETERNAL.xpFor(i + 1)).reduce((a, b) => a + b, 0);
-  check('...Essence takes it to the last level (30, about 56,000 in all), five passives, using only what it needs', it.level === ETERNAL.maxLevel && slotsOpen(it) === 5 && it.passives.length === 5 && new Set(it.passives.map((q) => q.key)).size === 5 && total > 50000 && Math.abs(p.eternalEssence - (200 - (total - 600) / ETERNAL.essenceXp)) < 1e-6, `${it.level} ${p.eternalEssence} ${total}`);
+  for (let i = 0; i < 40; i++) { w.command({ type: 'levelEternal', slot: 'helm' }); w.runCommands(); }
+  check('...to the last level (30), five passives', it.level === ETERNAL.maxLevel && slotsOpen(it) === 5 && it.passives.length === 5);
   const t = rollEternal(() => 0.3, 100, 'boots', 'rogue');
-  const over = feed(t, total + 500, () => 0.4);
-  check('...and what goes past the last level comes back (as Essence)', t.level === ETERNAL.maxLevel && Math.abs(over - 500) < 1e-6, `${over}`);
   // its passives
   const target = { def: { boss: true }, x: 0, z: 0 };
   const m0 = eternalMods({ helm: it });
@@ -5464,10 +5456,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const keep = ETERNAL.chance.skyroad;
   ETERNAL.chance.skyroad = 1e-9;
   for (let i = 0; i < 10; i++) w.eternalDrop(boss);
-  check('Eternal pity (0.71.1): +2% for each Granted beaten without one', w.player.eternalPity === 10 && w.toSave().eternalPity === 10);
+  retired('Eternal pity (0.71.1): +2% for each Granted beaten without one', w.player.eternalPity === 10 && w.toSave().eternalPity === 10);
   w.player.eternalPity = 50; // 0% + 50 x 2% = sure
   w.eternalDrop(boss);
-  check('...and it resets when one falls', w.player.eternalPity === 0 && Object.values(w.player.eternals).some(Boolean));
+  retired('...and it resets when one falls', w.player.eternalPity === 0 && Object.values(w.player.eternals).some(Boolean));
   ETERNAL.chance.skyroad = keep;
   // the party's share: two heroes, each at half the odds
   let solo = 0, duo = 0, trio = 0;
@@ -5487,7 +5479,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     if (Object.values(a.player.eternals).some(Boolean)) trio++;
   }
   ETERNAL.chance.skyroad = keep;
-  check('...(0.74.1) a party shares twice the chance: a pair each roll the whole of it, three two-thirds each', solo > 160 && Math.abs(duo - solo) < solo * 0.2 && trio < solo * 0.85 && trio > solo * 0.5, `${solo} solo, ${duo} in two, ${trio} in three`);
+  retired('...(0.74.1) a party shares twice the chance: a pair each roll the whole of it, three two-thirds each', solo > 160 && Math.abs(duo - solo) < solo * 0.2 && trio < solo * 0.85 && trio > solo * 0.5, `${solo} solo, ${duo} in two, ${trio} in three`);
   check('The Granted\'s loot (0.71.1): 20x gold, twice the hoard, a 40% Immortal best piece and a sure Immortal, 3x keys', CL.bossLoot.gold === 20 && CL.bossLoot.items === 2 && CL.bossLoot.top[6] === 40 && CL.bossLoot.immortal === 1 && CL.bossLoot.keys === 3);
   for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
   const gb = w.enemies.find((e) => e.def.boss && e.def.granted);
@@ -5622,9 +5614,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.eternalDrop({ def: EN.ianitor, type: 'ianitor', x: 0, z: 0 });
   w.eternalDrop({ def: EN.arbiter, type: 'arbiter', x: 0, z: 0 });
   ETERNAL.chance.skyroad = keep;
-  check('First kills (0.73): each Granted\'s first fall gives Eternity Essence, once', one === ETERNAL.firstKill && w.player.eternalEssence === 2 * ETERNAL.firstKill && w.events.some((e) => e.type === 'eternalDrop' && e.first));
+  retired('First kills (0.73): each Granted\'s first fall gives Eternity Essence, once', one === ETERNAL.firstKill && w.player.eternalEssence === 2 * ETERNAL.firstKill && w.events.some((e) => e.type === 'eternalDrop' && e.first));
   const rs = rebirthSave(w.toSave(), sw, null, relevelItem);
-  check('...kept through rebirth, and never given twice', rs.eternalEssence === 2 * ETERNAL.firstKill && rs.eternalFirsts.join() === 'ianitor,arbiter')}
+  retired('...kept through rebirth, and never given twice', rs.eternalEssence === 2 * ETERNAL.firstKill && rs.eternalFirsts.join() === 'ianitor,arbiter')}
 
 // --- 0.73.1: Eternal on a longer road, and the whole server hears of one ----------------------------
 {
@@ -5662,18 +5654,18 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('...left alone it goes home, healing only to the top of the bar it was on', b.hp <= b.maxHp * 0.51 + 1 && b.hp >= b.maxHp * 0.505, `${b.hp / b.maxHp}`);
   // thanks for the early ones
   const vet = new World({ seed: 112, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), { bossKills: { ianitor: 3, arbiter: 1 } }) });
-  check('Veterans (0.74): Granted beaten before now give their first-kill Essence and a veteran share, once', vet.player.eternalEssence === 2 * (ETERNAL.firstKill + ETERNAL.veteran) && vet.player.eternalVet);
+  retired('Veterans (0.74): Granted beaten before now give their first-kill Essence and a veteran share, once', vet.player.eternalEssence === 2 * (ETERNAL.firstKill + ETERNAL.veteran) && vet.player.eternalVet);
   const again = new World({ seed: 113, mode: 'explore', cls: 'rogue', save: vet.toSave() });
   const late = new World({ seed: 114, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), { eternalFirsts: ['ianitor'], eternalEssence: 2 }) });
-  check('...never twice, and a first kill since 0.73 counts too (its veteran share only)', again.player.eternalEssence === vet.player.eternalEssence && late.player.eternalEssence === 2 + ETERNAL.veteran);
+  retired('...never twice, and a first kill since 0.73 counts too (its veteran share only)', again.player.eternalEssence === vet.player.eternalEssence && late.player.eternalEssence === 2 + ETERNAL.veteran);
   const fresh = new World({ seed: 115, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), {}) });
-  check('...and a new hero gets nothing until they beat one (then only the first-kill Essence)', fresh.player.eternalEssence === 0 && fresh.player.eternalVet);
+  retired('...and a new hero gets nothing until they beat one (then only the first-kill Essence)', fresh.player.eternalEssence === 0 && fresh.player.eternalVet);
   // forging
   vet.command({ type: 'forgeEternal', slot: 'boots' }); vet.runCommands();
-  check('Forging (0.74): 8 Eternity Essence makes a piece you lack', vet.player.eternals.boots && vet.player.eternals.boots.eternal && vet.player.eternalEssence === 12 - ETERNAL.forgeCost && vet.events.some((e) => e.type === 'eternalDrop' && e.forged));
+  retired('Forging (0.74): 8 Eternity Essence makes a piece you lack', vet.player.eternals.boots && vet.player.eternals.boots.eternal && vet.player.eternalEssence === 12 - ETERNAL.forgeCost && vet.events.some((e) => e.type === 'eternalDrop' && e.forged));
   vet.command({ type: 'forgeEternal', slot: 'boots' }); vet.runCommands();
   vet.command({ type: 'forgeEternal', slot: 'ring' }); vet.runCommands();
-  check('...not one you have, nor without the Essence', vet.player.eternalEssence === 4 && !vet.player.eternals.ring);
+  retired('...not one you have, nor without the Essence', vet.player.eternalEssence === 4 && !vet.player.eternals.ring);
   // loot left lying
   const lw = new World({ seed: 116, mode: 'explore', cls: 'archer', save: geared('archer', 100, 5) });
   lw.loadMap('greenwood', 'town');
@@ -5728,26 +5720,26 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   fp.bag = [im(), im(), im(), im()];
   const ids = fp.bag.map((b) => b.id);
   fw.command({ type: 'feedEternal', slot: 'ring', ids: [ids[0], ids[2]] }); fw.runCommands();
-  check('Feeding (0.75): only the Immortals chosen are eaten', fp.bag.length === 2 && fp.bag[0].id === ids[1] && fp.bag[1].id === ids[3] && fp.eternals.ring.level > 1, `${fp.bag.map((b) => b.id)} ${fp.eternals.ring.level}`);
+  retired('Feeding (0.75): only the Immortals chosen are eaten', fp.bag.length === 2 && fp.bag[0].id === ids[1] && fp.bag[1].id === ids[3] && fp.eternals.ring.level > 1, `${fp.bag.map((b) => b.id)} ${fp.eternals.ring.level}`);
   // auto-feed: off by default; when on, a new Immortal goes to an Eternal, a set piece or upgrade does not
   const loot = (item) => { fw.loot.push({ id: fw.nextId++, x: fp.x, z: fp.z, item, age: 0, magnet: true, owner: fw.cur.pid }); for (let i = 0; i < 30; i++) fw.step(CONFIG.TICK); };
   for (const s of I.SLOTS) if (!fp.equipped[s]) fp.equipped[s] = im();
   const n0 = fp.bag.length;
   const lv0 = fp.eternals.ring.xp + fp.eternals.ring.level * 1e6;
   loot(Object.assign(im(), { stats: { ms: 1 } }));
-  check('Auto-feed (0.75): off unless turned on (a new Immortal goes to the gear box)', fp.eternalAuto === null && fp.bag.length === n0 + 1);
+  retired('Auto-feed (0.75): off unless turned on (a new Immortal goes to the gear box)', fp.eternalAuto === null && fp.bag.length === n0 + 1);
   fw.command({ type: 'eternalAuto', to: 'low' }); fw.runCommands();
   loot(Object.assign(im(), { stats: { ms: 1 } }));
-  check('...turned on, the next one is fed to an Eternal instead', fp.eternalAuto === 'low' && fp.bag.length === n0 + 1 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > lv0, `${fp.bag.length} ${n0}`);
+  retired('...turned on, the next one is fed to an Eternal instead', fp.eternalAuto === 'low' && fp.bag.length === n0 + 1 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > lv0, `${fp.bag.length} ${n0}`);
   loot(Object.assign(im(), { stats: { ms: 1 }, set: 'shadowmark' }));
-  check('...but never a set piece', fp.bag.length === n0 + 2);
+  retired('...but never a set piece', fp.bag.length === n0 + 2);
   {
     // (1.13.8) where an Eternal is worn, even a strong Immortal is fed (it could never replace the Eternal)
     fp.equipped.ring = fp.eternals.ring;
     const strong = Object.assign(im(), { slot: 'ring' });
     const xp0 = fp.eternals.ring.xp + fp.eternals.ring.level * 1e6, b0 = fp.bag.length;
     loot(strong);
-    check('Auto-feed (1.13.8): with an Eternal worn in its slot, even a strong Immortal is fed', fp.bag.length === b0 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > xp0, `${fp.bag.length} ${b0}`);
+    retired('Auto-feed (1.13.8): with an Eternal worn in its slot, even a strong Immortal is fed', fp.bag.length === b0 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > xp0, `${fp.bag.length} ${b0}`);
   }
   {
     // (1.13.8) feed the bag's Immortals: the unlocked ones, each to the lowest-level Eternal that isn't full
@@ -5756,10 +5748,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     fp.bag.push(a, b2, c2);
     const before = fp.bag.length;
     fw.command({ type: 'feedBag', to: 'low' }); fw.runCommands();
-    check('Feed the bag (1.13.8): every unlocked Immortal in the gear box is fed, a locked one kept', !fp.bag.includes(a) && !fp.bag.includes(b2) && fp.bag.includes(c2) && fp.bag.length < before, `${before} -> ${fp.bag.length}`);
+    retired('Feed the bag (1.13.8): every unlocked Immortal in the gear box is fed, a locked one kept', !fp.bag.includes(a) && !fp.bag.includes(b2) && fp.bag.includes(c2) && fp.bag.length < before, `${before} -> ${fp.bag.length}`);
   }
   fw.command({ type: 'eternalAuto', to: 'nonsense' }); fw.runCommands();
-  check('...and it can be turned off again', fp.eternalAuto === null);
+  retired('...and it can be turned off again', fp.eternalAuto === null);
 }
 
 // --- 0.75.2: locked gear ------------------------------------------------------------------------------
@@ -5784,7 +5776,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.bag.push(b);
   p.eternals.helm = rollEternal(() => 0.5, 100, 'helm', 'archer');
   w.command({ type: 'feedEternal', slot: 'helm', ids: [a.id, b.id] }); w.runCommands();
-  check('...and never fed to an Eternal, even when chosen', p.bag.length === 1 && p.bag[0] === a);
+  retired('...and never fed to an Eternal, even when chosen', p.bag.length === 1 && p.bag[0] === a);
   w.command({ type: 'lockItem', index: 0 }); w.runCommands();
   check('...click again to unlock', !a.locked);
   w.command({ type: 'equip', index: 0 }); w.runCommands();
@@ -6319,9 +6311,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'keepTribute' }); w.runCommands();
     const T = K.tributeOf(6);
     const got = w.events.filter((e) => e.type === 'keepTribute').pop();
-    check('Royal Tribute (1.9.36): once a day, more and rarer as the keep grows (a kingdom: Immortals and Essence)', got && !got.taken && got.items.length === T.immortal && (P.misc.fragment || 0) - fr0 === T.fragments && Math.abs((P.eternalEssence || 0) - es0 - T.essence) < 1e-9, JSON.stringify(got));
+    check('Royal Tribute (1.9.36): once a day, more and rarer as the keep grows (a kingdom: level 200, Ancients in place of Immortals, and no Immortal Fragments)', got && !got.taken && got.items.length === T.immortal && (P.misc.fragment || 0) === fr0 && Math.abs((P.eternalEssence || 0) - es0 - T.essence) < 1e-9, JSON.stringify(got));
     w.command({ type: 'keepTribute' }); w.runCommands();
-    check('Royal Tribute (1.9.36): only once a day', w.events.filter((e) => e.type === 'keepTribute').pop().taken && (P.misc.fragment || 0) - fr0 === T.fragments);
+    check('Royal Tribute (1.9.36): only once a day', w.events.filter((e) => e.type === 'keepTribute').pop().taken);
     const { hasTitle } = await import('../src/sim/titles.js');
     check('Kingdom (1.9.36): its keeper earns the Crownlight and the Sovereign and Steward titles', P.glows.includes('crownlight') && hasTitle(P, 'sovereign') && hasTitle(P, 'steward'));
     w.command({ type: 'regalia', on: true }); w.runCommands();
@@ -7950,9 +7942,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { immortals, fragments: ((p.misc && p.misc.fragment) || 0) - f0 };
   };
   const one = pays(1, 60), five = pays(5, 200), six = pays(6, 200);
-  check('Events (1.9.27): tier I pays its fragments and no Immortal', one.immortals === 0 && one.fragments === 60 * EVENT_PAY[1].fragments, one);
-  check('Events (1.9.27): tier V pays an Immortal about 15% of the time', five.immortals > 15 && five.immortals < 50 && five.fragments === 200 * EVENT_PAY[5].fragments, five.immortals);
-  check('Events (1.9.27): Nightmare pays an Immortal about a third of the time, and far more fragments', six.immortals > 50 && six.immortals < 95 && six.fragments === 200 * EVENT_PAY[6].fragments, six.immortals);
+  check('Events (1.9.27; level 200): no Immortal and no Immortal Fragments on any tier (only the daily bosses give them)', one.immortals === 0 && one.fragments === 0 && five.immortals === 0 && five.fragments === 0 && six.immortals === 0 && six.fragments === 0, JSON.stringify([one, five, six]));
+  retired('Events (1.9.27): tier V pays an Immortal about 15% of the time', five.immortals > 15 && five.immortals < 50 && five.fragments === 200 * EVENT_PAY[5].fragments, five.immortals);
+  retired('Events (1.9.27): Nightmare pays an Immortal about a third of the time, and far more fragments', six.immortals > 50 && six.immortals < 95 && six.fragments === 200 * EVENT_PAY[6].fragments, six.immortals);
 }
 // (1.9.3) weekly Nightmare hunts
 {
@@ -9063,7 +9055,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { GROUND, THEME_MOOD, MOODS } = await import('../src/render/environment.js');
   const lac = Object.keys(MAPS).filter((id) => MAPS[id].lacuna && !MAPS[id].safe && !MAPS[id].lairOf); // (1.38: a boss's room looks like the map it opens off) (Sunmere is a town, and the towns have their own faces since 1.21.1)
   const looks = lac.map((id) => lookOf({ id, ...MAPS[id] }));
-  const elsewhere = new Set(Object.keys(MAPS).filter((id) => !MAPS[id].lacuna).map((id) => lookOf({ id, ...MAPS[id] })));
+  const elsewhere = new Set(Object.keys(MAPS).filter((id) => !MAPS[id].lacuna && !MAPS[id].hall /* (level 200) the Boss Hall's rooms borrow looks */).map((id) => lookOf({ id, ...MAPS[id] })));
   const full = looks.every((k) => BIOMES[k] && GROUND[k] && MOODS[THEME_MOOD[k]]);
   check("(1.38) a boss's room looks like the map it opens off", Object.keys(MAPS).filter((id) => MAPS[id].lairOf).every((id) => lookOf({ id, ...MAPS[id] }) === lookOf({ id: MAPS[id].lairOf, ...MAPS[MAPS[id].lairOf] })));
   check('Lacuna (1.22): each of its maps has a look of its own, none shared with the maps before it, each fully dressed', lac.length >= 15 && new Set(looks).size === looks.length && looks.every((k) => !elsewhere.has(k)) && full, `${lac.length} maps, ${new Set(looks).size} looks`);

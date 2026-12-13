@@ -576,7 +576,8 @@ export function setCounts(equipped) {
 // --- Misc items (0.32): stackable things kept in the pouch, not the bag -------------
 export const MISC = {
   glass: { name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent, to spend again (on the Wishborne panel, T).', color: '#c9a6ff' },
-  fragment: { name: 'Immortal Fragment', desc: 'Gather enough and craft an Immortal of your choice of slot (gear screen, from level 70).', color: '#ffd24a' },
+  fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Gather 250 and craft an Immortal of your choice of slot (gear screen, from level 70).', color: '#ffd24a' },
+  eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Forge an Eternal piece (20) and raise its level (the Eternal tab).', color: '#ff3d4f' }, // (level 200)
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)

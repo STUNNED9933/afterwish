@@ -682,7 +682,8 @@ export class Inventory {
     const owned = SLOTS.filter((s) => world.eternalAt && world.eternalAt(s));
     // (0.74) shown from level 100 (when Caelum is in reach), so it can be found before the first piece;
     // (0.74.1) in its own tab
-    const shown = !world.trial && (owned.length || p.eternalEssence > 0 || p.level >= 100);
+    const frags = (p.misc && p.misc.eternalFragment) || 0; // (level 200) Eternal Fragments, from the weekly bosses
+    const shown = !world.trial && (owned.length || frags > 0 || p.level >= 100);
     const heroesShown = !world.trial && !!p.keep; // (0.82) the Armory, once the keep is founded
     const loomShown = !world.trial && !!(p.loom && p.loom.open); // (1.10) the Loom, once Act II opens it
     if ((!shown && this.tab === 'eternal') || (!heroesShown && this.tab === 'heroes') || (!loomShown && this.tab === 'loom')) this.tab = 'gear';
@@ -724,7 +725,7 @@ export class Inventory {
     $('tab-heroes').setAttribute('aria-selected', this.tab === 'heroes' ? 'true' : 'false');
     if (heroesShown && this.tab === 'heroes') renderArmory($('armory'), world, this.armoryUi, this.send, this.tooltip, () => this.render(world));
     $('tab-eternal').classList.toggle('hidden', !shown);
-    $('tab-eternal').classList.toggle('glow', shown && (p.eternalEssence || 0) >= ETERNAL.forgeCost && owned.length < 5);
+    $('tab-eternal').classList.toggle('glow', shown && frags >= ETERNAL.forgeFrags && owned.length < 5);
     for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal']]) {
       $(id).classList.toggle('on', this.tab === tab);
       $(id).setAttribute('aria-selected', this.tab === tab ? 'true' : 'false');
@@ -733,25 +734,11 @@ export class Inventory {
     $('inv-eternal-body').classList.toggle('hidden', this.tab !== 'eternal');
     this.settleTabStrip(); // (1.12.7)
     if (!shown) return;
-    $('eternal-ess').innerHTML = `${owned.length} of 5 &middot; <b>${(p.eternalEssence || 0).toFixed(1)}</b> Eternity Essence &middot; ${owned.length ? 'feed it, or forge a piece you lack' : 'from the Granted, in Caelum: forge a piece with it, or keep it to feed one'}`;
+    $('eternal-ess').innerHTML = `${owned.length} of 5 &middot; <b>${frags.toLocaleString()}</b> Eternal Fragment${frags === 1 ? '' : 's'} &middot; from the weekly bosses (the Boss Hall): forge a piece (${ETERNAL.forgeFrags}), then raise its level with fragments and gold`;
     const root = $('eternal');
     root.innerHTML = '';
     const immortals = p.bag.map((it, i) => [it, i]).filter(([it]) => it && it.rarity === 6);
     if (owned.length) {
-      // (0.75) Auto-feed: off unless chosen. New Immortals (not set pieces, Heirlooms or upgrades) go to an Eternal.
-      const auto = document.createElement('label');
-      auto.className = 'et-auto setting-desc';
-      const opts = [[null, 'Off'], ['low', 'The lowest-level piece (spreads them evenly)'], ...SLOTS.filter((s) => world.eternalAt(s)).map((s) => [s, SLOT_NAMES[s]])];
-      auto.innerHTML = `Auto-feed new Immortals to <select>${opts.map(([v, l]) => `<option value="${v || ''}"${(p.eternalAuto || null) === v ? ' selected' : ''}>${l}</option>`).join('')}</select> <small>(every new Immortal you pick up, except set pieces, Heirlooms, and an upgrade for a slot where you don't wear an Eternal; the ones already in your gear box are never touched, and <i>Never scrap</i> doesn't stop it)</small>`;
-      auto.querySelector('select').addEventListener('change', (e) => { p.eternalAuto = e.target.value || null; this.send({ type: 'eternalAuto', to: e.target.value || null }); }); // (1.13.8) shown at once: online the server's answer came a moment later, and the window showed the old choice
-      root.appendChild(auto);
-      // (1.13.8) and the Immortals already in the bag: fed on the same choice (to the lowest-level piece if it's Off)
-      const bagImm = p.bag.filter((it) => it && it.rarity === 6 && !it.locked && !it.eternal).length;
-      const fb = document.createElement('div');
-      fb.className = 'et-auto setting-desc';
-      fb.innerHTML = `<button type="button" class="${bagImm ? 'primary' : 'ghost'} tiny" id="et-feedbag"${bagImm ? '' : ' disabled'}>Feed my ${bagImm} Immortal${bagImm === 1 ? '' : 's'}</button> <small>the unlocked ones in your gear box, to ${p.eternalAuto && p.eternalAuto !== 'low' ? `your ${SLOT_NAMES[p.eternalAuto]} first, then ` : ''}the lowest-level Eternal each time (spread evenly)</small>`;
-      fb.querySelector('button').addEventListener('click', () => this.send({ type: 'feedBag', to: p.eternalAuto || 'low', n: bagImm }));
-      root.appendChild(fb);
       // (0.76) the Eternal form: with all five pieces worn the hero ascends (others see it too)
       const full = SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
       const form = document.createElement('label');
@@ -775,7 +762,7 @@ export class Inventory {
       const need = it && lv < ETERNAL.maxLevel ? ETERNAL.xpFor(lv) : 0;
       text.innerHTML = it
         ? `<div class="eq-slot">${SLOT_NAMES[slot]} &middot; level ${lv}/${ETERNAL.maxLevel} &middot; ${slotsOpen(it)} passive${slotsOpen(it) > 1 ? 's' : ''}${worn ? ' &middot; worn' : ''}</div><div class="eq-name eternal">${itemName(it)}</div><div class="et-xp"><i style="width:${need ? Math.round(((it.xp || 0) / need) * 100) : 100}%"></i></div><div class="et-passives">${(it.passives || []).map((ps) => `<div><b>${ETERNAL_PASSIVES[ps.key] ? ETERNAL_PASSIVES[ps.key].name : ps.key}</b> ${passiveText(ps, it, true)}</div>`).join('')}${nextSlotAt(it) ? `<div class="et-locked">Another passive at level ${nextSlotAt(it)}.</div>` : ''}</div>`
-        : `<div class="eq-slot">${SLOT_NAMES[slot]}</div><div class="eq-name" style="color:var(--muted)">Not found yet: the Granted, in Caelum, or forge it (${ETERNAL.forgeCost} Essence)</div>`;
+        : `<div class="eq-slot">${SLOT_NAMES[slot]}</div><div class="eq-name" style="color:var(--muted)">Not made yet: forge it from ${ETERNAL.forgeFrags} Eternal Fragments</div>`;
       row.append(cell, text);
       const btns = document.createElement('div');
       btns.className = 'eq-btns';
@@ -789,15 +776,13 @@ export class Inventory {
         b.addEventListener('click', () => (typeof cmd === 'function' ? cmd() : this.send(cmd)));
         btns.appendChild(b);
       };
-      if (!it) add(`Forge · ${ETERNAL.forgeCost}`, `Forge this piece from ${ETERNAL.forgeCost} Eternity Essence (you have ${(p.eternalEssence || 0).toFixed(1)})`, { type: 'forgeEternal', slot }, (p.eternalEssence || 0) < ETERNAL.forgeCost - 1e-9); // (0.74)
+      if (!it) add(`Forge · ${ETERNAL.forgeFrags}`, `Forge this piece from ${ETERNAL.forgeFrags} Eternal Fragments (you have ${frags})`, { type: 'forgeEternal', slot }, frags < ETERNAL.forgeFrags);
       if (it) {
         if (worn) add('Take off', 'Back here; the slot is left empty', { type: 'stowEternal', slot });
         else add('Wear', 'Put it on; what you wear there goes to the gear box', { type: 'wearEternal', slot });
-        const full = xpToMax(it) <= 0;
-        add(this.feedSlot === slot ? 'Close' : 'Feed', full ? 'At its last level' : 'Give it an Immortal from your gear box, or Eternity Essence', () => {
-          this.feedSlot = this.feedSlot === slot ? null : slot;
-          this.render(world);
-        }, full);
+        // (level 200) a level for Eternal Fragments and gold
+        const lvNow = it.level || 1, full = lvNow >= ETERNAL.maxLevel, c = ETERNAL.levelCost(lvNow);
+        add(full ? 'Top level' : `Level up · ${c.frags}`, full ? 'At its last level' : `Level ${lvNow + 1}: ${c.frags} Eternal Fragments and ${c.gold.toLocaleString()} gold (you have ${frags} and ${(p.gold || 0).toLocaleString()})`, { type: 'levelEternal', slot }, full || frags < c.frags || (p.gold || 0) < c.gold);
       }
       row.appendChild(btns);
       root.appendChild(row);

@@ -56,7 +56,9 @@ import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallO
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
-import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js'; // (level 200) STR DEX INT LUK
+import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
+import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
+import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
 import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
@@ -3179,6 +3181,49 @@ function start(hot = {}) {
     for (const b of box.querySelectorAll('[data-bpage]')) b.addEventListener('click', () => { if (net && net.room) net.room.send({ t: 'boardPage', cls, page: Number(b.dataset.bpage) }); });
   }
   /** (1.21) Every rank, what reaches it and what it brings; yours marked. */
+  /**
+   * (level 200) The Boss Hall (sim/bosshall.js): the daily and weekly bosses, what each pays, what is left today and
+   * this week, and a way in (from a town). K, or the button in the Waygate's list.
+   */
+  function showBossHall() {
+    let box = $('boss-hall');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'boss-hall';
+      box.className = 'rank-table-like';
+      box.dataset.esc = '1';
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => {
+        if (e.target === box || e.target.closest('[data-act="close"]')) { box.classList.add('hidden'); return; }
+        const go = e.target.closest('[data-hall]');
+        if (go && !go.disabled) { applyNow({ type: 'bossHall', id: go.dataset.hall, diff: go.dataset.diff }); box.classList.add('hidden'); }
+      });
+    }
+    const p = world.player;
+    const now = Date.now();
+    const rec = hallNow(JSON.parse(JSON.stringify(p.hall || { daily: {}, weekly: {}, beaten: {} })), dayOf(now), hallWeek(now));
+    const inTown = !!(world.map && (world.map.safe || world.inTown()));
+    const untilDay = Math.max(0, (dayOf(now) + 1) * 86400000 - now), untilWeek = Math.max(0, hallWeekEnds(now) - now);
+    const hm = (ms) => `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`;
+    const why = { level: 'Too low a level', normalFirst: 'Beat Normal first', cleared: 'Cleared', town: 'From a town' };
+    const row = (id) => {
+      const B = BOSS_HALL[id], P = PAY[B.kind];
+      const done = (B.kind === 'daily' ? rec.daily : rec.weekly)[id];
+      const btns = DIFF_IDS.map((d) => {
+        const w = hallWhy(rec, id, d, p.level) || (inTown ? null : 'town');
+        return `<button type="button" class="${w ? 'ghost' : 'primary'} tiny" data-hall="${id}" data-diff="${d}"${w ? ` disabled title="${esc(why[w] || '')}"` : ''}>${DIFFS[d].name}</button>`;
+      }).join(' ');
+      const pays = B.kind === 'daily'
+        ? `${Math.round(P.exp * 100)}% of a level's EXP, ${P.fragments} Immortal Fragments, ${Math.round(P.immortal.normal * 100)}% an Immortal (Hard: ${DIFFS.hard.pay}x, ${Math.round(P.immortal.hard * 100)}%)`
+        : `${P.eternal.normal} Eternal Fragments (Hard ${P.eternal.hard}), ${P.fragments} Immortal Fragments, ${Math.round(P.exp * 100)}% of a level's EXP${P.immortal.hard ? `, Hard ${Math.round(P.immortal.hard * 100)}% an Immortal` : ''}`;
+      return `<tr class="${done ? 'past' : ''}"><td><b>${esc(B.name)}</b><br><small>Level ${B.level} · ${esc(B.blurb)}</small></td><td><small>${pays}</small></td><td>${done ? `<i>Cleared on ${DIFFS[done].name}</i>` : btns}</td></tr>`;
+    };
+    box.innerHTML = `<div class="rt-card"><h3>The Boss Hall</h3><p class="setting-desc">Daily bosses can be cleared once a day (resets in ${hm(untilDay)}), weekly ones once a week (resets in ${hm(untilWeek)}), on Normal or Hard. Hard opens once you have beaten Normal. Only daily bosses give Immortals and Immortal Fragments; only weekly ones give Eternal Fragments.${inTown ? '' : ' <b>Go in from a town.</b>'}</p>
+      <table><thead><tr><th>Daily</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'daily').map(row).join('')}</tbody>
+      <thead><tr><th>Weekly</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'weekly').map(row).join('')}</tbody></table>
+      <button type="button" class="ghost" data-act="close">Close</button></div>`;
+    box.classList.remove('hidden');
+  }
   function showRankTable() {
     let box = $('rank-table');
     if (!box) {
@@ -6851,6 +6896,7 @@ function start(hot = {}) {
         <div class="hp-head">With other people</div>
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
         ${row('Enter', 'Chat (online)')}
+        ${row('K', 'The Boss Hall (daily and weekly bosses)')}
         ${row('O', 'Who is playing (online)')}
         <div class="hp-head">Handy</div>
         ${row('M', 'The map: where you are and every map around you')}
@@ -6909,6 +6955,10 @@ function start(hot = {}) {
       e.preventDefault();
       e.stopPropagation();
       openChat();
+    } else if ((e.key === 'k' || e.key === 'K') && !e.repeat && !world.trial) {
+      e.preventDefault(); // (level 200) the Boss Hall
+      e.stopPropagation();
+      if ($('boss-hall') && !$('boss-hall').classList.contains('hidden')) $('boss-hall').classList.add('hidden'); else showBossHall();
     } else if ((e.key === 'o' || e.key === 'O') && !e.repeat) {
       e.preventDefault();
       e.stopPropagation();
@@ -10787,8 +10837,20 @@ function start(hot = {}) {
         sfx.eternal();
         hud.banner(`+${ev.essence} Eternity Essence`, `For the ${ev.beat} Granted you had already beaten at their hardest · forge or feed Eternal gear in the Eternal panel (Tab)`);
         break;
-      case 'eternalShort':
-        hud.feedText(`Forging needs ${ev.need} Eternity Essence.`);
+      case 'eternalShort': // (level 200) Eternal Fragments (and gold, for a level)
+        hud.feedText(ev.frags ? `That needs ${ev.need} Eternal Fragments${ev.gold ? ` and ${ev.gold.toLocaleString()} gold` : ''}: the weekly bosses give them (the Boss Hall).` : `Forging needs ${ev.need} Eternity Essence.`);
+        break;
+      case 'hallRefused': // (level 200) the Boss Hall
+        if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss is for level ${ev.level - 10} and up.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
+        break;
+      case 'hallCleared':
+        if (!ev.ally) {
+          sfx.upgrade();
+          hud.banner(`${ev.name} (${DIFFS[ev.diff] ? DIFFS[ev.diff].name : ''}) cleared`, [`${ev.exp.toLocaleString()} EXP`, `${ev.gold.toLocaleString()} gold`, `${ev.fragments} Immortal Fragments`, ev.eternal ? `${ev.eternal} Eternal Fragments` : '', ev.immortal ? `and ${ev.immortal}!` : ''].filter(Boolean).join(' · '));
+        }
+        break;
+      case 'eternalUp':
+        if (!ev.ally) { sfx.upgrade(); hud.banner(`${ev.name}: level ${ev.level}`, 'Its stats grow, and its passives with it'); if (mode === 'gear') inventory.render(world); }
         break;
       case 'eternalFull':
         hud.feedText('That Eternal is at its last level.');

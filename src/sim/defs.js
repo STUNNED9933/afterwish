@@ -444,8 +444,8 @@ ENEMIES.trove_ice = {
 ENEMIES.wishling.attacks[0].fx = 'gold';
 
 // --- Bosses (0.44): each fights like who they were ---------------------------------------------
-const CHASE_KIT = (o) => CHASE_ATTACKS(o).map((a) => ({ ...a, min: a.name === 'lunge' ? 7 : 8, weight: 0.6, cd: 5 }));
-const BOSS_BASE = (o) => BOSS_ATTACKS(o).filter((a) => a.name !== 'lunge' && a.name !== 'leap').map((a) =>
+export const CHASE_KIT = (o) => CHASE_ATTACKS(o).map((a) => ({ ...a, min: a.name === 'lunge' ? 7 : 8, weight: 0.6, cd: 5 }));
+export const BOSS_BASE = (o) => BOSS_ATTACKS(o).filter((a) => a.name !== 'lunge' && a.name !== 'leap').map((a) =>
   a.name === 'combo1' ? { ...a, weight: 3 } : a.name === 'fan' ? { ...a, min: 6, weight: 0.8, cd: 4 } : a);
 const CALL = (name, more) => ({ name, shape: 'call', trigger: 40, windup: 1.2, recover: 1.0, dmg: 0, parryable: false, lockAt: 0, ...more });
 

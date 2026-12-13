@@ -29,11 +29,31 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
+import { BOSS_HALL, DIFFS, PAY, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js'; // (level 200) the Boss Hall (adds its bosses and rooms)
+/**
+ * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
+ * December 2026: "Maybe we should make immortal gear only dropped by daily bosses rather than letting players farm
+ * unlimited until they are maxed out of immortal". Every other roll that would make one makes an Ancient piece instead
+ * (its slot and level kept); the daily bosses and the forge open the gate while they give.
+ */
+export const IMMORTAL_GATE = { open: false };
+const ANCIENT_ONLY = RARITIES_ONLY(5);
+function RARITIES_ONLY(i) { return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k === i ? 1 : 0)); }
+function rollItem(rng, ilvl, opts = {}) {
+  const it = rollItemRaw(rng, ilvl, opts);
+  if (!it || it.rarity !== 6 || IMMORTAL_GATE.open) return it;
+  return rollItemRaw(rng, ilvl, { ...opts, weights: ANCIENT_ONLY, minRarity: 0, slot: it.slot });
+}
+function rollUnique(rng, ilvl, key, cls) {
+  const it = rollUniqueRaw(rng, ilvl, key, cls);
+  if (!it || IMMORTAL_GATE.open) return it;
+  return rollItemRaw(rng, ilvl, { weights: ANCIENT_ONLY, slot: it.slot, cls });
+}
 /** (level 200) Enemy Defence (enemyDefence). */
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { RARITIES, relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
+import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
@@ -47,6 +67,7 @@ import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
 import { cleanCommand } from './cmdguard.js';
+import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
@@ -173,7 +194,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -878,6 +899,8 @@ export class World {
       ap: cleanAp(save?.ap, save?.level || 1, save?.cls || this.cls, save?.spec || null), // (level 200) STR DEX INT LUK and AP not yet placed (sim/apstats.js)
       apAuto: save?.apAuto !== false, // (level 200) Auto-assign each level (on unless the player turns it off)
       hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
+      hall: cleanHall(save?.hall), // (level 200) the Boss Hall: today's and this week's clears, and what has fallen on which difficulty
+      hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
       job: Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])),
@@ -1017,7 +1040,7 @@ export class World {
     if (p.level >= CONFIG.ENDGAME_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
     if (!p.keepsake && p.quests && p.quests.edric && p.quests.edric.s === 'done') {
       // (0.53) Edric's Colours already earned before the keepsake slot existed: it is yours now too
-      p.keepsake = rollUnique(this.streamRng('keepsake', 1), p.level, 'bluetrim', this.cls);
+      p.keepsake = rollUniqueRaw(this.streamRng('keepsake', 1), p.level, 'bluetrim', this.cls);
       p.keepsake.keepsake = true;
     }
     // (1.94) what is carried in the Use tab; a new hero, and a hero from before there was one, starts with a few potions
@@ -1375,6 +1398,7 @@ export class World {
       hyper: Object.assign({}, p.hyper || {}), // (level 200)
       hyperResets: p.hyperResets || 0,
       ap: Object.assign({}, p.ap), apAuto: p.apAuto, // (level 200)
+      hall: JSON.parse(JSON.stringify(p.hall || {})), // (level 200)
       rebirth: p.rebirth,
       acctRebirths: p.acctRebirths,
       endings: p.endings,
@@ -1474,8 +1498,9 @@ export class World {
       else if (c.type === 'stowEternal') this.stowEternal(c.slot);
       else if (c.type === 'feedEternal') this.feedEternal(c.slot, c.index, c.essence, c.ids);
       else if (c.type === 'eternalAuto') p.eternalAuto = AUTO_FEED.includes(c.to) ? c.to : null; // (0.75)
-      else if (c.type === 'feedBag') this.feedBag(c.to); // (1.13.8)
+      else if (c.type === 'feedBag') { /* (level 200) Eternals are no longer fed */ }
       else if (c.type === 'forgeEternal') this.forgeEternal(c.slot); // (0.74)
+      else if (c.type === 'levelEternal') this.levelEternal(c.slot); // (level 200)
       else if (c.type === 'autoEquip') this.equipUpgrades();
       else if (c.type === 'discard') this.discard(c.index);
       else if (c.type === 'lockItem') this.lockItem(c.index, c.slot); // (0.75.2)
@@ -1859,6 +1884,7 @@ export class World {
         case 'respec':
           this.respec();
           break;
+        case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
           if (MAPS[c.to] && MAPS[c.to].lairOf) break; // (1.38) a boss's room is walked into, through its door: no Waygate goes there
@@ -7219,6 +7245,7 @@ export class World {
 
   bossRewards(e, fall = 1) {
     this.festivalEvent('boss', { e }); // (1.9.4); (1.99) with the boss, for the bar
+    if (e.def.hall && this.map && MAPS[this.map.id] && MAPS[this.map.id].hall === e.def.hall) this.hallCleared(e); // (level 200)
     const p = this.player;
     if (e.nightmare && e.nmWager > 0) {
       // (1.17) a wagered Nightmare boss: Wishglass, more the higher the wager, and now and then a Starseal
@@ -7614,7 +7641,13 @@ export class World {
     };
   }
 
+  /** (level 200) A quest that cannot be done again may still give an Immortal: the gate is open while it pays. */
   claimQuest(id) {
+    const was = IMMORTAL_GATE.open;
+    IMMORTAL_GATE.open = was || this.giftOpen(id);
+    try { return this.claimQuestInner(id); } finally { IMMORTAL_GATE.open = was; }
+  }
+  claimQuestInner(id) {
     const p = this.player;
     const q = QUESTS[id];
     if (!q || this.questState(id) !== 'ready') return;
@@ -11996,7 +12029,7 @@ export class World {
       return;
     }
     p.misc.fragment -= FRAGMENTS.craft;
-    const item = rollItem(this.rng, p.level, { weights: [0, 0, 0, 0, 0, 0, 1], slot, cls: this.cls });
+    const item = rollItemRaw(this.rng, p.level, { weights: [0, 0, 0, 0, 0, 0, 1], slot, cls: this.cls }); // (level 200) the forge makes Immortals (its fragments come only from the daily bosses)
     this.giveItem(item);
     this.emit('crafted', { item });
   }
@@ -12901,7 +12934,13 @@ export class World {
    * level for the weakest slot worn (an empty one first; an Eternal's slot last), Recasting Sand, gold, and at some an
    * Anvil Ward. Its own roll stream, so it moves no other roll.
    */
+  /** (level 200) A level's own gift may still be an Immortal. */
   milestoneGive(level) {
+    const was = IMMORTAL_GATE.open;
+    IMMORTAL_GATE.open = true;
+    try { return this.milestoneGiveInner(level); } finally { IMMORTAL_GATE.open = was; }
+  }
+  milestoneGiveInner(level) {
     const p = this.player, M = MILESTONE_AT[level];
     if (!M || this.trial) return;
     if (!Array.isArray(p.milestones)) p.milestones = milestonesOwed(level - 1).had; // (a hero from before: see lookForwardStep)
@@ -12966,9 +13005,77 @@ export class World {
   }
 
   giveMisc(id, n = 1) {
+    if (id === 'fragment' && !IMMORTAL_GATE.open) return; // (level 200) Immortal Fragments: only from the daily bosses
     const p = this.player;
     p.misc[id] = (p.misc[id] || 0) + n;
     this.emit('miscGot', { id, n, total: p.misc[id] });
+  }
+
+  /** (level 200) Is this a one-off gift (a quest that cannot be done again)? Those may still give an Immortal. */
+  giftOpen(questId) {
+    const Q = QUESTS[questId];
+    return !!Q && !Q.repeat && !Q.daily && !Q.weekly;
+  }
+  /** (level 200) The Boss Hall: go in to a boss, from a town. */
+  enterHall(id, diff) {
+    const p = this.player;
+    if (this.mode !== 'explore' || this.trial || !BOSS_HALL[id] || !DIFFS[diff]) return;
+    if (!this.map || !(this.map.safe || isTown(this.map.id))) return this.emit('hallRefused', { why: 'town', id });
+    const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now()));
+    const why = hallWhy(rec, id, diff, p.level);
+    if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level });
+    p.hallRun = { id, diff, from: this.map.id };
+    this.goMap('bh_' + id, null);
+  }
+  /** (level 200) Each step in a Boss Hall room: its boss at the difficulty of the hero who came in for it. */
+  hallTick() {
+    const id = MAPS[this.map.id].hall;
+    // a hero come in for it and no boss here (it fell to an earlier run): it comes back at once
+    if (this.campDown && !this.enemies.some((e) => !e.dead && e.def.hall === id) && this.heroes.some((x) => x.player && x.player.hallRun && x.player.hallRun.id === id)) {
+      for (const k in this.campDown) if (k.startsWith(this.map.id + ':')) this.campDown[k] = 0;
+      for (const camp of this.camps || []) for (const slot of camp.slots) if (!slot.id && slot.timer > 0.1) slot.timer = 0.1;
+    }
+    for (const e of this.enemies) {
+      if (e.dead || !e.def.hall || e.hallDiff) continue;
+      const h = this.heroes.find((x) => x.player && x.player.hallRun && x.player.hallRun.id === id);
+      if (!h) continue;
+      const D = DIFFS[h.player.hallRun.diff];
+      e.hallDiff = h.player.hallRun.diff;
+      e.maxHp = Math.round(e.maxHp * D.hp); e.hp = e.maxHp;
+      e.dmgMult = (e.dmgMult || 1) * D.dmg;
+    }
+  }
+  /** (level 200) A Boss Hall boss down: each hero who came in for it is paid, and the clear is counted. */
+  hallCleared(e) {
+    const id = MAPS[this.map.id].hall, B = BOSS_HALL[id], P = PAY[B.kind];
+    for (const h of this.heroes) {
+      const hp = h.player;
+      if (!hp || !hp.hallRun || hp.hallRun.id !== id) continue;
+      this.as(h, () => {
+        const p = this.player, diff = hp.hallRun.diff, D = DIFFS[diff];
+        const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now()));
+        if ((B.kind === 'daily' ? rec.daily : rec.weekly)[id]) { p.hallRun = null; return; } // cleared already (a friend's run): nothing twice
+        (B.kind === 'daily' ? rec.daily : rec.weekly)[id] = diff;
+        const beaten = (rec.beaten[id] = rec.beaten[id] || []);
+        if (!beaten.includes(diff)) beaten.push(diff);
+        const exp = Math.round(P.exp * D.pay * expToNext(B.level));
+        const gold = Math.round(P.gold * D.pay * (B.level / 100));
+        const fragments = Math.round(P.fragments * D.pay);
+        const eternal = P.eternal ? P.eternal[diff] : 0;
+        p.gold += gold;
+        IMMORTAL_GATE.open = true;
+        let imm = null;
+        try {
+          this.giveMisc('fragment', fragments);
+          const r = this.streamRng('hall', this.ticks + B.level);
+          if (r() < (P.immortal[diff] || 0)) { imm = rollItemRaw(r, Math.max(1, Math.min(p.level, B.level)), { weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls }); this.giveItem(imm); }
+        } finally { IMMORTAL_GATE.open = false; }
+        if (eternal) this.giveMisc('eternalFragment', eternal);
+        this.gainExp(exp);
+        p.hallRun = null;
+        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, immortal: imm ? imm.name : null, x: e.x, z: e.z });
+      });
+    }
   }
 
   /**
@@ -13362,6 +13469,7 @@ export class World {
    * as much as it can take when not said). What would go past its last level comes back as Essence.
    */
   feedEternal(slot, index, essence, ids) {
+    return; // (level 200) Eternals are no longer fed: levelEternal
     const p = this.player;
     const it = this.eternalAt(slot);
     if (!it) return;
@@ -13433,7 +13541,7 @@ export class World {
 
   /** (0.75.3) A piece coming to the hero: auto-scrapped, auto-fed, or neither (false: it goes to the bag). */
   autoTake(item) {
-    return this.autoScrapNew(item) || this.autoFeed(item);
+    return this.autoScrapNew(item); // (level 200) and nothing is fed to an Eternal any more (levelEternal)
   }
 
   /**
@@ -13528,15 +13636,35 @@ export class World {
   forgeEternal(slot) {
     const p = this.player;
     if (this.trial || !SLOTS.includes(slot) || this.eternalAt(slot)) return;
-    if (p.eternalEssence < ETERNAL.forgeCost - 1e-9) return this.emit('eternalShort', { need: ETERNAL.forgeCost });
-    p.eternalEssence = Math.max(0, p.eternalEssence - ETERNAL.forgeCost);
+    // (level 200) forged from Eternal Fragments (the weekly bosses), not Essence
+    if ((p.misc.eternalFragment || 0) < ETERNAL.forgeFrags) return this.emit('eternalShort', { need: ETERNAL.forgeFrags, frags: true });
+    p.misc.eternalFragment -= ETERNAL.forgeFrags;
     const it = rollEternal(this.streamRng('eternalForge', this.ticks + SLOTS.indexOf(slot) * 31), Math.max(1, Math.round(p.level)), slot, this.cls);
     p.eternals[slot] = it;
     this.emit('eternalDrop', { slot, name: it.name, forged: true, x: p.x, z: p.z });
   }
 
+  /** (level 200) An Eternal piece one level up, for Eternal Fragments and gold (ETERNAL.levelCost). */
+  levelEternal(slot) {
+    const p = this.player;
+    const it = this.eternalAt(slot);
+    if (!it || this.trial) return;
+    const lv = it.level || 1;
+    if (lv >= ETERNAL.maxLevel) return this.emit('eternalFull', { slot });
+    const c = ETERNAL.levelCost(lv);
+    if ((p.misc.eternalFragment || 0) < c.frags || p.gold < c.gold) return this.emit('eternalShort', { need: c.frags, gold: c.gold, frags: true });
+    p.misc.eternalFragment -= c.frags;
+    p.gold -= c.gold;
+    it.level = lv + 1;
+    it.xp = 0;
+    fillSlots(it, this.streamRng('eternalLevel', this.ticks + SLOTS.indexOf(slot) * 17));
+    this.recalcStats();
+    this.emit('eternalUp', { slot, level: it.level, name: it.name, x: p.x, z: p.z });
+  }
+
   /** (0.71) A Granted beaten in Caelum: now and then, an Eternal piece the hero lacks (or Essence once they have all five). */
   eternalDrop(e) {
+    return; // (level 200) no more: Eternal pieces are forged from the weekly bosses' fragments (Ko Ko, 13 December 2026)
     const p = this.player;
     const chance = this.map && ETERNAL.chance[this.map.id];
     if (!chance || !e.def.granted || !e.def.boss || this.trial) return;
@@ -17003,6 +17131,7 @@ inTown() {
   // =========================================================================
   step(dt) {
     this.runCommands();
+    if (this.map && MAPS[this.map.id] && MAPS[this.map.id].hall) this.hallTick(); // (level 200) the Boss Hall: its boss at the difficulty chosen
     // (0.61.2) an enemy's wind-up warning goes with it, however it went (killed mid-charge, despawned)
     if (this.telegraphs.length && this.telegraphs.some((t) => t.foe)) {
       this.telegraphs = this.telegraphs.filter((t) => {

@@ -87,7 +87,7 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   const late = new World({ seed: 9, mode: 'explore', cls: 'mage', save: lateSave('mage') });
   late.loadMap('cradle', 'sanctum'); late.events.length = 0; late.player.struckDry = WISHSTRUCK.pity - 1;
   kill(late, 99);
-  ok(late.loot.some((l) => l.item && l.item.struck && l.item.rarity === 6), 'Wishstruck: from level 70 the piece is an Immortal');
+  ok(late.loot.some((l) => l.item && l.item.struck && l.item.rarity === 5), 'Wishstruck: from level 70 the piece is Ancient (level 200: Immortals come only from the daily bosses)');
   const s = lateSave('warrior'); for (const k in s.equipped) s.equipped[k].plus = 0;
   const a = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: s }); a.player.quests.anvil = { s: 'done', n: 1 }; a.player.gold = a.player.scrap = 1e12;
   let lucky = 0, ups = 0; for (let i = 0; i < 400; i++) { for (const slot of Object.keys(a.player.equipped)) { if ((a.player.equipped[slot].plus || 0) < 10) a.command({ type: 'upgrade', slot }); } /* (1.90) to +10: past it is tempering (test/anvil.test.mjs) */ a.step(TICK); for (const x of a.events) if (x.type === 'upgrade') { ups++; if (x.lucky) lucky++; } a.events.length = 0; }

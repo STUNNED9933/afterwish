@@ -19,6 +19,11 @@ export const ETERNAL = {
   slotsAt: [1, 6, 12, 20, 30], // the levels that open a passive slot (one at level 1)
   statPerLevel: 0.02, // +2% to every stat a level, on top of what it rolled (+58% at 30)
   potencyPerLevel: 0.025, // and +2.5% to its passives (+72.5% at 30)
+  // (level 200) Ko Ko, 13 December 2026: "eternal gear should be leveled differently rather than feeding immortal gear";
+  // he chose Eternal Fragments and gold (MapleStory's Star Force, with nothing lost on a failure: there are none). The
+  // fragments come from the weekly bosses only. A piece to level 30 takes about 100; a full set about 600.
+  forgeFrags: 20,
+  levelCost: (level) => ({ frags: 1 + Math.floor(level / 5), gold: 40000 * level }),
   copyShare: 0.25, // (level 200) the same passive on a second piece adds this share of its own (the strongest counts in full)
   /** Experience from one level to the next: 54 at 1, 750 at 10, 4,520 at 29. */
   xpFor: (level) => 50 * level + 4 * level * level,

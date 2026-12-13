@@ -268,10 +268,10 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   for (let i = 0; i < 30 && w.offer; i++) { sv.message(k, { t: 'cmd', cmd: { type: 'augment', id: w.offer.choices[0] } }); sv.tick(); }
   check('Ring online: after the boss the Ring waits', w.wave.cleared === 5 && w.ring.hold && w.ring.pot > 0);
   const want = Math.floor(w.ring.pot);
-  check('Ring online (0.65): each wave paid out as it fell', (heroP().misc.fragment || 0) === want, `${heroP().misc.fragment} of ${want}`);
+  check('Ring online (0.65): each wave paid out as it fell (level 200: but no Immortal Fragments)', (heroP().misc.fragment || 0) === 0, `${heroP().misc.fragment} of ${want}`);
   sv.message(k, { t: 'cmd', cmd: { type: 'ringLeave' } });
   for (let i = 0; i < 4; i++) sv.tick();
-  check('Ring online: take them home, and you are back in Haven with them', pl().copy.world.mode === 'explore' && pl().copy.world.map.id === 'town' && (heroP().misc.fragment || 0) === want, `${heroP().misc.fragment} (${want})`);
+  check('Ring online: take them home, and you are back in Haven with them', pl().copy.world.mode === 'explore' && pl().copy.world.map.id === 'town' && (heroP().misc.fragment || 0) === 0, `${heroP().misc.fragment} (${want})`);
   // and falling: home after a moment, with what was safe
   sv.message(k, { t: 'cmd', cmd: { type: 'enterRing', startWave: 1, focus: { kind: 'gold' } } });
   for (let i = 0; i < 4; i++) sv.tick();
@@ -338,10 +338,10 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const f0 = heroP().misc.fragment || 0, t0 = heroP().tickets;
   await sv.weekly(sv.players.get(pid), tok);
   const said = box.get(k).find((m) => m.t === 'weekly');
-  check('Weekly Echo online: each week taken part in is rewarded (Fragments, Wishdust, shards)', said && said.weeks === 2 && heroP().misc.fragment === f0 + 50 && heroP().tickets === t0 + 4, JSON.stringify(said));
+  check('Weekly Echo online: each week taken part in is rewarded (Wishdust, shards; level 200: no Immortal Fragments)', said && said.weeks === 2 && (heroP().misc.fragment || 0) === f0 && heroP().tickets === t0 + 4, JSON.stringify(said));
   check("...a Champion gets the Echo Champion glow, and the title shows by the name", heroP().glows.includes('echoed') && sv.players.get(pid).title === 'Weekly Echo Champion');
   await sv.weekly(sv.players.get(pid), tok);
-  check('...and only once a week per account', heroP().misc.fragment === f0 + 50 && [...box.get(k)].reverse().find((m) => m.t === 'weekly').weeks === 0);
+  check('...and only once a week per account', (heroP().misc.fragment || 0) === f0 && [...box.get(k)].reverse().find((m) => m.t === 'weekly').weeks === 0);
   sv.tick();
   check('the roster shows the title', [...box.get(k)].reverse().find((m) => m.t === 'roster').players.some((x) => x.title === 'Weekly Echo Champion'));
   check('a board name stays with the account that linked it first', !store.linkBoard(other.id, '0123456789abcdef') && store.linkBoard(acct.id, '0123456789abcdef'));

@@ -4236,3 +4236,19 @@ body.no-weapon #skill-grid > .slot:not(.parry), body.no-weapon #abilities > .slo
 .ap-row i { font-style: normal; font-size: 11px; color: var(--muted); }
 .ap-row.ap-main span:first-child { color: #ffd24a; }
 .ap-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+/* (level 200) the Boss Hall: as the rank table */
+#boss-hall { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 12, 0.6); }
+#boss-hall.hidden { display: none; }
+#boss-hall .rt-card { width: min(640px, 94vw); max-height: 88vh; overflow: auto; padding: 16px 18px; border-radius: 12px; background: rgba(12, 15, 26, 0.97); border: 1px solid #3a4a66; color: #e8eef8; }
+#boss-hall h3 { margin: 0 0 6px; }
+#boss-hall table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 13px; }
+#boss-hall th, #boss-hall td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+#boss-hall .rt-group th { padding-top: 12px; font: 700 11px system-ui; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted, #9aa4b8); }
+#boss-hall .rt-at { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#boss-hall tr.me td { background: rgba(255, 220, 140, 0.08); }
+#boss-hall tr.me i { font-style: normal; color: #ffe08a; font-weight: 700; }
+#boss-hall tr.past td { opacity: 0.6; }
+#boss-hall .rt-card { width: min(880px, 96vw); }
+#boss-hall td { vertical-align: top; padding: 6px 8px; }
+#boss-hall tr.past { opacity: 0.6; }

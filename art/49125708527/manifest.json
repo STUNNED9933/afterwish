@@ -1,0 +1,14 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-13T15:08:08.822Z",
+ "jobs": [
+  {
+   "id": "ic_hs_ied",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "7f204b84-9bfa-40b8-af43-a7051dbf0d53",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

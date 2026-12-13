@@ -62,7 +62,7 @@ import { Vfx, F as VF } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
-import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE } from './terrain.js'; // (1.8) hills, drawn only
+import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE, anchorLift } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 // (1.53) The game's own effect shaders (a warning on the ground, an arc, a shockwave, a trail) are compiled once a
 // session. three frees a custom shader when the last material using it is disposed, and compiles it again for the
@@ -2717,11 +2717,11 @@ export class Renderer {
     if (ev.gone) return;
     const y = heightAt(ev.x, ev.z);
     const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xcfdcff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
-    ring.position.set(ev.x, y + 0.08, ev.z); ring.scale.setScalar(0.9); this.scene.add(ring);
+    ring.position.set(ev.x, 0.08, ev.z); ring.scale.setScalar(0.9); this.scene.add(ring); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
     let v = null;
     if (mine && world) {
       v = this.makeGhost(world.cls, this.heroLook || world.cls, new THREE.MeshBasicMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0.42, depthWrite: false }));
-      v.group.position.set(ev.x, y, ev.z); v.group.rotation.y = Math.PI / 2 - (ev.facing || 0);
+      v.group.position.set(ev.x, 0, ev.z); v.group.rotation.y = Math.PI / 2 - (ev.facing || 0); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
       this.scene.add(v.group);
     }
     this.images.set(key, { v, ring, x: ev.x, z: ev.z, t: 0, secs: ev.secs || 5 });
@@ -2731,7 +2731,7 @@ export class Renderer {
     const C = this.caskViews.get(ev.id);
     if (ev.k === 'plant') {
       const g = new THREE.Group(), y = heightAt(ev.x, ev.z);
-      g.position.set(ev.x, y, ev.z); this.scene.add(g);
+      g.position.set(ev.x, 0, ev.z); this.scene.add(g); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
       const V = { g, t: 0, secs: ev.secs || 9, x: ev.x, z: ev.z, y, spark: 0 };
       this.caskViews.set(ev.id, V);
       loadProps().then((meshes) => { // the town's own barrel (KayKit, CC0: ASSETS.md), a little smaller
@@ -2907,7 +2907,7 @@ export class Renderer {
     const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
     const spot = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false }));
     const shade = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
-    g.add(spot, ring, shade); g.position.set(ev.x, heightAt(ev.x, ev.z) + 0.1, ev.z);
+    g.add(spot, ring, shade); g.position.set(ev.x, 0.1, ev.z); // (1.103.1) above the land: the ground's shader lifts it (the land's height was added twice: it hung in the air on a hill)
     this.scene.add(g);
     this.omen = { g, ring, spot, shade, t: 0, secs: ev.secs || 6, x: ev.x, z: ev.z, color, ember: 0 };
   }
@@ -3678,7 +3678,7 @@ export class Renderer {
     }
     A.t += dt;
     const breath = 0.5 + 0.5 * Math.sin(A.t * 2.2);
-    A.g.position.set(x, heightAt(x, z) + 0.07, z);
+    A.g.position.set(x, 0.07, z); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
     A.ring.scale.setScalar(1 + breath * 0.08);
     A.ring.material.opacity = 0.5 + breath * 0.3;
     A.disc.material.opacity = 0.07 + breath * 0.07;
@@ -4075,9 +4075,9 @@ export class Renderer {
       const fly = (walk ? 0 : C.look.hover != null ? C.look.hover : 1.4) * (guard ? 0.7 : 1); // (1.20) the spirit fox floats low; (1.83) lower, on guard
       if (!v) {
         const pet = buildPet(C.look);
-        pet.group.position.set(tx, fly + heightAt(tx, tz), tz);
+        pet.group.position.set(tx, fly, tz); // (1.103.1) above the land: the ground's shader lifts it (see below)
         this.scene.add(pet.group);
-        v = { id: s.id, pet, phase: this.petViews.size * 1.7 };
+        v = { id: s.id, pet, phase: this.petViews.size * 1.7, liftAt: { value: new THREE.Vector2(tx, tz) }, liftN: 0 };
         this.petViews.set(s.key, v);
       }
       if (v.pet.group.parent !== this.scene) this.scene.add(v.pet.group); // (a new map's scene)
@@ -4088,7 +4088,15 @@ export class Renderer {
       const ox = p.x, oz = p.z;
       p.x += (tx - p.x) * k;
       p.z += (tz - p.z) * k;
-      p.y += (fly + heightAt(p.x, p.z) - p.y) * (walk ? 1 : k);
+      // (1.103.1) Ko Ko: "rabbit is still floating". The land's height was added here AND by the ground's shader, which
+      // lifts every model by the land under it (render/terrain.js): on any hill the Wishkin stood that hill's height in
+      // the air, its shadow far off (flat Haven hid it). Its height here is now above the land only, as a hero's is. It
+      // rides as one piece (anchorLift, at its feet), and what the shader does not lift (its glows: sprites) is lifted here.
+      const land = heightAt(p.x, p.z);
+      p.y += (fly - p.y) * (walk ? 1 : k);
+      v.liftAt.value.set(p.x, p.z);
+      if (v.liftN++ % 20 === 0 || v.liftN < 4) anchorLift(v.pet.group, v.liftAt); // (its model comes later than its stand-in)
+      v.pet.group.traverse((o) => { if (!o.isSprite) return; if (o.userData.y0 == null) o.userData.y0 = o.position.y; o.position.y = o.userData.y0 + land; });
       // it looks where it is going, and where the hero looks when still
       const mv = Math.hypot(p.x - ox, p.z - oz);
       const look = this.petLook && this.petLook.get(s.key);
@@ -4104,7 +4112,7 @@ export class Renderer {
         v.labelText = label; v.labelKin = !!s.kindred;
         if (label) { v.label = this.petNameSprite(label, s.kindred); this.scene.add(v.label); }
       }
-      const top = p.y + (C.look.model ? (walk ? 0.3 : 0.1) + C.look.model.height : walk ? 1.05 : 0.75); // (1.20) over a model's head
+      const top = p.y + land + (C.look.model ? (walk ? 0.3 : 0.1) + C.look.model.height : walk ? 1.05 : 0.75); // (1.20) over a model's head ((1.103.1) its name and badge are sprites: the land is added for them)
       if (v.label) { if (v.label.parent !== this.scene) this.scene.add(v.label); v.label.position.set(p.x, top + 0.05, p.z); }
       if (s.kindred && !v.halo) {
         v.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: 0xffe2a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -5589,7 +5597,7 @@ export class Renderer {
     const mine = carried && (C.carried === (world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0));
     const at = mine && this.hero ? this.hero.group.position : { x: C.x, z: C.z };
     const base = heightAt(at.x, at.z);
-    g.position.set(at.x, base + (carried ? 2.9 + Math.sin(this.chestT * 4) * 0.08 : 0), at.z);
+    g.position.set(at.x, carried ? 2.9 + Math.sin(this.chestT * 4) * 0.08 : 0, at.z); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
     g.scale.setScalar(carried ? 0.6 : 1);
     g.rotation.y += dt * (carried ? 2 : 0.4);
     U.beam.visible = !carried;
@@ -7338,7 +7346,7 @@ export class Renderer {
           s.t += dt;
           const k = Math.min(1, s.t / s.dur);
           const x = s.x + (s.tx - s.x) * k, z = s.z + (s.tz - s.z) * k;
-          s.ball.position.set(x, 1.4 + Math.sin(k * Math.PI) * 1.6 + heightAt(x, z) - 0.3 * k, z);
+          s.ball.position.set(x, 1.4 + Math.sin(k * Math.PI) * 1.6 - 0.3 * k, z); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
           if (k >= 1) {
             s.done = true;
             this.scene.remove(s.ball);
@@ -7956,7 +7964,7 @@ export class Renderer {
         group.add(ring);
         const body = new THREE.Group(); // swayed and kicked; the model goes in it
         group.add(body);
-        group.position.set(t.x, heightAt(t.x, t.z), t.z);
+        group.position.set(t.x, 0, t.z); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
         this.scene.add(group);
         v = { group, ring, ringMat, body, mesh: null, mat: null, x: t.x, z: t.z, born: this.time, kick: 0 };
         this.spiritViews.set(t.id, v);

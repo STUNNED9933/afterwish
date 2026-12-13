@@ -494,7 +494,10 @@ function start(hot = {}) {
     loading: () => loading.open, // (1.74.29) its lines wait behind the loading screen
     onDone: ({ name }) => {
       document.body.classList.remove('op-on');
-      if (world.map && world.map.opening) world.map = MAPS[world.map.id] || world.map; // Haven itself again (safe, and healing)
+      // the yard itself again (safe, and healing). (1.103.1) The built map, with the opening's two marks taken off: it was
+      // swapped for the map's bare description, which has no obstacles, and the minimap threw an error every frame until
+      // the next world was made (after the opening, online)
+      if (world.map && world.map.opening) world.map = { ...world.map, safe: true, opening: false };
       world.command({ type: 'opening', name });
       settings.openingSeen = true;
       const next = openingNext;
@@ -740,6 +743,8 @@ function start(hot = {}) {
       if (TRAIL_TRY.has(t.kind) && next === 'play' && t.until === Infinity) { t.until = performance.now() + 20000; inventory.trying = null; hud.hint('Trying on a trail for 20 seconds: walk about to see it. (Only you see it.)', 6); }
       else if (!(TRAIL_TRY.has(t.kind) && t.until !== Infinity)) { renderer.tryOn = null; inventory.trying = null; }
     } // (1.12.10) a try-on lasts while the Gear window is open
+    // (1.103.1) the opening, left for the title: it is over (and starts again next time)
+    if (next === 'title' && opening.active) { opening.cancel(); openingNext = null; document.body.classList.remove('op-on'); renderer.petLead = null; }
     mode = next;
     document.body.dataset.mode = mode;
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
@@ -3435,7 +3440,7 @@ function start(hot = {}) {
       else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
       else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
-      else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn: here now' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm: here now' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
+      else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn here' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm here' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
       else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
     } else if (on) what = world.player && world.player.dead ? '' : 'You are there';
     const html = `<span>${on ? 'Guide' : 'Guide line off'}</span>${what ? `<b>${esc(what)}</b>` : ''}<i aria-hidden="true"></i>`;
@@ -8002,7 +8007,7 @@ function start(hot = {}) {
       return;
     }
     if (world.mode === 'explore') {
-      persist();
+      if (!opening.active) persist(); // (1.103.1) a hero left mid-opening is not kept: the opening starts over
       setMode('title');
     } else {
       if (world.ring && !world.gameOver) applyNow({ type: 'ringLeave' }); // (0.59) the spoils come home
@@ -11143,6 +11148,18 @@ function start(hot = {}) {
     }
     const feed = $('feed');
     if (feed) place(feed, clearFor(feed.getBoundingClientRect()) + 10);
+    // (1.103.1) the top of the screen, in the middle: under the map's name (and the boss's bar when there is one) comes
+    // the rare banner while it is up, and under that the rare-spawn steps: each below the last, none over another
+    {
+      const top = $('top');
+      let ty = (shown(top) ? top.getBoundingClientRect().bottom : 48) + 8;
+      const bn = $('banner');
+      const setTop = (el, v) => { const z = parseFloat(getComputedStyle(el).zoom) || 1; const px = Math.round(v / z) + 'px'; if (el.style.top !== px) el.style.top = px; };
+      if (bn && bn.classList.contains('rare') && bn.classList.contains('show') && hud.rareUntil > performance.now()) { setTop(bn, ty); ty += bn.getBoundingClientRect().height + 8; }
+      else if (bn && !bn.classList.contains('rare') && bn.style.top) bn.style.top = '';
+      const tp = $('trove-prompt');
+      if (tp && tp.classList.contains('on')) setTop(tp, Math.max(ty, 96));
+    }
     // the right-hand column under the minimap: the room's badge, the Guide switch, the quest list, each under the last
     // (the Guide switch sat over the minimap's round bottom)
     const mm = $('minimap');

@@ -160,6 +160,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The rabbit on the ground, the opening left behind, and a smaller banner (1.103.1)
+
+Ko Ko, 13 December:
+
+- **"rabbit is still floating".** The fix in 1.102 was not the cause. The ground's shader lifts every model by the
+  land under it; the Wishkin's own code added the land's height as well, so on any hill it stood that hill's height in
+  the air (a metre where measured; nothing in flat Haven, where it was tested). It now stands above the land only, as a
+  hero does, anchored at its feet, with its glows lifted by hand (the shader does not lift sprites). The same double
+  lift is taken out of the Eternal aura, the wild wyrm's omen ring, an afterimage's ring and ghost, the powder cask,
+  snowballs, the Sylvan Spirits and the cursed chest.
+- **"i realized i could join online without logging in to google account".** That was the opening, which a brand-new
+  browser plays on its own computer before the sign-in page; nothing was stored on the server, and a server that
+  requires accounts refuses a join with no sign-in. The opening now says so under its Skip button when it was
+  started from Play online.
+- **"When i left the room right after, i could still see skip the opening button, and when i clicked skip opening,
+  it tries to log me in but the background is off".** Leaving to the title now ends the opening (nothing given,
+  nothing kept: it starts again next time). The Play online and Move saves pages have a solid background: the arena
+  world, its bars and "Wave 1 starts in 4s" showed through as a ghost.
+- **After the opening online, the minimap threw an error every frame** until the server's world arrived: the yard's
+  map was swapped for its bare description. It keeps its built map now.
+- **"I feel this notification is still not great, and it obstructs the player's view".** The gold-framed banner (a
+  rare find, a codex, a held rare spawn) was a box up to 900px wide over the hero for seven seconds, its second line
+  in spaced capitals. It is a compact card at the top under the map's name, the second line in plain sentence case,
+  five and a half seconds; the rare-spawn steps sit under it, never over it.
+
 ### Pictures and clips with feedback (1.103)
 
 Ko Ko, 13 December: "can you also allow player feedbacks to include photos or screen recoding? maybe we can use my

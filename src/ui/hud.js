@@ -2555,7 +2555,8 @@ export class Hud {
     const el = $('banner');
     if (!rare && el.classList.contains('rare') && this.rareUntil > performance.now()) return; // an ordinary banner does not push a rare one off the screen
     el.classList.toggle('rare', !!rare);
-    if (rare) this.rareUntil = performance.now() + 7000;
+    if (rare) this.rareUntil = performance.now() + 5500; // (1.103.1) five and a half seconds (it was seven)
+    else if (el.classList.contains('rare') === false) el.style.top = ''; // (an ordinary banner keeps its own place)
     $('banner-title').textContent = title;
     $('banner-sub').textContent = sub;
     el.classList.remove('show');

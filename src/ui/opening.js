@@ -39,10 +39,11 @@ export function createOpening(env) {
     <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
     <form class="op-name hidden"><p>Your little light has followed you about since you were small. In all that time you never gave it a proper name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
-    <button type="button" class="op-skip hidden">Skip the opening</button>`;
+    <button type="button" class="op-skip hidden">Skip the opening</button>
+    <p class="op-note hidden">Not online yet: this first part is played on your own. You sign in and join Haven when it ends.</p>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
-  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), skipBtn = $('.op-skip');
+  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), skipBtn = $('.op-skip'), note = $('.op-note');
 
   let active = false, step = -1, t = 0, d = {}, coldAt = -1, coldT = 0, sayT = 0;
   // (1.74.29) Ko Ko: "the text where the player is complimented gets scrolled way too fast to read": a line now stays up
@@ -203,7 +204,7 @@ export function createOpening(env) {
   function finish(skipped) {
     if (!active) return;
     active = false;
-    for (const el of [cold, say, tip, nameBox, skipBtn]) show(el, false);
+    for (const el of [cold, say, tip, nameBox, skipBtn, note]) show(el, false);
     sayQ = []; sayT = 0; pend = false;
     env.setLead(null);
     const w = env.world();
@@ -240,7 +241,23 @@ export function createOpening(env) {
   return {
     get active() { return active; },
     get step() { return active ? (coldAt >= 0 && coldAt < COLD.length ? 'cold' : STEPS[step] && STEPS[step].id) : null; },
-    start() { active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(cold, true); slide(0); },
+    // (1.103.1) started from Play online: it says it is not online yet (Ko Ko took the opening for the server world:
+    // "i realized i could join online without logging in to google account")
+    start() { active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(note, !!env.online()); show(cold, true); slide(0); },
+    /**
+     * (1.103.1) Left before it was over (back to the title): everything of it comes off the screen and nothing is given
+     * or marked as seen, so it starts again from the top next time. (It stayed up over the title, and Skip there went on
+     * to the sign-in page with the wrong world behind it.)
+     */
+    cancel() {
+      if (!active) return;
+      active = false;
+      for (const el of [cold, say, tip, nameBox, skipBtn, note]) show(el, false);
+      sayQ = []; sayT = 0; pend = false; coldAt = -1;
+      env.setLead(null);
+      const w = env.world();
+      if (w) w.openingLock = false;
+    },
     /** Each frame. */
     tick(dt) {
       if (!active) return;

@@ -985,7 +985,7 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 .ebar .lvl.skull::before { content: '\2620 '; }
 
 /* ---------- Moving saves between browsers ---------- */
-#transfer { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(6, 8, 14, 0.85); }
+#transfer { align-items: flex-start; justify-content: center; padding: 16px; background: radial-gradient(ellipse at 50% 20%, #151b2e 0%, #0a0d17 55%, #06080e 100%); }
 .link-btn { background: none; border: none; padding: 2px 0; color: var(--muted); font-size: 14px; text-decoration: underline; cursor: pointer; }
 .link-btn:hover { color: var(--bone); }
 .transfer-h { font: 600 13px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); margin: 6px 0 0; }
@@ -1006,7 +1006,8 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 body:not([data-mode="play"]) #rift-home, body:not([data-mode="play"]) #ring-bank { display: none; }
 
 /* ---------- Multiplayer ---------- */
-#mp { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(6, 8, 14, 0.85); }
+/* (1.103.1) nothing shows through: the world behind (and its bars, and "Wave 1 starts in 4s") was a ghost round the page */
+#mp { align-items: flex-start; justify-content: center; padding: 16px; background: radial-gradient(ellipse at 50% 20%, #151b2e 0%, #0a0d17 55%, #06080e 100%); }
 #mp input { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 4px; color: var(--bone); padding: 8px 10px; font: 600 16px var(--body); }
 #mp-code { width: 120px; text-transform: uppercase; letter-spacing: 0.25em; font-size: 20px; text-align: center; }
 #mp-msg.ok { color: #7fe0a0; }
@@ -3201,17 +3202,23 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 
 /* ---- (1.48) A rare event: the banner in a frame of its own, for 7 seconds (hud.rare). A plaque with a gold edge, a
    slow sheen crossing it, and a star at each end of the title. */
-#banner.rare { left: 50%; right: auto; width: max-content; max-width: min(92vw, 900px); padding: 22px 54px 20px; border-radius: 12px;
-  background: linear-gradient(180deg, rgba(34, 26, 8, 0.92), rgba(10, 12, 20, 0.94)); border: 2px solid #ffd25a; outline: 1px solid rgba(255, 233, 168, 0.55); outline-offset: 5px;
-  box-shadow: 0 0 34px 6px rgba(255, 200, 80, 0.45), inset 0 0 26px rgba(255, 210, 90, 0.18); overflow: hidden; transform: translateX(-50%); }
-#banner.rare.show { animation: bannerRare 7s ease-out forwards; }
-#banner.rare::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 200, 0.42) 50%, transparent 62%); transform: translateX(-120%); animation: rareSheen 2.3s ease-in-out 0.3s 3; pointer-events: none; }
-#banner.rare #banner-title { font-size: clamp(30px, 4.6vw, 54px); color: #ffe9a8; }
-#banner.rare #banner-title::before, #banner.rare #banner-title::after { content: '\2726'; font-style: normal; font-size: 0.5em; vertical-align: middle; margin: 0 0.5em; color: #fff4c8; }
-#banner.rare #banner-sub { max-width: 60ch; margin-left: auto; margin-right: auto; }
-@keyframes bannerRare { 0% { opacity: 0; transform: translateX(-50%) scale(0.86); } 5% { opacity: 1; transform: translateX(-50%) scale(1.04); } 9% { transform: translateX(-50%) scale(1); } 90% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
+/* (1.103.1) Ko Ko: "I feel this notification is still not great, and it obstructs the player's view". It was a box up
+   to 900px wide a fifth of the way down the screen, over the hero, for seven seconds, its second line in spaced
+   capitals. It is a compact card at the top now, under the map's name and the boss's bar (main.js layoutOverlays puts
+   it there, and the rare-spawn steps under it): the title at 26px, the line under it in plain sentence case, five and
+   a half seconds, one pass of the sheen. The fight stays in view. */
+#banner.rare { top: 60px; left: 50%; right: auto; width: max-content; max-width: min(92vw, 600px); padding: 9px 22px 11px; border-radius: 10px; z-index: 7;
+  background: linear-gradient(180deg, rgba(28, 23, 11, 0.95), rgba(9, 12, 20, 0.96)); border: 1.5px solid #e9c46a;
+  box-shadow: 0 0 0 2px rgba(7, 9, 16, 0.9), 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 18px rgba(233, 196, 106, 0.35); overflow: hidden; transform: translateX(-50%); }
+#banner.rare.show { animation: bannerRare 5.5s ease-out forwards; }
+#banner.rare::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 200, 0.3) 50%, transparent 62%); transform: translateX(-120%); animation: rareSheen 1.6s ease-in-out 0.25s 1; pointer-events: none; }
+#banner.rare #banner-title { font-size: clamp(21px, 2.1vw, 27px); line-height: 1.12; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+#banner.rare #banner-title::before, #banner.rare #banner-title::after { content: '\2726'; font-style: normal; font-size: 0.5em; vertical-align: middle; margin: 0 0.45em; color: #fff4c8; }
+#banner.rare #banner-sub { max-width: 56ch; margin: 5px auto 0; font-size: 15px; line-height: 1.35; letter-spacing: 0; text-transform: none; color: #efe8d6; text-shadow: none; }
+#banner.rare #banner-sub:empty { display: none; }
+@keyframes bannerRare { 0% { opacity: 0; transform: translate(-50%, -10px); } 5% { opacity: 1; transform: translate(-50%, 0); } 90% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 @keyframes rareSheen { to { transform: translateX(120%); } }
-@media (prefers-reduced-motion: reduce) { #banner.rare::after { animation: none; } #banner.rare.show { animation: bannerRare 7s linear forwards; } }
+@media (prefers-reduced-motion: reduce) { #banner.rare::after { animation: none; } #banner.rare.show { animation: bannerRare 5.5s linear forwards; } }
 
 /* (1.49) V before it is unlocked: a kept place, with nothing to spoil */
 #skill-grid > .slot.key-cell.secret svg { visibility: hidden; }
@@ -4142,3 +4149,8 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #fb-rec #fb-rec-t { font-variant-numeric: tabular-nums; }
 @keyframes fbRec { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { #fb-rec i { animation: none; } }
+
+/* (1.103.1) the opening, started from Play online: a line under Skip saying it is not online yet */
+#opening .op-note { position: absolute; left: 18px; top: 62px; margin: 0; max-width: 330px; padding: 7px 11px; border-radius: 8px; background: rgba(9, 12, 20, 0.88); border: 1px solid rgba(159, 230, 255, 0.45); color: #dff6ff; font: 500 13.5px/1.35 var(--body); pointer-events: none; }
+
+#trove-prompt { transition: opacity 0.2s, transform 0.2s, top 0.2s; }

@@ -1,0 +1,91 @@
+// (level 200) MapleStory's stats and damage: AP, Auto-assign, the stat value, stat lines on gear, Defence and Ignore
+// Defence, crit. node test/level200.test.mjs
+import { World, DEFENCE } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { AP_PER_LEVEL, AP_START, apAt, autoStats, statValue, statFactor, mainStats, JOB_STATS, apResetCost } from '../src/sim/apstats.js';
+import { rollItem, RARITIES } from '../src/sim/items.js';
+import { makeRng } from '../src/sim/rng.js';
+import { HYPER } from '../src/sim/hyper.js';
+import { geared } from './balance.mjs';
+import { expToNext } from '../src/sim/defs.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
+
+// ---- the numbers
+ok(AP_PER_LEVEL === 5 && AP_START === 4 && apAt(1) === 0 && apAt(100) === 495, '5 AP a level from level 2; every stat starts at 4');
+ok(Object.keys(JOB_STATS).length === 12 && JOB_STATS.berserker.join() === 'str,dex' && JOB_STATS.sharpshooter.join() === 'dex,str' && JOB_STATS.assassin.join() === 'luk,dex' && JOB_STATS.corsair.join() === 'dex,str' && JOB_STATS.pyromancer.join() === 'int,luk', 'each subclass its MapleStory main and secondary stat');
+{ const a = autoStats(100, 'warrior', 'berserker'); ok(a.str === 4 + 396 && a.dex === 4 + 99 && a.int === 4 && a.luk === 4, 'Auto-assign: 4 a level to the main stat, 1 to the secondary', JSON.stringify(a)); }
+ok(statValue({ str: 100, dex: 50 }, 'warrior', 'berserker') === 450, "MapleStory's stat value: 4 x main + secondary");
+ok(Math.abs(statFactor(autoStats(80, 'mage', 'leymage'), 80, 'mage', 'leymage') - 1) < 1e-12, 'an auto-assigned hero is exactly as strong as the balance was set for');
+
+// ---- in play
+{
+  const w = new World({ seed: 1, mode: 'explore', cls: 'archer', save: { v: 2, level: 30 } });
+  const p = w.player;
+  ok(p.ap && p.ap.free === 0 && p.ap.dex === autoStats(30, 'archer', null).dex, 'a hero from before has its AP placed by Auto-assign', JSON.stringify(p.ap));
+  const ad0 = p.stats.ad;
+  w.command({ type: 'apAuto', on: false }); w.runCommands();
+  for (let i = 0; i < 3; i++) w.gainExp(expToNext(p.level) - p.exp + 1);
+  const gained = p.level - 30;
+  ok(gained > 0 && p.ap.free === gained * AP_PER_LEVEL, 'Auto-assign off: each level leaves 5 AP to place', `${p.level} ${p.ap.free}`);
+  const free = p.ap.free;
+  w.command({ type: 'apSpend', stat: 'int', n: free }); w.runCommands();
+  const wasted = p.stats.ad;
+  w.command({ type: 'apAuto', on: true }); w.runCommands();
+  ok(p.ap.int === 4 + free && p.ap.free === 0 && wasted < ad0 * 1.2, 'AP put into a stat that is not yours does nothing for damage');
+  p.gold = 0;
+  w.command({ type: 'apReset' }); w.runCommands();
+  ok(p.ap.int === 4 + free, 'a reset costs gold: without it, nothing happens');
+  p.gold = apResetCost(p.level);
+  w.command({ type: 'apReset' }); w.runCommands();
+  ok(p.ap.int === 4 && p.ap.free === apAt(p.level) && p.gold === 0, 'with it, every AP comes back to place');
+  w.command({ type: 'apSpend', stat: 'luk', n: p.ap.free }); w.runCommands();
+  const bad = p.stats.ad;
+  p.gold = apResetCost(p.level); w.command({ type: 'apReset' }); w.runCommands();
+  w.command({ type: 'apSpend', stat: 'dex', n: p.ap.free }); w.runCommands();
+  const good = p.stats.ad;
+  ok(good > bad * 3, 'every AP in the main stat makes a hero several times stronger than every AP in a stat not its own', `${bad} -> ${good}`);
+  const again = new World({ seed: 1, mode: 'explore', cls: 'archer', save: JSON.parse(JSON.stringify(w.toSave())) });
+  ok(again.player.ap.dex === p.ap.dex && again.player.apAuto === p.apAuto, 'kept in the save');
+}
+{
+  // a subclass chosen: its own stats, placed for it
+  const w = new World({ seed: 1, mode: 'explore', cls: 'rogue', save: { v: 2, level: 40 } });
+  w.player.ap = { ...autoStats(40, 'rogue', null), free: 0 };
+  w.player.spec = null;
+  const want = autoStats(40, 'rogue', 'corsair');
+  w.command({ type: 'chooseSpec', id: 'corsair' }); w.runCommands();
+  ok(w.player.spec !== 'corsair' || (w.player.ap.dex === want.dex && w.player.ap.str === want.str), 'choosing a subclass places its AP for its own main stat (a Corsair: DEX)', JSON.stringify(w.player.ap));
+}
+{
+  // gear: the class's main stat from Uncommon, its secondary from Epic
+  const rng = makeRng(5), only = (ri) => RARITIES.map((_, i) => (i === ri ? 1 : 0));
+  const c = rollItem(rng, 80, { weights: only(0), slot: 'chest', cls: 'mage' }), u = rollItem(rng, 80, { weights: only(1), slot: 'chest', cls: 'mage' }), e = rollItem(rng, 80, { weights: only(3), slot: 'chest', cls: 'mage' });
+  ok(!c.stats.int && u.stats.int > 0 && !u.stats.luk && e.stats.int > u.stats.int && e.stats.luk > 0, 'gear rolls its class\'s stats: the main from Uncommon, the secondary from Epic', JSON.stringify([c.stats, u.stats, e.stats]));
+  const w = new World({ seed: 2, mode: 'explore', cls: 'mage', save: geared('mage', 80, 3) });
+  ok(w.player.stats.int > autoStats(80, 'mage', null).int && w.player.stats.statFactor > 1, 'worn, their stats add to the hero\'s, and so to its damage', w.player.stats.statFactor);
+}
+{
+  // Defence and Ignore Defence
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 3) });
+  w.loadMap('cradle', null);
+  const b = w.enemies.find((x) => x.def.boss);
+  b.level = 100;
+  const D = w.enemyDefence(b);
+  ok(Math.abs(D - (DEFENCE.boss + DEFENCE.bossRise * 0.375)) < 1e-9 && D <= DEFENCE.cap, 'a level 100 boss shrugs off a third of every blow', D);
+  const hit = () => { b.hp = b.maxHp = 1e12; w.hitEnemy(b, 1000, { canCrit: false, source: 'q' }); return 1e12 - b.hp; };
+  const withD = hit();
+  w.enemyDefence = () => 0; const without = hit(); delete w.enemyDefence;
+  ok(Math.abs(withD / without - (1 - D)) < 0.01, 'and every blow on it is that much lighter', `${withD} / ${without}`);
+  w.player.hyper = { ied: 15 }; w.recalcStats();
+  const ied = w.mods.ied;
+  ok(Math.abs(ied - 0.45) < 1e-9 && HYPER.ied.per(15) === 45, "Ignore Defence: 3% a Hyper Stat level, 45% at the top", ied);
+  const pierced = hit();
+  ok(Math.abs(pierced / without - (1 - D * (1 - ied))) < 0.01, '...and it takes that share off the Defence', `${pierced} / ${without}`);
+  const m = w.enemies.find((x) => !x.def.boss) || w.spawnEnemy('grunt', { x: 5, z: 0, level: 100 });
+  ok(w.enemyDefence(m) === DEFENCE.mob, 'an ordinary enemy has a little Defence (5%)');
+}
+ok(CONFIG.CRIT_MULT === 1.35, "a crit: MapleStory's 35% on average, and Crit Damage on top");
+
+console.log(`level200: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

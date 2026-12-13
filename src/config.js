@@ -177,7 +177,7 @@ export const CONFIG = {
   // --- Player ----------------------------------------------------------
   ATTACK_RANGE: 2.1, // measured from the edge of the enemy
   ACQUIRE_RANGE: 6.5, // idle hero auto-targets enemies this close
-  CRIT_MULT: 1.75,
+  CRIT_MULT: 1.35, // (level 200) MapleStory's: a crit adds 20 to 50% (35% on average), and Crit Damage on top (it was 1.75)
   // (1.48) Ko Ko, 9 December 2026: "Excess movement speed makes the game uninteresting. Crit-rate and crit damage should
   // be rarer. Crit rate should not reach 100% so quickly. Overflow crit rate should not become a key source of power
   // (makes it give less crit dmg per 1% of crit rate excess)".

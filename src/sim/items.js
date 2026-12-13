@@ -1,3 +1,5 @@
+import { dExp, dLog2 } from './dmath.js'; // (level 200)
+import { CLASS_STATS } from './apstats.js'; // (level 200)
 // Gear: slots, rarities, stat rolls, upgrades, scrap, loot caches.
 
 export const SLOTS = ['weapon', 'helm', 'chest', 'boots', 'ring'];
@@ -7,8 +9,8 @@ export const SLOT_NAMES = { weapon: 'Weapon', helm: 'Helm', chest: 'Armor', boot
 // growth: extra fraction per item level
 // weight: how much one point is worth when scoring an item (used for the upgrade arrow)
 export const STATS = {
-  ad: { label: 'Attack Damage', base: 9, growth: 0.17, weight: 3 },
-  sp: { label: 'Spell Power', base: 9, growth: 0.17, weight: 3 }, // only on staves; powers the Mage like Attack Damage
+  ad: { label: 'Attack', base: 9, growth: 0.17, weight: 3 }, // (level 200) MapleStory's Attack (it was Attack Damage)
+  sp: { label: 'Magic Attack', base: 9, growth: 0.17, weight: 3 }, // and Magic Attack (it was Spell Power) // only on staves; powers the Mage like Attack Damage
   hp: { label: 'Health', base: 38, growth: 0.17, weight: 0.33 },
   armor: { label: 'Armor', base: 7, growth: 0.14, weight: 1.4 },
   as: { label: 'Attack Speed', base: 6, growth: 0.04, weight: 1.1, pct: true },
@@ -19,6 +21,12 @@ export const STATS = {
   // game as abilites reach 1 sec cd too easily". Crit lines are 30% of what they were (base 5: Level 100 Immortal gear about 50% crit, not 115%), haste 62.5% (base 8).
   haste: { label: 'Ability Haste', base: 5, growth: 0.05, weight: 1 },
   crit: { label: 'Crit Chance', base: 1.5, growth: 0.03, weight: 1.3, pct: true },
+  // (level 200) MapleStory's stats (sim/apstats.js): a piece rolls its class's main stat from Uncommon, and the
+  // secondary from Epic. About 37 of the main stat on a level 100 Immortal piece.
+  str: { label: 'STR', base: 2, growth: 0.1, weight: 1.2 },
+  dex: { label: 'DEX', base: 2, growth: 0.1, weight: 1.2 },
+  int: { label: 'INT', base: 2, growth: 0.1, weight: 1.2 },
+  luk: { label: 'LUK', base: 2, growth: 0.1, weight: 1.2 },
 };
 // (1.104) Lifesteal is gone. Ko Ko, 13 December 2026: "i would like to delete the lifesteal stat completely as it is
 // too strong. Instead, classes will have certain skills that has a small chance to restore a small percentage of their
@@ -391,6 +399,13 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
     stats[k] = statValue(k, ilvl, rarity.mult * 0.5, rng);
   }
 
+  // (level 200) the class's main stat from Uncommon, its secondary from Epic: at the middle of their range (no roll of
+  // the dice, so every other roll after this one is as it was)
+  if (cls && CLASS_STATS[cls]) {
+    const [m, s2] = CLASS_STATS[cls], mid = (k, mult) => { const S = STATS[k]; return Math.max(1, Math.round(S.base * (1 + S.growth * (ilvl - 1)) * mult)); };
+    if (ri >= 1) stats[m] = mid(m, rarity.mult * 0.5);
+    if (ri >= 3) stats[s2] = mid(s2, rarity.mult * 0.25);
+  }
   // One name per ten levels, so gear from each map sounds like it came from there.
   const tier = Math.min(9, Math.floor((ilvl - 1) / 10));
   const item = { id: 'i' + Date.now().toString(36) + '-' + itemCounter++, name: '', slot, rarity: ri, ilvl, stats, plus: 0, rv: 4 };
@@ -816,9 +831,12 @@ export const imprintSand = (imp) => SAND.imprint * SAND_COST[Math.max(0, Math.mi
 /** (level 200) Lines that upgrades leave as rolled. */
 export const FLAT_LINES = { crit: true, haste: true };
 /** (level 200) ...and what they gave crit and haste goes to the attack line instead: it grows by the square of the upgrade
- * (+10 and five stars: 2.7x on health and armor, 7.3x on attack). A median subclass on the bench (Immortal +10, an average
+ * (+10 and five stars: 2.7x on health and armor, 5.2x on attack: UPGRADE_POWER). A median subclass on the bench (Immortal +10, an average
  * player) hits 0.63x of before, crit about 50 to 80%, haste about 270 (it was 1,150). */
 export const POWER_LINES = { ad: true, sp: true };
+/** (level 200) How steeply upgrades raise the attack line: to this power (+0 to +10 about as much of a gain as it was before). */
+export const UPGRADE_POWER = 1.65;
+const upPower = (up) => (up === 1 ? 1 : dExp(0.6931471805599453 * dLog2(up) * UPGRADE_POWER));
 export function itemStats(item) {
   const plus = item.plus || 0;
   const stars = item.stars || 0;
@@ -828,7 +846,7 @@ export function itemStats(item) {
   // (level 200) +levels, stars and an Eternal's growth make attack, health and armor stronger, never Crit Chance or
   // Ability Haste (as in MapleStory, where Star Force adds attack, not crit): those stay as rolled, so 100% crit is rare
   const up = plusMult(plus) * (1 + STAR_BONUS * stars) * grown;
-  for (const k in item.stats) out[k] = FLAT_LINES[k] ? item.stats[k] : Math.round(item.stats[k] * (POWER_LINES[k] ? up * up : up));
+  for (const k in item.stats) out[k] = FLAT_LINES[k] ? item.stats[k] : Math.round(item.stats[k] * (POWER_LINES[k] ? upPower(up) : up));
   return out;
 }
 

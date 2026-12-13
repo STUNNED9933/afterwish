@@ -145,6 +145,7 @@ function single(cls, spec) {
   const e = w.spawnEnemy('boss3', { x: bx, z: hz, level: LV });
   e.x = e.px = bx; e.z = e.pz = hz;
   e.hp = e.maxHp = BOSS_HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {};
+  w.enemyDefence = () => 0; // (level 200) damage before Defence: the subclasses are evened on what they deal, Defence is the boss's own
   const by = {}; const orig = w.hitEnemy.bind(w);
   w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.basic ? 'basic' : opts.source || '?'; by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
   let at30 = 0;

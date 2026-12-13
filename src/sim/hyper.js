@@ -20,6 +20,8 @@ export const HYPER = {
   crit: { name: 'Crit Rate', icon: 'hs_crit', unit: '% crit chance', per: (n) => Math.min(n, 5) * 1 + Math.max(0, n - 5) * 2, apply: (m, v) => { m.crit += v; } },
   critDmg: { name: 'Crit Damage', icon: 'hs_critdmg', unit: '% crit damage', per: (n) => n, apply: (m, v) => { m.critMult += v / 100; } },
   boss: { name: 'Boss Damage', icon: 'hs_boss', unit: '% damage to bosses', per: (n) => Math.min(n, 5) * 3 + Math.max(0, n - 5) * 4, apply: (m, v) => { m.bossDmg = (m.bossDmg || 0) + v / 100; } },
+  // (level 200) MapleStory's Ignore Defence: 3% a level, each source taking its share of what is left
+  ied: { name: 'Ignore Defence', icon: 'hs_ied', unit: '% ignore defence', per: (n) => n * 3, apply: (m, v) => { m.ied = 1 - (1 - (m.ied || 0)) * (1 - v / 100); } },
   dmg: { name: 'Damage', icon: 'hs_dmg', unit: '% damage', per: (n) => n * 3, apply: (m, v) => { m.hyperDmg = (m.hyperDmg || 0) + v / 100; } },
   att: { name: 'Attack', icon: 'hs_att', unit: '% attack (spell power for a mage)', per: (n) => n, apply: (m, v) => { m.adPct += v / 100; } },
   hp: { name: 'Health', icon: 'hs_hp', unit: '% health', per: (n) => n * 2, apply: (m, v) => { m.hpPct += v / 100; } },

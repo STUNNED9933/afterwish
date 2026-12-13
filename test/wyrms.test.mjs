@@ -121,7 +121,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const ev = run(w, 0.3);
   ok(S.caught.includes(T.id) && S.sign === 0 && w.chests.length === chests + 1 && S.food === food + wyrmGift(T.rarity) && ev.some((x) => x.type === 'wyrmCaught' && x.plums === wyrmGift(T.rarity) && !x.owned), 'caught: the meter empties, and it leaves a chest and Ember Plums', `${S.sign} ${w.chests.length - chests} ${S.food - food}`);
   // one already hers comes back: calmed, the same pay, nothing new
-  const n = S.caught.length, e2 = w.wyrmAppear(T.id, p.x + 5, p.z); w.hitEnemy(e2, e2.maxHp, { source: 'q' }); run(w, 0.1);
+  const n = S.caught.length, e2 = w.wyrmAppear(T.id, p.x + 5, p.z); w.hitEnemy(e2, e2.maxHp * 50, { source: 'q' }); run(w, 0.1);
   p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e2.x, z: e2.z }); const ev3 = run(w, 0.3);
   ok(S.caught.length === n && ev3.some((x) => x.type === 'wyrmCaught' && x.owned) && S.food === food + 2 * wyrmGift(T.rarity), 'one already hers is calmed: plums again, no second copy');
   // a sign-bearer: ten kills' worth, and a plum

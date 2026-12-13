@@ -12,7 +12,8 @@ import { CONFIG } from '../config.js';
 import { BOSS_CP } from './bosscp.js';
 import { steadyRatings } from '../power.js';
 
-const round = (x) => Math.round(x / 100000) * 100000;
+// (level 200) to two figures (it was to the nearest 100,000: the gates are smaller numbers now)
+const round = (x) => { let k = 1; while (x >= 100 * k) k *= 10; return Math.round(x / k) * k; }; // whole-number steps: no Math.log10 in the simulation
 export const GATES = {
   lacuna: { level: CONFIG.ENDGAME_LEVEL, cp: round(Math.min(BOSS_CP.l_cairn, BOSS_CP.l_vesper) * 0.5) },
   // (1.52) Ko Ko: "Caelum unlock conditions need to add combat power and level requirements (it is even harder than

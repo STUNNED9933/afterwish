@@ -62,3 +62,38 @@ is converted until Ko Ko has read the dry-run report.
 ### Tests to keep green
 sim.test (balance farms past 100 re-pointed at levels), mana, mend, jobs/jobtrials, rebirth tests (removed with it),
 convert dry-run test, and new: hyper.test, level200.test.
+
+## Decided 13 December, evening (Ko Ko)
+- Eternals: passives reworked, each unique and a damage bonus players care about (not tankiness); levels cost Eternal
+  Fragments and gold (no more feeding Immortals); weekly bosses drop the fragments.
+- Immortals only from daily bosses (Remnants, the Ring and caches stop); crafting from Immortal Fragments stays as
+  bad-luck protection. First batch: 4 daily bosses (levels 100, 125, 150, 175; Normal and Hard), 2 weekly.
+- The Nightmare Board starts again, with bots spread evenly from early to late game, and pages (done).
+- MapleStory's stats: STR, DEX, INT, LUK; 5 AP a level, placed by hand or Auto-assign, a reset item for gold.
+  MapleStory's damage formula as closely as can be.
+- Each subclass becomes its own character (as MapleStory's jobs), with its own region for its main story; the
+  stories all lead into the Deep and Caelum.
+- Order: stats and the formula first, balance fitted again once, then the twelve characters, then the bosses.
+
+### Main and secondary stats (MapleStory's, by the job each subclass is closest to)
+| Subclass | Main | Secondary | Like |
+| --- | --- | --- | --- |
+| Berserker | STR | DEX | Hero |
+| Bulwark | STR | DEX | Paladin |
+| Samurai | STR | DEX | Hayato |
+| Sharpshooter | DEX | STR | Marksman |
+| Windrunner | DEX | STR | Wind Archer |
+| Grovekeeper | DEX | STR | Pathfinder |
+| Assassin | LUK | DEX | Night Lord |
+| Shadowdancer | LUK | DEX | Shadower |
+| Corsair | DEX | STR | Corsair |
+| Pyromancer | INT | LUK | Fire/Poison |
+| Frostbinder | INT | LUK | Ice/Lightning |
+| Ley Mage | INT | LUK | Bishop |
+
+## Stage 1.5: stats (before the bosses; everything is re-fitted once after it)
+- AP: every stat starts at 4; 5 AP each level; Auto-assign puts 4 in the main stat and 1 in the secondary.
+- Damage: (4 x main + secondary) x Attack (Magic Attack for a mage) x weapon multiplier / 100, then x (1 + Damage% +
+  Boss%), x (1 - enemy Defence x (1 - Ignore Defence)), x crit (base +35%, plus Crit Damage), x final damage.
+- Gear: Attack / Magic Attack lines (today's Attack Damage / Spell Power), and STR / DEX / INT / LUK lines.
+- Then: the subclass characters and their regions (a stage of its own), the bosses, Eternal fragments.

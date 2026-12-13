@@ -20,11 +20,11 @@ export const POWER = {
     // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1);
     // (1.14.2) with the damage talents, all eight even at about 52k (bench MID=1); (1.16.24) evened for an average player
     // instead (AVG=1 MID=1: about 46k), so the hard-to-play kits are not punished for their ceiling
-    spec: { berserker: 1.278, bulwark: 1.374, samurai: 0.587, sharpshooter: 0.506, windrunner: 1.057, grovekeeper: 0.392, assassin: 0.378, shadowdancer: 0.391, corsair: 0.201, pyromancer: 0.896, frostbinder: 0.827, leymage: 1.33 }, // (1.31) the new four, set to about 46k too
+    spec: { berserker: 1.099, bulwark: 1.173, samurai: 0.538, sharpshooter: 0.518, windrunner: 0.956, grovekeeper: 0.36, assassin: 0.33, shadowdancer: 0.355, corsair: 0.215, pyromancer: 0.764, frostbinder: 0.747, leymage: 1.191 }, // (1.31) the new four, set to about 46k too
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
-    spec: { berserker: 0.61, bulwark: 0.834, samurai: 0.465, sharpshooter: 0.564, windrunner: 0.235, grovekeeper: 0.419, assassin: 0.762, shadowdancer: 0.226, corsair: 0.915, pyromancer: 1.46, frostbinder: 1.002, leymage: 3.935 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
+    spec: { berserker: 0.338, bulwark: 0.291, samurai: 0.559, sharpshooter: 0.439, windrunner: 0.144, grovekeeper: 0.295, assassin: 0.542, shadowdancer: 0.152, corsair: 1.02, pyromancer: 1.076, frostbinder: 0.606, leymage: 3.007 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
   },
 };
 
@@ -35,7 +35,7 @@ export const POWER = {
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
 // (1.32) each times what holds it where it was under the skills' own floors (ETERNAL=1 AVG=1, before and after, with SHARE_CURVE in)
-export const ETERNAL_POWER = { berserker: 2.012, bulwark: 1.189, samurai: 1.902, sharpshooter: 0.975, windrunner: 2.08, grovekeeper: 0.946, assassin: 0.902, shadowdancer: 1.974, corsair: 0.548, pyromancer: 0.79, frostbinder: 1.623, leymage: 0.652 }; // (1.31)
+export const ETERNAL_POWER = { berserker: 0.395, bulwark: 0.237, samurai: 0.56, sharpshooter: 0.544, windrunner: 0.972, grovekeeper: 0.544, assassin: 0.418, shadowdancer: 0.412, corsair: 0.182, pyromancer: 0.183, frostbinder: 0.766, leymage: 0.359 }; // (1.31)
 
 /**
  * (1.32) Skills have floors of their own now (CONFIG.CD_SHARE): past about 150 haste a skill comes back less often and
@@ -103,8 +103,8 @@ export const BOOK_POWER = {
   early: { berserker: 1.65, bulwark: 2.9, samurai: 3.88, sharpshooter: 1.82, windrunner: 1.61, grovekeeper: 1.16, assassin: 0.67, shadowdancer: 1.99, corsair: 0.3, pyromancer: 2.38, frostbinder: 5.32, leymage: 1.82 },
   mid: { berserker: 1.6, bulwark: 5.06, samurai: 3.47, sharpshooter: 0.42, windrunner: 2.98, grovekeeper: 1.1, assassin: 1.41, shadowdancer: 1.68, corsair: 12.96, pyromancer: 14.09, frostbinder: 4.74, leymage: 2.98 },
   high: { berserker: 1.96, bulwark: 32.98, samurai: 25.66, sharpshooter: 4.15, windrunner: 4.06, grovekeeper: 5.98, assassin: 1.84, shadowdancer: 1.89, corsair: 9.82, pyromancer: 32.64, frostbinder: 18.06, leymage: 4.42 },
-  late: { berserker: 6.71, bulwark: 29.25, samurai: 11.6, sharpshooter: 0.83, windrunner: 16.32, grovekeeper: 6.47, assassin: 0.33, shadowdancer: 3.29, corsair: 7.8, pyromancer: 7.8, frostbinder: 14.97, leymage: 0.88 },
-  eternal: { berserker: 0.7, bulwark: 0.58, samurai: 0.3, sharpshooter: 0.3, windrunner: 0.32, grovekeeper: 0.3, assassin: 1.56, shadowdancer: 1.51, corsair: 1.45, pyromancer: 3.57, frostbinder: 0.5, leymage: 0.3 },
+  late: { berserker: 6.71, bulwark: 29.25, samurai: 8.9, sharpshooter: 0.83, windrunner: 16.32, grovekeeper: 6.47, assassin: 0.33, shadowdancer: 3.29, corsair: 7.8, pyromancer: 7.8, frostbinder: 14.97, leymage: 0.88 },
+  eternal: { berserker: 0.7, bulwark: 0.58, samurai: 0.3, sharpshooter: 0.3, windrunner: 0.32, grovekeeper: 0.3, assassin: 1.56, shadowdancer: 1.51, corsair: 1.07, pyromancer: 2.2, frostbinder: 0.5, leymage: 0.3 },
 };
 /**
  * Up to level 75 the rung is the level's (early at 40 and below, mid at 75). From there to level 100 it climbs to the

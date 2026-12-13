@@ -9,6 +9,7 @@
 //   level adds to its stats; levels 4, 7 and 10 open another passive slot. Feeding past the last level
 //   comes back as Essence.
 // - Its passives are its own pool, all damage: strongest on a boss, half that on anything else (ETERNAL_PASSIVES).
+import { CLASS_STATS, AP_STATS } from './apstats.js'; // (level 200)
 import { ETERNAL_RARITY, WEAPONS, SLOTS, STAT_KEYS, statRange } from './items.js';
 
 export const ETERNAL = {
@@ -148,7 +149,8 @@ export function feed(item, xp, rng) {
 export function eternalLines(slot, cls) {
   const power = cls === 'mage' ? 'sp' : 'ad';
   const main = { weapon: power, helm: 'hp', chest: 'armor', boots: 'ms', ring: 'haste' }[slot] || power;
-  return [main, ...STAT_KEYS.filter((k) => k !== main && k !== (power === 'ad' ? 'sp' : 'ad'))];
+  const own = CLASS_STATS[cls] || CLASS_STATS.warrior; // (level 200) of the four stats, only the class's main and secondary
+  return [main, ...STAT_KEYS.filter((k) => k !== main && k !== (power === 'ad' ? 'sp' : 'ad') && (!AP_STATS.includes(k) || own.includes(k)))];
 }
 
 /** Set every line of a piece from its roll quality (0 to 1 a line), at its item level. */

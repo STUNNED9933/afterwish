@@ -3,6 +3,7 @@
 //   node test/enlight.test.mjs
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
+World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)
 const { CONFIG } = await import(repo + '/src/config.js');
 const { SPECS } = await import(repo + '/src/sim/talents.js');
 const { ENL_SKILLS, ENLIGHTEN, enlightOf, enlightWhy } = await import(repo + '/src/sim/enlight.js');
@@ -106,9 +107,10 @@ for (const spec of Object.keys(ENL_SKILLS)) {
   const t = setup('berserker');
   t.cast('en1', t.e.x, t.e.z, 0.3);
   const tied = t.es.filter((e) => e.enlTether);
-  const h1 = t.es[1].hp;
+  const h1 = t.es[1].hp, h0 = t.e.hp;
   t.w.hitEnemy(t.e, 1e6, { source: 'q' }); t.run(0.05);
-  ok(tied.length === 3 && t.es[1].enlTether && h1 - t.es[1].hp >= 0.2e6, 'Blood Tether: a blow on one falls a quarter on the others', String(h1 - t.es[1].hp));
+  const took = h0 - t.e.hp; // (level 200) what the blow dealt, after the subclass's power
+  ok(tied.length === 3 && t.es[1].enlTether && h1 - t.es[1].hp >= 0.2 * took, 'Blood Tether: a blow on one falls a quarter on the others', `${h1 - t.es[1].hp} of ${took}`);
 }
 {
   const t = setup('assassin');

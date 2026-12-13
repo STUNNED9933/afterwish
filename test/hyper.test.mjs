@@ -4,7 +4,7 @@ import { HYPER, HYPER_IDS, HYPER_COST, HYPER_MAX, hyperPointsAt, hyperSpentOn, h
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 
-ok(HYPER_IDS.length === 10 && HYPER_MAX === 15 && HYPER_COST.join() === '1,2,4,8,10,15,20,25,30,35,50,65,80,95,110', 'ten stats, fifteen levels, MapleStory\'s ladder');
+ok(HYPER_IDS.length === 11 && HYPER_IDS.includes('ied') && HYPER_MAX === 15 && HYPER_COST.join() === '1,2,4,8,10,15,20,25,30,35,50,65,80,95,110', 'eleven stats (Ignore Defence too), fifteen levels, MapleStory\'s ladder');
 ok(hyperPointsAt(100) === 0 && hyperPointsAt(101) === 10 && hyperPointsAt(120) === 200 && hyperPointsAt(121) === 212 && hyperPointsAt(200) === 1400, 'points from level 101: 10 a level, then 12, 14, 16, 18', hyperPointsAt(200));
 ok(hyperSpentOn(15) === 550 && hyperSpentOn(15) * 10 > hyperPointsAt(200) * 3, 'one stat maxed is 550; level 200 maxes about two and a half of ten');
 ok(hyperPointsAt(200) < hyperSpentOn(15) * 3 && hyperPointsAt(200) > hyperSpentOn(15) * 2, '...not three');

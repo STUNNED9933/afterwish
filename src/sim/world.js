@@ -28,7 +28,10 @@ import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1 } from './classskills.js'; // (1.5
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
-import { convertSave } from './convert200.js'; // (level 200) the conversion, on load
+import { convertSave } from './convert200.js';
+/** (level 200) Enemy Defence (enemyDefence). */
+export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
+import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { RARITIES, relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
@@ -170,7 +173,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['hyperSpend', 'hyperReset', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -872,6 +875,8 @@ export class World {
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
       hyper: cleanHyper(save?.hyper, save?.level || 1), // (level 200) Hyper Stats: { stat: level }
+      ap: cleanAp(save?.ap, save?.level || 1, save?.cls || this.cls, save?.spec || null), // (level 200) STR DEX INT LUK and AP not yet placed (sim/apstats.js)
+      apAuto: save?.apAuto !== false, // (level 200) Auto-assign each level (on unless the player turns it off)
       hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
@@ -1237,6 +1242,14 @@ export class World {
       regen: 1 + 0.1 * p.level,
       maxMp: Math.round(maxMana(this.cls, p.level) * (1 + (m.mpPct || 0))), // (1.100) mana: by class and level; (level 200) Hyper Stats' Mana
     };
+    // (level 200) MapleStory's stats: AP and gear's stat lines; the hero's power moves with the stat value (sim/apstats.js)
+    {
+      const st = {};
+      for (const k of AP_STATS) st[k] = ((p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) + (g[k] || 0)) * (1 + (m[k + 'Pct'] || 0));
+      Object.assign(p.stats, st);
+      p.stats.statFactor = statFactor(st, p.level, this.cls, p.spec);
+      p.stats.ad = Math.max(1, Math.round(p.stats.ad * p.stats.statFactor));
+    }
     // (1.48) speed and crit past a point count for less (config.js: CRIT_SOFT, MS_SOFT); `critRaw`, `msRaw`: as on paper
     p.stats.critRaw = p.stats.crit; p.stats.crit = critCurve(p.stats.crit);
     { const base = 6.4 * c.ms; p.stats.msRaw = p.stats.ms; p.stats.ms = base * (1 + msCurve(p.stats.ms / base - 1)); }
@@ -1361,6 +1374,7 @@ export class World {
       testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
       hyper: Object.assign({}, p.hyper || {}), // (level 200)
       hyperResets: p.hyperResets || 0,
+      ap: Object.assign({}, p.ap), apAuto: p.apAuto, // (level 200)
       rebirth: p.rebirth,
       acctRebirths: p.acctRebirths,
       endings: p.endings,
@@ -1948,6 +1962,9 @@ export class World {
           break;
         case 'rebirthPerk': break; // (level 200) gone with rebirth
         case 'hyperSpend': this.hyperSpend(c.stat); break; // (level 200)
+        case 'apSpend': this.apSpend(c.stat, c.n); break; // (level 200) AP by hand
+        case 'apReset': this.apReset(); break;
+        case 'apAuto': if (this.player.ap) { this.player.apAuto = !!c.on; if (this.player.apAuto) this.apAutoPlace(this.player); } break; // Auto-assign on or off
         case 'hyperReset': this.hyperReset(); break;
         case 'wishSpend': break; // (level 200) Wishborne is gone
         case 'dropItem':
@@ -6863,6 +6880,7 @@ export class World {
         if (p.beyondShards >= CONFIG.SKILL_SHARDS) { p.beyondShards -= CONFIG.SKILL_SHARDS; p.beyondPts = (p.beyondPts || 0) + 1; }
       }
       if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
+      if (p.ap) { p.ap.free += AP_PER_LEVEL; if (p.apAuto) this.apAutoPlace(p); else this.emit('apPoints', { free: p.ap.free, x: p.x, z: p.z }); } // (level 200) 5 AP a level
     }
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
     if ((levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) || (levelWas < JOB1.level && p.level >= JOB1.level)) this.townPeople(); // (1.31.5) your instructor, by the well; (1.91) from the First Job's level
@@ -7796,6 +7814,7 @@ export class World {
     if (!spec || spec.cls !== this.cls || p.spec || p.level < CONFIG.SPEC_LEVEL) return;
     if (this.specNeedsTrial()) return; // (1.98) the instructor's trial first
     p.spec = id;
+    if (p.ap && !this.trial) this.apReplace(p); // (level 200) a subclass's own main stat: its AP placed for it, free
     p.talents = {};
     p.talentSeq = [];
     this.recalcStats();
@@ -12952,6 +12971,58 @@ export class World {
     this.emit('miscGot', { id, n, total: p.misc[id] });
   }
 
+  /**
+   * (level 200) An enemy's Defence, as MapleStory's: the share of every blow it shrugs off, less the hero's Ignore
+   * Defence. Ordinary enemies 5%, elites 10%; a boss 10% at level 40, rising to 70% at 200, and 20% more in the Deep,
+   * Caelum and Lacuna; never past 90%.
+   */
+  enemyDefence(e) {
+    if (!e || !e.def || e.def.dummy || e.troop) return 0;
+    if (!(e.def.boss || e.boss)) return e.elite ? DEFENCE.elite : DEFENCE.mob;
+    const lv = e.level || 1;
+    let d = DEFENCE.boss + DEFENCE.bossRise * Math.min(1, Math.max(0, (lv - 40) / 160));
+    const M = this.map ? MAPS[this.map.id] : null;
+    if (M && (M.deep || M.caelum || M.lacuna)) d += DEFENCE.endgame;
+    return Math.min(DEFENCE.cap, d);
+  }
+
+  /** (level 200) Auto-assign: the free AP into the secondary stat (one a level, as MapleStory's) and the main. */
+  apAutoPlace(p = this.player) {
+    if (!p.ap || !(p.ap.free > 0)) return;
+    const [main, sec] = mainStats(this.cls, p.spec), want = autoStats(p.level, this.cls, p.spec);
+    const toSec = Math.max(0, Math.min(p.ap.free, want[sec] - p.ap[sec]));
+    p.ap[sec] += toSec; p.ap[main] += p.ap.free - toSec; p.ap.free = 0;
+    this.recalcStats();
+    this.emit('apPlaced', { auto: true });
+  }
+  /** (level 200) Every AP back and placed again by Auto-assign (a new subclass, or a reset). */
+  apReplace(p = this.player) {
+    const a = autoStats(p.level, this.cls, p.spec);
+    p.ap = { ...a, free: 0 };
+    this.recalcStats();
+  }
+  /** (level 200) Place AP by hand: n points into a stat. */
+  apSpend(stat, n = 1) {
+    const p = this.player;
+    if (!p.ap || !AP_STATS.includes(stat) || this.trial) return;
+    const k = Math.max(0, Math.min(p.ap.free, Math.floor(Number(n) || 1)));
+    if (!k) return;
+    p.ap[stat] += k; p.ap.free -= k;
+    this.recalcStats();
+    this.emit('apPlaced', { stat, n: k });
+  }
+  /** (level 200) Take every AP back, for gold (MapleStory's AP Reset): they come back free to place. */
+  apReset() {
+    const p = this.player;
+    if (!p.ap || this.trial) return;
+    const cost = apResetCost(p.level);
+    if (p.gold < cost) { this.emit('apShort', { cost }); return; }
+    p.gold -= cost;
+    p.ap = { str: AP_START, dex: AP_START, int: AP_START, luk: AP_START, free: apAt(p.level) };
+    this.recalcStats();
+    this.emit('apReset', { cost, free: p.ap.free });
+  }
+
   /** An Unwishing Glass: (level 200) every Hyper Stat point spent comes back to spend again, for no gold. */
   wishReset() {
     const p = this.player;
@@ -14780,8 +14851,9 @@ export class World {
       }
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
-      if (this.mods.hyperDmg > 0) dmg *= 1 + this.mods.hyperDmg; // (level 200) Hyper Stats: Damage
-      if (this.mods.bossDmg > 0 && (e.def.boss || e.boss)) dmg *= 1 + this.mods.bossDmg; // ...and Boss Damage
+      // (level 200) MapleStory's: Damage% and Boss Damage% add up, then the enemy's Defence, less your Ignore Defence
+      { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) dmg *= 1 + add; }
+      { const D = this.enemyDefence(e); if (D > 0) dmg *= Math.max(0, 1 - D * (1 - Math.min(1, this.mods.ied || 0))); }
       if (stunned) dmg *= CONFIG.STUN_DAMAGE_BONUS;
       if (e.vulnT > 0) dmg *= 1 + e.vuln;
       if (e.exposedT > 0 && e.exposedPid === this.cur.pid) dmg *= 1.15;

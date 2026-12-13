@@ -63,6 +63,7 @@ function dpsOf(w) {
   for (const o of w.enemies) if (o !== boss) { o.x = o.px = p.x + 300; o.z = o.pz = p.z + 300; o.state = 'recover'; o.t = 1e9; }
   const ranged = w.basic.range > 5;
   boss.hp = boss.maxHp = 1e18;
+  w.enemyDefence = () => 0; // (level 200) damage before Defence: each boss's own is counted in the table
   boss.level = p.level; // (no level gap: the curve is of power alone)
   let t = 0, dealt = 0;
   while (t < 20) {
@@ -111,6 +112,7 @@ const cpFor = (dps) => {
 
 // 3. the bosses
 const bossMap = (type) => Object.keys(MAPS).find((id) => MAPS[id].boss === type) || Object.keys(CAELUM.maps).find((id) => CAELUM.maps[id].boss === type);
+const REF_DEF = 0; // (level 200) the ladder is measured with no Defence (dpsOf)
 const table = {};
 for (const [id, q] of Object.entries(QUESTS)) {
   const type = q.goal && q.goal.boss;
@@ -122,7 +124,9 @@ for (const [id, q] of Object.entries(QUESTS)) {
     const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 3), { worldTier: tier, tierMax: tier }) });
     w.loadMap(MAPS[map].lair || map, null);
     const e = w.enemies.find((x) => x.type === type);
-    const cp = e ? cpFor(e.maxHp / TTK) : null;
+    // (level 200) health as it is behind its Defence, against the boss the ladder hit (The Unmade, in the cradle)
+    const eff = e ? (e.maxHp * (1 - REF_DEF)) / Math.max(0.1, 1 - w.enemyDefence(e)) : 0;
+    const cp = e ? cpFor(eff / TTK) : null;
     byTier.push(cp ? +cp.toPrecision(2) : null);
   }
   table[id] = byTier.every((v) => v === byTier[0]) ? byTier[0] : byTier;

@@ -56,6 +56,7 @@ import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallO
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
+import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js'; // (level 200) STR DEX INT LUK
 import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
@@ -4672,11 +4673,58 @@ function start(hot = {}) {
     // A Weekly Echo build is set on its own screen before the run, so nothing to spend here.
     const perkable = p.rebirth && PERK_IDS.some((id) => perkRank(p.rebirth, id) < PERKS[id].max && p.rebirth.marks >= PERKS[id].cost) ? 1 : 0; // Starmarks to spend (0.43)
     const borrow = borrowWaiting() ? 1 : 0; // (0.70.2) a borrowed skill slot still empty
-    const n = world.trial ? 0 : !p.spec && p.level >= CONFIG.SPEC_LEVEL ? '!' : (p.spec ? world.talentPoints() : 0) + (hyperFree(p.level, p.hyper) > 0 && HYPER_IDS.some((k) => { const c = hyperNextCost(p.hyper, k); return c != null && c <= hyperFree(p.level, p.hyper); }) ? 1 : 0) + perkable + borrow; // (level 200) a Hyper Stat level that can be bought
+    const n = world.trial ? 0 : !p.spec && p.level >= CONFIG.SPEC_LEVEL ? '!' : (p.ap && p.ap.free > 0 ? p.ap.free : 0) + (p.spec ? world.talentPoints() : 0) + (hyperFree(p.level, p.hyper) > 0 && HYPER_IDS.some((k) => { const c = hyperNextCost(p.hyper, k); return c != null && c <= hyperFree(p.level, p.hyper); }) ? 1 : 0) + perkable + borrow; // (level 200) a Hyper Stat level that can be bought
     const b = $('talent-badge');
     b.textContent = typeof n === 'number' && n > 99 ? '99+' : n;
     b.classList.toggle('alert', n === '!'); // (1.101) a choice waiting: the gold coin
     b.classList.toggle('hidden', !n);
+  }
+
+  /**
+   * (level 200) STR, DEX, INT and LUK (sim/apstats.js): 5 AP a level, placed by hand or by Auto-assign (MapleStory's).
+   * The main stat counts four times, the secondary once (MapleStory's stat value).
+   */
+  function renderAp() {
+    const p = world.player;
+    const panel = $('ap-panel');
+    const show = !!p.ap && !world.trial;
+    panel.classList.toggle('hidden', !show);
+    if (!show) return;
+    const [main, sec] = mainStats(world.cls, p.spec);
+    const st = p.stats || {};
+    panel.innerHTML = `<h3>Stats</h3><p class="setting-desc">Each level gives 5 AP. Your main stat (${AP_NAMES[main]}) counts four times toward your damage, your secondary (${AP_NAMES[sec]}) once; the other two do nothing for you. AP to place: <b>${p.ap.free}</b>.</p>`;
+    for (const k of AP_STATS) {
+      const row = document.createElement('div');
+      row.className = 'wish-row ap-row' + (k === main ? ' ap-main' : k === sec ? ' ap-sec' : '');
+      const gear = Math.round((st[k] || 0) - p.ap[k]);
+      row.innerHTML = `<span>${AP_NAMES[k]}${k === main ? ' <i>main</i>' : k === sec ? ' <i>secondary</i>' : ''}</span><span class="v">${Math.round(st[k] || p.ap[k]).toLocaleString()}</span><span class="v dim">${p.ap[k].toLocaleString()} from AP${gear > 0 ? `, ${gear.toLocaleString()} from gear` : ''}</span>`;
+      for (const n of [1, 5]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ghost tiny';
+        b.textContent = `+${n}`;
+        b.disabled = p.ap.free < n;
+        b.setAttribute('aria-label', `Put ${n} AP into ${AP_NAMES[k]}`);
+        b.addEventListener('click', () => { applyNow({ type: 'apSpend', stat: k, n }); renderTalents(); });
+        row.appendChild(b);
+      }
+      panel.appendChild(row);
+    }
+    const bar = document.createElement('div');
+    bar.className = 'ap-bar';
+    const auto = document.createElement('label');
+    auto.innerHTML = `<input type="checkbox" ${p.apAuto ? 'checked' : ''}> Auto-assign each level`;
+    auto.querySelector('input').addEventListener('change', (e) => { applyNow({ type: 'apAuto', on: e.target.checked }); renderTalents(); });
+    bar.appendChild(auto);
+    const cost = apResetCost(p.level);
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'ghost tiny';
+    reset.textContent = `Reset AP for ${cost.toLocaleString()} gold`;
+    reset.disabled = (p.gold || 0) < cost;
+    reset.addEventListener('click', () => confirmModal({ title: 'Reset your AP?', html: `<p>Every AP comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
+    bar.appendChild(reset);
+    panel.appendChild(bar);
   }
 
   /**
@@ -4959,6 +5007,7 @@ function start(hot = {}) {
   /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
   const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
   function renderTalents() {
+    renderAp();
     renderWish();
     renderRebirth();
     renderMastery();
@@ -9126,6 +9175,15 @@ function start(hot = {}) {
         break;
       case 'limitEmpty':
         hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Dimension Step: nothing close enough to step to.', 3);
+        break;
+      case 'apPoints': // (level 200) AP to place (Auto-assign is off)
+        if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have AP to place: open Talents (L) and put it into your stats, or turn on Auto-assign.', 8); }
+        break;
+      case 'apPlaced': case 'apReset': case 'apShort':
+        if (ev.type === 'apShort' && !ev.ally) hud.hint(`An AP reset costs ${ev.cost.toLocaleString()} gold.`, 4);
+        if (ev.type === 'apReset' && !ev.ally) { sfx.upgrade(); hud.banner('AP reset', `${ev.free.toLocaleString()} AP to place again`); }
+        talentBadge();
+        if (mode === 'talents') renderTalents();
         break;
       case 'hyperPoints': // (level 200) a level past 100: Hyper Stat points
         if (!ev.ally) { talentBadge(); hintOnce('hyper', 'Past level 100 every level gives Hyper Stat points: spend them in Talents (L). Each level of a stat costs more than the last.', 8); }

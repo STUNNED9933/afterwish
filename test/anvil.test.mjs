@@ -41,7 +41,8 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   ok(it.plus === 10 && !it.tf, 'ten passes (or fewer, with the anvil\'s luck) reach +10, none failing', it.plus);
   const base = it.stats, st = I.itemStats(it);
   const upm = 1.8 * (1 + I.STAR_BONUS * (it.stars || 0)); // (level 200) crit and haste stay as rolled; attack grows by the square
-  ok(Object.keys(base).every((k) => st[k] === (I.FLAT_LINES[k] ? base[k] : Math.round(base[k] * (I.POWER_LINES[k] ? upm * upm : upm)))), 'a +10 piece is what it was (level 200: attack by the square, crit and haste as rolled)');
+  const want = (k) => (I.FLAT_LINES[k] ? base[k] : Math.round(base[k] * (I.POWER_LINES[k] ? Math.exp(Math.log(upm) * I.UPGRADE_POWER) : upm)));
+  ok(Object.keys(base).every((k) => Math.abs(st[k] - want(k)) <= 1), 'a +10 piece is what it was (level 200: attack by the upgrade to UPGRADE_POWER, crit and haste as rolled)');
 }
 
 // tempering: the chance, the patience, and the piece left as it was

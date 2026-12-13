@@ -4231,3 +4231,8 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 
 /* (1.105.2) no weapon worn: the skills wait (the basic attack and the parry do not) */
 body.no-weapon #skill-grid > .slot:not(.parry), body.no-weapon #abilities > .slot[data-slot="r"] { filter: grayscale(1) brightness(0.6); }
+
+/* (level 200) the Stats panel */
+.ap-row i { font-style: normal; font-size: 11px; color: var(--muted); }
+.ap-row.ap-main span:first-child { color: #ffd24a; }
+.ap-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }

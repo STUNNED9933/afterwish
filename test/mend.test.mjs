@@ -20,8 +20,8 @@ ok(Object.values(BONUS_STATS).every((l) => !l.includes('lifesteal')) && !(ENCHAN
 {
   const rng = makeRng(3);
   let seen = 0;
-  for (let i = 0; i < 2000; i++) { const it = rollItem(rng, 1 + (i % 100), { slot: ['weapon', 'helm', 'chest', 'boots', 'ring'][i % 5], cls: ['warrior', 'archer', 'rogue', 'mage'][i % 4] }); if ('lifesteal' in it.stats) seen++; if (it.rv !== 3) seen += 1000; }
-  ok(seen === 0, '2000 new pieces: none has Lifesteal, and every one is minted as it is now (rv 3)', seen);
+  for (let i = 0; i < 2000; i++) { const it = rollItem(rng, 1 + (i % 100), { slot: ['weapon', 'helm', 'chest', 'boots', 'ring'][i % 5], cls: ['warrior', 'archer', 'rogue', 'mage'][i % 4] }); if ('lifesteal' in it.stats) seen++; if (it.rv !== 4) seen += 1000; }
+  ok(seen === 0, '2000 new pieces: none has Lifesteal, and every one is minted as it is now (rv 4: level 200)', seen);
 }
 ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_leech.name === 'Second Wind', 'the Bloodthirst augment (its id kept for old saves) is Second Wind now');
 
@@ -30,7 +30,7 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   const old = { id: 'x', name: 'Old Helm', slot: 'helm', rarity: 3, ilvl: 50, stats: { armor: 40, lifesteal: 3, crit: 4 }, plus: 2, rv: 2, enchantKey: 'lifesteal' };
   migrateItem(old);
   const keys = Object.keys(old.stats);
-  ok(!('lifesteal' in old.stats) && keys.join() === 'armor,as,crit' && old.rv === 3 && old.ls104 === 3, 'a helm\'s Lifesteal line becomes Attack Speed, in the same place, and what it was is kept', JSON.stringify(old));
+  ok(!('lifesteal' in old.stats) && keys.join() === 'armor,as,crit' && old.rv === 4 && old.ls104 === 3, 'a helm\'s Lifesteal line becomes Attack Speed, in the same place, and what it was is kept', JSON.stringify(old));
   const { lo, hi } = statRange(old, 'as');
   ok(old.stats.as >= lo && old.stats.as <= hi && old.enchantKey === 'as', '...a roll inside the new stat\'s range, and a reforge to it goes with it', `${old.stats.as} in ${lo}..${hi}`);
   const again = JSON.stringify(old);

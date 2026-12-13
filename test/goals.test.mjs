@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { goalsFor, nextGoal, LADDER, GOAL_GROUPS } from '../src/ui/goals.js';
 import { MAX_TIER, NIGHTMARE_TIER } from '../src/sim/endgame.js';
-import { WISH_CAP } from '../src/sim/jobs.js';
+import { JOB_LEVEL } from '../src/sim/jobs.js';
 import { STICKERS } from '../src/sim/emotes.js';
 import { FISHES } from '../src/sim/fishing.js';
 import { TROVES } from '../src/sim/troves.js';
@@ -28,7 +28,7 @@ const G = (w, id) => goalsFor(w).find((g) => g.id === id);
 { // level 100, a subclass, World Tier II: Job Advancement first
   const w = hero({ level: 100, spec: 'bulwark', tierMax: 2, wish: 400 });
   const g = nextGoal(w);
-  ok(g && g.id === 'job' && g.have === 400 && g.need === WISH_CAP.base && /400/.test(g.next), 'at 100: Job Advancement first, with its Wishborne', g && g.id);
+  ok(g && g.id === 'job' && g.have === JOB_LEVEL && g.need === JOB_LEVEL && /trial/.test(g.next), 'at 100: Job Advancement first, its trial ready (level 200: no Wishborne cap)', g && g.id);
   ok(G(w, 'book').done, 'all three skill book pages by level 100');
   ok(G(w, 'trove') && G(w, 'trove').need === TROVES.bulwark.items.length, "the subclass's own collection is counted");
   ok(G(w, 'hunts').open === false && G(w, 'nmBosses').open === false, 'the Nightmare goals wait for Nightmare');

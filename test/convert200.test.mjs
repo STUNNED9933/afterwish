@@ -1,9 +1,9 @@
-// The plan for the one conversion (src/sim/convert200.js) and its dry run (tools/convert/dryrun.mjs). Nothing in the
-// game uses either: these checks keep the plan honest (it does what the redesign doc says) until Ko Ko has read the
+// The one conversion (src/sim/convert200.js) and its dry run (tools/convert/dryrun.mjs). (level 200, as built) The World
+// runs it as a save loads, once (marked v200); nothing else does. The branch is not merged until Ko Ko has read the
 // report and said yes.
 //   node test/convert200.test.mjs
 import fs from 'node:fs';
-import { convert200, previewToday, levelAfter, legacyFor, wishPointsOf, WISH_PER_LEVEL, LEGACY, CAP_200 } from '../src/sim/convert200.js';
+import { convert200, levelAfter, legacyFor, wishPointsOf, WISH_PER_LEVEL, LEGACY, CAP_200 } from '../src/sim/convert200.js';
 import { examples, report, markdown } from '../tools/convert/dryrun.mjs';
 import { World } from '../src/sim/world.js';
 let pass = 0, fail = 0;
@@ -12,10 +12,11 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 // ---- nothing in the game uses it
 {
   const used = [];
-  const walk = (dir) => { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${f.name}`; if (f.isDirectory()) walk(p); else if (/\.(js|mjs)$/.test(f.name) && f.name !== 'convert200.js' && /convert200/.test(fs.readFileSync(p, 'utf8'))) used.push(p); } };
+  const walk = (dir) => { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${f.name}`; if (f.isDirectory()) walk(p); else if (/\.(js|mjs)$/.test(f.name) && f.name !== 'convert200.js' && /from '[^']*convert200/.test(fs.readFileSync(p, 'utf8'))) used.push(p); } };
   walk(new URL('../src', import.meta.url).pathname);
   walk(new URL('../game-server', import.meta.url).pathname.replace(/\/$/, ''));
-  ok(used.filter((p) => !/node_modules/.test(p)).length === 0, 'nothing in the game or the server imports the conversion: no save is touched', used.join());
+  const mine = used.filter((p) => !/node_modules/.test(p)).map((p) => p.replace(/.*\/src\//, 'src/'));
+  ok(mine.length === 1 && mine[0] === 'src/sim/world.js', 'only the World imports the conversion (it runs as a save loads)', mine.join());
 }
 
 // ---- levels
@@ -43,8 +44,8 @@ ok(legacyFor(100).sand === 2000 && legacyFor(100).wards === 10 && legacyFor(100)
   const { after, receipt } = convert200(save);
   ok(JSON.stringify(save) === frozen, 'the save handed in is not changed');
   ok(after.level === 135 && receipt.level.becomes === 135 && receipt.level.from === 'beyond' && receipt.level.wishborne === 700, 'level 100, Wishborne 700, Beyond 35: level 135');
-  ok(!('rebirth' in after) && !('wish' in after) && !('beyond' in after) && !('wishStats' in after) && after.lives === 4, 'rebirth, Wishborne and Beyond are gone from the save; the number of lives is kept (a title)');
-  ok(wishPointsOf(save) === 700 && receipt.statPoints.become === 35 && receipt.statPoints.worthInWishPoints === 700 && after.statPoints.might + after.statPoints.vigor === 35 && after.statPoints.might > after.statPoints.vigor, '35 stat points, worth the 700 Wish points it had, put where they were');
+  ok(!('wish' in after) && !('beyond' in after) && !('wishStats' in after) && after.lives === 4 && after.v200 && after.rebirth.marks === 0 && !Object.keys(after.rebirth.perks).length && after.rebirth.ember === 0 && after.rebirth.deepMax === 7, 'Wishborne and Beyond are gone, and rebirth\'s perks, Starmarks and Ember; what lasts of its record stays (the Depths opened); the number of lives is kept (a title)');
+  ok(wishPointsOf(save) === 700 && receipt.statPoints.become === 35 && receipt.statPoints.worthInWishPoints === 700 && !('statPoints' in after) && receipt.statPoints.spread.might > receipt.statPoints.spread.vigor, '35 stat points, worth the 700 Wish points it had, put where they were');
   ok(receipt.lost.damageAndHealthPct === 100 && receipt.lost.expPct === 150 && receipt.lost.ember === 85 && receipt.lost.starmarksUnspent === 12 && receipt.lost.newGamePlus === 1, 'what goes: Starborn +100%, Quick Study +150%, Ember, unspent Starmarks, New Game+');
   ok(receipt.legacy.sand === 1000 && receipt.legacy.wards === 5 && receipt.legacy.favours === 2 && after.misc.sand === 1007 && after.misc.ward === 5 && after.misc.glass === 1, 'the Legacy for Starborn 50: 1,000 Sand, 5 Wards, 2 Favours, added to what it had');
   ok(after.equipped.weapon.plus === 10 && after.equipped.helm.plus === 12 && after.equipped.ring.plus === 3 && receipt.legacy.gearRaised.length === 1 && receipt.legacy.gearRaised[0].slot === 'weapon', 'worn gear below +10 is raised to it; a piece past +10 and an Eternal are left alone');
@@ -58,18 +59,15 @@ ok(legacyFor(100).sand === 2000 && legacyFor(100).wards === 10 && legacyFor(100)
   ok(low.after.level === 41 && low.receipt.statPoints.become === 0 && low.receipt.rebirths === 0, 'a hero on the road is not changed at all');
 }
 
-// ---- the dry run on the example heroes: it loads every one in today's game, before and after
+// ---- the dry run on the example heroes: each loads in this build (converted as it loads)
 {
   const ex = examples(), rows = report(ex);
-  ok(ex.length === 6 && rows.every((r) => !r.err && r.before.cp > 0 && r.after.cp > 0), 'six example heroes, each weighed before and after', rows.filter((r) => r.err).map((r) => r.err).join());
-  ok(rows[0].after.cp === rows[0].before.cp && rows[0].receipt.level.becomes === 62, 'the first-life hero is exactly as it was');
-  ok(rows[5].receipt.level.becomes === 200 && rows[5].receipt.lost.damageAndHealthPct === 200 && rows[5].after.cp < rows[5].before.cp, 'the hero with everything is level 200, and weaker without Starborn');
+  ok(ex.length === 6 && rows.every((r) => !r.err && r.after.cp > 0 && !r.before), 'six example heroes, each weighed as this build loads it (no live game given: no "before")', rows.filter((r) => r.err).map((r) => r.err).join());
+  ok(rows[0].after.level === 62 && rows[0].receipt.level.becomes === 62, 'the first-life hero keeps its level');
+  ok(rows[5].after.level === 200 && rows[5].receipt.level.becomes === 200 && rows[5].receipt.lost.damageAndHealthPct === 200, 'the hero with everything loads at level 200, without Starborn');
+  ok(rows.every((r) => r.after.level === r.receipt.level.becomes), 'every hero loads at the level the receipt says');
   const md = markdown(rows);
   ok(/\| Hero \|/.test(md) && md.split('\n').length >= 10 && /6 heroes: 5 would change level, 4 have been reborn/.test(md), 'the report is a table and a count');
-  // previewToday gives a save today's game loads
-  const pv = previewToday(ex[4].save);
-  const w = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: pv.today });
-  ok(w.player.level === 100 && !Object.keys(w.player.rebirth.perks || {}).length, 'the "after" hero loads in the game as it is today, with no perks');
 }
 
 console.log(`convert200: ${pass} passed, ${fail} failed`);

@@ -813,13 +813,22 @@ export function pressImprint(imp, item) {
 export const imprintSand = (imp) => SAND.imprint * SAND_COST[Math.max(0, Math.min(SAND_COST.length - 1, imp.rarity || 0))] * (1 + (imp.stars || 0));
 
 /** The stats an item actually gives, including its blacksmith upgrades. */
+/** (level 200) Lines that upgrades leave as rolled. */
+export const FLAT_LINES = { crit: true, haste: true };
+/** (level 200) ...and what they gave crit and haste goes to the attack line instead: it grows by the square of the upgrade
+ * (+10 and five stars: 2.7x on health and armor, 7.3x on attack). A median subclass on the bench (Immortal +10, an average
+ * player) hits 0.63x of before, crit about 50 to 80%, haste about 270 (it was 1,150). */
+export const POWER_LINES = { ad: true, sp: true };
 export function itemStats(item) {
   const plus = item.plus || 0;
   const stars = item.stars || 0;
   const grown = item.eternal ? 1 + 0.02 * ((item.level || 1) - 1) : 1; // (0.71) an Eternal grows with its level (ETERNAL.statPerLevel, 0.73.1)
   if (!plus && !stars && grown === 1) return item.stats;
   const out = {};
-  for (const k in item.stats) out[k] = Math.round(item.stats[k] * plusMult(plus) * (1 + STAR_BONUS * stars) * grown);
+  // (level 200) +levels, stars and an Eternal's growth make attack, health and armor stronger, never Crit Chance or
+  // Ability Haste (as in MapleStory, where Star Force adds attack, not crit): those stay as rolled, so 100% crit is rare
+  const up = plusMult(plus) * (1 + STAR_BONUS * stars) * grown;
+  for (const k in item.stats) out[k] = FLAT_LINES[k] ? item.stats[k] : Math.round(item.stats[k] * (POWER_LINES[k] ? up * up : up));
   return out;
 }
 

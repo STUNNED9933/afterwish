@@ -215,7 +215,7 @@ for (const spec of Object.keys(JOB3)) {
   const t = setup('frostbinder');
   t.cast('e', t.es[3]);
   ok(t.fx('frozenLane').length === 1, 'Frozen Lane: Rimestep leaves a lane of ice');
-  t.run(1.2);
+  t.run(2.2); // (level 200) two of the lane's touches: with less haste the first may land while the ice is still locked after a shatter
   ok(t.es.some((e) => e.frostT > 0 && e.slowT > 0), 'and what stands in it is slowed and frosted');
   const u = setup('frostbinder', true, [[4, 0], [6, 2], [6, -2], [13, 0]]);
   u.cast('w', u.e, 1.5);

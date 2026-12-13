@@ -150,24 +150,6 @@ export function convert200(save) {
   return { after, receipt };
 }
 
-/**
- * The same hero as today's game can load it, to weigh its strength before and after: rebirth perks gone, gear at the
- * Legacy's +10, and Wish points re-counted as the stat points would be worth (20 each). Levels above 100 do not
- * exist in the game yet, so the level stays 100 and Beyond levels stay where they are: this measures what removing
- * rebirth and re-counting Wishborne does, not what levels 101 to 200 will add.
- */
-export function previewToday(save) {
-  const { after, receipt } = convert200(save);
-  const today = JSON.parse(JSON.stringify(save || {}));
-  today.equipped = after.equipped;
-  if (today.rebirth) { today.rebirth = Object.assign({}, today.rebirth, { perks: {}, marks: 0 }); }
-  delete today.acctRebirths;
-  const stats = {};
-  for (const k in receipt.statPoints.spread) stats[k] = receipt.statPoints.spread[k] * WISH_PER_LEVEL;
-  today.wishStats = stats;
-  today.wishPts = 0;
-  return { today, receipt };
-}
 
 /**
  * (level 200, as built) What the World runs on a save it loads: convert200, written back onto the same save (its gear,

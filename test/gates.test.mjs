@@ -25,7 +25,7 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
   const E = make(40); opened(E); const sky = CAELUM.ids[0], evE = go(E, sky).find((e) => e.type === 'mapLocked');
   ok(E.map.id !== sky && evE && evE.lack && evE.lack.level === 100, 'Caelum opened by the account alone asks this hero for level 100');
   const F = make(100); opened(F); const evF = go(F, sky).find((e) => e.type === 'mapLocked');
-  ok(F.map.id !== sky && evF && evF.lack && evF.lack.cp === GATES.caelum.cp && GATES.caelum.cp > 5000000, 'and for Combat Power: half of what its first Granted asks (1.52)', String(GATES.caelum.cp));
+  ok(F.map.id !== sky && evF && evF.lack && evF.lack.cp === GATES.caelum.cp && GATES.caelum.cp > 1000000, 'and for Combat Power: half of what its first Granted asks (1.52; level 200: the table measured again)', String(GATES.caelum.cp));
 }
 { // safe on arrival
   const w = make(60), p = w.player;

@@ -6,6 +6,12 @@
 //   node tools/convert/dryrun.mjs save.json ...        saves exported from the game
 //   node tools/convert/dryrun.mjs /var/lib/afterwish   a server's data folder: every character in chars/*.json
 //   ... --md report.md                                  also write the report as Markdown
+//   ... --live /path/to/live/afterwish                  weigh "before" in the live game (a checkout of main): without
+//                                                       it the report has "after" only
+//
+// (level 200, as built) "After" is the hero as this branch loads it: the World converts the save as it loads
+// (sim/convert200.js), so its Combat Power counts everything the new levels and Hyper Stats add, and the gear's new
+// numbers (crit and haste toned down, attack up). "Before" is the same save in the live game.
 //
 // For Ko Ko to run on the server himself: it reads chars/*.json only (never accounts.json, which holds the sign-in
 // details), and the report names no account: heroes are numbered.
@@ -14,17 +20,21 @@ import path from 'node:path';
 import { World } from '../../src/sim/world.js';
 import { CONFIG } from '../../src/config.js';
 import { steadyRatings } from '../../src/power.js';
-import { convert200, previewToday, WISH_PER_LEVEL } from '../../src/sim/convert200.js';
+import { convert200, WISH_PER_LEVEL } from '../../src/sim/convert200.js';
+import { hyperPointsAt, hyperFree, hyperNextCost } from '../../src/sim/hyper.js';
 import { geared } from '../../test/balance.mjs';
 
 const args = process.argv.slice(2);
 const mdAt = args.indexOf('--md');
 const mdFile = mdAt >= 0 ? args[mdAt + 1] : null;
-const paths = args.filter((a, i) => a !== '--md' && i !== mdAt + 1);
+const liveAt = args.indexOf('--live');
+const liveRoot = liveAt >= 0 ? args[liveAt + 1] : null;
+const paths = args.filter((a, i) => a !== '--md' && i !== mdAt + 1 && a !== '--live' && i !== liveAt + 1);
 
 /** Six made-up heroes, from a first life to the most a hero can have, so the report shows the whole range. */
-export function examples() {
-  const hero = (name, cls, level, rarity, extra) => ({ name, save: Object.assign(geared(cls, level, rarity), { cls, job1: true }, extra) });
+export function examples(make = geared) {
+  // (level 200) with the live game given, its own gear rules make the heroes (as they are in players' bags today)
+  const hero = (name, cls, level, rarity, extra) => ({ name, save: Object.assign(make(cls, level, rarity), { cls, job1: true }, extra) });
   const plus = (save, n) => { for (const s in save.equipped) if (save.equipped[s]) save.equipped[s].plus = n; return save; };
   const out = [
     hero('A first life, level 62', 'archer', 62, 3, { spec: 'windrunner' }),
@@ -56,25 +66,43 @@ function load() {
   return out;
 }
 
-/** A hero's Combat Power, standing in Haven, from a save. */
-function powerOf(save) {
-  const w = new World({ seed: 1, mode: 'explore', cls: save.cls || 'warrior', save });
-  w.step(CONFIG.TICK);
-  const r = steadyRatings(w);
-  return { cp: r.cp, might: r.might, resolve: r.resolve };
+/** A hero's Combat Power, standing in Haven, from a save (a copy: the World converts what it loads). */
+/** (level 200) Hyper Stat points spent as an ordinary player might: the cheapest next point among the damage stats, then Health. */
+export function hyperBuild(level) {
+  const hs = {}, order = ['crit', 'critDmg', 'boss', 'dmg', 'att', 'hp'];
+  for (;;) {
+    let best = null;
+    for (const k of order) { const c = hyperNextCost(hs, k); if (c != null && c <= hyperFree(level, hs) && (!best || c < best.c)) best = { k, c }; }
+    if (!best) return hs;
+    hs[best.k] = (hs[best.k] || 0) + 1;
+  }
+}
+function powerOf(G, save, after = false) {
+  const copy = JSON.parse(JSON.stringify(save));
+  const w = new G.World({ seed: 1, mode: 'explore', cls: save.cls || 'warrior', save: copy });
+  if (after && w.player.level > 100) { w.player.hyper = hyperBuild(w.player.level); w.recalcStats(); }
+  w.step(G.CONFIG.TICK);
+  const r = G.steadyRatings(w), p = w.player;
+  return { cp: r.cp, might: r.might, resolve: r.resolve, level: p.level, crit: p.stats.crit, haste: p.stats.haste };
+}
+const HERE = { World, CONFIG, steadyRatings };
+/** The live game's World, from a checkout of it (its own modules: nothing shared with this branch). */
+export async function liveGame(root) {
+  if (!root) return null;
+  const [wm, cm, pm, bm] = await Promise.all([import(`${root}/src/sim/world.js`), import(`${root}/src/config.js`), import(`${root}/src/power.js`), import(`${root}/test/balance.mjs`)]);
+  return { World: wm.World, CONFIG: cm.CONFIG, steadyRatings: pm.steadyRatings, geared: bm.geared };
 }
 
-export function report(heroes) {
+export function report(heroes, live = null) {
   const rows = [];
   for (const h of heroes) {
-    let before = null, after = null, err = null, receipt = null;
+    let before = null, after = null, err = null;
+    const receipt = convert200(h.save).receipt;
     try {
-      before = powerOf(h.save);
-      const pv = previewToday(h.save);
-      receipt = pv.receipt;
-      after = powerOf(pv.today);
+      if (live) before = powerOf(live, h.save);
+      after = powerOf(HERE, h.save, true);
     } catch (e) { err = String(e && e.message || e).slice(0, 120); }
-    rows.push({ name: h.name, receipt: receipt || convert200(h.save).receipt, before, after, err });
+    rows.push({ name: h.name, receipt, before, after, err });
   }
   return rows;
 }
@@ -84,13 +112,13 @@ const num = (n) => Math.round(n).toLocaleString('en-US');
 
 export function markdown(rows) {
   const L = [];
-  L.push('| Hero | Level today | Becomes | Stat points | Rebirths | Loses | Starborn Legacy | Keeps | Combat Power |');
-  L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  L.push('| Hero | Level today | Becomes | Hyper Stat points | Rebirths | Loses | Starborn Legacy | Keeps | Combat Power | Crit, haste |');
+  L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const r of rows) {
     const c = r.receipt, lv = c.level;
     const today = lv.was < 100 ? `${lv.was}` : `100${lv.wishborne ? `, Wishborne ${num(lv.wishborne)}` : ''}${lv.beyond ? `, Beyond ${lv.beyond}` : ''}`;
     const becomes = lv.becomes === lv.was ? `${lv.becomes} (no change)` : `${lv.becomes}${lv.carry ? ` and ${lv.carry}% of the next` : ''} (from ${lv.from === 'beyond' ? 'Beyond levels' : 'Wishborne levels'})`;
-    const pts = c.statPoints.become ? `${c.statPoints.become}, worth ${num(c.statPoints.worthInWishPoints)} Wish points (had ${num(c.statPoints.wishPointsWere)})` : c.statPoints.wishPointsWere ? `0 (had ${num(c.statPoints.wishPointsWere)} Wish points)` : '';
+    const pts = lv.becomes > 100 ? `${num(hyperPointsAt(lv.becomes))} (to spend; Wish points were ${num(c.statPoints.wishPointsWere)})` : c.statPoints.wishPointsWere ? `0 (had ${num(c.statPoints.wishPointsWere)} Wish points)` : '';
     const lost = [];
     if (c.lost.damageAndHealthPct) lost.push(`Starborn +${c.lost.damageAndHealthPct}% damage and health`);
     if (c.lost.expPct) lost.push(`+${c.lost.expPct}% EXP`);
@@ -104,21 +132,22 @@ export function markdown(rows) {
     if (c.kept.bagSlots) kept.push(`${c.kept.bagSlots} bag slots`);
     if (c.kept.depthsOpenTo) kept.push(`the Deep to Depth ${c.kept.depthsOpenTo}`);
     if (c.kept.essence || c.memoriesRefunded.essence) kept.push(`${num(c.kept.essence + c.memoriesRefunded.essence)} Echo Essence${c.memoriesRefunded.essence ? ` (${c.memoriesRefunded.essence} refunded)` : ''}`);
-    const cp = r.err ? `could not be weighed: ${r.err}` : `${num(r.before.cp)} to ${num(r.after.cp)} (${pct(r.before.cp, r.after.cp)})`;
-    L.push(`| ${r.name} | ${today} | ${becomes} | ${pts} | ${c.rebirths || ''} | ${lost.join('; ')} | ${leg} | ${kept.join('; ')} | ${cp} |`);
+    const cp = r.err ? `could not be weighed: ${r.err}` : r.before ? `${num(r.before.cp)} to ${num(r.after.cp)} (${pct(r.before.cp, r.after.cp)})` : `${num(r.after.cp)}`;
+    const ch = r.err ? '' : r.before ? `${Math.round(r.before.crit)}% to ${Math.round(r.after.crit)}%; ${Math.round(r.before.haste)} to ${Math.round(r.after.haste)}` : `${Math.round(r.after.crit)}%; ${Math.round(r.after.haste)}`;
+    L.push(`| ${r.name} | ${today} | ${becomes} | ${pts} | ${c.rebirths || ''} | ${lost.join('; ')} | ${leg} | ${kept.join('; ')} | ${cp} | ${ch} |`);
   }
   const moved = rows.filter((r) => r.receipt.level.becomes !== r.receipt.level.was).length, reborn = rows.filter((r) => r.receipt.rebirths > 0).length;
   const weaker = rows.filter((r) => r.before && r.after && r.after.cp < r.before.cp * 0.995).length, stronger = rows.filter((r) => r.before && r.after && r.after.cp > r.before.cp * 1.005).length;
   L.push('');
-  L.push(`${rows.length} heroes: ${moved} would change level, ${reborn} have been reborn. By Combat Power as today's game counts it: ${weaker} weaker, ${stronger} stronger, ${rows.length - weaker - stronger} the same.`);
-  const gifted = rows.filter((r) => r.receipt.statPoints.worthInWishPoints > r.receipt.statPoints.wishPointsWere + WISH_PER_LEVEL);
-  if (gifted.length) L.push(`${gifted.length} would have more stat points than the Wish points they earned, because their Beyond levels are ahead of their Wishborne levels (a level's stat point comes with the level, however the level was reached).`);
-  L.push(`Combat Power here is before levels 101 to 200 add anything (they are not built): it weighs rebirth going, the Legacy's +10 gear, and Wish points re-counted as stat points (${WISH_PER_LEVEL} Wish points each).`);
+  L.push(`${rows.length} heroes: ${moved} would change level, ${reborn} have been reborn.` + (rows.some((r) => r.before) ? ` By Combat Power: ${weaker} weaker, ${stronger} stronger, ${rows.length - weaker - stronger} the same.` : ''));
+  L.push('');
+  L.push(`"Before" is the save in the live game; "after" is the same save as the level-200 build loads it (converted as it loads): its new levels, the base stats they add and their Hyper Stat points (spent as an ordinary player might: the cheapest next point among Crit Rate, Crit Damage, Boss Damage, Damage, Attack, then Health), the gear's new numbers (Crit Chance and Ability Haste toned down and no longer raised by upgrades, Attack and Spell Power up), and no rebirth perks. Combat Power is the game's own measure; a hero's real damage depends on how it plays.`);
   return L.join('\n');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const rows = report(load());
+  const live = await liveGame(liveRoot);
+  const rows = report(paths.length ? load() : examples(live ? live.geared : geared), live);
   const md = markdown(rows);
   console.log(md);
   if (mdFile) fs.writeFileSync(mdFile, md + '\n');

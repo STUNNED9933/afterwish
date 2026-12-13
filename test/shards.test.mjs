@@ -127,21 +127,16 @@ const before = inbox.get(c).filter((m) => m.t === 'save').length;
 run(300);
 check('a save that has not changed is not sent again', inbox.get(c).filter((m) => m.t === 'save').length === before);
 
-// Rebirth on the server (0.55.2): this hero's alone, with others around
+// Rebirth on the server (0.55.2) is gone (level 200): the command changes nothing, with others around or not
 const d = conn('d');
-sw.message(d, hello('Dee', 'rogue', { save: geared('rogue', 100, 5), acctRebirths: 2 }));
+sw.message(d, hello('Dee', 'rogue', { save: geared('rogue', 100, 5) }));
 run(3);
 const D = last(d, 'welcome').pid;
 hero(D).bossKills.boss3 = 1; // The Unmade beaten
 sw.message(d, { t: 'cmd', cmd: { type: 'rebirth' } });
 run(6);
-const dSnaps = inbox.get(d).filter((m) => m.t === 'snap');
-const rebornEv = dSnaps.flatMap((m) => m.ev || []).find((e) => e.type === 'reborn');
-check('a rebirth works on the server, even with others in Haven', rebornEv && rebornEv.save && hero(D).level === 1 && where(D).key === 'town', `level ${hero(D).level}`);
-check('...the new life knows the account grew by one', hero(D).acctRebirths === 3 && rebornEv.save.rebirth.n >= 1);
-check('...and nobody else is told it was theirs', ![c].some((k) => inbox.get(k).filter((m) => m.t === 'snap').flatMap((m) => m.ev || []).some((e) => e.type === 'reborn')));
-run(300);
-check("...and the new life's save goes to that player", last(d, 'save') && last(d, 'save').save.level === 1);
+const rebornEv = inbox.get(d).filter((m) => m.t === 'snap').flatMap((m) => m.ev || []).find((e) => e.type === 'reborn');
+check('level 200: no rebirth on the server either', !rebornEv && hero(D).level === 100, `level ${hero(D).level}`);
 sw.leave(d);
 
 // Leaving
@@ -443,7 +438,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const w = sv.players.get(pid).copy.world;
   const out = w.as(w.heroByPid(pid), (p) => ({ lives: p.lives, ember: w.ember(p), animus: p.animus }));
   check('Server: a browser character brings its other lives, cleaned (bad Depths and classes dropped)', out.lives.warrior.prim.join() === '6,7,8' && !out.lives.cheat && out.lives.archer.prim.length === 0 && out.lives.archer.ember === 0, JSON.stringify(out.lives));
-  check('...and gets its head start and Animus from them', out.ember === 40 && Math.abs(out.animus - 0.15) < 1e-9, `${out.ember} ${out.animus}`);
+  check('...and gets its Animus from them (level 200: Ember follows level, 15 at 100: no head start)', out.ember === 15 && Math.abs(out.animus - 0.15) < 1e-9, `${out.ember} ${out.animus}`);
 }
 
 // (0.73.1) An Eternal found is told to the whole server

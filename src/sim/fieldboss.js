@@ -29,7 +29,7 @@ export const FIELD = {
  * ("Something there likes it that way"). Greater than a field boss in every way, and it gives an Ancient piece and
  * a Wishbloom Elixir ((1.100) it was a Greater Health Potion).
  */
-export const ELDER = { hp: 24, dmg: 1.3, scale: 2.1, reward: 40, kills: 60, rarity: 5, sand: 5, greater: 1 };
+export const ELDER = { hp: 24, dmg: 1.15, /* (level 200) 1.3: lighter with FIELD's */ scale: 2.1, reward: 40, kills: 60, rarity: 5, sand: 5, greater: 1 };
 /** What a field boss is made with: an elder's numbers, or a field boss's. */
 export const fieldKind = (id) => { const F = FIELD_BOSSES[id], K = F && F.elder ? ELDER : FIELD; return F && F.hp ? { ...K, hp: F.hp } : K; };
 

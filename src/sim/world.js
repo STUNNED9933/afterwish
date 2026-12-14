@@ -84,6 +84,7 @@ import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt, subclassPointsAt } from './talents.js';
+import { FIFTH, fifthDef } from './fifth.js'; // (skills rework) the 5th Job, at level 200
 import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
@@ -846,7 +847,7 @@ export class World {
       attackMove: null, // { x, z, near } while walking somewhere ready to attack (Shift + right-click)
       atkWind: 0, // > 0 while a basic attack is winding up
       attackCd: 0,
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0 }, // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0, fifth: 0 }, // (skills rework) fifth: the 5th Job's skill // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
@@ -1150,6 +1151,7 @@ export class World {
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
     // (1.75) and its X and C (sim/enlight.js): C's tooltip says what it does after X
     if (spec && spec.cls === this.cls && ENL_SKILLS[this.player.spec]) for (const [k, d] of Object.entries(ENL_SKILLS[this.player.spec])) this.kit[k] = d.withX ? Object.assign({}, d, { desc: `${d.desc} ${d.withX}` }) : d;
+    if (spec && spec.cls === this.cls && FIFTH[this.player.spec]) this.kit.fifth = fifthDef(this.player.spec); // (skills rework) the 5th Job's skill, on 3 (sim/fifth.js)
     if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
     if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
@@ -3766,6 +3768,13 @@ export class World {
     };
 
     switch (def.type) {
+      case 'fifth': {
+        // (skills rework) the 5th Job: wave after wave on every enemy on the map (sim/fifth.js)
+        const pid = this.cur.pid;
+        for (let k = 0; k < def.waves; k++) this.delayed.push({ t: 0.45 + def.gap * k, kind: 'jobFifth', pid, dmg, n: k, of: def.waves, status: def.status, color: def.color, spec: p.spec });
+        this.emit('fifthCall', { x: p.x, z: p.z, spec: p.spec, name: def.name, color: def.color, waves: def.waves, hero: pid });
+        break;
+      }
       case 'enl':
         this.castEnl(slot, def, x, z, a, dmg, range || def.range || 10); // (1.75) an X or C (sim/enlight.js)
         break;
@@ -6959,11 +6968,30 @@ export class World {
     }
   }
 
+  /** (skills rework) A wave of a 5th Job skill: every enemy on the map, wherever it stands (sim/fifth.js). */
+  fifthWave(d) {
+    const p = this.player;
+    if (!p || p.dead) return;
+    const pts = [];
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || e.ally) continue;
+      this.hitEnemy(e, d.dmg, { source: 'fifth' });
+      if (e.dead) continue;
+      if (d.status === 'mark') { e.vulnT = Math.max(e.vulnT || 0, 5); e.vuln = Math.max(e.vuln || 0, 0.1); }
+      else if (d.status === 'burn') this.addBurn(e, 3);
+      else if (d.status === 'frost' && this.addFrost) this.addFrost(e, 2);
+      else if (d.status === 'stun' && d.n === d.of - 1) this.stun(e, e.def.boss ? 0.4 : 1.5);
+      if (pts.length < 48) pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
+    }
+    this.emit('fifthWave', { x: p.x, z: p.z, spec: d.spec, color: d.color, n: d.n, of: d.of, pts, hero: d.pid });
+  }
+
   /** (1.24) The advanced subclasses' delayed blows (forms.js runDelayed2 hands them here). */
   runJobDelayed(d) {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     if (d.kind === 'jobAw') return this.awakenDelayed(d); // (1.76)
+    if (d.kind === 'jobFifth') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fifthWave(d)); else this.fifthWave(d); return true; } // (skills rework)
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
     const go = () => {
       const p = this.player;
@@ -7974,6 +8002,7 @@ export class World {
   /** An entry's level now (actives in p.sk, everything else in p.talents, as talents always were). */
   treeLevel(t) {
     const p = this.player;
+    if (t.gate && !this.tabOpen(t.tab)) return 0; // (the 5th Job's skill: with the job, not before)
     return t.kind === 'active' ? Math.max(t.free || 0, p.sk[t.id] || 0) : t.kind === 'talent' ? p.talents[t.id] || 0 : p.talents[t.id] || 0;
   }
   treeMax(t) {

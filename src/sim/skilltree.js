@@ -21,7 +21,9 @@
 //          very top (the last version at its last level is the kit as calibrated)
 //   over   what an upgrade changes on the skill (name, pierce, Marks...)
 //   needEnl  an Enlightenment it waits on (X and C)
+//   gate   its free level comes only with its tab's job (the 5th Job's skill, given at 200)
 import { CONFIG } from '../config.js';
+import { FIFTH } from './fifth.js';
 
 export const TABS = [
   ['j1', '1st Job', 10],
@@ -112,6 +114,8 @@ function specTree(spec) {
     { id: 'p3', tab: 'j4', kind: 'rule', max: 10 },
     { ...stat(`${spec}_expert`, 'j4', `${S.name} Expert`, 10, { critMult: 0.02 }, (lv) => `Your critical hits deal a further ${pc(0.02 * lv)} damage.`), passive: true },
     ...tal('capstone'),
+    // the 5th Job (level 200): one skill, given with the job (as MapleStory's), on 3 (sim/fifth.js)
+    ...(FIFTH[spec] ? [{ id: `${spec}_fifth`, tab: 'j5', kind: 'active', slot: 'fifth', src: 'spec', max: 1, free: 1, gate: true, name: FIFTH[spec].name, icon: FIFTH[spec].icon }] : []),
   ];
 }
 let CLASS_ABILITIES = {}, SPEC_DEFS = {};
@@ -131,4 +135,4 @@ export const treeFor = (cls, spec) => {
   }
   return cache.get(id);
 };
-export const TREE_V = 1;
+export const TREE_V = 1; // (a new entry needs no new version: what was spent stays spent)

@@ -894,6 +894,23 @@ export function skillEvent(r, ev, world) {
     case 'enlFx':
       enlFx(r, ev); // (1.75) the X and C of Enlightenment (render/job3fx.js)
       return true;
+    case 'fifthCall': {
+      // (skills rework) the 5th Job called: a great ring and a rune under the hero, in the subclass's colour
+      const at = casterAt(r, ev), c = ev.color || 0xffd24a;
+      V.decal({ x: at.x, z: at.z, kind: 'rune', size: 7, color: c, dur: 1.4, spin: 1.2, grow: 1.3 });
+      V.ring({ x: at.x, z: at.z, r0: 0.5, r1: 9, color: c, dur: 0.6, thick: 0.14 });
+      V.emit({ x: at.x, y: 1.4, z: at.z, n: 26, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.4, life: 0.6, speed: 9, up: 5, stretch: 2.5, drag: 3, always: true });
+      return true;
+    }
+    case 'fifthWave': {
+      // a wave of it: a strike on every enemy on the map, wherever it stands
+      const c = ev.color || 0xffd24a;
+      for (const [x, z] of ev.pts || []) {
+        V.emit({ x, y: 1.2, z, n: 10, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.35, life: 0.35, speed: 8, up: 3, stretch: 3, drag: 4 });
+        V.ring({ x, z, r0: 0.3, r1: 2.2, color: c, dur: 0.3 });
+      }
+      return true;
+    }
     case 'awFx':
       awFx(r, ev); // (1.76) Skill Awakenings (render/job3fx.js)
       return true;

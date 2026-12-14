@@ -29,7 +29,7 @@ const named = (evs, fu) => evs.filter((e) => e.type === 'chain' && e.follow && !
     ok(!!F, `${spec} has follow-ups`);
     if (!F) continue;
     const { w } = setup(spec);
-    const kit = Object.keys(w.kit).filter((k) => w.kit[k] && !w.kit[k].passive && !/^p\d$/.test(k) && w.kit[k].type !== 'enl'); // (1.75) X and C have their own link (C "with X", sim/enlight.js), not a follow-up
+    const kit = Object.keys(w.kit).filter((k) => w.kit[k] && !w.kit[k].passive && !/^p\d$/.test(k) && w.kit[k].type !== 'enl' && w.kit[k].type !== 'fifth'); // (skills rework) nor the 5th Job's: its own moment, no follow-up // (1.75) X and C have their own link (C "with X", sim/enlight.js), not a follow-up
     const keys = Object.keys(F), afters = keys.map((k) => F[k].after);
     ok(kit.every((k) => keys.includes(k)) && keys.every((k) => kit.includes(k)), `${spec}: every skill of the kit has a follow-up, and only they do`, `kit ${kit.join(',')} | ${keys.join(',')}`);
     ok(new Set(afters).size === afters.length && afters.every((a) => keys.includes(a)), `${spec}: each skill opens exactly one follow-up`, afters.join(','));
@@ -85,7 +85,7 @@ const named = (evs, fu) => evs.filter((e) => e.type === 'chain' && e.follow && !
     const silent = Object.keys(w.kit).filter((k) => {
       const d = w.kit[k];
       if (!d || d.passive || /^p\d$/.test(k) || k === R.primerSlot || (R.mark && R.mark.slots && R.mark.slots.includes(k)) || R.by[k]) return false;
-      return !['focus', 'dice', 'overclock', 'shadowcast', 'double', 'stream', 'brace', 'turret', 'transform', 'blink'].includes(d.sig || d.type) && !(d.type === 'dash' && spec === 'sharpshooter') && !(d.type === 'dash' && spec === 'windrunner') && !(d.type === 'dash' && spec === 'grovekeeper') && !(d.type === 'dash' && spec === 'assassin') && !(d.type === 'dash' && spec === 'shadowdancer') && !(spec === 'shadowdancer' && k === 'r') && !(spec === 'assassin' && (k === 'e' || k === 'w')) && !(spec === 'windrunner' && k === 'w') && !(spec === 'berserker' && k === 'r'); // (Death Lotus Exposes what it strikes itself; Barrage's arrows are basic attacks; the Oath is a toggle)
+      return !['focus', 'dice', 'overclock', 'shadowcast', 'double', 'stream', 'brace', 'turret', 'transform', 'blink', 'fifth' /* (skills rework) the 5th Job: every enemy on the map, its own moment, no chain */].includes(d.sig || d.type) && !(d.type === 'dash' && spec === 'sharpshooter') && !(d.type === 'dash' && spec === 'windrunner') && !(d.type === 'dash' && spec === 'grovekeeper') && !(d.type === 'dash' && spec === 'assassin') && !(d.type === 'dash' && spec === 'shadowdancer') && !(spec === 'shadowdancer' && k === 'r') && !(spec === 'assassin' && (k === 'e' || k === 'w')) && !(spec === 'windrunner' && k === 'w') && !(spec === 'berserker' && k === 'r'); // (Death Lotus Exposes what it strikes itself; Barrage's arrows are basic attacks; the Oath is a toggle)
     });
     ok(silent.length === 0, `${spec}: every skill that strikes has a chain reaction`, silent.map((k) => `${k} ${w.kit[k].name} (${w.kit[k].type})`).join(', '));
   }

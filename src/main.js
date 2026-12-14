@@ -8230,14 +8230,14 @@ function start(hot = {}) {
   // (1.33) the skills' keys: click a skill, press the key it should be on (two skills on one key trade places)
   {
     const root = $('skill-keys'), msg = $('skill-keys-msg');
-    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3' };
+    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3', en1: 'Enlightened 1', en2: 'Enlightened 2', fifth: '5th Job' };
     let arming = null;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
     const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it. Over the shoulder the keys are their own.';
     const draw = () => {
       const keys = skillKeys(settings.skillKeys);
       const kit = (world && world.kit) || {};
-      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
+      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name && (sl !== 'fifth' || world.abilityUnlocked('fifth')) ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
       for (const lab of document.querySelectorAll('#indicators label')) { const sel = lab.querySelector('select'), k = lab.querySelector('kbd'); if (sel && k) k.textContent = keyName(keys[sel.dataset.slot]); }
     };
     const stopArming = () => { arming = null; removeEventListener('keydown', onKey, true); draw(); };

@@ -4330,3 +4330,11 @@ body.is-down #world-ui { filter: grayscale(1); }
 .sk-refund p { margin: 0; font-size: 14px; color: var(--bone); }
 .sk-refund b { color: var(--gold); }
 .sk-tab.shut { opacity: 0.6; }
+/* (skills rework) the 5th Job's skill, beside the T: as big, ringed in its subclass's colour, glowing when it is ready */
+#abilities > .slot[data-slot="fifth"] { width: 72px; height: 72px; border-color: var(--fifth, #ffd24a); }
+#abilities > .slot[data-slot="fifth"].ready { box-shadow: 0 0 0 2px var(--fifth, #ffd24a), 0 0 18px var(--fifth, #ffd24a); }
+@media (max-width: 900px), (max-height: 600px) { #abilities > .slot[data-slot="fifth"] { width: 56px; height: 56px; } }
+@media (prefers-reduced-motion: no-preference) {
+  #abilities > .slot[data-slot="fifth"].ready { animation: fifthReady 2.4s ease-in-out infinite; }
+}
+@keyframes fifthReady { 50% { box-shadow: 0 0 0 2px var(--fifth, #ffd24a), 0 0 28px var(--fifth, #ffd24a); } }

@@ -251,14 +251,15 @@ function renderTreePage(world, body, { send, tooltip }) {
   const note = (text) => { const n = document.createElement('p'); n.className = 'sk-note'; n.innerHTML = keyed(text); list.appendChild(n); };
   const head = (text) => { const h = document.createElement('h3'); h.className = 'sk-head'; h.innerHTML = keyed(text); list.appendChild(h); };
   const open = world.tabOpen(jtab);
-  if (!open) {
+  if (!open && jtab !== 'j5') {
     note(jtab === 'j1' ? `Your 1st Job comes at level ${TAB_LEVEL.j1}, from your instructor by the well in Haven.`
       : jtab === 'j2' && !sp ? `Your 2nd Job is your subclass, from level ${CONFIG.SPEC_LEVEL}.`
       : `The ${JOB_WORD[jtab]} opens at level ${TAB_LEVEL[jtab]}. You are level ${p.level}. Its skills are here to plan for.`);
   }
   if (jtab === 'j5') {
-    note('The 5th Job comes at level 200: skills that strike the whole map at once, each its own moment (once every six minutes).');
-    return;
+    // (no spoilers: what the 5th Job is shows once it is the hero's)
+    if (!open || !sp) { note('The 5th Job comes at level 200: a skill that strikes the whole map at once, its own moment (once every six minutes).'); return; }
+    note('Your 5th Job: one skill, given with the job, on its own key. Every enemy on the map takes it.');
   }
   if (jtab !== 'j1' && !sp) return;
   const entries = tree.filter((t) => t.tab === jtab);

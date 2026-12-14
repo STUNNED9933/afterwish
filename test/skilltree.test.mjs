@@ -101,6 +101,28 @@ for (const cls of CLASS_IDS) {
   ok(!fresh.player.treeRefund, 'a new hero is told of no reset');
 }
 
+// ---- the 5th Job (level 200): one skill, given with the job, every enemy on the map, once every six minutes
+{
+  const { FIFTH, FIFTH_CD } = await import('../src/sim/fifth.js');
+  ok(SPEC_IDS.every((id) => FIFTH[id] && treeFor(SPECS[id].cls, id).some((t) => t.tab === 'j5' && t.slot === 'fifth')), 'every subclass has a 5th Job skill, on its tab');
+  ok(new Set(SPEC_IDS.map((id) => FIFTH[id].name)).size === SPEC_IDS.length, 'each its own name');
+  const a = hero('rogue', 199, 'shadowdancer', { enlight: 2 });
+  ok(!a.w.abilityUnlocked('fifth'), 'level 199: not yet');
+  const { w, p } = hero('rogue', 200, 'shadowdancer', { enlight: 2 });
+  ok(w.abilityUnlocked('fifth') && w.kit.fifth.name === FIFTH.shadowdancer.name && w.skillSpent() === 0, 'level 200: given with the job, no point spent on it');
+  ok(w.abilityCooldown('fifth') === FIFTH_CD && FIFTH_CD === 360, 'its cooldown is six minutes, and nothing shortens it', `${w.abilityCooldown('fifth')}`);
+  w.map.safe = false;
+  const far = [[4, 0], [70, 0], [-60, 50]].map(([dx, dz]) => { const e = w.spawnEnemy('grunt', { level: 200 }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = 1e15; e.state = 'recover'; e.t = 1e9; return e; });
+  for (const e of w.enemies) if (!far.includes(e)) e.dead = true;
+  w.command({ type: 'cast', slot: 'fifth', x: p.x + 3, z: p.z });
+  const evs = [];
+  for (let i = 0; i < 180; i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; }
+  ok(far.every((e) => e.hp < 1e15), 'it reaches every enemy on the map, however far', far.map((e) => Math.round(1e15 - e.hp)).join(' '));
+  ok(evs.filter((e) => e.type === 'fifthWave').length === FIFTH.shadowdancer.waves && evs.some((e) => e.type === 'fifthCall'), 'it comes in its waves, each one seen');
+  ok(far.every((e) => e.vulnT > 0), "the Shadowdancer's Marks every one");
+  ok(p.cd.fifth > 350, 'and then it waits its six minutes', `${p.cd.fifth}`);
+}
+
 // ---- the tabs' levels are what the design says
 ok(TAB_LEVEL.j1 === 10 && TAB_LEVEL.j5 === 200, 'the 1st Job at 10, the 5th at 200');
 

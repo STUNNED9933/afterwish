@@ -60,5 +60,10 @@ The Enlightenments stay as what opens X and C (with the 3rd and 4th Jobs' levels
   many levels as it takes, respec keeping the 1st Job tab. Checks: `test/skilltree.test.mjs`, `test/skillpage.py`.
 - The checks written before the tree run on the old way (`test/helpers/legacy-skills.mjs`); the game, the server, the
   contract journey and the benches are on the tree.
-- Next: the 5th Job skills; the rebalance (the new stat passives add about 30% at level 200, and levels 1 to 9 have no
+- The 5th Job (`src/sim/fifth.js`): one skill each subclass, given with the job at 200, on 3 (0 over the shoulder),
+  beside the T on the bar, hidden (and unnamed in the menus) until it is the hero's. Every enemy on the map takes it in
+  a few waves (some Mark, burn, freeze or stun); 360 s, untouched by cooldown cuts. Set on the bench to about 8% of a
+  six-minute fight's damage for every subclass (`FIFTH_SHARE`; bench `PCT1=1 MID=1 LEVEL=200 RARITY=6 PLUS=10 ENL=2
+  SECS=360 AVG=1`, `NOFIFTH=1` without it). Its icons borrow other skills' paintings for now.
+- Next: the rebalance (the new stat passives add about 30% at level 200, and levels 1 to 9 have no
   points now); the other eleven subclasses' own upgrades for their main attack.

@@ -14323,6 +14323,7 @@ export class World {
       for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
       scale.hp *= k;
       { const P = CONFIG.MOB_PRESPEC; if (level >= P.from && level <= P.to) { scale.hp *= P.hp; scale.dmg *= P.dmg; } } // (1.91) before the Second Job
+      { const E = CONFIG.MOB_EARLY; if (level < E.none) scale.hp *= 1 + (E.hp - 1) * Math.min(1, (E.none - level) / (E.none - E.full)); } // (14 Dec) the first enemies, harder
       if (!(this.map && MAPS[this.map.id] && MAPS[this.map.id].deep)) {
         // (1.27) steeper with the levels (not in the Deep, built on its own Ember)
         const gr = mobGrowth(level);

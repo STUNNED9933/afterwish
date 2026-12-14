@@ -345,7 +345,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Enemies: wander near home, wake when you come close, come back after dying.
   const w2 = new World({ seed: 6, mode: 'explore' }); w2.loadMap('greenwood', 'town'); const p2 = w2.player;
   const homes = w2.enemies.map((e) => [e.x, e.z]);
-  run(w2, 25);
+  for (let i = 0; i < 25 * 60; i++) { p2.hp = p2.stats.maxHp; w2.step(CONFIG.TICK); } // (14 Dec) kept standing: the first enemies have three times the health now, and a level 1 hero left alone for 25 s among them falls
   const moved = w2.enemies.filter((e, i) => Math.hypot(e.x - homes[i][0], e.z - homes[i][1]) > 0.5).length;
   check('explore: idle enemies wander, but stay near where they live', moved >= 5 && w2.enemies.every((e) => Math.hypot(e.x - e.home.x, e.z - e.home.z) < 8), moved + ' moved');
   check('collision: enemies do not stand inside trees or rocks', w2.enemies.every((e) => !inside(w2, e, e.radius)));

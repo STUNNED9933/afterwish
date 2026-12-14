@@ -49,6 +49,9 @@ export function holdToRank(btn, send) {
     at = performance.now();
     stop();
     timer = setTimeout(tick, 320);
+    // (14 Dec) the let-go is heard anywhere: a panel drawn again after a rank replaces this button, and a release on the
+    // new one never reached it (Ko Ko: "trying to level a skill once levels it all the way to the max")
+    for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, stop, { once: true });
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) btn.addEventListener(ev, stop);
 }

@@ -15,7 +15,6 @@ import { JOBS, jobOf, JOB_LEVEL } from '../sim/jobs.js';
 import { JOB3 } from '../sim/jobs3.js';
 import { svg, abilityTooltip } from './hud.js';
 import { slotKey, keyed } from './skillkeys.js';
-import { holdToRank } from '../input.js';
 
 export const SKILL_TABS = [
   ['class', 'Class', 'Levels 1 to 29'],
@@ -59,9 +58,12 @@ function plus(why, go, hold = false) {
   b.type = 'button';
   b.className = 'sk-plus';
   b.textContent = why === 'max' ? 'Max' : '+';
-  b.title = why && why !== 'max' ? why : hold ? 'Hold to keep going · Shift-click for as many as you can' : 'Spend a point';
+  b.title = why && why !== 'max' ? why : 'Spend a point · Shift-click for as many as it takes';
   b.disabled = !!why;
-  if (!why) { if (hold) holdToRank(b, go); else b.addEventListener('click', () => go(1)); }
+  // (14 Dec) one press, one level; Shift-click for as many as it can take. (Holding to repeat, as the trainer does, ran
+  // on to the most here: the page is drawn again after every level, the button with it, and the let-go was never seen.)
+  if (!why) b.addEventListener('click', (e) => go(e.shiftKey ? 1000 : 1));
+  void hold;
   return b;
 }
 /** What a skill's cooldown is now, said: "no cooldown" for a filler, "120 s" for a finisher. */
@@ -80,6 +82,7 @@ function cdLine(world, slot) {
  */
 export function renderSkillPage(world, body, { send, tooltip }) {
   const p = world.player, sp = SPECS[p.spec];
+  if (tooltip) tooltip.hide(); // (14 Dec) the page is drawn again: a tooltip on what was there would stay behind
   body.classList.add('sk-page');
   const tabs = document.createElement('div');
   tabs.className = 'sk-tabs';

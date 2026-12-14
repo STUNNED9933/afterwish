@@ -65,11 +65,11 @@ export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { refresh as refreshPiece, rollFlames, flameCost, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
+import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD } from './gearsources.js'; // (gear rework, stage 4)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
-import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
+import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals, CUBES, CUBE_IDS, cubeCount, cleanCubes, CUBE_PAY, CUBE_FIELD, CUBE_CRAFT } from './potentials.js'; // (1.17); (14 Dec) cubes
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
@@ -213,7 +213,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['linkSet', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -915,6 +915,7 @@ export class World {
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
+      cubes: cleanCubes(save?.cubes), // (14 Dec) the other cubes: Dull, Starlit and Aeon Prisms
       bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name; (1.20) the Wishkin's, one
       kin: cleanKin(save?.kin), // (1.82) its level, stance, choices and gear (sim/kin.js)
       // (1.20) met the Wishkin (Pip's Special Quest); a hero who had a companion out, or a bond, before it came meets it already
@@ -1294,6 +1295,10 @@ export class World {
     if (PT.crit) m.critMult += PT.crit / 100;
     if (PT.critRate) m.crit += PT.critRate; // (gear rework) stats only: crit chance, and the helm's cooldown line
     if (PT.reset) m.cdResetPct = (m.cdResetPct || 0) + PT.reset;
+    // (14 Dec) MapleStory's commonest lines: main stat %, Attack %, Health %
+    if (PT.stat) { const k = mainStats(this.cls, this.player.spec)[0] + 'Pct'; m[k] = (m[k] || 0) + PT.stat / 100; }
+    if (PT.att) m.adPct += PT.att / 100;
+    if (PT.hpPct) m.hpPct += PT.hpPct / 100;
     // (1.24) Job Advancement: the subclass's own changes, and a step up in everything (sim/jobs.js)
     const J = this.trial ? null : jobOf(this.player);
     if (J) { JOBS[J].apply(m); m.job = J; m.jobDmg = JOBS[J].dmg; }
@@ -1459,7 +1464,7 @@ export class World {
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
-      wishglass: p.wishglass || undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
+      wishglass: p.wishglass || undefined, cubes: p.cubes, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
       looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
@@ -1776,7 +1781,7 @@ export class World {
         continue;
       }
       if (c.type === 'potRoll') {
-        this.potRoll(c.slot, c.lock); // (1.17) roll a piece's Potential with a Wishglass
+        this.potRoll(c.slot, c.lock, c.cube); // (1.17) roll a piece's Potential with a cube (14 Dec: of its kind)
         continue;
       }
       if (c.type === 'nmWager') {
@@ -2131,6 +2136,7 @@ export class World {
         case 'apSpend': this.apSpend(c.stat, c.n); break; // (level 200) AP by hand
         case 'apReset': this.apReset(); break;
         case 'linkSet': this.linkSet(c.id, !!c.on); break; // (14 Dec) Link Skills
+        case 'craftCube': this.craftCube(c.id, c.tier); break; // (14 Dec) a cube at the forge
         case 'apAuto': if (this.player.ap) { if (c.on === undefined) this.apAutoPlace(this.player); else { this.player.apAuto = !!c.on; if (this.player.apAuto) this.apAutoPlace(this.player); } } break; // (14 Dec) the Auto Assign button: the free AP placed once ({on} still sets the old every-level flag, for bots)
         case 'hyperReset': this.hyperReset(); break;
         case 'wishSpend': break; // (level 200) Wishborne is gone
@@ -6152,20 +6158,22 @@ export class World {
   }
 
   /**
-   * (1.17) Roll the Potential of what is worn in `slot` (an Eternal or Immortal) with a Wishglass; `lock` (a line's
-   * index) keeps that line as it is, for a Starseal besides.
+   * (1.17) Roll the Potential of what is worn in `slot` with a cube (14 Dec: every piece Rare and up; the cube's kind sets
+   * how high the grade can go: CUBES); `lock` (a line's index) keeps that line as it is, for a Starseal besides.
    */
-  potRoll(slot, lock = null) {
+  potRoll(slot, lock = null, cube = 'wishglass') {
     const p = this.player;
     const it = p.equipped && p.equipped[slot];
-    if (!canPotential(it)) return this.emit('potNo', { why: 'Only Eternal and Immortal pieces carry a Potential.' });
-    if (!(p.wishglass > 0)) return this.emit('potNo', { why: 'You have no Wishglass.' });
+    const C = CUBES[cube] || CUBES.wishglass;
+    if (!canPotential(it)) return this.emit('potNo', { why: 'Only pieces Rare and up carry a Potential.' });
+    if (cubeCount(p, cube) <= 0) return this.emit('potNo', { why: `You have no ${C.name}.` });
+    if (it.pot && it.pot.g > C.max) return this.emit('potNo', { why: `A ${C.name} reaches only ${POT_GRADES[C.max].name}: this piece is past that.` });
     const locking = lock != null && it.pot && it.pot.l && it.pot.l[lock];
     if (locking && !(p.starseal > 0)) return this.emit('potNo', { why: 'Keeping a line takes a Starseal.' });
-    p.wishglass--;
+    if (C.key === 'wishglass') p.wishglass--; else p.cubes[C.key]--;
     if (locking) p.starseal--;
     const was = it.pot ? it.pot.g : 0;
-    const r = rollPotential(it, () => this.rng(), locking ? lock : null);
+    const r = rollPotential(it, () => this.rng(), locking ? lock : null, C.max);
     this.recalcStats();
     this.emit('potRolled', { slot, grade: it.pot.g, up: r.up || !was, lines: it.pot.l, name: POT_GRADES[it.pot.g].name });
   }
@@ -7245,6 +7253,7 @@ export class World {
         if (hard) p.bossDay.hard[key] = 1; else p.bossDay.got[key] = 1; // (stage 6) Normal once a day, Hard once a week
         const [a, b] = hard ? LAIR_HARD.pieces : BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
         if (hard) this.giveMisc('starfire', LAIR_HARD.starfire);
+        if (lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
         for (let i = 0; i < n; i++) {
           const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
           const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
@@ -7296,6 +7305,26 @@ export class World {
     item.crafted = true;
     p.bag.push(item);
     this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, hero: this.cur.pid });
+  }
+  /** (14 Dec) A cube made at the forge (CUBE_CRAFT): a Dull Prism from a tier's Ore (100 and up), a Wishglass from Prisms. */
+  craftCube(id, tier) {
+    const p = this.player, R = CUBE_CRAFT[id];
+    if (this.trial || !R) return;
+    const coins = (p.misc.coin || 0);
+    if (id === 'prism') {
+      tier = Number(tier);
+      if (!ORE_TIERS.includes(tier) || tier < R.oreFrom) return;
+      const ore = oreId(tier);
+      if ((p.misc[ore] || 0) < R.ore || coins < R.coins || p.gold < R.gold) return this.emit('craftRefused', { why: 'cube', cube: id });
+      p.misc[ore] -= R.ore;
+    } else {
+      if (cubeCount(p, 'prism') < R.prisms || coins < R.coins || p.gold < R.gold) return this.emit('craftRefused', { why: 'cube', cube: id });
+      p.cubes.prism -= R.prisms;
+    }
+    p.misc.coin -= R.coins;
+    p.gold -= R.gold;
+    this.giveCube(id, 1, true);
+    this.emit('cubeCrafted', { id, name: CUBES[id].name, hero: this.cur.pid });
   }
   /** (gear rework, stage 4) The Boss Coin shop: a piece of the Deep's or Caelum's set, of the slot chosen. */
   buyGear(tier, slot) {
@@ -8897,6 +8926,7 @@ export class World {
     const p = this.player;
     const item = p.equipped[slot];
     if (!item || item.rv !== 5 || item.starter || this.trial) return;
+    { const why = flameBlock(item, how); if (why) return this.emit('potNo', { why }); } // (14 Dec) Sand: gear of 150 and below
     const cost = flameCost(item, how);
     if (cost.sand && (p.misc.sand || 0) < cost.sand) return this.emit('needSand', { need: cost.sand, have: p.misc.sand || 0 });
     if (cost.starfire && (p.misc.starfire || 0) < cost.starfire) return this.emit('needStarfire', { need: cost.starfire, have: p.misc.starfire || 0 });
@@ -13695,6 +13725,14 @@ export class World {
     }
   }
   /** (level 200) A Boss Hall boss down: each hero who came in for it is paid, and the clear is counted. */
+  /** (14 Dec) Cubes into the hero's keeping (`quiet`: the caller tells it). */
+  giveCube(id, n = 1, quiet = false) {
+    const p = this.player, C = CUBES[id];
+    if (!C || !(n > 0) || this.trial) return;
+    if (id === 'wishglass') p.wishglass = (p.wishglass || 0) + n;
+    else { p.cubes = p.cubes || {}; p.cubes[id] = (p.cubes[id] || 0) + n; }
+    if (!quiet) this.emit('cubeGot', { id, n, name: C.name, x: p.x, z: p.z });
+  }
   hallCleared(e) {
     const id = MAPS[this.map.id].hall, B = BOSS_HALL[id], P = PAY[B.kind];
     for (const h of this.heroes) {
@@ -13723,9 +13761,11 @@ export class World {
         this.libBoss(B.level); // (stage 7)
         const coins = Math.round((B.kind === 'daily' ? COINS.daily : COINS.weekly) * D.pay); // (gear rework, stage 4) Boss Coins, for the Deep's and Caelum's sets
         this.giveMisc('coin', coins);
+        const cubes = {}; // (14 Dec) cubes, by kind and difficulty (CUBE_PAY): the weekly bosses' reach past Mythic
+        { const rc = this.streamRng('cube', this.ticks + B.level * 7); for (const [cid, n, ch] of (CUBE_PAY[B.kind] || {})[diff] || []) if (ch >= 1 || rc() < ch) { this.giveCube(cid, n, true); cubes[cid] = (cubes[cid] || 0) + n; } }
         this.gainExp(exp);
         p.hallRun = null;
-        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, coins, immortal: imm ? imm.name : null, x: e.x, z: e.z });
+        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, coins, cubes, immortal: imm ? imm.name : null, x: e.x, z: e.z });
       });
     }
   }

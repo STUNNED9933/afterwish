@@ -59,6 +59,7 @@ import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
+import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
@@ -10611,7 +10612,7 @@ function start(hot = {}) {
         if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} pieces can be crafted at the Anvil now, from their Ore.`);
         break;
       case 'craftRefused':
-        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that tier's boss first: then its pieces can be crafted.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
+        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that tier's boss first: then its pieces can be crafted.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
         break;
       case 'stashed':
         if (!ev.ally) { sfx.ui(); hud.feedText(`Put in storage: ${ev.name} (${ev.n} kept). Any of your heroes can take it out, in a town.`); refreshMenus(); }
@@ -10621,6 +10622,12 @@ function start(hot = {}) {
         break;
       case 'stashFull':
         if (!ev.ally) hud.hint('The storage is full.');
+        break;
+      case 'cubeGot': // (14 Dec) a cube, from a field boss
+        if (!ev.ally) { sfx.ui(); hud.feedText(`${ev.n > 1 ? ev.n + ' ' : 'A '}${ev.name}${ev.n > 1 ? 's' : ''}: for a piece's Potential.`); }
+        break;
+      case 'cubeCrafted':
+        if (!ev.ally) { sfx.upgrade(); hud.feedText(`Made a ${ev.name}.`); refreshMenus(); }
         break;
       case 'linkFull': // (14 Dec) Link Skills
         if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');
@@ -10967,7 +10974,7 @@ function start(hot = {}) {
       case 'hallCleared':
         if (!ev.ally) {
           sfx.upgrade();
-          hud.banner(`${ev.name} (${DIFFS[ev.diff] ? DIFFS[ev.diff].name : ''}) cleared`, [`${ev.exp.toLocaleString()} EXP`, `${ev.gold.toLocaleString()} gold`, `${ev.fragments} Immortal Fragments`, ev.eternal ? `${ev.eternal} Eternal Fragments` : '', ev.immortal ? `and ${ev.immortal}!` : ''].filter(Boolean).join(' · '));
+          hud.banner(`${ev.name} (${DIFFS[ev.diff] ? DIFFS[ev.diff].name : ''}) cleared`, [`${ev.exp.toLocaleString()} EXP`, `${ev.gold.toLocaleString()} gold`, ...Object.entries(ev.cubes || {}).map(([id, n]) => `${n} ${CUBES[id] ? CUBES[id].name : id}`), /* (14 Dec) cubes */ `${ev.fragments} Immortal Fragments`, ev.eternal ? `${ev.eternal} Eternal Fragments` : '', ev.immortal ? `and ${ev.immortal}!` : ''].filter(Boolean).join(' · '));
         }
         break;
       case 'eternalUp':

@@ -8419,7 +8419,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   PT.rollPotential(it, rng, null);
   check('Potentials (1.17): the first roll gives a Rare Potential with three lines, the first of its grade', it.pot && it.pot.g === 1 && it.pot.l.length === 3 && it.pot.l[0][1] === PT.lineValue(it.pot.l[0][0], 1), JSON.stringify(it.pot));
   check('Potentials (1.17): only Eternal and Immortal pieces carry one', PT.canPotential({ rarity: 6 }) && PT.canPotential({ eternal: true, rarity: 0 }) && !PT.canPotential({ rarity: 5 }) && !PT.canPotential(null));
-  check('Potentials (gear rework): on pieces of tier 160 and up (and Eternals), stats only', PT.canPotential({ rv: 5, tier: 160 }) && PT.canPotential({ rv: 5, tier: 200, eternal: true }) && !PT.canPotential({ rv: 5, tier: 140, rarity: 6 }) && !('star' in PT.POT_LINES) && !('parry' in PT.POT_LINES) && !('form' in PT.POT_LINES) && PT.POT_LINES.reset.slots.join() === 'helm' && PT.POT_LINES.crit.slots.join() === 'ring');
+  check('Potentials (14 Dec): on every piece Rare and up (and Eternals; one given stays), stats only', PT.canPotential({ rv: 5, tier: 10, rarity: 2 }) && PT.canPotential({ rv: 5, tier: 200, eternal: true }) && !PT.canPotential({ rv: 5, tier: 140, rarity: 1 }) && PT.canPotential({ rv: 5, tier: 140, rarity: 1, pot: { g: 1, l: [['all', 3]] } }) && !('star' in PT.POT_LINES) && !('parry' in PT.POT_LINES) && !('form' in PT.POT_LINES) && PT.POT_LINES.reset.slots.join() === 'helm' && PT.POT_LINES.crit.slots.join() === 'ring');
   // pity: from Rare, never more than 25 rolls without rising
   let worst = 0;
   for (let k = 0; k < 40; k++) {

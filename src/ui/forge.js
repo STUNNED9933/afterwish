@@ -4,6 +4,7 @@
 import { GEAR_SETS, GEAR_SLOTS } from '../sim/gear.js';
 import { ORE_TIERS, oreId, CRAFT, SHOP_GEAR, STASH_SIZE } from '../sim/gearsources.js';
 import { itemName } from '../sim/items.js';
+import { CUBES, CUBE_CRAFT, cubeCount } from '../sim/potentials.js'; // (14 Dec) cubes at the forge
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SLOT_WORD = { weapon: 'Weapon', helm: 'Helm', chest: 'Chest', boots: 'Boots', ring: 'Ring' };
@@ -50,6 +51,33 @@ export function renderForge(root, world, send, cell) {
     row.innerHTML = `<div class="fg-what"><b>${esc(set.name)}</b> <span class="fg-lv">level ${tier}</span><div class="fg-cost">${open ? '' : 'Beat its boss to open · '}${set.name} Ore <b class="${have >= CRAFT.ore ? 'ok' : ''}">${have}</b> / ${CRAFT.ore} · ${gold.toLocaleString()} gold</div></div>`;
     row.appendChild(slotButtons((slot) => send({ type: 'craftGear', tier, slot }), why));
     craft.appendChild(row);
+  }
+
+  // ---- (14 Dec) cubes: hard to make (Ko Ko); the cubes past Mythic come only from the weekly bosses
+  {
+    const coinsNow = (p.misc && p.misc.coin) || 0, P = CUBE_CRAFT.prism, W = CUBE_CRAFT.wishglass;
+    const cubes = section('Cubes', `Cubes roll a piece's Potential (the Potential tab). You have ${Object.keys(CUBES).map((id) => `<b>${cubeCount(p, id)}</b> ${esc(CUBES[id].name)}`).join(' · ')}. Starlit and Aeon Prisms are never made: only the weekly bosses give them.`);
+    for (const tier of ORE_TIERS.filter((t) => t >= P.oreFrom)) {
+      const set = GEAR_SETS[tier], have = (p.misc && p.misc[oreId(tier)]) || 0;
+      if (have === 0 && p.level + 10 < tier) continue;
+      const why = have < P.ore ? `Needs ${P.ore} ${set.name} Ore` : coinsNow < P.coins ? `Needs ${P.coins} Boss Coins` : p.gold < P.gold ? `Needs ${P.gold.toLocaleString()} gold` : '';
+      const row = document.createElement('div');
+      row.className = 'fg-row';
+      row.innerHTML = `<div class="fg-what"><b>${esc(CUBES.prism.name)}</b> <span class="fg-lv">reaches ${'Epic'}</span><div class="fg-cost">${set.name} Ore <b class="${have >= P.ore ? 'ok' : ''}">${have}</b> / ${P.ore} · ${P.coins} Boss Coins · ${P.gold.toLocaleString()} gold</div></div>`;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost tiny'; b.textContent = 'Make'; b.disabled = !!why; if (why) b.title = why;
+      b.addEventListener('click', () => send({ type: 'craftCube', id: 'prism', tier }));
+      row.appendChild(b); cubes.appendChild(row);
+    }
+    {
+      const have = cubeCount(p, 'prism');
+      const why = have < W.prisms ? `Needs ${W.prisms} ${CUBES.prism.name}s` : coinsNow < W.coins ? `Needs ${W.coins} Boss Coins` : p.gold < W.gold ? `Needs ${W.gold.toLocaleString()} gold` : '';
+      const row = document.createElement('div');
+      row.className = 'fg-row';
+      row.innerHTML = `<div class="fg-what"><b>${esc(CUBES.wishglass.name)}</b> <span class="fg-lv">reaches Mythic</span><div class="fg-cost">${esc(CUBES.prism.name)} <b class="${have >= W.prisms ? 'ok' : ''}">${have}</b> / ${W.prisms} · ${W.coins} Boss Coins · ${W.gold.toLocaleString()} gold</div></div>`;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost tiny'; b.textContent = 'Make'; b.disabled = !!why; if (why) b.title = why;
+      b.addEventListener('click', () => send({ type: 'craftCube', id: 'wishglass' }));
+      row.appendChild(b); cubes.appendChild(row);
+    }
   }
 
   // ---- the Boss Coin shop

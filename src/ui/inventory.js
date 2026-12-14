@@ -5,7 +5,8 @@ import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
 import { renderPotentials } from './potentials.js'; // (1.17)
-import { canPotential } from '../sim/potentials.js';
+import { canPotential, CUBE_IDS, cubeCount } from '../sim/potentials.js';
+import { flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
 import { renderCosmetics } from './cosmetics.js';
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 import { renderForge } from './forge.js'; // (gear rework, stage 8)
@@ -41,9 +42,12 @@ export function itemTooltip(item, compareTo) {
   const pic = paintedIcon(item, item.effect && EFFECTS[item.effect] && !EFFECTS[item.effect].unique ? gearSpecNow() : null); // (1.7) the item's picture beside its name, as a shop would show it
   let html = `<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${itemName(item)}</div><div class="tt-meta">${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item))}</div></div></div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
+  const fl = item.rv === 5 ? flameParts(item) : {}; // (14 Dec) flames: their part of each stat, as a "+" in its tier's colour
   keys.forEach((k, i) => {
     const ench = item.enchantKey === k ? ' <span class="tt-ench" title="Reforged: only this line can be reforged again">✦</span>' : '';
-    html += `<div class="tt-stat${i === 0 ? ' main' : ''}${item.eternal ? ' et' : ''}${item.eternal && lineTier(item, k) === 7 ? ' et-top' : ''}">${rollPip(item, k)}${formatStat(k, stats[k])}${ench}</div>`;
+    const F = fl[k] && fl[k].v ? fl[k] : null;
+    const plus = F ? ` <span class="it-flame" style="color:${FLAME_COLORS[F.t]}" title="Flames: +${F.v} (tier ${F.t})">(+${F.v})</span>` : '';
+    html += `<div class="tt-stat${i === 0 ? ' main' : ''}${item.eternal ? ' et' : ''}${item.eternal && lineTier(item, k) === 7 ? ' et-top' : ''}">${rollPip(item, k)}${formatStat(k, stats[k])}${plus}${ench}</div>`;
   });
   if (item.eternal) {
     // (0.75) every stat, at ten times a made Immortal's; the speeds have a ceiling
@@ -440,13 +444,14 @@ export class Inventory {
         b.addEventListener('click', () => this.send({ type: 'stowEternal', slot }));
         btns.appendChild(b);
       }
-      if (item && !world.trial) {
-        // Rerolling and reforging (an Eternal since 0.75: rerolls only) (0.43; enchanting since 0.29)
+      if (item && !world.trial && item.rv === 5 && !item.starter) {
+        // (14 Dec) Ko Ko: "no more rerolling each stat line": a piece's flames, rolled whole (Recasting Sand or Starfire);
+        // its Potential on the Potential tab, with cubes
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'ghost tiny ench-btn';
-        b.textContent = this.enchantSlot === slot ? 'Close' : 'Reroll';
-        b.title = 'Reroll the numbers on this item (gold and scrap, as often as you like), or reforge a line into a stat you choose (Wishdust)';
+        b.textContent = this.enchantSlot === slot ? 'Close' : 'Flames';
+        b.title = 'Roll this piece\'s bonus stats (its flames) again, all together: Recasting Sand or Starfire';
         b.addEventListener('click', () => {
           this.enchantSlot = this.enchantSlot === slot ? null : slot;
           this.reforgeKey = null;
@@ -466,7 +471,7 @@ export class Inventory {
       }
       if (btns.children.length) row.appendChild(btns);
       eq.appendChild(row);
-      if (item && this.enchantSlot === slot) eq.appendChild(this.enchantPanel(world, slot, item));
+      if (item && this.enchantSlot === slot && item.rv === 5) eq.appendChild(this.flamePanel(world, slot, item)); // (14 Dec)
     }
     if (p.keepsake) {
       // (0.53) the keepsake slot: Edric's Colours, always your level, kept through rebirth
@@ -698,12 +703,13 @@ export class Inventory {
     if (loomShown && this.tab === 'loom') renderLoom($('loom'), world, this.loomUi, this.send, this.tooltip);
     // (1.10) Cosmetics: every look, earned or not
     // (1.17) Potentials: once anything worn can carry one, or there is Wishglass to roll with
-    const potShown = !world.trial && (SLOTS.some((sl) => canPotential(p.equipped[sl])) || (p.wishglass || 0) > 0);
+    const anyCube = CUBE_IDS.some((id) => cubeCount(p, id) > 0); // (14 Dec) any cube
+    const potShown = !world.trial && (SLOTS.some((sl) => canPotential(p.equipped[sl])) || anyCube);
     if (!potShown && this.tab === 'potential') this.tab = 'gear';
     $('tab-pot').classList.toggle('hidden', !potShown);
     $('tab-pot').classList.toggle('on', this.tab === 'potential');
     $('tab-pot').setAttribute('aria-selected', this.tab === 'potential' ? 'true' : 'false');
-    $('tab-pot').classList.toggle('glow', potShown && (p.wishglass || 0) > 0);
+    $('tab-pot').classList.toggle('glow', potShown && anyCube);
     $('inv-pot-body').classList.toggle('hidden', this.tab !== 'potential');
     if (potShown && this.tab === 'potential') renderPotentials($('potentials'), world, this.potUi, this.send, () => this.render(world));
     // (1.82) the Wishkin, once met: its stance, levels, choices and gear (ui/wishkin.js)
@@ -974,6 +980,27 @@ export class Inventory {
       el.addEventListener('mouseleave', () => this.tooltip.hide());
       box.appendChild(el);
     }
+  }
+
+  /**
+   * (14 Dec) Flames, as MapleStory's bonus stats: each line with its "+" in its tier's colour, and a roll of them all with
+   * Recasting Sand (gear of 150 and below) or Starfire (any, and better).
+   */
+  flamePanel(world, slot, item) {
+    const p = world.player;
+    const box = document.createElement('div');
+    box.className = 'ench-panel fl-panel';
+    const lines = (item.flames || []).map((f) => `<div class="fl-line"><span>${esc(flameText(f, item.tier))}</span><b style="color:${FLAME_COLORS[f.t] || '#fff'}">tier ${f.t}</b></div>`).join('') || '<div class="fl-line dim">No flames on this piece.</div>';
+    const sand = (p.misc && p.misc.sand) || 0, fire = (p.misc && p.misc.starfire) || 0;
+    const btn = (how, have, need, label) => {
+      const why = flameBlock(item, how) || (have < need ? `Needs ${need} (you have ${have})` : '');
+      return `<button type="button" class="ghost tiny fl-roll" data-how="${how}" ${why ? `disabled title="${esc(why)}"` : ''}>${label} · ${need} <small>(${have})</small></button>`;
+    };
+    box.innerHTML = `<p class="setting-desc">Flames are this piece's bonus stats, on top of its own (shown as a coloured +). A roll changes them all at once: Recasting Sand on gear of level ${SAND_MAX_TIER} and below; Starfire on any, with better tiers.</p>
+      <div class="fl-lines">${lines}</div>
+      <div class="fl-btns">${btn('sand', sand, flameCost(item, 'sand').sand, 'Recasting Sand')}${btn('starfire', fire, 1, 'Starfire')}</div>`;
+    for (const b of box.querySelectorAll('.fl-roll')) b.addEventListener('click', () => { this.send({ type: 'flame', slot, how: b.dataset.how }); setTimeout(() => this.render(world), 60); });
+    return box;
   }
 
   /**

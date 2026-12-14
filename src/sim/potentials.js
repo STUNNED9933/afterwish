@@ -1,4 +1,4 @@
-// (1.17) Potentials: random lines on Eternal and Immortal gear, rolled with Wishglass.
+// (1.17) Potentials: random lines on gear (since 14 Dec 2026 every piece Rare and up), rolled with cubes.
 //
 // Every Eternal or Immortal piece can carry a Potential: a grade (Rare, Epic, Mythic, Wish) and three lines. A
 // Wishglass rolls all three again (a Starseal keeps one of them as it is); each roll may also raise the grade, and a
@@ -12,26 +12,73 @@
 // Wishglass and Starseals are never bought: they come from risk (a wagered Nightmare boss, the cursed Wishglass chest,
 // now and then a Nightmare elite).
 
+// (14 Dec 2026) Ko Ko: "can we move the stat reroll to potential lines, that can be rerolled randomly with cubes? ... so no
+// more rerolling each stat line". Potential on every piece Rare and up; cubes of several kinds, each able to raise the
+// grade only so far ("only strong weekly/ monthly bosses gives cubes for rarity above mythic (immortal, eternal).
+// Crafting the cubes should also be difficult"). Grades: Rare, Epic, Mythic, Immortal (the old Wish), Eternal.
 export const POT_GRADES = [
   null,
-  { name: 'Rare', color: '#6ab4ff' },
-  { name: 'Epic', color: '#b07aff' },
-  { name: 'Mythic', color: '#ffb84a' },
-  { name: 'Wish', color: '#7affd8' },
+  { name: 'Rare', color: '#5aa2ff' },
+  { name: 'Epic', color: '#b97aff' },
+  { name: 'Mythic', color: '#ff5d7a' },
+  { name: 'Immortal', color: '#ffd24a' },
+  { name: 'Eternal', color: '#7affd8' },
 ];
-export const POT_MAX = 4;
+export const POT_MAX = 5;
 /** Each roll's chance to raise the grade, and the rolls after which it always rises (from that grade). */
-export const POT_UP = { 1: { chance: 0.06, pity: 25 }, 2: { chance: 0.025, pity: 60 }, 3: { chance: 0.01, pity: 140 } };
+export const POT_UP = { 1: { chance: 0.06, pity: 25 }, 2: { chance: 0.025, pity: 60 }, 3: { chance: 0.01, pity: 140 }, 4: { chance: 0.004, pity: 300 } };
+/**
+ * (14 Dec) The cubes: what each is called, the highest grade it can raise a piece to (and roll at), where it comes from.
+ * `key`: where a hero keeps the count (the Wishglass keeps its old place, p.wishglass). Never bought with money.
+ */
+export const CUBES = {
+  prism: { name: 'Dull Prism', max: 2, key: 'prism', color: '#9fb4d8', from: 'daily bosses, the climb\'s bosses, the forge' },
+  wishglass: { name: 'Wishglass', max: 3, key: 'wishglass', color: '#ff5d7a', from: 'Hard daily bosses, weekly bosses, Nightmare wagers, the forge' },
+  starlit: { name: 'Starlit Prism', max: 4, key: 'starlit', color: '#ffd24a', from: 'weekly bosses' },
+  aeon: { name: 'Aeon Prism', max: 5, key: 'aeon', color: '#7affd8', from: 'weekly bosses on Hard, rarely' },
+};
+export const CUBE_IDS = Object.keys(CUBES);
+/**
+ * (14 Dec) What a Boss Hall clear pays in cubes, by kind and difficulty: [cube, count, chance]. Only the weekly bosses pay
+ * the cubes that reach past Mythic (Starlit, and on Hard, rarely, Aeon).
+ */
+export const CUBE_PAY = {
+  daily: { normal: [['prism', 1, 1]], hard: [['prism', 2, 1], ['wishglass', 1, 0.35]] },
+  weekly: { normal: [['prism', 3, 1], ['wishglass', 1, 1], ['starlit', 1, 0.25]], hard: [['prism', 4, 1], ['wishglass', 2, 1], ['starlit', 1, 1], ['aeon', 1, 0.06]] },
+};
+/**
+ * (14 Dec) Cubes made at the forge: Ko Ko, "Crafting the cubes should also be difficult". A Dull Prism from 40 Ore of a
+ * tier of 100 or more, Boss Coins and gold; a Wishglass from eight Dull Prisms, more Boss Coins and far more gold. The
+ * cubes past Mythic are never made: only the weekly bosses give them.
+ */
+export const CUBE_CRAFT = {
+  prism: { ore: 40, oreFrom: 100, coins: 3, gold: 250000 },
+  wishglass: { prisms: 8, coins: 12, gold: 2000000 },
+};
+/** A field boss of level 100 and up, the first time each day: a Dull Prism this often. */
+export const CUBE_FIELD = { from: 100, chance: 0.4 };
+/** A save's cubes, cleaned (the Wishglass is kept apart, as before). */
+export function cleanCubes(raw) {
+  const out = {};
+  for (const id of CUBE_IDS) if (id !== 'wishglass') out[id] = Math.max(0, Math.min(9999, Math.floor(Number(raw && raw[id]) || 0)));
+  return out;
+}
+/** How many of a cube a hero has. */
+export const cubeCount = (p, id) => (CUBES[id] ? Math.max(0, Math.floor((id === 'wishglass' ? p.wishglass : p.cubes && p.cubes[id]) || 0)) : 0);
 /** The lines: what each says, its value at each grade (index 1 to 4), the lowest grade it appears at, how often. */
 export const POT_LINES = {
-  nm: { text: (v) => `+${v}% damage to Nightmare bosses`, vals: [0, 5, 8, 12, 16], w: 3 },
-  boss: { text: (v) => `+${v}% damage to bosses`, vals: [0, 4, 6, 9, 13], w: 4 },
-  all: { text: (v) => `+${v}% damage`, vals: [0, 3, 5, 7, 10], w: 5 },
+  nm: { text: (v) => `+${v}% damage to Nightmare bosses`, vals: [0, 5, 8, 12, 16, 20], w: 3 },
+  boss: { text: (v) => `+${v}% damage to bosses`, vals: [0, 4, 6, 9, 13, 17], w: 4 },
+  all: { text: (v) => `+${v}% damage`, vals: [0, 3, 5, 7, 10, 13], w: 5 },
   // (gear rework) stats only, as MapleStory's cubes: crit damage on rings, the cooldown line on helms (as its hats)
-  crit: { text: (v) => `+${v}% critical damage`, vals: [0, 8, 12, 18, 25], w: 4, slots: ['ring'] },
-  critRate: { text: (v) => `+${v}% crit chance`, vals: [0, 2, 3, 4, 6], w: 3 },
-  reset: { text: (v) => `${v}% chance a cooldown does not start`, vals: [0, 2, 3, 4, 6], w: 4, slots: ['helm'] },
-  doom: { text: (v) => `Blows that cannot be parried hit you ${v}% softer`, vals: [0, 8, 12, 18, 25], w: 3 },
+  crit: { text: (v) => `+${v}% critical damage`, vals: [0, 8, 12, 18, 25, 32], w: 4, slots: ['ring'] },
+  critRate: { text: (v) => `+${v}% crit chance`, vals: [0, 2, 3, 4, 6, 8], w: 3 },
+  reset: { text: (v) => `${v}% chance a cooldown does not start`, vals: [0, 2, 3, 4, 6, 8], w: 4, slots: ['helm'] },
+  doom: { text: (v) => `Blows that cannot be parried hit you ${v}% softer`, vals: [0, 8, 12, 18, 25, 32], w: 3 },
+  // (14 Dec) MapleStory's commonest lines, now that every piece Rare and up has a Potential: main stat %, Attack %, Health %
+  stat: { text: (v) => `+${v}% main stat`, vals: [0, 3, 6, 9, 12, 15], w: 8 },
+  att: { text: (v) => `+${v}% attack`, vals: [0, 2, 4, 6, 9, 12], w: 4, slots: ['weapon', 'ring'] },
+  hpPct: { text: (v) => `+${v}% health`, vals: [0, 3, 6, 9, 12, 15], w: 5 },
 };
 /** (gear rework) A line from before that is not a stat now: what it becomes (at the grade it was). */
 const OLD_LINE = { haste: 'reset', form: 'all', parry: 'all', star: 'boss' };
@@ -47,11 +94,13 @@ export function migratePot(pot) {
 }
 export const POT_IDS = Object.keys(POT_LINES);
 
-/** Can this piece carry a Potential? Eternals and Immortals. */
+/** Can this piece carry a Potential? (14 Dec) Every piece Rare and up (and every Eternal). */
 export function canPotential(item) {
-  if (item && item.rv === 5) return !!item.eternal || (item.tier || 0) >= POT_FROM_TIER; // (gear rework) tier 160 and up
+  if (item && item.rv === 5) return !!item.eternal || !!(item.pot && item.pot.l && item.pot.l.length) || (item.rarity || 0) >= POT_FROM_RARITY; // (a Potential once given stays, whatever its flames make its colour)
   return !!item && (item.eternal || item.rarity >= 6);
 }
+/** (14 Dec) Ko Ko: "All gear, Rare and up". */
+export const POT_FROM_RARITY = 2;
 /** (gear rework) Ko Ko: Potentials stay, stats only, on tier 160 and up. */
 export const POT_FROM_TIER = 160;
 
@@ -72,13 +121,13 @@ function rollLine(rng, grade, have, slot = null) {
 }
 
 /**
- * Roll a piece's Potential again (with a Wishglass): maybe a grade up (always, at its pity), then three lines.
- * `lock` is the index of a line to keep (a Starseal). Returns { up } (true if the grade rose).
+ * Roll a piece's Potential again (with a cube): maybe a grade up (always, at its pity; never past the cube's `max`), then
+ * three lines. `lock` is the index of a line to keep (a Starseal). Returns { up } (true if the grade rose).
  */
-export function rollPotential(item, rng, lock = null) {
+export function rollPotential(item, rng, lock = null, max = POT_MAX) {
   const pot = item.pot || (item.pot = { g: 1, l: [], n: 0 });
   let up = false;
-  if (pot.l.length && pot.g < POT_MAX) {
+  if (pot.l.length && pot.g < Math.min(POT_MAX, max)) { // (14 Dec) a cube raises the grade only as far as its own
     pot.n = (pot.n || 0) + 1;
     const U = POT_UP[pot.g];
     if (rng() < U.chance || pot.n >= U.pity) {

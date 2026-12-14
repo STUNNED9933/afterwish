@@ -347,6 +347,27 @@ export function convertOld(item, cls = null) {
 // --- Rolling flames again -----------------------------------------------------------------------------------------
 /** What a roll of a piece's flames costs: Recasting Sand by its tier, or one Starfire. */
 export const flameCost = (piece, how) => (how === 'starfire' ? { starfire: 1 } : { sand: 1 + Math.floor((piece.tier || 1) / 50) });
+/**
+ * (14 Dec) Ko Ko: flames "like maplestory, where u use the flaming item for the specific level gear". As MapleStory's
+ * Powerful flame (gear up to level 150) and Eternal flame (any): Recasting Sand on pieces of tier 150 and below, Starfire
+ * on any. '' if it may, else why not.
+ */
+export const SAND_MAX_TIER = 150;
+export const flameBlock = (piece, how) => (!piece || piece.rv !== 5 || piece.starter ? 'This piece has no flames to roll.' : how !== 'starfire' && (piece.tier || 0) > SAND_MAX_TIER ? `Recasting Sand works on gear of level ${SAND_MAX_TIER} and below: this needs Starfire.` : '');
+/** The flame value on each stat of a piece, and the highest flame tier behind it (for "+44" in that tier's colour). */
+export function flameParts(piece, wearer = null) {
+  const cls = wearer || piece.cls, out = {};
+  for (const f of (piece && piece.flames) || []) {
+    const F = FLAMES[f.k];
+    if (!F) continue;
+    const v = F.val(f.t, piece.tier);
+    const keys = F.pair ? F.pair : [f.k === 'atk' || f.k === 'watk' ? atkKey(cls) : f.k];
+    for (const k of keys) { const o = out[k] || (out[k] = { v: 0, t: 0 }); o.v += v; o.t = Math.max(o.t, f.t); }
+  }
+  return out;
+}
+/** Each flame tier's colour, 1 to 7 (MapleStory shows bonus stats apart; here the tier sets the colour of the +). */
+export const FLAME_COLORS = [null, '#b9bdc7', '#58c98b', '#5aa2ff', '#b97aff', '#ff5d7a', '#ffa53a', '#ffd24a'];
 
 /**
  * Fit a piece's flames to a colour: the lines rolled as usual, then tiers raised or lowered (and lines added or taken

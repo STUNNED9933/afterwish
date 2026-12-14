@@ -12,7 +12,7 @@
 export const MANA = {
   base: 60, per: 9, // the pool a hero of level L has before its class: base + per * (L - 1)
   cls: { warrior: 1, archer: 1.1, rogue: 1.1, mage: 1.8 }, // the class's share of it: a mage has most, and a shield to feed
-  rate: 0.0025, // a skill's cost: this share of the level's pool for each second of its cooldown ((gear rework) it was 0.001, when haste made skills come back two to three times as often at the same cost)
+  rate: 0.00125, // a skill's cost: this share of the level's pool for each second of its cooldown as written ((gear rework) it was 0.001 when haste made skills come back two to three times as often; with no haste and every skill but an ultimate back in half its written time (CONFIG.CD_BASE), 0.00125 spends mana at the pace it was)
   cdMin: 2, cdCap: 30, // counted between these (so an ultimate on a long cooldown is not the whole pool)
   regenFight: 0.01, // a second, of the hero's most, with a blow given or taken in the last `rest` seconds
   regenRest: 0.06, // out of a fight

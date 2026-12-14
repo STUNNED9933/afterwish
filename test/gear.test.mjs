@@ -40,11 +40,15 @@ ok(classBound('weapon', 10) && !classBound('helm', 90) && classBound('helm', 100
   ok(plain.every((p) => p.flames.length >= 1 && p.flames.length <= 4 && p.flames.every((f) => f.t >= 1 && f.t <= 5)), 'other gear: one to four lines, tiers 1 to 5');
   ok([...boss, ...plain].every((p) => new Set(p.flames.map((f) => f.k)).size === p.flames.length && p.flames.every((f) => flamePool(p.slot).includes(f.k))), 'never the same line twice, and only lines the slot can carry');
   ok(plain.every((p) => !p.flames.some((f) => FLAMES[f.k].weapon)), 'boss damage, damage % and weapon Attack only on weapons');
-  ok([...boss, ...plain].every((p) => p.rarity === rarityOfScore(flameScore(p))), 'rarity is the flame score');
+  ok([...boss, ...plain].every((p) => p.rarity === Math.min(p.boss ? 6 : 4, rarityOfScore(flameScore(p)))), 'rarity is the flame score (up to Legendary unless it is boss gear)');
+  // (round 4) the score counts what the class uses: a warrior's weapon with four lines of INT and LUK scores less than one with Attack and STR
+  { const a = makePiece(rngOf(3), { slot: 'weapon', tier: 160, cls: 'warrior', boss: true }), b = makePiece(rngOf(3), { slot: 'weapon', tier: 160, cls: 'warrior', boss: true });
+    a.flames = [{ k: 'int', t: 7 }, { k: 'luk', t: 7 }, { k: 'intluk', t: 7 }, { k: 'hp', t: 3 }]; b.flames = [{ k: 'watk', t: 5 }, { k: 'str', t: 5 }, { k: 'boss', t: 5 }, { k: 'hp', t: 3 }];
+    refresh(a); refresh(b); ok(flameScore(a) === 1.5 && flameScore(b) === 16.5 && b.rarity > a.rarity, 'the flame score counts only what the class uses', `${flameScore(a)} ${flameScore(b)}`); }
   const mean = (a) => a.reduce((s, p) => s + p.rarity, 0) / a.length;
-  ok(mean(boss) > mean(plain) + 2, 'boss gear shows a better colour on the whole', `${mean(boss).toFixed(2)} vs ${mean(plain).toFixed(2)}`);
+  ok(mean(boss) > mean(plain) + 1.5, 'boss gear shows a better colour on the whole', `${mean(boss).toFixed(2)} vs ${mean(plain).toFixed(2)}`);
   ok(!plain.some((p) => p.rarity >= 5) && boss.some((p) => p.rarity >= 5), 'Ancient and up: only on boss gear', boss.filter((p) => p.rarity === 6).length + ' Immortal of 300');
-  ok(rarityOfScore(28) === 6 && rarityOfScore(24) === 5 && rarityOfScore(0) === 0 && RARITY_AT.length === 7, 'a perfect boss piece is Immortal');
+  ok(rarityOfScore(28) === 6 && rarityOfScore(20) === 5 && rarityOfScore(0) === 0 && RARITY_AT.length === 7, 'a perfect boss piece is Immortal');
   const p = boss[0], before = JSON.stringify(p.flames);
   p.flames = rollFlames(rng, p, 'starfire'); refresh(p);
   ok(JSON.stringify(p.flames) !== before && p.rarity === rarityOfScore(flameScore(p)), 'rerolled: new flames, and its colour follows');

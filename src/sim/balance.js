@@ -20,11 +20,11 @@ export const POWER = {
     // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1);
     // (1.14.2) with the damage talents, all eight even at about 52k (bench MID=1); (1.16.24) evened for an average player
     // instead (AVG=1 MID=1: about 46k), so the hard-to-play kits are not punished for their ceiling
-    spec: { berserker: 0.914, bulwark: 1.681, samurai: 0.791, sharpshooter: 0.288, windrunner: 0.874, grovekeeper: 0.274, assassin: 0.5, shadowdancer: 0.8, corsair: 0.506, pyromancer: 1.026, frostbinder: 0.559, leymage: 1.305 }, // (1.31) the new four, set to about 46k too
+    spec: { berserker: 1.157, bulwark: 1.71, samurai: 0.698, sharpshooter: 0.323, windrunner: 0.994, grovekeeper: 0.329, assassin: 0.382, shadowdancer: 0.766, corsair: 0.318, pyromancer: 1.073, frostbinder: 0.622, leymage: 1.023 }, // (1.31) the new four, set to about 46k too
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
-    spec: { berserker: 1.254, bulwark: 3.402, samurai: 1.192, sharpshooter: 0.323, windrunner: 0.785, grovekeeper: 0.305, assassin: 1.287, shadowdancer: 1.177, corsair: 0.885, pyromancer: 2.114, frostbinder: 1.098, leymage: 2.458 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
+    spec: { berserker: 1.481, bulwark: 3.219, samurai: 1.122, sharpshooter: 0.332, windrunner: 0.814, grovekeeper: 0.35, assassin: 0.927, shadowdancer: 1.521, corsair: 0.967, pyromancer: 1.713, frostbinder: 1.066, leymage: 1.86 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
   },
 };
 
@@ -75,8 +75,10 @@ export function shareFactor(spec, haste) {
  * had the three Rogue paths and the Samurai at 40 to 55% of the rest, and the Bulwark at 75%. Bots playing them as an
  * average player lost to Captain Aldric at level 40 six times in six, where every other subclass won. Each is raised
  * to the middle of the pack there; the lift is whole up to level 40 and fades to nothing by 75. Nobody is lowered.
+ * (gear rework, round 4) Fitted again on that bench with the shorter cooldowns (/tmp/work/earlyfit.mjs): the bow paths,
+ * the Berserker, the Grovekeeper and the Leymage now need a lift too; the Shadowdancer and Samurai need less, the Bulwark none.
  */
-export const EARLY_POWER = { assassin: 1.7, shadowdancer: 2.2, samurai: 1.7, corsair: 1.85, bulwark: 1.25 };
+export const EARLY_POWER = { assassin: 1.7, shadowdancer: 1.06, samurai: 1.32, corsair: 1.85, berserker: 1.24, sharpshooter: 1.44, windrunner: 1.55, grovekeeper: 1.37, leymage: 1.11 };
 export const EARLY_LEVELS = { full: 40, none: 75 };
 export const earlyFactor = (spec, level) => (spec && EARLY_POWER[spec] ? 1 + (EARLY_POWER[spec] - 1) * Math.min(1, Math.max(0, (EARLY_LEVELS.none - level) / (EARLY_LEVELS.none - EARLY_LEVELS.full))) : 1);
 
@@ -130,9 +132,15 @@ export function bookPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
 export const BOOK_SOURCES = new Set(['z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2']); // (1.75) and the X and C of Enlightenment
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
+/**
+ * (gear rework) A class before its subclass: what holds it against the subclasses where it stood (haste and crit lines
+ * carried it more than them). Fitted by /tmp/work/basefit.mjs (the bench, AVG=1, against the level-200 branch).
+ */
+export const NOSPEC_POWER = { mid: { warrior: 0.717, archer: 0.734, rogue: 0.715, mage: 0.793 }, late: { warrior: 0.973, archer: 0.964, rogue: 1.199, mage: 0.9 } };
 export function classPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   const k = Math.min(1, Math.max(0, (level - 75) / 25));
-  const a = one(POWER.mid, cls, spec), b = one(POWER.late, cls, spec);
+  const ns = spec ? 1 : (NOSPEC_POWER.mid[cls] || 1) + ((NOSPEC_POWER.late[cls] || 1) - (NOSPEC_POWER.mid[cls] || 1)) * k;
+  const a = one(POWER.mid, cls, spec) * ns, b = one(POWER.late, cls, spec) * ns;
   const e = spec && eterShare > 0 ? 1 + ((ETERNAL_POWER[spec] || 1) - 1) * Math.min(1, eterShare) : 1;
   const sh = shareFactor(spec, haste); // (1.32)
   return (a + (b - a) * k) * e * sh * earlyFactor(spec, level);

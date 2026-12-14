@@ -51,6 +51,15 @@ function rollUnique(rng, ilvl, key, cls) {
   return rollItemRaw(rng, ilvl, { weights: ANCIENT_ONLY, slot: it.slot, cls });
 }
 /** (level 200) Enemy Defence (enemyDefence). */
+/**
+ * (gear rework, round 4) MapleStory's cooldowns: short unless it is an ultimate. Ability haste is gone (CD_RESET), and
+ * with it the way every skill came back two to five times faster; so every skill but an ultimate comes back in
+ * CD_BASE of the time its kit says (a 9 s skill in 4.5 s, a 20 s one in 10), and the ultimates keep their 36 to 40 s.
+ */
+export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && def.cd >= 30)); // an R of half a minute or more
+// (and the E, the dodge every kit has, comes back sooner still: MapleStory's movement skills have next to no cooldown,
+// and a Doom circle or a boss's big swing is escaped with it)
+export const cdBase = (def) => (isUltimate(def) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
@@ -2242,7 +2251,7 @@ export class World {
   rawCooldown(slot) {
     const p = this.player;
     const def = this.kit[slot];
-    return def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
+    return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest any cooldown can be. */
@@ -2259,7 +2268,7 @@ export class World {
     const def = this.kit[slot];
     if (!def) return this.overflowFloor();
     if (def.cdFloor != null) return def.cdFloor;
-    const own = def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const own = def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
     const form = this.player.form && FORMS[this.player.form.id];
     return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
@@ -15020,6 +15029,7 @@ export class World {
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
+    let gearM = 1; // (gear rework) what Damage %, Boss Damage % and Ignore Defence added: a mortal's blow on the Tide leaves it out
     const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0) + (p.critBuffT > 0 ? p.critBuffPct || 0 : 0) + (p.diceT > 0 ? p.diceCrit || 0 : 0); // (1.31) Swift Step, Loaded Dice
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
       const cm = this.critMultiplier(opts.critBonus || 0);
@@ -15047,8 +15057,8 @@ export class World {
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
       // (level 200) MapleStory's: Damage% and Boss Damage% add up, then the enemy's Defence, less your Ignore Defence
-      { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) dmg *= 1 + add; }
-      { const D = this.enemyDefence(e); if (D > 0) dmg *= Math.max(0, 1 - D * (1 - Math.min(1, this.mods.ied || 0))); }
+      { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) { dmg *= 1 + add; gearM *= 1 + add; } }
+      { const D = this.enemyDefence(e); if (D > 0) { const ied = Math.min(1, this.mods.ied || 0); dmg *= Math.max(0, 1 - D * (1 - ied)); if (ied > 0 && D < 1) gearM *= (1 - D * (1 - ied)) / (1 - D); } }
       if (stunned) dmg *= CONFIG.STUN_DAMAGE_BONUS;
       if (e.vulnT > 0) dmg *= 1 + e.vuln;
       if (e.exposedT > 0 && e.exposedPid === this.cur.pid) dmg *= 1.15;
@@ -15228,7 +15238,7 @@ export class World {
       // (0.85) as a mortal: N times your attack lands as N times INCARNATE.atk of the night's strength;
       // (0.92) the Seraph as the Night its level matches; (0.98) times its rarity, and its Ascension
       const k = this.player.keep;
-      dmg = (dmg / Math.max(1, this.player.stats.ad)) * (this.player.possess ? this.seraphAtk() : INCARNATE.atk * ((this.tide && this.tide.night) || 1));
+      dmg = (dmg / Math.max(1, this.player.stats.ad) / gearM) * (this.player.possess ? this.seraphAtk() : INCARNATE.atk * ((this.tide && this.tide.night) || 1));
       if (e.veiled) dmg *= 1 - FOES.veilbearer.veil.cut; // (0.84)
     }
     if (e.nmOwner != null && this.cur.pid !== e.nmOwner) {

@@ -262,3 +262,39 @@ The work is on the branch `gear-rework` (off `level200`). It is merged back once
   - flame reroll commands (Recasting Sand, Starfire) in place of the old line reroll, enchant and reforge;
   - remove the dead Immortal-effect and set-effect code and their tests;
   - sim.test has 77 failing checks to go through, most of them for removed features.
+
+**Round 4 (14 December, afternoon): balance until every test passes. All 72 test commands and `npm run check` pass.**
+- How the new gear is measured. Boss damage a second on the bench (test/bench-dps.mjs, average player, twelve subclasses)
+  of the expected hero at each level (the PLAN: level, colour, +N), against the `level200` branch. Combat Power is no
+  longer the yardstick: the old one counted attack speed, crit and haste that piled up late, so equal CP was not equal
+  damage (the old hero at 200 had 3x the CP of the new for the same damage).
+- `TIER_POWER` (gear.js) refitted to that (/tmp/work/tpfit2.sh), with each tier's weapon at least 5% a step above the
+  last. Boss DPS against the reference: 10 1.15, 30 1.08, 50 1.01, 70 1.01, 90 1.02, 100 1.14, 120 to 200 1.00.
+  The early tiers can't go lower without falling under the tier before; 100 is the jump to the 100 sets.
+- Flames: the score counts only lines the class uses (a line of someone else's stat counts nothing, Health and Armor half,
+  the second stat half). Colours are 0, 3, 6, 10, 13, 17, 21; Ancient and Immortal only on boss gear. A boss drop is mostly
+  Epic or Legendary; Starfire on boss gear gives Ancient about one try in eight, Immortal about one in a hundred. Flames
+  are now worth 30 to 45% of a hero's Attack, so the colour shows how good a piece is.
+- Cooldowns, MapleStory-like (stage 2, first pass): every skill but an ultimate comes back in half its written time
+  (CONFIG.CD_BASE), the E in 0.3 of it (CD_BASE_MOVE: a dash every 2 to 3 s, as movement is in MapleStory), the ultimates
+  keep 36 to 40 s. Mana costs halved with it (same mana a second). Give-backs written in seconds are shares of the
+  cooldown, so they halve too. Combat Power counts skills by that pace.
+- Mends restore 2.2x what their tables say (MEND_MORE), as fewer, larger hits gave fewer rolls.
+- Bosses: each boss's health in levels200.js BOSS_FIT is raised by what the expected hero's 10% Ignore Defence (a set's
+  four pieces) takes off its Defence: 1.07 on the Far Lands, 1.3 to 1.9 in the Deep, Caelum and Lacuna. Checked in real
+  fights (Vesper, six subclasses, the farm bot with real Defence): all six kill her within two minutes, no downs.
+- `heroCp` (levels200.js) is the new expected hero's CP: 141k at 100 to 4.5M at 200 (was 170k to 15.8M). The quest bosses'
+  CP asks (bosscp.js) are scaled to it; the road's by the CP ratio at their level. Gates follow BOSS_CP as before.
+- Peril II to IV (Asterfell, the Starwell, the Wilds, all level 100) were sized for Immortals +8, which hit four times as
+  hard as plain gear; the best gear at 100 is now about 1.5x plain. Their health and damage: 1.5/1.25, 2/1.45, 2.6/1.7
+  (were 2.2/1.5, 3.6/1.9, 6/2.5). The Wilds IV farm: 15 to 30 kills in 90 s, no downs (the reference: 16 to 39).
+- Subclasses: POWER mid and late refitted (test/power-fit.mjs), NOSPEC_POWER (/tmp/work/basefit.mjs) and EARLY_POWER
+  (/tmp/work/earlyfit.mjs, level 40) too. From 70 to 200 every subclass is within 0.84 to 1.24 of the middle one (the
+  reference ranged 0.52 to 2.48).
+- The farm bot (test/balance.mjs) presses its whole bar now, not only Q, W and R, but leaves the Bulwark's Hold the Line
+  (it roots her) for bosses. `farm({ spec, job })` makes a hero in a subclass.
+- Tests changed for these rules (each says why): cooldown values in chains, kitbind, passives, follows, signature2 and
+  sim (dodge refund, the floor); the level-gap check measures against an even hit; Wishthief counts the tenths it took;
+  the Vesper check uses her real Defence and a Berserker; mend counts MEND_MORE.
+- Still to do in stage 2: a rotation pass, class by class, now that skills come back sooner (Ko Ko: "feel free to rework
+  skills that may not feel as good for full rotations").

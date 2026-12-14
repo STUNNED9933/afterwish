@@ -403,7 +403,7 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
   if (!LEGACY_ROLL.on) {
     const piece = makePiece(rng, { slot, tier: rarity.eternal ? 200 : ilvl < 10 ? STARTER_TIER : tierFor(ilvl), cls: cls || 'warrior', boss: ri >= 5 });
     if (rarity.eternal) { Object.assign(piece, { eternal: true, level: 1, xp: 0 }); return refresh(piece); }
-    return fitFlames(rng, piece, ri); // the colour asked for, by its flames
+    return fitFlames(rng, piece, ri, cls); // the colour asked for, by its flames (for this hero's class)
   }
   const weapon = slot === 'weapon' ? WEAPONS[cls] || WEAPONS.warrior : null;
   const main = weapon ? weapon.main : MAIN_STAT[slot];

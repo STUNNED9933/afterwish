@@ -195,6 +195,8 @@ export const CONFIG = {
   // (gear rework) ability haste is gone: what gave it gives a chance that a cooldown does not start, a tenth of a percent
   // a point that was haste, to a quarter at most (MapleStory's cooldown-skip chances are a few percent each)
   CD_RESET: { per: 0.1, cap: 25 },
+  CD_BASE: 0.5, // (gear rework, round 4) every skill but an ultimate comes back in this share of its kit's cooldown (world.js cdBase)
+  CD_BASE_MOVE: 0.3, // ...and the E (the dodge: a dash, a roll, a blink) in this share: a 9 s Breakthrough is back in 2.7 s
   CD_FLOOR: 1, // (0.50) no ability cooldown goes below this; haste past it makes the ability stronger (world.js overflowMult)
   // (1.32) ...and no skill goes below this share of its OWN cooldown (after its ranks and talents, before haste). Late
   // gear brought haste past 1,000, so every skill sat at 1 s: four buttons at the same beat, an ultimate every two

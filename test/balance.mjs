@@ -18,11 +18,15 @@ export function geared(cls, level, rarity = 1, seed = 5) {
   return { v: 2, cls, level, equipped, bag: [], skillPoints: level - 1, mana100: true, use: [{ id: best('hp'), n: 60 }, { id: best('mp'), n: 40 }] };
 }
 
-export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null }) {
+/** (gear rework) the keys the farm bot presses, in order (never E: it dodges with it) */
+const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'a', 's', 'd', 'f'];
+export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
   const w = new World({ seed, mode: 'explore', cls, save: save || geared(cls, level, rarity) });
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
+  // (gear rework) spec: a hero in that subclass, its talents spent as autoTalents spends them (job: advanced in it too)
+  if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); if (job) { p.job = { [spec]: 1 }; w.recalcStats(); } }
   w.loadMap(map, MAPS[map].portals[0].to);
   let r = seed * 7 + 1;
   const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -56,7 +60,8 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
     }
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
     if (near && nd < (ranged ? 12 : 4)) {
-      for (const k of ['q', 'w', 'r']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
+      // (gear rework) the whole bar, as a player presses it (it was Q, W and R: with haste they came back often enough to carry a fight)
+      for (const k of BAR) if (w.kit[k] && !w.kit[k].passive && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
     }
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     w.step(CONFIG.TICK);
@@ -75,6 +80,7 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
   out.level = p.level; out.expFrac = p.exp / expToNext(p.level);
   out.levels = p.level - level + out.expFrac;
   out.wish = p.wish; out.tier = w.worldTier(); // (1.23: for the Wishborne pace)
+  { const b = w.enemies.find((e) => e.def && e.def.boss && !e.dead); out.bossLeft = b ? +(b.hp / b.maxHp).toFixed(3) : 0; } // (gear rework) how much of a boss still stands
   return out;
 }
 

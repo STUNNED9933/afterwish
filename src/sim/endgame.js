@@ -16,10 +16,14 @@ export const TIERS = [
   // (0.65) pace: wind-ups take this long (never under 0.3 s, so the parry flash still comes in time);
   // tempo: the rest between attacks; move: how fast they close in. Loot rose with them (II 1.5 to 1.75,
   // III 2 to 2.45, IV 2.6 to 3.2, V 3.2 to 4).
+  // (gear rework, round 4) II to IV are the level-100 places past The Unmade (Asterfell, the Starwell, the Wilds): their
+  // health and damage were 2.2/1.5, 3.6/1.9 and 6/2.5, sized for a level 100 hero in Immortals +8, which hit four times
+  // as hard as one in plain gear. Gear by level is closer together (the best at 100 about one and a half times the
+  // plain), so they are 1.5/1.25, 2/1.45 and 2.6/1.7. V (the Deep, Caelum, Lacuna: levels 160 to 200) is as it was.
   { n: 1, numeral: 'I', name: 'The Road', hp: 1, dmg: 1, exp: 1, loot: 1, elite: 0.03, affixes: 1, minRarity: 0, doom: 0, pace: 1, tempo: 1, move: 1 },
-  { n: 2, numeral: 'II', name: 'The Unwished', hp: 2.2, dmg: 1.5, exp: 1.6, loot: 1.75, elite: 0.1, affixes: 1, minRarity: 1, doom: 0.25, pace: 0.92, tempo: 0.85, move: 1.08 },
-  { n: 3, numeral: 'III', name: 'Hollow Stars', hp: 3.6, dmg: 1.9, exp: 2.4, loot: 2.45, elite: 0.14, affixes: 2, minRarity: 2, doom: 0.35, pace: 0.88, tempo: 0.78, move: 1.12 },
-  { n: 4, numeral: 'IV', name: 'The Unmaking', hp: 6, dmg: 2.5, exp: 3.4, loot: 3.2, elite: 0.18, affixes: 2, minRarity: 3, doom: 0.45, pace: 0.84, tempo: 0.72, move: 1.16 },
+  { n: 2, numeral: 'II', name: 'The Unwished', hp: 1.5, dmg: 1.25, exp: 1.6, loot: 1.75, elite: 0.1, affixes: 1, minRarity: 1, doom: 0.25, pace: 0.92, tempo: 0.85, move: 1.08 },
+  { n: 3, numeral: 'III', name: 'Hollow Stars', hp: 2, dmg: 1.45, exp: 2.4, loot: 2.45, elite: 0.14, affixes: 2, minRarity: 2, doom: 0.35, pace: 0.88, tempo: 0.78, move: 1.12 },
+  { n: 4, numeral: 'IV', name: 'The Unmaking', hp: 2.6, dmg: 1.7, exp: 3.4, loot: 3.2, elite: 0.18, affixes: 2, minRarity: 3, doom: 0.45, pace: 0.84, tempo: 0.72, move: 1.16 },
   { n: 5, numeral: 'V', name: 'Afterwish', hp: 9.5, dmg: 3.2, exp: 4.6, loot: 4, elite: 0.22, affixes: 3, minRarity: 3, doom: 0.6, pace: 0.8, tempo: 0.66, move: 1.2 },
   // (1.9.25) Nightmare, World Tier VI (it was a switch for bosses): every enemy five times tier V's health and
   // damage, every boss fighting dirty, matched to the strongest hero there and leaving its sticker; paid for it:

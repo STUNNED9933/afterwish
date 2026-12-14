@@ -85,7 +85,7 @@ function setup(spec, spots, seed = 5) {
   const A = setup('windrunner', [[6, 0]]); A.cast('b1', 0, 0); A.run(0.1); A.cast('e', 5, 0); A.run(0.6);
   const cur = A.p.sigStream, cd0 = A.p.cd.e, t0 = A.took(A.foes[0]);
   A.p.cd.e = 0; A.again('e', -5, 0); A.run(0.02);
-  ok(cur && cd0 > 1 && A.p.cd.e === 0 && A.p.sigStream.used && A.took(A.foes[0]) > t0, 'his next Evasive Roll leaves a current; a roll begun in it is ready again at once and looses arrows', `cd ${cd0} -> ${A.p.cd.e}`);
+  ok(cur && cd0 > 0.5 /* (gear rework) a roll is back in 0.3 of its written time now */ && A.p.cd.e === 0 && A.p.sigStream.used && A.took(A.foes[0]) > t0, 'his next Evasive Roll leaves a current; a roll begun in it is ready again at once and looses arrows', `cd ${cd0} -> ${A.p.cd.e}`);
   A.run(0.6); A.again('e', 5, 0); A.run(0.02);
   ok(A.p.cd.e > 1, 'once for each current', String(A.p.cd.e));
 }

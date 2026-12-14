@@ -45,15 +45,21 @@ export const SPEC_MEND = {
 export const JOB_MEND = { chance: 0.1, more: 0.01 };
 
 /** The mend for this skill key, for a hero of this class and subclass (advanced or not), or null. */
+/**
+ * (gear rework) Without haste a skill comes back two to three times slower, and so mends that much less often: what a
+ * mend restores is MEND_MORE times what it was, so a busy hero still mends about as much a second as before.
+ */
+export const MEND_MORE = 2.2;
 export function mendFor(cls, spec, key, advanced = false) {
   const own = spec && SPEC_MEND[spec] && SPEC_MEND[spec][key];
   const m = own || (CLASS_MEND[cls] && CLASS_MEND[cls][key]) || null;
   if (!m) return null;
-  if (!own || !advanced) return m;
+  const more = (v) => (v ? Math.round(v * MEND_MORE * 1000) / 1000 : 0);
+  if (!own || !advanced) return { chance: m.chance, hp: more(m.hp), mp: more(m.mp) };
   return {
     chance: Math.min(0.5, m.chance + JOB_MEND.chance),
-    hp: m.hp ? m.hp + JOB_MEND.more : 0,
-    mp: m.mp ? m.mp + JOB_MEND.more : 0,
+    hp: m.hp ? more(m.hp + JOB_MEND.more) : 0,
+    mp: m.mp ? more(m.mp + JOB_MEND.more) : 0,
     job: true,
   };
 }

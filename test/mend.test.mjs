@@ -3,7 +3,7 @@
 //   node test/mend.test.mjs
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { CLASS_MEND, SPEC_MEND, JOB_MEND, GATE, mendFor, mendsOf, mendRoll, mendText } from '../src/sim/mend.js';
+import { CLASS_MEND, SPEC_MEND, JOB_MEND, GATE, mendFor, mendsOf, mendRoll, mendText, MEND_MORE } from '../src/sim/mend.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { SPECS } from '../src/sim/talents.js';
 import { STATS, STAT_KEYS, BONUS_STATS, ENCHANT_POOL, migrateItem, unLifesteal, unLifestealImprint, LIFESTEAL_TO, statRange, rollItem, LEGACY_ROLL } from '../src/sim/items.js';
@@ -65,7 +65,7 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   ok(Object.keys(SPECS).filter((s) => SPECS[s].cls === 'mage').every((s) => Object.values(SPEC_MEND[s]).some((m) => m.mp > 0)) && Object.values(CLASS_MEND.mage).some((m) => m.mp > 0), 'every mage (and a mage with no subclass) has a skill that restores mana');
   ok(['warrior', 'archer', 'rogue'].every((c) => [CLASS_MEND[c], ...Object.keys(SPECS).filter((s) => SPECS[s].cls === c).map((s) => SPEC_MEND[s])].every((m) => Object.values(m).every((x) => !x.mp))), '...and nobody else\'s restores mana');
   const a = mendFor('warrior', 'berserker', 'q', false), b = mendFor('warrior', 'berserker', 'q', true);
-  ok(b.job && Math.abs(b.chance - a.chance - JOB_MEND.chance) < 1e-9 && Math.abs(b.hp - a.hp - JOB_MEND.more) < 1e-9, 'after Job Advancement (the mastery) a subclass\'s mend lands more often and restores more');
+  ok(b.job && Math.abs(b.chance - a.chance - JOB_MEND.chance) < 1e-9 && Math.abs(b.hp - a.hp - JOB_MEND.more * MEND_MORE) < 1e-6, 'after Job Advancement (the mastery) a subclass\'s mend lands more often and restores more');
   ok(!mendFor('warrior', 'berserker', 'r') && mendFor('warrior', null, 'q') && mendFor('warrior', 'berserker', 'q') !== CLASS_MEND.warrior.q, 'a subclass\'s own mend takes its key\'s place; a key with none has none');
   ok(mendsOf('mage', 'frostbinder').map((m) => m.key).join() === 'q,w,z' && mendText(SPEC_MEND.frostbinder.w) === 'a 15% chance to restore 2% of your most health and 2% of your most mana', 'the list for the Passives panel, and its words', mendText(SPEC_MEND.frostbinder.w));
   // the roll's own stream: the same in, the same out, and about as often as it says
@@ -99,7 +99,7 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   const want = CLASS_MEND.mage.q;
   ok(mpGot > 0 && hpGot === 0, 'Fire Bolt (a mage with no subclass) restores mana, not health');
   ok(Math.abs(mends / rolls - want.chance) < 0.06, `...on about ${want.chance * 100}% of its rolls, and rolls no more than once every ${GATE} s`, `${mends} of ${rolls}`);
-  ok(Math.abs(mpGot / mends - p.stats.maxMp * want.mp) <= 1, '...each one the share it says', `${Math.round(mpGot / mends)} vs ${Math.round(p.stats.maxMp * want.mp)}`);
+  ok(Math.abs(mpGot / mends - p.stats.maxMp * want.mp * MEND_MORE) <= 1, '...each one the share it says (MEND_MORE times the table: gear rework)', `${Math.round(mpGot / mends)} vs ${Math.round(p.stats.maxMp * want.mp * MEND_MORE)}`);
   ok(w.rng() === twin.w.rng(), 'and the world\'s own rng is where it would have been without them');
   // a basic attack, damage over time, and an echo never roll
   w.events.length = 0;

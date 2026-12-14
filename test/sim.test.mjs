@@ -1,6 +1,7 @@
 // Headless playtest: a simple bot plays the simulation with no graphics.
 // Run with: npm test
 import { World } from '../src/sim/world.js';
+const REAL_DEFENCE = World.prototype.enemyDefence; // (gear rework) for the balance checks that need it
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)
 import { oldTier } from './helpers/tiers.mjs';
 import './helpers/sand.mjs'; // (1.90) the checks about rerolling's own rules have Sand to spare // (1.89) a hero's worldTier 2 to 5 stands for "every map at this strength" in these checks
@@ -36,7 +37,8 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
     for (const pr of w.projectiles) {
       if (pr.owner === 'enemy' && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
     }
-    if (near && nd < 4) {
+    // (gear rework) a ranged hero casts from its skill's reach, not only up close (an archer that kills at range never got to cast)
+    if (near && nd < Math.max(4, Math.min(9, (w.kit.q && w.kit.q.range) || 0))) {
       if (p.cd.q <= 0) w.command({ type: 'cast', slot: 'q', x: near.x, z: near.z });
       if (p.cd.w <= 0 && w.abilityUnlocked('w') && w.enemies.length > 2) w.command({ type: 'cast', slot: 'w', x: near.x, z: near.z });
     }
@@ -174,7 +176,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'cast', slot: 'e', x: 5, z: 0 }); w.step(CONFIG.TICK);
   const full = p.cd.e;
   const res = w.hitPlayer(50, { parryable: false });
-  check('dash dodges and refunds Breakthrough', res === 'dodged' && p.cd.e <= CONFIG.DODGE_REFUND_CD && full > 8, `cd ${full.toFixed(1)} -> ${p.cd.e.toFixed(1)}`);
+  check('dash dodges and refunds Breakthrough', res === 'dodged' && p.cd.e <= CONFIG.DODGE_REFUND_CD && full > 8 * CONFIG.CD_BASE_MOVE, /* (gear rework) a 9 s dash is back in 2.7 s */ `cd ${full.toFixed(1)} -> ${p.cd.e.toFixed(1)}`);
 }
 // Augments change abilities; ranks raise damage and cut cooldowns.
 {
@@ -1020,8 +1022,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('gap: enemies below you hit softer and take more', g(20).taken < 0.7 && g(20).dealt > 1.15 && g(1).taken === CONFIG.GAP_DMG_TAKEN_DOWN_MIN && g(1).dealt === CONFIG.GAP_DMG_DEALT_DOWN_MAX, JSON.stringify(g(20)));
   w.wave.phase = 'explore';
   const e = w.spawnEnemy('grunt', { x: 5, z: 0, level: 40 }); e.maxHp = e.hp = 1e9;
+  // (gear rework) against a level-30 enemy's hit, so the class's own power (NOSPEC_POWER for a hero with no subclass) cancels out
+  const even = w.spawnEnemy('grunt', { x: 5, z: 1, level: 30 }); even.maxHp = even.hp = 1e9;
   const hp0 = e.hp; w.hitEnemy(e, 1000, { canCrit: false });
-  check('gap: hitting a level 40 enemy at level 30 does half damage', Math.round(hp0 - e.hp) === 500, String(hp0 - e.hp));
+  w.hitEnemy(even, 1000, { canCrit: false }); const evenDmg = 1e9 - even.hp;
+  check('gap: hitting a level 40 enemy at level 30 does half damage', Math.abs((hp0 - e.hp) / evenDmg - 0.5) < 0.005, `${Math.round(hp0 - e.hp)} of ${Math.round(evenDmg)}`);
   p.hp = p.stats.maxHp; const before = p.hp; w.hitPlayer(100, { parryable: false, src: e });
   const plain = Math.round(100 * CONFIG.ENEMY_DMG * (100 / (100 + p.stats.armor)));
   check('gap: and it hits about twice as hard (2.05x at +10)', Math.abs(before - p.hp - Math.round(plain * 2.05)) <= 1, `${before - p.hp} vs ${plain}`);
@@ -2728,7 +2733,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     p.stats.haste = 4000;
     // (1.32) the floor is the skill's own: 1 second, or 40% of its cooldown before haste if that is longer
     const floor = w.cooldownFloor('q');
-    check('Overflow: a cooldown never drops below its floor (1 second, or 40% of its own cooldown)', floor >= 1 && Math.abs(floor - Math.max(1, w.kit.q.cd * (w.mods.qCd ?? 1) * (1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks.q) - 1)) * CONFIG.CD_SHARE)) < 1e-9 && Math.abs(w.abilityCooldown('q') - floor) < 1e-9, w.abilityCooldown('q'));
+    check('Overflow: a cooldown never drops below its floor (1 second, or 40% of its own cooldown)', floor >= 1 && Math.abs(floor - Math.max(1, w.kit.q.cd * CONFIG.CD_BASE * (w.mods.qCd ?? 1) * (1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks.q) - 1)) * CONFIG.CD_SHARE)) < 1e-9 && Math.abs(w.abilityCooldown('q') - floor) < 1e-9, w.abilityCooldown('q'));
     const raw = w.rawCooldown('q');
     check('Overflow: ...and the haste past it becomes damage', Math.abs(w.abilityDamage('q') / base - floor / raw) < 1e-6, (w.abilityDamage('q') / base).toFixed(2));
     p.stats.haste = 0;
@@ -2922,7 +2927,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Wishthief: bolts when you come near, away from you', t.fleeing && Math.hypot(t.x - p.x, t.z - p.z) > 8);
     const g = p.gold;
     w.hitEnemy(t, t.maxHp * 0.25, { canCrit: false });
-    check('Wishthief: every tenth of its health knocked off spills gold', p.gold > g && w.events.filter((ev) => ev.type === 'thiefCoins').length === 2);
+    const tenths = Math.floor(((t.maxHp - t.hp) / t.maxHp) * 10 + 1e-9); // (gear rework) the class's own power scales the blow: count what it took
+    check('Wishthief: every tenth of its health knocked off spills gold', tenths >= 1 && p.gold > g && w.events.filter((ev) => ev.type === 'thiefCoins').length === tenths, `${tenths} tenths`);
     run(w, THIEF.life);
     check('Wishthief: and it gets away after 25 seconds', t.dead && t.escaped && !w.enemies.includes(t));
     const w2 = explorer('archer');
@@ -7023,9 +7029,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   { const { geared } = await import('./balance.mjs'); const g = geared('warrior', VL, 6); for (const slot in g.equipped) { g.equipped[slot].plus = 10; equipped[slot] = g.equipped[slot]; } } // (level 200) Immortal +10 (Lacuna is at 200 now): what the climb expects of a hero there (levels200.js heroCp); void rng, rollEternal
   const { hyperBuild } = await import('../tools/convert/dryrun.mjs');
   const save = { v: 2, cls: 'warrior', level: VL, equipped, hyper: hyperBuild(VL), bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
-  const quick = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
-  const full = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
-  check('Chapter 2 balance (level 200): Vesper falls to a hero of her level in Immortal +10 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
+  // (gear rework) with Vesper's real Defence, which her health now counts on (levels200.js BOSS_FIT: the 10% Ignore Defence
+  // a set gives), and a hero with a subclass, as everyone at level 200 has (a Berserker: the warrior's middle one)
+  World.prototype.enemyDefence = REAL_DEFENCE;
+  const quick = farm({ cls: 'warrior', spec: 'berserker', map: 'tear', level: VL, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
+  const full = farm({ cls: 'warrior', spec: 'berserker', map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
+  World.prototype.enemyDefence = () => 0;
+  check('Chapter 2 balance (level 200): Vesper falls to a Berserker of her level in Immortal +10 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
 }
 // (1.7) Chapter 2's side stories: Tam and Elsie are out on the roads while Benno's quest is open, and found by asking them home
 {

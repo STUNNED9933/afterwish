@@ -83,7 +83,7 @@ export const GEAR = {
  * Each tier's Attack on top of its growth: what keeps the road where it was tuned (balance pass, /tmp/work/gearcal.mjs:
  * the expected hero's Combat Power at each tier against the old gear's) and sets the climb's own curve past 100.
  */
-export const TIER_POWER = { 1: 0.22, 10: 0.15, 30: 0.44, 50: 1.18, 70: 1.8, 90: 2.45, 100: 2.5, 120: 4.1, 140: 6.6, 160: 11, 180: 17, 200: 20 };
+export const TIER_POWER = { 1: 0.22, 10: 0.0944, 30: 0.173, 50: 0.618, 70: 1.15, 90: 0.998, 100: 0.948, 120: 0.96, 140: 1.72, 160: 2.48, 180: 2.44, 200: 2.47 };
 /** ...and its health and armor (balance pass: a hero's toughness where the old gear put it, along the climb). */
 export const TIER_TOUGH = { hp: { 100: 1.1, 120: 1.2, 140: 1.7, 160: 1.8, 180: 2, 200: 2.3 }, armor: { 100: 1, 120: 1.05, 140: 1.65, 160: 1.25, 180: 1.5, 200: 1.6 } };
 /** A weapon's Attack at a tier, before the Anvil. */
@@ -170,10 +170,44 @@ export function rollFlames(rng, piece, how = 'drop') {
   return out;
 }
 
-/** The flame score: every line's tier, added up (4 to 28 on boss gear; 1 to 20 elsewhere). */
-export const flameScore = (piece) => (piece.flames || []).reduce((s, f) => s + f.t, 0);
-/** Rarity from the flame score, Common (0) to Immortal (6): the colour a piece shows. */
-export const RARITY_AT = [0, 5, 9, 13, 17, 21, 25];
+/**
+ * What a line is worth to a class, as a share of its tier (MapleStory's flame score counts only what the class uses):
+ * Attack, All Stats, Boss Damage and Damage in full; the class's first stat in full and its second at half (a pair: the
+ * better of its two); Health and Armor at half; anyone else's stat nothing.
+ */
+export function lineWorth(k, cls) {
+  const F = FLAMES[k];
+  if (!F) return 0;
+  if (k === 'hp' || k === 'armor') return 0.5;
+  const two = CLASS_TWO[cls] || CLASS_TWO.warrior;
+  const one = (st) => (st === two[0] ? 1 : st === two[1] ? 0.5 : 0);
+  if (F.pair) return Math.max(one(F.pair[0]), one(F.pair[1]));
+  if (ALL4.includes(k)) return one(k);
+  return 1;
+}
+/** A piece's flame score for one class: every line's tier times its worth, added up. */
+export const flameScoreFor = (piece, cls) => (piece.flames || []).reduce((s, f) => s + f.t * lineWorth(f.k, cls), 0);
+/**
+ * (gear rework, round 4) The flame score: for a class's own piece, what its lines are worth to that class; for a piece
+ * any class can wear, to the class it suits best. 4 to 28 on boss gear (four lines it uses, at tiers 1 to 7); up to 20
+ * elsewhere. Lines nobody of that class uses count for nothing, so a colour always says how good the piece is to wear.
+ */
+export function flameScore(piece) {
+  if (piece.cls) return flameScoreFor(piece, piece.cls);
+  let best = 0;
+  for (const c in CLASS_TWO) best = Math.max(best, flameScoreFor(piece, c));
+  return best;
+}
+/**
+ * Rarity from the flame score, Common (0) to Immortal (6): the colour a piece shows. (round 4, with the score counting
+ * only lines the class uses) A boss drop is mostly Epic or Legendary, Ancient one time in twenty or so, Immortal about
+ * one in a thousand; Starfire on boss gear: Ancient about one try in eight, Immortal about one in a hundred. Gear that
+ * is not boss gear stops at Legendary (RARITY_PLAIN_MAX): Ancient and Immortal are boss gear's.
+ */
+export const RARITY_AT = [0, 3, 6, 10, 13, 17, 21];
+export const RARITY_PLAIN_MAX = 4;
+/** A piece's colour: its flame score's, up to Legendary unless it is boss gear (or an Eternal). */
+export const rarityOf = (piece) => Math.min(piece.boss || piece.eternal ? 6 : RARITY_PLAIN_MAX, rarityOfScore(flameScore(piece)));
 export function rarityOfScore(score) {
   let r = 0;
   for (let i = 0; i < RARITY_AT.length; i++) if (score >= RARITY_AT[i]) r = i;
@@ -228,7 +262,7 @@ export function makePiece(rng, { slot, tier, cls = null, boss = false, how = 'dr
 export function refresh(piece) {
   if (piece.fixedName) piece.name = piece.fixedName; // an Eternal keeps its own name (Everblade)
   else if (!piece.starter) piece.name = pieceName(piece.slot, piece.tier, piece.cls);
-  piece.rarity = rarityOfScore(flameScore(piece));
+  piece.rarity = rarityOf(piece);
   piece.stats = pieceStats(piece);
   return piece;
 }
@@ -276,8 +310,10 @@ export const tierOfOld = (ilvl) => ((ilvl || 1) < GEAR_TIERS[0] ? STARTER_TIER :
 export function flamesForRarity(slot, rarity, boss, cls) {
   const want = RARITY_AT[Math.max(0, Math.min(6, rarity || 0))] + (rarity > 0 ? 1 : 0);
   const n = boss ? 4 : Math.max(1, Math.min(4, Math.ceil(want / 3)));
-  const main = (CLASS_TWO[cls] || CLASS_TWO.warrior)[0];
-  const order = (slot === 'weapon' ? ['watk', main, 'boss', 'dmg'] : [main, 'atk', 'allPct', 'hp']).filter((k) => flamePool(slot).includes(k));
+  const [main, second] = CLASS_TWO[cls] || CLASS_TWO.warrior;
+  const pair = Object.keys(FLAMES).find((k) => FLAMES[k].pair && FLAMES[k].pair.includes(main) && FLAMES[k].pair.includes(second));
+  // (round 4) only lines the class uses in full, so the score is the colour it was
+  const order = (slot === 'weapon' ? ['watk', main, 'boss', 'dmg'] : [main, 'atk', 'allPct', pair]).filter((k) => flamePool(slot).includes(k));
   const lo = boss ? 1 + BOSS_UP : 1, hi = boss ? MAX_FLAME_TIER : 5;
   const out = [];
   let left = Math.max(want, n * lo);
@@ -317,15 +353,25 @@ export const flameCost = (piece, how) => (how === 'starfire' ? { starfire: 1 } :
  * away) until the flame score lands in that colour's band. For what still asks for a colour (a quest's reward, the
  * trial's standard gear) until each source is reworked (docs/design/gear-rework.md stage 4).
  */
-export function fitFlames(rng, piece, rarity) {
+export function fitFlames(rng, piece, rarity, forCls = null) {
   const r = Math.max(0, Math.min(6, rarity | 0));
   const lo = RARITY_AT[r], hi = r < 6 ? RARITY_AT[r + 1] - 1 : 4 * MAX_FLAME_TIER;
   const floor = piece.boss ? 1 + BOSS_UP : 1, cap = piece.boss ? MAX_FLAME_TIER : 5;
   const F = piece.flames;
-  for (let guard = 0; guard < 200; guard++) {
-    const sc = F.reduce((a, f) => a + f.t, 0);
+  // the class the score is for (an any-class piece: the one it suits best, settled once, so the steering keeps to it)
+  // (an any-class piece rolled for a hero: steered for that hero's class)
+  let fitCls = piece.cls || (forCls && CLASS_TWO[forCls] ? forCls : null);
+  if (!fitCls) { let best = -1; for (const c in CLASS_TWO) { const v = flameScoreFor(piece, c); if (v > best) { best = v; fitCls = c; } } }
+  for (let guard = 0; guard < 300; guard++) {
+    const sc = flameScoreFor(piece, fitCls);
     if (sc < lo) {
-      const up = F.filter((f) => f.t < cap);
+      // a line the class can't use: half the time it becomes one it can (what Recasting Sand would have given)
+      const dud = F.find((f) => lineWorth(f.k, fitCls) < 1);
+      if (dud && rng() < 0.5) {
+        const good = flamePool(piece.slot).filter((k) => lineWorth(k, fitCls) === 1 && !F.some((f) => f.k === k));
+        if (good.length) { dud.k = good[Math.floor(rng() * good.length)]; continue; }
+      }
+      const up = F.filter((f) => f.t < cap && lineWorth(f.k, fitCls) > 0);
       if (!piece.boss && F.length < 4 && (!up.length || rng() < 0.3)) {
         const left = flamePool(piece.slot).filter((k) => !F.some((f) => f.k === k));
         if (left.length) { F.push({ k: left[Math.floor(rng() * left.length)], t: floor }); continue; }
@@ -333,10 +379,18 @@ export function fitFlames(rng, piece, rarity) {
       if (!up.length) break;
       up[Math.floor(rng() * up.length)].t++;
     } else if (sc > hi) {
-      const down = F.filter((f) => f.t > floor);
+      const down = F.filter((f) => f.t > floor && lineWorth(f.k, fitCls) > 0);
       if (!down.length || (!piece.boss && F.length > 1 && rng() < 0.3)) { if (!piece.boss && F.length > 1) { F.splice(Math.floor(rng() * F.length), 1); continue; } if (!down.length) break; }
       down[Math.floor(rng() * down.length)].t--;
     } else break;
   }
-  return refresh(piece);
+  refresh(piece);
+  // an any-class piece shows its best class's colour, which can be above the one steered for: bring it back down
+  for (let guard = 0; guard < 50 && piece.rarity > r; guard++) {
+    const lo2 = F.filter((f) => f.t > floor);
+    if (!lo2.length) break;
+    lo2[Math.floor(rng() * lo2.length)].t--;
+    refresh(piece);
+  }
+  return piece;
 }

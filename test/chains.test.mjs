@@ -179,7 +179,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(S.w.kit.p2.name === 'Ring of Blades' && S.w.mods.pRule === 'shadowdancer', 'Shadowdancer: Ring of Blades is a rule');
   S.p.cd.b1 = 6; let se = [];
   for (let i = 0; i < RULES.shadowdancer.hits; i++) { S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); se = se.concat(S.run(0.05)); }
-  ok(chains(se, 'Ring of Blades').length === 1 && S.foes[1].slowT > 0 && S.p.cd.b1 < 4.4, 'six skill hits: a ring slows what is near and gives back Hanging Blades', `cd ${S.p.cd.b1}`);
+  ok(chains(se, 'Ring of Blades').length === 1 && S.foes[1].slowT > 0 && S.p.cd.b1 < 6 - 1.6 * CONFIG.CD_BASE, /* (gear rework) a give-back is its share of the cooldown, which is half what it was */ 'six skill hits: a ring slows what is near and gives back Hanging Blades', `cd ${S.p.cd.b1}`);
 }
 { // (1.60) the Grovekeeper's reactions, and the last five subclasses' first rule passives
   const G = setup('grovekeeper', [[6, 0], [8, 1]]);

@@ -55,8 +55,8 @@ function setup(spec, more = []) {
 }
 { // Windrunner
   const A = setup('windrunner'); A.p.cd.w = 5; A.p.cd.b2 = 0.3; A.hit({ source: 'q' });
-  ok(near(A.p.cd.w, 5 - PR.tailwind.back, 1e-6) && A.p.cd.b2 === 0, 'Tailwind: Headwind through an enemy takes time off the others', String(A.p.cd.w));
-  for (let i = 0; i < 5; i++) A.hit({ source: 'q' }, A.e); ok(A.p.cd.w >= 5 - PR.tailwind.back * PR.tailwind.most - 1e-6, '...three enemies a cast at the most', String(A.p.cd.w));
+  ok(near(A.p.cd.w, 5 - PR.tailwind.back * CONFIG.CD_BASE, 1e-6) /* (gear rework) the cooldowns are half what they were, and a give-back is its share */ && A.p.cd.b2 === 0, 'Tailwind: Headwind through an enemy takes time off the others', String(A.p.cd.w));
+  for (let i = 0; i < 5; i++) A.hit({ source: 'q' }, A.e); ok(A.p.cd.w >= 5 - PR.tailwind.back * CONFIG.CD_BASE * PR.tailwind.most - 1e-6, '...three enemies a cast at the most', String(A.p.cd.w));
   const B = setup('windrunner'); const ds = []; for (let i = 0; i < PR.galeHeart.every; i++) ds.push(B.hit({ basic: true, source: 'basic' }));
   ok(ds[PR.galeHeart.every - 1] / ds[0] > 1 + PR.galeHeart.more * 0.7 && near(ds[1] / ds[0], 1) && B.e.cmT > B.w.time && B.e.cmSpec === 'windrunner', 'Gale Heart: the fifth arrow is a gale arrow, and leaves it Windswept', ds.map((x) => Math.round(x)).join(','));
 }
@@ -65,7 +65,7 @@ function setup(spec, more = []) {
   const B = setup('assassin', [[5, 1]]); const crowd = B.hit({ canCrit: true, forceCrit: true }) / B.hit();
   ok(near(lone, A.cm + PR.keenEdge.base + PR.keenEdge.crit) && near(crowd, B.cm + PR.keenEdge.base), 'Keen Edge: crits are worth more, and more again on an enemy with nobody near it', `${lone.toFixed(2)} ${crowd.toFixed(2)}`);
   const d0 = A.hit(); A.e.hp = A.e.maxHp * 0.3; ok(near(A.hit() / d0, 1 + PR.coup.amp), 'Coup de Grace: below 40% it takes a fifth more');
-  A.p.cd.b1 = A.p.cd.b3 = 10; A.e.hp = 1; A.hit({ source: 'z' }); ok(A.e.dead && near(A.p.cd.b1, 10 - PR.coup.back, 1e-6) && near(A.p.cd.b3, 10 - PR.coup.back, 1e-6), '...and a kill takes 3 seconds off his signature skills', String(A.p.cd.b1));
+  A.p.cd.b1 = A.p.cd.b3 = 10; A.e.hp = 1; A.hit({ source: 'z' }); ok(A.e.dead && near(A.p.cd.b1, 10 - PR.coup.back * CONFIG.CD_BASE, 1e-6) && near(A.p.cd.b3, 10 - PR.coup.back * CONFIG.CD_BASE, 1e-6), '...and a kill takes 3 seconds off his signature skills', String(A.p.cd.b1));
 }
 { // Shadowdancer
   const A = setup('shadowdancer'); A.w.addShadow('t', A.p.x - 20, A.p.z, 0); const d0 = A.hit(); A.w.addShadow('t', A.e.x + 2, A.e.z, 0);

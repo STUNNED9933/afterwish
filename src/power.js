@@ -62,7 +62,8 @@ export function ratings(world) {
   const crit = Math.min(100, s.crit || 0) / 100;
   const critF = 1 + crit * ((world.critMultiplier ? world.critMultiplier() : 1.75) - 1);
   const basicMult = (world.basic && world.basic.mult) || 1;
-  const offense = s.ad * critF * (0.5 * s.as * basicMult + 0.5 * (1 + (s.haste || 0) / 100));
+  // (gear rework, round 4) skills come back in CD_BASE of their time now (no haste): as often as 1 / CD_BASE haste would
+  const offense = s.ad * critF * (0.5 * s.as * basicMult + (0.5 * (1 + (s.haste || 0) / 100)) / (CONFIG.CD_BASE || 1));
   const taken = Math.max(0.3, 1 - (m.dmgTaken || 0));
   const ehp = (s.maxHp * (1 + (s.armor || 0) / 100)) / taken; // (1.104) no lifesteal any more
   const [tm, tr] = (p.spec && TRAIT[p.spec]) || [1, 1];

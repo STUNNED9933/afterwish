@@ -134,8 +134,16 @@ export function climbPower(id) {
  * Measured (cpat runs): 100 Ancient 1.7e5, 140 Immortal 7.7e5, 160 +5 3.7e6, 175 +8 7.6e6, 200 +10 1.6e7.
  * A smooth line through them, a little under the middle, so an average player is not behind it.
  */
-const LN93 = 4.532599493153256; // ln 93
-export const heroCp = (level) => 170000 * dExp((LN93 * (Math.max(100, Math.min(200, level)) - 100)) / 100);
+/**
+ * (gear rework, 14 December 2026) The same expected hero, measured again (/tmp/work/gearcal2: the PLAN gear in the new
+ * model, which hits a boss as hard as the old one did): 100 1.4e5, 120 3.2e5, 140 6.1e5, 160 1.7e6, 180 2.8e6, 200 4.5e6.
+ * Combat Power reads lower than before for the same damage (no more attack speed, crit and haste piling up), so the
+ * line comes down with it; each boss's health stays as it was (BOSS_FIT), as the damage it meets is the same.
+ * Was: 170000 * 93^((level - 100) / 100).
+ */
+export const HERO_CP_100 = 141000, HERO_CP_LN = 3.4704; // ln 32.2: from 100 to 200
+export const heroCpOld = (level) => 170000 * dExp((4.532599493153256 * (Math.max(100, Math.min(200, level)) - 100)) / 100);
+export const heroCp = (level) => HERO_CP_100 * dExp((HERO_CP_LN * (Math.max(100, Math.min(200, level)) - 100)) / 100);
 /** What a boss on the climb asks (Combat Power): about 0.6 of the hero expected at its level; in Lacuna, of the hero at
  *  200 times its act's ask (Immortal +10 for Act I, Eternals by Act IV). The boss table is fitted to it (bossfit). */
 export function climbAsk(mapId, level) {
@@ -146,7 +154,10 @@ export function climbAsk(mapId, level) {
  * Each placed boss's health on top of its level and area (fitted by tools: test/boss-cp.mjs then /tmp/work/bossfit.mjs):
  * a boss asks about 0.6 of the Combat Power expected at its level, so the hero who has kept up beats it in about a minute.
  */
-export const BOSS_FIT = {"cinder":5.9,"undertow":5.7,"rootmother":5.7,"choir":7.1,"stillness":7.2,"ianitor":0.083,"arbiter":0.09,"desiderium":0.1,"fiat":0.097,"vesper":31,"cairnlord":45,"circlekeeper":26,"ashmother":31,"ondra":39,"lookback":46,"seneschal":28,"regent":20,"clockless":38,"threadbearer":25,"orison":48,"weight":34,"far_lampcalls":32,"far_heartwood":28,"far_namecaller":35,"far_stareater":34,"far_otherself":42,"far_aurel":36,"far_stairwarden":45,"far_oldwant":42};
+// (gear rework) times (1 - D x 0.9) / (1 - D) for the boss's Defence D: the expected hero now brings 10% Ignore Defence
+// (a set's four pieces), which the old one didn't, so each boss keeps the length of fight it had for that hero (1.07 on
+// the Far Lands, 1.3 to 1.9 in the Deep, Caelum and Lacuna, where Defence is highest). Was: {"cinder":5.9,"undertow":5.7,"rootmother":5.7,"choir":7.1,"stillness":7.2,"ianitor":0.083,"arbiter":0.09,"desiderium":0.1,"fiat":0.097,"vesper":31,"cairnlord":45,"circlekeeper":26,"ashmother":31,"ondra":39,"lookback":46,"seneschal":28,"regent":20,"clockless":38,"threadbearer":25,"orison":48,"weight":34,"far_lampcalls":32,"far_heartwood":28,"far_namecaller":35,"far_stareater":34,"far_otherself":42,"far_aurel":36,"far_stairwarden":45,"far_oldwant":42}
+export const BOSS_FIT = {"cinder":7.8,"undertow":7.7,"rootmother":7.9,"choir":10,"stillness":11,"ianitor":0.13,"arbiter":0.15,"desiderium":0.17,"fiat":0.18,"vesper":59,"cairnlord":85,"circlekeeper":49,"ashmother":59,"ondra":74,"lookback":87,"seneschal":53,"regent":38,"clockless":72,"threadbearer":47,"orison":91,"weight":65,"far_lampcalls":34,"far_heartwood":30,"far_namecaller":37,"far_stareater":37,"far_otherself":46,"far_aurel":39,"far_stairwarden":50,"far_oldwant":47};
 
 /** A boss's damage on the climb: its level's, times this for its area (the area's own, set for its people, is taken off). */
 export const BOSS_DMG = { deep: 0.45, caelum: 0.33, lacuna: 0.45, far: 0.4 }; // Caelum: the Granted live on the maps people train on

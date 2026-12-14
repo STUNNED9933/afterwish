@@ -7,7 +7,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS, SPEC_IDS } from '../src/sim/talents.js';
 import { CLASS_IDS } from '../src/sim/classes.js';
-import { treeFor, treePointsAt, TABS, TAB_LEVEL, TREE_V } from '../src/sim/skilltree.js';
+import { treeFor, treePointsAt, tabPointsAt, TAB_SP, TABS, TAB_LEVEL, TREE_V } from '../src/sim/skilltree.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const hero = (cls, level, spec, more = {}) => {
@@ -18,8 +18,9 @@ const hero = (cls, level, spec, more = {}) => {
 const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
 
 // ---- points: three a level from 10 to 149, as MapleStory's
-ok(treePointsAt(1) === 0 && treePointsAt(9) === 0 && treePointsAt(10) === 3 && treePointsAt(11) === 6, 'points: none before level 10, then three a level', `${treePointsAt(10)} ${treePointsAt(11)}`);
-ok(treePointsAt(149) === 420 && treePointsAt(200) === 420, 'points: 420 in all, the last at level 149');
+// (14 Dec, 20:06: each job's points its own, as MapleStory's)
+ok(tabPointsAt('j1', 9) === 0 && tabPointsAt('j1', 10) === 6 && tabPointsAt('j1', 29) === 120 && tabPointsAt('j1', 60) === 120, 'the 1st Job\'s points: none before 10, six a level to 29, and no more', `${tabPointsAt('j1', 10)} ${tabPointsAt('j1', 29)}`);
+ok(tabPointsAt('j2', 29) === 0 && tabPointsAt('j2', 30) === 10 && tabPointsAt('j2', 59) === 126 && tabPointsAt('j3', 99) === 80 && tabPointsAt('j4', 135) === 72 && tabPointsAt('j4', 200) === 72, 'the 2nd, 3rd and 4th Jobs\' own: each from its own levels');
 ok(TABS.map(([, , lv]) => lv).join() === '10,30,60,100,200', 'tabs: a job at 10, 30, 60, 100 and 200');
 
 // ---- every tree: names its own, every skill on a key the hero has, every passive with words; never all of it by 140
@@ -31,8 +32,11 @@ for (const cls of CLASS_IDS) {
     const tree = treeFor(cls, spec);
     const ids = tree.map((t) => t.id);
     ok(new Set(ids).size === ids.length, `tree: ${spec}: every entry its own name`);
-    const cost = tree.reduce((n, t) => n + (t.kind === 'talent' ? (SPECS[spec].talents.find((x) => x.id === t.id) || { max: 0 }).max : t.max) - (t.free || 0), 0);
-    ok(cost <= 420 && cost >= 300, `tree: ${spec}: everything can be maxed with the points of level 149, and it takes most of them`, `${cost}`);
+    for (const [tab] of TABS.slice(0, 4)) {
+      const cost = tree.filter((t) => t.tab === tab).reduce((n, t) => n + (t.kind === 'talent' ? (SPECS[spec].talents.find((x) => x.id === t.id) || { max: 0 }).max : t.max) - (t.free || 0), 0);
+      const T = TAB_SP[tab], all = tabPointsAt(tab, T.to);
+      ok(cost <= all && cost >= all * 0.8, `tree: ${spec}: its ${tab} tab can be filled with that job's own points by level ${T.to}, and it takes most of them`, `${cost} of ${all}`);
+    }
     for (const [tab] of TABS.slice(0, 4)) {
       const inTab = tree.filter((t) => t.tab === tab);
       ok(inTab.some((t) => t.kind === 'active') && inTab.some((t) => t.kind !== 'active'), `tree: ${spec}: the ${tab} tab has skills and passives both (not every point to an active)`);
@@ -51,14 +55,15 @@ for (const cls of CLASS_IDS) {
   ok(w.tree() && w.treePoints() === 0, 'a level 1 rogue is on the tree, with no points yet');
   ok(w.abilityUnlocked('q') && w.abilityUnlocked('e') && !w.abilityUnlocked('r') && !w.abilityUnlocked('x'), 'the first skills have keys; the ultimate waits', ['q', 'w', 'e', 'r', 'x', 'c'].map((k) => k + (w.abilityUnlocked(k) ? '+' : '-')).join(' '));
   p.level = 10; w.recalcStats();
-  ok(w.treePoints() === 3 && p.skillPoints === 3, 'level 10: three points, on the page', `${w.treePoints()}`);
+  ok(w.tabPoints('j1') === 6 && p.skillPoints === 6, 'level 10: six points for the 1st Job, on the page', `${w.treePoints()}`);
   w.command({ type: 'talent', id: 'rogue_r' }); step(w);
-  ok(w.treeLevel(treeFor('rogue', null).find((t) => t.id === 'rogue_r')) === 1 && w.abilityUnlocked('r') && w.treePoints() === 2, 'a point learns the ultimate at level 1, and it has a key');
+  ok(w.treeLevel(treeFor('rogue', null).find((t) => t.id === 'rogue_r')) === 1 && w.abilityUnlocked('r') && w.tabPoints('j1') === 5, 'a point learns the ultimate at level 1, and it has a key');
   const r1 = p.ranks.r;
   w.command({ type: 'talent', id: 'rogue_r' }); step(w);
-  ok(p.ranks.r > r1 && w.treePoints() === 1, 'one press, one level (not all the way to the top)', `${r1} -> ${p.ranks.r}`);
+  ok(p.ranks.r > r1 && w.tabPoints('j1') === 4, 'one press, one level (not all the way to the top)', `${r1} -> ${p.ranks.r}`);
   w.command({ type: 'talent', id: 'rg_mastery' }); step(w);
-  ok(p.talents.rg_mastery === 1 && w.treePoints() === 0, 'a passive takes a point like any skill');
+  ok(p.talents.rg_mastery === 1 && w.tabPoints('j1') === 3, 'a passive takes a point like any skill');
+  for (let i = 0; i < 3; i++) w.command({ type: 'talent', id: 'rg_mastery' }); w.step(CONFIG.TICK);
   w.command({ type: 'talent', id: 'rogue_c' }); step(w);
   ok(!(p.sk.rogue_c > 0), 'no points: nothing learnt');
 }
@@ -83,10 +88,11 @@ for (const cls of CLASS_IDS) {
 {
   const { w, p } = hero('rogue', 100, 'shadowdancer', { enlight: 2 });
   w.command({ type: 'autoTalents' }); step(w);
-  ok(w.skillSpent() === 273 && w.treePoints() === 0, 'auto-assign spends every point (273 at level 100)', `${w.skillSpent()} spent, ${w.treePoints()} left`);
+  ok(w.treePoints() === 0 || ['j1', 'j2', 'j3', 'j4'].every((t) => w.tabPoints(t) === 0 || w.tree().filter((x) => x.tab === t).every((x) => w.treeBlock(x))), 'auto-assign spends every job\'s points (what is left has nowhere to go)', `${w.skillSpent()} spent, ${w.treePoints()} left`);
+  const spentAt100 = w.skillSpent();
   ok(w.kit.q.name === 'Starglass Kunai III' && ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3'].every((k) => w.abilityUnlocked(k)), 'level 100: every skill is open', ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3'].filter((k) => !w.abilityUnlocked(k)).join());
   const again = new World({ seed: 1, mode: 'explore', cls: 'rogue', save: JSON.parse(JSON.stringify(w.toSave())) });
-  ok(again.skillSpent() === 273 && again.kit.q.name === 'Starglass Kunai III' && !again.player.treeRefund, 'saved with the character, and not given back a second time');
+  ok(again.skillSpent() === spentAt100 && again.kit.q.name === 'Starglass Kunai III' && !again.player.treeRefund, 'saved with the character, and not given back a second time');
 }
 
 // ---- the one free reset: a hero from before the tree gets every point back, once
@@ -121,6 +127,14 @@ for (const cls of CLASS_IDS) {
   ok(evs.filter((e) => e.type === 'fifthWave').length === FIFTH.shadowdancer.waves && evs.some((e) => e.type === 'fifthCall'), 'it comes in its waves, each one seen');
   ok(far.every((e) => e.vulnT > 0), "the Shadowdancer's Marks every one");
   ok(p.cd.fifth > 350, 'and then it waits its six minutes', `${p.cd.fifth}`);
+}
+
+// ---- (14 Dec, 20:06) a hero from the first skill page (one pool): kept if it fits each job's own, else that job's back
+{
+  const fits = new World({ seed: 1, mode: 'explore', cls: 'rogue', save: { v: 2, level: 40, treeV: 1, job1: true, sk: { rogue_r: 3 } } });
+  ok(fits.player.treeV === TREE_V && fits.player.sk.rogue_r === 3 && !fits.player.treeRefund, 'spent within each job\'s own points: kept as it was');
+  const over = new World({ seed: 1, mode: 'explore', cls: 'rogue', save: { v: 2, level: 12, treeV: 1, job1: true, sk: { rogue_z: 20, rogue_x: 20 } } });
+  ok(over.player.treeV === TREE_V && !over.player.sk.rogue_x && over.player.treeRefund && over.tabPoints('j1') === tabPointsAt('j1', 12), 'spent past a job\'s own: given back, and the page says so', JSON.stringify(over.player.sk));
 }
 
 // ---- the tabs' levels are what the design says

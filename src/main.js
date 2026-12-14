@@ -66,7 +66,7 @@ import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
 import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
-import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
+import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost, HYPER_FROM } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
 import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Techniques
@@ -4783,8 +4783,9 @@ function start(hot = {}) {
   }
 
   /**
-   * (level 200) STR, DEX, INT and LUK (sim/apstats.js): 5 AP a level, placed by hand or by Auto-assign (MapleStory's).
-   * The main stat counts four times, the secondary once (MapleStory's stat value).
+   * (level 200) STR, DEX, INT and LUK (sim/apstats.js): 5 AP a level. (14 Dec, 20:06) Ko Ko: "Auto assign stats should be
+   * a button rather than a toggle, just like maple", and the window easier to read: four big rows, AP to place, Auto
+   * Assign; Hyper Stats a small pop-up of its own from here ("without a need for icons").
    */
   function renderAp() {
     const p = world.player;
@@ -4794,88 +4795,89 @@ function start(hot = {}) {
     if (!show) return;
     const [main, sec] = mainStats(world.cls, p.spec);
     const st = p.stats || {};
-    panel.innerHTML = `<h3>Stats</h3><p class="setting-desc">Each level gives 5 AP. Your main stat (${AP_NAMES[main]}) counts four times toward your damage, your secondary (${AP_NAMES[sec]}) once; the other two do nothing for you. AP to place: <b>${p.ap.free}</b>.</p>`;
-    for (const k of AP_STATS) {
-      const row = document.createElement('div');
-      row.className = 'wish-row ap-row' + (k === main ? ' ap-main' : k === sec ? ' ap-sec' : '');
+    const rows = AP_STATS.map((k) => {
       const gear = Math.round((st[k] || 0) - p.ap[k]);
-      row.innerHTML = `<span>${AP_NAMES[k]}${k === main ? ' <i>main</i>' : k === sec ? ' <i>secondary</i>' : ''}</span><span class="v">${Math.round(st[k] || p.ap[k]).toLocaleString()}</span><span class="v dim">${p.ap[k].toLocaleString()} from AP${gear > 0 ? `, ${gear.toLocaleString()} from gear` : ''}</span>`;
-      for (const n of [1, 5]) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ghost tiny';
-        b.textContent = `+${n}`;
-        b.disabled = p.ap.free < n;
-        b.setAttribute('aria-label', `Put ${n} AP into ${AP_NAMES[k]}`);
-        b.addEventListener('click', () => { applyNow({ type: 'apSpend', stat: k, n }); renderTalents(); });
-        row.appendChild(b);
-      }
-      panel.appendChild(row);
-    }
-    const bar = document.createElement('div');
-    bar.className = 'ap-bar';
-    const auto = document.createElement('label');
-    auto.innerHTML = `<input type="checkbox" ${p.apAuto ? 'checked' : ''}> Auto-assign each level`;
-    auto.querySelector('input').addEventListener('change', (e) => { applyNow({ type: 'apAuto', on: e.target.checked }); renderTalents(); });
-    bar.appendChild(auto);
+      const role = k === main ? 'main' : k === sec ? 'secondary' : '';
+      const from = `${p.ap[k].toLocaleString()} from AP${gear > 0 ? ` + ${gear.toLocaleString()} from gear` : ''}`;
+      return `<div class="st-row${role ? ' ' + (k === main ? 'is-main' : 'is-sec') : ''}" title="${esc(from)}"><span class="st-name">${AP_NAMES[k]}</span><span class="st-role">${role}</span><span class="st-val">${Math.round(st[k] || p.ap[k]).toLocaleString()}</span><span class="st-btns">${[1, 5].map((n) => `<button type="button" class="st-add" data-ap="${k}" data-n="${n}" ${p.ap.free < n ? 'disabled' : ''} aria-label="Put ${n} AP into ${AP_NAMES[k]}">+${n}</button>`).join('')}</span></div>`;
+    }).join('');
+    const hyperOpen = p.level > HYPER_FROM;
+    const hyFree = hyperOpen ? hyperFree(p.level, p.hyper) : 0;
     const cost = apResetCost(p.level);
-    const reset = document.createElement('button');
-    reset.type = 'button';
-    reset.className = 'ghost tiny';
-    reset.textContent = `Reset AP for ${cost.toLocaleString()} gold`;
-    reset.disabled = (p.gold || 0) < cost;
-    reset.addEventListener('click', () => confirmModal({ title: 'Reset your AP?', html: `<p>Every AP comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
-    bar.appendChild(reset);
-    panel.appendChild(bar);
+    panel.innerHTML = `<div class="st-win">
+      <div class="st-top"><h3>Ability Points</h3><span class="st-ap">AP <b>${p.ap.free}</b></span></div>
+      <p class="st-help">Your main stat (${AP_NAMES[main]}) counts four times toward damage, your secondary (${AP_NAMES[sec]}) once. The other two do nothing for you.</p>
+      <div class="st-rows">${rows}</div>
+      <div class="st-foot">
+        <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free AP: your secondary stat what it needs, the rest into your main">Auto Assign</button>
+        ${hyperOpen ? `<button type="button" class="st-hyper" title="Hyper Stats: points from every level past ${HYPER_FROM}">Hyper Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
+        <button type="button" class="st-reset ghost tiny" ${(p.gold || 0) < cost ? 'disabled' : ''}>Reset AP · ${cost.toLocaleString()} gold</button>
+      </div>
+    </div>`;
+    for (const b of panel.querySelectorAll('[data-ap]')) b.addEventListener('click', () => { applyNow({ type: 'apSpend', stat: b.dataset.ap, n: Number(b.dataset.n) }); renderTalents(); });
+    panel.querySelector('.st-auto').addEventListener('click', () => { applyNow({ type: 'apAuto' }); renderTalents(); });
+    const hy = panel.querySelector('.st-hyper');
+    if (hy) hy.addEventListener('click', () => { sfx.ui(); openHyper(); });
+    panel.querySelector('.st-reset').addEventListener('click', () => confirmModal({ title: 'Reset your AP?', html: `<p>Every AP comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
   }
 
   /**
-   * (level 200) Hyper Stats, in Wishborne's place (0.26): from level 101 each level gives points, and each level of a
-   * stat costs more than the last (sim/hyper.js, as MapleStory's). The panel shows what each stat gives now, its level
-   * of 15, and what its next level costs.
+   * (14 Dec, 20:06) A small pop-up window over the game (Hyper Stats, Link Skills): a title, its body, Close. Esc closes
+   * it (data-esc), as it does every window.
    */
-  function renderWish() {
-    const p = world.player;
-    const panel = $('wish-panel');
-    const show = p.level >= CONFIG.ENDGAME_LEVEL && !world.trial;
-    panel.classList.toggle('hidden', !show);
-    if (!show) return;
-    const free = hyperFree(p.level, p.hyper), all = hyperPointsAt(p.level);
-    panel.innerHTML = `<h3>Hyper Stats</h3><p class="setting-desc">From level 101 every level gives points (${HYPER_BANDS.join(', ')} a level, rising every 20 levels). Each level of a stat costs more than the last, up to 15; level 200 is not enough for every one, so choose. <b>${free.toLocaleString()} of ${all.toLocaleString()} point${all === 1 ? '' : 's'} to spend.</b></p>`;
-    for (const k of HYPER_IDS) {
-      const st = HYPER[k], n = (p.hyper && p.hyper[k]) || 0, cost = hyperNextCost(p.hyper, k);
-      const row = document.createElement('div');
-      row.className = 'wish-row hyper-row';
-      row.innerHTML = `<span class="hy-icon">${svg(st.icon)}</span><span>${st.name}</span><span class="v">${n ? hyperText(k, n) : '<span class="dim">none</span>'}</span><span class="v">${n} / ${HYPER_MAX}</span>`;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ghost tiny';
-      b.textContent = cost == null ? 'Max' : `+ (${cost})`;
-      b.disabled = cost == null || free < cost;
-      b.title = cost == null ? `${st.name} is at its top: ${hyperText(k, n)}` : `Level ${n + 1}: ${hyperText(k, n + 1)}, for ${cost} point${cost === 1 ? '' : 's'}`;
-      b.setAttribute('aria-label', `${st.name}: ${b.title}`);
-      b.addEventListener('click', () => { applyNow({ type: 'hyperSpend', stat: k }); renderTalents(); });
-      row.appendChild(b);
-      panel.appendChild(row);
+  function miniPop(id, title, fill) {
+    let box = $(id);
+    if (!box) {
+      box = document.createElement('div');
+      box.id = id;
+      box.className = 'mini-pop hidden';
+      box.dataset.esc = '1';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', title);
+      box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.mp-close')) { box.classList.add('hidden'); sfx.ui(); } });
+      document.body.appendChild(box);
     }
-    // Reset: an Unwishing Glass does it for nothing; otherwise gold, doubling each time (up to ten)
+    box.innerHTML = `<div class="mp-card"><div class="mp-head"><h3>${esc(title)}</h3><button type="button" class="ghost tiny mp-close">Close <kbd>Esc</kbd></button></div><div class="mp-body"></div></div>`;
+    fill(box.querySelector('.mp-body'));
+    box.classList.remove('hidden');
+    tooltip.hide();
+    return box;
+  }
+  const popOpen = (id) => $(id) && !$(id).classList.contains('hidden');
+
+  /**
+   * (level 200) Hyper Stats (sim/hyper.js, as MapleStory's): from level 101 each level gives points, and each level of a
+   * stat costs more than the last, up to 15. (14 Dec) A small pop-up from the stat window, a row a stat, no icons.
+   */
+  function openHyper() {
+    miniPop('hyper-pop', 'Hyper Stats', (body) => fillHyper(body));
+  }
+  function fillHyper(body) {
+    const p = world.player;
+    const free = hyperFree(p.level, p.hyper), all = hyperPointsAt(p.level);
+    const rows = HYPER_IDS.map((k) => {
+      const st = HYPER[k], n = (p.hyper && p.hyper[k]) || 0, cost = hyperNextCost(p.hyper, k);
+      const next = cost == null ? `${st.name} is at its top` : `Level ${n + 1}: ${hyperText(k, n + 1)}, for ${cost} point${cost === 1 ? '' : 's'}`;
+      return `<div class="hy-row${n ? ' some' : ''}"><span class="hy-name">${st.name}</span><span class="hy-lv">${n}<small>/${HYPER_MAX}</small></span><span class="hy-now">${n ? hyperText(k, n) : '—'}</span><button type="button" class="hy-add" data-hy="${k}" ${cost == null || free < cost ? 'disabled' : ''} title="${esc(next)}" aria-label="${esc(next)}">${cost == null ? 'Max' : `+ <small>${cost}</small>`}</button></div>`;
+    }).join('');
     const spent = HYPER_IDS.some((k) => p.hyper && p.hyper[k] > 0);
     const glass = (p.misc && p.misc.glass) || 0, gold = hyperResetCost(p.hyperResets || 0);
-    const reset = document.createElement('button');
-    reset.type = 'button';
-    reset.className = 'ghost tiny wish-reset';
-    reset.textContent = glass ? `Reset with an Unwishing Glass (you have ${glass})` : `Reset for ${gold.toLocaleString()} gold`;
-    reset.title = 'Every point you have spent comes back, to spend again. An Unwishing Glass does it for nothing; without one it costs gold, twice as much each time.';
-    reset.disabled = !spent || (!glass && (p.gold || 0) < gold);
-    reset.addEventListener('click', () => {
-      confirmModal({
-        title: 'Reset your Hyper Stats?',
-        html: `<p>Every point comes back to spend again${glass ? ', for one Unwishing Glass' : `, for <b>${gold.toLocaleString()} gold</b> (the next reset costs twice that)`}.</p>`,
-        ok: 'Reset',
-        onOk: () => { applyNow({ type: glass ? 'wishReset' : 'hyperReset' }); renderTalents(); },
-      });
-    });
-    panel.appendChild(reset);
+    body.innerHTML = `<div class="hy-pts">Points <b>${free.toLocaleString()}</b> <small>of ${all.toLocaleString()}</small></div>
+      <p class="st-help">Each level of a stat costs more than the last (the number on its button). Level 200 is not enough for every one, so choose.</p>
+      <div class="hy-rows">${rows}</div>
+      <div class="hy-foot"><button type="button" class="ghost tiny hy-reset" ${!spent || (!glass && (p.gold || 0) < gold) ? 'disabled' : ''} title="Every point back, to spend again. An Unwishing Glass does it for nothing; without one it costs gold, twice as much each time.">${glass ? `Reset · 1 Unwishing Glass (you have ${glass})` : `Reset · ${gold.toLocaleString()} gold`}</button></div>`;
+    for (const b of body.querySelectorAll('[data-hy]')) b.addEventListener('click', () => { applyNow({ type: 'hyperSpend', stat: b.dataset.hy }); renderTalents(); });
+    body.querySelector('.hy-reset').addEventListener('click', () => confirmModal({
+      title: 'Reset your Hyper Stats?',
+      html: `<p>Every point comes back to spend again${glass ? ', for one Unwishing Glass' : `, for <b>${gold.toLocaleString()} gold</b> (the next reset costs twice that)`}.</p>`,
+      ok: 'Reset',
+      onOk: () => { applyNow({ type: glass ? 'wishReset' : 'hyperReset' }); renderTalents(); },
+    }));
+  }
+  /** (level 200) Hyper Stats moved to a pop-up (14 Dec): the old panel stays empty; an open pop-up keeps up with changes. */
+  function renderWish() {
+    $('wish-panel').classList.add('hidden');
+    if (popOpen('hyper-pop')) fillHyper($('hyper-pop').querySelector('.mp-body'));
   }
 
   /** Rebirth (0.43): Starmarks, perks, and the choice to begin again. */
@@ -5127,6 +5129,12 @@ function start(hot = {}) {
     renderRebirth();
     renderMastery();
     renderTechniques(); // (1.78)
+    { // (14 Dec) Techniques its own view, once there are any
+      const has = !$('tech-panel').classList.contains('hidden');
+      const tb = document.querySelector('#talents-views [data-view="tech"]');
+      if (tb) tb.classList.toggle('hidden', !has);
+      if (!has && talentsView === 'tech') { talentsView = 'skills'; $('talents').dataset.view = 'skills'; }
+    }
     const p = world.player;
     const body = $('talents-body');
     const respec = $('btn-respec');

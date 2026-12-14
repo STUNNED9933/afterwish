@@ -15,7 +15,7 @@ import { JOBS, jobOf, JOB_LEVEL } from '../sim/jobs.js';
 import { JOB3 } from '../sim/jobs3.js';
 import { svg, abilityTooltip } from './hud.js';
 import { slotKey, keyed } from './skillkeys.js';
-import { TABS as JOB_TABS, TAB_LEVEL, treePointsAt, SP_FROM, SP_TO } from '../sim/skilltree.js';
+import { TABS as JOB_TABS, TAB_LEVEL, TAB_SP, tabPointsAt } from '../sim/skilltree.js';
 
 export const SKILL_TABS = [
   ['class', 'Class', 'Levels 1 to 29'],
@@ -196,16 +196,17 @@ export function renderSkillPage(world, body, { send, tooltip }) {
 // ---- (skills rework, 14 December 2026) the page by job, MapleStory's way (sim/skilltree.js) ----------------------------
 // Ko Ko: "please follow maplestory's UI for now with the new skill UI ... for the skill page". MapleStory's skill
 // window: a framed window, a tab for each job advancement along the top, the job's skills in two columns (an icon, the
-// name, "Lv. 3" and a + to the right of each), everything else in the tooltip; the points left and Auto Assign along
-// the bottom. 1st Job at 10, 2nd at 30, 3rd at 60, 4th at 100, 5th at 200; one pool, three points a level, 10 to 149.
+// name, "Lv. 3" and a + to the right of each), everything else in the tooltip; the job's own points left and its Auto
+// Assign along the bottom. 1st Job at 10, 2nd at 30, 3rd at 60, 4th at 100, 5th at 200; each job's points its own.
 let jtab = null;
 const JOB_WORD = { j1: '1st Job', j2: '2nd Job', j3: '3rd Job', j4: '4th Job', j5: '5th Job' };
 const TAB_SHORT = { j1: '1st', j2: '2nd', j3: '3rd', j4: '4th', j5: '5th' };
 function renderTreePage(world, body, { send, tooltip }) {
   const p = world.player, sp = SPECS[p.spec], tree = world.tree();
   const opens = JOB_TABS.filter(([id]) => world.tabOpen(id)).map(([id]) => id);
-  if (!jtab || !JOB_TABS.some(([id]) => id === jtab)) jtab = opens[opens.length - 1] || 'j1';
-  const pts = world.treePoints();
+  // first open: the newest job with points to spend (else the newest job)
+  if (!jtab || !JOB_TABS.some(([id]) => id === jtab)) jtab = opens.filter((id) => world.tabPoints(id) > 0).pop() || opens[opens.length - 1] || 'j1';
+  const pts = world.tabPoints(jtab); // (14 Dec, 20:06) this job's own points
   body.classList.add('sk-page');
   const win = document.createElement('div');
   win.className = 'ms-win';
@@ -236,7 +237,8 @@ function renderTreePage(world, body, { send, tooltip }) {
     b.setAttribute('aria-label', `${label}${open ? '' : `, opens at level ${lv}`}`);
     b.className = 'sk-tab' + (jtab === id ? ' on' : '') + (open ? '' : ' shut');
     b.title = open ? `${label} (level ${lv})` : `${label}: opens at level ${lv}`;
-    b.innerHTML = `<span>${label}</span>`;
+    const left = open ? world.tabPoints(id) : 0;
+    b.innerHTML = `<span>${label}</span>${left > 0 ? `<i class="sk-badge" title="${left} point${left === 1 ? '' : 's'} to spend">${left}</i>` : ''}`;
     b.addEventListener('click', () => { jtab = id; send(null); });
     tabs.appendChild(b);
   }
@@ -267,14 +269,15 @@ function renderTreePage(world, body, { send, tooltip }) {
   // the foot: points left, and Auto Assign
   const foot = document.createElement('div');
   foot.className = 'ms-foot sk-pool';
-  foot.innerHTML = `<span class="ms-sp" title="Three a level from ${SP_FROM} to ${SP_TO}: ${treePointsAt(p.level)} so far. Spend them in any job you have reached.">SP <b>${pts}</b></span>`;
+  const T = TAB_SP[jtab];
+  foot.innerHTML = `<span class="ms-sp" title="${T ? `This job's own points: ${T.per} a level from ${T.from} to ${T.to}${T.bonus ? `, and ${T.bonus} with the job` : ''}; ${tabPointsAt(jtab, p.level)} so far.` : 'The 5th Job\'s skill comes with the job.'}">SP <b>${pts}</b></span>`;
   const auto = document.createElement('button');
   auto.type = 'button';
   auto.className = 'ms-auto';
   auto.textContent = 'Auto Assign';
   auto.disabled = pts <= 0;
-  auto.title = 'Spend every point, as a hero who pressed it every level would have';
-  auto.addEventListener('click', () => send({ type: 'autoTalents' }));
+  auto.title = `Spend this job's points, the least-filled skill first`;
+  auto.addEventListener('click', () => send({ type: 'autoTalents', tab: jtab }));
   foot.appendChild(auto);
   win.appendChild(foot);
 }

@@ -39,7 +39,9 @@ const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return (s[(
 const STAGES = [
   ['level 15, no subclass yet', 15, 1, [['warrior'], ['archer'], ['rogue'], ['mage']]],
   ['level 40', 40, 2, [['warrior', 'bulwark'], ['archer', 'windrunner'], ['rogue', 'assassin'], ['mage', 'pyromancer']]],
-  ['level 100', 100, 5, [['warrior', 'berserker'], ['archer', 'sharpshooter'], ['rogue', 'shadowdancer'], ['mage', 'leymage']]],
+  // (14 Dec, 20:06) each job's points its own: at 100 the 4th Job has just begun (two points), its skills at level 1 as
+  // MapleStory's are, so a 24-second fight there says little; 130 is the 4th Job under way (the 4-minute bench holds 100)
+  ['level 130', 130, 5, [['warrior', 'berserker'], ['archer', 'sharpshooter'], ['rogue', 'shadowdancer'], ['mage', 'leymage']]],
   ['level 200', 200, 6, [['warrior', 'samurai'], ['archer', 'grovekeeper'], ['rogue', 'corsair'], ['mage', 'frostbinder']]],
 ];
 for (const [label, level, rarity, heroes] of STAGES) {

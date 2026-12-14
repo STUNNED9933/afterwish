@@ -7127,6 +7127,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('glade', MAPS.glade.portals[0].to);
   const ad0 = p.stats.ad;
   w.gainExp(DEFS.expToNext(100)); w.gainExp(DEFS.expToNext(101) + 5);
+  w.command({ type: 'apAuto' }); w.runCommands(); // (14 Dec) the AP each level gives wait to be placed: Auto Assign, the button
   check('Level 200: levels past 100 come anywhere (no Act I gate, not only in Lacuna), and each adds base stats', p.level === 102 && p.stats.ad > ad0 && w.shownLevel() === 102, `${p.level} ${w.shownLevel()}`);
   p.ranks.q = CONFIG.MAX_RANK;
   p.beyondPts = 2;

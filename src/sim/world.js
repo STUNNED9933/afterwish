@@ -93,7 +93,7 @@ import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) si
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
 import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
-import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, levelRank, tabQuota, treeComp } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
+import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -973,7 +973,7 @@ export class World {
       riftBest: save?.riftBest || null, // { tier, secs }
       hyper: cleanHyper(save?.hyper, save?.level || 1), // (level 200) Hyper Stats: { stat: level }
       ap: cleanAp(save?.ap, save?.level || 1, save?.cls || this.cls, save?.spec || null), // (level 200) STR DEX INT LUK and AP not yet placed (sim/apstats.js)
-      apAuto: save?.apAuto !== false, // (level 200) Auto-assign each level (on unless the player turns it off)
+      apAuto: save?.apV === 2 && save?.apAuto === true, // (14 Dec, 20:06) Auto Assign is a button now (MapleStory's): levels leave their AP to place; the flag stays for bots
       hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
       hall: cleanHall(save?.hall), // (level 200) the Boss Hall: today's and this week's clears, and what has fallen on which difficulty
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
@@ -1509,7 +1509,7 @@ export class World {
       testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
       hyper: Object.assign({}, p.hyper || {}), // (level 200)
       hyperResets: p.hyperResets || 0,
-      ap: Object.assign({}, p.ap), apAuto: p.apAuto, // (level 200)
+      ap: Object.assign({}, p.ap), apAuto: p.apAuto, apV: 2, // (level 200); (14 Dec) apV 2: Auto Assign a button
       hall: JSON.parse(JSON.stringify(p.hall || {})), // (level 200)
       rebirth: p.rebirth,
       acctRebirths: p.acctRebirths,
@@ -2004,7 +2004,7 @@ export class World {
           if (this.player) this.player.treeRefund = false;
           break;
         case 'autoTalents':
-          if (this.tree()) this.treeAuto(); else this.autoTalents();
+          if (this.tree()) this.treeAuto(['j1', 'j2', 'j3', 'j4'].includes(c.tab) ? c.tab : null); else this.autoTalents(); // (14 Dec) a tab's own, from its Auto Assign
           break;
         case 'askerAnswer':
           this.askerAnswer(c.pick);
@@ -2123,7 +2123,7 @@ export class World {
         case 'hyperSpend': this.hyperSpend(c.stat); break; // (level 200)
         case 'apSpend': this.apSpend(c.stat, c.n); break; // (level 200) AP by hand
         case 'apReset': this.apReset(); break;
-        case 'apAuto': if (this.player.ap) { this.player.apAuto = !!c.on; if (this.player.apAuto) this.apAutoPlace(this.player); } break; // Auto-assign on or off
+        case 'apAuto': if (this.player.ap) { if (c.on === undefined) this.apAutoPlace(this.player); else { this.player.apAuto = !!c.on; if (this.player.apAuto) this.apAutoPlace(this.player); } } break; // (14 Dec) the Auto Assign button: the free AP placed once ({on} still sets the old every-level flag, for bots)
         case 'hyperReset': this.hyperReset(); break;
         case 'wishSpend': break; // (level 200) Wishborne is gone
         case 'dropItem':
@@ -8168,8 +8168,21 @@ export class World {
     for (const t of tree) n += Math.max(0, this.treeLevel(t) - (t.free || 0));
     return n;
   }
+  /** (14 Dec, 20:06) Points spent in one job's tab, past what came free. */
+  tabSpent(tab) {
+    const tree = this.tree();
+    if (!tree) return 0;
+    let n = 0;
+    for (const t of tree) if (t.tab === tab) n += Math.max(0, this.treeLevel(t) - (t.free || 0));
+    return n;
+  }
+  /** A job's own points left to spend (MapleStory's: each job's points are its own tab's). */
+  tabPoints(tab) {
+    return Math.max(0, tabPointsAt(tab, this.player.level) - this.tabSpent(tab));
+  }
+  /** Every tab's points left, together (the bar's note; the old skillPoints). */
   treePoints() {
-    return Math.max(0, treePointsAt(this.player.level) - this.skillSpent());
+    return TABS.reduce((n, [tab]) => n + this.tabPoints(tab), 0);
   }
   /** Has the hero reached this tab (its job)? */
   tabOpen(tab) {
@@ -8185,7 +8198,7 @@ export class World {
     if (lv >= this.treeMax(t)) return 'max';
     if (!this.tabOpen(t.tab)) return `opens with the ${t.tab === 'j1' ? '1st' : t.tab === 'j2' ? '2nd' : t.tab === 'j3' ? '3rd' : t.tab === 'j4' ? '4th' : '5th'} Job (level ${TAB_LEVEL[t.tab]})`;
     if (t.needEnl && enlightOf(this.player) < t.needEnl) return t.needEnl === 1 ? 'needs the First Enlightenment' : 'needs the Second Enlightenment';
-    if (this.treePoints() <= 0) return 'no points';
+    if (this.tabPoints(t.tab) <= 0) return 'no points';
     return '';
   }
   /** A point into an entry (by its id). */
@@ -8200,28 +8213,21 @@ export class World {
     return true;
   }
   /**
-   * Spend every point (MapleStory's auto-assign), as a hero who pressed it at every level would have: each job's tab
-   * first takes the points of the levels it was the newest job (the 1st Job 10 to 29, the 2nd 30 to 59, the 3rd 60 to
-   * 99, the 4th 100 to 149: `tabQuota`), its least-filled skill first; what is left goes where it can, the newest job first.
+   * Spend a job's points (MapleStory's Auto Assign: the tab's own points into its skills, the least-filled first), or
+   * every job's when no tab is named.
    */
-  treeAuto() {
+  treeAuto(only = null) {
     const tree = this.tree();
     if (!tree) return;
-    const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
-    const spentIn = (tab) => tree.reduce((n, t) => n + (t.tab === tab ? Math.max(0, this.treeLevel(t) - (t.free || 0)) : 0), 0);
-    const pick = (list) => list.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b) || order[b.tab] - order[a.tab])[0];
+    const pick = (list) => list.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b))[0];
     let n = 0;
     for (const [tab] of TABS) {
-      for (let guard = 0; guard < 1000 && this.treePoints() > 0 && spentIn(tab) < tabQuota(tab, this.player.level); guard++) {
+      if (only && tab !== only) continue;
+      for (let guard = 0; guard < 1000 && this.tabPoints(tab) > 0; guard++) {
         const t = pick(tree.filter((x) => x.tab === tab && !this.treeBlock(x)));
         if (!t || !this.treeLearn(t.id, true)) break;
         n++;
       }
-    }
-    for (let guard = 0; guard < 2000 && this.treePoints() > 0; guard++) {
-      const t = pick(tree.filter((x) => !this.treeBlock(x)));
-      if (!t || !this.treeLearn(t.id, true)) break;
-      n++;
     }
     if (n > 0) { this.recalcStats(); this.emit('talentsAuto', { n, remembered: false }); }
   }
@@ -8258,6 +8264,17 @@ export class World {
   treeStart() {
     const p = this.player;
     if (!p || p.treeV === TREE_V || this.trial || globalThis.__afterwishLegacySkills || !treeFor(this.cls, null)) return;
+    if (p.treeV === 1) {
+      // (14 Dec, 20:06) each job's points are its own now: a hero who spent past a tab's own gets its points back, once
+      p.treeV = TREE_V;
+      const over = TABS.some(([tab]) => this.tabSpent(tab) > tabPointsAt(tab, p.level));
+      if (!over) return;
+      const ids = new Set((this.tree() || []).map((t) => t.id));
+      for (const k of Object.keys(p.sk || {})) delete p.sk[k];
+      for (const k of Object.keys(p.talents || {})) if (ids.has(k)) delete p.talents[k];
+      p.treeRefund = true;
+      return;
+    }
     const had = p.treeV === 0 && (Object.keys(p.talents || {}).length > 0 || Object.values(p.ranks || {}).some((r) => r > 1));
     p.sk = {}; p.talents = {}; p.subSpent = 0; p.talentSeq = []; p.treeV = TREE_V;
     if (had) p.treeRefund = true; // (the page says so, once)

@@ -7,8 +7,8 @@
 //
 // A class (and each of its subclasses) has a tree: a tab for each job, and in each tab its skills, actives and passives,
 // every one at level 0 until a point learns it (the first skills of all, Q W E, come at level 1, so the first steps have
-// keys). Points: SP_PER_LEVEL a level from SP_FROM to SP_TO, one pool (as MapleStory's explorers had), spent in any tab
-// the hero has reached. By about level 140 everything can be maxed; before, the order is the choice.
+// keys). Points: each job's own (TAB_SP), spent in its own tab. By level 135 everything can be maxed; before, the order
+// is the choice.
 //
 // An entry:
 //   id     its own name in the save (actives: p.sk[id]; passives and talents: p.talents[id], as before)
@@ -34,13 +34,22 @@ export const TABS = [
 ];
 export const TAB_LEVEL = Object.fromEntries(TABS.map(([id, , lv]) => [id, lv]));
 /** Points: three a level, from 10 to 149 (420 in all), as MapleStory gives three a level. */
-export const SP_PER_LEVEL = 3, SP_FROM = 10, SP_TO = 149;
-export const treePointsAt = (level) => SP_PER_LEVEL * Math.max(0, Math.min(SP_TO, Math.floor(level || 1)) - SP_FROM + 1);
-/** The points a job's tab has had by `level`: those of the levels it was the newest job (MapleStory's SP by job). */
-export const tabQuota = (tab, level) => {
-  const i = TABS.findIndex(([id]) => id === tab), from = TABS[i][2], to = i + 1 < TABS.length ? TABS[i + 1][2] - 1 : SP_TO;
-  return SP_PER_LEVEL * Math.max(0, Math.min(to, SP_TO, Math.floor(level || 1)) - Math.max(from, SP_FROM) + 1);
+/**
+ * (14 December, 20:06) Ko Ko: "can you keep the sp points seperate between the different job levels?" As MapleStory's:
+ * each job's points come with the levels it is your newest job, and are spent only in its own tab. Each tab's levels give
+ * enough to fill it by the next job (its most levels, at the most any subclass's tab costs): the 1st Job 6 a level from
+ * 10 to 29, the 2nd 4 a level from 30 to 59 and 6 with the job, the 3rd 2 a level from 60 to 99, the 4th 2 a level from
+ * 100 to 135. The 5th Job's skill comes with the job.
+ */
+export const TAB_SP = { j1: { from: 10, to: 29, per: 6, bonus: 0 }, j2: { from: 30, to: 59, per: 4, bonus: 6 }, j3: { from: 60, to: 99, per: 2, bonus: 0 }, j4: { from: 100, to: 135, per: 2, bonus: 0 } };
+export const SP_FROM = 10, SP_TO = 135;
+/** The points a job's tab has had by `level`. */
+export const tabPointsAt = (tab, level) => {
+  const T = TAB_SP[tab], L = Math.floor(level || 1);
+  return !T || L < T.from ? 0 : T.per * (Math.min(L, T.to) - T.from + 1) + T.bonus;
 };
+/** Every tab's together (for the bar's note and the save). */
+export const treePointsAt = (level) => Object.keys(TAB_SP).reduce((n, t) => n + tabPointsAt(t, level), 0);
 /**
  * The tree keeps the game's balance where it was (14 December 2026). Before it, a hero had every skill at its top by
  * level 30; on the tree its points come three a level and skills fill job by job, and from level 140 the passives add
@@ -50,8 +59,10 @@ export const tabQuota = (tab, level) => {
  * player (AVG=1). [level, scale], straight lines between.
  */
 export const TREE_COMP = {
-  base: [[1, 1], [5, 1.39], [9, 1.85], [15, 1.41], [30, 1.32], [35, 1.19], [40, 1.07], [75, 0.88], [200, 0.88]],
-  spec: [[30, 1.85], [35, 1.23], [40, 1.17], [75, 1.18], [100, 0.976], [130, 0.797], [149, 0.76], [200, 0.76]],
+  // (14 Dec, 20:06) refit for each job's own points (more early: the 1st Job's six a level): to legacy below 30, to the
+  // live 2.0.0 numbers from 40 on (bench-dps, four minutes), so a level's power is what went live
+  base: [[1, 1], [5, 1.413], [9, 1.844], [15, 1.157], [20, 1.063], [25, 0.953], [30, 0.785], [40, 0.92], [75, 0.888], [200, 0.88]],
+  spec: [[30, 1.1], [35, 1.09], [40, 0.94], [50, 0.804], [60, 0.794], [75, 0.973], [100, 0.867], [130, 0.77], [150, 0.76], [200, 0.76]],
 };
 export function treeComp(level, spec) {
   const T = TREE_COMP[spec ? 'spec' : 'base'], L = Math.max(1, Math.floor(level || 1));
@@ -158,4 +169,4 @@ export const treeFor = (cls, spec) => {
   }
   return cache.get(id);
 };
-export const TREE_V = 1; // (a new entry needs no new version: what was spent stays spent)
+export const TREE_V = 2; // (2: each job's points its own; a hero who spent past a tab's own gets that tab's points back)

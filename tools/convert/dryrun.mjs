@@ -81,9 +81,40 @@ function powerOf(G, save, after = false) {
   const copy = JSON.parse(JSON.stringify(save));
   const w = new G.World({ seed: 1, mode: 'explore', cls: save.cls || 'warrior', save: copy });
   if (after && w.player.level > 100) { w.player.hyper = hyperBuild(w.player.level); w.recalcStats(); }
+  // (skills rework) the skill page by job gives every point back once: spent as a player pressing Auto Assign would
+  const also = [];
+  if (after && w.tree && w.tree()) { if (w.player.treeRefund) also.push('skill points given back'); w.command({ type: 'autoTalents' }); }
+  if (after && save.autoScrapAt != null && w.player.autoScrapAt == null) also.push('auto-scrap off');
+  if (after && w.player.tiersOpen && Object.keys(w.player.tiersOpen).length) also.push(`crafting open to tier ${Math.max(...Object.keys(w.player.tiersOpen).map(Number))}`);
   w.step(G.CONFIG.TICK);
   const r = G.steadyRatings(w), p = w.player;
-  return { cp: r.cp, might: r.might, resolve: r.resolve, level: p.level, crit: p.stats.crit, haste: p.stats.haste };
+  return { cp: r.cp, might: r.might, resolve: r.resolve, level: p.level, crit: p.stats.crit, haste: p.stats.haste, dps: bossDps(G, JSON.parse(JSON.stringify(save)), after), also };
+}
+/**
+ * (14 December) Combat Power is no longer a fair measure between the two games (it weighed crit and haste that piled up
+ * late): what each hero deals to a boss that stands still, 60 seconds, every skill pressed as it comes back.
+ */
+function bossDps(G, save, after) {
+  const w = new G.World({ seed: 2, mode: 'explore', cls: save.cls || 'warrior', save });
+  const p = w.player;
+  if (after && p.level > 100) { p.hyper = hyperBuild(p.level); w.recalcStats(); }
+  if (after && w.tree && w.tree()) w.command({ type: 'autoTalents' });
+  w.step(G.CONFIG.TICK);
+  try { w.loadMap('spire', 'x'); } catch { return 0; }
+  if (w.map) w.map.safe = false;
+  for (const e of w.enemies) e.dead = true;
+  w.enemies = [];
+  const e = w.spawnEnemy('boss3', { x: p.x + 3, z: p.z, level: Math.min(200, p.level) });
+  e.maxHp = e.hp = 1e15; e.state = 'recover'; e.t = 1e9;
+  p.autoAttack = true; w.command({ type: 'attack', id: e.id });
+  const keys = ['en2', 'r', 'w', 'en1', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'];
+  for (let i = 0; i < 60 * 60; i++) {
+    if (i % 6 === 0) for (const k of keys) if (w.kit[k] && !w.kit[k].passive && !(p.cd[k] > 0) && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: e.x, z: e.z }); break; }
+    if (e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; }
+    w.step(G.CONFIG.TICK);
+    p.hp = p.stats.maxHp; if (p.stats.maxMp) p.mp = p.stats.maxMp;
+  }
+  return (1e15 - e.hp) / 60;
 }
 const HERE = { World, CONFIG, steadyRatings };
 /** The live game's World, from a checkout of it (its own modules: nothing shared with this branch). */
@@ -112,8 +143,8 @@ const num = (n) => Math.round(n).toLocaleString('en-US');
 
 export function markdown(rows) {
   const L = [];
-  L.push('| Hero | Level today | Becomes | Hyper Stat points | Rebirths | Loses | Starborn Legacy | Keeps | Combat Power | Crit, haste |');
-  L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  L.push('| Hero | Level today | Becomes | Hyper Stat points | Rebirths | Loses | Starborn Legacy | Keeps | Boss damage a second | Also | Combat Power | Crit, haste |');
+  L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const r of rows) {
     const c = r.receipt, lv = c.level;
     const today = lv.was < 100 ? `${lv.was}` : `100${lv.wishborne ? `, Wishborne ${num(lv.wishborne)}` : ''}${lv.beyond ? `, Beyond ${lv.beyond}` : ''}`;
@@ -132,14 +163,17 @@ export function markdown(rows) {
     if (c.kept.bagSlots) kept.push(`${c.kept.bagSlots} bag slots`);
     if (c.kept.depthsOpenTo) kept.push(`the Deep to Depth ${c.kept.depthsOpenTo}`);
     if (c.kept.essence || c.memoriesRefunded.essence) kept.push(`${num(c.kept.essence + c.memoriesRefunded.essence)} Echo Essence${c.memoriesRefunded.essence ? ` (${c.memoriesRefunded.essence} refunded)` : ''}`);
+    const dps = r.err ? '' : r.before ? `${num(r.before.dps)} to ${num(r.after.dps)} (${pct(r.before.dps, r.after.dps)})` : `${num(r.after.dps)}`;
+    const also = r.err ? '' : (r.after.also || []).join('; ');
     const cp = r.err ? `could not be weighed: ${r.err}` : r.before ? `${num(r.before.cp)} to ${num(r.after.cp)} (${pct(r.before.cp, r.after.cp)})` : `${num(r.after.cp)}`;
     const ch = r.err ? '' : r.before ? `${Math.round(r.before.crit)}% to ${Math.round(r.after.crit)}%; ${Math.round(r.before.haste)} to ${Math.round(r.after.haste)}` : `${Math.round(r.after.crit)}%; ${Math.round(r.after.haste)}`;
-    L.push(`| ${r.name} | ${today} | ${becomes} | ${pts} | ${c.rebirths || ''} | ${lost.join('; ')} | ${leg} | ${kept.join('; ')} | ${cp} | ${ch} |`);
+    L.push(`| ${r.name} | ${today} | ${becomes} | ${pts} | ${c.rebirths || ''} | ${lost.join('; ')} | ${leg} | ${kept.join('; ')} | ${dps} | ${also} | ${cp} | ${ch} |`);
   }
   const moved = rows.filter((r) => r.receipt.level.becomes !== r.receipt.level.was).length, reborn = rows.filter((r) => r.receipt.rebirths > 0).length;
   const weaker = rows.filter((r) => r.before && r.after && r.after.cp < r.before.cp * 0.995).length, stronger = rows.filter((r) => r.before && r.after && r.after.cp > r.before.cp * 1.005).length;
+  const dWeaker = rows.filter((r) => r.before && r.after && r.after.dps < r.before.dps * 0.95).length, dStronger = rows.filter((r) => r.before && r.after && r.after.dps > r.before.dps * 1.05).length;
   L.push('');
-  L.push(`${rows.length} heroes: ${moved} would change level, ${reborn} have been reborn.` + (rows.some((r) => r.before) ? ` By Combat Power: ${weaker} weaker, ${stronger} stronger, ${rows.length - weaker - stronger} the same.` : ''));
+  L.push(`${rows.length} heroes: ${moved} would change level, ${reborn} have been reborn.` + (rows.some((r) => r.before) ? ` By boss damage (60 s, within 5%): ${dWeaker} weaker, ${dStronger} stronger, ${rows.length - dWeaker - dStronger} the same. By Combat Power: ${weaker} weaker, ${stronger} stronger, ${rows.length - weaker - stronger} the same.` : ''));
   L.push('');
   L.push(`"Before" is the save in the live game; "after" is the same save as the level-200 build loads it (converted as it loads): its new levels, the base stats they add and their Hyper Stat points (spent as an ordinary player might: the cheapest next point among Crit Rate, Crit Damage, Boss Damage, Damage, Attack, then Health), the gear's new numbers (Crit Chance and Ability Haste toned down and no longer raised by upgrades, Attack and Spell Power up), and no rebirth perks. Combat Power is the game's own measure; a hero's real damage depends on how it plays.`);
   return L.join('\n');

@@ -85,3 +85,20 @@ they come back and A every 30 s, until C and T are back at 120 s.
 3. The skill page.
 4. Tests, the bench, boss fights, screenshots; then Ko Ko tries it.
 5. The other eleven, then the bosses' 30-minute limit and fight lengths from MapleStory's numbers.
+
+## Status (14 December, evening)
+
+- Done on `skills-rework`, every test passing (72 commands, `npm run check`, test/skillpage.py):
+  - passives from 0, five levels each, on subclass points (15 more points, from level 32 to 88); a level gives a fifth
+    of the strength (sim/chains.js PR_STRENGTH, RULE_STRENGTH say which numbers are strength);
+  - the Shadowdancer on the rotation (sim/rotation.js); levels raise damage, never a 30 s or longer skill's pace; the
+    reset chance never skips a 60 s or longer skill;
+  - the skill page (ui/skillpage.js), in the T / L window's Skills view.
+- Bench, SECS=240 ENL=2 AVG=1: 29.4M at level 200 (the old kit: 29.8M over 60 s; over 240 s it ran out of mana and fell to
+  21.7M), 51% in the bursts; 522k at level 100 (old 547k). Vesper, real Defence, 4 minutes, a Berserker-geared rogue:
+  2 kills, no downs, 1,055M dealt (the old kit: 2 kills, 1,006M).
+- Seen while doing it, for the other eleven: over a 240 s fight most kits run out of mana (the Berserker, the old
+  Shadowdancer), so mana is part of each rebuild.
+- Not done yet: Z X C, the signatures and X/C still grow with a kit skill's level (shown as "Grows with ..."); MapleStory
+  gives each its own level. The 30-minute boss limit and MapleStory's fight lengths come after all twelve.
+- test/fresh-page.py fails on `gear-rework` as well (not from this work).

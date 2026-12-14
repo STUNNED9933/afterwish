@@ -212,7 +212,7 @@ export class Input {
     const map = (this.actions.skillKeys && this.actions.skillKeys()) || DEFAULT_KEYMAP;
     const slot = map[key];
     if (!slot) return null;
-    if (slot === 'fifth') return world.kit && world.kit.fifth && world.abilityUnlocked('fifth') ? slot : null; // (skills rework) the 5th Job's: the key is free until it is yours
+    if (slot === 'fifth' || slot === 'lib') return world.kit && world.kit[slot] && world.abilityUnlocked(slot) ? slot : null; // (skills rework) the 5th Job's, (stage 7) the Eternal weapon's: the key is free until it is yours
     if (CLASS_SLOTS.includes(slot) || BOOK_SLOTS.includes(slot)) return classSkillActive(world, slot) ? slot : null;
     if (BORROW_SLOTS.includes(slot)) return borrowedActive(world, slot) ? slot : null;
     return slot;
@@ -617,9 +617,9 @@ export class Input {
       world.command({ type: 'cast', slot: 'e', x: p.x + ux * 8, z: p.z + uz * 8 });
       return true;
     }
-    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c', 4: 'x', 5: 'b1', 6: 'b2', 7: 'b3', 8: 'en1', 9: 'en2', 0: 'fifth' }[key]; // (1.75) X and C on 8 and 9 // (1.35.3) and the book on 5, 6 and 7 // (1.32) the class skills on 2 and 3; (1.33) the third on 4
+    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c', 4: 'x', 5: 'b1', 6: 'b2', 7: 'b3', 8: 'en1', 9: 'en2', 0: 'fifth', '-': 'lib' }[key]; // (1.75) X and C on 8 and 9 // (1.35.3) and the book on 5, 6 and 7 // (1.32) the class skills on 2 and 3; (1.33) the third on 4
     if (slot) {
-      if (slot === 'fifth' && !(world.kit && world.kit.fifth && world.abilityUnlocked('fifth'))) return false; // (skills rework)
+      if ((slot === 'fifth' || slot === 'lib') && !(world.kit && world.kit[slot] && world.abilityUnlocked(slot))) return false; // (skills rework)
       if ((CLASS_SLOTS.includes(slot) || BOOK_SLOTS.includes(slot)) && !classSkillActive(world, slot)) return false; // (2 to 7 are free for the menus that use them)
       e.preventDefault();
       if (e.repeat) return true;

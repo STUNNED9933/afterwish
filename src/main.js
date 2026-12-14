@@ -6,6 +6,7 @@ import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) th
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanStash } from './sim/gearsources.js';
 import { GEAR_SETS } from './sim/gear.js'; // (gear rework, stage 4)
+import { LIB } from './sim/liberate.js'; // (gear rework, stage 7)
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
@@ -8238,14 +8239,14 @@ function start(hot = {}) {
   // (1.33) the skills' keys: click a skill, press the key it should be on (two skills on one key trade places)
   {
     const root = $('skill-keys'), msg = $('skill-keys-msg');
-    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3', en1: 'Enlightened 1', en2: 'Enlightened 2', fifth: '5th Job' };
+    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3', en1: 'Enlightened 1', en2: 'Enlightened 2', fifth: '5th Job', lib: 'Eternal weapon' };
     let arming = null;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
     const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it. Over the shoulder the keys are their own.';
     const draw = () => {
       const keys = skillKeys(settings.skillKeys);
       const kit = (world && world.kit) || {};
-      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name && (sl !== 'fifth' || world.abilityUnlocked('fifth')) ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
+      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name && ((sl !== 'fifth' && sl !== 'lib') || world.abilityUnlocked(sl)) ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
       for (const lab of document.querySelectorAll('#indicators label')) { const sel = lab.querySelector('select'), k = lab.querySelector('kbd'); if (sel && k) k.textContent = keyName(keys[sel.dataset.slot]); }
     };
     const stopArming = () => { arming = null; removeEventListener('keydown', onKey, true); draw(); };
@@ -10547,6 +10548,15 @@ function start(hot = {}) {
       case 'bountySwapped':
         sfx.ui();
         if (mode === 'talk') renderTalk();
+        break;
+      case 'libStep': // (gear rework, stage 7) the Eternal weapon's waking
+        if (!ev.ally) {
+          if (ev.step === 3) { sfx.levelUp(); hud.banner('Your Eternal weapon wakes', `${ev.name}: a skill of its own, on 4`); }
+          else if (ev.step === 2) hud.banner('The Eternal stirs', `Five bosses beaten with it. Give the forge ${LIB.fragments} Eternal Fragments to wake it (the Eternal tab).`);
+          else if (ev.n) hud.feedText(`The Eternal weapon remembers: ${ev.n} of ${LIB.bosses} bosses.`);
+          else hud.banner('The Eternal stirs', `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in your hand.`);
+          refreshMenus();
+        }
         break;
       case 'lairChoice': // (gear rework, stage 6) a boss's door stone: Normal or Hard
         $('lair-pick-name').textContent = ev.name;

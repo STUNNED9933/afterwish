@@ -86,6 +86,7 @@ import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt, subclassPointsAt } from './talents.js';
 import { FIFTH, fifthDef } from './fifth.js'; // (skills rework) the 5th Job, at level 200
+import { LIB, cleanLib, libDef } from './liberate.js'; // (gear rework, stage 7) the Eternal weapon's ability
 import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
@@ -859,7 +860,7 @@ export class World {
       attackMove: null, // { x, z, near } while walking somewhere ready to attack (Shift + right-click)
       atkWind: 0, // > 0 while a basic attack is winding up
       attackCd: 0,
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0, fifth: 0 }, // (skills rework) fifth: the 5th Job's skill // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0, fifth: 0, lib: 0 }, // (skills rework) fifth: the 5th Job's skill; (stage 7) lib: the Eternal weapon's // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
@@ -889,6 +890,7 @@ export class World {
       tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
       bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
       runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
+      lib: cleanLib(save && save.lib), // (stage 7)
       stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       awaken: cleanAwaken(save?.awaken), // (1.76) Skill Awakenings: each skill's feat, counted (kept through rebirth)
@@ -1169,6 +1171,7 @@ export class World {
     // (1.75) and its X and C (sim/enlight.js): C's tooltip says what it does after X
     if (spec && spec.cls === this.cls && ENL_SKILLS[this.player.spec]) for (const [k, d] of Object.entries(ENL_SKILLS[this.player.spec])) this.kit[k] = d.withX ? Object.assign({}, d, { desc: `${d.desc} ${d.withX}` }) : d;
     if (spec && spec.cls === this.cls && FIFTH[this.player.spec]) this.kit.fifth = fifthDef(this.player.spec); // (skills rework) the 5th Job's skill, on 3 (sim/fifth.js)
+    { const wpn = this.player.equipped && this.player.equipped.weapon; if (!this.trial && this.player.lib && this.player.lib.step >= 3 && wpn && wpn.eternal) this.kit.lib = libDef(this.cls, spec && spec.cls === this.cls ? this.player.spec : null); } // (gear rework, stage 7) a woken Eternal weapon, on 4
     if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
     if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
@@ -1295,6 +1298,7 @@ export class World {
 
   /** Recompute derived stats from level + equipped gear + augments. */
   recalcStats() {
+    if (this.player && this.player.lib && this.player.lib.step < 3) this.libCheck(); // (gear rework, stage 7) wearing an Eternal weapon of level 10
     const p = this.player;
     this.recalcMods();
     if (this.tree()) p.skillPoints = this.treePoints(); // (skills rework) on the tree, the one pool is what skill points read
@@ -1431,6 +1435,7 @@ export class World {
       bossKills: p.bossKills,
       tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
       runeLeft: p.runeLeft > 0 ? Math.round(p.runeLeft) : 0, // (stage 5) a rune's EXP buff, carried from map to map
+      lib: cleanLib(p.lib), // (stage 7) the Eternal weapon's waking
       enlight: enlightOf(p) || undefined, // (1.75)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
       codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
@@ -1989,6 +1994,7 @@ export class World {
             if (k > 1 || (k === 1 && n > 1)) { this.recalcStats(); this.emit('talent', { id: String(c.id || ''), n: k, tree: true }); }
           } else this.learnTalent(c.id);
           break;
+        case 'libFree': this.libFree(); break; // (gear rework, stage 7)
         case 'lairPick': this.lairPick(String(c.diff || '')); break; // (gear rework, stage 6)
         case 'craftGear': this.craftGear(c.tier, String(c.slot || '')); break; // (gear rework, stage 4)
         case 'buyGear': this.buyGear(c.tier, String(c.slot || '')); break;
@@ -2453,7 +2459,7 @@ export class World {
     if (!def || typeof def.dmg !== 'function') return 0; // (1.35) a passive deals none of its own
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
-    const rank = def.borrowed ? p.ranks.q || 1 : def.fifth ? CONFIG.MAX_RANK : p.ranks[slot] || 1; // (skills rework) every skill its own level (the 5th Job's has one: given whole)
+    const rank = def.borrowed ? p.ranks.q || 1 : def.fifth || def.lib ? CONFIG.MAX_RANK : p.ranks[slot] || 1; // (skills rework) every skill its own level (the 5th Job's has one: given whole)
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
     if (bare || !this.castTimes) return base;
@@ -7195,6 +7201,7 @@ export class World {
     const boss = !!(def.boss || e.remnant) && !def.hall; // (the Boss Hall pays its own: hallCleared)
     if (boss) {
       const tier = Math.min(180, tierFor(Math.max(GEAR_TIERS[0], lv)));
+      this.libBoss(lv); // (stage 7) a boss beaten with an Eternal weapon in hand
       p.tiersOpen = p.tiersOpen || {};
       if (!p.tiersOpen[tier]) { p.tiersOpen[tier] = true; this.emit('craftOpened', { tier, hero: this.cur.pid }); }
       const day = Math.floor(Date.now() / 86400000), hard = e.lairDiff === 'hard';
@@ -13563,6 +13570,33 @@ export class World {
       if (this.heroes.some((h) => h.player && !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < (e.lairNear ?? LAIR_HARD.near))) this.lairWake(e, 'normal');
     }
   }
+  /**
+   * (gear rework, stage 7: sim/liberate.js) The Eternal weapon's waking. Step 1 is met by wearing one at level 10; step 2
+   * by bosses of level 180+ beaten with it in hand; step 3 is paid at the forge (libFree).
+   */
+  libCheck() {
+    const p = this.player, w = p.equipped && p.equipped.weapon;
+    if (this.trial || !p.lib || p.lib.step >= 3 || !w || !w.eternal) return;
+    if (p.lib.step === 0 && (w.level || 1) >= LIB.level) { p.lib.step = 1; this.emit('libStep', { step: 1 }); }
+  }
+  libBoss(level) {
+    const p = this.player, w = p.equipped && p.equipped.weapon;
+    this.libCheck();
+    if (this.trial || !p.lib || p.lib.step !== 1 || !w || !w.eternal || !(level >= LIB.bossLevel)) return;
+    p.lib.n = Math.min(LIB.bosses, p.lib.n + 1);
+    if (p.lib.n >= LIB.bosses) { p.lib.step = 2; this.emit('libStep', { step: 2 }); } else this.emit('libStep', { step: 1, n: p.lib.n });
+  }
+  libFree() {
+    const p = this.player;
+    this.libCheck();
+    if (this.trial || !p.lib || p.lib.step !== 2) return;
+    if ((p.misc.eternalFragment || 0) < LIB.fragments) return this.emit('eternalShort', { need: LIB.fragments, frags: true });
+    p.misc.eternalFragment -= LIB.fragments;
+    p.lib.step = 3;
+    this.recalcStats();
+    this.emit('libStep', { step: 3, name: this.kit.lib ? this.kit.lib.name : '' });
+  }
+
   /** The door stone's choice (anyone in the room may make it; the first one counts). */
   lairPick(diff) {
     const e = this.enemies.find((x) => !x.dead && x.lairHold);
@@ -13639,6 +13673,7 @@ export class World {
           if (r() < (P.immortal[diff] || 0)) { imm = rollItemRaw(r, Math.max(1, Math.min(p.level, B.level)), { weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls }); this.giveItem(imm); }
         } finally { IMMORTAL_GATE.open = false; }
         if (eternal) this.giveMisc('eternalFragment', eternal);
+        this.libBoss(B.level); // (stage 7)
         const coins = Math.round((B.kind === 'daily' ? COINS.daily : COINS.weekly) * D.pay); // (gear rework, stage 4) Boss Coins, for the Deep's and Caelum's sets
         this.giveMisc('coin', coins);
         this.gainExp(exp);

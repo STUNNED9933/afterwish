@@ -338,3 +338,11 @@ world.js lairTick, test/lairs.test.mjs).
   with flames rolled as Starfire rolls them, and a Starfire. Only for a hero who has beaten that boss.
 - Not done: Hard's "one more move" (each boss needs its own; left for a pass with players' data). The Combat Power each
   asks is not on the card yet (the room's gate already says it on the way in).
+
+**Stage 7, the Eternal weapon's ability (14 December, evening): done** (sim/liberate.js, test/liberate.test.mjs).
+- The waking: wear an Eternal weapon at level 10; beat five bosses of level 180+ with it in hand (the Boss Hall counts);
+  give the forge 40 Eternal Fragments (`libFree`). Then it is woken for good, on any Eternal weapon the hero wears.
+- The skill, one a class (Unending Edge, Last Light Volley, Endless Night, Undying Star): everything within 9 m, every
+  2 minutes (with the burst), on 4 ('-' over the shoulder), beside the 5th Job's on the bar. About 5 to 6% of a long
+  fight's damage (sized from the 5th Job's bench shares), what the Eternal passives gave.
+- The steps show in the Eternal tab (stage 8) and as banners as each is met.

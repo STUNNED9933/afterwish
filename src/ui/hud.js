@@ -794,6 +794,7 @@ export class Hud {
     }
     // (skills rework) the 5th Job's skill (level 200): beside the T, big, and not shown at all until it is yours (no spoilers)
     add('fifth', 'fifth-skill hidden', '', 'open', () => (this.world && this.world.kit.fifth && this.world.abilityUnlocked('fifth') ? abilityTooltip(this.world, 'fifth') : ''), root);
+    add('lib', 'fifth-skill lib-skill hidden', '', 'open', () => (this.world && this.world.kit.lib ? abilityTooltip(this.world, 'lib') : ''), root); // (gear rework, stage 7) a woken Eternal weapon's
     for (const s of CLASS_SLOTS) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
     // (1.36.1) The bar reads as the keyboard does: Q W E R, A S D F, Z X C V, each row set a little to the right of the
     // one above it, as the keys are. Ko Ko, 9 December 2026: "qwer asdf zxcv gh t should be grouped together and make it
@@ -1158,13 +1159,13 @@ export class Hud {
       if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
-    { // (skills rework) the 5th Job's skill
-      const slot = this.slots.fifth, def = world.kit.fifth, open = !!def && world.abilityUnlocked('fifth') && !p.possess;
+    for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
+      const slot = this.slots[sk], def = world.kit[sk], open = !!def && world.abilityUnlocked(sk) && !p.possess;
       slot.el.classList.toggle('hidden', !open);
       if (open) {
         if (slot.icon !== def.icon) { slot.icon = def.icon; setIcon(slot.el, def.icon || 'hero'); slot.el.style.setProperty('--fifth', '#' + (def.color || 0xffd24a).toString(16).padStart(6, '0')); }
-        this.setCooldown(slot, p.cd.fifth || 0, world.abilityCooldown('fifth'));
-        slot.el.classList.toggle('ready', !(p.cd.fifth > 0));
+        this.setCooldown(slot, p.cd[sk] || 0, world.abilityCooldown(sk));
+        slot.el.classList.toggle('ready', !(p.cd[sk] > 0));
       }
     }
     let canRank = false;

@@ -311,9 +311,47 @@ const DUMMY_AT = { x: 22.5, z: 13 };
  * for each; now it has 5 (and 5), each worth about five of those, and a point is made of five shards. An old save is
  * turned over: each skill to the rank nearest in power, points and Beyond points into whole new points and shards.
  */
+/**
+ * (skills rework, 14 December 2026) Every skill on the bar has a level of its own, as in MapleStory (Ko Ko: "yes please.
+ * Each level can give a certain number of skill points just like maple"). The Class tab's skills take skill points (one
+ * a level, from 2 to 29: enough for all of them); the subclass's signatures and X and C take subclass points, with its
+ * passives and talents. Before, the class skills, the signatures and X and C each grew with a kit skill's level (FOLLOWED).
+ */
+export const OWN_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2'];
+export const CLASS_SKILL_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c'];
+export const SUB_SKILL_SLOTS = ['b1', 'b2', 'b3', 'en1', 'en2'];
+const FOLLOWED = { z: 'q', x: 'e', c: 'w', b1: 'q', b2: 'w', b3: 'r', en1: 'r', en2: 'r' };
+/** Skill points a hero of this level has been given by its levels (one a level from 2: the Class tab's 28). */
+export const classPointsAt = (level) => Math.max(0, Math.min(CLASS_SKILL_SLOTS.length * (CONFIG.MAX_RANK - 1), Math.floor(level || 1) - 1));
 export function rankSave(save) {
   const S = CONFIG.SKILL_SHARDS, clampN = (v) => Math.max(0, Math.floor(Number(v) || 0));
-  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0 };
+  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0, subSpent: 0 };
+  if (save && save.rankV === 3) {
+    for (const k of OWN_SLOTS) out.ranks[k] = Math.max(1, Math.min(CONFIG.MAX_RANK + ('qwer'.includes(k) ? CONFIG.BEYOND.ranks : 0), clampN(save.ranks && save.ranks[k]) || 1));
+    out.skillPoints = clampN(save.skillPoints);
+    out.skillShards = Math.min(S - 1, clampN(save.skillShards));
+    out.beyondPts = clampN(save.beyondPts);
+    out.beyondShards = Math.min(S - 1, clampN(save.beyondShards));
+    out.subSpent = clampN(save.subSpent);
+    return levelPoints(out, save);
+  }
+  return levelPoints(followRanks(rankSave2(save)), save);
+}
+/** (skills rework) a save from before: each skill that grew with another starts at that one's level (no point taken) */
+function followRanks(out) {
+  for (const k of OWN_SLOTS) if (out.ranks[k] == null) out.ranks[k] = Math.min(CONFIG.MAX_RANK, out.ranks[FOLLOWED[k]] || 1);
+  return out;
+}
+/** (skills rework) and the points its levels give, if it holds fewer than they come to */
+function levelPoints(out, save) {
+  let spent = 0;
+  for (const k of CLASS_SKILL_SLOTS) spent += Math.max(0, Math.min(CONFIG.MAX_RANK, out.ranks[k] || 1) - 1);
+  out.skillPoints = Math.max(out.skillPoints, classPointsAt(save && save.level) - spent);
+  return out;
+}
+function rankSave2(save) {
+  const S = CONFIG.SKILL_SHARDS, clampN = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0, subSpent: 0 };
   if (save && save.rankV === 2) {
     for (const k of ['q', 'w', 'e', 'r']) out.ranks[k] = Math.max(1, Math.min(CONFIG.MAX_RANK + CONFIG.BEYOND.ranks, clampN(save.ranks && save.ranks[k]) || 1));
     out.skillPoints = clampN(save.skillPoints);
@@ -844,6 +882,7 @@ export class World {
       talentBuilds: migrateBuilds(save?.talentBuilds),
       talentSeq: [], // this subclass's points, in the order spent this time
       ranks: Object.assign({ q: 1, w: 1, e: 1, r: 1 }, rv.ranks, { d: 1, f: 1 }), // (1.28: five ranks; rankSave)
+      subSpent: rv.subSpent || 0, // (skills rework) subclass points in the signatures' and X and C's levels
       frenzyOn: false, // (0.71.5) the Oath toggles, always present so a friend's game always hears when they go off
       oathOn: false,
       eternals: unLifestealAll(cleanEternals(save?.eternals, this.cls)), // (1.104) Lifesteal lines made over; (0.71) the Eternal pieces not being worn (sim/eternal.js)
@@ -1400,7 +1439,8 @@ export class World {
       cachePity: p.cachePity || {},
       struck: p.struck || 0, struckDry: p.struckDry || 0, tester: p.tester || undefined, // (1.86)
       beyondShards: p.beyondShards || 0,
-      rankV: 2, // (1.28) five ranks a skill
+      rankV: 3, // (1.28) five ranks a skill; (skills rework) every skill its own
+      subSpent: p.subSpent || 0, // (skills rework) subclass points spent on the signatures and X and C
       stickers: (p.stickers || []).slice(), // (1.9)
       fish: cleanFish(p.fish), // (1.66)
       nightmare: !!p.nightmare,
@@ -2257,7 +2297,7 @@ export class World {
     const p = this.player;
     const def = this.kit[slot];
     if (def.realCd) return def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (skills rework) as written: levels raise damage, not the pace
-    return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
+    return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
   }
 
   /**
@@ -2282,7 +2322,7 @@ export class World {
     const def = this.kit[slot];
     if (!def) return this.overflowFloor();
     if (def.cdFloor != null) return def.cdFloor;
-    const own = def.realCd ? def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1) : def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const own = def.realCd ? def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1) : def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
     const form = this.player.form && FORMS[this.player.form.id];
     return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
@@ -2364,7 +2404,7 @@ export class World {
     if (!def || typeof def.dmg !== 'function') return 0; // (1.35) a passive deals none of its own
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
-    const rank = def.borrowed ? p.ranks.q || 1 : def.rankOf ? p.ranks[def.rankOf] || 1 : p.ranks[slot] || 1;
+    const rank = def.borrowed ? p.ranks.q || 1 : p.ranks[slot] || 1; // (skills rework) every skill its own level
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
     if (bare || !this.castTimes) return base;
@@ -2388,13 +2428,13 @@ export class World {
     const ad = s.ad + iron;
     const formula = (flat + perLevel * p.level + adRatio * ad) * (asScales ? Math.max(1, s.as || 1) : 1);
     const real = def.dmg(Object.assign({}, s, { ad }), p.level);
-    const rank = rankDmg(p.ranks[def.rankOf || slot]);
+    const rank = rankDmg(p.ranks[slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
     const power = BOOK_SOURCES.has(slot) ? bookPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste) : classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
-    const cdRank = rankCd(p.ranks[def.rankOf || slot]); // (1.8) Beyond ranks are damage only
+    const cdRank = rankCd(p.ranks[slot]); // (1.8) Beyond ranks are damage only
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
@@ -6948,7 +6988,9 @@ export class World {
     while (p.level < CONFIG.MAX_LEVEL && p.exp >= expToNext(p.level)) {
       p.exp -= expToNext(p.level);
       p.level++;
-      this.giveSkill(1); // (1.28) a shard a level: a point every five
+      // (skills rework) a skill point a level up to 29, enough for the Class tab; past it each level's point is the
+      // subclass's (talents.js subclassPointsAt), as a MapleStory job's points are its own tab's
+      if (p.level <= 1 + classPointsAt(CONFIG.MAX_LEVEL)) { p.skillPoints++; this.emit('skillPoint', { n: 1, have: p.skillPoints }); }
       if (p.level % CACHE_EARLY.every === 0 && p.level <= CACHE_EARLY.upTo) {
         p.cacheTokens = (p.cacheTokens || 0) + 1; // (1.28) an Iron Cache on the house, every five levels to 40
         this.emit('cacheToken', { have: p.cacheTokens });
@@ -7897,7 +7939,7 @@ export class World {
   }
 
   talentPoints() {
-    return Math.max(0, subclassPointsAt(this.player.level) - this.talentsSpent());
+    return Math.max(0, subclassPointsAt(this.player.level) - this.talentsSpent() - (this.player.subSpent || 0)); // (skills rework) and the signatures' and X and C's levels
   }
 
   /**
@@ -7983,6 +8025,14 @@ export class World {
       }
       this.learnTalent(id, true);
     }
+    // (skills rework) then the subclass's own skills, evened out (a level each, the lowest first)
+    const subBefore = p.subSpent || 0;
+    for (let guard = 0; guard < 100 && this.talentPoints() > 0; guard++) {
+      const open = SUB_SKILL_SLOTS.filter((k) => this.kit[k] && !this.kit[k].passive && this.abilityUnlocked(k) && (p.ranks[k] || 1) < CONFIG.MAX_RANK);
+      if (!open.length) break;
+      open.sort((a, b) => (p.ranks[a] || 1) - (p.ranks[b] || 1));
+      this.rankUp(open[0], 1);
+    }
     const ROW = { capstone: 3, major: 2, passive: 2, minor: 1 };
     while (this.talentPoints() > 0) {
       const open = this.subclassEntries().filter((t) => !this.talentBlock(t.id));
@@ -7990,7 +8040,7 @@ export class World {
       open.sort((a, b) => ROW[b.row] - ROW[a.row] || (p.talents[a.id] || 0) / a.max - (p.talents[b.id] || 0) / b.max);
       this.learnTalent(open[0].id, true);
     }
-    const n = this.talentsSpent() - before;
+    const n = this.talentsSpent() - before + (p.subSpent || 0) - subBefore;
     if (n > 0) {
       this.recalcStats();
       this.emit('talentsAuto', { n, remembered: plan.length > 0 });
@@ -8033,6 +8083,8 @@ export class World {
     p.gold -= this.respecCost();
     p.spec = null;
     p.talents = {};
+    for (const k of SUB_SKILL_SLOTS) p.ranks[k] = 1; // (skills rework) the subclass's skills' levels come back as points too
+    p.subSpent = 0;
     this.recalcStats();
     this.emit('respec');
   }
@@ -14040,7 +14092,7 @@ export class World {
   ranksLeft() {
     const p = this.player;
     let left = 0;
-    for (const k in p.ranks) left += Math.max(0, CONFIG.MAX_RANK - p.ranks[k]); // (1.8) Beyond ranks are not bought with skill points
+    for (const k of CLASS_SKILL_SLOTS) if (p.ranks[k] != null) left += Math.max(0, CONFIG.MAX_RANK - p.ranks[k]); // (1.8) Beyond ranks are not bought with skill points; (skills rework) nor the subclass's
     return left - p.skillPoints;
   }
 
@@ -14094,7 +14146,17 @@ export class World {
       this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, beyond: true });
       return;
     }
-    if (this.kit[slot] && this.kit[slot].rankOf) return; // (1.32) a class skill has no ranks of its own: it grows with the skill it follows
+    // (skills rework) a signature or X or C: levelled with subclass points
+    if (SUB_SKILL_SLOTS.includes(slot)) {
+      if (p.possess || !this.kit[slot] || this.kit[slot].passive || !this.abilityUnlocked(slot) || (p.ranks[slot] || 1) >= CONFIG.MAX_RANK) return;
+      const k = Math.min(Math.max(1, Math.min(1000, Math.floor(Number(n) || 1))), this.talentPoints(), CONFIG.MAX_RANK - (p.ranks[slot] || 1));
+      if (k <= 0) return;
+      p.ranks[slot] = (p.ranks[slot] || 1) + k;
+      p.subSpent = (p.subSpent || 0) + k;
+      this.recalcStats();
+      this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, sub: true });
+      return;
+    }
     if (p.possess || !this.kit[slot] || p.skillPoints <= 0 || p.ranks[slot] >= CONFIG.MAX_RANK || !this.abilityUnlocked(slot)) return; // (0.92: not while in the Seraph)
     // (0.91.1) as many as asked (a held key or button asks for more each moment), as far as the points and
     // the cap allow

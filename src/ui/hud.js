@@ -583,13 +583,13 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   }
   // (1.35) a passive of the subclass's book: what it gives, and from when
   if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `<b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})`}</div>${skillText(a, detail)}${detail ? '' : '<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description</div>'}`;
-  const rank = p.ranks[a.rankOf || slot] || 1; // (1.32) a class skill: the rank of the skill it follows
+  const rank = p.ranks[slot] || 1; // (skills rework) every skill its own level
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
   const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
   html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
@@ -645,8 +645,9 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // (1.13.8) a skill that deals no damage grows its effect instead (Evasive Roll's attack speed, Nightstep's next hit)
   const buffOnly = !!(a.rush || a.empower || a.quick) && !(a.dmg && a.dmg(world.player.stats, world.player.level) > 0);
   const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
-  if (a.rankOf) html += `<div class="tt-desc">Takes no skill points: it grows as you rank up ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()}.</div>`; // (1.32)
-  else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
+  if (rank < CONFIG.MAX_RANK && !a.realCd) html += `<div class="tt-desc">Next level: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`; // (skills rework) every skill levelled on its own
+  else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next level: ${gain}.</div>`; // (a rebuilt kit's pace never changes)
+  else if (false) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   { // (1.76) its Awakening: named, with its feat, until earned; then what it does
     const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][slot];

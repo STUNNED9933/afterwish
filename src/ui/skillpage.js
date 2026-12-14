@@ -90,7 +90,7 @@ export function renderSkillPage(world, body, { send, tooltip }) {
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(tab === id));
     b.className = 'sk-tab' + (tab === id ? ' on' : '');
-    const pts = id === 'class' ? p.skillPoints : id === 'subclass' && sp ? world.talentPoints() : 0;
+    const pts = id === 'class' ? p.skillPoints : (id === 'subclass' || id === 'enl') && sp ? world.talentPoints() : 0;
     b.innerHTML = `<span>${label}${pts > 0 ? ` <i class="sk-badge" title="${pts} point${pts === 1 ? '' : 's'} to spend">${pts}</i>` : ''}</span><small>${sub}</small>`;
     b.addEventListener('click', () => { tab = id; send(null); });
     tabs.appendChild(b);
@@ -101,40 +101,42 @@ export function renderSkillPage(world, body, { send, tooltip }) {
   body.appendChild(list);
   const head = (text) => { const h = document.createElement('h3'); h.className = 'sk-head'; h.innerHTML = keyed(text); list.appendChild(h); };
   const note = (text) => { const n = document.createElement('p'); n.className = 'sk-note'; n.innerHTML = keyed(text); list.appendChild(n); };
-  const kitRow = (slot, { levelled = false } = {}) => {
+  // (skills rework) every skill its own level: the Class tab's on skill points, the subclass's own on subclass points
+  const kitRow = (slot, { sub = false } = {}) => {
     const def = world.kit[slot];
     if (!def) return;
     const open = world.abilityUnlocked(slot);
-    const follows = def.rankOf && world.kit[def.rankOf] ? world.kit[def.rankOf] : null;
-    const rank = p.ranks[def.rankOf || slot] || 1;
-    const lines = [cdLine(world, slot), def.role ? esc(def.role) : '', follows ? `Grows with ${esc(follows.name)}` : ''].filter(Boolean);
+    const rank = p.ranks[slot] || 1;
+    const lines = [cdLine(world, slot), def.role ? esc(def.role) : ''].filter(Boolean);
     let btn = null;
-    if (levelled && open) {
-      const beyond = rank >= CONFIG.MAX_RANK;
-      const why = beyond ? ((p.beyondPts || 0) > 0 && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks ? '' : 'max') : p.skillPoints <= 0 ? 'No skill points' : '';
+    if (open && !def.passive) {
+      const beyondOk = !sub && 'qwer'.includes(slot);
+      const why = rank >= CONFIG.MAX_RANK
+        ? (beyondOk && (p.beyondPts || 0) > 0 && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks ? '' : 'max')
+        : sub ? (world.talentPoints() <= 0 ? 'No subclass points' : '') : p.skillPoints <= 0 ? 'No skill points' : '';
       btn = plus(why, (n) => send({ type: 'rankUp', slot, n }), true);
     }
     list.appendChild(row({
       icon: def.icon || slot, name: def.name, key: slotKey(slot) || def.key, passive: !!def.passive,
-      lv: open ? (follows ? null : rank) : null, max: open && !follows ? (rank > CONFIG.MAX_RANK ? CONFIG.MAX_RANK + CONFIG.BEYOND.ranks : CONFIG.MAX_RANK) : 0,
+      lv: open ? rank : null, max: open ? (rank > CONFIG.MAX_RANK ? CONFIG.MAX_RANK + CONFIG.BEYOND.ranks : CONFIG.MAX_RANK) : 0,
       line: open ? lines.join(' · ') : `Opens at level ${def.unlock ?? 1}`, locked: !open, btn,
       tip: () => abilityTooltip(world, slot), tooltip,
     }));
   };
 
   if (tab === 'class') {
-    note(`Skill points: <b>${p.skillPoints}</b> (${p.skillShards || 0} of ${CONFIG.SKILL_SHARDS} shards toward the next). A skill's level raises what it deals; a skill that grows with another takes that one's level.`);
-    for (const s of CLASS_ROW) kitRow(s, { levelled: 'qwer'.includes(s) });
+    note(`Skill points: <b>${p.skillPoints}</b>. Each level to 29 gives one, enough for every skill here; past it, levels and bosses give shards (${p.skillShards || 0} of ${CONFIG.SKILL_SHARDS} toward the next point). A skill's level raises what it deals.`);
+    for (const s of CLASS_ROW) kitRow(s);
     return;
   }
 
   if (tab === 'subclass') {
     if (!sp) { note(p.level < CONFIG.SPEC_LEVEL ? `Your subclass comes at level ${CONFIG.SPEC_LEVEL}. You are level ${p.level}.` : 'Choose your subclass first (above).'); return; }
     const pts = world.talentPoints();
-    note(`Subclass points: <b>${pts}</b> to spend. Passives start at 0: each level gives a fifth of its strength. Talents' later rows open as points go into the tree.`);
+    note(`Subclass points: <b>${pts}</b> to spend, one for each level from ${CONFIG.SPEC_LEVEL + 1}, for the signatures, X and C, the passives and the talents. Passives start at 0: each level gives a fifth of their strength. Talents' later rows open as points go into the tree.`);
     if (sp.perk) { head('Trait'); list.appendChild(row({ icon: 'parry', name: sp.perk.name, lv: 'Innate', line: esc(sp.perk.desc), passive: true, wide: true })); }
     head('Signature skills');
-    for (const s of SIG_ROW) kitRow(s);
+    for (const s of SIG_ROW) kitRow(s, { sub: true });
     head('Passives');
     const book = BOOK[p.spec] || {};
     for (const k of PASSIVE_SLOTS) {
@@ -172,8 +174,8 @@ export function renderSkillPage(world, body, { send, tooltip }) {
   }
 
   if (tab === 'enl') {
-    note('Enlightenment opens these two: the First at level 40 with the Warden beaten, the Second at level 70 with the Mycelord. They grow with your ultimate.');
-    for (const s of ENL_ROW) kitRow(s);
+    note(`Enlightenment opens these two: the First at level 40 with the Warden beaten, the Second at level 70 with the Mycelord. Their levels take subclass points (${world.talentPoints()} to spend).`);
+    for (const s of ENL_ROW) kitRow(s, { sub: true });
     return;
   }
 

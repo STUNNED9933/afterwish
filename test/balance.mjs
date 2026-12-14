@@ -25,10 +25,13 @@ const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
   const w = new World({ seed, mode: 'explore', cls, save: save || geared(cls, level, rarity) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   // (gear rework) spec: a hero in that subclass, its talents spent as autoTalents spends them (job: advanced in it too)
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); if (job) { p.job = { [spec]: 1 }; w.recalcStats(); } }
+  // (skills rework) the subclass's own skills have levels of their own: what subclass points are left go there
+  for (let i = 0; i < 40 && w.talentPoints() > 0; i++) for (const k of ['b1', 'b2', 'b3', 'en1', 'en2']) if (w.talentPoints() > 0) w.command({ type: 'rankUp', slot: k });
+  w.step(CONFIG.TICK);
   w.loadMap(map, MAPS[map].portals[0].to);
   let r = seed * 7 + 1;
   const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);

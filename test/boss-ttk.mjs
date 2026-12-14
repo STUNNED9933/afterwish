@@ -16,7 +16,7 @@ export function bossFight(cls, map, type, opts = {}) {
   const gear = opts.gear || (level < 20 ? 1 : level < 50 ? 2 : 3);
   const w = new World({ seed: 7, mode: 'explore', cls, save: geared(cls, level, gear) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (level >= CONFIG.SPEC_LEVEL) { const sp = Object.keys(SPECS).find((s) => SPECS[s].cls === cls); w.command({ type: 'chooseSpec', id: sp }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
   w.loadMap(map, MAPS[map].portals[0].to);

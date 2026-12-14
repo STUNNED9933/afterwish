@@ -17,7 +17,7 @@ function setup(spec) {
   const cls = SPECS[spec].cls;
   const w = new World({ seed: 11, mode: 'explore', cls, save: geared(cls, 100, 3) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK);
   w.enemies.length = 0;

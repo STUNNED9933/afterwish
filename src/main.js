@@ -7946,7 +7946,7 @@ function start(hot = {}) {
     const order = ['q', 'z', 'e', 'x', 'w', 'c', 'r', 'b1', 'b2', 'b3', 'en1', 'en2', 'd', 'f', 'p1', 'p2', 'p3']; // (1.75) and X and C
     const slots = [...order.filter((k) => w.kit[k] && w.kit[k].name), ...Object.keys(w.kit).filter((k) => !order.includes(k) && w.kit[k] && w.kit[k].name)];
     const skill = (k) => {
-      const d = w.kit[k], pk = perksOf(k), key = slotKey(k), r = p.ranks[d.rankOf || k];
+      const d = w.kit[k], pk = perksOf(k), key = slotKey(k), r = p.ranks[k]; /* (skills rework) its own level */
       return `<div class="pr-skill${pk.length ? ' job' : ''}" style="--job:${col}"><b>${esc(d.name)}</b><span>${key ? `${esc(key)} · ` : ''}${d.passive ? 'passive' : d.rankOf ? `grows with ${esc((w.kit[d.rankOf] || {}).name || d.rankOf)}` : `rank ${r || 1}`}${w.abilityUnlocked(k) ? '' : ' · locked'}</span>${pk.map((x) => `<span class="pr-perk">★ ${jobOn ? `${esc(J.name)}: ` : 'At Job Advancement: '}${esc(x.name)}. ${esc(x.text)}</span>`).join('')}</div>`;
     };
     const limitOn = !!w.practice.limit;

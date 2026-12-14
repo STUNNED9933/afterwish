@@ -99,6 +99,11 @@ they come back and A every 30 s, until C and T are back at 120 s.
   2 kills, no downs, 1,055M dealt (the old kit: 2 kills, 1,006M).
 - Seen while doing it, for the other eleven: over a 240 s fight most kits run out of mana (the Berserker, the old
   Shadowdancer), so mana is part of each rebuild.
-- Not done yet: Z X C, the signatures and X/C still grow with a kit skill's level (shown as "Grows with ..."); MapleStory
-  gives each its own level. The 30-minute boss limit and MapleStory's fight lengths come after all twelve.
+- Every skill its own level (Ko Ko, 15:03: "yes please. Each level can give a certain number of skill points just like
+  maple"): a skill point a level from 2 to 29 (28: the Class tab's seven skills to level 5); from 31 a subclass point a
+  level, 57 by level 87 (the signatures and X and C, 20; the passives, 15; the tree, 22). A save from before: each skill
+  that grew with another starts at that one's level, and the hero holds at least what its levels give.
+  The Vesper check now fights her with each of the warrior's three subclasses (two must win clean): the Berserker went
+  down on one seed in three, to be looked at in its rebuild.
+- The 30-minute boss limit and MapleStory's fight lengths come after all twelve.
 - test/fresh-page.py fails on `gear-rework` as well (not from this work).

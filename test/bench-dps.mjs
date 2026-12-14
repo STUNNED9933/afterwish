@@ -58,13 +58,14 @@ function hero(cls, spec) {
   const midSave = () => { const s = geared(cls, MID_LV, MID_RARITY); const P = Number(process.env.PLUS) || 0; if (P) for (const k in s.equipped) { s.equipped[k].plus = P; s.equipped[k].stars = Math.round(P / 2); } if (MID_LV > 100) s.hyper = HB(MID_LV); s.tierMax = 5; s.worldTier = 5; return s; };
   const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? midSave() : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
   // (1.24) JOB=1: advanced (Job Advancement) in that subclass
   if (process.env.JOB === '1' && spec) { p.job = { [spec]: 1 }; w.recalcStats(); }
   // (1.75) ENL=1 or 2: that many Enlightenments (X, and C), pressed like any other skill
   if (process.env.ENL && spec) { p.enlight = Number(process.env.ENL); w.recalcStats(); }
+  if (process.env.ENL && spec) { for (let i = 0; i < 10; i++) for (const k of ['en1', 'en2']) w.command({ type: 'rankUp', slot: k }); w.step(CONFIG.TICK); } // (skills rework) X and C have levels of their own: the points left go there
   // (1.76) AWK=1: every Skill Awakening of the subclass earned
   if (process.env.AWK && spec) { const { FEAT } = AW, on = process.env.AWK === '1' ? ['q', 'w', 'e', 'r'] : process.env.AWK.split(','); p.awaken = { [spec]: Object.fromEntries(on.map((k) => [k, FEAT[k].n])) }; } // (AWK=q,e: only those)
   // (1.16.11) BORROW=sharpshooter: carry that subclass's mastery in D (the Long Kunai, for a Shadowdancer)

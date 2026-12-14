@@ -129,10 +129,11 @@ export function report(heroes, live = null) {
   for (const h of heroes) {
     let before = null, after = null, err = null;
     const receipt = convert200(h.save).receipt;
-    try {
-      if (live) before = powerOf(live, h.save);
-      after = powerOf(HERE, h.save, true);
-    } catch (e) { err = String(e && e.message || e).slice(0, 120); }
+    // each side on its own, and where it broke (file and line), so a hero that cannot be weighed says why
+    const where = (e) => { const m = String((e && e.stack) || '').split('\n').slice(1, 4).map((l) => (l.match(/([a-z0-9_.-]+\.m?js):(\d+)/i) || []).slice(1, 3).join(':')).filter(Boolean).join(' < '); return `${String((e && e.message) || e).slice(0, 100)} (${m})`; };
+    try { if (live) before = powerOf(live, h.save); } catch (e) { err = 'before: ' + where(e); }
+    try { after = powerOf(HERE, h.save, true); } catch (e) { err = (err ? err + '; ' : '') + 'after: ' + where(e); }
+    if (err && (!before || !after)) { before = before && after ? before : null; after = after || null; }
     rows.push({ name: h.name, receipt, before, after, err });
   }
   return rows;

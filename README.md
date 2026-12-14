@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Level 200, MapleStory's skills and gear (2.0.0)
+
+Ko Ko, 14 December: the end goal is MapleStory with MOBA-like controls; this is its base. Built on the `level200`,
+`gear-rework` and `skills-rework` branches, every test passing; saves convert as they load (docs/design/golive-dryrun.md,
+seen by Ko Ko on the real server's heroes before it went live).
+
+- **Levels to 200.** Rebirth goes; Wishborne and Beyond levels become real levels 101 to 200, with Hyper Stats.
+- **The skill page by job**, in MapleStory's skill window: tabs for the 1st to 5th Job, every skill and passive
+  learnt with points (three a level, 10 to 149), skill levels 10 to 30, Auto Assign. Every hero's points given back
+  once. Starglass Kunai I, II and III.
+- **The 2-minute cycle** for all twelve subclasses (Khali-style): a filler, short skills, minute skills, the burst on
+  C and the ultimate on T. Every subclass within a few per cent of the middle one at levels 40 to 200.
+- **The 5th Job** at 200: a map-wide skill for each subclass, every six minutes, on 3.
+- **Gear by level**: eleven tier sets, flames decide the colour, the Anvil to +20; crit hard to come by; ability haste
+  gone (a chance to reset a cooldown instead).
+- **Where gear comes from**: bosses (once a day; Hard once a week), quests, crafting from Ore at the Forge, the Boss
+  Coin shop; fields give EXP and Ore. Account storage for your heroes. Runes and Bounty Hunt portals in place of
+  meteors and shrines. Normal or Hard in every boss room. The Boss Hall's thirty minutes.
+- **The Eternal weapon** can be woken (a quest line) for a skill of its own, on 4.
+- Fixed on the way: the Wishkeep's click, the loading screen, and a gear line from an old version stopping a hero
+  loading (found by the dry run).
+
 ### The towns' people, and a painting for every passive (1.106.0)
 
 Ko Ko, 13 December: **"1,005.00 credits have been topped up to tripo, please make the remaining NPCs and icons (like

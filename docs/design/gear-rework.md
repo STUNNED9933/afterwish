@@ -14,6 +14,39 @@ Ko Ko, 14 Dec 2026 (two rounds of answers, 09:30 and 09:58). This is built on th
   - Eternal passives, Immortal unique effects and subclass set effects all removed;
   - saves converted, keeping +N, shown in a dry run first.
 
+## Round 3 (Ko Ko, 14 Dec, about 10:35), which overrides anything below that disagrees
+
+**Farming is for EXP only.**
+- Rare field events give an EXP boost and replace the current world events, which "do not really feel great":
+  - **runes**, touched for a timed EXP buff;
+  - **portals** to a short bonus challenge, like MapleStory's bounty portals.
+- Chests are removed, or give less. No more Immortal shards from them.
+- Gear becomes much harder to get, so every piece feels valuable.
+
+**Low gear stays useful.**
+- Many new early-game pieces fit every class.
+- They can go to an **account storage**, to pass to your other characters while they level and learn a new class. Later, they can be sold on an **auction**.
+- So the bag holds what you keep, and nothing scraps itself away.
+
+**Immortal shards are not combined in the bag.** They are spent at specific NPCs.
+
+**Crit rate:**
+- "As difficult to get crit rate as in maplestory."
+- Thief classes (the Rogue) get a small amount of their own. Other classes get none free, and more power budget instead.
+- Crit also comes from set bonuses, Potentials and part of Hyper Stats.
+- In MapleStory, class passives and buffs give 0 to 15% for most jobs (more for a few), and gear, Hyper Stats and the Union make up the rest. 100% is endgame.
+
+**Ability haste is removed.**
+- In its place is a chance to reset a skill's cooldown when you use it.
+- Base cooldowns become MapleStory-like:
+  - short for ordinary skills;
+  - long only for ultimates, which all share one consistent rotation time so a burst window lines up.
+- Skills that feel bad in a full rotation may be reworked.
+
+**Armor is per class, like MapleStory.** Many early-game pieces fit every class.
+
+**Potentials:** kept, stats only, on tier 160 and up.
+
 ## What MapleStory does (the reference)
 
 **Gear by level, in sets.** Each set is bought or dropped around its bosses: Root Abyss 150, AbsoLab 160, Arcane Umbra 200, then Eternal.
@@ -139,7 +172,35 @@ The Anvil stays as it is now, tempering past +10 included. It adds to a piece's 
 - Immortal effects, set effects, Eternal passives and non-stat Potential lines go.
 - The dry run compares every character's strength before and after, and lifts anyone who would come out weaker.
 
-## Order of the work
+## Order of the work (round 3)
+
+Each stage ends with every test passing, then a commit.
+
+1. **The gear model.**
+   - Tiers and sets, with class armor plus all-class early pieces.
+   - Base stats and the Anvil on them.
+   - Flames, with rarity from the flame score.
+   - Eternal base growth.
+   - Potentials to stats only.
+   - Crit from sets, Potentials, Hyper Stats and the Rogue's own.
+   - Ability haste out, cooldown reset chance in.
+2. **Cooldowns, MapleStory-like.** Ordinary skills short, ultimates on one rotation time. Then a rotation pass over every class, reworking skills that feel bad.
+3. **Balance.** Hero strength at every level against `heroCp`; farm and boss bots at every tier.
+4. **Where gear comes from:**
+   - bosses (Normal and Hard)
+   - quests, crafting, shops
+   - storage
+   - fields to EXP only, chests cut, shards spent at NPCs
+5. **Runes and bonus portals,** in place of the world events.
+6. **Antechambers and Normal/Hard** for every boss with a room.
+7. **The Eternal weapon's ability** and its quest.
+8. **The UI:** tooltips, the Anvil, flames, the bag, storage, shops.
+9. **Save conversion** and the dry-run report.
+10. **The auction** (its own design first; selling is Ko Ko's call).
+11. **Everything again,** then Ko Ko's playtest.
+
+## Order of the work (round 2, kept for reference)
+
 
 Each stage ends with every test passing, then a commit.
 

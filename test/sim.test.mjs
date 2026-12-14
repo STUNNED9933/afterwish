@@ -3145,7 +3145,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       check('Going down completes it', w0.questState('breath') === 'ready');
       const before = w0.ember();
       w0.command({ type: 'claimQuest', id: 'breath' }); w0.step(CONFIG.TICK);
-      check('Handing it in gives 8 Ember (past half of what Depth VI asks), for good', w0.ember() === before + 8 && p0.rebirth.gifts.breath);
+      check('Handing it in (14 Dec): its gift grows the Sigil of the Ashen Deep, for good', p0.sig.deep6 && (p0.sig.deep6.lv > 1 || p0.sig.deep6.xp > 0) && w0.ember() >= before && p0.rebirth.gifts.breath, `${before} -> ${w0.ember()}`);
       check('...and going back down, your blows land (not just for 1)', !E.emberScale(w0.ember(), E.DEEP.depths[6].ember).one);
       check('...and the reward says no more Ember the next time round', w0.questReward('breath').ember === 0);
     }
@@ -3940,10 +3940,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // The pace (0.58.2): the first rebirth clears Depth VI comfortably; then a new Depth every rebirth or two
     // (1.81) Ko Ko: "make it at most 2 rebirth to max everything": every Depth is open by the second rebirth
     const deepest = Math.max(...DEPTH_IDS.map((d) => DEEP.depths[d].ember));
-    check('Ember pace (1.81): the first rebirth (with The Breath Below) is well past Depth VI', (8 + emberForGear(0)) / DEEP.depths[6].ember >= 1.3);
-    check('Ember pace (1.81): two rebirths and The Breath Below open the deepest Depth, whatever was given up', 8 + 2 * emberForGear(0) >= deepest, `${8 + 2 * emberForGear(0)} of ${deepest}`);
+    // (14 Dec) Ember is gone: Resonance from Sigils (test/sigils.test.mjs). The pace: Depth VI's own Sigil meets it when
+    // found; the five Depths' Sigils at level 3 (a few days of their missions) meet the deepest
+    const { sigilForce } = await import('../src/sim/sigils.js');
+    check('Resonance pace (14 Dec): Depth VI is met as its Sigil is found', sigilForce(1) >= DEEP.depths[6].ember);
+    check('Resonance pace (14 Dec): the five Depths\' Sigils at level 3 meet the deepest', 5 * sigilForce(3) >= deepest, `${5 * sigilForce(3)} of ${deepest}`);
   }
-  check('Ember: each Depth asks for much more than the last', DEEP.depths[6].ember === 15 && DEEP.depths[10].ember > 5 * DEEP.depths[6].ember);
+  check('Resonance (14 Dec): each Depth asks for much more than the last', DEEP.depths[6].ember === 30 && DEEP.depths[10].ember > 5 * DEEP.depths[6].ember);
   const { migrateRebirth } = await import('../src/sim/rebirth.js');
   check('Ember: a hero reborn before 0.54.1 keeps 10 for each rebirth', migrateRebirth({ n: 3 }).ember === 30 && migrateRebirth({ n: 3, ember: 41 }).ember === 41);
   check('Ember: at the requirement, full damage; short of it, less; below half, 1 a hit', emberScale(10, 10).dealt === 1 && emberScale(9, 10).dealt < 0.8 && emberScale(4, 10).one && emberScale(13, 10).dealt === 1.25 && emberScale(4, 10).taken === 3);
@@ -3967,14 +3970,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('deep6', 'town');
   const e = w.enemies.find((x) => !x.def.boss) || w.enemies[0];
   check('the Deep: a Depth\'s domain is at that Depth: at its level (level 200: VI at 100 to 103), an Ember requirement, tier V and more', w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level >= MAPS.deep6.level && e.level <= MAPS.deep6.level + MAPS.deep6.levelSpan && w.worldTier() === 5);
-  const hit = (ember) => { p.level = 99; p.rebirth.ember = ember; e.hp = e.maxHp = 1e9; /* (level 200) at 99, no Ember from level */ w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
-  const full = hit(20), short = hit(0);
-  check('the Deep: with Ember short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
-  p.rebirth.ember = 20; p.level = 100;
+  const hit = (ember) => { p.sig = ember ? { deep6: { lv: 1, xp: 0 } } : {}; e.hp = e.maxHp = 1e9; /* (14 Dec) Resonance from a Sigil: 30 at level 1 */ w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
+  const full = hit(30), short = hit(0);
+  check('the Deep: with Resonance short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
+  p.sig = { deep6: { lv: 1, xp: 0 } }; p.level = 100; // (14 Dec) Resonance 30: Depth VI's
   w.loadMap('feverend', 'deep6'); // (1.41) its own room, at the same Depth
   const cinder = w.enemies.find((x) => x.type === 'cinder');
   check("the Deep: the Cinder waits at the bottom of the Ashen Deep, alone in its room, at Depth VI's requirement", cinder && w.enemies.length === 1 && cinder.ember === DEEP.depths[6].ember && cinder.def.primordial);
-  check('the Deep: a Depth\'s own map knows its Depth, and its title shows your Ember against it', w.map.deep === 6 && w.zone().sub === `Depth VI · Ember ${w.ember()} of ${DEEP.depths[6].ember}`, w.zone().sub);
+  check('the Deep: a Depth\'s own map knows its Depth, and its title shows your Ember against it', w.map.deep === 6 && w.zone().sub === `Depth VI · Resonance ${w.ember()} of ${DEEP.depths[6].ember}`, w.zone().sub);
   const k0 = p.rebirth.kindling[6] || 0;
   w.hitEnemy(cinder, 1e15); w.step(CONFIG.TICK);
   check('the Deep: a Primordial always gives Kindling, and the quest after opens the next Depth', (p.rebirth.kindling[6] || 0) === k0 + 1);
@@ -3983,11 +3986,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.level = Math.max(p.level, QUESTS.deep2.level); w.recalcStats(); // (level 200) What Ends opens at the Cinder's level
   w.command({ type: 'acceptQuest', id: 'deep2' }); w.step(CONFIG.TICK);
   w.loadMap('deep6', 'town');
-  p.rebirth.ember = 5; p.rebirth.kindling = {};
+  p.sig = {}; p.rebirth.kindling = {}; // (14 Dec) no Resonance
   let c2 = w.spawnEnemy('cinder', { x: p.x + 3, z: p.z, level: 100 });
   w.hitEnemy(c2, 1e15); w.step(CONFIG.TICK);
   const shortN = p.quests.deep2 && p.quests.deep2.n;
-  p.rebirth.ember = 20;
+  p.sig = { deep6: { lv: 1, xp: 0 } };
   c2 = w.spawnEnemy('cinder', { x: p.x + 3, z: p.z, level: 100 });
   w.hitEnemy(c2, 1e15); w.step(CONFIG.TICK);
   check("Act III (0.62): the Cinder counts for 'What Ends' even under-Embered, when you face it yourself", p.quests.deep2 && shortN === 1 && w.questState('deep2') === 'ready', `${shortN} then ${w.questState('deep2')}`);
@@ -4045,15 +4048,16 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const w = new World({ seed: 32, mode: 'explore', cls: 'warrior', save });
     const p = w.player;
     w.loadMap('deep6', 'town');
+    p.sig = {}; // (14 Dec) short of Depth VI's Resonance (its Sigil not counted)
     p.quests.deep2 = { s: 'active', n: 0 };
     w.events.length = 0;
     w.questEvent('kill', { type: 'cinder', def: { boss: true } });
-    check('Under-Embered: beating a Primordial still counts', p.quests.deep2.n === 1 && w.events.some((e) => e.type === 'emberDefied'));
+    check('Short of its Resonance: beating a Primordial still counts', p.quests.deep2.n === 1 && w.events.some((e) => e.type === 'emberDefied'));
     p.quests.deep2 = { s: 'active', n: 0 };
-    w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Carrier' });
+    w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3 }, sig: { deep6: { lv: 10, xp: 0 } } }), cls: 'warrior', name: 'Carrier' });
     w.events.length = 0;
     w.questEvent('kill', { type: 'cinder', def: { boss: true } });
-    check('...but not when carried by someone who meets the Ember', p.quests.deep2.n === 0 && w.events.some((e) => e.type === 'emberShort'));
+    check('...but not when carried by someone who meets the Resonance', p.quests.deep2.n === 0 && w.events.some((e) => e.type === 'emberShort'));
   }
   // (gear rework) relevelling and recalled gear: every piece has a fixed level now
   // Warden keys: kept through rebirth, and opened in Haven
@@ -4090,9 +4094,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // on a hero: the head start counts toward the Deep, and Animus is a stat
   const save = Object.assign(geared('mage', 160, 4), { talents: {}, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up; (level 200) at the Deep's 160
   const w = new World({ seed: 41, mode: 'explore', cls: 'mage', save });
-  check('A hero\'s Ember follows its level (level 200: 15 at 160, the Deep\'s first, no head start); Animus still comes from the others', w.ember() === 15 && Math.abs(w.player.animus - 0.1) < 1e-9, `${w.ember()} ${w.player.animus}`);
+  check('A hero\'s Resonance (14 Dec) is its Sigils\' alone: none from level, none from the others; and it is what Animus reads', w.ember() === 0 && w.player.animus === 0, `${w.ember()} ${w.player.animus}`);
   // warned early: coming down beside someone who has the Ember
-  w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Strong' });
+  w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3 }, sig: { deep6: { lv: 20, xp: 0 } } }), cls: 'warrior', name: 'Strong' });
   w.events.length = 0;
   w.loadMap('deep7', 'town');
   const warn = w.events.find((e) => e.type === 'carryWarn');
@@ -4215,7 +4219,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.step(CONFIG.TICK);
     CAELUM.maps.skyroad.animus = askWas;
     check('...and short of its Animus you may go, warned on arrival', w.map.id === 'skyroad' && w.events.some((e) => e.type === 'animusShort' && e.need === 0.3));
-    check('(level 200) ...and a hero at Caelum\'s gate level has the Sky Road\'s Animus from that level, the Zenith\'s all of it at its own', w.player.animus >= askWas && animusByLevel(MAPS.zenith.level) === 1);
+    // (14 Dec) Animus is gone: walking in found the Sigil of Caelum (Resonance 30, far short of the Sky Road's 300)
+    check('(14 Dec) ...and walking in finds the Sigil of Caelum, its Resonance far short of what Caelum asks', w.player.sig.caelum && w.player.sig.caelum.lv === 1 && w.player.animus === 0);
   }
 }
 
@@ -4307,7 +4312,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Hoards (1.9.25): Nightmare adds 4 points more, and only on Nightmare (not in a Depth by its number)', hoardTop(BL.boss3.top, 6, true)[6] === 10.25 && hoardTop(BL.stillness.top, 10)[6] === 14.25 && hoardTop(BL.boss3.top, 6, true).reduce((a, b) => a + b, 0) === 100);
   check('Primordials: the first kill of each gives an Immortal', ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'].every((id) => BL[id].first === 6));
   // the Ring's deep waves
-  check('Ring (0.66): Ember from wave 25 (15, rising to 155), Animus from wave 50 (25% to 100%, 0.71.1)', R.ember(24) === 0 && R.ember(25) === 15 && R.ember(60) === 155 && R.ember(90) === 155 && R.animus(49) === 0 && R.animus(50) === 0.25 && R.animus(80) === 1);
+  check('Ring (0.66): Resonance from wave 25 (14 Dec: 30, rising to 250, as the Depths), Animus from wave 50 (25% to 100%, 0.71.1)', R.ember(24) === 0 && R.ember(25) === 30 && R.ember(60) === 240 && R.ember(90) === 250 && R.animus(49) === 0 && R.animus(50) === 0.25 && R.animus(80) === 1);
   {
     const save = Object.assign(geared('warrior', 100, 5), { maxCheckpoint: 51 });
     const w = new World({ seed: 71, mode: 'arena', cls: 'warrior', save, focus: { kind: 'gold' }, startWave: 51 });

@@ -214,11 +214,11 @@ export const DEEP = {
   kindling: { normal: 0.004, elite: 0.06, boss: 1 }, // chance a kill there finds one (a Primordial: always)
   level: 100, // the least level to go down
   depths: {
-    6: { n: 6, numeral: 'VI', name: 'The Ashen Deep', map: 'deep6', ember: 15, hp: 1.5, dmg: 1.3, exp: 1.3, loot: 1.2, pace: 0.97, color: 0xff6a2a, primordial: 'cinder', title: 'Ending' },
-    7: { n: 7, numeral: 'VII', name: 'The Drowned Court', map: 'deep7', ember: 50, hp: 2.2, dmg: 1.6, exp: 1.6, loot: 1.4, pace: 0.95, color: 0x3ac0c0, primordial: 'undertow', title: 'Forgetting' },
-    8: { n: 8, numeral: 'VIII', name: 'The Undergrowth', map: 'deep8', ember: 85, hp: 3.2, dmg: 2.0, exp: 2.0, loot: 1.6, pace: 0.93, color: 0x9ad06a, primordial: 'rootmother', title: 'Growing' },
-    9: { n: 9, numeral: 'IX', name: 'The Glass Choir', map: 'deep9', ember: 120, hp: 4.5, dmg: 2.5, exp: 2.4, loot: 1.8, pace: 0.91, color: 0xc8e8ff, primordial: 'choir', title: 'Remembering' },
-    10: { n: 10, numeral: 'X', name: 'The Quiet', map: 'deep10', ember: 155, hp: 6.5, dmg: 3.0, exp: 3.0, loot: 2.0, pace: 0.9, color: 0xb8b0d8, primordial: 'stillness', title: 'Enough' },
+    6: { n: 6, numeral: 'VI', name: 'The Ashen Deep', map: 'deep6', ember: 30, /* (14 Dec) Resonance asked (sim/sigils.js): was 15 Ember */ hp: 1.5, dmg: 1.3, exp: 1.3, loot: 1.2, pace: 0.97, color: 0xff6a2a, primordial: 'cinder', title: 'Ending' },
+    7: { n: 7, numeral: 'VII', name: 'The Drowned Court', map: 'deep7', ember: 70, /* (14 Dec) Resonance asked (sim/sigils.js): was 50 Ember */ hp: 2.2, dmg: 1.6, exp: 1.6, loot: 1.4, pace: 0.95, color: 0x3ac0c0, primordial: 'undertow', title: 'Forgetting' },
+    8: { n: 8, numeral: 'VIII', name: 'The Undergrowth', map: 'deep8', ember: 120, /* (14 Dec) Resonance asked (sim/sigils.js): was 85 Ember */ hp: 3.2, dmg: 2.0, exp: 2.0, loot: 1.6, pace: 0.93, color: 0x9ad06a, primordial: 'rootmother', title: 'Growing' },
+    9: { n: 9, numeral: 'IX', name: 'The Glass Choir', map: 'deep9', ember: 180, /* (14 Dec) Resonance asked (sim/sigils.js): was 120 Ember */ hp: 4.5, dmg: 2.5, exp: 2.4, loot: 1.8, pace: 0.91, color: 0xc8e8ff, primordial: 'choir', title: 'Remembering' },
+    10: { n: 10, numeral: 'X', name: 'The Quiet', map: 'deep10', ember: 250, /* (14 Dec) Resonance asked (sim/sigils.js): was 155 Ember */ hp: 6.5, dmg: 3.0, exp: 3.0, loot: 2.0, pace: 0.9, color: 0xb8b0d8, primordial: 'stillness', title: 'Enough' },
   },
 };
 export const DEPTH_IDS = [6, 7, 8, 9, 10];

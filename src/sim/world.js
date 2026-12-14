@@ -80,6 +80,7 @@ import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
+import { resonance, sigilsStat, animusOf, sigilOfMap, growSigil, cleanSigils, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
 import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
@@ -941,6 +942,8 @@ export class World {
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
+      sig: cleanSigils(save?.sig), // (14 Dec) Sigils (sim/sigils.js)
+      sigDay: save?.sigDay && typeof save.sigDay === 'object' && Number.isFinite(save.sigDay.day) ? { day: save.sigDay.day, kills: Object.assign({}, save.sigDay.kills), done: Object.assign({}, save.sigDay.done) } : null, // ...and today's missions
       links: cleanLinks(save?.links), // (14 Dec) Link Skills: the best level reached as each subclass (what this hero's link gives the others)
       linkOn: cleanSlotted(save?.linkOn), // ...and the links slotted on this hero (null: every one there is, until the player chooses)
       skillPoints: rv.skillPoints,
@@ -1317,7 +1320,7 @@ export class World {
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
     p.headStart = M.headStart;
-    p.animus = Math.max(M.animus, animusByLevel(p.level)); /* (level 200) or from level */ // (0.63) Animus: Mind-Locked is shorter by this much
+    p.animus = animusOf(resonance(p.sig)); // (14 Dec) Resonance in Animus's place: Caelum's ask met, as a share (sim/sigils.js)
     for (const slot of SLOTS) if (p.equipped[slot] && (p.equipped[slot].heirloom || p.equipped[slot].recalled)) relevelItem(p.equipped[slot], p.level); // ...and an Heirloom, and (0.62) a recalled piece
     for (const it of p.bag) if (it && (it.heirloom || it.recalled)) relevelItem(it, p.level);
     for (const slot of SLOTS) {
@@ -1377,9 +1380,10 @@ export class World {
     {
       const st = {};
       const own = {}, worn = {};
+      const sigMain = mainStats(this.cls, p.spec)[0], sigAdd = this.trial ? 0 : sigilsStat(p.sig); // (14 Dec) Sigils: a little main stat
       for (const k of AP_STATS) {
         const pct = 1 + (m[k + 'Pct'] || 0) + (g.allPct || 0) / 100; // (gear rework) flames' All Stats %
-        own[k] = (p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) * pct;
+        own[k] = ((p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) + (k === sigMain ? sigAdd : 0)) * pct; // (14 Dec) + the Sigils' main stat
         worn[k] = ((g[k] || 0) + (g.allStat || 0)) * pct; // (gear rework) set effects' All Stats
         st[k] = own[k] + worn[k];
       }
@@ -1460,6 +1464,7 @@ export class World {
       ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
       borrowed: p.borrowed,
       links: p.links, linkOn: p.linkOn, // (14 Dec) Link Skills
+      sig: p.sig, sigDay: p.sigDay, // (14 Dec) Sigils
       eternals: p.eternals,
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
@@ -8034,7 +8039,11 @@ export class World {
       // (0.57.6) Ember from the story: kept through every rebirth, given once per hero
       p.rebirth.gifts = p.rebirth.gifts || {};
       p.rebirth.gifts[id] = true;
-      p.rebirth.ember = (p.rebirth.ember || 0) + r.ember;
+      // (14 Dec) Ember is gone: the story's gift grows the Sigil of the Ashen Deep instead (found here if need be)
+      p.sig = p.sig || {};
+      if (!p.sig.deep6) p.sig.deep6 = { lv: 1, xp: 0 };
+      growSigil(p.sig.deep6, r.ember);
+      this.recalcStats();
       this.emit('emberGift', { amount: r.ember, ember: this.ember(p), x: p.x, z: p.z });
     }
     p.gold += r.gold;
@@ -8617,12 +8626,9 @@ export class World {
 
   /** This hero's Ember (0.54). */
   ember(p = this.player) {
-    // (level 200) Ember came from rebirths, and rebirth is gone. A hero's Ember follows their level from the Deep (levels
-    // 160 to 180): 15 at 160 (Depth VI), about 50 at 164, 85 at 168, 120 at 172, 155 at 176 (X), each Depth's need met
-    // as its level is reached.
-    // On top: what the Deep itself gives (the Breath Below's gift, Kindling from each Depth), kept in the record.
-    const byLevel = p.level >= EMBER_BY_LEVEL.from ? Math.round(EMBER_BY_LEVEL.base + EMBER_BY_LEVEL.per * (p.level - EMBER_BY_LEVEL.from)) : 0; // (level 200) each Depth's need met as its level is reached (levels200.js)
-    return byLevel + emberOf(p.rebirth);
+    // (14 Dec) Resonance, from the hero's Sigils (sim/sigils.js), in Ember's place: what each Depth asks. (Ember came from
+    // level and rebirths before; the daily missions in each area grow it now.)
+    return resonance(p && p.sig);
   }
 
   /** (0.63) Mastery: the account's Primordials beaten class by class, Animus, the Ember head start. */
@@ -13725,6 +13731,20 @@ export class World {
     }
   }
   /** (level 200) A Boss Hall boss down: each hero who came in for it is paid, and the clear is counted. */
+  /** (14 Dec) A kill in a Sigil's area: today's mission there counts it, and when it is done the Sigil grows. */
+  sigilKill(p = this.player) {
+    const sid = sigilOfMap(this.map.id);
+    if (!sid || !p.sig || !p.sig[sid]) return;
+    const day = Math.floor(Date.now() / 86400000);
+    if (!p.sigDay || p.sigDay.day !== day) p.sigDay = { day, kills: {}, done: {} };
+    if (p.sigDay.done[sid]) return;
+    const n = (p.sigDay.kills[sid] = (p.sigDay.kills[sid] || 0) + 1);
+    if (n < SIGIL_DAILY.kills) return;
+    p.sigDay.done[sid] = 1;
+    const up = growSigil(p.sig[sid], SIGIL_DAILY.gain);
+    this.recalcStats();
+    this.emit('sigilDaily', { id: sid, name: SIGILS[sid].name, gain: SIGIL_DAILY.gain, lv: p.sig[sid].lv, up, res: resonance(p.sig), x: p.x, z: p.z });
+  }
   /** (14 Dec) Cubes into the hero's keeping (`quiet`: the caller tells it). */
   giveCube(id, n = 1, quiet = false) {
     const p = this.player, C = CUBES[id];
@@ -16099,6 +16119,7 @@ export class World {
     if (e.tide && this.tide && p.possess && source !== 'troop') this.statueXp(STATUE.kill(this.tide.level || 1, FOES[e.type]) * (this.tide.level >= this.statueLvl() - 2 ? 1 : STATUE.low)); // (0.92) the Seraph learns from what it fells
     if (this.quietKills && e.tide) return; // (0.86) a raid fought while you were away: no kills of yours
     this.stats.kills++;
+    if (this.mode === 'explore' && source && !e.tide && !this.trial && p && this.map) this.sigilKill(p); // (14 Dec) today's Sigil mission
     if (this.mode === 'explore' && !e.tide && companionOf(p)) {
       // (1.18) a fight it saw you through
       this.bondGain(e.def.boss ? BOND.boss : e.rare ? BOND.rare : e.elite ? BOND.elite : BOND.kill, 'fight');
@@ -16975,7 +16996,7 @@ inTown() {
       return { name: m.name, sub: `Tier ${KEEP.tiers[k.tier].numeral} · ${k.faith.toLocaleString('en-US')} Faith · ${(k.stone || 0).toLocaleString('en-US')} Wishstone${next}` };
     }
     const dn = this.depthNow();
-    if (dn) return { name: m.name, sub: `Depth ${DEEP.depths[dn].numeral} · Ember ${this.ember()} of ${DEEP.depths[dn].ember}` }; // (0.54)
+    if (dn) return { name: m.name, sub: `Depth ${DEEP.depths[dn].numeral} · Resonance ${this.ember()} of ${DEEP.depths[dn].ember}` }; // (0.54); (14 Dec) Resonance
     const tier = this.worldTier();
     if (tier >= 2 && !m.safe) {
       // (1.16.20) on Nightmare, how hard its foes are now, as a boss's crest says it: the rank of their health over
@@ -17091,6 +17112,10 @@ inTown() {
         arrive(this.player, i++);
       }
       this.use(actor);
+    }
+    { // (14 Dec) a Sigil, found the first time its area is walked into (every hero here)
+      const sid = this.mode === 'explore' && !this.trial ? sigilOfMap(id) : null;
+      if (sid) for (const h of this.heroes) { const hp = h.player; if (hp && !(hp.sig || (hp.sig = {}))[sid]) { hp.sig[sid] = { lv: 1, xp: 0 }; if (h === this.cur) this.emit('sigilFound', { id: sid, name: SIGILS[sid].name }); } }
     }
     // Every spawn point is a "camp" of one enemy that comes back after a while. A camp beaten
     // before you left stays beaten until its timer runs out: leaving and coming back does not

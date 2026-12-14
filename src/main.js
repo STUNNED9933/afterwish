@@ -60,6 +60,7 @@ import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
+import { SIGILS, SIGIL_IDS, SIGIL_DAILY, SIGIL_MAX, sigilForce, sigilNext, sigilStat, resonance, caelumNeed, DEPTH_RES } from './sim/sigils.js'; // (14 Dec) Sigils
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
@@ -1561,17 +1562,17 @@ function start(hot = {}) {
     box.className = 'deep';
     box.dataset.region = 'deep'; // (1.12.6) its own Waygate tab
     box.setAttribute('aria-label', 'The Deep');
-    const marks = DEPTH_IDS.map((d) => `<i style="left:${(DEEP.depths[d].ember / top) * 100}%" title="Depth ${DEEP.depths[d].numeral}: Ember ${DEEP.depths[d].ember}"></i>`).join('');
+    const marks = DEPTH_IDS.map((d) => `<i style="left:${(DEEP.depths[d].ember / top) * 100}%" title="Depth ${DEEP.depths[d].numeral}: Resonance ${DEEP.depths[d].ember}"></i>`).join('');
     box.innerHTML = `<p class="deep-eyebrow">Below the Starwell</p>
       <h3 class="deep-name">The Deep</h3>
-      <p class="deep-lede x-simple">Each Depth asks for a certain amount of <b>Ember</b>. Have less and your blows barely land. You gain Ember by being reborn, and you never lose it.</p>
-      <p class="deep-lede x-detail">It does not scale to you. What lives down here answers only to Ember: short of what a Depth asks, your blows barely land; below half of it, every one is 1.</p>
-      <p class="deep-note x-detail">A Primordial counts for you (its quest, and Mastery) only if you have its Depth's Ember yourself, or nobody beside you does. Being carried down does not count.</p>
+      <p class="deep-lede x-simple">Each Depth asks for a certain amount of <b>Resonance</b>. Have less and your blows barely land. Your Sigils give it: one for each Depth, found when you first walk in, grown by its daily mission (defeat ${SIGIL_DAILY.kills} enemies there).</p>
+      <p class="deep-lede x-detail">It does not scale to you. What lives down here answers only to Resonance: short of what a Depth asks, your blows barely land; below half of it, every one is 1.</p>
+      <p class="deep-note x-detail">A Primordial counts for you (its quest) only if you have its Depth's Resonance yourself, or nobody beside you does. Being carried down does not count.</p>
       <div class="deep-ember">
-        <div class="deep-ember-n"><b>${ember}</b><span>Ember</span></div>
+        <div class="deep-ember-n"><b>${ember}</b><span>Resonance</span></div>
         <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (ember / top) * 100)}%"></div>${marks}</div>
       </div>
-      <p class="deep-note x-detail">Ember is what you let go of, and it stays with you through every rebirth: up to +${DEEP.emberMax} each time you are reborn, by everything you give up (what you wear and what is in your bag), and +${DEEP.kindlingMax} from each Depth's Kindling.</p>`;
+      <p class="deep-note x-detail">Each Sigil gives Resonance by its level (30 at level 1, 220 at 20) and a little main stat. See them in the Stats window (L).</p>`;
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
     // (1.9.25) a Depth is its domain now (Descend), not a world tier for every map: nothing to choose up here
@@ -1679,20 +1680,20 @@ function start(hot = {}) {
     if (!world.questState('lives') && !world.caelumAll(p)) return;
     const taken = !!world.questState(CAELUM.quest) || world.caelumAll(p);
     const animus = p.animus || 0;
-    const pct = (v) => `${Math.round(v * 100)}%`;
+    const res = resonance(p.sig), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
     const box = document.createElement('section');
     box.className = 'deep caelum';
     box.dataset.region = 'caelum'; // (1.12.6) its own Waygate tab
     box.setAttribute('aria-label', 'Caelum');
-    const marks = CAELUM.ids.map((id) => `<i style="left:${(CAELUM.maps[id].animus / MASTERY.animusMax) * 100}%" title="${CAELUM.maps[id].name}: Animus ${pct(CAELUM.maps[id].animus)}"></i>`).join('');
+    const marks = CAELUM.ids.map((id) => `<i style="left:${(caelumNeed(CAELUM.maps[id].animus) / topRes) * 100}%" title="${CAELUM.maps[id].name}: Resonance ${caelumNeed(CAELUM.maps[id].animus)}"></i>`).join('');
     const compact = travelStone != null && inCaelum; // (1.9.23) at a waystone up here: just the floors
     box.innerHTML = compact ? `<p class="travel-sub">Caelum</p>` : `<p class="deep-eyebrow">Above the Starwell</p>
       <h3 class="deep-name">Caelum</h3>
-      <p class="deep-lede x-simple">Where the Granted live. Each map asks for <b>Animus</b>, which only Mastery gives. Without enough, their amber attacks take most of your health, so parry them perfectly.</p>
-      <p class="deep-lede x-detail">Where the Granted live. They do not care how strong you are; they ask for Animus, which only Mastery gives. Short of what a map asks, their Dominions (the amber warnings) take most of your health and lock your mind, the ground flickers, and only a near-perfect parry turns them. Nearly impossible. Never quite.</p>
+      <p class="deep-lede x-simple">Where the Granted live. Each map asks for <b>Resonance</b>, from your Sigils (the Sigil of Caelum grows by its daily mission up here). Without enough, their amber attacks take most of your health, so parry them perfectly.</p>
+      <p class="deep-lede x-detail">Where the Granted live. They do not care how strong you are; they ask for Resonance, from your Sigils. Short of what a map asks, their Dominions (the amber warnings) take most of your health and lock your mind, the ground flickers, and only a near-perfect parry turns them. Nearly impossible. Never quite.</p>
       <div class="deep-ember">
-        <div class="deep-ember-n"><b>${pct(animus)}</b><span>Animus</span></div>
-        <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (animus / MASTERY.animusMax) * 100)}%"></div>${marks}</div>
+        <div class="deep-ember-n"><b>${res}</b><span>Resonance</span></div>
+        <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (res / topRes) * 100)}%"></div>${marks}</div>
       </div>
       ${needList(CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p), GATES.caelum, p)}<p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
     const stair = document.createElement('div');
@@ -1706,18 +1707,18 @@ function start(hot = {}) {
       const row = document.createElement('div');
       row.className = 'deep-step' + (world.map.id === id ? ' on' : '') + (open ? '' : ' sealed') + (open && short ? ' futile' : '');
       row.style.setProperty('--step', i);
-      const state = lackC ? `Not yet · ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
+      const state = lackC ? `Not yet · ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Resonance: nearly impossible` : 'You are ready';
       const info = document.createElement('div');
       info.className = 'deep-pick';
       info.dataset.map = id; // (1.71.1) its badge
-      info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Animus ${pct(C.animus)} · ${C.points} Mastery</small><em>${state}</em></span>`;
+      info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Resonance ${caelumNeed(C.animus)}</small><em>${state}</em></span>`;
       row.appendChild(info);
       const go = document.createElement('button');
       go.type = 'button';
       go.className = 'deep-go';
       const hereN = inCaelum ? CAELUM.maps[world.map.id].n : 0; // (1.9.23) down a floor is a descent
       go.textContent = world.map.id === id ? 'You are here' : C.n < hereN ? 'Descend' : 'Ascend';
-      go.title = open ? `Travel to ${C.name}${short ? `. You have ${pct(animus)} of the ${pct(C.animus)} Animus it asks: you may go, but it will not be fair.` : ''}` : '';
+      go.title = open ? `Travel to ${C.name}${short ? `. You have ${res} of the ${caelumNeed(C.animus)} Resonance it asks: you may go, but it will not be fair.` : ''}` : '';
       go.disabled = !open || world.map.id === id;
       go.addEventListener('click', () => {
         setMode('play');
@@ -4817,6 +4818,21 @@ function start(hot = {}) {
         <button type="button" class="st-reset ghost tiny" ${(p.gold || 0) < cost ? 'disabled' : ''}>Reset AP · ${cost.toLocaleString()} gold</button>
       </div>
     </div>`;
+    // (14 Dec) Sigils: one for each Depth and one for Caelum, found by walking in, grown by each area's daily mission
+    const sig = p.sig || {}, owned = SIGIL_IDS.filter((id) => sig[id]);
+    if (owned.length) {
+      const day = Math.floor(Date.now() / 86400000), today = p.sigDay && p.sigDay.day === day ? p.sigDay : { kills: {}, done: {} };
+      const rows = owned.map((id) => {
+        const S = sig[id], nx = sigilNext(S.lv), done = !!today.done[id], k = today.kills[id] || 0;
+        return `<div class="sg-row"><span class="sg-name">${esc(SIGILS[id].short)}<small>${esc(SIGILS[id].name)}</small></span><span class="sg-lv">Lv. ${S.lv}<small>/${SIGIL_MAX}</small></span><span class="sg-bar" title="${S.lv >= SIGIL_MAX ? 'At its top' : `${S.xp} of ${nx} to level ${S.lv + 1}`}"><i style="width:${S.lv >= SIGIL_MAX ? 100 : Math.min(100, (S.xp / nx) * 100)}%"></i></span><span class="sg-day${done ? ' done' : ''}">${done ? 'Done today' : `Today ${k}/${SIGIL_DAILY.kills}`}</span><span class="sg-res">${sigilForce(S.lv)}</span></div>`;
+      }).join('');
+      const box = document.createElement('div');
+      box.className = 'st-win sg-win';
+      box.innerHTML = `<div class="st-top"><h3>Sigils</h3><span class="st-ap">Resonance <b>${resonance(sig)}</b></span></div>
+        <p class="st-help">Each Depth asks for Resonance, and Caelum too. Defeat ${SIGIL_DAILY.kills} enemies in a Sigil's area each day and it grows (+${SIGIL_DAILY.gain}); each level adds 10 Resonance and 1 ${AP_NAMES[main]}.</p>
+        <div class="sg-rows">${rows}</div>`;
+      panel.appendChild(box);
+    }
     for (const b of panel.querySelectorAll('[data-ap]')) b.addEventListener('click', () => { applyNow({ type: 'apSpend', stat: b.dataset.ap, n: Number(b.dataset.n) }); renderTalents(); });
     panel.querySelector('.st-auto').addEventListener('click', () => { applyNow({ type: 'apAuto' }); renderTalents(); });
     const hy = panel.querySelector('.st-hyper');
@@ -9669,39 +9685,39 @@ function start(hot = {}) {
         hud.rare(ev.name, 'A keepsake: its own slot, always your level, and it stays with you through rebirth', 'earned');
         break;
       case 'depthSet':
-        if (ev.depth) hud.banner(`Depth ${ev.numeral} · ${ev.name}`, ev.ember < ev.need ? `Ember ${ev.ember} of ${ev.need}. You are not ready. Go anyway, if you must.` : `Ember ${ev.ember} of ${ev.need}. Every map out in the world is the Deep now.`);
+        if (ev.depth) hud.banner(`Depth ${ev.numeral} · ${ev.name}`, ev.ember < ev.need ? `Resonance ${ev.ember} of ${ev.need}. You are not ready. Go anyway, if you must.` : `Resonance ${ev.ember} of ${ev.need}. Every map out in the world is the Deep now.`);
         else hud.feedText('Back to the world above.');
         break;
       case 'depthOpened':
-        hud.banner(`Depth ${ev.numeral} is open`, `${ev.name}: Ember ${ev.need} needed (you have ${ev.ember}). Choose it at the Waygate.`);
+        hud.banner(`Depth ${ev.numeral} is open`, `${ev.name}: Resonance ${ev.need} needed (you have ${ev.ember}). Choose it at the Waygate.`);
         sfx.levelUp();
         break;
       case 'depthLocked':
         hud.feedText(`${ev.name} is not open to you yet (its level, and the story first).`);
         break;
       case 'kindling':
-        hud.float(renderer, ev.x, 3, ev.z, `Kindling ${ev.n}/${ev.max} · Ember ${ev.ember}`, 'word perfect');
+        hud.float(renderer, ev.x, 3, ev.z, `Kindling ${ev.n}/${ev.max}`, 'word perfect');
         sfx.pickup(5);
         break;
       case 'emberGift':
         sfx.levelUp();
-        hud.banner(`+${ev.amount} Ember`, `What you have let go of protects you in the Deep. Your Ember is ${ev.ember}, and it stays with you through every rebirth.`);
+        hud.feedText(`Your Resonance is ${ev.ember}.`); // (14 Dec) Ember is gone: Sigils give Resonance
         break;
       case 'emberShort':
-        if (!ev.self || ev.self === world.player) hud.banner('It does not count', `Someone here met the Ember ${ev.need} that ${ev.name} asks (you have ${ev.have}). Being carried down is not the same: beat it on your own terms to count it.`);
+        if (!ev.self || ev.self === world.player) hud.banner('It does not count', `Someone here met the Resonance ${ev.need} that ${ev.name} asks (you have ${ev.have}). Being carried down is not the same: beat it on your own terms to count it.`);
         break;
       case 'carryWarn': // (0.63) told early, before the fight, so nobody wastes a night on it
-        if (ev.id == null || ev.id === world.player.id) hud.banner(`Depth ${ev.depth} will not count for you`, `You have Ember ${ev.have} of the ${ev.need} it asks, and ${ev.by} has it. Beaten beside them, its Primordial gives you no quest and no Mastery. Come down on your own, or with others short of it too.`);
+        if (ev.id == null || ev.id === world.player.id) hud.banner(`Depth ${ev.depth} will not count for you`, `You have Resonance ${ev.have} of the ${ev.need} it asks, and ${ev.by} has it. Beaten beside them, its Primordial gives you no quest. Come down on your own, or with others short of it too.`);
         break;
       case 'emberDefied': // (0.62) under-Embered, and it still counts
-        if (!ev.self || ev.self === world.player) hud.banner('Beaten under-Embered', `${ev.name} counts: Ember ${ev.have} of the ${ev.need} it asks. The Deep will remember that.`);
+        if (!ev.self || ev.self === world.player) hud.banner('Beaten short of its Resonance', `${ev.name} counts: Resonance ${ev.have} of the ${ev.need} it asks. The Deep will remember that.`);
         break;
       // Mind-Locked and Dominion (0.64, the Granted)
       case 'mindLock':
         mindLockShow(ev.time, ev.short);
         sfx.slam();
         hud.screenFlash(ev.short ? 0.45 : 0.18);
-        hintOnce('mindlock', 'Mind-Locked: you cannot move or act. Watch the ring: when it cracks, press parry to break free. Press too soon and it holds longer. Animus (from Mastery) shortens every lock.', 9);
+        hintOnce('mindlock', 'Mind-Locked: you cannot move or act. Watch the ring: when it cracks, press parry to break free. Press too soon and it holds longer. Resonance (from your Sigils) shortens every lock.', 9);
         break;
       case 'lockCrack':
         mindLockCrack();
@@ -9720,11 +9736,11 @@ function start(hot = {}) {
       case 'dominion':
         hud.float(renderer, ev.x, 3.4, ev.z, ev.short ? 'Dominion' : 'Dominion', ev.short ? 'word crit' : 'word');
         if (ev.short) hud.screenFlash(0.6);
-        hintOnce('dominion', 'Amber warnings are Dominions. With the Animus a map asks, a perfect parry turns them. Short of it, only a near-frame-perfect one does, and a Dominion that lands takes nearly all your health.', 9);
+        hintOnce('dominion', 'Amber warnings are Dominions. With the Resonance a map asks, a perfect parry turns them. Short of it, only a near-frame-perfect one does, and a Dominion that lands takes nearly all your health.', 9);
         break;
       case 'willFirst': {
         const pc = (v) => `${Math.round(v * 100)}%`;
-        hud.banner('The Will of the Granted', `You have ${pc(ev.have)} Animus; here they ask ${pc(ev.need)}. Every few seconds an amber ring finds you and strikes ${ev.strikes} times: perfectly parry each one (the moment it flashes white). While it is on you, nothing else can hurt you much. Those with the Animus are never asked.`);
+        hud.banner('The Will of the Granted', `You have ${resonance(world.player.sig)} Resonance; here they ask ${caelumNeed(ev.need)}. Every few seconds an amber ring finds you and strikes ${ev.strikes} times: perfectly parry each one (the moment it flashes white). While it is on you, nothing else can hurt you much. Those with the Resonance are never asked.`);
         break;
       }
       case 'willAgain':
@@ -9740,7 +9756,7 @@ function start(hot = {}) {
         break;
       case 'animusShort': {
         const pc = (v) => `${Math.round(v * 100)}%`;
-        hud.banner(`${ev.name} asks for ${pc(ev.need)} Animus`, `You have ${pc(ev.have)}. You may stay, but it will not be fair: its warnings flicker, its Dominions take nearly all your health and lock your mind, and only a near-frame-perfect parry turns them. Mastery raises Animus.`);
+        hud.banner(`${ev.name} asks for ${caelumNeed(ev.need)} Resonance`, `You have ${resonance(world.player.sig)}. You may stay, but it will not be fair: its warnings flicker, its Dominions take nearly all your health and lock your mind, and only a near-frame-perfect parry turns them. The Sigil of Caelum's daily mission raises Resonance.`);
         break;
       }
       case 'sealed':
@@ -10628,6 +10644,12 @@ function start(hot = {}) {
         break;
       case 'cubeCrafted':
         if (!ev.ally) { sfx.upgrade(); hud.feedText(`Made a ${ev.name}.`); refreshMenus(); }
+        break;
+      case 'sigilFound': // (14 Dec) Sigils
+        if (!ev.ally) { sfx.levelUp(); hud.banner(ev.name, `Found. Each day, defeat ${SIGIL_DAILY.kills} enemies here and it grows: more Resonance, a little main stat. See it in Stats (L).`); }
+        break;
+      case 'sigilDaily':
+        if (!ev.ally) { sfx.upgrade(); hud.banner(`${ev.name}${ev.up ? `: level ${ev.lv}` : ''}`, `Today's mission done: +${ev.gain} growth. Resonance ${ev.res}.`); }
         break;
       case 'linkFull': // (14 Dec) Link Skills
         if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');

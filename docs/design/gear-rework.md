@@ -225,3 +225,29 @@ Each stage ends with every test passing, then a commit.
    - story bots and climb bots through every tier
    - a look at every screen
    - then Ko Ko's playtest.
+
+## Status (working notes, kept up to date)
+
+The work is on the branch `gear-rework` (off `level200`). It is merged back once every test passes again.
+
+**Stage 1, the gear model**
+- Done:
+  - sim/gear.js (tiers, sets, flames, rarity from flames, set effects, `convertOld`, the starter tier), with test/gear.test.mjs.
+  - items.js:
+    - `rollItem` makes new pieces. `LEGACY_ROLL.on` brings back the old rolls, for converters and calibration only.
+    - `itemStats` and `sumGearStats(equipped, cls)` include set effects.
+    - New stat keys: allStat, allPct, boss, dmg, ied, hpPct.
+  - world.js:
+    - old gear is converted on load;
+    - new keys feed the stats, with gear's boss, damage and IED;
+    - every piece needs its level to wear it.
+- Calibration (/tmp/work/gearcal.mjs: old vs new CP of the expected hero, four classes). The road from 10 to 100 matches within about 5% with `TIER_POWER` in gear.js.
+- Past 100 the new gear makes its own curve: about 14× from 100 to 200, against the old 93×. Plan: adopt it as the new `heroCp` (levels200.js) once haste, cooldowns, Potentials and Eternal growth are in, then refit bosses (fitall.sh) and area tunes (farm bench).
+- To do in stage 1:
+  - ability haste out and cooldown-reset chance in (stage 2 is the cooldowns);
+  - crit sources (the Rogue's own, sets, Potentials, Hyper);
+  - Potentials stats only, tier 160+;
+  - Eternal: feeding, the base growth, no passives;
+  - flame reroll commands (Recasting Sand, Starfire) in place of the old line reroll, enchant and reforge;
+  - remove the dead Immortal-effect and set-effect code and their tests;
+  - sim.test has 77 failing checks to go through, most of them for removed features.

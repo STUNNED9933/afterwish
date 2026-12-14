@@ -948,7 +948,7 @@ export class World {
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
-      keepsake: save?.keepsake ? migrateItem(save.keepsake) : null, // (0.53) the keepsake slot: Edric's Colours, kept through rebirth, at your level
+      keepsake: save?.keepsake ? migrateItem(save.keepsake, this.cls) : null, // (0.53) the keepsake slot: Edric's Colours, kept through rebirth, at your level
       bountyN: save?.bountyN ?? 0,
       unwishedT: 0, // The Unwished Crown: > 0 after avoiding a Doom
       sporeT: 0, // Sporeheart: time to the next heal
@@ -970,11 +970,11 @@ export class World {
       undyingUsed: false,
     };
     if (save) {
-      for (const slot of SLOTS) p.equipped[slot] = migrateItem(save.equipped?.[slot] || null);
+      for (const slot of SLOTS) p.equipped[slot] = migrateItem(save.equipped?.[slot] || null, this.cls); // (gear rework) old pieces made into the new model
       // (1.105.2) a weapon taken off is saved as an empty slot and stays empty; a save that never said (no gear in it, or
       // from before) has the training weapon, as a new hero does
       if (!(save.equipped && typeof save.equipped === 'object' && 'weapon' in save.equipped)) p.equipped.weapon = starterWeapon(this.cls);
-      p.bag = (save.bag || []).slice(0, this.bagSize(p)).map(migrateItem); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
+      p.bag = (save.bag || []).slice(0, this.bagSize(p)).map((it) => migrateItem(it, this.cls)); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
       for (const slot of SLOTS) {
         // (0.75) Eternal pieces from before 0.75 made over with every stat, at ten times a made Immortal
         remakeEternal(p.equipped[slot], this.cls);
@@ -1226,12 +1226,15 @@ export class World {
       if (p.eternals && p.eternals[slot]) relevelItem(p.eternals[slot], p.level);
     }
     const gearNow = p.keepsake ? Object.assign({}, p.equipped, { keepsake: p.keepsake }) : p.equipped;
-    const g = sumGearStats(gearNow);
+    const g = sumGearStats(gearNow, this.cls); // (gear rework) with set effects, a ring's Attack the wearer's
+    // (gear rework) flames' and set effects' Damage %, Boss Damage % and Ignore Defence: MapleStory's, with Hyper Stats'
+    m.hyperDmg = (m.hyperDmg || 0) + (g.dmg || 0) / 100; m.bossDmg = (m.bossDmg || 0) + (g.boss || 0) / 100;
+    if (g.ied > 0) m.ied = 1 - (1 - (m.ied || 0)) * (1 - Math.min(90, g.ied) / 100);
     if (SLOTS.some((s) => gearNow[s] && gearNow[s].eternal)) {
       // (0.75) the speeds from Eternal gear stop at ETERNAL_GEAR_CAP (never below what the rest gives alone)
       const rest = {};
       for (const k in gearNow) if (!(gearNow[k] && gearNow[k].eternal)) rest[k] = gearNow[k];
-      const g0 = sumGearStats(rest);
+      const g0 = sumGearStats(rest, this.cls);
       for (const k in CONFIG.ETERNAL_GEAR_CAP) g[k] = Math.min(g[k], Math.max(CONFIG.ETERNAL_GEAR_CAP[k], g0[k]));
     }
     // (1.48, 1.49) the glow and the title worn each give a little (sim/shop.js LOOK_STATS). Not in a Weekly Echo, where
@@ -1254,7 +1257,7 @@ export class World {
     const slip = p.slipT > 0;
     const c = CLASSES[this.cls].stats; // class multipliers on the base numbers
     p.stats = {
-      maxHp: Math.round(((220 + 30 * L) * c.hp + g.hp) * (1 + m.hpPct)),
+      maxHp: Math.round(((220 + 30 * L) * c.hp + g.hp) * (1 + m.hpPct + (g.hpPct || 0) / 100)), // (gear rework) a set's Health %
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
@@ -1269,7 +1272,7 @@ export class World {
     // (level 200) MapleStory's stats: AP and gear's stat lines; the hero's power moves with the stat value (sim/apstats.js)
     {
       const st = {};
-      for (const k of AP_STATS) st[k] = ((p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) + (g[k] || 0)) * (1 + (m[k + 'Pct'] || 0));
+      for (const k of AP_STATS) st[k] = ((p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) + (g[k] || 0) + (g.allStat || 0)) * (1 + (m[k + 'Pct'] || 0) + (g.allPct || 0) / 100); // (gear rework) set effects' All Stats, flames' All Stats %
       Object.assign(p.stats, st);
       p.stats.statFactor = statFactor(st, p.level, this.cls, p.spec);
       p.stats.ad = Math.max(1, Math.round(p.stats.ad * p.stats.statFactor));
@@ -13408,6 +13411,10 @@ export class World {
     if (!item) return;
     if (item.cls && item.cls !== this.cls) {
       this.emit('cantEquip', { item }); // another class's weapon
+      return;
+    }
+    if (item.rv === 5 && (item.tier || 0) > p.level) {
+      this.emit('cantEquip', { item, level: item.tier }); // (gear rework) every piece has a level to wear it
       return;
     }
     this.tradeItemGone(item.id);

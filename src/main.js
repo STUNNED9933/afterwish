@@ -11008,7 +11008,9 @@ function start(hot = {}) {
         break;
       case 'cantEquip':
         sfx.denied();
-        hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can use a ${WEAPONS[ev.item.cls].type.toLowerCase()}`);
+        if (ev.level) hud.feedText(`${ev.item.name} needs level ${ev.level}`); // (gear rework)
+        else if (ev.item.slot !== 'weapon') hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can wear ${ev.item.name}`);
+        else hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can use a ${WEAPONS[ev.item.cls].type.toLowerCase()}`);
         break;
       case 'cantAfford':
         sfx.denied();

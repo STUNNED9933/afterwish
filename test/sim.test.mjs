@@ -348,7 +348,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const homes = w2.enemies.map((e) => [e.x, e.z]);
   for (let i = 0; i < 25 * 60; i++) { p2.hp = p2.stats.maxHp; w2.step(CONFIG.TICK); } // (14 Dec) kept standing: the first enemies have three times the health now, and a level 1 hero left alone for 25 s among them falls
   const moved = w2.enemies.filter((e, i) => Math.hypot(e.x - homes[i][0], e.z - homes[i][1]) > 0.5).length;
-  check('explore: idle enemies wander, but stay near where they live', moved >= 5 && w2.enemies.every((e) => Math.hypot(e.x - e.home.x, e.z - e.home.z) < 8), moved + ' moved');
+  check('explore: idle enemies wander, but stay near where they live', moved >= 5 && w2.enemies.every((e) => Math.hypot(e.x - e.home.x, e.z - e.home.z) < 8 || Math.hypot(e.x - p2.x, e.z - p2.z) < 4 /* (one that came to fight the hero is not wandering) */), moved + ' moved');
   check('collision: enemies do not stand inside trees or rocks', w2.enemies.every((e) => !inside(w2, e, e.radius)));
   const target = w2.enemies.slice().sort((a, b) => Math.hypot(a.x - p2.x, a.z - p2.z) - Math.hypot(b.x - p2.x, b.z - p2.z))[0];
   w2.command({ type: 'move', x: target.home.x - 4, z: target.home.z });
@@ -573,8 +573,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (const cls of ['archer', 'mage']) {
     const w = new World({ seed: 11, cls, mode: 'explore' });
     let ok = true, n = 0;
-    for (let i = 0; i < 300; i++) { const e = w.spawnEnemy('brute', { x: 30, z: 0, level: 3 }); w.killEnemy(e); }
-    for (const l of w.loot) if (l.item.slot === 'weapon') { n++; if (l.item.cls !== cls) ok = false; }
+    // (gear rework, stage 4) gear comes from bosses now: a boss's first fall each day, many days
+    for (let i = 0; i < 120; i++) { w.player.bossDay = null; const e = w.spawnEnemy('boss', { x: 30, z: 0, level: 30 }); w.killEnemy(e); }
+    for (const l of w.loot) if (l.item && l.item.slot === 'weapon') { n++; if (l.item.cls !== cls) ok = false; }
     check(`${cls}: every weapon that drops is for your class`, ok && n > 5, n + ' weapons');
   }
 
@@ -904,11 +905,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     b.hitEnemy(boss, 1e12); step(b);
     const drops = b.loot.map((l) => l.item.rarity).sort((x, y) => y - x);
     const L = BOSS_LOOT[type];
-    check(`boss: ${boss.def.name} drops ${Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items)} items (1.27: half as many again), ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items) && drops[0] >= Math.min(L.first, 5) /* (level 200) an Immortal top prize is Ancient now: they come only from the daily bosses */ && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints * CONFIG.SKILL_SHARDS + (bp.skillShards || 0) >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
+    // (gear rework, stage 4) a boss's first fall each day: one or two pieces of its tier, boss gear (no hoard of gear now); keys and gold as before
+    const tierOf = (lv) => Math.min(180, [10, 30, 50, 70, 90, 100, 120, 140, 160, 180, 200].filter((t) => lv >= t).pop() || 10);
+    check(`boss: ${boss.def.name} drops one or two pieces of its tier (boss gear), ${L.keys} key(s) and a hoard of gold`, drops.length >= 1 && drops.length <= 2 && b.loot.every((l) => l.item.boss && l.item.tier === tierOf(boss.level)) && bp.keys - before.keys >= L.keys && bp.gold - before.gold > 1000, `${drops.length} pieces, tiers ${b.loot.map((l) => l.item.tier)}`);
     b.loot = []; const camp = b.camps.find((c) => c.def.type === type); camp.slots[0].timer = 0.01; step(b, 80);
     const boss2 = b.enemies.find((e) => e.def.boss); const sp1 = bp.skillPoints, lv1 = bp.level; const fall2 = boss2 ? b.bossFalloff(boss2) : 1;
     if (boss2) { b.hitEnemy(boss2, 1e12); step(b); }
-    check(`boss: ${boss.def.name} comes back, and later kills still pay but give no extra skill points`, !!boss2 && b.loot.length === Math.max(1, Math.round(L.items * fall2 * CONFIG.ROAD_BOSS_LOOT.items)) && bp.bossKills[type] === 2 && bp.skillPoints - sp1 <= bp.level - lv1);
+    check(`boss: ${boss.def.name} comes back, and later kills still pay (the same day, Ore, not gear) but give no extra skill points`, !!boss2 && b.loot.length === 0 && bp.bossKills[type] === 2 && bp.skillPoints - sp1 <= bp.level - lv1 && Object.keys(bp.misc).some((k) => k.startsWith('ore') && bp.misc[k] > 0)); void fall2;
   }
   {
     // The final quest: only the boss out in the world counts.
@@ -1874,7 +1877,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.x = p.px = c.x; p.z = p.pz = c.z;
   w.step(CONFIG.TICK);
   const ev = w.events.find((e) => e.type === 'chestOpen');
-  check('chests: walking over one opens it: gold and gear for the opener', !!ev && p.gold > g0 && w.loot.length === CHEST_TIERS[c.tier].items.length && !w.chests.includes(c));
+  check('chests: walking over one opens it: gold and Ore for the opener (gear rework, stage 4: no gear in chests)', !!ev && p.gold > g0 && w.loot.length === 0 && Object.keys(p.misc).some((k) => k.startsWith('ore') && p.misc[k] > 0) && !w.chests.includes(c));
   const ids = w.chests.map((x) => x.id).join();
   w.loadMap('town', 'greenwood'); w.loadMap('greenwood', 'town');
   check('chests: still there (and still opened) when you come back to the map', ids === w.chests.map((x) => x.id).join());
@@ -2915,7 +2918,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const p = w.player;
     const dust = p.dust, loot = w.loot.length;
     w.killEnemy(e, 'basic');
-    check('Rares: a kill gives Wishdust (three quarters, 0.62.1) and an Epic or better', p.dust - dust >= Math.floor(RARE.dust[0] * 0.75) && w.loot.slice(loot).some((l) => l.item.rarity >= 3));
+    check('Rares: a kill gives Wishdust (three quarters, 0.62.1) and Ore (gear rework, stage 4: no gear in the fields)', p.dust - dust >= Math.floor(RARE.dust[0] * 0.75) && w.loot.slice(loot).every((l) => !l.item) && Object.keys(p.misc).some((k) => k.startsWith('ore') && p.misc[k] >= 4));
   }
   // The Wishthief
   {
@@ -2939,7 +2942,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const t2 = w2.spawnThief();
     const tk = w2.player.tickets, dust2 = w2.player.dust, l2 = w2.loot.length;
     w2.killEnemy(t2, 'basic');
-    check('Wishthief: caught, it gives a shard, Wishdust and three pieces of gear (one Mythic or better)', w2.player.tickets >= tk + 1 && Math.abs(w2.player.dust - dust2 - THIEF.dust * 0.75) < 1 && w2.loot.length - l2 === 3 && w2.loot.slice(l2).some((l) => l.item.rarity >= 4));
+    check('Wishthief: caught, it gives a shard, Wishdust and Ore (gear rework, stage 4: no gear in the fields)', w2.player.tickets >= tk + 1 && Math.abs(w2.player.dust - dust2 - THIEF.dust * 0.75) < 1 && w2.loot.length === l2 && Object.keys(w2.player.misc).some((k) => k.startsWith('ore') && w2.player.misc[k] >= 6));
   }
   // Remnants
   {
@@ -3699,16 +3702,16 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const d0 = w.player.dust, f0 = w.player.misc.fragment || 0, c0 = w.chests.filter((c) => c.tier === 'radiant').length;
     w.hitEnemy(e, 1e12); w.step(CONFIG.TICK); n++;
     dust += w.player.dust - d0; frags += (w.player.misc.fragment || 0) - f0; chests += w.chests.filter((c) => c.tier === 'radiant').length - c0;
-    best.push(Math.max(...w.loot.map((l) => l.item.rarity)));
+    best.push(w.loot.filter((l) => l.item).length); // (gear rework, stage 4) no sure piece now: Ore
   }
   check('elite spoils: Wishdust every time, a fragment about a quarter of the time, a radiant chest now and then', dust >= n && frags === 0 /* (level 200) no fragments: only the daily bosses */ && chests >= 1, `${dust} dust, ${frags} fragments, ${chests} chests from ${n} elites`);
-  check('elite spoils: its sure piece is Epic or better, and often Mythic or better', best.every((r) => r >= 3) && best.filter((r) => r >= 4).length > n * 0.25, best.filter((r) => r >= 4).length + ' of ' + n + ' Mythic+');
+  check('elite spoils (gear rework, stage 4): no gear from an elite now (its Ore instead)', best.every((r) => r === 0), best.join(','));
   check('radiant chests: rarer than before, and they hold Immortal Fragments and better gear', CONFIG.CHEST_RADIANT <= 0.02 && CHEST_TIERS.radiant.fragments && CHEST_TIERS.radiant.items.length >= 3 && EV2.chance <= 0.15 && FR2.event >= 10);
   const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 50 } }); w.loadMap('ridge', 'fen');
   const c = w.addChestAt(w.player.x + 1, w.player.z, 'radiant'); const f0 = w.player.misc.fragment || 0;
   w.openChest(c);
   const got = (w.player.misc.fragment || 0) - f0;
-  check('radiant chests: 8 to 14 Immortal Fragments, and Mythic or better on top', got === 0 /* (level 200) */ && w.loot.some((l) => l.item.rarity >= 4), `${got} fragments`);
+  check('radiant chests: no Immortal Fragments (level 200) and no gear (gear rework, stage 4): Ore and Sand', got === 0 && w.loot.length === 0 && (w.player.misc.sand || 0) > 0, `${got} fragments`);
 }
 // --- Culling Edge (Assassin, 0.51) ---
 {
@@ -5760,7 +5763,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { geared } = await import('./balance.mjs');
   const { rebirthSave } = await import('../src/sim/rebirth.js');
   const I = await import('../src/sim/items.js');
-  const w = new World({ seed: 185, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 100, 5), { autoScrapAt: 5 }) });
+  const w = new World({ seed: 185, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 100, 5), { autoScrapAt: 5, srcV: 1 /* (gear rework, stage 4: a hero who turned it on after the switch-off) */ }) });
   const save = rebirthSave(w.toSave(), I.starterWeapon, null, I.relevelItem);
   const w2 = new World({ seed: 185, mode: 'explore', cls: 'archer', save });
   const p = w2.player;

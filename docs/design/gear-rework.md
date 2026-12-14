@@ -298,3 +298,23 @@ The work is on the branch `gear-rework` (off `level200`). It is merged back once
   the Vesper check uses her real Defence and a Berserker; mend counts MEND_MORE.
 - Still to do in stage 2: a rotation pass, class by class, now that skills come back sooner (Ko Ko: "feel free to rework
   skills that may not feel as good for full rotations").
+
+**Stage 4, where gear comes from (14 December, evening; branch skills-rework): done in the sim** (sim/gearsources.js,
+test/gearsources.test.mjs).
+- Fields: no gear. Each enemy drops its area's Ore (`ore10` to `ore180`), about twice as often as gear fell; elites 2
+  more, Storied 4, the Wishthief 6. Sand as before (items.js SAND). Wishstruck only from bosses.
+- Bosses out in the world: one or two pieces of their tier (boss gear) on the first fall each day to that hero, Ore
+  after; each opens its tier's crafting (`tiersOpen`; a hero from before gets the tiers of the bosses it had beaten).
+  The Deep's and Caelum's bosses also give a Boss Coin on that first fall.
+- Quests done once give a piece as before; repeatable ones give 5 Ore instead.
+- Crafting (`craftGear`): a piece of an opened tier, of the slot chosen, for 12 Ore and 150 gold a tier level (flames
+  as quest gear's).
+- The Boss Coin shop (`buyGear`): Emberdeep (160) for 30 coins, Heavenwrought (180) for 60. Coins from the Boss Hall
+  (daily 2, weekly 8, Hard 2.5 times) and the Deep's and Caelum's bosses. The 200 set stays the Eternal forge.
+- Chests: gold, potions, Ore and Sand; no gear, no Immortal Fragments.
+- Scrapping a piece gives its tier's Ore (boss gear twice).
+- The account's storage (`stashPut`, `stashTake`, in a town, 40 pieces), kept with the account like the Wish Token shop
+  (in the browser, and on the server's account store).
+- Auto-scrap is switched off once for every hero (Ko Ko: "nothing scraps itself away"); it can still be turned on.
+- Still to do with stage 8 (the UI): the Anvil's Craft tab, the Boss Coin shop in the Boss Hall window, the storage in
+  the bag, Ore in the materials list; Immortal Fragments crafted at an NPC rather than in the gear screen.

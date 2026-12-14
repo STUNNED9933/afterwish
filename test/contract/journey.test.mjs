@@ -74,16 +74,17 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
 // never from what the hero has outgrown; and the anvil's luck never goes past the top.
 {
   const { WISHSTRUCK } = await import('../../src/sim/surprises.js');
-  const kill = (w, level) => { const p = w.player; const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level }); w.hitEnemy(e, e.hp * 10, {}); const ev = w.events.slice(); w.events.length = 0; return ev; };
+  // (gear rework, stage 4) fields are for EXP only: the long shot falls from bosses now (a boss's own drop first, then its luck)
+  const kill = (w, level, type = 'boss') => { const p = w.player; const e = w.spawnEnemy(type, { x: p.x + 2, z: p.z, level }); w.hitEnemy(e, e.hp * 10, {}); const ev = w.events.slice(); w.events.length = 0; return ev; };
   const w = new World({ seed: 9, mode: 'explore', cls: 'archer' });
   const p = w.player; p.level = 12; w.recalcStats(); w.loadMap('fen', 'greenwood'); w.events.length = 0;
   p.struckDry = WISHSTRUCK.pity - 1;
   const ev = kill(w, 12), st = ev.find((x) => x.type === 'wishstruck'), drop = w.loot.find((l) => l.item && l.item.struck);
-  ok(!!st && !!drop && drop.item.rarity === 5 && drop.item.tier === 10 /* (gear rework) the tier of level 12 */ && p.struck === 1 && p.struckDry === 0, `Wishstruck: at its turn an Ancient of the hero's level falls (${st ? st.name : 'nothing'}, rarity ${drop && drop.item.rarity})`);
+  ok(!!st && !!drop && drop.item.rarity === 5 && drop.item.tier === 10 /* (gear rework) the tier of level 12 */ && p.struck === 1 && p.struckDry === 0, `Wishstruck: at its turn an Ancient of the hero's level falls from a boss (${st ? st.name : 'nothing'}, rarity ${drop && drop.item.rarity})`);
   p.struckDry = WISHSTRUCK.pity - 1;
-  ok(!kill(w, 1).some((x) => x.type === 'wishstruck') && p.struckDry === WISHSTRUCK.pity - 1, 'Wishstruck: not from an enemy far below the hero');
-  let seen = 0, n = 0; for (let i = 0; i < 6000; i++) { n++; if (kill(w, 12).some((x) => x.type === 'wishstruck')) seen++; w.loot.length = 0; }
-  ok(seen >= 1 && seen <= 14, `Wishstruck: about one kill in ${Math.round(1 / WISHSTRUCK.kill)} (${seen} in ${n})`);
+  ok(!kill(w, 1).some((x) => x.type === 'wishstruck') && p.struckDry === WISHSTRUCK.pity - 1, 'Wishstruck: not from a boss far below the hero');
+  let seen = 0; for (let i = 0; i < 3000; i++) { if (kill(w, 12, 'grunt').some((x) => x.type === 'wishstruck')) seen++; w.loot.length = 0; }
+  ok(seen === 0 && !w.loot.some((l) => l.item), `Wishstruck: never from the fields (${seen} in 3000 kills)`);
   const late = new World({ seed: 9, mode: 'explore', cls: 'mage', save: lateSave('mage') });
   late.loadMap('cradle', 'sanctum'); late.events.length = 0; late.player.struckDry = WISHSTRUCK.pity - 1;
   kill(late, 99);

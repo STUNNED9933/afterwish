@@ -277,6 +277,7 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     eternalVet: !!old.eternalVet,
     eternalAuto: old.eternalAuto || null, // (0.75)
     autoScrapAt: Number.isInteger(old.autoScrapAt) ? old.autoScrapAt : null, // (0.75.3)
+    srcV: old.srcV || 0, // (gear rework, stage 4) the one switch-off of auto-scrap, done once only
     eformOff: !!old.eformOff, // (0.76)
     awaken: old.awaken || undefined, // (1.76) Skill Awakenings, earned for good
     codex: old.codex || undefined, // (1.77) the Chain Codex: what was found stays found

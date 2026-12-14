@@ -124,7 +124,10 @@ is built on; what changes is its pace:
 - **Scale:** everything each kit deals, set on the bench so it deals what it dealt before (level 200, Immortal +10,
   four minutes, an average player): Berserker 0.59, Bulwark 1.02, Sharpshooter 0.76, Windrunner 0.58, Assassin 1.06,
   Pyromancer 0.76, Frostbinder 1.07, Samurai 0.99, Grovekeeper 0.84, Ley Mage 1.04, Corsair 0.59 (the Shadowdancer's
-  own numbers as before). Every subclass within 3% of its damage before.
+  own numbers as before). Every subclass within 3% of its damage before. Then (stage 4) the spread brought into a band
+  of 0.9 to 1.17 of the middle subclass (it ranged 0.66 to 1.48 over four minutes): Bulwark 1.39, Assassin 1.34,
+  Samurai 1.20, Sharpshooter 0.83, Windrunner 0.52, Corsair 0.46, the Shadowdancer's SD 1.275. Level 200, four
+  minutes: 22.8M (Bulwark) to 29.5M (Shadowdancer), the middle 25.2M.
 - **In the bursts** (share of four minutes' damage): Berserker 34%, Bulwark 36%, Pyromancer 34%, Frostbinder 41%,
   Sharpshooter 44%, Windrunner 47%, Assassin 45%, Shadowdancer 52%, Samurai 21%, Grovekeeper 30%, Ley Mage 44%,
   Corsair 64%. The aim is 40 to 50%; the Samurai, Grovekeeper and Corsair are for a second pass with players' data.

@@ -1,6 +1,7 @@
 import { dExp, dLog2 } from './dmath.js'; // (level 200)
 import { CLASS_STATS } from './apstats.js'; // (level 200)
 import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh, fitFlames } from './gear.js'; // (gear rework)
+import { ORE_MISC } from './gearsources.js'; // (gear rework, stage 4) each tier's Ore
 // Gear: slots, rarities, stat rolls, upgrades, scrap, loot caches.
 
 export const SLOTS = ['weapon', 'helm', 'chest', 'boots', 'ring'];
@@ -608,6 +609,8 @@ export const MISC = {
   starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses and the top shop.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
   sigil: { name: 'Remnant Sigil', desc: "Press it into a boss's altar (where it fights) to call up its Remnant at once, if you have beaten that boss three times.", color: '#a64bff' },
+  coin: { name: 'Boss Coin', desc: 'From the Boss Hall and the bosses of the Deep and Caelum. Trade them for Emberdeep and Heavenwrought pieces at the Boss Coin shop (the Boss Hall window).', color: '#ffcf6a' }, // (gear rework, stage 4)
+  ...ORE_MISC, // (gear rework, stage 4)
 };
 export const MISC_IDS = Object.keys(MISC);
 

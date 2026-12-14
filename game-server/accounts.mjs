@@ -312,6 +312,20 @@ export class AccountStore {
     this.touch('accounts');
   }
 
+  /** (gear rework, stage 4) The account's storage: pieces any of its heroes can put in and take out. */
+  stashOf(accountId) {
+    const a = this.accounts[accountId];
+    return (a && a.stash) || null;
+  }
+  setStash(accountId, stash) {
+    const a = this.accounts[accountId];
+    if (!a || !stash || typeof stash !== 'object') return;
+    const text = JSON.stringify(stash);
+    if (text.length > 64 * 1024 || text === JSON.stringify(a.stash || null)) return;
+    a.stash = JSON.parse(text);
+    this.touch('accounts');
+  }
+
   keepOf(accountId) {
     const a = this.accounts[accountId];
     return (a && a.keep) || null;

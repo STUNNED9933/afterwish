@@ -4,6 +4,8 @@ import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
+import { cleanStash } from './sim/gearsources.js';
+import { GEAR_SETS } from './sim/gear.js'; // (gear rework, stage 4)
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
@@ -406,6 +408,7 @@ function start(hot = {}) {
     w.player.lives = browserLives(); // (0.63) Mastery: this browser's other classes
     w.player.keep = cleanKeep(account.keep); // (0.80) the account's Wishkeep
     w.player.shop = cleanShop(account.shop); // (1.46) the account's Wish Tokens and prizes
+    w.player.stash = cleanStash(account.stash); // (gear rework, stage 4) the account's storage
     w.player.fellows = browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
     return w;
@@ -471,6 +474,7 @@ function start(hot = {}) {
     account.tickets = world.player.tickets;
     if (world.player.keep) account.keep = world.player.keep; // (0.80)
     if (world.player.shop) account.shop = cleanShop(world.player.shop); // (1.46)
+    if (world.player.stash) account.stash = cleanStash(world.player.stash); // (gear rework, stage 4)
     storeAccount(account);
     save = world.toSave();
     storeSave(save, world.cls);
@@ -5360,7 +5364,7 @@ function start(hot = {}) {
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -5594,6 +5598,7 @@ function start(hot = {}) {
         account.tickets = msg.tickets;
         if (msg.keep) account.keep = msg.keep; // (0.80)
         if (msg.shop) account.shop = cleanShop(msg.shop); // (1.46)
+        if (msg.stash) account.stash = cleanStash(msg.stash); // (gear rework, stage 4)
         storeAccount(account);
       }
       if (net.onSave) {
@@ -10525,6 +10530,24 @@ function start(hot = {}) {
         sfx.ui();
         if (mode === 'talk') renderTalk();
         break;
+      case 'gearCrafted': // (gear rework, stage 4) the Anvil's crafting, the Boss Coin shop
+        if (!ev.ally) { sfx.upgrade(); hud.feedText(`${ev.shop ? 'Bought' : 'Crafted'}: ${ev.name}.`); refreshMenus(); }
+        break;
+      case 'craftOpened':
+        if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} pieces can be crafted at the Anvil now, from their Ore.`);
+        break;
+      case 'craftRefused':
+        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that tier's boss first: then its pieces can be crafted.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
+        break;
+      case 'stashed':
+        if (!ev.ally) { sfx.ui(); hud.feedText(`Put in storage: ${ev.name} (${ev.n} kept). Any of your heroes can take it out, in a town.`); refreshMenus(); }
+        break;
+      case 'unstashed':
+        if (!ev.ally) { sfx.ui(); hud.feedText(`Taken from storage: ${ev.name}.`); refreshMenus(); }
+        break;
+      case 'stashFull':
+        if (!ev.ally) hud.hint('The storage is full.');
+        break;
       case 'crafted':
         sfx.levelUp();
         hud.banner('Immortal crafted', `${itemName(ev.item)} · its power fits your subclass`);
@@ -10598,7 +10621,7 @@ function start(hot = {}) {
         break;
       case 'miscGot':
         sfx.pickup(ev.id === 'lantern' ? 1 : 4);
-        hud.feedText(`Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`);
+        hud.feedText(ev.craft ? `${MISC[ev.id] ? MISC[ev.id].name : ev.id}: ${ev.total}, enough for a piece at the Anvil.` : `Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`); // (gear rework, stage 4) Ore says so only when there is enough to craft
         break;
       case 'streak':
         hud.feedText(`Streak ${ev.n}: +${ev.pct}% loot on this tier until you are knocked out.`);

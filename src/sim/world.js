@@ -65,7 +65,8 @@ export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { refresh as refreshPiece, rollFlames, flameCost } from './gear.js'; // (gear rework)
+import { refresh as refreshPiece, rollFlames, flameCost, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
+import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash } from './gearsources.js'; // (gear rework, stage 4)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
@@ -320,6 +321,17 @@ const DUMMY_AT = { x: 22.5, z: 13 };
  * a level, from 2 to 29: enough for all of them); the subclass's signatures and X and C take subclass points, with its
  * passives and talents. Before, the class skills, the signatures and X and C each grew with a kit skill's level (FOLLOWED).
  */
+/** (gear rework, stage 4) A hero from before: the tiers its beaten bosses open for crafting (each boss's map level). */
+let BOSS_TIER = null;
+function tiersFromKills(kills) {
+  if (!BOSS_TIER) {
+    BOSS_TIER = {};
+    for (const M of Object.values(MAPS)) for (const k of ['boss', 'bosses']) for (const b of [].concat(M[k] || [])) { const t = b && typeof b === 'object' ? b.type : b; if (t && M.level) BOSS_TIER[t] = Math.min(180, tierFor(Math.max(10, M.level))); }
+  }
+  const out = {};
+  for (const [t, n] of Object.entries(kills || {})) if (n > 0 && BOSS_TIER[t]) out[BOSS_TIER[t]] = true;
+  return out;
+}
 export const OWN_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2'];
 export const CLASS_SKILL_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c'];
 export const SUB_SKILL_SLOTS = ['b1', 'b2', 'b3', 'en1', 'en2'];
@@ -874,6 +886,9 @@ export class World {
       // signs read so far: this hero's, and (0.56.4) every one the account has read in any class or life
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
+      tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
+      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got) } : null, // (stage 4) the bosses that have paid their gear today
+      stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       awaken: cleanAwaken(save?.awaken), // (1.76) Skill Awakenings: each skill's feat, counted (kept through rebirth)
       codex: cleanCodex(save?.codex), // (1.77) the Chain Codex: the hidden pairs found (kept through rebirth)
@@ -914,7 +929,7 @@ export class World {
       plain: save?.plain === true, // (1.10) look plain: no glow, outfit, companion, title, mantle, Eternal form or Champion's look
       champOff: save?.champOff === true, // (1.10) the Nightmare Champion's look turned off
       keep: null, // (0.80) the account's Wishkeep, set like gold from outside (main.js, the server): never in this hero's save
-      autoScrapAt: Number.isInteger(save?.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3)
+      autoScrapAt: save && save.srcV >= 1 && Number.isInteger(save.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3) (gear rework, stage 4: switched off once; Ko Ko: "nothing scraps itself away". Still there to turn on.)
       masteryAuto: { d: !(save?.masteryAuto && save.masteryAuto.d === false), f: !(save?.masteryAuto && save.masteryAuto.f === false) }, // (1.54) a mastery switched off stays off (it was forgotten with every map)
       autoScrapKeep: keepList(save?.autoScrapKeep), // (1.3.2) the rarities ticked under Never scrap: auto-scrap never takes them
       lacunaEcho: save?.lacunaEcho && typeof save.lacunaEcho === 'object' ? { level: Number(save.lacunaEcho.level) || 0, memory: Number(save.lacunaEcho.memory) || 0 } : null, // (1.5) what he has become on the other side
@@ -1413,6 +1428,7 @@ export class World {
       quests: p.quests,
       signs: p.signs,
       bossKills: p.bossKills,
+      tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
       enlight: enlightOf(p) || undefined, // (1.75)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
       codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
@@ -1441,6 +1457,7 @@ export class World {
       eternalVet: p.eternalVet,
       eternalAuto: p.eternalAuto,
       autoScrapAt: p.autoScrapAt,
+      srcV: 1, // (gear rework, stage 4)
       masteryAuto: p.masteryAuto,
       autoScrapKeep: p.autoScrapKeep,
       lacunaEcho: p.lacunaEcho || null, // (1.5)
@@ -1970,6 +1987,10 @@ export class World {
             if (k > 1 || (k === 1 && n > 1)) { this.recalcStats(); this.emit('talent', { id: String(c.id || ''), n: k, tree: true }); }
           } else this.learnTalent(c.id);
           break;
+        case 'craftGear': this.craftGear(c.tier, String(c.slot || '')); break; // (gear rework, stage 4)
+        case 'buyGear': this.buyGear(c.tier, String(c.slot || '')); break;
+        case 'stashPut': this.stashPut(c.index); break;
+        case 'stashTake': this.stashTake(c.index); break;
         case 'treeSeen': // (skills rework) the page has told the hero their points came back
           if (this.player) this.player.treeRefund = false;
           break;
@@ -7092,6 +7113,7 @@ export class World {
   }
 
   dropLoot(e, fall = 1) {
+    if (this.mode === 'explore' && !this.trial) return this.dropSourced(e, fall); // (gear rework, stage 4) gear from bosses; fields give Ore
     const def = e.def;
     const p = this.player;
     const hoard = this.mode === 'explore' && def.boss && !e.riftGuardian ? BOSS_LOOT[e.type] : null; // world bosses drop a pile
@@ -7153,6 +7175,114 @@ export class World {
       this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
     }
     this.wishstruck(e, fall);
+  }
+
+  /**
+   * (gear rework, stage 4: sim/gearsources.js) What a kill out in the world gives. Fields: no gear, their area's Ore (more
+   * from elites and Storied enemies). A boss: one or two pieces of its tier the first time each day it falls to
+   * this hero (boss gear), Ore after; and its tier's crafting opened. (Sand from kills is killSand, as before.)
+   */
+  dropSourced(e, fall = 1) {
+    const def = e.def, p = this.player;
+    if (!def || def.summon || def.dummy || e.ally || e.summoner != null || p.possess || e.troop) return;
+    const lv = Math.max(1, Math.round(e.level || 1));
+    const ore = oreId(oreTierOf(lv));
+    const boss = !!(def.boss || e.remnant) && !def.hall; // (the Boss Hall pays its own: hallCleared)
+    if (boss) {
+      const tier = Math.min(180, tierFor(Math.max(GEAR_TIERS[0], lv)));
+      p.tiersOpen = p.tiersOpen || {};
+      if (!p.tiersOpen[tier]) { p.tiersOpen[tier] = true; this.emit('craftOpened', { tier, hero: this.cur.pid }); }
+      const day = Math.floor(Date.now() / 86400000);
+      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {} };
+      const key = e.remnant ? 'remnant:' + e.type : e.type;
+      if (!p.bossDay.got[key]) {
+        p.bossDay.got[key] = 1;
+        const [a, b] = BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
+        for (let i = 0; i < n; i++) {
+          const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true });
+          const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
+          const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
+          this.loot.push(drop);
+          this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
+        }
+        if (this.map && (CAELUM.maps[this.map.id] || (MAPS[this.map.id] && MAPS[this.map.id].deep))) this.giveMisc('coin', COINS.deep);
+      } else {
+        this.giveOre(ore, Math.round(BOSS_DAY.ore * fall));
+      }
+      this.wishstruck(e, fall);
+      return;
+    }
+    const T = TIERS[this.worldTier()];
+    const run = T.n >= 2 ? 1 + (p.streak || 0) * CONFIG.STREAK_LOOT : 1;
+    const want = (def.drop || 0) * T.loot * run * (e.lootMult || 1) * this.treasureSense() * FIELD.oreMore;
+    let n = Math.floor(want) + (this.rng() < want - Math.floor(want) ? 1 : 0);
+    const extra = def.thief ? FIELD.thief : e.rare ? FIELD.rare : e.elite ? FIELD.elite : null;
+    if (extra) n += extra.ore;
+    if (n > 0) this.giveOre(ore, n);
+  }
+  /** (gear rework, stage 4) A piece scrapped gives its tier's Ore too (boss gear twice as much). */
+  scrapOre(item) {
+    if (!item || this.trial || this.mode !== 'explore' || !(item.tier >= 10) || item.eternal) return;
+    this.giveOre(oreId(Math.min(180, item.tier)), SCRAP_ORE * (item.boss ? 2 : 1));
+  }
+  /** Ore, quietly (it comes often): the feed says so when there is enough for a piece. */
+  giveOre(id, n) {
+    const p = this.player, was = p.misc[id] || 0;
+    p.misc[id] = was + n;
+    if (Math.floor(p.misc[id] / CRAFT.ore) > Math.floor(was / CRAFT.ore)) this.emit('miscGot', { id, n, total: p.misc[id], craft: true });
+  }
+  /**
+   * (gear rework, stage 4) Crafting at the Anvil: a piece of a tier whose boss has fallen to this hero, of the slot
+   * chosen, for that tier's Ore and gold (its flames as quest gear's).
+   */
+  craftGear(tier, slot) {
+    const p = this.player;
+    tier = Number(tier);
+    if (this.trial || !ORE_TIERS.includes(tier) || !GEAR_SLOTS.includes(slot)) return;
+    if (!(p.tiersOpen && p.tiersOpen[tier])) return this.emit('craftRefused', { why: 'boss', tier });
+    const ore = oreId(tier), gold = CRAFT.gold(tier);
+    if ((p.misc[ore] || 0) < CRAFT.ore || p.gold < gold) return this.emit('craftRefused', { why: 'cost', tier, ore: CRAFT.ore, gold });
+    if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.misc[ore] -= CRAFT.ore;
+    p.gold -= gold;
+    const item = makePiece(this.rng, { slot, tier, cls: this.cls, how: 'quest' });
+    item.crafted = true;
+    p.bag.push(item);
+    this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, hero: this.cur.pid });
+  }
+  /** (gear rework, stage 4) The Boss Coin shop: a piece of the Deep's or Caelum's set, of the slot chosen. */
+  buyGear(tier, slot) {
+    const p = this.player;
+    tier = Number(tier);
+    const cost = SHOP_GEAR[tier];
+    if (this.trial || !cost || !GEAR_SLOTS.includes(slot)) return;
+    if (p.level < tier - 10) return this.emit('craftRefused', { why: 'level', tier });
+    if ((p.misc.coin || 0) < cost) return this.emit('craftRefused', { why: 'coins', tier, coins: cost });
+    if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.misc.coin -= cost;
+    const item = makePiece(this.rng, { slot, tier, cls: this.cls, how: 'shop' });
+    p.bag.push(item);
+    this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, shop: true, hero: this.cur.pid });
+  }
+  /** (gear rework, stage 4) The account's storage, in a town: a piece from the bag into it, or back. */
+  stashPut(index) {
+    const p = this.player, it = p.bag[index | 0];
+    if (this.trial || !it || it.locked || !this.inTown(p)) return;
+    p.stash = cleanStash(p.stash);
+    if (p.stash.items.length >= STASH_SIZE) return this.emit('stashFull', {});
+    p.bag.splice(index | 0, 1);
+    p.stash.items.push(it);
+    this.emit('stashed', { name: it.name, n: p.stash.items.length });
+  }
+  stashTake(index) {
+    const p = this.player;
+    p.stash = cleanStash(p.stash);
+    const it = p.stash.items[index | 0];
+    if (this.trial || !it || !this.inTown(p)) return;
+    if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.stash.items.splice(index | 0, 1);
+    p.bag.push(it);
+    this.emit('unstashed', { name: it.name });
   }
 
   /**
@@ -7851,7 +7981,10 @@ export class World {
     if (q.reward && q.reward.skein) this.giveSkein(q.reward.skein, p.x, p.z); // (1.10) the Loom's
     if (q.reward && q.reward.thread) this.giveThread(q.reward.thread, p.x, p.z, true);
     let item = null;
-    if (r.item !== null) {
+    if (r.item !== null && this.mode === 'explore' && (q.repeat || q.daily || q.weekly || q.perTier)) {
+      // (gear rework, stage 4) a quest done again and again gives its region's Ore, not gear (gear is from bosses, quests done once, crafting and shops)
+      this.giveOre(oreId(oreTierOf(q.level)), QUEST_ORE);
+    } else if (r.item !== null) {
       // Gear of your own level (within reason), so a quest handed in late is still worth having.
       const ilvl = Math.max(q.level, Math.min(p.level, q.level + 12));
       item = rollItem(this.rng, ilvl, { minRarity: r.item, weights: RARITY_ONLY(r.item), slot: r.slot, cls: this.cls });
@@ -12540,7 +12673,7 @@ export class World {
           // (0.75) fed to an Eternal
         } else if (p.bag.length < this.bagSize(p)) p.bag.push(item);
         else {
-          p.scrap += scrapValue(item);
+          p.scrap += scrapValue(item); this.scrapOre(item);
           scrapped++;
         }
       }
@@ -12579,7 +12712,7 @@ export class World {
         p.bag.push(l.item);
         got++;
       } else {
-        p.scrap += scrapValue(l.item);
+        p.scrap += scrapValue(l.item); this.scrapOre(l.item);
         scrapped++;
       }
     }
@@ -13427,9 +13560,11 @@ export class World {
           if (r() < (P.immortal[diff] || 0)) { imm = rollItemRaw(r, Math.max(1, Math.min(p.level, B.level)), { weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls }); this.giveItem(imm); }
         } finally { IMMORTAL_GATE.open = false; }
         if (eternal) this.giveMisc('eternalFragment', eternal);
+        const coins = Math.round((B.kind === 'daily' ? COINS.daily : COINS.weekly) * D.pay); // (gear rework, stage 4) Boss Coins, for the Deep's and Caelum's sets
+        this.giveMisc('coin', coins);
         this.gainExp(exp);
         p.hallRun = null;
-        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, immortal: imm ? imm.name : null, x: e.x, z: e.z });
+        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, coins, immortal: imm ? imm.name : null, x: e.x, z: e.z });
       });
     }
   }
@@ -13534,8 +13669,11 @@ export class World {
     }
     const tierNow = this.worldTier();
     const odds = (o) => (o.immortal ? o.weights.map((w, i) => (i === IMMORTAL ? (tierNow >= o.immortalFromTier ? o.immortalHigh : o.immortal) : w)) : o.weights);
-    const items = T.items.map((o) => rollItem(rng, c.level, o.weights ? { weights: odds(o), cls: this.cls } : { minRarity: o.min, cls: this.cls }));
-    if (c.tier === 'radiant' && !this.trial && rng() < 0.2) items.push(rollSetPiece(rng, c.level, this.cls, this.player.spec)); // a set piece, now and then (0.29; 0.49: more often)
+    // (gear rework, stage 4) out in the world a chest holds no gear: Ore and Sand in its place (the Ring and the old modes as before)
+    const sourced = this.mode === 'explore' && !this.trial;
+    const items = sourced ? [] : T.items.map((o) => rollItem(rng, c.level, o.weights ? { weights: odds(o), cls: this.cls } : { minRarity: o.min, cls: this.cls }));
+    if (!sourced && c.tier === 'radiant' && !this.trial && rng() < 0.2) items.push(rollSetPiece(rng, c.level, this.cls, this.player.spec)); // a set piece, now and then (0.29; 0.49: more often)
+    if (sourced) { this.giveOre(oreId(oreTierOf(c.level)), T.items.length * 2); if (T.items.length > 1) this.giveMisc('sand', T.items.length - 1); }
     const frags = T.fragments && !this.trial ? FRAGMENTS.radiant[0] + Math.floor(rng() * (FRAGMENTS.radiant[1] - FRAGMENTS.radiant[0] + 1)) : 0;
     if (frags) this.giveMisc('fragment', frags); // (0.49)
     items.forEach((item, i) => {
@@ -13611,7 +13749,7 @@ export class World {
     let scrap = 0, dust = 0;
     for (const l of go) {
       l.taken = true;
-      scrap += scrapValue(l.item);
+      scrap += scrapValue(l.item); this.scrapOre(l.item);
       dust += dustValue(l.item);
     }
     dust = this.keptRate(dust);
@@ -13918,7 +14056,7 @@ export class World {
     // (0.81.4) kept only if it beats what you wear AND anything already waiting in the bag for that slot:
     // after a rebirth every slot is bare, and "an upgrade" used to keep every piece that dropped
     if (itemScore(item) > this.bestFor(item.slot)) return false;
-    const scrap = scrapValue(item);
+    const scrap = scrapValue(item); this.scrapOre(item);
     const dust = this.keptRate(dustValue(item));
     p.scrap += scrap;
     p.dust += dust;
@@ -13956,7 +14094,7 @@ export class World {
     }
     p.bag = p.bag.filter((it) => {
       if (!it || it.locked || it.set || it.rarity > p.autoScrapAt || kept.has(it.rarity) || trading.has(it.id) || keep.has(it)) return true;
-      scrap += scrapValue(it);
+      scrap += scrapValue(it); this.scrapOre(it);
       dust += dustValue(it);
       count++;
       return false;
@@ -14107,7 +14245,7 @@ export class World {
     if (item.locked) return this.emit('itemIsLocked', { name: item.name }); // (0.75.2)
     this.tradeItemGone(item.id);
     p.bag.splice(index, 1);
-    const scrap = scrapValue(item);
+    const scrap = scrapValue(item); this.scrapOre(item);
     p.scrap += scrap;
     const dust = this.keptRate(dustValue(item));
     p.dust += dust;
@@ -14126,7 +14264,7 @@ export class World {
     p.bag = p.bag.filter((it) => {
       if (it.locked || kept.has(it.rarity) || trading.has(it.id)) return true; // never scrap what is on offer in a trade, or (0.75.2) locked
       if (itemScore(it) > itemScore(p.equipped[it.slot])) return true;
-      scrap += scrapValue(it);
+      scrap += scrapValue(it); this.scrapOre(it);
       dust += dustValue(it);
       count++;
       return false;

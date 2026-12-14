@@ -194,44 +194,38 @@ export function renderSkillPage(world, body, { send, tooltip }) {
 }
 
 // ---- (skills rework, 14 December 2026) the page by job, MapleStory's way (sim/skilltree.js) ----------------------------
-// A tab for each job (1st at 10, 2nd at 30, 3rd at 60, 4th at 100, 5th at 200); in each, its skills and passives, every
-// one from level 0 (the first three at 1) to its most. One pool of points, three a level from 10 to 149.
+// Ko Ko: "please follow maplestory's UI for now with the new skill UI ... for the skill page". MapleStory's skill
+// window: a framed window, a tab for each job advancement along the top, the job's skills in two columns (an icon, the
+// name, "Lv. 3" and a + to the right of each), everything else in the tooltip; the points left and Auto Assign along
+// the bottom. 1st Job at 10, 2nd at 30, 3rd at 60, 4th at 100, 5th at 200; one pool, three points a level, 10 to 149.
 let jtab = null;
 const JOB_WORD = { j1: '1st Job', j2: '2nd Job', j3: '3rd Job', j4: '4th Job', j5: '5th Job' };
+const TAB_SHORT = { j1: '1st', j2: '2nd', j3: '3rd', j4: '4th', j5: '5th' };
 function renderTreePage(world, body, { send, tooltip }) {
   const p = world.player, sp = SPECS[p.spec], tree = world.tree();
   const opens = JOB_TABS.filter(([id]) => world.tabOpen(id)).map(([id]) => id);
   if (!jtab || !JOB_TABS.some(([id]) => id === jtab)) jtab = opens[opens.length - 1] || 'j1';
   const pts = world.treePoints();
   body.classList.add('sk-page');
+  const win = document.createElement('div');
+  win.className = 'ms-win';
+  body.appendChild(win);
   if (p.treeRefund) {
     const b = document.createElement('div');
     b.className = 'sk-refund';
     b.setAttribute('role', 'status');
-    b.innerHTML = `<p><b>Your skill points are back.</b> Skills are now learnt job by job, and every point you had spent has been given back to spend again, once, for free. Your subclass is kept.</p>`;
+    b.innerHTML = `<p><b>Your skill points are back.</b> Skills are learnt job by job now, and every point you had spent is yours to spend again, once, for free. Your subclass is kept.</p>`;
     const ok = document.createElement('button');
     ok.type = 'button';
     ok.className = 'ghost tiny';
     ok.textContent = 'Got it';
     ok.addEventListener('click', () => send({ type: 'treeSeen' }));
     b.appendChild(ok);
-    body.appendChild(b);
+    win.appendChild(b);
   }
-  const bar = document.createElement('div');
-  bar.className = 'sk-pool';
-  bar.innerHTML = `<span><b>${pts}</b> skill point${pts === 1 ? '' : 's'} to spend</span><small>Three each level from ${SP_FROM} to ${SP_TO}; ${treePointsAt(p.level)} so far. Spend them in any job you have reached.</small>`;
-  if (pts > 0) {
-    const auto = document.createElement('button');
-    auto.type = 'button';
-    auto.className = 'ghost tiny';
-    auto.textContent = 'Auto-assign';
-    auto.title = 'Spend every point, the least-filled skill first';
-    auto.addEventListener('click', () => send({ type: 'autoTalents' }));
-    bar.appendChild(auto);
-  }
-  body.appendChild(bar);
+  // the job tabs
   const tabs = document.createElement('div');
-  tabs.className = 'sk-tabs';
+  tabs.className = 'ms-tabs sk-tabs';
   tabs.setAttribute('role', 'tablist');
   for (const [id, label, lv] of JOB_TABS) {
     const open = world.tabOpen(id);
@@ -239,75 +233,98 @@ function renderTreePage(world, body, { send, tooltip }) {
     b.type = 'button';
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(jtab === id));
+    b.setAttribute('aria-label', `${label}${open ? '' : `, opens at level ${lv}`}`);
     b.className = 'sk-tab' + (jtab === id ? ' on' : '') + (open ? '' : ' shut');
-    b.innerHTML = `<span>${label}</span><small>${open ? `Level ${lv}` : `Opens at ${lv}`}</small>`;
+    b.title = open ? `${label} (level ${lv})` : `${label}: opens at level ${lv}`;
+    b.innerHTML = `<span>${label}</span>`;
     b.addEventListener('click', () => { jtab = id; send(null); });
     tabs.appendChild(b);
   }
-  body.appendChild(tabs);
+  win.appendChild(tabs);
+  // the job's name, as MapleStory heads its tab
+  const jobName = jtab === 'j1' ? CLASS_NAME[world.cls] || '' : sp ? sp.name : '';
+  const head = document.createElement('div');
+  head.className = 'ms-head';
+  head.innerHTML = `<b>${esc(jobName || JOB_WORD[jtab])}</b><span>${JOB_WORD[jtab]} · from level ${TAB_LEVEL[jtab]}</span>`;
+  win.appendChild(head);
   const list = document.createElement('div');
-  list.className = 'sk-list';
-  body.appendChild(list);
+  list.className = 'ms-list sk-list';
+  win.appendChild(list);
   const note = (text) => { const n = document.createElement('p'); n.className = 'sk-note'; n.innerHTML = keyed(text); list.appendChild(n); };
-  const head = (text) => { const h = document.createElement('h3'); h.className = 'sk-head'; h.innerHTML = keyed(text); list.appendChild(h); };
   const open = world.tabOpen(jtab);
   if (!open && jtab !== 'j5') {
     note(jtab === 'j1' ? `Your 1st Job comes at level ${TAB_LEVEL.j1}, from your instructor by the well in Haven.`
       : jtab === 'j2' && !sp ? `Your 2nd Job is your subclass, from level ${CONFIG.SPEC_LEVEL}.`
       : `The ${JOB_WORD[jtab]} opens at level ${TAB_LEVEL[jtab]}. You are level ${p.level}. Its skills are here to plan for.`);
   }
-  if (jtab === 'j5') {
-    // (no spoilers: what the 5th Job is shows once it is the hero's)
-    if (!open || !sp) { note('The 5th Job comes at level 200: a skill that strikes the whole map at once, its own moment (once every six minutes).'); return; }
-    note('Your 5th Job: one skill, given with the job, on its own key. Every enemy on the map takes it.');
-  }
-  if (jtab !== 'j1' && !sp) return;
-  const entries = tree.filter((t) => t.tab === jtab);
+  let entries = [];
+  if (jtab === 'j5' && (!open || !sp)) note('The 5th Job comes at level 200: a skill that strikes the whole map at once, its own moment (once every six minutes).');
+  else if (jtab === 'j1' || sp) entries = tree.filter((t) => t.tab === jtab);
+  // actives first, then passives and techniques, as MapleStory lists them
+  const order = (t) => (t.kind === 'active' ? 0 : t.kind === 'passive' || t.kind === 'rule' ? 1 : 2);
   const book = (sp && BOOK[p.spec]) || {};
-  const groups = [['active', 'Skills'], ['passive', 'Passives'], ['talent', 'Techniques']];
-  for (const [kind, title] of groups) {
-    const mine = entries.filter((t) => (kind === 'passive' ? t.kind === 'passive' || t.kind === 'rule' : t.kind === kind));
-    if (!mine.length) continue;
-    head(title);
-    for (const t of mine) list.appendChild(treeRow(world, t, { send, tooltip, book }));
-  }
+  for (const t of entries.slice().sort((a, b) => order(a) - order(b))) list.appendChild(treeRow(world, t, { send, tooltip, book }));
+  // the foot: points left, and Auto Assign
+  const foot = document.createElement('div');
+  foot.className = 'ms-foot sk-pool';
+  foot.innerHTML = `<span class="ms-sp" title="Three a level from ${SP_FROM} to ${SP_TO}: ${treePointsAt(p.level)} so far. Spend them in any job you have reached.">SP <b>${pts}</b></span>`;
+  const auto = document.createElement('button');
+  auto.type = 'button';
+  auto.className = 'ms-auto';
+  auto.textContent = 'Auto Assign';
+  auto.disabled = pts <= 0;
+  auto.title = 'Spend every point, as a hero who pressed it every level would have';
+  auto.addEventListener('click', () => send({ type: 'autoTalents' }));
+  foot.appendChild(auto);
+  win.appendChild(foot);
 }
+const CLASS_NAME = { warrior: 'Warrior', archer: 'Archer', rogue: 'Rogue', mage: 'Mage' };
+/** One skill: icon, name, Lv., and its +. Everything else is in its tooltip (and in data-line, one line of it). */
 function treeRow(world, t, { send, tooltip, book }) {
   const p = world.player, lv = world.treeLevel(t), max = world.treeMax(t), why = world.treeBlock(t);
-  const btn = plus(why === 'no points' ? 'No skill points' : why.startsWith('opens with') ? 'Locked' : why, (n) => send({ type: 'talent', id: t.id, n }));
-  if (why && why !== 'max') btn.title = why;
   const locked = !world.tabOpen(t.tab) || (lv <= 0 && !!why && why !== 'no points');
+  let name, icon, line, tip, passive = false, key = null;
   if (t.kind === 'active') {
-    const def = world.kit[t.slot] || {};
-    const onKey = def.treeId === t.id;
+    const def = world.kit[t.slot] || {}, onKey = def.treeId === t.id;
+    name = t.name || def.name; icon = (onKey && def.icon) || t.icon || def.icon || t.slot; key = slotKey(t.slot);
     const lines = [];
     if (onKey && lv > 0) { const c = cdLine(world, t.slot); if (c) lines.push(c); if (def.role) lines.push(esc(def.role)); }
     else if (lv > 0) lines.push(`Replaced on its key by ${esc(def.name || 'a later version')}`);
     else lines.push(t.needEnl && why.startsWith('needs') ? esc(why[0].toUpperCase() + why.slice(1)) : 'Not learnt yet');
     if (t.more) lines.push(esc(t.more));
-    return row({
-      icon: (onKey && def.icon) || t.icon || def.icon || t.slot, name: t.name || def.name, key: slotKey(t.slot), lv, max, line: lines.join(' · '), locked, btn,
-      tip: onKey ? () => abilityTooltip(world, t.slot) : null, tooltip,
-    });
-  }
-  if (t.kind === 'rule') {
+    line = lines.join(' · ');
+    tip = onKey && lv > 0 ? () => `${abilityTooltip(world, t.slot)}<div class="tt-meta">Lv. ${lv} of ${max}</div>` : () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Lv. ${lv} of ${max}${key ? ` · ${esc(key)}` : ''}</div><div>${keyed(line)}</div>`;
+  } else if (t.kind === 'rule') {
     const d = book[t.id] || {};
-    return row({
-      icon: d.icon || 'passive_might', name: d.name || t.id, passive: true, lv, max, locked, btn,
-      line: lv > 0 ? esc(d.desc) : `Not learnt yet. At its top level: ${esc(d.desc)}`,
-      tip: () => `<div class="tt-name">${esc(d.name)}</div><div class="tt-meta">Passive · level ${lv} of ${max}</div><div>${esc(d.desc)}</div>`, tooltip,
-    });
-  }
-  if (t.kind === 'talent') {
+    name = d.name || t.id; icon = d.icon || 'passive_might'; passive = true;
+    line = lv > 0 ? esc(d.desc) : `Not learnt yet. At its top level: ${esc(d.desc)}`;
+    tip = () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Passive · Lv. ${lv} of ${max}</div><div>${esc(d.desc)}</div>`;
+  } else if (t.kind === 'talent') {
     const T = (SPECS[p.spec].talents || []).find((x) => x.id === t.id) || { name: t.id, desc: () => '' };
-    return row({
-      icon: 'passive_might', name: T.name, passive: true, lv, max, locked, btn,
-      line: esc(lv > 0 ? T.desc(lv) : T.desc(1)) + (lv > 0 && lv < max ? ` <span class="sk-next">Next: ${esc(T.desc(lv + 1))}</span>` : ''),
-    });
+    name = T.name; icon = 'passive_might'; passive = true;
+    line = esc(lv > 0 ? T.desc(lv) : T.desc(1));
+    tip = () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Passive · Lv. ${lv} of ${max}</div><div>${esc(lv > 0 ? T.desc(lv) : T.desc(1))}</div>${lv > 0 && lv < max ? `<div class="tt-desc">Next level: ${esc(T.desc(lv + 1))}</div>` : ''}`;
+  } else {
+    name = t.name; icon = 'passive_keen'; passive = true;
+    line = lv > 0 ? esc(t.desc(lv)) : `Not learnt yet. At level 1: ${esc(t.desc(1))}`;
+    tip = () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Passive · Lv. ${lv} of ${max}</div><div>${esc(lv > 0 ? t.desc(lv) : t.desc(1))}</div>${lv < max ? `<div class="tt-desc">Next level: ${esc(t.desc(lv + 1))}</div>` : ''}`;
   }
-  // a stat passive
-  return row({
-    icon: 'passive_keen', name: t.name, passive: true, lv, max, locked, btn,
-    line: lv > 0 ? esc(t.desc(lv)) + (lv < max ? ` <span class="sk-next">Next: ${esc(t.desc(lv + 1))}</span>` : '') : `Not learnt yet. At level 1: ${esc(t.desc(1))}`,
-  });
+  const el = document.createElement('div');
+  el.className = 'ms-cell sk-row' + (locked ? ' locked' : '') + (lv >= max ? ' full' : '') + (passive ? ' passive' : '') + (lv <= 0 ? ' unlearnt' : '');
+  el.dataset.line = line.replace(/<[^>]+>/g, '');
+  const ic = document.createElement('div');
+  ic.className = 'sk-icon';
+  ic.innerHTML = svg(icon || 'parry');
+  const text = document.createElement('div');
+  text.className = 'sk-text';
+  text.innerHTML = `<div class="sk-name">${esc(name)}</div><span class="sk-lv">Lv. ${lv}<small>/${max}</small></span>${key ? `<kbd>${esc(key)}</kbd>` : ''}`;
+  for (const target of [el]) {
+    target.addEventListener('mouseenter', () => tooltip && tooltip.show(tip, el));
+    target.addEventListener('mouseleave', () => tooltip && tooltip.hide());
+  }
+  const btn = plus(why === 'no points' ? 'No skill points' : why.startsWith('opens with') ? 'Locked' : why, (n) => send({ type: 'talent', id: t.id, n }));
+  if (why && why !== 'max') btn.title = why;
+  btn.setAttribute('aria-label', `Level up ${name}`);
+  el.append(ic, text, btn);
+  return el;
 }

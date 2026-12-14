@@ -1156,7 +1156,7 @@ export class Hud {
       if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
-      if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
@@ -1179,7 +1179,7 @@ export class Hud {
       slot.el.classList.toggle('locked', locked);
       { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
-      if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       { // (1.76) its Awakening: a thin bar filling with the feat, then the skill is marked awakened for good
         const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][s], need = FEAT[s] ? FEAT[s].n : 0, n = W ? awakenCount(p, p.spec, s) : 0;
@@ -1219,7 +1219,7 @@ export class Hud {
       canRank = canRank || show;
     }
     const pts = p.skillPoints > 0 && Object.keys(p.ranks).some((k) => p.ranks[k] < CONFIG.MAX_RANK) ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'}` : `${p.beyondPts} Beyond point${p.beyondPts === 1 ? '' : 's'}`; // (1.8)
-    const note = canRank ? `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}` : '';
+    const note = canRank ? (world.tree && world.tree() ? `${pts} · the skill page (L)` /* (skills rework) */ : `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}`) : '';
     if (note !== this.lastNote) {
       this.lastNote = note;
       $('sp-note').textContent = note;

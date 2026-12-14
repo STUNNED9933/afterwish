@@ -346,3 +346,15 @@ world.js lairTick, test/lairs.test.mjs).
   2 minutes (with the burst), on 4 ('-' over the shoulder), beside the 5th Job's on the bar. About 5 to 6% of a long
   fight's damage (sized from the 5th Job's bench shares), what the Eternal passives gave.
 - The steps show in the Eternal tab (stage 8) and as banners as each is met.
+
+**Stage 8, the UI (14 December, evening)** (ui/forge.js, test/forge.py).
+- The gear window's **Forge** tab: Craft (each tier, its Ore, its gold, a button for each slot; a tier not yet opened
+  says why), the Boss Coin shop (the 160 and 180 sets), and the account's Storage (click a piece to move it; in a town).
+- The Eternal tab shows the weapon's waking, step by step, with its Wake button at the third.
+- A boss room's door stone card (Normal or Hard), the rune and the Bounty Hunt in the event line, Ore messages only when
+  there is enough for a piece, the chest hint and the streak texts brought to the new sources.
+- Ko Ko (18:39): the skill page follows MapleStory's skill window: a framed window, job tabs (1st to 5th), the job's
+  skills in two columns (icon, name, Lv. and +), everything else in the tooltip, SP and Auto Assign at the foot.
+  A locked skill on the bar says "Learn"; the bar's points note points to the skill page (L).
+- Not done: Immortal Fragments still crafted from the gear screen (Ko Ko asked for NPCs); the Boss Coin shop only in
+  the Forge tab (not also the Boss Hall window).

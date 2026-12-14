@@ -6933,9 +6933,9 @@ function start(hot = {}) {
       <div class="hp-head">Forgot a word?</div>
       <div class="hp-notes"><p><b>Tempo</b> (the diamonds over your skill bar): different skills one after another, each within ${FLOW.tempoFor} seconds of the last, make your skills ${Math.round(FLOW.tempoPer * 100)}% stronger a beat, up to ${FLOW.tempoMax} beats. Every other word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
       <div class="hp-head">How drops work</div>
-      <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more gear drops. <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
+      <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more Ore drops (gear comes from bosses, quests, crafting and shops). <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
       <div class="hp-notes x-detail">
-        <p><b>Boss streak.</b> Once The Unmade has fallen, every boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
+        <p><b>Boss streak.</b> Once The Unmade has fallen, every boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> Ore drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
@@ -9063,7 +9063,7 @@ function start(hot = {}) {
       case 'partyJoin':
         sfx.ui();
         hud.feedText(`${ev.name} joined the party`);
-        if (world.treasureSense && world.treasureSense() > 1) hud.feedText(`Treasure Sense: with a Rogue in the party, gear drops ${Math.round((world.treasureSense() - 1) * 100)}% more often for everyone.`); // (0.94)
+        if (world.treasureSense && world.treasureSense() > 1) hud.feedText(`Treasure Sense: with a Rogue in the party, Ore drops ${Math.round((world.treasureSense() - 1) * 100)}% more often for everyone.`); // (0.94)
         updateRoomBadge();
         break;
       case 'strangerHere': {
@@ -10660,7 +10660,7 @@ function start(hot = {}) {
         hud.feedText(ev.craft ? `${MISC[ev.id] ? MISC[ev.id].name : ev.id}: ${ev.total}, enough for a piece at the Anvil.` : `Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`); // (gear rework, stage 4) Ore says so only when there is enough to craft
         break;
       case 'streak':
-        hud.feedText(`Streak ${ev.n}: +${ev.pct}% loot on this tier until you are knocked out.`);
+        hud.feedText(`Streak ${ev.n}: +${ev.pct}% Ore on this tier until you are knocked out.`);
         break;
       case 'streakLost':
         hud.feedText(`Streak of ${ev.n} lost.`);
@@ -11183,7 +11183,7 @@ function start(hot = {}) {
           }
         }
         if (ev.from === 'town') hintOnce('maps', 'Each map is ten levels tougher than the last, and enemies get stronger the deeper in you go. Stand in a portal to travel on.', 9);
-        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it. Gilded chests hold better gear. Radiant ones are rare: Immortal Fragments, Mythic or Ancient gear, and once in a long while an Immortal.', 9);
+        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it: gold, potions, and the area\'s Ore for crafting gear at the Forge (gilded and radiant ones hold more). Gear itself comes from bosses, quests, crafting and shops.', 9);
         persist();
         break;
       case 'playerDown':

@@ -2,7 +2,7 @@
 
 Ko Ko: "I want the passive to be leveled rather than spawning in with it, same for every passive. Can we make a skill
 page UI for every class, just like maplestory?" A level 100 Shadowdancer opens it (L), goes through the four tabs,
-learns skills job by job (MapleStory's way), and closes it with Esc. Screenshots go to the folder given second (if any).
+learns skills job by job in MapleStory's skill window, and closes it with Esc. Screenshots go to the folder given second (if any).
 Run: python3 -I test/skillpage.py dist [shots-folder]
 """
 import pathlib, sys, urllib.parse, mimetypes
@@ -47,23 +47,23 @@ with sync_playwright() as pw:
     on = pg.eval_on_selector('#talents .sk-tab.on', 'e => e.firstChild.textContent')
     check(on == '4th Job', 'a level 100 hero opens on the latest job reached', on)
     pool = pg.eval_on_selector('#talents .sk-pool span', 'e => e.textContent')
-    check(pool.startswith('273 '), 'every point to spend (273 at level 100): none came spent', pool)
+    check(pool.replace(' ', '') == 'SP273', 'every point to spend (SP 273 at level 100): none came spent', pool)
     shot(pg, '1-fourth')
     tab(1)
     lv = pg.evaluate(f"() => [...document.querySelectorAll('#talents .sk-row')].map((e) => e.querySelector('.sk-name').textContent.split(' ').slice(0, 2).join(' ') + ' ' + e.querySelector('.sk-lv').textContent)")
     check(len(lv) == 9, 'the 1st Job: seven skills and two passives', str(lv))
-    check(sum(1 for x in lv if 'Lv 1/' in x) == 3 and sum(1 for x in lv if 'Lv 0/' in x) == 6, 'the first three skills come at level 1; the rest wait for points (not every slot is open)', str(lv))
+    check(sum(1 for x in lv if 'Lv. 1/' in x) == 3 and sum(1 for x in lv if 'Lv. 0/' in x) == 6, 'the first three skills come at level 1; the rest wait for points (not every slot is open)', str(lv))
     r0 = pg.evaluate("() => game.world.abilityUnlocked('r')")
     rname = pg.evaluate("() => game.world.kit.r.name")
     pg.evaluate(f"() => {row(rname)}.querySelector('.sk-plus').click()"); pg.wait_for_timeout(400)
     r1 = pg.evaluate("() => game.world.abilityUnlocked('r')")
     shown = pg.evaluate(f"() => {row(rname)}.querySelector('.sk-lv').textContent")
-    check(not r0 and r1 and shown.startswith('Lv 1/'), 'one click learns the ultimate at level 1 (one level, not all of them), and its key opens', f'{rname}: {r0} -> {r1}, {shown}')
+    check(not r0 and r1 and shown.startswith('Lv. 1/'), 'one click learns the ultimate at level 1 (one level, not all of them), and its key opens', f'{rname}: {r0} -> {r1}, {shown}')
     shot(pg, '2-first')
     tab(2)
     pg.evaluate(f"() => {row('Starglass Kunai I')}.querySelector('.sk-plus').dispatchEvent(new MouseEvent('click', {{ shiftKey: true, bubbles: true }}))"); pg.wait_for_timeout(400)
     k1 = pg.evaluate(f"() => {row('Starglass Kunai I')}.querySelector('.sk-lv').textContent")
-    check(k1 == 'Lv 20/20', 'Shift-click: as many levels as it takes', k1)
+    check(k1 == 'Lv. 20/20', 'Shift-click: as many levels as it takes', k1)
     before = pg.evaluate("() => game.world.player.talents.p1 || 0")
     pg.evaluate(f"() => {row('Twin Shadows')}.querySelector('.sk-plus').click()"); pg.wait_for_timeout(400)
     after = pg.evaluate("() => game.world.player.talents.p1 || 0")
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     check(seen == 1 and gone == 0 and not pg.evaluate("() => game.world.player.treeRefund"), 'the points-back notice shows once, and Got it puts it away', f'{seen} {gone}')
     pg.click('#talents .sk-pool button'); pg.wait_for_timeout(500)
     left = pg.evaluate("() => game.world.treePoints()")
-    cds = pg.eval_on_selector_all('#talents .sk-line', names)
+    cds = pg.eval_on_selector_all('#talents .sk-row', 'els => els.map((e) => e.dataset.line)')
     check(left == 0, 'Auto-assign spends every point', str(left))
     check(any('No cooldown' in c for c in cds) and any('Cooldown 120 s' in c for c in cds), 'the 4th Job: the filler has no cooldown, the finisher 120 s', str([c[:40] for c in cds[:8]]))
     shot(pg, '4-fourth-full')

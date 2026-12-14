@@ -650,6 +650,7 @@ export function isMainStat(item, key) {
 /** The value a line would have at an average roll, before upgrades. */
 function nominalStat(item, key) {
   const s = STATS[key];
+  if (!s || !RARITIES[item.rarity]) return 0; // (14 Dec) a line from an old version the game no longer knows: no range (it is kept as it is)
   // (0.75) an Eternal's every line is a main stat at ETERNAL_LINE times an Immortal's (eternalLineMult)
   const mult = item.eternal ? eternalLineMult() : RARITIES[item.rarity].mult * (isMainStat(item, key) ? 1 : 0.5);
   return s.base * (1 + s.growth * ((item.ilvl || 1) - 1)) * mult;
@@ -674,6 +675,7 @@ export function rollQuality(item, key) {
   // (0.62) a piece made again for another level keeps the quality it was rolled with (item.q), as long as the
   // line still holds the number that quality was made into (item.qv): a reroll since then counts as it is
   if (item.q && item.qv && item.q[key] != null && item.qv[key] === item.stats[key]) return item.q[key];
+  if (!STATS[key]) return 1; // (14 Dec) a line the game no longer knows
   const { lo, hi } = statRange(item, key);
   if (hi <= lo) return 1;
   return Math.max(0, Math.min(1, (item.stats[key] - lo) / (hi - lo)));
@@ -698,6 +700,7 @@ export function relevelItem(item, ilvl) {
   item.q = q;
   item.qv = {};
   for (const k in item.stats) {
+    if (!STATS[k]) continue; // (14 Dec) a line the game no longer knows: left as it was (gear.js convertOld reads what it can)
     const { lo, hi } = statRange(item, k);
     item.stats[k] = Math.max(1, Math.round(lo + q[k] * (hi - lo)));
     item.qv[k] = item.stats[k];

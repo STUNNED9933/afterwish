@@ -4346,3 +4346,17 @@ body.is-down #world-ui { filter: grayscale(1); }
 #boss-clock.last b { color: #ff5a4a; }
 @media (prefers-reduced-motion: no-preference) { #boss-clock.last b { animation: clockLast 1s ease-in-out infinite; } }
 @keyframes clockLast { 50% { opacity: 0.55; } }
+
+/* (gear rework, stage 6) a boss's door stone: Normal or Hard */
+#lair-pick { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 60; width: min(560px, 92vw); padding: 14px 18px; border-radius: 10px; background: rgba(14, 16, 24, 0.95); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+#lair-pick.hidden { display: none; }
+#lair-pick h2 { margin: 0 0 2px; font: italic 600 24px/1.15 var(--display); color: var(--bone); }
+#lair-pick .lp-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+#lair-pick .lp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#lair-pick button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--bone); cursor: pointer; }
+#lair-pick button b { font: 700 17px var(--body); }
+#lair-pick button span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+#lair-pick button[data-diff="hard"] { border-color: rgba(255, 90, 74, 0.6); }
+#lair-pick button[data-diff="hard"] b { color: #ff8a74; }
+#lair-pick button:hover { background: rgba(255, 255, 255, 0.08); }
+#lair-pick button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }

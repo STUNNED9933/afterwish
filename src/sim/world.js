@@ -66,7 +66,7 @@ export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgam
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
-import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash } from './gearsources.js'; // (gear rework, stage 4)
+import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD } from './gearsources.js'; // (gear rework, stage 4)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
@@ -887,7 +887,7 @@ export class World {
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
       tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
-      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got) } : null, // (stage 4) the bosses that have paid their gear today
+      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
       runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
       stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
@@ -1989,6 +1989,7 @@ export class World {
             if (k > 1 || (k === 1 && n > 1)) { this.recalcStats(); this.emit('talent', { id: String(c.id || ''), n: k, tree: true }); }
           } else this.learnTalent(c.id);
           break;
+        case 'lairPick': this.lairPick(String(c.diff || '')); break; // (gear rework, stage 6)
         case 'craftGear': this.craftGear(c.tier, String(c.slot || '')); break; // (gear rework, stage 4)
         case 'buyGear': this.buyGear(c.tier, String(c.slot || '')); break;
         case 'stashPut': this.stashPut(c.index); break;
@@ -7196,14 +7197,19 @@ export class World {
       const tier = Math.min(180, tierFor(Math.max(GEAR_TIERS[0], lv)));
       p.tiersOpen = p.tiersOpen || {};
       if (!p.tiersOpen[tier]) { p.tiersOpen[tier] = true; this.emit('craftOpened', { tier, hero: this.cur.pid }); }
-      const day = Math.floor(Date.now() / 86400000);
-      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {} };
+      const day = Math.floor(Date.now() / 86400000), hard = e.lairDiff === 'hard';
+      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {}, week: p.bossDay && p.bossDay.week, hard: (p.bossDay && p.bossDay.hard) || {} };
+      const week = Math.floor(day / 7);
+      if (p.bossDay.week !== week) { p.bossDay.week = week; p.bossDay.hard = {}; }
+      p.bossDay.hard = p.bossDay.hard || {};
       const key = e.remnant ? 'remnant:' + e.type : e.type;
-      if (!p.bossDay.got[key]) {
-        p.bossDay.got[key] = 1;
-        const [a, b] = BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
+      const paidBefore = hard ? p.bossDay.hard[key] : p.bossDay.got[key];
+      if (!paidBefore) {
+        if (hard) p.bossDay.hard[key] = 1; else p.bossDay.got[key] = 1; // (stage 6) Normal once a day, Hard once a week
+        const [a, b] = hard ? LAIR_HARD.pieces : BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
+        if (hard) this.giveMisc('starfire', LAIR_HARD.starfire);
         for (let i = 0; i < n; i++) {
-          const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true });
+          const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
           const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
           const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
           this.loot.push(drop);
@@ -13538,6 +13544,39 @@ export class World {
     p.hallFrom = this.map.id; // (kept after the run: the room's door goes back there, homeOf)
     this.goMap('bh_' + id, null);
   }
+  /**
+   * (gear rework, stage 6: sim/gearsources.js LAIR_HARD) A boss's own room. A boss that has fallen to a hero here before
+   * waits for the door stone's choice: Normal or Hard. Walking up to it, or striking it, is Normal.
+   */
+  lairTick() {
+    for (const e of this.enemies) {
+      if (e.dead || !e.def.boss || e.def.hall || e.lairSeen) continue;
+      e.lairSeen = true;
+      if (!this.heroes.some((h) => h.player && h.player.bossKills && h.player.bossKills[e.type] > 0)) continue; // a first fight: Normal, no question
+      e.lairHold = true;
+      // walking up to it is Normal: nearer than this (a room whose door opens close to its boss asks for a step or two)
+      e.lairNear = Math.min(LAIR_HARD.near, 0.6 * Math.min(...this.heroes.filter((h) => h.player).map((h) => dist(h.player.x, h.player.z, e.x, e.z))));
+      this.emit('lairChoice', { id: e.id, name: e.def.name, boss: e.type, hp: LAIR_HARD.hp, dmg: LAIR_HARD.dmg });
+    }
+    for (const e of this.enemies) {
+      if (e.dead || !e.lairHold) continue;
+      if (this.heroes.some((h) => h.player && !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < (e.lairNear ?? LAIR_HARD.near))) this.lairWake(e, 'normal');
+    }
+  }
+  /** The door stone's choice (anyone in the room may make it; the first one counts). */
+  lairPick(diff) {
+    const e = this.enemies.find((x) => !x.dead && x.lairHold);
+    if (!e) return;
+    if (diff === 'hard' && !(this.player.bossKills && this.player.bossKills[e.type] > 0)) return this.emit('hallRefused', { why: 'normalFirst', id: e.type });
+    this.lairWake(e, diff === 'hard' ? 'hard' : 'normal');
+  }
+  lairWake(e, diff) {
+    e.lairHold = false;
+    e.lairDiff = diff;
+    if (diff === 'hard') { e.maxHp = Math.round(e.maxHp * LAIR_HARD.hp); e.hp = e.maxHp; e.dmgMult = (e.dmgMult || 1) * LAIR_HARD.dmg; }
+    this.emit('lairStart', { id: e.id, name: e.def.name, diff, x: e.x, z: e.z });
+  }
+
   /** (level 200) Each step in a Boss Hall room: its boss at the difficulty of the hero who came in for it. */
   hallTick() {
     const id = MAPS[this.map.id].hall;
@@ -15455,6 +15494,7 @@ export class World {
 
   hitEnemy(e, base, opts = {}) {
     if (e.dead) return;
+    if (e.lairHold) this.lairWake(e, 'normal'); // (gear rework, stage 6) struck before the door stone was asked: Normal
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
@@ -16173,6 +16213,7 @@ export class World {
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.gazeT > 0) { e.gazeT -= dt; if (e.gazeT <= 0) e.gazeN = 0; } // (1.16.4) Dragon's Gaze
+      if (e.lairHold) { this.tickStatuses(e, dt); continue; } // (gear rework, stage 6) a boss waiting for the door stone's choice
       if (e.def.dummy) {
         this.stepDummy(e, dt); // (1.15) the training dummy
         this.tickStatuses(e, dt); // (1.16.22) burns burn on it and Hoarfrost wears off, as on anything (it never falls)
@@ -17701,6 +17742,7 @@ inTown() {
   step(dt) {
     this.runCommands();
     if (this.map && MAPS[this.map.id] && MAPS[this.map.id].hall) this.hallTick(); // (level 200) the Boss Hall: its boss at the difficulty chosen
+    else if (this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.mode === 'explore' && !this.trial) this.lairTick(); // (gear rework, stage 6) Normal or Hard
     // (0.61.2) an enemy's wind-up warning goes with it, however it went (killed mid-charge, despawned)
     if (this.telegraphs.length && this.telegraphs.some((t) => t.foe)) {
       this.telegraphs = this.telegraphs.filter((t) => {

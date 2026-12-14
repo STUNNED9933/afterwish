@@ -51,3 +51,12 @@ export function cleanStash(raw) {
   const items = raw && Array.isArray(raw.items) ? raw.items.filter((it) => it && typeof it === 'object' && GEAR_SLOTS.includes(it.slot)).slice(0, STASH_SIZE) : [];
   return { items };
 }
+
+/**
+ * (gear rework, stage 6) Normal and Hard for every boss with a room of its own (MapleStory's Normal and Chaos Zakum).
+ * Arriving, once that boss has fallen to a hero there, it waits (nothing in its room can hurt anyone) while the door
+ * stone asks: Normal or Hard. Walking up to it or striking it is Normal. Hard: this much more health and damage; its
+ * drop once a week: two or three pieces, flames rolled as Starfire rolls them (two tiers up, as boss gear is), and a
+ * Starfire.
+ */
+export const LAIR_HARD = { hp: 3, dmg: 1.6, pieces: [2, 3], starfire: 1, near: 12 };

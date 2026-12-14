@@ -328,3 +328,13 @@ test/gearsources.test.mjs).
   (by each hero's share, as the old events were), no chest.
 - Drawn: the rune a turning green stone over its ring, the portal a standing ring of blue light, each with its pillar and
   its minimap dot.
+
+**Stage 6, Normal and Hard for every boss with a room (14 December, evening): done** (sim/gearsources.js LAIR_HARD,
+world.js lairTick, test/lairs.test.mjs).
+- The boss's own room is the antechamber: there is nothing else in it, and once that boss has fallen to a hero there it
+  waits, doing nothing, while a card (the door stone) asks Normal or Hard. Walking up to it or striking it is Normal.
+  The first fight is Normal with no question, as before. The Boss Hall keeps its own window.
+- Hard: three times the health, 1.6 times the damage. Its pay once a week (Normal once a day): two or three boss pieces
+  with flames rolled as Starfire rolls them, and a Starfire. Only for a hero who has beaten that boss.
+- Not done: Hard's "one more move" (each boss needs its own; left for a pass with players' data). The Combat Power each
+  asks is not on the card yet (the room's gate already says it on the way in).

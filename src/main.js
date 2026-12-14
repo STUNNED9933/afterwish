@@ -5107,6 +5107,9 @@ function start(hot = {}) {
   }
   /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
   const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
+  // (gear rework, stage 6) the door stone's two buttons; Esc puts the card away (the boss still waits: walk up to it for Normal)
+  for (const b of document.querySelectorAll('#lair-pick button')) b.addEventListener('click', () => { applyNow({ type: 'lairPick', diff: b.dataset.diff }); $('lair-pick').classList.add('hidden'); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lair-pick').classList.contains('hidden')) $('lair-pick').classList.add('hidden'); });
   /** (skills rework) the skill page's commands: run one (null: only a tab changed) and draw the window again */
   function skillSend(cmd) {
     if (cmd) applyNow(cmd);
@@ -10545,6 +10548,14 @@ function start(hot = {}) {
         sfx.ui();
         if (mode === 'talk') renderTalk();
         break;
+      case 'lairChoice': // (gear rework, stage 6) a boss's door stone: Normal or Hard
+        $('lair-pick-name').textContent = ev.name;
+        $('lair-pick').classList.remove('hidden');
+        break;
+      case 'lairStart':
+        $('lair-pick').classList.add('hidden');
+        if (ev.diff === 'hard') { sfx.wave(true); hud.banner(`${ev.name} · Hard`, 'Three times its health, and it hits harder'); }
+        break;
       case 'gearCrafted': // (gear rework, stage 4) the Anvil's crafting, the Boss Coin shop
         if (!ev.ally) { sfx.upgrade(); hud.feedText(`${ev.shop ? 'Bought' : 'Crafted'}: ${ev.name}.`); refreshMenus(); }
         break;
@@ -11070,6 +11081,7 @@ function start(hot = {}) {
         if (ev.id !== 'town') hud.feedText(`Discovered ${ev.name}. The Waygate in Haven can take you back here.`);
         break;
       case 'mapChange':
+        $('lair-pick').classList.add('hidden'); // (gear rework, stage 6) a door stone belongs to its room
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
           const over = MAPS[world.map.id].level - world.player.level;

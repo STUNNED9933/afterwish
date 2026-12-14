@@ -25,6 +25,8 @@ function writeMap(k, m) {
     /* storage full or blocked: signing in still works for this visit */
   }
 }
+/** (15 Dec) Signed in on this server? */
+export const signedIn = (base) => !!readMap(KEY)[base];
 export function sessionFor(base) {
   return readMap(KEY)[base] || '';
 }
@@ -37,7 +39,8 @@ export function setSession(base, token) {
 export function cacheChar(base, cls, save) {
   const m = readMap(CACHE);
   m[base] = m[base] || {};
-  m[base][cls] = { level: shownLevel(save) }; // (1.21.1) with its Beyond levels
+  const ap = save && save.ap ? { str: save.ap.str | 0, dex: save.ap.dex | 0, int: save.ap.int | 0, luk: save.ap.luk | 0 } : null;
+  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
   writeMap(CACHE, m);
 }
 export function cachedChars(base) {

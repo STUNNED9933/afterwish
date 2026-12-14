@@ -635,6 +635,38 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   clearTimeout(store.timer);
 }
 
+// ---- (15 Dec) characters online: one made on the creation page comes the first time it joins; kept under its key
+{
+  const os = await import('node:os');
+  const { AccountStore } = await import('../game-server/accounts.mjs');
+  const store = new AccountStore(fs.mkdtempSync(os.default.tmpdir() + '/aw-chars-'));
+  const acct = store.signIn('google', 'g-chars', 'Maker');
+  store.putChar(acct.id, 'rogue', Object.assign(geared('rogue', 40, 3), { cls: 'rogue', spec: 'assassin' }));
+  const box = new Map();
+  const sv = new ServerWorld({ send: (c, m) => box.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', seed: 41, accounts: store });
+  const join = (extra) => {
+    const k = {}; box.set(k, []);
+    sv.message(k, hello('Maker', 'warrior', Object.assign({ session: store.newSession(acct.id), save: null }, extra)));
+    const pid = box.get(k).find((m) => m.t === 'welcome').pid;
+    const pl = sv.players.get(pid), w = pl.copy.world;
+    return { k, pl, w, p: w.as(w.heroByPid(pid), (q) => q) };
+  };
+  const a = join({ cls: 'warrior', char: 'samurai', made: { name: 'Kenji' } });
+  check('Characters (15 Dec): one made on the creation page comes on its first join: level 1, its path, its fixed name', a.w.cls === 'warrior' && a.p.level === 1 && a.p.path === 'samurai' && a.p.charKey === 'samurai' && a.p.charName === 'Kenji', JSON.stringify({ cls: a.w.cls, lv: a.p.level, path: a.p.path, key: a.p.charKey, name: a.p.charName }));
+  sv.sendSave(a.pl, true);
+  const kept = store.getChar(acct.id, 'samurai');
+  check('...kept on the account under its key, the class heroes beside it', kept && kept.path === 'samurai' && kept.name === 'Kenji' && store.getChar(acct.id, 'rogue').spec === 'assassin');
+  const sum = store.summary(store.accounts[acct.id]);
+  check('...and the select screen hears of both: level, subclass or path, name', sum.chars.samurai && sum.chars.samurai.path === 'samurai' && sum.chars.samurai.name === 'Kenji' && sum.chars.rogue && sum.chars.rogue.spec === 'assassin', JSON.stringify(sum.chars));
+  sv.leave(a.k, true);
+  const b = join({ cls: 'rogue', char: 'assassin', made: { name: 'Twice' } });
+  sv.leave(b.k, true);
+  check('...a subclass the account already is (the rogue is an Assassin) is not made again: that rogue comes instead, never overwritten', !b.p.path && b.p.level === 40 && b.p.spec === 'assassin' && !b.p.charName, JSON.stringify({ path: b.p.path, lv: b.p.level, spec: b.p.spec }));
+  const c = join({ cls: 'warrior', char: 'samurai' });
+  check('...and joining again brings it back as it was', c.p.path === 'samurai' && c.p.charName === 'Kenji');
+  clearTimeout(store.timer);
+}
+
 console.log(`${pass} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;{
   // (1.12.10) A party lasts: through a class change (a new connection), time offline, and only ends when people leave.

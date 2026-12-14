@@ -31,6 +31,7 @@ with sync_playwright() as pw:
     pend = pg.evaluate("() => [...document.querySelectorAll('#title img')].filter(i => i.getAttribute('src') && i.loading !== 'lazy' && !i.complete).map(i => i.src.split('/').slice(-2).join('/'))")
     check(not pend, 'the title page: every portrait is in when the loading screen lifts', str(pend[:4]))
     pg.click('#btn-explore'); pg.wait_for_timeout(800)
+    pg.evaluate("() => game.mode === 'charmake' && game.quickMake()"); pg.wait_for_timeout(500)  # (15 Dec) a first character, made
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     try: pg.click('#opening .op-skip', no_wait_after=True, timeout=8000)
     except Exception: pass

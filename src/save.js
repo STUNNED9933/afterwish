@@ -58,6 +58,23 @@ function mergeSaves(arena, explore) {
   out.bag = (main.bag || []).concat(spare).slice(0, 24);
   return out;
 }
+/**
+ * (15 Dec) Every character kept in this browser, by key: the four class heroes ('warrior' keeps the bare key) and the
+ * characters made on the creation page ('berserker' ...).
+ */
+export function listSaveKeys() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k === SAVE_KEY) out.push('warrior');
+      else if (k && k.startsWith(SAVE_KEY + '-')) out.push(k.slice(SAVE_KEY.length + 1));
+    }
+  } catch (err) {
+    /* storage blocked */
+  }
+  return out.filter((k) => /^[a-z]+(~\d{1,2})?$/.test(k));
+}
 export function storeSave(save, cls) {
   return write(keyFor(SAVE_KEY, cls), save);
 }

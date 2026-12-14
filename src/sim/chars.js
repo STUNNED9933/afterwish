@@ -1,0 +1,37 @@
+// Characters (15 December 2026): MapleStory's character select and creation. Ko Ko: "we don't have the typical character
+// selection screen like maplestory"; "players should choose their subclass before entering the game (just like maple),
+// with a dedicated characters page"; one character per subclass, twelve slots (event tokens to raise it to 24 later).
+//
+// A character is a save under a key. The four first heroes keep their class's key ('warrior' ... 'mage': every save
+// from before is one of them); a character made on the creation page is keyed by its subclass ('berserker'), and the
+// path it was made for is its own (`path`): the instructor's trial at level 30 makes it that subclass. Only data and
+// pure helpers.
+import { CLASSES } from './classes.js';
+import { SPECS } from './talents.js';
+
+/** Character slots on an account (MapleStory's start; event tokens may add up to CHAR_SLOTS_MAX, later). */
+export const CHAR_SLOTS = 12;
+export const CHAR_SLOTS_MAX = 24;
+/** A name: 2 to 12 letters, digits or spaces between (fixed once made). */
+export const NAME_RX = /^[A-Za-z0-9][A-Za-z0-9 ]{0,10}[A-Za-z0-9]$/;
+
+/** The class a character key is of: a class's own key, or a subclass's ('berserker', 'berserker~2'). */
+export function clsOfKey(key) {
+  const k = String(key || '').split('~')[0];
+  if (CLASSES[k]) return k;
+  return SPECS[k] ? SPECS[k].cls : null;
+}
+/** A key a character may be kept under. */
+export const keyOk = (key) => typeof key === 'string' && key.length <= 24 && /^[a-z]+(~\d{1,2})?$/.test(key) && !!clsOfKey(key);
+/** The subclass a character is, or is made for: its own subclass if chosen, else its path. */
+export const pathOf = (save) => (save && (save.spec || save.path)) || null;
+/** The key for a new character of this subclass, given the keys taken (one per subclass for now). */
+export function keyForNew(spec, taken) {
+  if (!SPECS[spec]) return null;
+  const busy = new Set(taken);
+  return busy.has(spec) ? null : spec;
+}
+/** Is this subclass taken by one of these saves (its own key, or a class hero who is, or is made for, it)? */
+export const pathTaken = (spec, saves) => saves.some((s) => s && pathOf(s) === spec);
+/** A fresh character's save: level 1, its class, its path and its fixed name. */
+export const newCharSave = (spec, name) => ({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key: spec, made: 1 });

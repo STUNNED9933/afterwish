@@ -406,8 +406,8 @@ export class AccountStore {
   summary(a) {
     const chars = {};
     const mine = this.charsOf(a.id);
-    for (const cls in mine) chars[cls] = { level: shownLevel(mine[cls]), // (1.21.1) with its Beyond levels
- rebirth: (mine[cls].rebirth && mine[cls].rebirth.n) || 0 };
+    // (15 Dec) by character: what the select screen shows (its class, its subclass or path, its fixed name, its stats)
+    for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null }; }
     return { name: a.name, google: !!a.google, discord: !!a.discord, imported: a.imported || 0, wallet: a.wallet, chars };
   }
 

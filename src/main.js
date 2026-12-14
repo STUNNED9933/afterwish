@@ -59,6 +59,8 @@ import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
+import { CHAR_SLOTS, NAME_RX, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
+import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
 import { SIGILS, SIGIL_IDS, SIGIL_DAILY, SIGIL_MAX, sigilForce, sigilNext, sigilStat, resonance, caelumNeed, DEPTH_RES } from './sim/sigils.js'; // (14 Dec) Sigils
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
@@ -93,7 +95,7 @@ import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
-import { clearAllOffline, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
+import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 // (1.74.23) While the Practice Yard is open nothing is written: not the hero's save, not the account.
 let practiceOn = false;
@@ -373,7 +375,9 @@ function start(hot = {}) {
   $('btn-stale-reload').addEventListener('click', () => loadFresh());
   backupNow('when the game started');
   let lastBackup = Date.now();
-  let save = hot.save || loadSave(settings.cls);
+  /** (15 Dec) The character being played: its key (a class's own for the four first heroes, else its subclass's). */
+  const charKey = () => (settings.char && keyOk(settings.char) && clsOfKey(settings.char) === settings.cls ? settings.char : settings.cls);
+  let save = hot.save || loadSave(charKey());
   if (save) askPersistentStorage();
   // Gold and arena tickets belong to the account, so both characters share them.
   const account = hot.account || loadAccount() || { gold: save?.gold || 0, tickets: CONFIG.START_TICKETS };
@@ -381,7 +385,7 @@ function start(hot = {}) {
   // (0.56.4) Signs are read once per account: everything any class has read counts for all of them.
   if (!Array.isArray(account.signs)) {
     const seen = new Set();
-    for (const c of Object.keys(CLASSES)) for (const id of (loadSave(c) || {}).signs || []) seen.add(id);
+    for (const k of listSaveKeys()) for (const id of (loadSave(k) || {}).signs || []) seen.add(id); // (15 Dec) every character's
     account.signs = [...seen];
   }
   let caseSel = null; // the page open in the Casebook
@@ -417,22 +421,30 @@ function start(hot = {}) {
     w.recalcStats();
     return w;
   }
-  /** (1.9.15) Fellowship: each class's level in this browser (Beyond levels count). */
+  /** (1.9.15) Fellowship: each class's level in this browser (Beyond levels count). (15 Dec) Its highest character's. */
   function browserFellows() {
-    const out = {};
-    for (const c of Object.keys(CLASSES)) {
-      const s = loadSave(c);
-      if (s) out[c] = fellowLevel(s);
+    const out = {}, me = charKey();
+    for (const k of listSaveKeys()) {
+      if (k === me) continue;
+      const s = loadSave(k), c = clsOfKey(k);
+      if (s && c) out[c] = Math.max(out[c] || 0, fellowLevel(s));
     }
     return out;
   }
-  /** (0.63) What this browser's characters have done in the Deep, class by class, and their Ember. */
+  /**
+   * (0.63) What this browser's characters have done in the Deep, class by class, and their Ember. (15 Dec) Every character
+   * but the one played lends its Link Skill record (Link Skills come from your other characters, of any class).
+   */
   function browserLives() {
-    const out = {};
-    for (const c of Object.keys(CLASSES)) {
-      const s = loadSave(c);
-      if (s && (s.rebirth || lifeOfSave(s).caelum)) out[c] = { prim: primordialsOf(s.rebirth), ember: emberOf(s.rebirth), open: !!(s.rebirth && s.rebirth.act3 && s.rebirth.act3[MASTERY.quest]), act3: !!(s.endings && s.endings.self > 0 && s.rebirth && s.rebirth.n >= 1), ...lifeOfSave(s) }; // (0.70.5); (0.80) what it gives the Wishkeep
-      if (s) out[c] = Object.assign(out[c] || { prim: [], ember: 0 }, { links: linksOfSave(s) }); // (14 Dec) Link Skills: its subclasses' best levels
+    const out = {}, me = charKey();
+    for (const k of listSaveKeys()) {
+      const s = loadSave(k), c = clsOfKey(k);
+      if (!s || !c) continue;
+      if (k === c && (s.rebirth || lifeOfSave(s).caelum)) out[c] = Object.assign(out[c] || {}, { prim: primordialsOf(s.rebirth), ember: emberOf(s.rebirth), open: !!(s.rebirth && s.rebirth.act3 && s.rebirth.act3[MASTERY.quest]), act3: !!(s.endings && s.endings.self > 0 && s.rebirth && s.rebirth.n >= 1), ...lifeOfSave(s) }); // (0.70.5); (0.80) what it gives the Wishkeep
+      if (k === me) continue;
+      const o = (out[c] = out[c] || { prim: [], ember: 0 });
+      o.links = o.links || {};
+      for (const [sp, lv] of Object.entries(linksOfSave(s))) o.links[sp] = Math.max(o.links[sp] || 0, lv); // (14 Dec) Link Skills
     }
     return out;
   }
@@ -482,7 +494,7 @@ function start(hot = {}) {
     if (world.player.stash) account.stash = cleanStash(world.player.stash); // (gear rework, stage 4)
     storeAccount(account);
     save = world.toSave();
-    storeSave(save, world.cls);
+    storeSave(save, (world.player && world.player.charKey) || world.cls);
     if (Date.now() - lastBackup > 10 * 60 * 1000) {
       lastBackup = Date.now();
       backupNow('while playing');
@@ -546,8 +558,10 @@ function start(hot = {}) {
   /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
   function startOpening(next) {
     openingNext = next;
-    save = null;
-    world = makeWorld({ save: null, mode: 'explore' });
+    // (15 Dec) a character just made (its path and name) plays the opening; otherwise a fresh hero, as before
+    const made = loadSave(charKey());
+    save = made && made.made && (made.level || 1) <= 1 ? made : null;
+    world = makeWorld({ save, mode: 'explore' });
     openingWorld(world);
     renderer.setMap(world.map);
     resetViews();
@@ -556,7 +570,7 @@ function start(hot = {}) {
     document.body.classList.add('op-on'); // (the usual tips wait: the opening's own are on screen)
     opening.start();
   }
-  const openingNow = () => openingDue(settings, CLASS_IDS.map((c) => loadSave(c)));
+  const openingNow = () => openingDue(settings, listSaveKeys().map((k) => loadSave(k)));
   // (1.105) The tester's tools (ui/tester.js): F8, offline only.
   function endPreview() {
     const back = openingPreview;
@@ -827,7 +841,9 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake']) $(id).classList.toggle('hidden', mode !== id);
+    if (mode === 'chars') renderChars(); // (15 Dec)
+    if (mode === 'charmake') renderCharMake();
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
     $('inventory').classList.toggle('hidden', mode !== 'gear');
     if (mode !== 'gear' && renderer) renderer.frameHero = false; // (1.10)
@@ -5564,13 +5580,13 @@ function start(hot = {}) {
   }
 
   async function joinWith(room, target, code, button, extra = {}) {
-    const name = playerName();
+    const name = (world && world.player && world.player.charName) || (settings.made && settings.made.key === charKey() && settings.made.name) || playerName(); // (15 Dec) a character's own fixed name
     button.disabled = true;
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -5796,10 +5812,11 @@ function start(hot = {}) {
       net.lastSave = msg.save; // (0.59) e.g. how far this hero has reached in the Echo Ring
       if (msg.online) {
         // (0.57) an online character: the server keeps it; this browser's own characters stay as they were
-        Online.cacheChar(net.base, world.cls, msg.save);
+        Online.cacheChar(net.base, (world.player && world.player.charKey) || world.cls, msg.save); // (15 Dec) under its character's key
+        if (settings.made && msg.save && msg.save.key === settings.made.key) { delete settings.made; storeSettings(settings); } // (15 Dec) made on the server now
       } else {
         save = msg.save;
-        storeSave(save, world.cls);
+        storeSave(save, (world.player && world.player.charKey) || world.cls);
         account.gold = msg.gold;
         account.tickets = msg.tickets;
         if (msg.keep) account.keep = msg.keep; // (0.80)
@@ -5997,7 +6014,7 @@ function start(hot = {}) {
     hud.setRoom(null);
     closePlayers();
     closeChat();
-    save = loadSave(settings.cls);
+    save = loadSave(charKey());
     world = makeWorld({ save });
     resetViews();
     setMode('title');
@@ -7603,6 +7620,86 @@ function start(hot = {}) {
   };
 
   // Class picker on the title screen. Each class is a separate character.
+  /**
+   * (15 Dec) Character select and creation (ui/chars.js), as MapleStory's. Offline, this browser's characters; the
+   * first time (none yet), straight to creation, then the opening with the character made.
+   */
+  let charsNext = 'offline', charPick = null, makePick = null;
+  const AP0 = (s) => (s && s.ap ? s.ap : null);
+  let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
+  function onlineChars() {
+    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null })); } catch (err) { return []; }
+  }
+  function charList() {
+    if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
+      const list = onlineChars();
+      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, level: 1, ap: null }); // made, not yet on the server
+      return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
+    }
+    return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
+      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s) }))
+      .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
+  }
+  function openChars(next) {
+    charsNext = next;
+    sfx.unlock && sfx.unlock();
+    if (!charList().length) { makePick = null; return setMode('charmake'); } // nobody yet: make one first
+    charPick = charKey();
+    setMode('chars');
+  }
+  function selectChar(key) {
+    const c = clsOfKey(key);
+    if (!c) return;
+    settings.cls = c;
+    settings.char = key === c ? null : key;
+    storeSettings(settings);
+    save = loadSave(key);
+    world = makeWorld({ save });
+    resetViews();
+    refreshTitle();
+  }
+  function renderChars() {
+    renderSelect($('chars'), charList(), {
+      selected: charPick, mode: charsNext,
+      onPick: (k) => { charPick = k; sfx.ui(); renderChars(); },
+      onStart: (k) => {
+        selectChar(k);
+        if (charsNext === 'online') { const go = onlineGo || (() => playAlone(DEFAULT_SERVER, $('btn-online-alone'))); return openingNow() ? startOpening(go) : go(); }
+        if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
+        startExplore();
+      },
+      onCreate: () => { makePick = null; setMode('charmake'); },
+      onDelete: (k) => confirmModal({
+        title: `Delete ${esc((loadSave(k) || {}).name || CLASSES[clsOfKey(k)].name)}?`,
+        html: '<p>This character and everything it carries are gone for good (a backup is kept in this browser first).</p>',
+        ok: 'Delete', arm: 1200, okClass: 'danger',
+        onOk: () => { clearSave(k); if (charKey() === k) { settings.char = null; storeSettings(settings); } charPick = null; renderChars(); },
+      }),
+      onBack: () => setMode('title'),
+    });
+  }
+  /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
+  function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
+    if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
+    const sv = newCharSave(sp, name);
+    storeSave(sv, sp);
+    if (charsNext === 'online') { settings.made = { key: sp, name }; storeSettings(settings); } // (the server makes it on joining)
+    charPick = sp;
+    selectChar(sp);
+    sfx.levelUp();
+    if (openingNow()) { if (charsNext === 'online') { const go = onlineGo || (() => playAlone(DEFAULT_SERVER, $('btn-online-alone'))); startOpening(go); } else startOpening('offline'); return true; } // a brand-new player: the opening with this character
+    setMode('chars');
+    return true;
+  }
+  function renderCharMake() {
+    const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
+    renderMake($('charmake'), {
+      taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
+      onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
+      onMake: (sp, name) => makeChar(sp, name, taken),
+      onBack: () => (charList().length ? setMode('chars') : setMode('title')),
+    });
+  }
   function selectClass(id) {
     settings.cls = id;
     storeSettings(settings);
@@ -7625,7 +7722,7 @@ function start(hot = {}) {
     $('class-picker').appendChild(b);
   }
 
-  $('btn-explore').addEventListener('click', () => (openingNow() ? startOpening('offline') : startExplore())); // (1.73) a brand-new player: the opening first
+  $('btn-explore').addEventListener('click', () => openChars('offline')); // (15 Dec) the character select first (a brand-new player: creation, then the opening)
   // (1.35.2) the arrows beside the portrait, and the arrow keys, step through the classes
   {
     const step = (d) => { const i = CLASS_IDS.indexOf(settings.cls), id = CLASS_IDS[(i + d + CLASS_IDS.length) % CLASS_IDS.length]; sfx.unlock && sfx.unlock(); sfx.classPick(id); selectClass(id); };
@@ -7660,12 +7757,12 @@ function start(hot = {}) {
   { const card = $('title-controls'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
   $('btn-title-weekly').addEventListener('click', () => {
     // (0.60) straight to the Weekly Echo from the title screen
-    if (!save) save = loadSave(settings.cls);
+    if (!save) save = loadSave(charKey());
     world = makeWorld({ save });
     openTrial();
   });
-  $('btn-explore-offline').addEventListener('click', () => (openingNow() ? startOpening('offline') : startExplore()));
-  $('btn-online-alone').addEventListener('click', (e) => { const b = e.currentTarget; if (openingNow()) startOpening(() => playAlone(DEFAULT_SERVER, b)); else playAlone(DEFAULT_SERVER, b); });
+  $('btn-explore-offline').addEventListener('click', () => openChars('offline'));
+  $('btn-online-alone').addEventListener('click', (e) => { const b = e.currentTarget; onlineGo = () => playAlone(DEFAULT_SERVER, b); openChars('online'); }); // (15 Dec) the character select first
   $('btn-signin').addEventListener('click', () => {
     $('mp-more').open = false;
     if (openingNow()) return startOpening(() => openMp()); // (1.73) a brand-new player: the opening first, then online
@@ -7724,7 +7821,7 @@ function start(hot = {}) {
     const acc = loadAccount();
     if (acc) Object.assign(account, acc);
     if (!CLASS_IDS.includes(settings.cls)) settings.cls = 'warrior';
-    save = loadSave(settings.cls);
+    save = loadSave(charKey());
     world = makeWorld({ save });
     resetViews();
     transferMsg(`Restored: ${describeSaves(backup)}. What was here before is in the backup list, in case you want it back.`, true);
@@ -7787,7 +7884,7 @@ function start(hot = {}) {
     const acc = loadAccount();
     if (acc) Object.assign(account, acc);
     if (!CLASS_IDS.includes(settings.cls)) settings.cls = 'warrior';
-    save = loadSave(settings.cls);
+    save = loadSave(charKey());
     world = makeWorld({ save });
     resetViews();
     transferMsg(`Imported: ${describeSaves(obj)}.`, true);
@@ -8129,7 +8226,7 @@ function start(hot = {}) {
     if (practiceSnap) { const was = JSON.parse(practiceSnap); for (const k of Object.keys(account)) delete account[k]; Object.assign(account, was); }
     practiceSnap = null;
     practiceOn = false;
-    save = loadSave(settings.cls) || save;
+    save = loadSave(charKey()) || save;
     world = makeWorld({ save });
     renderer.setEnvironment('arena');
     resetViews();
@@ -9416,7 +9513,7 @@ function start(hot = {}) {
         if (world.player.keep) account.keep = world.player.keep; // (0.80) the keep is the account's: it waits for the new life
         storeAccount(account);
         save = Object.assign(ev.save, { acctRebirths: account.rebirths });
-        storeSave(save, world.cls);
+        storeSave(save, (world.player && world.player.charKey) || world.cls);
         if (!(net && net.server)) startExplore(true); // (0.55.2) on the server, the server wakes the new life in Haven
         sfx.levelUp();
         if (ev.ng) hud.rare(`You took her place · New Game+ ${ev.ng}`, `The wish begins again, stronger. At the top of the mountain, the Unmade wears your face. +${ev.marks} Starmarks.`);
@@ -11919,6 +12016,7 @@ function start(hot = {}) {
     CONFIG,
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
+    quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
     scene: { play: (lines) => playLines(lines), moment: (k) => playMoment(k), get on() { return sceneOn; }, wrenCall: () => { settings.wrenCall = true; }, state: () => ({ wrenCall: !!settings.wrenCall, sceneOn, op: opening.active, mode, load: loading.open, map: world.map && world.map.id, t: wrenCallT }) }, // (14 Dec) for tests
   };
 

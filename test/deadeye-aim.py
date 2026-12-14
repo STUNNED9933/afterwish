@@ -14,7 +14,8 @@ with sync_playwright() as pw:
     pg.goto('http://127.0.0.1:8773/index.html?server=ws://127.0.0.1:1'); pg.wait_for_timeout(2000)
     pg.evaluate("() => localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', volume: 0, muted: true, cls: 'archer' }))")
     pg.reload(); pg.wait_for_timeout(2500)
-    pg.evaluate("() => document.getElementById('btn-explore').click()"); pg.wait_for_timeout(4000)
+    pg.evaluate("() => document.getElementById('btn-explore').click()"); pg.wait_for_timeout(800)
+    pg.evaluate("() => game.mode === 'charmake' && game.quickMake()"); pg.wait_for_timeout(3200)  # (15 Dec) a first character, made
     pg.evaluate("""() => { const w = game.world, p = w.player; p.level = 60; w.recalcStats(); game.act({ type: 'chooseSpec', id: 'sharpshooter' }); }""")
     pg.wait_for_timeout(500)
     pg.evaluate("() => game.act({ type: 'autoTalents' })")  # (skills rework) on the skill page by job a skill is learnt with points: spend them

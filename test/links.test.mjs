@@ -17,7 +17,7 @@ ok(JSON.stringify(linksOfSave({ spec: 'bulwark', level: 80 })) === '{"bulwark":8
 {
   const lives = { warrior: { links: { berserker: 200, samurai: 40 } }, rogue: { links: { assassin: 120, sharpshooter: 200 } } };
   const av = linksAvailable(lives, 'rogue');
-  ok(av.berserker === 3 && !av.samurai && !av.assassin && !av.sharpshooter, 'only other classes lend links, only from level 60, and a subclass only its own class', JSON.stringify(av));
+  ok(av.berserker === 3 && !av.samurai && av.assassin === 2 && !av.sharpshooter, '(15 Dec) any other character lends its link, its own class too; only from level 60; a subclass only its own class', JSON.stringify(av));
 }
 {
   const save = geared('archer', 120, 5);
@@ -28,7 +28,7 @@ ok(JSON.stringify(linksOfSave({ spec: 'bulwark', level: 80 })) === '{"bulwark":8
   const crit0 = w.mods.crit, dmg0 = w.mods.hyperDmg || 0;
   p.lives = { archer: { links: { sharpshooter: 200 } }, warrior: { links: { berserker: 200, bulwark: 70 } }, rogue: { links: { shadowdancer: 100 } }, mage: { links: { leymage: 59 } } };
   w.recalcStats();
-  ok(w.linkSlotted().length === 3 && !w.linkSlotted().includes('sharpshooter') && !w.linkSlotted().includes('leymage'), 'until chosen, every link there is counts (not its own class\'s, not under 60)', JSON.stringify(w.linkSlotted()));
+  ok(w.linkSlotted().length === 4 && w.linkSlotted().includes('sharpshooter') && !w.linkSlotted().includes('leymage'), 'until chosen, every link there is counts (another archer\'s too; not under 60)', JSON.stringify(w.linkSlotted()));
   ok(Math.abs((w.mods.hyperDmg || 0) - dmg0 - 0.15) < 1e-9, 'Battle Fervour at level 3: 15% damage', `${dmg0} -> ${w.mods.hyperDmg}`);
   w.command({ type: 'linkSet', id: 'berserker', on: false }); w.step(CONFIG.TICK);
   ok(!w.linkSlotted().includes('berserker') && Math.abs((w.mods.hyperDmg || 0) - dmg0) < 1e-9, 'taken out, it gives nothing');
@@ -38,7 +38,7 @@ ok(JSON.stringify(linksOfSave({ spec: 'bulwark', level: 80 })) === '{"bulwark":8
   const again = new World({ seed: 1, mode: 'explore', cls: 'archer', save: JSON.parse(JSON.stringify(w.toSave())) });
   again.player.lives = p.lives; again.recalcStats();
   ok(JSON.stringify(again.linkSlotted().slice().sort()) === JSON.stringify(w.linkSlotted().slice().sort()) && again.player.links.windrunner === 120, 'slots and the record kept in the save', JSON.stringify(again.linkSlotted()));
-  ok(crit0 === w.mods.crit, 'Steady Sight is this hero\'s own class\'s: it never counts here');
+  ok(w.mods.crit > crit0 - 1e-9, 'another archer\'s Steady Sight counts here (15 Dec: links from other characters)');
 }
 console.log(`links: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

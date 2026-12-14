@@ -18,6 +18,7 @@ import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { linksOfSave, cleanLinks, LINK_CLASSES } from '../sim/links.js'; // (14 Dec)
+import { keyOk, clsOfKey, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave } from '../sim/chars.js'; // (15 Dec) characters
 import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
@@ -270,7 +271,10 @@ export class ServerWorld {
     this.players.set(pid, pl);
     this.byConn.set(conn, pid);
     this.partyRejoin(pl); // (1.12.10) back in your party, before Haven is picked (so it's theirs)
-    const cls = CLASSES[hello.cls] ? hello.cls : 'warrior';
+    // (15 Dec) the character: its key ('warrior' ... for the four first heroes, a subclass's for one made on the creation page)
+    let charKey = keyOk(hello.char) ? hello.char : CLASSES[hello.cls] ? hello.cls : 'warrior';
+    const cls = clsOfKey(charKey);
+    pl.charKey = charKey;
     this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined }); // (1.86) playtest: the Feedback button shows
     let save = hello.save && typeof hello.save === 'object' && !hello.save.testHero ? hello.save : null; // (1.105) a test hero (ui/tester.js) is never taken
     let gold = hello.gold, tickets = hello.tickets;
@@ -283,7 +287,17 @@ export class ServerWorld {
       // (0.57) an online character: everything from the account, nothing from the browser
       pl.accountId = acct.id;
       if (this.accounts.setHeroName) { this.accounts.setHeroName(acct.id, name); this.nmTopAt = 0; this.breachTopAt = 0; } // (1.9.41) the boards show your name in Haven
-      save = this.accounts.getChar(acct.id, cls);
+      save = this.accounts.getChar(acct.id, charKey);
+      // (15 Dec) a character made on the creation page, the first time it comes: level 1, its path and its fixed name
+      if (!save && charKey !== cls && hello.made && NAME_RX.test(String(hello.made.name || '')) && clsOfKey(charKey) === cls) {
+        const mine = this.accounts.charsOf(acct.id) || {};
+        const spec = charKey.split('~')[0];
+        if (Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) save = newCharSave(spec, hello.made.name);
+      }
+      // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
+      // saved over that hero)
+      if (!save && charKey !== cls) { charKey = cls; pl.charKey = cls; save = this.accounts.getChar(acct.id, cls); }
+      if (save && !save.key) save = { ...save, key: charKey };
       // (1.5) the echo of the other side, from the account's own Lacuna record (not the browser's word)
       const lac = this.accounts.lacunaOf ? this.accounts.lacunaOf(acct.id) : null;
       echo = lac ? { level: lacunaLevelOf(lac.xp || 0).level, memory: lac.memory || 0 } : null;
@@ -347,7 +361,7 @@ export class ServerWorld {
     if (pl.accountId && this.accounts) {
       const chars = this.accounts.charsOf(pl.accountId) || {};
       const out = {};
-      for (const c in chars) if (chars[c]) out[c] = fellowLevel(chars[c]);
+      for (const k in chars) { const c = clsOfKey(k); if (chars[k] && c && k !== pl.charKey) out[c] = Math.max(out[c] || 0, fellowLevel(chars[k])); } // (15 Dec) by character: each class's highest, not the one played
       return cleanFellows(out);
     }
     const given = hello && hello.save && hello.save.acctFellows;
@@ -361,7 +375,13 @@ export class ServerWorld {
       const chars = this.accounts.charsOf(pl.accountId) || {};
       const out = {};
       for (const c in chars) if (chars[c] && chars[c].rebirth) out[c] = { prim: primordialsOf(chars[c].rebirth), ember: emberOf(chars[c].rebirth), open: !!(chars[c].rebirth.act3 && chars[c].rebirth.act3.lives), act3: !!(chars[c].endings && chars[c].endings.self > 0 && chars[c].rebirth.n >= 1), ...keepLife(lifeOfSave(chars[c])) }; // (0.70.5) act3: Wren's Deep quests opened on this class
-      for (const c in chars) if (chars[c] && LINK_CLASSES.includes(c)) out[c] = Object.assign(out[c] || { prim: [], ember: 0 }, { links: linksOfSave(chars[c]) }); // (14 Dec) Link Skills
+      for (const k in chars) { // (14 Dec) Link Skills; (15 Dec) every other character's record, of any class
+        const c = clsOfKey(k);
+        if (!chars[k] || !LINK_CLASSES.includes(c) || k === pl.charKey) continue;
+        const o = (out[c] = out[c] || { prim: [], ember: 0 });
+        o.links = o.links || {};
+        for (const [sp, lv] of Object.entries(linksOfSave(chars[k]))) o.links[sp] = Math.max(o.links[sp] || 0, lv);
+      }
       return out;
     }
     const given = hello && hello.save && hello.save.acctLives;
@@ -1165,7 +1185,7 @@ export class ServerWorld {
     pl.savedKey = key;
     if (pl.accountId && this.accounts) {
       // (0.57) kept on the server: this is the copy that counts
-      this.accounts.putChar(pl.accountId, out.save.cls, out.save);
+      this.accounts.putChar(pl.accountId, keyOk(out.save.key) ? out.save.key : out.save.cls, out.save); // (15 Dec) under its character's key
       this.accounts.setWallet(pl.accountId, { gold: out.gold, tickets: out.tickets, rebirths: pl.acctRebirths });
       if (out.keep && this.accounts.setKeep) this.accounts.setKeep(pl.accountId, out.keep); // (0.80)
       if (out.shop && this.accounts.setShop) this.accounts.setShop(pl.accountId, out.shop); // (1.46)

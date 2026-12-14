@@ -15,17 +15,19 @@
 import { World } from '../src/sim/world.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { verifyGoogle, googleKeys, Pending, discordAuthorizeUrl, discordUser } from './auth.mjs';
+import { keyOk, clsOfKey } from '../src/sim/chars.js'; // (15 Dec) characters
 
 const BODY_MAX = 1024 * 1024; // an import of four characters is well under this
 const RATE = { burst: 40, perMinute: 20 };
 
 /** A browser's save made into exactly what the game writes (or null if it is not a save at all). */
-export function cleanSave(cls, save) {
+export function cleanSave(key, save) {
+  const cls = keyOk(key) ? clsOfKey(key) : null; // (15 Dec) a character's key: a class's own, or a subclass's
   if (!CLASSES[cls] || !save || typeof save !== 'object' || Array.isArray(save)) return null;
   if (JSON.stringify(save).length > 400 * 1024) return null;
   if (!(save.level >= 1)) return null;
   try {
-    const w = new World({ seed: 1, mode: 'explore', cls, save: Object.assign({}, save, { cls }) });
+    const w = new World({ seed: 1, mode: 'explore', cls, save: Object.assign({}, save, { cls, key }) });
     return w.toSave();
   } catch (err) {
     return null;

@@ -43,14 +43,14 @@ export function linkText(id, lv) {
 }
 
 /**
- * The links this hero may slot: every subclass of the account's other classes that has reached level 60, at its level.
+ * The links this hero may slot: every subclass the account's other characters have taken to level 60, at its level.
  * `lives`: the account's other heroes ({ cls: { links: { spec: best level } } }, from main.js offline, net/shards.js online).
  */
 export function linksAvailable(lives, ownCls) {
   const out = {};
   if (!lives || typeof lives !== 'object') return out;
   for (const c of LINK_CLASSES) {
-    if (c === ownCls || !lives[c] || !lives[c].links) continue;
+    if (!lives[c] || !lives[c].links) continue; // (15 Dec) any class: the record is every other character's (the one played is left out of it)
     for (const [spec, best] of Object.entries(lives[c].links)) {
       const lv = LINKS[spec] && LINKS[spec].cls === c ? linkLevel(best) : 0;
       if (lv > 0) out[spec] = lv;

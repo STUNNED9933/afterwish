@@ -82,6 +82,7 @@ import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
+import { keyOk, clsOfKey, NAME_RX } from './chars.js'; // (15 Dec) characters
 import { resonance, sigilsStat, animusOf, sigilOfMap, growSigil, cleanSigils, sigilHeadStart, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
 import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
@@ -946,6 +947,9 @@ export class World {
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
+      charKey: save && keyOk(save.key) && clsOfKey(save.key) === this.cls ? save.key : null, // (15 Dec) characters (sim/chars.js)
+      path: save && SPECS[save.path] && SPECS[save.path].cls === this.cls ? save.path : null,
+      charName: save && typeof save.name === 'string' && NAME_RX.test(save.name) ? save.name : null,
       sig: save && !save.sigV && save.level ? Object.assign(sigilHeadStart(save.level), cleanSigils(save.sig)) : cleanSigils(save?.sig), // (14 Dec) Sigils (sim/sigils.js); a hero from before them: its head start, once
       sigV: 1,
       sigDay: save?.sigDay && typeof save.sigDay === 'object' && Number.isFinite(save.sigDay.day) ? { day: save.sigDay.day, kills: Object.assign({}, save.sigDay.kills), done: Object.assign({}, save.sigDay.done) } : null, // ...and today's missions
@@ -1440,6 +1444,7 @@ export class World {
       pace5: true, // (1.88) ...and at the steadier climb's (defs.js LEVEL_PACE)
       pace6: true, // (1.92) ...and at the pace timed with the story bot
       cls: this.cls,
+      key: p.charKey || undefined, path: p.path || undefined, name: p.charName || undefined, // (15 Dec) the character: its key, the path it was made for, its fixed name
       level: p.level,
       exp: p.exp,
       equipped: p.equipped,
@@ -8390,6 +8395,7 @@ export class World {
     const spec = SPECS[id];
     if (!spec || spec.cls !== this.cls || p.spec || p.level < CONFIG.SPEC_LEVEL) return;
     if (this.specNeedsTrial()) return; // (1.98) the instructor's trial first
+    if (p.path && p.path !== id) return; // (15 Dec) a character made for a path becomes that one
     p.spec = id;
     if (p.ap && !this.trial) this.apReplace(p); // (level 200) a subclass's own main stat: its AP placed for it, free
     { const keep = this.tree() ? new Set(treeFor(this.cls, null).map((t) => t.id)) : null; p.talents = keep ? Object.fromEntries(Object.entries(p.talents || {}).filter(([k]) => keep.has(k))) : {}; } // (14 Dec) the 1st Job's passives kept
@@ -8481,6 +8487,7 @@ export class World {
     p.talentSeq = [];
     if (p.job && p.job[from]) p.job = Object.assign({}, p.job, { [id]: p.job[from] }); // its Job Advancement kept
     p.spec = id;
+    if (p.path) p.path = id; // (15 Dec) its path now
     if (p.ap && !this.trial) this.apReplace(p);
     if (this.tree()) this.treeAuto();
     this.recalcStats();

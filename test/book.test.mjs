@@ -1,4 +1,5 @@
 // (1.35) The subclass's passives, and masteries that cast themselves.
+import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World, masteryAutoKind, masterySwitchKind } from '../src/sim/world.js';
 import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job
 import { FRIEND_CMDS } from '../src/net/cmds.js';
@@ -17,9 +18,11 @@ for (const spec of Object.keys(SPECS)) {
 }
 {
   // a passive is nothing before its level and something after: the same blow, a level apart
-  const blow = (level) => { const w = hero('warrior', 'berserker', level); const e = dummy(w); w.player.hp = w.player.stats.maxHp * 0.6; /* (1.62) Red Mist is a rule now: 1% for every 8% of health missing */ w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return { dmg: 1e12 - e.hp, kit: w.kit.p1 && w.kit.p1.name, open: w.abilityUnlocked('p1') }; };
-  const a = blow(PASSIVE_LEVELS.p1 - 1), b = blow(PASSIVE_LEVELS.p1);
-  ok(a.kit === 'Red Mist' && !a.open && b.open && b.dmg / a.dmg > 1.04 && b.dmg / a.dmg < 1.06, `Red Mist: 5% at three fifths of his health from level ${PASSIVE_LEVELS.p1}, nothing before`, `${a.dmg} -> ${b.dmg}`);
+  // (skills rework) and levelled with subclass points from there: nothing until a point is spent, its whole strength at PASSIVE_MAX
+  const blow = (level, lv) => { const w = hero('warrior', 'berserker', level); const learnt = []; for (let i = 0; i < lv; i++) learnt.push(w.learnTalent('p1')); const e = dummy(w); w.player.hp = w.player.stats.maxHp * 0.6; /* (1.62) Red Mist is a rule now: 1% for every 8% of health missing */ w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return { dmg: 1e12 - e.hp, kit: w.kit.p1 && w.kit.p1.name, open: w.abilityUnlocked('p1'), learnt: learnt.filter(Boolean).length }; };
+  const a = blow(PASSIVE_LEVELS.p1 - 1, 1), a0 = blow(PASSIVE_LEVELS.p1 - 1, 0), z = blow(PASSIVE_LEVELS.p1 + 16, 0), b = blow(PASSIVE_LEVELS.p1 + 16, PASSIVE_MAX), h = blow(PASSIVE_LEVELS.p1 + 16, 2);
+  ok(a.kit === 'Red Mist' && !a.open && a.learnt === 0 && b.open && b.learnt === PASSIVE_MAX && a.dmg === a0.dmg && b.dmg / z.dmg > 1.04 && b.dmg / z.dmg < 1.06, `Red Mist: 5% at three fifths of his health at its top level (from level ${PASSIVE_LEVELS.p1}), nothing before or unlearned`, `${a.dmg} / ${z.dmg} -> ${b.dmg}`);
+  ok(Math.abs((h.dmg / z.dmg - 1) / (b.dmg / z.dmg - 1) - 2 / PASSIVE_MAX) < 0.08, '...and at level 2 of 5, two fifths of it', `${z.dmg} ${h.dmg} ${b.dmg}`);
 }
 {
   // a mastery casts itself at an enemy in reach, and its key switches that off

@@ -975,15 +975,16 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'chooseSpec', id: 'assassin' }); w.step(CONFIG.TICK);
   check("talents: you cannot take another class's subclass", p.spec === null);
   w.command({ type: 'chooseSpec', id: 'berserker' }); w.step(CONFIG.TICK);
-  check('talents: a level 40 warrior becomes a Berserker with 7 points', p.spec === 'berserker' && w.talentPoints() === 7);
+  check('talents: a level 40 warrior becomes a Berserker with 7 points for the tree and 3 for the passives (skills rework: one pool)', p.spec === 'berserker' && w.talentPoints() === 10);
   w.command({ type: 'talent', id: 'bz_cap' }); w.command({ type: 'talent', id: 'bz_whirl' }); w.step(CONFIG.TICK);
   check('talents: later rows are locked until enough points are spent', !p.talents.bz_cap && !p.talents.bz_whirl);
   const as0 = p.stats.as;
   for (let i = 0; i < 6; i++) w.command({ type: 'talent', id: 'bz_haste' }); w.step(CONFIG.TICK);
-  check('talents: ranks stop at the maximum and change the hero', p.talents.bz_haste === 5 && p.stats.as > as0 * 1.1 && w.talentPoints() === 2, `${as0.toFixed(2)} -> ${p.stats.as.toFixed(2)} attacks per second`);
+  check('talents: ranks stop at the maximum and change the hero', p.talents.bz_haste === 5 && p.stats.as > as0 * 1.1 && w.talentPoints() === 5, `${as0.toFixed(2)} -> ${p.stats.as.toFixed(2)} attacks per second`);
   const cd0 = w.abilityCooldown('w');
   w.command({ type: 'talent', id: 'bz_whirl' }); w.command({ type: 'talent', id: 'bz_whirl' }); w.command({ type: 'talent', id: 'bz_whirl' }); w.step(CONFIG.TICK);
-  check('talents: the second row opens after 5 points; you cannot overspend', p.talents.bz_whirl === 2 && w.talentPoints() === 0 && w.abilityCooldown('w') < cd0);
+  for (let i = 0; i < 4; i++) w.command({ type: 'talent', id: 'bz_reckless' }); w.step(CONFIG.TICK);
+  check('talents: the second row opens after 5 points; you cannot overspend', p.talents.bz_whirl === 3 && p.talents.bz_reckless === 2 && w.talentPoints() === 0 && w.abilityCooldown('w') < cd0);
   const again = new World({ seed: 1, cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
   check('talents: saved with the character', again.player.spec === 'berserker' && again.player.talents.bz_haste === 5 && Math.abs(again.player.stats.as - p.stats.as) < 1e-9);
   p.gold = 0; w.command({ type: 'respec' }); w.step(CONFIG.TICK);
@@ -992,12 +993,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('talents: starting over costs gold and gives every point back', broke && p.spec === null && w.talentsSpent() === 0 && p.gold === 1e6 - w.respecCost() && Math.abs(p.stats.as - as0) < 1e-9);
   // 0.37.2: one click puts a build back after a respec, and fills points sensibly with none
   w.command({ type: 'chooseSpec', id: 'berserker' }); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK);
-  check('talents: spending automatically puts back the build you had in that subclass', p.talents.bz_haste === 5 && p.talents.bz_whirl === 2 && w.talentPoints() === 0, JSON.stringify(p.talents));
+  check('talents: spending automatically puts back the build you had in that subclass', p.talents.bz_haste === 5 && p.talents.bz_whirl === 3 && p.talents.bz_reckless === 2 && w.talentPoints() === 0, JSON.stringify(p.talents));
   const rebuilt = new World({ seed: 1, cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
   check('talents: the remembered build is saved with the character', JSON.stringify(rebuilt.player.talentBuilds.berserker) === JSON.stringify(p.talentBuilds.berserker));
   const fresh = new World({ seed: 4, cls: 'warrior', save: { v: 2, level: 100 } });
   fresh.command({ type: 'chooseSpec', id: 'bastion' in SPECS ? 'bastion' : specsFor('warrior')[1] }); fresh.command({ type: 'autoTalents' }); fresh.step(CONFIG.TICK);
-  check('talents: with no build to remember, every point is spent, the capstone included', fresh.talentPoints() === 0 && fresh.talentsSpent() === 22 && SPECS[fresh.player.spec].talents.filter((t) => t.row === 'capstone').every((t) => fresh.player.talents[t.id] === t.max), JSON.stringify(fresh.player.talents));
+  check('talents: with no build to remember, every point is spent, the capstone included', fresh.talentPoints() === 0 && fresh.talentsSpent() === 22 + 15 /* (skills rework) and the three passives, five levels each */ && ['p1', 'p2', 'p3'].every((k) => fresh.player.talents[k] === 5) && SPECS[fresh.player.spec].talents.filter((t) => t.row === 'capstone').every((t) => fresh.player.talents[t.id] === t.max), JSON.stringify(fresh.player.talents));
   // A full tree makes a hero stronger, but not out of all proportion; and both trees of a class are worth having.
   for (const cls of CLASS_IDS) {
     const base = farm({ cls, map: 'spire', level: 75, minutes: 3, rarity: 2, parrySkill: 0.6 });

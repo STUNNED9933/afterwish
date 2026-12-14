@@ -390,11 +390,46 @@ for (const [spec, by] of Object.entries(ENL_REACT)) if (REACTIONS[spec]) Object.
 /** The reaction a skill sets off for this subclass, or null. */
 export const reactionOf = (spec, slot) => (REACTIONS[spec] && REACTIONS[spec].by[slot]) || null;
 
+/**
+ * (skills rework, 14 December 2026) Passives are levelled now, with subclass points (Ko Ko: "I want the passive to be
+ * leveled rather than spawning in with it, same for every passive"): a passive at level L of PASSIVE_MAX gives L/MAX of
+ * its strength (what it gave before is its top level); its reach, its counts and its timings stay as they are. These say
+ * which of each passive's numbers are its strength.
+ */
+export const PASSIVE_MAX = 5;
+const PR_STRENGTH = {
+  redMist: ['max', '/per'], noMercy: ['amp'], resolve: ['per'], bastion: ['most', 'crit'], stillness: ['crit'], oneCut: ['per'],
+  tailwind: ['back'], galeHeart: ['more'], keenEdge: ['base', 'crit'], coup: ['amp', 'back'], twinShadows: ['amp'],
+  moonlit: ['crit'], barrels: ['amp'], nerve: ['per'], kindling: ['per'], phoenix: ['per'], coldFocus: ['more'],
+  winter: ['amp'], clearSight: ['per', 'max'], leyHeart: ['amp'], huntersEye: ['crit'], dragonBlood: ['per'],
+  deepRoots: ['amp'], oldGrowth: ['per'],
+};
+const RULE_STRENGTH = {
+  corsair: ['more', 'skip', 'slow'], pyromancer: ['share'], frostbinder: ['stun'], leymage: ['share'], sharpshooter: ['per'],
+  grovekeeper: ['slow', 'heal'], assassin: ['share'], shadowdancer: ['slow', 'back'], windrunner: ['per'], samurai: ['share'],
+  bulwark: [],
+};
+const scaledCache = new Map();
+/** A passive's numbers at a share `f` of its strength (cached: there are only five levels). */
+function scaledOf(table, keys, name, f) {
+  const base = table[name];
+  if (!base || !(f < 1)) return base;
+  const id = (table === PR ? 'p:' : 'r:') + name + ':' + f;
+  let c = scaledCache.get(id);
+  if (!c) { c = Object.assign({}, base); for (const key of keys[name] || []) { const inv = key[0] === '/', k = inv ? key.slice(1) : key; if (typeof c[k] === 'number') c[k] = inv ? c[k] / f : c[k] * f; } /* ('/per': a number the strength divides, as Red Mist's 1% for every `per`% missing) */ scaledCache.set(id, c); }
+  return c;
+}
+export const prScaled = (name, f) => scaledOf(PR, PR_STRENGTH, name, f);
+export const ruleScaled = (spec, f) => scaledOf(RULES, RULE_STRENGTH, spec, f);
 export const chainMethods = {
+  /** (skills rework) a levelled passive's numbers, by the level it has (mods.pr[name] is its share, 0 to 1) */
+  prK(name) { const pr = this.mods.pr; return prScaled(name, pr && pr[name] > 0 ? pr[name] : 1); },
+  /** (skills rework) the subclass's rule passive's numbers, by its level (mods.pRuleLv) */
+  ruleK(spec) { return ruleScaled(spec, this.mods.pRuleLv > 0 ? this.mods.pRuleLv : 1); },
   /** (1.58) Each step: the Windrunner's Running Draw counts the ground she covers. */
   passiveTick(p) {
     if (this.mods.pRule !== 'windrunner') return;
-    const K = RULES.windrunner;
+    const K = this.ruleK('windrunner');
     if (p.runAt) { const d = dist(p.x, p.z, p.runAt[0], p.runAt[1]); if (d < 3) p.runD = (p.runD || 0) + d; } // (a blink or a new map is not running)
     p.runAt = [p.x, p.z];
     while ((p.runD || 0) >= K.run) { p.runD -= K.run; if ((p.runN || 0) < K.max) { p.runN = (p.runN || 0) + 1; this.emit('runDraw', { n: p.runN, max: K.max, x: p.x, z: p.z }); } else p.runD = 0; }
@@ -404,19 +439,19 @@ export const chainMethods = {
     const p = this.player;
     const skill = opts.source && !opts.basic && !opts.dot && !opts.chainEcho && !opts.sigPet && !opts.sigEcho;
     if (skill && this.mods.pRule === 'sharpshooter') {
-      const K = RULES.sharpshooter;
+      const K = this.ruleK('sharpshooter');
       p.needleN = p.needleId === e.id ? Math.min(K.max, (p.needleN || 0) + 1) : 0;
       p.needleId = e.id;
       return 1 + K.per * p.needleN;
     }
     if (skill && this.mods.pRule === 'corsair') {
-      const K = RULES.corsair;
+      const K = this.ruleK('corsair');
       p.loadN = (p.loadN || 0) + 1;
       if (p.loadN >= K.every) { p.loadN = 0; p.loadedHit = e.id; return 1 + K.more; }
       return 1;
     }
     if (this.mods.pRule === 'windrunner' && p.runN > 0 && opts.source && !opts.basic && !opts.dot && !opts.chainEcho && !opts.sigPet) {
-      const K = RULES.windrunner, n = p.runN;
+      const K = this.ruleK('windrunner'), n = p.runN;
       p.runN = 0;
       if (p.cd && p.cd.e > 0) this.cdShave('e', K.roll * n);
       this.emit('chain', { spec: 'windrunner', slot: 'p1', name: 'Running Draw', x: e.x, z: e.z, n });
@@ -429,29 +464,29 @@ export const chainMethods = {
     const p = this.player, rule = this.mods.pRule;
     if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigPet || opts.sigEcho) return;
     if (rule === 'corsair' && p.loadedHit === e.id) {
-      const K = RULES.corsair; p.loadedHit = null;
+      const K = this.ruleK('corsair'); p.loadedHit = null;
       let near = null, best = K.reach;
       for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn') continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
       for (const o of [e, near]) if (o && !o.dead && !o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); }
       if (near) this.hitEnemy(near, dmg * K.skip / (1 + K.more), { source: opts.source, chainEcho: true, canCrit: false });
       this.emit('chain', { spec: 'corsair', slot: 'p1', name: 'Loaded', x: e.x, z: e.z, n: near ? 1 : 0, ...(near ? { to: [[near.x, near.z]] } : {}) });
-    } else if (rule === 'frostbinder' && !e.dead && ((e.frostT > 0 && e.frostStacks >= RULES.frostbinder.frost) || e.iceT > 0) && !(e.brittleAt > this.time)) {
-      const K = RULES.frostbinder; e.brittleAt = this.time + K.icd;
+    } else if (rule === 'frostbinder' && !e.dead && ((e.frostT > 0 && e.frostStacks >= this.ruleK('frostbinder').frost) || e.iceT > 0) && !(e.brittleAt > this.time)) {
+      const K = this.ruleK('frostbinder'); e.brittleAt = this.time + K.icd;
       if (e.def.boss) this.addPosture(e, 1, false); else this.stun(e, K.stun);
       this.emit('chain', { spec: 'frostbinder', slot: 'p2', name: 'Brittle', x: e.x, z: e.z, n: 1 });
     } else if (rule === 'leymage' && e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source !== LEY_MARK.slot) {
-      const K = RULES.leymage, at = p.twinAt || (p.twinAt = {});
+      const K = this.ruleK('leymage'), at = p.twinAt || (p.twinAt = {});
       if (!(at[opts.source] > this.time)) {
         const others = this.enemies.filter((o) => !o.dead && o !== e && o.state !== 'spawn' && o.leyMarkT > this.time && o.leyMarkPid === this.cur.pid && dist(o.x, o.z, e.x, e.z) <= K.reach + o.radius);
         if (others.length) { at[opts.source] = this.time + CHAIN.icd; for (const o of others) this.hitEnemy(o, dmg * K.share, { source: opts.source, chainEcho: true, canCrit: false }); this.emit('chain', { spec: 'leymage', slot: 'p1', name: 'Twin Quarry', x: e.x, z: e.z, n: others.length, to: others.slice(0, 4).map((o) => [o.x, o.z]) }); }
       }
     }
     if (rule === 'assassin' && !e.dead) {
-      const K = RULES.assassin;
+      const K = this.ruleK('assassin');
       if (e.debtT > this.time && e.debtPid === this.cur.pid) e.debtSum += dmg * K.share;
       else if (!(e.debtWait > this.time)) { e.debtT = this.time + K.secs; e.debtPid = this.cur.pid; e.debtSum = dmg * K.share; e.debtWait = this.time + K.secs + 0.2; this.delayed.push({ t: K.secs, kind: 'chain', debt: true, pid: this.cur.pid, id: e.id, x: e.x, z: e.z }); this.emit('debt', { id: e.id, x: e.x, z: e.z, secs: K.secs }); }
     } else if (rule === 'shadowdancer') {
-      const K = RULES.shadowdancer;
+      const K = this.ruleK('shadowdancer');
       p.ringN = (p.ringN || 0) + 1;
       if (p.ringN >= K.hits) {
         p.ringN = 0;
@@ -462,7 +497,7 @@ export const chainMethods = {
       }
     }
     if (rule === 'samurai') {
-      const K = RULES.samurai, F = p.flow && this.time - p.flow.at <= K.window ? p.flow : { seq: [], at: 0 };
+      const K = this.ruleK('samurai'), F = p.flow && this.time - p.flow.at <= K.window ? p.flow : { seq: [], at: 0 };
       if (F.seq[F.seq.length - 1] !== opts.source) {
         if (F.seq.includes(opts.source)) F.seq = [opts.source]; else F.seq.push(opts.source);
       } else if (this.time - F.at > 0.5) F.seq = [opts.source]; // the same skill again: the count starts over
@@ -472,7 +507,7 @@ export const chainMethods = {
         this.delayed.push({ t: 0.3, kind: 'chain', echo: true, pid: this.cur.pid, id: e.id, x: e.x, z: e.z, dmg: dmg * K.share, name: 'Flowing Water', spec: 'samurai', slot: opts.source });
       }
     } else if (rule === 'bulwark' && e.tauntT > 0 && e.tauntPid === this.cur.pid && !(p.oathlineAt > this.time)) {
-      const K = RULES.bulwark;
+      const K = this.ruleK('bulwark');
       let near = null, best = K.reach;
       for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn' || o.def.boss || o.def.dummy) continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
       if (!near) return;
@@ -485,7 +520,7 @@ export const chainMethods = {
   },
   /** (1.60) Living Ember (the Pyromancer's passive): a burning enemy's burns outlive it. */
   emberKill(e, stacks) {
-    const K = RULES.pyromancer;
+    const K = this.ruleK('pyromancer');
     if (!(stacks > 0)) return;
     let near = null, best = K.reach;
     for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn') continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
@@ -495,7 +530,7 @@ export const chainMethods = {
   },
   /** (1.59) Fallen Bloom (the Grovekeeper's passive): where an enemy she kills falls, a bloom slows the rest and mends her. */
   bloomKill(e) {
-    const p = this.player, K = RULES.grovekeeper;
+    const p = this.player, K = this.ruleK('grovekeeper');
     if (!p || p.dead) return;
     let n = 0;
     for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn' || dist(o.x, o.z, e.x, e.z) > K.radius + o.radius) continue; n++; if (!o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); } }
@@ -511,7 +546,7 @@ export const chainMethods = {
     this.recalcStats();
     let near = null, best = LUST.reach;
     for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn') continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
-    if (near && blow > 0) this.delayed.push({ t: 0.12, kind: 'chain', lust: true, pid: this.cur.pid, id: near.id, x: e.x, z: e.z, dmg: blow * LUST.leap });
+    if (near && blow > 0) this.delayed.push({ t: 0.12, kind: 'chain', lust: true, pid: this.cur.pid, id: near.id, x: e.x, z: e.z, dmg: blow * LUST.leap * (this.mods.pBloodlust || 1) });
     this.emit('chain', { spec: 'berserker', slot: 'p2', name: 'Bloodlust', x: e.x, z: e.z, n: p.lustN, ...(near ? { to: [[near.x, near.z]] } : {}) });
   },
   // ---- (1.62) the other twenty-four passives (PR above)
@@ -522,39 +557,39 @@ export const chainMethods = {
     const skill = !!opts.source && !opts.basic && !opts.dot && !opts.sigPet && !opts.sigEcho;
     const mine = (spec) => e.cmT > now && e.cmPid === pid && e.cmSpec === spec;
     let k = 1;
-    if (pr.redMist) k *= 1 + Math.min(PR.redMist.max, Math.max(0, 1 - p.hp / p.stats.maxHp) / PR.redMist.per);
-    if (pr.noMercy && mine('berserker')) k *= 1 + PR.noMercy.amp;
-    if (pr.resolve && p.resolveT > now) k *= 1 + PR.resolve.per * (p.resolveN || 0);
+    if (pr.redMist) k *= 1 + Math.min(this.prK('redMist').max, Math.max(0, 1 - p.hp / p.stats.maxHp) / this.prK('redMist').per);
+    if (pr.noMercy && mine('berserker')) k *= 1 + this.prK('noMercy').amp;
+    if (pr.resolve && p.resolveT > now) k *= 1 + this.prK('resolve').per * (p.resolveN || 0);
     if (pr.bastion && skill && p.bastion > 0.02) {
-      k *= 1 + PR.bastion.most * Math.min(1, p.bastion);
+      k *= 1 + this.prK('bastion').most * Math.min(1, p.bastion);
       this.emit('chain', { spec: 'bulwark', slot: 'p3', name: "Dawn's Weight", x: e.x, z: e.z, n: 1, big: p.bastion >= 0.5 });
       p.bastion = 0;
     }
-    if (pr.oneCut && skill) { let n = 0; for (const s in p.cd) if (p.cd[s] > 0 && s !== opts.source) n++; k *= 1 + PR.oneCut.per * Math.min(PR.oneCut.max, n); }
+    if (pr.oneCut && skill) { let n = 0; for (const s in p.cd) if (p.cd[s] > 0 && s !== opts.source) n++; k *= 1 + this.prK('oneCut').per * Math.min(this.prK('oneCut').max, n); }
     if (pr.galeHeart && opts.basic && !opts.dot) {
       p.galeN = (p.galeN || 0) + 1;
-      if (p.galeN >= PR.galeHeart.every) {
-        p.galeN = 0; k *= 1 + PR.galeHeart.more;
+      if (p.galeN >= this.prK('galeHeart').every) {
+        p.galeN = 0; k *= 1 + this.prK('galeHeart').more;
         const M = REACTIONS.windrunner.mark, fresh = !mine('windrunner');
         e.cmT = now + M.lasts; e.cmPid = pid; e.cmSpec = 'windrunner';
         if (fresh) this.emit('primed', { spec: 'windrunner', name: 'Windswept', id: e.id, x: e.x, z: e.z, lasts: M.lasts });
       }
     }
-    if (pr.coup && !e.def.dummy && e.hp < e.maxHp * PR.coup.below) k *= 1 + PR.coup.amp;
-    if (pr.twinShadows && this.shadows.some((s) => s.pid === pid && dist(s.x, s.z, e.x, e.z) <= PR.twinShadows.reach + e.radius)) k *= 1 + PR.twinShadows.amp;
-    if (pr.barrels && p.diceT > 0) k *= 1 + PR.barrels.amp;
-    if (pr.kindling && e.burnT > 0 && !opts.dot) k *= 1 + PR.kindling.per * Math.min(PR.kindling.max, e.burnStacks || 0);
-    if (pr.phoenix && p.stokeT > now) k *= 1 + PR.phoenix.per * (p.stokeN || 0);
-    if (pr.coldFocus && skill && e.frostT > 0 && e.frostStacks >= PR.coldFocus.frost && !(p.coldAt > now)) {
-      p.coldAt = now + PR.coldFocus.icd; opts.forceCrit = true; k *= 1 + PR.coldFocus.more;
+    if (pr.coup && !e.def.dummy && e.hp < e.maxHp * this.prK('coup').below) k *= 1 + this.prK('coup').amp;
+    if (pr.twinShadows && this.shadows.some((s) => s.pid === pid && dist(s.x, s.z, e.x, e.z) <= this.prK('twinShadows').reach + e.radius)) k *= 1 + this.prK('twinShadows').amp;
+    if (pr.barrels && p.diceT > 0) k *= 1 + this.prK('barrels').amp;
+    if (pr.kindling && e.burnT > 0 && !opts.dot) k *= 1 + this.prK('kindling').per * Math.min(this.prK('kindling').max, e.burnStacks || 0);
+    if (pr.phoenix && p.stokeT > now) k *= 1 + this.prK('phoenix').per * (p.stokeN || 0);
+    if (pr.coldFocus && skill && e.frostT > 0 && e.frostStacks >= this.prK('coldFocus').frost && !(p.coldAt > now)) {
+      p.coldAt = now + this.prK('coldFocus').icd; opts.forceCrit = true; k *= 1 + this.prK('coldFocus').more;
       this.emit('chain', { spec: 'frostbinder', slot: 'p1', name: 'Cold Focus', x: e.x, z: e.z, n: 1 });
     }
-    if (pr.winter && e.frostT > 0 && e.frostStacks > 0) k *= 1 + PR.winter.amp;
-    if (pr.clearSight && e.leyMarkT > now && e.leyMarkPid === pid && e.leySince <= now) k *= 1 + Math.min(PR.clearSight.max, PR.clearSight.per * (now - e.leySince));
-    if (pr.leyHeart && p.ley2 && dist(e.x, e.z, p.ley2.x, p.ley2.z) <= p.ley2.r + e.radius) k *= 1 + PR.leyHeart.amp;
-    if (pr.dragonBlood && p.dbT > now) k *= 1 + PR.dragonBlood.per * (p.dbN || 0);
-    if (pr.deepRoots && this.turrets.some((t) => t.pid === pid && dist(t.x, t.z, p.x, p.z) <= PR.deepRoots.reach)) k *= 1 + PR.deepRoots.amp;
-    if (pr.oldGrowth) k *= 1 + PR.oldGrowth.per * (p.growN || 0);
+    if (pr.winter && e.frostT > 0 && e.frostStacks > 0) k *= 1 + this.prK('winter').amp;
+    if (pr.clearSight && e.leyMarkT > now && e.leyMarkPid === pid && e.leySince <= now) k *= 1 + Math.min(this.prK('clearSight').max, this.prK('clearSight').per * (now - e.leySince));
+    if (pr.leyHeart && p.ley2 && dist(e.x, e.z, p.ley2.x, p.ley2.z) <= p.ley2.r + e.radius) k *= 1 + this.prK('leyHeart').amp;
+    if (pr.dragonBlood && p.dbT > now) k *= 1 + this.prK('dragonBlood').per * (p.dbN || 0);
+    if (pr.deepRoots && this.turrets.some((t) => t.pid === pid && dist(t.x, t.z, p.x, p.z) <= this.prK('deepRoots').reach)) k *= 1 + this.prK('deepRoots').amp;
+    if (pr.oldGrowth) k *= 1 + this.prK('oldGrowth').per * (p.growN || 0);
     return k;
   },
   /** A hit that crit: the points these passives add to its critical damage (2.0 + points). */
@@ -562,13 +597,13 @@ export const chainMethods = {
     const pr = this.mods.pr, p = this.player, pid = this.cur.pid, now = this.time;
     if (!pr || opts.raw || opts.chainEcho) return 0;
     let add = 0;
-    if (pr.bastion) add += PR.bastion.crit;
-    if (pr.stillness && e.woundT > 0 && e.woundN >= PR.stillness.wounds && e.woundPid === pid) add += PR.stillness.crit;
-    if (pr.keenEdge) add += PR.keenEdge.base;
-    if (pr.keenEdge && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= PR.keenEdge.alone + o.radius)) add += PR.keenEdge.crit;
-    if (pr.moonlit && e.cmT > now && e.cmPid === pid && e.cmSpec === 'shadowdancer') add += PR.moonlit.crit;
-    if (pr.huntersEye && REACTIONS.sharpshooter.primed(this, e, pid)) add += PR.huntersEye.crit;
-    if (pr.nerve && !opts.dot) { add += PR.nerve.per * (p.nerveN || 0); p.nerveN = Math.min(PR.nerve.max, (p.nerveN || 0) + 1); }
+    if (pr.bastion) add += this.prK('bastion').crit;
+    if (pr.stillness && e.woundT > 0 && e.woundN >= this.prK('stillness').wounds && e.woundPid === pid) add += this.prK('stillness').crit;
+    if (pr.keenEdge) add += this.prK('keenEdge').base;
+    if (pr.keenEdge && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= this.prK('keenEdge').alone + o.radius)) add += this.prK('keenEdge').crit;
+    if (pr.moonlit && e.cmT > now && e.cmPid === pid && e.cmSpec === 'shadowdancer') add += this.prK('moonlit').crit;
+    if (pr.huntersEye && REACTIONS.sharpshooter.primed(this, e, pid)) add += this.prK('huntersEye').crit;
+    if (pr.nerve && !opts.dot) { add += this.prK('nerve').per * (p.nerveN || 0); p.nerveN = Math.min(this.prK('nerve').max, (p.nerveN || 0) + 1); }
     return add;
   },
   /** A hit that could have crit and did not: the Corsair's streak ends. */
@@ -577,30 +612,30 @@ export const chainMethods = {
   prStruck(e, dmg, opts) {
     const pr = this.mods.pr, p = this.player, pid = this.cur.pid, now = this.time;
     if (!pr || !p) return;
-    if (pr.dragonBlood && opts.sigPet) { p.dbN = Math.min(PR.dragonBlood.max, (p.dbT > now ? p.dbN || 0 : 0) + 1); p.dbT = now + PR.dragonBlood.lasts; }
-    if (pr.oldGrowth && !opts.dot) { if (!(p.growHitAt > now - PR.oldGrowth.rest)) p.growNext = now + PR.oldGrowth.every; p.growHitAt = now; }
+    if (pr.dragonBlood && opts.sigPet) { p.dbN = Math.min(this.prK('dragonBlood').max, (p.dbT > now ? p.dbN || 0 : 0) + 1); p.dbT = now + this.prK('dragonBlood').lasts; }
+    if (pr.oldGrowth && !opts.dot) { if (!(p.growHitAt > now - this.prK('oldGrowth').rest)) p.growNext = now + this.prK('oldGrowth').every; p.growHitAt = now; }
     if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigPet || opts.sigEcho) return;
     if (pr.resolve && e.tauntT > 0 && e.tauntPid === pid) {
       const was = p.resolveT > now ? p.resolveN || 0 : 0;
-      p.resolveN = Math.min(PR.resolve.max, was + 1); p.resolveT = now + PR.resolve.lasts;
+      p.resolveN = Math.min(this.prK('resolve').max, was + 1); p.resolveT = now + this.prK('resolve').lasts;
       if (p.resolveN > was) this.emit('chain', { spec: 'bulwark', slot: 'p1', name: `Resolve ${p.resolveN}`, x: p.x, z: p.z, n: p.resolveN });
     }
     if (pr.tailwind && opts.source === 'q') {
       if (!(p.twUntil > now)) { p.twUntil = now + 0.5; p.twN = 0; }
-      if (p.twN < PR.tailwind.most) { p.twN++; for (const s in p.cd) if (s !== 'q' && p.cd[s] > 0) this.cdShave(s, PR.tailwind.back); if (p.twN === 1) this.emit('chain', { spec: 'windrunner', slot: 'p2', name: 'Tailwind', x: p.x, z: p.z, n: 1 }); }
+      if (p.twN < this.prK('tailwind').most) { p.twN++; for (const s in p.cd) if (s !== 'q' && p.cd[s] > 0) this.cdShave(s, this.prK('tailwind').back); if (p.twN === 1) this.emit('chain', { spec: 'windrunner', slot: 'p2', name: 'Tailwind', x: p.x, z: p.z, n: 1 }); }
     }
   },
   /** Each step. */
   prTick(p) {
     const pr = this.mods.pr, now = this.time, pid = this.cur.pid;
     if (pr.winter && !p.dead && !(p.winterAt > now)) {
-      p.winterAt = now + PR.winter.every;
-      if (!(this.map && this.map.safe)) for (const o of this.enemies) if (!o.dead && o.state !== 'spawn' && !o.wyrmId && dist(o.x, o.z, p.x, p.z) <= PR.winter.reach + o.radius) this.addFrost(o, 1);
+      p.winterAt = now + this.prK('winter').every;
+      if (!(this.map && this.map.safe)) for (const o of this.enemies) if (!o.dead && o.state !== 'spawn' && !o.wyrmId && dist(o.x, o.z, p.x, p.z) <= this.prK('winter').reach + o.radius) this.addFrost(o, 1);
     }
     if (pr.oldGrowth) {
-      if (p.growN > 0 && !(p.growHitAt > now - PR.oldGrowth.rest)) { p.growN = 0; p.growNext = 0; }
-      else if (p.growHitAt > now - PR.oldGrowth.rest && p.growNext > 0 && now >= p.growNext && (p.growN || 0) < PR.oldGrowth.max) {
-        p.growN = (p.growN || 0) + 1; p.growNext = now + PR.oldGrowth.every;
+      if (p.growN > 0 && !(p.growHitAt > now - this.prK('oldGrowth').rest)) { p.growN = 0; p.growNext = 0; }
+      else if (p.growHitAt > now - this.prK('oldGrowth').rest && p.growNext > 0 && now >= p.growNext && (p.growN || 0) < this.prK('oldGrowth').max) {
+        p.growN = (p.growN || 0) + 1; p.growNext = now + this.prK('oldGrowth').every;
         this.emit('chain', { spec: 'grovekeeper', slot: 'p3', name: `Old Growth ${p.growN}`, x: p.x, z: p.z, n: p.growN });
       }
     }
@@ -612,14 +647,14 @@ export const chainMethods = {
     const pr = this.mods.pr, p = this.player;
     if (!pr || !p || p.dead || !p.cd) return;
     if (pr.noMercy && e.cmT > this.time && e.cmPid === this.cur.pid && e.cmSpec === 'berserker' && p.cd.z > 0) { p.cd.z = 0; this.emit('chain', { spec: 'berserker', slot: 'p3', name: 'No Mercy', x: e.x, z: e.z, n: 1 }); }
-    if (pr.coup) for (const s of ['b1', 'b2', 'b3']) if (p.cd[s] > 0) this.cdShave(s, PR.coup.back); // (a kill already readies his Q, W and E)
+    if (pr.coup) for (const s of ['b1', 'b2', 'b3']) if (p.cd[s] > 0) this.cdShave(s, this.prK('coup').back); // (a kill already readies his Q, W and E)
   },
   /** A blow this hero takes: what these passives take off it (a share), and what the Bulwark's shield stores. */
-  prGuard(p) { const pr = this.mods.pr; return pr && pr.resolve && p.resolveT > this.time ? PR.resolve.per * (p.resolveN || 0) : 0; },
+  prGuard(p) { const pr = this.mods.pr; return pr && pr.resolve && p.resolveT > this.time ? this.prK('resolve').per * (p.resolveN || 0) : 0; },
   prStore(p, raw, dealt) {
     if (!this.mods.pr || !this.mods.pr.bastion || !(raw > dealt)) return;
     const was = p.bastion || 0;
-    p.bastion = Math.min(1, was + ((raw - dealt) * PR.bastion.keep) / (PR.bastion.cap * p.stats.maxHp));
+    p.bastion = Math.min(1, was + ((raw - dealt) * this.prK('bastion').keep) / (this.prK('bastion').cap * p.stats.maxHp));
     if (was < 1 && p.bastion >= 1) this.emit('chain', { spec: 'bulwark', slot: 'p3', name: 'Shield full', x: p.x, z: p.z, n: 1 });
   },
   /** Is this enemy primed for this hero's kit (the hero whose turn it is)? Returns what primes it, or null. */
@@ -646,7 +681,7 @@ export const chainMethods = {
     const prime = this.chainPrimer(e, spec);
     if (!prime) return;
     at[opts.source] = this.time + CHAIN.icd;
-    if (this.mods.pr && this.mods.pr.phoenix) { p.stokeN = Math.min(PR.phoenix.max, (p.stokeT > this.time ? p.stokeN || 0 : 0) + 1); p.stokeT = this.time + PR.phoenix.lasts; } // (1.62) Phoenix Heart
+    if (this.mods.pr && this.mods.pr.phoenix) { p.stokeN = Math.min(this.prK('phoenix').max, (p.stokeT > this.time ? p.stokeN || 0 : 0) + 1); p.stokeT = this.time + this.prK('phoenix').lasts; } // (1.62) Phoenix Heart
     this.delayed.push({ t: 0.08, kind: 'chain', spec, slot: opts.source, pid: this.cur.pid, id: e.id, x: e.x, z: e.z, dmg, primeId: prime.id });
   },
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */

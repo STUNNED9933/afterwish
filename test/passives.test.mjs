@@ -1,4 +1,5 @@
 // (1.62) Every passive of every subclass has a rule of its own (sim/chains.js PR and RULES; sim/skillbook.js).
+import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
@@ -11,6 +12,7 @@ const HP = 1e12;
 function setup(spec, more = []) {
   const w = new World({ seed: 7, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80 } }), p = w.player;
   w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  for (const k of PASSIVE_SLOTS) p.talents[k] = PASSIVE_MAX; w.recalcStats(); // (skills rework) passives are levelled now: these checks are of each at its top level
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const mk = (dx, dz) => { const e = w.spawnEnemy('grunt', { level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = HP; e.state = 'recover'; e.t = 1e9; return e; };
   const e = mk(4, 0), others = more.map(([dx, dz]) => mk(dx, dz));

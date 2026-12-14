@@ -81,12 +81,12 @@ import { cleanCommand } from './cmdguard.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
-import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
+import { SPECS, ROW_NEED, talentPointsAt, subclassPointsAt } from './talents.js';
 import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
-import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
+import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js'; // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -1092,7 +1092,8 @@ export class World {
     const spec = SPECS[this.player.spec];
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
     // (1.35) and the passives of its book, each from its level
-    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k]; if (d && this.player.level >= d.unlock) d.apply(m); }
+    // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
+    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], lv = Math.min(PASSIVE_MAX, this.player.talents[k] || 0); if (d && lv > 0 && this.player.level >= d.unlock) d.apply(m, lv / PASSIVE_MAX); }
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
@@ -1272,7 +1273,7 @@ export class World {
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
-      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
+      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
       // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
@@ -7867,9 +7868,27 @@ export class World {
     for (const id in this.player.talents) n += this.player.talents[id];
     return n;
   }
+  /** (skills rework) points in the tree's own talents (what opens its rows), leaving out the passives */
+  treeSpent() {
+    let n = 0;
+    for (const id in this.player.talents) if (!PASSIVE_SLOTS.includes(id)) n += this.player.talents[id];
+    return n;
+  }
 
   talentPoints() {
-    return Math.max(0, talentPointsAt(this.player.level) - this.talentsSpent());
+    return Math.max(0, subclassPointsAt(this.player.level) - this.talentsSpent());
+  }
+
+  /**
+   * (skills rework) Everything the subclass points level: the tree's talents, and its three passives (as entries of
+   * the same shape: `row: 'passive'`, PASSIVE_MAX levels, open from their level).
+   */
+  subclassEntries() {
+    const spec = SPECS[this.player.spec];
+    if (!spec) return [];
+    const book = BOOK[this.player.spec] || {};
+    const pass = PASSIVE_SLOTS.filter((k) => book[k]).map((k) => ({ id: k, row: 'passive', max: PASSIVE_MAX, unlock: book[k].unlock, name: book[k].name, passive: true }));
+    return [...spec.talents, ...pass];
   }
 
   /**
@@ -7899,10 +7918,11 @@ export class World {
   talentBlock(id) {
     const p = this.player;
     const spec = SPECS[p.spec];
-    const t = spec && spec.talents.find((x) => x.id === id);
+    const t = spec && this.subclassEntries().find((x) => x.id === id);
     if (!t) return 'not in your tree';
     if ((p.talents[id] || 0) >= t.max) return 'max';
-    if (this.talentsSpent() < ROW_NEED[t.row]) return `needs ${ROW_NEED[t.row]} points spent`;
+    if (t.row === 'passive') { if (p.level < t.unlock) return `opens at level ${t.unlock}`; }
+    else if (this.treeSpent() < ROW_NEED[t.row]) return `needs ${ROW_NEED[t.row]} points spent`;
     if (this.talentPoints() <= 0) return 'no points';
     return '';
   }
@@ -7942,9 +7962,9 @@ export class World {
       }
       this.learnTalent(id, true);
     }
-    const ROW = { capstone: 3, major: 2, minor: 1 };
+    const ROW = { capstone: 3, major: 2, passive: 2, minor: 1 };
     while (this.talentPoints() > 0) {
-      const open = spec.talents.filter((t) => !this.talentBlock(t.id));
+      const open = this.subclassEntries().filter((t) => !this.talentBlock(t.id));
       if (!open.length) break;
       open.sort((a, b) => ROW[b.row] - ROW[a.row] || (p.talents[a.id] || 0) / a.max - (p.talents[b.id] || 0) / b.max);
       this.learnTalent(open[0].id, true);

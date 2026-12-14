@@ -71,9 +71,9 @@ check('400 rolled items all have pictures and descriptions', rolledOk);
 let setOk = true;
 for (const cls of CLASSES) for (let i = 0; i < 20; i++) {
   const it = rollSetPiece(rng, 90, cls);
-  if (!itemIconInner(it) || !itemLore(it).text.startsWith(SETS[it.set].name)) setOk = false;
+  if (!itemIconInner(it) || !itemLore(it).text || it.set) setOk = false; // (gear rework) a tier's piece, its set's story
 }
-check('set pieces show their set\'s story', setOk);
+check('what was a set piece is a piece of its tier, with its set\'s story (gear rework)', setOk);
 check('an item from an older save (a name no longer used) still gets a picture', !!itemIconInner({ slot: 'chest', name: 'Old Forgotten Thing', rarity: 0, ilvl: 33 }));
 check('Immortals are not drawn in the rarity colour alone', itemIconInner({ slot: 'helm', effect: 'undying', rarity: 6, ilvl: 100 }).includes(RARITIES[6].color));
 

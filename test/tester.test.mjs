@@ -39,7 +39,7 @@ ok(QUESTS[chain[0]].name === 'The Road Out', 'it starts with The Road Out', QUES
   heroTools.ranks(w);
   ok(w.player.skillPoints === 0, 'skill points spent');
   heroTools.gear(w, 4);
-  ok(Object.values(w.player.equipped).every((it) => it && it.rarity === 4 && it.ilvl === 45), 'a full set of that rarity at that level');
+  ok(Object.values(w.player.equipped).every((it) => it && it.rarity === 4 && it.tier === 30), 'a full set of that rarity (by its flames), of the tier that level wears (gear rework)');
   const g = w.player.gold || 0; heroTools.gold(w, 100000);
   ok(w.player.gold === g + 100000, 'gold');
   heroTools.potions(w);

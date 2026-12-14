@@ -561,6 +561,7 @@ const TEAR_PIECE = { helm: 'Hood', chest: 'Coat', boots: 'Boots', ring: 'Band' }
 export function rollTearwoven(rng, ilvl, cls) {
   const slot = SLOTS[Math.floor(rng() * SLOTS.length)];
   const item = rollItem(rng, ilvl, { weights: RARITIES.map((_, i) => (i === SET_RARITY ? 1 : 0)), slot, cls });
+  if (item.rv === 5) return item; // (gear rework) set effects are the tiers' own: a piece of its tier, boss gear
   item.set = 'tearwoven';
   if (slot === 'weapon') item.cls = cls;
   item.name = `Tearwoven ${slot === 'weapon' ? SET_WEAPON[cls] : TEAR_PIECE[slot]}`;
@@ -578,6 +579,7 @@ export function rollSetPiece(rng, ilvl, cls, spec = null) {
   const slot = SLOTS[Math.floor(rng() * SLOTS.length)];
   const weights = RARITIES.map((_, i) => (i === SET_RARITY ? 1 : 0));
   const item = rollItem(rng, ilvl, { weights, slot, cls });
+  if (item.rv === 5) return item; // (gear rework) the subclass sets' effects are gone (stats only): a piece of its tier, boss gear
   item.set = pick;
   item.cls = cls; // a set is for one class
   item.name = `${SETS[pick].name} ${slot === 'weapon' ? SET_WEAPON[cls] : SET_PIECE[slot]}`;

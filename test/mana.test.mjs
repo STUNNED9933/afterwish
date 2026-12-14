@@ -37,7 +37,7 @@ for (const cls of CLASS_IDS) {
 }
 
 // ---- what a skill costs
-ok(manaCostOf(4, 60) === Math.round(0.001 * 4 * manaPool(60)) && manaCostOf(90, 60) === manaCostOf(30, 60) && manaCostOf(0.5, 60) === manaCostOf(2, 60) && manaCostOf(4, 1) === 1, 'a cost comes from the skill\'s cooldown as written (between 2 and 30 seconds of it), and the level\'s pool; never less than 1');
+ok(manaCostOf(4, 60) === Math.round(MANA.rate * 4 * manaPool(60)) && manaCostOf(90, 60) === manaCostOf(30, 60) && manaCostOf(0.5, 60) === manaCostOf(2, 60) && manaCostOf(1, 1) === 1, 'a cost comes from the skill\'s cooldown as written (between 2 and 30 seconds of it), and the level\'s pool; never less than 1');
 {
   const w = hero('warrior', 60, { spec: 'berserker', enlight: 2, bossKills: { boss: 1 } }), p = field(w);
   const slots = Object.keys(w.kit).filter((k) => w.kit[k] && w.kit[k].cd > 0 && w.abilityUnlocked(k) && !w.kit[k].passive);

@@ -2637,7 +2637,7 @@ export class World {
    */
   burnCap() {
     const m = this.mods;
-    return CONFIG.BURN.cap * ((m.burnMax || 5) + (m.burnHaste > 0 ? Math.floor(this.player.stats.haste / m.burnHaste) : 0));
+    return CONFIG.BURN.cap * ((m.burnMax || 5) + (m.burnHaste > 0 ? 2 : 0)); // (gear rework) haste is gone: the two more a hero's haste used to give
   }
 
   /**
@@ -2698,7 +2698,7 @@ export class World {
     e.frostStacks = 0;
     e.frostT = 0;
     // a moment before it can build Hoarfrost again (Deep Winter, 0.43: shorter with ability haste, never under 0.3 s)
-    e.frostLock = m.frostHaste ? Math.max(0.3, 1.5 * (100 / (100 + p.stats.haste))) : 1.5;
+    e.frostLock = m.frostHaste ? 0.6 : 1.5; // (gear rework) haste is gone: the lock a hero's haste used to make it (about 150)
     const ow = this.perkOf();
     const dmg = (1.7 * p.stats.ad + 40 + 10 * p.level) * rankDmg(p.ranks.q) * (m.frostDmg || 1) * (ow && ow.shatter ? ow.shatter : 1); // (0.70) Blood Oath
     // Shards fly further as Ice Bolt grows (0.28): 3 m, plus half a metre a rank.
@@ -3620,7 +3620,8 @@ export class World {
 
     p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
     // (gear rework) a chance the cooldown does not start at all (never an ultimate, whose rotation stays fixed)
-    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && this.rng() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
+    // (its own stream of chances, so the rest of the world's dice are as they were; never a skill that waits for a second press)
+    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
     if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
     // (1.51) Tempo: each different skill within 4 seconds of the last adds a beat (up to five); every beat makes skills
     // 3% stronger. The same skill twice running adds nothing. And every skill opens the chain to what it leads into.
@@ -13003,7 +13004,7 @@ export class World {
     if (!Array.isArray(p.milestones)) p.milestones = milestonesOwed(level - 1).had; // (a hero from before: see lookForwardStep)
     if (p.milestones.includes(level)) return;
     p.milestones.push(level);
-    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : it.ilvl * RARITIES[it.rarity].mult * (1 + 0.05 * (it.plus || 0)));
+    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : itemScore(it)); // (gear rework) what it gives, not its colour
     const slot = SLOTS.slice().sort((a, b) => worth(p.equipped[a]) - worth(p.equipped[b]))[0];
     const item = rollItem(this.streamRng('milestone', level), p.level, { weights: RARITY_ONLY(M.rarity), slot, cls: this.cls });
     this.giveItem(item);

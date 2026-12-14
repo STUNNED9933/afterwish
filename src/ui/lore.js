@@ -13,6 +13,7 @@
 //                 star grants exactly: he swore never to forgive, so he never has. His is the blade of grudge.
 //   the six       Wanting, Ending, Forgetting, Growing, Remembering, Enough (from the sealed letter).
 import { RARITIES } from '../sim/items.js';
+import { GEAR_SETS } from '../sim/gear.js'; // (gear rework)
 import { baseName } from './itemicons.js';
 
 // --- the everyday names: one line each --------------------------------------
@@ -235,8 +236,33 @@ function pick(list, item) {
  * @param {object} [fx]  for an Immortal, its effect as the wearer gets it (effectFor), whose name picks the story
  * @returns {{ text: string, kind: 'immortal'|'set'|'plain' }}
  */
+/**
+ * (gear rework) Each tier's set: where it is made, and what its makers were like. One line each, read under every
+ * piece of it; a unique piece (a Remnant's, Edric's) and an Eternal keep their own stories.
+ */
+export const GEAR_LORE = {
+  greenleaf: 'Cut and stitched in Haven for whoever is going out to the Greenwood. Plain, and it lasts.',
+  wardensteel: 'Forged from the plate of the Marches\' old garrison, hammered flat and made again.',
+  hearthfrost: 'Lined against the Frostfall cold and the Sunscar sun: Hearthstead\'s work, sold in Saltgate.',
+  sporewoven: 'Woven from Gloomcap\'s threadcaps. It breathes, a little, and the storm-forged buckles never rust.',
+  starfallen: 'Worked from the iron that fell with the stars. It is always slightly warm.',
+  tidelight: 'From the far coast, the amber woods and the moor: each town adds its own stitch.',
+  deepvein: 'Lampshaft steel, Stiltwater glass and Tarnish gold, made to go where the light does not.',
+  skybone: 'Tea-house silk over clan bone. Light enough to climb in, hard enough to fall in.',
+  emberdeep: 'Tempered in the Deep\'s fire. The Primordials\' heat stays in it.',
+  heavenwrought: 'Made in Caelum, for the ones who answer the Granted. It hums when a wish is near.',
+  eternal: 'Made from what Lacuna keeps. It grows as you do.',
+};
+const SLOT_WORD = { weapon: 'A weapon', helm: 'A helm', chest: 'Armour', boots: 'Boots', ring: 'A ring' };
+
 export function itemLore(item, fx = null) {
   if (!item) return { text: '', kind: 'plain' };
+  if (item.rv === 5) {
+    const story = item.fixedName && (IMMORTAL[item.fixedName] || '');
+    if (story) return { text: story, kind: 'immortal' };
+    if (item.starter || !GEAR_SETS[item.tier]) return { text: `${SLOT_WORD[item.slot] || 'A piece'} from before the road. It has seen better days.`, kind: 'plain' };
+    return { text: GEAR_LORE[GEAR_SETS[item.tier].id] || '', kind: 'set' };
+  }
   if (item.effect) {
     const text = (fx && IMMORTAL[fx.name]) || IMMORTAL[fx && fx.itemName] || IMMORTAL[item.name] || '';
     return { text, kind: 'immortal' };

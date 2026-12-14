@@ -49,7 +49,7 @@ ok(FIELD.hp === 16 && FIELD.kills === 60 && FIELD.rarity === 4, 'sixteen times a
   p.x = p.px = b.x + 3; p.z = p.pz = b.z; p.invuln = 5;
   w.hitEnemy(b, b.hp * 100, {});
   const down = run(w, 0.2).filter((e) => e.type === 'fieldDown');
-  ok(b.dead && down.length === 1 && down[0].first === true && down[0].item.rarity === 4 && down[0].item.ilvl === 49 && down[0].wait === 60, 'down: a Mythic piece of its level, said once, the first time');
+  ok(b.dead && down.length === 1 && down[0].first === true && down[0].item.rarity === 4 && down[0].item.tier === 30 /* (gear rework) the tier of its level (49) */ && down[0].wait === 60, 'down: a Mythic piece of its level, said once, the first time');
   ok(fieldBeaten(p, 'whitehowl') && p.fieldKills.whitehowl === 1 && fieldWait(p, 'whitehowl') === 60 && (p.misc.sand || 0) > sand0 && (p.bag.length > bag0 || Object.values(p.equipped).includes(down[0].item)), 'counted for the region log; Recasting Sand; the piece is the hero\'s');
   ok(!run(w, 8).some((e) => e.type === 'fieldSpawn'), 'it does not come straight back');
   // sixty ordinary kills later
@@ -155,7 +155,7 @@ ok(new Set(FIELD_IDS.map((id) => FIELD_BOSSES[id].name)).size === FIELD_IDS.leng
   p.x = p.px = b.x + 3; p.z = p.pz = b.z; p.invuln = 5;
   w.hitEnemy(b, b.hp * 100, {});
   const down = run(w, 0.2).filter((e) => e.type === 'fieldDown');
-  ok(b.dead && down.length === 1 && down[0].elder === true && down[0].first === true && down[0].item.rarity === 5 && down[0].item.ilvl === 68 && down[0].wait === ELDER.kills, 'down: an Ancient piece of its level');
+  ok(b.dead && down.length === 1 && down[0].elder === true && down[0].first === true && down[0].item.rarity === 5 && down[0].item.tier === 50 /* (gear rework) the tier of its level (68) */ && down[0].wait === ELDER.kills, 'down: an Ancient piece of its level');
   ok((p.use.find((u) => u.id === 'elixir') || { n: 0 }).n === greater0 + 1 && (p.misc.sand || 0) > sand0 && fieldBeaten(p, 'longwatcher') && fieldWait(p, 'longwatcher') === ELDER.kills, 'and a Wishbloom Elixir ((1.100) it was a Greater Health Potion), Sand, and the wait before it comes back');
   ok(regionLog(p, 'frostfall').find((x) => x.id === 'elder').done && !regionLog(p, 'frostfall').find((x) => x.id === 'field').done, "the region's log has its elder line done, and the field boss's line is its own");
   ok(REGION_IDS.filter((r) => regionLog(p, r).some((x) => x.id === 'elder')).length === 6 && !regionLog(p, 'starfall').some((x) => x.id === 'elder'), 'six logs have an elder line; the Starfall, with no danger map, has none');

@@ -50,7 +50,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold, a Bag
   ok(again.player.milestones.join() === '10' && again.player.misc.sand === 2 && !evs2.some((e) => e.type === 'milestoneBack' || e.type === 'milestone'), 'saved and loaded: still had, nothing paid again');
   const evs3 = levelTo(w, 31);
   const got = evs3.filter((e) => e.type === 'milestone');
-  ok(got.length === 2 && got[0].level === 20 && got[1].level === 30 && got[1].item.rarity === 6 && got[1].item.effect && got[1].title === 'roadworn', 'level 20, then 30 with its Immortal and its title', got.map((e) => `${e.level}:r${e.item.rarity}`).join());
+  ok(got.length === 2 && got[0].level === 20 && got[1].level === 30 && got[1].item.rarity === 6 && got[1].item.boss && !got[1].item.effect /* (gear rework) boss gear with Immortal flames, stats only */ && got[1].title === 'roadworn', 'level 20, then 30 with its Immortal and its title', got.map((e) => `${e.level}:r${e.item.rarity}`).join());
   ok(hasTitle(p, 'roadworn') && !hasTitle(p, 'fartravelled') && TITLE_BY_ID.roadworn.name === 'Roadworn' && /level 30/.test(TITLE_BY_ID.roadworn.how), 'Roadworn is the hero\'s; Far-Travelled is not yet');
   // a rebirth does not hand them out again
   const next = rebirthSave(Object.assign(w.toSave(), { level: 100 }), () => null);
@@ -68,7 +68,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold, a Bag
   p.equipped.boots = rollItem(rng, 12, { weights: [0, 1, 0, 0, 0, 0, 0], slot: 'boots' }); // far the weakest
   const before = p.equipped.boots;
   const m = levelTo(w, 40).find((e) => e.type === 'milestone');
-  ok(m && m.slot === 'boots' && m.item.rarity === 5 && m.item.ilvl === 40, 'with every slot filled: the weakest slot (lowest level and rarity)', m && m.slot);
+  ok(m && m.slot === 'boots' && m.item.rarity === 5 && m.item.tier === 30 /* (gear rework) the tier a level 40 hero wears */, 'with every slot filled: the weakest slot (lowest level and rarity)', m && m.slot);
   ok(p.bag.includes(m.item) && p.equipped.boots === before, 'it goes to the bag (the hero chooses to wear it)');
   // an Eternal's slot is last
   const e = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 39, 3), { milestones: [10, 20, 30] }) }), q = e.player;

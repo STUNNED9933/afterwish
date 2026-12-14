@@ -6,7 +6,7 @@ import { CONFIG } from '../src/config.js';
 import { CLASS_MEND, SPEC_MEND, JOB_MEND, GATE, mendFor, mendsOf, mendRoll, mendText } from '../src/sim/mend.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { SPECS } from '../src/sim/talents.js';
-import { STATS, STAT_KEYS, BONUS_STATS, ENCHANT_POOL, migrateItem, unLifesteal, unLifestealImprint, LIFESTEAL_TO, statRange, rollItem } from '../src/sim/items.js';
+import { STATS, STAT_KEYS, BONUS_STATS, ENCHANT_POOL, migrateItem, unLifesteal, unLifestealImprint, LIFESTEAL_TO, statRange, rollItem, LEGACY_ROLL } from '../src/sim/items.js';
 import { AUGMENTS } from '../src/sim/augments.js';
 import { OATH, BLOOD_PACT } from '../src/sim/borrowed.js';
 import { makeRng } from '../src/sim/rng.js';
@@ -20,13 +20,14 @@ ok(Object.values(BONUS_STATS).every((l) => !l.includes('lifesteal')) && !(ENCHAN
 {
   const rng = makeRng(3);
   let seen = 0;
-  for (let i = 0; i < 2000; i++) { const it = rollItem(rng, 1 + (i % 100), { slot: ['weapon', 'helm', 'chest', 'boots', 'ring'][i % 5], cls: ['warrior', 'archer', 'rogue', 'mage'][i % 4] }); if ('lifesteal' in it.stats) seen++; if (it.rv !== 4) seen += 1000; }
-  ok(seen === 0, '2000 new pieces: none has Lifesteal, and every one is minted as it is now (rv 4: level 200)', seen);
+  for (let i = 0; i < 2000; i++) { const it = rollItem(rng, 1 + (i % 100), { slot: ['weapon', 'helm', 'chest', 'boots', 'ring'][i % 5], cls: ['warrior', 'archer', 'rogue', 'mage'][i % 4] }); if ('lifesteal' in it.stats) seen++; if (it.rv !== 5) seen += 1000; } // (gear rework) every new piece is of the new model
+  ok(seen === 0, '2000 new pieces: none has Lifesteal, and every one is minted as it is now (rv 5: the gear rework)', seen);
 }
 ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_leech.name === 'Second Wind', 'the Bloodthirst augment (its id kept for old saves) is Second Wind now');
 
-// ---- old gear made over
+// ---- old gear made over (the old migration, as the save converters still run it: LEGACY_ROLL)
 {
+  LEGACY_ROLL.on = true;
   const old = { id: 'x', name: 'Old Helm', slot: 'helm', rarity: 3, ilvl: 50, stats: { armor: 40, lifesteal: 3, crit: 4 }, plus: 2, rv: 2, enchantKey: 'lifesteal' };
   migrateItem(old);
   const keys = Object.keys(old.stats);
@@ -42,7 +43,8 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   }
   const imp = unLifestealImprint({ slot: 'boots', lines: [['ms', 0.5], ['lifesteal', 0.8]], enchantKey: 'lifesteal' });
   ok(imp.lines.map((l) => l[0]).join() === 'ms,armor' && imp.lines[1][1] === 0.8 && imp.enchantKey === 'armor', 'an Imprint\'s line too, its quality kept', JSON.stringify(imp));
-  // a whole save, through the World
+  LEGACY_ROLL.on = false;
+  // a whole save, through the World (gear rework: every piece made into the new model, which has no Lifesteal)
   const save = geared('warrior', 60, 3);
   save.equipped.ring.stats.lifesteal = 4; save.equipped.ring.rv = 2;
   save.bag = [{ id: 'b', name: 'Bag Ring', slot: 'ring', rarity: 2, ilvl: 40, stats: { lifesteal: 3 }, rv: 2 }];

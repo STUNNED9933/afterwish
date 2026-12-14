@@ -4456,5 +4456,23 @@ body.is-down #world-ui { filter: grayscale(1); }
 .sk-page .ms-sp b { min-width: 46px; padding: 2px 8px; text-align: right; border-radius: 3px; background: #0c0f16; border: 1px solid #56627a; color: #ffd877; }
 .sk-page .ms-auto { padding: 7px 16px; border-radius: 4px; border: 1px solid #9aa8c4; background: linear-gradient(#6d7d9c, #48546d); color: #fff; font: 700 15px var(--body); cursor: pointer; }
 .sk-page .ms-auto:disabled { opacity: 0.45; cursor: default; }
+.sk-page .ms-links { margin-right: auto; padding: 7px 14px; border-radius: 4px; border: 1px solid #9aa8c4; background: linear-gradient(#3e4a62, #2a3344); color: #f2f4f8; font: 700 15px var(--body); cursor: pointer; }
+.sk-page .ms-links i { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: #0c0f16; border: 1px solid #56627a; color: #ffd877; font-style: normal; font-size: 13px; }
+/* (14 Dec) Link Skills pop-up */
+.mini-pop .ln-slots { font: 700 15px var(--body); color: #a9b4c8; }
+.mini-pop .ln-slots b { color: #ffd877; }
+.mini-pop .ln-rows { display: grid; gap: 4px; }
+.mini-pop .ln-row { display: grid; grid-template-columns: 1fr auto 76px; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 4px; background: rgba(10, 13, 20, 0.55); border: 1px solid #3a4459; }
+.mini-pop .ln-row.on { border-color: #c9a54a; }
+.mini-pop .ln-row.none { opacity: 0.55; }
+.mini-pop .ln-name { font: 600 15px var(--body); color: #f2f4f8; }
+.mini-pop .ln-name small { display: block; font-weight: 400; font-size: 13px; color: #a9b4c8; }
+.mini-pop .ln-fx { font-size: 14px; color: #d6dceb; text-align: right; }
+.mini-pop .ln-lv { color: #ffb54a; font-weight: 700; }
+.mini-pop .ln-btn { height: 30px; border-radius: 4px; font: 700 14px var(--body); border: 1px solid #8d9cba; background: linear-gradient(#5d6c8a, #3b465c); color: #fff; cursor: pointer; }
+.mini-pop .ln-row.on .ln-btn { border-color: #c58a2a; background: linear-gradient(#ffd36e, #e8962a); color: #3a2304; }
+.mini-pop .ln-btn:disabled { opacity: 0.45; cursor: default; }
 .sk-page .ms-win .sk-refund { margin: 8px 8px 0; }
 @media (max-width: 640px) { .sk-page .ms-list { grid-template-columns: 1fr; } }
+#links-pop .mp-card { width: min(560px, calc(100vw - 32px)); }
+#links-pop .ln-row { grid-template-columns: minmax(150px, 1fr) auto 84px; }

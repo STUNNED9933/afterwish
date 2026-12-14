@@ -81,10 +81,10 @@ function cdLine(world, slot) {
  * Draw the page into `body`. `send(cmd)` runs a command and redraws; `tooltip` is the game's (hud.js Tooltip).
  * Returns the points line for the window's heading.
  */
-export function renderSkillPage(world, body, { send, tooltip }) {
+export function renderSkillPage(world, body, { send, tooltip, links }) {
   const p = world.player, sp = SPECS[p.spec];
   if (tooltip) tooltip.hide(); // (14 Dec) the page is drawn again: a tooltip on what was there would stay behind
-  if (world.tree()) return renderTreePage(world, body, { send, tooltip }); // (skills rework) MapleStory's page, by job
+  if (world.tree()) return renderTreePage(world, body, { send, tooltip, links }); // (skills rework) MapleStory's page, by job
   body.classList.add('sk-page');
   const tabs = document.createElement('div');
   tabs.className = 'sk-tabs';
@@ -201,7 +201,7 @@ export function renderSkillPage(world, body, { send, tooltip }) {
 let jtab = null;
 const JOB_WORD = { j1: '1st Job', j2: '2nd Job', j3: '3rd Job', j4: '4th Job', j5: '5th Job' };
 const TAB_SHORT = { j1: '1st', j2: '2nd', j3: '3rd', j4: '4th', j5: '5th' };
-function renderTreePage(world, body, { send, tooltip }) {
+function renderTreePage(world, body, { send, tooltip, links }) {
   const p = world.player, sp = SPECS[p.spec], tree = world.tree();
   const opens = JOB_TABS.filter(([id]) => world.tabOpen(id)).map(([id]) => id);
   // first open: the newest job with points to spend (else the newest job)
@@ -279,6 +279,16 @@ function renderTreePage(world, body, { send, tooltip }) {
   auto.title = `Spend this job's points, the least-filled skill first`;
   auto.addEventListener('click', () => send({ type: 'autoTalents', tab: jtab }));
   foot.appendChild(auto);
+  if (links) { // (14 Dec) Link Skills: a pop-up of their own, from here (Mastery's place)
+    const lk = document.createElement('button');
+    lk.type = 'button';
+    lk.className = 'ms-links';
+    const n = world.linkSlotted().length, av = Object.keys(world.linksAvail()).length;
+    lk.innerHTML = `Link Skills <i>${n}</i>`;
+    lk.title = av ? `${n} link${n === 1 ? '' : 's'} slotted, from your other heroes` : 'Links come from your other heroes: each subclass gives one from level 60';
+    lk.addEventListener('click', () => links());
+    foot.insertBefore(lk, foot.firstChild);
+  }
   win.appendChild(foot);
 }
 const CLASS_NAME = { warrior: 'Warrior', archer: 'Archer', rogue: 'Rogue', mage: 'Mage' };

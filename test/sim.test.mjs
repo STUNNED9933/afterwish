@@ -13,6 +13,7 @@ import * as DEFS from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
 import { animusByLevel } from '../src/sim/levels200.js'; // (level 200)
 import { CAELUM } from '../src/sim/endgame.js'; import { QUESTS } from '../src/sim/story.js'; // (level 200)
+globalThis.__afterwishBorrow = true; // (14 Dec) the borrowed skills are gone from play (Link Skills); their code is still checked here
 
 function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save = null, cls = undefined }) {
   const w = new World({ seed, parryPreset: preset, save, cls });
@@ -4501,48 +4502,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     p.hp = p.stats.maxHp;
     return e;
   };
-  let bad = [];
-  for (const cls of ['warrior', 'archer', 'mage', 'rogue']) {
-    for (const spec of Object.keys(BORROWED[cls])) {
-      const w = make(cls, null);
-      for (const slot of ['d', 'f']) {
-        w.command({ type: 'borrow', slot, spec: slot === 'd' ? spec : null });
-      }
-      w.runCommands();
-      if (!w.kit.d || w.kit.d.borrowed !== spec) { bad.push(`${cls}/${spec}: not slotted`); continue; }
-      let cast = false;
-      try {
-        for (let n = 0; n < 3; n++) {
-          const e = near(w);
-          w.player.cd.d = 0;
-          w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z });
-          w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
-          w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z });
-          w.command({ type: 'attack', id: e.id });
-          for (let i = 0; i < 120; i++) { w.player.hp = Math.max(w.player.hp, 1); w.step(CONFIG.TICK); if (i === 0 && w.player.cd.d > 0) cast = true; }
-          w.player.cd.q = w.player.cd.r = 0;
-        }
-      } catch (err) { bad.push(`${cls}/${spec}: ${err.message}`); }
-      if (!w.kit.d.passive && !cast && !['blink'].includes(w.kit.d.type)) bad.push(`${cls}/${spec}: never cast`);
-    }
-  }
-  check('...every borrowed skill, active or passive, slots on D and plays without error', bad.length === 0, bad.join('; '));
-  // a borrowed skill from a class not mastered is refused
+  // (14 Dec 2026) Link Skills took Mastery's place (test/links.test.mjs): nothing goes onto D or F any more, mastered or not
   {
-    const save = Object.assign(geared('archer', 100, 5), { acctLives: { mage: { prim: [6] } } });
-    const w = new World({ seed: 91, mode: 'explore', cls: 'archer', save });
-    w.command({ type: 'borrow', slot: 'd', spec: 'pyromancer' }); w.runCommands();
-    check('...and refused from a class whose Quiet still stands', !w.kit.d && !w.player.borrowed.d);
-  }
-  // swapping: the same skill on the other key moves it
-  {
+    globalThis.__afterwishBorrow = false;
     const w = make('archer', null);
     w.command({ type: 'borrow', slot: 'd', spec: 'pyromancer' }); w.command({ type: 'borrow', slot: 'f', spec: 'bulwark' }); w.runCommands();
-    w.command({ type: 'borrow', slot: 'f', spec: 'pyromancer' }); w.runCommands();
-    check('...putting one on the other key swaps the two over', w.player.borrowed.f === 'pyromancer' && w.player.borrowed.d === 'bulwark', JSON.stringify(w.player.borrowed));
-    const sv = w.toSave();
-    const w2 = new World({ seed: 92, mode: 'explore', cls: 'archer', save: Object.assign(sv, { acctLives: all }) });
-    check('...and both are kept in the save', w2.kit.f && w2.kit.f.name === "Dragon's Breath" && w2.kit.d && w2.kit.d.name === 'Anchor Shot');
+    check('Link Skills (14 Dec): borrowing onto D and F is gone, even from a mastered class', !w.kit.d && !w.kit.f && !w.player.borrowed.d && !w.player.borrowed.f, JSON.stringify(w.player.borrowed));
+    const old = new World({ seed: 92, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 100, 5), { acctLives: all, borrowed: { d: 'pyromancer', f: 'bulwark' } }) });
+    check('...and a save that had some opens with D and F empty, without error', !old.kit.d && !old.kit.f);
+    globalThis.__afterwishBorrow = true; // (the older checks below still test the borrowed skills' code)
   }
   // (1.16.10) the Reaper: half of all he deals is stored on each enemy, and Final Harvest reaps it as the Reaper ends
   {

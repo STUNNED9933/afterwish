@@ -58,6 +58,7 @@ import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emote
 import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
+import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
@@ -428,7 +429,8 @@ function start(hot = {}) {
     const out = {};
     for (const c of Object.keys(CLASSES)) {
       const s = loadSave(c);
-      if (s && (s.rebirth || lifeOfSave(s).caelum)) out[c] = { prim: primordialsOf(s.rebirth), ember: emberOf(s.rebirth), open: !!(s.rebirth.act3 && s.rebirth.act3[MASTERY.quest]), act3: !!(s.endings && s.endings.self > 0 && s.rebirth.n >= 1), ...lifeOfSave(s) }; // (0.70.5); (0.80) what it gives the Wishkeep
+      if (s && (s.rebirth || lifeOfSave(s).caelum)) out[c] = { prim: primordialsOf(s.rebirth), ember: emberOf(s.rebirth), open: !!(s.rebirth && s.rebirth.act3 && s.rebirth.act3[MASTERY.quest]), act3: !!(s.endings && s.endings.self > 0 && s.rebirth && s.rebirth.n >= 1), ...lifeOfSave(s) }; // (0.70.5); (0.80) what it gives the Wishkeep
+      if (s) out[c] = Object.assign(out[c] || { prim: [], ember: 0 }, { links: linksOfSave(s) }); // (14 Dec) Link Skills: its subclasses' best levels
     }
     return out;
   }
@@ -4976,8 +4978,36 @@ function start(hot = {}) {
     }
   }
 
-  /** (0.63) Mastery: every Primordial beaten on every class of the account, Animus, and the head start. */
+  /**
+   * (14 Dec) Link Skills, in Mastery's place (sim/links.js): a pop-up from the skill window. Every subclass's link, those
+   * the account's other heroes have opened first; a press slots one or takes it out (12 slots, MapleStory's).
+   */
+  function openLinks() {
+    sfx.ui();
+    miniPop('links-pop', 'Link Skills', (body) => fillLinks(body));
+  }
+  function fillLinks(body) {
+    const av = world.linksAvail(), on = new Set(world.linkSlotted(av));
+    const order = LINK_IDS.filter((id) => LINKS[id].cls !== world.cls).sort((a, b) => (av[b] || 0) - (av[a] || 0) || LINK_IDS.indexOf(a) - LINK_IDS.indexOf(b));
+    const rows = order.map((id) => {
+      const L = LINKS[id], lv = av[id] || 0, sub = SPECS[id] ? SPECS[id].name : id;
+      const next = LINK_LEVELS[lv];
+      const fx = lv ? `<span class="ln-lv">Lv. ${lv}</span> ${linkText(id, lv)}` : `${linkText(id, 1)} <small>at level 1</small>`;
+      const why = lv ? (next ? `Level ${lv + 1} (${linkText(id, lv + 1)}) when a ${sub} of yours reaches ${next}` : 'At its top') : `Get a ${sub} of yours to level ${LINK_LEVELS[0]}`;
+      return `<div class="ln-row${on.has(id) ? ' on' : ''}${lv ? '' : ' none'}" title="${esc(why)}"><span class="ln-name">${esc(L.name)}<small>${esc(sub)}</small></span><span class="ln-fx">${fx}</span><button type="button" class="ln-btn" data-link="${id}" ${lv ? '' : 'disabled'}>${on.has(id) ? 'Remove' : 'Link'}</button></div>`;
+    }).join('');
+    body.innerHTML = `<div class="ln-slots">Slots <b>${on.size}</b> / ${LINK_SLOTS}</div>
+      <p class="st-help">Your other heroes lend their subclass's link: level 1 at level ${LINK_LEVELS[0]}, 2 at ${LINK_LEVELS[1]}, 3 at ${LINK_LEVELS[2]}. A subclass you have changed away from keeps the best level it reached.</p>
+      <div class="ln-rows">${rows}</div>`;
+    for (const b of body.querySelectorAll('[data-link]')) b.addEventListener('click', () => { applyNow({ type: 'linkSet', id: b.dataset.link, on: !on.has(b.dataset.link) }); sfx.ui(); fillLinks(body); renderTalents(); });
+  }
+  /** (14 Dec) Mastery's panel is gone (Link Skills took its place); an open Link Skills pop-up keeps up with changes. */
   function renderMastery() {
+    $('mastery-panel').classList.add('hidden');
+    if (popOpen('links-pop')) fillLinks($('links-pop').querySelector('.mp-body'));
+  }
+  /** (0.63) Mastery: every Primordial beaten on every class of the account, Animus, and the head start. (Not shown since 14 Dec.) */
+  function renderMasteryOld() {
     const panel = $('mastery-panel');
     const p = world.player;
     const M = world.mastery ? world.mastery() : null;
@@ -5181,14 +5211,14 @@ function start(hot = {}) {
         wrap.appendChild(card);
       }
       body.appendChild(wrap);
-      renderSkillPage(world, body, { send: skillSend, tooltip }); // (skills rework) the Class tab is there from the start
+      renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks }); // (skills rework) the Class tab is there from the start
       return;
     }
     // (skills rework) the skill page: a tab for each advancement, every skill and passive levelled there (ui/skillpage.js)
     const sp = SPECS[p.spec];
     $('talents-title').textContent = `Skills · ${sp.name}`;
     $('talents-sub').textContent = sp.blurb;
-    renderSkillPage(world, body, { send: skillSend, tooltip });
+    renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks });
     respec.classList.remove('hidden');
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
     if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked
@@ -10591,6 +10621,9 @@ function start(hot = {}) {
         break;
       case 'stashFull':
         if (!ev.ally) hud.hint('The storage is full.');
+        break;
+      case 'linkFull': // (14 Dec) Link Skills
+        if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');
         break;
       case 'crafted':
         sfx.levelUp();

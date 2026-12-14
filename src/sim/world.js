@@ -80,6 +80,7 @@ import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
+import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
@@ -212,7 +213,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['linkSet', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -939,6 +940,8 @@ export class World {
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
+      links: cleanLinks(save?.links), // (14 Dec) Link Skills: the best level reached as each subclass (what this hero's link gives the others)
+      linkOn: cleanSlotted(save?.linkOn), // ...and the links slotted on this hero (null: every one there is, until the player chooses)
       skillPoints: rv.skillPoints,
       skillShards: rv.skillShards, // (1.28) towards the next skill point (CONFIG.SKILL_SHARDS make one)
       cacheTokens: Math.max(0, Math.floor(Number(save?.cacheTokens) || 0)), // (1.28) Iron Caches on the house
@@ -1262,6 +1265,8 @@ export class World {
     // (1.9.15) Fellowship: the account's other heroes, by their levels
     const fel = this.trial ? 0 : fellowshipBonus(this.player.fellows, this.cls);
     if (fel > 0) { m.adPct += fel; m.hpPct += fel; }
+    // (14 Dec) Link Skills: the slotted links of the account's other heroes' subclasses (sim/links.js); never in a Weekly Echo
+    if (!this.trial) { const av = this.linksAvail(); applyLinks(m, this.linkSlotted(av), av); }
     // (1.10) the Loom's threads, woven on Q W E R (never in the Weekly Echo: its build is fixed)
     m.threadFx = null;
     if (!this.trial && this.player.loom && this.player.loom.open) {
@@ -1302,6 +1307,7 @@ export class World {
     const p = this.player;
     this.recalcMods();
     if (this.tree()) p.skillPoints = this.treePoints(); // (skills rework) on the tree, the one pool is what skill points read
+    if (p.spec && !this.trial && LINKS[p.spec] && ((p.links || (p.links = {}))[p.spec] || 0) < p.level) p.links[p.spec] = p.level; // (14 Dec) this subclass's best, for its link
     const m = this.mods;
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
@@ -1448,6 +1454,7 @@ export class World {
       tomes: p.tomes,
       ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
       borrowed: p.borrowed,
+      links: p.links, linkOn: p.linkOn, // (14 Dec) Link Skills
       eternals: p.eternals,
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
@@ -2123,6 +2130,7 @@ export class World {
         case 'hyperSpend': this.hyperSpend(c.stat); break; // (level 200)
         case 'apSpend': this.apSpend(c.stat, c.n); break; // (level 200) AP by hand
         case 'apReset': this.apReset(); break;
+        case 'linkSet': this.linkSet(c.id, !!c.on); break; // (14 Dec) Link Skills
         case 'apAuto': if (this.player.ap) { if (c.on === undefined) this.apAutoPlace(this.player); else { this.player.apAuto = !!c.on; if (this.player.apAuto) this.apAutoPlace(this.player); } } break; // (14 Dec) the Auto Assign button: the free AP placed once ({on} still sets the old every-level flag, for bots)
         case 'hyperReset': this.hyperReset(); break;
         case 'wishSpend': break; // (level 200) Wishborne is gone
@@ -6104,7 +6112,29 @@ export class World {
 
   /** (0.70) The subclasses this hero may borrow from: those of every class whose Quiet has fallen, but its own. */
   borrowable() {
+    // (14 Dec) Link Skills took Mastery's place: nothing is borrowed onto D and F any more (sim/links.js). The older checks
+    // of the borrowed skills' code still run it, behind a test-only switch, until that code goes.
+    if (!globalThis.__afterwishBorrow) return [];
     return borrowable(this.cls, this.mastery().mastered, SPECS);
+  }
+  /** (14 Dec) Link Skills this hero may slot: { subclass: link level }. */
+  linksAvail(p = this.player) {
+    return linksAvailable(p.lives, this.cls);
+  }
+  /** The links that count: those slotted (or, until the player has chosen, every one there is), up to LINK_SLOTS. */
+  linkSlotted(av = this.linksAvail()) {
+    const p = this.player;
+    return (p.linkOn || Object.keys(av)).filter((id) => av[id]).slice(0, LINK_SLOTS);
+  }
+  /** Slot a link or take it out. */
+  linkSet(id, on) {
+    const p = this.player, av = this.linksAvail();
+    if (!LINKS[id] || (on && !av[id])) return;
+    const now = this.linkSlotted(av).filter((x) => x !== id);
+    if (on) { if (now.length >= LINK_SLOTS) return this.emit('linkFull', {}); now.push(id); }
+    p.linkOn = now;
+    this.recalcStats();
+    this.emit('linkSet', { id, on: !!on });
   }
 
   /** (0.70) Put a borrowed skill in D or F (null empties it). Only between fights: in a safe place or not in combat. */

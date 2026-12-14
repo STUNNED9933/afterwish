@@ -284,6 +284,9 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
       for (const k of open.slice(0, Math.min(open.length, p.skillPoints))) w.command({ type: 'rankUp', slot: k });
     }
     if (p.spec && w.talentPoints && w.talentPoints() > 0) w.command({ type: 'autoTalents' });
+    // (14 Dec) as a player does: each job's points with its Auto Assign, and the AP each level leaves with Auto Assign
+    if (w.tree && w.tree() && w.treePoints() > 0) w.command({ type: 'autoTalents' });
+    if (p.ap && p.ap.free > 0) w.command({ type: 'apAuto' });
     // (1.100) in a town: potions bought up to thirty of each, in the size for the hero's level
     if (w.provisionerHere && w.provisionerHere()) for (const kind of ['hp', 'mp']) { const id = sizeFor(kind, p.level), n = 30 - useCount(p, id); if (n > 0) w.command({ type: 'useBuy', id, n }); }
     if (!careful) return;

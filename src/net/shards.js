@@ -17,6 +17,7 @@ import { MAPS, sharedRoad, TOWN_IDS } from '../sim/maps.js';
 import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
+import { linksOfSave, cleanLinks, LINK_CLASSES } from '../sim/links.js'; // (14 Dec)
 import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
@@ -360,6 +361,7 @@ export class ServerWorld {
       const chars = this.accounts.charsOf(pl.accountId) || {};
       const out = {};
       for (const c in chars) if (chars[c] && chars[c].rebirth) out[c] = { prim: primordialsOf(chars[c].rebirth), ember: emberOf(chars[c].rebirth), open: !!(chars[c].rebirth.act3 && chars[c].rebirth.act3.lives), act3: !!(chars[c].endings && chars[c].endings.self > 0 && chars[c].rebirth.n >= 1), ...keepLife(lifeOfSave(chars[c])) }; // (0.70.5) act3: Wren's Deep quests opened on this class
+      for (const c in chars) if (chars[c] && LINK_CLASSES.includes(c)) out[c] = Object.assign(out[c] || { prim: [], ember: 0 }, { links: linksOfSave(chars[c]) }); // (14 Dec) Link Skills
       return out;
     }
     const given = hello && hello.save && hello.save.acctLives;
@@ -367,7 +369,7 @@ export class ServerWorld {
     const out = {};
     for (const c of ['warrior', 'archer', 'rogue', 'mage']) {
       const v = given[c];
-      if (v && typeof v === 'object') out[c] = { prim: (Array.isArray(v.prim) ? v.prim : []).map(Number).filter((d) => d >= 6 && d <= 10).slice(0, 5), ember: Math.max(0, Math.min(1000, Number(v.ember) || 0)), open: !!v.open, act3: !!v.act3, ...keepLife(v) };
+      if (v && typeof v === 'object') out[c] = { prim: (Array.isArray(v.prim) ? v.prim : []).map(Number).filter((d) => d >= 6 && d <= 10).slice(0, 5), ember: Math.max(0, Math.min(1000, Number(v.ember) || 0)), open: !!v.open, act3: !!v.act3, ...keepLife(v), links: cleanLinks(v.links) }; // (14 Dec) links: as cleaned
     }
     pl.livesGiven = out;
     return out;

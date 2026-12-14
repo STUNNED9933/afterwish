@@ -236,6 +236,7 @@ export const CONFIG = {
   TALENT_LEVEL: 16, // first talent point; then one more every TALENT_EVERY levels
   TALENT_EVERY: 4,
   RESPEC_GOLD: 40, // gold per hero level to reset talents and choose again
+  JOB_TOKEN_GOLD: 2500, // (14 Dec) a Job Change Token: this much gold per hero level (500,000 at 200), as MapleStory's Explorer job change
   BOSS_GOLD: 6, // bosses out in the world pay this many times their normal gold
   BOSS_EXP: 2.5, // ... and this many times their normal EXP
   INTERACT_RANGE: 2.4,

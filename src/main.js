@@ -189,7 +189,7 @@ function start(hot = {}) {
     'Space parries: just as a blow lands, for a perfect parry. Shift dashes.',
     'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
     'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
-    `T opens your talents; at level ${CONFIG.SPEC_LEVEL} you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
+    `L opens your skills; at level ${CONFIG.SPEC_LEVEL} your instructor in Haven lets you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
     'Haven heals you. Stand in a blue portal to travel on.',
     'Your skill bar fills row by row as you level: Q W E R, then A S D F, then Z X C V. A locked skill shows the level it opens at.', // (1.84)
     'Wishstruck: any enemy near your level may leave something far above what should fall there. It is rare. Keep fighting.', // (1.32)
@@ -4274,7 +4274,7 @@ function start(hot = {}) {
       btn.className = 'primary';
       btn.textContent = ready ? 'See the paths and choose' : `At level ${CONFIG.SPEC_LEVEL}`;
       btn.disabled = !ready;
-      btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); setMode('talents'); });
+      btn.addEventListener('click', () => { talkNote = ''; openSpecPick(); }); // (14 Dec) the paths, here
       list.appendChild(btn);
       return;
     }
@@ -4302,8 +4302,34 @@ function start(hot = {}) {
       btn.className = 'primary';
       btn.textContent = 'Take the trial';
       btn.addEventListener('click', () => applyNow({ type: 'acceptQuest', id: qid }));
-    } else return;
-    list.appendChild(btn);
+    } else btn.remove();
+    if (btn.textContent) list.appendChild(btn);
+    jobChangeCard(list); // (14 Dec) another path, for a Job Change Token
+  }
+  /** (14 Dec) At the instructor: change to another path of the class, for a Job Change Token (bought here for gold). */
+  function jobChangeCard(list) {
+    const p = world.player;
+    if (!p.spec || world.trial) return;
+    const have = (p.misc && p.misc.jobToken) || 0, cost = world.jobTokenCost();
+    const card = document.createElement('div');
+    card.className = 'job-card job-change';
+    card.style.setProperty('--job', '#9aa8c4');
+    card.innerHTML = `<div class="job-head"><small>Job change</small><h4>Another path</h4><em>Become one of your class's other two subclasses. Your 1st Job's skills stay; the rest are learnt again on the new path, and its Job Advancement comes with you. It takes a Job Change Token: you have <b>${have}</b>.</em></div>`;
+    const buy = document.createElement('button');
+    buy.type = 'button';
+    buy.className = 'ghost';
+    buy.textContent = `Buy a Job Change Token · ${cost.toLocaleString()} gold`;
+    buy.disabled = (p.gold || 0) < cost;
+    buy.addEventListener('click', () => { applyNow({ type: 'buyJobToken' }); renderTalk(); });
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'primary';
+    go.textContent = 'Choose another path';
+    go.disabled = have < 1;
+    go.title = have < 1 ? 'Takes a Job Change Token' : '';
+    go.addEventListener('click', () => openSpecPick());
+    card.append(buy, go);
+    list.appendChild(card);
   }
 
   /**
@@ -5110,6 +5136,64 @@ function start(hot = {}) {
   /** (1.74.29) a long trait, a part to a line: it is written "... . Red Tempo: ... . Crimson Reach: ..." */
   const traitParts = (t) => String(t).split(/\.\s+(?=[A-Z][A-Za-z'’ -]{2,28}:\s)/).map((x, i, a) => `<p>${x}${i < a.length - 1 ? '.' : ''}</p>`).join('');
   let specArmed = null; // (1.16.3) the subclass picked, waiting for Confirm
+  /**
+   * (14 Dec) The three paths, chosen at the class's instructor (their talk panel's button opens this): the cards that were
+   * on the skills page, in a pop-up of their own. Two steps, as before: pick a path, then Confirm.
+   */
+  function openSpecPick() {
+    const box = miniPop('spec-pop', 'Choose your path', (b) => fillSpecPick(b));
+    if (!box.dataset.wired) {
+      box.dataset.wired = '1';
+      box.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest && e.target.closest('button[data-spec]');
+        if (!b || b.disabled || e.button !== 0) return;
+        e.preventDefault();
+        const id = b.dataset.spec;
+        if (specArmed === id) { specArmed = null; const ch = !!world.player.spec; applyNow({ type: ch ? 'changeSpec' : 'chooseSpec', id }); box.classList.add('hidden'); if (mode === 'talk') setMode('talents'); }
+        else { specArmed = id; sfx.ui(); fillSpecPick(box.querySelector('.mp-body')); }
+      });
+    }
+  }
+  function fillSpecPick(body) {
+    const p = world.player;
+    body.innerHTML = '';
+    const change = !!p.spec; // (14 Dec) a job change: the other two paths, for a Job Change Token
+      const tog = document.createElement('div');
+      tog.className = 'spec-toggle';
+      tog.innerHTML = `<button type="button" class="ghost tiny" aria-pressed="${specFull}">${specFull ? 'Show less' : 'Show details'}</button><small>or hold <kbd>Shift</kbd></small>`;
+      tog.querySelector('button').addEventListener('click', () => { specFull = !specFull; sfx.ui(); fillSpecPick(body); });
+      body.appendChild(tog);
+      const wrap = document.createElement('div');
+      wrap.className = 'spec-pick' + (specFull ? ' full' : '');
+      for (const id of specsFor(world.cls)) {
+        if (id === p.spec) continue;
+        const sp = SPECS[id];
+        const card = document.createElement('div');
+        card.className = 'spec-card';
+        if (SPEC_ACCENT[id]) card.style.setProperty('--sc', SPEC_ACCENT[id]); // (1.85) each path its own colour: the frame, the name's glow, its ratings
+        const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
+        const R = SPEC_RATINGS[id];
+        const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
+        // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
+        // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
+        const armed = specArmed === id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = armed ? 'primary spec-confirm' : 'primary';
+        btn.dataset.spec = id;
+        btn.dataset.sfx = 'none'; // (its sounds are its own: a click to pick, the subclass's on Confirm)
+        btn.textContent = armed ? `Confirm: become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}` : `Become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}`;
+        const first = world.mode === 'explore' && !world.trial && !p.job1; // (1.98) the jobs come in order
+        btn.disabled = p.level < CONFIG.SPEC_LEVEL || world.specNeedsTrial() || first;
+        if (change) { const tok = (p.misc && p.misc.jobToken) || 0; btn.disabled = tok < 1; btn.textContent = armed ? `Confirm: become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name} (1 Job Change Token)` : tok < 1 ? 'Needs a Job Change Token' : `Change to ${sp.name}`; }
+        if (p.level >= CONFIG.SPEC_LEVEL && (world.specNeedsTrial() || first)) btn.textContent = first ? 'After your First Job' : "After your instructor's trial"; // (1.98)
+        card.classList.toggle('armed', armed);
+        card.appendChild(btn);
+        wrap.appendChild(card);
+      }
+      body.appendChild(wrap);
+  }
   $('tech-panel').addEventListener('click', (e) => { // (1.78) take a technique
     const b = e.target.closest && e.target.closest('button[data-tid]');
     if (!b || b.disabled) return;
@@ -5191,43 +5275,14 @@ function start(hot = {}) {
     if (!p.spec) {
       $('talents-title').textContent = 'Choose a subclass';
       $('talents-sub').textContent = p.level < CONFIG.SPEC_LEVEL
-        ? `At level ${CONFIG.SPEC_LEVEL} your ${clsName} picks one of these paths. You are level ${p.level}.`
-        : world.mode === 'explore' && !world.trial && !p.job1 ? `Your ${clsName}'s instructor, by the well in Haven, has your First Job for you. The paths come after it.`
-        : world.specNeedsTrial() ? `Your ${clsName}'s instructor, by the well in Haven, sets a trial first: the Second Job. Pass it and one of these paths is yours.` // (1.98)
-        : `Your ${clsName} is ready to specialise. From level ${CONFIG.TALENT_LEVEL} you earn a talent point every ${CONFIG.TALENT_EVERY} levels. You can change your mind later for gold.`;
-      const tog = document.createElement('div');
-      tog.className = 'spec-toggle';
-      tog.innerHTML = `<button type="button" class="ghost tiny" aria-pressed="${specFull}">${specFull ? 'Show less' : 'Show details'}</button><small>or hold <kbd>Shift</kbd></small>`;
-      tog.querySelector('button').addEventListener('click', () => { specFull = !specFull; sfx.ui(); renderTalents(); });
-      body.appendChild(tog);
-      const wrap = document.createElement('div');
-      wrap.className = 'spec-pick' + (specFull ? ' full' : '');
-      for (const id of specsFor(world.cls)) {
-        const sp = SPECS[id];
-        const card = document.createElement('div');
-        card.className = 'spec-card';
-        if (SPEC_ACCENT[id]) card.style.setProperty('--sc', SPEC_ACCENT[id]); // (1.85) each path its own colour: the frame, the name's glow, its ratings
-        const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
-        const R = SPEC_RATINGS[id];
-        const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
-        // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
-        // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
-        const armed = specArmed === id;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = armed ? 'primary spec-confirm' : 'primary';
-        btn.dataset.spec = id;
-        btn.dataset.sfx = 'none'; // (its sounds are its own: a click to pick, the subclass's on Confirm)
-        btn.textContent = armed ? `Confirm: become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}` : `Become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}`;
-        const first = world.mode === 'explore' && !world.trial && !p.job1; // (1.98) the jobs come in order
-        btn.disabled = p.level < CONFIG.SPEC_LEVEL || world.specNeedsTrial() || first;
-        if (p.level >= CONFIG.SPEC_LEVEL && (world.specNeedsTrial() || first)) btn.textContent = first ? 'After your First Job' : "After your instructor's trial"; // (1.98)
-        card.classList.toggle('armed', armed);
-        card.appendChild(btn);
-        wrap.appendChild(card);
-      }
-      body.appendChild(wrap);
+        ? `At level ${CONFIG.SPEC_LEVEL} your ${clsName}'s instructor, by the well in Haven, lets you choose one of three paths. You are level ${p.level}.`
+        : world.mode === 'explore' && !world.trial && !p.job1 ? `Your ${clsName}'s instructor, by the well in Haven, has your First Job for you. Your path comes after it, chosen with them.`
+        : world.specNeedsTrial() ? `Your ${clsName}'s instructor, by the well in Haven, sets a trial first: the Second Job. Pass it, and you choose your path with them.` // (1.98)
+        : `Your ${clsName} is ready to specialise: talk to your instructor, by the well in Haven, to choose your path. You can change your mind later for gold.`;
+      // (14 Dec) Ko Ko: "choosing subclass should only be allowed by talking to the job npc, freeing up the space in the
+      // skills page": the paths are chosen at the class's instructor (openSpecPick); here, only where to go
+      $('talents-title').textContent = `Skills · ${clsName}`;
+      if (popOpen('spec-pop')) fillSpecPick($('spec-pop').querySelector('.mp-body'));
       renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks }); // (skills rework) the Class tab is there from the start
       return;
     }
@@ -5236,7 +5291,7 @@ function start(hot = {}) {
     $('talents-title').textContent = `Skills · ${sp.name}`;
     $('talents-sub').textContent = sp.blurb;
     renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks });
-    respec.classList.remove('hidden');
+    // (14 Dec) a different path is chosen at the instructor now, with a Job Change Token (jobChangeCard)
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
     if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked
     else respec.textContent = forget;
@@ -9538,7 +9593,7 @@ function start(hot = {}) {
         break;
       case 'spec':
         sfx.pickup(5);
-        hud.rare(ev.name, 'Subclass chosen');
+        hud.rare(ev.name, ev.changed ? `Job changed from ${ev.from}: your skills learnt again on the new path` : 'Subclass chosen');
         if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) its talents and points at once
         break;
       case 'talent':
@@ -10651,6 +10706,12 @@ function start(hot = {}) {
       case 'sigilDaily':
         if (!ev.ally) { sfx.upgrade(); hud.banner(`${ev.name}${ev.up ? `: level ${ev.lv}` : ''}`, `Today's mission done: +${ev.gain} growth. Resonance ${ev.res}.`); }
         break;
+      case 'jobTokenBought': // (14 Dec)
+        if (!ev.ally) { sfx.ui(); hud.feedText(`Bought a Job Change Token (${ev.cost.toLocaleString()} gold). You have ${ev.have}.`); if (mode === 'talk') renderTalk(); }
+        break;
+      case 'jobTokenNeed':
+        if (!ev.ally) hud.hint('A job change takes a Job Change Token: your instructor sells them.');
+        break;
       case 'linkFull': // (14 Dec) Link Skills
         if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');
         break;
@@ -10765,7 +10826,7 @@ function start(hot = {}) {
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
-        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, and its skills come with it. Elder Wren has something to tell you about it (or press L).')); // (1.98) it was a hint
+        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
         else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');

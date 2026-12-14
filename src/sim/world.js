@@ -214,7 +214,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -2031,6 +2031,8 @@ export class World {
         case 'respec':
           this.respec();
           break;
+        case 'buyJobToken': this.buyJobToken(); break; // (14 Dec) at the instructor
+        case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
@@ -8379,10 +8381,51 @@ export class World {
     if (this.specNeedsTrial()) return; // (1.98) the instructor's trial first
     p.spec = id;
     if (p.ap && !this.trial) this.apReplace(p); // (level 200) a subclass's own main stat: its AP placed for it, free
-    p.talents = {};
+    { const keep = this.tree() ? new Set(treeFor(this.cls, null).map((t) => t.id)) : null; p.talents = keep ? Object.fromEntries(Object.entries(p.talents || {}).filter(([k]) => keep.has(k))) : {}; } // (14 Dec) the 1st Job's passives kept
     p.talentSeq = [];
     this.recalcStats();
     this.emit('spec', { id, name: spec.name });
+    this.questEvent('spec', id);
+  }
+
+  /** (14 Dec) A Job Change Token's price: gold by level. */
+  jobTokenCost() {
+    return CONFIG.JOB_TOKEN_GOLD * Math.max(CONFIG.SPEC_LEVEL, this.player.level);
+  }
+  /** (14 Dec) Buy a Job Change Token from the instructor. */
+  buyJobToken() {
+    const p = this.player, cost = this.jobTokenCost();
+    if (this.trial || !p.spec) return;
+    if (p.gold < cost) return this.emit('cantAfford');
+    p.gold -= cost;
+    this.giveMisc('jobToken', 1);
+    this.emit('jobTokenBought', { cost, have: p.misc.jobToken });
+  }
+  /**
+   * (14 Dec) Ko Ko: swapping subclass "will cost a job change token which is bought for a good amount of gold (just like
+   * maple) for explorer classes". Another path of the same class: the 1st Job's skills kept, the rest's points spent
+   * again by job (Auto Assign) on the new path's skills, its Job Advancement carried over, AP placed for its stat.
+   */
+  changeSpec(id) {
+    const p = this.player, spec = SPECS[id];
+    if (this.trial || !spec || spec.cls !== this.cls || !p.spec || p.spec === id) return;
+    if ((p.misc.jobToken || 0) < 1) return this.emit('jobTokenNeed', {});
+    p.misc.jobToken--;
+    const from = p.spec;
+    const keep = this.tree() ? new Set(treeFor(this.cls, null).map((t) => t.id)) : null;
+    if (keep) {
+      p.talents = Object.fromEntries(Object.entries(p.talents || {}).filter(([k]) => keep.has(k)));
+      p.sk = Object.fromEntries(Object.entries(p.sk || {}).filter(([k]) => keep.has(k)));
+    } else p.talents = {};
+    for (const k of SUB_SKILL_SLOTS) p.ranks[k] = 1;
+    p.subSpent = 0;
+    p.talentSeq = [];
+    if (p.job && p.job[from]) p.job = Object.assign({}, p.job, { [id]: p.job[from] }); // its Job Advancement kept
+    p.spec = id;
+    if (p.ap && !this.trial) this.apReplace(p);
+    if (this.tree()) this.treeAuto();
+    this.recalcStats();
+    this.emit('spec', { id, name: spec.name, changed: true, from: SPECS[from].name });
     this.questEvent('spec', id);
   }
 

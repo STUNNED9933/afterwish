@@ -4500,3 +4500,5 @@ body.is-down #world-ui { filter: grayscale(1); }
 #ap-panel .sg-day { font-size: 13px; color: #b9c2d3; text-align: right; }
 #ap-panel .sg-day.done { color: #7affd8; }
 #ap-panel .sg-res { font: 700 15px var(--body); color: #ffd877; text-align: right; }
+/* (14 Dec) the paths, at the instructor */
+#spec-pop .mp-card { width: min(980px, calc(100vw - 32px)); }

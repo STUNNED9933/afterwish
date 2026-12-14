@@ -2098,7 +2098,7 @@ export class Hud {
   updatePrompt(world) {
     const near = world.interactable();
     const fishing = near && near.kind === 'pool' && world.player && world.player.fishing ? world.player.fishing.state : '';
-    const key = near ? near.id + fishing : '';
+    const key = near ? near.id + fishing + (world.player && world.player.perch ? 'up' : '') : '';
     if (key === this.promptKey) return;
     this.promptKey = key;
     const el = $('prompt');
@@ -2106,6 +2106,7 @@ export class Hud {
     el.classList.toggle('locked', !!(near && near.id === 'crack' && world.caelumAll && world.caelumAll() && gateLack(world, 'lacuna'))); // (1.47) a door this hero cannot take yet: the prompt is grey and says so
     if (near && el.classList.contains('locked')) { const L = gateLack(world, 'lacuna'); el.innerHTML = `<kbd>Right-click</kbd> A crack in the air · <b>not yet</b>: ${[L.level ? `level ${L.level}` : '', L.cp ? `Combat Power ${L.cp.toLocaleString()} (you have ${Math.round(L.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}`; }
     else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite' || fishing === 'fight'); el.innerHTML = fishing === 'bite' || fishing === 'fight' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)
+    else if (near && near.kind === 'perch') el.innerHTML = world.player && world.player.perch ? '<kbd>Right-click</kbd> the ground to climb down' : '<kbd>Right-click</kbd> Climb the lookout · <b>out of reach</b> up there'; // (14 Dec)
     else if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 

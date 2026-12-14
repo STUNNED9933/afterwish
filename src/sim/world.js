@@ -15,10 +15,12 @@ const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI
 
 /** Commands that mean a player is at the keys (anything else, like sorting the bag, does not). */
 // Map objects you can interact with (G, or right-click to walk over). New kinds go here.
-const INTERACT_KINDS = new Set(['npc', 'sign', 'board', 'delve', 'ring', 'hall', 'keepaltar', 'works', 'statue', 'crack']); // (1.0: the Verge's crack) // (0.80: the Wishkeep's halls and Hearth)
+const INTERACT_KINDS = new Set(['perch', 'npc', 'sign', 'board', 'delve', 'ring', 'hall', 'keepaltar', 'works', 'statue', 'crack']); // (1.0: the Verge's crack) // (0.80: the Wishkeep's halls and Hearth)
 const r2n = (n) => Math.round((n || 0) * 100) / 100;
 // How long a friend's hits may wait for their parry to arrive (0.41.1): about a slow connection's round trip.
 const LAG_CAP = 0.5;
+/** (14 Dec) What brings a hero down from a lookout. */
+const PERCH_OFF = new Set(['move', 'attackMove', 'attack', 'cast', 'travel', 'warp', 'dash']);
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'manaPotion', 'warp', 'travel']);
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
@@ -773,7 +775,7 @@ export class World {
     for (const h of this.heroes) {
       const p = h.player;
       if (p.dead) continue;
-      const d = dist(p.x, p.z, e.x, e.z) + (p.arriveT > 0 ? 1e6 : 0); // (1.45) one who has just arrived is chosen last
+      const d = dist(p.x, p.z, e.x, e.z) + (p.arriveT > 0 ? 1e6 : 0) + (p.perch ? 2e6 : 0); // (1.45) one who has just arrived is chosen last; (14 Dec) one up a lookout, after everyone
       if (d < bd) { bd = d; best = h; }
     }
     best = best || cur || this.heroes[0];
@@ -1623,6 +1625,8 @@ export class World {
         p.idleDooms = 0;
       }
       if (this.trial && TRIAL_LOCKED.has(c.type)) continue; // the week fixes gear and build
+      if (p.perch && PERCH_OFF.has(c.type)) this.perchOff(c.x, c.z); // (14 Dec) moving, striking or casting: down the ladder first
+      if (c.type === 'perch') { this.perchOn(String(c.id || '')); continue; } // (14 Dec) up a lookout's ladder
       // Inventory commands work even while dead or between waves.
       if (ETERNAL_LOCKED.has(c.type) && p.equipped[c.slot] && p.equipped[c.slot].eternal) continue; // (0.71) an Eternal grows only by Feeding
       if (c.type === 'wakeTown') { if (p.dead && this.mode === 'explore') this.respawnT = Math.min(this.respawnT, 0); } // (level 200) the knocked-out screen's Return
@@ -5157,6 +5161,7 @@ export class World {
     }
     if (p.heldParryAt && this.time >= p.heldParryAt) { p.heldParryAt = 0; this.tryParry(); }
     if (p.sceneT > 0) p.sceneT = Math.max(0, p.sceneT - dt); // (14 Dec) a story scene's time
+    if (p.perch) { p.x = p.perch.x; p.z = p.perch.z; p.moveTarget = null; } // (14 Dec) standing on a lookout
     if (p.lockT > 0) {
       // Mind-Locked (0.64): nothing but a parry press (applyCommands) until it ends or breaks.
       const L = CONFIG.MIND_LOCK;
@@ -5688,6 +5693,7 @@ export class World {
   hitPlayer(rawDamage, opts = {}) {
     if (this.player.limitT > 0) return 'none'; // (1.8) between moments
     if (this.player.sceneT > 0) return 'none'; // (14 Dec) in a story scene: nothing reaches you
+    if (this.player.perch) return 'none'; // (14 Dec) up a lookout: out of reach
     if (this.mods.pot && this.mods.pot.doom > 0 && (opts.parryable === false || opts.doom)) rawDamage *= Math.max(0.2, 1 - this.mods.pot.doom / 100); // (1.17) a Potential: what cannot be parried hits softer
     if (opts.willHit && !this.willHit) {
       // (0.69) a friend's held Will strike, landing now: still not softened by the guard
@@ -8411,6 +8417,34 @@ export class World {
       for (const camp of this.camps) for (const slot of camp.slots) if (slot.id === e.id) { slot.id = null; slot.timer = slot.respawn; }
     }
     if (n) this.enemies = this.enemies.filter((e) => !e.dead);
+  }
+
+  /**
+   * (14 Dec) Up a lookout (sim/maps.js PERCH), as MapleStory's ladders: standing on top, out of reach. Foes cannot climb:
+   * nothing reaches the hero there, those chasing lose interest and go home, and none notice one up there (a boss still
+   * waits below). Nothing can be struck from up there either; moving, striking or casting climbs down first, on the
+   * side of where it was aimed. Read and level skills in peace, with them all round the foot of it.
+   */
+  perchOn(id) {
+    const p = this.player;
+    const ob = this.obstacles.find((o) => o.kind === 'perch' && o.id === id);
+    if (!ob || p.dead || p.perch || this.mode !== 'explore') return;
+    if (dist(p.x, p.z, ob.x, ob.z) - ob.r > CONFIG.INTERACT_RANGE + 0.5) return;
+    p.perch = { id, x: ob.x, z: ob.z, at: this.time };
+    p.moveTarget = null; p.targetId = null;
+    this.breakWindup();
+    p.x = p.px = ob.x; p.z = p.pz = ob.z;
+    this.emit('perched', { id, x: ob.x, z: ob.z });
+  }
+  perchOff(tx = null, tz = null) {
+    const p = this.player, P = p.perch;
+    if (!P) return;
+    let a = Number.isFinite(tx) && Number.isFinite(tz) && dist(tx, tz, P.x, P.z) > 0.1 ? dAtan2(tz - P.z, tx - P.x) : p.facing || 0;
+    const ob = this.obstacles.find((o) => o.kind === 'perch' && o.id === P.id), r = (ob ? ob.r : 1.1) + p.radius + 0.15;
+    p.perch = null;
+    const c = this.clampToArena(P.x + dCos(a) * r, P.z + dSin(a) * r, p.radius);
+    p.x = p.px = c.x; p.z = p.pz = c.z;
+    this.emit('unperched', { x: p.x, z: p.z });
   }
 
   /** (14 Dec) A Job Change Token's price: gold by level. */
@@ -17085,6 +17119,7 @@ inTown() {
    * arrive at the portal that leads back to it (or in the middle if there is none).
    */
   loadMap(id, from = null) {
+    for (const h of this.heroes || []) if (h.player) h.player.perch = null; // (14 Dec) off any lookout
     this.nmRankKeep = null; // (1.16.20) a new map, new foes
     this.glassChest = null; // (1.17) and no chest until it is looked for
     this.chestLooked = false;
@@ -17563,7 +17598,8 @@ inTown() {
     const p = this.player;
     // (1.16.5) the Phoenix flies over trees, rocks and houses; (1.20) so does the Windrunner as the hurricane (she is the wind)
     const flying = !!(p.form && (p.form.id === 'pyromancer' || p.form.id === 'windrunner'));
-    if (!p.leap && !p.dead && !flying) {
+    if (p.perch) { p.x = p.perch.x; p.z = p.perch.z; } // (14 Dec) nothing jostles one up a lookout
+    if (!p.leap && !p.dead && !flying && !p.perch) { // (14 Dec) up a lookout: standing on it
       // (1.56) Ley Walk: under the ground, a hero passes through trees, rocks and walls (and is set clear of them on surfacing)
       if (!p.sigWalk && this.moveSolid(p, p.radius)) {
         const c = this.clampToArena(p.x, p.z, p.radius);
@@ -17635,12 +17671,12 @@ inTown() {
     const boss = !!e.def.boss;
     const fought = boss && this.time - (e.hitAt ?? -99) < 6; // (0.74) not leashed while it is being fought
     const dl = this.leashDist(e, dh); // (1.13.3) from its attacker while fought
-    if (e.aggro && (p.dead || this.inTown(p) || (!fought && dl > (boss ? CONFIG.LEASH_RANGE_BOSS : CONFIG.LEASH_RANGE)) || e.patience <= 0)) {
+    if (e.aggro && (p.dead || this.inTown(p) || (p.perch && !boss) || (!fought && dl > (boss ? CONFIG.LEASH_RANGE_BOSS : CONFIG.LEASH_RANGE)) || e.patience <= 0)) {
       e.aggro = false;
       e.returning = true;
     }
     if (e.returning && dh < 3) e.patience = 1;
-    if (!e.aggro && !e.returning && !p.dead && d < CONFIG.AGGRO_RANGE && !this.inTown(p)) e.aggro = true;
+    if (!e.aggro && !e.returning && !p.dead && !p.perch && d < CONFIG.AGGRO_RANGE && !this.inTown(p)) e.aggro = true; // (14 Dec) one up a lookout is not noticed
     if (e.aggro) return true;
     e.chaseT = 0;
     if (!e.returning && dh <= 7 && !e.def.boss) {

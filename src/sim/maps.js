@@ -580,6 +580,9 @@ function clearSpot(obstacles, { from = 4, to = 13, gap = 1.7, gate = null, fromG
   return null;
 }
 
+/** (14 Dec) Lookouts beside the road (sim/world.js perchOn): where along it, how far off it, how wide, how high a hero stands. */
+export const PERCH = { along: [0.3, 0.6, 0.85], off: [4.6, 6.4], angles: [0.6, 2.7, 4.8], rings: [0.5, 0.65, 0.35], r: 1.1, h: 2.6 };
+
 export function buildMap(id, custom = null) {
   // `custom` (Echo Rifts): { def, key } builds a map from a made-up description instead.
   const def = custom ? custom.def : MAPS[id] || MAPS.town;
@@ -838,6 +841,35 @@ export function buildMap(id, custom = null) {
     const r = 0.8 + rng() * 1.1;
     return { kind: 'rock', shape: 'circle', x, z, r, scale: r, turn: rng() * 6 };
   });
+
+  // (14 Dec) Ko Ko: "while fighting, players will want to read and level their skills without having to go all the way
+  // back to haven ... In maplestory they had ladders, can we make a similar system so players can get some breathing room
+  // while in maps with enemies (it is also exciting to hide from enemies while they are so close by)". Lookouts: a tall
+  // post with a ladder beside the road, three on a road map out in the world (sim/world.js perchOn: what climbing does).
+  if (!def.safe && def.theme !== 'town' && !custom && !def.wishkeep) {
+    const solid = obstacles.filter((o) => o.kind !== 'tree' && o.kind !== 'rock');
+    const ok = (x, z) => dHypot(x, z) <= R - 5 && far(x, z, solid, PERCH.r + 1.5) && far(x, z, portals, PERCH.r + 3) && far(x, z, spawns, PERCH.r + 1.2) && (!road || far(x, z, road.line.map(([px, pz]) => ({ x: px, z: pz, r: 2.2 })), PERCH.r));
+    const tries = [];
+    if (road) {
+      // beside the road: a third, three fifths and most of the way along it
+      const L = road.line;
+      for (const f of PERCH.along) {
+        const i = Math.min(L.length - 2, Math.max(0, Math.floor(f * (L.length - 1))));
+        const [ax, az] = L[i], [bx, bz] = L[i + 1], dd = dHypot(bx - ax, bz - az) || 1, nx = -(bz - az) / dd, nz = (bx - ax) / dd;
+        tries.push(PERCH.off.flatMap((off) => [1, -1].map((sd) => ({ x: ax + nx * off * sd, z: az + nz * off * sd }))));
+      }
+    } else {
+      // an open map: three about the middle ring, a third of the way round from each other (no dice: the same every time)
+      for (const a0 of PERCH.angles) tries.push(PERCH.rings.flatMap((k) => [0, 0.35, -0.35, 0.7, -0.7].map((da) => ({ x: dCos(a0 + da) * R * k, z: dSin(a0 + da) * R * k }))));
+    }
+    let n = 0;
+    for (const list of tries) {
+      const spot = list.find((q) => ok(q.x, q.z));
+      if (!spot) continue;
+      for (let k = obstacles.length - 1; k >= 0; k--) if ((obstacles[k].kind === 'tree' || obstacles[k].kind === 'rock') && dHypot(obstacles[k].x - spot.x, obstacles[k].z - spot.z) < obstacles[k].r + PERCH.r + 1.4) obstacles.splice(k, 1);
+      obstacles.push({ kind: 'perch', shape: 'circle', id: `perch${n++}`, name: 'Lookout', x: spot.x, z: spot.z, r: PERCH.r, turn: dAtan2(-spot.x, -spot.z) });
+    }
+  }
 
   if (id === 'asterfell') {
     // The palace stair (0.46): the way down into the delves, beside the city gate.

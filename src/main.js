@@ -7297,6 +7297,7 @@ function start(hot = {}) {
       world.command({ type: 'stop' });
       sfx.ui();
       if (near.kind === 'pool') { applyNow({ type: 'fish' }); return; } // (1.66) cast, or hook
+      if (near.kind === 'perch') { applyNow({ type: 'perch', id: near.id }); return; } // (14 Dec) up a lookout's ladder
       if (near.kind === 'glasschest') {
         applyNow({ type: 'takeChest' }); // (1.17) the cursed chest: picked up, not talked to
         return;
@@ -10805,6 +10806,12 @@ function start(hot = {}) {
         break;
       case 'jobTokenNeed':
         if (!ev.ally) hud.hint('A job change takes a Job Change Token: your instructor sells them.');
+        break;
+      case 'perched': // (14 Dec) up a lookout
+        if (!ev.ally) { sfx.ui(); hintOnce('perch', 'Up the lookout: nothing down there can reach you, and they lose interest. Read and level your skills (L) in peace. Move or strike to climb down.', 9); }
+        break;
+      case 'unperched':
+        if (!ev.ally) sfx.ui();
         break;
       case 'linkFull': // (14 Dec) Link Skills
         if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');

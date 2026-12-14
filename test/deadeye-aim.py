@@ -16,6 +16,8 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_timeout(2500)
     pg.evaluate("() => document.getElementById('btn-explore').click()"); pg.wait_for_timeout(4000)
     pg.evaluate("""() => { const w = game.world, p = w.player; p.level = 60; w.recalcStats(); game.act({ type: 'chooseSpec', id: 'sharpshooter' }); }""")
+    pg.wait_for_timeout(500)
+    pg.evaluate("() => game.act({ type: 'autoTalents' })")  # (skills rework) on the skill page by job a skill is learnt with points: spend them
     pg.wait_for_timeout(300)
     # go to the Greenwood: the first portal out of Haven
     pg.evaluate("""() => { const w = game.world; w.loadMap('greenwood'); }""")

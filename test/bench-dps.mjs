@@ -93,11 +93,8 @@ function avgState(w, ranged) {
 }
 // (skills rework) a kit on the 2-minute rotation (sim/rotation.js) is played as it is meant to be: the burst (C) first, and
 // the finisher (R) kept for the burst's last 15 seconds, so the rotation ends on it
-function rotWait(w, k) {
-  const p = w.player, r = w.kit.r, c = w.kit.en2;
-  if (k !== 'r' || !r || !r.realCd || !c || !c.burstBuff || !w.abilityUnlocked('en2')) return false;
-  return !(p.burstT > w.time && p.burstT - w.time <= 15);
-}
+const { rotHold } = await import(repo + '/src/sim/rotation.js');
+const rotWait = (w, k) => rotHold(w, k); // (sim/rotation.js: a form opens the burst, a finisher ends it)
 function bot(w, near, nd, ranged) {
   const p = w.player;
   if (AVG) {

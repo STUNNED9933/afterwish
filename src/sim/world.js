@@ -15394,6 +15394,7 @@ export class World {
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
       if (im.bookPct > 0) dmg *= 1 + im.bookPct; // (1.35) the subclass's own passives
+      if (im.cycleScale > 0 && im.cycleScale !== 1) dmg *= im.cycleScale; // (skills rework) a kit on the 2-minute cycle, held to what it dealt (sim/rotation.js)
       if (im.treeComp > 0 && im.treeComp !== 1) dmg *= im.treeComp; // (skills rework) the skill page by job, held to the balance as it was
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;

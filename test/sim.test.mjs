@@ -129,7 +129,7 @@ import { rollItem, itemScore, itemStats, RARITIES, CACHES, upgradeCost, scrapVal
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from '../src/sim/augments.js';
 import { makeRng } from '../src/sim/rng.js';
 import { classPower } from '../src/sim/balance.js';
-const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste); // (1.32) and what the skills' own floors moved
+const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste) * (w.mods.cycleScale || 1); // (skills rework) and a kit on the 2-minute cycle's scale (sim/rotation.js) // (1.32) and what the skills' own floors moved
 CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they were written for; a first life's own pace is checked in test/contract/journey.test.mjs
 
 // Gear (gear rework): a piece's level decides its strength; its colour is its flames (test/gear.test.mjs).
@@ -2059,7 +2059,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'attack', id: e.id }); w.runCommands();
     run(w, 1.2);
     check('Skirmisher: her basic attacks are gusts', w.projectiles.filter((pr) => pr.gale && pr.basic).length + w.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length >= 1 && w.projectiles.filter((pr) => pr.basic && !pr.shade && !pr.noTail).every((pr) => pr.gale));
-    check('Windrunner (1.16): Evasive Roll every 4.5 s, and haste can bring it to half a second', w.kit.e.cd === 4.5 && (() => { p.stats.haste = 5000; return Math.abs(w.abilityCooldown('e') - 0.5) < 1e-9; })(), String(w.abilityCooldown('e')));
+    check('Windrunner (skills rework): Evasive Roll every 5 s, its place in the 2-minute cycle, whatever the haste', w.kit.e.cd === 5 && w.kit.e.realCd && (() => { p.stats.haste = 5000; return Math.abs(w.abilityCooldown('e') - 5) < 1e-9; })(), String(w.abilityCooldown('e'))); // (was every 4.5 s, haste to half a second)
   }
   {
     // (1.16.3) the wind: R again steps out of it

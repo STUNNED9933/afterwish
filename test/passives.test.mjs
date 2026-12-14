@@ -10,6 +10,8 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const near = (a, b, tol = 0.012) => Math.abs(a / b - 1) < tol;
 const HP = 1e12;
+/** (skills rework) a give-back written in seconds: its share of the old half-time pace, or whole on a skill of the 2-minute cycle (sim/rotation.js) */
+const GB = (A, k) => (A.w.kit[k] && A.w.kit[k].realCd ? 1 : CONFIG.CD_BASE);
 function setup(spec, more = []) {
   const w = new World({ seed: 7, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80 } }), p = w.player;
   w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
@@ -58,8 +60,8 @@ function setup(spec, more = []) {
 }
 { // Windrunner
   const A = setup('windrunner'); A.p.cd.w = 5; A.p.cd.b2 = 0.3; A.hit({ source: 'q' });
-  ok(near(A.p.cd.w, 5 - PR.tailwind.back * CONFIG.CD_BASE, 1e-6) /* (gear rework) the cooldowns are half what they were, and a give-back is its share */ && A.p.cd.b2 === 0, 'Tailwind: Headwind through an enemy takes time off the others', String(A.p.cd.w));
-  for (let i = 0; i < 5; i++) A.hit({ source: 'q' }, A.e); ok(A.p.cd.w >= 5 - PR.tailwind.back * CONFIG.CD_BASE * PR.tailwind.most - 1e-6, '...three enemies a cast at the most', String(A.p.cd.w));
+  ok(near(A.p.cd.w, 5 - PR.tailwind.back * GB(A, 'w'), 1e-6) /* (gear rework) the cooldowns are half what they were, and a give-back is its share */ && A.p.cd.b2 === 0, 'Tailwind: Headwind through an enemy takes time off the others', String(A.p.cd.w));
+  for (let i = 0; i < 5; i++) A.hit({ source: 'q' }, A.e); ok(A.p.cd.w >= 5 - PR.tailwind.back * GB(A, 'w') * PR.tailwind.most - 1e-6, '...three enemies a cast at the most', String(A.p.cd.w));
   const B = setup('windrunner'); const ds = []; for (let i = 0; i < PR.galeHeart.every; i++) ds.push(B.hit({ basic: true, source: 'basic' }));
   ok(ds[PR.galeHeart.every - 1] / ds[0] > 1 + PR.galeHeart.more * 0.7 && near(ds[1] / ds[0], 1) && B.e.cmT > B.w.time && B.e.cmSpec === 'windrunner', 'Gale Heart: the fifth arrow is a gale arrow, and leaves it Windswept', ds.map((x) => Math.round(x)).join(','));
 }
@@ -68,7 +70,7 @@ function setup(spec, more = []) {
   const B = setup('assassin', [[5, 1]]); const crowd = B.hit({ canCrit: true, forceCrit: true }) / B.hit();
   ok(near(lone, A.cm + PR.keenEdge.base + PR.keenEdge.crit) && near(crowd, B.cm + PR.keenEdge.base), 'Keen Edge: crits are worth more, and more again on an enemy with nobody near it', `${lone.toFixed(2)} ${crowd.toFixed(2)}`);
   const d0 = A.hit(); A.e.hp = A.e.maxHp * 0.3; ok(near(A.hit() / d0, 1 + PR.coup.amp), 'Coup de Grace: below 40% it takes a fifth more');
-  A.p.cd.b1 = A.p.cd.b3 = 10; A.e.hp = 1; A.hit({ source: 'z' }); ok(A.e.dead && near(A.p.cd.b1, 10 - PR.coup.back * CONFIG.CD_BASE, 1e-6) && near(A.p.cd.b3, 10 - PR.coup.back * CONFIG.CD_BASE, 1e-6), '...and a kill takes 3 seconds off his signature skills', String(A.p.cd.b1));
+  A.p.cd.b1 = A.p.cd.b3 = 10; A.e.hp = 1; A.hit({ source: 'z' }); ok(A.e.dead && near(A.p.cd.b1, 10 - PR.coup.back * GB(A, 'b1'), 1e-6) && near(A.p.cd.b3, 10 - PR.coup.back * GB(A, 'b3'), 1e-6), '...and a kill takes 3 seconds off his signature skills', String(A.p.cd.b1));
 }
 { // Shadowdancer
   const A = setup('shadowdancer'); A.w.addShadow('t', A.p.x - 20, A.p.z, 0); const d0 = A.hit(); A.w.addShadow('t', A.e.x + 2, A.e.z, 0);

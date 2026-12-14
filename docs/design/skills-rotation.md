@@ -107,3 +107,28 @@ they come back and A every 30 s, until C and T are back at 120 s.
   down on one seed in three, to be looked at in its rebuild.
 - The 30-minute boss limit and MapleStory's fight lengths come after all twelve.
 - test/fresh-page.py fails on `gear-rework` as well (not from this work).
+
+## The other eleven (14 December, evening: Ko Ko, "keep going")
+
+All twelve are on the cycle (sim/rotation.js `SPEC_CYCLES`, checked by test/rotation.test.mjs). Each kit keeps what it
+is built on; what changes is its pace:
+
+- **Kept** (its own pace): the kit's main loop. Q for all; and the Berserker's and Samurai's W (Whirlwind, the iai
+  moon), the Sharpshooter's Deadeye and the Ley Mage's Cataclysm (their T).
+- **The rest** to their place in the cycle: E 5 s, W(z) 6, S(c) 8, F(b2) 10, R(x) 12, D(b1) 14, A(w) 30, Z(b3) 60, X 60;
+  each hits harder by as much as it comes back more seldom (new pace / old).
+- **C** is the burst for everyone: 30 s of +30% with everything, every 2 minutes.
+- **T** where it is an ultimate: a form (Pyromancer, Frostbinder, Samurai, Grovekeeper, Corsair) opens the burst and
+  lasts 30 s; a finisher (Assassin's Requiem, Bulwark's Hold the Line) ends it. The Berserker's Crimson Oath (a toggle)
+  and the Windrunner's Gale (it fills itself) stay as they were.
+- **Scale:** everything each kit deals, set on the bench so it deals what it dealt before (level 200, Immortal +10,
+  four minutes, an average player): Berserker 0.59, Bulwark 1.02, Sharpshooter 0.76, Windrunner 0.58, Assassin 1.06,
+  Pyromancer 0.76, Frostbinder 1.07, Samurai 0.99, Grovekeeper 0.84, Ley Mage 1.04, Corsair 0.59 (the Shadowdancer's
+  own numbers as before). Every subclass within 3% of its damage before.
+- **In the bursts** (share of four minutes' damage): Berserker 34%, Bulwark 36%, Pyromancer 34%, Frostbinder 41%,
+  Sharpshooter 44%, Windrunner 47%, Assassin 45%, Shadowdancer 52%, Samurai 21%, Grovekeeper 30%, Ley Mage 44%,
+  Corsair 64%. The aim is 40 to 50%; the Samurai, Grovekeeper and Corsair are for a second pass with players' data.
+- **Mana:** paced by cooldowns now, most kits end four minutes with most of their mana; the Berserker still runs dry.
+- Tests that read numbers changed with it (each says why): give-backs on a cycle skill are whole seconds; the
+  Windrunner's roll is every 5 s; the first class skill may take a moment to cast; the mana check no longer expects most
+  kits to run dry.

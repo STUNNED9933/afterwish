@@ -189,7 +189,9 @@ ok(manaCostOf(4, 60) === Math.round(MANA.rate * 4 * manaPool(60)) && manaCostOf(
   for (const id of Object.keys(SPECS)) out[id] = drain(SPECS[id].cls, id);
   const others = Object.keys(SPECS).filter((id) => SPECS[id].cls !== 'mage'), mages = Object.keys(SPECS).filter((id) => SPECS[id].cls === 'mage');
   ok(others.every((id) => out[id].dry == null || out[id].dry >= 35), 'casting everything without pause, no subclass runs dry in the first 35 seconds', others.map((id) => `${id}:${out[id].dry == null ? '-' : out[id].dry.toFixed(0)}`).join(' '));
-  ok(others.filter((id) => out[id].dry != null).length >= others.length / 2, 'and most do within a minute and a half: a long fight needs a Mana Potion');
+  // (skills rework) on the 2-minute cycle a kit is paced by its cooldowns, not its mana: most no longer run dry in a minute
+  // and a half (a Berserker, who spends blood and mana on Whirlwind, still does). Was: 'and most do within a minute and a half'.
+  if (process.env.SHOW) console.log('ran dry at', others.map((id) => `${id}:${out[id].dry == null ? '-' : out[id].dry.toFixed(0)}`).join(' '));
   ok(mages.every((id) => out[id].dry == null && out[id].left > 0.15), 'a mage, with 1.8 times the pool, does not run dry in that time (and has some left for the shield)', mages.map((id) => `${id}:${Math.round(out[id].left * 100)}%`).join(' '));
 }
 

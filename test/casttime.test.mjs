@@ -15,7 +15,8 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   const w = make('warrior', 'samurai'), p = w.player;
   const slots = Object.keys(w.kit).filter((k) => w.kit[k] && typeof w.kit[k].dmg === 'function');
   const timed = slots.filter((k) => w.castTimeOf(k) > 0), quick = slots.filter((k) => w.castTimeOf(k) === 0);
-  ok(timed.length >= 1 && quick.includes('q') && quick.includes('z') && quick.includes('e'), 'some skills take time; Q, the first class skill and the dash never do', `${timed.join(',')} | ${quick.join(',')}`);
+  // (skills rework) on the 2-minute cycle the first class skill comes back every 6 s and hits as hard as that: it may take a moment now
+  ok(timed.length >= 1 && quick.includes('q') && quick.includes('e'), 'some skills take time; Q and the dash never do', `${timed.join(',')} | ${quick.join(',')}`);
   const k = timed[0], t = w.castTimeOf(k);
   p.cd[k] = 0; p.castLock = 0; w.command({ type: 'cast', slot: k, x: p.x + 3, z: p.z }); const e0 = run(w, 0.05);
   ok(p.casting && p.casting.slot === k && e0.some((x) => x.type === 'castStart' && x.secs === t) && !e0.some((x) => x.type === 'cast' && x.slot === k) && p.cd[k] <= 0, `${w.kit[k].name}: it is being cast (${t} s), and has not gone off yet`);

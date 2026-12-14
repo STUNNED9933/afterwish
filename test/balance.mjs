@@ -1,5 +1,6 @@
 // Balance report: a bot of the right level, in gear of that level, farms each map for a few minutes.
 // Run with: node test/balance.mjs [class]
+import { rotHold } from '../src/sim/rotation.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS, MAP_IDS } from '../src/sim/maps.js';
@@ -67,7 +68,7 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
     if (near && nd < (ranged ? 12 : 4)) {
       // (gear rework) the whole bar, as a player presses it (it was Q, W and R: with haste they came back often enough to carry a fight)
-      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !(k === 'r' && w.kit.r && w.kit.r.realCd && w.kit.en2 && w.kit.en2.burstBuff && w.abilityUnlocked('en2') && !(p.burstT > w.time && p.burstT - w.time <= 15)) /* (skills rework) the finisher ends the burst */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
+      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !rotHold(w, k) /* (skills rework) the ultimate with the burst: sim/rotation.js */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
     }
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     w.step(CONFIG.TICK);

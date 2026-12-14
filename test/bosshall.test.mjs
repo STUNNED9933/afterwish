@@ -1,5 +1,6 @@
 // (level 200) The Boss Hall (sim/bosshall.js): daily and weekly bosses, their clears and pay; Immortals only from them
 // (and the forge); Eternal pieces forged and levelled with Eternal Fragments. node test/bosshall.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World, IMMORTAL_GATE } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DAILY_IDS, WEEKLY_IDS, DIFFS, PAY, cleanHall, hallWhy } from '../src/sim/bosshall.js';
@@ -52,6 +53,23 @@ const hero = (level = 120, extra = {}) => {
   ok(w.map.id === 'bh_lantern' && h && h.hallDiff === 'hard' && Math.abs(h.maxHp / b.maxHp - DIFFS.hard.hp) < 0.01, 'the next day, Hard: much more health', `${w.map.id} ${h && h.hallDiff} ${h && h.maxHp / b.maxHp} ${h && h.dead}`);
   const again = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
   ok(again.player.hall.beaten.lantern.includes('normal'), 'kept in the save');
+}
+{
+  // (skills rework) thirty minutes for a fight: shown running down, and out of time back to town, the boss whole again
+  const { BOSS_TIME } = await import('../src/sim/bosshall.js');
+  const w = hero(), p = w.player;
+  w.loadMap('town', null);
+  w.command({ type: 'bossHall', id: 'grindstone', diff: 'normal' }); run(w, 0.5);
+  const b = w.enemies.find((e) => e.def.hall === 'grindstone'), full = b && b.maxHp;
+  ok(BOSS_TIME === 1800 && p.hallRun && Math.abs(p.hallRun.until - w.time - BOSS_TIME) < 1, 'a Boss Hall fight has thirty minutes', `${p.hallRun && p.hallRun.until - w.time}`);
+  w.hitEnemy(b, full * 0.4, { raw: true });
+  w.time = p.hallRun.until - 0.05;
+  let evs = run(w, 0.2);
+  ok(evs.some((e) => e.type === 'hallTimeUp') && w.map.id === 'town' && !p.hallRun, 'out of time: back in the town you came from', w.map.id);
+  ok(!(p.hall.daily && p.hall.daily.grindstone), 'and it is not a clear: it can be tried again');
+  w.command({ type: 'bossHall', id: 'grindstone', diff: 'normal' }); run(w, 0.5);
+  const b2 = w.enemies.find((e) => e.def.hall === 'grindstone' && !e.dead);
+  ok(w.map.id === 'bh_grindstone' && b2 && b2.hp === b2.maxHp && Math.abs(b2.maxHp - full) < 1, 'the next try: the boss whole, at the difficulty chosen', `${b2 && b2.hp} ${b2 && b2.maxHp} ${full}`);
 }
 {
   // a weekly boss: Eternal Fragments

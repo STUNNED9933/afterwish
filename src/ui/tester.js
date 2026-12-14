@@ -101,7 +101,7 @@ export const heroTools = {
     w.recalcStats();
   },
   /** Every skill rank the hero's points allow. */
-  ranks(w) { for (let i = 0; i < 400; i++) for (const k of ['q', 'w', 'e', 'r']) if (w.player.skillPoints > 0) { w.command({ type: 'rankUp', slot: k }); w.runCommands(); } },
+  ranks(w) { for (let i = 0; i < 400; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c']) if (w.player.skillPoints > 0) { w.command({ type: 'rankUp', slot: k }); w.runCommands(); } },
   heal(w) { const p = w.player; p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || 0; for (const k in p.cd) p.cd[k] = 0; },
 };
 

@@ -7,6 +7,9 @@ import { renderLoom } from './loom.js'; // (1.10)
 import { renderPotentials } from './potentials.js'; // (1.17)
 import { canPotential } from '../sim/potentials.js';
 import { renderCosmetics } from './cosmetics.js';
+const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { renderForge } from './forge.js'; // (gear rework, stage 8)
+import { LIB, LIB_SKILLS } from '../sim/liberate.js'; // (stage 7)
 import { stepCost } from '../sim/loom.js';
 import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, sandCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
@@ -245,7 +248,7 @@ export class Inventory {
     this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
     this.cosUi = { tryOn: (kind, id) => { this.trying = kind ? { kind, id } : null; if (this.onTryOn) this.onTryOn(kind, id); if (this.world) this.render(this.world); }, trying: () => this.trying, redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
     this.potUi = { lock: {} }; // (1.17) which line is kept, piece by piece
-    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics'], ['tab-pot', 'potential'], ['tab-kin', 'kin']]) {
+    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics'], ['tab-forge', 'forge'], ['tab-pot', 'potential'], ['tab-kin', 'kin']]) {
       $(id).dataset.tab = tab;
       $(id).addEventListener('click', () => {
         this.tab = tab;
@@ -712,6 +715,13 @@ export class Inventory {
     $('tab-kin').classList.toggle('glow', kinShown && (p.kin.bag.length > 0 || [5, 10, 15, 20].some((t) => p.kin.lv >= t && ['heal', 'attack', 'guard'].some((s) => p.kin.picks[s][t] == null))));
     $('inv-kin-body').classList.toggle('hidden', this.tab !== 'kin');
     if (kinShown && this.tab === 'kin') renderWishkin($('wishkin'), world, { redraw: () => this.world && this.render(this.world) }, this.send);
+    // (gear rework, stage 8) the Forge: crafting from Ore, the Boss Coin shop, the account's storage (ui/forge.js)
+    if (world.trial && this.tab === 'forge') this.tab = 'gear';
+    $('tab-forge').classList.toggle('hidden', !!world.trial || world.mode !== 'explore');
+    $('tab-forge').classList.toggle('on', this.tab === 'forge');
+    $('tab-forge').setAttribute('aria-selected', this.tab === 'forge' ? 'true' : 'false');
+    $('inv-forge-body').classList.toggle('hidden', this.tab !== 'forge');
+    if (this.tab === 'forge') renderForge($('forge'), world, this.send, (it) => itemCell(this.tooltip, it));
     if (world.trial && this.tab === 'cosmetics') this.tab = 'gear';
     $('tab-cos').classList.toggle('hidden', !!world.trial);
     $('tab-cos').classList.toggle('on', this.tab === 'cosmetics');
@@ -738,6 +748,23 @@ export class Inventory {
     const root = $('eternal');
     root.innerHTML = '';
     const immortals = p.bag.map((it, i) => [it, i]).filter(([it]) => it && it.rarity === 6);
+    { // (gear rework, stage 7) the Eternal weapon's waking (sim/liberate.js): where it stands, and the forge's part
+      const L = p.lib || { step: 0, n: 0 }, wake = document.createElement('div');
+      wake.className = 'et-wake setting-desc';
+      const steps = [`Wear an Eternal weapon at level ${LIB.level}`, `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in hand (${Math.min(L.n, LIB.bosses)} of ${LIB.bosses})`, `Give the forge ${LIB.fragments} Eternal Fragments`];
+      wake.innerHTML = L.step >= 3 ? `<b>Your Eternal weapon is awake.</b> ${esc(LIB_SKILLS[world.cls] ? LIB_SKILLS[world.cls].name : '')} is on 4 while you wear an Eternal weapon.`
+        : `<b>The Eternal weapon's waking</b><ol>${steps.map((t, i) => `<li class="${i < L.step ? 'done' : i === L.step ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+      if (L.step === 2) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'primary tiny';
+        b.textContent = `Wake it · ${LIB.fragments} Eternal Fragments`;
+        b.disabled = frags < LIB.fragments;
+        b.addEventListener('click', () => this.send({ type: 'libFree' }));
+        wake.appendChild(b);
+      }
+      root.appendChild(wake);
+    }
     if (owned.length) {
       // (0.76) the Eternal form: with all five pieces worn the hero ascends (others see it too)
       const full = SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);

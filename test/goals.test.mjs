@@ -1,4 +1,5 @@
 // (1.74.25) Goals (ui/goals.js): every chase counted from the save, and one clear next goal from level 100 (P5).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { goalsFor, nextGoal, LADDER, GOAL_GROUPS } from '../src/ui/goals.js';
 import { MAX_TIER, NIGHTMARE_TIER } from '../src/sim/endgame.js';

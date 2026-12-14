@@ -40,6 +40,7 @@ export function hero({ cls, spec, form }, seed = 3, { preForm = [] } = {}) {
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of SLOTS) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(TICK);
+  if (w.tree()) { w.command({ type: 'autoTalents' }); w.step(TICK); } // (skills rework) on the skill page by job: every skill learnt (Z X C too)
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(TICK); w.command({ type: 'autoTalents' }); w.step(TICK); }
   w.loadMap('spire', MAPS.spire.portals[0].to);
   for (const e of w.enemies) e.dead = true;

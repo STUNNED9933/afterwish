@@ -70,6 +70,12 @@ export const REMNANT = {
 
 // World events (0.31): now and then something happens on the map you are on.
 export const EVENTS = {
+  // (gear rework, stage 5, 14 December 2026) Ko Ko: the world events "do not really feel great"; in their place, rare field
+  // events that give EXP, as MapleStory's: a rune, touched for a timed EXP buff, and a Bounty Hunt portal, a short bonus
+  // challenge. (Meteors and shrines no longer come by themselves; Unbound Breaches still do, now and then.)
+  rune: { life: 150, r: 2.2, secs: 300, exp: 1, share: 25 }, // stays 150 s; touched: +100% EXP for 5 minutes, to everyone within 25 m
+  hunt: { life: 120, r: 2.4, time: 30, exp: 0.03 }, // the portal stays 120 s; stepped into: 30 s of waves round it, paid 3% of a level at a full share
+  odds: { breach: 0.2, rune: 0.45 }, // of the events that come by themselves: a Breach (where one can open), else a rune, else a Bounty Hunt
   first: 45, // seconds on a map before the first chance
   every: 90, // then a chance this often
   chance: 0.12, // (0.49: rarer, and better paid: 12 fragments, a sigil half the time, a richer radiant chest)
@@ -84,7 +90,7 @@ export const EVENTS = {
   // damage, one foe's whole health of it (no more than every `surgeCd` seconds).
   quick: {
     time: 15,
-    waves: { breach: [[0, 8], [3, 8], [6, 8], [9, 8], [12, 6]], meteor: [[0, 10], [5, 8], [9, 6]], shrine: [[0, 8], [4, 8], [8, 8], [11, 6]] },
+    waves: { breach: [[0, 8], [3, 8], [6, 8], [9, 8], [12, 6]], meteor: [[0, 10], [5, 8], [9, 6]], shrine: [[0, 8], [4, 8], [8, 8], [11, 6]], hunt: [[0, 10], [5, 10], [10, 10], [15, 10], [20, 10], [25, 8]] },
     surgeCd: 1, surgeR: 14, /* (1.10.5) 9 m was short enough that V seemed to do nothing from where people fought */ surgeMax: 6, surgeBoss: 4, // a boss in one (a Warlord) takes surgeBoss seconds of your damage a cut
     leaderSecs: 8, // a Breach's Captain or Warlord: at most this many seconds of the strongest hero's damage
     sealAt: 0.7, // a Breach is sealed if this much of its foes' health was taken by the end (all of it: at once)

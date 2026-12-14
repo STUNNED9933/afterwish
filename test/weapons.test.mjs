@@ -6,6 +6,7 @@
 //   a blade: its guard (the thickest slice: wide both ways, where a blade is wide one way and thin the other) is in
 //            the half nearer the butt, and the hand (`grip`, a share of the way from butt to tip) is behind it;
 //   a hafted weapon (axe, scythe, staff): its head (the thickest slice) is in the half nearer the tip, the hand below.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import fs from 'node:fs';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { WEAPON_MODELS, RIGGED, MOVE_FALLBACK, moveFor } from '../src/render/rigged.js';

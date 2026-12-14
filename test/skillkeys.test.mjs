@@ -1,4 +1,5 @@
 // (1.33) The skills' keys: the layout Ko Ko chose, the menu's rebinding, and the skills that sit on them.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { BAR_TOP, BAR_BOTTOM, BAR_BIG, SKILL_SLOTS, DEFAULT_SKILL_KEYS, RESERVED_KEYS, skillKeys, keyToSlot, rebind, keyed, setCurrentKeys } from '../src/ui/skillkeys.js';
 import { CLASSES, CLASS_IDS } from '../src/sim/classes.js';
 import { CLASS_SLOTS, CLASS_SKILLS, CLASS_SKILL_LEVELS } from '../src/sim/classskills.js';
@@ -95,7 +96,7 @@ for (const cls of CLASS_IDS) {
   const young = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: { v: 2, rankV: 2, level: 8, ranks: { q: 2, w: 3, e: 1, r: 1 }, skillPoints: 1 } });
   ok(young.player.ranks.w === 1 && young.player.skillPoints === 3 && young.player.ranks.q === 2, 'below level 15: points spent on A come back', JSON.stringify([young.player.ranks, young.player.skillPoints]));
   const old = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: { v: 2, rankV: 2, level: 30, ranks: { q: 2, w: 3, e: 1, r: 1 }, skillPoints: 1 } });
-  ok(old.player.ranks.w === 3 && old.player.skillPoints === 1, 'from 15 up, nothing changes');
+  ok(old.player.ranks.w === 3 && old.player.skillPoints === 22, 'from 15 up, its levels stay (skills rework: and its levels give their points, 28 by 30, less the 6 in them)', String(old.player.skillPoints));
 }
 console.log(`skill keys: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -1,5 +1,6 @@
 // (1.74) A collection for every subclass (src/sim/troves.js): each way of finding can be won (and lost) in the
 // simulation; a meeting ends if its hero changes subclass; tracking, the account's record and the lasting power.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { TROVES, TROVE_SPECS, TROVE_ODDS, TROVE, TROVE_BACK, TROVE_STAT, WAYS, cleanTroves, trovePower, troveItem, ringTurn } from '../src/sim/troves.js';

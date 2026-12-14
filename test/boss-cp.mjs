@@ -46,7 +46,7 @@ const LADDER = [
 function heroFrom(cls, save, job) {
   const w = new World({ seed: 3, mode: 'explore', cls, save: Object.assign(save, { tierMax: 5, worldTier: 5 }) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (p.level >= CONFIG.SPEC_LEVEL) {
     const spec = Object.keys(SPECS).find((s) => SPECS[s].cls === cls);

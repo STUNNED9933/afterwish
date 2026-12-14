@@ -1,6 +1,7 @@
 // (1.74.12) A portal takes you only while you stand in it: a recoil, dash, cast or swing there does not send you on.
 // (1.74.13) A recoil that slides you into one disarms it until you step out and back in.
 // (1.74.14) Waystones and crossings follow the same rule (World.standOn).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 let pass = 0, fail = 0;

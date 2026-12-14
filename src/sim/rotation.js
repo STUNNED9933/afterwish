@@ -1,0 +1,128 @@
+// (skills rework, 14 December 2026) Kits rebuilt on MapleStory's bossing rotation (docs/design/skills-rotation.md).
+//
+// Ko Ko: "Skill should have cooldowns like MapleStory. For example, while balancing shadowdancer you can refer to Khali
+// from MapleStory." And: "balanced around having 1 good rotation ending with a ultimate attack with like 120 seconds
+// cooldown ... The basic skills will be used as rotation as filler before the ultimate finisher."
+//
+// A rebuilt kit's every skill has its cooldown written here, and that is the cooldown it has (`realCd`: no share of
+// it is taken off, as round 4's CD_BASE did for every other kit until it is rebuilt). What each skill deals is scaled
+// with it (`mul`): a skill that comes back four times as seldom hits about four times as hard, and then the burst is
+// given its share. The pieces:
+//   filler  no cooldown to speak of: the key held, a throw every `cd` seconds (MapleStory's main attack)
+//   shave   seconds each cast takes off another skill's cooldown (Khali's Arts take time off Void Rush)
+//   hide    seconds untouchable as it goes (the escape: Desert Veil)
+//   burstBuff  the 2-minute buff: `more` on every skill for `dur` seconds, and the keys in `reset` back at once (Oblivion)
+//   mods    numbers the rebuilt kit changes in the subclass's own rules (a shadow standing longer)
+//   role    a line for its tooltip: where it sits in the rotation
+
+/** Khali's 2-minute burst, in Afterwish's words: every skill this much harder while it lasts. */
+export const BURST = { dur: 30, more: 0.3 };
+
+/**
+ * The Shadowdancer, Khali-style. Old effective cooldowns (round 4: half the written one, the E 0.3 of it, the R whole)
+ * against the new: Q 1.75 -> 0.55, E 1.8 -> 5, W(z) 1.5 -> 6, S(c) 4 -> 8, R(x) 2.5 -> 12, D(b1) 4.5 -> 14,
+ * F(b2) 5.5 -> 10, Z(b3) 8 -> 60, A(w) 4.5 -> 30, X(en1) 7 -> 60, C(en2) 11 -> 120, T(r) 36 -> 120.
+ */
+const SD = 1.275; /* (14 Dec, evening: 1.42 brought into the band of the other eleven, 0.9 to 1.15 of the middle one) */ // the whole kit's scale, set on the bench (SECS=240, AVG=1, ENL=2) against the subclass before the rebuild
+const SD_Q = 0.45, SD_R = 2.7; // the filler's share of what it dealt and the finisher's, before SD (the burst about half)
+export const ROTATION = {
+  shadowdancer: {
+    q: { cd: 0.55, mul: SD_Q * SD, filler: true, shave: { e: 0.3 }, role: 'Filler: hold Q, a throw every 0.55 s; every throw takes 0.3 s off Nightstep.' },
+    e: { cd: 5, role: 'Your dash, every 5 seconds (sooner while you throw).' },
+    z: { cd: 6, mul: 4 * SD, role: 'A short skill: between throws, as it comes back.' },
+    c: { cd: 8, mul: 2 * SD, name: 'Fang Sweep', role: 'A short skill: between throws, as it comes back.' },
+    x: { cd: 12, mul: 4.8 * SD, role: 'A short skill: between throws, as it comes back.' },
+    b1: { cd: 14, mul: 2 * SD, role: 'A short skill: between throws, as it comes back.' },
+    b2: { cd: 10, mul: 1.82 * SD, role: 'A short skill: between throws, as it comes back.' },
+    b3: { cd: 60, mul: 7.5 * SD, hide: 3, role: 'Your escape: for 3 seconds as you trade places nothing can touch you.' },
+    w: { cd: 30, role: 'Every 30 seconds: your shadow stands 25 seconds now, throwing with you.' },
+    en1: { cd: 60, mul: 8.6 * SD, role: 'Every minute: set the puppet up before your burst.' },
+    en2: { cd: 120, mul: 10.9 * SD, burstBuff: { ...BURST, reset: ['e'] }, role: `The burst, every 2 minutes: for ${BURST.dur} seconds every skill of yours deals ${Math.round(BURST.more * 100)}% more, and Nightstep is ready at once.` },
+    r: { cd: 120, mul: SD_R * SD, qMult: (1.8 * SD_R) / SD_Q, /* its own throws of Q: the old 1.8 of Q, at the finisher's scale */ role: 'The finisher, every 2 minutes: end the burst on it.' },
+    mods: (m) => { m.shadowDur = Math.max(m.shadowDur || 0, 25); },
+  },
+};
+
+// ---- (14 December, evening) the other eleven, on the same 2-minute cycle -------------------------------------------
+// Ko Ko: "keep going". Each kit keeps what it is (its main loop, its form); what changes is its pace. The pieces:
+//   kept     the kit's own main loop (its filler, or the skill it is built on): its pace as it was (EFF). A Sharpshooter's Deadeye, a Ley Mage's Cataclysm, a Berserker's Whirlwind.
+//   the rest each to its slot's place in the cycle (SLOT_CD: dash 5 s, short skills 6 to 14 s, A 30 s, Z and X 60 s),
+//            its damage scaled by how much more seldom it comes (new / old pace);
+//   C        the burst, every 2 minutes: 30 s of +30% with everything (the Shadowdancer's Eclipse Gate, Oblivion);
+//   T        the ultimate, every 2 minutes, where the kit's T is one: a form opens the burst (it lasts 30 s, and
+//            hits harder in it, `formDmg`), a finisher (Requiem, Hold the Line) ends it.
+// EFF: each skill's pace before (abilityCooldown at level 200, every level learnt: /tmp/work/kitinfo.mjs).
+// scale: everything the hero deals, set on the bench (SECS=240 AVG=1 ENL=2, level 200, Immortal +10) so the kit deals what it dealt before.
+const SLOT_CD = { e: 5, z: 6, c: 8, b2: 10, x: 12, b1: 14, w: 30, b3: 60, en1: 60, en2: 120, r: 120 };
+const SLOT_ROLE = {
+  e: 'Your dash, every 5 seconds.', z: 'A short skill: between your main attacks, as it comes back.', c: 'A short skill: between your main attacks, as it comes back.',
+  x: 'A short skill: between your main attacks, as it comes back.', b1: 'A short skill: between your main attacks, as it comes back.', b2: 'A short skill: between your main attacks, as it comes back.',
+  w: 'Every 30 seconds.', b3: 'Every minute.', en1: 'Every minute: set it up before your burst.',
+};
+const BURST_ROLE = `The burst, every 2 minutes: for ${BURST.dur} seconds every skill of yours deals ${Math.round(BURST.more * 100)}% more.`;
+/** A kit on the cycle. eff: the old paces; keep: its own main loop; r: 'form' | 'finisher' | null (T as it was). */
+function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0, cd = {}, mods = null }) {
+  const out = {};
+  for (const [k, old] of Object.entries(eff)) {
+    if (keep.includes(k)) { out[k] = { keep: true, role: 'Your main attack: as often as it comes back.' }; continue; }
+    if (k === 'r' && !r) continue;
+    const c = cd[k] ?? SLOT_CD[k];
+    out[k] = { cd: c, mul: c / old, role: k === 'en2' ? BURST_ROLE : k === 'r' ? (r === 'form' ? 'Every 2 minutes: open your burst with it. It lasts 30 seconds.' : 'The finisher, every 2 minutes: end the burst on it.') : SLOT_ROLE[k] };
+    if (k === 'en2') out[k].burstBuff = { ...BURST };
+    if (k === 'r') { out[k].opener = r === 'form'; if (r === 'form') out[k].mul = 1; }
+  }
+  out.mods = (m) => { m.cycleScale = (m.cycleScale || 1) * scale; if (formTime) m.formTime = (m.formTime || 0) + formTime; if (formDmg) m.formDmg = (m.formDmg || 0) + formDmg; if (mods) mods(m); };
+  return out;
+}
+const SPEC_CYCLES = {
+  berserker: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 2.6, b1: 3.2, b2: 5, b3: 6.4, en1: 5, en2: 7.9 }, keep: ['q', 'w'], scale: 0.59 }),
+  bulwark: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'finisher', scale: 1.388 }),
+  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 0.832 }),
+  windrunner: cycle({ eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524 }),
+  assassin: cycle({ eff: { q: 5.4, e: 3.4, z: 1.1, x: 1.8, c: 2.9, w: 7.2, b1: 3.2, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 21.7 }, keep: ['q'], r: 'finisher', scale: 1.34 }),
+  pyromancer: cycle({ eff: { q: 1.1, e: 1.5, z: 1.1, x: 2, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.756 }),
+  frostbinder: cycle({ eff: { q: 1, e: 1.7, z: 1.1, x: 2, c: 4.3, w: 2, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 25.7 }, keep: ['q'], r: 'form', formTime: 15, scale: 1.065 }),
+  samurai: cycle({ eff: { q: 1, e: 1.5, z: 1.1, x: 1.8, c: 4.3, w: 2.1, b1: 3.2, b2: 4.3, b3: 7.2, en1: 4.3, en2: 7.9, r: 28.6 }, keep: ['q', 'w'], r: 'form', formTime: 18, scale: 1.203 }),
+  grovekeeper: cycle({ eff: { q: 1, e: 1.7, z: 1, x: 2, c: 3.6, w: 3.3, b1: 5, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.842 }),
+  leymage: cycle({ eff: { q: 1, e: 1.1, z: 1.1, x: 2, c: 4.3, w: 5.4, b1: 4.3, b2: 5, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 1.036 }),
+  corsair: cycle({ eff: { q: 1, e: 1.3, z: 1.1, x: 1.8, c: 2.9, w: 3.8, b1: 3.2, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.462 }),
+};
+if (!(typeof process !== 'undefined' && process.env && process.env.NOCYCLE)) Object.assign(ROTATION, SPEC_CYCLES); // (NOCYCLE=1: the kits as they were, to compare on the bench)
+export const ROTATION_SPECS = Object.keys(ROTATION);
+export const isRotationSpec = (spec) => !!ROTATION[spec];
+
+/** The kit, with a rebuilt subclass's cooldowns and damage written in (anyone else's, as it was). */
+export function applyRotation(kit, spec) {
+  const R = ROTATION[spec];
+  if (!R) return kit;
+  const out = Object.assign({}, kit);
+  for (const [k, o] of Object.entries(R)) {
+    if (k === 'mods' || !out[k]) continue;
+    const def = out[k], mul = o.mul ?? 1;
+    const next = o.keep ? Object.assign({}, def) : Object.assign({}, def, { cd: o.cd, realCd: true }); // (keep: its own pace, as it was)
+    if (mul !== 1 && typeof def.dmg === 'function') { const d = def.dmg; next.dmg = (s, lvl) => d(s, lvl) * mul; }
+    for (const key of ['filler', 'shave', 'hide', 'burstBuff', 'qMult', 'name', 'opener']) if (o[key] != null) next[key === 'hide' ? 'castHide' : key] = o[key];
+    if (o.role) next.desc = `${def.desc || ''} ${o.role}`.trim();
+    next.role = o.role || null;
+    out[k] = next;
+  }
+  return out;
+}
+/** The rebuilt kit's own numbers in the subclass's rules. */
+export function rotationMods(spec, m) {
+  const R = ROTATION[spec];
+  if (R && R.mods) R.mods(m);
+}
+/** A skill this long or longer is never skipped by the cooldown-reset chance (its place in the rotation is fixed). */
+export const RESET_NEVER = 60;
+
+/**
+ * Should a bot (the bench, the farm bot) hold this key for now, to play the cycle as it is meant? The ultimate waits for
+ * the burst: a form opens it (pressed once the burst is on), a finisher ends it (in its last 15 seconds).
+ */
+export function rotHold(w, k) {
+  const p = w.player, r = w.kit.r, c = w.kit.en2;
+  if (k !== 'r' || !r || !r.realCd || !c || !c.burstBuff || !w.abilityUnlocked('en2')) return false;
+  if (r.opener) return !(p.burstT > w.time);
+  return !(p.burstT > w.time && p.burstT - w.time <= 15);
+}

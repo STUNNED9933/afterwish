@@ -1,6 +1,7 @@
 // (1.93) Things to look forward to: level milestones (sim/milestones.js, World.milestoneGive) and region logs
 // (sim/regionlog.js, World.lookForwardStep), their titles (sim/titles.js) and their goals (ui/goals.js).
 //   node test/lookforward.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';

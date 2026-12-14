@@ -1,4 +1,6 @@
 // (1.55) Chain reactions (sim/chains.js): a skill striking a primed enemy sets off its own reaction.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
+import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
@@ -10,6 +12,7 @@ const HP = 1e12;
 function setup(spec, spots, seed = 5) {
   const w = new World({ seed, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80, enlight: 2 } } /* (1.75) with X and C */), p = w.player;
   w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  for (const k of ['p1', 'p2', 'p3']) p.talents[k] = PASSIVE_MAX; w.recalcStats(); // (skills rework) passives are levelled now: these are of each at its top level
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const all = [];

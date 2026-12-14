@@ -331,4 +331,20 @@ export const specsFor = (cls) => SPEC_IDS.filter((id) => SPECS[id].cls === cls);
 export function talentPointsAt(level) {
   return level >= CONFIG.TALENT_LEVEL ? Math.floor((level - CONFIG.TALENT_LEVEL) / CONFIG.TALENT_EVERY) + 1 : 0;
 }
+/**
+ * (skills rework, 14 December 2026) The subclass's passives are levelled with the same points (the skill page's
+ * Subclass tab): one more point every PASSIVE_POINTS.every levels from PASSIVE_POINTS.from, enough to fill all three
+ * (PASSIVE_MAX levels each) by level 88. Ko Ko: "I want the passive to be leveled rather than spawning in with it".
+ */
+export const PASSIVE_POINTS = { from: 32, every: 4, most: 15 };
+export function passivePointsAt(level) {
+  return level >= PASSIVE_POINTS.from ? Math.min(PASSIVE_POINTS.most, Math.floor((level - PASSIVE_POINTS.from) / PASSIVE_POINTS.every) + 1) : 0;
+}
+/**
+ * The subclass points a hero of this level has earned in all (one pool, as a MapleStory job's): (skills rework) a point
+ * a level from the subclass's (31 on), SUBCLASS_POINTS in all by level 87: the tree's 22, the passives' 15, and four
+ * levels each for the three signatures and X and C (20).
+ */
+export const SUBCLASS_POINTS = 22 + 15 + 20;
+export const subclassPointsAt = (level) => Math.max(0, Math.min(SUBCLASS_POINTS, Math.floor(level || 1) - CONFIG.SPEC_LEVEL));
 export { pct };

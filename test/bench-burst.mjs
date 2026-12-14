@@ -52,7 +52,7 @@ const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
   const w = new World({ castTimes: process.env.CAST === '1', seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
   // (1.24) JOB=1: advanced (Job Advancement) in that subclass

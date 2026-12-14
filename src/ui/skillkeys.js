@@ -26,13 +26,15 @@ export const BAR_MASTERY = ['d', 'f']; // (1.35) the masteries, apart from your 
 export const BAR_BIG = 'r';
 export const BAR_THIRD = ['b1', 'b2', 'b3']; // (1.34) the subclass's book, on Z X C
 export const BAR_ENL = ['en1', 'en2']; // (1.75)
-export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG, ...BAR_THIRD, ...BAR_MASTERY, ...BAR_ENL];
+export const BAR_FIFTH = 'fifth'; // (skills rework) the 5th Job's skill, at level 200, beside the T
+export const BAR_LIB = 'lib'; // (gear rework, stage 7) a woken Eternal weapon's, beside it
+export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG, ...BAR_THIRD, ...BAR_MASTERY, ...BAR_ENL, BAR_FIFTH, BAR_LIB];
 
 /** Slot -> key, as shipped. */
-export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'g', f: 'h', r: 't', b1: 'd', b2: 'f', b3: 'z', en1: 'x', en2: 'c' }; // (1.75) X and C: the skills of Enlightenment // (1.36.1) the book on D, Z and X, so the bar reads as the keyboard does: Q W E R, A S D F, Z X C V // (1.35) the masteries on G and H; D and F are free
+export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'g', f: 'h', r: 't', b1: 'd', b2: 'f', b3: 'z', en1: 'x', en2: 'c', fifth: '3', lib: '4' }; // (skills rework) the 5th Job on 3; (stage 7) the Eternal weapon on 4 // (1.75) X and C: the skills of Enlightenment // (1.36.1) the book on D, Z and X, so the bar reads as the keyboard does: Q W E R, A S D F, Z X C V // (1.35) the masteries on G and H; D and F are free
 
 /** What each slot's key is over the shoulder (shown on the bar there). */
-export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3', b1: '5', b2: '6', b3: '7', en1: '8', en2: '9' }; // (1.35.3) the book on 5, 6, 7
+export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3', b1: '5', b2: '6', b3: '7', en1: '8', en2: '9', fifth: '0', lib: '-' }; // (1.35.3) the book on 5, 6, 7
 
 /**
  * Keys a skill may not take: each does something a player cannot do without, and a skill on it would hide that.

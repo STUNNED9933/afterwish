@@ -1,4 +1,5 @@
 // (1.66) Every look a hero has gives a sliver (sim/shop.js ownStat, collectionPower).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { PRIZES, LOOK_STATS, OWN_STATS, ownStat, collectionPower, lookStat } from '../src/sim/shop.js';

@@ -1,6 +1,7 @@
 // Tests for accounts and online characters (0.57): game-server/accounts.mjs, auth.mjs, api.mjs, and the
 // server world's use of them (src/net/shards.js). Google and Discord are stood in for by local fakes.
 // Run with: node test/accounts.test.mjs (part of npm test).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

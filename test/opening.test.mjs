@@ -1,6 +1,7 @@
 // (1.73) The opening (src/sim/opening.js, src/ui/opening.js): a short first scene that teaches moving, the gift,
 // parrying, dodging a red blow, a fight, a potion, the world's rule, the Wishkin and the first quest.
 // Ko Ko: "the opening goal is just to help new players get into the game easier".
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';

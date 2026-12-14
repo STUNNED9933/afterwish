@@ -7,6 +7,7 @@
 // server/src/world-do.js feeds it connections and messages, and test/shards.test.mjs drives it in Node.
 // Each copy is an ordinary World (the same rules as single player); a hero who leaves one is moved
 // to another by goMap's travelHook, carried across in their save.
+import { cleanStash } from '../sim/gearsources.js'; // (gear rework, stage 4)
 import { primordialsOf, emberOf, NM_CHAMPIONS, NIGHTMARE_TIER } from '../sim/endgame.js';
 import { steadyRatings } from '../power.js';
 import { World } from '../sim/world.js';
@@ -275,6 +276,7 @@ export class ServerWorld {
     let echo = null; // (1.5) an account's Lacuna echo
     let keep = cleanKeep(hello.keep); // (0.80) the account's Wishkeep, like the wallet
     let shop = cleanShop(hello.shop); // (1.46) and its Wish Tokens and prizes
+    let stash = cleanStash(hello.stash); // (gear rework, stage 4) and its storage
     pl.acctRebirths = Math.max(0, Math.floor(Number(hello.acctRebirths) || 0));
     if (acct) {
       // (0.57) an online character: everything from the account, nothing from the browser
@@ -289,11 +291,12 @@ export class ServerWorld {
       tickets = acct.wallet.tickets;
       keep = this.accounts.keepOf ? cleanKeep(this.accounts.keepOf(acct.id)) : null;
       shop = cleanShop(this.accounts.shopOf ? this.accounts.shopOf(acct.id) : null); // (1.46) from the account, never the browser's word
+      stash = cleanStash(this.accounts.stashOf ? this.accounts.stashOf(acct.id) : null); // (gear rework, stage 4)
       pl.acctRebirths = acct.wallet.rebirths || 0;
       pl.title = bestTitle(this.accounts.weeklyOf(acct.id).titles); // (0.60) the Weekly Echo title it holds
     }
     const signs = Array.isArray(hello.signs) ? hello.signs.slice(0, 200).map(String) : []; // (0.56.4) the account's
-    this.place(pl, 'town', null, null, { save, name, cls, parry: hello.parry, autoAttack: hello.autoAttack !== false, gold, tickets, signs, keep, shop });
+    this.place(pl, 'town', null, null, { save, name, cls, parry: hello.parry, autoAttack: hello.autoAttack !== false, gold, tickets, signs, keep, shop, stash });
     // (1.5) a class new to this account (no save yet) is still the same hero: it gets the echo too
     if (echo && !(save && save.level >= 1)) {
       try { const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid); if (h) w.as(h, () => { w.player.lacunaEcho = echo; w.recalcStats(); w.player.hp = w.player.stats.maxHp; }); } catch { /* it plays on without */ }
@@ -595,6 +598,7 @@ export class ServerWorld {
       p.fellows = this.fellowsOf(pl, hello); // (1.9.15)
       p.keep = cleanKeep(hello.keep); // (0.80)
       p.shop = cleanShop(hello.shop); // (1.46)
+      p.stash = cleanStash(hello.stash); // (gear rework, stage 4)
       w.recalcStats();
       copy = { key, world: w, map: to };
       w.travelHook = (h, dest, src, ex) => this.moves.push({ pid: h.pid, copy, to: dest, from: src, extra: ex });
@@ -615,6 +619,7 @@ export class ServerWorld {
       h.player.fellows = this.fellowsOf(pl, hello); // (1.9.15)
       h.player.keep = cleanKeep(hello.keep); // (0.80)
       h.player.shop = cleanShop(hello.shop); // (1.46)
+      h.player.stash = cleanStash(hello.stash); // (gear rework, stage 4)
       copy.world.as(h, () => copy.world.recalcStats());
       copy.world.arriveHero(h, from);
     }
@@ -1152,7 +1157,7 @@ export class ServerWorld {
     const w = pl.copy.world;
     const h = w.heroByPid(pl.pid);
     if (!h) return;
-    const out = w.as(h, (p) => ({ save: w.toSave(), gold: p.gold, tickets: p.tickets, keep: p.keep || null, shop: p.shop ? cleanShop(p.shop) : null }));
+    const out = w.as(h, (p) => ({ save: w.toSave(), gold: p.gold, tickets: p.tickets, keep: p.keep || null, shop: p.shop ? cleanShop(p.shop) : null, stash: p.stash ? cleanStash(p.stash) : null }));
     const key = JSON.stringify(out);
     if (!force && key === pl.savedKey) return;
     pl.savedKey = key;
@@ -1162,6 +1167,7 @@ export class ServerWorld {
       this.accounts.setWallet(pl.accountId, { gold: out.gold, tickets: out.tickets, rebirths: pl.acctRebirths });
       if (out.keep && this.accounts.setKeep) this.accounts.setKeep(pl.accountId, out.keep); // (0.80)
       if (out.shop && this.accounts.setShop) this.accounts.setShop(pl.accountId, out.shop); // (1.46)
+      if (out.stash && this.accounts.setStash) this.accounts.setStash(pl.accountId, out.stash); // (gear rework, stage 4)
     }
     this.send(pl.conn, { t: 'save', ...out, online: !!pl.accountId });
   }

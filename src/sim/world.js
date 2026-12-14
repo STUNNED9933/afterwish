@@ -29,7 +29,7 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
-import { BOSS_HALL, DIFFS, PAY, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
+import { BOSS_HALL, DIFFS, PAY, BOSS_TIME, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
 import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix, climbPower } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
@@ -59,11 +59,14 @@ function rollUnique(rng, ilvl, key, cls) {
 export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && def.cd >= 30)); // an R of half a minute or more
 // (and the E, the dodge every kit has, comes back sooner still: MapleStory's movement skills have next to no cooldown,
 // and a Doom circle or a boss's big swing is escaped with it)
-export const cdBase = (def) => (isUltimate(def) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
+// (skills rework) a rebuilt kit's cooldowns are written as they are (sim/rotation.js: realCd)
+treeData(CLASSES, SPECS); // (skills rework) the skill trees are built from the classes' and subclasses' kits
+export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { refresh as refreshPiece, rollFlames, flameCost } from './gear.js'; // (gear rework)
+import { refresh as refreshPiece, rollFlames, flameCost, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
+import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD } from './gearsources.js'; // (gear rework, stage 4)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
@@ -81,12 +84,16 @@ import { cleanCommand } from './cmdguard.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
-import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
+import { SPECS, ROW_NEED, talentPointsAt, subclassPointsAt } from './talents.js';
+import { FIFTH, fifthDef } from './fifth.js'; // (skills rework) the 5th Job, at level 200
+import { LIB, cleanLib, libDef } from './liberate.js'; // (gear rework, stage 7) the Eternal weapon's ability
 import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
-import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
+import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
+import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
+import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, levelRank, tabQuota, treeComp } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -309,9 +316,58 @@ const DUMMY_AT = { x: 22.5, z: 13 };
  * for each; now it has 5 (and 5), each worth about five of those, and a point is made of five shards. An old save is
  * turned over: each skill to the rank nearest in power, points and Beyond points into whole new points and shards.
  */
+/**
+ * (skills rework, 14 December 2026) Every skill on the bar has a level of its own, as in MapleStory (Ko Ko: "yes please.
+ * Each level can give a certain number of skill points just like maple"). The Class tab's skills take skill points (one
+ * a level, from 2 to 29: enough for all of them); the subclass's signatures and X and C take subclass points, with its
+ * passives and talents. Before, the class skills, the signatures and X and C each grew with a kit skill's level (FOLLOWED).
+ */
+/** (gear rework, stage 4) A hero from before: the tiers its beaten bosses open for crafting (each boss's map level). */
+let BOSS_TIER = null;
+function tiersFromKills(kills) {
+  if (!BOSS_TIER) {
+    BOSS_TIER = {};
+    for (const M of Object.values(MAPS)) for (const k of ['boss', 'bosses']) for (const b of [].concat(M[k] || [])) { const t = b && typeof b === 'object' ? b.type : b; if (t && M.level) BOSS_TIER[t] = Math.min(180, tierFor(Math.max(10, M.level))); }
+  }
+  const out = {};
+  for (const [t, n] of Object.entries(kills || {})) if (n > 0 && BOSS_TIER[t]) out[BOSS_TIER[t]] = true;
+  return out;
+}
+export const OWN_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2'];
+export const CLASS_SKILL_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c'];
+export const SUB_SKILL_SLOTS = ['b1', 'b2', 'b3', 'en1', 'en2'];
+const FOLLOWED = { z: 'q', x: 'e', c: 'w', b1: 'q', b2: 'w', b3: 'r', en1: 'r', en2: 'r' };
+/** Skill points a hero of this level has been given by its levels (one a level from 2: the Class tab's 28). */
+export const classPointsAt = (level) => Math.max(0, Math.min(CLASS_SKILL_SLOTS.length * (CONFIG.MAX_RANK - 1), Math.floor(level || 1) - 1));
 export function rankSave(save) {
   const S = CONFIG.SKILL_SHARDS, clampN = (v) => Math.max(0, Math.floor(Number(v) || 0));
-  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0 };
+  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0, subSpent: 0 };
+  if (save && save.rankV === 3) {
+    for (const k of OWN_SLOTS) out.ranks[k] = Math.max(1, Math.min(CONFIG.MAX_RANK + ('qwer'.includes(k) ? CONFIG.BEYOND.ranks : 0), clampN(save.ranks && save.ranks[k]) || 1));
+    out.skillPoints = clampN(save.skillPoints);
+    out.skillShards = Math.min(S - 1, clampN(save.skillShards));
+    out.beyondPts = clampN(save.beyondPts);
+    out.beyondShards = Math.min(S - 1, clampN(save.beyondShards));
+    out.subSpent = clampN(save.subSpent);
+    return levelPoints(out, save);
+  }
+  return levelPoints(followRanks(rankSave2(save)), save);
+}
+/** (skills rework) a save from before: each skill that grew with another starts at that one's level (no point taken) */
+function followRanks(out) {
+  for (const k of OWN_SLOTS) if (out.ranks[k] == null) out.ranks[k] = Math.min(CONFIG.MAX_RANK, out.ranks[FOLLOWED[k]] || 1);
+  return out;
+}
+/** (skills rework) and the points its levels give, if it holds fewer than they come to */
+function levelPoints(out, save) {
+  let spent = 0;
+  for (const k of CLASS_SKILL_SLOTS) spent += Math.max(0, Math.min(CONFIG.MAX_RANK, out.ranks[k] || 1) - 1);
+  out.skillPoints = Math.max(out.skillPoints, classPointsAt(save && save.level) - spent);
+  return out;
+}
+function rankSave2(save) {
+  const S = CONFIG.SKILL_SHARDS, clampN = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0, subSpent: 0 };
   if (save && save.rankV === 2) {
     for (const k of ['q', 'w', 'e', 'r']) out.ranks[k] = Math.max(1, Math.min(CONFIG.MAX_RANK + CONFIG.BEYOND.ranks, clampN(save.ranks && save.ranks[k]) || 1));
     out.skillPoints = clampN(save.skillPoints);
@@ -804,7 +860,7 @@ export class World {
       attackMove: null, // { x, z, near } while walking somewhere ready to attack (Shift + right-click)
       atkWind: 0, // > 0 while a basic attack is winding up
       attackCd: 0,
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0 }, // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0, en1: 0, en2: 0, fifth: 0, lib: 0 }, // (skills rework) fifth: the 5th Job's skill; (stage 7) lib: the Eternal weapon's // (1.75) en1, en2: the X and C of Enlightenment // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
@@ -831,6 +887,11 @@ export class World {
       // signs read so far: this hero's, and (0.56.4) every one the account has read in any class or life
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
+      tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
+      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
+      runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
+      lib: cleanLib(save && save.lib), // (stage 7)
+      stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       awaken: cleanAwaken(save?.awaken), // (1.76) Skill Awakenings: each skill's feat, counted (kept through rebirth)
       codex: cleanCodex(save?.codex), // (1.77) the Chain Codex: the hidden pairs found (kept through rebirth)
@@ -838,10 +899,14 @@ export class World {
       tech: cleanTech(save?.tech), // (1.78) the Techniques taken, one in a tier
       spec: save?.spec && SPECS[save.spec] && SPECS[save.spec].cls === this.cls ? save.spec : null, // subclass
       talents: migrateTalents(save?.talents), // talent id -> rank
+      sk: Object.assign({}, (save && save.sk) || {}), // (skills rework) the tree's actives: entry id -> level (sim/skilltree.js)
+      treeV: (save && save.treeV) || 0,
+      treeRefund: !!(save && save.treeRefund), // (the page says so once: kept until it has)
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
       talentBuilds: migrateBuilds(save?.talentBuilds),
       talentSeq: [], // this subclass's points, in the order spent this time
       ranks: Object.assign({ q: 1, w: 1, e: 1, r: 1 }, rv.ranks, { d: 1, f: 1 }), // (1.28: five ranks; rankSave)
+      subSpent: rv.subSpent || 0, // (skills rework) subclass points in the signatures' and X and C's levels
       frenzyOn: false, // (0.71.5) the Oath toggles, always present so a friend's game always hears when they go off
       oathOn: false,
       eternals: unLifestealAll(cleanEternals(save?.eternals, this.cls)), // (1.104) Lifesteal lines made over; (0.71) the Eternal pieces not being worn (sim/eternal.js)
@@ -867,7 +932,7 @@ export class World {
       plain: save?.plain === true, // (1.10) look plain: no glow, outfit, companion, title, mantle, Eternal form or Champion's look
       champOff: save?.champOff === true, // (1.10) the Nightmare Champion's look turned off
       keep: null, // (0.80) the account's Wishkeep, set like gold from outside (main.js, the server): never in this hero's save
-      autoScrapAt: Number.isInteger(save?.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3)
+      autoScrapAt: save && save.srcV >= 1 && Number.isInteger(save.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3) (gear rework, stage 4: switched off once; Ko Ko: "nothing scraps itself away". Still there to turn on.)
       masteryAuto: { d: !(save?.masteryAuto && save.masteryAuto.d === false), f: !(save?.masteryAuto && save.masteryAuto.f === false) }, // (1.54) a mastery switched off stays off (it was forgotten with every map)
       autoScrapKeep: keepList(save?.autoScrapKeep), // (1.3.2) the rarities ticked under Never scrap: auto-scrap never takes them
       lacunaEcho: save?.lacunaEcho && typeof save.lacunaEcho === 'object' ? { level: Number(save.lacunaEcho.level) || 0, memory: Number(save.lacunaEcho.memory) || 0 } : null, // (1.5) what he has become on the other side
@@ -1078,6 +1143,7 @@ export class World {
 
   /** Rebuild the modifier set from this run's augments and equipped Immortal effects. */
   recalcMods() {
+    this.treeStart(); // (skills rework) a hero whose class came onto the skill tree: its points given back, once
     const m = defaultMods();
     if (this.player.possess) {
       // (0.92) in the Seraph: its own kit and strike, and nothing of the hero's (talents, sets, augments)
@@ -1091,13 +1157,23 @@ export class World {
     // Talents first, so an augment that sets the same thing higher wins for the run.
     const spec = SPECS[this.player.spec];
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
+    if (spec && spec.cls === this.cls) rotationMods(this.player.spec, m); // (skills rework) a rebuilt kit's own numbers
     // (1.35) and the passives of its book, each from its level
-    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k]; if (d && this.player.level >= d.unlock) d.apply(m); }
+    // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
+    const tree = this.tree();
+    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], tmax = tree ? (tree.find((t) => t.id === k) || { max: PASSIVE_MAX }).max : PASSIVE_MAX, lv = Math.min(tmax, this.player.talents[k] || 0); if (d && lv > 0 && (tree || this.player.level >= d.unlock)) d.apply(m, lv / tmax); }
+    m.treeComp = tree ? treeComp(this.player.level, !!(spec && spec.cls === this.cls)) : 1; // (skills rework) the tree keeps the balance where it was (sim/skilltree.js TREE_COMP)
+    // (skills rework) the tree's own passives (masteries and the like), each by its level
+    if (tree) for (const t of tree) if (t.kind === 'passive' && t.apply && (this.player.talents[t.id] || 0) > 0) t.apply(m, Math.min(t.max, this.player.talents[t.id]) / t.max);
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
     // (1.75) and its X and C (sim/enlight.js): C's tooltip says what it does after X
     if (spec && spec.cls === this.cls && ENL_SKILLS[this.player.spec]) for (const [k, d] of Object.entries(ENL_SKILLS[this.player.spec])) this.kit[k] = d.withX ? Object.assign({}, d, { desc: `${d.desc} ${d.withX}` }) : d;
+    if (spec && spec.cls === this.cls && FIFTH[this.player.spec]) this.kit.fifth = fifthDef(this.player.spec); // (skills rework) the 5th Job's skill, on 3 (sim/fifth.js)
+    { const wpn = this.player.equipped && this.player.equipped.weapon; if (!this.trial && this.player.lib && this.player.lib.step >= 3 && wpn && wpn.eternal) this.kit.lib = libDef(this.cls, spec && spec.cls === this.cls ? this.player.spec : null); } // (gear rework, stage 7) a woken Eternal weapon, on 4
+    if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
+    if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
     if (J0) for (const pk of JOBS[J0].perks) {
@@ -1222,8 +1298,10 @@ export class World {
 
   /** Recompute derived stats from level + equipped gear + augments. */
   recalcStats() {
+    if (this.player && this.player.lib && this.player.lib.step < 3) this.libCheck(); // (gear rework, stage 7) wearing an Eternal weapon of level 10
     const p = this.player;
     this.recalcMods();
+    if (this.tree()) p.skillPoints = this.treePoints(); // (skills rework) on the tree, the one pool is what skill points read
     const m = this.mods;
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
@@ -1272,7 +1350,7 @@ export class World {
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
-      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
+      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
       // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
@@ -1355,6 +1433,9 @@ export class World {
       quests: p.quests,
       signs: p.signs,
       bossKills: p.bossKills,
+      tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
+      runeLeft: p.runeLeft > 0 ? Math.round(p.runeLeft) : 0, // (stage 5) a rune's EXP buff, carried from map to map
+      lib: cleanLib(p.lib), // (stage 7) the Eternal weapon's waking
       enlight: enlightOf(p) || undefined, // (1.75)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
       codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
@@ -1362,6 +1443,7 @@ export class World {
       tech: p.tech && Object.keys(p.tech).length ? p.tech : undefined, // (1.78)
       spec: p.spec,
       talents: p.talents,
+      sk: p.sk, treeV: p.treeV, treeRefund: !!p.treeRefund, // (skills rework)
       talentBuilds: p.talentBuilds,
       tomes: p.tomes,
       ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
@@ -1382,6 +1464,7 @@ export class World {
       eternalVet: p.eternalVet,
       eternalAuto: p.eternalAuto,
       autoScrapAt: p.autoScrapAt,
+      srcV: 1, // (gear rework, stage 4)
       masteryAuto: p.masteryAuto,
       autoScrapKeep: p.autoScrapKeep,
       lacunaEcho: p.lacunaEcho || null, // (1.5)
@@ -1395,7 +1478,8 @@ export class World {
       cachePity: p.cachePity || {},
       struck: p.struck || 0, struckDry: p.struckDry || 0, tester: p.tester || undefined, // (1.86)
       beyondShards: p.beyondShards || 0,
-      rankV: 2, // (1.28) five ranks a skill
+      rankV: 3, // (1.28) five ranks a skill; (skills rework) every skill its own
+      subSpent: p.subSpent || 0, // (skills rework) subclass points spent on the signatures and X and C
       stickers: (p.stickers || []).slice(), // (1.9)
       fish: cleanFish(p.fish), // (1.66)
       nightmare: !!p.nightmare,
@@ -1903,10 +1987,24 @@ export class World {
           this.practiceDo(c);
           break;
         case 'talent':
-          this.learnTalent(c.id);
+          if (this.tree()) { // (skills rework) on the skill page: n levels at once (Shift-click: as many as it takes)
+            const n = Math.max(1, Math.min(1000, c.n | 0 || 1));
+            let k = 0;
+            while (k < n && this.treeLearn(String(c.id || ''), k < n - 1)) k++;
+            if (k > 1 || (k === 1 && n > 1)) { this.recalcStats(); this.emit('talent', { id: String(c.id || ''), n: k, tree: true }); }
+          } else this.learnTalent(c.id);
+          break;
+        case 'libFree': this.libFree(); break; // (gear rework, stage 7)
+        case 'lairPick': this.lairPick(String(c.diff || '')); break; // (gear rework, stage 6)
+        case 'craftGear': this.craftGear(c.tier, String(c.slot || '')); break; // (gear rework, stage 4)
+        case 'buyGear': this.buyGear(c.tier, String(c.slot || '')); break;
+        case 'stashPut': this.stashPut(c.index); break;
+        case 'stashTake': this.stashTake(c.index); break;
+        case 'treeSeen': // (skills rework) the page has told the hero their points came back
+          if (this.player) this.player.treeRefund = false;
           break;
         case 'autoTalents':
-          this.autoTalents();
+          if (this.tree()) this.treeAuto(); else this.autoTalents();
           break;
         case 'askerAnswer':
           this.askerAnswer(c.pick);
@@ -2233,6 +2331,8 @@ export class World {
   abilityUnlocked(slot) {
     if (!this.kit[slot]) return false; // (0.70) an empty borrowed slot
     if (this.player.possess) return ((this.player.keep && this.player.keep.statue && this.player.keep.statue.lvl) || 1) >= this.kit[slot].unlock; // (0.92) the Seraph's level
+    if (this.kit[slot].treeLocked && !this.practice) return false; // (skills rework) on the tree: not learnt yet
+    if (this.kit[slot].treeId && !this.kit[slot].treeLocked) return true; // (skills rework) learnt is open: the tab's job was the gate
     if (this.kit[slot].type === 'enl') return enlightOf(this.player) >= this.kit[slot].enlN || !!this.practice; // (1.75) opened by an Enlightenment, never lost again (the Practice Yard opens everything)
     // (1.91) the class's R, A, S and T come together with the First Job, taken at the instructor (never in the Weekly Echo: its build is fixed)
     if (JOB1.slots.includes(slot) && !this.player.job1 && !this.trial && !this.practice) return false;
@@ -2251,7 +2351,16 @@ export class World {
   rawCooldown(slot) {
     const p = this.player;
     const def = this.kit[slot];
-    return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
+    if (def.realCd) return def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (skills rework) as written: levels raise damage, not the pace
+    return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
+  }
+
+  /**
+   * (skills rework) What may still change a rebuilt kit's cooldown: talents and the like on its short skills; nothing on
+   * one of half a minute or more, which keeps its place on the 2-minute rotation (and a skill's level never changes it).
+   */
+  realCdMods(slot, def) {
+    return def.cd >= 30 ? 1 : this.mods[slot + 'Cd'] ?? 1;
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest any cooldown can be. */
@@ -2268,7 +2377,7 @@ export class World {
     const def = this.kit[slot];
     if (!def) return this.overflowFloor();
     if (def.cdFloor != null) return def.cdFloor;
-    const own = def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const own = def.realCd ? def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1) : def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
     const form = this.player.form && FORMS[this.player.form.id];
     return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
@@ -2350,7 +2459,7 @@ export class World {
     if (!def || typeof def.dmg !== 'function') return 0; // (1.35) a passive deals none of its own
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
-    const rank = def.borrowed ? p.ranks.q || 1 : def.rankOf ? p.ranks[def.rankOf] || 1 : p.ranks[slot] || 1;
+    const rank = def.borrowed ? p.ranks.q || 1 : def.fifth || def.lib ? CONFIG.MAX_RANK : p.ranks[slot] || 1; // (skills rework) every skill its own level (the 5th Job's has one: given whole)
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
     if (bare || !this.castTimes) return base;
@@ -2374,13 +2483,13 @@ export class World {
     const ad = s.ad + iron;
     const formula = (flat + perLevel * p.level + adRatio * ad) * (asScales ? Math.max(1, s.as || 1) : 1);
     const real = def.dmg(Object.assign({}, s, { ad }), p.level);
-    const rank = rankDmg(p.ranks[def.rankOf || slot]);
+    const rank = rankDmg(p.ranks[slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
     const power = BOOK_SOURCES.has(slot) ? bookPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste) : classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
-    const cdRank = rankCd(p.ranks[def.rankOf || slot]); // (1.8) Beyond ranks are damage only
+    const cdRank = rankCd(p.ranks[slot]); // (1.8) Beyond ranks are damage only
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
@@ -3631,7 +3740,15 @@ export class World {
     p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
     // (gear rework) a chance the cooldown does not start at all (never an ultimate, whose rotation stays fixed)
     // (its own stream of chances, so the rest of the world's dice are as they were; never a skill that waits for a second press)
-    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
+    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.cd >= RESET_NEVER) && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
+    // (skills rework, sim/rotation.js) a rebuilt kit's pieces: a throw that takes time off the dash, an escape, the burst
+    if (def.shave) for (const k in def.shave) if (p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - def.shave[k]);
+    if (def.castHide > 0) p.hideT = Math.max(p.hideT || 0, def.castHide);
+    if (def.burstBuff) {
+      p.burstT = this.time + def.burstBuff.dur; p.burstMore = def.burstBuff.more;
+      for (const k of def.burstBuff.reset || []) p.cd[k] = 0;
+      this.emit('burst', { x: p.x, z: p.z, slot, dur: def.burstBuff.dur, more: def.burstBuff.more });
+    }
     if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
     // (1.51) Tempo: each different skill within 4 seconds of the last adds a beat (up to five); every beat makes skills
     // 3% stronger. The same skill twice running adds nothing. And every skill opens the chain to what it leads into.
@@ -3682,6 +3799,13 @@ export class World {
     };
 
     switch (def.type) {
+      case 'fifth': {
+        // (skills rework) the 5th Job: wave after wave on every enemy on the map (sim/fifth.js)
+        const pid = this.cur.pid;
+        for (let k = 0; k < def.waves; k++) this.delayed.push({ t: 0.45 + def.gap * k, kind: 'jobFifth', pid, dmg, n: k, of: def.waves, status: def.status, color: def.color, spec: p.spec });
+        this.emit('fifthCall', { x: p.x, z: p.z, spec: p.spec, name: def.name, color: def.color, waves: def.waves, hero: pid });
+        break;
+      }
       case 'enl':
         this.castEnl(slot, def, x, z, a, dmg, range || def.range || 10); // (1.75) an X or C (sim/enlight.js)
         break;
@@ -5218,6 +5342,7 @@ export class World {
     if (this.mode === 'explore' && this.ticks % 120 === 0) this.fieldStep(); // (1.95) a field boss, where one walks
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
+    if (p.runeLeft > 0) p.runeLeft = Math.max(0, p.runeLeft - dt); // (stage 5) the rune's buff runs down
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
@@ -6875,11 +7000,30 @@ export class World {
     }
   }
 
+  /** (skills rework) A wave of a 5th Job skill: every enemy on the map, wherever it stands (sim/fifth.js). */
+  fifthWave(d) {
+    const p = this.player;
+    if (!p || p.dead) return;
+    const pts = [];
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || e.ally) continue;
+      this.hitEnemy(e, d.dmg, { source: 'fifth' });
+      if (e.dead) continue;
+      if (d.status === 'mark') { e.vulnT = Math.max(e.vulnT || 0, 5); e.vuln = Math.max(e.vuln || 0, 0.1); }
+      else if (d.status === 'burn') this.addBurn(e, 3);
+      else if (d.status === 'frost' && this.addFrost) this.addFrost(e, 2);
+      else if (d.status === 'stun' && d.n === d.of - 1) this.stun(e, e.def.boss ? 0.4 : 1.5);
+      if (pts.length < 48) pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
+    }
+    this.emit('fifthWave', { x: p.x, z: p.z, spec: d.spec, color: d.color, n: d.n, of: d.of, pts, hero: d.pid });
+  }
+
   /** (1.24) The advanced subclasses' delayed blows (forms.js runDelayed2 hands them here). */
   runJobDelayed(d) {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     if (d.kind === 'jobAw') return this.awakenDelayed(d); // (1.76)
+    if (d.kind === 'jobFifth') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fifthWave(d)); else this.fifthWave(d); return true; } // (skills rework)
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
     const go = () => {
       const p = this.player;
@@ -6920,13 +7064,16 @@ export class World {
     // (level 200) Past 100 the levels simply go on, to 200: no Wishborne, no Beyond levels (see docs/design/level200-build.md).
     // Hyper Stat points come with each (sim/hyper.js), counted from the level.
     amount *= 1 + ((this.mods && this.mods.hyperExp) || 0); // Bonus EXP, a Hyper Stat
+    if (p.runeLeft > 0) amount *= 1 + EVENTS.rune.exp; // (gear rework, stage 5) a rune's EXP buff
     if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
     p.exp += Math.round(amount);
     const levelWas = p.level;
     while (p.level < CONFIG.MAX_LEVEL && p.exp >= expToNext(p.level)) {
       p.exp -= expToNext(p.level);
       p.level++;
-      this.giveSkill(1); // (1.28) a shard a level: a point every five
+      // (skills rework) a skill point a level up to 29, enough for the Class tab; past it each level's point is the
+      // subclass's (talents.js subclassPointsAt), as a MapleStory job's points are its own tab's
+      if (p.level <= 1 + classPointsAt(CONFIG.MAX_LEVEL)) { p.skillPoints++; this.emit('skillPoint', { n: 1, have: p.skillPoints }); }
       if (p.level % CACHE_EARLY.every === 0 && p.level <= CACHE_EARLY.upTo) {
         p.cacheTokens = (p.cacheTokens || 0) + 1; // (1.28) an Iron Cache on the house, every five levels to 40
         this.emit('cacheToken', { have: p.cacheTokens });
@@ -6977,6 +7124,7 @@ export class World {
   }
 
   dropLoot(e, fall = 1) {
+    if (this.mode === 'explore' && !this.trial) return this.dropSourced(e, fall); // (gear rework, stage 4) gear from bosses; fields give Ore
     const def = e.def;
     const p = this.player;
     const hoard = this.mode === 'explore' && def.boss && !e.riftGuardian ? BOSS_LOOT[e.type] : null; // world bosses drop a pile
@@ -7038,6 +7186,120 @@ export class World {
       this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
     }
     this.wishstruck(e, fall);
+  }
+
+  /**
+   * (gear rework, stage 4: sim/gearsources.js) What a kill out in the world gives. Fields: no gear, their area's Ore (more
+   * from elites and Storied enemies). A boss: one or two pieces of its tier the first time each day it falls to
+   * this hero (boss gear), Ore after; and its tier's crafting opened. (Sand from kills is killSand, as before.)
+   */
+  dropSourced(e, fall = 1) {
+    const def = e.def, p = this.player;
+    if (!def || def.summon || def.dummy || e.ally || e.summoner != null || p.possess || e.troop) return;
+    const lv = Math.max(1, Math.round(e.level || 1));
+    const ore = oreId(oreTierOf(lv));
+    const boss = !!(def.boss || e.remnant) && !def.hall; // (the Boss Hall pays its own: hallCleared)
+    if (boss) {
+      const tier = Math.min(180, tierFor(Math.max(GEAR_TIERS[0], lv)));
+      this.libBoss(lv); // (stage 7) a boss beaten with an Eternal weapon in hand
+      p.tiersOpen = p.tiersOpen || {};
+      if (!p.tiersOpen[tier]) { p.tiersOpen[tier] = true; this.emit('craftOpened', { tier, hero: this.cur.pid }); }
+      const day = Math.floor(Date.now() / 86400000), hard = e.lairDiff === 'hard';
+      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {}, week: p.bossDay && p.bossDay.week, hard: (p.bossDay && p.bossDay.hard) || {} };
+      const week = Math.floor(day / 7);
+      if (p.bossDay.week !== week) { p.bossDay.week = week; p.bossDay.hard = {}; }
+      p.bossDay.hard = p.bossDay.hard || {};
+      const key = e.remnant ? 'remnant:' + e.type : e.type;
+      const paidBefore = hard ? p.bossDay.hard[key] : p.bossDay.got[key];
+      if (!paidBefore) {
+        if (hard) p.bossDay.hard[key] = 1; else p.bossDay.got[key] = 1; // (stage 6) Normal once a day, Hard once a week
+        const [a, b] = hard ? LAIR_HARD.pieces : BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
+        if (hard) this.giveMisc('starfire', LAIR_HARD.starfire);
+        for (let i = 0; i < n; i++) {
+          const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
+          const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
+          const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
+          this.loot.push(drop);
+          this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
+        }
+        if (this.map && (CAELUM.maps[this.map.id] || (MAPS[this.map.id] && MAPS[this.map.id].deep))) this.giveMisc('coin', COINS.deep);
+      } else {
+        this.giveOre(ore, Math.round(BOSS_DAY.ore * fall));
+      }
+      this.wishstruck(e, fall);
+      return;
+    }
+    const T = TIERS[this.worldTier()];
+    const run = T.n >= 2 ? 1 + (p.streak || 0) * CONFIG.STREAK_LOOT : 1;
+    const want = (def.drop || 0) * T.loot * run * (e.lootMult || 1) * this.treasureSense() * FIELD.oreMore;
+    let n = Math.floor(want) + (this.rng() < want - Math.floor(want) ? 1 : 0);
+    const extra = def.thief ? FIELD.thief : e.rare ? FIELD.rare : e.elite ? FIELD.elite : null;
+    if (extra) n += extra.ore;
+    if (n > 0) this.giveOre(ore, n);
+  }
+  /** (gear rework, stage 4) A piece scrapped gives its tier's Ore too (boss gear twice as much). */
+  scrapOre(item) {
+    if (!item || this.trial || this.mode !== 'explore' || !(item.tier >= 10) || item.eternal) return;
+    this.giveOre(oreId(Math.min(180, item.tier)), SCRAP_ORE * (item.boss ? 2 : 1));
+  }
+  /** Ore, quietly (it comes often): the feed says so when there is enough for a piece. */
+  giveOre(id, n) {
+    const p = this.player, was = p.misc[id] || 0;
+    p.misc[id] = was + n;
+    if (Math.floor(p.misc[id] / CRAFT.ore) > Math.floor(was / CRAFT.ore)) this.emit('miscGot', { id, n, total: p.misc[id], craft: true });
+  }
+  /**
+   * (gear rework, stage 4) Crafting at the Anvil: a piece of a tier whose boss has fallen to this hero, of the slot
+   * chosen, for that tier's Ore and gold (its flames as quest gear's).
+   */
+  craftGear(tier, slot) {
+    const p = this.player;
+    tier = Number(tier);
+    if (this.trial || !ORE_TIERS.includes(tier) || !GEAR_SLOTS.includes(slot)) return;
+    if (!(p.tiersOpen && p.tiersOpen[tier])) return this.emit('craftRefused', { why: 'boss', tier });
+    const ore = oreId(tier), gold = CRAFT.gold(tier);
+    if ((p.misc[ore] || 0) < CRAFT.ore || p.gold < gold) return this.emit('craftRefused', { why: 'cost', tier, ore: CRAFT.ore, gold });
+    if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.misc[ore] -= CRAFT.ore;
+    p.gold -= gold;
+    const item = makePiece(this.rng, { slot, tier, cls: this.cls, how: 'quest' });
+    item.crafted = true;
+    p.bag.push(item);
+    this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, hero: this.cur.pid });
+  }
+  /** (gear rework, stage 4) The Boss Coin shop: a piece of the Deep's or Caelum's set, of the slot chosen. */
+  buyGear(tier, slot) {
+    const p = this.player;
+    tier = Number(tier);
+    const cost = SHOP_GEAR[tier];
+    if (this.trial || !cost || !GEAR_SLOTS.includes(slot)) return;
+    if (p.level < tier - 10) return this.emit('craftRefused', { why: 'level', tier });
+    if ((p.misc.coin || 0) < cost) return this.emit('craftRefused', { why: 'coins', tier, coins: cost });
+    if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.misc.coin -= cost;
+    const item = makePiece(this.rng, { slot, tier, cls: this.cls, how: 'shop' });
+    p.bag.push(item);
+    this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, shop: true, hero: this.cur.pid });
+  }
+  /** (gear rework, stage 4) The account's storage, in a town: a piece from the bag into it, or back. */
+  stashPut(index) {
+    const p = this.player, it = p.bag[index | 0];
+    if (this.trial || !it || it.locked || !this.inTown(p)) return;
+    p.stash = cleanStash(p.stash);
+    if (p.stash.items.length >= STASH_SIZE) return this.emit('stashFull', {});
+    p.bag.splice(index | 0, 1);
+    p.stash.items.push(it);
+    this.emit('stashed', { name: it.name, n: p.stash.items.length });
+  }
+  stashTake(index) {
+    const p = this.player;
+    p.stash = cleanStash(p.stash);
+    const it = p.stash.items[index | 0];
+    if (this.trial || !it || !this.inTown(p)) return;
+    if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.stash.items.splice(index | 0, 1);
+    p.bag.push(it);
+    this.emit('unstashed', { name: it.name });
   }
 
   /**
@@ -7736,7 +7998,10 @@ export class World {
     if (q.reward && q.reward.skein) this.giveSkein(q.reward.skein, p.x, p.z); // (1.10) the Loom's
     if (q.reward && q.reward.thread) this.giveThread(q.reward.thread, p.x, p.z, true);
     let item = null;
-    if (r.item !== null) {
+    if (r.item !== null && this.mode === 'explore' && (q.repeat || q.daily || q.weekly || q.perTier)) {
+      // (gear rework, stage 4) a quest done again and again gives its region's Ore, not gear (gear is from bosses, quests done once, crafting and shops)
+      this.giveOre(oreId(oreTierOf(q.level)), QUEST_ORE);
+    } else if (r.item !== null) {
       // Gear of your own level (within reason), so a quest handed in late is still worth having.
       const ilvl = Math.max(q.level, Math.min(p.level, q.level + 12));
       item = rollItem(this.rng, ilvl, { minRarity: r.item, weights: RARITY_ONLY(r.item), slot: r.slot, cls: this.cls });
@@ -7867,9 +8132,147 @@ export class World {
     for (const id in this.player.talents) n += this.player.talents[id];
     return n;
   }
+  /** (skills rework) points in the tree's own talents (what opens its rows), leaving out the passives */
+  treeSpent() {
+    let n = 0;
+    for (const id in this.player.talents) if (!PASSIVE_SLOTS.includes(id)) n += this.player.talents[id];
+    return n;
+  }
 
   talentPoints() {
-    return Math.max(0, talentPointsAt(this.player.level) - this.talentsSpent());
+    if (this.tree()) return this.treePoints(); // (skills rework) on the tree: one pool for every tab
+    return Math.max(0, subclassPointsAt(this.player.level) - this.talentsSpent() - (this.player.subSpent || 0)); // (skills rework) and the signatures' and X and C's levels
+  }
+
+  // ---- (skills rework) the skill page by job (sim/skilltree.js, docs/design/skill-tree-maple.md) ----
+  /** This hero's tree, or null where its class or subclass is not on one yet. */
+  tree() {
+    if (globalThis.__afterwishLegacySkills || this.trial || (this.player && this.player.possess)) return null; // (checks written before the tree: test/helpers/legacy-skills.mjs)
+    return treeFor(this.cls, this.player && this.player.spec && SPECS[this.player.spec] && SPECS[this.player.spec].cls === this.cls ? this.player.spec : null);
+  }
+  /** An entry's level now (actives in p.sk, everything else in p.talents, as talents always were). */
+  treeLevel(t) {
+    const p = this.player;
+    if (t.gate && !this.tabOpen(t.tab)) return 0; // (the 5th Job's skill: with the job, not before)
+    return t.kind === 'active' ? Math.max(t.free || 0, p.sk[t.id] || 0) : t.kind === 'talent' ? p.talents[t.id] || 0 : p.talents[t.id] || 0;
+  }
+  treeMax(t) {
+    if (t.kind === 'talent') { const T = SPECS[this.player.spec] && SPECS[this.player.spec].talents.find((x) => x.id === t.id); return T ? T.max : 1; }
+    return t.max;
+  }
+  /** Points spent on the skill page by job, past what came free. (Not treeSpent: that is the subclass talents' rows.) */
+  skillSpent() {
+    const tree = this.tree();
+    if (!tree) return 0;
+    let n = 0;
+    for (const t of tree) n += Math.max(0, this.treeLevel(t) - (t.free || 0));
+    return n;
+  }
+  treePoints() {
+    return Math.max(0, treePointsAt(this.player.level) - this.skillSpent());
+  }
+  /** Has the hero reached this tab (its job)? */
+  tabOpen(tab) {
+    const p = this.player;
+    if (this.practice) return true;
+    if (tab === 'j1') return p.level >= TAB_LEVEL.j1 && (!!p.job1 || this.mode !== 'explore');
+    if (tab === 'j2') return !!p.spec && p.level >= TAB_LEVEL.j2;
+    return p.level >= TAB_LEVEL[tab];
+  }
+  /** Why an entry cannot take a point now, or ''. */
+  treeBlock(t) {
+    const lv = this.treeLevel(t);
+    if (lv >= this.treeMax(t)) return 'max';
+    if (!this.tabOpen(t.tab)) return `opens with the ${t.tab === 'j1' ? '1st' : t.tab === 'j2' ? '2nd' : t.tab === 'j3' ? '3rd' : t.tab === 'j4' ? '4th' : '5th'} Job (level ${TAB_LEVEL[t.tab]})`;
+    if (t.needEnl && enlightOf(this.player) < t.needEnl) return t.needEnl === 1 ? 'needs the First Enlightenment' : 'needs the Second Enlightenment';
+    if (this.treePoints() <= 0) return 'no points';
+    return '';
+  }
+  /** A point into an entry (by its id). */
+  treeLearn(id, quiet = false) {
+    const tree = this.tree();
+    const t = tree && tree.find((x) => x.id === id);
+    if (!t || this.treeBlock(t)) return false;
+    const p = this.player;
+    if (t.kind === 'active') p.sk[id] = this.treeLevel(t) + 1;
+    else p.talents[id] = (p.talents[id] || 0) + 1;
+    if (!quiet) { this.recalcStats(); this.emit('talent', { id, rank: this.treeLevel(t), tree: true }); }
+    return true;
+  }
+  /**
+   * Spend every point (MapleStory's auto-assign), as a hero who pressed it at every level would have: each job's tab
+   * first takes the points of the levels it was the newest job (the 1st Job 10 to 29, the 2nd 30 to 59, the 3rd 60 to
+   * 99, the 4th 100 to 149: `tabQuota`), its least-filled skill first; what is left goes where it can, the newest job first.
+   */
+  treeAuto() {
+    const tree = this.tree();
+    if (!tree) return;
+    const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
+    const spentIn = (tab) => tree.reduce((n, t) => n + (t.tab === tab ? Math.max(0, this.treeLevel(t) - (t.free || 0)) : 0), 0);
+    const pick = (list) => list.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b) || order[b.tab] - order[a.tab])[0];
+    let n = 0;
+    for (const [tab] of TABS) {
+      for (let guard = 0; guard < 1000 && this.treePoints() > 0 && spentIn(tab) < tabQuota(tab, this.player.level); guard++) {
+        const t = pick(tree.filter((x) => x.tab === tab && !this.treeBlock(x)));
+        if (!t || !this.treeLearn(t.id, true)) break;
+        n++;
+      }
+    }
+    for (let guard = 0; guard < 2000 && this.treePoints() > 0; guard++) {
+      const t = pick(tree.filter((x) => !this.treeBlock(x)));
+      if (!t || !this.treeLearn(t.id, true)) break;
+      n++;
+    }
+    if (n > 0) { this.recalcStats(); this.emit('talentsAuto', { n, remembered: false }); }
+  }
+  /** Each key's skill as the tree has it: the latest job's learnt skill on it, at its level (or locked, if none is). */
+  applyTree(tree) {
+    const p = this.player, base = CLASSES[this.cls].abilities;
+    const bySlot = {};
+    for (const t of tree) if (t.kind === 'active') (bySlot[t.slot] || (bySlot[t.slot] = [])).push(t);
+    const rank = { j1: 1, j2: 2, j3: 3, j4: 4, j5: 5 };
+    for (const [slot, list] of Object.entries(bySlot)) {
+      const learnt = list.filter((t) => this.treeLevel(t) > 0).sort((a, b) => rank[b.tab] - rank[a.tab]);
+      const t = learnt[0] || list.slice().sort((a, b) => rank[a.tab] - rank[b.tab])[0];
+      // a class entry is the class's own skill: the subclass's version of it when the subclass only changes it (the same
+      // name: its numbers, its rotation), the class's when the subclass has a skill of its own on that key (a later tab's)
+      const own = base[slot] && this.kit[slot] && this.kit[slot].name !== base[slot].name && list.some((x) => x.src === 'spec');
+      const from = t.src === 'class' && own ? base[slot] : this.kit[slot];
+      if (!from) continue;
+      const lv = this.treeLevel(t), max = this.treeMax(t);
+      const def = Object.assign({}, from, t.over || {}, { treeId: t.id, treeLv: lv, treeMax: max, treeLocked: lv <= 0 });
+      if (t.more) def.desc = `${from.desc || ''} ${t.more}`.trim();
+      if (t.ver && typeof from.dmg === 'function') {
+        // an upgraded main attack: its own curve, from what the last version reached to its own top
+        const [a, b] = t.ver, k = lv <= 1 || max <= 1 ? a : a + (b - a) * ((lv - 1) / (max - 1)), d = from.dmg;
+        def.dmg = (s, L) => d(s, L) * k;
+        p.ranks[slot] = CONFIG.MAX_RANK;
+      } else p.ranks[slot] = levelRank(lv, max);
+      this.kit[slot] = def;
+    }
+  }
+  /**
+   * Once, for a hero whose class came onto the tree: every point given back (Ko Ko chose it), the first skills at level 1.
+   * Old levels and talents go; the subclass is kept.
+   */
+  treeStart() {
+    const p = this.player;
+    if (!p || p.treeV === TREE_V || this.trial || globalThis.__afterwishLegacySkills || !treeFor(this.cls, null)) return;
+    const had = p.treeV === 0 && (Object.keys(p.talents || {}).length > 0 || Object.values(p.ranks || {}).some((r) => r > 1));
+    p.sk = {}; p.talents = {}; p.subSpent = 0; p.talentSeq = []; p.treeV = TREE_V;
+    if (had) p.treeRefund = true; // (the page says so, once)
+  }
+
+  /**
+   * (skills rework) Everything the subclass points level: the tree's talents, and its three passives (as entries of
+   * the same shape: `row: 'passive'`, PASSIVE_MAX levels, open from their level).
+   */
+  subclassEntries() {
+    const spec = SPECS[this.player.spec];
+    if (!spec) return [];
+    const book = BOOK[this.player.spec] || {};
+    const pass = PASSIVE_SLOTS.filter((k) => book[k]).map((k) => ({ id: k, row: 'passive', max: PASSIVE_MAX, unlock: book[k].unlock, name: book[k].name, passive: true }));
+    return [...spec.talents, ...pass];
   }
 
   /**
@@ -7899,10 +8302,11 @@ export class World {
   talentBlock(id) {
     const p = this.player;
     const spec = SPECS[p.spec];
-    const t = spec && spec.talents.find((x) => x.id === id);
+    const t = spec && this.subclassEntries().find((x) => x.id === id);
     if (!t) return 'not in your tree';
     if ((p.talents[id] || 0) >= t.max) return 'max';
-    if (this.talentsSpent() < ROW_NEED[t.row]) return `needs ${ROW_NEED[t.row]} points spent`;
+    if (t.row === 'passive') { if (p.level < t.unlock) return `opens at level ${t.unlock}`; }
+    else if (this.treeSpent() < ROW_NEED[t.row]) return `needs ${ROW_NEED[t.row]} points spent`;
     if (this.talentPoints() <= 0) return 'no points';
     return '';
   }
@@ -7942,14 +8346,22 @@ export class World {
       }
       this.learnTalent(id, true);
     }
-    const ROW = { capstone: 3, major: 2, minor: 1 };
+    // (skills rework) then the subclass's own skills, evened out (a level each, the lowest first)
+    const subBefore = p.subSpent || 0;
+    for (let guard = 0; guard < 100 && this.talentPoints() > 0; guard++) {
+      const open = SUB_SKILL_SLOTS.filter((k) => this.kit[k] && !this.kit[k].passive && this.abilityUnlocked(k) && (p.ranks[k] || 1) < CONFIG.MAX_RANK);
+      if (!open.length) break;
+      open.sort((a, b) => (p.ranks[a] || 1) - (p.ranks[b] || 1));
+      this.rankUp(open[0], 1);
+    }
+    const ROW = { capstone: 3, major: 2, passive: 2, minor: 1 };
     while (this.talentPoints() > 0) {
-      const open = spec.talents.filter((t) => !this.talentBlock(t.id));
+      const open = this.subclassEntries().filter((t) => !this.talentBlock(t.id));
       if (!open.length) break;
       open.sort((a, b) => ROW[b.row] - ROW[a.row] || (p.talents[a.id] || 0) / a.max - (p.talents[b.id] || 0) / b.max);
       this.learnTalent(open[0].id, true);
     }
-    const n = this.talentsSpent() - before;
+    const n = this.talentsSpent() - before + (p.subSpent || 0) - subBefore;
     if (n > 0) {
       this.recalcStats();
       this.emit('talentsAuto', { n, remembered: plan.length > 0 });
@@ -7990,8 +8402,14 @@ export class World {
       return;
     }
     p.gold -= this.respecCost();
+    const keep = this.tree() ? new Set(treeFor(this.cls, null).map((t) => t.id)) : null; // (skills rework) the 1st Job tab is the class's: it stays
     p.spec = null;
-    p.talents = {};
+    if (keep) {
+      p.talents = Object.fromEntries(Object.entries(p.talents || {}).filter(([k]) => keep.has(k)));
+      p.sk = Object.fromEntries(Object.entries(p.sk || {}).filter(([k]) => keep.has(k)));
+    } else p.talents = {};
+    for (const k of SUB_SKILL_SLOTS) p.ranks[k] = 1; // (skills rework) the subclass's skills' levels come back as points too
+    p.subSpent = 0;
     this.recalcStats();
     this.emit('respec');
   }
@@ -8834,6 +9252,10 @@ export class World {
       const M = EVENTS.meteor;
       this.happening = { kind, x: c.x, z: c.z, r: M.r, state: 'falling', t: M.warn, ids: [], left: 0 };
       this.falls.push({ x: c.x, z: c.z, r: M.hit, t: 0, dur: M.warn, dmg: 40 * enemyScale(Math.max(1, this.map.level || 1)).dmg * M.impact, level: this.map.level || 1, srcId: null, tele: null });
+    } else if (kind === 'rune') {
+      this.happening = { kind, x: c.x, z: c.z, r: EVENTS.rune.r, state: 'waiting', t: EVENTS.rune.life }; // (stage 5)
+    } else if (kind === 'hunt') {
+      this.happening = { kind, x: c.x, z: c.z, r: EVENTS.hunt.r, state: 'waiting', t: EVENTS.hunt.life, wave: 0 }; // (stage 5)
     } else {
       const S = EVENTS.shrine;
       this.happening = { kind, x: c.x, z: c.z, r: S.r, state: 'waiting', t: S.wait, wave: 0, grace: S.grace, hold: S.hold };
@@ -8853,6 +9275,13 @@ export class World {
       if (share < EVENTS.quick.least) continue;
       this.use(h);
       this.bountyEvent('event');
+      if (ev.kind === 'hunt') {
+        // (gear rework, stage 5) a Bounty Hunt pays EXP, by the hero's share (and on Nightmare, as its foes' EXP does)
+        const exp = Math.round(EVENTS.hunt.exp * expToNext(Math.min(this.player.level, CONFIG.MAX_LEVEL - 1)) * share * mult);
+        this.gainExp(exp);
+        this.emit('eventPaid', { kind: ev.kind, exp, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
+        continue;
+      }
       // (1.9.27) paid by the world tier (EVENT_PAY): more on each, and a chance of an Immortal from tier II
       const pay = EVENT_PAY[Math.max(1, Math.min(EVENT_PAY.length - 1, this.worldTier()))];
       const p = this.player, k = share * mult;
@@ -8904,13 +9333,38 @@ export class World {
         const r = this.streamRng('eventRoll', this.surpriseN++);
         if (r() < (this.map.wilds ? WILDS.eventChance : this.worldTier() >= 2 ? EVENTS.chanceEnd : EVENTS.chance)) { // (1.9.27) more often in the endgame
           const k = r();
-          this.startEvent(this.breachHere() && k < 0.34 ? 'breach' : k < 0.67 ? 'meteor' : 'shrine'); // (1.9.1) Breaches open by themselves too, where they can
+          this.startEvent(this.breachHere() && k < EVENTS.odds.breach ? 'breach' : k < EVENTS.odds.breach + EVENTS.odds.rune ? 'rune' : 'hunt'); // (gear rework, stage 5) runes and Bounty Hunts in place of meteors and shrines; Breaches still, where they can open
         }
       }
       return;
     }
     const near = (rad) => this.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
     if (ev.kind === 'breach') return this.stepBreach(ev, dt, near);
+    if (ev.kind === 'rune') {
+      // (gear rework, stage 5) a rune: touched, everyone near gets the EXP buff; left alone, it fades
+      ev.t -= dt;
+      const by = near(ev.r);
+      if (by.length) {
+        const R = EVENTS.rune;
+        for (const h of near(R.share)) this.as(h, (p) => { p.runeLeft = R.secs; this.emit('runeTaken', { secs: R.secs, more: Math.round(R.exp * 100), hero: h.pid, x: ev.x, z: ev.z }); });
+        this.happening = null;
+      } else if (ev.t <= 0) { this.emit('eventFail', { kind: 'rune', faded: true }); this.happening = null; }
+      return;
+    }
+    if (ev.kind === 'hunt') {
+      // (stage 5) a Bounty Hunt portal: stepped into, thirty seconds of waves round it; paid in EXP by each hero's share
+      if (ev.state === 'waiting') {
+        ev.t -= dt;
+        if (near(ev.r).length) { ev.state = 'fight'; this.quickStart(ev); ev.t = EVENTS.hunt.time; this.emit('huntStart', { x: ev.x, z: ev.z, secs: ev.t }); }
+        else if (ev.t <= 0) { this.emit('eventFail', { kind: 'hunt', faded: true }); this.happening = null; }
+        return;
+      }
+      return this.quickStep(ev, dt, (i, n) => {
+        const a = (i / n) * TAU + ev.wave * 0.9, d = 4 + (i % 3) * 2;
+        const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
+        return this.spawnHere(c.x, c.z);
+      });
+    }
     if (ev.kind === 'meteor') {
       const M = EVENTS.meteor;
       if (ev.state === 'falling') {
@@ -9015,7 +9469,7 @@ export class World {
     ev.ids = [];
     const sealed = ev.kind === 'breach' && (cleared || (ev.total > 0 && ev.dealt / ev.total >= EVENTS.quick.sealAt));
     if (ev.kind === 'breach') return this.sealBreach(ev, sealed, cleared);
-    if (cleared) this.addChestAt(ev.x, ev.z, 'radiant');
+    if (cleared && ev.kind !== 'hunt') this.addChestAt(ev.x, ev.z, 'radiant');
     this.eventCredit(ev, (ev.r || 8) + 30);
     this.emit(cleared ? 'eventDone' : 'eventOver', { kind: ev.kind, x: ev.x, z: ev.z, share: Math.round(ev.seal * 100) });
     this.happening = null;
@@ -12272,7 +12726,7 @@ export class World {
           // (0.75) fed to an Eternal
         } else if (p.bag.length < this.bagSize(p)) p.bag.push(item);
         else {
-          p.scrap += scrapValue(item);
+          p.scrap += scrapValue(item); this.scrapOre(item);
           scrapped++;
         }
       }
@@ -12311,7 +12765,7 @@ export class World {
         p.bag.push(l.item);
         got++;
       } else {
-        p.scrap += scrapValue(l.item);
+        p.scrap += scrapValue(l.item); this.scrapOre(l.item);
         scrapped++;
       }
     }
@@ -13093,13 +13547,90 @@ export class World {
     const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now()));
     const why = hallWhy(rec, id, diff, p.level);
     if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level });
-    p.hallRun = { id, diff, from: this.map.id };
+    p.hallRun = { id, diff, from: this.map.id, until: this.time + BOSS_TIME, limit: BOSS_TIME }; // (skills rework) thirty minutes for the fight
     p.hallFrom = this.map.id; // (kept after the run: the room's door goes back there, homeOf)
     this.goMap('bh_' + id, null);
   }
+  /**
+   * (gear rework, stage 6: sim/gearsources.js LAIR_HARD) A boss's own room. A boss that has fallen to a hero here before
+   * waits for the door stone's choice: Normal or Hard. Walking up to it, or striking it, is Normal.
+   */
+  lairTick() {
+    for (const e of this.enemies) {
+      if (e.dead || !e.def.boss || e.def.hall || e.lairSeen) continue;
+      e.lairSeen = true;
+      if (!this.heroes.some((h) => h.player && h.player.bossKills && h.player.bossKills[e.type] > 0)) continue; // a first fight: Normal, no question
+      e.lairHold = true;
+      // walking up to it is Normal: nearer than this (a room whose door opens close to its boss asks for a step or two)
+      e.lairNear = Math.min(LAIR_HARD.near, 0.6 * Math.min(...this.heroes.filter((h) => h.player).map((h) => dist(h.player.x, h.player.z, e.x, e.z))));
+      this.emit('lairChoice', { id: e.id, name: e.def.name, boss: e.type, hp: LAIR_HARD.hp, dmg: LAIR_HARD.dmg });
+    }
+    for (const e of this.enemies) {
+      if (e.dead || !e.lairHold) continue;
+      if (this.heroes.some((h) => h.player && !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < (e.lairNear ?? LAIR_HARD.near))) this.lairWake(e, 'normal');
+    }
+  }
+  /**
+   * (gear rework, stage 7: sim/liberate.js) The Eternal weapon's waking. Step 1 is met by wearing one at level 10; step 2
+   * by bosses of level 180+ beaten with it in hand; step 3 is paid at the forge (libFree).
+   */
+  libCheck() {
+    const p = this.player, w = p.equipped && p.equipped.weapon;
+    if (this.trial || !p.lib || p.lib.step >= 3 || !w || !w.eternal) return;
+    if (p.lib.step === 0 && (w.level || 1) >= LIB.level) { p.lib.step = 1; this.emit('libStep', { step: 1 }); }
+  }
+  libBoss(level) {
+    const p = this.player, w = p.equipped && p.equipped.weapon;
+    this.libCheck();
+    if (this.trial || !p.lib || p.lib.step !== 1 || !w || !w.eternal || !(level >= LIB.bossLevel)) return;
+    p.lib.n = Math.min(LIB.bosses, p.lib.n + 1);
+    if (p.lib.n >= LIB.bosses) { p.lib.step = 2; this.emit('libStep', { step: 2 }); } else this.emit('libStep', { step: 1, n: p.lib.n });
+  }
+  libFree() {
+    const p = this.player;
+    this.libCheck();
+    if (this.trial || !p.lib || p.lib.step !== 2) return;
+    if ((p.misc.eternalFragment || 0) < LIB.fragments) return this.emit('eternalShort', { need: LIB.fragments, frags: true });
+    p.misc.eternalFragment -= LIB.fragments;
+    p.lib.step = 3;
+    this.recalcStats();
+    this.emit('libStep', { step: 3, name: this.kit.lib ? this.kit.lib.name : '' });
+  }
+
+  /** The door stone's choice (anyone in the room may make it; the first one counts). */
+  lairPick(diff) {
+    const e = this.enemies.find((x) => !x.dead && x.lairHold);
+    if (!e) return;
+    if (diff === 'hard' && !(this.player.bossKills && this.player.bossKills[e.type] > 0)) return this.emit('hallRefused', { why: 'normalFirst', id: e.type });
+    this.lairWake(e, diff === 'hard' ? 'hard' : 'normal');
+  }
+  lairWake(e, diff) {
+    e.lairHold = false;
+    e.lairDiff = diff;
+    if (diff === 'hard') { e.maxHp = Math.round(e.maxHp * LAIR_HARD.hp); e.hp = e.maxHp; e.dmgMult = (e.dmgMult || 1) * LAIR_HARD.dmg; }
+    this.emit('lairStart', { id: e.id, name: e.def.name, diff, x: e.x, z: e.z });
+  }
+
   /** (level 200) Each step in a Boss Hall room: its boss at the difficulty of the hero who came in for it. */
   hallTick() {
     const id = MAPS[this.map.id].hall;
+    // (skills rework) out of time (bosshall.js BOSS_TIME): carried back to town, the boss whole again for the next try
+    for (const h of this.heroes) {
+      const r = h.player && h.player.hallRun;
+      if (!r || r.id !== id || !(r.until > 0) || this.time < r.until) continue;
+      this.as(h, () => {
+        const p = this.player;
+        p.hallRun = null;
+        this.emit('hallTimeUp', { id, name: BOSS_HALL[id].name, mins: Math.round(BOSS_TIME / 60) });
+        if (!this.heroes.some((x) => x.player && x.player.hallRun && x.player.hallRun.id === id)) {
+          for (const e of this.enemies) if (!e.dead && e.def.hall === id && e.hallDiff) {
+            // back as it stood before any difficulty: the next try sets its own
+            e.maxHp = e.hallBase || e.maxHp; e.hp = e.maxHp; e.dmgMult = (e.dmgMult || 1) / (DIFFS[e.hallDiff] ? DIFFS[e.hallDiff].dmg : 1); e.hallDiff = null;
+          }
+        }
+        if (!p.dead) this.goMap(p.hallFrom || 'haven', null);
+      });
+    }
     // a hero come in for it and no boss here (it fell to an earlier run): it comes back at once
     if (this.campDown && !this.enemies.some((e) => !e.dead && e.def.hall === id) && this.heroes.some((x) => x.player && x.player.hallRun && x.player.hallRun.id === id)) {
       for (const k in this.campDown) if (k.startsWith(this.map.id + ':')) this.campDown[k] = 0;
@@ -13111,6 +13642,7 @@ export class World {
       if (!h) continue;
       const D = DIFFS[h.player.hallRun.diff];
       e.hallDiff = h.player.hallRun.diff;
+      e.hallBase = e.maxHp; // (skills rework: what it goes back to when a try runs out of time)
       e.maxHp = Math.round(e.maxHp * D.hp); e.hp = e.maxHp;
       e.dmgMult = (e.dmgMult || 1) * D.dmg;
     }
@@ -13141,9 +13673,12 @@ export class World {
           if (r() < (P.immortal[diff] || 0)) { imm = rollItemRaw(r, Math.max(1, Math.min(p.level, B.level)), { weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls }); this.giveItem(imm); }
         } finally { IMMORTAL_GATE.open = false; }
         if (eternal) this.giveMisc('eternalFragment', eternal);
+        this.libBoss(B.level); // (stage 7)
+        const coins = Math.round((B.kind === 'daily' ? COINS.daily : COINS.weekly) * D.pay); // (gear rework, stage 4) Boss Coins, for the Deep's and Caelum's sets
+        this.giveMisc('coin', coins);
         this.gainExp(exp);
         p.hallRun = null;
-        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, immortal: imm ? imm.name : null, x: e.x, z: e.z });
+        this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, coins, immortal: imm ? imm.name : null, x: e.x, z: e.z });
       });
     }
   }
@@ -13248,8 +13783,11 @@ export class World {
     }
     const tierNow = this.worldTier();
     const odds = (o) => (o.immortal ? o.weights.map((w, i) => (i === IMMORTAL ? (tierNow >= o.immortalFromTier ? o.immortalHigh : o.immortal) : w)) : o.weights);
-    const items = T.items.map((o) => rollItem(rng, c.level, o.weights ? { weights: odds(o), cls: this.cls } : { minRarity: o.min, cls: this.cls }));
-    if (c.tier === 'radiant' && !this.trial && rng() < 0.2) items.push(rollSetPiece(rng, c.level, this.cls, this.player.spec)); // a set piece, now and then (0.29; 0.49: more often)
+    // (gear rework, stage 4) out in the world a chest holds no gear: Ore and Sand in its place (the Ring and the old modes as before)
+    const sourced = this.mode === 'explore' && !this.trial;
+    const items = sourced ? [] : T.items.map((o) => rollItem(rng, c.level, o.weights ? { weights: odds(o), cls: this.cls } : { minRarity: o.min, cls: this.cls }));
+    if (!sourced && c.tier === 'radiant' && !this.trial && rng() < 0.2) items.push(rollSetPiece(rng, c.level, this.cls, this.player.spec)); // a set piece, now and then (0.29; 0.49: more often)
+    if (sourced) { this.giveOre(oreId(oreTierOf(c.level)), T.items.length * 2); if (T.items.length > 1) this.giveMisc('sand', T.items.length - 1); }
     const frags = T.fragments && !this.trial ? FRAGMENTS.radiant[0] + Math.floor(rng() * (FRAGMENTS.radiant[1] - FRAGMENTS.radiant[0] + 1)) : 0;
     if (frags) this.giveMisc('fragment', frags); // (0.49)
     items.forEach((item, i) => {
@@ -13325,7 +13863,7 @@ export class World {
     let scrap = 0, dust = 0;
     for (const l of go) {
       l.taken = true;
-      scrap += scrapValue(l.item);
+      scrap += scrapValue(l.item); this.scrapOre(l.item);
       dust += dustValue(l.item);
     }
     dust = this.keptRate(dust);
@@ -13632,7 +14170,7 @@ export class World {
     // (0.81.4) kept only if it beats what you wear AND anything already waiting in the bag for that slot:
     // after a rebirth every slot is bare, and "an upgrade" used to keep every piece that dropped
     if (itemScore(item) > this.bestFor(item.slot)) return false;
-    const scrap = scrapValue(item);
+    const scrap = scrapValue(item); this.scrapOre(item);
     const dust = this.keptRate(dustValue(item));
     p.scrap += scrap;
     p.dust += dust;
@@ -13670,7 +14208,7 @@ export class World {
     }
     p.bag = p.bag.filter((it) => {
       if (!it || it.locked || it.set || it.rarity > p.autoScrapAt || kept.has(it.rarity) || trading.has(it.id) || keep.has(it)) return true;
-      scrap += scrapValue(it);
+      scrap += scrapValue(it); this.scrapOre(it);
       dust += dustValue(it);
       count++;
       return false;
@@ -13821,7 +14359,7 @@ export class World {
     if (item.locked) return this.emit('itemIsLocked', { name: item.name }); // (0.75.2)
     this.tradeItemGone(item.id);
     p.bag.splice(index, 1);
-    const scrap = scrapValue(item);
+    const scrap = scrapValue(item); this.scrapOre(item);
     p.scrap += scrap;
     const dust = this.keptRate(dustValue(item));
     p.dust += dust;
@@ -13840,7 +14378,7 @@ export class World {
     p.bag = p.bag.filter((it) => {
       if (it.locked || kept.has(it.rarity) || trading.has(it.id)) return true; // never scrap what is on offer in a trade, or (0.75.2) locked
       if (itemScore(it) > itemScore(p.equipped[it.slot])) return true;
-      scrap += scrapValue(it);
+      scrap += scrapValue(it); this.scrapOre(it);
       dust += dustValue(it);
       count++;
       return false;
@@ -13999,7 +14537,7 @@ export class World {
   ranksLeft() {
     const p = this.player;
     let left = 0;
-    for (const k in p.ranks) left += Math.max(0, CONFIG.MAX_RANK - p.ranks[k]); // (1.8) Beyond ranks are not bought with skill points
+    for (const k of CLASS_SKILL_SLOTS) if (p.ranks[k] != null) left += Math.max(0, CONFIG.MAX_RANK - p.ranks[k]); // (1.8) Beyond ranks are not bought with skill points; (skills rework) nor the subclass's
     return left - p.skillPoints;
   }
 
@@ -14043,6 +14581,17 @@ export class World {
   /** Spend a skill point to rank up an ability. */
   rankUp(slot, n = 1) {
     const p = this.player;
+    // (skills rework) on the tree: the latest open job's skill on that key takes the points
+    const tree = this.tree();
+    if (tree) {
+      const want = Math.max(1, Math.min(1000, Math.floor(Number(n) || 1)));
+      const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
+      const list = tree.filter((t) => t.kind === 'active' && t.slot === slot).sort((a, b) => order[b.tab] - order[a.tab]);
+      let k = 0;
+      for (let i = 0; i < want; i++) { const t = list.find((x) => !this.treeBlock(x)); if (!t || !this.treeLearn(t.id, true)) break; k++; }
+      if (k > 0) { this.recalcStats(); this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, tree: true }); }
+      return;
+    }
     if (!p.possess && this.kit[slot] && 'qwer'.includes(slot) && p.ranks[slot] >= CONFIG.MAX_RANK) {
       // (1.8) Beyond ranks: past 20, with Beyond points, up to 20 + BEYOND.ranks
       const cap = CONFIG.MAX_RANK + CONFIG.BEYOND.ranks;
@@ -14053,7 +14602,17 @@ export class World {
       this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, beyond: true });
       return;
     }
-    if (this.kit[slot] && this.kit[slot].rankOf) return; // (1.32) a class skill has no ranks of its own: it grows with the skill it follows
+    // (skills rework) a signature or X or C: levelled with subclass points
+    if (SUB_SKILL_SLOTS.includes(slot)) {
+      if (p.possess || !this.kit[slot] || this.kit[slot].passive || !this.abilityUnlocked(slot) || (p.ranks[slot] || 1) >= CONFIG.MAX_RANK) return;
+      const k = Math.min(Math.max(1, Math.min(1000, Math.floor(Number(n) || 1))), this.talentPoints(), CONFIG.MAX_RANK - (p.ranks[slot] || 1));
+      if (k <= 0) return;
+      p.ranks[slot] = (p.ranks[slot] || 1) + k;
+      p.subSpent = (p.subSpent || 0) + k;
+      this.recalcStats();
+      this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, sub: true });
+      return;
+    }
     if (p.possess || !this.kit[slot] || p.skillPoints <= 0 || p.ranks[slot] >= CONFIG.MAX_RANK || !this.abilityUnlocked(slot)) return; // (0.92: not while in the Seraph)
     // (0.91.1) as many as asked (a held key or button asks for more each moment), as far as the points and
     // the cap allow
@@ -14220,6 +14779,7 @@ export class World {
       for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
       scale.hp *= k;
       { const P = CONFIG.MOB_PRESPEC; if (level >= P.from && level <= P.to) { scale.hp *= P.hp; scale.dmg *= P.dmg; } } // (1.91) before the Second Job
+      { const E = CONFIG.MOB_EARLY; if (level < E.none) scale.hp *= 1 + (E.hp - 1) * Math.min(1, (E.none - level) / (E.none - E.full)); } // (14 Dec) the first enemies, harder
       if (!(this.map && MAPS[this.map.id] && MAPS[this.map.id].deep)) {
         // (1.27) steeper with the levels (not in the Deep, built on its own Ember)
         const gr = mobGrowth(level);
@@ -14969,6 +15529,7 @@ export class World {
 
   hitEnemy(e, base, opts = {}) {
     if (e.dead) return;
+    if (e.lairHold) this.lairWake(e, 'normal'); // (gear rework, stage 6) struck before the door stone was asked: Normal
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
@@ -15055,6 +15616,7 @@ export class World {
         far = bonus >= 0.25;
       }
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
+      if (p.burstT > this.time && !opts.basic) dmg *= 1 + (p.burstMore || 0); // (skills rework) the 2-minute burst (sim/rotation.js BURST)
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
       // (level 200) MapleStory's: Damage% and Boss Damage% add up, then the enemy's Defence, less your Ignore Defence
       { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) { dmg *= 1 + add; gearM *= 1 + add; } }
@@ -15085,6 +15647,8 @@ export class World {
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
       if (im.bookPct > 0) dmg *= 1 + im.bookPct; // (1.35) the subclass's own passives
+      if (im.cycleScale > 0 && im.cycleScale !== 1) dmg *= im.cycleScale; // (skills rework) a kit on the 2-minute cycle, held to what it dealt (sim/rotation.js)
+      if (im.treeComp > 0 && im.treeComp !== 1) dmg *= im.treeComp; // (skills rework) the skill page by job, held to the balance as it was
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;
       if (PT && (PT.all || PT.boss || PT.nm)) {
@@ -15684,6 +16248,7 @@ export class World {
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.gazeT > 0) { e.gazeT -= dt; if (e.gazeT <= 0) e.gazeN = 0; } // (1.16.4) Dragon's Gaze
+      if (e.lairHold) { this.tickStatuses(e, dt); continue; } // (gear rework, stage 6) a boss waiting for the door stone's choice
       if (e.def.dummy) {
         this.stepDummy(e, dt); // (1.15) the training dummy
         this.tickStatuses(e, dt); // (1.16.22) burns burn on it and Hoarfrost wears off, as on anything (it never falls)
@@ -17212,6 +17777,7 @@ inTown() {
   step(dt) {
     this.runCommands();
     if (this.map && MAPS[this.map.id] && MAPS[this.map.id].hall) this.hallTick(); // (level 200) the Boss Hall: its boss at the difficulty chosen
+    else if (this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.mode === 'explore' && !this.trial) this.lairTick(); // (gear rework, stage 6) Normal or Hard
     // (0.61.2) an enemy's wind-up warning goes with it, however it went (killed mid-charge, despawned)
     if (this.telegraphs.length && this.telegraphs.some((t) => t.foe)) {
       this.telegraphs = this.telegraphs.filter((t) => {

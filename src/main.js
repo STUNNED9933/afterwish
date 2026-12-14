@@ -4,6 +4,9 @@ import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
+import { cleanStash } from './sim/gearsources.js';
+import { GEAR_SETS } from './sim/gear.js'; // (gear rework, stage 4)
+import { LIB } from './sim/liberate.js'; // (gear rework, stage 7)
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
@@ -31,6 +34,7 @@ import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
 import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
+import { renderSkillPage } from './ui/skillpage.js'; // (skills rework) the MapleStory-style skill page
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
@@ -405,6 +409,7 @@ function start(hot = {}) {
     w.player.lives = browserLives(); // (0.63) Mastery: this browser's other classes
     w.player.keep = cleanKeep(account.keep); // (0.80) the account's Wishkeep
     w.player.shop = cleanShop(account.shop); // (1.46) the account's Wish Tokens and prizes
+    w.player.stash = cleanStash(account.stash); // (gear rework, stage 4) the account's storage
     w.player.fellows = browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
     return w;
@@ -470,6 +475,7 @@ function start(hot = {}) {
     account.tickets = world.player.tickets;
     if (world.player.keep) account.keep = world.player.keep; // (0.80)
     if (world.player.shop) account.shop = cleanShop(world.player.shop); // (1.46)
+    if (world.player.stash) account.stash = cleanStash(world.player.stash); // (gear rework, stage 4)
     storeAccount(account);
     save = world.toSave();
     storeSave(save, world.cls);
@@ -3589,7 +3595,7 @@ function start(hot = {}) {
     if (on && id) {
       const q = QUESTS[String(id).replace('+', '')];
       if (id === 'fight') what = 'Fight what is near';
-      else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
+      else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine', rune: 'Event: a rune', hunt: 'Event: a Bounty Hunt portal' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
       else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
       else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn here' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm here' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
@@ -5102,7 +5108,20 @@ function start(hot = {}) {
   }
   /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
   const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
+  // (gear rework, stage 6) the door stone's two buttons; Esc puts the card away (the boss still waits: walk up to it for Normal)
+  for (const b of document.querySelectorAll('#lair-pick button')) b.addEventListener('click', () => { applyNow({ type: 'lairPick', diff: b.dataset.diff }); $('lair-pick').classList.add('hidden'); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lair-pick').classList.contains('hidden')) $('lair-pick').classList.add('hidden'); });
+  /** (skills rework) the skill page's commands: run one (null: only a tab changed) and draw the window again */
+  function skillSend(cmd) {
+    if (cmd) applyNow(cmd);
+    if (mode === 'talents') renderTalents();
+  }
+  /** (skills rework) the window's two views: the skill page, or the hero's stats and the rest (MapleStory keeps them apart) */
+  let talentsView = 'skills';
+  for (const b of document.querySelectorAll('#talents-views .sk-view')) b.addEventListener('click', () => { talentsView = b.dataset.view; sfx.ui(); renderTalents(); });
   function renderTalents() {
+    $('talents').dataset.view = talentsView;
+    for (const b of document.querySelectorAll('#talents-views .sk-view')) { const on = b.dataset.view === talentsView; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
     renderAp();
     renderWish();
     renderRebirth();
@@ -5154,58 +5173,14 @@ function start(hot = {}) {
         wrap.appendChild(card);
       }
       body.appendChild(wrap);
+      renderSkillPage(world, body, { send: skillSend, tooltip }); // (skills rework) the Class tab is there from the start
       return;
     }
+    // (skills rework) the skill page: a tab for each advancement, every skill and passive levelled there (ui/skillpage.js)
     const sp = SPECS[p.spec];
-    const spent = world.talentsSpent();
-    const pts = world.talentPoints();
-    $('talents-title').textContent = sp.name;
-    const nextAt = p.level < CONFIG.TALENT_LEVEL ? CONFIG.TALENT_LEVEL : p.level + CONFIG.TALENT_EVERY - ((p.level - CONFIG.TALENT_LEVEL) % CONFIG.TALENT_EVERY);
-    $('talents-sub').textContent = `${sp.blurb}  ${pts} point${pts === 1 ? '' : 's'} to spend, ${spent} spent.` + (nextAt <= CONFIG.MAX_LEVEL ? ` Next point at level ${nextAt}.` : '');
-    if (sp.perk) {
-      const tr = document.createElement('div');
-      tr.className = 'spec-trait';
-      tr.innerHTML = keyed(`<b>Trait · ${sp.perk.name}</b> ${sp.perk.desc}`);
-      body.appendChild(tr);
-    }
-    for (const [row, title] of [['minor', 'Foundations'], ['major', `Techniques · opens after ${ROW_NEED.major} points`], ['capstone', `Mastery · opens after ${ROW_NEED.capstone} points`]]) {
-      const sec = document.createElement('div');
-      sec.className = 'tal-row' + (spent < ROW_NEED[row] ? ' locked' : '');
-      sec.innerHTML = `<h3>${title}</h3>`;
-      const grid = document.createElement('div');
-      grid.className = 'tal-grid';
-      for (const t of sp.talents.filter((x) => x.row === row)) {
-        const r = p.talents[t.id] || 0;
-        const el = document.createElement('div');
-        el.className = 'tal' + (r >= t.max ? ' full' : '');
-        el.innerHTML = keyed(`<b>${t.name}<small>${r}/${t.max}</small></b>` + (r > 0 ? `<span>${t.desc(r)}</span>` : '') + (r < t.max ? `<span class="next">${r > 0 ? 'Next: ' : ''}${t.desc(r + 1)}</span>` : ''));
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'ghost';
-        const block = world.talentBlock(t.id);
-        btn.textContent = block === 'max' ? 'Max' : '+1';
-        btn.disabled = !!block;
-        btn.addEventListener('click', () => applyNow({ type: 'talent', id: t.id }));
-        el.appendChild(btn);
-        grid.appendChild(el);
-      }
-      sec.appendChild(grid);
-      body.appendChild(sec);
-    }
-    if (pts > 0) {
-      // 0.37.2: spend them all in one click (your last build in this subclass, if you had one)
-      const auto = document.createElement('button');
-      auto.type = 'button';
-      auto.className = 'tal-auto';
-      const kept = (p.talentBuilds && p.talentBuilds[p.spec]) || [];
-      auto.textContent = kept.length ? `Auto-spend ${pts} point${pts === 1 ? '' : 's'} like last time` : `Auto-spend ${pts} point${pts === 1 ? '' : 's'}`;
-      auto.title = kept.length
-        ? `Puts your points back where you had them as ${sp.name} (in the order you spent them); any left over go to the deepest open row.`
-        : 'Fills the deepest open row first, evening out the ranks. You can respec later for gold.';
-      // (1.16.11) one click: its name says what it does (it asked twice before, 0.37.3)
-      auto.addEventListener('click', () => applyNow({ type: 'autoTalents' }));
-      body.prepend(auto);
-    }
+    $('talents-title').textContent = `Skills · ${sp.name}`;
+    $('talents-sub').textContent = sp.blurb;
+    renderSkillPage(world, body, { send: skillSend, tooltip });
     respec.classList.remove('hidden');
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
     if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked
@@ -5393,7 +5368,7 @@ function start(hot = {}) {
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -5627,6 +5602,7 @@ function start(hot = {}) {
         account.tickets = msg.tickets;
         if (msg.keep) account.keep = msg.keep; // (0.80)
         if (msg.shop) account.shop = cleanShop(msg.shop); // (1.46)
+        if (msg.stash) account.stash = cleanStash(msg.stash); // (gear rework, stage 4)
         storeAccount(account);
       }
       if (net.onSave) {
@@ -6957,9 +6933,9 @@ function start(hot = {}) {
       <div class="hp-head">Forgot a word?</div>
       <div class="hp-notes"><p><b>Tempo</b> (the diamonds over your skill bar): different skills one after another, each within ${FLOW.tempoFor} seconds of the last, make your skills ${Math.round(FLOW.tempoPer * 100)}% stronger a beat, up to ${FLOW.tempoMax} beats. Every other word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
       <div class="hp-head">How drops work</div>
-      <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more gear drops. <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
+      <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more Ore drops (gear comes from bosses, quests, crafting and shops). <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
       <div class="hp-notes x-detail">
-        <p><b>Boss streak.</b> Once The Unmade has fallen, every boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
+        <p><b>Boss streak.</b> Once The Unmade has fallen, every boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> Ore drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
@@ -7979,7 +7955,7 @@ function start(hot = {}) {
     const order = ['q', 'z', 'e', 'x', 'w', 'c', 'r', 'b1', 'b2', 'b3', 'en1', 'en2', 'd', 'f', 'p1', 'p2', 'p3']; // (1.75) and X and C
     const slots = [...order.filter((k) => w.kit[k] && w.kit[k].name), ...Object.keys(w.kit).filter((k) => !order.includes(k) && w.kit[k] && w.kit[k].name)];
     const skill = (k) => {
-      const d = w.kit[k], pk = perksOf(k), key = slotKey(k), r = p.ranks[d.rankOf || k];
+      const d = w.kit[k], pk = perksOf(k), key = slotKey(k), r = p.ranks[k]; /* (skills rework) its own level */
       return `<div class="pr-skill${pk.length ? ' job' : ''}" style="--job:${col}"><b>${esc(d.name)}</b><span>${key ? `${esc(key)} · ` : ''}${d.passive ? 'passive' : d.rankOf ? `grows with ${esc((w.kit[d.rankOf] || {}).name || d.rankOf)}` : `rank ${r || 1}`}${w.abilityUnlocked(k) ? '' : ' · locked'}</span>${pk.map((x) => `<span class="pr-perk">★ ${jobOn ? `${esc(J.name)}: ` : 'At Job Advancement: '}${esc(x.name)}. ${esc(x.text)}</span>`).join('')}</div>`;
     };
     const limitOn = !!w.practice.limit;
@@ -8263,14 +8239,14 @@ function start(hot = {}) {
   // (1.33) the skills' keys: click a skill, press the key it should be on (two skills on one key trade places)
   {
     const root = $('skill-keys'), msg = $('skill-keys-msg');
-    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3' };
+    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3', en1: 'Enlightened 1', en2: 'Enlightened 2', fifth: '5th Job', lib: 'Eternal weapon' };
     let arming = null;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
     const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it. Over the shoulder the keys are their own.';
     const draw = () => {
       const keys = skillKeys(settings.skillKeys);
       const kit = (world && world.kit) || {};
-      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
+      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name && ((sl !== 'fifth' && sl !== 'lib') || world.abilityUnlocked(sl)) ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
       for (const lab of document.querySelectorAll('#indicators label')) { const sel = lab.querySelector('select'), k = lab.querySelector('kbd'); if (sel && k) k.textContent = keyName(keys[sel.dataset.slot]); }
     };
     const stopArming = () => { arming = null; removeEventListener('keydown', onKey, true); draw(); };
@@ -9087,7 +9063,7 @@ function start(hot = {}) {
       case 'partyJoin':
         sfx.ui();
         hud.feedText(`${ev.name} joined the party`);
-        if (world.treasureSense && world.treasureSense() > 1) hud.feedText(`Treasure Sense: with a Rogue in the party, gear drops ${Math.round((world.treasureSense() - 1) * 100)}% more often for everyone.`); // (0.94)
+        if (world.treasureSense && world.treasureSense() > 1) hud.feedText(`Treasure Sense: with a Rogue in the party, Ore drops ${Math.round((world.treasureSense() - 1) * 100)}% more often for everyone.`); // (0.94)
         updateRoomBadge();
         break;
       case 'strangerHere': {
@@ -9796,7 +9772,13 @@ function start(hot = {}) {
         break;
       case 'eventStart':
         sfx.wave(false);
-        if (ev.kind === 'breach') {
+        if (ev.kind === 'rune') { // (gear rework, stage 5)
+          hud.banner('A rune has appeared', `On ${ev.map}: touch it for twice the EXP for five minutes (everyone near shares it).`);
+          hintOnce('rune', 'A rune: follow the green pillar of light (and the dot on the minimap) and touch it. For five minutes you and everyone near you gain twice the EXP.', 9);
+        } else if (ev.kind === 'hunt') {
+          hud.banner('A Bounty Hunt portal', `On ${ev.map}: step into it for thirty seconds of foes, paid in EXP.`);
+          hintOnce('hunt', 'A Bounty Hunt portal: follow the blue pillar of light and step into it. For thirty seconds foes come in waves round it; the more of them you take, the more EXP it pays.', 9);
+        } else if (ev.kind === 'breach') {
           hud.banner('An Unbound Breach', `It's torn open on ${ev.map}. Follow the orange pillar and stand at it to start.`);
           hintOnce('breach', 'An Unbound Breach: follow the orange pillar (and the red dot on the minimap). Stand in its ring, then kill what comes through until it is sealed. Stay close: leave it alone too long and it collapses.', 10);
         } else if (ev.kind === 'meteor') {
@@ -9971,6 +9953,13 @@ function start(hot = {}) {
       case 'breachSet':
         if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: one opens soon after you arrive on any map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
         break;
+      case 'runeTaken': // (gear rework, stage 5)
+        if (!ev.ally) { sfx.upgrade(); hud.banner('Rune of Plenty', `+${ev.more}% EXP for ${Math.round(ev.secs / 60)} minutes`); }
+        break;
+      case 'huntStart':
+        sfx.wave(true);
+        hud.banner('Bounty Hunt', `${Math.round(ev.secs)} seconds: take as many as you can`);
+        break;
       case 'shrineStart':
         hud.banner('The shrine wakes', `${Math.round(ev.secs)} seconds of waves. Hold V to cut them down!`);
         hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
@@ -10008,6 +9997,7 @@ function start(hot = {}) {
         if (ev.best) hud.banner('A new best', `${ev.n} Essence from one Nightmare boss${ev.was ? ` (was ${ev.was})` : ''}. See where it stands on the Nightmare Board in any town.`); // (1.9.35)
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
+        if (ev.kind === 'hunt') { if (!ev.ally) hud.feedText(`The Bounty Hunt pays you for ${ev.share}% of it${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${Number(ev.exp).toLocaleString()} EXP.`); break; } // (gear rework, stage 5)
         hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
         if (ev.item) {
           sfx.levelUp();
@@ -10015,6 +10005,7 @@ function start(hot = {}) {
         }
         break;
       case 'eventFail':
+        if (ev.kind === 'rune' || ev.kind === 'hunt') { hud.feedText(ev.kind === 'rune' ? 'The rune faded before anyone touched it.' : 'The Bounty Hunt portal closed: nobody stepped in.'); break; } // (gear rework, stage 5)
         if (ev.kind === 'breach') {
           hud.feedText(ev.faded ? 'The Breach closed again before anyone came.' : ev.left ? 'The Breach collapsed: nobody stayed to hold it.' : 'Out of time: the Breach closed on its own, and the Unbound pulled back.');
           break;
@@ -10558,6 +10549,41 @@ function start(hot = {}) {
         sfx.ui();
         if (mode === 'talk') renderTalk();
         break;
+      case 'libStep': // (gear rework, stage 7) the Eternal weapon's waking
+        if (!ev.ally) {
+          if (ev.step === 3) { sfx.levelUp(); hud.banner('Your Eternal weapon wakes', `${ev.name}: a skill of its own, on 4`); }
+          else if (ev.step === 2) hud.banner('The Eternal stirs', `Five bosses beaten with it. Give the forge ${LIB.fragments} Eternal Fragments to wake it (the Eternal tab).`);
+          else if (ev.n) hud.feedText(`The Eternal weapon remembers: ${ev.n} of ${LIB.bosses} bosses.`);
+          else hud.banner('The Eternal stirs', `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in your hand.`);
+          refreshMenus();
+        }
+        break;
+      case 'lairChoice': // (gear rework, stage 6) a boss's door stone: Normal or Hard
+        $('lair-pick-name').textContent = ev.name;
+        $('lair-pick').classList.remove('hidden');
+        break;
+      case 'lairStart':
+        $('lair-pick').classList.add('hidden');
+        if (ev.diff === 'hard') { sfx.wave(true); hud.banner(`${ev.name} · Hard`, 'Three times its health, and it hits harder'); }
+        break;
+      case 'gearCrafted': // (gear rework, stage 4) the Anvil's crafting, the Boss Coin shop
+        if (!ev.ally) { sfx.upgrade(); hud.feedText(`${ev.shop ? 'Bought' : 'Crafted'}: ${ev.name}.`); refreshMenus(); }
+        break;
+      case 'craftOpened':
+        if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} pieces can be crafted at the Anvil now, from their Ore.`);
+        break;
+      case 'craftRefused':
+        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that tier's boss first: then its pieces can be crafted.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
+        break;
+      case 'stashed':
+        if (!ev.ally) { sfx.ui(); hud.feedText(`Put in storage: ${ev.name} (${ev.n} kept). Any of your heroes can take it out, in a town.`); refreshMenus(); }
+        break;
+      case 'unstashed':
+        if (!ev.ally) { sfx.ui(); hud.feedText(`Taken from storage: ${ev.name}.`); refreshMenus(); }
+        break;
+      case 'stashFull':
+        if (!ev.ally) hud.hint('The storage is full.');
+        break;
       case 'crafted':
         sfx.levelUp();
         hud.banner('Immortal crafted', `${itemName(ev.item)} · its power fits your subclass`);
@@ -10631,10 +10657,10 @@ function start(hot = {}) {
         break;
       case 'miscGot':
         sfx.pickup(ev.id === 'lantern' ? 1 : 4);
-        hud.feedText(`Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`);
+        hud.feedText(ev.craft ? `${MISC[ev.id] ? MISC[ev.id].name : ev.id}: ${ev.total}, enough for a piece at the Anvil.` : `Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`); // (gear rework, stage 4) Ore says so only when there is enough to craft
         break;
       case 'streak':
-        hud.feedText(`Streak ${ev.n}: +${ev.pct}% loot on this tier until you are knocked out.`);
+        hud.feedText(`Streak ${ev.n}: +${ev.pct}% Ore on this tier until you are knocked out.`);
         break;
       case 'streakLost':
         hud.feedText(`Streak of ${ev.n} lost.`);
@@ -10894,6 +10920,9 @@ function start(hot = {}) {
       case 'hallRefused': // (level 200) the Boss Hall
         if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss is for level ${ev.level - 10} and up.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
         break;
+      case 'hallTimeUp': // (skills rework) thirty minutes ran out
+        if (!ev.ally) hud.banner(`Time's up: ${ev.name}`, `The ${ev.mins} minutes ran out. You are back in town, and the boss is whole again: try again when you are ready.`);
+        break;
       case 'hallCleared':
         if (!ev.ally) {
           sfx.upgrade();
@@ -11062,6 +11091,7 @@ function start(hot = {}) {
         if (ev.id !== 'town') hud.feedText(`Discovered ${ev.name}. The Waygate in Haven can take you back here.`);
         break;
       case 'mapChange':
+        $('lair-pick').classList.add('hidden'); // (gear rework, stage 6) a door stone belongs to its room
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
           const over = MAPS[world.map.id].level - world.player.level;
@@ -11153,7 +11183,7 @@ function start(hot = {}) {
           }
         }
         if (ev.from === 'town') hintOnce('maps', 'Each map is ten levels tougher than the last, and enemies get stronger the deeper in you go. Stand in a portal to travel on.', 9);
-        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it. Gilded chests hold better gear. Radiant ones are rare: Immortal Fragments, Mythic or Ancient gear, and once in a long while an Immortal.', 9);
+        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it: gold, potions, and the area\'s Ore for crafting gear at the Forge (gilded and radiant ones hold more). Gear itself comes from bosses, quests, crafting and shops.', 9);
         persist();
         break;
       case 'playerDown':

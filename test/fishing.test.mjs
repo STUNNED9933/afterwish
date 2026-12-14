@@ -1,4 +1,5 @@
 // (1.66) Fishing (sim/fishing.js): pools, the cast, the bite, the hook, what it pays, the journal.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';

@@ -2,6 +2,7 @@
 // (a channel of up to FIELD.cap); a party stays together; bosses' rooms, Nightmare and the Deep stay a party's own.
 // What a party shares goes only to its own heroes there; a stranger who struck a foe is paid for it too.
 //   node test/fields.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { ServerWorld, FIELD, fieldMap, LFG } from '../src/net/shards.js';
 import { NET_VERSION } from '../src/net/sync.js';

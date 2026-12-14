@@ -12,7 +12,7 @@ function measure(cls, level) {
   const map = MAPOF.filter(([l]) => l <= level).pop()[1];
   const w = new World({ seed: 7, mode: 'explore', cls, save: geared(cls, level, level < 20 ? 1 : level < 50 ? 2 : 3) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (level >= CONFIG.SPEC_LEVEL) { const sp = Object.keys(SPECS).find((s) => SPECS[s].cls === cls); w.command({ type: 'chooseSpec', id: sp }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
   w.loadMap(map, MAPS[map].portals[0].to);

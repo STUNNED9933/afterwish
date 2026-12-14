@@ -31,7 +31,7 @@ export function defaultMods() {
     feedMore: 1, formTime: 0, formDmg: 0, requiemChain: false, verdictCrowd: false, markLeap: 0, shadowFade: false, /* (1.74.39) */ turretDmg: 1, turretHp: 1, turretMax: 0, turretTwin: 0, wDuration: 0, leyPer: 0, leyMax: 0, iaiCross: 0, iaiExtra: 0, iaiStep: 0, luck: 0, leyLines: 0, masteryDmg: 0, masteryPct: 0, bookPct: 0, qTwice: 0, /* (1.14.2) more damage while in your form */ rStrikes: 0, verdictPop: 0, verdictTime: 0, chainBurn: 0, // (1.14) the new kits' talents
     tearBane: 0, // (1.9.5) Tearwoven's four: more to elites, bosses and the Unbound from a Breach
     // Used by talents (sim/talents.js)
-    armorPct: 0, asMult: 1, critMult: 0, dmgTaken: 0, lowHpDmg: 0, parryHeal: 0,
+    armorPct: 0, asMult: 1, treeComp: 1, cycleScale: 1, /* (skills rework) sim/skilltree.js TREE_COMP, sim/rotation.js */ critMult: 0, dmgTaken: 0, lowHpDmg: 0, parryHeal: 0,
     // Subclass traits and talents: Berserker (Bloodied below half health), Bulwark (The Warden's Call, Shield Wall, Bastion)
     bloodRage: false, bloodAs: 0, bloodCost: 0, wTaunt: 0, wPullHeavy: false, guardRange: 0, allyParryHeal: 0,
     // Shadowdancer (Afterimage and its talents)

@@ -1,5 +1,6 @@
 // (1.91) Job advancements: skills arrive in batches, at levels 10, 30, 60 and 100 (sim/classskills.js JOB1, JOB_LEVELS).
 //   node test/jobs.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SLOT_LEVELS, JOB1, JOB_LEVELS, JOB_NAMES } from '../src/sim/classskills.js';

@@ -4276,3 +4276,142 @@ body.is-down #world-ui { filter: grayscale(1); }
 /* (level 200) the Far Lands' page: its bands named over their columns */
 .atlas-stage .at-band { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 12px; letter-spacing: 0.04em; color: rgba(232, 220, 190, 0.7); pointer-events: none; white-space: nowrap; }
 .at-region.at-page .at-med { border-style: dashed; }
+
+/* (skills rework) The skill page (ui/skillpage.js): a tab for each advancement, a row for each skill, a + to level it */
+.sk-tabs { display: flex; gap: 4px; margin: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.sk-tab { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 7px 14px 6px; background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; color: var(--muted); font: 600 15px var(--body); cursor: pointer; }
+.sk-tab small { font: 400 12px var(--body); color: var(--muted); opacity: 0.8; }
+.sk-tab:hover { color: var(--bone); }
+.sk-tab.on { color: var(--gold); background: var(--slate-2); border-color: var(--line); margin-bottom: -1px; }
+.sk-tab:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+.sk-badge { position: absolute; top: 4px; right: 4px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--gold); color: var(--ink); font: 700 12px/18px var(--body); font-style: normal; text-align: center; }
+.sk-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 6px 10px; align-items: start; }
+.sk-head { grid-column: 1 / -1; margin: 10px 0 2px; font: 600 13px var(--body); letter-spacing: 0.08em; color: var(--gold); }
+.sk-note { grid-column: 1 / -1; margin: 0 0 4px; color: var(--muted); font-size: 14px; }
+.sk-note b { color: var(--gold); }
+.sk-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); border-radius: 4px; }
+.sk-row.full { border-color: rgba(233, 211, 161, 0.5); }
+.sk-row.locked { opacity: 0.5; }
+.sk-row.passive .sk-icon { border-radius: 50%; }
+.sk-icon { width: 44px; height: 44px; display: grid; place-items: center; background: var(--slate); border: 1px solid var(--line); border-radius: 6px; }
+.sk-icon svg, .sk-icon img { width: 34px; height: 34px; }
+.sk-text { min-width: 0; }
+.sk-name { font: 600 16px var(--body); color: var(--bone); }
+.sk-name kbd { margin-left: 4px; }
+.sk-kind { margin-left: 4px; font: 400 12px var(--body); color: var(--muted); }
+.sk-lv { display: inline-block; margin-top: 1px; font: 700 14px var(--body); color: var(--gold); }
+.sk-lv small { font-weight: 400; color: var(--muted); }
+.sk-line { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.sk-next { color: #9fd8a8; }
+.sk-plus { width: 34px; height: 34px; padding: 0; border-radius: 4px; border: 1px solid rgba(233, 211, 161, 0.6); background: linear-gradient(180deg, #f6dc94, #d9b45e); color: var(--ink); font: 700 20px/1 var(--body); cursor: pointer; }
+.sk-plus:hover:not(:disabled) { background: linear-gradient(180deg, #fff0bf, #f2c75c); }
+.sk-plus:disabled { background: var(--slate-2); border-color: var(--line); color: var(--muted); font-size: 12px; cursor: default; }
+.sk-plus:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+@media (max-width: 760px) { .sk-list { grid-template-columns: 1fr; } .sk-tab { padding: 6px 9px; } }
+.sk-views { display: flex; gap: 6px; margin: 4px 0 10px; }
+.sk-view { padding: 6px 16px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 15px var(--body); cursor: pointer; }
+.sk-view.on { color: var(--ink); background: linear-gradient(180deg, #f6dc94, #d9b45e); border-color: rgba(233, 211, 161, 0.6); }
+.sk-view:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+#talents[data-view='skills'] #ap-panel, #talents[data-view='skills'] #wish-panel, #talents[data-view='skills'] #rebirth-panel,
+#talents[data-view='skills'] #mastery-panel, #talents[data-view='skills'] #tech-panel { display: none !important; }
+#talents[data-view='char'] #talents-body, #talents[data-view='char'] .menu-foot { display: none !important; }
+.sk-badge { position: static; display: inline-block; vertical-align: 1px; margin-left: 2px; }
+/* the painted icons in this window keep to an icon's size (Hyper Stats drew them full size) */
+#talents img.skill-art { width: 28px; height: 28px; object-fit: contain; }
+#talents .sk-icon img.skill-art { width: 34px; height: 34px; }
+.sk-row.wide { grid-column: 1 / -1; }
+/* (skills rework) the page by job: the pool of points, the one-time notice, a job not reached yet */
+.sk-pool { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 4px 0 2px; }
+.sk-pool span { font: 600 16px var(--body); color: var(--bone); }
+.sk-pool span b { color: var(--gold); }
+.sk-pool small { color: var(--muted); font-size: 13px; }
+.sk-pool button { margin-left: auto; }
+.sk-refund { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; padding: 8px 12px; border: 1px solid rgba(233, 211, 161, 0.6); border-radius: 4px; background: rgba(233, 211, 161, 0.08); }
+.sk-refund p { margin: 0; font-size: 14px; color: var(--bone); }
+.sk-refund b { color: var(--gold); }
+.sk-tab.shut { opacity: 0.6; }
+/* (skills rework) the 5th Job's skill, beside the T: as big, ringed in its subclass's colour, glowing when it is ready */
+#abilities > .slot[data-slot="fifth"], #abilities > .slot[data-slot="lib"] { width: 72px; height: 72px; border-color: var(--fifth, #ffd24a); }
+#abilities > .slot[data-slot="fifth"].ready, #abilities > .slot[data-slot="lib"].ready { box-shadow: 0 0 0 2px var(--fifth, #ffd24a), 0 0 18px var(--fifth, #ffd24a); }
+@media (max-width: 900px), (max-height: 600px) { #abilities > .slot[data-slot="fifth"] { width: 56px; height: 56px; } }
+@media (prefers-reduced-motion: no-preference) {
+  #abilities > .slot[data-slot="fifth"].ready { animation: fifthReady 2.4s ease-in-out infinite; }
+}
+@keyframes fifthReady { 50% { box-shadow: 0 0 0 2px var(--fifth, #ffd24a), 0 0 28px var(--fifth, #ffd24a); } }
+/* (skills rework) a Boss Hall fight's thirty minutes, under the boss's bar: plain, then amber in the last five, red in the last one */
+#boss-clock { display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 4px; font: 600 13px var(--body); color: var(--muted); }
+#boss-clock.hidden { display: none; }
+#boss-clock b { font: 700 20px var(--body); font-variant-numeric: tabular-nums; color: #f4ecd8; letter-spacing: 0.02em; }
+#boss-clock.low b { color: #ffc35a; }
+#boss-clock.last b { color: #ff5a4a; }
+@media (prefers-reduced-motion: no-preference) { #boss-clock.last b { animation: clockLast 1s ease-in-out infinite; } }
+@keyframes clockLast { 50% { opacity: 0.55; } }
+
+/* (gear rework, stage 6) a boss's door stone: Normal or Hard */
+#lair-pick { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 60; width: min(560px, 92vw); padding: 14px 18px; border-radius: 10px; background: rgba(14, 16, 24, 0.95); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+#lair-pick.hidden { display: none; }
+#lair-pick h2 { margin: 0 0 2px; font: italic 600 24px/1.15 var(--display); color: var(--bone); }
+#lair-pick .lp-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+#lair-pick .lp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#lair-pick button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--bone); cursor: pointer; }
+#lair-pick button b { font: 700 17px var(--body); }
+#lair-pick button span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+#lair-pick button[data-diff="hard"] { border-color: rgba(255, 90, 74, 0.6); }
+#lair-pick button[data-diff="hard"] b { color: #ff8a74; }
+#lair-pick button:hover { background: rgba(255, 255, 255, 0.08); }
+#lair-pick button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+
+/* (gear rework, stage 8) the Forge tab: crafting, the Boss Coin shop, storage */
+.fg-page { display: grid; gap: 14px; }
+.fg-sec h3 { margin: 0 0 2px; font: 600 16px var(--body); color: var(--gold); }
+.fg-sec h4 { margin: 10px 0 4px; font: 600 13px var(--body); color: var(--bone); }
+.fg-note { margin: 0 0 8px; color: var(--muted); font-size: 13px; max-width: 70ch; }
+.fg-note b { color: var(--gold); }
+.fg-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.03); margin-bottom: 4px; }
+.fg-row.shut { opacity: 0.55; }
+.fg-what b { color: var(--bone); }
+.fg-lv { color: var(--muted); font-size: 12px; }
+.fg-cost { font-size: 12px; color: var(--muted); }
+.fg-cost b.ok { color: #9fd8a8; }
+.fg-slots { display: flex; flex-wrap: wrap; gap: 4px; }
+.fg-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.et-wake { margin: 0 0 10px; padding: 8px 10px; border: 1px solid rgba(255, 61, 79, 0.45); border-radius: 4px; }
+.et-wake ol { margin: 4px 0 6px 18px; padding: 0; }
+.et-wake li.done { color: #9fd8a8; text-decoration: line-through; }
+.et-wake li.now { color: var(--bone); font-weight: 600; }
+/* (skills rework, 14 Dec, evening) the skill page as MapleStory's skill window (Ko Ko: "follow maplestory's UI ... for the
+   skill page"): a framed window, job tabs along the top, two columns of icon / name / Lv. / +, SP and Auto Assign below */
+.sk-page .ms-win { width: min(620px, 100%); margin: 6px auto 0; padding: 0 0 8px; border-radius: 6px; background: linear-gradient(180deg, #313b4f 0, #222a39 46px, #1b212d 100%); border: 1px solid #6c7a94; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.sk-page .ms-tabs { display: flex; gap: 2px; padding: 8px 8px 0; margin: 0; border-bottom: 1px solid #6c7a94; }
+.sk-page .ms-tabs .sk-tab { flex: 1; align-items: center; padding: 5px 4px 4px; border: 1px solid #56627a; border-bottom: none; border-radius: 4px 4px 0 0; background: linear-gradient(#2a3242, #1f2633); color: #a9b4c8; font: 600 13px var(--body); margin: 0; }
+.sk-page .ms-tabs .sk-tab.on { background: linear-gradient(#5d6c8a, #3b465c); color: #fff; border-color: #9aa8c4; margin-bottom: -1px; }
+.sk-page .ms-tabs .sk-tab.shut { color: #6f7a8e; }
+.sk-page .ms-tabs .sk-tab.shut span::after { content: ' 🔒'; font-size: 10px; }
+.sk-page .ms-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 7px 12px 5px; }
+.sk-page .ms-head b { font: 700 15px var(--body); color: #ffd877; }
+.sk-page .ms-head span { font-size: 12px; color: #a9b4c8; }
+.sk-page .ms-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px 8px; min-height: 200px; max-height: 52vh; overflow-y: auto; align-content: start; }
+.sk-page .ms-list .sk-note { grid-column: 1 / -1; margin: 6px 4px; color: #a9b4c8; font-size: 13px; }
+.sk-page .ms-cell { display: grid; grid-template-columns: 36px 1fr 22px; gap: 6px; align-items: center; padding: 4px 6px; background: rgba(10, 13, 20, 0.55); border: 1px solid #3a4459; border-radius: 3px; }
+.sk-page .ms-cell:hover { border-color: #8d9cba; background: rgba(40, 50, 70, 0.7); }
+.sk-page .ms-cell .sk-icon { width: 36px; height: 36px; border-radius: 3px; background: #0c0f16; border: 1px solid #56627a; }
+.sk-page .ms-cell .sk-icon svg, .sk-page .ms-cell .sk-icon img { width: 30px; height: 30px; }
+.sk-page .ms-cell.passive .sk-icon { border-radius: 3px; border-color: #7a6a3e; }
+.sk-page .ms-cell.unlearnt .sk-icon { filter: grayscale(1) brightness(0.6); }
+.sk-page .ms-cell.locked { opacity: 0.5; }
+.sk-page .ms-cell .sk-text { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.sk-page .ms-cell .sk-name { flex-basis: 100%; font: 600 13px/1.2 var(--body); color: #f2f4f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-page .ms-cell .sk-lv { margin: 0; font: 700 12px var(--body); color: #ffb54a; }
+.sk-page .ms-cell .sk-lv small { color: #8f99ad; font-weight: 400; }
+.sk-page .ms-cell kbd { font-size: 10px; padding: 0 4px; line-height: 15px; }
+.sk-page .ms-cell .sk-plus { width: 22px; height: 22px; border-radius: 3px; font: 700 15px/1 var(--body); border: 1px solid #c58a2a; background: linear-gradient(#ffd36e, #e8962a); color: #3a2304; }
+.sk-page .ms-cell .sk-plus:disabled { background: #2a3140; border-color: #46506a; color: #6f7a8e; font-size: 0; }
+.sk-page .ms-cell .sk-plus:disabled::before { content: '+'; font-size: 15px; }
+.sk-page .ms-cell.full .sk-plus { visibility: hidden; }
+.sk-page .ms-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 12px 0; margin: 4px 8px 0; border-top: 1px solid #3a4459; }
+.sk-page .ms-sp { display: inline-flex; align-items: center; gap: 6px; font: 700 13px var(--body); color: #a9b4c8; }
+.sk-page .ms-sp b { min-width: 46px; padding: 2px 8px; text-align: right; border-radius: 3px; background: #0c0f16; border: 1px solid #56627a; color: #ffd877; }
+.sk-page .ms-auto { padding: 4px 12px; border-radius: 3px; border: 1px solid #9aa8c4; background: linear-gradient(#6d7d9c, #48546d); color: #fff; font: 600 13px var(--body); cursor: pointer; }
+.sk-page .ms-auto:disabled { opacity: 0.45; cursor: default; }
+.sk-page .ms-win .sk-refund { margin: 8px 8px 0; }
+@media (max-width: 640px) { .sk-page .ms-list { grid-template-columns: 1fr; } }

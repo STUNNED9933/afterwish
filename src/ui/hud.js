@@ -583,13 +583,13 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   }
   // (1.35) a passive of the subclass's book: what it gives, and from when
   if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `<b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})`}</div>${skillText(a, detail)}${detail ? '' : '<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description</div>'}`;
-  const rank = p.ranks[a.rankOf || slot] || 1; // (1.32) a class skill: the rank of the skill it follows
+  const rank = p.ranks[slot] || 1; // (skills rework) every skill its own level
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
   const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
   html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
@@ -645,8 +645,9 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // (1.13.8) a skill that deals no damage grows its effect instead (Evasive Roll's attack speed, Nightstep's next hit)
   const buffOnly = !!(a.rush || a.empower || a.quick) && !(a.dmg && a.dmg(world.player.stats, world.player.level) > 0);
   const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
-  if (a.rankOf) html += `<div class="tt-desc">Takes no skill points: it grows as you rank up ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()}.</div>`; // (1.32)
-  else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
+  if (rank < CONFIG.MAX_RANK && !a.realCd) html += `<div class="tt-desc">Next level: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`; // (skills rework) every skill levelled on its own
+  else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next level: ${gain}.</div>`; // (a rebuilt kit's pace never changes)
+  else if (false) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   { // (1.76) its Awakening: named, with its feat, until earned; then what it does
     const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][slot];
@@ -791,6 +792,9 @@ export class Hud {
       this.slots[s].up = up;
       this.slots[s].rank = -1;
     }
+    // (skills rework) the 5th Job's skill (level 200): beside the T, big, and not shown at all until it is yours (no spoilers)
+    add('fifth', 'fifth-skill hidden', '', 'open', () => (this.world && this.world.kit.fifth && this.world.abilityUnlocked('fifth') ? abilityTooltip(this.world, 'fifth') : ''), root);
+    add('lib', 'fifth-skill lib-skill hidden', '', 'open', () => (this.world && this.world.kit.lib ? abilityTooltip(this.world, 'lib') : ''), root); // (gear rework, stage 7) a woken Eternal weapon's
     for (const s of CLASS_SLOTS) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
     // (1.36.1) The bar reads as the keyboard does: Q W E R, A S D F, Z X C V, each row set a little to the right of the
     // one above it, as the keys are. Ko Ko, 9 December 2026: "qwer asdf zxcv gh t should be grouped together and make it
@@ -1152,8 +1156,17 @@ export class Hud {
       if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
-      if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
+    }
+    for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
+      const slot = this.slots[sk], def = world.kit[sk], open = !!def && world.abilityUnlocked(sk) && !p.possess;
+      slot.el.classList.toggle('hidden', !open);
+      if (open) {
+        if (slot.icon !== def.icon) { slot.icon = def.icon; setIcon(slot.el, def.icon || 'hero'); slot.el.style.setProperty('--fifth', '#' + (def.color || 0xffd24a).toString(16).padStart(6, '0')); }
+        this.setCooldown(slot, p.cd[sk] || 0, world.abilityCooldown(sk));
+        slot.el.classList.toggle('ready', !(p.cd[sk] > 0));
+      }
     }
     let canRank = false;
     // (1.74.26) Ko Ko: "skills affected by job advancements should also be differentiated (With relevant info in the
@@ -1166,7 +1179,7 @@ export class Hud {
       slot.el.classList.toggle('locked', locked);
       { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
-      if (locked) slot.lock.textContent = JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       { // (1.76) its Awakening: a thin bar filling with the feat, then the skill is marked awakened for good
         const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][s], need = FEAT[s] ? FEAT[s].n : 0, n = W ? awakenCount(p, p.spec, s) : 0;
@@ -1206,7 +1219,7 @@ export class Hud {
       canRank = canRank || show;
     }
     const pts = p.skillPoints > 0 && Object.keys(p.ranks).some((k) => p.ranks[k] < CONFIG.MAX_RANK) ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'}` : `${p.beyondPts} Beyond point${p.beyondPts === 1 ? '' : 's'}`; // (1.8)
-    const note = canRank ? `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}` : '';
+    const note = canRank ? (world.tree && world.tree() ? `${pts} · the skill page (L)` /* (skills rework) */ : `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}`) : '';
     if (note !== this.lastNote) {
       this.lastNote = note;
       $('sp-note').textContent = note;
@@ -1348,6 +1361,10 @@ export class Hud {
         warnEv = hv.t < 5;
         et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
+    } else if (hv && hv.kind === 'rune') et = `A rune: touch it for twice the EXP (${Math.ceil(hv.t)} s)`; // (gear rework, stage 5)
+    else if (hv && hv.kind === 'hunt') {
+      if (hv.state === 'waiting') et = `A Bounty Hunt portal: step into it to start (${Math.ceil(hv.t)} s)`;
+      else { warnEv = hv.t < 5; et = `Bounty Hunt: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`; }
     } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: be there when it lands' : `Meteor: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
     else if (hv && hv.kind === 'shrine') {
       if (hv.state === 'waiting') et = `A shrine has woken: stand in its ring to start (${Math.ceil(hv.t)} s)`;
@@ -1356,6 +1373,7 @@ export class Hud {
         et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
     }
+    if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Rune of Plenty: twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     if (et !== this.lastEvText) {
       this.lastEvText = et;
@@ -1416,6 +1434,16 @@ export class Hud {
         if (msg !== this.lastEmberMsg) { this.lastEmberMsg = msg; $('boss-phase').textContent = msg; }
       } else if (this.lastEmberMsg) { this.lastEmberMsg = ''; $('boss-phase').textContent = ''; }
       $('boss-fill').style.transform = `scaleX(${frac})`;
+      { // (skills rework) a Boss Hall fight's thirty minutes, running down (sim/bosshall.js BOSS_TIME)
+        const run = world.player.hallRun, M = world.map && MAPS[world.map.id], on = !!(run && run.until > 0 && M && M.hall === run.id);
+        const left = on ? Math.max(0, Math.ceil(run.until - world.time)) : 0, txt = on ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+        if (txt !== this.lastClock) {
+          this.lastClock = txt;
+          const c = $('boss-clock');
+          c.classList.toggle('hidden', !on);
+          if (on) { $('boss-clock-t').textContent = txt; c.classList.toggle('low', left <= 300); c.classList.toggle('last', left <= 60); c.setAttribute('aria-label', `${Math.floor(left / 60)} minutes ${left % 60} seconds left`); }
+        }
+      }
       const pk = boss.posture + ':' + boss.state;
       if (pk !== this.lastPosture) {
         this.lastPosture = pk;
@@ -1819,7 +1847,7 @@ export class Hud {
       // (1.74.29) Ko Ko: "world events that spawn can be hard to find in big maps. Should show on the mini map": it was a
       // 5 px dot under the enemies' dots. Now a beacon over everything: a ring that pulses out, a four-pointed star in the
       // event's colour, and a thin line from you to it
-      const H = world.happening, col = H.kind === 'shrine' ? '255,210,122' : H.kind === 'breach' ? '255,70,52' : '255,138,58';
+      const H = world.happening, col = H.kind === 'shrine' ? '255,210,122' : H.kind === 'breach' ? '255,70,52' : H.kind === 'rune' ? '125,255,176' : H.kind === 'hunt' ? '106,180,255' : '255,138,58'; // (stage 5) a rune green, a Bounty Hunt blue
       const hx = X(H.x), hz = Y(H.z), wave = (performance.now() / 1400) % 1;
       g.save();
       g.strokeStyle = `rgba(${col},0.35)`; g.lineWidth = 1; g.setLineDash([3, 3]);

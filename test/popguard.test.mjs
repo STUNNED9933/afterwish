@@ -1,4 +1,5 @@
 // (1.73) Big pop-ups cannot be dismissed in their first second (src/ui/popguard.js).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { readFileSync } from 'node:fs';
 import { popFresh, popTooSoon, POP_GRACE_MS } from '../src/ui/popguard.js';
 let pass = 0, fail = 0;

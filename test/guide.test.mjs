@@ -1,4 +1,5 @@
 // (1.37) The guiding line is never without a way (src/ui/guide.js, guideFallback); the recorded music's tables agree.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { guideFallback, guideTo } from '../src/ui/guide.js';

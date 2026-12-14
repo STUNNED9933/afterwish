@@ -162,6 +162,7 @@ window.awPickArt();
     <div class="bar boss"><div id="boss-fill" class="fill"></div><i class="phase-mark" style="left:33.3%"></i><i class="phase-mark" style="left:66.6%"></i></div>
     <div id="boss-phase"></div>
     <div id="boss-might" class="hidden" title=""></div>
+    <div id="boss-clock" class="hidden" role="timer" title="A Boss Hall fight has thirty minutes"><span class="bc-label">Time left</span><b id="boss-clock-t">30:00</b></div>
   </div>
   <!-- (1.9.34) who has done how much to the boss -->
   <div id="boss-say" class="hidden" role="status" aria-live="polite"></div>
@@ -256,6 +257,7 @@ window.awPickArt();
       <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false" data-icon="❋" data-desc="Threads in your skills, Patterns, and the Step">❋ Loom</button>
       <button type="button" id="tab-pot" class="ghost inv-tab pt-tab hidden" role="tab" aria-selected="false" data-icon="◆" data-desc="Potentials: random lines on your Eternal and Immortal gear, rolled with Wishglass">◆ Potential</button>
       <button type="button" id="tab-kin" class="ghost inv-tab kn-tab hidden" role="tab" aria-selected="false" data-icon="✦" data-desc="Your Wishkin: its stance, levels, choices and gear">✦ Wishkin</button>
+      <button type="button" id="tab-forge" class="ghost inv-tab fg-tab" role="tab" aria-selected="false" data-icon="⚒" data-desc="Craft pieces from Ore, the Boss Coin shop, and the storage your heroes share">⚒ Forge</button>
       <button type="button" id="tab-cos" class="ghost inv-tab cs-tab" role="tab" aria-selected="false" data-icon="✿" data-desc="How you look: outfits, trails and more">✿ Cosmetics</button>
     </div>
     <button type="button" class="inv-scroll right" aria-label="Scroll the tabs right" tabindex="-1">›</button>
@@ -264,6 +266,7 @@ window.awPickArt();
   </div>
   <div class="drawer-body hidden" id="inv-heroes-body"><div id="armory" class="arm-page"></div></div>
   <div class="drawer-body hidden" id="inv-loom-body"><div id="loom" class="lm-page"></div></div>
+  <div class="drawer-body hidden" id="inv-forge-body"><div id="forge" class="fg-page"></div></div>
   <div class="drawer-body hidden" id="inv-cos-body"><div id="cosmetics" class="cs-page"></div></div>
   <div class="drawer-body hidden" id="inv-kin-body"><div id="wishkin" class="kn-page"></div></div>
   <div class="drawer-body hidden" id="inv-pot-body"><div id="potentials" class="pt-page"></div></div>
@@ -323,6 +326,15 @@ window.awPickArt();
   </div>
 </section>
 <div id="tooltip" class="hidden"></div>
+<!-- (gear rework, stage 6) a boss's door stone: Normal or Hard -->
+<div id="lair-pick" class="hidden" role="dialog" aria-labelledby="lair-pick-name">
+  <h2 id="lair-pick-name">The boss</h2>
+  <p class="lp-note">It waits. Choose how you meet it, or walk up to it for Normal.</p>
+  <div class="lp-row">
+    <button type="button" data-diff="normal"><b>Normal</b><span>As you met it before. One or two pieces of its tier, once a day.</span></button>
+    <button type="button" data-diff="hard"><b>Hard</b><span id="lair-pick-hard">Three times its health, 1.6 times its damage. Two or three pieces with better flames and a Starfire, once a week.</span></button>
+  </div>
+</div>
 <div id="asker-offer" class="hidden" role="dialog" aria-label="The Asker offers a wish">
   <p class="ask-eyebrow">The Asker</p>
   <p class="ask-q">"What do you want?"</p>
@@ -1119,6 +1131,7 @@ window.awPickArt();
   <div class="menu-card wide-card">
     <div class="card-head"><h2 id="talents-title">Talents</h2><button type="button" id="btn-talents-close" class="ghost">Close <kbd>L</kbd></button></div>
     <p id="talents-sub" class="setting-desc"></p>
+    <div id="talents-views" class="sk-views" role="tablist" aria-label="Skills or character"><button type="button" role="tab" data-view="skills" class="sk-view on" aria-selected="true">Skills</button><button type="button" role="tab" data-view="char" class="sk-view" aria-selected="false">Stats and more</button></div>
     <div id="ap-panel" class="hidden"></div>
     <div id="wish-panel" class="hidden"></div>
     <div id="rebirth-panel" class="hidden"></div>

@@ -30,6 +30,10 @@ export const CONFIG = {
   // passives and its first talents. The road's ordinary enemies of those levels are eased to match, so an average
   // player dies there no more than before (test/contract/journey.mjs, four classes).
   MOB_PRESPEC: { from: 20, to: 29, hp: 0.8, dmg: 0.75 },
+  // (14 Dec 2026) Ko Ko: "tutorial mobs feel too weak, should make it harder (3x the hp) at first so players will appreciate
+  // the feeling of getting stronger": the first enemies (Bram's Yard, the Greenwood) have `hp` times the health up to
+  // level `full`, easing back to their own by level `none`
+  MOB_EARLY: { hp: 3, full: 5, none: 15 },
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still
   // faster to kill together: two heroes deal twice as much against 1.7 times the health)

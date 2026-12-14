@@ -1,5 +1,6 @@
 // (1.78) The parry made worth it (riposte, Momentum, a guard broken sooner) and Techniques (sim/technique.js).
 //   node test/technique.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');

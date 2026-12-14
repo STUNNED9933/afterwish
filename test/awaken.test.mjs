@@ -1,6 +1,7 @@
 // (1.76) Skill Awakenings (sim/awaken.js): the feats count, a skill awakens for good (through rebirth), and every one of
 // the 48 does what its text says once awakened, and nothing before.
 //   node test/awaken.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
@@ -17,7 +18,7 @@ function setup(spec, on = true, at = [[3.5, 0], [5, 1.6], [5, -1.6], [7, 0]]) {
   if (on) save.awaken = { [spec]: { q: FEAT.q.n, w: FEAT.w.n, e: FEAT.e.n, r: FEAT.r.n } };
   const w = new World({ seed: 9, mode: 'explore', cls, save });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK);
   w.enemies.length = 0;

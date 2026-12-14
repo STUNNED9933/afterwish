@@ -1,4 +1,5 @@
 // (1.46) The Wishing Shop: tokens from play, looks only, odds as printed, a certain Epic, tokens back for a prize owned.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas, lookPower, lookStat, powerText, LOOK_STATS } from '../src/sim/shop.js';

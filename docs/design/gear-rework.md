@@ -298,3 +298,63 @@ The work is on the branch `gear-rework` (off `level200`). It is merged back once
   the Vesper check uses her real Defence and a Berserker; mend counts MEND_MORE.
 - Still to do in stage 2: a rotation pass, class by class, now that skills come back sooner (Ko Ko: "feel free to rework
   skills that may not feel as good for full rotations").
+
+**Stage 4, where gear comes from (14 December, evening; branch skills-rework): done in the sim** (sim/gearsources.js,
+test/gearsources.test.mjs).
+- Fields: no gear. Each enemy drops its area's Ore (`ore10` to `ore180`), about twice as often as gear fell; elites 2
+  more, Storied 4, the Wishthief 6. Sand as before (items.js SAND). Wishstruck only from bosses.
+- Bosses out in the world: one or two pieces of their tier (boss gear) on the first fall each day to that hero, Ore
+  after; each opens its tier's crafting (`tiersOpen`; a hero from before gets the tiers of the bosses it had beaten).
+  The Deep's and Caelum's bosses also give a Boss Coin on that first fall.
+- Quests done once give a piece as before; repeatable ones give 5 Ore instead.
+- Crafting (`craftGear`): a piece of an opened tier, of the slot chosen, for 12 Ore and 150 gold a tier level (flames
+  as quest gear's).
+- The Boss Coin shop (`buyGear`): Emberdeep (160) for 30 coins, Heavenwrought (180) for 60. Coins from the Boss Hall
+  (daily 2, weekly 8, Hard 2.5 times) and the Deep's and Caelum's bosses. The 200 set stays the Eternal forge.
+- Chests: gold, potions, Ore and Sand; no gear, no Immortal Fragments.
+- Scrapping a piece gives its tier's Ore (boss gear twice).
+- The account's storage (`stashPut`, `stashTake`, in a town, 40 pieces), kept with the account like the Wish Token shop
+  (in the browser, and on the server's account store).
+- Auto-scrap is switched off once for every hero (Ko Ko: "nothing scraps itself away"); it can still be turned on.
+- Still to do with stage 8 (the UI): the Anvil's Craft tab, the Boss Coin shop in the Boss Hall window, the storage in
+  the bag, Ore in the materials list; Immortal Fragments crafted at an NPC rather than in the gear screen.
+
+**Stage 5, runes and Bounty Hunts (14 December, evening): done** (sim/surprises.js EVENTS.rune, .hunt; test/fieldevents.test.mjs).
+- The events that come by themselves are now a **rune** (45%) or a **Bounty Hunt portal**, and a Breach (20%) where one
+  can open. Meteors and shrines no longer come by themselves (their code stays, for anything that calls them).
+- A rune stays 150 s; touched, everyone within 25 m gets +100% EXP for five minutes (carried from map to map, shown in
+  the event line as it runs down).
+- A Bounty Hunt portal stays 120 s; stepped into, thirty seconds of waves round it, paid 3% of a level at a full share
+  (by each hero's share, as the old events were), no chest.
+- Drawn: the rune a turning green stone over its ring, the portal a standing ring of blue light, each with its pillar and
+  its minimap dot.
+
+**Stage 6, Normal and Hard for every boss with a room (14 December, evening): done** (sim/gearsources.js LAIR_HARD,
+world.js lairTick, test/lairs.test.mjs).
+- The boss's own room is the antechamber: there is nothing else in it, and once that boss has fallen to a hero there it
+  waits, doing nothing, while a card (the door stone) asks Normal or Hard. Walking up to it or striking it is Normal.
+  The first fight is Normal with no question, as before. The Boss Hall keeps its own window.
+- Hard: three times the health, 1.6 times the damage. Its pay once a week (Normal once a day): two or three boss pieces
+  with flames rolled as Starfire rolls them, and a Starfire. Only for a hero who has beaten that boss.
+- Not done: Hard's "one more move" (each boss needs its own; left for a pass with players' data). The Combat Power each
+  asks is not on the card yet (the room's gate already says it on the way in).
+
+**Stage 7, the Eternal weapon's ability (14 December, evening): done** (sim/liberate.js, test/liberate.test.mjs).
+- The waking: wear an Eternal weapon at level 10; beat five bosses of level 180+ with it in hand (the Boss Hall counts);
+  give the forge 40 Eternal Fragments (`libFree`). Then it is woken for good, on any Eternal weapon the hero wears.
+- The skill, one a class (Unending Edge, Last Light Volley, Endless Night, Undying Star): everything within 9 m, every
+  2 minutes (with the burst), on 4 ('-' over the shoulder), beside the 5th Job's on the bar. About 5 to 6% of a long
+  fight's damage (sized from the 5th Job's bench shares), what the Eternal passives gave.
+- The steps show in the Eternal tab (stage 8) and as banners as each is met.
+
+**Stage 8, the UI (14 December, evening)** (ui/forge.js, test/forge.py).
+- The gear window's **Forge** tab: Craft (each tier, its Ore, its gold, a button for each slot; a tier not yet opened
+  says why), the Boss Coin shop (the 160 and 180 sets), and the account's Storage (click a piece to move it; in a town).
+- The Eternal tab shows the weapon's waking, step by step, with its Wake button at the third.
+- A boss room's door stone card (Normal or Hard), the rune and the Bounty Hunt in the event line, Ore messages only when
+  there is enough for a piece, the chest hint and the streak texts brought to the new sources.
+- Ko Ko (18:39): the skill page follows MapleStory's skill window: a framed window, job tabs (1st to 5th), the job's
+  skills in two columns (icon, name, Lv. and +), everything else in the tooltip, SP and Auto Assign at the foot.
+  A locked skill on the bar says "Learn"; the bar's points note points to the skill page (L).
+- Not done: Immortal Fragments still crafted from the gear screen (Ko Ko asked for NPCs); the Boss Coin shop only in
+  the Forge tab (not also the Boss Hall window).

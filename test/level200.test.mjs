@@ -1,5 +1,6 @@
 // (level 200) MapleStory's stats and damage: AP, Auto-assign, the stat value, stat lines on gear, Defence and Ignore
 // Defence, crit. node test/level200.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World, DEFENCE } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { AP_PER_LEVEL, AP_START, apAt, autoStats, statValue, statFactor, mainStats, JOB_STATS, apResetCost } from '../src/sim/apstats.js';

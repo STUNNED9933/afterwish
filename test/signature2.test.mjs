@@ -1,4 +1,5 @@
 // (1.43) The twelve new signature skills (sim/signature2.js): each does the thing its text says.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';

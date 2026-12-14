@@ -5,6 +5,7 @@
 // be earned by filling resource bars (via killing mobs in level range and bosses, with more from daily bosses) up to a
 // cap every day".
 //   node test/bags.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { USE, BAG, BAG_PLUS_MAX, EVENT_GOODS, OLD_TOKEN, useSlots, useCount } from '../src/sim/consumables.js';

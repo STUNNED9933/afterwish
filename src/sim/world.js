@@ -888,6 +888,7 @@ export class World {
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
       tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
       bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got) } : null, // (stage 4) the bosses that have paid their gear today
+      runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
       stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       awaken: cleanAwaken(save?.awaken), // (1.76) Skill Awakenings: each skill's feat, counted (kept through rebirth)
@@ -1429,6 +1430,7 @@ export class World {
       signs: p.signs,
       bossKills: p.bossKills,
       tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
+      runeLeft: p.runeLeft > 0 ? Math.round(p.runeLeft) : 0, // (stage 5) a rune's EXP buff, carried from map to map
       enlight: enlightOf(p) || undefined, // (1.75)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
       codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
@@ -5333,6 +5335,7 @@ export class World {
     if (this.mode === 'explore' && this.ticks % 120 === 0) this.fieldStep(); // (1.95) a field boss, where one walks
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
+    if (p.runeLeft > 0) p.runeLeft = Math.max(0, p.runeLeft - dt); // (stage 5) the rune's buff runs down
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
@@ -7054,6 +7057,7 @@ export class World {
     // (level 200) Past 100 the levels simply go on, to 200: no Wishborne, no Beyond levels (see docs/design/level200-build.md).
     // Hyper Stat points come with each (sim/hyper.js), counted from the level.
     amount *= 1 + ((this.mods && this.mods.hyperExp) || 0); // Bonus EXP, a Hyper Stat
+    if (p.runeLeft > 0) amount *= 1 + EVENTS.rune.exp; // (gear rework, stage 5) a rune's EXP buff
     if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
     p.exp += Math.round(amount);
     const levelWas = p.level;
@@ -9235,6 +9239,10 @@ export class World {
       const M = EVENTS.meteor;
       this.happening = { kind, x: c.x, z: c.z, r: M.r, state: 'falling', t: M.warn, ids: [], left: 0 };
       this.falls.push({ x: c.x, z: c.z, r: M.hit, t: 0, dur: M.warn, dmg: 40 * enemyScale(Math.max(1, this.map.level || 1)).dmg * M.impact, level: this.map.level || 1, srcId: null, tele: null });
+    } else if (kind === 'rune') {
+      this.happening = { kind, x: c.x, z: c.z, r: EVENTS.rune.r, state: 'waiting', t: EVENTS.rune.life }; // (stage 5)
+    } else if (kind === 'hunt') {
+      this.happening = { kind, x: c.x, z: c.z, r: EVENTS.hunt.r, state: 'waiting', t: EVENTS.hunt.life, wave: 0 }; // (stage 5)
     } else {
       const S = EVENTS.shrine;
       this.happening = { kind, x: c.x, z: c.z, r: S.r, state: 'waiting', t: S.wait, wave: 0, grace: S.grace, hold: S.hold };
@@ -9254,6 +9262,13 @@ export class World {
       if (share < EVENTS.quick.least) continue;
       this.use(h);
       this.bountyEvent('event');
+      if (ev.kind === 'hunt') {
+        // (gear rework, stage 5) a Bounty Hunt pays EXP, by the hero's share (and on Nightmare, as its foes' EXP does)
+        const exp = Math.round(EVENTS.hunt.exp * expToNext(Math.min(this.player.level, CONFIG.MAX_LEVEL - 1)) * share * mult);
+        this.gainExp(exp);
+        this.emit('eventPaid', { kind: ev.kind, exp, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
+        continue;
+      }
       // (1.9.27) paid by the world tier (EVENT_PAY): more on each, and a chance of an Immortal from tier II
       const pay = EVENT_PAY[Math.max(1, Math.min(EVENT_PAY.length - 1, this.worldTier()))];
       const p = this.player, k = share * mult;
@@ -9305,13 +9320,38 @@ export class World {
         const r = this.streamRng('eventRoll', this.surpriseN++);
         if (r() < (this.map.wilds ? WILDS.eventChance : this.worldTier() >= 2 ? EVENTS.chanceEnd : EVENTS.chance)) { // (1.9.27) more often in the endgame
           const k = r();
-          this.startEvent(this.breachHere() && k < 0.34 ? 'breach' : k < 0.67 ? 'meteor' : 'shrine'); // (1.9.1) Breaches open by themselves too, where they can
+          this.startEvent(this.breachHere() && k < EVENTS.odds.breach ? 'breach' : k < EVENTS.odds.breach + EVENTS.odds.rune ? 'rune' : 'hunt'); // (gear rework, stage 5) runes and Bounty Hunts in place of meteors and shrines; Breaches still, where they can open
         }
       }
       return;
     }
     const near = (rad) => this.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
     if (ev.kind === 'breach') return this.stepBreach(ev, dt, near);
+    if (ev.kind === 'rune') {
+      // (gear rework, stage 5) a rune: touched, everyone near gets the EXP buff; left alone, it fades
+      ev.t -= dt;
+      const by = near(ev.r);
+      if (by.length) {
+        const R = EVENTS.rune;
+        for (const h of near(R.share)) this.as(h, (p) => { p.runeLeft = R.secs; this.emit('runeTaken', { secs: R.secs, more: Math.round(R.exp * 100), hero: h.pid, x: ev.x, z: ev.z }); });
+        this.happening = null;
+      } else if (ev.t <= 0) { this.emit('eventFail', { kind: 'rune', faded: true }); this.happening = null; }
+      return;
+    }
+    if (ev.kind === 'hunt') {
+      // (stage 5) a Bounty Hunt portal: stepped into, thirty seconds of waves round it; paid in EXP by each hero's share
+      if (ev.state === 'waiting') {
+        ev.t -= dt;
+        if (near(ev.r).length) { ev.state = 'fight'; this.quickStart(ev); ev.t = EVENTS.hunt.time; this.emit('huntStart', { x: ev.x, z: ev.z, secs: ev.t }); }
+        else if (ev.t <= 0) { this.emit('eventFail', { kind: 'hunt', faded: true }); this.happening = null; }
+        return;
+      }
+      return this.quickStep(ev, dt, (i, n) => {
+        const a = (i / n) * TAU + ev.wave * 0.9, d = 4 + (i % 3) * 2;
+        const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
+        return this.spawnHere(c.x, c.z);
+      });
+    }
     if (ev.kind === 'meteor') {
       const M = EVENTS.meteor;
       if (ev.state === 'falling') {
@@ -9416,7 +9456,7 @@ export class World {
     ev.ids = [];
     const sealed = ev.kind === 'breach' && (cleared || (ev.total > 0 && ev.dealt / ev.total >= EVENTS.quick.sealAt));
     if (ev.kind === 'breach') return this.sealBreach(ev, sealed, cleared);
-    if (cleared) this.addChestAt(ev.x, ev.z, 'radiant');
+    if (cleared && ev.kind !== 'hunt') this.addChestAt(ev.x, ev.z, 'radiant');
     this.eventCredit(ev, (ev.r || 8) + 30);
     this.emit(cleared ? 'eventDone' : 'eventOver', { kind: ev.kind, x: ev.x, z: ev.z, share: Math.round(ev.seal * 100) });
     this.happening = null;

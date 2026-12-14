@@ -318,3 +318,13 @@ test/gearsources.test.mjs).
 - Auto-scrap is switched off once for every hero (Ko Ko: "nothing scraps itself away"); it can still be turned on.
 - Still to do with stage 8 (the UI): the Anvil's Craft tab, the Boss Coin shop in the Boss Hall window, the storage in
   the bag, Ore in the materials list; Immortal Fragments crafted at an NPC rather than in the gear screen.
+
+**Stage 5, runes and Bounty Hunts (14 December, evening): done** (sim/surprises.js EVENTS.rune, .hunt; test/fieldevents.test.mjs).
+- The events that come by themselves are now a **rune** (45%) or a **Bounty Hunt portal**, and a Breach (20%) where one
+  can open. Meteors and shrines no longer come by themselves (their code stays, for anything that calls them).
+- A rune stays 150 s; touched, everyone within 25 m gets +100% EXP for five minutes (carried from map to map, shown in
+  the event line as it runs down).
+- A Bounty Hunt portal stays 120 s; stepped into, thirty seconds of waves round it, paid 3% of a level at a full share
+  (by each hero's share, as the old events were), no chest.
+- Drawn: the rune a turning green stone over its ring, the portal a standing ring of blue light, each with its pillar and
+  its minimap dot.

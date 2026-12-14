@@ -1360,6 +1360,10 @@ export class Hud {
         warnEv = hv.t < 5;
         et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
+    } else if (hv && hv.kind === 'rune') et = `A rune: touch it for twice the EXP (${Math.ceil(hv.t)} s)`; // (gear rework, stage 5)
+    else if (hv && hv.kind === 'hunt') {
+      if (hv.state === 'waiting') et = `A Bounty Hunt portal: step into it to start (${Math.ceil(hv.t)} s)`;
+      else { warnEv = hv.t < 5; et = `Bounty Hunt: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`; }
     } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: be there when it lands' : `Meteor: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
     else if (hv && hv.kind === 'shrine') {
       if (hv.state === 'waiting') et = `A shrine has woken: stand in its ring to start (${Math.ceil(hv.t)} s)`;
@@ -1368,6 +1372,7 @@ export class Hud {
         et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
     }
+    if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Rune of Plenty: twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     if (et !== this.lastEvText) {
       this.lastEvText = et;
@@ -1841,7 +1846,7 @@ export class Hud {
       // (1.74.29) Ko Ko: "world events that spawn can be hard to find in big maps. Should show on the mini map": it was a
       // 5 px dot under the enemies' dots. Now a beacon over everything: a ring that pulses out, a four-pointed star in the
       // event's colour, and a thin line from you to it
-      const H = world.happening, col = H.kind === 'shrine' ? '255,210,122' : H.kind === 'breach' ? '255,70,52' : '255,138,58';
+      const H = world.happening, col = H.kind === 'shrine' ? '255,210,122' : H.kind === 'breach' ? '255,70,52' : H.kind === 'rune' ? '125,255,176' : H.kind === 'hunt' ? '106,180,255' : '255,138,58'; // (stage 5) a rune green, a Bounty Hunt blue
       const hx = X(H.x), hz = Y(H.z), wave = (performance.now() / 1400) % 1;
       g.save();
       g.strokeStyle = `rgba(${col},0.35)`; g.lineWidth = 1; g.setLineDash([3, 3]);

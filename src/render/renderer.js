@@ -5657,7 +5657,7 @@ export class Renderer {
       this.eventView = null;
       this.eventKey = key;
       if (ev) {
-        const color = ev.kind === 'shrine' ? 0xffd27a : ev.kind === 'breach' ? 0xff5a2a : 0xff8a3a;
+        const color = ev.kind === 'shrine' ? 0xffd27a : ev.kind === 'breach' ? 0xff5a2a : ev.kind === 'rune' ? 0x7dffb0 : ev.kind === 'hunt' ? 0x6ab4ff : 0xff8a3a; // (gear rework, stage 5) a rune green, a Bounty Hunt blue
         const g = new THREE.Group();
         const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
         ring.scale.setScalar(ev.r);
@@ -5683,6 +5683,22 @@ export class Renderer {
           g.userData.seal = seal;
           g.userData.sealAt = 0;
           beam.scale.set(0.6, 1, 0.6);
+        }
+        if (ev.kind === 'rune') {
+          // (gear rework, stage 5) a rune: our weathered standing stone, small, lit green, turning slowly over its ring
+          const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: 0x2a5a44, emissive: 0x7dffb0, emissiveIntensity: 0.9 }));
+          stone.position.y = 1.4;
+          g.add(stone);
+          g.userData.spin = stone;
+        }
+        if (ev.kind === 'hunt') {
+          // a Bounty Hunt portal: a standing ring of blue light
+          const gate = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.14, 10, 40), new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+          gate.position.y = 1.6;
+          const veil = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({ color: 0x3a78d8, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          veil.position.y = 1.6;
+          g.add(gate, veil);
+          g.userData.face = [gate, veil];
         }
         if (ev.kind === 'shrine') {
           const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x9a8f7a, emissive: 0xffd27a, emissiveIntensity: 0.3 }));
@@ -5712,6 +5728,8 @@ export class Renderer {
         u.seal.geometry = new THREE.RingGeometry(ev.r - 0.35, ev.r, 64, 1, Math.PI / 2, -Math.max(0.001, sealK * Math.PI * 2)).rotateX(-Math.PI / 2);
       }
     }
+    if (this.eventView && ev && this.eventView.userData.spin) this.eventView.userData.spin.rotation.y += dt * 1.3; // (stage 5) the rune turns
+    if (this.eventView && ev && this.eventView.userData.face) { const yaw = Math.atan2(this.camera.position.x - ev.x, this.camera.position.z - ev.z); for (const m of this.eventView.userData.face) m.rotation.y = yaw; } // the portal faces you
     if (this.eventView && ev) {
       const live = ev.state === 'hold' || ev.state === 'fight';
       this.eventView.userData.ring.material.opacity = live ? 0.95 : 0.55;

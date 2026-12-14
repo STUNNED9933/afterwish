@@ -3594,7 +3594,7 @@ function start(hot = {}) {
     if (on && id) {
       const q = QUESTS[String(id).replace('+', '')];
       if (id === 'fight') what = 'Fight what is near';
-      else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
+      else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine', rune: 'Event: a rune', hunt: 'Event: a Bounty Hunt portal' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
       else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
       else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn here' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm here' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
@@ -9768,7 +9768,13 @@ function start(hot = {}) {
         break;
       case 'eventStart':
         sfx.wave(false);
-        if (ev.kind === 'breach') {
+        if (ev.kind === 'rune') { // (gear rework, stage 5)
+          hud.banner('A rune has appeared', `On ${ev.map}: touch it for twice the EXP for five minutes (everyone near shares it).`);
+          hintOnce('rune', 'A rune: follow the green pillar of light (and the dot on the minimap) and touch it. For five minutes you and everyone near you gain twice the EXP.', 9);
+        } else if (ev.kind === 'hunt') {
+          hud.banner('A Bounty Hunt portal', `On ${ev.map}: step into it for thirty seconds of foes, paid in EXP.`);
+          hintOnce('hunt', 'A Bounty Hunt portal: follow the blue pillar of light and step into it. For thirty seconds foes come in waves round it; the more of them you take, the more EXP it pays.', 9);
+        } else if (ev.kind === 'breach') {
           hud.banner('An Unbound Breach', `It's torn open on ${ev.map}. Follow the orange pillar and stand at it to start.`);
           hintOnce('breach', 'An Unbound Breach: follow the orange pillar (and the red dot on the minimap). Stand in its ring, then kill what comes through until it is sealed. Stay close: leave it alone too long and it collapses.', 10);
         } else if (ev.kind === 'meteor') {
@@ -9943,6 +9949,13 @@ function start(hot = {}) {
       case 'breachSet':
         if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: one opens soon after you arrive on any map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
         break;
+      case 'runeTaken': // (gear rework, stage 5)
+        if (!ev.ally) { sfx.upgrade(); hud.banner('Rune of Plenty', `+${ev.more}% EXP for ${Math.round(ev.secs / 60)} minutes`); }
+        break;
+      case 'huntStart':
+        sfx.wave(true);
+        hud.banner('Bounty Hunt', `${Math.round(ev.secs)} seconds: take as many as you can`);
+        break;
       case 'shrineStart':
         hud.banner('The shrine wakes', `${Math.round(ev.secs)} seconds of waves. Hold V to cut them down!`);
         hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
@@ -9980,6 +9993,7 @@ function start(hot = {}) {
         if (ev.best) hud.banner('A new best', `${ev.n} Essence from one Nightmare boss${ev.was ? ` (was ${ev.was})` : ''}. See where it stands on the Nightmare Board in any town.`); // (1.9.35)
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
+        if (ev.kind === 'hunt') { if (!ev.ally) hud.feedText(`The Bounty Hunt pays you for ${ev.share}% of it${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${Number(ev.exp).toLocaleString()} EXP.`); break; } // (gear rework, stage 5)
         hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
         if (ev.item) {
           sfx.levelUp();
@@ -9987,6 +10001,7 @@ function start(hot = {}) {
         }
         break;
       case 'eventFail':
+        if (ev.kind === 'rune' || ev.kind === 'hunt') { hud.feedText(ev.kind === 'rune' ? 'The rune faded before anyone touched it.' : 'The Bounty Hunt portal closed: nobody stepped in.'); break; } // (gear rework, stage 5)
         if (ev.kind === 'breach') {
           hud.feedText(ev.faded ? 'The Breach closed again before anyone came.' : ev.left ? 'The Breach collapsed: nobody stayed to hold it.' : 'Out of time: the Breach closed on its own, and the Unbound pulled back.');
           break;

@@ -59,7 +59,8 @@ function rollUnique(rng, ilvl, key, cls) {
 export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && def.cd >= 30)); // an R of half a minute or more
 // (and the E, the dodge every kit has, comes back sooner still: MapleStory's movement skills have next to no cooldown,
 // and a Doom circle or a boss's big swing is escaped with it)
-export const cdBase = (def) => (isUltimate(def) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
+// (skills rework) a rebuilt kit's cooldowns are written as they are (sim/rotation.js: realCd)
+export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
@@ -86,7 +87,8 @@ import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './f
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
-import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js'; // (1.55) chain reactions
+import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
+import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -1091,6 +1093,7 @@ export class World {
     // Talents first, so an augment that sets the same thing higher wins for the run.
     const spec = SPECS[this.player.spec];
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
+    if (spec && spec.cls === this.cls) rotationMods(this.player.spec, m); // (skills rework) a rebuilt kit's own numbers
     // (1.35) and the passives of its book, each from its level
     // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
     if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], lv = Math.min(PASSIVE_MAX, this.player.talents[k] || 0); if (d && lv > 0 && this.player.level >= d.unlock) d.apply(m, lv / PASSIVE_MAX); }
@@ -1099,6 +1102,7 @@ export class World {
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
     // (1.75) and its X and C (sim/enlight.js): C's tooltip says what it does after X
     if (spec && spec.cls === this.cls && ENL_SKILLS[this.player.spec]) for (const [k, d] of Object.entries(ENL_SKILLS[this.player.spec])) this.kit[k] = d.withX ? Object.assign({}, d, { desc: `${d.desc} ${d.withX}` }) : d;
+    if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
     if (J0) for (const pk of JOBS[J0].perks) {
@@ -2252,7 +2256,16 @@ export class World {
   rawCooldown(slot) {
     const p = this.player;
     const def = this.kit[slot];
+    if (def.realCd) return def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (skills rework) as written: levels raise damage, not the pace
     return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
+  }
+
+  /**
+   * (skills rework) What may still change a rebuilt kit's cooldown: talents and the like on its short skills; nothing on
+   * one of half a minute or more, which keeps its place on the 2-minute rotation (and a skill's level never changes it).
+   */
+  realCdMods(slot, def) {
+    return def.cd >= 30 ? 1 : this.mods[slot + 'Cd'] ?? 1;
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest any cooldown can be. */
@@ -2269,7 +2282,7 @@ export class World {
     const def = this.kit[slot];
     if (!def) return this.overflowFloor();
     if (def.cdFloor != null) return def.cdFloor;
-    const own = def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const own = def.realCd ? def.cd * this.realCdMods(slot, def) * (this.twist === 'haste' ? 1 / 1.3 : 1) : def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
     const form = this.player.form && FORMS[this.player.form.id];
     return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
@@ -3632,7 +3645,15 @@ export class World {
     p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
     // (gear rework) a chance the cooldown does not start at all (never an ultimate, whose rotation stays fixed)
     // (its own stream of chances, so the rest of the world's dice are as they were; never a skill that waits for a second press)
-    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
+    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.cd >= RESET_NEVER) && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
+    // (skills rework, sim/rotation.js) a rebuilt kit's pieces: a throw that takes time off the dash, an escape, the burst
+    if (def.shave) for (const k in def.shave) if (p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - def.shave[k]);
+    if (def.castHide > 0) p.hideT = Math.max(p.hideT || 0, def.castHide);
+    if (def.burstBuff) {
+      p.burstT = this.time + def.burstBuff.dur; p.burstMore = def.burstBuff.more;
+      for (const k of def.burstBuff.reset || []) p.cd[k] = 0;
+      this.emit('burst', { x: p.x, z: p.z, slot, dur: def.burstBuff.dur, more: def.burstBuff.more });
+    }
     if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
     // (1.51) Tempo: each different skill within 4 seconds of the last adds a beat (up to five); every beat makes skills
     // 3% stronger. The same skill twice running adds nothing. And every skill opens the chain to what it leads into.
@@ -15075,6 +15096,7 @@ export class World {
         far = bonus >= 0.25;
       }
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
+      if (p.burstT > this.time && !opts.basic) dmg *= 1 + (p.burstMore || 0); // (skills rework) the 2-minute burst (sim/rotation.js BURST)
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
       // (level 200) MapleStory's: Damage% and Boss Damage% add up, then the enemy's Defence, less your Ignore Defence
       { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) { dmg *= 1 + add; gearM *= 1 + add; } }

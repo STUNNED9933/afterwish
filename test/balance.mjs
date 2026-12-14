@@ -20,6 +20,8 @@ export function geared(cls, level, rarity = 1, seed = 5) {
 
 /** (gear rework) the keys the farm bot presses, in order (never E: it dodges with it) */
 const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'a', 's', 'd', 'f'];
+/** (skills rework) a kit on the 2-minute rotation (sim/rotation.js): the burst first, the finisher kept for its end, the filler between */
+const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
   const w = new World({ seed, mode: 'explore', cls, save: save || geared(cls, level, rarity) });
   const p = w.player;
@@ -61,7 +63,7 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
     if (near && nd < (ranged ? 12 : 4)) {
       // (gear rework) the whole bar, as a player presses it (it was Q, W and R: with haste they came back often enough to carry a fight)
-      for (const k of BAR) if (w.kit[k] && !w.kit[k].passive && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
+      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !(k === 'r' && w.kit.r && w.kit.r.realCd && w.kit.en2 && w.kit.en2.burstBuff && w.abilityUnlocked('en2') && !(p.burstT > w.time && p.burstT - w.time <= 15)) /* (skills rework) the finisher ends the burst */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
     }
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     w.step(CONFIG.TICK);

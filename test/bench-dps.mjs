@@ -77,6 +77,8 @@ function hero(cls, spec) {
 // the Perfect moment. The classes are balanced on this (the default, every skill the instant it is back and every
 // timing perfect, is the ceiling).
 const AVG = process.env.AVG === '1';
+// (skills rework) SECS=240: a longer fight, for kits built on a 120-second rotation (two of them); 60 by default
+const FIGHT = Math.max(30, Number(process.env.SECS) || 60);
 function avgState(w, ranged) {
   if (!w._avg) {
     let seed = 12345 + RUN * 7919;
@@ -84,6 +86,13 @@ function avgState(w, ranged) {
     w._avg = { rnd, ready: {}, ranged, stage: 0, release: 0 };
   }
   return w._avg;
+}
+// (skills rework) a kit on the 2-minute rotation (sim/rotation.js) is played as it is meant to be: the burst (C) first, and
+// the finisher (R) kept for the burst's last 15 seconds, so the rotation ends on it
+function rotWait(w, k) {
+  const p = w.player, r = w.kit.r, c = w.kit.en2;
+  if (k !== 'r' || !r || !r.realCd || !c || !c.burstBuff || !w.abilityUnlocked('en2')) return false;
+  return !(p.burstT > w.time && p.burstT - w.time <= 15);
 }
 function bot(w, near, nd, ranged) {
   const p = w.player;
@@ -135,8 +144,8 @@ function bot(w, near, nd, ranged) {
   // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
-  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']; // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
-  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
+  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 function single(cls, spec) {
@@ -151,21 +160,25 @@ function single(cls, spec) {
   w.enemyDefence = () => 0; // (level 200) damage before Defence: the subclasses are evened on what they deal, Defence is the boss's own
   const by = {}; const orig = w.hitEnemy.bind(w);
   w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.basic ? 'basic' : opts.source || '?'; by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
-  let at30 = 0;
-  for (let t = 0; t < 60 * 60; t++) {
-    if (t === 30 * 60) at30 = BOSS_HP - e.hp;
+  let at30 = 0, burstDealt = 0;
+  for (let t = 0; t < 60 * FIGHT; t++) {
+    if (t === (FIGHT - 30) * 60) at30 = BOSS_HP - e.hp;
     e.state = 'recover'; e.t = 1e9; e.x = e.px = bx; e.z = e.pz = hz; e.doomT = 1e9; // (0.61.5) and no Doom: at low health (HP=) it would end the fight
     if (t % 10 === 0) bot(w, e, Math.hypot(e.x - p.x, e.z - p.z), ranged);
     p.hp = p.stats.maxHp * HPF;
+    const hb = e.hp;
     w.step(CONFIG.TICK);
+    if (p.burstT > w.time) burstDealt += hb - e.hp;
     if (process.env.TRACE) for (const ev of w.events) if ((ev.type === 'cast' && ev.slot && !ev.echo) || ev.type === 'empowered' || ev.type === 'wyrmmark' || ev.type === 'form' || ev.type === 'formEnd') console.log(`  ${(t / 60).toFixed(2)} ${ev.type} ${ev.slot || ev.id || ''} ${ev.fx || ''}${p.form ? ' [in form]' : ''} marks ${e.wyrm ? e.wyrm.n : '-'}`); // TRACE=1: what was pressed, when
     w.events.length = 0;
     if (!p.dash && !p.leap && !p.channel) { p.x = p.px = hx; p.z = p.pz = hz; }
   }
   const tot = BOSS_HP - e.hp;
+  single.burst = burstDealt > 0 ? Math.round((100 * burstDealt) / tot) : null; // (skills rework) the share dealt in the bursts
+  single.mp = p.stats.maxMp > 0 ? Math.round((100 * (p.mp || 0)) / p.stats.maxMp) : null; // (skills rework) the mana left at the end
   single.late = Math.round((BOSS_HP - e.hp - at30) / 30);
   single.last = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round((100 * v) / tot)}%`).join(' ');
-  return Math.round(tot / 60);
+  return Math.round(tot / FIGHT);
 }
 function mobs(cls, spec) {
   const w = hero(cls, spec); const p = w.player; clear(w);
@@ -199,5 +212,5 @@ for (const [cls, spec] of pick) {
   RUN = 0;
   runs.sort((a, b) => a - b);
   const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
-  console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);
+  console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);
 }

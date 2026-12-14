@@ -25,7 +25,8 @@ const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
   const w = new World({ seed, mode: 'explore', cls, save: save || geared(cls, level, rarity) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  if (!w.tree()) for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  if (w.tree() && !spec) { w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); } // (skills rework) on the skill page by job: auto-assign, as a hero who pressed it every level
   w.step(CONFIG.TICK);
   // (gear rework) spec: a hero in that subclass, its talents spent as autoTalents spends them (job: advanced in it too)
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); if (job) { p.job = { [spec]: 1 }; w.recalcStats(); } }

@@ -17,8 +17,8 @@
 //          to p3, applied by world.js with its level's share), 'talent' (the tree's talents, as they were)
 //   max    its most levels; `free` the level it starts at
 //   src    an active's skill: 'class' (the class's own) or 'spec' (the subclass's kit, as built)
-//   ver    [first, last]: an upgraded main attack's damage at level 1 and at its top, as shares of what it deals at the
-//          very top (the last version at its last level is the kit as calibrated)
+//   ver    [first, last]: an upgraded main attack's damage at level 1 and at its top, as shares of the kit as calibrated
+//          (each version a little harder than the last; what each adds most is its effect: the Kunai's pierce, its Marks)
 //   over   what an upgrade changes on the skill (name, pierce, Marks...)
 //   needEnl  an Enlightenment it waits on (X and C)
 //   gate   its free level comes only with its tab's job (the 5th Job's skill, given at 200)
@@ -36,6 +36,29 @@ export const TAB_LEVEL = Object.fromEntries(TABS.map(([id, , lv]) => [id, lv]));
 /** Points: three a level, from 10 to 149 (420 in all), as MapleStory gives three a level. */
 export const SP_PER_LEVEL = 3, SP_FROM = 10, SP_TO = 149;
 export const treePointsAt = (level) => SP_PER_LEVEL * Math.max(0, Math.min(SP_TO, Math.floor(level || 1)) - SP_FROM + 1);
+/** The points a job's tab has had by `level`: those of the levels it was the newest job (MapleStory's SP by job). */
+export const tabQuota = (tab, level) => {
+  const i = TABS.findIndex(([id]) => id === tab), from = TABS[i][2], to = i + 1 < TABS.length ? TABS[i + 1][2] - 1 : SP_TO;
+  return SP_PER_LEVEL * Math.max(0, Math.min(to, SP_TO, Math.floor(level || 1)) - Math.max(from, SP_FROM) + 1);
+};
+/**
+ * The tree keeps the game's balance where it was (14 December 2026). Before it, a hero had every skill at its top by
+ * level 30; on the tree its points come three a level and skills fill job by job, and from level 140 the passives add
+ * about a third. So a hero's damage is scaled by its level so that one who pressed auto-assign every level deals what
+ * the hero of that level dealt before (every point still counts: one not spent is damage not dealt). Measured with
+ * test/bench-dps.mjs, LEGACY=1 against the tree, the median class (no subclass yet) and the median subclass, an average
+ * player (AVG=1). [level, scale], straight lines between.
+ */
+export const TREE_COMP = {
+  base: [[1, 1], [5, 1.39], [9, 1.85], [15, 1.41], [30, 1.32], [35, 1.19], [40, 1.07], [75, 0.88], [200, 0.88]],
+  spec: [[30, 1.85], [35, 1.23], [40, 1.17], [75, 1.18], [100, 0.976], [130, 0.797], [149, 0.76], [200, 0.76]],
+};
+export function treeComp(level, spec) {
+  const T = TREE_COMP[spec ? 'spec' : 'base'], L = Math.max(1, Math.floor(level || 1));
+  if (L <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (L <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + ((y - x) * (L - a)) / (b - a); }
+  return T[T.length - 1][1];
+}
 /** A skill level's share of what the skill does at its top, by the old rank curve (level 1 as rank 1, the top as rank 5). */
 export const levelShare = (lv, max) => (lv <= 0 ? 0 : max <= 1 ? 1 : (1 + 1.14 * ((lv - 1) / (max - 1))) / 2.14);
 /** The rank (1 to 5) a skill level stands for, for everything that reads ranks. */
@@ -97,19 +120,19 @@ function specTree(spec) {
   const act = (slot, tab, max, extra = {}) => ({ id: `${spec}_${slot}`, tab, kind: 'active', slot, src: 'spec', max, name: (S.kit && S.kit[slot] && S.kit[slot].name) || '', icon: (S.kit && S.kit[slot] && S.kit[slot].icon) || '', ...extra });
   const tal = (row) => (S.talents || []).filter((t) => t.row === row).map((t) => ({ id: t.id, tab: row === 'minor' ? 'j2' : row === 'major' ? 'j3' : 'j4', kind: 'talent' }));
   return [
-    ver(1, 'j2', 20, [0.25, 0.55]),
+    ver(1, 'j2', 20, [0.8, 0.92]),
     ...(own('w') ? [act('w', 'j2', 10)] : []),
     ...(own('e') ? [act('e', 'j2', 10)] : []),
+    ...(own('r') ? [act('r', 'j2', 20)] : []), // (its own ultimate comes with it, as it always did: a form is what a subclass is)
     act('b1', 'j2', 20), act('b2', 'j2', 20),
     { id: 'p1', tab: 'j2', kind: 'rule', max: 10 },
     ...tal('minor'),
-    ver(2, 'j3', 20, [0.55, 0.75]),
+    ver(2, 'j3', 20, [0.92, 1]),
     act('b3', 'j3', 10), act('en1', 'j3', 20, { needEnl: 1 }),
     { id: 'p2', tab: 'j3', kind: 'rule', max: 10 },
     { ...stat(`${spec}_mastery`, 'j3', `${S.name} Mastery`, 10, { bookPct: 0.01 }, (lv) => `Every hit you deal is ${pc(0.01 * lv)} harder.`), passive: true },
     ...tal('major'),
-    ver(3, 'j4', 30, [0.75, 1]),
-    ...(own('r') ? [act('r', 'j4', 30)] : []),
+    ver(3, 'j4', 30, [1, 1.08]),
     act('en2', 'j4', 20, { needEnl: 2 }),
     { id: 'p3', tab: 'j4', kind: 'rule', max: 10 },
     { ...stat(`${spec}_expert`, 'j4', `${S.name} Expert`, 10, { critMult: 0.02 }, (lv) => `Your critical hits deal a further ${pc(0.02 * lv)} damage.`), passive: true },

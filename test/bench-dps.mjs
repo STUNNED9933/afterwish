@@ -3,6 +3,7 @@
 // node test/bench-dps.mjs [filter]   env JOB=1: advanced (1.24); AVG=1: an average player (the balance target, 1.16.24); MID=1: level 75 in Epic gear instead; MOBS=1: pack clear times too;
 //   HP=0.45: fight at that share of health (0.61.5: a Bloodied Berserker; the default is full health)
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+if (process.env.LEGACY) globalThis.__afterwishLegacySkills = true; // (skills rework) LEGACY=1: skills as before the skill page by job (test/helpers/legacy-skills.mjs), to compare
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');
@@ -58,8 +59,10 @@ function hero(cls, spec) {
   const midSave = () => { const s = geared(cls, MID_LV, MID_RARITY); const P = Number(process.env.PLUS) || 0; if (P) for (const k in s.equipped) { s.equipped[k].plus = P; s.equipped[k].stars = Math.round(P / 2); } if (MID_LV > 100) s.hyper = HB(MID_LV); s.tierMax = 5; s.worldTier = 5; return s; };
   const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? midSave() : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
-  for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  if (!w.tree()) for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+  if (w.tree() && !spec) { w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); } // (skills rework) on the skill page by job: auto-assign, as a hero who pressed it every level
   w.step(CONFIG.TICK);
+  if (process.env.ENL && spec && w.tree()) p.enlight = Number(process.env.ENL); // (skills rework) on the tree X and C are learnt with points: open before they are spent
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
   // (1.24) JOB=1: advanced (Job Advancement) in that subclass
   if (process.env.JOB === '1' && spec) { p.job = { [spec]: 1 }; w.recalcStats(); }

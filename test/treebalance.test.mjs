@@ -1,0 +1,53 @@
+// (skills rework, 14 December 2026) The skill page by job keeps the balance where it was (sim/skilltree.js TREE_COMP).
+// A hero who pressed auto-assign every level deals about what a hero of that level dealt before the tree, at every stage:
+// the checks written before the tree (on the old way, test/helpers/legacy-skills.mjs) then still hold for the game.
+// Each pair: the same hero, gear and fight, once the old way and once on the tree; a dummy that never fights back.
+// (The 5th Job's skill is left out: one cast would be most of so short a fight, and it is the same either way.)
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { geared } from './balance.mjs';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const PRI = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
+function dealt(cls, spec, level, rarity, legacy, secs = 24) {
+  globalThis.__afterwishLegacySkills = legacy;
+  try {
+    const save = geared(cls, level, rarity); save.tierMax = 5; save.worldTier = 5;
+    if (level >= 60) save.enlight = 2;
+    const w = new World({ seed: 3, mode: 'explore', cls, save }), p = w.player;
+    if (legacy) for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+    w.step(CONFIG.TICK);
+    if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); }
+    w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK);
+    if (legacy) { for (let i = 0; i < 40 && w.talentPoints() > 0; i++) for (const k of ['b1', 'b2', 'b3', 'en1', 'en2']) if (w.talentPoints() > 0) w.command({ type: 'rankUp', slot: k }); w.step(CONFIG.TICK); }
+    w.loadMap('spire', 'x'); w.map.safe = false;
+    for (const e of w.enemies) e.dead = true;
+    w.enemies = w.enemies.filter((e) => !e.dead);
+    const e = w.spawnEnemy('boss3', { x: p.x + 3, z: p.z, level });
+    e.maxHp = e.hp = 1e15; e.state = 'recover'; e.t = 1e9; e.boss = true;
+    p.autoAttack = true; w.command({ type: 'attack', id: e.id });
+    for (let i = 0; i < secs * 60; i++) {
+      if (i % 6 === 0) for (const k of PRI) if (w.kit[k] && !w.kit[k].passive && !(p.cd[k] > 0) && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: e.x, z: e.z }); break; }
+      e.state = e.state === 'stunned' ? e.state : 'recover'; e.t = 1e9;
+      w.step(CONFIG.TICK);
+      p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp; // (the damage, not the upkeep)
+    }
+    return 1e15 - e.hp;
+  } finally { globalThis.__afterwishLegacySkills = false; }
+}
+const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2; };
+const STAGES = [
+  ['level 15, no subclass yet', 15, 1, [['warrior'], ['archer'], ['rogue'], ['mage']]],
+  ['level 40', 40, 2, [['warrior', 'bulwark'], ['archer', 'windrunner'], ['rogue', 'assassin'], ['mage', 'pyromancer']]],
+  ['level 100', 100, 5, [['warrior', 'berserker'], ['archer', 'sharpshooter'], ['rogue', 'shadowdancer'], ['mage', 'leymage']]],
+  ['level 200', 200, 6, [['warrior', 'samurai'], ['archer', 'grovekeeper'], ['rogue', 'corsair'], ['mage', 'frostbinder']]],
+];
+for (const [label, level, rarity, heroes] of STAGES) {
+  const ratios = heroes.map(([cls, spec]) => dealt(cls, spec, level, rarity, false) / dealt(cls, spec, level, rarity, true));
+  const m = median(ratios), txt = heroes.map(([c, s], i) => `${s || c} ${ratios[i].toFixed(2)}`).join(', ');
+  ok(m > 0.85 && m < 1.15, `${label}: on the tree a hero deals about what one dealt before (the median within 15%)`, txt);
+  if (process.env.SHOW) console.log(label, txt);
+  ok(ratios.every((r) => r > 0.55 && r < 1.6), `${label}: and no one far from it`, txt);
+}
+console.log(`tree balance: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

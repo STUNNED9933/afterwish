@@ -91,7 +91,7 @@ import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) si
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
 import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
-import { treeFor, treeData, TAB_LEVEL, TREE_V, treePointsAt, levelRank } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
+import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, levelRank, tabQuota, treeComp } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -1144,6 +1144,7 @@ export class World {
     // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
     const tree = this.tree();
     if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], tmax = tree ? (tree.find((t) => t.id === k) || { max: PASSIVE_MAX }).max : PASSIVE_MAX, lv = Math.min(tmax, this.player.talents[k] || 0); if (d && lv > 0 && (tree || this.player.level >= d.unlock)) d.apply(m, lv / tmax); }
+    m.treeComp = tree ? treeComp(this.player.level, !!(spec && spec.cls === this.cls)) : 1; // (skills rework) the tree keeps the balance where it was (sim/skilltree.js TREE_COMP)
     // (skills rework) the tree's own passives (masteries and the like), each by its level
     if (tree) for (const t of tree) if (t.kind === 'passive' && t.apply && (this.player.talents[t.id] || 0) > 0) t.apply(m, Math.min(t.max, this.player.talents[t.id]) / t.max);
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
@@ -2428,7 +2429,7 @@ export class World {
     if (!def || typeof def.dmg !== 'function') return 0; // (1.35) a passive deals none of its own
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
-    const rank = def.borrowed ? p.ranks.q || 1 : p.ranks[slot] || 1; // (skills rework) every skill its own level
+    const rank = def.borrowed ? p.ranks.q || 1 : def.fifth ? CONFIG.MAX_RANK : p.ranks[slot] || 1; // (skills rework) every skill its own level (the 5th Job's has one: given whole)
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
     if (bare || !this.castTimes) return base;
@@ -8048,17 +8049,28 @@ export class World {
     if (!quiet) { this.recalcStats(); this.emit('talent', { id, rank: this.treeLevel(t), tree: true }); }
     return true;
   }
-  /** Spend every point (MapleStory's auto-assign): the least-filled skill first, the later job before the earlier. */
+  /**
+   * Spend every point (MapleStory's auto-assign), as a hero who pressed it at every level would have: each job's tab
+   * first takes the points of the levels it was the newest job (the 1st Job 10 to 29, the 2nd 30 to 59, the 3rd 60 to
+   * 99, the 4th 100 to 149: `tabQuota`), its least-filled skill first; what is left goes where it can, the newest job first.
+   */
   treeAuto() {
     const tree = this.tree();
     if (!tree) return;
+    const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
+    const spentIn = (tab) => tree.reduce((n, t) => n + (t.tab === tab ? Math.max(0, this.treeLevel(t) - (t.free || 0)) : 0), 0);
+    const pick = (list) => list.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b) || order[b.tab] - order[a.tab])[0];
     let n = 0;
+    for (const [tab] of TABS) {
+      for (let guard = 0; guard < 1000 && this.treePoints() > 0 && spentIn(tab) < tabQuota(tab, this.player.level); guard++) {
+        const t = pick(tree.filter((x) => x.tab === tab && !this.treeBlock(x)));
+        if (!t || !this.treeLearn(t.id, true)) break;
+        n++;
+      }
+    }
     for (let guard = 0; guard < 2000 && this.treePoints() > 0; guard++) {
-      const open = tree.filter((t) => !this.treeBlock(t));
-      if (!open.length) break;
-      const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
-      open.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b) || order[b.tab] - order[a.tab]);
-      if (!this.treeLearn(open[0].id, true)) break;
+      const t = pick(tree.filter((x) => !this.treeBlock(x)));
+      if (!t || !this.treeLearn(t.id, true)) break;
       n++;
     }
     if (n > 0) { this.recalcStats(); this.emit('talentsAuto', { n, remembered: false }); }
@@ -8072,7 +8084,10 @@ export class World {
     for (const [slot, list] of Object.entries(bySlot)) {
       const learnt = list.filter((t) => this.treeLevel(t) > 0).sort((a, b) => rank[b.tab] - rank[a.tab]);
       const t = learnt[0] || list.slice().sort((a, b) => rank[a.tab] - rank[b.tab])[0];
-      const from = t.src === 'class' && 'qwer'.includes(slot) ? base[slot] : this.kit[slot];
+      // a class entry is the class's own skill: the subclass's version of it when the subclass only changes it (the same
+      // name: its numbers, its rotation), the class's when the subclass has a skill of its own on that key (a later tab's)
+      const own = base[slot] && this.kit[slot] && this.kit[slot].name !== base[slot].name && list.some((x) => x.src === 'spec');
+      const from = t.src === 'class' && own ? base[slot] : this.kit[slot];
       if (!from) continue;
       const lv = this.treeLevel(t), max = this.treeMax(t);
       const def = Object.assign({}, from, t.over || {}, { treeId: t.id, treeLv: lv, treeMax: max, treeLocked: lv <= 0 });
@@ -15361,6 +15376,7 @@ export class World {
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
       if (im.bookPct > 0) dmg *= 1 + im.bookPct; // (1.35) the subclass's own passives
+      if (im.treeComp > 0 && im.treeComp !== 1) dmg *= im.treeComp; // (skills rework) the skill page by job, held to the balance as it was
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;
       if (PT && (PT.all || PT.boss || PT.nm)) {

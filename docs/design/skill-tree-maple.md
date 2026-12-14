@@ -65,5 +65,15 @@ The Enlightenments stay as what opens X and C (with the 3rd and 4th Jobs' levels
   a few waves (some Mark, burn, freeze or stun); 360 s, untouched by cooldown cuts. Set on the bench to about 8% of a
   six-minute fight's damage for every subclass (`FIFTH_SHARE`; bench `PCT1=1 MID=1 LEVEL=200 RARITY=6 PLUS=10 ENL=2
   SECS=360 AVG=1`, `NOFIFTH=1` without it). Its icons borrow other skills' paintings for now.
+- Balance (14 December): the tree keeps the game where it was balanced. Auto-assign spends each job's points in its
+  own tab first (the levels it was the newest job: 10 to 29, 30 to 59, 60 to 99, 100 to 149), as a hero who pressed it
+  every level. A hero's damage is then scaled by level (`TREE_COMP`, one curve before the subclass and one after) so that
+  such a hero deals what one of that level dealt before the tree: about 1.4 to 1.85 times at levels 5 to 15 and right
+  after the 2nd Job (skills at their first levels), 0.76 from level 149 (every passive maxed adds about a third). Each
+  point still counts. Measured on the bench (LEGACY=1 against the tree), checked by `test/treebalance.test.mjs`. The
+  subclass's own ultimate comes with the 2nd Job (a form is what a subclass is), and Starglass
+  Kunai I to III run from 80% to 108% of the calibrated Q (their pierce and Marks are what each adds most).
+- Spread left (level 75, the bench): Bulwark +19%, Ley Mage +17%, Corsair -26%, Shadowdancer and Samurai -14%; for the
+  subclass rebuilds on the 2-minute rotation to settle.
 - Next: the rebalance (the new stat passives add about 30% at level 200, and levels 1 to 9 have no
   points now); the other eleven subclasses' own upgrades for their main attack.

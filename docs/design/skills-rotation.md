@@ -135,3 +135,14 @@ is built on; what changes is its pace:
 - Tests that read numbers changed with it (each says why): give-backs on a cycle skill are whole seconds; the
   Windrunner's roll is every 5 s; the first class skill may take a moment to cast; the mana check no longer expects most
   kits to run dry.
+
+## The gaps closed, level by level (14 December, 19:40)
+
+Ko Ko: "there is still major gaps between top and bottom subclasses". Over four minutes against a boss (an average
+player, the expected hero's gear, the Enlightenments a hero has by then) the twelve ranged 0.33 to 1.54 of the middle
+one at level 40, 0.21 to 1.26 at 75, 0.71 to 1.31 at 100. Each subclass now has a share at 40, 75, 100, 150 and 200
+(rotation.js CYCLE_FIT, straight lines between) that brings it to the middle one: after it, every subclass is within
+0.99 to 1.01 of the middle at every one of those levels, the Corsair within 0.99 to 1.03.
+
+The Corsair needs the most (about 3 to 4 times at 40 and 75): its Powder Keg (X) only comes into its own with the C
+that sets it off, at 100. Its kit is the first to look at again once there is word from players on how it plays.

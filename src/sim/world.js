@@ -1157,7 +1157,7 @@ export class World {
     // Talents first, so an augment that sets the same thing higher wins for the run.
     const spec = SPECS[this.player.spec];
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
-    if (spec && spec.cls === this.cls) rotationMods(this.player.spec, m); // (skills rework) a rebuilt kit's own numbers
+    if (spec && spec.cls === this.cls) rotationMods(this.player.spec, m, this.player.level); // (skills rework) a rebuilt kit's own numbers (and its share at this level)
     // (1.35) and the passives of its book, each from its level
     // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
     const tree = this.tree();

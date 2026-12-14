@@ -109,9 +109,29 @@ export function applyRotation(kit, spec) {
   return out;
 }
 /** The rebuilt kit's own numbers in the subclass's rules. */
-export function rotationMods(spec, m) {
+export function rotationMods(spec, m, level = 200) {
   const R = ROTATION[spec];
   if (R && R.mods) R.mods(m);
+  if (R) m.cycleScale = (m.cycleScale || 1) * cycleFit(spec, level);
+}
+/**
+ * (14 December, evening) Ko Ko: "there is still major gaps between top and bottom subclasses". Each subclass's damage,
+ * level by level, brought to the middle one's (four minutes against a boss, an average player, test/bench-dps.mjs
+ * SECS=240 AVG=1, the expected hero's gear at each level): a share at 40, 75, 100, 150 and 200, straight lines between.
+ * Fitted by /tmp/work/spreadfit.py; checked by test/rotation.test.mjs (every subclass within the band).
+ */
+export const CYCLE_FIT_LEVELS = [40, 75, 100, 150, 200];
+export const CYCLE_FIT = {
+  berserker: [0.921, 1.075, 0.994, 0.914, 0.999], bulwark: [0.651, 0.793, 1.045, 0.99, 1.109], sharpshooter: [0.991, 0.972, 1.002, 1.102, 1.104], windrunner: [1.244, 0.979, 0.902, 1.004, 0.869],
+  assassin: [1.009, 1.045, 1.408, 1.078, 1.078], shadowdancer: [1.113, 1.201, 0.96, 0.906, 0.856], pyromancer: [0.752, 0.844, 1.052, 1.095, 1.069], frostbinder: [1.192, 1.022, 0.832, 0.941, 0.965],
+  samurai: [0.884, 1.095, 1.183, 0.996, 1.071], grovekeeper: [1.035, 0.908, 1.126, 1.065, 0.882], leymage: [0.669, 0.853, 0.998, 1.079, 1.001], corsair: [2.816, 4.173, 0.807, 0.949, 0.98],
+};
+export function cycleFit(spec, level) {
+  const F = CYCLE_FIT[spec], L = CYCLE_FIT_LEVELS;
+  if (!F) return 1;
+  if (level <= L[0]) return F[0];
+  for (let i = 1; i < L.length; i++) if (level <= L[i]) return F[i - 1] + ((F[i] - F[i - 1]) * (level - L[i - 1])) / (L[i] - L[i - 1]);
+  return F[F.length - 1];
 }
 /** A skill this long or longer is never skipped by the cooldown-reset chance (its place in the rotation is fixed). */
 export const RESET_NEVER = 60;

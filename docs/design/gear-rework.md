@@ -1,116 +1,166 @@
-# Gear rework: gear by level, rarity from the anvil, gear from bosses
+# Gear rework: gear by level, flames for rarity, gear from bosses
 
-Ko Ko, 14 Dec 2026. These are his choices, and the plan for building them on the `level200` branch. Nothing here goes live, and no save is converted, until he has seen the dry-run report and said yes.
+Ko Ko, 14 Dec 2026 (two rounds of answers, 09:30 and 09:58). This is built on the `level200` branch. Nothing goes live, and no save is converted, until he has seen the dry-run report and said yes. He asked me to go until the build is ready to be live, without rushing, with proper bug tests and balance checks. Where something is unclear, MapleStory is the reference. Where it still isn't clear, ask him.
 
-## What Ko Ko chose
+## Ko Ko's words
 
-- **Eleven gear tiers, each a set:** 10, 30, 50, 70 and 90 on the road; 100, 120 and 140 in the Far Lands; 160 in the Deep; 180 in Caelum; 200 in Lacuna.
-  - Every piece has a fixed level to wear it.
-  - Each set's bonus is stats only, and big enough to matter.
-- **Rarity is the anvil's colour.** It shows how far a piece is upgraded, and it never drops by chance:
-  - +0 Common, +3 Uncommon, +6 Rare, +9 Epic, +12 Mythic, +16 Ancient, +20 Immortal.
-- **Stats only, as in MapleStory.** These are removed:
-  - Eternal passives.
-  - Immortal unique effects.
-  - Subclass set effects.
-  - The top weapon gets a special ability instead, like a liberated weapon.
-- **Gear mostly from bosses,** plus quests, crafting and shops. Fields stop dropping gear, so the bag fills slowly.
-  - Some shops trade for the top gear with a currency, as MapleStory does with the Arcane set.
-  - Auto-scrap gets reworked.
-- **Bosses get a difficulty choice,** made in a small safe room before the boss room where no enemy can reach you.
-  - Harder means much harder, and much better drops, like Normal Zakum and Chaos Zakum.
-- **Saves are converted.** Each item becomes the matching piece of the new pool and keeps its +N. This is shown in the dry-run report first.
+- "currently immortal gear is harder to obtain, but every lower rarity items feel extremely weak by comparison ... can we make the gear differentiated by level requirement. Each gear in our expanded pool will have a fixed level to equip requirement, with a set bonus that provides substantial strength."
+- "Passives are also hard to manage so we can follow maplestory's route of only giving stats rather than unique bonuses (this will mean eternity passives will be removed but we can compensate with special abilities ... like maplestory's liberated weapons)"
+- On an Everblade showing +9840% Attack Speed, +6561% Crit Chance and +15736 Ability Haste: "these numbers are way way too much compared to maplestory, especially crit rate and ability haste. Can you have a base stat, that grows with levels for eternal (after being fed more). I also want to add flames to my weapons which can determine the new rarity (new direction). ... refer to maplestory and how they balance every gear from the starting gear to the end game arcaneshade set or the newest gear."
+- Gear mostly from bosses, quests, crafting and shops (some shops trade for the top gear like the Arcane set). Revamp auto-scrap so the bag fills less often.
+- Bosses get a difficulty choice, made in a safe room before the boss where small enemies can't hit you. Harder means much harder with better drops, like Normal Zakum and Chaos Zakum.
+- His earlier picks:
+  - eleven tiers;
+  - Eternal passives, Immortal unique effects and subclass set effects all removed;
+  - saves converted, keeping +N, shown in a dry run first.
 
-## Why MapleStory says "Chaos" for some bosses and "Hard" for others
+## What MapleStory does (the reference)
 
-- It is history, not a rule.
-  - "Chaos" comes from the Chaos update of 2010–11, which brought the first harder versions: Chaos Zakum and Chaos Horntail.
-  - Root Abyss (2013) kept the word.
-  - Most bosses since then (Hilla, Lucid, Will and others) use Hard.
-- Today the ladder runs Easy, Normal, Hard or Chaos, then Extreme. Chaos and Hard sit at the same step. A boss has one or the other, rarely both.
-- **For Afterwish: Normal, then Hard.**
-  - Normal is each boss as it is tuned now.
-  - Hard is the big step.
-  - A third step can come later for the hardest players, under a name of our own.
+**Gear by level, in sets.** Each set is bought or dropped around its bosses: Root Abyss 150, AbsoLab 160, Arcane Umbra 200, then Eternal.
+- A set's pieces carry modest base stats. For example, AbsoLab's shoulder is +14 all stats and +10 attack. Arcane's is +35 all stats and +20 attack.
+- Most of a set's strength is its set effect:
+  - AbsoLab: about +135 attack, +30 all stats, +30% boss damage and ignore-defence.
+  - Arcane Umbra: about +195 attack across seven pieces.
+- Set effects are attack, all stats, boss damage, ignore-defence and HP. They are never crit, attack speed or cooldown.
 
-## How strong gear is
+**Star Force** (our Anvil, +0 to +20) adds flat stats and attack, more at higher item levels.
 
-The climb is already tuned to one curve of hero strength: `heroCp` in levels200.js. Every boss and map was fitted to it, with these points:
-- Ancient at 100.
-- Immortal +5 at 160.
-- Immortal +10 at 200.
+**Flames (bonus stats):**
+- One to four lines, each from tier 1 to 7, drawn from:
+  - flat stats and dual stats
+  - HP
+  - attack
+  - all stats % (1 to 7%)
+  - weapon only: boss damage % (2 to 14%) and damage % (1 to 7%)
+- Boss gear always has four lines, two tiers up.
+- Flames are rerolled with Rebirth Flames.
 
-The new gear is built to give the same strength at those levels, so nothing already tuned needs retuning.
+**Potential (cubes):** a separate grade with three lines.
+- Cooldown lines appear only on hats.
+- Crit damage lines appear only on gloves.
 
-A piece's strength comes from four things:
-1. **Its tier.** Each tier's base stats grow the way item level does now. A tier's set, fully worn and at +0, matches what that level's gear gives now at its expected rarity.
-2. **The anvil, +0 to +20.** The steps are as now, with tempering past +10. The colour follows the + level.
-3. **Its lines.**
-   - Three stat lines on every piece, drawn from a pool of plain stats: main stat %, attack %, crit, boss damage, health %, cooldown and so on.
-   - Lines are rerolled with Recasting Sand.
-   - A line's size grows with the tier.
-   - No line does anything but add a stat.
-4. **Its set.**
-   - Bonuses at 2, 3 and 5 pieces of the same tier.
-   - Worn pieces don't have to be the same class's, except the weapon.
-   - The 5-piece bonus is the big one: about as much as one tier's step.
+**Crit rate and attack speed come from the class's skills,** not from gear.
 
-The 200 weapon has a special ability. It is unlocked by a quest line and is the same idea for each class: one extra skill on a button. It replaces what Eternal passives did. Its strength is about what an Eternal 30 set's passives added.
+## Afterwish's version
 
-## Where gear comes from
+### Tiers and sets
 
-| Source | What it gives |
-| --- | --- |
-| Bosses (rooms, field bosses, elders) | That tier's pieces. Normal: one or two pieces, with ordinary lines. Hard: two or three pieces, better lines, and a chance at the tier's weapon. |
-| Main quests | One piece of the region's tier per region, so a new hero always has a set to start on |
-| Crafting (the anvil) | Any piece of a tier you have beaten that tier's boss in, from that tier's materials (fields drop materials, not gear) |
-| Shops | The 160, 180 and 200 sets, bought with a currency from the daily and weekly bosses. This is the Arcane-style route Ko Ko asked for, and the steady way to the top set. |
-| Fields | Materials, gold, Recasting Sand, potions. No gear. |
+There are eleven tiers, each a set of five pieces (weapon, helm, chest, boots, ring), with a fixed level to wear them:
 
-## Boss difficulty
+| Tier | Where it comes from | Set |
+| --- | --- | --- |
+| 10 | Greenwood quests, its field boss, crafting | the road's first |
+| 30 | The Warden, the Marches | |
+| 50 | Frostfall and Sunscar bosses and elders | |
+| 70 | The Mycelord, Gloomcap, Stormspire | |
+| 90 | The Unmade, the Herald, the Asker, the Starfall | |
+| 100 | Saltmere, Amberwood, Veilmoor (their bosses) | |
+| 120 | Ironroot, Mirrorlake, the Gilded Ruin | |
+| 140 | Highcloud, the Bonefields | |
+| 160 | The Deep's Primordials; the Deep's shop | |
+| 180 | Caelum's Granted; Caelum's shop | |
+| 200 | Lacuna's bosses; the daily-boss shop (the Arcane-style route) | the Eternal set |
 
-- **Before each boss room is an antechamber:**
-  - It is safe, as a town is.
-  - Its door stone gives the choice: Normal or Hard.
-  - It shows what each difficulty drops and the Combat Power it asks for.
-  - A party chooses together, and the leader's choice holds.
-- **Hard:**
-  - About 3× health and 1.6× damage.
-  - One more move.
-  - Opens after the boss's Normal is beaten once.
-- **How often:**
-  - Normal pays its drop once a day.
-  - Hard pays once a week.
-  - You can fight either as often as you like.
-  - This matches Ko Ko's dailies and weeklies, and keeps the bag from filling.
+- Names and looks are original, one set per area. Weapons are the class's own. Armor fits every class and gives all four stats, as AbsoLab and Arcane do.
+- A piece's base stats grow with its tier: about MapleStory's step from one set to the next.
+- Set effects at 2, 3, 4 and 5 pieces: attack, all stats, boss damage %, HP %. The full set is worth about as much as all the pieces' own attack together, as in MapleStory.
 
-## Auto-scrap
+### The Anvil (+0 to +20)
 
-- Fewer drops mean less of it is needed. It now works by tier, not rarity: "scrap pieces below tier N that aren't better than what I wear".
-- "Keep set pieces I am collecting" is on by default.
-- Scrapping gives that tier's crafting material.
+The Anvil stays as it is now, tempering past +10 included. It adds to a piece's base stats, more at higher tiers. It no longer decides the colour.
 
-## Saves (dry run first)
+### Flames decide rarity (the new direction)
 
-- Each item becomes the piece of the same slot from the tier at or below its item level, and keeps its +N (at most +20).
-- Its lines are rolled from its old stats, so it keeps the strongest of them.
-- Eternals become 200-tier pieces at the + their level maps to.
-- Immortal effects, set effects and Eternal passives go, and nothing is lost in raw strength: the dry run compares every character's Combat Power before and after, and lifts anyone who would come out weaker.
+- Every piece has one to four flame lines. Boss gear always has four, two tiers up (tiers 3 to 7). Quest, craft and shop gear has tiers 1 to 5.
+- The lines, by slot:
+  - **Any piece:** STR, DEX, INT, LUK, a pair of them, HP, armor, Attack or Magic Attack, all stats %.
+  - **Weapon only:** boss damage % and damage %.
+  - **Never:** crit, attack speed, ability haste or move speed.
+- Values grow with tier (piece level), as MapleStory's do.
+- **Rarity is the flame score.** Each line's tier is weighed by how much its stat helps, and the total picks the colour:
+  - Common, Uncommon, Rare, Epic, Mythic, Ancient, Immortal.
+  - An Immortal is boss gear with near-perfect flames. Anyone can aim at it, so it is no longer a drop that never comes.
+- **Rerolling:**
+  - **Recasting Sand** rerolls flames (tiers 1 to 6, boss gear up two). Sand already comes from many places.
+  - A rarer **Starfire**, from Hard bosses and the top shop, rolls tiers 2 to 7 (boss gear up two, capped at 7). It has a small chance at the top tier, as MapleStory's Eternal flame does.
 
-## Pushback, and what I would do differently
+### Potentials (Wishglass) become stats only
 
-- **Fields with no gear at all can feel thin** at 25 to 40 minutes a level.
-  - I'd have fields drop tier materials and now and then a "set token" that turns into a piece of your choice at the anvil.
-  - That still never fills the bag.
-- **Taking out the subclass set effects removes some build identity.**
-  - Subclasses keep it through their skills and talents. Nothing else is lost.
-  - If it feels flat later, the weapon ability can differ by subclass.
+- Grades and Wishglass stay, but only plain stat lines remain:
+  - boss %, damage %, Nightmare-boss %
+  - crit damage (ring only)
+  - ability haste (helm only, a few points a line, like MapleStory's hat cooldown line)
+  - armor
+- The parry burst, falling star and form lines go.
+- Potentials can go on tier 160 and up.
+
+### Crit, attack speed and haste
+
+- These no longer come from gear lines, so the absurd numbers on Eternal lines are gone.
+- A hero gets them as MapleStory's jobs do: from job advancements (a class's mastery gives crit rate and attack speed at each job), Hyper Stats, talents and skills.
+- The totals are measured so that an average hero at 200 has about MapleStory's numbers: crit rate around 60 to 100% with everything, cooldowns never near 1 second.
+
+### Eternal (tier 200)
+
+- Eternal pieces are the 200 set.
+- Feeding an Eternal still levels it from 1 to 30. Each level now raises its **base stats** (about 1.6× from level 1 to 30). Ko Ko asked for this.
+- Passives go.
+- The **Eternal weapon** gets one special ability, freed by a quest line, like MapleStory's liberated weapons. It is one more skill on a button for each class, and its strength is about what the passives gave.
+
+### Where gear comes from, the Anvil, the bag
+
+- **Fields:** no gear. They drop materials, gold, Sand, potions, and now and then a set token that the Anvil turns into a piece of your choice of that tier. (Ko Ko hasn't answered on tokens yet.)
+- **Bosses:**
+  - Normal drops one or two pieces of its tier.
+  - Hard drops two or three, two flame tiers up, with Starfire.
+  - Normal pays its drop once a day, Hard once a week.
+- **Main quests:** one piece of their region's tier.
+- **Crafting:** any piece of a tier whose boss you have beaten, from that tier's materials.
+- **Shops:** the 160, 180 and 200 sets, for a coin from that area's daily and weekly bosses.
+- **Auto-scrap:** by tier. "Scrap pieces below tier N that are no better than what I wear." Set pieces you are collecting are kept by default. Scrapping gives that tier's material.
+
+### Boss difficulty
+
+- An antechamber before each boss room. It is safe, as a town is.
+- Its door stone offers Normal or Hard, shows what each drops and the Combat Power it asks for, and holds the party leader's choice.
+- **Hard:** about 3× health, 1.6× damage, one more move. It opens once that boss's Normal has been beaten.
+- **The names:** MapleStory's "Chaos" is history from its 2010 Chaos update and the Root Abyss bosses that kept the word. Later bosses use Hard for the same step. We use Normal and Hard. A third step can come later under our own name.
+
+### Strength stays on the curve
+
+- The climb is tuned to the hero strength in levels200.js `heroCp`: Ancient gear at 100, Immortal +5 at 160, Immortal +10 at 200.
+- The new tiers, flames and set effects are sized so an average hero at each level has the same strength as now. The boss and farm bots are run again to prove it before anything else is retuned.
+
+### Saves (dry run first)
+
+- Each item becomes the same-slot piece of the tier at or below its item level, and keeps its +N (at most +20).
+- Its flame lines are made from its old stats, and its rarity follows.
+- Eternals become 200 pieces at their level.
+- Immortal effects, set effects, Eternal passives and non-stat Potential lines go.
+- The dry run compares every character's strength before and after, and lifts anyone who would come out weaker.
 
 ## Order of the work
 
-1. The gear pool, the tiers and the set bonuses as data, the stat lines, and rarity from the anvil, with tests.
-2. Drops: bosses, quests, crafting, shops and fields as above, plus the new auto-scrap.
-3. Antechambers and Normal/Hard for every boss with a room, with their drops and weekly limits.
-4. Taking out Eternal passives, Immortal effects and set effects, and adding the 200 weapon's ability.
-5. Save conversion and a new dry-run report for Ko Ko.
-6. The whole climb measured again (farm and boss bots) against the strength curve. Then every test, and Ko Ko's playtest.
+Each stage ends with every test passing, then a commit.
+
+1. The gear model:
+   - tiers, sets and base stats
+   - flames and rarity from flames
+   - the Anvil on the new base
+   - Eternal base growth
+   - Potentials to stats only
+   - crit, attack speed and haste moved to jobs
+   - Tests for each.
+2. Balance:
+   - The hero strength at every level measured against `heroCp`.
+   - Farm and boss bots at 30, 60, 90, 100, 120, 140, 160, 180 and 200.
+3. Drops, quests, crafting, shops, set tokens, auto-scrap.
+4. Antechambers and Normal/Hard for every boss with a room.
+5. The Eternal weapon's ability and its quest.
+6. The UI: tooltips, the Anvil, flames, the bag, the shops.
+7. Save conversion and the new dry-run report for Ko Ko.
+8. Everything again:
+   - all tests, server-world, the UI checks
+   - story bots and climb bots through every tier
+   - a look at every screen
+   - then Ko Ko's playtest.

@@ -33,7 +33,7 @@ const adAs = (k, flat = 0, lvl = 0) => (s, l) => (k * s.ad + flat + lvl * l) * M
 /** The Grovekeeper's Sylvan Spirits (turrets, in the code): how many, their reach, shots, health, and their follow. */
 export const TURRET = { max: 4, range: 16, every: 0.7, hp: 0.6, burst: 2.5, overclock: 2, ring: 2.6, speed: 7 };
 /** The Ley Mage's circle and Resonance. */
-export const LEY = { dmg: 0.25, haste: 30, max: 5 };
+export const LEY = { dmg: 0.25, haste: 150, max: 5 }; // (gear rework) haste is a cooldown-reset chance now: 150 points, 15%
 /** The Corsair's dice: what each face gives for 10 seconds (a 6 gives all three). */
 export const DICE = { dur: 10, as: 0.25, crit: 25, dmg: 0.3 };
 
@@ -59,7 +59,7 @@ export const NEW_SPECS = {
       e: { key: 'E', name: 'Swift Step', type: 'dash', icon: 'swift_step', unlock: 3, cd: 7, range: 9, minRange: 3, duration: 0.16, width: 2.2, critBuff: { pct: 30, dur: 4 }, qReset: true,
         dmg: ad(1.0, 10, 4),
         desc: 'Step 9 m in a blur, cutting what you pass. Iai Slash is ready again at once, and your eye sharpens: +30% critical strike chance for 4 seconds.' },
-      r: { key: 'R', name: 'Way of the Sword', type: 'transform', icon: 'way_sword', unlock: 6, cd: 34, burst: true, burstR: 6,
+      r: { key: 'R', name: 'Way of the Sword', type: 'transform', icon: 'way_sword', unlock: 6, cd: 40, burst: true, burstR: 6,
         dmg: ad(2.0, 30, 9),
         desc: 'Cut everything within 6 m and become the Sword Saint for 12 seconds: Iai Slash cuts five times, Field of Blades raises swords under your enemies, and Heaven Splitter cuts the whole field.' },
     },
@@ -90,7 +90,7 @@ export const NEW_SPECS = {
       e: { key: 'E', name: 'Leaf on the Wind', type: 'dash', icon: 'leaf_wind', unlock: 3, cd: 8, range: 8, minRange: 3, duration: 0.2, turretBuff: { dur: 6, dmg: 0.5, as: 0.3 },
         dmg: () => 0,
         desc: 'Bound 8 m toward your cursor on a gust of leaves. For 6 seconds your spirits deal 50% more and you attack 30% faster.' },
-      r: { key: 'R', name: 'Heart of the Grove', type: 'transform', icon: 'heart_grove', unlock: 6, cd: 38,
+      r: { key: 'R', name: 'Heart of the Grove', type: 'transform', icon: 'heart_grove', unlock: 6, cd: 40,
         dmg: () => 0,
         desc: 'Become a Spirit of the Grove for 12 seconds. Living bark (twice your health) takes every blow in your place, and thorns fly from you on their own at the enemies near, bosses first. When the time is up, or the bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
     },
@@ -108,7 +108,7 @@ export const NEW_SPECS = {
     blurb: 'Power runs in lines under the world. Draw a circle where they cross, stand in it, and every spell comes faster and lands harder, building toward one devastating star. Step out and you are only a mage.',
     perk: {
       name: 'Ley Lines',
-      desc: `Inside your Ley Circle you deal ${Math.round(LEY.dmg * 100)}% more and have ${LEY.haste} more ability haste, and every skill you cast there builds Resonance (up to ${LEY.max}). Cataclysm spends it all.`,
+      desc: `Inside your Ley Circle you deal ${Math.round(LEY.dmg * 100)}% more and have a ${LEY.haste / 10}% chance that a cooldown does not start, and every skill you cast there builds Resonance (up to ${LEY.max}). Cataclysm spends it all.`,
       apply: (m) => { m.leyLines = 1; },
     },
     kit: {
@@ -152,7 +152,7 @@ export const NEW_SPECS = {
       e: { key: 'E', name: 'Grapple Hook', type: 'grapple', icon: 'grapple', unlock: 3, cd: 6, range: 12,
         dmg: ad(1.2, 12, 4),
         desc: 'Hook the enemy nearest your cursor (12 m) and haul yourself to it, cutting it on arrival; your next skill hits 30% harder and always crits. With no one to hook, swing 8 m toward your cursor.' },
-      r: { key: 'R', name: 'Ghost Tide', type: 'transform', icon: 'ghost_tide', unlock: 6, cd: 36,
+      r: { key: 'R', name: 'Ghost Tide', type: 'transform', icon: 'ghost_tide', unlock: 6, cd: 40,
         dmg: () => 0,
         desc: 'Call your ghost ship for 12 seconds: its cannons fire on their own at the enemies near you, and Q W R become Fan the Hammer, Broadside and Fire All Cannons.' },
     },

@@ -243,6 +243,17 @@ The work is on the branch `gear-rework` (off `level200`). It is merged back once
     - every piece needs its level to wear it.
 - Calibration (/tmp/work/gearcal.mjs: old vs new CP of the expected hero, four classes). The road from 10 to 100 matches within about 5% with `TIER_POWER` in gear.js.
 - Past 100 the new gear makes its own curve: about 14× from 100 to 200, against the old 93×. Plan: adopt it as the new `heroCp` (levels200.js) once haste, cooldowns, Potentials and Eternal growth are in, then refit bosses (fitall.sh) and area tunes (farm bench).
+- Done since:
+  - ability haste is now a cooldown-reset chance (CONFIG.CD_RESET: 0.1% a point, 25% cap; never on R);
+  - every R ultimate is on 40 s;
+  - the archer's free crit is gone;
+  - Potentials are stats only, tier 160+, with reset on helms and crit damage on rings;
+  - Eternals are the 200 set: their base grows 2% a level, no passives, and they need level 200 to wear;
+  - flame rolls ('flame' command, Sand or Starfire);
+  - uniques keep their names; the keepsake follows your tier;
+  - gear stats no longer count for less as you level past 100 (the two-part statFactor).
+- sim.test is down to 5 failing checks, all strength past 100 (the Wilds IV, Vesper, the Caelum trail). They wait for the new curve.
+- Other tests failing: mend, tester, items-ui, signature, job3, anvil, lookforward, fieldboss, mana, level200, check.
 - To do in stage 1:
   - ability haste out and cooldown-reset chance in (stage 2 is the cooldowns);
   - crit sources (the Rogue's own, sets, Potentials, Hyper);

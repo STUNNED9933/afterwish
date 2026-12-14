@@ -12,6 +12,7 @@
 //     flames: [{ k, t }], plus, stars, name, ilvl (= tier), rarity (from the flames), stats (worked out: pieceStats) }
 // Everything a piece gives is worked out from those (pieceStats): the base for its tier and slot, made stronger by the
 // Anvil, then its flames on top. Only data and pure functions.
+import { migratePot } from './potentials.js';
 
 /** The tiers: the level to wear each, and where it comes from (the plan's table). */
 export const GEAR_TIERS = [10, 30, 50, 70, 90, 100, 120, 140, 160, 180, 200];
@@ -82,7 +83,7 @@ export const GEAR = {
  * Each tier's Attack on top of its growth: what keeps the road where it was tuned (balance pass, /tmp/work/gearcal.mjs:
  * the expected hero's Combat Power at each tier against the old gear's) and sets the climb's own curve past 100.
  */
-export const TIER_POWER = { 1: 1, 10: 0.17, 30: 0.48, 50: 1.3, 70: 2, 90: 2.95, 100: 2.75, 120: 3, 140: 3.25, 160: 3.5, 180: 3.75, 200: 4 };
+export const TIER_POWER = { 1: 0.22, 10: 0.17, 30: 0.48, 50: 1.3, 70: 2, 90: 2.95, 100: 2.75, 120: 3, 140: 3.25, 160: 3.5, 180: 3.75, 200: 4 };
 /** A weapon's Attack at a tier, before the Anvil. */
 export const weaponAtk = (tier) => Math.round(GEAR.weaponAtk * grow(tier) * (TIER_POWER[tier] || 1));
 
@@ -99,7 +100,7 @@ export function baseStats(slot, tier, cls) {
     out[(CLASS_TWO[cls] || CLASS_TWO.warrior)[0]] = statN;
     return out;
   }
-  for (const k of keys) out[k] = statN;
+  for (const k of keys) out[k] = keys === ALL4 ? statN : statN * 2; // a class's own piece: its two stats, twice as much of each (the same budget as four)
   if (GEAR.slotHp[slot]) out.hp = Math.round(GEAR.hp * g * GEAR.slotHp[slot]);
   if (GEAR.slotArmor[slot]) out.armor = Math.round(GEAR.armor * g * GEAR.slotArmor[slot]);
   if (slot === 'ring') out.atk = Math.max(1, Math.round(weaponAtk(tier) * GEAR.ringAtk)); // Attack for any class (pieceStats turns it into the wearer's)
@@ -223,7 +224,8 @@ export function makePiece(rng, { slot, tier, cls = null, boss = false, how = 'dr
 
 /** Work a piece's name, rarity and stats out again (after its flames, + level or Eternal level change). */
 export function refresh(piece) {
-  if (!piece.starter) piece.name = pieceName(piece.slot, piece.tier, piece.cls);
+  if (piece.fixedName) piece.name = piece.fixedName; // an Eternal keeps its own name (Everblade)
+  else if (!piece.starter) piece.name = pieceName(piece.slot, piece.tier, piece.cls);
   piece.rarity = rarityOfScore(flameScore(piece));
   piece.stats = pieceStats(piece);
   return piece;
@@ -298,7 +300,41 @@ export function convertOld(item, cls = null) {
     plus: Math.max(0, Math.min(20, item.plus || 0)), stars: item.stars || 0 };
   if (item.slot === 'weapon' && tier === STARTER_TIER && (item.id === 'starter' || !(item.rarity > 0))) { piece.starter = true; piece.name = item.name; }
   piece.flames = flamesForRarity(item.slot, Math.min(6, item.rarity || 0), boss, wcls);
-  if (item.eternal) Object.assign(piece, { eternal: true, level: item.level || 1, xp: item.xp || 0 });
+  if (item.eternal) Object.assign(piece, { eternal: true, level: item.level || 1, xp: item.xp || 0, fixedName: item.name });
   for (const k of ['locked', 'pot', 'struck', 'fav']) if (item[k] !== undefined) piece[k] = item[k];
+  if (piece.pot) migratePot(piece.pot); // every Potential line a stat
+  return refresh(piece);
+}
+
+// --- Rolling flames again -----------------------------------------------------------------------------------------
+/** What a roll of a piece's flames costs: Recasting Sand by its tier, or one Starfire. */
+export const flameCost = (piece, how) => (how === 'starfire' ? { starfire: 1 } : { sand: 1 + Math.floor((piece.tier || 1) / 50) });
+
+/**
+ * Fit a piece's flames to a colour: the lines rolled as usual, then tiers raised or lowered (and lines added or taken
+ * away) until the flame score lands in that colour's band. For what still asks for a colour (a quest's reward, the
+ * trial's standard gear) until each source is reworked (docs/design/gear-rework.md stage 4).
+ */
+export function fitFlames(rng, piece, rarity) {
+  const r = Math.max(0, Math.min(6, rarity | 0));
+  const lo = RARITY_AT[r], hi = r < 6 ? RARITY_AT[r + 1] - 1 : 4 * MAX_FLAME_TIER;
+  const floor = piece.boss ? 1 + BOSS_UP : 1, cap = piece.boss ? MAX_FLAME_TIER : 5;
+  const F = piece.flames;
+  for (let guard = 0; guard < 200; guard++) {
+    const sc = F.reduce((a, f) => a + f.t, 0);
+    if (sc < lo) {
+      const up = F.filter((f) => f.t < cap);
+      if (!piece.boss && F.length < 4 && (!up.length || rng() < 0.3)) {
+        const left = flamePool(piece.slot).filter((k) => !F.some((f) => f.k === k));
+        if (left.length) { F.push({ k: left[Math.floor(rng() * left.length)], t: floor }); continue; }
+      }
+      if (!up.length) break;
+      up[Math.floor(rng() * up.length)].t++;
+    } else if (sc > hi) {
+      const down = F.filter((f) => f.t > floor);
+      if (!down.length || (!piece.boss && F.length > 1 && rng() < 0.3)) { if (!piece.boss && F.length > 1) { F.splice(Math.floor(rng() * F.length), 1); continue; } if (!down.length) break; }
+      down[Math.floor(rng() * down.length)].t--;
+    } else break;
+  }
   return refresh(piece);
 }

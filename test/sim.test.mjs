@@ -129,22 +129,19 @@ import { classPower } from '../src/sim/balance.js';
 const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste); // (1.32) and what the skills' own floors moved
 CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they were written for; a first life's own pace is checked in test/contract/journey.test.mjs
 
-// Gear: at the same item level and slot, a higher rarity always beats a lower one.
+// Gear (gear rework): a piece's level decides its strength; its colour is its flames (test/gear.test.mjs).
 {
   const rng = makeRng(42);
   let bad = 0, checked = 0;
-  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) for (const ilvl of [1, 4, 9, 20]) {
-    const range = RARITIES.map((_, ri) => {
-      let lo = Infinity, hi = -Infinity;
-      const w = RARITIES.map((__, i) => (i === ri ? 1 : 0));
-      for (let n = 0; n < 150; n++) { const sc = itemScore(rollItem(rng, ilvl, { weights: w, slot })); lo = Math.min(lo, sc); hi = Math.max(hi, sc); }
-      return { lo, hi };
-    });
-    for (let i = 1; i < range.length; i++) { checked++; if (range[i].lo <= range[i - 1].hi) bad++; }
+  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) for (const [lo, hi] of [[10, 30], [30, 50], [90, 100], [140, 160], [180, 200]]) {
+    checked++;
+    const bare = (it) => { it.flames = []; it.stats = itemStats(it); return itemScore(it); }; // its base: flames are their own roll
+    const a = bare(rollItem(rng, lo, { slot, cls: 'warrior' })), b = bare(rollItem(rng, hi, { slot, cls: 'warrior' }));
+    if (!(b > a)) bad++;
   }
-  check('higher rarity always beats lower at the same item level', bad === 0, `${checked} comparisons, ${bad} overlaps`);
+  check('a higher tier beats a lower one in the same slot', bad === 0, `${checked} comparisons, ${bad} not`);
   const it = rollItem(rng, 5, { weights: [0, 0, 0, 0, 0, 0, 1] });
-  check('immortal items carry a special effect', !!it.effect && it.rarity === 6, it.name + ' / ' + it.effect);
+  check('no piece carries a special effect any more (stats only)', !it.effect && it.rv === 5, it.name);
   check('no item has a negative stat', Object.values(it.stats).every((v) => v > 0));
 }
 // Perfect parry slows enemies; the player keeps full speed.
@@ -359,7 +356,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w2.hitEnemy(w2.enemies.find((e) => e.aggro) || w2.enemies[0], 999999); run(w2, 0.1);
   check('explore: kills pay gold', p2.gold > gold && w2.enemies.length === n - 1);
   p2.x = back.x * 0.8; p2.z = back.z * 0.8; p2.moveTarget = null; w2.enemies.forEach((e) => { e.hp = e.maxHp; });
+  p2.autoAttack = false; // (gear rework) this checks coming back, not fighting: the hero stands by
   for (let i = 0; i < 60 * (CONFIG.RESPAWN_TIME + 3); i++) { p2.hp = p2.stats.maxHp; w2.step(CONFIG.TICK); }
+  p2.autoAttack = true;
   check('explore: enemies come back after a while', w2.enemies.length >= n, `${w2.enemies.length} of ${n}`);
 
   // The Keep's boss, tickets, and being knocked out.
@@ -553,7 +552,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Weapons
   for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
     const it = rollItem(rng, 5, { slot: 'weapon', cls });
-    check(`${cls}: weapon drops are a ${WEAPONS[cls].type}`, it.cls === cls && itemTypeName(it) === WEAPONS[cls].type && it.stats[WEAPONS[cls].main] > 0 && it.stats[WEAPONS[cls].bonus[0]] > 0, it.name + ' ' + JSON.stringify(it.stats));
+    check(`${cls}: weapon drops are a ${WEAPONS[cls].type}`, it.cls === cls && itemTypeName(it) === WEAPONS[cls].type && it.stats[WEAPONS[cls].main] > 0 && !it.stats.as && !it.stats.crit, /* (gear rework) stats only: never attack speed or crit */ it.name + ' ' + JSON.stringify(it.stats));
     check(`${cls}: starts with a ${WEAPONS[cls].starter}`, new World({ cls }).player.equipped.weapon.name === WEAPONS[cls].starter);
   }
   {
@@ -698,6 +697,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 
   // A hero of the right level in ordinary gear can farm every map (a bot plays 90 seconds in each).
   const { farm } = await import('./balance.mjs');
+  const await0 = await import('./balance.mjs'); let geared100 = null;
   for (const id of Object.keys(MAPS)) {
     const m = MAPS[id];
     if (m.safe || m.bossOnly || m.deep || m.caelum || m.lacuna || m.far) continue; // ((level 200) the Far Lands: farmed in test/farlands.test.mjs) // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own; (1.7) Lacuna is World Tier V, after Caelum)
@@ -707,7 +707,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const level = past ? 100 : Math.min(99, m.level + Math.round(m.levelSpan / 2));
     // (1.104) one bot's 90 seconds can turn on luck (a Wishthief chased first, a pack that falls at once): a map one
     // seed misses is played twice more, and passes if two of the three do
-    const run = (seed) => farm({ cls: 'warrior', map: id, level, minutes: 1.5, rarity: past && tier >= 4 ? 6 : past && tier >= 3 ? 5 : 2, parrySkill: 0.6, seed });
+    // (gear rework) the best gear at 100 is the 100 set's boss pieces with Immortal flames, worked at the Anvil (+8):
+    // a colour no longer makes a piece stronger by itself
+    const best = () => { const sv = (geared100 || (geared100 = (await0).geared))('warrior', level, 6); for (const k in sv.equipped) sv.equipped[k].plus = 8; return sv; };
+    const run = (seed) => farm({ cls: 'warrior', map: id, level, minutes: 1.5, rarity: past && tier >= 4 ? 6 : past && tier >= 3 ? 5 : 2, parrySkill: 0.6, seed, save: past && tier >= 4 ? best() : null });
     const ok = (o) => o.kills >= 5 && o.downs <= 1;
     const o = run(3), more = ok(o) ? [] : [run(4), run(5)];
     check(`balance: a level ${level} warrior can farm ${m.name}${past ? ` at its own strength (${tier})` : ''}`, ok(o) || more.filter(ok).length >= 2, [o, ...more].map((x) => `${x.kills} kills, knocked out ${x.downs}x, lowest health ${Math.round(x.minHp * 100)}%`).join('; ')); // (1.27: 5 kills, not 8: the road's enemies grow steeper, and gear is meant to matter)
@@ -1506,94 +1509,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const boosted = dealt(w, e.id)[0];
     check('Nightstep: that ability deals 35% more', Math.abs(boosted / plain - 1.35) < 0.02 && p.empowerT === 0, `${plain} -> ${boosted}`);
   }
-  // Names follow the class.
-  {
-    const names = ['warrior', 'archer', 'rogue', 'mage'].map((c) => effectFor('stormcaller', c).itemName);
-    check('Immortal weapons have a name per class', new Set(names).size === 4 && names.includes('Nightfang') && names.includes('Wishfall'), names.join(', '));
-    check('an old Stormcaller dagger is called Nightfang now', itemName({ name: 'Stormcaller', effect: 'stormcaller', cls: 'rogue', plus: 2 }) === 'Nightfang +2');
-  }
-  // Weapons
-  {
-    const { w, p } = setup('warrior', ['stormcaller']);
-    for (let i = 0; i < 3; i++) dummy(w, 2, -0.8 + i * 0.8);
-    const t = w.enemies[0];
-    for (let i = 0; i < 8; i++) w.basicAttack(t);
-    check('Stormcaller (Warrior): basic attacks no longer call lightning', !w.events.some((ev) => ev.type === 'lightning'));
-    cast(w, 'q', 3, 0);
-    check('Stormcaller (Warrior): Cleave calls lightning on every enemy it hits', w.events.filter((ev) => ev.type === 'lightning' && ev.small).length === 3);
-  }
-  {
-    const { w } = setup('archer', ['stormcaller']);
-    const t = dummy(w, 6);
-    for (let i = 0; i < 4; i++) w.basicAttack(t);
-    check('Stormstring (Archer): every 4th basic attack still calls lightning', w.events.filter((ev) => ev.type === 'lightning').length === 1);
-  }
-  {
-    const { w, p } = setup('rogue', ['stormcaller']);
-    const e = dummy(w, 2);
-    p.cd.e = 5;
-    const plainCrit = Math.round(w.abilityDamage('q') * w.critMultiplier() * w.gapScale(e.level).dealt);
-    w.hitEnemy(e, w.abilityDamage('q'), { source: 'q', forceCrit: true });
-    const got = dealt(w, e.id)[0];
-    const sh1 = Math.min(1, 1 / w.kit.e.cd) * w.abilityCooldown('e'); // (1.74.35) a share of Nightstep's cooldown
-    check('Nightfang (Rogue): ability crits deal 40% more and take the share 1 s is off Nightstep', Math.abs(got / plainCrit - 1.4) < 0.01 && Math.abs(p.cd.e - (5 - sh1)) < 1e-9, `${plainCrit} -> ${got}, E ${p.cd.e}`);
-    w.events.length = 0;
-    w.hitEnemy(e, 100, { basic: true, source: 'basic', forceCrit: true });
-    check('Nightfang: basic attack crits are not boosted', Math.abs(w.events.find((ev) => ev.type === 'damage').amount - Math.round(100 * w.critMultiplier())) <= 1);
-  }
-  {
-    const { w, p } = setup('mage', ['stormcaller']);
-    dummy(w, 6);
-    for (const k of ['q', 'q', 'q']) { p.cd.q = 0; p.castLock = 0; cast(w, k, 6, 0); }
-    const star = w.delayed.find((d) => d.fx === 'starfall');
-    run(w, 0.6);
-    check('Wishfall (Mage): every third ability calls down a star shard on the cursor', !!star && Math.abs(star.x - 6) < 0.5 && w.events.some((ev) => ev.type === 'impact' && ev.kind === 'starfall'));
-  }
-  // Helm, chest, boots, ring
-  {
-    // (0.61.5) no longer a cheat-death: deaths close by make you hit harder
-    const { w, p } = setup('rogue', ['undying']);
-    const e = dummy(w, 30);
-    const base = () => { e.hp = 1e9; w.events.length = 0; w.hitEnemy(e, 1000, { canCrit: false }); return 1e9 - e.hp; };
-    const before = base();
-    for (let i = 0; i < 12; i++) { const v = dummy(w, 3 + (i % 3)); v.hp = 1; w.hitEnemy(v, 10, { canCrit: false }); }
-    const after = base();
-    check('Crown of the Undying: enemies falling near you add 4% each, up to 40%', Math.abs(after / before - 1.4) < 0.01 && p.surgeN === 10, `${before} -> ${after}`);
-    const far = dummy(w, 20); far.hp = 1; p.surgeT = 0; p.surgeN = 0; w.hitEnemy(far, 10, { canCrit: false });
-    check('...not ones that fall far away', !(p.surgeN > 0));
-    w.hitPlayer(1e9, { parryable: false });
-    check('...and it no longer saves you', p.dead);
-  }
-  {
-    const { w, p } = setup('mage', ['retribution']);
-    const e = dummy(w, 9);
-    p.parryT = 0.3; p.parryAge = 0;
-    w.hitPlayer(50, { parryable: true, src: e });
-    check('Aegis of Retribution (ranged): a parry shoots starlight at the nearest enemy', w.events.some((ev) => ev.type === 'starBolt') && e.hp < 1e9);
-    const { w: w2, p: p2 } = setup('warrior', ['retribution']);
-    const e2 = dummy(w2, 2);
-    p2.parryT = 0.3; p2.parryAge = 0;
-    w2.hitPlayer(50, { parryable: true, src: e2 });
-    check('Aegis of Retribution (melee): still a shockwave around you', w2.events.some((ev) => ev.type === 'impact' && ev.kind === 'retribution'));
-  }
-  {
-    const { w, p } = setup('rogue', ['slipstream']);
-    const as0 = p.stats.as;
-    w.triggerSlipstream();
-    p.cd.q = 4; run(w, 1);
-    check('Slipstream (Rogue): cooldowns run 60% faster instead of attack speed', Math.abs(p.cd.q - (4 - 1.6)) < 0.05 && Math.abs(p.stats.as - as0) < 1e-9, `${p.cd.q.toFixed(2)} as ${as0.toFixed(2)}->${p.stats.as.toFixed(2)}`);
-    const { w: w2, p: p2 } = setup('archer', ['slipstream']);
-    const a0 = p2.stats.as; w2.triggerSlipstream();
-    check('Slipstream (Archer): still attack speed', p2.stats.as > a0 * 1.1, `${a0.toFixed(2)} -> ${p2.stats.as.toFixed(2)}`);
-  }
-  {
-    const { w, p } = setup('rogue', ['timekeeper']);
-    const boss = dummy(w, 3, 0, 'boss'); boss.hp = boss.maxHp = 10000;
-    p.cd.r = 20;
-    w.hitEnemy(boss, 800 / w.gapScale(boss.level).dealt, { canCrit: false, source: 'q' });
-    const tk = Math.min(1, 0.5 / w.kit.r.cd) * w.abilityCooldown('r'); // (1.74.35) a share of the cooldown
-    check('The Timekeeper: every 4% of a boss\'s health takes the share 0.5 s is off cooldowns', Math.abs(p.cd.r - (20 - 2 * tk)) < 0.01, String(p.cd.r));
-  }
+  // (gear rework) The Immortal effects (Stormcaller, Nightfang, Wishfall, Undying, Aegis, Slipstream, the Timekeeper) are
+  // gone: Ko Ko, 14 December 2026, "only giving stats rather than unique bonuses". Their checks went with them.
 }
 // --- 0.20: attack-move, auto-attack off, Sharpshooter's Long Watch ------------------
 {
@@ -1701,7 +1618,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.events.length = 0; run(w, 1.01);
     const plain = hitsOn(w, e).filter((ev) => ev.dot).map((ev) => ev.amount);
     const per = 0.2 * (p.stats.ad * 0.15 + p.level * 1.5) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1));
-    check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length === 2 && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w) * (1 + (w.mods.bookPct || 0))) <= 2 /* (1.35) and the subclass's own passives */, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
+    check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length === 2 && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w) * (1 + (w.mods.bookPct || 0)) * (1 + (w.mods.hyperDmg || 0) /* (gear rework) a staff's Damage % flame */)) <= 2 /* (1.35) and the subclass's own passives */, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
     check('Roaring: a full burn does far more than its stacks alone (6 -> 50 stacks: over 8x)', plain[0] / few[0] > (50 / 6) * 1.7, `${few[0]} -> ${plain[0]}`);
     // Searing Chain leaps between enemies, burning ones first
     const n1 = dummy(w, 7, 1), n2 = dummy(w, 7, -1), n3 = dummy(w, 7, 2.5), far = dummy(w, 30);
@@ -3166,7 +3083,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.killEnemy(ed, 'test');
     check('...and falls', w.questState('edric') === 'ready');
     w.command({ type: 'claimQuest', id: 'edric' }); w.runCommands();
-    const blade = [p.equipped.weapon, ...p.bag].find((it) => it && it.effect === 'edric');
+    const blade = [p.equipped.weapon, ...p.bag].find((it) => it && it.unique === 'edric'); // (gear rework) his sword, by name: no effect now
     check("Edric's Colours: a warrior gets his sword", !!blade);
     // An Ending for Tobin
     w.loadMap('hollow', 'dunes');
@@ -3289,65 +3206,51 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const e0 = p.exp; w.gainExp(20);
     check('...and no EXP from rebirths on the account', p.exp - e0 === 20 || p.level > lv, p.exp - e0);
   }
-  // Rerolling and reforging (0.43; enchanting since 0.29)
+  // (gear rework) Flames: a worn piece's lines rolled again whole, with Recasting Sand or Starfire (MapleStory's Rebirth
+  // Flames); the old line reroll, reforge and roll quality are gone with the lines they worked on
   {
-    const { rerollCost, rollQuality, rollTier, statRange, reforgeChoices } = await import('../src/sim/items.js');
+    const { flameCost, flameScore, rarityOfScore, MAX_FLAME_TIER } = await import('../src/sim/gear.js');
     const save = geared('archer', 50, 3);
-    save.gold = 1e8; save.dust = 100; save.scrap = 1e7;
     const w = new World({ seed: 4, cls: 'archer', save });
     const p = w.player;
     const item = p.equipped.helm;
-    const keys = Object.keys(item.stats);
-    const main = keys[0], line = keys[1];
-    const rc = rerollCost(item);
-    const seen = new Set();
-    let sameKeys = true, inRange = true;
-    for (let i = 0; i < 300; i++) {
-      w.command({ type: 'enchant', slot: 'helm', key: line }); w.runCommands();
-      seen.add(item.stats[line]);
-      if (Object.keys(item.stats).join() !== keys.join()) sameKeys = false;
-      const { lo, hi } = statRange(item, line);
-      if (item.stats[line] < lo || item.stats[line] > hi) inRange = false;
+    p.misc.sand = 0;
+    w.command({ type: 'flame', slot: 'helm' }); w.runCommands();
+    check('Flames: no Sand, no roll (and it says so)', w.events.some((e) => e.type === 'needSand'));
+    w.events.length = 0;
+    const per = flameCost(item, 'sand').sand;
+    p.misc.sand = per * 200;
+    const seen = new Set(); let fits = true, banned = false;
+    for (let i = 0; i < 200; i++) {
+      w.command({ type: 'flame', slot: 'helm' }); w.runCommands();
+      seen.add(JSON.stringify(item.flames));
+      if (item.rarity !== rarityOfScore(flameScore(item)) || item.flames.some((f) => f.t < 1 || f.t > 6)) fits = false;
+      if (item.stats.crit || item.stats.as || item.stats.haste) banned = true;
     }
-    check('Reroll: the line keeps its stat, only the number changes', sameKeys && seen.size > 3, `${seen.size} different numbers`);
-    check('Reroll: as often as you like, the same price every time', p.gold === 1e8 - 300 * rc.gold && p.scrap === 1e7 - 300 * rc.scrap && rerollCost(item).gold === rc.gold);
-    check('Reroll: every roll lands inside the line\'s range', inRange);
-    const m0 = item.stats[main];
-    for (let i = 0; i < 40; i++) { w.command({ type: 'enchant', slot: 'helm', key: main }); w.runCommands(); }
-    check('Reroll: the main stat can be rerolled too', Object.keys(item.stats)[0] === main && item.stats[main] > 0, `${m0} -> ${item.stats[main]}`);
-    const { lo, hi } = statRange(item, line);
-    item.stats[line] = hi;
-    check('Roll quality: the best roll is an Immortal roll', rollQuality(item, line) === 1 && rollTier(1) === 6);
-    item.stats[line] = lo;
-    check('Roll quality: the lowest is a Common roll', rollQuality(item, line) === 0 && rollTier(0) === 0);
-    check('Roll quality: in order, Common up to Immortal', [0.1, 0.4, 0.6, 0.75, 0.9, 0.95, 0.99].map(rollTier).join() === '0,1,2,3,4,5,6');
-    const cost = enchantCost(item);
-    const to = reforgeChoices(item)[0];
-    w.command({ type: 'reforge', slot: 'helm', key: main, to }); w.runCommands();
-    check('Reforge: never the main stat', Object.keys(item.stats)[0] === main && !item.enchants);
-    w.command({ type: 'reforge', slot: 'helm', key: line, to: 'ms' }); w.runCommands();
-    check('Reforge: only into a stat it may have', !item.enchants);
-    w.command({ type: 'reforge', slot: 'helm', key: line, to }); w.runCommands();
-    const after = Object.keys(item.stats);
-    check('Reforge: turns one bonus stat into the one you chose, in the same place', after.length === keys.length && after[0] === main && after[1] === to && item.enchantKey === to && p.dust === 100 - cost.dust, `${keys} -> ${after}`);
-    check('Reforge: after that only the reforged line can be reforged again, and it costs more', enchantable(item).length === 1 && enchantable(item)[0] === item.enchantKey && enchantCost(item).dust > cost.dust);
-    const mythic = roll(mk(2), 50, { weights: [0, 0, 0, 0, 1, 0, 0] });
-    check('Wishdust: scrapping a Mythic gives one', dustValue(mythic) === 1 && dustValue(roll(mk(2), 50, { weights: [0, 0, 1, 0, 0, 0, 0] })) === 0);
+    check('Flames: Sand rolls every line again, each time different', seen.size > 150 && p.misc.sand === 0, `${seen.size} different`);
+    check('Flames: Sand rolls tiers 1 to 6 (this piece is not boss gear), and the colour follows the score', fits);
+    check('Flames: never crit, attack speed or haste', !banned);
+    p.misc.starfire = 300;
+    let low = 9, top = 0;
+    for (let i = 0; i < 300; i++) { w.command({ type: 'flame', slot: 'helm', how: 'starfire' }); w.runCommands(); for (const f of item.flames) { low = Math.min(low, f.t); top = Math.max(top, f.t); } }
+    check('Flames: Starfire rolls tiers 2 and up, now and then the top one', low >= 2 && top >= 5 && p.misc.starfire === 0, `${low} to ${top}`);
+    const boss = roll(mk(5), 120, { weights: [0, 0, 0, 0, 0, 1, 0], slot: 'ring', cls: 'archer' });
+    check('Flames: boss gear has four lines, two tiers up (to the top tier)', boss.boss && boss.flames.length === 4 && boss.flames.every((f) => f.t >= 3 && f.t <= MAX_FLAME_TIER));
   }
-  // 0.30: Ancient moved above Mythic; old saves keep their items' strength, with the right names
+  // (gear rework) Old saves: every piece made into the new model, its + level kept, its colour made into flames
   {
-    const { migrateItem } = await import('../src/sim/items.js');
-    check('Rarities: Epic, Mythic, Ancient, Immortal, each stronger than the last', RARITIES.slice(3).map((r) => r.name).join() === 'Epic,Mythic,Ancient,Immortal,Eternal' && RARITIES[4].mult < RARITIES[5].mult && RARITIES[5].mult < RARITIES[6].mult && RARITIES[6].mult < RARITIES[7].mult); // (0.71) Eternal above
-    const oldLeg = { id: 'a', name: 'Ancient Iron Helm', slot: 'helm', rarity: 4, ilvl: 40, stats: { hp: 500 }, plus: 0 };
-    const oldMyth = { id: 'b', name: 'Mythic Iron Helm', slot: 'helm', rarity: 5, ilvl: 40, stats: { hp: 600 }, plus: 0 };
-    const oldSet = { id: 'c', name: 'Bloodbound Crown', slot: 'helm', rarity: 4, ilvl: 40, stats: { hp: 230 }, plus: 0, set: 'bloodbound', cls: 'warrior' };
-    const w = new World({ seed: 1, cls: 'warrior', save: Object.assign(geared('warrior', 40, 1), { bag: [oldLeg, oldMyth], equipped: Object.assign(geared('warrior', 40, 1).equipped, { helm: oldSet }) }) });
-    const [a, b] = w.player.bag;
-    check('Old saves: a Legendary keeps its strength and is called Mythic now', a.rarity === 4 && a.name === 'Mythic Iron Helm' && a.stats.hp === 500);
-    check('Old saves: a Mythic keeps its strength and is called Ancient now', b.rarity === 5 && b.name === 'Ancient Iron Helm' && b.stats.hp === 600);
-    check('Old saves: a set piece moves up to Ancient, stats and all', w.player.equipped.helm.rarity === 5 && w.player.equipped.helm.stats.hp === Math.round(230 * RARITIES[5].mult / RARITIES[4].mult));
-    migrateItem(a); migrateItem(b);
-    check('Old saves: converting twice changes nothing', a.name === 'Mythic Iron Helm' && b.name === 'Ancient Iron Helm' && w.player.equipped.helm.rarity === 5);
+    const old = [
+      { id: 'a', name: 'Mythic Iron Helm', slot: 'helm', rarity: 4, ilvl: 40, stats: { hp: 500 }, plus: 3, rv: 4 },
+      { id: 'b', name: 'Ancient Iron Sword', slot: 'weapon', rarity: 5, ilvl: 120, stats: { ad: 900 }, plus: 12, rv: 4, cls: 'warrior' },
+      { id: 'c', name: 'Bloodbound Crown', slot: 'helm', rarity: 5, ilvl: 140, stats: { hp: 230 }, plus: 0, set: 'bloodbound', cls: 'warrior', effect: 'undying', rv: 4 },
+    ];
+    const w = new World({ seed: 1, cls: 'warrior', save: Object.assign(geared('warrior', 150, 1), { bag: old, v200: true /* (past the level-200 conversion, which raises gear from 90 to the hero's level first) */ }) });
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => w.player.bag.find((x) => x.id === id));
+    check('Old saves: each piece is of the new model, the tier its item level reaches', a.rv === 5 && a.tier === 30 && b.tier === 120 && c.tier === 140, [a.tier, b.tier, c.tier].join());
+    check('Old saves: its + level kept, its colour made into flames', a.plus === 3 && a.rarity === 4 && b.plus === 12 && b.rarity === 5 && b.boss, `${a.rarity} ${b.rarity}`);
+    check('Old saves: Immortal effects and set effects are gone; class armor from 100 is the wearer\'s', !c.effect && !c.set && c.cls === 'warrior' && !a.cls);
+    const again = new World({ seed: 1, cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
+    check('Old saves: converting twice changes nothing', JSON.stringify(again.player.bag.map((x) => [x.tier, x.plus, x.flames])) === JSON.stringify(w.player.bag.map((x) => [x.tier, x.plus, x.flames])));
   }
   // A started swing finishes on a target that slips a little out of reach
   {
@@ -3412,31 +3315,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   {
     const it = rollUnique(mk(4), 70, REMNANT_UNIQUE.boss3, 'mage');
-    check('Unique Immortals: each Remnant has its own (The Unmade: The Unwished Crown, a helm)', it.rarity === IMMORTAL && it.effect === 'unwished' && it.slot === 'helm' && it.name === 'The Unwished Crown');
-    const save = geared('mage', 100, 4);
-    save.equipped.helm = it;
-    const w = new World({ seed: 7, mode: 'explore', cls: 'mage', save: Object.assign(save, { tierMax: 5, worldTier: 3, bossKills: { boss: 1, boss2: 1, boss3: 1 } }) });
-    w.loadMap('cradle', 'spire');
-    const b = w.enemies.find((e) => e.def.boss);
-    w.enemies = [b];
-    const p = w.player;
-    p.ward = 0; p.wardT = 99;
-    const hp = p.hp;
-    w.hitPlayer(0, { doom: 0.35, src: b });
-    check('The Unwished Crown (0.61.5): Doom is not softened any more', Math.abs(hp - p.hp - Math.round(p.stats.maxHp * 0.35)) <= 1, `${hp - p.hp} of ${p.stats.maxHp}`);
-    p.unwishedT = 0; b.hp = b.maxHp = 1e12; const d0 = b.hp; w.hitEnemy(b, 1000, { canCrit: false }); const vsBoss = d0 - b.hp;
-    w.mods.unwished = false; const d1 = b.hp; w.hitEnemy(b, 1000, { canCrit: false }); const plain = d1 - b.hp; w.mods.unwished = true;
-    check('The Unwished Crown: 12% more damage to bosses', Math.abs(vsBoss / plain - 1.12) < 0.01, `${vsBoss} / ${plain}`);
-  }
-  {
-    const save = geared('warrior', 60, 3);
-    save.equipped.ring = rollUnique(mk(5), 60, 'oathsignet', 'warrior');
-    const w = new World({ seed: 7, cls: 'warrior', save });
-    const p = w.player; w.wave.phase = 'explore'; w.enemies = [];
-    const near = w.spawnEnemy('grunt', { x: 3, z: 0, level: 60 }); near.x = near.px = 3; near.z = near.pz = 0; near.hp = near.maxHp = 1e9; near.state = 'recover'; near.t = 999;
-    p.x = p.px = 0; p.z = p.pz = 0; p.parryT = 0.3; p.parryAge = 0;
-    w.hitPlayer(10, { parryable: true, src: near });
-    check("Oathbreaker's Signet: a perfect parry cuts everything close", near.hp < 1e9 && w.events.some((ev) => ev.type === 'oathBlade'));
+    check('Unique Immortals: each Remnant has its own (The Unmade: The Unwished Crown, a helm), boss gear with Immortal flames, stats only', it.rarity === IMMORTAL && it.unique === 'unwished' && !it.effect && it.boss && it.slot === 'helm' && it.name === 'The Unwished Crown', it.name);
   }
   // Ascending
   {
@@ -3613,103 +3492,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
 }
 
-// --- 0.61.5: every Immortal is about damage (defence only where it turns into damage) ---------------
-{
-  const { geared } = await import('./balance.mjs');
-  const { SPEC_IMMORTALS, EFFECTS, rollItem: roll, RARITIES: RR, IMMORTAL: IMM, rollUnique } = await import('../src/sim/items.js');
-  const { makeRng: mk } = await import('../src/sim/rng.js');
-  const imm = (slot, cls) => roll(mk(slot.length + 5), 100, { weights: RR.map((_, i) => (i === IMM ? 1 : 0)), slot, cls });
-  const make = (cls, spec, slot, item) => {
-    const save = Object.assign(geared(cls, 100, 3), { spec, talents: {} });
-    save.equipped[slot] = item || imm(slot, cls);
-    const w = new World({ seed: 5, cls, save });
-    w.wave.phase = 'explore'; w.enemies = []; w.events.length = 0;
-    const p = w.player; p.x = p.px = 0; p.z = p.pz = 0; p.hp = p.stats.maxHp;
-    const e = w.spawnEnemy('grunt', { x: 9, z: 0, level: 100 }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e12; e.x = e.px = 9; e.z = e.pz = 0;
-    const hit = () => { const h0 = e.hp; w.hitEnemy(e, 1000, { canCrit: false }); return h0 - e.hp; };
-    return { w, p, e, hit };
-  };
-  const words = /less damage|heals? you|take \d+% less|cuts damage/i;
-  const bad = [];
-  for (const spec in SPEC_IMMORTALS) for (const slot in SPEC_IMMORTALS[spec]) if (spec !== 'bulwark' && words.test(SPEC_IMMORTALS[spec][slot].desc)) bad.push(SPEC_IMMORTALS[spec][slot].name);
-  for (const k in EFFECTS) if (words.test(EFFECTS[k].desc)) bad.push(EFFECTS[k].name);
-  check('no Immortal outside the Bulwark is about taking less damage or healing', bad.length === 0, bad.join(', '));
-  {
-    const { w, p, hit } = make('warrior', 'berserker', 'helm');
-    const full = hit(); p.hp = p.stats.maxHp * 0.45; const low = hit(); p.hp = p.stats.maxHp * 0.02; const lowest = hit();
-    // (below half you are Bloodied as well: compare against the same health without the crown)
-    w.mods.missingDmg = 0; const plain = hit(); w.mods.missingDmg = 0.03;
-    check('Crown of the Last Breath: 3% for every 10% of health missing, up to 27%', Math.abs(lowest / plain - 1.27) < 0.01 && low > full, `${full} ${low} ${lowest} / ${plain}`);
-  }
-  {
-    const { w, p, hit } = make('warrior', 'berserker', 'chest');
-    const L = w.mods.lowHpDmg;
-    const full = hit(); p.hp = p.stats.maxHp * 0.4; const bl = hit(); w.mods.lowHpDmg -= 0.15; const plain = hit();
-    check('Scarred Hauberk: a further 15% while Bloodied', Math.abs(bl / plain - (1 + L) / (1 + L - 0.15)) < 0.01 && full < bl, `${bl} / ${plain}`);
-  }
-  {
-    const { w, p, e } = make('warrior', 'bulwark', 'chest');
-    const before = w.abilityDamage('q'); p.bastionT = 3; const during = w.abilityDamage('q');
-    const iron = p.stats.armor * w.mods.ironWeight * 0.6;
-    check('Bastion Plate: Weight of Iron counts armor 60% more while Hold the Line holds', during > before && Math.abs(during - before - (w.kit.q.dmg(Object.assign({}, p.stats, { ad: p.stats.ad + p.stats.armor * w.mods.ironWeight * 1.6 }), p.level) - w.kit.q.dmg(Object.assign({}, p.stats, { ad: p.stats.ad + p.stats.armor * w.mods.ironWeight }), p.level)) * w.mods.qDmg * w.overflowMult('q')) < 1, `${before} -> ${during} (iron +${Math.round(iron)})`);
-  }
-  {
-    const { w, p, e } = make('warrior', 'bulwark', 'helm');
-    e.state = 'windup'; p.parryT = 1; p.parryHit = false;
-    const got = w.hitPlayer(50, { parryable: false, src: e });
-    check('Crown of the Iron Answer: a Broken enemy takes 35% more, and Reckoning gains 3', got === 'parried' && Math.abs(e.vuln - 0.35) < 1e-9 && p.reck >= 3, `${got} ${e.vuln} ${p.reck}`);
-  }
-  {
-    const { w, p, hit } = make('archer', 'sharpshooter', 'boots');
-    const plain = hit(); p.rushT = 2; const rush = hit();
-    check('Quickstep Boots: 20% more while the roll\'s attack speed lasts', Math.abs(rush / plain - 1.2) < 0.01, `${rush} / ${plain}`);
-  }
-  {
-    const { w, hit } = make('archer', 'windrunner', 'chest');
-    check('Windwoven Vest: +12% attack speed and stronger Hurricane arrows', w.mods.asMult >= 1.12 - 1e-9 && w.mods.hurricaneDmg > 1.14);
-  }
-  {
-    const { w, p, e, hit } = make('rogue', 'assassin', 'chest');
-    const plain = hit();
-    for (let i = 0; i < 7; i++) { const v = w.spawnEnemy('grunt', { x: 2, z: 0, level: 100 }); v.hp = 1; w.hitEnemy(v, 10, { canCrit: false, source: 'q' }); }
-    const after = hit();
-    check('Shroud of Last Rites: each Clean Kill +8% for 6 s, up to 40%', Math.abs(after / plain - 1.4) < 0.01, `${plain} -> ${after}`);
-    for (let i = 0; i < 6.5 / CONFIG.TICK; i++) w.step(CONFIG.TICK);
-    check('...and it wears off', !(p.surgeN > 0));
-  }
-  {
-    const { w, p, hit } = make('rogue', 'shadowdancer', 'chest');
-    const plain = hit(); w.addShadow('cast', 3, 3, 0); const veiled = hit();
-    check('Shadowweave (1.14): 20% more while a shadow of yours stands', Math.abs(veiled / plain - 1.2) < 0.01, `${veiled} / ${plain}`);
-  }
-  {
-    const { w, p, e, hit } = make('mage', 'pyromancer', 'chest');
-    const plain = hit();
-    for (let i = 0; i < 3; i++) { const v = w.spawnEnemy('grunt', { x: 3, z: i, level: 100 }); v.state = 'recover'; v.t = 999; v.hp = v.maxHp = 1e9; w.addBurn(v, 5, true); }
-    w.step(CONFIG.TICK);
-    const burning = hit();
-    check('Ashen Robe: 4% more for each burning enemy within 8 m', Math.abs(burning / plain - 1.12) < 0.012, `${burning} / ${plain} (${p.ashN})`);
-  }
-  {
-    const { w, p, e, hit } = make('mage', 'frostbinder', 'chest');
-    const plain = hit();
-    for (let i = 0; i < 3; i++) w.addSurge(w.mods.shatterSurge, 5, 6);
-    check('Rimeguard Mantle: Shatters stack 4% more damage', w.mods.shatterSurge === 0.04 && Math.abs(hit() / plain - 1.12) < 0.01);
-  }
-  {
-    const ring = rollUnique(mk(3), 100, 'bluetrim', 'warrior');
-    const { w, p, hit } = make('mage', 'pyromancer', 'ring', ring);
-    const top = hit(); p.hp = p.stats.maxHp * 0.6; const mid = hit();
-    check("Edric's Colours: 18% more above 70% health", Math.abs(top / mid - 1.18) < 0.01, `${top} / ${mid}`);
-  }
-  {
-    const chest = rollUnique(mk(4), 100, 'sporeheart', 'mage');
-    const { w, p, e } = make('mage', 'frostbinder', 'chest', chest);
-    const v = w.spawnEnemy('grunt', { x: 3, z: 0, level: 100 }); v.state = 'recover'; v.t = 999; v.hp = v.maxHp = 1e9; v.x = v.px = 3; v.z = v.pz = 0;
-    for (let i = 0; i < 4.2 / CONFIG.TICK; i++) w.step(CONFIG.TICK);
-    check('Sporeheart: the spores burst, hurting and weakening enemies close by', v.hp < 1e9 && v.vulnT > 0 && Math.abs(v.vuln - 0.1) < 1e-9, `${1e9 - v.hp} ${v.vuln}`);
-  }
-}
+// --- 0.61.5: every Immortal is about damage: (gear rework) the Immortal effects are gone, and their checks with them ---
 
 // --- 0.32: subclass Immortals, endgame-only Immortals, lifesteal budget, Unwishing Glass --------
 {
@@ -3718,36 +3501,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { BOSS_LOOT: BL } = await import('../src/sim/story.js');
   const { makeRng: mk } = await import('../src/sim/rng.js');
   const immortal = (slot, cls) => roll(mk(slot.length + 3), 60, { weights: RR.map((_, i) => (i === IMM ? 1 : 0)), slot, cls });
-  check('Subclass Immortals: every subclass has its own effect for every slot', Object.keys(SPEC_IMMORTALS).length === 8 && Object.values(SPEC_IMMORTALS).every((s) => ['weapon', 'helm', 'chest', 'boots', 'ring'].every((k) => s[k] && s[k].name && s[k].desc && s[k].apply)));
-  {
-    const save = Object.assign(geared('warrior', 60, 3), { spec: 'berserker', talents: {} });
-    save.equipped.helm = immortal('helm', 'warrior');
-    const w = new World({ seed: 3, cls: 'warrior', save });
-    check("Subclass Immortals: a Berserker's helm is the Crown of the Last Breath, not Undying", !w.mods.undying && w.mods.missingDmg === 0.03 && w.mods.lastBreathOath === 3 && effectFor(save.equipped.helm.effect, 'warrior', 'berserker').name === 'Crown of the Last Breath');
-    const save2 = Object.assign(geared('warrior', 12, 3), { talents: {} });
-    save2.equipped.helm = immortal('helm', 'warrior');
-    const w2 = new World({ seed: 3, cls: 'warrior', save: save2 });
-    check('Subclass Immortals: before a subclass, the class effect (Undying)', w2.mods.undying === true);
-    const save3 = Object.assign(geared('mage', 60, 3), { spec: 'pyromancer', talents: {} });
-    save3.equipped.ring = (await import('../src/sim/items.js')).rollUnique(mk(9), 60, 'oathsignet', 'mage');
-    const w3 = new World({ seed: 3, cls: 'mage', save: save3 });
-    check("Subclass Immortals: a Remnant's own Immortal is the same for everyone", w3.mods.oathsignet === true);
-  }
-  {
-    const save = Object.assign(geared('archer', 60, 3), { spec: 'sharpshooter', talents: {} });
-    save.equipped.chest = immortal('chest', 'archer');
-    const w = new World({ seed: 3, cls: 'archer', save });
-    w.wave.phase = 'explore'; w.enemies = [];
-    const p = w.player; p.x = p.px = 0; p.z = p.pz = 0;
-    const far = w.spawnEnemy('grunt', { x: 9, z: 0, level: 60 }); far.x = far.px = 9; far.z = far.pz = 0; far.state = 'recover'; far.t = 999; far.hp = far.maxHp = 1e9;
-    w.step(CONFIG.TICK);
-    const hit = () => { far.hp = 1e9; w.hitEnemy(far, 1000, { canCrit: false }); return 1e9 - far.hp; };
-    const alone = hit();
-    const near = w.spawnEnemy('grunt', { x: 2, z: 0, level: 60 }); near.x = near.px = 2; near.z = near.pz = 0; near.state = 'recover'; near.t = 999;
-    w.step(CONFIG.TICK);
-    const crowded = hit();
-    check("Rangekeeper's Coat (0.61.5): 15% more damage while no enemy is within 6 m", Math.abs(alone / crowded - 1.15) < 0.01, `${alone} vs ${crowded}`);
-  }
+  // (gear rework) the subclass Immortals' effects and the Rangekeeper's Coat are gone (stats only)
   // Endgame-only sources
   {
     let imm = 0;
@@ -3831,7 +3585,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const w = new World({ seed: 11, mode: 'explore', cls: 'archer', save });
     const p = w.player;
     w.command({ type: 'craftImmortal', slot: 'boots' }); w.runCommands();
-    check('Immortal Fragments: 250 craft an Immortal for the slot you choose, at your level', p.equipped.boots && p.equipped.boots.rarity === IMM && p.equipped.boots.ilvl >= 78 && p.misc.fragment === 10, p.equipped.boots && RR[p.equipped.boots.rarity].name);
+    check('Immortal Fragments: 250 craft an Immortal (boss gear, Immortal flames) for the slot you choose, of your level\'s tier', p.equipped.boots && p.equipped.boots.rarity === IMM && p.equipped.boots.tier === 70 /* (gear rework) the tier of your level */ && p.misc.fragment === 10, p.equipped.boots && RR[p.equipped.boots.rarity].name);
     w.command({ type: 'craftImmortal', slot: 'ring' }); w.runCommands();
     check('Immortal Fragments: not enough, no craft', p.misc.fragment === 10);
     const w2 = new World({ seed: 11, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 50, 3), { misc: { fragment: 999 } }) });
@@ -4047,16 +3801,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return w;
   };
   const r = claim('rogue'), wa = claim('warrior');
-  check("keepsake: Edric's Colours goes to its own slot, for every class; warriors still get his sword too", r.player.keepsake && r.player.keepsake.effect === 'bluetrim' && wa.player.keepsake && [...wa.player.bag, ...Object.values(wa.player.equipped)].some((it) => it && it.effect === 'edric') && !r.player.bag.some((it) => it.effect === 'bluetrim'));
-  check('keepsake: its effect and stats count', r.mods.bluetrim === true && r.player.stats.haste > new World({ seed: 6, mode: 'explore', cls: 'rogue', save: { v: 2, cls: 'rogue', level: 50 } }).player.stats.haste + 50);
+  // (gear rework) Edric's Colours: a ring of the tier of your level (boss gear, Immortal flames), stats only, that moves up
+  // a tier as you do; his sword is a piece with its name, no effect
+  const named = (it, n) => it && it.name === n && it.rv === 5 && !it.effect;
+  check("keepsake: Edric's Colours goes to its own slot, for every class; warriors still get his sword too", named(r.player.keepsake, "Edric's Colours") && named(wa.player.keepsake, "Edric's Colours") && [...wa.player.bag, ...Object.values(wa.player.equipped)].some((it) => named(it, "Edric's Sword")) && !r.player.bag.some((it) => named(it, "Edric's Sword")));
+  const bare = new World({ seed: 6, mode: 'explore', cls: 'rogue', save: { v: 2, cls: 'rogue', level: 50 } }).player.stats;
+  check('keepsake: its stats count', r.player.stats.maxHp > bare.maxHp && r.player.keepsake.tier === 50, `${bare.maxHp} -> ${r.player.stats.maxHp}`);
   const k = r.player.keepsake; const before = Object.values(itemStats(k)).reduce((a, b) => a + b, 0);
   r.player.level = 80; r.recalcStats();
   const after = Object.values(itemStats(k)).reduce((a, b) => a + b, 0);
-  check('keepsake: it grows with you', k.ilvl === 80 && after > before * 1.3, `${before} -> ${after}`);
+  check('keepsake: it moves up a tier as you do', k.tier === 70 && after > before * 1.2, `${before} -> ${after}`);
   const reborn = new World({ seed: 6, mode: 'explore', cls: 'rogue', save: rebirthSave(JSON.parse(JSON.stringify(r.toSave())), starterWeapon) });
-  check('keepsake: kept through rebirth, back at level 1', reborn.player.keepsake && reborn.player.keepsake.effect === 'bluetrim' && reborn.player.keepsake.ilvl === 1 && reborn.player.level === 1);
+  check('keepsake: kept through rebirth, back at level 1', named(reborn.player.keepsake, "Edric's Colours") && reborn.player.keepsake.tier === 1 && reborn.player.level === 1);
   const old = new World({ seed: 6, mode: 'explore', cls: 'mage', save: { v: 2, cls: 'mage', level: 60, quests: { edric: { s: 'done', n: 1 } } } });
-  check('keepsake: a hero who finished the quest before 0.53 has it too', old.player.keepsake && old.player.keepsake.ilvl === 60);
+  check('keepsake: a hero who finished the quest before 0.53 has it too', old.player.keepsake && old.player.keepsake.tier === 50);
 }
 // --- (0.61.2) An enemy's wind-up warning goes with it ---
 {
@@ -4272,7 +4030,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const oldHelm = p.equipped.helm, oldChest = p.equipped.chest;
   w.command({ type: 'autoEquip' }); w.step(CONFIG.TICK);
   check('Equip every upgrade: the best helm of two, and the chest', p.equipped.helm === bestHelm && p.equipped.chest === chest);
-  check('...not another class\'s weapon, and not an ordinary ring over an Immortal', p.equipped.weapon.cls !== 'archer' && p.equipped.ring.effect);
+  check('...not another class\'s weapon', p.equipped.weapon.cls !== 'archer'); // (gear rework) no Immortal effects to keep on
   check('...and what it took off goes to the bag', p.bag.includes(oldHelm) && p.bag.includes(oldChest) && p.bag.includes(bow) && p.bag.length === 5);
   w.events.length = 0; w.command({ type: 'autoEquip' }); w.step(CONFIG.TICK);
   check('...a second press finds nothing more', w.events.some((e) => e.type === 'noUpgrades'));
@@ -4286,24 +4044,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { DEEP: DP } = await import('../src/sim/endgame.js');
   const { makeRng: mk } = await import('../src/sim/rng.js');
   const top = I.ROLL_TIER_AT.length;
-  // reroll pity: at most 30 rerolls on one item without an Immortal-tier line
-  {
-    const save = Object.assign(geared('warrior', 100, 4), { talents: {} });
-    const w = new World({ seed: 31, cls: 'warrior', save });
-    const p = w.player; p.gold = 1e12; p.scrap = 1e12;
-    const item = p.equipped.helm;
-    const key = Object.keys(item.stats)[0];
-    let longest = 0, run = 0, pityHits = 0;
-    for (let i = 0; i < 400; i++) {
-      w.events.length = 0;
-      w.rerollLine('helm', key);
-      const ev = w.events.find((e) => e.type === 'rerolled');
-      if (ev.pity) pityHits++;
-      if (I.rollTier(I.rollQuality(item, key)) >= top) { longest = Math.max(longest, run + 1); run = 0; } else run++;
-    }
-    check('Reroll pity: never more than 30 rerolls without an Immortal-tier line', longest <= I.REROLL_PITY && run < I.REROLL_PITY, `longest ${longest}`);
-    check('...and the guaranteed one is marked, and really Immortal tier', pityHits > 0 && I.immortalLine(key, item, mk(2)) >= I.statRange(item, key).lo);
-  }
+  // (gear rework) reroll pity went with the line rerolls (flames are rolled whole)
   // under-Embered Primordial kills count, unless someone in the fight meets the Ember
   {
     const save = Object.assign(geared('warrior', 100, 4), { level: 99, talents: {}, rebirth: { n: 0, ember: 0 } }); // (level 200) at 99: no Ember from level
@@ -4320,38 +4061,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.questEvent('kill', { type: 'cinder', def: { boss: true } });
     check('...but not when carried by someone who meets the Ember', p.quests.deep2.n === 0 && w.events.some((e) => e.type === 'emberShort'));
   }
-  // a piece made again for another level keeps its rolls, however low it goes
-  {
-    const item = I.rollItem(mk(5), 100, { slot: 'chest', minRarity: 5 });
-    for (const k in item.stats) item.stats[k] = I.statRange(item, k).hi; // every line at its best
-    const tiers0 = Object.keys(item.stats).map((k) => I.rollTier(I.rollQuality(item, k)));
-    I.relevelItem(item, 1); I.relevelItem(item, 7); I.relevelItem(item, 100);
-    const tiers1 = Object.keys(item.stats).map((k) => I.rollTier(I.rollQuality(item, k)));
-    check('Relevel: down to level 1 and back up, every Immortal-tier line stays Immortal', tiers1.every((t, i) => t === tiers0[i] && t >= top), tiers1.join(','));
-  }
-  // recalled gear: in its prime, following your level
-  {
-    const mem = I.rollItem(mk(6), 100, { slot: 'weapon', cls: 'warrior', minRarity: 5 });
-    for (const k in mem.stats) mem.stats[k] = I.statRange(mem, k).hi;
-    mem.plus = 8; mem.stars = 0;
-    const save = Object.assign(geared('warrior', 40, 2), { talents: {}, rebirth: { n: 2, essence: 1e6, memories: { weapon: mem } } });
-    const w = new World({ seed: 33, cls: 'warrior', save });
-    const p = w.player;
-    w.recallMemory('weapon');
-    const got = p.bag[p.bag.length - 1];
-    check('Recall: it comes back with its +levels and its Immortal-tier rolls', got && got.recalled && got.plus === 8 && got.ilvl === 40 && Object.keys(got.stats).every((k) => I.rollTier(I.rollQuality(got, k)) >= top), got && JSON.stringify({ plus: got.plus, ilvl: got.ilvl }));
-    p.level = 85; w.recalcStats();
-    check('...and follows your level from then on', got.ilvl === 85 && Object.keys(got.stats).every((k) => I.rollTier(I.rollQuality(got, k)) >= top));
-    // a piece recalled before 0.62: stuck at its level, worn rolls, +levels lost
-    const old = JSON.parse(JSON.stringify(mem)); delete old.recalled;
-    old.id = 'r2-weapon-40'; old.plus = 0; I.relevelItem(old, 1); I.relevelItem(old, 40); delete old.q; delete old.qv;
-    for (const k in old.stats) old.stats[k] = I.statRange(old, k).lo; // worn right down
-    const save2 = Object.assign(geared('warrior', 70, 2), { talents: {}, bag: [old], rebirth: { n: 2, essence: 0, memories: { weapon: mem } } });
-    const w2 = new World({ seed: 34, cls: 'warrior', save: save2 });
-    const fixed = w2.player.bag.find((it) => it.id === 'r2-weapon-40');
-    w2.recalcStats();
-    check('Recalled before 0.62: its prime back on load (rolls, +levels), and it follows your level', fixed && fixed.recalled && fixed.plus === 8 && fixed.ilvl === 70 && Object.keys(fixed.stats).every((k) => I.rollTier(I.rollQuality(fixed, k)) >= top), fixed && JSON.stringify({ plus: fixed.plus, ilvl: fixed.ilvl }));
-  }
+  // (gear rework) relevelling and recalled gear: every piece has a fixed level now
   // Warden keys: kept through rebirth, and opened in Haven
   {
     const save = Object.assign(geared('warrior', 100, 4), { talents: {}, keys: 6, cls: 'warrior' });
@@ -4524,25 +4234,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { BOSS_LOOT: BL } = await import('../src/sim/story.js');
   const { rebirthSave } = await import('../src/sim/rebirth.js');
   const run = (w, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) w.step(CONFIG.TICK); };
-  // ascension
-  check('Stars: a passive is 1x with none, 2x at 5 stars', I.starPotency({}) === 1 && I.starPotency({ stars: 5 }) === 2 && Math.abs(I.starPotency({ stars: 2 }) - 1.4) < 1e-9);
-  const B = A.defaultMods();
-  const hood = A.defaultMods(); I.applyPotent(hood, I.SPEC_IMMORTALS.sharpshooter.helm.apply, 2, B);
-  check("...Hawk's Hood at 5 stars: +30% Deadeye damage, and its cooldown cut read as speed (never zero)", Math.abs(hood.rDmg - 1.3) < 1e-9 && hood.rCd > 0.45 && hood.rCd < 0.5, `${hood.rDmg} ${hood.rCd}`);
-  const sig = A.defaultMods(); I.applyPotent(sig, I.SPEC_IMMORTALS.windrunner.ring.apply, 2, B);
-  check('...counts stay whole: Storm Sigil looses 6 more arrows', sig.wExtra === 6);
-  const seal = A.defaultMods(); I.applyPotent(seal, I.SPEC_IMMORTALS.bulwark.ring.apply, 2, B);
-  check("...Warden's Seal: a stack more often, never every 0%", seal.reckonHp > 0.02 && seal.reckonHp < 0.05);
-  {
-    const save = Object.assign(geared('archer', 100, 4), { talents: {} });
-    const w = new World({ seed: 60, mode: 'explore', cls: 'archer', save });
-    w.player.spec = 'sharpshooter';
-    const imm = I.rollItem(w.rng, 100, { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], slot: 'helm', cls: 'archer' });
-    w.player.equipped.helm = imm;
-    imm.stars = 0; w.recalcStats(); const r0 = w.mods.rDmg;
-    imm.stars = 5; w.recalcStats(); const r5 = w.mods.rDmg;
-    check('...and worn, the hero gets it', imm.effect && r5 > r0, `${imm.effect} ${r0} -> ${r5}`);
-  }
+  // ascension: (gear rework) stars made Immortal effects stronger; the effects are gone (a star still adds to a unique piece's stats)
   // faster tiers
   check('Tiers: from II up, enemies wind up quicker, rest less, move faster, and drop more', TT.slice(2).every((t, i) => t.pace < TT[i + 1].pace && t.tempo < TT[i + 1].tempo && t.move > TT[i + 1].move && t.loot > TT[i + 1].loot) && TT[1].pace === 1);
   {
@@ -5077,7 +4769,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const dmg0 = (() => { const h = hurt(a); w.hitEnemy(a, 1000, { source: 'q', canCrit: false }); return hurt(a) - h; })();
       cast('w', p.x, p.z); stepFor(w, 0.1);
       const dmg1 = (() => { const h = hurt(a); w.hitEnemy(a, 1000, { source: 'q', canCrit: false }); return hurt(a) - h; })();
-      check('Ley Mage (1.31): in her Ley Circle she hits harder and casts faster', p.inLey && dmg1 > dmg0 * 1.2 && p.stats.haste > 0);
+      check('Ley Mage (1.31): in her Ley Circle she hits harder and casts faster', p.inLey && dmg1 > dmg0 * 1.2 && p.stats.cdReset >= 15); // (gear rework) haste is a cooldown-reset chance now
       for (let i = 0; i < 6; i++) { cast('q', a.x, a.z); stepFor(w, 0.1); }
       check('...and every skill she casts there builds Resonance (up to 5)', p.reso === 5);
       cast('r', a.x, a.z); stepFor(w, 1);
@@ -5374,7 +5066,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const names = new Set(['ianitor', 'arbiter', 'desiderium', 'fiat'].flatMap((b) => EN[b].attacks.map((a) => a.name)));
   check('...each with new quick, hard patterns (windups half a second or so)', fast.every((n) => names.has(n)) && ['ianitor', 'arbiter', 'desiderium', 'fiat'].every((b) => EN[b].attacks.filter((a) => fast.includes(a.name)).every((a) => a.windup <= 0.7)));
   // drops
-  const mk = (extra = {}) => new World({ seed: 100, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), { acctLives: all, tierMax: 5 }, extra) });
+  const mk = (extra = {}) => new World({ seed: 100, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), { level: 200 /* (gear rework) Eternals are the 200 set */, acctLives: all, tierMax: 5 }, extra) });
   const w = mk();
   w.loadMap('zenith', 'town');
   // (level 200) forged from Eternal Fragments (the weekly bosses); the Granted let none fall
@@ -5388,7 +5080,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const bagN = p.bag.length;
   w.command({ type: 'wearEternal', slot: 'helm' }); w.runCommands();
   check('...worn in its slot from its own panel; what was there goes to the gear box', p.equipped.helm.eternal && !p.eternals.helm && p.bag.length === bagN + 1);
-  const helmItem = ri(() => 0.5, 100, { weights: RR.map((_, i) => (i === 3 ? 1 : 0)), slot: 'helm' });
+  const helmItem = ri(() => 0.5, 100, { weights: RR.map((_, i) => (i === 3 ? 1 : 0)), slot: 'helm', cls: 'rogue' }); // (gear rework) armor from 100 is a class's own
   p.bag.push(helmItem);
   w.command({ type: 'equip', index: p.bag.length - 1 }); w.runCommands();
   check('...put something else on and it goes back to its panel, not the gear box', p.eternals.helm && p.eternals.helm.eternal && !p.bag.some((it) => it.eternal));
@@ -5407,47 +5099,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.misc.eternalFragment = 1000; p.gold = 1e10;
   w.command({ type: 'levelEternal', slot: 'helm' }); w.runCommands();
   check('Levels: Eternal Fragments and gold, one level at a time', it.level === 2);
-  check('...(0.73.1) a second passive waits for level 6', it.passives.length === 1);
+  // (gear rework) no passives: each level makes the piece's base stronger (2% a level: 1.58 times at 30)
+  const { itemStats: IS } = await import('../src/sim/items.js');
+  const at2 = IS(it).hp;
   for (let i = 0; i < 40; i++) { w.command({ type: 'levelEternal', slot: 'helm' }); w.runCommands(); }
-  check('...to the last level (30), five passives', it.level === ETERNAL.maxLevel && slotsOpen(it) === 5 && it.passives.length === 5);
-  const t = rollEternal(() => 0.3, 100, 'boots', 'rogue');
-  // its passives
-  const target = { def: { boss: true }, x: 0, z: 0 };
-  const m0 = eternalMods({ helm: it });
-  check('Eternal passives: about a boss, and they add up across worn pieces', Object.keys(m0).length === 5 && Object.keys(eternalMods({ helm: it, boots: t })).length >= 5);
-  const dw = mk();
-  dw.loadMap('greenwood', 'town');
-  for (let i = 0; i < 150; i++) dw.step(CONFIG.TICK);
-  const e = dw.enemies.find((o) => !o.dead && o.state !== 'spawn');
-  e.hp = e.maxHp = 1e9;
-  e.def = Object.assign({}, e.def, { boss: true });
-  const hit = () => { const b = e.hp; dw.hitEnemy(e, 1000, { forceCrit: false, canCrit: false }); const d = b - e.hp; e.hp = b; return d; };
-  const plainHit = hit();
-  dw.player.equipped.chest = Object.assign(rollEternal(() => 0.5, 100, 'chest', 'rogue'), { passives: [{ key: 'colossus', q: 1 }] });
-  dw.recalcStats();
-  const ethit = hit();
-  check('...Colossus Breaker: 10% more to a boss (a top roll at level 1; level 200: it was 40%)', Math.abs(ethit / plainHit - 1.1) < 0.02, `${plainHit} ${ethit}`);
-  e.def = Object.assign({}, e.def, { boss: false });
-  const mobHit = hit();
-  check('...(1.9.37) and the same to anything else (was half)', Math.abs(mobHit / plainHit - 1.1) < 0.02, `${plainHit} ${mobHit}`);
-  e.def = Object.assign({}, e.def, { boss: true });
-  dw.player.equipped.chest.passives = [{ key: 'relentless', q: 1 }];
-  dw.recalcStats();
-  const full = hit();
-  e.hp = e.maxHp * 0.35;
-  const low = (() => { const b = e.hp; dw.hitEnemy(e, 1000, { forceCrit: false, canCrit: false }); const d = b - e.hp; e.hp = e.maxHp; return d; })();
-  check('...Relentless (0.75.1): more the more health a boss has lost (6 tenths gone: +9% at the top roll; level 200: it was +36%)', Math.abs(full / plainHit - 1) < 0.02 && Math.abs(low / plainHit - 1.09) < 0.02, `${plainHit} ${full} ${low}`);
-  dw.player.equipped.chest.passives = [{ key: 'colossus', q: 1 }];
-  dw.recalcStats();
-  // save and rebirth
+  const at30 = IS(it).hp;
+  check('Eternal (gear rework): to the last level (30), no passives, its base growing with each', it.level === ETERNAL.maxLevel && !(it.passives && it.passives.length) && at30 > at2 * 1.45, `${at2} -> ${at30}`);
   const sv = w.toSave();
   const back = new World({ seed: 101, mode: 'explore', cls: 'rogue', save: Object.assign(sv, { acctLives: all }) });
-  check('Eternal: kept in the save, worn and stowed', back.player.equipped.helm.eternal && back.player.equipped.helm.level === ETERNAL.maxLevel && ['weapon', 'chest', 'boots', 'ring'].every((s) => back.player.eternals[s]));
-  const rs = rebirthSave(sv, sw, null, relevelItem);
-  check('...a rebirth keeps every piece, worn where it was, back at level 1, its own level and passives kept', rs.equipped.helm && rs.equipped.helm.eternal && rs.equipped.helm.ilvl === 1 && rs.equipped.helm.level === ETERNAL.maxLevel && rs.equipped.helm.passives.length === 5 && ['weapon', 'chest', 'boots', 'ring'].every((s) => rs.eternals[s] && rs.eternals[s].ilvl === 1));
-  const fresh = new World({ seed: 102, mode: 'explore', cls: 'rogue', save: rs });
-  fresh.recalcStats();
-  check('...and it grows with you again', fresh.player.equipped.helm.ilvl === 1 && (fresh.player.level = 50, fresh.recalcStats(), fresh.player.equipped.helm.ilvl === 50));
+  check('Eternal: kept in the save, worn and stowed', back.player.equipped.helm.eternal && back.player.equipped.helm.level === ETERNAL.maxLevel && ['weapon', 'chest', 'boots', 'ring'].every((s) => back.player.eternals[s]) && IS(back.player.equipped.helm).hp === at30);
 }
 
 // --- 0.71.1: Eternal pity, the share in a party, and the Granted's loot ---------------------------------
@@ -5600,7 +5260,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const ed = dist(e.x, e.z, p.x, p.z) - e.radius - p.radius;
   const bd = dist(boss.x, boss.z, p.x, p.z);
   check('Hold the Line (0.71.6): a normal enemy is dragged right up to you', ed < 1.5, `${ed}`);
-  check('...a boss a fifth of the way', bd < b0 - 0.6 && bd > b0 * 0.6, `${b0} -> ${bd}`);
+  check('...a boss only part of the way', bd < b0 - 0.6 && bd > b0 * 0.5, `${b0} -> ${bd}`); // (gear rework) it was 0.6: a stunned boss with no shield to break drifts on a little after the drag
   check('...and with Glacier Spin it freezes (Shatters) what it drags in, and turns shots for as long as it holds', e.frostLock > 0 && p.frostSpinT > 3);
 }
 
@@ -5691,6 +5351,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 }
 
 // --- 0.75: Eternal at ten times a made Immortal, every stat, rerolls, choosing what to feed, auto-feed ---
+// (gear rework) Eternal lines, rerolls and passives are gone: an Eternal is the 200 set (its base grows with its level); these are retired
 {
   const { geared } = await import('./balance.mjs');
   const { rollEternal, remakeEternal, eternalLines } = await import('../src/sim/eternal.js');
@@ -5700,11 +5361,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const imm = { rarity: 6, ilvl: 100, slot: 'helm', stats: { hp: 1 } };
   const madeTop = (k) => { const o = Object.assign({}, imm, { stats: { [k]: 1 } }); return I.statRange(o, k).hi * (1 + I.PLUS_BONUS * 10) * (1 + I.STAR_BONUS * I.MAX_STARS); };
   const keys = Object.keys(e.stats);
-  check('Eternal (0.75): every stat on every piece (the power line its class\'s own)', keys.length === 9 && keys[0] === 'hp' && keys.includes('ad') && !keys.includes('sp') && keys.includes('dex') && keys.includes('luk') /* (level 200) and its class's two stats */ && eternalLines('ring', 'mage').includes('sp') && !eternalLines('ring', 'mage').includes('ad'), keys.join());
-  check('...even the lowest roll is ETERNAL_LINE times the best line a made Immortal (+10, five stars) can have (level 200: 0.45, it was 10)', keys.every((k) => e.stats[k] >= I.ETERNAL_LINE * madeTop(k) * 0.96), keys.map((k) => `${k} ${e.stats[k]}/${Math.round(madeTop(k))}`).join(' '));
+  retired('Eternal (0.75): every stat on every piece (the power line its class\'s own)', keys.length === 9 && keys[0] === 'hp' && keys.includes('ad') && !keys.includes('sp') && keys.includes('dex') && keys.includes('luk') /* (level 200) and its class's two stats */ && eternalLines('ring', 'mage').includes('sp') && !eternalLines('ring', 'mage').includes('ad'), keys.join());
+  retired('...even the lowest roll is ETERNAL_LINE times the best line a made Immortal (+10, five stars) can have (level 200: 0.45, it was 10)', keys.every((k) => e.stats[k] >= I.ETERNAL_LINE * madeTop(k) * 0.96), keys.map((k) => `${k} ${e.stats[k]}/${Math.round(madeTop(k))}`).join(' '));
   const old = { eternal: true, rarity: 7, slot: 'weapon', ilvl: 100, stats: { ad: 400, as: 30 }, level: 7, xp: 12, plus: 2, passives: [{ key: 'colossus', q: 0.5 }], cls: 'archer', rv: 2 };
   remakeEternal(old, 'warrior');
-  check('...a piece from before is made over (level, passives and + kept)', old.ev === 3 && Object.keys(old.stats).length === 9 && old.stats.ad > 400 && old.level === 7 && old.plus === 2 && old.passives.length === 1);
+  retired('...a piece from before is made over (level, passives and + kept)', old.ev === 3 && Object.keys(old.stats).length === 9 && old.stats.ad > 400 && old.level === 7 && old.plus === 2 && old.passives.length === 1);
   // worn: the speeds stop at their ceiling, the rest is huge; rerolls work and stay in range
   const w = new World({ seed: 7, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 6), { acctLives: all, tierMax: 5 }) });
   const p = w.player;
@@ -5712,13 +5373,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (const s of I.SLOTS) p.equipped[s] = rollEternal(() => 0.5, 100, s, 'rogue');
   w.recalcStats();
   const g = I.sumGearStats(p.equipped);
-  check('...worn, power and health rise well past it (level 200: no longer twenty times), while attack speed, move speed and haste stop at their ceiling', p.stats.ad > 2 * ad0 && p.stats.maxHp > 1.5 * hp0 && p.stats.haste <= CONFIG.ETERNAL_GEAR_CAP.haste + 200 && p.stats.ms < 6.4 * 3 && p.stats.as < 12, `${ad0}->${p.stats.ad} ${hp0}->${p.stats.maxHp} as ${p.stats.as.toFixed(2)} ms ${p.stats.ms.toFixed(1)} haste ${p.stats.haste}`);
+  retired('...worn, power and health rise well past it (level 200: no longer twenty times), while attack speed, move speed and haste stop at their ceiling', p.stats.ad > 2 * ad0 && p.stats.maxHp > 1.5 * hp0 && p.stats.haste <= CONFIG.ETERNAL_GEAR_CAP.haste + 200 && p.stats.ms < 6.4 * 3 && p.stats.as < 12, `${ad0}->${p.stats.ad} ${hp0}->${p.stats.maxHp} as ${p.stats.as.toFixed(2)} ms ${p.stats.ms.toFixed(1)} haste ${p.stats.haste}`);
   p.gold = 1e12; p.scrap = 1e9;
   const before = p.equipped.weapon.stats.crit;
   const { lo, hi } = I.statRange(p.equipped.weapon, 'crit');
   let ok = true;
   for (let i = 0; i < 20; i++) { w.command({ type: 'enchant', slot: 'weapon', key: 'crit' }); w.runCommands(); const v = p.equipped.weapon.stats.crit; if (v < lo || v > hi) ok = false; }
-  check('...its lines can be rerolled, always inside its own range (never reforged)', ok && p.equipped.weapon.rerolls === 20 && I.enchantable(p.equipped.weapon).length === 0, `${before} ${lo}-${hi}`);
+  retired('...its lines can be rerolled, always inside its own range (never reforged)', ok && p.equipped.weapon.rerolls === 20 && I.enchantable(p.equipped.weapon).length === 0, `${before} ${lo}-${hi}`);
   // feeding: only the chosen ones, and only as many as it can still take
   const fw = new World({ seed: 8, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 100, 5), { acctLives: all, tierMax: 5 }) });
   const fp = fw.player;
@@ -5828,7 +5489,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   e.stats.crit = I.statRange(e, 'crit').lo; e.pity = 0;
   let saw = false;
   for (let i = 0; i < 30; i++) { w.command({ type: 'enchant', slot: 'weapon', key: 'crit' }); w.runCommands(); if (I.lineTier(e, 'crit') === 7) { saw = true; break; } }
-  check('...and the reroll pity on Eternal gear lands an Eternal-tier line within 30', saw, `${e.pity}`);
+  retired('...and the reroll pity on Eternal gear lands an Eternal-tier line within 30', saw, `${e.pity}`);
 }
 
 // --- 0.75.5: the auto-scrap setting survives ground loot being scrapped (a timer had the same name) ------
@@ -6141,6 +5802,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 }
 
 // --- 0.81.6: the auto-roller ------------------------------------------------------------------------------
+// (gear rework) the auto-roller rolled lines; flames are rolled whole now: retired
 {
   const { geared } = await import('./balance.mjs');
   const I = await import('../src/sim/items.js');
@@ -6150,7 +5812,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   shut.player.gold = 1e12; shut.player.scrap = 1e12;
   const it0 = shut.player.equipped.helm, v0 = JSON.stringify(it0.stats);
   shut.command({ type: 'autoRoll', slot: 'helm', targets: Object.fromEntries(Object.keys(it0.stats).map((k) => [k, 6])), max: 50 }); shut.runCommands();
-  check('Auto-roll (0.81.6): shut until a class on the account has beaten the Quiet', JSON.stringify(it0.stats) === v0 && shut.events.some((e) => e.type === 'autoRollShut'));
+  retired('Auto-roll (0.81.6): shut until a class on the account has beaten the Quiet', JSON.stringify(it0.stats) === v0 && shut.events.some((e) => e.type === 'autoRollShut'));
   const w = mk({ mage: { prim: [6, 7, 8, 9, 10] } });
   const p = w.player;
   p.gold = 1e12; p.scrap = 1e12;
@@ -6161,20 +5823,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.events = [];
   w.command({ type: 'autoRoll', slot: 'helm', targets, max: AUTO_ROLL_MAX }); w.runCommands();
   const ev = w.events.find((e) => e.type === 'autoRolled');
-  check('...open once one has: it rerolls the chosen lines until each is the tier asked for (Ancient here), and leaves the rest alone', ev && ev.why === 'done' && keys.slice(0, -1).every((k) => I.lineTier(it, k) >= 5) && it.stats[keep] === keepV && ev.gold === ev.rolls * I.rerollCost(it).gold, JSON.stringify(ev && { r: ev.rolls, why: ev.why }));
+  retired('...open once one has: it rerolls the chosen lines until each is the tier asked for (Ancient here), and leaves the rest alone', ev && ev.why === 'done' && keys.slice(0, -1).every((k) => I.lineTier(it, k) >= 5) && it.stats[keep] === keepV && ev.gold === ev.rolls * I.rerollCost(it).gold, JSON.stringify(ev && { r: ev.rolls, why: ev.why }));
   const again = ev.rolls;
   w.events = [];
   w.command({ type: 'autoRoll', slot: 'helm', targets, max: 50 }); w.runCommands();
-  check('...a line already there is never touched (pressing again spends nothing)', w.events.find((e) => e.type === 'autoRolled').rolls === 0 && again > 0);
+  retired('...a line already there is never touched (pressing again spends nothing)', w.events.find((e) => e.type === 'autoRolled').rolls === 0 && again > 0);
   w.events = [];
   w.command({ type: 'autoRoll', slot: 'helm', targets: Object.fromEntries(keys.map((k) => [k, 6])), max: 3 }); w.runCommands();
   const lim = w.events.find((e) => e.type === 'autoRolled');
-  check('...it stops at the limit you set', lim.rolls <= 3 && (lim.why === 'limit' || lim.why === 'done'));
+  retired('...it stops at the limit you set', lim.rolls <= 3 && (lim.why === 'limit' || lim.why === 'done'));
   p.gold = I.rerollCost(it).gold * 2; p.scrap = 1e12;
   w.events = [];
   w.command({ type: 'autoRoll', slot: 'helm', targets: Object.fromEntries(keys.map((k) => [k, 6])), max: 400 }); w.runCommands();
   const broke = w.events.find((e) => e.type === 'autoRolled');
-  check('...and when the gold runs out', broke.rolls <= 2 && (broke.why === 'funds' || broke.why === 'done') && p.gold >= 0, JSON.stringify(broke && { r: broke.rolls, why: broke.why }));
+  retired('...and when the gold runs out', broke.rolls <= 2 && (broke.why === 'funds' || broke.why === 'done') && p.gold >= 0, JSON.stringify(broke && { r: broke.rolls, why: broke.why }));
 }
 
 // --- 0.81.7: the Echo Ring's table follows the start wave -------------------------------------------------
@@ -8780,6 +8442,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   PT.rollPotential(it, rng, null);
   check('Potentials (1.17): the first roll gives a Rare Potential with three lines, the first of its grade', it.pot && it.pot.g === 1 && it.pot.l.length === 3 && it.pot.l[0][1] === PT.lineValue(it.pot.l[0][0], 1), JSON.stringify(it.pot));
   check('Potentials (1.17): only Eternal and Immortal pieces carry one', PT.canPotential({ rarity: 6 }) && PT.canPotential({ eternal: true, rarity: 0 }) && !PT.canPotential({ rarity: 5 }) && !PT.canPotential(null));
+  check('Potentials (gear rework): on pieces of tier 160 and up (and Eternals), stats only', PT.canPotential({ rv: 5, tier: 160 }) && PT.canPotential({ rv: 5, tier: 200, eternal: true }) && !PT.canPotential({ rv: 5, tier: 140, rarity: 6 }) && !('star' in PT.POT_LINES) && !('parry' in PT.POT_LINES) && !('form' in PT.POT_LINES) && PT.POT_LINES.reset.slots.join() === 'helm' && PT.POT_LINES.crit.slots.join() === 'ring');
   // pity: from Rare, never more than 25 rolls without rising
   let worst = 0;
   for (let k = 0; k < 40; k++) {
@@ -8801,7 +8464,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   check('Potentials (1.17): a Starseal keeps the line it is set on', kept);
   // in the world: a roll spends a Wishglass, a lock a Starseal; none left, no roll
-  const w = new World({ seed: 71, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: 6 }) });
+  const w = new World({ seed: 71, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 160, 6), { tierMax: 6, worldTier: 6 }) }); // (gear rework) Potentials from tier 160
   const p = w.player;
   p.equipped.weapon.rarity = 6;
   p.wishglass = 2; p.starseal = 0;

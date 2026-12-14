@@ -192,6 +192,9 @@ export const CONFIG = {
   CRIT_OVERFLOW: 0,
   // Move speed from gear and talents counts in full up to +25%; past it each point counts for 0.3; never past +45%.
   MS_SOFT: { full: 0.25, rate: 0.3, cap: 0.45 },
+  // (gear rework) ability haste is gone: what gave it gives a chance that a cooldown does not start, a tenth of a percent
+  // a point that was haste, to a quarter at most (MapleStory's cooldown-skip chances are a few percent each)
+  CD_RESET: { per: 0.1, cap: 25 },
   CD_FLOOR: 1, // (0.50) no ability cooldown goes below this; haste past it makes the ability stronger (world.js overflowMult)
   // (1.32) ...and no skill goes below this share of its OWN cooldown (after its ranks and talents, before haste). Late
   // gear brought haste past 1,000, so every skill sat at 1 s: four buttons at the same beat, an ultimate every two

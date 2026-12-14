@@ -1,6 +1,6 @@
 import { dExp, dLog2 } from './dmath.js'; // (level 200)
 import { CLASS_STATS } from './apstats.js'; // (level 200)
-import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh } from './gear.js'; // (gear rework)
+import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh, fitFlames } from './gear.js'; // (gear rework)
 // Gear: slots, rarities, stat rolls, upgrades, scrap, loot caches.
 
 export const SLOTS = ['weapon', 'helm', 'chest', 'boots', 'ring'];
@@ -402,8 +402,8 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
   // its flames. An Eternal is the 200 set, at level 1.
   if (!LEGACY_ROLL.on) {
     const piece = makePiece(rng, { slot, tier: rarity.eternal ? 200 : ilvl < 10 ? STARTER_TIER : tierFor(ilvl), cls: cls || 'warrior', boss: ri >= 5 });
-    if (rarity.eternal) { Object.assign(piece, { eternal: true, level: 1, xp: 0 }); refresh(piece); }
-    return piece;
+    if (rarity.eternal) { Object.assign(piece, { eternal: true, level: 1, xp: 0 }); return refresh(piece); }
+    return fitFlames(rng, piece, ri); // the colour asked for, by its flames
   }
   const weapon = slot === 'weapon' ? WEAPONS[cls] || WEAPONS.warrior : null;
   const main = weapon ? weapon.main : MAIN_STAT[slot];
@@ -602,7 +602,8 @@ export const MISC = {
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)
-  sand: { name: 'Recasting Sand', desc: 'What a line reroll takes besides gold and scrap, more for rarer gear. From elites, Storied enemies, bosses, danger maps and sealed Breaches.', color: '#e8c98a' }, // (1.90)
+  sand: { name: 'Recasting Sand', desc: "Rolls a piece's flames again (the Anvil, Flames): more for higher tiers. From elites, Storied enemies, bosses, danger maps and sealed Breaches.", color: '#e8c98a' }, // (1.90); (gear rework) it rolls flames now
+  starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses and the top shop.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
   sigil: { name: 'Remnant Sigil', desc: "Press it into a boss's altar (where it fights) to call up its Remnant at once, if you have beaten that boss three times.", color: '#a64bff' },
 };
@@ -678,6 +679,11 @@ export function rollQuality(item, key) {
  * and its effect stay as they were.
  */
 export function relevelItem(item, ilvl) {
+  if (item && item.rv === 5) {
+    // (gear rework) a piece has a fixed level; only the keepsake (Edric's Colours) follows yours, tier by tier
+    if (item.keepsake) { const t = ilvl < 10 ? STARTER_TIER : tierFor(ilvl); if (item.tier !== t) { item.tier = item.ilvl = t; refresh(item); } }
+    return item;
+  }
   if (!item || item.ilvl === ilvl) return item;
   // (0.62) The quality is worked out once and kept (item.q), not read back from the rounded numbers each
   // time: at low levels the ranges are a few points wide, and rounding used to wear Immortal-tier rolls down.
@@ -878,6 +884,7 @@ export function rollUnique(rng, ilvl, key, cls) {
   const e = EFFECTS[key];
   if (!e) return null;
   const item = rollItem(rng, ilvl, { weights: RARITIES.map((_, i) => (i === IMMORTAL ? 1 : 0)), slot: e.slot, cls });
+  if (item.rv === 5) { item.fixedName = effectFor(key, cls).itemName; item.unique = key; return refresh(item); } // (gear rework) the name stays; its effect is gone (stats only)
   item.effect = key;
   item.name = e.itemName;
   return item;

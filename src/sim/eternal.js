@@ -10,7 +10,8 @@
 //   comes back as Essence.
 // - Its passives are its own pool, all damage: strongest on a boss, half that on anything else (ETERNAL_PASSIVES).
 import { CLASS_STATS, AP_STATS } from './apstats.js'; // (level 200)
-import { ETERNAL_RARITY, WEAPONS, SLOTS, STAT_KEYS, statRange } from './items.js';
+import { ETERNAL_RARITY, WEAPONS, SLOTS, STAT_KEYS, statRange, LEGACY_ROLL } from './items.js';
+import { makePiece, refresh, convertOld } from './gear.js'; // (gear rework) an Eternal is the 200 set: its base grows with its level, no passives
 
 export const ETERNAL = {
   // (0.73.1) a long road, not an afternoon: 30 levels on a rising curve (about 56,000 experience, some
@@ -122,6 +123,7 @@ function newPassive(item, rng) {
 
 /** Fill any passive slot its level has opened. */
 export function fillSlots(item, rng) {
+  if (item && item.rv === 5) return; // (gear rework) no passives
   item.passives = item.passives || [];
   const open = ETERNAL.slotsAt.filter((l) => (item.level || 1) >= l).length;
   while (item.passives.length < open && item.passives.length < ETERNAL_KEYS.length) item.passives.push(newPassive(item, rng));
@@ -144,6 +146,7 @@ export function feed(item, xp, rng) {
     item.xp = 0;
   }
   fillSlots(item, rng);
+  if (item.rv === 5) refresh(item); // (gear rework) each level makes its base stronger (gear.js GEAR.eternalGrow)
   return over;
 }
 
@@ -174,6 +177,12 @@ function setLines(item, q) {
 /** A new Eternal piece for this class and slot. */
 export function rollEternal(rng, ilvl, slot, cls) {
   const n = NAMES[slot];
+  if (!LEGACY_ROLL.on) {
+    // (gear rework) the 200 set's piece for this slot: boss gear (four flame lines, two tiers up), level 1, its old name
+    const piece = makePiece(rng, { slot, tier: 200, cls: cls || 'warrior', boss: true });
+    Object.assign(piece, { eternal: true, level: 1, xp: 0, fixedName: typeof n === 'string' ? n : n[cls] || n.warrior });
+    return refresh(piece);
+  }
   const item = {
     id: 'e' + slot + '-' + Math.floor(rng() * 1e9).toString(36),
     name: typeof n === 'string' ? n : n[cls] || n.warrior,
@@ -194,7 +203,7 @@ export function rollEternal(rng, ilvl, slot, cls) {
  * good roll (70%), the old ones and the new alike, to be rerolled from there.
  */
 export function remakeEternal(item, cls) {
-  if (!item || !item.eternal || item.ev === 3) return item;
+  if (!item || !item.eternal || item.ev === 3 || item.rv === 5) return item;
   item.ev = 3;
   item.ecls = item.cls || cls || 'warrior';
   const q = {};
@@ -243,11 +252,11 @@ export function eternalMods(equipped) {
 }
 
 /** A save's Eternal store, cleaned: one piece a slot, only real Eternals. */
-export function cleanEternals(raw) {
+export function cleanEternals(raw, cls = null) {
   const out = {};
   for (const slot of SLOTS) {
     const it = raw && raw[slot];
-    out[slot] = it && it.eternal && it.slot === slot ? it : null;
+    out[slot] = it && it.eternal && it.slot === slot ? (LEGACY_ROLL.on ? it : convertOld(it, cls)) : null; // (gear rework) made into the 200 set
   }
   return out;
 }

@@ -27,26 +27,40 @@ export const POT_LINES = {
   nm: { text: (v) => `+${v}% damage to Nightmare bosses`, vals: [0, 5, 8, 12, 16], w: 3 },
   boss: { text: (v) => `+${v}% damage to bosses`, vals: [0, 4, 6, 9, 13], w: 4 },
   all: { text: (v) => `+${v}% damage`, vals: [0, 3, 5, 7, 10], w: 5 },
-  crit: { text: (v) => `+${v}% critical damage`, vals: [0, 8, 12, 18, 25], w: 4 },
-  haste: { text: (v) => `+${v} ability haste`, vals: [0, 6, 10, 15, 20], w: 4 },
+  // (gear rework) stats only, as MapleStory's cubes: crit damage on rings, the cooldown line on helms (as its hats)
+  crit: { text: (v) => `+${v}% critical damage`, vals: [0, 8, 12, 18, 25], w: 4, slots: ['ring'] },
+  critRate: { text: (v) => `+${v}% crit chance`, vals: [0, 2, 3, 4, 6], w: 3 },
+  reset: { text: (v) => `${v}% chance a cooldown does not start`, vals: [0, 2, 3, 4, 6], w: 4, slots: ['helm'] },
   doom: { text: (v) => `Blows that cannot be parried hit you ${v}% softer`, vals: [0, 8, 12, 18, 25], w: 3 },
-  form: { text: (v) => `Your bossing form lasts ${v} s longer`, vals: [0, 0, 1, 2, 3], min: 2, w: 2 },
-  parry: { text: (v) => `A parry bursts round you for ${v}% of your attack damage`, vals: [0, 0, 150, 250, 400], min: 2, w: 2 },
-  star: { text: (v) => `Every 7th hit calls down a falling star for ${v}% of your attack damage`, vals: [0, 0, 0, 300, 500], min: 3, w: 2 },
 };
+/** (gear rework) A line from before that is not a stat now: what it becomes (at the grade it was). */
+const OLD_LINE = { haste: 'reset', form: 'all', parry: 'all', star: 'boss' };
+/** (gear rework) A Potential from before: every line a stat (at the same grade), the grade kept. */
+export function migratePot(pot) {
+  if (!pot || !Array.isArray(pot.l)) return pot;
+  pot.l = pot.l.map(([id, v]) => {
+    if (POT_LINES[id]) return [id, v];
+    const to = OLD_LINE[id] || 'all';
+    return [to, lineValue(to, pot.g || 1)];
+  });
+  return pot;
+}
 export const POT_IDS = Object.keys(POT_LINES);
 
 /** Can this piece carry a Potential? Eternals and Immortals. */
 export function canPotential(item) {
+  if (item && item.rv === 5) return !!item.eternal || (item.tier || 0) >= POT_FROM_TIER; // (gear rework) tier 160 and up
   return !!item && (item.eternal || item.rarity >= 6);
 }
+/** (gear rework) Ko Ko: Potentials stay, stats only, on tier 160 and up. */
+export const POT_FROM_TIER = 160;
 
 /** The value a line has at a grade. */
 export const lineValue = (id, grade) => (POT_LINES[id] ? POT_LINES[id].vals[Math.max(1, Math.min(POT_MAX, grade))] : 0);
 
 /** One line, rolled at `grade` (the pool is the lines open at that grade; no more than two of one kind). */
-function rollLine(rng, grade, have) {
-  const pool = POT_IDS.filter((id) => (POT_LINES[id].min || 1) <= grade && have.filter((h) => h === id).length < 2 && lineValue(id, grade) > 0);
+function rollLine(rng, grade, have, slot = null) {
+  const pool = POT_IDS.filter((id) => (POT_LINES[id].min || 1) <= grade && have.filter((h) => h === id).length < 2 && lineValue(id, grade) > 0 && (!POT_LINES[id].slots || !slot || POT_LINES[id].slots.includes(slot)));
   let total = 0;
   for (const id of pool) total += POT_LINES[id].w;
   let r = rng() * total;
@@ -84,7 +98,7 @@ export function rollPotential(item, rng, lock = null) {
     }
     // the first line of the grade; the others of it a third of the time, else one below (never below Rare)
     const g = i === 0 || rng() < 0.34 ? pot.g : Math.max(1, pot.g - 1);
-    const id = rollLine(rng, g, ids);
+    const id = rollLine(rng, g, ids, item.slot);
     ids.push(id);
     lines.push([id, lineValue(id, g)]);
   }

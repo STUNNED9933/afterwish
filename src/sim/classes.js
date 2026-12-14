@@ -43,7 +43,7 @@ export const CLASSES = {
     name: 'Archer',
     role: 'Ranged · basic attacks',
     blurb: 'Shoots from range and attacks fast. Every third shot is a guaranteed crit, and crit chance over 100% becomes extra crit damage.',
-    stats: { hp: 0.85, ad: 1.2, as: 1.32, armor: 0.7, ms: 1.05, crit: 8, haste: 0 },
+    stats: { hp: 0.85, ad: 1.2, as: 1.32, armor: 0.7, ms: 1.05, crit: 0, haste: 0 }, // (gear rework) no free crit: only the Rogue has its own (Ko Ko, 14 Dec)
     basic: { range: 9.5, mult: 1, shot: 'arrow', speed: 32 },
     passive: { name: 'Steady Aim', desc: 'Every third basic attack gets +100% crit chance: it always crits, and any crit chance over 100% becomes extra crit damage on that shot.' },
     abilities: {
@@ -96,7 +96,7 @@ export const CLASSES = {
         desc: 'Blink a long way toward your cursor. The next ability you use within 3 seconds deals 35% more.',
       },
       r: {
-        key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 30, range: 10, gap: true, behind: 0, refundOnKill: 0.6,
+        key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 40, range: 10, gap: true, behind: 0, refundOnKill: 0.6,
         dmg: (s, lvl) => 3.6 * s.ad + 70 + 16 * lvl,
         desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it. A kill gives back 60% of the cooldown.',
       },
@@ -130,7 +130,7 @@ export const CLASSES = {
         desc: 'Blink toward your cursor and loose 3 motes of starlight that seek out the nearest enemies (a different one each, when there are three). They cannot be parried or sent back.',
       },
       r: {
-        key: 'R', name: 'Meteor', type: 'meteor', icon: 'meteor', unlock: 6, cd: 38, range: 16, radius: 7.4, delay: 0.6, stun: 1,
+        key: 'R', name: 'Meteor', type: 'meteor', icon: 'meteor', unlock: 6, cd: 40, range: 16, radius: 7.4, delay: 0.6, stun: 1,
         dmg: (s, lvl) => 3.8 * s.ad + 80 + 18 * lvl,
         desc: 'Call a meteor onto your cursor. It lands after a moment for heavy damage and a stun.',
       },

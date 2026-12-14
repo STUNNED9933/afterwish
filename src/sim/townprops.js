@@ -2,6 +2,7 @@
 // out here, where the game can see it as well as draw it: each one is solid (it was only drawn, so you walked
 // through the woodpiles), and render/towns.js draws exactly this list. Pure data and maths: no three.js here.
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
+import { FAR, FAR_IDS } from './farlands.js'; // (level 200)
 
 export const TOWN_LAYOUT = {
   town: {
@@ -62,6 +63,11 @@ export const TOWN_LAYOUT = {
     flags: ['flag_yellow'],
   },
 };
+// (level 200) the Far Lands' towns (farlands.js): each with its people's buildings, crates and barrels by the doors
+for (const rid of FAR_IDS) {
+  const T = FAR[rid].town;
+  TOWN_LAYOUT[T.id] = { props: [['crate', 'sack'], ['barrel', 'barrel', 'sack'], ['crate_long', 'crate_s'], ['lumber', 'barrel'], ['sack', 'crate_open'], ['barrow', 'crate']], ...T.layout };
+}
 
 /** How big each prop is (before the drawing's scale); a banner is a pole. */
 export const PROP_R = { barrel: 0.45, crate: 0.5, crate_s: 0.32, crate_bs: 0.32, crate_long: 0.6, crate_open: 0.55, sack: 0.3, lumber: 1.1, barrow: 0.7 };

@@ -259,7 +259,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const seen = new Set(['town']); const queue = ['town'];
   while (queue.length) for (const g of buildMap(queue.shift()).portals) if (!seen.has(g.to)) { seen.add(g.to); queue.push(g.to); }
   // (The Wilds is reached by the Waygate only, from world tier II: its one portal leads home.)
-  const road = MAP_IDS.filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial); // (1.74.27: Bram's yard is the opening's, and only leads out) // (1.7: Lacuna is through the crack, tested below) // (1.0: the Verge is reached from the keep) (0.80: the Wishkeep is by the Waygate only)
+  const road = MAP_IDS.filter((id) => !MAPS[id].far /* (level 200) the Far Lands: by the Waygate, test/farlands.test.mjs */ && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial); // (1.74.27: Bram's yard is the opening's, and only leads out) // (1.7: Lacuna is through the crack, tested below) // (1.0: the Verge is reached from the keep) (0.80: the Wishkeep is by the Waygate only)
   check('maps: every map on the road can be reached from town', road.every((id) => seen.has(id)), [...seen].join(' > '));
   check('maps: every portal on the road has a way back', road.every((id) => buildMap(id).portals.every((g) => buildMap(g.to).portals.some((b) => b.to === id))));
   check('maps (1.13.8): the tier maps lead home, and back to the road map you walked in from', MAP_IDS.filter((id) => MAPS[id].fromTier).every((id) => buildMap(id).portals.every((g) => g.to === 'town' || buildMap(g.to).portals.some((b) => b.to === id))));
@@ -288,7 +288,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const chain = ['town'];
     for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier && !MAPS[to].side && !MAPS[to].danger && !MAPS[to].town); /* (1.92) nor into a region's town: it stands off the road */ /* (1.38) not through a boss's door; (1.88) nor by a side or danger map */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
     const fields = chain.slice(1).map((id) => MAPS[id]);
-    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].side && !MAPS[id].danger && !MAPS[id].town && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial && !MAPS[id].hall).length, chain.join(' > ')); // (level 200) nor the Boss Hall's rooms
+    check('maps: one road from Haven through every road map (1.88: side and danger maps branch off it)', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].far && !MAPS[id].side && !MAPS[id].danger && !MAPS[id].town && !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna && !MAPS[id].tutorial && !MAPS[id].hall).length, chain.join(' > ')); // (level 200) nor the Boss Hall's rooms
     check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(MAPS[chain[chain.length - 1]].lair).spawns.some((sp) => sp.level === 100));
     check('maps: three bosses, each in a room of its own behind a door on its map (1.38)', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(MAPS[id].lair).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3'
       && ['keep', 'hollow', 'sanctum'].every((id) => !buildMap(id).spawns.some((sp) => !sp.type || DEFS.ENEMIES[sp.type].boss) && buildMap(id).portals.some((g) => g.door && g.to === MAPS[id].lair && g.x === 0 && g.z === 0) && buildMap(MAPS[id].lair).spawns.length === 1 && buildMap(MAPS[id].lair).portals[0].to === id));
@@ -700,7 +700,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { farm } = await import('./balance.mjs');
   for (const id of Object.keys(MAPS)) {
     const m = MAPS[id];
-    if (m.safe || m.bossOnly || m.deep || m.caelum || m.lacuna) continue; // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own; (1.7) Lacuna is World Tier V, after Caelum)
+    if (m.safe || m.bossOnly || m.deep || m.caelum || m.lacuna || m.far) continue; // ((level 200) the Far Lands: farmed in test/farlands.test.mjs) // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own; (1.7) Lacuna is World Tier V, after Caelum)
     // (1.89) a place past The Unmade is as strong as it is (Asterfell II, the Wilds IV), for a level 100 hero: in ordinary
     // gear in Asterfell, where that road starts; in the best gear in the Wilds, where it ends
     const past = !!m.fromTier, tier = (await import('../src/sim/maps.js')).mapTier(id);
@@ -3222,7 +3222,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     Object.assign(save, { bossKills: { boss3: 1, asker: 1 }, quests: { starwell: { s: 'done', n: 1 } }, tierMax: 3, worldTier: 3 });
     // (0.57.6) The Breath Below comes between the Starwell and the Unwish
     {
-      const w0 = new World({ seed: 9, cls: 'mage', mode: 'explore', save: JSON.parse(JSON.stringify(save)) });
+      // (level 200) the Deep is at 160 to 180 now (past the Far Lands): its first quest at 158
+      const w0 = new World({ seed: 9, cls: 'mage', mode: 'explore', save: Object.assign(JSON.parse(JSON.stringify(save)), { level: 158 }) });
       const p0 = w0.player;
       const E = await import('../src/sim/endgame.js');
       check('The Breath Below: Odile offers it after the Starwell, before the Unwish', w0.questOpen('breath') && !w0.questOpen('unwish'));
@@ -4195,12 +4196,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Ember: a hero reborn before 0.54.1 keeps 10 for each rebirth', migrateRebirth({ n: 3 }).ember === 30 && migrateRebirth({ n: 3, ember: 41 }).ember === 41);
   check('Ember: at the requirement, full damage; short of it, less; below half, 1 a hit', emberScale(10, 10).dealt === 1 && emberScale(9, 10).dealt < 0.8 && emberScale(4, 10).one && emberScale(13, 10).dealt === 1.25 && emberScale(4, 10).taken === 3);
   const hero = (n, extra = {}) => {
-    const save = Object.assign(geared('warrior', 100, 5), { worldTier: 5, tierMax: 5, endings: { self: 1 }, rebirth: { n, deepMax: 0 } }, extra);
+    const save = Object.assign(geared('warrior', 100, 5), { level: 158 /* (level 200) the Deep: 160 to 180, its first quest at 158 */, worldTier: 5, tierMax: 5, endings: { self: 1 }, rebirth: { n, deepMax: 0 } }, extra);
     const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save }); return w;
   };
   const w = hero(1); const p = w.player;
   w.loadMap('town', 'greenwood');
-  check('Act III (level 200): The Low Water opens after the Unwish, at level 100, with no rebirth', w.questOpen('deep1') && hero(0).questOpen('deep1') && !hero(0, { level: 99 }).questOpen('deep1'));
+  check('Act III (level 200): The Low Water opens after the Unwish, at level 158 (past the Far Lands), with no rebirth', w.questOpen('deep1') && hero(0).questOpen('deep1') && !hero(0, { level: 157 }).questOpen('deep1'));
   w.command({ type: 'acceptQuest', id: 'deep1' }); w.step(CONFIG.TICK);
   w.command({ type: 'readSign', id: 'sealed' }); w.step(CONFIG.TICK);
   w.claimQuest('deep1');
@@ -4383,9 +4384,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('primordialsOf reads the rebirth record', primordialsOf({ act3: { deep6q: true, deep2: true, lives: true } }).join() === '6,10');
   check('The Other Lives follows Enough, from Wren', Q.lives && Q.lives.after === 'deep6q' && Q.lives.giver === 'wren' && Q.lives.act3);
   // on a hero: the head start counts toward the Deep, and Animus is a stat
-  const save = Object.assign(geared('mage', 100, 4), { talents: {}, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up
+  const save = Object.assign(geared('mage', 160, 4), { talents: {}, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up; (level 200) at the Deep's 160
   const w = new World({ seed: 41, mode: 'explore', cls: 'mage', save });
-  check('A hero\'s Ember follows its level (level 200: 15 at 100, no head start); Animus still comes from the others', w.ember() === 15 && Math.abs(w.player.animus - 0.1) < 1e-9, `${w.ember()} ${w.player.animus}`);
+  check('A hero\'s Ember follows its level (level 200: 15 at 160, the Deep\'s first, no head start); Animus still comes from the others', w.ember() === 15 && Math.abs(w.player.animus - 0.1) < 1e-9, `${w.ember()} ${w.player.animus}`);
   // warned early: coming down beside someone who has the Ember
   w.addHero(2, { save: Object.assign(geared('warrior', 100, 4), { level: 200, rebirth: { n: 3, ember: 999 } }), cls: 'warrior', name: 'Strong' });
   w.events.length = 0;
@@ -5255,7 +5256,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true);
     e.bars = 0;
   }
-  check('Caelum (level 200): its strength is its level now (145 to 166), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 145 && MAPS.zenith.level === 166);
+  check('Caelum (level 200): its strength is its level now (180 to 199), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 180 && MAPS.zenith.level === 195);
 }
 
 // --- 0.70.1: the road opens for the whole account once the Cinder has fallen ---------------------
@@ -5349,7 +5350,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (let i = 0; i < 40 && shot.owner === 'enemy' && !shot.dead; i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); }
   check('...and walking through it is free, but an enemy shot that crosses it flies back as yours', shot.owner === 'player' && shot.reflected && !w.obstacles.some((o) => o.rime), JSON.stringify({ o: shot.owner, x: shot.x }));
   // Act III: any class's Unwish and rebirth open it for the account
-  const fresh = (lives) => new World({ seed: 98, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 100, 5), { acctLives: lives }) });
+  const fresh = (lives) => new World({ seed: 98, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 100, 5), { level: 158 /* (level 200) The Low Water's level */, acctLives: lives }) });
   check('Act III (0.70.5): Wren\'s Deep quests open on a class with no Unwish or rebirth, once another class has both', fresh({ archer: { prim: [], act3: true } }).questOpen('deep1') && !fresh({ archer: { prim: [] } }).questOpen('deep1'));
 }
 
@@ -7375,13 +7376,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { farm } = await import('./balance.mjs');
   const { rollEternal } = await import('../src/sim/eternal.js');
   const rng = makeRng(11), equipped = {};
-  const VL = MAPS.tear.level; // (level 200) a hero at the Tear's level (180)
-  { const { geared } = await import('./balance.mjs'); const g = geared('warrior', VL, 6); for (const slot in g.equipped) { g.equipped[slot].plus = 8; equipped[slot] = g.equipped[slot]; } } // (level 200) Immortal +8: what the climb expects of a hero there (levels200.js heroCp); void rng, rollEternal
+  const VL = MAPS.tear.level; // (level 200) a hero at the Tear's level (200)
+  { const { geared } = await import('./balance.mjs'); const g = geared('warrior', VL, 6); for (const slot in g.equipped) { g.equipped[slot].plus = 10; equipped[slot] = g.equipped[slot]; } } // (level 200) Immortal +10 (Lacuna is at 200 now): what the climb expects of a hero there (levels200.js heroCp); void rng, rollEternal
   const { hyperBuild } = await import('../tools/convert/dryrun.mjs');
   const save = { v: 2, cls: 'warrior', level: VL, equipped, hyper: hyperBuild(VL), bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
   const quick = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
   const full = farm({ cls: 'warrior', map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
-  check('Chapter 2 balance (level 200): Vesper falls to a hero of her level in Immortal +8 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
+  check('Chapter 2 balance (level 200): Vesper falls to a hero of her level in Immortal +10 within four minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 4 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
 }
 // (1.7) Chapter 2's side stories: Tam and Elsie are out on the roads while Benno's quest is open, and found by asking them home
 {
@@ -8712,7 +8713,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { geared } = await import('./balance.mjs');
   const { QUESTS } = await import('../src/sim/story.js');
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
-  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 5) });
+  const w = new World({ seed: 5, mode: 'explore', save: Object.assign(geared('warrior', 100, 5), { level: 200 }) }); // (level 200) Chapter 2 is at 200
   w.step(CONFIG.TICK);
   const p = w.player;
   for (const q of chain.slice(0, chain.indexOf('l4_fourth'))) { p.quests[q] = { s: 'done', n: 1 }; w.loomUnlocks(q); }
@@ -8729,7 +8730,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { geared } = await import('./balance.mjs');
   const { QUESTS } = await import('../src/sim/story.js');
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
-  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 5) });
+  const w = new World({ seed: 5, mode: 'explore', save: Object.assign(geared('warrior', 100, 5), { level: 200 }) }); // (level 200) Chapter 2 is at 200
   w.step(CONFIG.TICK);
   const p = w.player;
   for (const q of chain.slice(0, chain.indexOf('l3_patterns'))) { p.quests[q] = { s: 'done', n: 1 }; w.loomUnlocks(q); }
@@ -9249,13 +9250,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const sv = geared('warrior', 100, 6);
     let k = 0.31;
     for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(() => 0.7, 100, slot, 'warrior'); it.level = 30; it.plus = 10; /* (level 200) Caelum asks a full Eternal set now, made at the anvil */ fillSlots(it, () => (k = (k * 9301 + 0.4927) % 1)); sv.equipped[slot] = it; }
-    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { spec: 'berserker', visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) }); // (level 200) a subclass: its Eternal power counts
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { level: 178 /* (level 200) Caelum is 180 to 200, and from 180 Animus comes with level: short of it only before */, spec: 'berserker', visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) }); // (level 200) a subclass: its Eternal power counts
     w.player.animus = 0;
     check('Quest trail (1.26.1): short of a Caelum map\'s Animus, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 25% Animus/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
     w.player.animus = 0.3;
     check('...with it, by the Waygate', (guideTarget(w, 'sky1') || {}).gate === 'skyroad' && notReadyWhy(w, 'sky1') === null);
     check('...and not on to the Hall of Wants (75%) until ready for it', guideTarget(w, 'sky3') === null);
-    w.player.animus = 0.8;
+    w.player.animus = 0.8; w.player.level = 190; // (level 200) and at the Hall of Wants' level
     check('...then on, map by map', (guideTarget(w, 'sky3') || {}).gate === 'skyroad');
   }
   {

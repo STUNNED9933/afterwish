@@ -6,6 +6,7 @@
 // walk, slash, chop, cast, fire, hurt, fall, and a few gestures. Every attack in an enemy's kit
 // plays one of them, timed so the blow lands when the game resolves it: the wind-up runs the clip
 // up to its strike, and the follow-through plays out after.
+import { FAR_CREATURES } from './farlook.js'; // (level 200)
 import { DEEP } from '../sim/endgame.js';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -198,6 +199,7 @@ export const PEOPLE = {
 
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
+Object.assign(CREATURES, FAR_CREATURES); // (level 200) the Far Lands' people (farlook.js)
 export const SHIPPED = new Set(['b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */

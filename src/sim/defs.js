@@ -2,6 +2,7 @@
 // Adding a new enemy is mostly a matter of adding an entry to ENEMIES and a
 // model for it in render/models.js.
 import { CONFIG } from '../config.js';
+import { farEnemies } from './farlands.js'; // (level 200) the Far Lands' people and bosses
 
 // ---------------------------------------------------------------------------
 // Hero abilities
@@ -1037,6 +1038,7 @@ for (const k in OLD_SELVES) {
 /** The arena's bosses take turns: wave 5 The Warden, 10 The Mycelord, 15 The Unmade, 20 The Warden ... */
 export const BOSSES = ['boss', 'boss2', 'boss3'];
 
+Object.assign(ENEMIES, farEnemies(BOSS_BASE, CHASE_KIT)); // (level 200)
 for (const key in ENEMIES) {
   const def = ENEMIES[key];
   def.type = key;

@@ -438,7 +438,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const w = sv.players.get(pid).copy.world;
   const out = w.as(w.heroByPid(pid), (p) => ({ lives: p.lives, ember: w.ember(p), animus: p.animus }));
   check('Server: a browser character brings its other lives, cleaned (bad Depths and classes dropped)', out.lives.warrior.prim.join() === '6,7,8' && !out.lives.cheat && out.lives.archer.prim.length === 0 && out.lives.archer.ember === 0, JSON.stringify(out.lives));
-  check('...and gets its Animus from them (level 200: Ember follows level, 15 at 100: no head start)', out.ember === 15 && Math.abs(out.animus - 0.15) < 1e-9, `${out.ember} ${out.animus}`);
+  check('...and gets no head start from them (level 200: Ember follows level and starts at the Deep, 160; Animus follows level, 0.15 at 100)', out.ember === 0 && Math.abs(out.animus - 0.15) < 1e-9, `${out.ember} ${out.animus}`);
 }
 
 // (0.73.1) An Eternal found is told to the whole server

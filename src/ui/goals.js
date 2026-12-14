@@ -66,6 +66,7 @@ export function goalsFor(world) {
     const L = regionLog(p, rid), Z = REGION_PRIZE[rid], band = regionBand(rid);
     if (!L.length || !Z) continue;
     const here = Object.keys(REGIONS[rid].maps).some((id) => id !== 'town' && (p.visited || []).includes(id));
+    if (REGIONS[rid].far && !here && lv < band[0] - 10) continue; // (level 200) the Far Lands' logs: shown from ten levels short of them
     const open = rid === 'greenwood' || here || (band && lv >= band[0] - 2);
     const paid = (p.regionsDone || []).includes(rid), miss = L.find((x) => !x.done);
     add({ id: 'log_' + rid, group: 'explore', name: REGIONS[rid].name, have: L.filter((x) => x.done).length, need: L.length, done: paid || !miss, open,

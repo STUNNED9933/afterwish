@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TREES, ROCKS, DECOR } from './species.js';
 import { kitSpecies, kitReady, kitTexture, KIT_TEX, KIT_LEAFY, MADE_GLOW } from './naturekit.js'; // (1.64)
 import { makeRnd } from './environment.js';
+import { FAR_BIOMES } from './farlook.js'; // (level 200)
 import { lookOf, landPools, poolRadius, scatterSpots } from '../sim/landwater.js'; // (1.85) where the water lies: the game's to know too
 
 
@@ -262,6 +263,7 @@ export const BIOMES = {
     edge: { kind: 'cliff', species: [S('boulder', { stone: '#3a3444', top: '#8a6aff', topAmt: 0.3, flat: 1.1 }), S('crystal', { color: '#b090ff', seed: 95 })] },
   },
 };
+Object.assign(BIOMES, FAR_BIOMES); // (level 200) the Far Lands (farlook.js)
 
 // --- The Wilds' regions ----------------------------------------------------------------
 /** A few big Voronoi cells over the map, each one piece of a land. Seeded by the map. */

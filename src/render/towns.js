@@ -43,6 +43,18 @@ export const TOWN_STYLES = {
     homes: WISHKEEP_HOMES, // (1.85) sim/housefoot.js, which the game builds its walls from
   },
 };
+// (level 200) the Far Lands' towns: their square's stones and lights, each its own (farlands.js)
+const FAR_PLAZA = {
+  brinemark: { well: 'well_blue', lights: 'lantern', plaza: { shape: 'round', size: 9.5, pattern: 'brick', stone: [190, 205, 14, 24], sat: [8, 14], line: 'rgba(20, 30, 40, 0.6)' } },
+  sapwell: { well: 'well_red', lights: 'lantern', plaza: { shape: 'round', size: 9.5, pattern: 'grid', stone: [28, 38, 30, 44], sat: [14, 24], line: 'rgba(60, 30, 10, 0.6)' } },
+  bellhollow: { well: 'well_blue', lights: 'lantern', plaza: { shape: 'octagon', size: 10, pattern: 'grid', stone: [150, 170, 10, 22], sat: [6, 12], line: 'rgba(20, 30, 26, 0.65)' } },
+  lampshaft: { well: 'well_red', lights: 'fire', plaza: { shape: 'square', size: 10.5, pattern: 'grid', stone: [18, 28, 16, 26], sat: [8, 14], line: 'rgba(16, 10, 8, 0.7)' } },
+  stiltwater: { well: 'well_blue', lights: 'lantern', plaza: { shape: 'round', size: 9.5, pattern: 'brick', stone: [205, 220, 30, 44], sat: [10, 18], line: 'rgba(40, 60, 90, 0.55)' } },
+  tarnish: { well: 'well_red', lights: 'lantern', plaza: { shape: 'square', size: 10.5, pattern: 'brick', stone: [40, 48, 50, 62], sat: [30, 44], line: 'rgba(90, 60, 10, 0.6)' } },
+  mistcup: { well: 'well_red', lights: 'lantern', plaza: { shape: 'octagon', size: 10.5, pattern: 'grid', stone: [20, 30, 60, 72], sat: [6, 12], line: 'rgba(120, 30, 20, 0.5)' } },
+  ribcamp: { well: 'well_red', lights: 'fire', plaza: { shape: 'round', size: 10, pattern: 'grid', stone: [34, 42, 56, 66], sat: [12, 20], line: 'rgba(80, 50, 20, 0.55)' } },
+};
+for (const id in FAR_PLAZA) TOWN_STYLES[id] = { ...TOWN_LAYOUT[id], ...FAR_PLAZA[id] };
 
 export function townStyle(map) {
   return (map && TOWN_STYLES[map.wishkeep ? 'wishkeep' : map.id]) || null;

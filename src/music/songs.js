@@ -417,6 +417,8 @@ export const MAP_SONG = {
   // the Deep (0.54): the mountain's own songs, from far below
   deepash: 'maw', drowned: 'fen', rootdeep: 'hollow', choir: 'sanctum', quiet: 'starwell', pale: 'pale', seam: 'seam', // (1.11) the Seam; (1.10) the Pale Keep's music box
   caelum: 'asterfell', // (0.64) the Granted: the Queen's city's gold, played high
+  // (level 200) the Far Lands (sim/farlands.js): borrowed from the road for now, each its own later
+  coast: 'fen', amber: 'greenwood', veil: 'fen', mine: 'ridge', mirror: 'frost', gilded: 'asterfell', terrace: 'spire', bone: 'dunes',
 };
 /** Each arena boss brings a theme of its own. */
 export const BOSS_SONG = { boss: 'keep', boss2: 'maw', boss3: 'spire' };

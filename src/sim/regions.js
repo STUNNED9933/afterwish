@@ -14,6 +14,7 @@
 // painting (assets/art), behind its map and on its medallion. `exits`: where the road on to each neighbouring region
 // leaves the page.
 import { MAPS } from './maps.js';
+import { farRegions } from './farlands.js'; // (level 200) the Far Lands
 
 export const REGIONS = {
   greenwood: {
@@ -52,6 +53,7 @@ export const REGIONS = {
     exits: { stormspire: [5, 55] },
   },
 };
+Object.assign(REGIONS, farRegions()); // (level 200) on the Votum map's Far Lands page
 export const REGION_IDS = Object.keys(REGIONS);
 
 const OF = {};

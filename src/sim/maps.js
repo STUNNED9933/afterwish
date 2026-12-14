@@ -20,6 +20,7 @@ import { makeRng } from './rng.js';
 import { townPropSpots } from './townprops.js'; // (1.9.24)
 import { fitHouses } from './housefoot.js'; // (1.85)
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
+import { farMaps } from './farlands.js'; // (level 200) the Far Lands
 
 // roster:  enemy types and how common each is on this map
 // spawns:  how many enemies live here (each returns a while after it is killed)
@@ -464,6 +465,9 @@ const TOWNS = {
     houses: 6, trees: 6, portals: [{ to: 'maw', angle: 2.1 }, { to: 'sanctum', angle: 0.45 }],
   },
 };
+const FAR_MAPS = farMaps(); // (level 200) the Far Lands: their lands, and their towns as the road's are
+Object.assign(MAPS, FAR_MAPS.maps);
+Object.assign(TOWNS, FAR_MAPS.towns);
 for (const id in TOWNS) MAPS[id] = Object.assign({ theme: 'town', safe: true, radius: 24, level: 0, levelSpan: 0, roster: {}, spawns: 0, rocks: 0 }, TOWNS[id]);
 // Each way into a town stands on the map beside it straight across from where it comes out in the town (as every
 // portal pair does), at an angle chosen clear of that map's other portals.
@@ -529,6 +533,7 @@ export const LAIRS = {
   deep9: ['thirdrow', 'The Third Row', 'The Choir keeps a place'],
   deep10: ['whatisleft', 'What Is Left', 'When everything has been asked for'],
 };
+Object.assign(LAIRS, FAR_MAPS.lairs); // (level 200) and theirs
 for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
   const P = MAPS[parent];
   MAPS[id] = {
@@ -536,7 +541,7 @@ for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
     roster: {}, spawns: 0, trees: Math.min(10, P.trees >> 2), rocks: Math.min(14, P.rocks >> 1), boss: P.boss,
     portals: [{ to: parent, angle: Math.PI }],
   };
-  for (const k of ['fromTier', 'tier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth)
+  for (const k of ['fromTier', 'tier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep', 'far']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth; (level 200) `far`: its Far Lands region)
   P.lair = id;
   P.lairBoss = P.boss;
   P.boss = null;
@@ -710,7 +715,7 @@ export function buildMap(id, custom = null) {
       // 'in': a few steps inside the entrance, off to one side. 'out': the same by the far
       // portal, or on the far side of the middle when the road ends here.
       const gate = sg.spot === 'in' ? portals[0] : portals[1];
-      if (gate) {
+      if (gate && !gate.door) { // (level 200) a boss's door stands in the middle: by it is not 'out' (the road ends here)
         const d = dHypot(gate.x, gate.z);
         const side = sg.spot === 'in' ? 1 : -1;
         x = gate.x * (1 - 8 / d) + (-gate.z / d) * 3.6 * side;

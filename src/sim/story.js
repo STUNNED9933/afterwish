@@ -38,6 +38,7 @@
 import { SETTLERS } from './wishkeep.js';
 import { CONFIG } from '../config.js';
 import { JOBS, TRIAL } from './jobs.js'; // (1.24)
+import { farStory, farBossLoot } from './farlands.js'; // (level 200) the Far Lands' people, quests and writing
 
 export const NPCS = {
   wren: {
@@ -1824,6 +1825,10 @@ for (const [spec, j] of Object.entries(JOBS)) {
   const M = NPCS[j.master], T = (M.trials && M.trials[spec]) || {};
   QUESTS[`job_${spec}`] = { giver: j.master, level: 100, job: spec, name: `Job Advancement: ${j.name}`, goal: { nmTrial: TRIAL.wager }, offer: T.offer, done: T.done, reward: { job: spec } };
 }
+{ // (level 200) the Far Lands (farlands.js)
+  const F = farStory();
+  Object.assign(NPCS, F.npcs); Object.assign(QUESTS, F.quests); Object.assign(SIGNS, F.signs); Object.assign(BOSS_LINES, F.lines);
+}
 for (const id in QUESTS) QUESTS[id].id = id;
 
 /**
@@ -1889,6 +1894,7 @@ export const BOSS_LOOT = {
   desiderium: { items: 7, min: 4, better: 3, top: [0, 0, 0, 0, 20, 62, 18], keys: 5, tickets: 4, first: 6 },
   fiat: { items: 8, min: 5, better: 3, top: [0, 0, 0, 0, 0, 75, 25], keys: 6, tickets: 5, first: 6 },
 };
+Object.assign(BOSS_LOOT, farBossLoot()); // (level 200) the Far Lands' eight
 
 // ============================================================================
 // (1.10) Chapter 2, Act II: the Pale Keep (docs/design/chapter-2-act-ii.md). Glimmers in the hero's own voice (young,

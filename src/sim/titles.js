@@ -46,12 +46,13 @@ TITLES.push({ id: 'codex_all', name: 'Keeper of the Codex', how: `Find every ent
 for (const z of PRIZES) if (z.kind === 'title') TITLES.push({ id: 'shop_' + z.ref, name: z.title, how: 'The Wishing Shop (the pause menu)', ok: (p) => shopHas(p, z.id) });
 // (1.93) the level milestones' titles (sim/milestones.js), and one for each region's finished log (sim/regionlog.js)
 import { MILESTONES } from './milestones.js';
-import { REGION_PRIZE, ALL_REGIONS_PRIZE } from './regionlog.js';
+import { REGION_PRIZE, ALL_REGIONS_PRIZE, ALL_FAR_PRIZE } from './regionlog.js';
 import { REGIONS } from './regions.js';
 const MILESTONE_TITLE = { roadworn: 'Roadworn', fartravelled: 'Far-Travelled', hundredfold: 'Hundredfold' };
 for (const M of MILESTONES) if (M.title) TITLES.push({ id: M.title, name: MILESTONE_TITLE[M.title], how: `Reach level ${M.level}: the ${M.job}`, ok: (p) => (p.milestones || []).includes(M.level) });
 for (const rid in REGION_PRIZE) TITLES.push({ id: REGION_PRIZE[rid].title, name: REGION_PRIZE[rid].name, how: `Finish the region log of ${REGIONS[rid].name} (on the region's map)`, ok: (p) => (p.regionsDone || []).includes(rid) });
-TITLES.push({ id: ALL_REGIONS_PRIZE.title, name: ALL_REGIONS_PRIZE.name, how: 'Finish the region log of all seven regions', ok: (p) => (p.regionsDone || []).includes('votum') });
+TITLES.push({ id: ALL_REGIONS_PRIZE.title, name: ALL_REGIONS_PRIZE.name, how: 'Finish the region log of all seven regions of the mountain road', ok: (p) => (p.regionsDone || []).includes('votum') });
+TITLES.push({ id: ALL_FAR_PRIZE.title, name: ALL_FAR_PRIZE.name, how: 'Finish the region log of all eight of the Far Lands', ok: (p) => (p.regionsDone || []).includes('farlands') }); // (level 200)
 // (1.97) every elder beaten (sim/fieldboss.js)
 import { ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js';
 TITLES.push({ id: ELDER_TITLE.id, name: ELDER_TITLE.name, how: `Beat the elder of every danger map (${ELDER_IDS.length})`, ok: (p) => eldersBeaten(p) >= ELDER_IDS.length });

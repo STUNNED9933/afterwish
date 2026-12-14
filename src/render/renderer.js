@@ -1,6 +1,7 @@
 // Draws the World with Three.js. It only reads simulation state and reacts to
 // events; it never changes the game. Everything visual (camera, models,
 // attack telegraphs, particles) lives here.
+import { FAR_THEMES, FAR_BIOMES } from './farlook.js'; // (level 200)
 import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { loadKit } from './naturekit.js'; // (1.64)
@@ -144,6 +145,7 @@ const MAP_THEMES = {
   // The Shattered Wilds (0.41): pieces of four lands, with violet light in the seams between them.
   shattered: { ground: '#3a3a30', hue: 270, sky: 0x120c1c, tree: 0x3a5a2a, trunk: 0x3a2c22, rock: 0x5a5466, edge: 0x140c1c, glossGlow: 0x3a1a6a },
 };
+Object.assign(MAP_THEMES, FAR_THEMES); // (level 200) the Far Lands (farlook.js)
 /** Split scattered spots ([x, z, ...]) into square sectors of `size` metres. */
 function bySector(spots, size) {
   const m = new Map();

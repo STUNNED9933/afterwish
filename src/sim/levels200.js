@@ -1,65 +1,81 @@
-// (level 200) Where the endgame sits on the climb from 100 to 200: the Deep, then Caelum, then Lacuna, in the order the
-// story goes (Act III, the Granted, Chapter 2). Every one of these places was level 100, so a hero past it fought
-// enemies far below them and earned almost nothing (about 3,000 kills a level at 150). This is the first pass of stage
-// 2 of docs/design/level200-build.md: the places that exist, at the levels a hero comes to them. New regions above 100
-// come after it.
+// (level 200) Where everything past The Unmade sits on the climb from 100 to 200. Ko Ko, 14 December 2026: Lacuna is to
+// be content for level 200 and up, and Votum widened first, "no fixed 1 route to reach level 200, but once they hit the
+// arcane river the main stories start to become almost the same". So:
 //
-//   The Deep        Depths VI to X at 100, 110, 120, 130, 140 (each Primordial in its room, one above its Depth: 104 to 144)
-//   Caelum          the Sky Road 145, the Court of Answers 152, the Hall of Wants 159, the Zenith 166
-//   Lacuna          Act I 170 to 180, Act II 182 to 188, Act III 190 to 194, Act IV 196 to 200; the three Beyond bosses
-//                   182, 191, 200
+//   100 to 160      the Far Lands (farlands.js): eight regions, two or three for each twenty levels, any of them
+//   The Deep        Depths VI to X at 160, 164, 168, 172, 176 (each Primordial in its room, four above its Depth)
+//   Caelum          the Sky Road 180, the Court of Answers 185, the Hall of Wants 190, the Zenith 195
+//   Lacuna          200 and up: every map at 200, its acts asking more and more strength (ACT_POWER), not more level
 //   The Boss Hall   (sim/bosshall.js) daily 100, 125, 150, 175; weekly 160, 190
 //
-// A quest that sends a hero to one of these places opens two levels below it. Ember (the Deep's own measure) follows
-// the level so a hero meets each Depth's need as they reach it (world.js ember: 15 at 100, 3.5 a level).
+// The Deep and Caelum are the Arcane River's place: every hero's story meets there. A quest that sends a hero to one
+// of these places opens two levels below it. Ember (the Deep's own measure) and Animus (Caelum's) follow the level.
 import { MAPS } from './maps.js';
 import { QUESTS } from './story.js';
 import { DEEP, CAELUM } from './endgame.js';
 import { LACUNA_POWER } from './maps.js';
 import { expToNext, enemyScale } from './defs.js';
 import { dExp } from './dmath.js';
+import { FAR_IDS, farLevels } from './farlands.js';
 
 export const LEVELS_200 = {
-  deep6: 100, deep7: 110, deep8: 120, deep9: 130, deep10: 140,
-  skyroad: 145, answers: 152, wants: 159, zenith: 166,
-  glade: 170, sunmere: 170, brightwater: 170, cairnfold: 172, watchtower: 176, tear: 180,
-  palekeep: 182, archive: 186, throne: 188, ashden: 182,
-  seam: 190, lastmoment: 194, ashcourt: 191,
-  loosening: 196, holding: 200, brokencircle: 200,
-  // and each of their boss rooms at its map's level (below)
+  deep6: 160, deep7: 164, deep8: 168, deep9: 172, deep10: 176,
+  skyroad: 180, answers: 185, wants: 190, zenith: 195,
+  glade: 200, sunmere: 200, brightwater: 200, cairnfold: 200, watchtower: 200, tear: 200,
+  palekeep: 200, archive: 200, throne: 200, ashden: 200,
+  seam: 200, lastmoment: 200, ashcourt: 200,
+  loosening: 200, holding: 200, brokencircle: 200,
+  // and the Far Lands' (below), and each boss room at its map's level
 };
-/** Ember a hero has from their level (the Deep's need is met on arrival: VI 15 at 100 ... X 155 at 140). */
-export const EMBER_BY_LEVEL = { at100: 15, per: 3.5 };
+for (const rid of FAR_IDS) for (const m of farLevels(rid)) LEVELS_200[m.id] = m.level;
+/** Lacuna's acts: all level 200, each asking more of a hero's strength than the last (its people and its bosses). */
+export const LACUNA_ACT = {
+  glade: 1, sunmere: 1, brightwater: 1, cairnfold: 1, watchtower: 1, tear: 1,
+  palekeep: 2, archive: 2, throne: 2, ashden: 2,
+  seam: 3, lastmoment: 3, ashcourt: 3,
+  loosening: 4, holding: 4, brokencircle: 4,
+};
+/** By act: enemies' health and damage on top of Lacuna's own, and what its bosses ask (times the hero expected at 200). */
+export const ACT_POWER = { hp: [1, 1.8, 3, 5], dmg: [1, 1.3, 1.7, 2.2], ask: [1, 1.8, 3.2, 5.5] };
+/** Ember a hero has from their level: the Deep's need met on arrival (VI 15 at 160 ... X 155 at 176). */
+export const EMBER_BY_LEVEL = { from: 160, base: 15, per: 8.75 };
 
 for (const [id, lv] of Object.entries(LEVELS_200)) {
   const M = MAPS[id];
   if (!M) continue;
   M.level = lv;
-  // each map spans the levels up to the next one's (a Depth 8, Caelum's maps 6, Lacuna's 3), so the hero always has
-  // enemies at their level while the next quest waits (the story bot trained ten levels at Depth VI's 100 to 103)
-  if (!M.bossOnly && !M.safe) M.levelSpan = M.deep ? 8 : CAELUM.maps[id] ? 6 : 3;
+  // each map spans the levels up to the next one's, so the hero always has enemies at their level while the next
+  // quest waits (the story bot trained ten levels at a Depth spanning three); Lacuna is all 200
+  if (!M.bossOnly && !M.safe) M.levelSpan = M.lacuna || M.power || LACUNA_ACT[id] ? 0 : 4;
 }
-// a boss's room is at its map's level, as every lair is (its boss one above the map's top: VI's Cinder at 104)
+// a boss's room is at its map's level, as every lair is (its boss four above the map's level)
 for (const id of Object.keys(MAPS)) {
   const M = MAPS[id], P = M.lairOf && LEVELS_200[M.lairOf] != null && MAPS[M.lairOf];
   if (!P) continue;
-  M.level = P.level; M.levelSpan = 3; LEVELS_200[id] = P.level; // its boss at the map's level and four
+  const top = LACUNA_ACT[M.lairOf] ? 0 : 3;
+  M.level = P.level; M.levelSpan = top; LEVELS_200[id] = P.level;
+  if (LACUNA_ACT[M.lairOf]) LACUNA_ACT[id] = LACUNA_ACT[M.lairOf];
 }
-// quests sent to these places open two levels below them
+// quests sent to these places open two levels below them (the Far Lands' have their own levels)
 for (const q of Object.values(QUESTS)) {
+  if (q.far) continue;
   const g = q.goal || {};
   const where = g.map || g.reach || (g.boss && Object.keys(MAPS).find((m) => MAPS[m].boss === g.boss));
   if (where && LEVELS_200[where] != null) {
     // a boss's quest opens four below the boss (its room's level and span, and one), a place's two below the place
     const M = MAPS[where], at = g.boss && !g.map && !g.reach ? M.level + (M.levelSpan || 0) + 1 - 4 : LEVELS_200[where] - 2;
-    q.level = Math.max(q.level || 1, at);
+    q.level = Math.min(200, Math.max(q.level || 1, at));
   }
   else if (!where && g.enemy && (q.level || 1) >= 100) {
     // a hunt anywhere: the first placed map its quarry lives on
     const at = Object.keys(LEVELS_200).filter((m) => MAPS[m] && MAPS[m].roster && MAPS[m].roster[g.enemy]).map((m) => LEVELS_200[m]);
-    if (at.length) q.level = Math.max(q.level || 1, Math.min(...at) - 2);
+    if (at.length) q.level = Math.min(200, Math.max(q.level || 1, Math.min(...at) - 2));
   }
 }
+
+// the Deep's first step (the sealed door under Haven) opens with the Deep; every Lacuna quest is for a level-200 hero
+if (QUESTS.deep1) QUESTS.deep1.level = Math.max(QUESTS.deep1.level || 1, LEVELS_200.deep6 - 2);
+for (const q of Object.values(QUESTS)) if (q.ch2) q.level = Math.max(q.level || 1, 198);
 
 /**
  * Each area's enemies against the level they are now at: their level does the climbing, so a Depth or a Caelum map no
@@ -69,9 +85,12 @@ for (const q of Object.values(QUESTS)) {
  * minutes at 100 rising to about 45 at 200 (docs/design/level200-build.md, Ko Ko's 50 hours).
  */
 export const AREA_TUNE = {
-  deep: { hp: [1.2, 1.3, 1.45, 1.6, 1.8], dmg: [1.2, 1.6, 2.2, 3.2, 4.5], exp: 1 }, // Depths VI to X
-  caelum: { hp: 3, dmg: 5, exp: 2 },
+  deep: { hp: [2.6, 2.6, 2.6, 2.6, 2.6], dmg: [3.5, 3.8, 4.2, 4.6, 5], exp: 2 }, // Depths VI to X (160 to 180)
+  caelum: { hp: 5, dmg: 5, exp: 0.9 }, // 180 to 200
   lacuna: { hp: 1.6, dmg: 15, exp: 5 },
+  // the Far Lands, 100 to 160: their people's damage and pay rise with their level (the hero's gear climbs fast there:
+  // Immortals and upgrades); at a map's level L, times (1 + (L - 100) * rise)
+  far: { hp: 1.2, hpRise: 0.05, dmg: 2.2, dmgRise: 0.07, exp: 1.7, expRise: 0.03 },
 };
 for (const D of Object.values(DEEP.depths)) Object.assign(D, { hp: AREA_TUNE.deep.hp[D.n - 6], dmg: AREA_TUNE.deep.dmg[D.n - 6], exp: AREA_TUNE.deep.exp });
 for (const C of Object.values(CAELUM.maps)) Object.assign(C, { hp: AREA_TUNE.caelum.hp, dmg: AREA_TUNE.caelum.dmg, exp: AREA_TUNE.caelum.exp });
@@ -93,12 +112,21 @@ export function climbExp(level) {
   // scale: elites, its level within the map), so the rise is taken twice
   return (CLIMB.kills100 / CLIMB.target100) * need / worth / (rise * rise); // bend 2
 }
-/** Animus (Caelum's ask) a hero has from their level: a quarter at the Sky Road (145) up to all of it at the Zenith (166). */
+/** Animus (Caelum's ask) a hero has from their level: a quarter at the Sky Road (180) up to all of it at the Zenith (195). */
 export const animusByLevel = (level) => (level >= LEVELS_200.skyroad ? Math.min(1, 0.25 + (0.75 * (level - LEVELS_200.skyroad)) / (LEVELS_200.zenith - LEVELS_200.skyroad)) : 0);
 /** Is this a map placed on the climb (its enemies at its own level, not tier V's 100)? */
 export const placed = (id) => LEVELS_200[id] != null;
 /** An area's own pay on top (Lacuna's people are worth less each than the Deep's). */
-export const areaExp = (id) => (MAPS[id] && MAPS[id].power ? AREA_TUNE.lacuna.exp : 1);
+export const areaExp = (id) => (MAPS[id] && MAPS[id].power ? AREA_TUNE.lacuna.exp : MAPS[id] && MAPS[id].far ? AREA_TUNE.far.exp * (1 + (MAPS[id].level - 100) * AREA_TUNE.far.expRise) : 1);
+/** An area's own strength on top of its level, for every enemy there: the Far Lands' (AREA_TUNE.far) and Lacuna's acts. */
+export function climbPower(id) {
+  const M = MAPS[id];
+  if (!M) return { hp: 1, dmg: 1 };
+  if (M.far && M.bossOnly) return { hp: 1, dmg: 1 }; // a Far Lands boss's room: the boss is set by its own numbers (BOSS_DMG.far, its hp)
+  if (M.far) { const F = AREA_TUNE.far, k = M.level - 100; return { hp: F.hp * (1 + k * F.hpRise), dmg: F.dmg * (1 + k * F.dmgRise) }; }
+  const a = LACUNA_ACT[id];
+  return a ? { hp: ACT_POWER.hp[a - 1], dmg: ACT_POWER.dmg[a - 1] } : { hp: 1, dmg: 1 };
+}
 
 /**
  * The hero expected at each level on the climb, by Combat Power (median of the four classes, Hyper Stats spent): Ancient
@@ -108,18 +136,25 @@ export const areaExp = (id) => (MAPS[id] && MAPS[id].power ? AREA_TUNE.lacuna.ex
  */
 const LN93 = 4.532599493153256; // ln 93
 export const heroCp = (level) => 170000 * dExp((LN93 * (Math.max(100, Math.min(200, level)) - 100)) / 100);
+/** What a boss on the climb asks (Combat Power): about 0.6 of the hero expected at its level; in Lacuna, of the hero at
+ *  200 times its act's ask (Immortal +10 for Act I, Eternals by Act IV). The boss table is fitted to it (bossfit). */
+export function climbAsk(mapId, level) {
+  const a = LACUNA_ACT[mapId];
+  return 0.6 * heroCp(level) * (a ? ACT_POWER.ask[a - 1] : 1);
+}
 /**
  * Each placed boss's health on top of its level and area (fitted by tools: test/boss-cp.mjs then /tmp/work/bossfit.mjs):
  * a boss asks about 0.6 of the Combat Power expected at its level, so the hero who has kept up beats it in about a minute.
  */
-export const BOSS_FIT = {"cinder":6.1,"undertow":5.3,"rootmother":5.2,"choir":5.9,"stillness":5.1,"ianitor":0.061,"arbiter":0.058,"desiderium":0.054,"fiat":0.05,"vesper":17,"cairnlord":20,"circlekeeper":14,"ashmother":13,"ondra":13,"lookback":13,"seneschal":12,"regent":10,"clockless":14,"threadbearer":9.6,"orison":13,"weight":9.5};
+export const BOSS_FIT = {"cinder":5.9,"undertow":5.7,"rootmother":5.7,"choir":7.1,"stillness":7.2,"ianitor":0.083,"arbiter":0.09,"desiderium":0.1,"fiat":0.097,"vesper":31,"cairnlord":45,"circlekeeper":26,"ashmother":31,"ondra":39,"lookback":46,"seneschal":28,"regent":20,"clockless":38,"threadbearer":25,"orison":48,"weight":34,"far_lampcalls":32,"far_heartwood":28,"far_namecaller":35,"far_stareater":34,"far_otherself":42,"far_aurel":36,"far_stairwarden":45,"far_oldwant":42};
 
 /** A boss's damage on the climb: its level's, times this for its area (the area's own, set for its people, is taken off). */
-export const BOSS_DMG = { deep: 0.45, caelum: 0.33, lacuna: 0.45 }; // Caelum: the Granted live on the maps people train on
+export const BOSS_DMG = { deep: 0.45, caelum: 0.33, lacuna: 0.45, far: 0.4 }; // Caelum: the Granted live on the maps people train on
 export function bossDmgFix(id) {
   const M = MAPS[id];
   if (!M) return 1;
-  if (M.power) return BOSS_DMG.lacuna / AREA_TUNE.lacuna.dmg;
+  if (M.far) return BOSS_DMG.far / climbPower(id).dmg;
+  if (M.power) return BOSS_DMG.lacuna / AREA_TUNE.lacuna.dmg; // (its act's strength stays: later acts' bosses hit harder)
   if (CAELUM.maps[id]) return BOSS_DMG.caelum / AREA_TUNE.caelum.dmg;
   const D = Object.values(DEEP.depths).find((d) => d.map === id || (MAPS[id].lairOf && MAPS[id].lairOf === d.map));
   return D ? BOSS_DMG.deep / D.dmg : 1;

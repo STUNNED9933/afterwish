@@ -3,13 +3,15 @@
 //   node test/regions.test.mjs
 import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { MAPS, buildMap, sharedRoad } from '../src/sim/maps.js';
-import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from '../src/sim/regions.js';
+import { REGIONS, REGION_IDS as ALL_REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from '../src/sim/regions.js';
 import { SIGNS } from '../src/sim/story.js';
 import { ENEMIES, expToNext, levelPace, levelBandMult, LEVEL_BAND, LEVEL_PACE_188 } from '../src/sim/defs.js';
 import { lookOf, BIOMES } from '../src/render/biomes.js';
 import { GROUND, THEME_MOOD, MOODS } from '../src/render/environment.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
+// (level 200) these are the mountain road's seven; the Far Lands have their own test (farlands.test.mjs)
+const REGION_IDS = ALL_REGION_IDS.filter((r) => !REGIONS[r].far);
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 

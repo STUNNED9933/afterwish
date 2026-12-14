@@ -30,7 +30,7 @@ import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, level
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
 import { BOSS_HALL, DIFFS, PAY, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
-import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
+import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix, climbPower } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
  * December 2026: "Maybe we should make immortal gear only dropped by daily bosses rather than letting players farm
@@ -120,7 +120,7 @@ import { USE, HP_IDS, MP_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, USE_STA
 import { MANA, maxMana, manaCostOf, hasManaShield, shieldSoak } from './mana.js'; // (1.100) mana: every skill costs it; the mages' shield // (1.94)
 import { mendFor, mendRoll, GATE as MEND_GATE } from './mend.js';
 import { HYPER, HYPER_IDS, HYPER_FROM, hyperFree, hyperNextCost, cleanHyper, hyperResetCost } from './hyper.js'; // (level 200) Hyper Stats, in place of Wishborne // (1.104) a skill's chance to restore health or mana, in place of lifesteal
-import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionDone } from './regionlog.js'; // (1.93)
+import { REGION_PRIZE, ALL_REGIONS_PRIZE, ALL_FAR_PRIZE, ROAD_REGIONS, FAR_REGIONS, regionDone } from './regionlog.js'; // (1.93)
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
@@ -1925,6 +1925,11 @@ export class World {
             else if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].unlock && this.questState(MAPS[c.to].unlock) !== 'done') this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[MAPS[c.to].unlock].name });
           else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].fromTier && !this.northOpen(p)) this.emit('wildsLocked', { name: MAPS[c.to].name });
+          // (level 200) a Far Lands town: the Waygate opens it to a hero of its region's level, walked there or not
+          else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].farOpen && !this.mapKnown(c.to)) {
+            if (p.level >= MAPS[c.to].farOpen) this.goMap(c.to, MAPS[c.to].portals[0].to);
+            else this.emit('mapLocked', { name: MAPS[c.to].name, lack: { level: MAPS[c.to].farOpen } });
+          }
           else if (this.mode === 'explore' && MAPS[c.to] && !this.wayReaches(c.to, c.friend === true)) this.emit('wayTowns', { name: MAPS[c.to].name, town: MAPS[townOf(c.to)].name, known: this.mapKnown(townOf(c.to)) || townOf(c.to) === 'town' });
           else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || MAPS[c.to].fromTier)) this.goMap(c.to, MAPS[c.to].portals[0].to);
           break;
@@ -8087,11 +8092,11 @@ export class World {
 
   /** This hero's Ember (0.54). */
   ember(p = this.player) {
-    // (level 200) Ember came from rebirths, and rebirth is gone. Until the Deep is placed at levels 180 to 200 (stage 2 of
-    // docs/design/level200-build.md) a hero's Ember follows their level: 15 at 100 (Depth VI), 50 at 125 (VII), 85 at
-    // 150 (VIII), 120 at 175 (IX), 155 at 200 (X).
+    // (level 200) Ember came from rebirths, and rebirth is gone. A hero's Ember follows their level from the Deep (levels
+    // 160 to 180): 15 at 160 (Depth VI), about 50 at 164, 85 at 168, 120 at 172, 155 at 176 (X), each Depth's need met
+    // as its level is reached.
     // On top: what the Deep itself gives (the Breath Below's gift, Kindling from each Depth), kept in the record.
-    const byLevel = p.level >= CONFIG.ENDGAME_LEVEL ? Math.round(EMBER_BY_LEVEL.at100 + EMBER_BY_LEVEL.per * (p.level - CONFIG.ENDGAME_LEVEL)) : 0; // (level 200) each Depth's need met as its level is reached (levels200.js)
+    const byLevel = p.level >= EMBER_BY_LEVEL.from ? Math.round(EMBER_BY_LEVEL.base + EMBER_BY_LEVEL.per * (p.level - EMBER_BY_LEVEL.from)) : 0; // (level 200) each Depth's need met as its level is reached (levels200.js)
     return byLevel + emberOf(p.rebirth);
   }
 
@@ -8176,6 +8181,7 @@ export class World {
         if (r() < REMNANT.chance) this.makeRemnant(e);
       }
     }
+    if (onClimb) { const P = climbPower(this.map.id); hp *= P.hp; dmg *= P.dmg; } // (level 200) the Far Lands' and Lacuna's acts' own strength
     if (onClimb && e.def.boss) { hp *= BOSS_FIT[e.type] || 1; dmg *= bossDmgFix(this.map.id); } // (level 200) each boss on the climb asks for the hero expected there
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     if (e.roadBoss) {
@@ -13002,13 +13008,14 @@ export class World {
       p.gold += Z.gold;
       this.emit('regionDone', { region: rid, title: Z.name, sand: Z.sand, gold: Z.gold });
     }
-    if (!p.regionsDone.includes('votum') && Object.keys(REGION_PRIZE).every((r) => p.regionsDone.includes(r))) {
-      const Z = ALL_REGIONS_PRIZE;
-      p.regionsDone.push('votum');
+    // the mountain road's seven, and (level 200) the Far Lands' eight: each set finished pays once more
+    for (const [key, set, Z] of [['votum', ROAD_REGIONS, ALL_REGIONS_PRIZE], ['farlands', FAR_REGIONS, ALL_FAR_PRIZE]]) {
+      if (p.regionsDone.includes(key) || !set.every((r) => p.regionsDone.includes(r))) continue;
+      p.regionsDone.push(key);
       this.giveMisc('sand', Z.sand);
       this.giveMisc('ward', Z.ward);
       p.gold += Z.gold;
-      this.emit('regionDone', { region: 'votum', title: Z.name, sand: Z.sand, gold: Z.gold, ward: Z.ward });
+      this.emit('regionDone', { region: key, title: Z.name, sand: Z.sand, gold: Z.gold, ward: Z.ward });
     }
   }
 

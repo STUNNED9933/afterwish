@@ -4,7 +4,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';
-import { REGIONS, REGION_IDS, REGION_TOWN } from '../src/sim/regions.js';
+import { REGIONS, REGION_IDS as ALL_REGION_IDS, REGION_TOWN } from '../src/sim/regions.js';
 import { QUESTS, SIGNS, NPCS } from '../src/sim/story.js';
 import { expToNext } from '../src/sim/defs.js';
 import { rollItem, SLOTS } from '../src/sim/items.js';
@@ -14,6 +14,8 @@ import { TITLE_BY_ID, hasTitle } from '../src/sim/titles.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
 import { goalsFor, GOAL_GROUPS } from '../src/ui/goals.js';
 import { geared } from './balance.mjs';
+// (level 200) these are the mountain road's seven; the Far Lands have their own test (farlands.test.mjs)
+const REGION_IDS = ALL_REGION_IDS.filter((r) => !REGIONS[r].far);
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const run = (w, n = 1) => { const evs = []; for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };

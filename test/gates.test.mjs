@@ -11,10 +11,10 @@ const make = (level) => { const w = new World({ seed: 3, mode: 'explore', cls: '
 const opened = (w) => { const p = w.player; p.bossKills = p.bossKills || {}; for (const id of CAELUM.ids) p.bossKills[CAELUM.maps[id].boss] = 1; }; // the account has beaten the four Granted
 const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (let i = 0; i < 3; i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 {
-  // (level 200) Lacuna is 170 and up, Caelum 145 and up (sim/levels200.js): each door asks for its own level
+  // (level 200) Lacuna is 200 and up, Caelum 180 and up (sim/levels200.js): each door asks for its own level
   const LL = GATES.lacuna.level, CL = GATES.caelum.level;
   const A = make(60); opened(A); const here = A.map.id, ev = go(A, 'glade').find((e) => e.type === 'mapLocked');
-  ok(A.map.id === here && ev && ev.lack && ev.lack.level === LL && LL === 170, 'the crack does not take a level 60 hero through, though the account has opened it (it asks for 170)', JSON.stringify(ev || null).slice(0, 120));
+  ok(A.map.id === here && ev && ev.lack && ev.lack.level === LL && LL === 200, 'the crack does not take a level 60 hero through, though the account has opened it (it asks for 200)', JSON.stringify(ev || null).slice(0, 120));
   const B = make(LL); opened(B); const cp = heroPower(B), evB = go(B, 'glade').find((e) => e.type === 'mapLocked');
   ok(cp > 0 && cp < GATES.lacuna.cp && B.map.id !== 'glade' && evB && evB.lack && evB.lack.cp === GATES.lacuna.cp && !evB.lack.level, 'nor a hero of that level without the Combat Power (it says how much, and how much they have)', `${cp} of ${GATES.lacuna.cp}`);
   const keep = GATES.lacuna.cp; GATES.lacuna.cp = cp;
@@ -25,7 +25,7 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
   const D = make(LL); const evD = go(D, 'glade').find((e) => e.type === 'mapLocked');
   ok(D.map.id !== 'glade' && evD && evD.quest, 'an account that has not beaten the four Granted is told so, as before');
   const E = make(40); opened(E); const sky = CAELUM.ids[0], evE = go(E, sky).find((e) => e.type === 'mapLocked');
-  ok(E.map.id !== sky && evE && evE.lack && evE.lack.level === CL && CL === 145, 'Caelum opened by the account alone asks this hero for its level (145)');
+  ok(E.map.id !== sky && evE && evE.lack && evE.lack.level === CL && CL === 180, 'Caelum opened by the account alone asks this hero for its level (180)');
   const F = make(CL); opened(F); const evF = go(F, sky).find((e) => e.type === 'mapLocked');
   ok(F.map.id !== sky && evF && evF.lack && evF.lack.cp === GATES.caelum.cp && GATES.caelum.cp >= 300000, 'and for Combat Power: half of what its first Granted asks (1.52; level 200: the table measured again)', String(GATES.caelum.cp));
 }

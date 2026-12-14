@@ -23,6 +23,9 @@ export const lookOf = (map) => (map.wilds ? 'shattered' : map.look || LACUNA_LOO
 
 /** Each land's pools: what they are, how many, how big (render/biomes.js dresses their shores). */
 export const LAND_POOLS = {
+  // (level 200) the Far Lands (farlands.js)
+  coast: { kind: 'water', count: 9, size: [5, 10] }, amber: { kind: 'glow', count: 4, size: [3, 6] }, veil: { kind: 'water', count: 8, size: [4, 9] },
+  mine: { kind: 'glow', count: 4, size: [3, 5] }, mirror: { kind: 'ice', count: 7, size: [6, 12] }, gilded: { kind: 'water', count: 10, size: [5, 11] },
   meadow: { kind: 'water', count: 7, size: [4, 8] },
   swamp: { kind: 'water', count: 9, size: [4, 9] },
   frost: { kind: 'ice', count: 4, size: [5, 10] },

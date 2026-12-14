@@ -4272,3 +4272,7 @@ body.is-down #world-ui { filter: grayscale(1); }
 /* (level 200) the Deep, Caelum and Lacuna off the road on the Votum map */
 .atlas-stage svg line.beyond { stroke-dasharray: 1.2 1.2; opacity: 0.7; }
 .at-region.at-beyond .at-med { border-color: rgba(190, 210, 255, 0.75); }
+
+/* (level 200) the Far Lands' page: its bands named over their columns */
+.atlas-stage .at-band { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 12px; letter-spacing: 0.04em; color: rgba(232, 220, 190, 0.7); pointer-events: none; white-space: nowrap; }
+.at-region.at-page .at-med { border-style: dashed; }

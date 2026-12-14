@@ -2,7 +2,7 @@
 // and the Waygate and waystones reaching towns only (World.wayReaches).
 //   node test/towns.test.mjs
 import { MAPS, buildMap, TOWN_IDS, isTown } from '../src/sim/maps.js';
-import { REGIONS, REGION_IDS, REGION_TOWN, townOf, regionOf, mapKind, regionBand } from '../src/sim/regions.js';
+import { REGIONS, REGION_IDS as ALL_REGION_IDS, REGION_TOWN, townOf, regionOf, mapKind, regionBand } from '../src/sim/regions.js';
 import { QUESTS, NPCS, SIGNS } from '../src/sim/story.js';
 import { ENEMIES } from '../src/sim/defs.js';
 import { TOWN_LAYOUT } from '../src/sim/townprops.js';
@@ -13,13 +13,15 @@ import { CONFIG } from '../src/config.js';
 import { guideTo } from '../src/ui/guide.js';
 import { geared } from './balance.mjs';
 import './helpers/jobs.mjs';
+// (level 200) these are the mountain road's seven; the Far Lands have their own test (farlands.test.mjs)
+const REGION_IDS = ALL_REGION_IDS.filter((r) => !REGIONS[r].far);
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
-const towns = TOWN_IDS.filter((id) => id !== 'town');
+const towns = TOWN_IDS.filter((id) => id !== 'town' && !MAPS[id].far); // (level 200) the Far Lands' towns: farlands.test.mjs
 
 ok(CONFIG.WAY_TOWNS === true && towns.length === 6 && TOWN_IDS[0] === 'town', 'Haven, and a town for each of the six regions after the Greenwood', towns.join());
-ok(REGION_IDS.every((r) => MAPS[REGION_TOWN[r]] && MAPS[REGION_TOWN[r]].safe) && REGION_TOWN.greenwood === 'town' && new Set(Object.values(REGION_TOWN)).size === 7, 'every region has a town of its own', JSON.stringify(REGION_TOWN));
+ok(REGION_IDS.every((r) => MAPS[REGION_TOWN[r]] && MAPS[REGION_TOWN[r]].safe) && REGION_TOWN.greenwood === 'town' && new Set(REGION_IDS.map((r) => REGION_TOWN[r])).size === 7, 'every region has a town of its own', JSON.stringify(REGION_TOWN));
 ok(towns.every((id) => { const m = MAPS[id]; return m.theme === 'town' && m.safe && m.town === regionOf(id) && mapKind(id) === 'town' && m.look && m.song && m.blurb && isTown(id); }), 'each is a safe town in its region, on its region\'s land, with its region\'s song');
 ok(townOf('smoulder') === 'charwick' && townOf('longnight') === 'hearthstead' && townOf('asterfell') === 'saltgate' && townOf('sickroom') === 'lanternrest' && townOf('wilds') === 'windbreak' && townOf('cradle') === 'lastlight' && townOf('fen') === 'town' && townOf('deep6') === 'town', 'every map of the road knows its region\'s town');
 // the ways in

@@ -11,6 +11,8 @@ import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame
 import { BOSS_CP } from '../sim/bosscp.js';
 import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
 import { gateLack } from '../sim/gates.js';
+import { FAR, FAR_IDS } from '../sim/farlands.js'; // (level 200)
+const FAR_TOWNS = FAR_IDS.map((rid) => FAR[rid].town.id);
 import { steadyRatings } from '../power.js';
 
 /** Where an enemy (or boss) lives on the road: its boss map first, then by level. */
@@ -220,6 +222,7 @@ function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
   const dom = m && m.deep && DEEP.depths[m.deep] && DEEP.depths[m.deep].map === id; // (level 200) a Depth's own map: the Waygate's Descend
   if (dom) return !!(world.depthOpen && world.depthOpen(p, m.deep));
+  if (m && m.farOpen) return p.level >= m.farOpen; // (level 200) a Far Lands town, by the Waygate at its level
   // (level 200) Lacuna by the Waygate's Lacuna tab (the crack): the Tear Glade, or a map of it already walked, once the
   // four Granted have fallen and the hero has Lacuna's level and Combat Power (world.js travel)
   if (m && m.lacuna && !m.lairOf) return !!(world.caelumAll && world.caelumAll(p) && !gateLack(world, 'lacuna', p) && (id === 'glade' || (p.visited || []).includes(id)));
@@ -253,7 +256,7 @@ function firstStep(world, goals) {
     // a quest in is not the best way home (one map back is still a walk: a little of the road is good for you).
     // (1.92) and each town of the road the hero has walked into: a waystone's list is the Waygate's
     if (stonesHome(world, id)) for (const tn of TOWN_IDS) if (tn !== id && gateTo(world, tn)) edges.push([tn, 1.5, { stone: tn }]);
-    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps), ...Object.values(DEEP.depths).map((D) => D.map), 'glade'])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
+    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps), ...Object.values(DEEP.depths).map((D) => D.map), 'glade', ...FAR_TOWNS])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
       if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
       const nd = d + c;
@@ -373,6 +376,7 @@ function climbOpen(world, id) {
   const m = MAPS[id], p = world.player;
   if (m.deep) return !!(world.depthOpen && world.depthOpen(p, m.deep));
   if (CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p));
+  if (m.far) return true; // (level 200) the Far Lands: walked from their town, which the Waygate opens at its level
   return (p.visited || []).includes(id);
 }
 export function trainMap(world) {

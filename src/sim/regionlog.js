@@ -27,9 +27,23 @@ export const REGION_PRIZE = {
   gloomcap: { title: 'log_gloomcap', name: 'Wick-Blessed', sand: 16, gold: 6000 },
   stormspire: { title: 'log_stormspire', name: 'Fair-Winded', sand: 18, gold: 7000 },
   starfall: { title: 'log_starfall', name: 'Watch-Keeper', sand: 20, gold: 8000 },
+  // (level 200) the Far Lands (farlands.js)
+  saltmere: { title: 'log_saltmere', name: 'Light-Keeper', sand: 22, gold: 20000 },
+  amberwood: { title: 'log_amberwood', name: 'Sap-Friend', sand: 22, gold: 20000 },
+  veilmoor: { title: 'log_veilmoor', name: 'Bell-Walker', sand: 22, gold: 20000 },
+  ironroot: { title: 'log_ironroot', name: 'Lamp-Bearer', sand: 26, gold: 30000 },
+  mirrorlake: { title: 'log_mirrorlake', name: 'The One Who Chose', sand: 26, gold: 30000 },
+  gildedruin: { title: 'log_gildedruin', name: 'Gold-Gloved', sand: 26, gold: 30000 },
+  highcloud: { title: 'log_highcloud', name: 'Stair-Climber', sand: 30, gold: 40000 },
+  bonefields: { title: 'log_bonefields', name: 'Fire-Guest', sand: 30, gold: 40000 },
 };
+/** (level 200) The mountain road's seven, and the Far Lands' eight: each set finished gives one more title. */
+export const ROAD_REGIONS = REGION_IDS.filter((r) => !REGIONS[r].far);
+export const FAR_REGIONS = REGION_IDS.filter((r) => REGIONS[r].far);
 /** Every log finished: one more title, and an Anvil Ward. */
 export const ALL_REGIONS_PRIZE = { title: 'log_votum', name: 'Wayfarer of Votum', sand: 30, gold: 15000, ward: 1 };
+/** (level 200) Every Far Lands log finished. */
+export const ALL_FAR_PRIZE = { title: 'log_farlands', name: 'Walker of the Far Lands', sand: 50, gold: 60000, ward: 2 };
 
 const later = (m) => !!(m.unlock || m.fromTier); // opens after The Unmade: not part of the climb's log
 const roadQuest = (q) => q && !q.retired && !q.repeat && !q.cls && !q.job && !q.act3 && !q.ch2 && !q.beyond && !q.perTier;

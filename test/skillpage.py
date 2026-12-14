@@ -105,6 +105,11 @@ with sync_playwright() as pw:
     key = pg.evaluate("() => document.querySelector('#abilities > .slot[data-slot=\"fifth\"] kbd').textContent")
     check(shown and key == '3', 'and its own place on the bar, beside the T, on 3', key)
     shot(pg, '6-bar')
+    # (skills rework) a Boss Hall fight's thirty minutes, shown under the boss's bar
+    pg.evaluate("() => game.world.command({ type: 'bossHall', id: 'lantern', diff: 'normal' })"); pg.wait_for_timeout(4000)
+    clock = pg.evaluate("() => { const c = document.getElementById('boss-clock'); return c && !c.classList.contains('hidden') ? document.getElementById('boss-clock-t').textContent : null; }")
+    check(clock is not None and (clock.startswith('29:') or clock == '30:00'), 'a Boss Hall fight shows its thirty minutes running down', str(clock))
+    shot(pg, '7-clock')
     pg.keyboard.press('l'); pg.wait_for_timeout(600)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     check(pg.evaluate("() => document.getElementById('talents').classList.contains('hidden')"), 'Esc closes it')

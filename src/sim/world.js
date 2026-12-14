@@ -29,7 +29,7 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
-import { BOSS_HALL, DIFFS, PAY, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
+import { BOSS_HALL, DIFFS, PAY, BOSS_TIME, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
 import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix, climbPower } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
@@ -13361,13 +13361,30 @@ export class World {
     const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now()));
     const why = hallWhy(rec, id, diff, p.level);
     if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level });
-    p.hallRun = { id, diff, from: this.map.id };
+    p.hallRun = { id, diff, from: this.map.id, until: this.time + BOSS_TIME, limit: BOSS_TIME }; // (skills rework) thirty minutes for the fight
     p.hallFrom = this.map.id; // (kept after the run: the room's door goes back there, homeOf)
     this.goMap('bh_' + id, null);
   }
   /** (level 200) Each step in a Boss Hall room: its boss at the difficulty of the hero who came in for it. */
   hallTick() {
     const id = MAPS[this.map.id].hall;
+    // (skills rework) out of time (bosshall.js BOSS_TIME): carried back to town, the boss whole again for the next try
+    for (const h of this.heroes) {
+      const r = h.player && h.player.hallRun;
+      if (!r || r.id !== id || !(r.until > 0) || this.time < r.until) continue;
+      this.as(h, () => {
+        const p = this.player;
+        p.hallRun = null;
+        this.emit('hallTimeUp', { id, name: BOSS_HALL[id].name, mins: Math.round(BOSS_TIME / 60) });
+        if (!this.heroes.some((x) => x.player && x.player.hallRun && x.player.hallRun.id === id)) {
+          for (const e of this.enemies) if (!e.dead && e.def.hall === id && e.hallDiff) {
+            // back as it stood before any difficulty: the next try sets its own
+            e.maxHp = e.hallBase || e.maxHp; e.hp = e.maxHp; e.dmgMult = (e.dmgMult || 1) / (DIFFS[e.hallDiff] ? DIFFS[e.hallDiff].dmg : 1); e.hallDiff = null;
+          }
+        }
+        if (!p.dead) this.goMap(p.hallFrom || 'haven', null);
+      });
+    }
     // a hero come in for it and no boss here (it fell to an earlier run): it comes back at once
     if (this.campDown && !this.enemies.some((e) => !e.dead && e.def.hall === id) && this.heroes.some((x) => x.player && x.player.hallRun && x.player.hallRun.id === id)) {
       for (const k in this.campDown) if (k.startsWith(this.map.id + ':')) this.campDown[k] = 0;
@@ -13379,6 +13396,7 @@ export class World {
       if (!h) continue;
       const D = DIFFS[h.player.hallRun.diff];
       e.hallDiff = h.player.hallRun.diff;
+      e.hallBase = e.maxHp; // (skills rework: what it goes back to when a try runs out of time)
       e.maxHp = Math.round(e.maxHp * D.hp); e.hp = e.maxHp;
       e.dmgMult = (e.dmgMult || 1) * D.dmg;
     }

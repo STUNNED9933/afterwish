@@ -55,6 +55,23 @@ const hero = (level = 120, extra = {}) => {
   ok(again.player.hall.beaten.lantern.includes('normal'), 'kept in the save');
 }
 {
+  // (skills rework) thirty minutes for a fight: shown running down, and out of time back to town, the boss whole again
+  const { BOSS_TIME } = await import('../src/sim/bosshall.js');
+  const w = hero(), p = w.player;
+  w.loadMap('town', null);
+  w.command({ type: 'bossHall', id: 'grindstone', diff: 'normal' }); run(w, 0.5);
+  const b = w.enemies.find((e) => e.def.hall === 'grindstone'), full = b && b.maxHp;
+  ok(BOSS_TIME === 1800 && p.hallRun && Math.abs(p.hallRun.until - w.time - BOSS_TIME) < 1, 'a Boss Hall fight has thirty minutes', `${p.hallRun && p.hallRun.until - w.time}`);
+  w.hitEnemy(b, full * 0.4, { raw: true });
+  w.time = p.hallRun.until - 0.05;
+  let evs = run(w, 0.2);
+  ok(evs.some((e) => e.type === 'hallTimeUp') && w.map.id === 'town' && !p.hallRun, 'out of time: back in the town you came from', w.map.id);
+  ok(!(p.hall.daily && p.hall.daily.grindstone), 'and it is not a clear: it can be tried again');
+  w.command({ type: 'bossHall', id: 'grindstone', diff: 'normal' }); run(w, 0.5);
+  const b2 = w.enemies.find((e) => e.def.hall === 'grindstone' && !e.dead);
+  ok(w.map.id === 'bh_grindstone' && b2 && b2.hp === b2.maxHp && Math.abs(b2.maxHp - full) < 1, 'the next try: the boss whole, at the difficulty chosen', `${b2 && b2.hp} ${b2 && b2.maxHp} ${full}`);
+}
+{
   // a weekly boss: Eternal Fragments
   const w = hero(165);
   const p = w.player;

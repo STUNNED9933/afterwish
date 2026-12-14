@@ -10861,6 +10861,9 @@ function start(hot = {}) {
       case 'hallRefused': // (level 200) the Boss Hall
         if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss is for level ${ev.level - 10} and up.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
         break;
+      case 'hallTimeUp': // (skills rework) thirty minutes ran out
+        if (!ev.ally) hud.banner(`Time's up: ${ev.name}`, `The ${ev.mins} minutes ran out. You are back in town, and the boss is whole again: try again when you are ready.`);
+        break;
       case 'hallCleared':
         if (!ev.ally) {
           sfx.upgrade();

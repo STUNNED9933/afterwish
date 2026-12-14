@@ -4338,3 +4338,11 @@ body.is-down #world-ui { filter: grayscale(1); }
   #abilities > .slot[data-slot="fifth"].ready { animation: fifthReady 2.4s ease-in-out infinite; }
 }
 @keyframes fifthReady { 50% { box-shadow: 0 0 0 2px var(--fifth, #ffd24a), 0 0 28px var(--fifth, #ffd24a); } }
+/* (skills rework) a Boss Hall fight's thirty minutes, under the boss's bar: plain, then amber in the last five, red in the last one */
+#boss-clock { display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 4px; font: 600 13px var(--body); color: var(--muted); }
+#boss-clock.hidden { display: none; }
+#boss-clock b { font: 700 20px var(--body); font-variant-numeric: tabular-nums; color: #f4ecd8; letter-spacing: 0.02em; }
+#boss-clock.low b { color: #ffc35a; }
+#boss-clock.last b { color: #ff5a4a; }
+@media (prefers-reduced-motion: no-preference) { #boss-clock.last b { animation: clockLast 1s ease-in-out infinite; } }
+@keyframes clockLast { 50% { opacity: 0.55; } }

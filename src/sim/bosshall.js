@@ -25,6 +25,15 @@ export const DIFFS = {
   hard: { name: 'Hard', hp: 3.2, dmg: 1.6, pay: 2.5 },
 };
 export const DIFF_IDS = ['normal', 'hard'];
+/**
+ * (skills rework, 14 December 2026) Every Boss Hall fight has thirty minutes, shown in the boss's frame as it runs down
+ * (Ko Ko: "time limit for bosses of 30 mins displayed clearly", as MapleStory's). Out of time, the hero is carried back
+ * to the town they came from, the boss is whole again, and the try can be made again (a failed try is not a clear).
+ * Fight lengths, as MapleStory's player base finds them (TUNE below): a daily boss on Normal in two or three minutes to
+ * a hero of its level in the gear it asks for, on Hard eight or so; a weekly boss on Normal in about six, on Hard near
+ * twenty: the wall a hero gears past, inside the thirty minutes.
+ */
+export const BOSS_TIME = 30 * 60;
 
 /** The bosses. level: theirs (and their room's); kind: daily or weekly. */
 export const BOSS_HALL = {

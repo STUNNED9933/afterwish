@@ -1428,6 +1428,16 @@ export class Hud {
         if (msg !== this.lastEmberMsg) { this.lastEmberMsg = msg; $('boss-phase').textContent = msg; }
       } else if (this.lastEmberMsg) { this.lastEmberMsg = ''; $('boss-phase').textContent = ''; }
       $('boss-fill').style.transform = `scaleX(${frac})`;
+      { // (skills rework) a Boss Hall fight's thirty minutes, running down (sim/bosshall.js BOSS_TIME)
+        const run = world.player.hallRun, M = world.map && MAPS[world.map.id], on = !!(run && run.until > 0 && M && M.hall === run.id);
+        const left = on ? Math.max(0, Math.ceil(run.until - world.time)) : 0, txt = on ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+        if (txt !== this.lastClock) {
+          this.lastClock = txt;
+          const c = $('boss-clock');
+          c.classList.toggle('hidden', !on);
+          if (on) { $('boss-clock-t').textContent = txt; c.classList.toggle('low', left <= 300); c.classList.toggle('last', left <= 60); c.setAttribute('aria-label', `${Math.floor(left / 60)} minutes ${left % 60} seconds left`); }
+        }
+      }
       const pk = boss.posture + ':' + boss.state;
       if (pk !== this.lastPosture) {
         this.lastPosture = pk;

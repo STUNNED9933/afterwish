@@ -2,6 +2,7 @@
 // enlight.js job3Owed; questtwist.js a trial's foe). The doc of 12 December: "Each advancement is a visit to a master,
 // a short trial, and then every skill of that job lights up at once."
 //   node test/jobtrials.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { QUESTS, NPCS } from '../src/sim/story.js';

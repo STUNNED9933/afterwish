@@ -1,5 +1,6 @@
 // (level 200) Hyper Stats (sim/hyper.js): points from levels past 100, a cost ladder per stat, cleaning a save.
 //   node test/hyper.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { HYPER, HYPER_IDS, HYPER_COST, HYPER_MAX, hyperPointsAt, hyperSpentOn, hyperSpent, hyperFree, hyperNextCost, cleanHyper, hyperResetCost, hyperText } from '../src/sim/hyper.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };

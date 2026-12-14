@@ -1,6 +1,7 @@
 // (1.75) Enlightenment and the X and C skills (sim/enlight.js): what opens them, that they stay through rebirth, and
 // that every subclass's X and C does what its text says, C doing more cast "with X".
 //   node test/enlight.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)

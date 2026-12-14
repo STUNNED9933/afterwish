@@ -1,4 +1,5 @@
 // (1.74.23) The Practice Yard (sim/practice.js): a world of its own, never saved; no waves; what is asked for comes in.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { practiceSave, practiceBosses, PRACTICE } from '../src/sim/practice.js';

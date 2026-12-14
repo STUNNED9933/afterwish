@@ -2,6 +2,7 @@
 // that at every level from 100 to 159 there are at least two places to go, each with its own town, people, quests,
 // lore and boss. Data in sim/farlands.js; docs/design/farlands.md.
 //   node test/farlands.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { MAPS, TOWN_IDS, LAIRS } from '../src/sim/maps.js';
 import { REGIONS, REGION_IDS, REGION_TOWN, regionOf, regionBand, mapKind } from '../src/sim/regions.js';
 import { QUESTS, NPCS, SIGNS } from '../src/sim/story.js';

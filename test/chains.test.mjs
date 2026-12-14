@@ -1,4 +1,5 @@
 // (1.55) Chain reactions (sim/chains.js): a skill striking a primed enemy sets off its own reaction.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';

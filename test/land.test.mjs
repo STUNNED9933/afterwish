@@ -2,6 +2,7 @@
 // the game so chests keep off it (sim/landwater.js), a click on something solid walking to its nearest free spot and
 // a straight way taken when the real shapes allow (World.freeNear, lineFree), and a quest's thief cornered at half health.
 //   node test/land.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { buildMap, MAPS } from '../src/sim/maps.js';

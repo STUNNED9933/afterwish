@@ -4320,3 +4320,13 @@ body.is-down #world-ui { filter: grayscale(1); }
 #talents img.skill-art { width: 28px; height: 28px; object-fit: contain; }
 #talents .sk-icon img.skill-art { width: 34px; height: 34px; }
 .sk-row.wide { grid-column: 1 / -1; }
+/* (skills rework) the page by job: the pool of points, the one-time notice, a job not reached yet */
+.sk-pool { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 4px 0 2px; }
+.sk-pool span { font: 600 16px var(--body); color: var(--bone); }
+.sk-pool span b { color: var(--gold); }
+.sk-pool small { color: var(--muted); font-size: 13px; }
+.sk-pool button { margin-left: auto; }
+.sk-refund { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; padding: 8px 12px; border: 1px solid rgba(233, 211, 161, 0.6); border-radius: 4px; background: rgba(233, 211, 161, 0.08); }
+.sk-refund p { margin: 0; font-size: 14px; color: var(--bone); }
+.sk-refund b { color: var(--gold); }
+.sk-tab.shut { opacity: 0.6; }

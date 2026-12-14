@@ -46,8 +46,19 @@ Tabs: **Beginner** (1 to 9), **1st Job** (10), **2nd Job** (30, the subclass), *
 
 The Enlightenments stay as what opens X and C (with the 3rd and 4th Jobs' levels).
 
-## To decide (Ko Ko)
+## Decided (Ko Ko, 14 December 2026)
 
-1. Heroes from before: every skill point given back once, free, to spend again (the tabs change under them).
-2. Levels a skill has: MapleStory's 10 to 30, or fewer (5 to 10, as now).
-3. The 5th Job skill's cooldown: 120 s (part of every burst) or 180 to 360 s (its own, bigger moment).
+1. Heroes from before: every skill point given back once, free, to spend again. The subclass is kept; the page says so
+   once (`p.treeRefund`, put away with Got it).
+2. Skill levels: MapleStory's, 10 to 30, three points a level from 10 to 149 (420 in all).
+3. The 5th Job skill: 360 s, its own moment, map-wide and high burst.
+
+## Status (14 December 2026, skills-rework)
+
+- Done: the tree for every class and subclass (`src/sim/skilltree.js`), the page by job (`src/ui/skillpage.js`),
+  the one free reset, Starglass Kunai I, II and III (pierce, then pierce and Marks), auto-assign, Shift-click for as
+  many levels as it takes, respec keeping the 1st Job tab. Checks: `test/skilltree.test.mjs`, `test/skillpage.py`.
+- The checks written before the tree run on the old way (`test/helpers/legacy-skills.mjs`); the game, the server, the
+  contract journey and the benches are on the tree.
+- Next: the 5th Job skills; the rebalance (the new stat passives add about 30% at level 200, and levels 1 to 9 have no
+  points now); the other eleven subclasses' own upgrades for their main attack.

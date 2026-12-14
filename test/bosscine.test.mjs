@@ -1,6 +1,7 @@
 // (1.83) Boss fights, cinematic (ui/bosscine.js): its entrance once (in full the first time, quickly after), the
 // camera's lean toward it and back, a breath out for a big blow, its fall, and Calm keeping the camera still.
 //   node test/bosscine.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 

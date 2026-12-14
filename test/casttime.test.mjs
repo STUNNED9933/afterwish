@@ -1,4 +1,5 @@
 // (1.70) Cast time (sim/casttime.js).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { CAST, CAST_BALANCE, castSeconds } from '../src/sim/casttime.js';

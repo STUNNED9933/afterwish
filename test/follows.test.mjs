@@ -1,6 +1,7 @@
 // (1.72) Follow-ups (sim/follows.js): every skill of a subclass has a twist when it comes straight after one other
 // skill of its kit, and the pairs run as one loop through the whole kit. And (sim/chains.js) every skill that strikes
 // has a chain reaction of its own.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';

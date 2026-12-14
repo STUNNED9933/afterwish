@@ -1,6 +1,7 @@
 // (1.77) The Chain Codex (sim/codex.js): every hidden pair goes off when its two skills come one after the other, is
 // found once (and kept), is never a follow-up's pair, and finding all four gives the subclass's title.
 //   node test/codex.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');

@@ -1,5 +1,6 @@
 // (gear rework) The gear model: tiers, base stats, flames and rarity from them, set effects. sim/gear.js
 //   node test/gear.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { GEAR_TIERS, tierFor, makePiece, pieceStats, baseStats, rollFlames, flamePool, FLAMES, flameScore, rarityOfScore, RARITY_AT, setEffect, setEffects, classBound, weaponAtk, refresh, GEAR_SETS, MAX_FLAME_TIER } from '../src/sim/gear.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };

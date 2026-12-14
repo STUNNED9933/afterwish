@@ -1,6 +1,7 @@
 // (1.74.38) Job Advancement, version 3 (sim/jobs3.js): every subclass's combo, its awakened ultimate, its chain and its
 // new key perks, each checked to do what its text says, and to do nothing before advancing.
 //   node test/job3.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');

@@ -1,4 +1,5 @@
 // (1.44) Flow: heavy blows whose recovery a skill can cut short, skills that throw the hero back, and chains.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';

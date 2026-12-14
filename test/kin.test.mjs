@@ -1,6 +1,7 @@
 // (1.82) The Wishkin fights beside you (sim/kin.js): Heal, Attack and Guard stances, its own levels with a choice in
 // each stance every five, and a collar, a charm and a bell of its own.
 //   node test/kin.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { KIN, kinXpTo, kinNumbers, kinGear, cleanKin, rollKinItem, KIN_PICKS, KIN_TIERS } from '../src/sim/kin.js';

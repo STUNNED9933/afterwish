@@ -1,6 +1,7 @@
 // (1.74.36) Form finales: every bossing form's R ends the form with a great blow and a share of each enemy's missing
 // health, and a form that runs out fires its finale by itself (sim/forms.js FINALE).
 //   node test/finale.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');

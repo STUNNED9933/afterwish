@@ -1,6 +1,7 @@
 // (1.92) A town for every region: sim/maps.js TOWNS, sim/regions.js townOf, the towns' people and quests (sim/story.js),
 // and the Waygate and waystones reaching towns only (World.wayReaches).
 //   node test/towns.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { MAPS, buildMap, TOWN_IDS, isTown } from '../src/sim/maps.js';
 import { REGIONS, REGION_IDS as ALL_REGION_IDS, REGION_TOWN, townOf, regionOf, mapKind, regionBand } from '../src/sim/regions.js';
 import { QUESTS, NPCS, SIGNS } from '../src/sim/story.js';

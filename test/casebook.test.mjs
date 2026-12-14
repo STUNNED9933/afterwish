@@ -1,5 +1,6 @@
 // Tests for the Casebook (src/ui/casebook.js) and the rules that feed it.
 // Run with: node test/casebook.test.mjs (part of npm test).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import * as C from '../src/ui/casebook.js';
 import { ENEMIES } from '../src/sim/defs.js';
 import { World } from '../src/sim/world.js';

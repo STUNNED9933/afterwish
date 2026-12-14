@@ -1,6 +1,7 @@
 // (1.73) Skill-shots aim themselves (src/sim/aim.js): Ko Ko, "all skill-shot skills should auto aim by default unless
 // otherwise stated" / "nearest enemy to player or cursor".
 // (1.74.15) "enemies near cursor first, then enemies near the player if no enemies near cursor".
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';

@@ -3,6 +3,7 @@
 // 2026: "I would like to add mana into the game ... We should also have mana as a new stat, using it as resource for
 // defense for mages". He chose: every skill costs mana; the mages' shield is always on.
 //   node test/mana.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MANA, manaPool, maxMana, manaCostOf, hasManaShield, shieldSoak, shieldPer } from '../src/sim/mana.js';

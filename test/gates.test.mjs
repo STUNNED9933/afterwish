@@ -1,4 +1,5 @@
 // (1.45) A door the account opened asks each hero for their own strength; and a hero who has just arrived is safe.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { CAELUM } from '../src/sim/endgame.js';

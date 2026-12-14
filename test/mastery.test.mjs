@@ -1,4 +1,5 @@
 // (1.33.2) Every mastery (a skill borrowed from another class's subclass) carries a percentage damage passive.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { BORROWED, MASTERY_PASSIVE, borrowedKit } from '../src/sim/borrowed.js';

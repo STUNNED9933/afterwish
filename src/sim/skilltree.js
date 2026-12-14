@@ -1,0 +1,134 @@
+// (skills rework, 14 December 2026) The skill page, MapleStory's way (docs/design/skill-tree-maple.md).
+//
+// Ko Ko: "please look at the skill page of maplestory and follow that, not every point should go to active skills only,
+// not every skill slot has to be unlocked"; "only at lv 100 should all skills be unlocked, with 200 being the 5th job
+// skills"; "After each job advancement the starglass kunai should be upgraded to something like starglass Kunai II,
+// with improved effects." He chose MapleStory's skill levels (10 to 30), and every hero's points given back once.
+//
+// A class (and each of its subclasses) has a tree: a tab for each job, and in each tab its skills, actives and passives,
+// every one at level 0 until a point learns it (the first skills of all, Q W E, come at level 1, so the first steps have
+// keys). Points: SP_PER_LEVEL a level from SP_FROM to SP_TO, one pool (as MapleStory's explorers had), spent in any tab
+// the hero has reached. By about level 140 everything can be maxed; before, the order is the choice.
+//
+// An entry:
+//   id     its own name in the save (actives: p.sk[id]; passives and talents: p.talents[id], as before)
+//   tab    'j1' (10, the class), 'j2' (30, the subclass), 'j3' (60), 'j4' (100), 'j5' (200)
+//   kind   'active' (on a key: `slot`), 'passive' (its own `apply(m, f)`, f its share 0 to 1), 'rule' (the subclass's p1
+//          to p3, applied by world.js with its level's share), 'talent' (the tree's talents, as they were)
+//   max    its most levels; `free` the level it starts at
+//   src    an active's skill: 'class' (the class's own) or 'spec' (the subclass's kit, as built)
+//   ver    [first, last]: an upgraded main attack's damage at level 1 and at its top, as shares of what it deals at the
+//          very top (the last version at its last level is the kit as calibrated)
+//   over   what an upgrade changes on the skill (name, pierce, Marks...)
+//   needEnl  an Enlightenment it waits on (X and C)
+import { CONFIG } from '../config.js';
+
+export const TABS = [
+  ['j1', '1st Job', 10],
+  ['j2', '2nd Job', 30],
+  ['j3', '3rd Job', 60],
+  ['j4', '4th Job', 100],
+  ['j5', '5th Job', 200],
+];
+export const TAB_LEVEL = Object.fromEntries(TABS.map(([id, , lv]) => [id, lv]));
+/** Points: three a level, from 10 to 149 (420 in all), as MapleStory gives three a level. */
+export const SP_PER_LEVEL = 3, SP_FROM = 10, SP_TO = 149;
+export const treePointsAt = (level) => SP_PER_LEVEL * Math.max(0, Math.min(SP_TO, Math.floor(level || 1)) - SP_FROM + 1);
+/** A skill level's share of what the skill does at its top, by the old rank curve (level 1 as rank 1, the top as rank 5). */
+export const levelShare = (lv, max) => (lv <= 0 ? 0 : max <= 1 ? 1 : (1 + 1.14 * ((lv - 1) / (max - 1))) / 2.14);
+/** The rank (1 to 5) a skill level stands for, for everything that reads ranks. */
+export const levelRank = (lv, max) => (lv <= 0 ? 1 : max <= 1 ? CONFIG.MAX_RANK : 1 + (CONFIG.MAX_RANK - 1) * ((lv - 1) / (max - 1)));
+
+const pc = (x) => `${Math.round(x * 1000) / 10}%`;
+/** A stat passive: `per` of each named number a level (small numbers, as MapleStory's masteries). */
+const stat = (id, tab, name, max, per, text) => ({
+  id, tab, kind: 'passive', name, max,
+  apply: (m, f) => { const L = f * max; for (const [k, v] of Object.entries(per)) m[k] = (m[k] || 0) + v * L; },
+  desc: (lv) => text(lv),
+});
+
+// ---- each class's 1st Job tab: its Q W E R and Z X C (the first three free at level 1), and two passives of its own
+const CLASS_PASSIVES = {
+  warrior: [
+    stat('wr_body', 'j1', 'Iron Body', 10, { hpPct: 0.01, dmgTaken: 0.005 }, (lv) => `${pc(0.01 * lv)} more health, and ${pc(0.005 * lv)} less from every blow.`),
+    stat('wr_mastery', 'j1', 'Sword Mastery', 10, { adPct: 0.015 }, (lv) => `${pc(0.015 * lv)} more attack.`),
+  ],
+  archer: [
+    stat('ar_feet', 'j1', 'Light Feet', 10, { msPct: 0.01, dmgTaken: 0.003 }, (lv) => `${pc(0.01 * lv)} faster on your feet, and ${pc(0.003 * lv)} less from every blow.`),
+    stat('ar_mastery', 'j1', 'Bow Mastery', 10, { adPct: 0.015 }, (lv) => `${pc(0.015 * lv)} more attack.`),
+  ],
+  rogue: [
+    stat('rg_nimble', 'j1', 'Nimble Body', 10, { msPct: 0.01, dmgTaken: 0.005 }, (lv) => `${pc(0.01 * lv)} faster on your feet, and ${pc(0.005 * lv)} less from every blow.`),
+    stat('rg_mastery', 'j1', 'Dagger Mastery', 10, { crit: 0.5, adPct: 0.01 }, (lv) => `+${0.5 * lv}% crit chance and ${pc(0.01 * lv)} more attack: a thief's eye for the gap.`),
+  ],
+  mage: [
+    stat('mg_well', 'j1', 'Deep Well', 10, { hpPct: 0.008, dmgTaken: 0.004 }, (lv) => `${pc(0.008 * lv)} more health, and ${pc(0.004 * lv)} less from every blow.`),
+    stat('mg_mastery', 'j1', 'Spell Mastery', 10, { adPct: 0.015 }, (lv) => `${pc(0.015 * lv)} more spell power.`),
+  ],
+};
+function classTree(cls) {
+  const a = CLASS_ABILITIES[cls];
+  if (!a) return null;
+  const e = (slot, max, free = 0) => ({ id: `${cls}_${slot}`, tab: 'j1', kind: 'active', slot, src: 'class', max, free, name: (a[slot] && a[slot].name) || slot, icon: (a[slot] && a[slot].icon) || '' });
+  return [e('q', 10, 1), e('z', 20, 1), e('e', 10, 1), e('x', 20), e('w', 10), e('c', 20), e('r', 10), ...CLASS_PASSIVES[cls].map((p) => ({ ...p, passive: true }))];
+}
+
+// ---- each subclass's 2nd to 4th Job tabs, from its kit: its main attack in three versions (I, II, III), its own W and E
+// (2nd), the signatures (D F, then Z), X and C (3rd and 4th, with the Enlightenments), its own ultimate (4th), the three
+// passives one a job, the tree's talents row by row, and a mastery (3rd) and an expertise (4th)
+const UPGRADE = {
+  // (Ko Ko: "After each job advancement the starglass kunai should be upgraded ... with improved effects")
+  shadowdancer: [
+    { over: {} },
+    { over: { pierce: 2 }, more: 'Now it passes through the first enemy it strikes and on to one behind.' },
+    { over: { pierce: 3, mark: 0.1 }, more: 'It passes through two enemies, and each it strikes is Marked: 10% more from you and your friends for a while.' },
+  ],
+};
+function specTree(spec) {
+  const S = SPEC_DEFS[spec];
+  if (!S) return null;
+  const own = (k) => S.kit && S.kit[k] && (!CLASS_ABILITIES[S.cls][k] || CLASS_ABILITIES[S.cls][k].name !== S.kit[k].name);
+  const qName = (S.kit && S.kit.q && S.kit.q.name) || CLASS_ABILITIES[S.cls].q.name;
+  const up = UPGRADE[spec] || [{}, {}, {}];
+  const ver = (n, tab, max, range) => ({ id: `${spec}_q${n}`, tab, kind: 'active', slot: 'q', src: 'spec', max, name: `${qName} ${['I', 'II', 'III'][n - 1]}`, ver: range,
+    over: { ...(up[n - 1].over || {}), name: `${qName} ${['I', 'II', 'III'][n - 1]}` }, more: up[n - 1].more || (n > 1 ? `Version ${['I', 'II', 'III'][n - 1]}: it hits harder than the last.` : '') });
+  const act = (slot, tab, max, extra = {}) => ({ id: `${spec}_${slot}`, tab, kind: 'active', slot, src: 'spec', max, name: (S.kit && S.kit[slot] && S.kit[slot].name) || '', icon: (S.kit && S.kit[slot] && S.kit[slot].icon) || '', ...extra });
+  const tal = (row) => (S.talents || []).filter((t) => t.row === row).map((t) => ({ id: t.id, tab: row === 'minor' ? 'j2' : row === 'major' ? 'j3' : 'j4', kind: 'talent' }));
+  return [
+    ver(1, 'j2', 20, [0.25, 0.55]),
+    ...(own('w') ? [act('w', 'j2', 10)] : []),
+    ...(own('e') ? [act('e', 'j2', 10)] : []),
+    act('b1', 'j2', 20), act('b2', 'j2', 20),
+    { id: 'p1', tab: 'j2', kind: 'rule', max: 10 },
+    ...tal('minor'),
+    ver(2, 'j3', 20, [0.55, 0.75]),
+    act('b3', 'j3', 10), act('en1', 'j3', 20, { needEnl: 1 }),
+    { id: 'p2', tab: 'j3', kind: 'rule', max: 10 },
+    { ...stat(`${spec}_mastery`, 'j3', `${S.name} Mastery`, 10, { bookPct: 0.01 }, (lv) => `Every hit you deal is ${pc(0.01 * lv)} harder.`), passive: true },
+    ...tal('major'),
+    ver(3, 'j4', 30, [0.75, 1]),
+    ...(own('r') ? [act('r', 'j4', 30)] : []),
+    act('en2', 'j4', 20, { needEnl: 2 }),
+    { id: 'p3', tab: 'j4', kind: 'rule', max: 10 },
+    { ...stat(`${spec}_expert`, 'j4', `${S.name} Expert`, 10, { critMult: 0.02 }, (lv) => `Your critical hits deal a further ${pc(0.02 * lv)} damage.`), passive: true },
+    ...tal('capstone'),
+  ];
+}
+let CLASS_ABILITIES = {}, SPEC_DEFS = {};
+const cache = new Map();
+/** Hand the tree the classes and subclasses (world.js does, once: they live in modules that import this one's users). */
+export function treeData(classes, specs) {
+  CLASS_ABILITIES = Object.fromEntries(Object.entries(classes).map(([k, c]) => [k, c.abilities]));
+  SPEC_DEFS = specs;
+  cache.clear();
+}
+/** This hero's tree: the class's 1st Job tab, and its subclass's from the 2nd. */
+export const treeFor = (cls, spec) => {
+  const id = `${cls}|${spec || ''}`;
+  if (!cache.has(id)) {
+    const base = classTree(cls);
+    cache.set(id, base ? [...base, ...(spec ? specTree(spec) || [] : [])] : null);
+  }
+  return cache.get(id);
+};
+export const TREE_V = 1;

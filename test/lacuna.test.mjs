@@ -1,5 +1,6 @@
 // Tests for Lacuna's engine, phase 1 (src/lacuna): the land, sleeping beasts, the crowd's streets, sync size.
 // Run with: node test/lacuna.test.mjs (part of npm test).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import fs from 'node:fs';
 import { Land, LAND, CHUNKS, TOWN, chunkOf, groundAt, topAt, STEP_UP } from '../src/lacuna/land.js';
 import { PHASE } from '../src/lacuna/sim.js';

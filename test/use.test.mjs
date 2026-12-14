@@ -3,6 +3,7 @@
 // and elixirs brewed; the belt is gone. The bags' size, tokens and the festival are in test/bags.test.mjs; mana itself
 // in test/mana.test.mjs.
 //   node test/use.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS, TOWN_IDS } from '../src/sim/maps.js';

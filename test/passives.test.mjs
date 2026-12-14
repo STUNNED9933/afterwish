@@ -1,4 +1,5 @@
 // (1.62) Every passive of every subclass has a rule of its own (sim/chains.js PR and RULES; sim/skillbook.js).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';

@@ -1,5 +1,6 @@
 // (1.71.14) The gear icons rendered from models (assets/icons/gear, tools/models/gearjobs.mjs): every item a player can
 // own has one, and every one listed was made.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { readdirSync } from 'node:fs';
 import { GEAR_KEYS } from '../src/ui/gearkeys.js';
 import { gearKey } from '../src/ui/itemicons.js';

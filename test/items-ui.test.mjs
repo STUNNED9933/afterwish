@@ -1,5 +1,6 @@
 // (0.61.2) Every item has a picture and a description of its own.
 // Run with: node test/items-ui.test.mjs (part of npm test).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { WEAPONS, BASE_NAMES, EFFECTS, SPEC_IMMORTALS, SETS, RARITIES, effectFor, rollItem, rollSetPiece } from '../src/sim/items.js';
 import { itemIconInner, baseName } from '../src/ui/itemicons.js';
 import { itemLore, IMMORTAL_LORE } from '../src/ui/lore.js';

@@ -1,5 +1,6 @@
 // (level 200) The Boss Hall (sim/bosshall.js): daily and weekly bosses, their clears and pay; Immortals only from them
 // (and the forge); Eternal pieces forged and levelled with Eternal Fragments. node test/bosshall.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World, IMMORTAL_GATE } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DAILY_IDS, WEEKLY_IDS, DIFFS, PAY, cleanHall, hallWhy } from '../src/sim/bosshall.js';

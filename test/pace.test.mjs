@@ -2,6 +2,7 @@
 // when a quest is offered (story.js questOpensAt), where the trail sends a hero to grow (guide.js trainMap), twists a
 // map can support, and "Wear upgrades" letting go of an outgrown Immortal or set piece (items.js OUTGROWN).
 //   node test/pace.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { CONFIG } from '../src/config.js';
 import { QUESTS, NPCS, questOpensAt } from '../src/sim/story.js';
 import { MAPS } from '../src/sim/maps.js';

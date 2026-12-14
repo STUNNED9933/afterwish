@@ -60,6 +60,7 @@ export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && de
 // (and the E, the dodge every kit has, comes back sooner still: MapleStory's movement skills have next to no cooldown,
 // and a Doom circle or a boss's big swing is escaped with it)
 // (skills rework) a rebuilt kit's cooldowns are written as they are (sim/rotation.js: realCd)
+treeData(CLASSES, SPECS); // (skills rework) the skill trees are built from the classes' and subclasses' kits
 export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
@@ -88,7 +89,8 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
-import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation // (1.55) chain reactions
+import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
+import { treeFor, treeData, TAB_LEVEL, TREE_V, treePointsAt, levelRank } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -878,6 +880,9 @@ export class World {
       tech: cleanTech(save?.tech), // (1.78) the Techniques taken, one in a tier
       spec: save?.spec && SPECS[save.spec] && SPECS[save.spec].cls === this.cls ? save.spec : null, // subclass
       talents: migrateTalents(save?.talents), // talent id -> rank
+      sk: Object.assign({}, (save && save.sk) || {}), // (skills rework) the tree's actives: entry id -> level (sim/skilltree.js)
+      treeV: (save && save.treeV) || 0,
+      treeRefund: !!(save && save.treeRefund), // (the page says so once: kept until it has)
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
       talentBuilds: migrateBuilds(save?.talentBuilds),
       talentSeq: [], // this subclass's points, in the order spent this time
@@ -1119,6 +1124,7 @@ export class World {
 
   /** Rebuild the modifier set from this run's augments and equipped Immortal effects. */
   recalcMods() {
+    this.treeStart(); // (skills rework) a hero whose class came onto the skill tree: its points given back, once
     const m = defaultMods();
     if (this.player.possess) {
       // (0.92) in the Seraph: its own kit and strike, and nothing of the hero's (talents, sets, augments)
@@ -1135,13 +1141,17 @@ export class World {
     if (spec && spec.cls === this.cls) rotationMods(this.player.spec, m); // (skills rework) a rebuilt kit's own numbers
     // (1.35) and the passives of its book, each from its level
     // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
-    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], lv = Math.min(PASSIVE_MAX, this.player.talents[k] || 0); if (d && lv > 0 && this.player.level >= d.unlock) d.apply(m, lv / PASSIVE_MAX); }
+    const tree = this.tree();
+    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], tmax = tree ? (tree.find((t) => t.id === k) || { max: PASSIVE_MAX }).max : PASSIVE_MAX, lv = Math.min(tmax, this.player.talents[k] || 0); if (d && lv > 0 && (tree || this.player.level >= d.unlock)) d.apply(m, lv / tmax); }
+    // (skills rework) the tree's own passives (masteries and the like), each by its level
+    if (tree) for (const t of tree) if (t.kind === 'passive' && t.apply && (this.player.talents[t.id] || 0) > 0) t.apply(m, Math.min(t.max, this.player.talents[t.id]) / t.max);
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
     // (1.75) and its X and C (sim/enlight.js): C's tooltip says what it does after X
     if (spec && spec.cls === this.cls && ENL_SKILLS[this.player.spec]) for (const [k, d] of Object.entries(ENL_SKILLS[this.player.spec])) this.kit[k] = d.withX ? Object.assign({}, d, { desc: `${d.desc} ${d.withX}` }) : d;
     if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
+    if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
     if (J0) for (const pk of JOBS[J0].perks) {
@@ -1268,6 +1278,7 @@ export class World {
   recalcStats() {
     const p = this.player;
     this.recalcMods();
+    if (this.tree()) p.skillPoints = this.treePoints(); // (skills rework) on the tree, the one pool is what skill points read
     const m = this.mods;
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
@@ -1406,6 +1417,7 @@ export class World {
       tech: p.tech && Object.keys(p.tech).length ? p.tech : undefined, // (1.78)
       spec: p.spec,
       talents: p.talents,
+      sk: p.sk, treeV: p.treeV, treeRefund: !!p.treeRefund, // (skills rework)
       talentBuilds: p.talentBuilds,
       tomes: p.tomes,
       ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
@@ -1948,10 +1960,18 @@ export class World {
           this.practiceDo(c);
           break;
         case 'talent':
-          this.learnTalent(c.id);
+          if (this.tree()) { // (skills rework) on the skill page: n levels at once (Shift-click: as many as it takes)
+            const n = Math.max(1, Math.min(1000, c.n | 0 || 1));
+            let k = 0;
+            while (k < n && this.treeLearn(String(c.id || ''), k < n - 1)) k++;
+            if (k > 1 || (k === 1 && n > 1)) { this.recalcStats(); this.emit('talent', { id: String(c.id || ''), n: k, tree: true }); }
+          } else this.learnTalent(c.id);
+          break;
+        case 'treeSeen': // (skills rework) the page has told the hero their points came back
+          if (this.player) this.player.treeRefund = false;
           break;
         case 'autoTalents':
-          this.autoTalents();
+          if (this.tree()) this.treeAuto(); else this.autoTalents();
           break;
         case 'askerAnswer':
           this.askerAnswer(c.pick);
@@ -2278,6 +2298,8 @@ export class World {
   abilityUnlocked(slot) {
     if (!this.kit[slot]) return false; // (0.70) an empty borrowed slot
     if (this.player.possess) return ((this.player.keep && this.player.keep.statue && this.player.keep.statue.lvl) || 1) >= this.kit[slot].unlock; // (0.92) the Seraph's level
+    if (this.kit[slot].treeLocked && !this.practice) return false; // (skills rework) on the tree: not learnt yet
+    if (this.kit[slot].treeId && !this.kit[slot].treeLocked) return true; // (skills rework) learnt is open: the tab's job was the gate
     if (this.kit[slot].type === 'enl') return enlightOf(this.player) >= this.kit[slot].enlN || !!this.practice; // (1.75) opened by an Enlightenment, never lost again (the Practice Yard opens everything)
     // (1.91) the class's R, A, S and T come together with the First Job, taken at the instructor (never in the Weekly Echo: its build is fixed)
     if (JOB1.slots.includes(slot) && !this.player.job1 && !this.trial && !this.practice) return false;
@@ -7939,7 +7961,112 @@ export class World {
   }
 
   talentPoints() {
+    if (this.tree()) return this.treePoints(); // (skills rework) on the tree: one pool for every tab
     return Math.max(0, subclassPointsAt(this.player.level) - this.talentsSpent() - (this.player.subSpent || 0)); // (skills rework) and the signatures' and X and C's levels
+  }
+
+  // ---- (skills rework) the skill page by job (sim/skilltree.js, docs/design/skill-tree-maple.md) ----
+  /** This hero's tree, or null where its class or subclass is not on one yet. */
+  tree() {
+    if (globalThis.__afterwishLegacySkills || this.trial || (this.player && this.player.possess)) return null; // (checks written before the tree: test/helpers/legacy-skills.mjs)
+    return treeFor(this.cls, this.player && this.player.spec && SPECS[this.player.spec] && SPECS[this.player.spec].cls === this.cls ? this.player.spec : null);
+  }
+  /** An entry's level now (actives in p.sk, everything else in p.talents, as talents always were). */
+  treeLevel(t) {
+    const p = this.player;
+    return t.kind === 'active' ? Math.max(t.free || 0, p.sk[t.id] || 0) : t.kind === 'talent' ? p.talents[t.id] || 0 : p.talents[t.id] || 0;
+  }
+  treeMax(t) {
+    if (t.kind === 'talent') { const T = SPECS[this.player.spec] && SPECS[this.player.spec].talents.find((x) => x.id === t.id); return T ? T.max : 1; }
+    return t.max;
+  }
+  /** Points spent on the skill page by job, past what came free. (Not treeSpent: that is the subclass talents' rows.) */
+  skillSpent() {
+    const tree = this.tree();
+    if (!tree) return 0;
+    let n = 0;
+    for (const t of tree) n += Math.max(0, this.treeLevel(t) - (t.free || 0));
+    return n;
+  }
+  treePoints() {
+    return Math.max(0, treePointsAt(this.player.level) - this.skillSpent());
+  }
+  /** Has the hero reached this tab (its job)? */
+  tabOpen(tab) {
+    const p = this.player;
+    if (this.practice) return true;
+    if (tab === 'j1') return p.level >= TAB_LEVEL.j1 && (!!p.job1 || this.mode !== 'explore');
+    if (tab === 'j2') return !!p.spec && p.level >= TAB_LEVEL.j2;
+    return p.level >= TAB_LEVEL[tab];
+  }
+  /** Why an entry cannot take a point now, or ''. */
+  treeBlock(t) {
+    const lv = this.treeLevel(t);
+    if (lv >= this.treeMax(t)) return 'max';
+    if (!this.tabOpen(t.tab)) return `opens with the ${t.tab === 'j1' ? '1st' : t.tab === 'j2' ? '2nd' : t.tab === 'j3' ? '3rd' : t.tab === 'j4' ? '4th' : '5th'} Job (level ${TAB_LEVEL[t.tab]})`;
+    if (t.needEnl && enlightOf(this.player) < t.needEnl) return t.needEnl === 1 ? 'needs the First Enlightenment' : 'needs the Second Enlightenment';
+    if (this.treePoints() <= 0) return 'no points';
+    return '';
+  }
+  /** A point into an entry (by its id). */
+  treeLearn(id, quiet = false) {
+    const tree = this.tree();
+    const t = tree && tree.find((x) => x.id === id);
+    if (!t || this.treeBlock(t)) return false;
+    const p = this.player;
+    if (t.kind === 'active') p.sk[id] = this.treeLevel(t) + 1;
+    else p.talents[id] = (p.talents[id] || 0) + 1;
+    if (!quiet) { this.recalcStats(); this.emit('talent', { id, rank: this.treeLevel(t), tree: true }); }
+    return true;
+  }
+  /** Spend every point (MapleStory's auto-assign): the least-filled skill first, the later job before the earlier. */
+  treeAuto() {
+    const tree = this.tree();
+    if (!tree) return;
+    let n = 0;
+    for (let guard = 0; guard < 2000 && this.treePoints() > 0; guard++) {
+      const open = tree.filter((t) => !this.treeBlock(t));
+      if (!open.length) break;
+      const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
+      open.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b) || order[b.tab] - order[a.tab]);
+      if (!this.treeLearn(open[0].id, true)) break;
+      n++;
+    }
+    if (n > 0) { this.recalcStats(); this.emit('talentsAuto', { n, remembered: false }); }
+  }
+  /** Each key's skill as the tree has it: the latest job's learnt skill on it, at its level (or locked, if none is). */
+  applyTree(tree) {
+    const p = this.player, base = CLASSES[this.cls].abilities;
+    const bySlot = {};
+    for (const t of tree) if (t.kind === 'active') (bySlot[t.slot] || (bySlot[t.slot] = [])).push(t);
+    const rank = { j1: 1, j2: 2, j3: 3, j4: 4, j5: 5 };
+    for (const [slot, list] of Object.entries(bySlot)) {
+      const learnt = list.filter((t) => this.treeLevel(t) > 0).sort((a, b) => rank[b.tab] - rank[a.tab]);
+      const t = learnt[0] || list.slice().sort((a, b) => rank[a.tab] - rank[b.tab])[0];
+      const from = t.src === 'class' && 'qwer'.includes(slot) ? base[slot] : this.kit[slot];
+      if (!from) continue;
+      const lv = this.treeLevel(t), max = this.treeMax(t);
+      const def = Object.assign({}, from, t.over || {}, { treeId: t.id, treeLv: lv, treeMax: max, treeLocked: lv <= 0 });
+      if (t.more) def.desc = `${from.desc || ''} ${t.more}`.trim();
+      if (t.ver && typeof from.dmg === 'function') {
+        // an upgraded main attack: its own curve, from what the last version reached to its own top
+        const [a, b] = t.ver, k = lv <= 1 || max <= 1 ? a : a + (b - a) * ((lv - 1) / (max - 1)), d = from.dmg;
+        def.dmg = (s, L) => d(s, L) * k;
+        p.ranks[slot] = CONFIG.MAX_RANK;
+      } else p.ranks[slot] = levelRank(lv, max);
+      this.kit[slot] = def;
+    }
+  }
+  /**
+   * Once, for a hero whose class came onto the tree: every point given back (Ko Ko chose it), the first skills at level 1.
+   * Old levels and talents go; the subclass is kept.
+   */
+  treeStart() {
+    const p = this.player;
+    if (!p || p.treeV === TREE_V || this.trial || globalThis.__afterwishLegacySkills || !treeFor(this.cls, null)) return;
+    const had = p.treeV === 0 && (Object.keys(p.talents || {}).length > 0 || Object.values(p.ranks || {}).some((r) => r > 1));
+    p.sk = {}; p.talents = {}; p.subSpent = 0; p.talentSeq = []; p.treeV = TREE_V;
+    if (had) p.treeRefund = true; // (the page says so, once)
   }
 
   /**
@@ -8081,8 +8208,12 @@ export class World {
       return;
     }
     p.gold -= this.respecCost();
+    const keep = this.tree() ? new Set(treeFor(this.cls, null).map((t) => t.id)) : null; // (skills rework) the 1st Job tab is the class's: it stays
     p.spec = null;
-    p.talents = {};
+    if (keep) {
+      p.talents = Object.fromEntries(Object.entries(p.talents || {}).filter(([k]) => keep.has(k)));
+      p.sk = Object.fromEntries(Object.entries(p.sk || {}).filter(([k]) => keep.has(k)));
+    } else p.talents = {};
     for (const k of SUB_SKILL_SLOTS) p.ranks[k] = 1; // (skills rework) the subclass's skills' levels come back as points too
     p.subSpent = 0;
     this.recalcStats();
@@ -14136,6 +14267,17 @@ export class World {
   /** Spend a skill point to rank up an ability. */
   rankUp(slot, n = 1) {
     const p = this.player;
+    // (skills rework) on the tree: the latest open job's skill on that key takes the points
+    const tree = this.tree();
+    if (tree) {
+      const want = Math.max(1, Math.min(1000, Math.floor(Number(n) || 1)));
+      const order = { j5: 5, j4: 4, j3: 3, j2: 2, j1: 1 };
+      const list = tree.filter((t) => t.kind === 'active' && t.slot === slot).sort((a, b) => order[b.tab] - order[a.tab]);
+      let k = 0;
+      for (let i = 0; i < want; i++) { const t = list.find((x) => !this.treeBlock(x)); if (!t || !this.treeLearn(t.id, true)) break; k++; }
+      if (k > 0) { this.recalcStats(); this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, tree: true }); }
+      return;
+    }
     if (!p.possess && this.kit[slot] && 'qwer'.includes(slot) && p.ranks[slot] >= CONFIG.MAX_RANK) {
       // (1.8) Beyond ranks: past 20, with Beyond points, up to 20 + BEYOND.ranks
       const cap = CONFIG.MAX_RANK + CONFIG.BEYOND.ranks;

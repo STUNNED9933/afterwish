@@ -1,6 +1,7 @@
 // (1.76) Skill Awakenings (sim/awaken.js): the feats count, a skill awakens for good (through rebirth), and every one of
 // the 48 does what its text says once awakened, and nothing before.
 //   node test/awaken.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');

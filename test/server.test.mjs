@@ -1,5 +1,6 @@
 // Tests for the Weekly Echo server (server/src/app.js), run in Node against SQLite
 // standing in for Cloudflare D1. Run with: node test/server.test.mjs (part of npm test).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { handle, daily, checkName } from '../server/src/app.js';

@@ -1,4 +1,5 @@
 // (1.61) The Sharpshooter's wyrms (sim/wyrms.js): met, worn down, caught, raised, worn.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { WYRMS, WYRM_BY_ID, IMMORTAL_WYRMS, WYRM_AD, WYRM, WYRM_ODDS, cleanWyrms, wyrmsHere, wyrmRate, wyrmPlums, wyrmGift } from '../src/sim/wyrms.js';

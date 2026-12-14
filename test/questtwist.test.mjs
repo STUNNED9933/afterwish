@@ -1,6 +1,7 @@
 // (1.80) A twist on every kill quest (sim/questtwist.js): fewer kills, and a leader, a thief, parries, ripostes, several
 // caught by one skill, or a streak.
 //   node test/questtwist.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { QUESTS } from '../src/sim/story.js';

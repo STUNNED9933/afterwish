@@ -1,4 +1,5 @@
 // (1.42) Every signature skill obeys its kit's rule (docs/design/skills-4-league-study.md: "It names its kit's rule").
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';

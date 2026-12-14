@@ -1,6 +1,7 @@
 // (1.95) Field bosses (sim/fieldboss.js; World.fieldStep, fieldKill): a great named enemy on the side map of each
 // region with no boss of its own.
 //   node test/fieldboss.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';

@@ -1,5 +1,6 @@
 // Headless playtest: a simple bot plays the simulation with no graphics.
 // Run with: npm test
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 const REAL_DEFENCE = World.prototype.enemyDefence; // (gear rework) for the balance checks that need it
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)

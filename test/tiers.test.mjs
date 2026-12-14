@@ -2,6 +2,7 @@
 // what lay behind "World Tier II" opens when The Unmade falls; what asked for a higher tier asks how far past her a
 // hero has come (endgame.js reachOf); Nightmare is the one thing still chosen.
 //   node test/tiers.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { MAPS, mapTier, sharedRoad } from '../src/sim/maps.js';
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, tierLabel, reachOf, REACH_HOW, TIER_PLACES } from '../src/sim/endgame.js';
 import { World } from '../src/sim/world.js';

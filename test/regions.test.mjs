@@ -1,6 +1,7 @@
 // (1.88) The world as a web: regions (sim/regions.js), their side and danger maps (sim/maps.js WEB), the ways between
 // them, and the steadier climb (defs.js LEVEL_PACE, LEVEL_BAND).
 //   node test/regions.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { MAPS, buildMap, sharedRoad } from '../src/sim/maps.js';
 import { REGIONS, REGION_IDS as ALL_REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads } from '../src/sim/regions.js';

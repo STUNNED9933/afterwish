@@ -1,5 +1,6 @@
 // (1.90) The Anvil past +10 (tempering, Anvil Wards, Imprints) and Recasting Sand: sim/items.js TEMPER, SAND, makeImprint.
 //   node test/anvil.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import * as I from '../src/sim/items.js';
 import * as G from '../src/sim/gear.js'; // (gear rework)
 import { World } from '../src/sim/world.js';

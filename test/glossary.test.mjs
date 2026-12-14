@@ -1,6 +1,7 @@
 // (1.74.15) The Glossary (src/ui/glossary.js): Ko Ko, "a page where players can understand all the terms again". It is
 // read from the game's data, so this checks that every class and subclass has its passives and its mark on it, and that
 // a hero of every subclass sees their own.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { glossaryPage, firstLine, skillName } from '../src/ui/glossary.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { SPECS } from '../src/sim/talents.js';

@@ -1,4 +1,5 @@
 // (1.33) The skills' keys: the layout Ko Ko chose, the menu's rebinding, and the skills that sit on them.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { BAR_TOP, BAR_BOTTOM, BAR_BIG, SKILL_SLOTS, DEFAULT_SKILL_KEYS, RESERVED_KEYS, skillKeys, keyToSlot, rebind, keyed, setCurrentKeys } from '../src/ui/skillkeys.js';
 import { CLASSES, CLASS_IDS } from '../src/sim/classes.js';
 import { CLASS_SLOTS, CLASS_SKILLS, CLASS_SKILL_LEVELS } from '../src/sim/classskills.js';

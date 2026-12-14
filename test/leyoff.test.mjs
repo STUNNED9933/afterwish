@@ -1,4 +1,5 @@
 // (1.71.5) The Ley Mage puts her circle away: Ley Circle pressed again while it is coming back (sim/world.js castAbility).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 let pass = 0, fail = 0;

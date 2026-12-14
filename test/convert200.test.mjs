@@ -2,6 +2,7 @@
 // runs it as a save loads, once (marked v200); nothing else does. The branch is not merged until Ko Ko has read the
 // report and said yes.
 //   node test/convert200.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import fs from 'node:fs';
 import { statGear, levelGear, LEVEL_GEAR_FROM, convert200, levelAfter, legacyFor, wishPointsOf, WISH_PER_LEVEL, LEGACY, CAP_200 } from '../src/sim/convert200.js';
 import { examples, report, markdown } from '../tools/convert/dryrun.mjs';

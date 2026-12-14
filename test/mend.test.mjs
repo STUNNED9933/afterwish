@@ -1,6 +1,7 @@
 // (1.104) Lifesteal is gone. In its place: a skill's small chance to restore health (a mage's, mana too) in
 // sim/mend.js, an Oath's set drain (sim/borrowed.js), and the old Lifesteal lines on gear made into other stats.
 //   node test/mend.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { CLASS_MEND, SPEC_MEND, JOB_MEND, GATE, mendFor, mendsOf, mendRoll, mendText, MEND_MORE } from '../src/sim/mend.js';

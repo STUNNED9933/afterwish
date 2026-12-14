@@ -1,4 +1,5 @@
 // (1.35) The subclass's passives, and masteries that cast themselves.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World, masteryAutoKind, masterySwitchKind } from '../src/sim/world.js';
 import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job

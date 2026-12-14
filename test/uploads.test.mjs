@@ -1,4 +1,5 @@
 // (1.103) Pictures and clips with feedback (game-server/uploads.mjs): who may send a file, what is kept, what is not.
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';

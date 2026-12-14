@@ -1,5 +1,6 @@
 // (1.105) The tester's tools (ui/tester.js): what they do to a world, and the mark they leave on the hero.
 //   node test/tester.test.mjs
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 globalThis.localStorage = { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); } };
 const { World } = await import('../src/sim/world.js');
 const { QUESTS } = await import('../src/sim/story.js');

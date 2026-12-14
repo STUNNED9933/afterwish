@@ -1,5 +1,6 @@
 // Tests for save safety (src/save.js): backups, restoring, and the double tab guard.
 // Run with: node test/save.test.mjs (part of npm test).
+import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 const store = new Map();
 globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),

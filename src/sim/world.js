@@ -338,6 +338,8 @@ function tiersFromKills(kills) {
 export const OWN_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2'];
 export const CLASS_SKILL_SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c'];
 export const SUB_SKILL_SLOTS = ['b1', 'b2', 'b3', 'en1', 'en2'];
+/** (14 Dec) Story scenes: how far around the hero foes are cleared, and the longest one lasts (seconds). */
+export const SCENE = { clear: 18, max: 120 };
 const FOLLOWED = { z: 'q', x: 'e', c: 'w', b1: 'q', b2: 'w', b3: 'r', en1: 'r', en2: 'r' };
 /** Skill points a hero of this level has been given by its levels (one a level from 2: the Class tab's 28). */
 export const classPointsAt = (level) => Math.max(0, Math.min(CLASS_SKILL_SLOTS.length * (CONFIG.MAX_RANK - 1), Math.floor(level || 1) - 1));
@@ -2032,6 +2034,7 @@ export class World {
           this.respec();
           break;
         case 'buyJobToken': this.buyJobToken(); break; // (14 Dec) at the instructor
+        case 'scene': this.scene(!!c.on); break; // (14 Dec) a story scene: the foes near cleared away, and nothing reaches you until it ends
         case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
         case 'travel':
@@ -5153,6 +5156,7 @@ export class World {
       } else return;
     }
     if (p.heldParryAt && this.time >= p.heldParryAt) { p.heldParryAt = 0; this.tryParry(); }
+    if (p.sceneT > 0) p.sceneT = Math.max(0, p.sceneT - dt); // (14 Dec) a story scene's time
     if (p.lockT > 0) {
       // Mind-Locked (0.64): nothing but a parry press (applyCommands) until it ends or breaks.
       const L = CONFIG.MIND_LOCK;
@@ -5683,6 +5687,7 @@ export class World {
 
   hitPlayer(rawDamage, opts = {}) {
     if (this.player.limitT > 0) return 'none'; // (1.8) between moments
+    if (this.player.sceneT > 0) return 'none'; // (14 Dec) in a story scene: nothing reaches you
     if (this.mods.pot && this.mods.pot.doom > 0 && (opts.parryable === false || opts.doom)) rawDamage *= Math.max(0.2, 1 - this.mods.pot.doom / 100); // (1.17) a Potential: what cannot be parried hits softer
     if (opts.willHit && !this.willHit) {
       // (0.69) a friend's held Will strike, landing now: still not softened by the guard
@@ -8386,6 +8391,26 @@ export class World {
     this.recalcStats();
     this.emit('spec', { id, name: spec.name });
     this.questEvent('spec', id);
+  }
+
+  /**
+   * (14 Dec) Ko Ko: "during these dialog scenes, all the nearby mobs should be removed (to remove distractions)". A scene
+   * begins: every foe near the hero (not a boss, not a friend's ally) is gone at once (its camp brings it back later, not
+   * on top of you), and while it plays nothing reaches the hero; it ends when the scene does (or after two minutes).
+   */
+  scene(on) {
+    const p = this.player;
+    if (!on) { p.sceneT = 0; return; }
+    p.sceneT = SCENE.max;
+    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe) return;
+    let n = 0;
+    for (const e of this.enemies) {
+      if (e.dead || e.ally || e.def.boss || e.def.dummy || e.remnant || dist(e.x, e.z, p.x, p.z) > SCENE.clear) continue;
+      e.dead = true; e.hp = 0; n++;
+      this.removeTelegraph(e);
+      for (const camp of this.camps) for (const slot of camp.slots) if (slot.id === e.id) { slot.id = null; slot.timer = slot.respawn; }
+    }
+    if (n) this.enemies = this.enemies.filter((e) => !e.dead);
   }
 
   /** (14 Dec) A Job Change Token's price: gold by level. */

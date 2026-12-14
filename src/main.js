@@ -533,6 +533,7 @@ function start(hot = {}) {
       if (world.map && world.map.opening) world.map = { ...world.map, safe: true, opening: false };
       world.command({ type: 'opening', name });
       settings.openingSeen = true;
+      settings.wrenCall = true; // (14 Dec) once in Haven: someone calls out, and Wren's scene (wrenCall)
       const next = openingNext;
       openingNext = null;
       if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10); sizesTip(); return; }
@@ -3979,11 +3980,92 @@ function start(hot = {}) {
   const AT_BOSS = new Set(['l2_seneschal', 'l2_regent', 'l3_clockless', 'l3_maelis', 'l4_first', 'l4_kept']);
   const bossHere = (id) => !!(world.map && MAPS[world.map.id] && QUESTS[id] && MAPS[world.map.id].boss === QUESTS[id].goal.boss);
   let afterMoments = null; // (1.13.8) what to do once the scene playing now has ended
-  function playMoment(key) {
-    if (!MOMENTS[key] || momentsSeen.has(key)) return;
+  /**
+   * (14 Dec) Story scenes. Ko Ko: "I would like conversations to become more natural. Sometimes the npc is talking with
+   * their pop up dialog, but the player may not care. I think during these dialog scenes, all the nearby mobs should be
+   * removed (to remove distractions), and the player should path to the talking NPC during auto pilot, where they won't
+   * be able to move their characters until the dialog is over". So a scene: the foes near are cleared away (the world's
+   * `scene`), the hero walks to whoever speaks first if they are on this map, and each line waits for a click (or Space,
+   * Enter, G) until the last; only then can the hero move again.
+   */
+  let sceneOn = false, sceneWait = null;
+  /**
+   * (14 Dec) Ko Ko: "just like maplestory ... they only do that once players turn in a quest rather than suddenly". A
+   * quest's scene for being done plays where it is done only after a boss (the fall is the scene); otherwise it waits
+   * for the hand-in, and plays when its giver is talked to (readyScene), before their panel opens.
+   */
+  const readyHere = (id) => !!(QUESTS[id] && QUESTS[id].goal && QUESTS[id].goal.boss);
+  function readyScene(npcId, then) {
+    const id = Object.keys(QUESTS).find((q) => QUESTS[q].giver === npcId && world.questState(q) === 'ready' && !readyHere(q) && MOMENTS[`${q}:ready`] && !momentsSeen.has(`${q}:ready`));
+    if (!id) return false;
+    playMoment(`${id}:ready`, then);
+    return true;
+  }
+  let scenePassive = false; // (a few lines said in the middle of a fight: shown as before, nothing held)
+  function playMoment(key, after = null, passive = false) {
+    if (!MOMENTS[key] || momentsSeen.has(key)) { if (after) after(); return; }
     momentsSeen.add(key);
-    momentQ.push(...MOMENTS[key]);
-    if (!momentT) nextMoment();
+    if (after) afterMoments = after;
+    if (passive && !sceneOn) { scenePassive = true; momentQ.push(...MOMENTS[key]); if (!momentT) nextMoment(); return; }
+    playLines(MOMENTS[key]);
+  }
+  /** A scene of lines ([who, text]), as playMoment's. */
+  function playLines(lines) {
+    momentQ.push(...lines);
+    if (!sceneOn) startScene();
+  }
+  function startScene() {
+    sceneOn = true;
+    world.command({ type: 'stop' });
+    world.command({ type: 'scene', on: true });
+    document.body.classList.add('in-scene');
+    if (mode !== 'play') setMode('play');
+    const who = momentQ.map((l) => l[0]).find((w) => w && npcSpot(w));
+    const spot = who ? npcSpot(who) : null, p = world.player;
+    const d = spot ? Math.hypot(p.x - spot.x, p.z - spot.z) : 0;
+    if (spot && d > 3) {
+      // the walk to them, then the first line (or once the walk should have been done, wherever the hero has got to)
+      const stand = 2.4;
+      world.command({ type: 'move', x: spot.x + ((p.x - spot.x) / d) * stand, z: spot.z + ((p.z - spot.z) / d) * stand });
+      sceneWait = { x: spot.x, z: spot.z, t: 0, cap: 3 + d / 3 }; // (the walk's own time, and some)
+      return;
+    }
+    nextMoment();
+  }
+  /**
+   * (14 Dec) After the opening, in Haven (offline at once, online once the server's Haven is there): Pip calls out, and
+   * Wren's scene plays (the hero walks to her, held still), then her panel opens with the first quest. Once.
+   */
+  let wrenCallT = 0;
+  function wrenCallTick(dt) {
+    if (!settings.wrenCall || opening.active || mode !== 'play' || sceneOn || (loading && loading.open) || !world || !world.map || world.map.id !== 'town') { wrenCallT = 0; return; }
+    if (world.questState('road')) { settings.wrenCall = false; storeSettings(settings); return; }
+    if (!wrenCallT) wrenCallT = performance.now(); // (real time, however slow the frames)
+    if (performance.now() - wrenCallT < 1200 || !npcSpot('wren')) return;
+    settings.wrenCall = false;
+    storeSettings(settings);
+    const caller = npcSpot('pip') ? 'pip' : 'wren';
+    hud.say(renderer, npcSpot(caller), speakerName(caller), caller === 'pip' ? "Hey! You! Elder Wren's been asking after you all morning!" : 'There you are! Over here, love.', 3.2);
+    sfx.ui();
+    later(1700, () => playLines([
+      ['wren', "There you are, love. Bram said you'd be along once he'd finished putting you through your paces."],
+      ['wren', "Come here a moment. There's something I've been meaning to ask you."],
+    ]));
+    afterMoments = () => { talkTo = 'wren'; talkNote = ''; setMode('talk'); };
+  }
+  /** Each frame: the walk to the speaker (sceneWait), then the lines. */
+  function sceneTick(dt) {
+    if (!sceneWait) return;
+    const p = world.player;
+    if (!sceneWait.at) sceneWait.at = performance.now();
+    sceneWait.t = (performance.now() - sceneWait.at) / 1000; // (real time)
+    const there = Math.hypot(p.x - sceneWait.x, p.z - sceneWait.z) <= 3.2;
+    if (there || sceneWait.t > sceneWait.cap) { sceneWait = null; if (there) world.command({ type: 'stop' }); nextMoment(); }
+  }
+  function endScene() {
+    sceneOn = false; sceneWait = null;
+    document.body.classList.remove('in-scene');
+    world.command({ type: 'scene', on: false });
   }
   function nextMoment() {
     clearTimeout(momentT);
@@ -3992,7 +4074,9 @@ function start(hot = {}) {
     const line = momentQ.shift();
     if (!line) {
       el.classList.remove('on');
-      if (afterMoments) { const f = afterMoments; afterMoments = null; later(400, f); } // (1.13.8) e.g. a quest's "Done" after its scene
+      scenePassive = false;
+      if (sceneOn) endScene();
+      if (afterMoments) { const f = afterMoments; afterMoments = null; later(300, f); } // (1.13.8) e.g. a quest's "Done" after its scene
       return;
     }
     const [who, text] = line;
@@ -4004,8 +4088,16 @@ function start(hot = {}) {
     $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
     el.classList.add('on');
     popFresh(el); // (1.73) each line stays its first second (a click meant for the fight does not skip it)
-    momentT = setTimeout(nextMoment, 3200 + text.length * 45);
+    if (n && npcSpot(who)) hud.say(renderer, npcSpot(who), n.name, text.length > 90 ? text.slice(0, 88) + '…' : text, 3.5); // (14 Dec) over their head too
+    // (14 Dec) a line waits to be read: no timer (the scene holds the hero still until the last one)
+    if (sceneOn) world.command({ type: 'scene', on: true }); // (and the world keeps the scene on while it is read)
+    else if (scenePassive) momentT = setTimeout(nextMoment, 3200 + text.length * 45);
   }
+  addEventListener('keydown', (e) => {
+    if (!sceneOn || sceneWait || !$('moment').classList.contains('on')) return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'g' || e.key === 'G') { e.preventDefault(); e.stopPropagation(); if (!popTooSoon($('moment'))) nextMoment(); }
+  }, true);
   $('moment').addEventListener('click', () => { if (!popTooSoon($('moment'))) nextMoment(); }); // (1.73) a line stays its first second
   /**
    * (1.65) Ko Ko: "npc dialog photo has the incorrect image for a split second, before correcting itself". The picture
@@ -7215,6 +7307,8 @@ function start(hot = {}) {
         setMode('read');
       } else {
         // People, the board, an altar, the merchant: everything else opens the talk panel (renderTalk picks the view).
+        // (14 Dec) a quest handed in here with a scene of its own: the scene first, then their panel
+        if (near.kind === 'npc' && readyScene(near.id, () => { talkTo = near.id; talkNote = ''; setMode('talk'); })) return;
         talkTo = near.id;
         talkNote = '';
         setMode('talk');
@@ -7419,7 +7513,7 @@ function start(hot = {}) {
     canvas,
     renderer,
     getWorld: () => world,
-    isPlaying: () => mode === 'play',
+    isPlaying: () => mode === 'play' && !sceneOn, // (14 Dec) a story scene holds the hero still until it ends
     actions,
   });
 
@@ -9517,11 +9611,11 @@ function start(hot = {}) {
           const giverMap = QUESTS[ev.id] && NPCS[QUESTS[ev.id].giver] && NPCS[QUESTS[ev.id].giver].map; // (1.7) Chapter 2's people are in Sunmere
           const done = () => { sfx.questReady(); hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`); }; // (1.4.1)
           const key = `${ev.id}:ready`;
-          if (MOMENTS[key] && !momentsSeen.has(key)) {
+          if (MOMENTS[key] && !momentsSeen.has(key) && readyHere(ev.id)) {
             // (1.13.8) a scene first (after a boss: once its fall has been seen), and only when it has played out, "Done":
             // the banner and chime straight away read as "it's over" and the scene after Vesper went unseen
-            later(1800, () => { afterMoments = done; playMoment(key); });
-          } else done();
+            later(1800, () => playMoment(key, done));
+          } else done(); // (14 Dec) any other quest's scene waits for its hand-in (talking to its giver: readyScene)
         } else if (ev.what === 'claimed') {
           sfx.questDone(); // (1.4.1) warm and low, not the old high ding
           talkNote = QUESTS[ev.id].done;
@@ -9686,7 +9780,7 @@ function start(hot = {}) {
         hud.banner('The tear is open', 'Your strength comes back through it, all of it. So do they.');
         hud.screenFlash(0.9);
         sfx.wave(true);
-        playMoment('l_vesper:surge');
+        playMoment('l_vesper:surge', null, true); // (14 Dec) mid-fight: said, nothing held
         break;
       case 'bossPhase':
         hud.banner(ev.phase === 2 ? `${ev.name} unravels` : `${ev.name} collapses inward`, ev.phase === 2 ? 'Stars begin to fall: keep moving' : 'It drags you in before it bursts: dash away');
@@ -11659,6 +11753,8 @@ function start(hot = {}) {
       }
     }
     if (opening.active) opening.tick(dt); // (1.73)
+    if (sceneOn) sceneTick(dt); // (14 Dec) a story scene's walk to the speaker
+    wrenCallTick(dt); // (14 Dec) after the opening, Wren's call
     troveFrame(performance.now()); // (1.74) the collection button and prompt
     if (pendingTalk) {
       // Walking to someone you right-clicked: open the conversation when they are in reach.
@@ -11816,6 +11912,7 @@ function start(hot = {}) {
     CONFIG,
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
+    scene: { play: (lines) => playLines(lines), moment: (k) => playMoment(k), get on() { return sceneOn; }, wrenCall: () => { settings.wrenCall = true; }, state: () => ({ wrenCall: !!settings.wrenCall, sceneOn, op: opening.active, mode, load: loading.open, map: world.map && world.map.id, t: wrenCallT }) }, // (14 Dec) for tests
   };
 
   // (1.106) Ko Ko, 14 December 2026: "the character portraits also show blank before it is loaded for a few seconds".

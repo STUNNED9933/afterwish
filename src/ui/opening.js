@@ -164,27 +164,26 @@ export function createOpening(env) {
     tick() { return d.named === true; },
   });
   // (1.74.27) out of Bram's yard: its gate opens, and the light leads through it to Haven
+  // (14 Dec) Ko Ko: new players online "lose the next tutorial session (like something out of 10) after connecting to the
+  // server. Can you end the steps when the player has to leave the map and connect to the server. Afterwards a npc can
+  // call out to them leading to an dialog with elder wren." So the gate is the last step, online too: walking through it
+  // ends the opening (online, that is when the server is joined), and Wren's call (main.js wrenCall) comes after, in Haven.
   STEPS.push({ id: 'gate',
-    skipOnline: true,
     enter(w) {
       w.openingLock = false;
       const g = (w.map && w.map.portals || []).find((q) => q.to === 'town');
       env.setLead(g ? { x: g.x - 2, z: g.z } : null);
       speak('bram', "Go on, then. Wren's been asking after you all morning. Through the gate, into Haven.", 7);
-      hint('Walk through the <b>gate</b> into Haven. Elder Wren is waiting for you. Follow the light.');
+      hint('Walk through the <b>gate</b> into Haven. Follow the light.');
     },
-    tick(w) { return !!(w.map && w.map.id === 'town'); },
-  });
-  STEPS.push({ id: 'wren', // the first quest, and the arrow
-    skipOnline: true,
-    enter(w) { const wr = w && w.interactables ? w.interactables().find((o) => o.id === 'wren') : null; env.setLead(wr ? { x: wr.x + 1.2, z: wr.z + 1.2 } : null); /* (1.74.27) in Haven now: the light goes to her */ speak('wren', "Come here when you're ready, love. There's something I've been meaning to ask you.", 8); hint('<b>Right-click</b> Elder Wren, the <b>!</b> over her head, for your first quest.'); d.took = 0; },
-    tick(w, dt) {
-      const st = w.questState('road');
-      if (st && !d.took) { d.took = 1; d.t = 0; hint('Follow the glowing trail to the Greenwood road. The light comes with you.'); }
-      if (d.took) d.t += dt;
-      return d.took && d.t > 7;
+    tick(w) {
+      if (w.map && w.map.id === 'town') return true;
+      // online: at the gate itself is enough (the server's Haven is where the hero goes next)
+      const g = (w.map && w.map.portals || []).find((q) => q.to === 'town'), p = w.player;
+      return !!(env.online() && g && dist(p.x, p.z, g.x, g.z) < (g.r || 2.2) + 0.8);
     },
   });
+  // (14 Dec) Wren and the first quest are no longer a step: once in Haven, someone calls out, and Wren's scene follows (main.js)
   nameBox.addEventListener('submit', (e) => {
     e.preventDefault();
     const n = nameBox.querySelector('input').value.trim() || 'Wishkin';
@@ -283,7 +282,7 @@ export function createOpening(env) {
       if (S && w && S.event && S.event(ev, w)) go(step + 1);
     },
     /** Who may be talked to now: only Wren, when it is her turn (the rest would open their shops over the lesson). */
-    mayTalk(o) { return !active || (STEPS[step] && STEPS[step].id === 'wren' && o && /wren/.test(String(o.id || o.npc || ''))); },
+    mayTalk() { return !active; },
     skip() { finish(true); },
   };
 }

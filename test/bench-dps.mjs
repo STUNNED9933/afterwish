@@ -42,7 +42,7 @@ function eternalSave(cls) {
     const it = rollEternal(() => 0.7, 100, slot, cls);
     it.level = 30;
     fillSlots(it, rng);
-    for (const ps of it.passives) ps.q = 0.7;
+    for (const ps of it.passives || []) ps.q = 0.7; /* (gear rework) an Eternal has none now */
     s.equipped[slot] = it;
   }
   s.level = 100;

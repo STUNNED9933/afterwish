@@ -104,7 +104,7 @@ export const FAR_ENEMY_DEFS = {
     attacks: [stomp(44, { name: 'seal' }), swing(40, { name: 'door', range: 4.0 })] }),
   // Highcloud Terraces
   kitehawk: M({ name: 'Kite-Hawk', model: 'spitter', look: { scale: 0.95, colors: [0xd84a2a, 0xf0e0c0] }, hp: 90, speed: 5.0, radius: 0.6, height: 1.6, ai: 'ranged', band: [6, 10], exp: 24,
-    attacks: [charge(28, { name: 'stoop', length: 12, width: 1.5, windup: 0.55 }), shot(22, { name: 'feather', count: 4, spread: 0.8, speed: 13 })] }),
+    attacks: [charge(20, { name: 'stoop', length: 12, width: 1.5, windup: 0.65, cd: 6 }), shot(22, { name: 'feather', count: 4, spread: 0.8, speed: 13 })] }),
   stonelion: M({ name: 'Guardian Lion', model: 'stalker', look: { scale: 1.35, colors: [0x9a9488, 0xc8402a] }, hp: 200, speed: 4.0, radius: 0.95, height: 1.7, poise: 2, ai: 'melee', exp: 34,
     attacks: [bite(34, { name: 'roar-bite' }), charge(36, { name: 'pounce', length: 9 })] }),
   stepsentinel: M({ name: 'Step-Sentinel', model: 'boss', look: { scale: 1.1, colors: [0xb83a2a, 0x2a2a2a] }, hp: 210, speed: 3.0, radius: 0.85, height: 2.4, poise: 2, ai: 'melee', exp: 34,

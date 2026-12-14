@@ -61,8 +61,13 @@ if (process.argv[2] === 'check') {
     console.log(n.padEnd(20), 'target', Math.round(t).toLocaleString(), ' ', SPECS.map((s) => `${s} ${(got[s] / t).toFixed(2)}`).join(' '));
   }
 } else {
-  const lateTarget = LIVE.late * SHARE.late;
-  fit('late', LATE, {}, () => lateTarget);
-  fit('eternal', ETER, { ETERNAL: '1' }, () => ETERNAL_OVER * lateTarget);
+  // (gear rework) Ko Ko, 14 December 2026: gear by level, stats only, no haste. The road (level 75, the mid rung) keeps
+  // its strength: every subclass to the same number as before. Past 100 the gear makes a flatter curve of its own (the
+  // climb is refitted to it: levels200.js heroCp), so the top rung only evens the subclasses out at their middle, and
+  // Eternals have no passives any more: one factor for all (1).
+  const med = (o) => { const v = Object.values(o).sort((a, b) => a - b); return Math.sqrt(v[5] * v[6]); };
+  writeTable(ETER, Object.fromEntries(SPECS.map((s) => [s, 1])));
   fit('mid', MID, { MID: '1' }, () => LIVE.mid * SHARE.mid);
+  let lateTarget = null;
+  fit('late', LATE, {}, (got) => (lateTarget = lateTarget || med(got)));
 }

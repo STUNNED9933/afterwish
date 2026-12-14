@@ -1142,8 +1142,9 @@ export class World {
       this.slotLevels(); // (1.84) a form's skills open as the slots they stand in
     }
     if (spec) for (const t of spec.talents) if (this.player.talents[t.id] > 0) t.apply(m, this.player.talents[t.id]);
-    // Sets (0.29): two pieces worn give the first bonus, four the second too.
-    const sets = setCounts(this.player.equipped);
+    // Sets (0.29): two pieces worn give the first bonus, four the second too. (gear rework) No more: Ko Ko, 14 December 2026,
+    // "only giving stats rather than unique bonuses"; a tier's set effects are stats, in sumGearStats (sim/gear.js).
+    const sets = {};
     for (const id in sets) {
       const set = SETS[id];
       if (!set || (set.cls !== this.cls && !set.any)) continue; // (1.9.5) Tearwoven is any class's
@@ -1154,7 +1155,7 @@ export class World {
     m.pot = {}; // (0.65) how strong each worn Immortal's passive is, by its stars (items.js starPotency)
     for (const slot of [...SLOTS, 'keepsake']) {
       const it = slot === 'keepsake' ? this.player.keepsake : this.player.equipped[slot];
-      if (!it || !it.effect) continue;
+      if (!it || !it.effect || it.rv === 5) continue; // (gear rework) a piece of the new model never carries an effect
       // From level 15 an Immortal's effect is its subclass version (0.32); a Remnant's own is the same for all.
       const spc = this.player.spec && SPEC_IMMORTALS[this.player.spec];
       const own = EFFECTS[it.effect] && !EFFECTS[it.effect].unique && spc ? spc[EFFECTS[it.effect].slot] : null;
@@ -2637,7 +2638,7 @@ export class World {
    */
   burnCap() {
     const m = this.mods;
-    return CONFIG.BURN.cap * ((m.burnMax || 5) + (m.burnHaste > 0 ? 2 : 0)); // (gear rework) haste is gone: the two more a hero's haste used to give
+    return CONFIG.BURN.cap * ((m.burnMax || 5) + (m.burnHaste > 0 ? (this.player.level >= 100 ? 2 : this.player.level >= 75 ? 1 : 0) : 0)); // (gear rework) haste is gone: Searing's more stacks come with level (what a hero's haste gave them there)
   }
 
   /**

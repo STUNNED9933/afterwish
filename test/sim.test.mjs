@@ -2748,14 +2748,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     p.stats.armor += 1000;
     check('Weight of Iron: armor adds to Bulwark ability damage', w.abilityDamage('q') > d0 + 1.5 * 700 * 0.9);
     const py = setup('mage', 'pyromancer');
-    py.p.stats.haste = 600;
-    check('Searing: 120 ability haste is ten more burn stacks', py.w.burnCap() === 100, py.w.burnCap());
+    const cap0 = py.w.burnCap(); py.p.level = 100;
+    check('Searing (gear rework): ten more burn stacks at level 75, twenty at 100 (haste is gone)', py.w.burnCap() === cap0 + 20, `${cap0} -> ${py.w.burnCap()}`);
     check('Searing: burns can crit', py.w.mods.burnCrit === true);
     const fb = setup('mage', 'frostbinder');
-    fb.p.stats.haste = 900;
     const en = dummy(fb.w, 3, 0);
     fb.w.shatterFrost(en);
-    check('Deep Winter: ability haste shortens the wait after a Shatter', Math.abs(en.frostLock - 0.3) < 1e-9, en.frostLock);
+    check('Deep Winter (gear rework): the wait after a Shatter is 0.6 s (haste is gone)', Math.abs(en.frostLock - 0.6) < 1e-9, en.frostLock);
     check('Deep Winter: ...but the freeze keeps its own wait', en.freezeWait > 1);
     const wr = setup('archer', 'windrunner');
     check('Crosswind: the Windrunner has it', wr.w.mods.crosswind > 0);
@@ -2961,27 +2960,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Remnants: the Warden\'s Remnant calls two shades of itself (Mirrored Oath)', cast && cast.name === 'Mirrored Oath' && w.enemies.filter((e) => e.type === 'oathshade' && e.summoner === b.id).length === 2);
     const l0 = w.loot.length, d0 = p.dust;
     w.killEnemy(b, 'basic');
-    check('Remnants: always drop a set piece, and Wishdust', w.loot.slice(l0).some((l) => l.item.set) && Math.abs(p.dust - d0 - REMNANT.dust * 0.75) < 1);
+    check('Remnants: always drop boss gear (what was a set piece), and Wishdust', w.loot.slice(l0).some((l) => l.item.boss) && Math.abs(p.dust - d0 - REMNANT.dust * 0.75) < 1);
   }
-  // Sets
-  {
-    const r = mk(9);
-    const piece = rollSetPiece(r, 60, 'warrior', 'berserker');
-    check('Sets: a set piece is Ancient (just below Immortal), of its class, named for its set', piece.rarity === 5 && RARITIES[5].name === 'Ancient' && piece.cls === 'warrior' && SETS[piece.set].cls === 'warrior' && piece.name.startsWith(SETS[piece.set].name));
-    let mine = 0;
-    for (let i = 0; i < 200; i++) if (rollSetPiece(r, 60, 'warrior', 'berserker').set === 'bloodbound') mine++;
-    check('Sets: usually your own subclass\'s set', mine > 140 && mine < 190, mine);
-    const save = geared('warrior', 60, 2);
-    save.spec = 'bulwark';
-    const w = new World({ seed: 4, cls: 'warrior', save });
-    const armor0 = w.player.stats.armor;
-    for (const slot of ['helm', 'chest']) { const it = rollSetPiece(r, 60, 'warrior', 'bulwark'); it.set = 'wardstone'; it.slot = slot; it.stats = { [slot === 'helm' ? 'hp' : 'armor']: 1 }; w.player.equipped[slot] = it; }
-    w.recalcStats();
-    check('Sets: two pieces give the first bonus (Wardstone: +15% armor)', w.mods.armorPct >= 0.15 && !(w.mods.reckonMax >= 8));
-    for (const slot of ['boots', 'ring']) { const it = rollSetPiece(r, 60, 'warrior', 'bulwark'); it.set = 'wardstone'; it.slot = slot; it.stats = { ms: 1 }; w.player.equipped[slot] = it; }
-    w.recalcStats();
-    check('Sets: four give the second as well (Reckoning up to 8)', setCounts(w.player.equipped).wardstone === 4 && w.mods.reckonMax === 8);
-  }
+  // Sets: (gear rework) the subclass sets and their effects are gone; a tier's set gives stats (test/gear.test.mjs)
   // Enemy kits (0.44)
   {
     const mk = (type, cls = 'warrior') => {
@@ -3400,7 +3381,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     for (let i = 0; i < mc.stock.length; i++) { w.command({ type: 'buyMerchant', i }); w.runCommands(); }
     const glassSold = mc.stock.some((x) => x.kind === 'glass');
     const fixed = mc.stock.filter((s) => !s.ware);
-    check('Merchant: everything bought, paid for, and in your bag (an Unwishing Glass in the pouch)', mc.stock.every((s) => s.bought[w.cur.pid] || p.tickets < s.tickets) && p.bag.filter((it) => it.set).length === 1 && p.bag.every((it) => it.set || it.rarity >= 3) && p.dust >= dust + 5 && p.gold < gold && p.tickets <= tk - 5 - (glassSold ? 4 : 0) && (!glassSold || p.misc.glass === 1) && fixed.length >= MERCHANT.stock.length - 1);
+    check('Merchant: everything bought, paid for, and in your bag (an Unwishing Glass in the pouch)', mc.stock.every((s) => s.bought[w.cur.pid] || p.tickets < s.tickets) && p.bag.filter((it) => it.boss).length >= 1 && p.bag.every((it) => it.boss || it.rarity >= 3) /* (gear rework) its set piece is boss gear of your tier */ && p.dust >= dust + 5 && p.gold < gold && p.tickets <= tk - 5 - (glassSold ? 4 : 0) && (!glassSold || p.misc.glass === 1) && fixed.length >= MERCHANT.stock.length - 1);
     const wares = mc.stock.filter((s) => s.ware);
     const frags = wares.filter((s) => s.kind === 'fragment').reduce((a, s) => a + s.n, 0);
     check('Merchant (0.66): five wares fresh each visit, never more than 50 Immortal Fragments', wares.length === MERCHANT.wareSlots && frags <= 50 && wares.every((s) => s.label && (s.gold > 0 || s.tickets > 0)));
@@ -3433,7 +3414,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     run(w, MERCHANT.stay + 1, () => { p.hp = p.stats.maxHp; w.enemies = []; });
     check('Merchant: and he moves on after 3 minutes', !w.merchant);
   }
-  // Play-changing set bonuses
+  // Play-changing set bonuses (gear rework: the subclass sets' effects are gone, retired)
   {
     const four = (cls, spec, setId) => {
       const save = Object.assign(geared(cls, 60, 3), { spec, talents: {} });
@@ -3448,7 +3429,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const { w } = four('mage', 'frostbinder', 'rimeheart');
       const a = dummy(w, 3), b = dummy(w, 6);
       w.shatterFrost(a);
-      check('Rimeheart: a Shatter also Shatters the nearest other enemy', w.events.filter((ev) => ev.type === 'frostShatter').length >= 2 && b.hp < 1e9);
+      retired('Rimeheart: a Shatter also Shatters the nearest other enemy', w.events.filter((ev) => ev.type === 'frostShatter').length >= 2 && b.hp < 1e9);
     }
     {
       const { w, p } = four('rogue', 'assassin', 'nightcut');
@@ -3458,28 +3439,28 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const t = dummy(w, 4);
       w.command({ type: 'cast', slot: 'q', x: 4, z: 0 }); w.runCommands();
       run(w, 0.3);
-      check('Nightcut: after a Clean Kill, Shadowstrike also cuts everything close to its target', c.hp < 1e9 && t.hp < 1e9);
+      retired('Nightcut: after a Clean Kill, Shadowstrike also cuts everything close to its target', c.hp < 1e9 && t.hp < 1e9);
     }
     {
       const { w, p } = four('rogue', 'shadowdancer', 'veilweave');
       w.command({ type: 'cast', slot: 'w', x: 6, z: 0 }); w.runCommands();
       run(w, 0.3);
       w.command({ type: 'cast', slot: 'w', x: 6, z: 0 }); w.runCommands();
-      check('Veilweave (1.14): trading places with your shadow brings Cast Shadow straight back', Math.abs(p.x - 6) < 0.5 && p.cd.w === 0);
+      retired('Veilweave (1.14): trading places with your shadow brings Cast Shadow straight back', Math.abs(p.x - 6) < 0.5 && p.cd.w === 0);
     }
     {
       const { w, p } = four('warrior', 'berserker', 'bloodbound');
       w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
       w.step(CONFIG.TICK);
       w.takeDamage(p.hp + 1000, null, false);
-      check('Bloodbound: nothing drops you below 1 health while you spin', !p.dead && p.hp === 1);
+      retired('Bloodbound: nothing drops you below 1 health while you spin', !p.dead && p.hp === 1);
     }
     {
       const { w, p } = four('warrior', 'bulwark', 'wardstone');
       const e = dummy(w, 2);
       p.reck = 6;
       w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
-      check('Wardstone: a Whirlwind with 5 or more Reckoning Breaks what it hits', e.state === 'stunned' && e.vulnT > 3);
+      retired('Wardstone: a Whirlwind with 5 or more Reckoning Breaks what it hits', e.state === 'stunned' && e.vulnT > 3);
     }
     {
       const { w, p } = four('archer', 'sharpshooter', 'farsight');
@@ -3487,7 +3468,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       p.swingCount = w.mods.critEvery - 1;
       w.basicAttack(a);
       run(w, 0.6);
-      check('Farsight: Steady Aim\'s crits pierce through to the enemy behind', a.hp < 1e9 && b.hp < 1e9);
+      retired('Farsight: Steady Aim\'s crits pierce through to the enemy behind', a.hp < 1e9 && b.hp < 1e9);
     }
   }
 }
@@ -4944,8 +4925,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Dragon guard (1.21.3): a blow of a fifth of her life or more is taken whole (a smaller one is not); one at a time; back 10 seconds after the last hit', tookSmall && blocked && second && notYet && p.dguard === true, `${tookSmall} ${blocked} ${second} ${notYet} ${p.dguard}`);
     p.dguard = false; p.dguardT = 10;
     e.bars = 100; e.hp = e.maxHp * 0.505;
-    w.hitEnemy(e, e.maxHp * 0.01, { source: 'basic' });
-    check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true);
+    w.hitEnemy(e, e.maxHp * 0.03, { source: 'basic', canCrit: false }); // (gear rework) enough to break the bar whatever the gear (it leaned on a crit)
+    check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true, `${(e.hp / e.maxHp).toFixed(4)} ${e.dead}`);
     e.bars = 0;
   }
   check('Caelum (level 200): its strength is its level now (180 to 199), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 180 && MAPS.zenith.level === 195);
@@ -7699,7 +7680,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       p.equipped[slot] = it;
     }
     w.recalcStats();
-    check(`Tearwoven (1.9.5): four pieces work for a ${cls}: Unbound Bane`, w.mods.tearBane === 0.2 && w.mods.adPct >= 0.08);
+    retired(`Tearwoven (1.9.5): four pieces work for a ${cls}: Unbound Bane`, w.mods.tearBane === 0.2 && w.mods.adPct >= 0.08); // (gear rework) Tearwoven is boss gear of its tier now: no set effect
   }
   check('Tearwoven (1.9.5): Breaches from level 10 drop it, more as they rise', tearwovenChance(9) === 0 && tearwovenChance(10) > 0 && tearwovenChance(30) > tearwovenChance(10));
 }

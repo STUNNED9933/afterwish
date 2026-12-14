@@ -76,7 +76,7 @@ for (const spec of Object.keys(SPECS)) {
   const { bookPower, classPower, BOOK_POWER, BOOK_HASTE } = await import('../src/sim/balance.js');
   ok(bookPower('warrior', null, 15) === classPower('warrior', null, 15, 0, 0), 'before a subclass: the class\'s own power, as it was');
   ok(bookPower('rogue', 'corsair', 30) === BOOK_POWER.early.corsair && bookPower('rogue', 'corsair', 75, 0, 500) === BOOK_POWER.mid.corsair, 'up to level 75 the rung is the level\'s');
-  ok(Math.abs(bookPower('rogue', 'corsair', 100, 0, BOOK_HASTE.high) - BOOK_POWER.high.corsair) < 1e-9 && Math.abs(bookPower('rogue', 'corsair', 100, 0, 5000) - BOOK_POWER.late.corsair) < 1e-9, 'past it, the haste worn');
+  ok(Math.abs(bookPower('rogue', 'corsair', 100, 0, 0) - BOOK_POWER.late.corsair) < 1e-9 && Math.abs(bookPower('rogue', 'corsair', 100, 0, 5000) - BOOK_POWER.late.corsair) < 1e-9, 'past it, the top rung (gear rework: haste is gone, it no longer moves it)');
   ok(Math.abs(bookPower('rogue', 'corsair', 100, 1, 5000) - BOOK_POWER.late.corsair * BOOK_POWER.eternal.corsair) < 1e-9, 'and the Eternals worn multiply it');
   let smooth = true;
   for (const sp of Object.keys(BOOK_POWER.mid)) for (const lv of [76, 90, 100]) for (let h = 150; h < 1300; h += 7) { const a = bookPower('x', sp, lv, 0, h), b = bookPower('x', sp, lv, 0, h + 7), c = bookPower('x', sp, lv + (lv < 100 ? 1 : 0), 0, h); if (!(a > 0) || Math.abs(b - a) / a > 0.1 || Math.abs(c - a) / a > 0.6) smooth = false; }

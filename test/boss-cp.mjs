@@ -32,7 +32,7 @@ function eternal(cls, lv) {
     const it = rollEternal(() => 0.7, 100, slot, cls);
     it.level = lv;
     fillSlots(it, rng);
-    for (const ps of it.passives) ps.q = 0.7;
+    for (const ps of it.passives || []) ps.q = 0.7;
     s.equipped[slot] = it;
   }
   return s;

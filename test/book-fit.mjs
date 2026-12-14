@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { BOOK_POWER } = await import(repo + '/src/sim/balance.js');
 const TARGET = 1.2, LO = 0.3, HI = 40, ROUNDS = 4;
-const RUNGS = [['early', { MID: '1', LEVEL: '40', RARITY: '2' }], ['mid', { MID: '1', LEVEL: '75', RARITY: '3' }], ['high', { LATE_RARITY: '3', LATE_PLUS: '0' }], ['late', {}], ['eternal', { ETERNAL: '1' }]]
+const RUNGS = [['early', { MID: '1', LEVEL: '40', RARITY: '2' }], ['mid', { MID: '1', LEVEL: '75', RARITY: '3' }], /* (gear rework) no 'high' rung: haste is gone, the top is one rung */ ['late', {}], ['eternal', { ETERNAL: '1' }]]
   .filter(([k]) => !process.env.RUNGS || process.env.RUNGS.split(',').includes(k)); // RUNGS=high,late: only those
 const SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
 const bench = (env) => new Promise((res, rej) => execFile('node', [repo + '/test/bench-dps.mjs', SPECS.join(',')], { env: { ...process.env, AVG: '1', ...env }, maxBuffer: 1 << 24 }, (err, out) => {

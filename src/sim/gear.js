@@ -70,8 +70,8 @@ export const grow = (tier) => 1 + 0.17 * (tier - 1);
 export const GEAR = {
   weaponAtk: 9 * 2.6, // a weapon's Attack (or Magic Attack): this times grow(tier)
   stat: (tier) => Math.max(1, Math.round(0.2 * tier)), // a piece's flat stat (each of the four on an all-class piece; its class's two on a class piece)
-  hp: 38 * 0.9, // health: this times grow(tier), by slot below
-  armor: 7 * 0.7,
+  hp: 38 * 1.2, // health: this times grow(tier), by slot below (balance pass: about what the old gear gave a hero)
+  armor: 7 * 1.1,
   slotHp: { weapon: 0, helm: 1.2, chest: 1.6, boots: 0.6, ring: 0.5 },
   slotArmor: { weapon: 0, helm: 0.8, chest: 1.6, boots: 0.8, ring: 0 },
   slotStat: { weapon: 0.6, helm: 0.8, chest: 1, boots: 0.8, ring: 0.8 },
@@ -83,7 +83,9 @@ export const GEAR = {
  * Each tier's Attack on top of its growth: what keeps the road where it was tuned (balance pass, /tmp/work/gearcal.mjs:
  * the expected hero's Combat Power at each tier against the old gear's) and sets the climb's own curve past 100.
  */
-export const TIER_POWER = { 1: 0.22, 10: 0.17, 30: 0.48, 50: 1.3, 70: 2, 90: 2.95, 100: 2.75, 120: 3, 140: 3.25, 160: 3.5, 180: 3.75, 200: 4 };
+export const TIER_POWER = { 1: 0.22, 10: 0.15, 30: 0.44, 50: 1.18, 70: 1.8, 90: 2.45, 100: 2.5, 120: 4.1, 140: 6.6, 160: 11, 180: 17, 200: 20 };
+/** ...and its health and armor (balance pass: a hero's toughness where the old gear put it, along the climb). */
+export const TIER_TOUGH = { hp: { 100: 1.1, 120: 1.2, 140: 1.7, 160: 1.8, 180: 2, 200: 2.3 }, armor: { 100: 1, 120: 1.05, 140: 1.65, 160: 1.25, 180: 1.5, 200: 1.6 } };
 /** A weapon's Attack at a tier, before the Anvil. */
 export const weaponAtk = (tier) => Math.round(GEAR.weaponAtk * grow(tier) * (TIER_POWER[tier] || 1));
 
@@ -101,8 +103,8 @@ export function baseStats(slot, tier, cls) {
     return out;
   }
   for (const k of keys) out[k] = keys === ALL4 ? statN : statN * 2; // a class's own piece: its two stats, twice as much of each (the same budget as four)
-  if (GEAR.slotHp[slot]) out.hp = Math.round(GEAR.hp * g * GEAR.slotHp[slot]);
-  if (GEAR.slotArmor[slot]) out.armor = Math.round(GEAR.armor * g * GEAR.slotArmor[slot]);
+  if (GEAR.slotHp[slot]) out.hp = Math.round(GEAR.hp * g * GEAR.slotHp[slot] * (TIER_TOUGH.hp[tier] || 1));
+  if (GEAR.slotArmor[slot]) out.armor = Math.round(GEAR.armor * g * GEAR.slotArmor[slot] * (TIER_TOUGH.armor[tier] || 1));
   if (slot === 'ring') out.atk = Math.max(1, Math.round(weaponAtk(tier) * GEAR.ringAtk)); // Attack for any class (pieceStats turns it into the wearer's)
   if (slot === 'boots') out.ms = GEAR.bootMs(tier);
   return out;
@@ -188,7 +190,7 @@ export function rarityOfScore(score) {
 export function setEffect(tier, n) {
   const W = weaponAtk(tier), road = tier < 100, out = {};
   const add = (k, v) => { out[k] = (out[k] || 0) + v; };
-  if (n >= 2) { add('atk', Math.round(W * (road ? 0.06 : 0.1))); add('hp', Math.round(GEAR.hp * grow(tier) * 0.6)); }
+  if (n >= 2) { add('atk', Math.round(W * (road ? 0.06 : 0.1))); add('hp', Math.round(GEAR.hp * grow(tier) * 0.6 * (TIER_TOUGH.hp[tier] || 1))); }
   if (n >= 3) { add('allStat', Math.round(GEAR.stat(tier) * (road ? 1 : 1.5))); add('boss', road ? 5 : 10); }
   if (n >= 4) { add('atk', Math.round(W * (road ? 0.08 : 0.15))); add('ied', 10); }
   if (n >= 5) { add('atk', Math.round(W * (road ? 0.08 : 0.2))); add('boss', road ? 5 : 10); add('crit', road ? 3 : 6); add('hpPct', 10); }

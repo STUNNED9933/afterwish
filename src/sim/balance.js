@@ -20,11 +20,11 @@ export const POWER = {
     // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1);
     // (1.14.2) with the damage talents, all eight even at about 52k (bench MID=1); (1.16.24) evened for an average player
     // instead (AVG=1 MID=1: about 46k), so the hard-to-play kits are not punished for their ceiling
-    spec: { berserker: 1.099, bulwark: 1.173, samurai: 0.538, sharpshooter: 0.518, windrunner: 0.956, grovekeeper: 0.36, assassin: 0.33, shadowdancer: 0.355, corsair: 0.215, pyromancer: 0.764, frostbinder: 0.747, leymage: 1.191 }, // (1.31) the new four, set to about 46k too
+    spec: { berserker: 0.914, bulwark: 1.681, samurai: 0.791, sharpshooter: 0.288, windrunner: 0.874, grovekeeper: 0.274, assassin: 0.5, shadowdancer: 0.8, corsair: 0.506, pyromancer: 1.026, frostbinder: 0.559, leymage: 1.305 }, // (1.31) the new four, set to about 46k too
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
-    spec: { berserker: 0.338, bulwark: 0.291, samurai: 0.559, sharpshooter: 0.439, windrunner: 0.144, grovekeeper: 0.295, assassin: 0.542, shadowdancer: 0.152, corsair: 1.02, pyromancer: 1.076, frostbinder: 0.606, leymage: 3.007 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
+    spec: { berserker: 1.254, bulwark: 3.402, samurai: 1.192, sharpshooter: 0.323, windrunner: 0.785, grovekeeper: 0.305, assassin: 1.287, shadowdancer: 1.177, corsair: 0.885, pyromancer: 2.114, frostbinder: 1.098, leymage: 2.458 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
   },
 };
 
@@ -35,7 +35,7 @@ export const POWER = {
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
 // (1.32) each times what holds it where it was under the skills' own floors (ETERNAL=1 AVG=1, before and after, with SHARE_CURVE in)
-export const ETERNAL_POWER = { berserker: 0.395, bulwark: 0.237, samurai: 0.56, sharpshooter: 0.544, windrunner: 0.972, grovekeeper: 0.544, assassin: 0.418, shadowdancer: 0.412, corsair: 0.182, pyromancer: 0.183, frostbinder: 0.766, leymage: 0.359 }; // (1.31)
+export const ETERNAL_POWER = { berserker: 1, bulwark: 1, samurai: 1, sharpshooter: 1, windrunner: 1, grovekeeper: 1, assassin: 1, shadowdancer: 1, corsair: 1, pyromancer: 1, frostbinder: 1, leymage: 1 }; // (1.31)
 
 /**
  * (1.32) Skills have floors of their own now (CONFIG.CD_SHARE): past about 150 haste a skill comes back less often and
@@ -99,12 +99,13 @@ export const earlyFactor = (spec, level) => (spec && EARLY_POWER[spec] ? 1 + (EA
  * moves that; she has the middle of the others there.
  */
 // (level 200) fitted again (node test/book-fit.mjs) after gear was toned down and BOOK_HASTE re-anchored
+// (gear rework) fitted again (node test/book-fit.mjs): no haste, ultimates on 40 s, mana as it is now
 export const BOOK_POWER = {
-  early: { berserker: 1.65, bulwark: 2.9, samurai: 3.88, sharpshooter: 1.82, windrunner: 1.61, grovekeeper: 1.16, assassin: 0.67, shadowdancer: 1.99, corsair: 0.3, pyromancer: 2.38, frostbinder: 5.32, leymage: 1.82 },
-  mid: { berserker: 1.6, bulwark: 5.06, samurai: 3.47, sharpshooter: 0.42, windrunner: 2.98, grovekeeper: 1.1, assassin: 1.41, shadowdancer: 1.68, corsair: 12.96, pyromancer: 14.09, frostbinder: 4.74, leymage: 2.98 },
-  high: { berserker: 1.96, bulwark: 32.98, samurai: 25.66, sharpshooter: 4.15, windrunner: 4.06, grovekeeper: 5.98, assassin: 1.84, shadowdancer: 1.89, corsair: 9.82, pyromancer: 32.64, frostbinder: 18.06, leymage: 4.42 },
-  late: { berserker: 6.71, bulwark: 29.25, samurai: 8.9, sharpshooter: 0.83, windrunner: 16.32, grovekeeper: 6.47, assassin: 0.33, shadowdancer: 3.29, corsair: 7.8, pyromancer: 7.8, frostbinder: 14.97, leymage: 0.88 },
-  eternal: { berserker: 0.7, bulwark: 0.58, samurai: 0.3, sharpshooter: 0.3, windrunner: 0.32, grovekeeper: 0.3, assassin: 1.56, shadowdancer: 1.51, corsair: 1.07, pyromancer: 2.2, frostbinder: 0.5, leymage: 0.3 },
+  early: { berserker: 0.53, bulwark: 0.38, samurai: 0.61, sharpshooter: 0.58, windrunner: 0.93, grovekeeper: 0.39, assassin: 0.3, shadowdancer: 1.01, corsair: 0.3, pyromancer: 0.58, frostbinder: 0.61, leymage: 0.55 },
+  mid: { berserker: 0.68, bulwark: 0.3, samurai: 0.3, sharpshooter: 0.3, windrunner: 1.74, grovekeeper: 0.59, assassin: 0.3, shadowdancer: 0.5, corsair: 0.3, pyromancer: 0.57, frostbinder: 0.95, leymage: 0.76 },
+  high: { berserker: 1.96, bulwark: 32.98, samurai: 25.66, sharpshooter: 4.15, windrunner: 4.06, grovekeeper: 5.98, assassin: 1.84, shadowdancer: 1.89, corsair: 9.82, pyromancer: 32.64, frostbinder: 18.06, leymage: 4.42 }, // (gear rework) unused: haste is gone
+  late: { berserker: 5.26, bulwark: 0.61, samurai: 0.3, sharpshooter: 2.71, windrunner: 8.58, grovekeeper: 0.77, assassin: 0.74, shadowdancer: 2.71, corsair: 5.91, pyromancer: 4.22, frostbinder: 3.86, leymage: 0.79 },
+  eternal: { berserker: 0.99, bulwark: 0.99, samurai: 0.45, sharpshooter: 0.3, windrunner: 1, grovekeeper: 0.83, assassin: 0.84, shadowdancer: 1, corsair: 1.01, pyromancer: 1, frostbinder: 1, leymage: 1 },
 };
 /**
  * Up to level 75 the rung is the level's (early at 40 and below, mid at 75). From there to level 100 it climbs to the
@@ -121,8 +122,8 @@ export function bookPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   // at level 100: `high` up to the haste of Epic gear, `late` at the haste of Immortals +10, the line between
   // (level 200) on a log scale: the haste between the rungs is a narrow band now (150 to 268), and a straight line
   // across it moved a kit by a fifth for a few points of haste
-  const kt = Math.min(1, Math.max(0, (haste - H.high) / (H.late - H.high)));
-  const top = v('high') * dExp(0.6931471805599453 * dLog2(v('late') / v('high')) * kt);
+  // (gear rework) haste is gone, so the top of the road is one rung (late), whatever the gear
+  const top = v('late');
   const road = level <= 75 ? mix(v('early'), v('mid'), (level - 40) / 35) : mix(v('mid'), top, (level - 75) / 25);
   return road * (1 + (v('eternal') - 1) * Math.min(1, Math.max(0, eterShare)));
 }

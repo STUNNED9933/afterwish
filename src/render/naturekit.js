@@ -9,6 +9,7 @@
 // Until the kit has arrived, and for every species it has no model for, the drawn one stands (species.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { trackLoad } from './loadstats.js'; // (1.106) the loading screen waits for the nature kit
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (1.72.1) stand-ins made of several models
 
@@ -41,7 +42,7 @@ export function loadKit() {
   // (1.69) and the shapes made for this world (Tripo: ASSETS.md), each a model with its own painting: the ones the
   // pack has nothing like. A missing one is simply not there: its drawn shape stays.
   const made = MADE.map((id) => loader.loadAsync(`models/${MADE_FILE[id] || 't_' + id}.glb`).then((g) => [id, g], () => [id, null]));
-  loading = Promise.all([loader.loadAsync('models/nature_kit.glb'), Promise.all(made), ...texes]).then(([gltf, madeList]) => {
+  loading = trackLoad(Promise.all([loader.loadAsync('models/nature_kit.glb'), Promise.all(made), ...texes]).then(([gltf, madeList]) => {
     gltf.scene.updateMatrixWorld(true);
     for (const node of gltf.scene.children) {
       const parts = [];
@@ -106,7 +107,7 @@ export function loadKit() {
     }
     KIT.ready = KIT.models.size > 0;
     return KIT.ready;
-  }).catch((e) => { console.warn('[nature kit] not loaded, the drawn scenery stays:', e && e.message); return false; });
+  }).catch((e) => { console.warn('[nature kit] not loaded, the drawn scenery stays:', e && e.message); return false; }), 'nature kit');
   return loading;
 }
 export const kitReady = () => KIT.ready;

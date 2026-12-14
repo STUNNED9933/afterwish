@@ -471,7 +471,7 @@ export function loadWeapon(cls, weaponScale = 1, look = null) {
   if (!weaponCache.has(key)) {
     weaponCache.set(
       key,
-      loader.loadAsync(w.url).then(
+      trackLoad(loader.loadAsync(w.url), 'weapon ' + key).then( // (1.106) held for by the loading screen
         (gltf) => warmed(gltf.scene),
         () => null,
       ),
@@ -562,7 +562,9 @@ export function preload(ids) {
   pump();
 }
 function pump() {
-  if (preloadQueue.length && !unpackGate.rush && !preloadGate.calm()) {
+  // (1.106) and while anything needed now is still loading (the town's people, its buildings), so the ahead-of-need
+  // models do not take the line from them (the loading screen waits for those, not for these)
+  if (preloadQueue.length && ((!unpackGate.rush && !preloadGate.calm()) || loadStats.started > loadStats.done)) {
     if (!preloadWait) preloadWait = setTimeout(() => { preloadWait = null; pump(); }, 700);
     return;
   }
@@ -570,7 +572,7 @@ function pump() {
     const id = preloadQueue.shift();
     if (cache.has(id)) continue;
     preloading++;
-    loadRigged(id).finally(() => {
+    loadRigged(id, true).finally(() => {
       preloading--;
       pump();
     });
@@ -584,7 +586,8 @@ const cache = new Map(); // id -> Promise<template | null>
 // built, so its first frame costs nothing. And a count of loads, for the loading screens.
 let warmer = null;
 export function setWarmer(fn) { warmer = fn; }
-export const loadStats = { started: 0, done: 0 };
+import { loadStats, trackLoad } from './loadstats.js'; // (1.106) shared with the scenery's loaders
+export { loadStats };
 const warmed = (obj) => (warmer && obj ? warmer(obj).then(() => obj, () => obj) : Promise.resolve(obj));
 
 /**
@@ -603,15 +606,15 @@ function unpackTurn() {
 }
 
 /** Load a model once (null if it cannot be loaded here). */
-export function loadRigged(id) {
+export function loadRigged(id, ahead = false) { // (1.106) `ahead`: loaded before it is needed; the loading screen does not wait for it
   const spec = RIGGED[id];
   if (!spec) return Promise.resolve(null);
   if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null); // browsers block loading files from file://
   if (!cache.has(id)) {
-    loadStats.started++;
+    const counted = (p) => (ahead ? p : trackLoad(p, id));
     cache.set(
       id,
-      loader
+      counted(loader
         .loadAsync(spec.url)
         .then((gltf) => unpackTurn().then(() => gltf)) // (1.58) one model unpacked a frame, never several in a row
         .then((gltf) => {
@@ -634,8 +637,7 @@ export function loadRigged(id) {
         .catch((err) => {
           console.warn(`Model ${id} did not load; keeping the hand-built one.`, err && err.message);
           return null;
-        })
-        .finally(() => { loadStats.done++; }),
+        })),
     );
   }
   return cache.get(id);

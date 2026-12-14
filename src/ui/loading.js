@@ -62,12 +62,12 @@ export class Loading {
    * Fill the bar from `progress()` (0 to 1, polled each frame) and hide once it reaches 1, after at least `min` ms and
    * at most `max`. Resolves when hidden. A second call replaces the first.
    */
-  until(progress, { min = 500, max = 15000, title } = {}) {
+  until(progress, { min = 500, max = 15000, stall = 0, title } = {}) {
     if (!this.el) return Promise.resolve();
     if (title !== undefined) this.title(title);
     if (this.waiting) this.waiting.cancel();
     const start = performance.now();
-    let tipT = start, shown = 0, cancelled = false;
+    let tipT = start, shown = 0, cancelled = false, best = -1, movedAt = start;
     return new Promise((resolve) => {
       this.waiting = { cancel: () => { cancelled = true; resolve(); } };
       const tick = () => {
@@ -75,10 +75,14 @@ export class Loading {
         const now = performance.now();
         let k = 0;
         try { k = Math.max(0, Math.min(1, progress())); } catch { k = 0; } // (not ready yet: `max` still lets it go)
+        if (k > best + 1e-4) { best = k; movedAt = now; } // (1.106) still moving: a slow line is not a stuck one
         shown += (Math.max(shown, k) - shown) * 0.25; // eased, never going back
         this.set(shown);
         if (now - tipT > 4500) { tipT = now; this.tip(); }
-        if ((k >= 1 && now - start >= min) || now - start >= max) {
+        // (1.106) `stall`: with it, `max` counts only while nothing moves (a first visit on a slow line kept loading past
+        // 15 s and the screen let go with the town's people and buildings still drawn); a hard stop at four times max
+        const late = stall ? now - movedAt >= stall || now - start >= max * 4 : now - start >= max;
+        if ((k >= 1 && now - start >= min) || late) {
           this.waiting = null;
           this.hide();
           resolve();

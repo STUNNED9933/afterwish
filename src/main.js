@@ -163,6 +163,17 @@ async function checkNewest() {
 }
 checkNewest();
 
+/** (1.106) Pictures in the page still on their way (a lazy one excepted: it loads when looked at). */
+function picturesPending(root = document) {
+  let n = 0;
+  if (!root) return 0;
+  for (const im of root.querySelectorAll('img')) {
+    if (im.loading === 'lazy' || !im.getAttribute('src') || im.closest('#boot')) continue;
+    if (!im.complete) n++;
+  }
+  return n;
+}
+
 function start(hot = {}) {
   // (1.5) the loading screen (in the page from the first moment): gone once the title is up; back on the way into the
   // world, and on arriving somewhere whose people are still loading, until they are ready to be drawn
@@ -177,7 +188,7 @@ function start(hot = {}) {
     'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
     'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
   ]);
-  const arrive = (title, { min = 500, max = 9000 } = {}) => {
+  const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
     loading.show(title);
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
     let sceneJob = null, warmedAll = false, drawnOnce = false, quietSig = '', quietAt = performance.now(), quiet = false, redrawAt = 0;
@@ -198,8 +209,9 @@ function start(hot = {}) {
       // graphics card, and no model has started loading, for 0.7 s.
       { const I = renderer.renderer.info, sig = `${(I.programs || []).length}/${I.memory.geometries}/${I.memory.textures}/${loadStats.started}/${renderer.views ? renderer.views.size : 0}`; const nowQ = performance.now(); if (sig !== quietSig) { quietSig = sig; quietAt = nowQ; if (drawnOnce && nowQ - redrawAt > 300) { redrawAt = nowQ; if (renderer.warmDraw) renderer.warmDraw(); } } quiet = nowQ - quietAt > 700; }
       if (r >= 1 && warm && warmedAll && shaders && !drawnOnce) { drawnOnce = true; if (renderer.keepShaders) renderer.keepShaders(); if (renderer.warmDraw) renderer.warmDraw(); } // (1.52) every mesh and picture sent to the graphics card now, not when it first comes into view
-      return r >= 1 && warm && warmedAll && shaders && quiet ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? 1 : 0.95) : 0.9);
-    }, { min, max });
+      const pics = picturesPending(); // (1.106) and every picture on the screen (skill icons, faces) is in
+      return r >= 1 && warm && warmedAll && shaders && quiet && pics === 0 ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? (pics ? 0.97 : 1) : 0.95) : 0.9);
+    }, { min, max, stall: 10000 }); // (1.106) it waits as long as loading moves (10 s with nothing new lets it go)
   };
   // (1.96) Moving between maps without a loading screen. Ko Ko, 13 December 2026: "Can you make teleporting across
   // various maps instant without a loading time every map players change? Maybe 1 big load going to each region. I
@@ -11075,7 +11087,7 @@ function start(hot = {}) {
               renderer.camTarget.set(world.player.x, 0, world.player.z);
               loading.title(name);
               // and until its people (and, after a region's load, every map's) can be drawn
-              arrive(name, { min: 600, max: others.length ? 12000 : 6000 }).then(() => { if (world.map === target) warmMaps.add(target.id); });
+              arrive(name, { min: 600, max: others.length ? 20000 : 15000 }) /* (1.106) was 12 and 6 s: on a slow line the screen lifted with buildings still drawn */.then(() => { if (world.map === target) warmMaps.add(target.id); });
             };
             requestAnimationFrame(() => requestAnimationFrame(() => {
               if (world.map !== target) return;
@@ -11089,7 +11101,7 @@ function start(hot = {}) {
           // (1.52) Ko Ko: "it still lags on entering new map. please add loading screen even when swapping 1 map": always,
           // and nothing is shown until everything on it has been drawn once behind the screen (arrive); (1.96) unless
           // this visit has already loaded it
-          if (!loading.open && !quickArrival(world.map)) { const here = world.map; arrive(name, { min: 600, max: 6000 }).then(() => { if (world.map === here) warmMaps.add(here.id); }); }
+          if (!loading.open && !quickArrival(world.map)) { const here = world.map; arrive(name, { min: 600, max: 15000 }).then(() => { if (world.map === here) warmMaps.add(here.id); }); }
         }
         renderer.reset();
         renderer.camTarget.set(p.x, 0, p.z);
@@ -11610,11 +11622,26 @@ function start(hot = {}) {
     Music,
     account,
     CONFIG,
+    loadStats, // (1.106) for the loading check (test/loadscreen.py)
+    pictures: () => picturesPending(),
   };
 
+  // (1.106) Ko Ko, 14 December 2026: "the character portraits also show blank before it is loaded for a few seconds".
+  // Every class's and subclass's portrait is fetched at once, and the loading screen holds until they, and every
+  // picture on the title page, are in; the large paintings follow behind it, the chosen class's first.
+  const prePics = [], prefetch = (src) => { const im = new Image(); im.decoding = 'async'; im.src = src; prePics.push(im); return im; };
+  const portraitIds = [...Object.keys(CLASSES), ...Object.keys(SPECS)];
+  for (const id of portraitIds) prefetch(`portraits/class/${id}.webp`);
   setMode('title');
   requestAnimationFrame(frame);
-  loading.until(() => 1, { min: 350, title: 'Loading' }); // (1.5) the title is up
+  loading.until(() => {
+    const n = picturesPending($('title')) + prePics.filter((im) => !im.complete).length, all = prePics.length + 4;
+    return n === 0 ? 1 : Math.max(0.1, 1 - n / all);
+  }, { min: 350, max: 15000, title: 'Loading' }).then(() => {
+    const first = [settings.cls, ...specsFor(settings.cls)], rest = portraitIds.filter((id) => !first.includes(id));
+    for (const id of first) prefetch(`portraits/class/large/${id}.webp`);
+    setTimeout(() => { for (const id of rest) prefetch(`portraits/class/large/${id}.webp`); }, 1500);
+  });
   // (1.5) back through the tear from Lacuna: straight on to where the hero left off (the Verge), as Explore would
   if (new URLSearchParams(location.search).get('from') === 'lacuna') {
     history.replaceState(null, '', location.pathname);

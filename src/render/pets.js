@@ -13,7 +13,8 @@ function loadModel(url) {
         const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        const gl = await loader.loadAsync(url);
+        const { trackLoad } = await import('./loadstats.js');
+        const gl = await trackLoad(loader.loadAsync(url), 'pet ' + url); // (1.106) the loading screen waits for it
         // shared by every copy: never freed with one of them
         gl.scene.traverse((o) => {
           if (o.geometry) o.geometry.userData.keep = true;

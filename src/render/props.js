@@ -60,6 +60,7 @@ export const PROPS = {
   wyrm_evenstar: { url: 'models/p_wyrm_evenstar.glb', turn: 0 },
 };
 
+import { trackLoad } from './loadstats.js'; // (1.106) the loading screen waits for it
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
@@ -72,7 +73,7 @@ export function loadProp(name) {
   if (!cache.has(name)) {
     cache.set(
       name,
-      loader.loadAsync(P.url).then(
+      trackLoad(loader.loadAsync(P.url), 'prop ' + name).then(
         (gltf) => {
           gltf.scene.updateMatrixWorld(true);
           let mesh = null;

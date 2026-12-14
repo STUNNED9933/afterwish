@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
+import { trackLoad } from './loadstats.js'; // (1.106)
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
@@ -14,7 +15,7 @@ const cache = new Map();
 let propsP = null;
 export function loadProps() {
   if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null);
-  return (propsP = propsP || loader.loadAsync('models/kk_props.glb').then((gltf) => {
+  return (propsP = propsP || trackLoad(loader.loadAsync('models/kk_props.glb'), 'kk props').then((gltf) => {
     const out = {};
     gltf.scene.traverse((o) => { if (o.isMesh) out[o.name] = o; });
     return out;
@@ -27,7 +28,7 @@ export function loadBuilding(id) {
   if (!cache.has(id)) {
     cache.set(
       id,
-      loader.loadAsync(`models/kk_${id}.glb`).then(
+      trackLoad(loader.loadAsync(`models/kk_${id}.glb`), 'kk ' + id).then(
         (gltf) => {
           const scene = gltf.scene;
           scene.updateMatrixWorld(true);

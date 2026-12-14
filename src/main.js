@@ -31,6 +31,7 @@ import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
 import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
+import { renderSkillPage } from './ui/skillpage.js'; // (skills rework) the MapleStory-style skill page
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
@@ -5102,7 +5103,17 @@ function start(hot = {}) {
   }
   /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
   const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
+  /** (skills rework) the skill page's commands: run one (null: only a tab changed) and draw the window again */
+  function skillSend(cmd) {
+    if (cmd) applyNow(cmd);
+    if (mode === 'talents') renderTalents();
+  }
+  /** (skills rework) the window's two views: the skill page, or the hero's stats and the rest (MapleStory keeps them apart) */
+  let talentsView = 'skills';
+  for (const b of document.querySelectorAll('#talents-views .sk-view')) b.addEventListener('click', () => { talentsView = b.dataset.view; sfx.ui(); renderTalents(); });
   function renderTalents() {
+    $('talents').dataset.view = talentsView;
+    for (const b of document.querySelectorAll('#talents-views .sk-view')) { const on = b.dataset.view === talentsView; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
     renderAp();
     renderWish();
     renderRebirth();
@@ -5154,58 +5165,14 @@ function start(hot = {}) {
         wrap.appendChild(card);
       }
       body.appendChild(wrap);
+      renderSkillPage(world, body, { send: skillSend, tooltip }); // (skills rework) the Class tab is there from the start
       return;
     }
+    // (skills rework) the skill page: a tab for each advancement, every skill and passive levelled there (ui/skillpage.js)
     const sp = SPECS[p.spec];
-    const spent = world.talentsSpent();
-    const pts = world.talentPoints();
-    $('talents-title').textContent = sp.name;
-    const nextAt = p.level < CONFIG.TALENT_LEVEL ? CONFIG.TALENT_LEVEL : p.level + CONFIG.TALENT_EVERY - ((p.level - CONFIG.TALENT_LEVEL) % CONFIG.TALENT_EVERY);
-    $('talents-sub').textContent = `${sp.blurb}  ${pts} point${pts === 1 ? '' : 's'} to spend, ${spent} spent.` + (nextAt <= CONFIG.MAX_LEVEL ? ` Next point at level ${nextAt}.` : '');
-    if (sp.perk) {
-      const tr = document.createElement('div');
-      tr.className = 'spec-trait';
-      tr.innerHTML = keyed(`<b>Trait · ${sp.perk.name}</b> ${sp.perk.desc}`);
-      body.appendChild(tr);
-    }
-    for (const [row, title] of [['minor', 'Foundations'], ['major', `Techniques · opens after ${ROW_NEED.major} points`], ['capstone', `Mastery · opens after ${ROW_NEED.capstone} points`]]) {
-      const sec = document.createElement('div');
-      sec.className = 'tal-row' + (spent < ROW_NEED[row] ? ' locked' : '');
-      sec.innerHTML = `<h3>${title}</h3>`;
-      const grid = document.createElement('div');
-      grid.className = 'tal-grid';
-      for (const t of sp.talents.filter((x) => x.row === row)) {
-        const r = p.talents[t.id] || 0;
-        const el = document.createElement('div');
-        el.className = 'tal' + (r >= t.max ? ' full' : '');
-        el.innerHTML = keyed(`<b>${t.name}<small>${r}/${t.max}</small></b>` + (r > 0 ? `<span>${t.desc(r)}</span>` : '') + (r < t.max ? `<span class="next">${r > 0 ? 'Next: ' : ''}${t.desc(r + 1)}</span>` : ''));
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'ghost';
-        const block = world.talentBlock(t.id);
-        btn.textContent = block === 'max' ? 'Max' : '+1';
-        btn.disabled = !!block;
-        btn.addEventListener('click', () => applyNow({ type: 'talent', id: t.id }));
-        el.appendChild(btn);
-        grid.appendChild(el);
-      }
-      sec.appendChild(grid);
-      body.appendChild(sec);
-    }
-    if (pts > 0) {
-      // 0.37.2: spend them all in one click (your last build in this subclass, if you had one)
-      const auto = document.createElement('button');
-      auto.type = 'button';
-      auto.className = 'tal-auto';
-      const kept = (p.talentBuilds && p.talentBuilds[p.spec]) || [];
-      auto.textContent = kept.length ? `Auto-spend ${pts} point${pts === 1 ? '' : 's'} like last time` : `Auto-spend ${pts} point${pts === 1 ? '' : 's'}`;
-      auto.title = kept.length
-        ? `Puts your points back where you had them as ${sp.name} (in the order you spent them); any left over go to the deepest open row.`
-        : 'Fills the deepest open row first, evening out the ranks. You can respec later for gold.';
-      // (1.16.11) one click: its name says what it does (it asked twice before, 0.37.3)
-      auto.addEventListener('click', () => applyNow({ type: 'autoTalents' }));
-      body.prepend(auto);
-    }
+    $('talents-title').textContent = `Skills · ${sp.name}`;
+    $('talents-sub').textContent = sp.blurb;
+    renderSkillPage(world, body, { send: skillSend, tooltip });
     respec.classList.remove('hidden');
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
     if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked

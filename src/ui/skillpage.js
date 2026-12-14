@@ -1,0 +1,187 @@
+// (skills rework, 14 December 2026) The skill page: every skill a hero has, a tab for each advancement, MapleStory's way.
+// Ko Ko: "I want the passive to be leveled rather than spawning in with it, same for every passive. Can we make a skill
+// page UI for every class, just like maplestory?" (docs/design/skills-rotation.md)
+//
+//   Class        levels 1 to 29: the bar's own skills (Q W E R, and the class skills that grow with them)
+//   Subclass     from 30: the trait, the signatures, the passives (from 0) and what were talents, on subclass points
+//   Enlightened  X and C, once Enlightenment opens them
+//   Job          level 100: what the Job Advancement adds
+// Each row: the icon (its tooltip is the bar's), the name and key, its level of its most, where it sits in the rotation,
+// and a + that spends a point. A level that cannot be bought says why.
+import { CONFIG } from '../config.js';
+import { SPECS, ROW_NEED } from '../sim/talents.js';
+import { BOOK, PASSIVE_SLOTS } from '../sim/skillbook.js';
+import { JOBS, jobOf, JOB_LEVEL } from '../sim/jobs.js';
+import { JOB3 } from '../sim/jobs3.js';
+import { svg, abilityTooltip } from './hud.js';
+import { slotKey, keyed } from './skillkeys.js';
+import { holdToRank } from '../input.js';
+
+export const SKILL_TABS = [
+  ['class', 'Class', 'Levels 1 to 29'],
+  ['subclass', 'Subclass', `From level ${CONFIG.SPEC_LEVEL}`],
+  ['enl', 'Enlightened', 'X and C'],
+  ['job', 'Job', `Level ${JOB_LEVEL}`],
+];
+const CLASS_ROW = ['q', 'z', 'e', 'x', 'w', 'c', 'r'];
+const SIG_ROW = ['b1', 'b2', 'b3'];
+const ENL_ROW = ['en1', 'en2'];
+let tab = 'class';
+export const skillTab = () => tab;
+export const setSkillTab = (t) => { if (SKILL_TABS.some(([id]) => id === t)) tab = t; };
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const secs = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
+
+/** One row: icon, name and key, level, a line under it, and its button (or none). */
+function row({ icon, name, key, lv, max, line, btn, locked, tip, tooltip, passive, wide }) {
+  const el = document.createElement('div');
+  el.className = 'sk-row' + (locked ? ' locked' : '') + (max && lv >= max ? ' full' : '') + (passive ? ' passive' : '') + (wide ? ' wide' : '');
+  const ic = document.createElement('div');
+  ic.className = 'sk-icon';
+  ic.innerHTML = svg(icon || 'parry');
+  if (tip && tooltip) {
+    ic.addEventListener('mouseenter', () => tooltip.show(tip, ic));
+    ic.addEventListener('mouseleave', () => tooltip.hide());
+  }
+  const text = document.createElement('div');
+  text.className = 'sk-text';
+  const lvText = max ? `<span class="sk-lv">Lv ${lv}<small>/${max}</small></span>` : lv != null ? `<span class="sk-lv">${esc(lv)}</span>` : '';
+  // (the key is the player's own, already: only the descriptions, written with the old letters, go through keyed)
+  text.innerHTML = `<div class="sk-name">${esc(name)}${key ? ` <kbd>${esc(key)}</kbd>` : ''}${passive ? ' <i class="sk-kind">passive</i>' : ''}</div>${lvText}${line ? `<div class="sk-line">${keyed(line)}</div>` : ''}`;
+  el.append(ic, text);
+  if (btn) el.appendChild(btn);
+  return el;
+}
+/** A + button: `go(n)` spends n points; `why` is set when it cannot. */
+function plus(why, go, hold = false) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sk-plus';
+  b.textContent = why === 'max' ? 'Max' : '+';
+  b.title = why && why !== 'max' ? why : hold ? 'Hold to keep going · Shift-click for as many as you can' : 'Spend a point';
+  b.disabled = !!why;
+  if (!why) { if (hold) holdToRank(b, go); else b.addEventListener('click', () => go(1)); }
+  return b;
+}
+/** What a skill's cooldown is now, said: "no cooldown" for a filler, "120 s" for a finisher. */
+function cdLine(world, slot) {
+  const def = world.kit[slot];
+  if (!def || def.passive) return '';
+  if (def.filler) return 'No cooldown';
+  let c = 0;
+  try { c = world.abilityCooldown(slot); } catch { c = def.cd || 0; }
+  return c > 0 ? `Cooldown ${secs(c)} s` : '';
+}
+
+/**
+ * Draw the page into `body`. `send(cmd)` runs a command and redraws; `tooltip` is the game's (hud.js Tooltip).
+ * Returns the points line for the window's heading.
+ */
+export function renderSkillPage(world, body, { send, tooltip }) {
+  const p = world.player, sp = SPECS[p.spec];
+  body.classList.add('sk-page');
+  const tabs = document.createElement('div');
+  tabs.className = 'sk-tabs';
+  tabs.setAttribute('role', 'tablist');
+  for (const [id, label, sub] of SKILL_TABS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(tab === id));
+    b.className = 'sk-tab' + (tab === id ? ' on' : '');
+    const pts = id === 'class' ? p.skillPoints : id === 'subclass' && sp ? world.talentPoints() : 0;
+    b.innerHTML = `<span>${label}${pts > 0 ? ` <i class="sk-badge" title="${pts} point${pts === 1 ? '' : 's'} to spend">${pts}</i>` : ''}</span><small>${sub}</small>`;
+    b.addEventListener('click', () => { tab = id; send(null); });
+    tabs.appendChild(b);
+  }
+  body.appendChild(tabs);
+  const list = document.createElement('div');
+  list.className = 'sk-list';
+  body.appendChild(list);
+  const head = (text) => { const h = document.createElement('h3'); h.className = 'sk-head'; h.innerHTML = keyed(text); list.appendChild(h); };
+  const note = (text) => { const n = document.createElement('p'); n.className = 'sk-note'; n.innerHTML = keyed(text); list.appendChild(n); };
+  const kitRow = (slot, { levelled = false } = {}) => {
+    const def = world.kit[slot];
+    if (!def) return;
+    const open = world.abilityUnlocked(slot);
+    const follows = def.rankOf && world.kit[def.rankOf] ? world.kit[def.rankOf] : null;
+    const rank = p.ranks[def.rankOf || slot] || 1;
+    const lines = [cdLine(world, slot), def.role ? esc(def.role) : '', follows ? `Grows with ${esc(follows.name)}` : ''].filter(Boolean);
+    let btn = null;
+    if (levelled && open) {
+      const beyond = rank >= CONFIG.MAX_RANK;
+      const why = beyond ? ((p.beyondPts || 0) > 0 && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks ? '' : 'max') : p.skillPoints <= 0 ? 'No skill points' : '';
+      btn = plus(why, (n) => send({ type: 'rankUp', slot, n }), true);
+    }
+    list.appendChild(row({
+      icon: def.icon || slot, name: def.name, key: slotKey(slot) || def.key, passive: !!def.passive,
+      lv: open ? (follows ? null : rank) : null, max: open && !follows ? (rank > CONFIG.MAX_RANK ? CONFIG.MAX_RANK + CONFIG.BEYOND.ranks : CONFIG.MAX_RANK) : 0,
+      line: open ? lines.join(' · ') : `Opens at level ${def.unlock ?? 1}`, locked: !open, btn,
+      tip: () => abilityTooltip(world, slot), tooltip,
+    }));
+  };
+
+  if (tab === 'class') {
+    note(`Skill points: <b>${p.skillPoints}</b> (${p.skillShards || 0} of ${CONFIG.SKILL_SHARDS} shards toward the next). A skill's level raises what it deals; a skill that grows with another takes that one's level.`);
+    for (const s of CLASS_ROW) kitRow(s, { levelled: 'qwer'.includes(s) });
+    return;
+  }
+
+  if (tab === 'subclass') {
+    if (!sp) { note(p.level < CONFIG.SPEC_LEVEL ? `Your subclass comes at level ${CONFIG.SPEC_LEVEL}. You are level ${p.level}.` : 'Choose your subclass first (above).'); return; }
+    const pts = world.talentPoints();
+    note(`Subclass points: <b>${pts}</b> to spend. Passives start at 0: each level gives a fifth of its strength. Talents' later rows open as points go into the tree.`);
+    if (sp.perk) { head('Trait'); list.appendChild(row({ icon: 'parry', name: sp.perk.name, lv: 'Innate', line: esc(sp.perk.desc), passive: true, wide: true })); }
+    head('Signature skills');
+    for (const s of SIG_ROW) kitRow(s);
+    head('Passives');
+    const book = BOOK[p.spec] || {};
+    for (const k of PASSIVE_SLOTS) {
+      const d = book[k];
+      if (!d) continue;
+      const lv = p.talents[k] || 0, why = world.talentBlock(k);
+      list.appendChild(row({
+        icon: d.icon, name: d.name, passive: true, lv, max: 5, locked: p.level < d.unlock,
+        line: p.level < d.unlock ? `Opens at level ${d.unlock}` : lv > 0 ? esc(d.desc) : `Not learnt yet. At its top level: ${esc(d.desc)}`,
+        btn: plus(why === 'no points' ? 'No subclass points' : why, () => send({ type: 'talent', id: k })),
+        tip: () => `<div class="tt-name">${esc(d.name)}</div><div class="tt-meta">Passive · level ${lv} of 5</div><div>${esc(d.desc)}</div>`, tooltip,
+      }));
+    }
+    const spent = world.treeSpent();
+    for (const [r, title] of [['minor', 'Foundations'], ['major', `Techniques · opens after ${ROW_NEED.major} points`], ['capstone', `Mastery · opens after ${ROW_NEED.capstone} points`]]) {
+      head(title);
+      for (const t of sp.talents.filter((x) => x.row === r)) {
+        const lv = p.talents[t.id] || 0, why = world.talentBlock(t.id);
+        list.appendChild(row({
+          icon: 'passive_might', name: t.name, passive: true, lv, max: t.max, locked: spent < ROW_NEED[r],
+          line: esc(lv > 0 ? t.desc(lv) : t.desc(1)) + (lv > 0 && lv < t.max ? ` <span class="sk-next">Next: ${esc(t.desc(lv + 1))}</span>` : ''),
+          btn: plus(why === 'no points' ? 'No subclass points' : why, () => send({ type: 'talent', id: t.id })),
+        }));
+      }
+    }
+    if (pts > 0) {
+      const auto = document.createElement('button');
+      auto.type = 'button';
+      auto.className = 'tal-auto';
+      auto.textContent = `Auto-spend ${pts} point${pts === 1 ? '' : 's'}`;
+      auto.addEventListener('click', () => send({ type: 'autoTalents' }));
+      list.prepend(auto);
+    }
+    return;
+  }
+
+  if (tab === 'enl') {
+    note('Enlightenment opens these two: the First at level 40 with the Warden beaten, the Second at level 70 with the Mycelord. They grow with your ultimate.');
+    for (const s of ENL_ROW) kitRow(s);
+    return;
+  }
+
+  // job
+  const J = jobOf(p);
+  if (!sp) { note(`The Job Advancement is for a subclass, at level ${JOB_LEVEL}.`); return; }
+  note(J ? `${esc(sp.name)}, advanced. What the advancement gives:` : `At level ${JOB_LEVEL}, after its trial, the Job Advancement gives a ${esc(sp.name)} these:`);
+  const A = JOBS[p.spec], B = JOB3[p.spec];
+  for (const pk of (A && A.perks) || []) list.appendChild(row({ icon: 'parry', name: pk.name, key: pk.key && pk.key.length === 1 ? slotKey(pk.key.toLowerCase()) || pk.key : pk.key, lv: J ? 'Learnt' : 'Locked', line: esc(pk.text), locked: !J }));
+  if (B) for (const [k, label] of [['ult', 'Ultimate, awakened'], ['chain', 'Chain reaction'], ['rot', 'Combo']]) if (B[k]) list.appendChild(row({ icon: 'parry', name: `${B[k].name}`, lv: J ? label : 'Locked', line: esc(B[k].text), locked: !J }));
+}

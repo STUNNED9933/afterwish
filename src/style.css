@@ -4276,3 +4276,47 @@ body.is-down #world-ui { filter: grayscale(1); }
 /* (level 200) the Far Lands' page: its bands named over their columns */
 .atlas-stage .at-band { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 12px; letter-spacing: 0.04em; color: rgba(232, 220, 190, 0.7); pointer-events: none; white-space: nowrap; }
 .at-region.at-page .at-med { border-style: dashed; }
+
+/* (skills rework) The skill page (ui/skillpage.js): a tab for each advancement, a row for each skill, a + to level it */
+.sk-tabs { display: flex; gap: 4px; margin: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.sk-tab { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 7px 14px 6px; background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; color: var(--muted); font: 600 15px var(--body); cursor: pointer; }
+.sk-tab small { font: 400 12px var(--body); color: var(--muted); opacity: 0.8; }
+.sk-tab:hover { color: var(--bone); }
+.sk-tab.on { color: var(--gold); background: var(--slate-2); border-color: var(--line); margin-bottom: -1px; }
+.sk-tab:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+.sk-badge { position: absolute; top: 4px; right: 4px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--gold); color: var(--ink); font: 700 12px/18px var(--body); font-style: normal; text-align: center; }
+.sk-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 6px 10px; align-items: start; }
+.sk-head { grid-column: 1 / -1; margin: 10px 0 2px; font: 600 13px var(--body); letter-spacing: 0.08em; color: var(--gold); }
+.sk-note { grid-column: 1 / -1; margin: 0 0 4px; color: var(--muted); font-size: 14px; }
+.sk-note b { color: var(--gold); }
+.sk-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); border-radius: 4px; }
+.sk-row.full { border-color: rgba(233, 211, 161, 0.5); }
+.sk-row.locked { opacity: 0.5; }
+.sk-row.passive .sk-icon { border-radius: 50%; }
+.sk-icon { width: 44px; height: 44px; display: grid; place-items: center; background: var(--slate); border: 1px solid var(--line); border-radius: 6px; }
+.sk-icon svg, .sk-icon img { width: 34px; height: 34px; }
+.sk-text { min-width: 0; }
+.sk-name { font: 600 16px var(--body); color: var(--bone); }
+.sk-name kbd { margin-left: 4px; }
+.sk-kind { margin-left: 4px; font: 400 12px var(--body); color: var(--muted); }
+.sk-lv { display: inline-block; margin-top: 1px; font: 700 14px var(--body); color: var(--gold); }
+.sk-lv small { font-weight: 400; color: var(--muted); }
+.sk-line { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.sk-next { color: #9fd8a8; }
+.sk-plus { width: 34px; height: 34px; padding: 0; border-radius: 4px; border: 1px solid rgba(233, 211, 161, 0.6); background: linear-gradient(180deg, #f6dc94, #d9b45e); color: var(--ink); font: 700 20px/1 var(--body); cursor: pointer; }
+.sk-plus:hover:not(:disabled) { background: linear-gradient(180deg, #fff0bf, #f2c75c); }
+.sk-plus:disabled { background: var(--slate-2); border-color: var(--line); color: var(--muted); font-size: 12px; cursor: default; }
+.sk-plus:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+@media (max-width: 760px) { .sk-list { grid-template-columns: 1fr; } .sk-tab { padding: 6px 9px; } }
+.sk-views { display: flex; gap: 6px; margin: 4px 0 10px; }
+.sk-view { padding: 6px 16px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 15px var(--body); cursor: pointer; }
+.sk-view.on { color: var(--ink); background: linear-gradient(180deg, #f6dc94, #d9b45e); border-color: rgba(233, 211, 161, 0.6); }
+.sk-view:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+#talents[data-view='skills'] #ap-panel, #talents[data-view='skills'] #wish-panel, #talents[data-view='skills'] #rebirth-panel,
+#talents[data-view='skills'] #mastery-panel, #talents[data-view='skills'] #tech-panel { display: none !important; }
+#talents[data-view='char'] #talents-body, #talents[data-view='char'] .menu-foot { display: none !important; }
+.sk-badge { position: static; display: inline-block; vertical-align: 1px; margin-left: 2px; }
+/* the painted icons in this window keep to an icon's size (Hyper Stats drew them full size) */
+#talents img.skill-art { width: 28px; height: 28px; object-fit: contain; }
+#talents .sk-icon img.skill-art { width: 34px; height: 34px; }
+.sk-row.wide { grid-column: 1 / -1; }

@@ -27,7 +27,7 @@ const SD = 1.42; // the whole kit's scale, set on the bench (SECS=240, AVG=1, EN
 const SD_Q = 0.45, SD_R = 2.7; // the filler's share of what it dealt and the finisher's, before SD (the burst about half)
 export const ROTATION = {
   shadowdancer: {
-    q: { cd: 0.55, mul: SD_Q * SD, filler: true, shave: { e: 0.3 }, role: 'Filler: hold Q. No cooldown to speak of (a throw every 0.55 s), and every throw takes 0.3 s off Nightstep.' },
+    q: { cd: 0.55, mul: SD_Q * SD, filler: true, shave: { e: 0.3 }, role: 'Filler: hold Q, a throw every 0.55 s; every throw takes 0.3 s off Nightstep.' },
     e: { cd: 5, role: 'Your dash, every 5 seconds (sooner while you throw).' },
     z: { cd: 6, mul: 4 * SD, role: 'A short skill: between throws, as it comes back.' },
     c: { cd: 8, mul: 2 * SD, name: 'Fang Sweep', role: 'A short skill: between throws, as it comes back.' },

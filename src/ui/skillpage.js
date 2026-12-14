@@ -215,7 +215,7 @@ function renderTreePage(world, body, { send, tooltip, links }) {
     const b = document.createElement('div');
     b.className = 'sk-refund';
     b.setAttribute('role', 'status');
-    b.innerHTML = `<p><b>Your skill points are back.</b> Skills are learnt job by job now, and every point you had spent is yours to spend again, once, for free. Your subclass is kept.</p>`;
+    b.innerHTML = p.treeRefund === 'jobs' ? `<p><b>Each job's skill points are its own now.</b> You had spent more on one job than it has, so your points were spent again job by job, by Auto Assign. Your subclass is kept.</p>` : `<p><b>Your skill points are back.</b> Skills are learnt job by job now, and every point you had spent is yours to spend again, once, for free. Your subclass is kept.</p>`;
     const ok = document.createElement('button');
     ok.type = 'button';
     ok.className = 'ghost tiny';

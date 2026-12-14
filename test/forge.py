@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     pg.keyboard.press('Tab'); pg.wait_for_timeout(800)
     pg.click('#tab-forge'); pg.wait_for_timeout(500)
     heads = pg.eval_on_selector_all('#forge h3', 'els => els.map((e) => e.textContent)')
-    check(len(heads) == 3 and heads[0] == 'Craft' and heads[1] == 'Boss Coin shop' and heads[2].startswith('Storage'), 'the Forge tab: Craft, the Boss Coin shop, Storage', str(heads))
+    check(len(heads) == 4 and heads[0] == 'Craft' and heads[1] == 'Cubes' and heads[2] == 'Boss Coin shop' and heads[3].startswith('Storage'), 'the Forge tab: Craft, Cubes (14 Dec), the Boss Coin shop, Storage', str(heads))
     shot(pg, '1-forge')
     bag0 = pg.evaluate("() => game.world.player.bag.length")
     pg.evaluate("() => { const r = [...document.querySelectorAll('#forge .fg-row')].find((e) => e.textContent.includes('Wardensteel')); r.querySelector('.fg-slots button').click(); }"); pg.wait_for_timeout(500)

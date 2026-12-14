@@ -4092,7 +4092,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('primordialsOf reads the rebirth record', primordialsOf({ act3: { deep6q: true, deep2: true, lives: true } }).join() === '6,10');
   check('The Other Lives follows Enough, from Wren', Q.lives && Q.lives.after === 'deep6q' && Q.lives.giver === 'wren' && Q.lives.act3);
   // on a hero: the head start counts toward the Deep, and Animus is a stat
-  const save = Object.assign(geared('mage', 160, 4), { talents: {}, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up; (level 200) at the Deep's 160
+  const save = Object.assign(geared('mage', 160, 4), { talents: {}, sigV: 1 /* (14 Dec) made since the Sigils: no head start */, rebirth: { n: 0, ember: 10 }, acctLives: { warrior: { prim: [6, 7], ember: 60 } } }); // (1.81) n 0: a reborn hero is topped up; (level 200) at the Deep's 160
   const w = new World({ seed: 41, mode: 'explore', cls: 'mage', save });
   check('A hero\'s Resonance (14 Dec) is its Sigils\' alone: none from level, none from the others; and it is what Animus reads', w.ember() === 0 && w.player.animus === 0, `${w.ember()} ${w.player.animus}`);
   // warned early: coming down beside someone who has the Ember
@@ -7013,7 +7013,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const VL = MAPS.tear.level; // (level 200) a hero at the Tear's level (200)
   { const { geared } = await import('./balance.mjs'); const g = geared('warrior', VL, 6); for (const slot in g.equipped) { g.equipped[slot].plus = 10; equipped[slot] = g.equipped[slot]; } } // (level 200) Immortal +10 (Lacuna is at 200 now): what the climb expects of a hero there (levels200.js heroCp); void rng, rollEternal
   const { hyperBuild } = await import('../tools/convert/dryrun.mjs');
-  const save = { v: 2, cls: 'warrior', level: VL, equipped, hyper: hyperBuild(VL), bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }] }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
+  const save = { v: 2, cls: 'warrior', level: VL, equipped, hyper: hyperBuild(VL), bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } }, mana100: true, slot1: 'elixir', use: [{ id: 'elixir', n: 20 }, { id: 'mp4', n: 40 }], sigV: 1 /* (14 Dec) as tuned: no Sigils (Lacuna asks for none) */ }; // (1.8) at full strength; (1.104) with Wishbloom Elixirs on key 1, as a hero going in to Vesper would carry (no lifesteal fills them up now)
   // (gear rework) with Vesper's real Defence, which her health now counts on (levels200.js BOSS_FIT: the 10% Ignore Defence
   // a set gives), and a hero with a subclass, as everyone at level 200 has (a Berserker: the warrior's middle one)
   World.prototype.enemyDefence = REAL_DEFENCE;

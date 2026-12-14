@@ -80,7 +80,7 @@ import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
-import { resonance, sigilsStat, animusOf, sigilOfMap, growSigil, cleanSigils, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
+import { resonance, sigilsStat, animusOf, sigilOfMap, growSigil, cleanSigils, sigilHeadStart, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
 import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
@@ -903,7 +903,7 @@ export class World {
       talents: migrateTalents(save?.talents), // talent id -> rank
       sk: Object.assign({}, (save && save.sk) || {}), // (skills rework) the tree's actives: entry id -> level (sim/skilltree.js)
       treeV: (save && save.treeV) || 0,
-      treeRefund: !!(save && save.treeRefund), // (the page says so once: kept until it has)
+      treeRefund: save && save.treeRefund === 'jobs' ? 'jobs' : !!(save && save.treeRefund), // (the page says so once: kept until it has)
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
       talentBuilds: migrateBuilds(save?.talentBuilds),
       talentSeq: [], // this subclass's points, in the order spent this time
@@ -942,7 +942,8 @@ export class World {
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
-      sig: cleanSigils(save?.sig), // (14 Dec) Sigils (sim/sigils.js)
+      sig: save && !save.sigV && save.level ? Object.assign(sigilHeadStart(save.level), cleanSigils(save.sig)) : cleanSigils(save?.sig), // (14 Dec) Sigils (sim/sigils.js); a hero from before them: its head start, once
+      sigV: 1,
       sigDay: save?.sigDay && typeof save.sigDay === 'object' && Number.isFinite(save.sigDay.day) ? { day: save.sigDay.day, kills: Object.assign({}, save.sigDay.kills), done: Object.assign({}, save.sigDay.done) } : null, // ...and today's missions
       links: cleanLinks(save?.links), // (14 Dec) Link Skills: the best level reached as each subclass (what this hero's link gives the others)
       linkOn: cleanSlotted(save?.linkOn), // ...and the links slotted on this hero (null: every one there is, until the player chooses)
@@ -1151,6 +1152,7 @@ export class World {
   /** Rebuild the modifier set from this run's augments and equipped Immortal effects. */
   recalcMods() {
     this.treeStart(); // (skills rework) a hero whose class came onto the skill tree: its points given back, once
+    if (this.player && this.player.treeAutoV2) { delete this.player.treeAutoV2; this.treeAuto(); this.recalcStats(); } // (14 Dec) points given back by job: spent again at once, each job its own
     const m = defaultMods();
     if (this.player.possess) {
       // (0.92) in the Seraph: its own kit and strike, and nothing of the hero's (talents, sets, augments)
@@ -1458,13 +1460,13 @@ export class World {
       tech: p.tech && Object.keys(p.tech).length ? p.tech : undefined, // (1.78)
       spec: p.spec,
       talents: p.talents,
-      sk: p.sk, treeV: p.treeV, treeRefund: !!p.treeRefund, // (skills rework)
+      sk: p.sk, treeV: p.treeV, treeRefund: p.treeRefund === 'jobs' ? 'jobs' : !!p.treeRefund, // (skills rework)
       talentBuilds: p.talentBuilds,
       tomes: p.tomes,
       ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
       borrowed: p.borrowed,
       links: p.links, linkOn: p.linkOn, // (14 Dec) Link Skills
-      sig: p.sig, sigDay: p.sigDay, // (14 Dec) Sigils
+      sig: p.sig, sigDay: p.sigDay, sigV: 1, // (14 Dec) Sigils (sigV: the head start given)
       eternals: p.eternals,
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
@@ -8340,7 +8342,8 @@ export class World {
       const ids = new Set((this.tree() || []).map((t) => t.id));
       for (const k of Object.keys(p.sk || {})) delete p.sk[k];
       for (const k of Object.keys(p.talents || {})) if (ids.has(k)) delete p.talents[k];
-      p.treeRefund = true;
+      p.treeRefund = 'jobs';
+      p.treeAutoV2 = true; // (assigned again below, once the hero is whole: each job's own points, so nothing is left unlearnt)
       return;
     }
     const had = p.treeV === 0 && (Object.keys(p.talents || {}).length > 0 || Object.values(p.ranks || {}).some((r) => r > 1));

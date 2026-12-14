@@ -134,7 +134,7 @@ for (const cls of CLASS_IDS) {
   const fits = new World({ seed: 1, mode: 'explore', cls: 'rogue', save: { v: 2, level: 40, treeV: 1, job1: true, sk: { rogue_r: 3 } } });
   ok(fits.player.treeV === TREE_V && fits.player.sk.rogue_r === 3 && !fits.player.treeRefund, 'spent within each job\'s own points: kept as it was');
   const over = new World({ seed: 1, mode: 'explore', cls: 'rogue', save: { v: 2, level: 12, treeV: 1, job1: true, sk: { rogue_z: 20, rogue_x: 20 } } });
-  ok(over.player.treeV === TREE_V && !over.player.sk.rogue_x && over.player.treeRefund && over.tabPoints('j1') === tabPointsAt('j1', 12), 'spent past a job\'s own: given back, and the page says so', JSON.stringify(over.player.sk));
+  ok(over.player.treeV === TREE_V && over.player.sk.rogue_x !== 20 && over.player.treeRefund === 'jobs' && over.tabPoints('j1') === 0 && over.tabSpent('j1') === tabPointsAt('j1', 12), 'spent past a job\'s own: given back and spent again by job (Auto Assign), and the page says so', JSON.stringify(over.player.sk));
 }
 
 // ---- the tabs' levels are what the design says

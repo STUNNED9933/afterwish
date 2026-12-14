@@ -9,6 +9,7 @@
 //
 // Only data and pure helpers; the World keeps them (p.sig, p.sigDay), grows them (sigilKill) and reads them.
 import { DEEP, DEPTH_IDS, CAELUM } from './endgame.js';
+import { LEVELS_200, animusByLevel } from './levels200.js';
 
 export const SIGIL_MAX = 20;
 /** Resonance a sigil of this level gives (MapleStory's: 10 for each level and 20 more), 0 if none. */
@@ -64,5 +65,24 @@ export function cleanSigils(raw) {
     const lv = Math.floor(Number(s && s.lv) || 0);
     if (lv > 0) out[id] = { lv: Math.min(SIGIL_MAX, lv), xp: Math.max(0, Math.floor(Number(s.xp) || 0)) };
   }
+  return out;
+}
+
+/**
+ * (14 Dec) A head start, once, for a hero from before the Sigils: Ember and Animus came from its level then, so it had
+ * what each Depth (and Caelum) asked as its level reached it. Every area its level has reached gets its Sigil, all at the
+ * lowest level that gives that same Resonance, so nobody loses a Depth or a Caelum map they could fight in.
+ */
+export function sigilHeadStart(level) {
+  const L = Math.floor(level || 0);
+  let want = 0;
+  const reached = [];
+  for (const d of DEPTH_IDS) if (L >= LEVELS_200[DEEP.depths[d].map]) { reached.push(`deep${d}`); want = Math.max(want, DEPTH_RES[d]); }
+  if (L >= LEVELS_200.skyroad) { reached.push('caelum'); want = Math.max(want, caelumNeed(animusByLevel(L))); }
+  const out = {};
+  if (!reached.length) return out;
+  let lv = 1;
+  while (lv < SIGIL_MAX && reached.length * sigilForce(lv) < want) lv++;
+  for (const id of reached) out[id] = { lv, xp: 0 };
   return out;
 }

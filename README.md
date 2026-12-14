@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Points by job, Link Skills, cubes and Sigils (2.1.0)
+
+Ko Ko, 14 December, the evening after 2.0.0 went live. Saves convert as they load: checked on heroes of every class at
+levels 12 to 200 made by 2.0.0.
+
+- **Skill points by job**, as MapleStory's: each job's tab has its own (the 1st Job 6 a level, the 2nd 4, the 3rd and
+  4th 2), and its own Auto Assign. A hero who had spent more on a job than it has gets its points spent again job by job.
+- **AP Auto Assign** is a button; **Hyper Stats** a small pop-up; the talents window split into Skills, Stats and
+  Techniques, with larger text.
+- **Link Skills** in Mastery's place: a link per subclass (levels at 60, 100 and 200 of a hero of it on the account),
+  twelve slots, from the skill window. Skills borrowed onto D and F are gone.
+- **Potential** on every piece Rare and up, five grades to Eternal, rolled with four cubes, each reaching its own grade
+  (the two past Mythic only from weekly bosses). No more per-line rerolls: **flames** are rolled whole, Recasting Sand
+  on gear of 150 and below, Starfire on any, shown as a coloured +.
+- **Sigils and Resonance** in Ember's and Animus's place: one Sigil for each Depth and for Caelum, grown by a daily
+  mission in its area. Heroes from before get the Sigils their level had already earned.
+
 ### Level 200, MapleStory's skills and gear (2.0.0)
 
 Ko Ko, 14 December: the end goal is MapleStory with MOBA-like controls; this is its base. Built on the `level200`,

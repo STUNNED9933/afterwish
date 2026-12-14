@@ -2200,7 +2200,10 @@ export class Renderer {
         const ppm = Math.hypot(c[0] - a[0], c[1] - a[1]); // screen pixels to a metre, there
         const w = S.w != null ? S.w : (o.pickR || 0.95) * 0.6;
         const rPx = Math.max(w * ppm, tight ? 12 : 18) + (tight ? 0 : 10);
-        const d = segPx(a, b) / rPx; // under 1: on it
+        // (14 Dec) a person behind the camera (walking the keep, over the shoulder) is not on the screen at all: what
+        // projecting them gives is mirrored, and it took clicks meant for the ground ahead
+        const behind = P.set(o.x, oh + S.lo, o.z).project(cam).z >= 1;
+        const d = behind ? Infinity : segPx(a, b) / rPx; // under 1: on it
         const foot = Math.max(S.foot || 0, o.r || 0) * (tight ? 1 : 1.2);
         const g = ground ? Math.hypot(ground.x - o.x, ground.z - o.z) / Math.max(0.01, foot) : Infinity; // under 1: on its ring
         const k = Math.min(d, g);

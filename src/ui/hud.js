@@ -913,6 +913,9 @@ export class Hud {
   labelAt(x, y) {
     for (const l of this.portalLabels || []) {
       if ((l.story !== 'npc' && l.story !== 'sign') || !l.el || !l.el.textContent || l.el.classList.contains('hidden')) continue;
+      // Ko Ko (14 Dec): clicks on the Wishkeep's north side walked him to Old Ysolde. A tag hidden because its person is
+      // behind the camera (or indoors at night) still sat somewhere on the screen and took the click.
+      if (l.el.style.visibility === 'hidden') continue;
       const r = l.el.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.top > window.innerHeight) continue;
       if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return l.gate.id;

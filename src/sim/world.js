@@ -51,9 +51,19 @@ function rollUnique(rng, ilvl, key, cls) {
   return rollItemRaw(rng, ilvl, { weights: ANCIENT_ONLY, slot: it.slot, cls });
 }
 /** (level 200) Enemy Defence (enemyDefence). */
+/**
+ * (gear rework, round 4) MapleStory's cooldowns: short unless it is an ultimate. Ability haste is gone (CD_RESET), and
+ * with it the way every skill came back two to five times faster; so every skill but an ultimate comes back in
+ * CD_BASE of the time its kit says (a 9 s skill in 4.5 s, a 20 s one in 10), and the ultimates keep their 36 to 40 s.
+ */
+export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && def.cd >= 30)); // an R of half a minute or more
+// (and the E, the dodge every kit has, comes back sooner still: MapleStory's movement skills have next to no cooldown,
+// and a Doom circle or a boss's big swing is escaped with it)
+export const cdBase = (def) => (isUltimate(def) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
+import { refresh as refreshPiece, rollFlames, flameCost } from './gear.js'; // (gear rework)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
@@ -834,7 +844,7 @@ export class World {
       ranks: Object.assign({ q: 1, w: 1, e: 1, r: 1 }, rv.ranks, { d: 1, f: 1 }), // (1.28: five ranks; rankSave)
       frenzyOn: false, // (0.71.5) the Oath toggles, always present so a friend's game always hears when they go off
       oathOn: false,
-      eternals: unLifestealAll(cleanEternals(save?.eternals)), // (1.104) Lifesteal lines made over; (0.71) the Eternal pieces not being worn (sim/eternal.js)
+      eternals: unLifestealAll(cleanEternals(save?.eternals, this.cls)), // (1.104) Lifesteal lines made over; (0.71) the Eternal pieces not being worn (sim/eternal.js)
       eternalEssence: Math.max(0, Number(save?.eternalEssence) || 0),
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
@@ -948,7 +958,7 @@ export class World {
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
       depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
-      keepsake: save?.keepsake ? migrateItem(save.keepsake) : null, // (0.53) the keepsake slot: Edric's Colours, kept through rebirth, at your level
+      keepsake: save?.keepsake ? migrateItem(save.keepsake, this.cls) : null, // (0.53) the keepsake slot: Edric's Colours, kept through rebirth, at your level
       bountyN: save?.bountyN ?? 0,
       unwishedT: 0, // The Unwished Crown: > 0 after avoiding a Doom
       sporeT: 0, // Sporeheart: time to the next heal
@@ -970,11 +980,11 @@ export class World {
       undyingUsed: false,
     };
     if (save) {
-      for (const slot of SLOTS) p.equipped[slot] = migrateItem(save.equipped?.[slot] || null);
+      for (const slot of SLOTS) p.equipped[slot] = migrateItem(save.equipped?.[slot] || null, this.cls); // (gear rework) old pieces made into the new model
       // (1.105.2) a weapon taken off is saved as an empty slot and stays empty; a save that never said (no gear in it, or
       // from before) has the training weapon, as a new hero does
       if (!(save.equipped && typeof save.equipped === 'object' && 'weapon' in save.equipped)) p.equipped.weapon = starterWeapon(this.cls);
-      p.bag = (save.bag || []).slice(0, this.bagSize(p)).map(migrateItem); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
+      p.bag = (save.bag || []).slice(0, this.bagSize(p)).map((it) => migrateItem(it, this.cls)); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
       for (const slot of SLOTS) {
         // (0.75) Eternal pieces from before 0.75 made over with every stat, at ten times a made Immortal
         remakeEternal(p.equipped[slot], this.cls);
@@ -1141,8 +1151,9 @@ export class World {
       this.slotLevels(); // (1.84) a form's skills open as the slots they stand in
     }
     if (spec) for (const t of spec.talents) if (this.player.talents[t.id] > 0) t.apply(m, this.player.talents[t.id]);
-    // Sets (0.29): two pieces worn give the first bonus, four the second too.
-    const sets = setCounts(this.player.equipped);
+    // Sets (0.29): two pieces worn give the first bonus, four the second too. (gear rework) No more: Ko Ko, 14 December 2026,
+    // "only giving stats rather than unique bonuses"; a tier's set effects are stats, in sumGearStats (sim/gear.js).
+    const sets = {};
     for (const id in sets) {
       const set = SETS[id];
       if (!set || (set.cls !== this.cls && !set.any)) continue; // (1.9.5) Tearwoven is any class's
@@ -1153,7 +1164,7 @@ export class World {
     m.pot = {}; // (0.65) how strong each worn Immortal's passive is, by its stars (items.js starPotency)
     for (const slot of [...SLOTS, 'keepsake']) {
       const it = slot === 'keepsake' ? this.player.keepsake : this.player.equipped[slot];
-      if (!it || !it.effect) continue;
+      if (!it || !it.effect || it.rv === 5) continue; // (gear rework) a piece of the new model never carries an effect
       // From level 15 an Immortal's effect is its subclass version (0.32); a Remnant's own is the same for all.
       const spc = this.player.spec && SPEC_IMMORTALS[this.player.spec];
       const own = EFFECTS[it.effect] && !EFFECTS[it.effect].unique && spc ? spc[EFFECTS[it.effect].slot] : null;
@@ -1200,8 +1211,8 @@ export class World {
     const PT = potentialTotals(this.player.equipped);
     m.pot = PT;
     if (PT.crit) m.critMult += PT.crit / 100;
-    if (PT.haste) m.haste += PT.haste;
-    if (PT.form) m.formTime = (m.formTime || 0) + PT.form;
+    if (PT.critRate) m.crit += PT.critRate; // (gear rework) stats only: crit chance, and the helm's cooldown line
+    if (PT.reset) m.cdResetPct = (m.cdResetPct || 0) + PT.reset;
     // (1.24) Job Advancement: the subclass's own changes, and a step up in everything (sim/jobs.js)
     const J = this.trial ? null : jobOf(this.player);
     if (J) { JOBS[J].apply(m); m.job = J; m.jobDmg = JOBS[J].dmg; }
@@ -1226,12 +1237,15 @@ export class World {
       if (p.eternals && p.eternals[slot]) relevelItem(p.eternals[slot], p.level);
     }
     const gearNow = p.keepsake ? Object.assign({}, p.equipped, { keepsake: p.keepsake }) : p.equipped;
-    const g = sumGearStats(gearNow);
+    const g = sumGearStats(gearNow, this.cls); // (gear rework) with set effects, a ring's Attack the wearer's
+    // (gear rework) flames' and set effects' Damage %, Boss Damage % and Ignore Defence: MapleStory's, with Hyper Stats'
+    m.hyperDmg = (m.hyperDmg || 0) + (g.dmg || 0) / 100; m.bossDmg = (m.bossDmg || 0) + (g.boss || 0) / 100;
+    if (g.ied > 0) m.ied = 1 - (1 - (m.ied || 0)) * (1 - Math.min(90, g.ied) / 100);
     if (SLOTS.some((s) => gearNow[s] && gearNow[s].eternal)) {
       // (0.75) the speeds from Eternal gear stop at ETERNAL_GEAR_CAP (never below what the rest gives alone)
       const rest = {};
       for (const k in gearNow) if (!(gearNow[k] && gearNow[k].eternal)) rest[k] = gearNow[k];
-      const g0 = sumGearStats(rest);
+      const g0 = sumGearStats(rest, this.cls);
       for (const k in CONFIG.ETERNAL_GEAR_CAP) g[k] = Math.min(g[k], Math.max(CONFIG.ETERNAL_GEAR_CAP[k], g0[k]));
     }
     // (1.48, 1.49) the glow and the title worn each give a little (sim/shop.js LOOK_STATS). Not in a Weekly Echo, where
@@ -1254,14 +1268,18 @@ export class World {
     const slip = p.slipT > 0;
     const c = CLASSES[this.cls].stats; // class multipliers on the base numbers
     p.stats = {
-      maxHp: Math.round(((220 + 30 * L) * c.hp + g.hp) * (1 + m.hpPct)),
+      maxHp: Math.round(((220 + 30 * L) * c.hp + g.hp) * (1 + m.hpPct + (g.hpPct || 0) / 100)), // (gear rework) a set's Health %
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
       as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
-      haste: g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0), // (1.31) in the Ley Mage's circle
-      hasteSteady: g.haste + m.haste + c.haste, // (1.32) the haste of gear, talents and class alone: what class power reads (a circle's or a buff's haste must never cost damage)
+      // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
+      // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
+      // a percent of chance that a skill's cooldown does not start (CD_RESET), whatever gave it; cooldowns are as written.
+      haste: 0,
+      hasteSteady: 0,
+      cdReset: Math.min(CONFIG.CD_RESET.cap, CONFIG.CD_RESET.per * (g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0)) + (m.cdResetPct || 0)),
       crit: g.crit + m.crit + c.crit,
       regen: 1 + 0.1 * p.level,
       maxMp: Math.round(maxMana(this.cls, p.level) * (1 + (m.mpPct || 0))), // (1.100) mana: by class and level; (level 200) Hyper Stats' Mana
@@ -1269,9 +1287,18 @@ export class World {
     // (level 200) MapleStory's stats: AP and gear's stat lines; the hero's power moves with the stat value (sim/apstats.js)
     {
       const st = {};
-      for (const k of AP_STATS) st[k] = ((p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) + (g[k] || 0)) * (1 + (m[k + 'Pct'] || 0));
+      const own = {}, worn = {};
+      for (const k of AP_STATS) {
+        const pct = 1 + (m[k + 'Pct'] || 0) + (g.allPct || 0) / 100; // (gear rework) flames' All Stats %
+        own[k] = (p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) * pct;
+        worn[k] = ((g[k] || 0) + (g.allStat || 0)) * pct; // (gear rework) set effects' All Stats
+        st[k] = own[k] + worn[k];
+      }
       Object.assign(p.stats, st);
-      p.stats.statFactor = statFactor(st, p.level, this.cls, p.spec);
+      // (gear rework) your own AP against what Auto-assign makes at your level, and your gear's stats against what it
+      // makes at the level a piece's stats were sized for (100 at most): a level gained past 100 never makes the stats on
+      // your gear count for less (MapleStory: a level adds its AP; it takes nothing away)
+      p.stats.statFactor = statFactor(own, p.level, this.cls, p.spec) + statFactor(worn, Math.min(p.level, 100), this.cls, p.spec);
       p.stats.ad = Math.max(1, Math.round(p.stats.ad * p.stats.statFactor));
     }
     // (1.48) speed and crit past a point count for less (config.js: CRIT_SOFT, MS_SOFT); `critRaw`, `msRaw`: as on paper
@@ -1524,6 +1551,7 @@ export class World {
       else if (c.type === 'potionSlot') this.potionSlot(c.id, c.slot); // (1.100) which kind a potion key drinks
       else if (c.type === 'useDrop') this.useDrop(c.index);
       else if (c.type === 'enchant') this.rerollLine(c.slot, c.key, !!c.essence);
+      else if (c.type === 'flame') this.flamePiece(c.slot, c.how === 'starfire' ? 'starfire' : 'sand'); // (gear rework)
       else if (c.type === 'autoRoll') this.autoRoll(c.slot, c.targets, c.max, !!c.essence); // (0.81.6)
       else if (c.type === 'recall') this.recallMemory(c.slot);
       else if (c.type === 'echoUp') this.echoUpgrade(c.slot);
@@ -2223,7 +2251,7 @@ export class World {
   rawCooldown(slot) {
     const p = this.player;
     const def = this.kit[slot];
-    return def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
+    return def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest any cooldown can be. */
@@ -2240,7 +2268,7 @@ export class World {
     const def = this.kit[slot];
     if (!def) return this.overflowFloor();
     if (def.cdFloor != null) return def.cdFloor;
-    const own = def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const own = def.cd * cdBase(def) * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
     const form = this.player.form && FORMS[this.player.form.id];
     return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
@@ -2619,7 +2647,7 @@ export class World {
    */
   burnCap() {
     const m = this.mods;
-    return CONFIG.BURN.cap * ((m.burnMax || 5) + (m.burnHaste > 0 ? Math.floor(this.player.stats.haste / m.burnHaste) : 0));
+    return CONFIG.BURN.cap * ((m.burnMax || 5) + (m.burnHaste > 0 ? (this.player.level >= 100 ? 2 : this.player.level >= 75 ? 1 : 0) : 0)); // (gear rework) haste is gone: Searing's more stacks come with level (what a hero's haste gave them there)
   }
 
   /**
@@ -2680,7 +2708,7 @@ export class World {
     e.frostStacks = 0;
     e.frostT = 0;
     // a moment before it can build Hoarfrost again (Deep Winter, 0.43: shorter with ability haste, never under 0.3 s)
-    e.frostLock = m.frostHaste ? Math.max(0.3, 1.5 * (100 / (100 + p.stats.haste))) : 1.5;
+    e.frostLock = m.frostHaste ? 0.6 : 1.5; // (gear rework) haste is gone: the lock a hero's haste used to make it (about 150)
     const ow = this.perkOf();
     const dmg = (1.7 * p.stats.ad + 40 + 10 * p.level) * rankDmg(p.ranks.q) * (m.frostDmg || 1) * (ow && ow.shatter ? ow.shatter : 1); // (0.70) Blood Oath
     // Shards fly further as Ice Bolt grows (0.28): 3 m, plus half a metre a rank.
@@ -3601,6 +3629,9 @@ export class World {
     }
 
     p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
+    // (gear rework) a chance the cooldown does not start at all (never an ultimate, whose rotation stays fixed)
+    // (its own stream of chances, so the rest of the world's dice are as they were; never a skill that waits for a second press)
+    if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
     if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
     // (1.51) Tempo: each different skill within 4 seconds of the last adds a beat (up to five); every beat makes skills
     // 3% stronger. The same skill twice running adds nothing. And every skill opens the chain to what it leads into.
@@ -8393,9 +8424,30 @@ export class World {
   }
 
   /** Rerolling (0.43): a fresh number for one line of an equipped item, the same stat, for gold and scrap. */
+  /**
+   * (gear rework) Roll a worn piece's flames again: Recasting Sand (tiers 1 to 6, boss gear two up) or Starfire (2 to
+   * 7). Every line is new; the piece's colour follows its flame score. MapleStory's Rebirth Flames.
+   */
+  flamePiece(slot, how = 'sand') {
+    const p = this.player;
+    const item = p.equipped[slot];
+    if (!item || item.rv !== 5 || item.starter || this.trial) return;
+    const cost = flameCost(item, how);
+    if (cost.sand && (p.misc.sand || 0) < cost.sand) return this.emit('needSand', { need: cost.sand, have: p.misc.sand || 0 });
+    if (cost.starfire && (p.misc.starfire || 0) < cost.starfire) return this.emit('needStarfire', { need: cost.starfire, have: p.misc.starfire || 0 });
+    if (cost.sand) p.misc.sand -= cost.sand;
+    if (cost.starfire) p.misc.starfire -= cost.starfire;
+    const from = item.rarity, before = item.flames.map((f) => ({ ...f }));
+    item.flames = rollFlames(this.rng, item, how);
+    refreshPiece(item);
+    this.recalcStats();
+    this.emit('flamed', { slot, name: item.name, how, from, rarity: item.rarity, before, flames: item.flames, tier: item.tier });
+  }
+
   rerollLine(slot, key, essence = false, quiet = false) {
     const p = this.player;
     const item = p.equipped[slot];
+    if (item && item.rv === 5) return false; // (gear rework) a piece of the new model has flames, rolled whole (flamePiece)
     if (!item || !(key in item.stats)) return false;
     // (1.90) Recasting Sand: every reroll takes some, more for rarer gear (on top of the gold and scrap, or the Essence)
     const sand = this.trial ? 0 : sandCost(item);
@@ -8484,6 +8536,7 @@ export class World {
   enchantItem(slot, key, to) {
     const p = this.player;
     const item = p.equipped[slot];
+    if (item && item.rv === 5) return; // (gear rework) no reforging: flames are rolled whole
     if (!item || !enchantable(item).includes(key)) return;
     const pool = reforgeChoices(item);
     if (!pool.includes(to)) return;
@@ -9272,7 +9325,8 @@ export class World {
     const p = this.player;
     const item = p.equipped[slot];
     const dup = p.bag[index];
-    if (!item || !dup || item.rarity !== IMMORTAL || dup.rarity !== IMMORTAL || !item.effect || dup.effect !== item.effect || dup === item) return;
+    if (!item || !dup || dup === item) return;
+    if (item.rv === 5 ? !(item.unique && dup.unique === item.unique) : (item.rarity !== IMMORTAL || dup.rarity !== IMMORTAL || !item.effect || dup.effect !== item.effect)) return; // (gear rework) a unique piece and its double (by name: the Unwished Crown and another)
     if ((item.stars || 0) >= MAX_STARS) return;
     if (dup.locked) return this.emit('itemIsLocked', { name: dup.name }); // (0.75.2)
     this.tradeItemGone(dup.id);
@@ -12960,7 +13014,7 @@ export class World {
     if (!Array.isArray(p.milestones)) p.milestones = milestonesOwed(level - 1).had; // (a hero from before: see lookForwardStep)
     if (p.milestones.includes(level)) return;
     p.milestones.push(level);
-    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : it.ilvl * RARITIES[it.rarity].mult * (1 + 0.05 * (it.plus || 0)));
+    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : itemScore(it)); // (gear rework) what it gives, not its colour
     const slot = SLOTS.slice().sort((a, b) => worth(p.equipped[a]) - worth(p.equipped[b]))[0];
     const item = rollItem(this.streamRng('milestone', level), p.level, { weights: RARITY_ONLY(M.rarity), slot, cls: this.cls });
     this.giveItem(item);
@@ -13410,6 +13464,10 @@ export class World {
       this.emit('cantEquip', { item }); // another class's weapon
       return;
     }
+    if (item.rv === 5 && (item.tier || 0) > p.level) {
+      this.emit('cantEquip', { item, level: item.tier }); // (gear rework) every piece has a level to wear it
+      return;
+    }
     this.tradeItemGone(item.id);
     const old = p.equipped[item.slot];
     p.equipped[item.slot] = item;
@@ -13448,6 +13506,7 @@ export class World {
     const it = p.eternals && p.eternals[slot];
     if (!it) return;
     if (it.cls && it.cls !== this.cls) return;
+    if (it.rv === 5 && (it.tier || 0) > p.level) return this.emit('cantEquip', { item: it, level: it.tier }); // (gear rework) the 200 set, from level 200
     const old = p.equipped[slot];
     if (old && old.id !== 'starter') {
       if (p.bag.length >= this.bagSize()) {
@@ -13674,6 +13733,7 @@ export class World {
     it.level = lv + 1;
     it.xp = 0;
     fillSlots(it, this.streamRng('eternalLevel', this.ticks + SLOTS.indexOf(slot) * 17));
+    if (it.rv === 5) refreshPiece(it); // (gear rework) its base grows with its level
     this.recalcStats();
     this.emit('eternalUp', { slot, level: it.level, name: it.name, x: p.x, z: p.z });
   }
@@ -14969,6 +15029,7 @@ export class World {
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
+    let gearM = 1; // (gear rework) what Damage %, Boss Damage % and Ignore Defence added: a mortal's blow on the Tide leaves it out
     const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0) + (p.critBuffT > 0 ? p.critBuffPct || 0 : 0) + (p.diceT > 0 ? p.diceCrit || 0 : 0); // (1.31) Swift Step, Loaded Dice
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
       const cm = this.critMultiplier(opts.critBonus || 0);
@@ -14996,8 +15057,8 @@ export class World {
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
       // (level 200) MapleStory's: Damage% and Boss Damage% add up, then the enemy's Defence, less your Ignore Defence
-      { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) dmg *= 1 + add; }
-      { const D = this.enemyDefence(e); if (D > 0) dmg *= Math.max(0, 1 - D * (1 - Math.min(1, this.mods.ied || 0))); }
+      { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) { dmg *= 1 + add; gearM *= 1 + add; } }
+      { const D = this.enemyDefence(e); if (D > 0) { const ied = Math.min(1, this.mods.ied || 0); dmg *= Math.max(0, 1 - D * (1 - ied)); if (ied > 0 && D < 1) gearM *= (1 - D * (1 - ied)) / (1 - D); } }
       if (stunned) dmg *= CONFIG.STUN_DAMAGE_BONUS;
       if (e.vulnT > 0) dmg *= 1 + e.vuln;
       if (e.exposedT > 0 && e.exposedPid === this.cur.pid) dmg *= 1.15;
@@ -15177,7 +15238,7 @@ export class World {
       // (0.85) as a mortal: N times your attack lands as N times INCARNATE.atk of the night's strength;
       // (0.92) the Seraph as the Night its level matches; (0.98) times its rarity, and its Ascension
       const k = this.player.keep;
-      dmg = (dmg / Math.max(1, this.player.stats.ad)) * (this.player.possess ? this.seraphAtk() : INCARNATE.atk * ((this.tide && this.tide.night) || 1));
+      dmg = (dmg / Math.max(1, this.player.stats.ad) / gearM) * (this.player.possess ? this.seraphAtk() : INCARNATE.atk * ((this.tide && this.tide.night) || 1));
       if (e.veiled) dmg *= 1 - FOES.veilbearer.veil.cut; // (0.84)
     }
     if (e.nmOwner != null && this.cur.pid !== e.nmOwner) {

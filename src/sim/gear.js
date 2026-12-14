@@ -12,6 +12,7 @@
 //     flames: [{ k, t }], plus, stars, name, ilvl (= tier), rarity (from the flames), stats (worked out: pieceStats) }
 // Everything a piece gives is worked out from those (pieceStats): the base for its tier and slot, made stronger by the
 // Anvil, then its flames on top. Only data and pure functions.
+import { migratePot } from './potentials.js';
 
 /** The tiers: the level to wear each, and where it comes from (the plan's table). */
 export const GEAR_TIERS = [10, 30, 50, 70, 90, 100, 120, 140, 160, 180, 200];
@@ -24,6 +25,9 @@ export function tierFor(level) {
   for (const T of GEAR_TIERS) if (level >= T) t = T;
   return t;
 }
+
+/** (gear rework) A new hero's first pieces (the training weapon, the opening's gift): level 1, no set. */
+export const STARTER_TIER = 1;
 
 /** Each tier's set: its name, and the area it belongs to (original names, one set per area). */
 export const GEAR_SETS = {
@@ -65,9 +69,9 @@ export const grow = (tier) => 1 + 0.17 * (tier - 1);
 /** The numbers every piece is made from (the balance pass sets these; docs/design/gear-rework.md "Strength stays on the curve"). */
 export const GEAR = {
   weaponAtk: 9 * 2.6, // a weapon's Attack (or Magic Attack): this times grow(tier)
-  stat: (tier) => Math.round(2 + 0.25 * tier), // a piece's flat stat (each of the four on an all-class piece; its class's two on a class piece)
-  hp: 38 * 0.9, // health: this times grow(tier), by slot below
-  armor: 7 * 0.7,
+  stat: (tier) => Math.max(1, Math.round(0.2 * tier)), // a piece's flat stat (each of the four on an all-class piece; its class's two on a class piece)
+  hp: 38 * 1.2, // health: this times grow(tier), by slot below (balance pass: about what the old gear gave a hero)
+  armor: 7 * 1.1,
   slotHp: { weapon: 0, helm: 1.2, chest: 1.6, boots: 0.6, ring: 0.5 },
   slotArmor: { weapon: 0, helm: 0.8, chest: 1.6, boots: 0.8, ring: 0 },
   slotStat: { weapon: 0.6, helm: 0.8, chest: 1, boots: 0.8, ring: 0.8 },
@@ -75,8 +79,15 @@ export const GEAR = {
   bootMs: (tier) => Math.min(8, 2 + Math.floor(tier / 40)), // boots' Move Speed (MapleStory's shoes carry Speed); fixed, never a line
   eternalGrow: 0.02, // an Eternal's base grows this much a level it is fed (to 30: 1.58 times)
 };
+/**
+ * Each tier's Attack on top of its growth: what keeps the road where it was tuned (balance pass, /tmp/work/gearcal.mjs:
+ * the expected hero's Combat Power at each tier against the old gear's) and sets the climb's own curve past 100.
+ */
+export const TIER_POWER = { 1: 0.22, 10: 0.0944, 30: 0.173, 50: 0.618, 70: 1.15, 90: 0.998, 100: 0.948, 120: 0.96, 140: 1.72, 160: 2.48, 180: 2.44, 200: 2.47 };
+/** ...and its health and armor (balance pass: a hero's toughness where the old gear put it, along the climb). */
+export const TIER_TOUGH = { hp: { 100: 1.1, 120: 1.2, 140: 1.7, 160: 1.8, 180: 2, 200: 2.3 }, armor: { 100: 1, 120: 1.05, 140: 1.65, 160: 1.25, 180: 1.5, 200: 1.6 } };
 /** A weapon's Attack at a tier, before the Anvil. */
-export const weaponAtk = (tier) => Math.round(GEAR.weaponAtk * grow(tier));
+export const weaponAtk = (tier) => Math.round(GEAR.weaponAtk * grow(tier) * (TIER_POWER[tier] || 1));
 
 /** The stat a class's weapon carries its Attack in. */
 export const atkKey = (cls) => (cls === 'mage' ? 'sp' : 'ad');
@@ -91,9 +102,9 @@ export function baseStats(slot, tier, cls) {
     out[(CLASS_TWO[cls] || CLASS_TWO.warrior)[0]] = statN;
     return out;
   }
-  for (const k of keys) out[k] = statN;
-  if (GEAR.slotHp[slot]) out.hp = Math.round(GEAR.hp * g * GEAR.slotHp[slot]);
-  if (GEAR.slotArmor[slot]) out.armor = Math.round(GEAR.armor * g * GEAR.slotArmor[slot]);
+  for (const k of keys) out[k] = keys === ALL4 ? statN : statN * 2; // a class's own piece: its two stats, twice as much of each (the same budget as four)
+  if (GEAR.slotHp[slot]) out.hp = Math.round(GEAR.hp * g * GEAR.slotHp[slot] * (TIER_TOUGH.hp[tier] || 1));
+  if (GEAR.slotArmor[slot]) out.armor = Math.round(GEAR.armor * g * GEAR.slotArmor[slot] * (TIER_TOUGH.armor[tier] || 1));
   if (slot === 'ring') out.atk = Math.max(1, Math.round(weaponAtk(tier) * GEAR.ringAtk)); // Attack for any class (pieceStats turns it into the wearer's)
   if (slot === 'boots') out.ms = GEAR.bootMs(tier);
   return out;
@@ -159,10 +170,44 @@ export function rollFlames(rng, piece, how = 'drop') {
   return out;
 }
 
-/** The flame score: every line's tier, added up (4 to 28 on boss gear; 1 to 20 elsewhere). */
-export const flameScore = (piece) => (piece.flames || []).reduce((s, f) => s + f.t, 0);
-/** Rarity from the flame score, Common (0) to Immortal (6): the colour a piece shows. */
-export const RARITY_AT = [0, 5, 9, 13, 17, 21, 25];
+/**
+ * What a line is worth to a class, as a share of its tier (MapleStory's flame score counts only what the class uses):
+ * Attack, All Stats, Boss Damage and Damage in full; the class's first stat in full and its second at half (a pair: the
+ * better of its two); Health and Armor at half; anyone else's stat nothing.
+ */
+export function lineWorth(k, cls) {
+  const F = FLAMES[k];
+  if (!F) return 0;
+  if (k === 'hp' || k === 'armor') return 0.5;
+  const two = CLASS_TWO[cls] || CLASS_TWO.warrior;
+  const one = (st) => (st === two[0] ? 1 : st === two[1] ? 0.5 : 0);
+  if (F.pair) return Math.max(one(F.pair[0]), one(F.pair[1]));
+  if (ALL4.includes(k)) return one(k);
+  return 1;
+}
+/** A piece's flame score for one class: every line's tier times its worth, added up. */
+export const flameScoreFor = (piece, cls) => (piece.flames || []).reduce((s, f) => s + f.t * lineWorth(f.k, cls), 0);
+/**
+ * (gear rework, round 4) The flame score: for a class's own piece, what its lines are worth to that class; for a piece
+ * any class can wear, to the class it suits best. 4 to 28 on boss gear (four lines it uses, at tiers 1 to 7); up to 20
+ * elsewhere. Lines nobody of that class uses count for nothing, so a colour always says how good the piece is to wear.
+ */
+export function flameScore(piece) {
+  if (piece.cls) return flameScoreFor(piece, piece.cls);
+  let best = 0;
+  for (const c in CLASS_TWO) best = Math.max(best, flameScoreFor(piece, c));
+  return best;
+}
+/**
+ * Rarity from the flame score, Common (0) to Immortal (6): the colour a piece shows. (round 4, with the score counting
+ * only lines the class uses) A boss drop is mostly Epic or Legendary, Ancient one time in twenty or so, Immortal about
+ * one in a thousand; Starfire on boss gear: Ancient about one try in eight, Immortal about one in a hundred. Gear that
+ * is not boss gear stops at Legendary (RARITY_PLAIN_MAX): Ancient and Immortal are boss gear's.
+ */
+export const RARITY_AT = [0, 3, 6, 10, 13, 17, 21];
+export const RARITY_PLAIN_MAX = 4;
+/** A piece's colour: its flame score's, up to Legendary unless it is boss gear (or an Eternal). */
+export const rarityOf = (piece) => Math.min(piece.boss || piece.eternal ? 6 : RARITY_PLAIN_MAX, rarityOfScore(flameScore(piece)));
 export function rarityOfScore(score) {
   let r = 0;
   for (let i = 0; i < RARITY_AT.length; i++) if (score >= RARITY_AT[i]) r = i;
@@ -179,7 +224,7 @@ export function rarityOfScore(score) {
 export function setEffect(tier, n) {
   const W = weaponAtk(tier), road = tier < 100, out = {};
   const add = (k, v) => { out[k] = (out[k] || 0) + v; };
-  if (n >= 2) { add('atk', Math.round(W * (road ? 0.06 : 0.1))); add('hp', Math.round(GEAR.hp * grow(tier) * 0.6)); }
+  if (n >= 2) { add('atk', Math.round(W * (road ? 0.06 : 0.1))); add('hp', Math.round(GEAR.hp * grow(tier) * 0.6 * (TIER_TOUGH.hp[tier] || 1))); }
   if (n >= 3) { add('allStat', Math.round(GEAR.stat(tier) * (road ? 1 : 1.5))); add('boss', road ? 5 : 10); }
   if (n >= 4) { add('atk', Math.round(W * (road ? 0.08 : 0.15))); add('ied', 10); }
   if (n >= 5) { add('atk', Math.round(W * (road ? 0.08 : 0.2))); add('boss', road ? 5 : 10); add('crit', road ? 3 : 6); add('hpPct', 10); }
@@ -197,7 +242,7 @@ export function setEffects(equipped) {
 // --- A piece -----------------------------------------------------------------------------------------------------
 /** A piece's name: its set, and its kind. */
 export function pieceName(slot, tier, cls) {
-  const S = GEAR_SETS[tier] ? GEAR_SETS[tier].name : 'Old';
+  const S = GEAR_SETS[tier] ? GEAR_SETS[tier].name : 'Worn';
   if (slot === 'weapon') return `${S} ${WEAPON_TYPE[cls] || 'Sword'}`;
   const kind = classBound(slot, tier) && cls && PIECE[cls] ? PIECE[cls][slot] : PIECE.all[slot];
   return `${S} ${kind}`;
@@ -206,7 +251,7 @@ export function pieceName(slot, tier, cls) {
 let made = 0;
 /** Make a piece: `boss` gear has four lines two tiers up; `how` says how its flames are rolled. */
 export function makePiece(rng, { slot, tier, cls = null, boss = false, how = 'drop', id = null } = {}) {
-  const T = GEAR_TIERS.includes(tier) ? tier : tierFor(tier || 1);
+  const T = tier === STARTER_TIER || GEAR_TIERS.includes(tier) ? tier : tierFor(tier || 1);
   const bound = classBound(slot, T);
   const piece = { id: id || 'g' + Math.floor(rng() * 2176782336).toString(36) + '-' + (made++).toString(36), rv: 5, slot, tier: T, ilvl: T, cls: bound ? cls || 'warrior' : null, boss: !!boss, plus: 0, stars: 0 };
   piece.flames = rollFlames(rng, piece, how);
@@ -215,8 +260,9 @@ export function makePiece(rng, { slot, tier, cls = null, boss = false, how = 'dr
 
 /** Work a piece's name, rarity and stats out again (after its flames, + level or Eternal level change). */
 export function refresh(piece) {
-  piece.name = pieceName(piece.slot, piece.tier, piece.cls);
-  piece.rarity = rarityOfScore(flameScore(piece));
+  if (piece.fixedName) piece.name = piece.fixedName; // an Eternal keeps its own name (Everblade)
+  else if (!piece.starter) piece.name = pieceName(piece.slot, piece.tier, piece.cls);
+  piece.rarity = rarityOf(piece);
   piece.stats = pieceStats(piece);
   return piece;
 }
@@ -226,16 +272,17 @@ export function refresh(piece) {
  * by its square, as before) and an Eternal's level; its flames on top, never made stronger by the Anvil (MapleStory's
  * flames are not multiplied by Star Force).
  */
-export function pieceStats(piece, wearer = null, plusMult = null) {
+export function pieceStats(piece, wearer = null, plusMult = null, atkPow = (u) => u * u) {
   const cls = wearer || piece.cls;
   const base = baseStats(piece.slot, piece.tier, piece.cls || cls);
   const up = (plusMult ? plusMult(piece.plus || 0) : 1) * (piece.eternal ? 1 + GEAR.eternalGrow * ((piece.level || 1) - 1) : 1);
+  const upA = up === 1 ? 1 : atkPow(up);
   const out = {};
   const add = (k, v) => { if (v) out[k] = (out[k] || 0) + v; };
   for (const [k, v] of Object.entries(base)) {
     if (k === 'ms') { add(k, v); continue; }
     const key = k === 'atk' ? atkKey(cls) : k;
-    add(key, Math.round(v * (k === 'ad' || k === 'sp' || k === 'atk' ? up * up : up))); // Attack grows by the square (items.js UPGRADE_POWER)
+    add(key, Math.round(v * (k === 'ad' || k === 'sp' || k === 'atk' ? upA : up))); // Attack grows faster (items.js UPGRADE_POWER)
   }
   for (const f of piece.flames || []) {
     const F = FLAMES[f.k];
@@ -254,4 +301,96 @@ export function flameText(f, tier) {
   if (!F) return '';
   const v = F.val(f.t, tier);
   return `+${v}${F.pct ? '%' : ''} ${F.label}`;
+}
+
+// --- Pieces made before the rework ------------------------------------------------------------------------------
+/** The tier an old piece of this item level becomes: the highest at or below it (under 10: a starter piece). */
+export const tierOfOld = (ilvl) => ((ilvl || 1) < GEAR_TIERS[0] ? STARTER_TIER : tierFor(ilvl || 1));
+/** The flames an old piece's colour becomes: lines whose tiers add up to that colour's score (boss gear: four lines). */
+export function flamesForRarity(slot, rarity, boss, cls) {
+  const want = RARITY_AT[Math.max(0, Math.min(6, rarity || 0))] + (rarity > 0 ? 1 : 0);
+  const n = boss ? 4 : Math.max(1, Math.min(4, Math.ceil(want / 3)));
+  const [main, second] = CLASS_TWO[cls] || CLASS_TWO.warrior;
+  const pair = Object.keys(FLAMES).find((k) => FLAMES[k].pair && FLAMES[k].pair.includes(main) && FLAMES[k].pair.includes(second));
+  // (round 4) only lines the class uses in full, so the score is the colour it was
+  const order = (slot === 'weapon' ? ['watk', main, 'boss', 'dmg'] : [main, 'atk', 'allPct', pair]).filter((k) => flamePool(slot).includes(k));
+  const lo = boss ? 1 + BOSS_UP : 1, hi = boss ? MAX_FLAME_TIER : 5;
+  const out = [];
+  let left = Math.max(want, n * lo);
+  for (let i = 0; i < n; i++) {
+    const t = Math.max(lo, Math.min(hi, Math.round(left / (n - i))));
+    out.push({ k: order[i % order.length], t });
+    left -= t;
+  }
+  return out;
+}
+/**
+ * (gear rework) A piece from before: the same slot, of the tier its item level reaches, keeping its + level and stars,
+ * its colour made into flames, an Eternal its level. Immortal effects, set effects and Eternal passives are gone.
+ * `cls`: the wearer's class (armor from tier 100 is a class's own).
+ */
+export function convertOld(item, cls = null) {
+  if (!item || item.rv === 5) return item;
+  const tier = item.eternal ? 200 : tierOfOld(item.ilvl);
+  const boss = !!item.eternal || (item.rarity || 0) >= 5;
+  const wcls = item.cls || cls || null;
+  const piece = { id: item.id || 'g-old', rv: 5, slot: item.slot, tier, ilvl: tier, cls: classBound(item.slot, tier) ? wcls || 'warrior' : null, boss,
+    plus: Math.max(0, Math.min(20, item.plus || 0)), stars: item.stars || 0 };
+  if (item.slot === 'weapon' && tier === STARTER_TIER && (item.id === 'starter' || !(item.rarity > 0))) { piece.starter = true; piece.name = item.name; }
+  piece.flames = flamesForRarity(item.slot, Math.min(6, item.rarity || 0), boss, wcls);
+  if (item.eternal) Object.assign(piece, { eternal: true, level: item.level || 1, xp: item.xp || 0, fixedName: item.name });
+  for (const k of ['locked', 'pot', 'struck', 'fav']) if (item[k] !== undefined) piece[k] = item[k];
+  if (piece.pot) migratePot(piece.pot); // every Potential line a stat
+  return refresh(piece);
+}
+
+// --- Rolling flames again -----------------------------------------------------------------------------------------
+/** What a roll of a piece's flames costs: Recasting Sand by its tier, or one Starfire. */
+export const flameCost = (piece, how) => (how === 'starfire' ? { starfire: 1 } : { sand: 1 + Math.floor((piece.tier || 1) / 50) });
+
+/**
+ * Fit a piece's flames to a colour: the lines rolled as usual, then tiers raised or lowered (and lines added or taken
+ * away) until the flame score lands in that colour's band. For what still asks for a colour (a quest's reward, the
+ * trial's standard gear) until each source is reworked (docs/design/gear-rework.md stage 4).
+ */
+export function fitFlames(rng, piece, rarity, forCls = null) {
+  const r = Math.max(0, Math.min(6, rarity | 0));
+  const lo = RARITY_AT[r], hi = r < 6 ? RARITY_AT[r + 1] - 1 : 4 * MAX_FLAME_TIER;
+  const floor = piece.boss ? 1 + BOSS_UP : 1, cap = piece.boss ? MAX_FLAME_TIER : 5;
+  const F = piece.flames;
+  // the class the score is for (an any-class piece: the one it suits best, settled once, so the steering keeps to it)
+  // (an any-class piece rolled for a hero: steered for that hero's class)
+  let fitCls = piece.cls || (forCls && CLASS_TWO[forCls] ? forCls : null);
+  if (!fitCls) { let best = -1; for (const c in CLASS_TWO) { const v = flameScoreFor(piece, c); if (v > best) { best = v; fitCls = c; } } }
+  for (let guard = 0; guard < 300; guard++) {
+    const sc = flameScoreFor(piece, fitCls);
+    if (sc < lo) {
+      // a line the class can't use: half the time it becomes one it can (what Recasting Sand would have given)
+      const dud = F.find((f) => lineWorth(f.k, fitCls) < 1);
+      if (dud && rng() < 0.5) {
+        const good = flamePool(piece.slot).filter((k) => lineWorth(k, fitCls) === 1 && !F.some((f) => f.k === k));
+        if (good.length) { dud.k = good[Math.floor(rng() * good.length)]; continue; }
+      }
+      const up = F.filter((f) => f.t < cap && lineWorth(f.k, fitCls) > 0);
+      if (!piece.boss && F.length < 4 && (!up.length || rng() < 0.3)) {
+        const left = flamePool(piece.slot).filter((k) => !F.some((f) => f.k === k));
+        if (left.length) { F.push({ k: left[Math.floor(rng() * left.length)], t: floor }); continue; }
+      }
+      if (!up.length) break;
+      up[Math.floor(rng() * up.length)].t++;
+    } else if (sc > hi) {
+      const down = F.filter((f) => f.t > floor && lineWorth(f.k, fitCls) > 0);
+      if (!down.length || (!piece.boss && F.length > 1 && rng() < 0.3)) { if (!piece.boss && F.length > 1) { F.splice(Math.floor(rng() * F.length), 1); continue; } if (!down.length) break; }
+      down[Math.floor(rng() * down.length)].t--;
+    } else break;
+  }
+  refresh(piece);
+  // an any-class piece shows its best class's colour, which can be above the one steered for: bring it back down
+  for (let guard = 0; guard < 50 && piece.rarity > r; guard++) {
+    const lo2 = F.filter((f) => f.t > floor);
+    if (!lo2.length) break;
+    lo2[Math.floor(rng() * lo2.length)].t--;
+    refresh(piece);
+  }
+  return piece;
 }

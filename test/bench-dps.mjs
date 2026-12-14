@@ -30,6 +30,7 @@ if (process.env.BOOK_POWER) { const { BOOK_POWER } = await import(repo + '/src/s
 const SEEDS = Math.max(1, Number(process.env.SEEDS) || 1);
 let RUN = 0;
 const MID = process.env.MID === '1';
+const { hyperBuild: HB } = await import(repo + '/tools/convert/dryrun.mjs');
 // (1.14) ETERNAL=1: the endgame the classes are balanced at: every slot a level 30 Eternal (rolled at 0.7)
 const ETER = process.env.ETERNAL === '1';
 const BOSS_HP = ETER ? 1e17 : 1e11;
@@ -42,7 +43,7 @@ function eternalSave(cls) {
     const it = rollEternal(() => 0.7, 100, slot, cls);
     it.level = 30;
     fillSlots(it, rng);
-    for (const ps of it.passives) ps.q = 0.7;
+    for (const ps of it.passives || []) ps.q = 0.7; /* (gear rework) an Eternal has none now */
     s.equipped[slot] = it;
   }
   s.level = 100;
@@ -53,7 +54,9 @@ const MID_LV = Number(process.env.LEVEL) || 75, MID_RARITY = process.env.RARITY 
 const LV = MID ? MID_LV : 100;
 const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
-  const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
+  // (gear rework) PLUS=n: the mid hero's gear at +n (and stars half that); past 100 with Hyper Stats spent, as the climb expects
+  const midSave = () => { const s = geared(cls, MID_LV, MID_RARITY); const P = Number(process.env.PLUS) || 0; if (P) for (const k in s.equipped) { s.equipped[k].plus = P; s.equipped[k].stars = Math.round(P / 2); } if (MID_LV > 100) s.hyper = HB(MID_LV); s.tierMax = 5; s.worldTier = 5; return s; };
+  const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? midSave() : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);

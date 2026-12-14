@@ -70,7 +70,7 @@ const named = (evs, fu) => evs.filter((e) => e.type === 'chain' && e.follow && !
   const { p, run, cast } = setup('berserker');
   cast('b1'); run(0.1); const plain = p.cd.b1;
   run(3); cast('c'); run(0.5); cast('b1'); run(0.1);
-  ok(p.cd.b1 < plain - 2.5, 'Stampede: Red Road after Groundbreaker comes back 3 seconds sooner', `${plain.toFixed(2)} -> ${p.cd.b1.toFixed(2)}`);
+  ok(p.cd.b1 < plain - 2.5 * CONFIG.CD_BASE, /* (gear rework) 3 written seconds: its share of a cooldown half what it was */ 'Stampede: Red Road after Groundbreaker comes back 3 seconds sooner', `${plain.toFixed(2)} -> ${p.cd.b1.toFixed(2)}`);
 }
 { // harder: Lance Pair (the Frost Lance after the Rime Lance strikes 20% harder)
   const A = setup('frostbinder'); A.cast('q'); A.run(0.5); const plain = A.took();

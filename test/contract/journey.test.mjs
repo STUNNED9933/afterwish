@@ -79,7 +79,7 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   const p = w.player; p.level = 12; w.recalcStats(); w.loadMap('fen', 'greenwood'); w.events.length = 0;
   p.struckDry = WISHSTRUCK.pity - 1;
   const ev = kill(w, 12), st = ev.find((x) => x.type === 'wishstruck'), drop = w.loot.find((l) => l.item && l.item.struck);
-  ok(!!st && !!drop && drop.item.rarity === 5 && drop.item.ilvl === 12 && p.struck === 1 && p.struckDry === 0, `Wishstruck: at its turn an Ancient of the hero's level falls (${st ? st.name : 'nothing'}, rarity ${drop && drop.item.rarity})`);
+  ok(!!st && !!drop && drop.item.rarity === 5 && drop.item.tier === 10 /* (gear rework) the tier of level 12 */ && p.struck === 1 && p.struckDry === 0, `Wishstruck: at its turn an Ancient of the hero's level falls (${st ? st.name : 'nothing'}, rarity ${drop && drop.item.rarity})`);
   p.struckDry = WISHSTRUCK.pity - 1;
   ok(!kill(w, 1).some((x) => x.type === 'wishstruck') && p.struckDry === WISHSTRUCK.pity - 1, 'Wishstruck: not from an enemy far below the hero');
   let seen = 0, n = 0; for (let i = 0; i < 6000; i++) { n++; if (kill(w, 12).some((x) => x.type === 'wishstruck')) seen++; w.loot.length = 0; }

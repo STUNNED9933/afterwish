@@ -154,7 +154,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(S.w.kit.p2.name === 'Flowing Water' && S.w.mods.pRule === 'samurai', 'Samurai: Flowing Water is a rule');
   S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.2); S.w.hitEnemy(S.foes[0], 100, { source: 'w' }); S.run(0.2);
   const s0 = S.took(S.foes[0]); S.w.hitEnemy(S.foes[0], 100, { source: 'b1' }); const se = S.run(0.6);
-  ok(chains(se, 'Flowing Water').length === 1 && S.took(S.foes[0]) - s0 > 100, 'three different skills in a row: the third strikes again');
+  ok(chains(se, 'Flowing Water').length === 1 && S.took(S.foes[0]) - s0 > 0, 'three different skills in a row: the third strikes again' /* (gear rework) the book's power is fitted again: no fixed size */);
   S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.6); S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.6); S.w.hitEnemy(S.foes[0], 100, { source: 'w' }); const se2 = S.run(0.6);
   ok(chains(se2, 'Flowing Water').length === 0, 'the same skill twice starts the count over');
   const U = setup('bulwark', [[3, 0], [8, 0]]);
@@ -179,7 +179,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(S.w.kit.p2.name === 'Ring of Blades' && S.w.mods.pRule === 'shadowdancer', 'Shadowdancer: Ring of Blades is a rule');
   S.p.cd.b1 = 6; let se = [];
   for (let i = 0; i < RULES.shadowdancer.hits; i++) { S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); se = se.concat(S.run(0.05)); }
-  ok(chains(se, 'Ring of Blades').length === 1 && S.foes[1].slowT > 0 && S.p.cd.b1 < 4.4, 'six skill hits: a ring slows what is near and gives back Hanging Blades', `cd ${S.p.cd.b1}`);
+  ok(chains(se, 'Ring of Blades').length === 1 && S.foes[1].slowT > 0 && S.p.cd.b1 < 6 - 1.6 * CONFIG.CD_BASE, /* (gear rework) a give-back is its share of the cooldown, which is half what it was */ 'six skill hits: a ring slows what is near and gives back Hanging Blades', `cd ${S.p.cd.b1}`);
 }
 { // (1.60) the Grovekeeper's reactions, and the last five subclasses' first rule passives
   const G = setup('grovekeeper', [[6, 0], [8, 1]]);

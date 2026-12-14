@@ -3,10 +3,10 @@
 //   node test/mend.test.mjs
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { CLASS_MEND, SPEC_MEND, JOB_MEND, GATE, mendFor, mendsOf, mendRoll, mendText } from '../src/sim/mend.js';
+import { CLASS_MEND, SPEC_MEND, JOB_MEND, GATE, mendFor, mendsOf, mendRoll, mendText, MEND_MORE } from '../src/sim/mend.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { SPECS } from '../src/sim/talents.js';
-import { STATS, STAT_KEYS, BONUS_STATS, ENCHANT_POOL, migrateItem, unLifesteal, unLifestealImprint, LIFESTEAL_TO, statRange, rollItem } from '../src/sim/items.js';
+import { STATS, STAT_KEYS, BONUS_STATS, ENCHANT_POOL, migrateItem, unLifesteal, unLifestealImprint, LIFESTEAL_TO, statRange, rollItem, LEGACY_ROLL } from '../src/sim/items.js';
 import { AUGMENTS } from '../src/sim/augments.js';
 import { OATH, BLOOD_PACT } from '../src/sim/borrowed.js';
 import { makeRng } from '../src/sim/rng.js';
@@ -20,13 +20,14 @@ ok(Object.values(BONUS_STATS).every((l) => !l.includes('lifesteal')) && !(ENCHAN
 {
   const rng = makeRng(3);
   let seen = 0;
-  for (let i = 0; i < 2000; i++) { const it = rollItem(rng, 1 + (i % 100), { slot: ['weapon', 'helm', 'chest', 'boots', 'ring'][i % 5], cls: ['warrior', 'archer', 'rogue', 'mage'][i % 4] }); if ('lifesteal' in it.stats) seen++; if (it.rv !== 4) seen += 1000; }
-  ok(seen === 0, '2000 new pieces: none has Lifesteal, and every one is minted as it is now (rv 4: level 200)', seen);
+  for (let i = 0; i < 2000; i++) { const it = rollItem(rng, 1 + (i % 100), { slot: ['weapon', 'helm', 'chest', 'boots', 'ring'][i % 5], cls: ['warrior', 'archer', 'rogue', 'mage'][i % 4] }); if ('lifesteal' in it.stats) seen++; if (it.rv !== 5) seen += 1000; } // (gear rework) every new piece is of the new model
+  ok(seen === 0, '2000 new pieces: none has Lifesteal, and every one is minted as it is now (rv 5: the gear rework)', seen);
 }
 ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_leech.name === 'Second Wind', 'the Bloodthirst augment (its id kept for old saves) is Second Wind now');
 
-// ---- old gear made over
+// ---- old gear made over (the old migration, as the save converters still run it: LEGACY_ROLL)
 {
+  LEGACY_ROLL.on = true;
   const old = { id: 'x', name: 'Old Helm', slot: 'helm', rarity: 3, ilvl: 50, stats: { armor: 40, lifesteal: 3, crit: 4 }, plus: 2, rv: 2, enchantKey: 'lifesteal' };
   migrateItem(old);
   const keys = Object.keys(old.stats);
@@ -42,7 +43,8 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   }
   const imp = unLifestealImprint({ slot: 'boots', lines: [['ms', 0.5], ['lifesteal', 0.8]], enchantKey: 'lifesteal' });
   ok(imp.lines.map((l) => l[0]).join() === 'ms,armor' && imp.lines[1][1] === 0.8 && imp.enchantKey === 'armor', 'an Imprint\'s line too, its quality kept', JSON.stringify(imp));
-  // a whole save, through the World
+  LEGACY_ROLL.on = false;
+  // a whole save, through the World (gear rework: every piece made into the new model, which has no Lifesteal)
   const save = geared('warrior', 60, 3);
   save.equipped.ring.stats.lifesteal = 4; save.equipped.ring.rv = 2;
   save.bag = [{ id: 'b', name: 'Bag Ring', slot: 'ring', rarity: 2, ilvl: 40, stats: { lifesteal: 3 }, rv: 2 }];
@@ -63,7 +65,7 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   ok(Object.keys(SPECS).filter((s) => SPECS[s].cls === 'mage').every((s) => Object.values(SPEC_MEND[s]).some((m) => m.mp > 0)) && Object.values(CLASS_MEND.mage).some((m) => m.mp > 0), 'every mage (and a mage with no subclass) has a skill that restores mana');
   ok(['warrior', 'archer', 'rogue'].every((c) => [CLASS_MEND[c], ...Object.keys(SPECS).filter((s) => SPECS[s].cls === c).map((s) => SPEC_MEND[s])].every((m) => Object.values(m).every((x) => !x.mp))), '...and nobody else\'s restores mana');
   const a = mendFor('warrior', 'berserker', 'q', false), b = mendFor('warrior', 'berserker', 'q', true);
-  ok(b.job && Math.abs(b.chance - a.chance - JOB_MEND.chance) < 1e-9 && Math.abs(b.hp - a.hp - JOB_MEND.more) < 1e-9, 'after Job Advancement (the mastery) a subclass\'s mend lands more often and restores more');
+  ok(b.job && Math.abs(b.chance - a.chance - JOB_MEND.chance) < 1e-9 && Math.abs(b.hp - a.hp - JOB_MEND.more * MEND_MORE) < 1e-6, 'after Job Advancement (the mastery) a subclass\'s mend lands more often and restores more');
   ok(!mendFor('warrior', 'berserker', 'r') && mendFor('warrior', null, 'q') && mendFor('warrior', 'berserker', 'q') !== CLASS_MEND.warrior.q, 'a subclass\'s own mend takes its key\'s place; a key with none has none');
   ok(mendsOf('mage', 'frostbinder').map((m) => m.key).join() === 'q,w,z' && mendText(SPEC_MEND.frostbinder.w) === 'a 15% chance to restore 2% of your most health and 2% of your most mana', 'the list for the Passives panel, and its words', mendText(SPEC_MEND.frostbinder.w));
   // the roll's own stream: the same in, the same out, and about as often as it says
@@ -97,7 +99,7 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
   const want = CLASS_MEND.mage.q;
   ok(mpGot > 0 && hpGot === 0, 'Fire Bolt (a mage with no subclass) restores mana, not health');
   ok(Math.abs(mends / rolls - want.chance) < 0.06, `...on about ${want.chance * 100}% of its rolls, and rolls no more than once every ${GATE} s`, `${mends} of ${rolls}`);
-  ok(Math.abs(mpGot / mends - p.stats.maxMp * want.mp) <= 1, '...each one the share it says', `${Math.round(mpGot / mends)} vs ${Math.round(p.stats.maxMp * want.mp)}`);
+  ok(Math.abs(mpGot / mends - p.stats.maxMp * want.mp * MEND_MORE) <= 1, '...each one the share it says (MEND_MORE times the table: gear rework)', `${Math.round(mpGot / mends)} vs ${Math.round(p.stats.maxMp * want.mp * MEND_MORE)}`);
   ok(w.rng() === twin.w.rng(), 'and the world\'s own rng is where it would have been without them');
   // a basic attack, damage over time, and an echo never roll
   w.events.length = 0;

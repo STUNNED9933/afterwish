@@ -1,5 +1,6 @@
 import { dExp, dLog2 } from './dmath.js'; // (level 200)
 import { CLASS_STATS } from './apstats.js'; // (level 200)
+import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh, fitFlames } from './gear.js'; // (gear rework)
 // Gear: slots, rarities, stat rolls, upgrades, scrap, loot caches.
 
 export const SLOTS = ['weapon', 'helm', 'chest', 'boots', 'ring'];
@@ -27,6 +28,13 @@ export const STATS = {
   dex: { label: 'DEX', base: 2, growth: 0.1, weight: 1.2 },
   int: { label: 'INT', base: 2, growth: 0.1, weight: 1.2 },
   luk: { label: 'LUK', base: 2, growth: 0.1, weight: 1.2 },
+  // (gear rework, sim/gear.js) what flames and set effects give: never rolled as an old line
+  allStat: { label: 'All Stats', base: 0, growth: 0, weight: 4 },
+  allPct: { label: 'All Stats', base: 0, growth: 0, weight: 30, pct: true },
+  boss: { label: 'Boss Damage', base: 0, growth: 0, weight: 25, pct: true },
+  dmg: { label: 'Damage', base: 0, growth: 0, weight: 25, pct: true },
+  ied: { label: 'Ignore Defence', base: 0, growth: 0, weight: 15, pct: true },
+  hpPct: { label: 'Health', base: 0, growth: 0, weight: 8, pct: true },
 };
 // (1.104) Lifesteal is gone. Ko Ko, 13 December 2026: "i would like to delete the lifesteal stat completely as it is
 // too strong. Instead, classes will have certain skills that has a small chance to restore a small percentage of their
@@ -363,6 +371,8 @@ export function statValue(key, ilvl, mult, rng) {
 }
 
 let itemCounter = 1;
+/** (gear rework) The old way of rolling, for the tools that convert saves and their tests only. */
+export const LEGACY_ROLL = { on: false };
 
 /**
  * Roll a random item.
@@ -387,6 +397,14 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
   }
   const rarity = RARITIES[ri];
   slot = slot || SLOTS[Math.floor(rng() * SLOTS.length)];
+  // (gear rework) every piece is of the new model now: the tier the item level reaches, its class's if it is bound to
+  // one; what was asked for as Ancient or better is boss gear (four flame lines, two tiers up). The colour comes from
+  // its flames. An Eternal is the 200 set, at level 1.
+  if (!LEGACY_ROLL.on) {
+    const piece = makePiece(rng, { slot, tier: rarity.eternal ? 200 : ilvl < 10 ? STARTER_TIER : tierFor(ilvl), cls: cls || 'warrior', boss: ri >= 5 });
+    if (rarity.eternal) { Object.assign(piece, { eternal: true, level: 1, xp: 0 }); return refresh(piece); }
+    return fitFlames(rng, piece, ri, cls); // the colour asked for, by its flames (for this hero's class)
+  }
   const weapon = slot === 'weapon' ? WEAPONS[cls] || WEAPONS.warrior : null;
   const main = weapon ? weapon.main : MAIN_STAT[slot];
   const bonus = weapon ? weapon.bonus : BONUS_STATS[slot];
@@ -418,7 +436,9 @@ export function rollItem(rng, ilvl, { minRarity = 0, weights = null, slot = null
 
 export function starterWeapon(cls = 'warrior') {
   const w = WEAPONS[cls] || WEAPONS.warrior;
-  return { id: 'starter', name: w.starter, slot: 'weapon', cls, rarity: 0, ilvl: 1, stats: { [w.main]: 5, [w.bonus[0]]: 3 }, plus: 0, rv: 4 };
+  if (LEGACY_ROLL.on) return { id: 'starter', name: w.starter, slot: 'weapon', cls, rarity: 0, ilvl: 1, stats: { [w.main]: 5, [w.bonus[0]]: 3 }, plus: 0, rv: 4 };
+  // (gear rework) a level 1 piece of the new model, with no flames
+  return refresh({ id: 'starter', rv: 5, slot: 'weapon', tier: STARTER_TIER, ilvl: STARTER_TIER, cls, boss: false, plus: 0, stars: 0, flames: [], starter: true, name: w.starter });
 }
 
 /**
@@ -437,8 +457,13 @@ export function toneDown(item) {
   item.rv = 4;
   return item;
 }
-export function migrateItem(item) {
+export function migrateItem(item, cls = null) {
   if (!item) return item;
+  if (item.rv === 5) return item;
+  if (!LEGACY_ROLL.on) { migrateOld(item); return convertOld(item, cls); } // (gear rework) made into a piece of the new model
+  return migrateOld(item);
+}
+function migrateOld(item) {
   if (item.rv >= 3) return toneDown(item);
   if (item.rv !== 2) {
     if (item.set && item.rarity === 4) {
@@ -536,6 +561,7 @@ const TEAR_PIECE = { helm: 'Hood', chest: 'Coat', boots: 'Boots', ring: 'Band' }
 export function rollTearwoven(rng, ilvl, cls) {
   const slot = SLOTS[Math.floor(rng() * SLOTS.length)];
   const item = rollItem(rng, ilvl, { weights: RARITIES.map((_, i) => (i === SET_RARITY ? 1 : 0)), slot, cls });
+  if (item.rv === 5) return item; // (gear rework) set effects are the tiers' own: a piece of its tier, boss gear
   item.set = 'tearwoven';
   if (slot === 'weapon') item.cls = cls;
   item.name = `Tearwoven ${slot === 'weapon' ? SET_WEAPON[cls] : TEAR_PIECE[slot]}`;
@@ -553,6 +579,7 @@ export function rollSetPiece(rng, ilvl, cls, spec = null) {
   const slot = SLOTS[Math.floor(rng() * SLOTS.length)];
   const weights = RARITIES.map((_, i) => (i === SET_RARITY ? 1 : 0));
   const item = rollItem(rng, ilvl, { weights, slot, cls });
+  if (item.rv === 5) return item; // (gear rework) the subclass sets' effects are gone (stats only): a piece of its tier, boss gear
   item.set = pick;
   item.cls = cls; // a set is for one class
   item.name = `${SETS[pick].name} ${slot === 'weapon' ? SET_WEAPON[cls] : SET_PIECE[slot]}`;
@@ -577,7 +604,8 @@ export const MISC = {
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)
-  sand: { name: 'Recasting Sand', desc: 'What a line reroll takes besides gold and scrap, more for rarer gear. From elites, Storied enemies, bosses, danger maps and sealed Breaches.', color: '#e8c98a' }, // (1.90)
+  sand: { name: 'Recasting Sand', desc: "Rolls a piece's flames again (the Anvil, Flames): more for higher tiers. From elites, Storied enemies, bosses, danger maps and sealed Breaches.", color: '#e8c98a' }, // (1.90); (gear rework) it rolls flames now
+  starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses and the top shop.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
   sigil: { name: 'Remnant Sigil', desc: "Press it into a boss's altar (where it fights) to call up its Remnant at once, if you have beaten that boss three times.", color: '#a64bff' },
 };
@@ -653,6 +681,11 @@ export function rollQuality(item, key) {
  * and its effect stay as they were.
  */
 export function relevelItem(item, ilvl) {
+  if (item && item.rv === 5) {
+    // (gear rework) a piece has a fixed level; only the keepsake (Edric's Colours) follows yours, tier by tier
+    if (item.keepsake) { const t = ilvl < 10 ? STARTER_TIER : tierFor(ilvl); if (item.tier !== t) { item.tier = item.ilvl = t; refresh(item); } }
+    return item;
+  }
   if (!item || item.ilvl === ilvl) return item;
   // (0.62) The quality is worked out once and kept (item.q), not read back from the rounded numbers each
   // time: at low levels the ranges are a few points wide, and rounding used to wear Immortal-tier rolls down.
@@ -834,7 +867,8 @@ export const POWER_LINES = { ad: true, sp: true };
 /** (level 200) How steeply upgrades raise the attack line: to this power (+0 to +10 about as much of a gain as it was before). */
 export const UPGRADE_POWER = 1.65;
 const upPower = (up) => (up === 1 ? 1 : dExp(0.6931471805599453 * dLog2(up) * UPGRADE_POWER));
-export function itemStats(item) {
+export function itemStats(item, wearer = null) {
+  if (item && item.rv === 5) return pieceStats(item, wearer, (n) => plusMult(n) * (1 + STAR_BONUS * (item.stars || 0)), upPower); // (gear rework)
   const plus = item.plus || 0;
   const stars = item.stars || 0;
   const grown = item.eternal ? 1 + 0.02 * ((item.level || 1) - 1) : 1; // (0.71) an Eternal grows with its level (ETERNAL.statPerLevel, 0.73.1)
@@ -852,6 +886,7 @@ export function rollUnique(rng, ilvl, key, cls) {
   const e = EFFECTS[key];
   if (!e) return null;
   const item = rollItem(rng, ilvl, { weights: RARITIES.map((_, i) => (i === IMMORTAL ? 1 : 0)), slot: e.slot, cls });
+  if (item.rv === 5) { item.fixedName = effectFor(key, cls).itemName; item.unique = key; return refresh(item); } // (gear rework) the name stays; its effect is gone (stats only)
   item.effect = key;
   item.name = e.itemName;
   return item;
@@ -891,14 +926,20 @@ export function itemScore(item) {
   return s;
 }
 
-export function sumGearStats(equipped) {
+export function sumGearStats(equipped, cls = null) {
   const total = {};
   for (const k of STAT_KEYS) total[k] = 0;
   for (const slot of [...SLOTS, 'keepsake']) {
     const it = equipped[slot];
     if (!it) continue;
-    const stats = itemStats(it);
+    const stats = itemStats(it, cls);
     for (const k in stats) if (k in total) total[k] += stats[k];
+  }
+  // (gear rework) set effects: pieces of one tier, worn together
+  const S = setEffects(equipped).stats;
+  for (const k in S) {
+    if (k === 'atk') total[cls === 'mage' ? 'sp' : 'ad'] += S[k];
+    else if (k in total) total[k] += S[k];
   }
   return total;
 }

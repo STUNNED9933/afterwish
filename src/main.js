@@ -10982,6 +10982,18 @@ function start(hot = {}) {
       case 'imprintNo':
         hud.hint(`That Imprint cannot go there. ${ev.why}`, 5);
         break;
+      case 'needStarfire': // (gear rework)
+        sfx.denied();
+        hud.hint(`Rolling flames with Starfire takes ${ev.need} (you have ${ev.have}). Starfire comes from Hard bosses and the top shop.`, 7);
+        break;
+      case 'flamed': { // (gear rework) a piece's flames rolled again
+        if (ev.ally) break;
+        sfx.upgrade();
+        const R = RARITIES[ev.rarity] || RARITIES[0];
+        gearToast(`${ev.name}: new flames, ${R.name}${ev.rarity > ev.from ? ' (up!)' : ''}`, R.color);
+        refreshMenus();
+        break;
+      }
       case 'needSand':
         sfx.denied();
         hud.hint(`A reroll of this piece takes ${ev.need} Recasting Sand (you have ${ev.have}). Sand comes from elites, Storied enemies, bosses, danger maps and sealed Breaches.`, 7);
@@ -11008,7 +11020,9 @@ function start(hot = {}) {
         break;
       case 'cantEquip':
         sfx.denied();
-        hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can use a ${WEAPONS[ev.item.cls].type.toLowerCase()}`);
+        if (ev.level) hud.feedText(`${ev.item.name} needs level ${ev.level}`); // (gear rework)
+        else if (ev.item.slot !== 'weapon') hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can wear ${ev.item.name}`);
+        else hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can use a ${WEAPONS[ev.item.cls].type.toLowerCase()}`);
         break;
       case 'cantAfford':
         sfx.denied();

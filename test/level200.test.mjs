@@ -3,7 +3,7 @@
 import { World, DEFENCE } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { AP_PER_LEVEL, AP_START, apAt, autoStats, statValue, statFactor, mainStats, JOB_STATS, apResetCost } from '../src/sim/apstats.js';
-import { rollItem, RARITIES } from '../src/sim/items.js';
+import { rollItem, RARITIES, itemStats } from '../src/sim/items.js';
 import { makeRng } from '../src/sim/rng.js';
 import { HYPER } from '../src/sim/hyper.js';
 import { geared } from './balance.mjs';
@@ -58,10 +58,12 @@ ok(Math.abs(statFactor(autoStats(80, 'mage', 'leymage'), 80, 'mage', 'leymage') 
   ok(w.player.spec !== 'corsair' || (w.player.ap.dex === want.dex && w.player.ap.str === want.str), 'choosing a subclass places its AP for its own main stat (a Corsair: DEX)', JSON.stringify(w.player.ap));
 }
 {
-  // gear: the class's main stat from Uncommon, its secondary from Epic
-  const rng = makeRng(5), only = (ri) => RARITIES.map((_, i) => (i === ri ? 1 : 0));
-  const c = rollItem(rng, 80, { weights: only(0), slot: 'chest', cls: 'mage' }), u = rollItem(rng, 80, { weights: only(1), slot: 'chest', cls: 'mage' }), e = rollItem(rng, 80, { weights: only(3), slot: 'chest', cls: 'mage' });
-  ok(!c.stats.int && u.stats.int > 0 && !u.stats.luk && e.stats.int > u.stats.int && e.stats.luk > 0, 'gear rolls its class\'s stats: the main from Uncommon, the secondary from Epic', JSON.stringify([c.stats, u.stats, e.stats]));
+  // (gear rework) gear's stats: an all-class piece (to 90) gives all four; a class's own (from 100) its two, twice over
+  const rng = makeRng(5);
+  const all = rollItem(rng, 80, { slot: 'chest', cls: 'mage' }), own = rollItem(rng, 120, { slot: 'chest', cls: 'mage' });
+  const base = (it) => { const b = { ...it, flames: [] }; return itemStats(b); };
+  const A = base(all), O = base(own);
+  ok(A.str > 0 && A.dex > 0 && A.int > 0 && A.luk > 0 && O.int > 0 && O.luk > 0 && !O.str && !O.dex && O.int > 2 * A.int, 'gear\'s stats: four on an all-class piece, its class\'s two (twice as much) on a class piece', JSON.stringify([A, O]));
   const w = new World({ seed: 2, mode: 'explore', cls: 'mage', save: geared('mage', 80, 3) });
   ok(w.player.stats.int > autoStats(80, 'mage', null).int && w.player.stats.statFactor > 1, 'worn, their stats add to the hero\'s, and so to its damage', w.player.stats.statFactor);
 }
@@ -76,10 +78,11 @@ ok(Math.abs(statFactor(autoStats(80, 'mage', 'leymage'), 80, 'mage', 'leymage') 
   const hit = () => { b.hp = b.maxHp = 1e12; w.hitEnemy(b, 1000, { canCrit: false, source: 'q' }); return 1e12 - b.hp; };
   const withD = hit();
   w.enemyDefence = () => 0; const without = hit(); delete w.enemyDefence;
-  ok(Math.abs(withD / without - (1 - D)) < 0.01, 'and every blow on it is that much lighter', `${withD} / ${without}`);
+  const gearIed = w.mods.ied || 0; // (gear rework) a set's four pieces ignore some of it
+  ok(Math.abs(withD / without - (1 - D * (1 - gearIed))) < 0.01, 'and every blow on it is that much lighter (less what the gear ignores)', `${withD} / ${without}`);
   w.player.hyper = { ied: 15 }; w.recalcStats();
   const ied = w.mods.ied;
-  ok(Math.abs(ied - 0.45) < 1e-9 && HYPER.ied.per(15) === 45, "Ignore Defence: 3% a Hyper Stat level, 45% at the top", ied);
+  ok(Math.abs(ied - (1 - 0.55 * (1 - gearIed))) < 1e-9 && HYPER.ied.per(15) === 45, "Ignore Defence: 3% a Hyper Stat level, 45% at the top (with the gear's, MapleStory's way: each of the rest)", ied);
   const pierced = hit();
   ok(Math.abs(pierced / without - (1 - D * (1 - ied))) < 0.01, '...and it takes that share off the Defence', `${pierced} / ${without}`);
   const m = w.enemies.find((x) => !x.def.boss) || w.spawnEnemy('grunt', { x: 5, z: 0, level: 100 });

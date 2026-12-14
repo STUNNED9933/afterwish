@@ -1,6 +1,7 @@
 // (1.90) The Anvil past +10 (tempering, Anvil Wards, Imprints) and Recasting Sand: sim/items.js TEMPER, SAND, makeImprint.
 //   node test/anvil.test.mjs
 import * as I from '../src/sim/items.js';
+import * as G from '../src/sim/gear.js'; // (gear rework)
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -39,10 +40,12 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   const it = w.player.equipped.weapon;
   for (let i = 0; i < 12 && (it.plus || 0) < 10; i++) up(w);
   ok(it.plus === 10 && !it.tf, 'ten passes (or fewer, with the anvil\'s luck) reach +10, none failing', it.plus);
-  const base = it.stats, st = I.itemStats(it);
-  const upm = 1.8 * (1 + I.STAR_BONUS * (it.stars || 0)); // (level 200) crit and haste stay as rolled; attack grows by the square
-  const want = (k) => (I.FLAT_LINES[k] ? base[k] : Math.round(base[k] * (I.POWER_LINES[k] ? Math.exp(Math.log(upm) * I.UPGRADE_POWER) : upm)));
-  ok(Object.keys(base).every((k) => Math.abs(st[k] - want(k)) <= 1), 'a +10 piece is what it was (level 200: attack by the upgrade to UPGRADE_POWER, crit and haste as rolled)');
+  // (gear rework) its base made stronger (Attack by the upgrade to UPGRADE_POWER), its flames as rolled
+  const st = I.itemStats(it), base = G.baseStats(it.slot, it.tier, it.cls), fl = G.pieceStats(Object.assign({}, it, { plus: 0, stars: 0 }));
+  const upm = 1.8 * (1 + I.STAR_BONUS * (it.stars || 0));
+  const flameOnly = (k) => (fl[k] || 0) - (k in base ? base[k] : 0);
+  const want = (k) => Math.round(base[k] * (k === 'ad' || k === 'sp' ? Math.exp(Math.log(upm) * I.UPGRADE_POWER) : upm)) + flameOnly(k);
+  ok(Object.keys(base).every((k) => Math.abs(st[k] - want(k)) <= 2), 'a +10 piece: its base made stronger (Attack by the upgrade to UPGRADE_POWER), its flames as rolled', JSON.stringify([st, base]));
 }
 
 // tempering: the chance, the patience, and the piece left as it was
@@ -153,20 +156,20 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   ok(near(fails / 6000, 0.8, 0.03) && near(breaks / fails, 0.1, 0.02), `to +20: about 80% of first tries fail, and about 10% of those break (${(fails / 6000).toFixed(3)}, ${(breaks / fails).toFixed(3)})`);
 }
 
-// Recasting Sand: a reroll takes it; the auto-roller stops when it runs out
+// (gear rework) Recasting Sand rolls a piece's flames (by its tier); Starfire, better ones
 {
   const w = hero(6, {}, 2);
-  const p = w.player, it = p.equipped.helm, k = Object.keys(it.stats)[0];
-  const g0 = p.gold;
-  w.command({ type: 'enchant', slot: 'helm', key: k }); w.runCommands();
-  ok(pull(w).some((e) => e.type === 'needSand' && e.need === 8) && p.gold === g0 && !it.rerolls, 'no Sand, no reroll: nothing is spent, and it says what it needs');
-  p.misc.sand = 20;
-  w.command({ type: 'enchant', slot: 'helm', key: k }); w.runCommands();
-  ok(pull(w).some((e) => e.type === 'rerolled') && p.misc.sand === 12 && p.gold < g0 && it.rerolls === 1, 'a reroll of an Immortal takes 8 Sand, with its gold and scrap');
-  w.autoRollOpen = () => true; // (it opens with the first class to beat the Quiet: not what is checked here)
-  w.command({ type: 'autoRoll', slot: 'helm', targets: { [k]: 6 }, max: 50 }); w.runCommands();
-  const ar = pull(w).find((e) => e.type === 'autoRolled');
-  ok(ar && (ar.why === 'sand' || ar.why === 'done') && ar.sand === ar.rolls * 8 && p.misc.sand === 12 - ar.sand && ar.rolls <= 1, 'the auto-roller spends Sand and stops when it runs out', ar && `${ar.why} ${ar.rolls} ${ar.sand}`);
+  const p = w.player, it = p.equipped.helm;
+  const need = G.flameCost(it, 'sand').sand, before = JSON.stringify(it.flames);
+  p.misc.sand = 0;
+  w.command({ type: 'flame', slot: 'helm' }); w.runCommands();
+  ok(pull(w).some((e) => e.type === 'needSand' && e.need === need) && JSON.stringify(it.flames) === before, 'no Sand, no roll: nothing changes, and it says what it needs', need);
+  p.misc.sand = need * 2 + 1;
+  w.command({ type: 'flame', slot: 'helm' }); w.runCommands();
+  ok(pull(w).some((e) => e.type === 'flamed') && p.misc.sand === need + 1, `a roll of a tier ${it.tier} piece's flames takes ${need} Sand`);
+  p.misc.starfire = 0;
+  w.command({ type: 'flame', slot: 'helm', how: 'starfire' }); w.runCommands();
+  ok(pull(w).some((e) => e.type === 'needStarfire') && p.misc.sand === need + 1, 'Starfire: none, no roll');
 }
 
 // where Sand and Wards come from

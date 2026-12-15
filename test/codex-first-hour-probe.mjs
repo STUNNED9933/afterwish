@@ -49,6 +49,23 @@ for (const [cls,spec] of [['warrior','berserker'],['archer','sharpshooter'],['ro
        await page.keyboard.press('Tab'); await page.waitForTimeout(1200);
        await page.screenshot({path:path.join(out,`${cls}-opening-inventory.png`)});
        console.log(cls,'gift inventory',await page.evaluate(()=>({mode:game.mode,text:document.body.innerText.includes("Bram's")})));
+       await page.locator('#bag .cell.filled').first().click(); await page.waitForTimeout(600);
+       await page.keyboard.press('Tab'); await page.waitForTimeout(2000);
+       console.log(cls,'after equip',await page.evaluate(()=>game.opening.step));
+       await page.screenshot({path:path.join(out,`${cls}-opening-after-equip.png`)});
+       if(await page.evaluate(()=>game.opening.step==='parry')) {
+         for(let j=0;j<5;j++) {
+           const t=await page.evaluate(()=>{const p=game.world.player,e=game.world.enemies.find(e=>e.type==='spar'&&!e.dead); if(!e)return null; const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz),k=Math.max(0,Math.min(1,(d-2)/d));return {dist:d,...game.renderer.project(p.x+dx*k,0,p.z+dz*k)};});
+           if(!t||t.dist<3)break;
+           await page.mouse.click(Math.max(80,Math.min(1000,t.x)),Math.max(100,Math.min(600,t.y)),{button:'right'}); await page.waitForTimeout(4000);
+         }
+         await page.screenshot({path:path.join(out,`${cls}-opening-parry.png`)});
+         for(let j=0;j<3 && await page.evaluate(()=>game.opening.step==='parry');j++) {
+           try { await page.waitForFunction(()=>{const e=game.world.enemies.find(e=>e.type==='spar'&&!e.dead);return e&&e.state==='windup'&&e.t>=e.dur-0.18;},null,{timeout:18000}); await page.keyboard.press('Space'); await page.waitForTimeout(1000); } catch(e) {console.log(cls,'parry wait',e.message);break;}
+         }
+         console.log(cls,'after parry attempts',await page.evaluate(()=>game.opening.step));
+         await page.screenshot({path:path.join(out,`${cls}-opening-after-parry.png`)});
+       }
      }
    }
  } catch(e) {console.log('FAILED',cls,e.message);}

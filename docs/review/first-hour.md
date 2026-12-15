@@ -8,6 +8,12 @@ This is a partial review. It does not yet cover the first quests or job advancem
 
 At the first movement step in Bram's Yard the quest guide already highlights “The Road Out” and says Elder Wren in Haven has it. The player's immediate instruction is to follow the light to Bram, so the separate, more distant quest can compete for attention. Consider suppressing or deferring the general quest guide during the opening, while keeping the opening's own instructions visible. Check that the guide returns after both finishing and skipping the opening.
 
+## Weapon tutorial: the named gift is not labeled in the inventory
+
+![The weapon tutorial with the inventory open](screenshots/opening-inventory-1366.png)
+
+The prompt asks the player to click “Bram's Sword,” but the bag shows an unlabeled item icon; its name is not visible until the player finds or inspects it. The dialogue and prompt also overlap a substantial part of the inventory. Highlight the gift slot and show its name while this lesson is active, positioning the prompt so the relevant items stay visible. Confirm the equivalent Bow, Daggers and Staff lessons for the other classes.
+
 ## Character creation: subclass names are clipped
 
 ![Subclass selection at 1366×768](screenshots/creation-1366.png)
@@ -18,7 +24,7 @@ Long subclass names in the bottom strip, including Shadowdancer, run past the th
 
 ![Warrior opening at 1366×768](screenshots/opening-warrior-1366.png)
 
-The `?opening` test URL successfully reaches the real opening for a new Warrior. The capture includes the first story card and the first movement prompt; the rest of the tutorial and quest steps have not yet been reviewed.
+The `?opening` test URL successfully reaches the real opening for a new Warrior. The browser run progressed through the story cards, walking to Bram and equipping his gift; it reached the parry lesson. The rest of the tutorial and quest steps have not yet been reviewed.
 
 ## Remaining review
 

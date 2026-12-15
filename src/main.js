@@ -5639,6 +5639,7 @@ function start(hot = {}) {
 
   async function joinWith(room, target, code, button, extra = {}) {
     const name = (world && world.player && world.player.charName) || (settings.made && settings.made.key === charKey() && settings.made.name) || playerName(); // (15 Dec) a character's own fixed name
+    const pendingColours = CONFIG.CHARACTER_COLOURS && settings.made && settings.made.key === charKey() ? settings.made.colours : null;
     button.disabled = true;
     let welcome;
     try {
@@ -5671,6 +5672,7 @@ function start(hot = {}) {
     world.cur.name = name;
     world.alliesList = [];
     net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, playtest: !!welcome.playtest, channel: welcome.channel || 0, channels: welcome.channels || 0, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
+    if (welcome.server && welcome.online && pendingColours) world.command({ type: 'outfit', colours: pendingColours });
     if (welcome.playtest) setTimeout(() => hud.feedText('Welcome to the playtest. The Playtester title is yours to wear (Emotes, then Titles). Send feedback is at the top left.'), 4000); // (1.86)
     if (welcome.server && typeof target === 'string' && /^wss?:/.test(target)) {
       // (1.9.23) the ping as League shows it: the network alone, measured off the page (net/probe.js)
@@ -5881,7 +5883,11 @@ function start(hot = {}) {
       if (msg.online) {
         // (0.57) an online character: the server keeps it; this browser's own characters stay as they were
         Online.cacheChar(net.base, (world.player && world.player.charKey) || world.cls, msg.save); // (15 Dec) under its character's key
-        if (settings.made && msg.save && msg.save.key === settings.made.key) { delete settings.made; storeSettings(settings); } // (15 Dec) made on the server now
+        if (settings.made && msg.save && msg.save.key === settings.made.key) {
+          const pending = CONFIG.CHARACTER_COLOURS && settings.made.colours;
+          if (!pending || JSON.stringify(msg.save.colours) === JSON.stringify(pending)) { delete settings.made; storeSettings(settings); }
+          else world.command({ type: 'outfit', colours: pending }); // keep the choice until the server save confirms it
+        }
       } else {
         save = msg.save;
         storeSave(save, (world.player && world.player.charKey) || world.cls);
@@ -7690,7 +7696,7 @@ function start(hot = {}) {
    * (15 Dec) Character select and creation (ui/chars.js), as MapleStory's. Offline, this browser's characters; the
    * first time (none yet), straight to creation, then the opening with the character made.
    */
-  let charsNext = 'offline', charPick = null, makePick = null;
+  let charsNext = 'offline', charPick = null, makePick = null, makeColours = null;
   const AP0 = (s) => (s && s.ap ? s.ap : null);
   let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
   function onlineChars() {
@@ -7703,7 +7709,7 @@ function start(hot = {}) {
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
     return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
-      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, outfit: s.outfit === 'u' ? 'u' : null }))
+      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, outfit: s.outfit === 'u' ? 'u' : null, colours: s.colours || null }))
       .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
   }
   function openChars(next) {
@@ -7759,11 +7765,12 @@ function start(hot = {}) {
     }
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
-  function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
+  function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean)), colours = null) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
-    const sv = newCharSave(sp, name);
+    const sv = newCharSave(sp, name, CONFIG.CHARACTER_COLOURS ? colours : null);
     storeSave(sv, sp);
-    if (charsNext === 'online') { settings.made = { key: sp, name }; storeSettings(settings); } // (the server makes it on joining)
+    if (charsNext === 'online') { settings.made = { key: sp, name, ...(sv.colours ? { colours: sv.colours } : {}) }; storeSettings(settings); } // (the server makes it on joining)
+    makeColours = null;
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
@@ -7776,8 +7783,10 @@ function start(hot = {}) {
     const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
     renderMake($('charmake'), {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
+      coloursEnabled: CONFIG.CHARACTER_COLOURS, colours: makeColours,
+      onColour: (part, index) => { makeColours = { hair: 0, skin: 0, outfit: 0, ...makeColours, [part]: index }; renderCharMake(); },
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
-      onMake: (sp, name) => makeChar(sp, name, taken),
+      onMake: (sp, name, colours) => makeChar(sp, name, taken, colours),
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
       check: async (name) => {
         if (charsNext !== 'online' || !acct.base || !acct.info) return { free: true };
@@ -7786,6 +7795,17 @@ function start(hot = {}) {
       },
       onBack: () => (charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title')),
     });
+    const root = $('charmake'), selected = root.querySelector('.cm-thumb.on'), sp = selected && selected.dataset.spec;
+    if (CONFIG.CHARACTER_COLOURS && sp && SPECS[sp].cls === 'warrior' && charStage.ok) {
+      const art = root.querySelector('.cm-art');
+      art.classList.add('cm-colour-preview');
+      art.appendChild(charStage.canvas);
+      requestAnimationFrame(() => {
+        if (mode !== 'charmake' || !art.isConnected) return;
+        charStage.show([{ key: 'creation-preview', cls: 'warrior', colours: makeColours }], () => art, 'creation-preview');
+        charStage.start();
+      });
+    } else if (mode === 'charmake') charStage.stop();
   }
   // ---------------------------------------------------------------- (2.3) login, worlds, channels
   // Ko Ko, 15 Dec: "We won't need players to select a class before they join (can remove our current main page, new

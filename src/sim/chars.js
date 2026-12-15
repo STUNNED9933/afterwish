@@ -8,6 +8,7 @@
 // pure helpers.
 import { CLASSES } from './classes.js';
 import { SPECS } from './talents.js';
+import { cleanCharacterColours } from './character-colours.js';
 
 /** Character slots on an account (MapleStory's start; event tokens may add up to CHAR_SLOTS_MAX, later). */
 export const CHAR_SLOTS = 12;
@@ -39,4 +40,7 @@ export function keyForNew(spec, taken) {
 /** Is this subclass taken by one of these saves (its own key, or a class hero who is, or is made for, it)? */
 export const pathTaken = (spec, saves) => saves.some((s) => s && pathOf(s) === spec);
 /** A fresh character's save: level 1, its class, its path and its fixed name. */
-export const newCharSave = (spec, name) => ({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key: spec, made: 1 });
+export function newCharSave(spec, name, colours = null) {
+  const chosen = SPECS[spec].cls === 'warrior' ? cleanCharacterColours(colours) : null;
+  return { v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key: spec, made: 1, ...(chosen ? { colours: chosen } : {}) };
+}

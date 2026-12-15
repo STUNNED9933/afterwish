@@ -10,6 +10,7 @@
 import { CLASSES } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
 import { CHAR_SLOTS, NAME_RX, isClassName } from '../sim/chars.js';
+import { HAIR_COLOURS, SKIN_COLOURS, OUTFIT_COLOURS } from '../sim/character-colours.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage'];
@@ -65,6 +66,9 @@ export function renderMake(root, opts) {
   const S = SPECS[pick], R = opts.ratings[pick], acc = opts.accents[pick] || '#e0b040', taken = opts.taken.has(pick);
   const bars = R ? [['dmg', 'Damage'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']].map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}"></i></div>`).join('') : '';
   const strip = CLASS_ORDER.map((c) => `<div class="cm-group"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.taken.has(s) ? '<em>Made</em>' : ''}</button>`).join('')}</div>`).join('');
+  const colours = opts.colours || { hair: 0, skin: 0, outfit: 0 };
+  const colourRow = (key, label, palette, names) => `<div class="cm-colour-row"><span>${label}</span><div role="group" aria-label="${label}">${palette.map((colour, i) => `<button type="button" class="cm-colour${colours[key] === i ? ' on' : ''}" data-colour="${key}" data-index="${i}" aria-label="${label}: ${names[i]}" aria-pressed="${colours[key] === i}" title="${names[i]}"${colour ? ` style="--swatch:${colour}"` : ' data-original="true"'}></button>`).join('')}</div></div>`;
+  const colourControls = opts.coloursEnabled && S.cls === 'warrior' ? `<div class="cm-colours">${colourRow('hair', 'Hair', HAIR_COLOURS, ['Original', 'Black', 'Brown', 'Auburn', 'Blond', 'Silver', 'Red', 'Blue'])}${colourRow('skin', 'Skin', SKIN_COLOURS, ['Original', 'Light', 'Light medium', 'Medium', 'Deep', 'Dark'])}${colourRow('outfit', 'Outfit', OUTFIT_COLOURS, ['Original', 'Navy', 'Red', 'Green', 'Purple', 'Gold', 'White', 'Charcoal'])}</div>` : '';
   root.innerHTML = `<div class="ch-bg cm-bg" aria-hidden="true" style="--sc:${acc}"></div>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
     <article class="cm-card" style="--sc:${acc}">
@@ -73,12 +77,14 @@ export function renderMake(root, opts) {
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
       <div class="cm-rates">${bars}</div>
       <p class="cm-note">Your path from the start: at level 30 your instructor's trial makes you a ${esc(S.name)}.</p>
+      ${colourControls}
       <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Create Character'}</button>
     </article>
     <nav class="cm-strip" aria-label="Subclasses">${strip}</nav>
     <button type="button" class="ghost cm-back">Back</button>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers (spaces between).</small><div><button type="button" class="ghost cm-cancel">Cancel</button><button type="submit" class="cm-ok">Create</button></div></form>`;
   for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
+  for (const b of root.querySelectorAll('.cm-colour')) b.addEventListener('click', () => opts.onColour(b.dataset.colour, Number(b.dataset.index)));
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
   root.querySelector('.cm-make').addEventListener('click', () => { form.classList.remove('hidden'); setTimeout(() => input.focus(), 30); });
@@ -107,6 +113,6 @@ export function renderMake(root, opts) {
     const r = await ask(name);
     go.disabled = false;
     if (!r.free) { say(r.reason, true); input.focus(); return; }
-    opts.onMake(pick, name);
+    opts.onMake(pick, name, opts.coloursEnabled && S.cls === 'warrior' ? colours : null);
   });
 }

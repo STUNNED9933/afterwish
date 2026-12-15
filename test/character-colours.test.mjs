@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { CONFIG } from '../src/config.js';
+import { HAIR_COLOURS, SKIN_COLOURS, OUTFIT_COLOURS, cleanCharacterColours } from '../src/sim/character-colours.js';
+import { newCharSave } from '../src/sim/chars.js';
+import { World } from '../src/sim/world.js';
+import { cleanSave } from '../game-server/api.mjs';
+import { FRIEND_CMDS } from '../src/net/cmds.js';
+
+assert.equal(CONFIG.CHARACTER_COLOURS, false, 'the unfinished feature is off by default');
+assert.deepEqual([HAIR_COLOURS.length, SKIN_COLOURS.length, OUTFIT_COLOURS.length], [8, 6, 8]);
+assert.equal(cleanCharacterColours(null), null);
+assert.equal(cleanCharacterColours({ hair: 0, skin: 0, outfit: 0 }), null);
+assert.deepEqual(cleanCharacterColours({ hair: 3, skin: -1, outfit: 99 }), { hair: 3, skin: 0, outfit: 0 });
+const chosen = { hair: 3, skin: 2, outfit: 4 };
+const fresh = newCharSave('berserker', 'Ari', chosen);
+assert.deepEqual(fresh.colours, chosen);
+assert.equal(newCharSave('pyromancer', 'Bea', chosen).colours, undefined, 'unmasked classes do not get creation colours');
+const original = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: { v: 2, level: 5 } });
+assert.equal(original.player.colours, null);
+assert.ok(!('colours' in original.toSave()), 'a pre-feature save is not given a new field');
+const warrior = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: fresh });
+assert.deepEqual(warrior.toSave().colours, chosen, 'chosen colours survive a save');
+assert.deepEqual(cleanSave('berserker', warrior.toSave()).colours, chosen, 'account import keeps valid colour data');
+assert.ok(FRIEND_CMDS.has('outfit'), 'the existing outfit command can carry an online creation choice');
+const online = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: { v: 2, level: 1 } });
+online.command({ type: 'outfit', colours: chosen }); online.step(CONFIG.TICK);
+assert.equal(online.player.colours, null, 'a remote colour command is ignored while the flag is off');
+try {
+  CONFIG.CHARACTER_COLOURS = true;
+  online.command({ type: 'outfit', colours: chosen }); online.step(CONFIG.TICK);
+  assert.deepEqual(online.toSave().colours, chosen, 'a validated online choice survives the server save');
+  const viewer = new World({ seed: 9, mode: 'explore', cls: 'mage' });
+  viewer.addHero(1, { cls: 'warrior', save: online.toSave(), name: 'Ari' });
+  assert.deepEqual(viewer.allies().find(a => a.pid === 1).colours, chosen, 'nearby players receive the palette');
+  online.command({ type: 'outfit', colours: { hair: 999, skin: 2, outfit: 4 } }); online.step(CONFIG.TICK);
+  assert.deepEqual(online.player.colours, { hair: 0, skin: 2, outfit: 4 }, 'out-of-range input cannot select arbitrary values');
+  const mage = new World({ seed: 8, mode: 'explore', cls: 'mage', save: { v: 2, level: 1 } });
+  mage.command({ type: 'outfit', colours: chosen }); mage.step(CONFIG.TICK);
+  assert.equal(mage.player.colours, null, 'unmasked classes reject colour commands');
+} finally { CONFIG.CHARACTER_COLOURS = false; }
+console.log('character colours: defaults, validation and save round-trip passed');

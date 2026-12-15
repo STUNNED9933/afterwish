@@ -53,6 +53,13 @@ What we have seen it do well (the Warrior test, 15 Dec):
 - Colour choices at character creation: needs the three masks above.
 - Tutorials for cubes, flames, Link Skills, Sigils, Hyper Stats and job change.
 - The Warrior's and Archer's select-screen stances could use better animations.
-- The Archer's right hand on the select screen: Ko Ko saw it twitch; not reproduced yet (a short screen recording would
-  help).
+- **The Archer's right hand twitches on the select screen** (the red-clad base Archer; Ko Ko's recording, 15 Dec: the
+  hand flips between two places on alternate frames while she stands in `idl_Idle_Loop` with the bow on her back,
+  `src/render/charstage.js` STANCES). Not seen on the Sharpshooter's model in a test browser at low frame rates. First
+  suspect: `clearTheArms` in `src/render/rigged.js` (pushes an arm out of the body, "out quickly, back slowly", and
+  her hand rests on her hip, inside the body's volume): try it with `clearing.on = false` on the select screen, or
+  equal in and out speeds. Second: the bow's string hand (`bow.drawHand`, R_Hand) while slung.
+- **The Sharpshooter's T fires late**: after her channel has finished there is still a pause before the shot (Ko Ko,
+  15 Dec). Look at the T skill's cast and channel timing in her kit (`src/sim/talents.js` / `skilltree.js`, the
+  `channel` handling in `world.js`) and the animation's release point in `rigged.js` (`aiming`, `arc_power`).
 - From the design doc: hometowns for each subclass, professions, event tokens for character slots up to 24.

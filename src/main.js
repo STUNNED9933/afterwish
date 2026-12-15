@@ -7222,6 +7222,13 @@ function start(hot = {}) {
       </div></div>
       <div class="hp-head">Forgot a word?</div>
       <div class="hp-notes"><p><b>Tempo</b> (the diamonds over your skill bar): different skills one after another, each within ${FLOW.tempoFor} seconds of the last, make your skills ${Math.round(FLOW.tempoPer * 100)}% stronger a beat, up to ${FLOW.tempoMax} beats. Every other word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
+      <div class="hp-head">Out in the world</div>
+      <div class="hp-notes">
+        <p><b>Brush.</b> Walk well inside a thicket to hide from ordinary enemies and lose pursuers. Bosses can still see you. You won't automatically attack from brush; striking reveals you for two seconds.</p>
+        <p><b>Levelling up.</b> In the field, a level-up releases a screen-wide burst: ordinary enemies fall, elites are hurt, and bosses are unaffected. Your health and mana refill.</p>
+        <p><b>Travel.</b> Use a Waygate or waystone to travel to a map you've walked into. Walk to an undiscovered map first.</p>
+        <p><b>Names and parties.</b> Online character names must be unique, ignoring capitals. A hero still named after its class can use its Name Change Token once at Ines, Keeper of the Rolls in Haven. Logging out leaves your party.</p>
+      </div>
       <div class="hp-head">How drops work</div>
       <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more Ore drops (gear comes from bosses, quests, crafting and shops). <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
       <div class="hp-notes x-detail">

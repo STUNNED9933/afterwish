@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         ref:
-          - gpt/window-casebook-scale
+          - gpt/window-pause-scale
     steps:
       - uses: actions/checkout@v4
         with:

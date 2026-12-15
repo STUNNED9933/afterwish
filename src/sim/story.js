@@ -1668,14 +1668,14 @@ export const QUESTS = {
     done: "He wrote me a last page? ...Glad I left, he was. Nineteen years, waiting for someone to say that.",
     reward: { exp: 1, gold: 320, item: 4, slot: 'helm' },
   },
-  ringglass: {
-    giver: 'odile', level: 6, name: 'What the Glass Remembers', goal: { wave: 5 },
+  ringglass: { // (2.3.1) the Echo Ring is gone: never offered; a hero already on it may hand it in (world.js)
+    retired: true, giver: 'odile', level: 6, name: 'What the Glass Remembers', goal: { wave: 5 },
     offer: "There's a ring of standing stones on the hill behind Haven: the Echo Ring. My master set starglass into them years back, to study the star, and now the glass remembers. Press a starglass shard into the stones and they'll show you what the mountain has made, wave after wave. Shards turn up on the road; those poor things carry them. Get through five waves, then come and say if you saw owt you recognised.",
     done: "Husks, and spitters, and at the end summat wearing a captain's armour. Brother Tobin wanted those stones to show him the star. Instead they show us everything it took.\n\nKeep any shards you find on the road. Every one of those poor things carries a sliver of it inside.",
     reward: { exp: 0.6, gold: 80, tickets: 2 },
   },
-  ringlast: {
-    giver: 'odile', level: 40, after: 'ringglass', name: 'The Oldest Echo', goal: { wave: 15 },
+  ringlast: { // (2.3.1) the Echo Ring is gone: never offered; a hero already on it may hand it in (world.js)
+    retired: true, giver: 'odile', level: 40, after: 'ringglass', name: 'The Oldest Echo', goal: { wave: 15 },
     offer: "The deeper you go into the Ring, the older the echoes get. Some of the hill folk say the fifteenth isn't the echo of a monster at all, but of someone the mountain can't stop remembering. Go and see. Then come back and tell me. Slowly.",
     done: "It spoke to you? ...It asked if the child was safe.\n\nThose stones carried that question all the way down the mountain. Happen it's the only thing the mountain still says. Whose child she means... rather not know, if I'm honest.",
     reward: { exp: 1, gold: 300, item: 4, tickets: 3 },

@@ -32,6 +32,7 @@ def login_to_channels(pg, pass_typed):
     if pass_typed: pg.fill('#login-pass', pass_typed)
     pg.click('#btn-login'); pg.wait_for_timeout(600)
     check(pg.evaluate("() => game.mode") == 'worlds', 'Log in: the worlds next', pg.evaluate("() => game.mode"))
+    check(pg.evaluate("() => getComputedStyle(document.getElementById('game')).visibility") == 'hidden', '(2.3.1) no game world drawn behind the menus (the old Echo Ring hero showed through)')
     pg.wait_for_function("() => /playing/.test(document.querySelector('#world-list .wl-world').textContent)", timeout=8000)
     pg.click('#world-list .wl-world'); pg.wait_for_timeout(600)
     check(pg.evaluate("() => game.mode") == 'charmake', 'a world with no characters of yours: the creation page', pg.evaluate("() => game.mode"))

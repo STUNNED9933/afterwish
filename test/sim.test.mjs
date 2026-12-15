@@ -947,22 +947,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
 }
 {
-  // The Echo Ring quests: taken in Haven, finished by clearing waves in the arena.
-  const t = new World({ seed: 7, mode: 'explore', save: { v: 2, level: 8 } });
+  // (2.3.1) The Echo Ring is gone from Haven, and its two quests with it: never offered; a hero already on one hands it in.
+  const { buildMap } = await import('../src/sim/maps.js');
+  check('ring (2.3.1): no Echo Ring stones in Haven', !buildMap('town').obstacles.some((o) => o.id === 'ringstones'));
+  const t = new World({ seed: 7, mode: 'explore', save: { v: 2, level: 45 } });
   t.command({ type: 'acceptQuest', id: 'ringglass' }); t.step(CONFIG.TICK);
-  const carried = t.toSave();
-  check('ring: Odile asks you to clear five waves in the Echo Ring', t.questState('ringglass') === 'active');
-  const a = new World({ seed: 7, save: JSON.parse(JSON.stringify(carried)) });
-  let ready = false;
-  for (let n = 1; n <= 5; n++) { a.wave.n = n; a.questEvent('wave', n); if (n === 4) ready = a.questState('ringglass') === 'ready'; }
-  check('ring: clearing wave 5 in the arena completes it (not wave 4)', !ready && a.questState('ringglass') === 'ready');
-  const back = new World({ seed: 7, mode: 'explore', save: JSON.parse(JSON.stringify(a.toSave())) });
-  const t0 = back.player.tickets;
-  back.command({ type: 'claimQuest', id: 'ringglass' }); back.step(CONFIG.TICK);
-  check('ring: handed in back in Haven, paying starglass shards', back.questState('ringglass') === 'done' && back.player.tickets === t0 + 2);
-  const deep = new World({ seed: 7, mode: 'explore', save: { v: 2, level: 40, bestWave: 20, quests: { ringglass: { s: 'done', n: 1 } } } });
-  deep.command({ type: 'acceptQuest', id: 'ringlast' }); deep.step(CONFIG.TICK);
-  check('ring: a wave you already reached counts straight away', deep.questState('ringlast') === 'ready');
+  check('ring (2.3.1): its quests are no longer offered', !t.questOpen('ringglass') && !t.questOpen('ringlast') && t.questState('ringglass') !== 'active');
+  const on = new World({ seed: 7, mode: 'explore', save: { v: 2, level: 8, quests: { ringglass: { s: 'active', n: 0 } } } });
+  const t0 = on.player.tickets;
+  check('ring (2.3.1): a hero already on one has it done as it stands', on.questState('ringglass') === 'ready', on.questState('ringglass'));
+  on.command({ type: 'claimQuest', id: 'ringglass' }); on.step(CONFIG.TICK);
+  check('ring (2.3.1): ...and hands it in for its reward', on.questState('ringglass') === 'done' && on.player.tickets === t0 + 2);
 }
 // --- Subclasses and talents -------------------------------------------------------
 {
@@ -8875,10 +8870,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Echo Ring (1.27.1): out in the world, a save keeps its own checkpoint, not the copy\'s waves', other.toSave().maxCheckpoint === 1 && w.toSave().maxCheckpoint === 71);
     check('...and a save given someone else\'s is put back to what its own waves earned', ringCheckpointOf({ maxCheckpoint: 71, bestWave: 0 }) === 1 && ringCheckpointOf({ maxCheckpoint: 71, bestWave: 72 }) === 71 && ringCheckpointOf({ maxCheckpoint: 11 }) === 11);
     const { guideTarget } = await import('../src/ui/guide.js');
-    const rw = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 10, quests: { ringglass: { s: 'active', n: 0 } } } });
-    const ring = rw.map.obstacles.find((o) => o.kind === 'ring');
-    const rt = guideTarget(rw, 'ringglass');
-    check('Quest trail (1.27.1): a quest to clear Echo Ring waves leads to its stones in Haven', rt && Math.hypot(rt.x - ring.x, rt.z - ring.z) < 0.01);
+    // (2.3.1) the Echo Ring's stones are gone, and the quest trail to them with them
     // (1.27.2) a quest pinned before it's taken: the trail leads to whoever gives it, once it's open
     const fresh = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 1 } });
     const wren = fresh.map.obstacles.find((o) => o.kind === 'npc' && o.id === 'wren');

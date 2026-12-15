@@ -124,6 +124,7 @@ import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's s
 const LIVE_SITE = typeof location !== 'undefined' && /(^|\.)stunnedgames\.net$/i.test(location.hostname);
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
 const charStage = createCharStage();
+const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
 
 const $ = (id) => document.getElementById(id);
 const SLOT_LABEL = { q: 'Cleave', w: 'Whirlwind', e: 'Breakthrough', r: 'Skyfall', parry: 'Parry', hero: 'Hero' };
@@ -775,7 +776,7 @@ function start(hot = {}) {
   const recorded = makeRecorded({ level: () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 2.2)) });
   /** Play the recording for song `id` (true), or say there is none to play (false: the sampled tune plays). */
   function playRecorded(id, fight = false) {
-    const file = id == null ? null : id === 'title' ? 'title' : (fight && RECORDED_FIGHT[id]) || RECORDED[id];
+    const file = id == null ? null : id === 'title' ? 'first-snow' : (fight && RECORDED_FIGHT[id]) || RECORDED[id]; // (2.3.1) Ko Ko: "Music may be too intense to fit the main page": First Snow, not Chronicle
     if (!file || recorded.state(file) === 'bad') { recorded.play(null); return false; }
     recorded.play(file);
     return true;
@@ -784,7 +785,7 @@ function start(hot = {}) {
   /** Pick the music for where the player is right now. */
   function tune() {
     let id, fight = false;
-    if (mode === 'title') id = 'title';
+    if (MENU_SCREENS.has(mode)) id = 'title'; // (2.3.1) every menu screen, the same calm piece
     else if (mode === 'defeat') id = null;
     else if (mode === 'town' || (mode === 'gear' && gearReturn === 'town')) id = 'haven';
     else if (world.mode === 'explore') {
@@ -809,8 +810,8 @@ function start(hot = {}) {
 
   /** (0.72) Twice a second: the right song, how hard it pushes, and whether a menu is over it. */
   function musicMood() {
-    music.setDucked(!['play', 'title', 'defeat'].includes(mode));
-    recorded.duck(!['play', 'title', 'defeat', 'town'].includes(mode));
+    music.setDucked(!['play', 'title', 'defeat'].includes(mode) && !MENU_SCREENS.has(mode));
+    recorded.duck(!['play', 'title', 'defeat', 'town'].includes(mode) && !MENU_SCREENS.has(mode));
     if (mode !== 'play') {
       music.setIntensity(mode === 'town' || mode === 'title' ? 0.15 : 0.4);
       tune(); // (1.36.1) the opening page's recording starts when it has loaded (and stops when you leave)
@@ -849,6 +850,10 @@ function start(hot = {}) {
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
+    // (2.3.1) Ko Ko: "a weird page that shows up mid transition from choose a world page to select a character, where
+    // shows a character in the echo ring map". The world behind the menus (a hero in the old Echo Ring arena, made for
+    // the title) showed through for a moment while the next screen came up. Nothing is drawn behind them now.
+    document.body.classList.toggle('menu-on', MENU_SCREENS.has(mode));
     if (mode === 'pause') { const can = !!(net && net.server && !net.alone && net.channel); $('btn-channel').classList.toggle('hidden', !can); if (can) $('btn-channel').textContent = `Change channel (now ${net.channel})`; }
     if (mode === 'charmake') renderCharMake();
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
@@ -6290,6 +6295,7 @@ function start(hot = {}) {
     return out;
   }
   function renderAccount() {
+    if (mode === 'title') queueMicrotask(loginView); // (2.3.1) the login page follows who is signed in
     const box = $('acct');
     box.classList.toggle('hidden', !acct.cfg);
     $('js-acct').classList.toggle('hidden', !acct.cfg); // (1.9.23) no accounts on this server: no step for it
@@ -6359,7 +6365,8 @@ function start(hot = {}) {
     Online.loadGoogle()
       .then((gid) => {
         gid.initialize({ client_id: acct.cfg.google, callback: (r) => googleSignIn(r.credential), ux_mode: 'popup', auto_select: false });
-        gid.renderButton(el, { theme: 'filled_black', size: 'large', shape: 'pill', text });
+        const wide = el.closest && el.closest('#login-acct'); // (2.3.1) on the login page: as wide as the box
+        gid.renderButton(el, { theme: 'filled_black', size: 'large', shape: wide ? 'rectangular' : 'pill', text: wide ? 'continue_with' : text, ...(wide ? { width: 344, logo_alignment: 'center' } : {}) });
       })
       .catch((err) => acctMsg(err.message, false));
   }
@@ -6371,6 +6378,7 @@ function start(hot = {}) {
       acct.info = r.account;
       acctMsg(mode === 'link' ? 'Google added: you can sign in with either now.' : `Signed in. Welcome, ${r.account.name}.`, true);
       renderAccount();
+      if (mode === 'login' && $('acct').parentElement === $('login-acct') && document.body.contains($('login-box')) && !$('title').classList.contains('hidden')) doLogin(); // (2.3.1) from the login page: straight on
     } catch (err) {
       acctMsg(err.message, false);
     }
@@ -6382,6 +6390,7 @@ function start(hot = {}) {
       if (d.ticket) await Online.call(acct.base, '/auth/discord/link', { method: 'POST', body: { ticket: d.ticket } });
       acctMsg(mode === 'link' ? 'Discord added: you can sign in with either now.' : 'Signed in with Discord.', true);
       await refreshAccount();
+      if (mode !== 'link' && $('acct').parentElement === $('login-acct') && !$('title').classList.contains('hidden')) doLogin(); // (2.3.1) from the login page: straight on
     } catch (err) {
       acctMsg(err.message, false);
     }
@@ -7697,12 +7706,21 @@ function start(hot = {}) {
   let worldUrl = DEFAULT_SERVER, worldName = '', chPick = 0, chThen = null, chMode = 'join', chLoads = null;
   const loginMsg = (t, ok) => { $('login-msg').textContent = t || ''; $('login-msg').classList.toggle('ok', !!ok); };
   function loginView() {
-    if ($('acct').parentElement !== $('login-acct')) $('login-acct').appendChild($('acct')); // the sign-in, here while on this page
+    if ($('acct').parentElement !== $('login-acct')) { $('login-acct').appendChild($('acct')); $('acct-msg').textContent = ''; } // the sign-in, here while on this page (old notes, like "Signed out.", left behind)
     const saved = !!(settings.serverPass || '').trim();
     $('login-pass-row').classList.toggle('saved', saved);
     $('login-pass-desc').innerHTML = saved ? 'Saved on this computer. <button type="button" class="link-btn" id="btn-login-pass-change">Change it</button>' : 'Ask whoever invited you. An invite link fills it in.';
     if (saved) $('btn-login-pass-change').addEventListener('click', () => { $('login-pass-row').classList.remove('saved'); $('login-pass').focus(); });
     $('btn-explore').textContent = 'Play offline (this copy of the game, for testing)';
+    // (2.3.1) Ko Ko: "login page UI could still use alot of improvement". One clear step: signed out, the sign-in
+    // buttons are the way in (signing in goes straight on); signed in, one Play button and who you are
+    const cfg = acct.cfg, who = cfg && acct.info;
+    const box = $('login-box');
+    box.classList.toggle('signed-in', !!who);
+    box.classList.toggle('needs-sign', !!cfg && !who);
+    $('login-h').textContent = who ? 'Welcome back' : 'Log in';
+    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : 'Type the passcode to play.';
+    $('btn-login').textContent = who ? 'Play' : 'Log in';
   }
   async function doLogin() {
     const typed = $('login-pass').value.trim();
@@ -12074,7 +12092,7 @@ function start(hot = {}) {
     renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
     cine.frame(world, dt); // (1.83) the camera's lean and breath in a boss fight, before the picture is drawn
-    renderer.render(world, alpha, dt);
+    if (!MENU_SCREENS.has(mode)) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
     const tHud = performance.now();

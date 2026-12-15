@@ -684,7 +684,8 @@ export function buildMap(id, custom = null) {
     if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.95, pickR: 1.9 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road
     // out and well clear of the Waygate; you walk into the circle (it blocks nobody) and press G.
-    if (id === 'town') obstacles.push({ kind: 'ring', shape: 'circle', id: 'ringstones', name: 'The Echo Ring', x: -15.2, z: -0.4, r: 2.3, pickR: 3.2, soft: true });
+    // (2.3.1) the Echo Ring's stones are gone from Haven (Ko Ko: "echo ring also has become obsolete so we can remove that
+    // for now, until we find use for it"); its runs are left in the code, unreachable
     // (1.9.38) its seven standing stones are solid (you walk between them, into the circle)
     if (id === 'town') for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2 + 0.2;

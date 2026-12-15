@@ -33,6 +33,7 @@ body[data-mode="title"] #hud, body[data-mode="title"] #top, body[data-mode="titl
 body[data-mode="town"] #hud, body[data-mode="town"] #top, body[data-mode="town"] #augment-list { display: none; }
 body[data-mode="gear"][data-from="town"] #hud, body[data-mode="gear"][data-from="town"] #top { display: none; }
 body[data-mode="augment"] #hint, body[data-mode="town"] #hint, body[data-mode="title"] #hint { display: none; }
+body.menu-on canvas#game { visibility: hidden; } /* (2.3.1) nothing drawn behind the menus */
 canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: var(--cur-point, default); transition: filter 0.2s; }
 body.slowmo canvas#game { filter: saturate(0.45) contrast(1.08) brightness(1.05); }
 h1, h2, h3, p, dl, dd { margin: 0; }
@@ -4646,3 +4647,46 @@ body.is-down #world-ui { filter: grayscale(1); }
 .cn-ch.here small { color: #9fe3b5; }
 #title .title-col { flex: 0 0 auto; width: min(560px, 46vw); }
 #title .login-box { flex: 0 0 auto; }
+
+/* (2.3.1) The login page, again. Ko Ko: "login page UI could still use alot of improvement". One centred column, as a
+   game's front door: the name over Haven at night, one card with one way in (sign in, or Play once signed in), the
+   news and the small print at the edges where they don't compete. */
+#title { justify-content: center; align-items: center; background: radial-gradient(ellipse 60% 55% at 50% 58%, rgba(8, 10, 18, 0.15), rgba(8, 10, 18, 0.78) 100%), linear-gradient(180deg, rgba(8, 10, 18, 0.55), rgba(8, 10, 18, 0.1) 35%, rgba(8, 10, 18, 0.6)), url(art/land_haven_frost_hr.webp) center / cover no-repeat; }
+#title .title-col { position: static; width: auto; max-width: none; flex: none; }
+#title .title-top { position: absolute; top: clamp(20px, 6vh, 72px); left: 0; right: 0; text-align: center; pointer-events: none; }
+#title .title-top .logo { pointer-events: auto; font-size: clamp(56px, 7.4vw, 112px); margin: 0 auto; }
+#title .title-top .lede { display: none; }
+#title .tagline { margin: 4px 0 0; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
+#title .title-top .gpu-warn { pointer-events: auto; margin: 0 auto 10px; max-width: 560px; }
+#title .title-bottom { position: absolute; left: clamp(20px, 3.5vw, 52px); right: clamp(20px, 3.5vw, 52px); bottom: clamp(14px, 3vh, 30px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
+#title .title-bottom > * { pointer-events: auto; }
+#title .title-news { max-width: 320px; padding: 12px 14px; border-radius: 8px; background: rgba(10, 13, 20, 0.62); border: 1px solid rgba(233, 211, 161, 0.2); }
+#title .title-more, #title .title-foot { margin: 0; }
+#title .title-more { order: 2; }
+#title .title-foot { order: 3; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+#title .login-box { margin: clamp(150px, 26vh, 260px) auto 0; width: min(400px, calc(100vw - 32px)); padding: 26px 28px 20px; gap: 14px;
+  background: linear-gradient(180deg, rgba(24, 30, 44, 0.86), rgba(12, 16, 26, 0.92)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(233, 211, 161, 0.35); }
+.login-box h2 { text-align: center; font-size: 34px; }
+.login-box .login-sub { text-align: center; }
+#login-acct .acct-row { justify-content: center; }
+#login-acct #acct-out .acct-row { flex-direction: column; align-items: stretch; gap: 10px; }
+#login-acct .acct-google { display: flex; justify-content: center; min-height: 40px; }
+#login-acct .acct-discord { width: 100%; height: 40px; justify-content: center; border-radius: 4px; }
+#login-acct #acct-in .acct-who { display: none; } /* who you are is the card's own line */
+#login-acct #btn-acct-out { display: block; margin: 0 auto; font-size: 13px; }
+#login-acct #btn-acct-out::before { content: 'Not you? '; color: #a9b4c8; text-decoration: none; }
+#login-acct #acct-msg:empty { display: none; }
+#login-acct #acct-msg { text-align: center; }
+.login-box.needs-sign #btn-login { display: none; } /* signing in is the way in */
+.login-box.signed-in #btn-login { order: 2; }
+.login-box.signed-in #login-acct { order: 3; }
+.login-box.signed-in .login-msg { order: 4; }
+.login-box.signed-in #btn-explore { order: 5; }
+.login-box .login-pass { padding-top: 4px; border-top: 1px solid rgba(233, 211, 161, 0.14); }
+.login-box .login-pass.saved { flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; border-top: 0; padding-top: 0; }
+.login-box .login-pass.saved label { display: none; }
+.login-box .login-msg { text-align: center; }
+@media (max-height: 700px) { #title .title-news { display: none; } }
+#title .title-top, #title .title-bottom { max-width: none; width: auto; }
+#title .title-top { display: flex; flex-direction: column; align-items: center; }
+#title .title-col { display: block; }

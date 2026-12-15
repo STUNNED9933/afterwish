@@ -2368,4 +2368,3 @@ RIGGED.kid_archer = {
     counter: { clip: 'arc_barrage', keys: [[0, 0.2], [0.2, 0.55], [0.5, 0.85]], fade: 0.1 },
   },
 };
-

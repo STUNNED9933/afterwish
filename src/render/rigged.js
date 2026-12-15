@@ -211,7 +211,7 @@ export const RIGGED = {
     aiming: /^arc_(shot|power|barrage|volley|storm|deadeye)$/,
     moves: {
       line: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
-      deadeye: { clip: 'arc_deadeye', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 }, // (2.4.7) Sharpshooter Deadeye must stay on its channel-aligned release pose.
+      deadeye: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
       aim: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [0.95, 1.45]], fade: 0.35 },
       aimHold: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [2.2, 1.0]], fade: 0.35 }, // (0.99.21) Lacuna's Deadeye: held drawn while mana pours in
       drawHold: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.9, 1.0], [6.6, 1.0]], fade: 0.2 }, // (1.16.19) Wyrmshot: drawn slowly to the full, and held there
@@ -2368,3 +2368,4 @@ RIGGED.kid_archer = {
     counter: { clip: 'arc_barrage', keys: [[0, 0.2], [0.2, 0.55], [0.5, 0.85]], fade: 0.1 },
   },
 };
+

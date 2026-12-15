@@ -1,8 +1,25 @@
-// Regression for Sharpshooter Deadeye's channel-to-release pose mapping.
-// The renderer must use the dedicated arc_deadeye timeline; arc_power reaches a different
-// pose after the sim channel ends and makes the shot visibly leave late.
-import fs from 'node:fs';
-const rigged = fs.readFileSync(new URL('../src/render/rigged.js', import.meta.url), 'utf8');
-if (!rigged.includes("deadeye: { clip: 'arc_deadeye'")) throw new Error('Deadeye is not mapped to the channel-aligned arc_deadeye move');
-if (rigged.includes("deadeye: { clip: 'arc_power'")) throw new Error('Deadeye regressed to the generic arc_power move');
+// Deadeye must leave as soon as its visible draw completes, even with cast times enabled.
+import './helpers/legacy-skills.mjs';
+import assert from 'node:assert/strict';
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+
+const w = new World({ seed: 7, mode: 'explore', cls: 'archer', castTimes: true, save: { v: 2, level: 60 } });
+w.command({ type: 'chooseSpec', id: 'sharpshooter' });
+for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+const p = w.player, slot = Object.keys(w.kit).find((k) => w.kit[k]?.type === 'deadeye');
+assert.ok(slot, 'Sharpshooter has Deadeye');
+assert.ok(w.abilityUnlocked(slot), 'Deadeye is unlocked');
+p.cd[slot] = 0; p.castLock = 0;
+w.command({ type: 'cast', slot, x: p.x + 10, z: p.z, free: true });
+let firedAt = null, startedAt = null;
+for (let i = 0; i < 120; i++) {
+  w.events.length = 0; w.step(CONFIG.TICK);
+  if (w.events.some((e) => e.type === 'cast' && e.fx === 'aim')) startedAt = w.time;
+  if (w.events.some((e) => e.type === 'cast' && e.fx === 'deadeye')) { firedAt = w.time; break; }
+}
+assert.ok(startedAt !== null && firedAt !== null, 'draw starts and the shot fires');
+assert.ok(startedAt <= 5 * CONFIG.TICK, `draw starts immediately: ${startedAt}`);
+assert.ok(firedAt - startedAt <= w.kit[slot].channel + 2 * CONFIG.TICK, `shot fires when draw ends: ${firedAt - startedAt}`);
 console.log('archer release: passed');
+

@@ -11200,6 +11200,9 @@ function start(hot = {}) {
       case 'cacheToken':
         hud.feedText(`Bram owes you an Iron Cache (${ev.have} waiting at his forge)`); // (1.28)
         break;
+      case 'levelBurst': // (15 Dec) the level-up burst: drawn by the renderer; here, its thump
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.noise(0.5, { vol: 0.22, freq: 180, type: 'lowpass', slide: -120, q: 0.8 });
+        break;
       case 'levelUp': {
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point

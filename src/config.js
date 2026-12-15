@@ -33,7 +33,14 @@ export const CONFIG = {
   // (14 Dec 2026) Ko Ko: "tutorial mobs feel too weak, should make it harder (3x the hp) at first so players will appreciate
   // the feeling of getting stronger": the first enemies (Bram's Yard, the Greenwood) have `hp` times the health up to
   // level `full`, easing back to their own by level `none`
-  MOB_EARLY: { hp: 3, full: 5, none: 15 },
+  // (15 Dec) Ko Ko: "the early game feels too weak to retain players": 1.5 times, no longer 3 (a first kill took about
+  // 7 seconds of basic attacks, a mage's about 19); the level-up burst (LEVEL_BURST) is the moment of getting stronger
+  MOB_EARLY: { hp: 1.5, full: 5, none: 15 },
+  // (15 Dec) Ko Ko: "Maplestory had this level up animation that would explode and kill all nearby enemies, which felt
+  // very rewarding and satisfying": a level-up bursts out `r` m from the hero, in the field. Ordinary enemies in it fall
+  // (their EXP and drops as any kill); an elite loses `elite` of its health; a boss is not touched. The hero is healed
+  // to full.
+  LEVEL_BURST: { r: 7, elite: 0.4 },
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still
   // faster to kill together: two heroes deal twice as much against 1.7 times the health)

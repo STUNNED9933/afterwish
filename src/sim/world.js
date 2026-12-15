@@ -7130,6 +7130,27 @@ export class World {
     return true;
   }
 
+  /**
+   * (15 Dec) The level-up burst (CONFIG.LEVEL_BURST), as MapleStory's: ordinary enemies near the hero fall, an elite is
+   * hurt, a boss is untouched. Only in the field (not the arena, a trial or a story scene). Its kills may level the hero
+   * again: that level comes with its heal, but not a second burst inside this one.
+   */
+  levelBurst() {
+    const p = this.player, B = CONFIG.LEVEL_BURST;
+    if (this.mode !== 'explore' || this.trial || p.dead || this.inTown(p) || this.bursting) return;
+    this.bursting = true;
+    let killed = 0;
+    try {
+      for (const e of this.enemies.slice()) {
+        if (e.dead || e.state === 'spawn' || e.def.boss || e.def.dummy || e.offerT > 0 || e.lightShield || e.wyrmId || e.lairHold) continue;
+        if (dist(e.x, e.z, p.x, p.z) > B.r + (e.radius || 0)) continue;
+        if (e.elite || e.rare) this.hitEnemy(e, e.maxHp * B.elite, { source: 'levelup', raw: true, canCrit: false });
+        else { this.hitEnemy(e, e.hp + e.maxHp, { source: 'levelup', raw: true, canCrit: false }); if (e.dead) killed++; }
+      }
+    } finally { this.bursting = false; }
+    this.emit('levelBurst', { x: p.x, z: p.z, r: B.r, killed, hero: this.cur ? this.cur.pid : 0 });
+  }
+
   /** EXP for the next Wishborne level, with Old Wishes (Rebirth, 0.43). */
 
   gainExp(amount) {
@@ -7155,7 +7176,7 @@ export class World {
         this.emit('cacheToken', { have: p.cacheTokens });
       }
       this.recalcStats();
-      this.healPlayer(p.stats.maxHp * 0.15, false);
+      this.healPlayer(p.stats.maxHp, false); // (15 Dec) a level-up heals you to full (it was 15%)
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
       if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
@@ -7170,6 +7191,7 @@ export class World {
       if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
       if (p.ap) { p.ap.free += AP_PER_LEVEL; if (p.apAuto) this.apAutoPlace(p); else this.emit('apPoints', { free: p.ap.free, x: p.x, z: p.z }); } // (level 200) 5 AP a level
     }
+    if (p.level > levelWas) this.levelBurst(); // (15 Dec) once, however many levels at once
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
     if ((levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) || (levelWas < JOB1.level && p.level >= JOB1.level)) this.townPeople(); // (1.31.5) your instructor, by the well; (1.91) from the First Job's level
   }

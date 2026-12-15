@@ -5146,6 +5146,19 @@ export class Renderer {
         this.flash(this.ringGeo(), { x: p.x, z: p.z, color: 0xffe2a0, from: 0.5, to: 6, dur: 0.8, opacity: 1 });
         this.burst(p.x, 0.4, p.z, { count: 40, color: 0xffe2a0, speed: 4, up: 12, gravity: 6, life: 0.9 });
         break;
+      case 'levelBurst': { // (15 Dec) the level-up burst (sim/world.js levelBurst): a column of light, then a wave out to its edge
+        const x = ev.x ?? p.x, z = ev.z ?? p.z, R = ev.r || 7, V = this.vfx;
+        this.flash(this.ringGeo(), { x, z, color: 0xfff4c8, from: 0.4, to: R * 1.05, dur: 0.45, opacity: 1 });
+        this.flash(this.ringGeo(), { x, z, color: 0xffc860, from: 0.2, to: R * 0.8, dur: 0.7, opacity: 0.8 });
+        this.burst(x, 0.3, z, { count: 90, color: 0xfff0b0, speed: R * 1.6, up: 6, gravity: 5, life: 0.8 });
+        this.burst(x, 1.2, z, { count: 50, color: 0xffd060, speed: 2, up: 22, gravity: 4, life: 1.2 });
+        if (V) {
+          V.disc({ x, z, y: 0.09, r0: 0.5, r1: R, color: 0xffd870, dur: 0.55, alpha: 0.75 }); // (a full disc of light: the rune decal was cut off at a terrain edge)
+          V.ring({ x, z, r0: 0.3, r1: R, color: 0xffffff, dur: 0.35, thick: 0.22 });
+        }
+        this.shake = Math.max(this.shake || 0, ev.killed ? 0.45 : 0.25);
+        break;
+      }
       case 'heal':
         this.burst(ev.x, 0.5, ev.z, { count: 8, color: 0x7dffa8, speed: 1.5, up: 5, gravity: 2, life: 0.7 });
         break;

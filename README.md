@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The level-up burst, a lighter start (2.4.3)
+
+- **Level-up burst**: levelling up in the field bursts out 7 m around you, as in MapleStory. Ordinary enemies in it
+  fall (their EXP and drops as any kill), an elite loses 40% of its health, a boss is untouched. Once per level-up,
+  however many levels at once.
+- **A level-up heals you to full** (it was 15%).
+- **The first enemies** have 1.5 times their health up to level 5, fading back by level 15 (it was 3 times): a first
+  kill with basic attacks takes about 3-4 seconds, not 7. Kills a minute in the Greenwood: about 11 before, 14-17 now.
+
 ### Brush to hide in, a guarded fishing tutorial (2.4.2)
 
 - **Brush instead of lookouts**: three thickets beside the road on every map out in the world. Walk in and you are

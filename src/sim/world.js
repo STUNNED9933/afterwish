@@ -18411,4 +18411,3 @@ Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js
-

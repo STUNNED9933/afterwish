@@ -1,0 +1,38 @@
+name: Codex branch checks
+
+on:
+  push:
+    branches: [gpt/codex-linux-check]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref:
+          - gpt/sharpshooter-release
+          - gpt/archer-select-hand
+          - gpt/first-hour-review
+          - gpt/creation-labels
+          - gpt/hud-layout
+          - gpt/system-tutorials
+          - gpt/story-haven-greenwood
+          - gpt/story-ashen-ridge
+          - gpt/help-current
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: git rev-parse HEAD
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run check

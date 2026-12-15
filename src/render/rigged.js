@@ -13,6 +13,8 @@ import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
 import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
+import { CONFIG } from '../config.js';
+import { KAYKIT_EMOTES, lendKaykitSample } from './kaykit-sample.js';
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -617,10 +619,16 @@ export function loadRigged(id, ahead = false) { // (1.106) `ahead`: loaded befor
       counted(loader
         .loadAsync(spec.url)
         .then((gltf) => unpackTurn().then(() => gltf)) // (1.58) one model unpacked a frame, never several in a row
-        .then((gltf) => {
+        .then(async (gltf) => {
           // (1.5) how long each model holds the page (for the loading screen and the perf overlay)
           const t = typeof performance !== 'undefined' ? performance.now() : 0;
           const tpl = prepare(spec, gltf);
+          if (id === 'hero_warrior' && CONFIG.EXPERIMENTAL_KAYKIT_EMOTES) {
+            try {
+              const sample = await loader.loadAsync('experimental/kaykit/simulation.glb');
+              tpl.kaykitSample = lendKaykitSample(sample, tpl).length === 2;
+            } catch (err) { console.warn('Could not load experimental KayKit emotes:', err && err.message); }
+          }
           if (typeof window !== 'undefined') (window.__modelMs = window.__modelMs || []).push([id, Math.round(performance.now() - t)]);
           if (tpl && /^hero_(archer|mage|rogue|ninja)$/.test(id) && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
             // (1.9) a hero model made without the emote clips borrows the warrior's, once both are here
@@ -1543,6 +1551,7 @@ export function instantiate(tpl) {
       return true;
     },
     update(dt, s) {
+      if (CONFIG.EXPERIMENTAL_KAYKIT_EMOTES && tpl.kaykitSample && KAYKIT_EMOTES[s.emote]) s = { ...s, emote: KAYKIT_EMOTES[s.emote] };
       slash = 0;
       // (1.52.1) the land under its feet, for everything it is made of and holds (anchorLift): looked over again now
       // and then, for a weapon or a sheath put on since

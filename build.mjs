@@ -8,6 +8,11 @@
 import { build, context } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, watch, existsSync, readdirSync, copyFileSync } from 'node:fs';
 
+if (existsSync('assets/experimental/kaykit/simulation.glb')) {
+  mkdirSync('dist/experimental/kaykit', { recursive: true });
+  copyFileSync('assets/experimental/kaykit/simulation.glb', 'dist/experimental/kaykit/simulation.glb');
+}
+
 const watching = process.argv.includes('--watch');
 
 /** Character models (0.35): assets/models/*.glb are served next to the game, loaded when needed. */

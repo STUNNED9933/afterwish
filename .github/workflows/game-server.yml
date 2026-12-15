@@ -53,6 +53,8 @@ jobs:
           fail=0
           for host in $(echo "$VPS_HOST" | tr ',' ' '); do
             echo "== $host"
+            # (2.2.0) a copy of the player data first (this commit's backup.sh); no copy, no update for that server
+            ssh -i ~/.ssh/id_vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "${VPS_USER:-root}@$host" "bash -s" < game-server/deploy/backup.sh || { echo "::error::Backing up $host failed, so it was not updated"; fail=1; continue; }
             ssh -i ~/.ssh/id_vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "${VPS_USER:-root}@$host" "bash /opt/afterwish/game-server/deploy/update.sh '${TRIAL_API_URL}'" || { echo "::error::Updating $host failed"; fail=1; }
           done
           exit $fail

@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Characters, scenes, lookouts and the way online (2.2.0)
+
+Ko Ko, 15 December. Saves load as they did: each hero from before becomes a character. The server's player data is
+copied before every update now (game-server/deploy/backup.sh; the newest 20 kept in /var/lib/afterwish-backups).
+
+- **Character select and creation**, as MapleStory's: twelve slots, the subclass chosen at creation, a fixed name, the
+  characters breathing on the select screen. The level 30 trial makes a character the subclass it was made for. Link
+  Skills come from any of your other characters.
+- **Online as MapleStory**: Play online signs you in first, then the characters, then the opening; Bram's gate leads
+  straight into Haven, with no window in the way.
+- **The opening ends at Bram's gate**; in Haven, Pip calls out and Wren's scene follows.
+- **Dialog scenes**: nearby monsters cleared, the hero walks to the speaker and stays put until the last line; a
+  quest's closing scene plays when it is handed in.
+- **Subclass at the instructor**, and a **Job Change Token** (2,500 gold a level) to switch path within your class.
+- **Lookouts**: three small towers on every field map, out of reach of monsters, to read and level skills.
+
 ### Points by job, Link Skills, cubes and Sigils (2.1.0)
 
 Ko Ko, 14 December, the evening after 2.0.0 went live. Saves convert as they load: checked on heroes of every class at

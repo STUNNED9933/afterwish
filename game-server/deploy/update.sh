@@ -4,6 +4,10 @@
 set -euo pipefail
 # (0.60) all in one function, read in full before it runs: this script replaces itself (git reset)
 main() {
+# (2.2.0) a copy of the player data first (backup.sh, as it was before this update); no copy, no update
+if [ -f /opt/afterwish/game-server/deploy/backup.sh ]; then
+  bash /opt/afterwish/game-server/deploy/backup.sh || { echo "Backing up the player data failed, so the server was not updated."; exit 1; }
+fi
 cd /opt/afterwish
 # the files belong to the game's own user; git is run here by root, so tell git that is fine
 git config --global --get-all safe.directory | grep -qx /opt/afterwish || git config --global --add safe.directory /opt/afterwish

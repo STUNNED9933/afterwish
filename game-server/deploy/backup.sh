@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# (2.2.0) A copy of the server world's player data before every update (run by the deploy workflow, before update.sh,
-# or by hand as root). The accounts are written whole and renamed into place, so a copy taken while the world runs is
+# (2.2.0) A copy of the server world's player data before every update (run by update.sh before it fetches the new
+# game, or by hand as root). The accounts are written whole and renamed into place, so a copy taken while the world runs is
 # a sound one. Feedback uploads are left out (they can be large, and are not players' progress). The newest 20 copies
 # are kept. If the copy can't be made, this fails, and the workflow does not update that server.
 # To restore one (by hand, as root): systemctl stop afterwish; mv /var/lib/afterwish /var/lib/afterwish.before-restore;

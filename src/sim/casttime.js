@@ -140,4 +140,3 @@ export const castMethods = {
 };
 import { dAtan2, dHypot, dCos, dSin } from './dmath.js';
 const angGap = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
-

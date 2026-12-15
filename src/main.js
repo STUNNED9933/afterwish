@@ -7192,23 +7192,25 @@ function start(hot = {}) {
       <div class="hp-cols"><div>
         <div class="hp-head">Moving and fighting</div>
         ${row('Right-click', 'Move; on an enemy, attack; on a person or a sign, talk or read')}
-        ${row('A | Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
-        ${row('S', 'Stop')}
-        ${row('Q | W | E | R', 'Your skills (some you hold to aim, and let go to cast)')}
+        ${row('Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
+        ${row('&#96;', 'Stop')}
+        ${row('Q | W | E | R', 'Your quick skills (some you hold to aim, and let go to cast)')}
+        ${row('A | S | D | F | Z | T', 'Further skills as you unlock them; T is your ultimate')}
         ${row('Space', 'Parry: just as a blow lands')}
-        ${row('D | F', 'Borrowed skills, when you have them')}
+        ${row('G | H', 'Borrowed masteries, when you have them')}
         ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the Surge (its own bar)')}
         ${row('1', 'Drink a potion')}
+        ${row('2', 'Drink a mana potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
-        ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
+        ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; use a rankable skill key)')}
       </div><div>
         <div class="hp-head">Menus</div>
         ${row('Tab | I', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
-        ${row('T', 'Talents')}
+        ${row('L', 'Skills and stats')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
         ${row('U', 'Your subclass\'s collection (the Roost for a Sharpshooter)')}
-        ${row('F', 'Use whatever is nearby')}
+        ${row('F', 'Use whatever is nearby when F has no available skill; or right-click it')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}

@@ -710,7 +710,14 @@ function start(hot = {}) {
   });
   // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
   inventory.onTryOn = (kind, id) => { if (renderer) renderer.tryOn = kind ? { kind, id, until: Infinity } : null; }; // (1.12.10) until you leave the Cosmetics tab
-  inventory.onTab = (tab) => { if (renderer) renderer.frameHero = tab === 'cosmetics' || !!(world && world.player && world.player.keepWalk && world.map && world.map.id === 'wishkeep'); };
+  let tutorialPotOpen = false;
+  inventory.onTab = (tab) => {
+    if (renderer) renderer.frameHero = tab === 'cosmetics' || !!(world && world.player && world.player.keepWalk && world.map && world.map.id === 'wishkeep');
+    const open = mode === 'gear' && tab === 'potential';
+    if (CONFIG.SYSTEM_TUTORIALS && open && !tutorialPotOpen) setTimeout(() => { if (mode === 'gear' && inventory.tab === 'potential') teach('cubes'); }, 0);
+    tutorialPotOpen = open;
+  };
+  inventory.onFlames = () => { if (CONFIG.SYSTEM_TUTORIALS && mode === 'gear') teach('flames'); };
 
   /** The trade part of the gear drawer: who you can trade with, and the open trade. */
   function renderTrade() {
@@ -895,6 +902,7 @@ function start(hot = {}) {
     if (mode === 'charmake') renderCharMake();
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
     $('inventory').classList.toggle('hidden', mode !== 'gear');
+    if (mode !== 'gear') tutorialPotOpen = false;
     if (mode !== 'gear' && renderer) renderer.frameHero = false; // (1.10)
     tooltip.hide();
     if (mode === 'gear') inventory.render(world);
@@ -911,7 +919,10 @@ function start(hot = {}) {
     if (mode === 'journal') renderJournal();
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
-    if (mode === 'talents') renderTalents();
+    if (mode === 'talents') {
+      renderTalents();
+      if (CONFIG.SYSTEM_TUTORIALS && talentsView === 'char' && document.querySelector('#ap-panel .sg-win')) teach('sigils');
+    }
     talentBadge();
     if (mode === 'title') refreshTitle();
     tune();
@@ -5092,6 +5103,7 @@ function start(hot = {}) {
    */
   function openHyper() {
     miniPop('hyper-pop', 'Hyper Stats', (body) => fillHyper(body));
+    if (CONFIG.SYSTEM_TUTORIALS) teach('hyper');
   }
   function fillHyper(body) {
     const p = world.player;
@@ -5224,6 +5236,7 @@ function start(hot = {}) {
   function openLinks() {
     sfx.ui();
     miniPop('links-pop', 'Link Skills', (body) => fillLinks(body));
+    if (CONFIG.SYSTEM_TUTORIALS) teach('links');
   }
   function fillLinks(body) {
     const av = world.linksAvail(), on = new Set(world.linkSlotted(av));
@@ -5447,7 +5460,7 @@ function start(hot = {}) {
   }
   /** (skills rework) the window's two views: the skill page, or the hero's stats and the rest (MapleStory keeps them apart) */
   let talentsView = 'skills';
-  for (const b of document.querySelectorAll('#talents-views .sk-view')) b.addEventListener('click', () => { talentsView = b.dataset.view; sfx.ui(); renderTalents(); });
+  for (const b of document.querySelectorAll('#talents-views .sk-view')) b.addEventListener('click', () => { talentsView = b.dataset.view; sfx.ui(); renderTalents(); if (CONFIG.SYSTEM_TUTORIALS && talentsView === 'char' && document.querySelector('#ap-panel .sg-win')) teach('sigils'); });
   function renderTalents() {
     $('talents').dataset.view = talentsView;
     for (const b of document.querySelectorAll('#talents-views .sk-view')) { const on = b.dataset.view === talentsView; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }

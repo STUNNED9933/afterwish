@@ -314,6 +314,9 @@ body.slowmo #slowtint { opacity: 1; }
   background: linear-gradient(transparent, rgba(6, 8, 14, 0.82) 55%);
 }
 #hud > * { pointer-events: auto; }
+#hud { padding-bottom: 32px; }
+#hud > .xp { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; border-radius: 0; pointer-events: none; }
+#hud > .xp .bar-text { display: grid; font-size: 12px; line-height: 1; }
 #hero-box { display: flex; align-items: center; gap: 10px; width: min(300px, 30vw); }
 #level-badge {
   flex: none; width: 46px; height: 46px; display: grid; place-items: center;

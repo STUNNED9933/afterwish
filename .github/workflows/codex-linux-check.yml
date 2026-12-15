@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         ref:
-          - gpt/animation-library-research
+          - gpt/expressive-yes-emote
     steps:
       - uses: actions/checkout@v4
         with:

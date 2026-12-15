@@ -25,5 +25,14 @@ try {
  await page.evaluate(()=>game.panel('play'));await page.evaluate(()=>{const p=game.world.player;p.equipped.weapon.rarity=2;p.equipped.weapon.rv=5;p.equipped.weapon.starter=false;});await page.locator('#btn-gear').click();
  await page.locator('#tab-pot').click();await lit('cubes','#potentials .pt-cubes');await page.locator('#tutor .tu-next').click();await lit('cubes','#potentials .pt-rows');await page.locator('#tutor .tu-skip').click();
  await page.locator('#tab-gear').click();await page.locator('#equipped .ench-btn').first().click();await lit('flames','#inventory .fl-panel .fl-lines');await page.locator('#tutor .tu-next').click();await lit('flames','#inventory .fl-panel .fl-btns');await page.locator('#tutor .tu-skip').click();
- assert.deepEqual(errors,[],'no page errors'); console.log('system tutorials: off, triggers and skip/seen passed');
+ // Select a second offline character in the same browser: a skipped guide should stay seen.
+ await page.evaluate(()=>{localStorage.setItem('stunned-arena-save-v1-mage',JSON.stringify({v:2,level:120,cls:'mage',name:'Bea',key:'mage'}));game.panel('title');});
+ await page.locator('#btn-explore-offline').evaluate(el=>el.click());
+ await page.locator('#chars [data-key="mage"]').click();await page.locator('#chars .ch-start').click();
+ await page.waitForFunction(()=>game.world && game.world.cls==='mage' && !game.scene.state().load,null,{timeout:90000});
+ await page.evaluate(()=>{game.CONFIG.SYSTEM_TUTORIALS=true;game.panel('talents');});
+ await page.locator('#talents-views [data-view="skills"]').click();
+ await page.locator('.ms-links').click();await page.waitForTimeout(500);
+ assert.equal(await page.evaluate(()=>game.tutor.active),null,'a second character skips the seen links guide');
+ assert.deepEqual(errors,[],'no page errors'); console.log('system tutorials: off, triggers, skip/seen and second character passed');
 } finally {await browser.close();}

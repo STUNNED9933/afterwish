@@ -29,3 +29,5 @@ The `?opening` test URL successfully reaches the real opening for a new Warrior.
 ## Remaining review
 
 The four class creation and select screens were captured. The first attempt captured loading rather than the opening. The second reached Haven, but did not show the opening: `openingDue` intentionally suppresses it for automated browsers unless `?opening` is present. A corrected run with that URL is capturing the first opening card; actually play each class through the rest of the opening, early quests and first job advancement, record screenshots and prioritize findings. The review is incomplete until those steps are done.
+
+The automated Warrior run passed parry and dodge but timed out waiting for the Husk lesson after 60 seconds. The software-rendered browser ran slowly, and dialogue was still queued in the last screenshot, so this is inconclusive and is not recorded as a confirmed game defect. Rerun with normal frame rates or an instrumented game clock before diagnosing it.

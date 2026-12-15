@@ -24,7 +24,7 @@ Long subclass names in the bottom strip, including Shadowdancer, run past the th
 
 ![Warrior opening at 1366×768](screenshots/opening-warrior-1366.png)
 
-The `?opening` test URL successfully reaches the real opening for a new Warrior. The browser run progressed through the story cards, walking to Bram and equipping his gift; it reached the parry lesson. The rest of the tutorial and quest steps have not yet been reviewed.
+The `?opening` test URL successfully reaches the real opening for a new Warrior. The browser run progressed through the story cards, walking to Bram, equipping his gift, parrying and dodging. [The capture after the dodge](screenshots/opening-after-dodge-1366.png) shows the resulting screen. The first fight and quest steps have not yet been reviewed.
 
 ## Remaining review
 

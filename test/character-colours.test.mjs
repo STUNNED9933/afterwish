@@ -5,6 +5,7 @@ import { newCharSave } from '../src/sim/chars.js';
 import { World } from '../src/sim/world.js';
 import { cleanSave } from '../game-server/api.mjs';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
+import { makeSnapshot, applySnapshot } from '../src/net/sync.js';
 
 assert.equal(CONFIG.CHARACTER_COLOURS, false, 'the unfinished feature is off by default');
 assert.deepEqual([HAIR_COLOURS.length, SKIN_COLOURS.length, OUTFIT_COLOURS.length], [8, 6, 8]);
@@ -32,6 +33,12 @@ try {
   const viewer = new World({ seed: 9, mode: 'explore', cls: 'mage' });
   viewer.addHero(1, { cls: 'warrior', save: online.toSave(), name: 'Ari' });
   assert.deepEqual(viewer.allies().find(a => a.pid === 1).colours, chosen, 'nearby players receive the palette');
+  const host = new World({ seed: 10, mode: 'explore', cls: 'warrior', save: online.toSave() });
+  host.addHero(1, { cls: 'mage', name: 'Bea' });
+  const mirror = new World({ seed: 11, mode: 'explore', cls: 'mage' });
+  mirror.loadMapMirror(host.map.id);
+  applySnapshot(mirror, JSON.parse(JSON.stringify(makeSnapshot(host, 1, {}))));
+  assert.deepEqual(mirror.allies().find(a => a.cls === 'warrior').colours, chosen, 'the palette survives the shared-world snapshot');
   online.command({ type: 'outfit', colours: { hair: 999, skin: 2, outfit: 4 } }); online.step(CONFIG.TICK);
   assert.deepEqual(online.player.colours, { hair: 0, skin: 2, outfit: 4 }, 'out-of-range input cannot select arbitrary values');
   const mage = new World({ seed: 8, mode: 'explore', cls: 'mage', save: { v: 2, level: 1 } });

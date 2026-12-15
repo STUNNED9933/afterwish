@@ -24,6 +24,10 @@ for (const width of [1366, 1920]) {
     await page.screenshot({ path: path.join(out, `before-${width}.png`) });
     await page.evaluate(() => { game.CONFIG.CHARACTER_COLOURS = true; game.panel('charmake'); });
     await page.waitForFunction(() => game.stage.rigged > 0, null, { timeout: 90000 });
+    await page.locator('.cm-thumb[data-spec="sharpshooter"]').click();
+    assert.equal(await page.locator('.cm-colour').count(), 0, 'unmasked Archer has no colour controls');
+    await page.locator('.cm-thumb[data-spec="berserker"]').click();
+    await page.waitForFunction(() => game.stage.rigged > 0, null, { timeout: 90000 });
     assert.equal(await page.locator('[data-colour="hair"]').count(), 8);
     assert.equal(await page.locator('[data-colour="skin"]').count(), 6);
     assert.equal(await page.locator('[data-colour="outfit"]').count(), 8);

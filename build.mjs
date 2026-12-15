@@ -10,11 +10,11 @@ import { readFileSync, writeFileSync, mkdirSync, watch, existsSync, readdirSync,
 
 const watching = process.argv.includes('--watch');
 
-/** Character models (0.35): assets/models/*.glb are served next to the game, loaded when needed. */
+/** Character models and their optional colour masks are served next to the game, loaded when needed. */
 function copyModels() {
   if (!existsSync('assets/models')) return;
   mkdirSync('dist/models', { recursive: true });
-  for (const f of readdirSync('assets/models')) if (f.endsWith('.glb')) copyFileSync(`assets/models/${f}`, `dist/models/${f}`);
+  for (const f of readdirSync('assets/models')) if (f.endsWith('.glb') || f.endsWith('_mask.png')) copyFileSync(`assets/models/${f}`, `dist/models/${f}`);
 }
 
 /** (1.36.1) Recorded sounds and music (free recordings: tools/audio/sources.json, ASSETS.md): assets/sfx and assets/music, at sfx/ and music/. */

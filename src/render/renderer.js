@@ -45,6 +45,7 @@ import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
+import { setHeroColours } from './character-colours.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -5977,6 +5978,7 @@ export class Renderer {
     else this.setEmissive(h.mats, 0, 0, 0);
 
     if (h.rig) {
+      setHeroColours(h, CONFIG.CHARACTER_COLOURS ? p.colours : null);
       // The rigged model plays its own clips (0.35). Spin attacks turn it smoothly for as long as
       // they last (Whirlwind: the whole channel), then finish the turn instead of snapping back.
       const spinning = !!p.spin || an.spin > 0;
@@ -8161,6 +8163,7 @@ export class Renderer {
         g.position.set(x, 0, z);
         v.model.anim(dt, { moving: a.moving, dead: a.dead, swing: an.swing });
       } else if (v.model.rig) {
+        setHeroColours(v.model, CONFIG.CHARACTER_COLOURS ? a.colours : null);
         const sera = v.look === 'statue'; // (0.93) a friend in their Seraph hovers too
         const hov = sera ? this.seraphHover(v.model, !!a.moving && !a.dash && !a.leap, dt) : 0;
         g.rotation.order = 'YXZ';

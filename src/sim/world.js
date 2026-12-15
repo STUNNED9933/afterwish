@@ -11,6 +11,7 @@
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
+import { cleanCharacterColours } from './character-colours.js';
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
 /** Commands that mean a player is at the keys (anything else, like sorting the bag, does not). */
@@ -753,6 +754,7 @@ export class World {
         pet: companionOf(p) || undefined, // (1.9.8)
         petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
         outfit: (!p.plain && outfitShown(p)) || undefined, // (1.9.14); (1.20.1) an earned look only while earned
+        colours: p.colours || undefined, // (16 Dec) optional base-Warrior palette for nearby heroes
         regalia: (p.regalia && !p.plain && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
         champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
@@ -987,6 +989,7 @@ export class World {
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
       pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
       outfit: save?.outfit === 'u' ? 'u' : null, // (1.20.1) u: a subclass's earned look; (1.21.3) the Sworn outfits are gone
+      colours: cleanCharacterColours(save?.colours), // (16 Dec) keep a valid optional palette even when its UI is disabled
       tut: Array.isArray(save?.tut) ? save.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [], // (2.4) guided tutorials seen
       angler: save?.angler === true || !!(save?.fish && save.fish.casts > 0), // (2.4) fishing, taught (a hero who already fished keeps it)
       looksSeen: Array.isArray(save?.looksSeen) ? save.looksSeen.filter((s) => typeof s === 'string').slice(0, 20) : null, // (1.21.3) earned looks already announced
@@ -1535,6 +1538,7 @@ export class World {
       title: p.title || null,
       pet: p.pet || null,
       outfit: p.outfit || null,
+      ...(p.colours ? { colours: cleanCharacterColours(p.colours) } : {}),
       emotesUsed: p.emotesUsed || 0,
       festival: JSON.parse(JSON.stringify(p.festival || {})), // (1.9.4)
       beyondPts: p.beyondPts || 0,
@@ -1829,6 +1833,10 @@ export class World {
         continue;
       }
       if (c.type === 'outfit') {
+        if (c.colours !== undefined) {
+          if (CONFIG.CHARACTER_COLOURS && this.cur.cls === 'warrior') p.colours = cleanCharacterColours(c.colours);
+          if (!Object.prototype.hasOwnProperty.call(c, 'id')) continue;
+        }
         // (1.9.14) every class has three looks, free
         p.outfit = c.id === 'u' && specLookOk(p) ? 'u' : null; // (1.20.1) a subclass's earned look, once earned; (1.21.3) no Sworn
         continue;

@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { buildHero } from './models.js';
 import { upgradeHero, heroLook, setWeaponLook, weaponLook } from './rigged.js';
+import { CONFIG } from '../config.js';
+import { setHeroColours } from './character-colours.js';
 
 // (2.4) Ko Ko: "can you fix all the hero poses in the character select screen? Each class should have a different pose".
 // Each class stands its own way, chosen or not (the chosen one has the light): the Warrior with the blade ready, the
@@ -76,6 +78,7 @@ export function createCharStage() {
       figs.set(c.key, f);
     }
     f.wl = wl;
+    f.colours = c.colours || null;
     return f;
   }
 
@@ -88,6 +91,7 @@ export function createCharStage() {
     for (const f of figs.values()) {
       const rig = f.model.rig;
       if (!rig) continue;
+      setHeroColours(f.model, CONFIG.CHARACTER_COLOURS ? f.colours : null);
       setWeaponLook(f.model, f.cls, f.wl);
       const S = STANCES[f.cls] || STANCES.warrior;
       const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;

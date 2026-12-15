@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { colourHeroMaterial } from '../src/render/character-colours.js';
+
+const texture = new THREE.Texture(), mask = new THREE.Texture();
+const material = new THREE.MeshStandardMaterial({ map: texture });
+let previousCalled = false;
+material.onBeforeCompile = shader => { previousCalled = true; shader.uniforms.existing = { value: 1 }; };
+material.customProgramCacheKey = () => 'existing';
+const update = colourHeroMaterial(material, mask, { hair: 5, skin: 2, outfit: 4 });
+assert.ok(update);
+const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>' };
+material.onBeforeCompile(shader, null);
+assert.ok(previousCalled && shader.uniforms.existing, 'the existing material hook remains active');
+assert.equal(shader.uniforms.awColourMask.value, mask);
+assert.deepEqual(shader.uniforms.awColourOn.value.toArray(), [1, 1, 1]);
+update({ hair: 0, skin: 0, outfit: 1 });
+assert.deepEqual(shader.uniforms.awColourOn.value.toArray(), [0, 0, 1]);
+assert.equal(material.map, texture, 'the original texture is retained');
+assert.equal(material.customProgramCacheKey(), 'existing|afterwish-colours-1');
+assert.equal(colourHeroMaterial(new THREE.MeshStandardMaterial(), mask, {}), null);
+console.log('colour material: existing hook, selection updates and base map passed');

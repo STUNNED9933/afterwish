@@ -1995,6 +1995,8 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #mp .menu-card { counter-reset: js; }
 #mp .join-step { counter-increment: js; display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; font: 700 13px system-ui; letter-spacing: 1.4px; text-transform: uppercase; color: #f2c860; }
 #mp .join-step.hidden { display: none; }
+#mp .mp-lead { margin: 10px 0 4px; padding: 10px 14px; border-left: 3px solid #f2c860; background: rgba(242, 200, 96, 0.08); color: #f3e6c4; font: 15px/1.5 system-ui; }
+#mp .mp-lead.hidden, #mp #mp-name.hidden { display: none; }
 #mp .join-step::before { content: counter(js); display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(242, 200, 96, 0.7); font-size: 12px; letter-spacing: 0; }
 #mp .join-step.done::before { content: '✓'; background: #3fae6a; border-color: #3fae6a; color: #fff; }
 #mp .join-step.done { color: #8fd3a8; }

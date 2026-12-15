@@ -5431,7 +5431,20 @@ function start(hot = {}) {
     hud.setRoom(net ? { code: net.code, players, host: net.role === 'host', server: !!net.server, alone: !!net.alone, ping: Math.round(ping), relay } : null);
     $('playtest-pill').classList.toggle('hidden', !(net && net.server && net.playtest)); // (1.86) on a playtest server: Send feedback
   }
-  function openMp() {
+  // (15 Dec) Ko Ko: "players may feel a little confused after this sudden pop up after naming their wishkin, could you
+  // guide them a little." As MapleStory: you sign in first, then choose or make a character, and the game takes you in.
+  // From the title, this window is the sign-in step before the characters (toChars); it comes up on its own only when
+  // joining could not go ahead, and then a line at the top (lead) says why it is there.
+  let mpToChars = false;
+  function openMp(opts = {}) {
+    mpToChars = !!opts.toChars;
+    $('mp-lead').innerHTML = opts.lead || '';
+    $('mp-lead').classList.toggle('hidden', !opts.lead);
+    $('btn-server').textContent = mpToChars ? 'Continue to your characters' : 'Join Haven';
+    // a character has its own fixed name now: the name step only for a hero from before
+    const noName = mpToChars || !!(world && world.player && world.player.charName);
+    $('js-name').classList.toggle('hidden', noName);
+    $('mp-name').classList.toggle('hidden', noName);
     $('mp').classList.remove('rooms-only'); // (1.9.41) the Play online page (Private room makes it its own, after this)
     $('mp-eyebrow').textContent = 'Online';
     $('mp-title').textContent = 'Play online';
@@ -5554,13 +5567,15 @@ function start(hot = {}) {
     const pass = ($('mp-pass').value || settings.serverPass || '').trim();
     $('mp-pass').value = ''; // (1.5.15) never left filled in (Chrome's save-password offer)
     if (!pass) {
-      mpMsg('Type the passcode (step 3): ask whoever invited you.', false);
+      mpMsg('Type the passcode: ask whoever invited you.', false);
       $('mp-pass').focus();
       return;
     }
+    if (mpToChars && acct.cfg && !acct.info) { mpMsg('Sign in first: your characters are kept with your account.', false); return; }
     settings.serverUrl = url === DEFAULT_SERVER ? undefined : url;
     settings.serverPass = pass;
     storeSettings(settings);
+    if (mpToChars) { mpToChars = false; onlineGo = () => goOnline(false, url); return openChars('online'); } // (15 Dec) the characters next
     mpMsg('Joining the server world...');
     return joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (why, code) => serverDropped(why, code) }), url, null, $('btn-server'), { pass });
   }
@@ -6441,24 +6456,33 @@ function start(hot = {}) {
     const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, button, { pass, alone: true });
     if (!ok && mode !== 'mp') openMp();
   }
-  $('btn-acct-alone').addEventListener('click', (e) => playAlone($('mp-server').value.trim() || DEFAULT_SERVER, e.currentTarget));
-  $('btn-online').addEventListener('click', async (e) => {
-    // (0.57.2) Explore online: the server world with everyone, as your online character
+  /**
+   * (15 Dec) Into Haven with the character chosen (or just through Bram's gate): no window first. Only if it can't go
+   * ahead (no passcode, not signed in, the server says no) does the online window come up, with a line saying why.
+   */
+  async function goOnline(alone, url = DEFAULT_SERVER) {
+    const afterOpening = mode === 'play';
+    const kin = settings.openingGrant && settings.openingGrant.name;
+    const need = acct.cfg && !acct.info ? 'Sign in and type the passcode' : 'Type the passcode';
+    const why = afterOpening
+      ? `Bram's yard was yours alone. Haven, past the gate, is the town every player shares, so this is where you go online. ${need}, then <b>Join Haven</b>: ${kin ? `your hero and ${esc(kin)} come` : 'your hero comes'} with you.`
+      : `Your character is ready. ${need}, then <b>Join Haven</b>.`;
     const pass = (settings.serverPass || '').trim();
-    if (!pass) {
-      openMp();
-      mpMsg('One more step: the passcode (3), then Join Haven.', false);
-      $('mp-pass').focus();
-      return;
-    }
-    mpMsg('Joining the server world...');
-    const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), DEFAULT_SERVER, null, e.currentTarget, { pass });
-    if (!ok) {
-      const why = $('mp-msg').textContent;
-      openMp();
-      mpMsg(why, false);
-    }
-  });
+    if (!pass) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; }
+    if (afterOpening) hud.banner('Into Haven', 'Joining everyone else in Haven...');
+    const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}) });
+    if (!ok && mode !== 'mp') { const said = $('mp-msg').textContent; openMp({ lead: why }); mpMsg(said, false); }
+    return ok;
+  }
+  $('btn-acct-alone').addEventListener('click', (e) => playAlone($('mp-server').value.trim() || DEFAULT_SERVER, e.currentTarget));
+  // (15 Dec) Play online, signed in: the character select first (a passcode not yet given: that step first)
+  function playOnline(alone) {
+    $('mp-more').open = false;
+    if (!(settings.serverPass || '').trim()) return openMp({ toChars: true, lead: 'One step before your characters: the passcode. Ask whoever invited you; an invite link fills it in.' });
+    onlineGo = () => goOnline(alone);
+    openChars('online');
+  }
+  $('btn-online').addEventListener('click', () => playOnline(false));
   $('btn-acct-out').addEventListener('click', async () => {
     try {
       await Online.call(acct.base, '/auth/logout', { method: 'POST', body: {} });
@@ -6513,7 +6537,7 @@ function start(hot = {}) {
     const pass = ($('mp-pass').value || settings.serverPass || '').trim();
     const msg = $('invite-msg');
     if (!pass) {
-      msg.textContent = 'Type the passcode in step 3 first.';
+      msg.textContent = 'Type the passcode first.';
       return;
     }
     const custom = settings.serverUrl ? `&server=${encodeURIComponent(settings.serverUrl)}` : '';
@@ -7664,7 +7688,7 @@ function start(hot = {}) {
       onPick: (k) => { charPick = k; sfx.ui(); renderChars(); },
       onStart: (k) => {
         selectChar(k);
-        if (charsNext === 'online') { const go = onlineGo || (() => playAlone(DEFAULT_SERVER, $('btn-online-alone'))); return openingNow() ? startOpening(go) : go(); }
+        if (charsNext === 'online') { const go = onlineGo || (() => goOnline(false)); return openingNow() ? startOpening(go) : go(); }
         if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
         startExplore();
       },
@@ -7687,7 +7711,7 @@ function start(hot = {}) {
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
-    if (openingNow()) { if (charsNext === 'online') { const go = onlineGo || (() => playAlone(DEFAULT_SERVER, $('btn-online-alone'))); startOpening(go); } else startOpening('offline'); return true; } // a brand-new player: the opening with this character
+    if (openingNow()) { if (charsNext === 'online') { const go = onlineGo || (() => goOnline(false)); startOpening(go); } else startOpening('offline'); return true; } // a brand-new player: the opening with this character
     setMode('chars');
     return true;
   }
@@ -7762,11 +7786,12 @@ function start(hot = {}) {
     openTrial();
   });
   $('btn-explore-offline').addEventListener('click', () => openChars('offline'));
-  $('btn-online-alone').addEventListener('click', (e) => { const b = e.currentTarget; onlineGo = () => playAlone(DEFAULT_SERVER, b); openChars('online'); }); // (15 Dec) the character select first
+  $('btn-online-alone').addEventListener('click', () => playOnline(true)); // (15 Dec) the character select first
   $('btn-signin').addEventListener('click', () => {
     $('mp-more').open = false;
-    if (openingNow()) return startOpening(() => openMp()); // (1.73) a brand-new player: the opening first, then online
-    openMp(); // (1.9.23) "Play online": the page is the three steps now, sign-in first
+    // (15 Dec) as MapleStory: sign in first, then the characters (a brand-new player: creation, then the opening, and
+    // through Bram's gate straight into Haven). Before, a new player had the opening first and this window after it.
+    openMp({ toChars: true, lead: 'Sign in first: your characters are kept with your account, safe from a cleared browser and the same on any computer. Then the passcode, and you choose or make your character.' });
   });
   // (0.57.2) Start fresh: every offline hero, gold, shards, rebirths and Ex Voto in this browser go
   // (a backup is kept first). Online characters, settings and the sign-in are not touched.
@@ -12046,7 +12071,8 @@ function start(hot = {}) {
       // the way they left: online (signed in, on the server world) or in this browser
       const b = via === 'online' && !$('title-in').classList.contains('hidden') ? $('btn-online') : !$('title-in').classList.contains('hidden') ? $('btn-explore-offline') : $('btn-explore');
       if (b && !b.disabled && mode === 'title') {
-        b.click();
+        // (15 Dec) the hero who left, straight in (the buttons open the character select now)
+        if (b === $('btn-online') && (settings.serverPass || '').trim()) goOnline(false); else if (b === $('btn-online')) b.click(); else startExplore();
         // once the hero is in the world (online, that takes a moment): on to the Verge, where the crack is
         let waits = 0;
         const arrive = () => {

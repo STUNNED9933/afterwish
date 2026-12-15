@@ -975,6 +975,7 @@ window.awPickArt();
   <div class="menu-card story-card">
     <p class="eyebrow" id="mp-eyebrow">Online</p>
     <h2 id="mp-title">Play online</h2>
+    <p id="mp-lead" class="mp-lead hidden"></p><!-- (15 Dec) why this window is here, when it comes up on its own -->
     <p class="setting-desc mp-rooms-desc">A room of your own for up to 4 friends, with no server: one of you hosts and gets a code, the others type it to join. Each of you plays your own character, saved on your own computer.</p>
     <p class="setting-desc mp-online-desc">Everyone meets in Haven on the server world, and each party gets its own copy of the maps outside. Your hero is kept on the server: safe from a cleared browser, and the same on any computer.</p>
     <!-- (1.9.23) three steps and one button; everything else is under "More" -->
@@ -998,7 +999,7 @@ window.awPickArt();
       </div>
       <p id="acct-msg" class="setting-desc"></p>
     </div>
-    <h3 class="join-step">Your name in Haven</h3>
+    <h3 class="join-step" id="js-name">Your name in Haven</h3>
     <input id="mp-name" maxlength="16" autocomplete="off" spellcheck="false" />
     <h3 class="join-step srv-only" id="js-pass">Passcode</h3>
     <p class="setting-desc srv-only" id="mp-pass-desc"></p>

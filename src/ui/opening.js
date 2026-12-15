@@ -40,7 +40,7 @@ export function createOpening(env) {
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
     <form class="op-name hidden"><p>Your little light has followed you about since you were small. In all that time you never gave it a proper name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
     <button type="button" class="op-skip hidden">Skip the opening</button>
-    <p class="op-note hidden">Not online yet: this first part is played on your own. You sign in and join Haven when it ends.</p>`;
+    <p class="op-note hidden">This first part is played on your own. Past Bram's gate is Haven, where you meet everyone else playing.</p>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
   const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), skipBtn = $('.op-skip'), note = $('.op-note');
@@ -174,7 +174,7 @@ export function createOpening(env) {
       const g = (w.map && w.map.portals || []).find((q) => q.to === 'town');
       env.setLead(g ? { x: g.x - 2, z: g.z } : null);
       speak('bram', "Go on, then. Wren's been asking after you all morning. Through the gate, into Haven.", 7);
-      hint('Walk through the <b>gate</b> into Haven. Follow the light.');
+      hint(env.online() ? 'Walk through the <b>gate</b> into Haven, where you meet everyone else playing. Follow the light.' : 'Walk through the <b>gate</b> into Haven. Follow the light.');
     },
     tick(w) {
       if (w.map && w.map.id === 'town') return true;

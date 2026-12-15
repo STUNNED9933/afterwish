@@ -92,7 +92,7 @@ export function createCharStage() {
       const S = STANCES[f.cls] || STANCES.warrior;
       const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
       if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
-      rig.update(dt, clip ? { moving: false, emote: clip, armed: S.armed } : { moving: false });
+      rig.update(dt, clip ? { moving: false, emote: clip, armed: S.armed, clearArms: false } : { moving: false, clearArms: false });
     }
     r.render(scene, cam);
   }

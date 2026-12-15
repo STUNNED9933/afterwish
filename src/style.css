@@ -4592,6 +4592,7 @@ body.is-down #world-ui { filter: grayscale(1); }
 .cm-name input { width: 100%; height: 40px; padding: 0 10px; font: 600 17px var(--body); border-radius: 6px; border: 1px solid #56627a; background: #0c0f16; color: #fff; }
 .cm-name.bad input { border-color: #ff5d7a; }
 .cm-name small { display: block; margin: 6px 0 12px; color: #a9b4c8; }
+.cm-name.taken small { color: #ff8aa0; font-weight: 600; } /* (15 Dec) the name is taken */
 .cm-name div { display: flex; justify-content: flex-end; gap: 8px; }
 .cm-ok { height: 38px; padding: 0 18px; border-radius: 6px; border: 1px solid #c58a2a; background: linear-gradient(#ffd36e, #e8962a); color: #3a2304; font: 700 15px var(--body); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .ch-fig img, .cm-art img, .ch-stand.on::after { animation: none; } }
@@ -4726,3 +4727,9 @@ body.tut-guard #tutor .tu-guard { display: block; }
 /* (2.4.2) the hidden status: a hero in the brush (sim/world.js brushAt) */
 #hidden-chip { display: none; position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 6; pointer-events: none; padding: 4px 12px; border-radius: 4px; background: rgba(20, 44, 26, 0.88); border: 1px solid #6fbf7a; color: #cdeccf; font: 600 14px var(--body); }
 body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
+
+/* (15 Dec) the level-up burst: the whole screen lights gold for a moment */
+#lvl-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; background: radial-gradient(ellipse at 50% 45%, rgba(255, 246, 210, 0.75), rgba(255, 200, 90, 0.35) 45%, rgba(255, 180, 60, 0) 80%); }
+#lvl-flash.on { animation: lvl-flash 0.7s ease-out; }
+@keyframes lvl-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #lvl-flash.on { animation-duration: 0.3s; } }

@@ -39,8 +39,10 @@ export const CONFIG = {
   // (15 Dec) Ko Ko: "Maplestory had this level up animation that would explode and kill all nearby enemies, which felt
   // very rewarding and satisfying": a level-up bursts out `r` m from the hero, in the field. Ordinary enemies in it fall
   // (their EXP and drops as any kill); an elite loses `elite` of its health; a boss is not touched. The hero is healed
-  // to full.
-  LEVEL_BURST: { r: 7, elite: 0.4 },
+  // to full. (15 Dec, later) Ko Ko: "the explosion dmg should be screen wide not a small radius (screen wide while zoomed
+  // out fully which most players will have)": the ground a 16:9 screen shows at the widest zoom (measured: 20 m north
+  // of the hero, 15 m south, 19 m to each side at the bottom edge widening to 32 m at the top), not a 7 m circle.
+  LEVEL_BURST: { north: 20, south: 15, sideS: 19, sideN: 32, elite: 0.4 },
   // (15 Dec) Ko Ko: "we can just follow mapelstory's lead": a MapleStory magician is not weak at first (a cheap spell to
   // spam). The mage's basic attack hits for `mult` of her attack up to level `full`, easing to her own 60% by `none`,
   // when her spells carry her (a same-level kill with basic attacks took about 9 s, the others 3-4)

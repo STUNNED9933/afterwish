@@ -9,7 +9,7 @@
 // plays, and Create Character, which asks for its name (fixed once made).
 import { CLASSES } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
-import { CHAR_SLOTS, NAME_RX } from '../sim/chars.js';
+import { CHAR_SLOTS, NAME_RX, isClassName } from '../sim/chars.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage'];
@@ -83,10 +83,30 @@ export function renderMake(root, opts) {
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
   root.querySelector('.cm-make').addEventListener('click', () => { form.classList.remove('hidden'); setTimeout(() => input.focus(), 30); });
   form.querySelector('.cm-cancel').addEventListener('click', () => form.classList.add('hidden'));
-  form.addEventListener('submit', (e) => {
+  // (15 Dec) every character's name its own: the server says whether a name is free (as it is typed, and again on
+  // Create), and the page says so when it is taken
+  const hint = form.querySelector('small'), plain = hint.textContent;
+  const say = (text, bad) => { hint.textContent = text || plain; form.classList.toggle('bad', !!bad); form.classList.toggle('taken', !!bad && !!text); };
+  const ask = async (name) => {
+    if (isClassName(name)) return { free: false, reason: `"${name}" can't be used as a name. Choose another.` };
+    return opts.check ? opts.check(name) : { free: true };
+  };
+  let typed = 0;
+  input.addEventListener('input', () => {
+    const name = input.value.trim().replace(/\s+/g, ' '), n = ++typed;
+    say('', false);
+    if (!NAME_RX.test(name)) return;
+    setTimeout(async () => { if (n !== typed) return; const r = await ask(name); if (n === typed && !r.free) say(r.reason, true); }, 350);
+  });
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = input.value.trim().replace(/\s+/g, ' ');
-    if (!NAME_RX.test(name)) { form.classList.add('bad'); input.focus(); return; }
+    if (!NAME_RX.test(name)) { say('', true); input.focus(); return; }
+    const go = form.querySelector('button[type="submit"]');
+    go.disabled = true;
+    const r = await ask(name);
+    go.disabled = false;
+    if (!r.free) { say(r.reason, true); input.focus(); return; }
     opts.onMake(pick, name);
   });
 }

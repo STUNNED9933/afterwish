@@ -63,6 +63,15 @@ export const NPCS = {
     after: "Things rot now. Yesterday's herbs are wilting on the sill. Never been so glad to see summat die. Tobin would have laughed himself silly.",
     garden: "Quieter out here than you'd think. He's nearly done now. I'll tell him you came by.",
   },
+  // (15 Dec) Ko Ko: "a very limited name change token that can be used at an admin NPC": the keeper of Haven's rolls,
+  // where a hero still called by its class takes a name of its own (main.js renderRegistrar)
+  registrar: {
+    name: 'Ines', role: 'Keeper of the Rolls', at: [-3.6, 4.4],
+    look: { robe: 0x2f4a6a, trim: 0xd8c890, hair: 0x2a2018, scale: 0.92 },
+    greet: "Every soul that comes through Haven goes in the rolls. Ink's dry on most of them. Yours? Let's have a look.",
+    idle: "The rolls are in order. Mind the ink, it's still wet on the new ones.",
+    after: "The rolls are in order. Mind the ink, it's still wet on the new ones.",
+  },
   pip: {
     name: 'Pip', role: 'Orphan of the Greenwood road', at: [4.0, 3.2], // (1.32) a step further from the Waygate's post (was 3.2, 3.6: a hero walking between them was wedged)
     look: { robe: 0xb0522e, trim: 0xd8b060, hair: 0x5a3a20, scale: 0.68 },

@@ -81,7 +81,7 @@ import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
-import { keyOk, clsOfKey, NAME_RX } from './chars.js'; // (15 Dec) characters
+import { keyOk, clsOfKey, NAME_RX, isClassName } from './chars.js'; // (15 Dec) characters
 import { resonance, sigilsStat, animusOf, sigilOfMap, growSigil, cleanSigils, sigilHeadStart, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
 import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
@@ -414,6 +414,14 @@ export function mobGrowth(level) {
   const x = Math.max(0, Math.min(1, (level - G.from) / (G.to - G.from)));
   const c = x > 0 ? dExp(G.pow * dLog2(x) * Math.LN2) : 0; // x^pow, with the sim's own maths (the same on every browser)
   return { hp: 1 + G.hp * c, dmg: 1 + G.dmg * c };
+}
+
+/** (15 Dec) Whether a point dx, dz from the hero (north is -z) is on the screen at the widest zoom: the level-up burst's reach. */
+export function inLevelBurst(dx, dz, pad = 0) {
+  const B = CONFIG.LEVEL_BURST;
+  if (dz < -B.north - pad || dz > B.south + pad) return false;
+  const f = (B.south - Math.max(-B.north, Math.min(B.south, dz))) / (B.south + B.north); // 0 at the bottom edge, 1 at the top
+  return Math.abs(dx) <= B.sideS + (B.sideN - B.sideS) * f + pad;
 }
 
 export class World {
@@ -951,6 +959,10 @@ export class World {
       charKey: save && keyOk(save.key) && clsOfKey(save.key) === this.cls ? save.key : null, // (15 Dec) characters (sim/chars.js)
       path: save && SPECS[save.path] && SPECS[save.path].cls === this.cls ? save.path : null,
       charName: save && typeof save.name === 'string' && NAME_RX.test(save.name) ? save.name : null,
+      // (15 Dec) Ko Ko: "old players will have the default name as their class. Can you make a very limited name change
+      // token that can be used at an admin NPC". A hero with no name of its own (called by its class) has one Name
+      // Change Token; using it (the Registrar, in Haven) gives the hero its name, and the token is gone for good
+      renameTok: save && typeof save.name === 'string' && NAME_RX.test(save.name) ? 0 : save && save.renameTok === 0 ? 0 : 1,
       sig: save && !save.sigV && save.level ? Object.assign(sigilHeadStart(save.level), cleanSigils(save.sig)) : cleanSigils(save?.sig), // (14 Dec) Sigils (sim/sigils.js); a hero from before them: its head start, once
       sigV: 1,
       sigDay: save?.sigDay && typeof save.sigDay === 'object' && Number.isFinite(save.sigDay.day) ? { day: save.sigDay.day, kills: Object.assign({}, save.sigDay.kills), done: Object.assign({}, save.sigDay.done) } : null, // ...and today's missions
@@ -1449,7 +1461,7 @@ export class World {
       pace5: true, // (1.88) ...and at the steadier climb's (defs.js LEVEL_PACE)
       pace6: true, // (1.92) ...and at the pace timed with the story bot
       cls: this.cls,
-      key: p.charKey || undefined, path: p.path || undefined, name: p.charName || undefined, // (15 Dec) the character: its key, the path it was made for, its fixed name
+      key: p.charKey || undefined, path: p.path || undefined, name: p.charName || undefined, renameTok: p.charName ? undefined : p.renameTok, // (15 Dec) the Name Change Token // (15 Dec) the character: its key, the path it was made for, its fixed name
       level: p.level,
       exp: p.exp,
       equipped: p.equipped,
@@ -2222,6 +2234,7 @@ export class World {
     const window = this.parry.window * this.mods.parryWindow;
     p.parryT = window;
     p.parryAge = 0;
+    p.parryAt = this.time; // (15 Dec) for a parryable charge, which reaches you a moment after its flash
     p.parryCd = this.parry.cooldown;
     p.parryHit = false;
     p.parryBuffer = 0;
@@ -7151,12 +7164,12 @@ export class World {
     try {
       for (const e of this.enemies.slice()) {
         if (e.dead || e.state === 'spawn' || e.def.boss || e.def.dummy || e.offerT > 0 || e.lightShield || e.wyrmId || e.lairHold) continue;
-        if (dist(e.x, e.z, p.x, p.z) > B.r + (e.radius || 0)) continue;
+        if (!inLevelBurst(e.x - p.x, e.z - p.z, e.radius || 0)) continue;
         if (e.elite || e.rare) this.hitEnemy(e, e.maxHp * B.elite, { source: 'levelup', raw: true, canCrit: false });
         else { this.hitEnemy(e, e.hp + e.maxHp, { source: 'levelup', raw: true, canCrit: false }); if (e.dead) killed++; }
       }
     } finally { this.bursting = false; }
-    this.emit('levelBurst', { x: p.x, z: p.z, r: B.r, killed, hero: this.cur ? this.cur.pid : 0 });
+    this.emit('levelBurst', { x: p.x, z: p.z, killed, hero: this.cur ? this.cur.pid : 0 });
   }
 
   /** EXP for the next Wishborne level, with Old Wishes (Rebirth, 0.43). */
@@ -8516,6 +8529,20 @@ export class World {
    * hidden, those chasing lose sight and go home, and one hidden is chosen last (a boss is not fooled). A strike from it
    * gives the hero away for BRUSH.reveal seconds, so it is a place to catch a breath and read skills, not to fight from.
    */
+  /**
+   * (15 Dec) The Name Change Token used: the hero (one with no name of its own) takes `name`. Whether another character
+   * already has it is the server's to check (game-server/accounts.mjs nameFree) before it calls this. True if done.
+   */
+  renameHero(name) {
+    const p = this.player;
+    name = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!(p.renameTok > 0) || p.charName || !NAME_RX.test(name) || isClassName(name)) return false;
+    p.charName = name;
+    p.renameTok = 0;
+    this.emit('renamed', { name, pid: this.cur ? this.cur.pid : 0 });
+    return true;
+  }
+
   /** (2.4.2) The brush a hero standing at x, z is in (well inside it: one at its very edge is still seen), or null. */
   brushAt(x, z) {
     for (const o of this.obstacles) if (o.kind === 'brush' && dist(x, z, o.x, o.z) < o.r - BRUSH.inside) return o;
@@ -16771,7 +16798,14 @@ export class World {
           if (!e.chargeHit && d < e.radius + p.radius + 0.45) {
             e.chargeHit = true;
             if (this.kinDecoy) this.kinHit(e, atk.dmg * e.dmgMult, nightmareBlow(atk.windup)); // (1.83) into the Wishkin's Ward
-            else this.hitPlayer(atk.dmg * e.dmgMult, { parryable: false, src: e, blowPct: nightmareBlow(atk.windup) });
+            else {
+              // (15 Dec) a charge marked parryable is (it never was: the Husk's lurch, the thrusts). It reaches you up to
+              // its dash's length after its flash, so a parry pressed in time for the flash still holds for it
+              if (atk.parryable && !(p.parryT > 0) && p.parryAt != null && this.time - p.parryAt <= this.parry.window * this.mods.parryWindow + e.t) {
+                p.parryT = 0.01; p.parryAge = Math.max(0, this.time - p.parryAt - e.t);
+              }
+              this.hitPlayer(atk.dmg * e.dmgMult, { parryable: !!atk.parryable, src: e, blowPct: nightmareBlow(atk.windup) });
+            }
           }
           if (this.kinDecoy && !e.chargeHero) {
             // (1.83) a charge at the Wishkin still runs over its hero, if they stand in its path

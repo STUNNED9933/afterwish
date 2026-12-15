@@ -14,6 +14,11 @@ export const CHAR_SLOTS = 12;
 export const CHAR_SLOTS_MAX = 24;
 /** A name: 2 to 12 letters, digits or spaces between (fixed once made). */
 export const NAME_RX = /^[A-Za-z0-9][A-Za-z0-9 ]{0,10}[A-Za-z0-9]$/;
+/** (15 Dec) A name as names are compared (no two characters may share one): letters in lower case, spaces single. */
+export const nameKey = (n) => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+/** (15 Dec) Names no character may take: the classes' own (what an unnamed hero is called), and a few that would mislead. */
+export const isClassName = (n) => RESERVED_NAMES.has(nameKey(n));
+const RESERVED_NAMES = new Set(['player', 'warrior', 'archer', 'rogue', 'mage', 'hero', 'admin', 'registrar', 'moderator', 'stunned games']);
 
 /** The class a character key is of: a class's own key, or a subclass's ('berserker', 'berserker~2'). */
 export function clsOfKey(key) {

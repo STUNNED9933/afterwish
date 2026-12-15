@@ -358,7 +358,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('explore: enemies wake when you come close', woke);
   const n = w2.enemies.length; const gold = p2.gold;
   w2.hitEnemy(w2.enemies.find((e) => e.aggro) || w2.enemies[0], 999999); run(w2, 0.1);
-  check('explore: kills pay gold', p2.gold > gold && w2.enemies.length === n - 1);
+  check('explore: kills pay gold', p2.gold > gold && w2.enemies.length <= n - 1); // (15 Dec) <=: a kill that levels the hero bursts the screen clear
   p2.x = back.x * 0.8; p2.z = back.z * 0.8; p2.moveTarget = null; w2.enemies.forEach((e) => { e.hp = e.maxHp; });
   p2.autoAttack = false; // (gear rework) this checks coming back, not fighting: the hero stands by
   for (let i = 0; i < 60 * (CONFIG.RESPAWN_TIME + 3); i++) { p2.hp = p2.stats.maxHp; w2.step(CONFIG.TICK); }
@@ -852,7 +852,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep && !MAPS[id].lairOf && !MAPS[id].tutorial).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
-  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 6 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 4);
+  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor; 15 Dec: and Ines, Keeper of the Rolls)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 7 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 5);
 
   const w = new World({ seed: 12, mode: 'explore' }); const p = w.player;
   check('quests: a new hero has work waiting with Elder Wren and nothing from the others yet at their level', w.npcMarker('wren') === 'available' && w.questOpen('road') && !w.questOpen('husks') && !w.questOpen('gate'));

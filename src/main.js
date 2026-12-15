@@ -59,7 +59,7 @@ import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
-import { CHAR_SLOTS, NAME_RX, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
+import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
@@ -4351,6 +4351,7 @@ function start(hot = {}) {
     }
     const ch = world.player.choices && world.player.choices.scarf;
     if (talkTo === 'pip' && ch && !shown && !after) { $('talk-line').textContent = npc[ch]; return; }
+    if (talkTo === 'registrar') renderRegistrar(list); // (15 Dec) the Name Change Token
     if (talkTo === 'bram' && world.mode === 'explore') {
       if (world.anvilOpen()) renderSmith(list); // (0.75) the blacksmith's +1 to +10 again, here in Haven; (1.28) from The Anvil (level 100)
       renderVault(list); // (0.62) the Warden's caches, opened at the forge
@@ -4493,6 +4494,39 @@ function start(hot = {}) {
    * (0.75) Bram's anvil: the blacksmith's upgrades (+8% to every stat on a piece a time, up to +10), for
    * scrap and gold, on what you wear. It was only on the Ring's hub screen; now it is beside the caches.
    */
+  /**
+   * (15 Dec) The Registrar: a hero still called by its class uses its Name Change Token here to take a name of its own,
+   * once. Online the server checks no other character has it (game-server/accounts.mjs nameFree) and answers renamed or
+   * renameNo; on a copy of the game played alone it is taken at once.
+   */
+  let renameMsg = '';
+  function renderRegistrar(list) {
+    const p = world.player;
+    const box = document.createElement('div');
+    box.className = 'quest registrar';
+    if (p.charName) {
+      box.innerHTML = `<h4>In the rolls</h4><p>Your name: <b>${esc(p.charName)}</b>.</p>`;
+      list.appendChild(box);
+      return;
+    }
+    if (!(p.renameTok > 0)) { box.innerHTML = '<h4>In the rolls</h4><p>Nothing for you to sign today.</p>'; list.appendChild(box); return; }
+    box.innerHTML = `<h4>Name Change Token</h4><p>This hero is still in the rolls as "${esc(CLASSES[world.cls].name)}". Your token lets you write a name of its own, <b>once</b>. No two characters may share a name.</p>
+      <form class="reg-form"><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" aria-label="New name" /><button type="submit" class="primary">Use the token</button></form>
+      <small class="reg-msg">${esc(renameMsg || '2 to 12 letters or numbers (spaces between).')}</small>`;
+    list.appendChild(box);
+    const form = box.querySelector('form'), input = form.querySelector('input');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = input.value.trim().replace(/\s+/g, ' ');
+      const msg = box.querySelector('.reg-msg');
+      if (!NAME_RX.test(name)) { msg.textContent = 'A name is 2 to 12 letters or numbers (spaces between words are fine).'; msg.classList.add('bad'); return; }
+      if (isClassName(name)) { msg.textContent = `"${name}" can't be used as a name. Choose another.`; msg.classList.add('bad'); return; }
+      msg.textContent = 'Writing it in...'; msg.classList.remove('bad');
+      if (net && net.room) net.room.send({ t: 'rename', name });
+      else if (world.renameHero(name)) persist(); // (a copy played alone: no other characters to check against)
+    });
+  }
+
   function renderSmith(list) {
     const p = world.player;
     if (world.questState('anvil') === 'active') {
@@ -5785,6 +5819,12 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'renamed' || msg.t === 'renameNo') { // (15 Dec) the Registrar's answer
+      renameMsg = msg.t === 'renameNo' ? msg.reason || 'That did not work.' : '';
+      if (msg.t === 'renamed') { if (world && world.player) { world.player.charName = msg.name; world.player.renameTok = 0; } hud.banner(msg.name, 'Your name is in the rolls'); sfx.levelUp(); }
+      if (mode === 'talk' && talkTo === 'registrar') renderTalk();
+      return;
+    }
     if (msg.t === 'channelIs') { if (net) net.channel = msg.ch; hud.banner(`Channel ${msg.ch}`, worldName || 'Haven'); return; } // (2.3) Change Channel
     if (msg.t === 'echoes') {
       // (1.87) who walks this map in another channel or tier: drawn faint
@@ -7735,6 +7775,12 @@ function start(hot = {}) {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
       onMake: (sp, name) => makeChar(sp, name, taken),
+      // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
+      check: async (name) => {
+        if (charsNext !== 'online' || !acct.base || !acct.info) return { free: true };
+        try { const r = await Online.call(acct.base, '/account/name', { method: 'POST', body: { name } }); return r.free ? { free: true } : { free: false, reason: r.reason || 'That name is taken.' }; }
+        catch (err) { return { free: true }; } // (the server checks it again on joining)
+      },
       onBack: () => (charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title')),
     });
   }
@@ -11200,8 +11246,14 @@ function start(hot = {}) {
       case 'cacheToken':
         hud.feedText(`Bram owes you an Iron Cache (${ev.have} waiting at his forge)`); // (1.28)
         break;
+      case 'renamed': // (15 Dec) the Name Change Token used (on a copy played alone; online the server's answer says it)
+        if ((ev.pid ?? 0) === (net ? net.pid : 0) && !net) { renameMsg = ''; hud.banner(ev.name, 'Your name is in the rolls'); if (mode === 'talk') renderTalk(); persist(); }
+        break;
       case 'levelBurst': // (15 Dec) the level-up burst: drawn by the renderer; here, its thump
-        if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.noise(0.5, { vol: 0.22, freq: 180, type: 'lowpass', slide: -120, q: 0.8 });
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) {
+          sfx.noise(0.5, { vol: 0.22, freq: 180, type: 'lowpass', slide: -120, q: 0.8 });
+          const fl = $('lvl-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); // (the whole screen lights: the burst reaches all of it)
+        }
         break;
       case 'levelUp': {
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
@@ -12157,6 +12209,8 @@ function start(hot = {}) {
       keepClockAt = now + 60000; // (0.82.1) the works pay while you are in the keep too, a minute at a time
       applyNow({ type: 'keepClock', now: Date.now() });
     }
+    // (15 Dec) a hero still called by its class, in Haven: where its Name Change Token is used (once a browser)
+    if (world && world.mode === 'explore' && world.player && world.player.renameTok > 0 && !world.player.charName && world.map && world.map.id === 'town' && mode === 'play') hintOnce('renameTok', 'You have a Name Change Token: this hero is still called by its class. Ines, Keeper of the Rolls (here in Haven), writes a name of its own, once.', 10);
     if (now >= cpCheckAt && world && !world.trial && world.player && world.player.stats) {
       // (0.61.1) keep the Combat Power the next gear change is measured against up to date
       cpCheckAt = now + 2000;

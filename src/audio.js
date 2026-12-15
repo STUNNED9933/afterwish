@@ -614,9 +614,27 @@ export class Sfx {
     // (1.9.39) once in a while, however many come together
     if (!this.ctx || this.ctx.currentTime - (this.levelAt ?? -9) < 0.6) return;
     this.levelAt = this.ctx.currentTime;
-    // (1.4.1) an octave lower at the top: the old celesta at the end was a needle
-    if (this.note('harp', 60)) { [60, 64, 67, 72, 76].forEach((m, i) => this.note('harp', m, { delay: i * 0.07, vol: 0.42, wet: 0.3 })); this.note('celesta', 84, { delay: 0.4, vol: 0.22 }); this.note('cello', 48, { dur: 1.2, vol: 0.25 }); return; }
-    [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.35, { type: 'triangle', vol: 0.18, delay: i * 0.08 }));
+    // (15 Dec) Ko Ko: "it needs to have a more obvious happy leveling up sound like maple". Our own little fanfare in
+    // that spirit (not MapleStory's): a quick run up the glockenspiel, a sparkle rising, then "ta-DA" (two bright chords,
+    // the second held) over warm horns and a harp, a celesta shimmering at the top. About a second and a half.
+    // (15 Dec, later) Ko Ko: "the jingle sounds too high pitched, which can sound painful": an octave lower, on the harp
+    // and a soft celesta (no glockenspiel, no high bells), the horns warm underneath
+    const run = [60, 64, 67, 72], ta = [67, 71, 74], da = [60, 64, 67, 72];
+    if (this.note('harp', 60, { vol: 0.4, wet: 0.25 })) {
+      run.slice(1).forEach((m, i) => this.note('harp', m, { delay: (i + 1) * 0.07, vol: 0.4, wet: 0.25 }));
+      run.forEach((m, i) => this.note('celesta', m, { delay: i * 0.07, vol: 0.12, wet: 0.3 }));
+      ta.forEach((m) => this.note('harp', m, { delay: 0.34, dur: 0.3, vol: 0.32, wet: 0.3 }));
+      da.forEach((m, i) => this.note('harp', m, { delay: 0.52 + i * 0.025, dur: 1.5, vol: 0.36, wet: 0.4 }));
+      [72, 76, 79].forEach((m) => this.note('celesta', m, { delay: 0.52, vol: 0.14, wet: 0.5 }));
+      this.note('horn', 48, { delay: 0.5, dur: 1.4, vol: 0.3, wet: 0.4 }); this.note('horn', 55, { delay: 0.52, dur: 1.4, vol: 0.26, wet: 0.4 });
+      this.note('bells', 64, { delay: 0.52, dur: 2, vol: 0.12, wet: 0.6 });
+    } else {
+      const f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      run.forEach((m, i) => this.tone(f(m), 0.18, { type: 'triangle', vol: 0.16, delay: i * 0.07 }));
+      ta.forEach((m) => this.tone(f(m), 0.2, { type: 'triangle', vol: 0.12, delay: 0.34 }));
+      da.forEach((m) => this.tone(f(m), 1.1, { type: 'triangle', vol: 0.12, delay: 0.52, wet: 0.4 }));
+      this.tone(f(48), 1.0, { type: 'sine', vol: 0.12, delay: 0.52 });
+    }
   }
   /**
    * (1.4.1) Something comes to you. Every rarity its own voice, rising in warmth rather than in pitch (a Common

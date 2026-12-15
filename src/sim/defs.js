@@ -356,7 +356,11 @@ const KITS = {
   // The Husks of the Greenwood: villagers the wish would not let die. They reach for you.
   grunt: [
     { name: 'swipe', shape: 'arc', trigger: 2.3, range: 2.9, angle: 1.9, windup: 0.75, recover: 0.9, dmg: 17, parryable: true, lockAt: 0.25, weight: 3 },
-    { name: 'lurch', shape: 'rect', trigger: 6, min: 3, length: 5, width: 1.6, windup: 0.8, recover: 1.1, dmg: 15, parryable: false, lockAt: 0.25, chargeDur: 0.32, cd: 6 },
+    // (15 Dec) Ko Ko: "husks need to have their red attack replaced with something parry-able so it is easier to finish
+    // the first quest. Their parryable attack usually does not go off for players who like to keep their distance":
+    // the lurch is parryable now, and comes from farther (up to 9 m, the charge carrying it 7), so one kept at a
+    // distance meets it too
+    { name: 'lurch', shape: 'rect', trigger: 9, min: 3, length: 7, width: 1.6, windup: 0.85, recover: 1.1, dmg: 15, parryable: true, lockAt: 0.25, chargeDur: 0.22, cd: 4 }, // (a quick lunge: it reaches you inside a parry pressed on its flash)
   ],
   // Fen Spitters: the low-water fever, carried and coughed up. Where it lands, the ground is sick.
   spitter: [

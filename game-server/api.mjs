@@ -120,6 +120,11 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         const r = store.importOnce(me.id, body.saves, body.wallet, cleanSave);
         return r.ok ? send(200, { account: sum(me), classes: r.classes }) : send(409, { error: r.reason });
       }
+      if (p === '/account/name') {
+        // (15 Dec) whether a new character may take this name (the creation page asks before it makes one)
+        const r = store.nameFree(body.name);
+        return send(200, r.ok ? { free: true } : { free: false, reason: r.reason });
+      }
       if (p === '/account/unlink') {
         const r = store.unlink(me.id, String(body.provider));
         return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });

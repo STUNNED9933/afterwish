@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A screen-wide level-up, every name its own (2.4.5)
+
+- **The level-up burst reaches the whole screen** at the widest zoom (20 m north, 15 m south, 19 to 32 m to the
+  sides), and the screen flashes gold. A new, happier level-up fanfare (our own): a harp run into "ta-DA" over horns.
+- **Husks**: their lurch (the red charge) is parryable now, and comes from up to 9 m, so a hero who keeps their
+  distance can finish the first quest's parries. Charges marked parryable (the thrusts too) really can be parried.
+- **Every character's name is its own**: the creation page says at once when a name is taken (the server keeps every
+  name; capitals don't matter), and a name taken in the meantime is refused on joining. Class names can't be taken.
+- **Name Change Token**: a hero still called by its class has one. Ines, Keeper of the Rolls (in Haven), writes the
+  name of its own, once; the server checks it is free.
+- **The Archer** stands calmly on the select screen, her bow on her back.
+
 ### The Warrior recoloured, a stronger first mage (2.4.4)
 
 - **The Warrior's new colours**, made by Ko Ko with ChatGPT: a brighter turquoise coat, lighter steel and clearer skin,

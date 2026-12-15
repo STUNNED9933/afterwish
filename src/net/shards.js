@@ -162,6 +162,7 @@ export class ServerWorld {
     else if (msg.t === 'weekly') this.weekly(pl, msg.token);
     else if (msg.t === 'feedback') this.feedback(pl, msg);
     else if (msg.t === 'feedbackTicket') this.feedbackTicket(pl); // (1.103)
+    else if (msg.t === 'rename') this.rename(pl, msg.name); // (15 Dec) the Name Change Token, at the Registrar
   }
 
   /**
@@ -273,6 +274,11 @@ export class ServerWorld {
     // (2.3) the channel chosen (none: the old way); a full one is refused, so another can be picked
     const channel = !hello.alone && Number.isInteger(hello.channel) && hello.channel >= 1 && hello.channel <= this.channels ? hello.channel : 0;
     if (channel && this.channelLoads()[channel - 1] >= this.havenMax) return say(`Channel ${channel} is full. Choose another channel.`);
+    // (15 Dec) a new character's name taken by another since the creation page asked: refused before anything is made
+    if (acct && hello.made && keyOk(hello.char) && this.accounts.nameFree && !this.accounts.getChar(acct.id, hello.char)) {
+      const free = this.accounts.nameFree(hello.made.name, acct.id, hello.char);
+      if (!free.ok) return say(free.reason);
+    }
     const pid = this.nextPid++;
     let name = clean(hello.name, 16) || 'Player';
     const taken = new Set([...this.players.values()].map((p) => p.name));
@@ -305,7 +311,9 @@ export class ServerWorld {
       if (!save && charKey !== cls && hello.made && NAME_RX.test(String(hello.made.name || '')) && clsOfKey(charKey) === cls) {
         const mine = this.accounts.charsOf(acct.id) || {};
         const spec = charKey.split('~')[0];
-        if (Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) save = newCharSave(spec, hello.made.name);
+        // (15 Dec) every character's name its own: one taken since the creation page asked is refused here
+        const free = this.accounts.nameFree ? this.accounts.nameFree(hello.made.name, acct.id, charKey) : { ok: true, name: hello.made.name }; // (checked before joining, below the channel)
+        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name); if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
       }
       // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
       // saved over that hero)
@@ -1213,6 +1221,28 @@ export class ServerWorld {
       this.rosterDirty = false;
       this.roster();
     }
+  }
+
+  /**
+   * (15 Dec) The Name Change Token used at the Registrar: the server checks no other character has the name, then the
+   * hero takes it (sim/world.js renameHero) and the save is kept at once. Answers renamed or renameNo.
+   */
+  rename(pl, name) {
+    const no = (reason) => this.send(pl.conn, { t: 'renameNo', reason });
+    if (!pl.accountId || !this.accounts || !this.accounts.nameFree) return no('Sign in to choose a name.');
+    if (Date.now() - (pl.renameAt || 0) < 2000) return no('One moment...');
+    pl.renameAt = Date.now();
+    const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid);
+    if (!h) return no('Try again in Haven.');
+    const r = this.accounts.nameFree(name, pl.accountId, pl.charKey);
+    if (!r.ok) return no(r.reason);
+    const done = w.as(h, () => w.renameHero(r.name));
+    if (!done) return no('This hero has no Name Change Token.');
+    this.accounts.claimName(pl.accountId, pl.charKey, r.name);
+    pl.name = r.name;
+    if (this.accounts.setHeroName) this.accounts.setHeroName(pl.accountId, r.name);
+    this.sendSave(pl, true);
+    this.send(pl.conn, { t: 'renamed', name: r.name });
   }
 
   /** Send a hero's save to their own browser (only when something in it changed). */

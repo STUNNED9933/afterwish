@@ -14,7 +14,7 @@ import { upgradeHero, heroLook, setWeaponLook, weaponLook } from './rigged.js';
 // (the Rogue's) has it in its sheaths from the start. A model without the clip stands its own idle, armed.
 export const STANCES = {
   warrior: { clip: 'idl_Sword_Idle', armed: true },
-  archer: { clip: null, armed: true },
+  archer: { clip: 'idl_Idle_Loop', armed: false }, // (15 Dec) Ko Ko: "its hard to ignore this weird pose the archer does frequently": her own idle crossed her legs, the bow hanging; a calm stance now, the bow on her back
   rogue: { clip: 'idl_Idle_FoldArms_Loop', armed: false },
   mage: { clip: 'idl_Spell_Simple_Idle_Loop', armed: true },
 };

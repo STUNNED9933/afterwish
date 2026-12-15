@@ -18,9 +18,10 @@ const type = w.enemies[0].type;
 const near = [0, 1, 2, 3].map((i) => w.spawnEnemy(type, { x: p.x + Math.cos(i * 1.6) * 3, z: p.z + Math.sin(i * 1.6) * 3, level: 4 }));
 const elite = w.spawnEnemy(type, { x: p.x + 4, z: p.z + 2, level: 4 }); elite.elite = ['swift'];
 const boss = w.spawnEnemy('boss', { x: p.x - 4, z: p.z - 3, level: 4 });
-const far = w.spawnEnemy(type, { x: p.x + B.r + 6, z: p.z, level: 4 });
+const far = w.spawnEnemy(type, { x: p.x, z: p.z + B.south + 6, level: 4 }); // (south, past the bottom of the screen)
+const wide = w.spawnEnemy(type, { x: p.x + B.sideS + 2, z: p.z - B.north + 3, level: 4 }); // (near the top corner: on screen)
 for (let i = 0; i < 80; i++) w.step(CONFIG.TICK); // (past their rising)
-for (const e of [...near, elite, boss, far]) { e.x = e.x; e.aggro = false; }
+for (const e of [...near, elite, boss, far, wide]) { e.aggro = false; }
 const hb = boss.hp, he = elite.hp, hf = far.hp;
 p.hp = p.stats.maxHp * 0.3;
 w.events.length = 0;
@@ -31,7 +32,8 @@ ok(ev && ev.killed >= near.length, 'the burst: every ordinary enemy near the her
 ok(near.every((e) => e.dead), '...all of them');
 ok(!elite.dead && Math.abs(elite.hp - (he - elite.maxHp * B.elite)) < elite.maxHp * 0.02, `an elite loses ${B.elite * 100}% of its health`, `${he} -> ${elite.hp} of ${elite.maxHp}`);
 ok(boss.hp === hb && !boss.dead, 'a boss is not touched');
-ok(far.hp === hf && !far.dead, `one past ${B.r} m is not touched`);
+ok(far.hp === hf && !far.dead, 'one off the screen (south of it) is not touched');
+ok(wide.dead, 'one near the top corner of the screen falls: the burst is as wide as the screen');
 ok(p.hp >= p.stats.maxHp - 1, 'the hero is healed to full', `${p.hp | 0} / ${p.stats.maxHp | 0}`);
 ok(w.events.filter((e) => e.type === 'levelBurst').length === 1, 'one burst, however many levels its kills bring');
 // several levels at once: still one burst

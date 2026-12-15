@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { RANK_SCORE_CAP, accountRank, BOARD_SEASON, BOARD_PAGE } from '../src/sim/ranks.js';
 import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
+import { NAME_RX, nameKey, isClassName } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
@@ -59,6 +60,7 @@ export class AccountStore {
     this.index = new Map(); // 'google:<sub>' -> account id
     for (const a of Object.values(this.accounts)) for (const p of PROVIDERS) if (a[p]) this.index.set(`${p}:${a[p]}`, a.id);
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
+    this.names = null; // (15 Dec) every character's name (nameIndex), built when first needed
     this.dirty = new Set(); // 'accounts' and/or account ids whose characters changed
     this.timer = null;
     if (this.seasonTurned) this.dirty.add('accounts'); // (level 200) the new season, written at the next save
@@ -166,6 +168,40 @@ export class AccountStore {
     }
     return this.chars.get(accountId);
   }
+  /**
+   * (15 Dec) Ko Ko: "I also want the game to check that no characters have same names in this game, so every class
+   * should have a unique name (make sure to inform players name is taken during character creation if already
+   * existing)". Every character's name on this server, compared in lower case: name -> 'account:key'. Built from all
+   * the characters' files the first time it is asked (names two characters already shared stay with both; no new one
+   * can take them).
+   */
+  nameIndex() {
+    if (this.names) return this.names;
+    this.names = new Map();
+    const dir = path.join(this.dir, 'chars');
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      if (!f.endsWith('.json')) continue;
+      const id = f.slice(0, -5);
+      let cs = this.chars.get(id);
+      if (!cs) { try { cs = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; } }
+      for (const [k, c] of Object.entries(cs || {})) if (c && typeof c.name === 'string' && NAME_RX.test(c.name) && !this.names.has(nameKey(c.name))) this.names.set(nameKey(c.name), `${id}:${k}`);
+    }
+    for (const [id, cs] of this.chars) for (const [k, c] of Object.entries(cs || {})) if (c && typeof c.name === 'string' && NAME_RX.test(c.name) && !this.names.has(nameKey(c.name))) this.names.set(nameKey(c.name), `${id}:${k}`);
+    return this.names;
+  }
+  /** (15 Dec) Whether a character may take `name`: { ok } or { ok: false, reason }. Its own name (accountId, key) is free to it. */
+  nameFree(name, accountId = null, key = null) {
+    name = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!NAME_RX.test(name)) return { ok: false, reason: 'A name is 2 to 12 letters or digits (spaces between words are fine).' };
+    if (isClassName(name)) return { ok: false, reason: `"${name}" can't be used as a name. Choose another.` };
+    const who = this.nameIndex().get(nameKey(name));
+    if (who && who !== `${accountId}:${key}`) return { ok: false, reason: `The name "${name}" is already taken. Choose another.` };
+    return { ok: true, name };
+  }
+  /** (15 Dec) The name is this character's now (after nameFree said so). */
+  claimName(accountId, key, name) {
+    this.nameIndex().set(nameKey(name), `${accountId}:${key}`);
+  }
   getChar(accountId, cls) {
     return this.charsOf(accountId)[cls] || null;
   }
@@ -173,6 +209,7 @@ export class AccountStore {
     if (!this.accounts[accountId] || !save) return;
     this.charsOf(accountId)[cls] = save;
     this.touch(accountId);
+    if (typeof save.name === 'string' && NAME_RX.test(save.name) && this.names && !this.names.has(nameKey(save.name))) this.names.set(nameKey(save.name), `${accountId}:${cls}`); // (15 Dec)
     // (1.9.9) the account's best Breach sealed, for the server's leaderboard
     const best = Math.max(0, Math.floor(Number(save.breach && save.breach.best) || 0));
     const a = this.accounts[accountId];

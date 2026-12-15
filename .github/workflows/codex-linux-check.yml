@@ -14,15 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         ref:
-          - gpt/sharpshooter-release
-          - gpt/archer-select-hand
-          - gpt/first-hour-review
-          - gpt/creation-labels
-          - gpt/hud-layout
-          - gpt/system-tutorials
-          - gpt/story-haven-greenwood
-          - gpt/story-ashen-ridge
-          - gpt/help-current
+          - gpt/window-audit
     steps:
       - uses: actions/checkout@v4
         with:

@@ -33,6 +33,23 @@ for (const [cls,spec] of [['warrior','berserker'],['archer','sharpshooter'],['ro
    if(await page.evaluate(()=>game.opening.active)) {
      for(let i=1;i<=5;i++) { await page.keyboard.press('Space'); await page.waitForTimeout(900); await page.screenshot({path:path.join(out,`${cls}-opening-${i}.png`)}); }
      console.log(cls,'opening step',await page.evaluate(()=>game.opening.step));
+     console.log(cls,'yard',JSON.stringify(await page.evaluate(()=>({player:{x:game.world.player.x,z:game.world.player.z},npcs:game.world.map.obstacles.filter(o=>o.kind==='npc').map(o=>({id:o.id,x:o.x,z:o.z}))}))));
+     for(let j=0;j<5 && await page.evaluate(()=>game.opening.step==='follow');j++) {
+       const target=await page.evaluate(()=>{
+         const p=game.world.player,b=game.world.map.obstacles.find(o=>o.kind==='npc'&&o.id==='bram');
+         const dx=b.x-p.x,dz=b.z-p.z,k=Math.min(1,7/Math.hypot(dx,dz));
+         return game.renderer.project(p.x+dx*k,0,p.z+dz*k);
+       });
+       await page.mouse.click(Math.max(80,Math.min(1000,target.x)),Math.max(100,Math.min(600,target.y)),{button:'right'});
+       await page.waitForTimeout(5000);
+       console.log(cls,'walk',j,await page.evaluate(()=>game.opening.step));
+     }
+     await page.screenshot({path:path.join(out,`${cls}-opening-after-walk.png`)});
+     if(await page.evaluate(()=>game.opening.step==='gift')) {
+       await page.keyboard.press('Tab'); await page.waitForTimeout(1200);
+       await page.screenshot({path:path.join(out,`${cls}-opening-inventory.png`)});
+       console.log(cls,'gift inventory',await page.evaluate(()=>({mode:game.mode,text:document.body.innerText.includes("Bram's")})));
+     }
    }
  } catch(e) {console.log('FAILED',cls,e.message);}
  await ctx.close();

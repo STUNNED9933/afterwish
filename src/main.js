@@ -103,7 +103,6 @@ let practiceOn = false;
 const storeSave = (...a) => (practiceOn ? null : storeSaveNow(...a));
 const storeAccount = (...a) => (practiceOn ? null : storeAccountNow(...a));
 import { WEAPONS } from './sim/items.js';
-import { HostRoom, JoinRoom, cleanCode } from './net/room.js';
 import { ServerRoom } from './net/server-room.js';
 import { startProbe } from './net/probe.js'; // (1.9.23)
 import { SERVERS, serverHealth } from './net/servers.js';
@@ -5459,8 +5458,6 @@ function start(hot = {}) {
     $('mp-title').textContent = 'Play online';
     if (!settings.name) settings.name = 'Player ' + Math.floor(100 + Math.random() * 900);
     $('mp-name').value = settings.name;
-    const c = CLASSES[settings.cls];
-    $('mp-host-desc').textContent = `You play your ${c.name}${save ? ' (level ' + shownLevel(save) + ')' : ''}; friends bring their own characters. Your browser runs the game for everyone, so keep this tab open.`;
     // (1.9.23) the passcode step says where to get one, or that it's already done
     $('mp-pass-desc').textContent = settings.serverPass ? 'Saved on this computer. Type here only to change it.' : 'Ask whoever invited you. An invite link fills it in for you.';
     $('mp-pass').placeholder = settings.serverPass ? 'Passcode saved' : 'Passcode';
@@ -5472,42 +5469,7 @@ function start(hot = {}) {
   }
   let mpHealth = null; // (1.9.23) the server list's "N of 24 online", checked once (set below)
 
-  async function hostGame() {
-    const name = playerName();
-    mpMsg('Opening a room...');
-    $('btn-host').disabled = true;
-    const room = new HostRoom({
-      onJoin(pid, hello) {
-        if (!net || world.mode !== 'explore') return 'The host is not exploring right now.';
-        world.addHero(pid, hello);
-        return true;
-      },
-      onCmd(pid, cmd) {
-        if (FRIEND_CMDS.has(cmd.type) && world.heroByPid(pid)) world.command(Object.assign({}, cmd, { pid }));
-      },
-      onLeave(pid) {
-        world.removeHero(pid);
-      },
-      onError(why) {
-        hud.feedText(why);
-      },
-    });
-    let code;
-    try {
-      code = await room.open();
-    } catch (err) {
-      $('btn-host').disabled = false;
-      mpMsg(err.message, false);
-      return;
-    }
-    $('btn-host').disabled = false;
-    startExplore();
-    world.cur.name = name;
-    net = { role: 'host', room, pid: 0, code, tick: 0 };
-    updateRoomBadge();
-    hud.banner(`Room ${code}`, 'Tell your friends this code. They join from "Private room" on the title screen.');
-    hud.feedText(`Hosting room ${code}. Click the room code at the top to copy it.`);
-  }
+  // (2.3) Private rooms are gone (Ko Ko: "you can remove private rooms, i don't see much potential for them either")
 
   /** Host: after every step, queue events for each friend; send snapshots 20 times a second and saves every few seconds. */
   function hostTick() {
@@ -5551,15 +5513,6 @@ function start(hot = {}) {
     if (net.tick % 120 === 0) updateRoomBadge();
   }
 
-  async function joinGame() {
-    const code = cleanCode($('mp-code').value);
-    if (code.length !== 5) {
-      mpMsg('A room code has five letters and numbers.', false);
-      return;
-    }
-    mpMsg(`Joining room ${code}...`);
-    return joinWith(new JoinRoom({ onMessage: onNetMessage, onClose: (why) => leaveRoom(why) }), code, code, $('btn-join'));
-  }
 
   // (0.55) The server world: an always-on place on the game server, joined with its passcode.
   const DEFAULT_SERVER = (() => {
@@ -6232,10 +6185,7 @@ function start(hot = {}) {
     talentBadge();
   }
 
-  $('btn-mp').addEventListener('click', openMp);
   $('btn-mp-close').addEventListener('click', () => setMode('title'));
-  $('btn-host').addEventListener('click', hostGame);
-  $('btn-join').addEventListener('click', joinGame);
   $('btn-server').addEventListener('click', joinServer);
   $('mp-server').value = settings.serverUrl || DEFAULT_SERVER;
   // (0.55.2) the list of server worlds, each with who is on right now; "Another address" for testing
@@ -6518,14 +6468,6 @@ function start(hot = {}) {
   }));
   $('mp-server-pick').addEventListener('change', () => refreshAccount());
   $('mp-server').addEventListener('change', () => refreshAccount());
-  // (1.9.23) "Private room" on the title: the same page, opened at the rooms
-  $('btn-mp').addEventListener('click', () => {
-    // (1.9.41) its own page, called what the button says: only your name and the room (not the server's steps)
-    $('mp').classList.add('rooms-only');
-    $('mp-eyebrow').textContent = 'No server needed';
-    $('mp-title').textContent = 'Private room';
-    $('mp-more').open = true;
-  });
   // (1.9.41) sign out from the title too (it was only on the Play online page)
   // (1.74.26) Ko Ko: "in the start menu, the sign out button does not work". It pressed the Play online page's Sign out,
   // which signs out of that page's server (none yet, until the page has been opened) and never redrew the title. Now
@@ -7246,10 +7188,6 @@ function start(hot = {}) {
       togglePlayers();
     }
   }, true);
-  $('mp-code').addEventListener('keydown', (e) => {
-    e.stopPropagation();
-    if (e.key === 'Enter') joinGame();
-  });
   $('mp-name').addEventListener('keydown', (e) => e.stopPropagation());
   // (1.9.31) the name on the title (signed in): the same one the Play online page has, kept as you type
   $('title-hero-name').addEventListener('keydown', (e) => {

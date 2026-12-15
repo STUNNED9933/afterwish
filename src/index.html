@@ -499,7 +499,6 @@ window.awPickArt();
         <p class="title-who"><i class="dot on"></i>Signed in as <b id="title-name">you</b> <button type="button" id="btn-title-out" class="link-btn title-out">Sign out</button></p>
       </div>
       <div class="title-more">
-        <button type="button" id="btn-mp" class="link-btn local-only">Private room</button>
         <button type="button" id="btn-title-weekly" class="link-btn local-only">The Weekly Echo</button>
         <button type="button" id="btn-title-practice" class="link-btn local-only">Practice Yard</button>
         <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
@@ -1012,7 +1011,6 @@ window.awPickArt();
     <p class="eyebrow" id="mp-eyebrow">Online</p>
     <h2 id="mp-title">Play online</h2>
     <p id="mp-lead" class="mp-lead hidden"></p><!-- (15 Dec) why this window is here, when it comes up on its own -->
-    <p class="setting-desc mp-rooms-desc">A room of your own for up to 4 friends, with no server: one of you hosts and gets a code, the others type it to join. Each of you plays your own character, saved on your own computer.</p>
     <p class="setting-desc mp-online-desc">Everyone meets in Haven on the server world, and each party gets its own copy of the maps outside. Your hero is kept on the server: safe from a cleared browser, and the same on any computer.</p>
     <!-- (1.9.23) three steps and one button; everything else is under "More" -->
     <h3 class="join-step" id="js-acct">Sign in</h3>
@@ -1043,21 +1041,13 @@ window.awPickArt();
     <button type="button" id="btn-server" class="primary big join-go srv-only">Join Haven</button>
     <p id="mp-msg" class="setting-desc"></p>
     <details id="mp-more" class="mp-more">
-      <summary class="srv-only">More: invite a friend, another server, private rooms</summary>
+      <summary class="srv-only">More: invite a friend, another server</summary>
       <h3 class="transfer-h srv-only">Invite a friend</h3>
       <p class="setting-desc srv-only">A link to the game that fills in the passcode for them, so all they do is sign in and press Join. Share it only with people you'd give the passcode to.</p>
       <div class="transfer-row srv-only"><button type="button" id="btn-invite" class="ghost">Copy invite link</button><span id="invite-msg" class="setting-desc"></span></div>
       <h3 class="transfer-h srv-only">Server</h3>
     <div class="transfer-row srv-only"><select id="mp-server-pick"></select></div>
     <div class="transfer-row hidden srv-only" id="mp-server-row"><input id="mp-server" placeholder="wss://play.example.com" autocomplete="off" spellcheck="false" /></div>
-      <h3 class="transfer-h srv-only">Private room (no server)</h3>
-      <p class="setting-desc srv-only">One of you hosts and gets a room code; the others type it to join (up to 4 players). Each of you keeps your own character, saved on your own computer.</p>
-    <h3 class="transfer-h sub">Host</h3>
-    <p class="setting-desc" id="mp-host-desc"></p>
-    <div class="transfer-row"><button type="button" id="btn-host" class="primary">Host a room</button></div>
-    <h3 class="transfer-h sub">Join</h3>
-    <div class="transfer-row"><input id="mp-code" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" /><button type="button" id="btn-join" class="primary">Join</button></div>
-      <p class="setting-desc">Rooms: friends join through a free matchmaking service and then connect straight to the host. Some school or work networks block this; home internet and phone hotspots usually work.</p>
     </details>
     <button type="button" id="btn-mp-close" class="ghost">Back <kbd>Esc</kbd></button>
   </div>

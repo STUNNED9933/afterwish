@@ -111,6 +111,10 @@ and tree shapes are in `MAP_THEMES` in `src/render/renderer.js`.
 
 ### Multiplayer: co-op exploration (added in 0.11)
 
+*(2.3) Private rooms are gone (Ko Ko, 15 December: "you can remove private rooms, i don't see much potential for them
+either"): friends play together on the server world. What follows is how they worked; `src/net/room.js` stays, as
+Lacuna still uses it.*
+
 Up to 4 players explore together. On the title screen choose **Play with
 friends**:
 

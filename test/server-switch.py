@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     pg.add_init_script("localStorage.getItem('stunned-arena-settings-v1') || localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'archer'}))")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(2500)
-    pg.click('#btn-mp'); pg.fill('#mp-name', 'Ann'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
+    pg.evaluate("() => game.openMp()"); pg.fill('#mp-name', 'Ann'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
     pg.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
     # read a glimmer in Haven
     pg.evaluate("() => game.world.command({ type: 'readSign', id: 'haven2' })")

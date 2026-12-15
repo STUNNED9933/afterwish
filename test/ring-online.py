@@ -19,7 +19,7 @@ try:
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script("localStorage.getItem('stunned-arena-settings-v1') || localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'warrior', ringFocus:{kind:'dust'}})); localStorage.setItem('stunned-account-v1', JSON.stringify({gold: 100, tickets: 20}))")
         pg.goto(url); pg.wait_for_timeout(2500)
-        pg.click('#btn-mp'); pg.fill('#mp-name', 'Ringo'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
+        pg.evaluate("() => game.openMp()"); pg.fill('#mp-name', 'Ringo'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
         pg.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
         pg.wait_for_timeout(800)
         st = pg.evaluate("() => { const o = game.world.obstacles.find((x) => x.id === 'ringstones'); return o && { x: o.x, z: o.z }; }")

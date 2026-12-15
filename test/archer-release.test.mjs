@@ -26,4 +26,3 @@ assert.ok(startedAt !== null && firedAt !== null, 'draw starts and the shot fire
 assert.ok(startedAt <= 5 * CONFIG.TICK, `draw starts immediately: ${startedAt}`);
 assert.ok(firedAt - startedAt <= w.kit[slot].channel + 2 * CONFIG.TICK, `shot fires when draw ends: ${firedAt - startedAt}`);
 console.log('archer release: passed');
-

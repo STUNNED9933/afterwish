@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         ref:
-          - gpt/system-tutorials
+          - gpt/color-mask-investigation
     steps:
       - uses: actions/checkout@v4
         with:

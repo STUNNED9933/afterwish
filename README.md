@@ -164,6 +164,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Guided tutorials, the Star Force anvil, field gear and the roads' people (2.4.0)
+
+Ko Ko, 15 December: "Severe lack of quests to level up, and lack of early game gear"; the blacksmith "just like the
+maple star force system"; the companion and fishing "unexplained"; "Every system in the game should have a quest to
+guide players through", on screen, skippable, seen ones remembered.
+
+- **Guided tutorials**: the screen darkened round what to click, ringed in gold, with Skip; seen ones remembered for
+  the account (Settings: Skip tutorials I've seen). The anvil, the Wishkin's stances and fishing have theirs.
+- **The anvil from level 10** (Bram's The Anvil), capped by the gear's level as Star Force: +5 to 90, +8 at 100,
+  +10 at 120, +15 at 140, +20 past; gear dropped by ordinary monsters 3 lower. Cheaper on low gear. Nothing above a
+  cap is taken away.
+- **Field gear**: monsters drop their area's gear now and then (a line fewer, Epic at best).
+- **Sixteen people on the roads** from level 1 to 97, with 47 quests between them: quests are now about half the
+  climb to 100.
+- **Fishing** comes with Hobb's quest on the Greenwood road; the **Wishkin's stances** are shown when it comes.
+- Also: the login page redone, the Echo Ring retired (its quests can be handed in as they stand), calmer menu music,
+  and the Husk in the opening arrives with Bram's shout.
+
 ### Login, worlds, channels and the character stage (2.3.0)
 
 Ko Ko, 15 December: "a login page, first, then select a server, then select their character. Finally ... choose a

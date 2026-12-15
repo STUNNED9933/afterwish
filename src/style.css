@@ -4738,7 +4738,7 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 
 /* (15 Dec) Ko Ko: "when moving between tabs in the same page, the width and height should not change. it becomes quite
    distracting": the Skills window (Skills, Stats and the rest) keeps one size whichever tab is open */
-#talents > .menu-card { width: min(920px, 100%); min-height: min(760px, calc(100vh - 32px)); box-sizing: border-box; }
+#talents > .menu-card { width: min(920px, 100%); height: min(760px, calc((100vh - 32px) / var(--text-k, 1))); box-sizing: border-box; overflow-y: auto; }
 
 /* (15 Dec) Ko Ko: "the titles look cramped at the top (esp the story so far tab)": the Journal's tabs are one line each, in
    plain words (no capitals and spacing that wrapped "The story so far" onto four lines), and the row wraps if it must */

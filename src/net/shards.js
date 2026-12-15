@@ -43,6 +43,15 @@ const HUBS = ['town', 'verge', 'sunmere', ...TOWN_IDS.filter((id) => id !== 'tow
  * and for `eventFor` seconds whoever travels to that map goes to that channel first, if it has room.
  */
 export const FIELD = { cap: 8, echoEvery: 45, echoes: 6, eventGap: 120, eventFor: 90 };
+/**
+ * (2.3) Ko Ko: "after selecting/ creating a server, they can choose a channel to join and they will get into the game
+ * (very much like maple)". A hero picks a channel when joining and stays in it on every shared map (Haven, the towns
+ * and the roads): channel n is the copy `map#n` of each (the first one just `map`). Each holds up to havenMax heroes;
+ * a road map's copy up to FIELD.cap, past which a hero goes into an overflow copy of that channel (`map#nxi`).
+ * Change Channel moves a hero to the same map in another channel. A hello with no channel (an older page, a test)
+ * keeps the old way: the fullest copy with room.
+ */
+export const CHANNELS = { count: 4 };
 /** (1.87) Is this map one everyone shares (in channels)? */
 export function fieldMap(id) {
   return sharedRoad(id) && id !== KEEP.map;
@@ -87,7 +96,8 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null }) {
+  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
+    this.channels = Math.max(1, Math.min(20, Math.floor(channels) || CHANNELS.count)); // (2.3)
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
     // what felled them, where they stopped). Nothing about the person but the account's id and the hero's name.
@@ -260,11 +270,14 @@ export class ServerWorld {
       if (!acct) return say('Your sign-in has run out. Sign in again (Play online, on the title screen).');
       if ([...this.players.values()].some((o) => o.accountId === acct.id)) return say('You are already in this server world, in another tab or on another computer.');
     } else if (this.requireAccount) return say('Sign in with Google or Discord to play in this server world (Play online, on the title screen). Your characters come with you once.');
+    // (2.3) the channel chosen (none: the old way); a full one is refused, so another can be picked
+    const channel = !hello.alone && Number.isInteger(hello.channel) && hello.channel >= 1 && hello.channel <= this.channels ? hello.channel : 0;
+    if (channel && this.channelLoads()[channel - 1] >= this.havenMax) return say(`Channel ${channel} is full. Choose another channel.`);
     const pid = this.nextPid++;
     let name = clean(hello.name, 16) || 'Player';
     const taken = new Set([...this.players.values()].map((p) => p.name));
     for (let i = 2; taken.has(name); i++) name = `${clean(hello.name, 13) || 'Player'} ${i}`;
-    const pl = { pid, conn, name, memo: {}, pending: [], copy: null, party: null, invites: new Set(), seen: 0, rtt: 0, chatAt: -1e9, savedKey: '', alone: !!hello.alone };
+    const pl = { pid, conn, name, memo: {}, pending: [], copy: null, party: null, invites: new Set(), seen: 0, rtt: 0, chatAt: -1e9, savedKey: '', alone: !!hello.alone, channel };
     // (1.12.10) who this is beyond this connection, so a party keeps them through a class change or a night offline:
     // their account when signed in, else this browser's own id
     pl.key = acct ? `a:${acct.id}` : hello.who ? `g:${clean(String(hello.who), 40)}` : `p:${pid}`;
@@ -275,7 +288,7 @@ export class ServerWorld {
     let charKey = keyOk(hello.char) ? hello.char : CLASSES[hello.cls] ? hello.cls : 'warrior';
     const cls = clsOfKey(charKey);
     pl.charKey = charKey;
-    this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined }); // (1.86) playtest: the Feedback button shows
+    this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined, channel: channel || undefined, channels: this.channels }); // (1.86) playtest: the Feedback button shows
     let save = hello.save && typeof hello.save === 'object' && !hello.save.testHero ? hello.save : null; // (1.105) a test hero (ui/tester.js) is never taken
     let gold = hello.gold, tickets = hello.tickets;
     let echo = null; // (1.5) an account's Lacuna echo
@@ -458,8 +471,15 @@ export class ServerWorld {
    * (1.87) Which channel of a shared road map: the fullest with room (so heroes meet), else a new one. A party member
    * already there is joined in place() (as on any map). Keys: `greenwood@2.0`, `greenwood@2.0#2`, ...
    */
-  fieldKey(to, band) {
+  fieldKey(to, band, ch = 0) {
     const base = `${to}@${band.tier}.${band.ng}`;
+    if (ch) {
+      // (2.3) the hero's own channel; full, an overflow copy of it
+      const own = ch > 1 ? `${base}#${ch}` : base;
+      const room = (k) => !this.copies.has(k) || this.copies.get(k).world.heroes.length < FIELD.cap;
+      if (room(own)) return own;
+      for (let i = 2; ; i++) if (room(`${base}#${ch}x${i}`)) return `${base}#${ch}x${i}`;
+    }
     let best = null;
     const rank = (c) => (c.eventUntil > this.ticks ? 100 : 0) + c.world.heroes.length; // (an event's channel first)
     for (const c of this.copies.values()) {
@@ -545,7 +565,7 @@ export class ServerWorld {
   }
   /** (1.87) A shared road map's copy key? Then its channel (1, 2, ...), else 0. */
   channelOf(key) {
-    const m = /^[a-z0-9]+@\d+\.\d+(?:#(\d+))?$/.exec(key || '');
+    const m = /^[a-z0-9]+@\d+\.\d+(?:#(\d+)(?:x\d+)?)?$/.exec(key || ''); // (2.3) and a channel's overflow copy
     return m ? Number(m[1] || 1) : 0;
   }
 
@@ -555,6 +575,7 @@ export class ServerWorld {
    */
   hubKey(pl, base) {
     if (pl.alone) return `${base}~${pl.pid}`; // (0.57.1) playing alone: a Haven of their own
+    if (pl.channel) return pl.channel > 1 ? `${base}#${pl.channel}` : base; // (2.3) the hero's channel
     const havens = [...this.copies.values()].filter((c) => c.key === base || c.key.startsWith(base + '#'));
     if (pl.party) {
       const members = this.parties.get(pl.party).members;
@@ -571,7 +592,7 @@ export class ServerWorld {
     if (HUBS.includes(to)) return this.hubKey(pl, to);
     if (fieldMap(to) && !pl.alone && !(extra && (extra.rift || extra.delve || extra.ring))) {
       const band = fieldBand(hello && hello.save);
-      if (band) return this.fieldKey(to, band); // (1.87) a shared road map
+      if (band) return this.fieldKey(to, band, pl.channel); // (1.87) a shared road map; (2.3) in the hero's channel
     }
     if (to === KEEP.map) return `${KEEP.map}:${pl.pid}`; // (0.80) the Wishkeep: always a copy of your own (it is your account's)
     if (extra && extra.ring) return `ring:${pl.pid}:${this.ticks}`; // (0.59) an Echo Ring run: always a copy of your own
@@ -590,7 +611,7 @@ export class ServerWorld {
       // a party member is already on that map: join their copy
       for (const pid of this.parties.get(pl.party).members) {
         const m = this.players.get(pid);
-        if (m && m !== pl && m.copy && mapOf(m.copy.world) === to && this.copies.has(m.copy.key)) {
+        if (m && m !== pl && m.copy && mapOf(m.copy.world) === to && this.copies.has(m.copy.key) && (m.channel || 0) === (pl.channel || 0)) { // (2.3) in the same channel
           key = m.copy.key;
           break;
         }
@@ -598,7 +619,7 @@ export class ServerWorld {
     }
     let copy = this.copies.get(key);
     if (copy && this.channelOf(key) && copy.world.heroes.length >= FIELD.cap) {
-      key = this.fieldKey(to, fieldBand(hello.save) || { tier: 1, ng: 0 }); // (1.87) a full channel (a party member's): the next with room
+      key = this.fieldKey(to, fieldBand(hello.save) || { tier: 1, ng: 0 }, pl.channel); // (1.87) a full channel (a party member's): the next with room
       copy = this.copies.get(key);
     }
     if (copy && copy.world.heroes.length >= SERVER_LIMITS.perCopy && !this.isHaven(key)) {
@@ -745,10 +766,31 @@ export class ServerWorld {
         pl.lfg = null;
         this.rosterDirty = true;
         return;
+      case 'channel':
+        return this.changeChannel(pl, Number(cmd.ch));
     }
     if (!SERVER_CMDS.has(cmd.type) || !pl.copy) return;
     if (cmd.type === 'keepClock') cmd = { type: 'keepClock', now: Date.now() }; // (0.81) the server's clock, never the player's
     pl.copy.world.command(Object.assign({}, cmd, { pid: pl.pid, friend: undefined })); // (1.92) `friend` is the server's own word (joinMember), never a player's
+  }
+
+  /** (2.3) How many heroes are in each channel (an older page's, with none chosen, counts in the first). */
+  channelLoads() {
+    const n = new Array(this.channels).fill(0);
+    for (const o of this.players.values()) if (!o.alone) n[Math.min(this.channels, o.channel || 1) - 1]++;
+    return n;
+  }
+  /** (2.3) Change Channel: the same map in another channel, from a town or a shared road (not mid-fight in a boss room). */
+  changeChannel(pl, ch) {
+    const say = (text) => this.send(pl.conn, { t: 'chat', text });
+    if (pl.alone || !pl.channel || !pl.copy || !Number.isInteger(ch) || ch < 1 || ch > this.channels || ch === pl.channel) return;
+    const map = mapOf(pl.copy.world);
+    if (!(this.isHaven(pl.copy.key) || this.channelOf(pl.copy.key))) return say('You can change channel in a town or out on the roads.');
+    if (this.channelLoads()[ch - 1] >= this.havenMax) return say(`Channel ${ch} is full.`);
+    pl.channel = ch;
+    this.moves.push({ pid: pl.pid, copy: pl.copy, to: map, from: null, extra: null });
+    this.send(pl.conn, { t: 'channelIs', ch });
+    this.rosterDirty = true;
   }
 
   chat(pl, text) {

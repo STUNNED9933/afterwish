@@ -1,0 +1,140 @@
+// (2.3) The character select's stage: each character's own model standing in its slot, breathing, the chosen one
+// striking a pose. Ko Ko: "character select screen could use a lot of work to improve the UI. Perhaps we can let the
+// characters pose with their model." The models are the game's own (the hero as it looks in the world: its subclass's
+// model from level 30, its weapon's look by rarity), drawn on a canvas of their own over the painting, each standing
+// on its slot (the slots stay the page's buttons, for clicking and names). When new hero models come, they show here too.
+import * as THREE from 'three';
+import { buildHero } from './models.js';
+import { upgradeHero, heroLook, setWeaponLook, weaponLook } from './rigged.js';
+
+const POSE = 'posed:proud'; // the chosen one's pose (the Proud emote, held)
+const TURN = -0.32; // a little towards the middle of the stage, as a 3/4 view
+
+export function createCharStage() {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'ch-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  let r = null, scene = null, cam = null, raf = 0, last = 0, on = false;
+  const figs = new Map(); // key -> { model, cls, look, wl, sel, poseT }
+  let order = [];
+
+  function init() {
+    if (r) return true;
+    try {
+      r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    } catch (err) {
+      r = null;
+      return false; // no WebGL here: the slots show their pictures instead (style.css, .ch-flat)
+    }
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    r.setClearColor(0x000000, 0);
+    scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2018, 0.75)); // (warm, as the lanterns)
+    const key = new THREE.DirectionalLight(0xffdcae, 2.0); // the lanterns' warm light, from the upper left
+    key.position.set(-0.6, 1, 0.9);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9fc4ff, 0.7); // the cold night behind
+    rim.position.set(0.8, 0.6, -1);
+    scene.add(rim);
+    // far back along z: the heroes' rim light (environment.js addRim) reads the view direction from each point to the
+    // camera, which an orthographic camera close by would bend; from far off it is straight on, as in the game
+    cam = new THREE.OrthographicCamera(0, 1, 0, -1, 1e5 - 5000, 1e5 + 5000);
+    cam.position.set(0, 0, 1e5);
+    return true;
+  }
+
+  function size() {
+    const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
+    if (canvas.width !== Math.round(w * r.getPixelRatio()) || canvas.height !== Math.round(h * r.getPixelRatio())) r.setSize(w, h, false);
+    cam.left = 0; cam.right = w; cam.top = 0; cam.bottom = -h;
+    cam.updateProjectionMatrix();
+  }
+
+  function figFor(c) {
+    const look = heroLook(c.cls, c.spec || null, false, c.outfit || null, null);
+    const wl = weaponLook(c.weapon || null);
+    let f = figs.get(c.key);
+    if (f && f.look !== look) { scene.remove(f.model.group); f.model.disposed = true; figs.delete(c.key); f = null; }
+    if (!f) {
+      const model = buildHero(c.cls);
+      upgradeHero(model, c.cls, look);
+      model.group.rotation.y = TURN;
+      scene.add(model.group);
+      f = { model, cls: c.cls, look, wl, sel: false, poseT: 0 };
+      figs.set(c.key, f);
+    }
+    f.wl = wl;
+    return f;
+  }
+
+  function frame(t) {
+    raf = on ? requestAnimationFrame(frame) : 0;
+    if (!on || !r) return;
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+    last = t;
+    size();
+    for (const f of figs.values()) {
+      const rig = f.model.rig;
+      if (!rig) continue;
+      setWeaponLook(f.model, f.cls, f.wl);
+      if (f.sel) {
+        const start = f.poseT === 0;
+        f.poseT += dt;
+        rig.update(dt, { moving: false, emote: POSE, emoteStart: start });
+      } else rig.update(dt, { moving: false });
+    }
+    r.render(scene, cam);
+  }
+
+  return {
+    canvas,
+    /** Whether models can be drawn here (WebGL). */
+    get ok() { return init(); },
+    /**
+     * Stand the characters in their slots. chars: [{ key, cls, spec, outfit, weapon }]; slotOf(key): the slot's
+     * element (its box is where the model stands); selected: the chosen one's key.
+     */
+    show(chars, slotOf, selected) {
+      if (!init()) return false;
+      size();
+      const keep = new Set(chars.map((c) => c.key));
+      for (const [k, f] of figs) if (!keep.has(k)) { scene.remove(f.model.group); f.model.disposed = true; figs.delete(k); }
+      order = chars.map((c) => c.key);
+      const box = canvas.getBoundingClientRect();
+      for (const c of chars) {
+        const el = slotOf(c.key);
+        const f = figFor(c);
+        if (!el) { f.model.group.visible = false; continue; }
+        const b = el.getBoundingClientRect();
+        const fig = el.querySelector('.ch-fig') || el;
+        const fb = fig.getBoundingClientRect();
+        // the model's feet at the bottom of the slot's figure, about 1.85 m tall filling most of its height
+        const px = (fb.height * 0.92) / 1.85;
+        f.model.group.visible = true;
+        f.model.group.scale.setScalar(px);
+        f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)
+        const sel = c.key === selected;
+        if (sel !== f.sel) { f.sel = sel; f.poseT = 0; }
+      }
+      return true;
+    },
+    start() {
+      if (on || !init()) return;
+      on = true;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    },
+    stop() {
+      on = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    },
+    /** For tests: how many models stand, and how many have their rigged body. */
+    state() {
+      const list = order.map((k) => figs.get(k)).filter(Boolean);
+      return { figs: list.length, rigged: list.filter((f) => f.model.rig).length, posing: list.filter((f) => f.sel).length, on };
+    },
+  };
+}

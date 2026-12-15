@@ -499,19 +499,19 @@ window.awPickArt();
         <p class="title-who"><i class="dot on"></i>Signed in as <b id="title-name">you</b> <button type="button" id="btn-title-out" class="link-btn title-out">Sign out</button></p>
       </div>
       <div class="title-more">
-        <button type="button" id="btn-mp" class="link-btn">Private room</button>
-        <button type="button" id="btn-title-weekly" class="link-btn">The Weekly Echo</button>
-        <button type="button" id="btn-title-practice" class="link-btn">Practice Yard</button>
+        <button type="button" id="btn-mp" class="link-btn local-only">Private room</button>
+        <button type="button" id="btn-title-weekly" class="link-btn local-only">The Weekly Echo</button>
+        <button type="button" id="btn-title-practice" class="link-btn local-only">Practice Yard</button>
         <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
         <button type="button" id="btn-title-credits" class="link-btn">Credits</button>
       </div>
-      <p id="title-save" class="save-line"></p>
+      <p id="title-save" class="save-line local-only"></p>
       <p id="title-restore" class="save-line restore-hint hidden"></p>
       <div class="title-foot">
         <span class="title-ver">STUNNED Games, version __VERSION__</span>
         <span class="title-ver">Music: 'Chronicle' by <a href="https://www.scottbuckley.com.au/library/chronicle/" target="_blank" rel="noopener">Scott Buckley</a>, CC BY 4.0</span>
-        <button type="button" id="btn-transfer" class="link-btn">Move offline saves to another browser</button>
-        <button type="button" id="btn-fresh" class="link-btn danger">Start fresh</button>
+        <button type="button" id="btn-transfer" class="link-btn local-only">Move offline saves to another browser</button>
+        <button type="button" id="btn-fresh" class="link-btn danger local-only">Start fresh</button>
       </div>
       <p id="touch-note" class="save-line hidden">This prototype needs a mouse and keyboard.</p>
     </div>
@@ -550,11 +550,26 @@ window.awPickArt();
         <p id="title-invited" class="title-invited hidden">You've been invited to the server world. Press <b>Play online</b>, sign in, and you're in.</p>
         <div class="title-duo">
           <button type="button" id="btn-signin" class="primary big">Play online</button>
-          <button type="button" id="btn-explore" class="ghost big">Play offline</button>
         </div>
         <p class="title-hint"><b>Online</b> keeps your heroes on the server. <b>Offline</b> keeps them in this browser only.</p>
       </div>
     </div>
+  </div>
+  <!-- (2.3) Ko Ko: "a login page, first, then select a server, then select their character. Finally ... choose a channel
+       to join and they will get into the game (very much like maple)". The class page is gone: a class is chosen when a
+       character is made. Offline play is for testing on a copy of the game, not on the live site (local-only). -->
+  <div id="login-box" class="login-box" role="form" aria-labelledby="login-h">
+    <h2 id="login-h">Log in</h2>
+    <p class="login-sub">Sign in to play. Your characters are kept with your account, the same on any computer.</p>
+    <div id="login-acct"></div>
+    <div id="login-pass-row" class="login-pass">
+      <label for="login-pass">Passcode</label>
+      <input id="login-pass" type="password" autocomplete="off" spellcheck="false" placeholder="Passcode" />
+      <small id="login-pass-desc">Ask whoever invited you. An invite link fills it in.</small>
+    </div>
+    <button type="button" id="btn-login" class="primary big">Log in</button>
+    <p id="login-msg" class="login-msg" aria-live="polite"></p>
+    <button type="button" id="btn-explore" class="link-btn local-only">Play offline (this copy of the game, for testing)</button>
   </div>
   <!-- (1.35.4) "Happening now" in full: a window of its own -->
   <div id="title-newsbox" class="controls-card title-box hidden" role="dialog" aria-modal="true" aria-label="Happening now">
@@ -796,6 +811,7 @@ window.awPickArt();
       <p class="setting-desc" id="pause-run-note">Returning to town ends this run. You keep your level, gear, gold and scrap; augments are lost.</p>
       <div class="menu-foot pause-foot">
         <button type="button" id="btn-town" class="ghost">Return to town</button>
+        <button type="button" id="btn-channel" class="ghost hidden">Change channel</button>
         <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
         <button type="button" id="btn-pause-credits" class="pause-quiet pause-credits" title="Who made the game, and the music and art it uses">Credits</button> <!-- (1.71.2) apart from the menu's places, as Ko Ko asked -->
         <button type="button" id="btn-lag-report" class="pause-quiet" title="Every long frame since you opened the page, with where its time went: paste it to whoever is fixing the lag">Lag? Copy a report</button>
@@ -971,6 +987,26 @@ window.awPickArt();
   </div>
 </section>
 
+<!-- (2.3) the worlds (servers), then after a character, the channels: as MapleStory's -->
+<section id="worlds" class="screen hidden">
+  <div class="wl-bg" aria-hidden="true"></div>
+  <div class="wl-card">
+    <h2>Choose a world</h2>
+    <p class="wl-sub">Each world is its own: its own characters, its own Haven.</p>
+    <div id="world-list" class="wl-list"></div>
+    <div class="wl-foot"><button type="button" id="btn-worlds-back" class="ghost">Back <kbd>Esc</kbd></button></div>
+  </div>
+</section>
+<section id="channels" class="screen hidden">
+  <div class="wl-bg" aria-hidden="true"></div>
+  <div class="wl-card cn-card">
+    <h2>Choose a channel</h2>
+    <p class="wl-sub" id="cn-sub"></p>
+    <div id="channel-list" class="cn-grid" role="radiogroup" aria-label="Channels"></div>
+    <p id="cn-msg" class="login-msg" aria-live="polite"></p>
+    <div class="wl-foot"><button type="button" id="btn-channels-back" class="ghost">Back <kbd>Esc</kbd></button><button type="button" id="btn-channel-go" class="primary">Enter</button></div>
+  </div>
+</section>
 <section id="mp" class="screen hidden">
   <div class="menu-card story-card">
     <p class="eyebrow" id="mp-eyebrow">Online</p>

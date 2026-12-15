@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         return pg
     def join(pg, name, pw_='stun'):
         # (1.31.5) the Play online page as it is now: its button on the title screen, then name, passcode, Join Haven
-        if pg.evaluate("() => game.mode !== 'mp'"): pg.click('#btn-signin')
+        if pg.evaluate("() => game.mode !== 'mp'"): pg.evaluate("() => game.openMp()")  # (2.3) the login page leads elsewhere now; the window itself
         pg.fill('#mp-name', name); pg.fill('#mp-pass', pw_); pg.click('#btn-server')
     a = page('archer')
     join(a, 'Ann', 'wrong')

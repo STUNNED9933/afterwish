@@ -667,8 +667,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   clearTimeout(store.timer);
 }
 
-console.log(`${pass} passed, ${failed} failed`);
-if (failed) process.exitCode = 1;{
+{
   // (1.12.10) A party lasts: through a class change (a new connection), time offline, and only ends when people leave.
   const sv = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Party World', seed: 3 });
   const pidOf = (c) => last(c, 'welcome').pid;
@@ -760,3 +759,50 @@ if (failed) process.exitCode = 1;{
   check('Ask: a member still cannot remove anyone', P.keys.has('g:k-x'));
 }
 
+
+// ---- (2.3) Channels, as MapleStory's: chosen when joining, kept on every shared map, changed from a town or a road
+{
+  const box = new Map();
+  const sv = new ServerWorld({ send: (c, m) => box.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Ch', seed: 5, havenMax: 3, channels: 3 });
+  const C = (n) => { const c = { n }; box.set(c, []); return c; };
+  const L = (c, t) => [...box.get(c)].reverse().find((m) => m.t === t);
+  const on = (c) => sv.players.get(L(c, 'welcome').pid);
+  const p1 = C(1), p2 = C(2), p3 = C(3), old1 = C(4);
+  sv.message(p1, hello('One', 'warrior', { channel: 2 }));
+  sv.message(p2, hello('Two', 'mage', { channel: 2 }));
+  sv.message(p3, hello('Three', 'archer', { channel: 1 }));
+  sv.message(old1, hello('Old', 'rogue')); // an older page: no channel (the old way: any Haven with room)
+  run2(sv, 6);
+  check('Channels (2.3): the welcome says the channel and how many there are', L(p1, 'welcome').channel === 2 && L(p1, 'welcome').channels === 3);
+  check('Channels: channel 2 is its own Haven; channel 1 is the first, as before', on(p1).copy.key === 'town#2' && on(p2).copy === on(p1).copy && on(p3).copy.key === 'town', [on(p1).copy.key, on(p3).copy.key, on(old1).copy.key].join(' '));
+  check('Channels: the loads count each (an older page in the first)', JSON.stringify(sv.channelLoads()) === '[2,2,0]', JSON.stringify(sv.channelLoads()));
+  const hp = (c) => { const pl = on(c), w = pl.copy.world, h = w.heroByPid(pl.pid); return h === w.cur ? w.player : h.player; };
+  for (const c of [p1, p2, p3]) hp(c).visited.push('greenwood');
+  sv.message(p1, { t: 'cmd', cmd: { type: 'travel', to: 'greenwood' } });
+  sv.message(p3, { t: 'cmd', cmd: { type: 'travel', to: 'greenwood' } });
+  run2(sv, 3);
+  check('Channels: out on a road, each stays in their own channel', /^greenwood@\d+\.\d+#2$/.test(on(p1).copy.key) && /^greenwood@\d+\.\d+$/.test(on(p3).copy.key) && on(p1).copy.world.shared, on(p1).copy.key + ' ' + on(p3).copy.key);
+  sv.message(p1, { t: 'cmd', cmd: { type: 'channel', ch: 1 } });
+  run2(sv, 3);
+  check('Channels: Change Channel, on a road: the same map in the other channel, with whoever is there', on(p1).channel === 1 && on(p1).copy === on(p3).copy && on(p1).copy.world.map.id === 'greenwood' && L(p1, 'channelIs').ch === 1);
+  const p4 = C(5), p5 = C(6);
+  sv.message(p4, hello('Four', 'mage', { channel: 1 }));
+  check('Channels: a full channel is refused at the door, saying so', L(p4, 'reject') && /Channel 1 is full/.test(L(p4, 'reject').reason), L(p4, 'reject') && L(p4, 'reject').reason);
+  sv.message(p5, hello('Five', 'mage', { channel: 3 }));
+  run2(sv, 2);
+  sv.message(p5, { t: 'cmd', cmd: { type: 'channel', ch: 1 } });
+  run2(sv, 2);
+  check('Channels: ...and can not be changed into either', on(p5).channel === 3 && /Channel 1 is full/.test(L(p5, 'chat').text));
+  sv.message(p2, { t: 'cmd', cmd: { type: 'channel', ch: 3 } });
+  run2(sv, 3);
+  check('Channels: in Haven too', on(p2).copy.key === 'town#3' && on(p2).copy === on(p5).copy);
+  sv.message(p1, { t: 'cmd', cmd: { type: 'partyInvite', pid: on(p2).pid } });
+  sv.message(p2, { t: 'cmd', cmd: { type: 'partyAccept', pid: on(p1).pid } });
+  hp(p2).visited.push('greenwood');
+  sv.message(p2, { t: 'cmd', cmd: { type: 'travel', to: 'greenwood' } });
+  run2(sv, 3);
+  check('Channels: a party member in another channel is not pulled across', on(p2).copy.key.endsWith('#3') && on(p2).copy !== on(p1).copy, on(p2).copy.key);
+}
+
+console.log(`${pass} passed, ${failed} failed`);
+if (failed) process.exitCode = 1;

@@ -67,6 +67,7 @@ const world = new ServerWorld({
   requireAccount: accountsOn && process.env.ACCOUNTS !== 'optional',
   trialApi: process.env.TRIAL_API_URL || '', // (0.60) the Weekly Echo boards: rewards for taking part, titles
   name: process.env.WORLD_NAME || 'Haven',
+  channels: Number(process.env.CHANNELS) || undefined, // (2.3) how many channels (4 unless set)
   passcode: PASSCODE,
   maxPlayers: Number(process.env.MAX_PLAYERS) || SERVER_LIMITS.players,
   havenMax: Number(process.env.HAVEN_MAX) || SERVER_LIMITS.haven,
@@ -121,7 +122,7 @@ const httpServer = http.createServer(async (req, res) => {
   if (uploads && (await uploads.handle(req, res))) return; // (1.103) POST /feedback/file
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
     return;
   }
   res.writeHead(404);

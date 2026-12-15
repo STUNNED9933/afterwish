@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     check('2' in slots and '12' in slots, 'the slots counted', slots)
     pg.click('#chars .ch-stand[data-key="shadowdancer"]'); pg.wait_for_timeout(400)
     panel = pg.evaluate("() => document.querySelector('#chars .ch-panel').textContent")
-    check('Kiri' in panel and 'Lv. 1' in panel and 'Shadowdancer path' in panel, 'the chosen one: level, name and job on the panel', panel[:80])
+    check('Kiri' in panel and 'Level1' in panel.replace(' ', '').replace('\n', '') and 'Shadowdancer path' in panel, 'the chosen one: level, name and job on the panel', panel[:80])
     shot(pg, '2-select')
     pg.click('#chars .ch-start'); pg.wait_for_timeout(5000)
     st = pg.evaluate("() => ({ mode: game.mode, cls: game.world.cls, key: game.world.player.charKey, path: game.world.player.path, name: game.world.player.charName })")

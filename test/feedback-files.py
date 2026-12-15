@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
     pg.add_init_script("localStorage.getItem('stunned-arena-settings-v1') || localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'warrior'}))")
     pg.goto(url); pg.wait_for_timeout(2500)
-    if pg.evaluate("() => game.mode !== 'mp'"): pg.click('#btn-signin')
+    if pg.evaluate("() => game.mode !== 'mp'"): pg.evaluate("() => game.openMp()")  # (2.3) the login page leads elsewhere now; the window itself
     pg.fill('#mp-name', 'Fay'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
     pg.wait_for_function("() => game.mode === 'play' && game.world && game.world.player", timeout=30000)
     pg.wait_for_timeout(3000)

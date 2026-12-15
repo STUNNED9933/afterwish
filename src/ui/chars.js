@@ -18,7 +18,8 @@ const AP_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK' };
 
 /**
  * The select screen. chars: [{ key, cls, spec, path, name, level, ap }]; opts: { selected, slots, mode ('offline' or
- * 'online'), onPick(key), onStart(key), onCreate(), onDelete(key), onBack() }.
+ * 'online'), world (its name, shown by the heading), hint (under Start), onPick(key), onStart(key), onCreate(),
+ * onDelete(key), onBack() }. (2.3) The models stand on the slots' stones (render/charstage.js), drawn by the caller.
  */
 export function renderSelect(root, chars, opts) {
   const slots = opts.slots || CHAR_SLOTS;
@@ -28,16 +29,17 @@ export function renderSelect(root, chars, opts) {
   const stands = [];
   for (let i = 0; i < slots; i++) {
     const c = chars[i];
-    if (!c) { stands.push(`<div class="ch-stand empty" aria-hidden="true"><div class="ch-fig"></div><span class="ch-tag">&nbsp;</span></div>`); continue; }
+    // (2.3) an empty slot is a way to make one (the first empty one only: the rest wait their turn)
+    if (!c) { stands.push(i === chars.length ? `<button type="button" class="ch-stand empty ch-new"><i class="ch-stone"></i><div class="ch-fig"></div><span class="ch-tag">+ New character</span></button>` : `<div class="ch-stand empty locked" aria-hidden="true"><i class="ch-stone"></i><div class="ch-fig"></div><span class="ch-tag">&nbsp;</span></div>`); continue; }
     stands.push(`<button type="button" class="ch-stand${sel && c.key === sel.key ? ' on' : ''}" data-key="${esc(c.key)}" style="--d:${(i % 5) * 0.37}s" aria-pressed="${sel && c.key === sel.key}">
-      <div class="ch-fig"><img src="portraits/class/${esc(face(c))}.webp" alt="" draggable="false"></div>
-      <span class="ch-tag">${esc(c.name || CLASSES[c.cls].name)}</span></button>`);
+      <i class="ch-stone"></i><div class="ch-fig"><img src="portraits/class/${esc(face(c))}.webp" alt="" draggable="false"></div>
+      <span class="ch-tag">${esc(c.name || CLASSES[c.cls].name)}<small>Lv. ${c.level || 1}</small></span></button>`);
   }
-  const panel = sel ? `<div class="ch-lv">Lv. ${sel.level || 1}</div><div class="ch-name">${esc(sel.name || CLASSES[sel.cls].name)}</div>
+  const panel = sel ? `<div class="ch-lv">Level<b>${sel.level || 1}</b></div><div class="ch-name">${esc(sel.name || CLASSES[sel.cls].name)}</div>
       <dl class="ch-stats"><dt>Job</dt><dd>${esc(jobOf(sel))}</dd>${sel.ap ? Object.keys(AP_NAMES).map((k) => `<dt>${AP_NAMES[k]}</dt><dd>${(sel.ap[k] || 0).toLocaleString()}</dd>`).join('') : ''}</dl>
-      <button type="button" class="ch-start">Start</button>` : `<p class="ch-none">No characters yet. Create one to begin.</p>`;
+      <button type="button" class="ch-start">Start</button>${opts.hint ? `<p class="ch-hint">${esc(opts.hint)}</p>` : ''}` : `<p class="ch-none">No characters yet. Create one to begin.</p>`;
   root.innerHTML = `<div class="ch-bg" aria-hidden="true"></div>
-    <header class="ch-head"><h2>Select a character</h2><span class="ch-slots">Character slots <b>${chars.length}</b> / ${slots}</span></header>
+    <header class="ch-head"><h2>Select a character${opts.world ? `<span class="ch-world">${esc(opts.world)}</span>` : ''}</h2><span class="ch-slots">Character slots <b>${chars.length}</b> / ${slots}</span></header>
     <div class="ch-stage">${stands.join('')}</div>
     <aside class="ch-panel">${panel}</aside>
     <footer class="ch-foot"><button type="button" class="ghost ch-back">Back</button><button type="button" class="ch-create"${chars.length >= slots ? ' disabled title="Every slot is in use"' : ''}>Create Character</button><button type="button" class="ghost ch-delete"${sel ? '' : ' disabled'}>Delete Character</button></footer>`;
@@ -48,6 +50,8 @@ export function renderSelect(root, chars, opts) {
   const start = root.querySelector('.ch-start');
   if (start) start.addEventListener('click', () => opts.onStart(sel.key));
   root.querySelector('.ch-create').addEventListener('click', () => opts.onCreate());
+  const fresh = root.querySelector('.ch-new');
+  if (fresh) fresh.addEventListener('click', () => opts.onCreate());
   root.querySelector('.ch-delete').addEventListener('click', () => sel && opts.onDelete(sel.key));
   root.querySelector('.ch-back').addEventListener('click', () => opts.onBack());
 }

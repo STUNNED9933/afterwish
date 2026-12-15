@@ -61,6 +61,7 @@ import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { CHAR_SLOTS, NAME_RX, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
+import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
 import { SIGILS, SIGIL_IDS, SIGIL_DAILY, SIGIL_MAX, sigilForce, sigilNext, sigilStat, resonance, caelumNeed, DEPTH_RES } from './sim/sigils.js'; // (14 Dec) Sigils
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
@@ -120,6 +121,10 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
+// (2.3) the live site has no offline play (Ko Ko: "Remove offline"); a copy of the game anywhere else keeps it, for testing
+const LIVE_SITE = typeof location !== 'undefined' && /(^|\.)stunnedgames\.net$/i.test(location.hostname);
+if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
+const charStage = createCharStage();
 
 const $ = (id) => document.getElementById(id);
 const SLOT_LABEL = { q: 'Cleave', w: 'Whirlwind', e: 'Breakthrough', r: 'Skyfall', parry: 'Parry', hero: 'Hero' };
@@ -841,8 +846,11 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'chars') renderChars(); // (15 Dec)
+    else charStage.stop(); // (2.3)
+    if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
+    if (mode === 'pause') { const can = !!(net && net.server && !net.alone && net.channel); $('btn-channel').classList.toggle('hidden', !can); if (can) $('btn-channel').textContent = `Change channel (now ${net.channel})`; }
     if (mode === 'charmake') renderCharMake();
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
     $('inventory').classList.toggle('hidden', mode !== 'gear');
@@ -985,7 +993,7 @@ function start(hot = {}) {
       $('btn-online').textContent = online.level ? `Play as ${c.name}, level ${online.level}` : `Begin as ${aAn(c.name)}`; // (1.35.2) the button names who you chose
       $('btn-explore-offline').textContent = has ? `Play offline (level ${shownLevel(save)})` : 'Play offline';
     }
-    $('btn-explore').textContent = has ? `Play offline, level ${shownLevel(save)}` : 'Play offline'; // (1.35.2) the class is the one chosen above it // (1.9.23) beside Play online
+    $('btn-explore').textContent = 'Play offline (this copy of the game, for testing)'; // (2.3) on the login page, off the live site
     // (1.12.7) the title's Echo Ring button is gone: the Ring is in Haven (since 1.9.23)
     $('btn-transfer').textContent = online ? 'Move offline saves to another browser' : 'Move saves to another browser';
     $('btn-fresh').dataset.armed = '';
@@ -5437,6 +5445,7 @@ function start(hot = {}) {
   // joining could not go ahead, and then a line at the top (lead) says why it is there.
   let mpToChars = false;
   function openMp(opts = {}) {
+    if ($('acct').previousElementSibling !== $('js-acct')) $('js-acct').after($('acct')); // (2.3) back from the login page
     mpToChars = !!opts.toChars;
     $('mp-lead').innerHTML = opts.lead || '';
     $('mp-lead').classList.toggle('hidden', !opts.lead);
@@ -5577,7 +5586,7 @@ function start(hot = {}) {
     storeSettings(settings);
     if (mpToChars) { mpToChars = false; onlineGo = () => goOnline(false, url); return openChars('online'); } // (15 Dec) the characters next
     mpMsg('Joining the server world...');
-    return joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (why, code) => serverDropped(why, code) }), url, null, $('btn-server'), { pass });
+    return joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (why, code) => serverDropped(why, code) }), url, null, $('btn-server'), { pass, ...(settings.channel ? { channel: settings.channel } : {}) }); // (2.3) in the channel chosen
   }
 
   /** (1.12.10) This browser's own id (random, made once): how a server's party knows a guest again after a class change. */
@@ -5627,7 +5636,7 @@ function start(hot = {}) {
     world.step = () => {};
     world.cur.name = name;
     world.alliesList = [];
-    net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, playtest: !!welcome.playtest, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
+    net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, playtest: !!welcome.playtest, channel: welcome.channel || 0, channels: welcome.channels || 0, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
     if (welcome.playtest) setTimeout(() => hud.feedText('Welcome to the playtest. The Playtester title is yours to wear (Emotes, then Titles). Send feedback is at the top left.'), 4000); // (1.86)
     if (welcome.server && typeof target === 'string' && /^wss?:/.test(target)) {
       // (1.9.23) the ping as League shows it: the network alone, measured off the page (net/probe.js)
@@ -5656,6 +5665,7 @@ function start(hot = {}) {
       hud.hint('Right-click Elder Wren (the ! over her head) for your first quest. The glowing trail shows the way.', 12);
     }
     if (welcome.alone) hud.banner('Playing alone', `Your online ${CLASSES[settings.cls].name}, a Haven of your own`);
+    else if (welcome.server && welcome.channel) hud.banner(`${worldName || welcome.code || 'Haven'} · Channel ${welcome.channel}`, `Welcome, ${(world.player && world.player.charName) || CLASSES[settings.cls].name}.`); // (2.3)
     else hud.banner(welcome.server ? 'The server world' : `Room ${code}`, welcome.server ? `Joined as ${CLASSES[settings.cls].name}${welcome.online ? ' · your online character' : ''}` : 'Joined the party');
     return true;
   }
@@ -5693,7 +5703,7 @@ function start(hot = {}) {
     save = loadSave(cls);
     world = makeWorld({ save });
     resetViews();
-    const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (why, code) => serverDropped(why, code) }), was.url, null, $('btn-server'), { pass: was.pass, ...(was.alone ? { alone: true } : {}) });
+    const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (why, code) => serverDropped(why, code) }), was.url, null, $('btn-server'), { pass: was.pass, ...(was.alone ? { alone: true } : {}), ...(net && net.channel ? { channel: net.channel } : settings.channel ? { channel: settings.channel } : {}) });
     switching = false;
     if (!ok) {
       const why = $('mp-msg').textContent;
@@ -5776,6 +5786,7 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'channelIs') { if (net) net.channel = msg.ch; hud.banner(`Channel ${msg.ch}`, worldName || 'Haven'); return; } // (2.3) Change Channel
     if (msg.t === 'echoes') {
       // (1.87) who walks this map in another channel or tier: drawn faint
       net.echoes = msg.list || [];
@@ -6059,7 +6070,7 @@ function start(hot = {}) {
         if (update) reloadToRejoin(url, alone, Date.now(), 0);
         else if (url) {
           hideNotice();
-          joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}) }).then((ok) => {
+          joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}), ...(settings.channel ? { channel: settings.channel } : {}) }).then((ok) => {
             if (!ok) {
               const msg = $('mp-msg').textContent;
               openMp();
@@ -6191,7 +6202,7 @@ function start(hot = {}) {
       openMp();
       if (!settings.serverPass) return mpMsg('Type the server world\'s passcode once, then join again.', false);
       mpMsg('Rejoining the server world...');
-      const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), rj.url, null, $('btn-server'), { pass: settings.serverPass, ...(rj.alone ? { alone: true } : {}) });
+      const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), rj.url, null, $('btn-server'), { pass: settings.serverPass, ...(rj.alone ? { alone: true } : {}), ...(settings.channel ? { channel: settings.channel } : {}) });
       rejoining = false;
       const tries = rj.tries + 1;
       if (!ok && tries < 8 && /different versions|did not answer|Could not reach|closed the connection/.test($('mp-msg').textContent)) {
@@ -6460,7 +6471,7 @@ function start(hot = {}) {
    * (15 Dec) Into Haven with the character chosen (or just through Bram's gate): no window first. Only if it can't go
    * ahead (no passcode, not signed in, the server says no) does the online window come up, with a line saying why.
    */
-  async function goOnline(alone, url = DEFAULT_SERVER) {
+  async function goOnline(alone, url = DEFAULT_SERVER, channel = 0) {
     const afterOpening = mode === 'play';
     const kin = settings.openingGrant && settings.openingGrant.name;
     const need = acct.cfg && !acct.info ? 'Sign in and type the passcode' : 'Type the passcode';
@@ -6470,7 +6481,7 @@ function start(hot = {}) {
     const pass = (settings.serverPass || '').trim();
     if (!pass) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; }
     if (afterOpening) hud.banner('Into Haven', 'Joining everyone else in Haven...');
-    const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}) });
+    const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}), ...(channel ? { channel } : {}) });
     if (!ok && mode !== 'mp') { const said = $('mp-msg').textContent; openMp({ lead: why }); mpMsg(said, false); }
     return ok;
   }
@@ -7652,7 +7663,7 @@ function start(hot = {}) {
   const AP0 = (s) => (s && s.ap ? s.ap : null);
   let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
   function onlineChars() {
-    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null })); } catch (err) { return []; }
+    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, outfit: c[k].outfit || null })); } catch (err) { return []; }
   }
   function charList() {
     if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
@@ -7661,7 +7672,7 @@ function start(hot = {}) {
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
     return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
-      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s) }))
+      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, outfit: s.outfit === 'u' ? 'u' : null }))
       .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
   }
   function openChars(next) {
@@ -7683,12 +7694,15 @@ function start(hot = {}) {
     refreshTitle();
   }
   function renderChars() {
-    renderSelect($('chars'), charList(), {
+    const list = charList();
+    renderSelect($('chars'), list, {
       selected: charPick, mode: charsNext,
+      world: charsNext === 'online' ? worldName || 'Haven' : 'This computer',
+      hint: charsNext === 'online' ? 'Next, you choose a channel.' : '',
       onPick: (k) => { charPick = k; sfx.ui(); renderChars(); },
       onStart: (k) => {
         selectChar(k);
-        if (charsNext === 'online') { const go = onlineGo || (() => goOnline(false)); return openingNow() ? startOpening(go) : go(); }
+        if (charsNext === 'online') return openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); // (2.3) a channel first
         if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
         startExplore();
       },
@@ -7699,8 +7713,19 @@ function start(hot = {}) {
         ok: 'Delete', arm: 1200, okClass: 'danger',
         onOk: () => { clearSave(k); if (charKey() === k) { settings.char = null; storeSettings(settings); } charPick = null; renderChars(); },
       }),
-      onBack: () => setMode('title'),
+      onBack: () => setMode(charsNext === 'online' ? 'worlds' : 'title'),
     });
+    // (2.3) each character's own model, standing on its stone
+    const root = $('chars');
+    root.classList.toggle('ch-3d', charStage.ok);
+    if (charStage.ok) {
+      root.querySelector('.ch-bg').after(charStage.canvas);
+      requestAnimationFrame(() => {
+        if (mode !== 'chars') return;
+        charStage.show(list, (k) => root.querySelector(`.ch-stand[data-key="${CSS.escape(k)}"]`), charPick || (list[0] && list[0].key));
+        charStage.start();
+      });
+    }
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
   function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
@@ -7711,7 +7736,8 @@ function start(hot = {}) {
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
-    if (openingNow()) { if (charsNext === 'online') { const go = onlineGo || (() => goOnline(false)); startOpening(go); } else startOpening('offline'); return true; } // a brand-new player: the opening with this character
+    if (charsNext === 'online') { openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); return true; } // (2.3) online: a channel, then the opening (a brand-new player) or straight in
+    if (openingNow()) { startOpening('offline'); return true; } // a brand-new player: the opening with this character
     setMode('chars');
     return true;
   }
@@ -7721,9 +7747,133 @@ function start(hot = {}) {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
       onMake: (sp, name) => makeChar(sp, name, taken),
-      onBack: () => (charList().length ? setMode('chars') : setMode('title')),
+      onBack: () => (charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title')),
     });
   }
+  // ---------------------------------------------------------------- (2.3) login, worlds, channels
+  // Ko Ko, 15 Dec: "We won't need players to select a class before they join (can remove our current main page, new
+  // players only select their class during character creation). Perhaps instead they can see a login page, first,
+  // then select a server, then select their character. Finally after selecting/ creating a server, they can choose a
+  // channel to join and they will get into the game (very much like maple)." Offline play: "Remove offline", kept only
+  // on a copy of the game that is not the live site (for testing updates there).
+  let worldUrl = DEFAULT_SERVER, worldName = '', chPick = 0, chThen = null, chMode = 'join', chLoads = null;
+  const loginMsg = (t, ok) => { $('login-msg').textContent = t || ''; $('login-msg').classList.toggle('ok', !!ok); };
+  function loginView() {
+    if ($('acct').parentElement !== $('login-acct')) $('login-acct').appendChild($('acct')); // the sign-in, here while on this page
+    const saved = !!(settings.serverPass || '').trim();
+    $('login-pass-row').classList.toggle('saved', saved);
+    $('login-pass-desc').innerHTML = saved ? 'Saved on this computer. <button type="button" class="link-btn" id="btn-login-pass-change">Change it</button>' : 'Ask whoever invited you. An invite link fills it in.';
+    if (saved) $('btn-login-pass-change').addEventListener('click', () => { $('login-pass-row').classList.remove('saved'); $('login-pass').focus(); });
+    $('btn-explore').textContent = 'Play offline (this copy of the game, for testing)';
+  }
+  async function doLogin() {
+    const typed = $('login-pass').value.trim();
+    $('login-pass').value = '';
+    if (typed) { settings.serverPass = typed; storeSettings(settings); }
+    if (!(settings.serverPass || '').trim()) { loginView(); loginMsg('Type the passcode: ask whoever invited you.'); $('login-pass').focus(); return; }
+    if (!acct.cfg) await refreshAccount();
+    if (acct.cfg && !acct.info) { loginMsg('Sign in with Google or Discord first.'); return; }
+    loginMsg('');
+    openWorlds();
+  }
+  $('btn-login').addEventListener('click', doLogin);
+  $('login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } });
+  const worldList = () => (SERVERS.some((s) => s.url === DEFAULT_SERVER) ? SERVERS : [{ id: 'custom', name: 'This address', region: DEFAULT_SERVER.replace(/^wss?:\/\//, ''), url: DEFAULT_SERVER }, ...SERVERS]);
+  function openWorlds() {
+    setMode('worlds');
+    const box = $('world-list');
+    box.innerHTML = '';
+    for (const w of worldList()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wl-world';
+      b.dataset.url = w.url;
+      b.innerHTML = `<b>${esc(w.name)}</b><span class="wl-load">Checking...<i style="--f:0"></i></span><span class="wl-where">${esc(w.region || '')}</span>`;
+      b.addEventListener('click', () => { if (b.classList.contains('down')) return; worldUrl = w.url; worldName = w.name; sfx.ui(); openChars('online'); });
+      box.appendChild(b);
+      serverHealth(w.url).then((h) => {
+        const load = b.querySelector('.wl-load');
+        if (!h || !h.open) { b.classList.add('down'); load.innerHTML = h ? 'Closed' : 'Not answering'; return; }
+        load.innerHTML = `${h.players} of ${h.max} playing<i style="--f:${Math.min(1, h.players / Math.max(1, h.max)).toFixed(2)}"></i>`;
+      });
+    }
+    if (!LIVE_SITE) { // (testing on a copy of the game) this browser's own characters
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'btn-world-offline';
+      b.className = 'wl-world offline';
+      b.innerHTML = '<b>This computer</b><span class="wl-load">Offline</span><span class="wl-where">Characters kept in this browser, for testing. Not on the live site.</span>';
+      b.addEventListener('click', () => openChars('offline'));
+      box.appendChild(b);
+    }
+    const first = box.querySelector('.wl-world');
+    if (first) first.focus();
+  }
+  $('btn-worlds-back').addEventListener('click', () => setMode('title'));
+  /** The channels of the world chosen: `then` once one is chosen ('join'), or Change Channel in the game ('change'). */
+  function openChannels(then, how = 'join') {
+    chThen = then;
+    chMode = how;
+    chLoads = null;
+    setMode('channels');
+    $('cn-msg').textContent = '';
+    const who = (world && world.player && world.player.charName) || CLASSES[settings.cls].name;
+    $('cn-sub').textContent = how === 'change' ? `${worldName || 'Haven'} · you are in channel ${net && net.channel}` : `${worldName || 'Haven'} · ${who}`;
+    renderChannels();
+    serverHealth(how === 'change' && net ? net.url : worldUrl).then((h) => { if (mode !== 'channels') return; chLoads = h; renderChannels(); });
+  }
+  function renderChannels() {
+    const h = chLoads, n = (h && Array.isArray(h.channels) && h.channels.length) || (net && net.channels) || 4, max = (h && h.chMax) || 16;
+    const loads = (h && h.channels) || [];
+    const here = chMode === 'change' && net ? net.channel : 0;
+    const full = (i) => loads[i - 1] != null && loads[i - 1] >= max;
+    if (!chPick || chPick > n || full(chPick) || chPick === here) {
+      // the fullest with room (so people meet), else the first
+      let best = 0;
+      for (let i = 1; i <= n; i++) if (!full(i) && i !== here && (!best || (loads[i - 1] || 0) > (loads[best - 1] || 0))) best = i;
+      chPick = best || 1;
+    }
+    const box = $('channel-list');
+    box.innerHTML = '';
+    for (let i = 1; i <= n; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cn-ch' + (i === here ? ' here' : '');
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(i === chPick));
+      b.dataset.ch = String(i);
+      b.disabled = full(i) || i === here;
+      const c = loads[i - 1];
+      b.innerHTML = `Channel ${i}<i style="--f:${c == null ? 0 : Math.min(1, c / max).toFixed(2)}"></i><small>${i === here ? 'You are here' : c == null ? '' : full(i) ? 'Full' : c ? `${c} playing` : 'Empty'}</small>`;
+      b.addEventListener('click', () => { chPick = i; sfx.ui(); renderChannels(); });
+      b.addEventListener('dblclick', () => { chPick = i; channelGo(); });
+      box.appendChild(b);
+    }
+  }
+  function channelGo() {
+    if (!chPick) return;
+    if (chMode === 'change') {
+      if (net && net.room) net.room.send({ t: 'cmd', cmd: { type: 'channel', ch: chPick } });
+      setMode('play');
+      return;
+    }
+    settings.channel = chPick;
+    storeSettings(settings);
+    const then = chThen;
+    chThen = null;
+    if (then) then();
+  }
+  $('btn-channel-go').addEventListener('click', channelGo);
+  $('btn-channels-back').addEventListener('click', () => setMode(chMode === 'change' ? 'play' : 'chars'));
+  $('btn-channel').addEventListener('click', () => { if (net && net.server && net.channel) openChannels(null, 'change'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat) return;
+    if (mode === 'worlds') { e.preventDefault(); setMode('title'); }
+    else if (mode === 'channels') { e.preventDefault(); $('btn-channels-back').click(); }
+  });
+  window.addEventListener('resize', () => { if (mode === 'chars') renderChars(); });
+  loginView(); refreshAccount(); // (2.3) the page opens on the login
+
   function selectClass(id) {
     settings.cls = id;
     storeSettings(settings);
@@ -12042,6 +12192,10 @@ function start(hot = {}) {
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
+    charMake: (sp, name) => makeChar(sp, name), // (2.3) for tests: a character made, as the creation page makes one
+    openMp: () => openMp(), // (2.3) for tests: the online window itself (the server's own checks join through it)
+    get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models
+    get chPick() { return chPick; },
     scene: { play: (lines) => playLines(lines), moment: (k) => playMoment(k), get on() { return sceneOn; }, wrenCall: () => { settings.wrenCall = true; }, state: () => ({ wrenCall: !!settings.wrenCall, sceneOn, op: opening.active, mode, load: loading.open, map: world.map && world.map.id, t: wrenCallT }) }, // (14 Dec) for tests
   };
 

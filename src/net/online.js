@@ -40,7 +40,9 @@ export function cacheChar(base, cls, save) {
   const m = readMap(CACHE);
   m[base] = m[base] || {};
   const ap = save && save.ap ? { str: save.ap.str | 0, dex: save.ap.dex | 0, int: save.ap.int | 0, luk: save.ap.luk | 0 } : null;
-  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
+  const w = save && (save.weapon || (save.equipped && save.equipped.weapon)); // (2.3) what it holds, for its model on the select screen
+  const weapon = w ? { rarity: w.rarity | 0, ...(w.effect === 'edric' ? { effect: 'edric' } : {}) } : null;
+  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap, weapon, outfit: save && save.outfit === 'u' ? 'u' : null }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
   writeMap(CACHE, m);
 }
 export function cachedChars(base) {

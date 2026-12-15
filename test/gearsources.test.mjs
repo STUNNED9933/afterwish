@@ -14,11 +14,12 @@ const run = (w, s) => { const evs = []; for (let i = 0; i < Math.round(s * 60); 
 const hero = (level = 40, extra = {}) => { const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', level, 2), extra) }); run(w, 0.05); return w; };
 const field = (w, map = 'greenwood') => { w.loadMap(map, MAPS[map].portals[0].to); for (const e of w.enemies) e.dead = true; w.loot.length = 0; return w.player; };
 
-{ // fields: no gear, their area's Ore
+{ // fields: (2.4) now and then a piece of field gear; their area's Ore
   const w = hero(), p = field(w);
   for (let i = 0; i < 300; i++) { const e = w.spawnEnemy('brute', { x: p.x + 4, z: p.z, level: 12 }); w.killEnemy(e); }
   run(w, 0.1);
-  ok(w.loot.filter((l) => l.item).length === 0, 'three hundred field kills: not one piece of gear');
+  const got = w.loot.filter((l) => l.item).map((l) => l.item);
+  ok(got.length >= 1 && got.length <= 8 && got.every((it) => it.field && it.tier === 10 && it.rarity <= 3 && it.flames.length <= 3), '(2.4) three hundred field kills: a piece or a few of field gear, as MapleStory\'s monsters drop (the area\'s tier, Epic at best, a line fewer)', `${got.length}: ` + got.map((it) => `${it.slot} r${it.rarity} ${it.flames.length}l`).join(', '));
   ok((p.misc[oreId(10)] || 0) > 20, 'but the Greenwood\'s Ore, plenty of it', String(p.misc[oreId(10)]));
   const before = p.misc[oreId(10)] || 0;
   const el = w.spawnEnemy('brute', { x: p.x + 4, z: p.z, level: 12 }); el.elite = ['swift']; w.killEnemy(el);

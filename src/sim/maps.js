@@ -580,6 +580,21 @@ function clearSpot(obstacles, { from = 4, to = 13, gap = 1.7, gate = null, fromG
   return null;
 }
 
+/** (2.4) A clear spot a few steps in from a way in (`g`), for someone standing on a road: off to the side of the way to the map's middle. */
+function fieldSpot(obstacles, spawns, g, R, off) {
+  const base = dAtan2(-g.z, -g.x); // toward the middle; they stand off to one side of it, never on the way in
+  const turns = [4, -4, 5, -5, 3, -3, 6, -6, 7, -7, 8, -8];
+  for (let r = off; r <= off + 10; r += 1) {
+    for (let i = 0; i < turns.length; i++) {
+      const a = base + (turns[i] * Math.PI) / 12, x = g.x + dCos(a) * r, z = g.z + dSin(a) * r;
+      if (dHypot(x, z) > R - 4) continue;
+      if (spawns.some((sp) => dHypot(sp.x - x, sp.z - z) < (sp.r || 6) + 5)) continue;
+      if (obstacles.every((o) => dHypot(o.x - x, o.z - z) - (o.shape === 'box' ? dHypot(o.hw, o.hd) : o.r) >= 2)) return { x, z };
+    }
+  }
+  return null;
+}
+
 /** (14 Dec) Lookouts beside the road (sim/world.js perchOn): where along it, how far off it, how wide, how high a hero stands. */
 export const PERCH = { along: [0.3, 0.6, 0.85], off: [4.6, 6.4], angles: [0.6, 2.7, 4.8], rings: [0.5, 0.65, 0.35], r: 1.1, h: 2.6 };
 
@@ -887,6 +902,20 @@ export function buildMap(id, custom = null) {
     }
   }
 
+  // (2.4) People out on the roads (story.js NPCS whose `map` is this one, not a town, with no fixed `at`). Ko Ko, 15
+  // Dec 2026: field NPCs "can have their own circumstance and should give worth while rewards. Just like maple". Each
+  // stands a few steps from the way in it names (`by`: the map that way leads to; else the first), clear of everything
+  // solid and of where enemies gather, so a word with them is a breath between fights.
+  if (def.theme !== 'town' && !custom) {
+    for (const nid in NPCS) {
+      const N = NPCS[nid];
+      if (N.map !== id || N.at) continue;
+      const g = portals.find((q) => q.to === N.by) || portals[0];
+      if (!g) continue;
+      const at = fieldSpot(obstacles, spawns, g, R, N.off || 6);
+      if (at) obstacles.push({ kind: 'npc', shape: 'circle', id: nid, name: N.name, x: at.x, z: at.z, r: 0.55, field: true });
+    }
+  }
   // (1.85) each house as solid as its building's walls, no more (sim/housefoot.js)
   fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null);
   return {

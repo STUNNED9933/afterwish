@@ -1,0 +1,58 @@
+// (2.4) What each guided tutorial shows (ui/tutor.js plays them). Ko Ko, 15 Dec 2026: "Every system in the game should
+// have a quest to guide players through", on screen, with what to click lit up. Each is started by the quest that
+// brings its system (main.js teach), whoever gives that quest: Haven's people now, each subclass's own hometown's
+// later, so nothing here names a person or a place.
+//
+// A step's target is found on screen when it is there (a window still to open: the card waits in the middle).
+import { STANCES, STANCE_IDS } from '../sim/kin.js';
+import { MAX_PLUS } from '../sim/items.js';
+
+const kbd = (k) => `<kbd>${k}</kbd>`;
+
+export const TUTORIALS = {
+  /** The blacksmith (the anvil): taught by the smith's first quest. */
+  anvil: {
+    name: 'The anvil',
+    steps: ({ world }) => {
+      const p = () => world().player;
+      const w0 = p().equipped.weapon, plus0 = (w0 && w0.plus) || 0;
+      return [
+        { target: '#talk .quest.vault', title: 'The anvil', text: 'Gear you wear can go on the anvil. Each pass adds a <b>+1</b> to the piece, and every +1 makes all of its stats stronger. It stays with the piece.', next: true },
+        { target: () => document.querySelector('#talk .quest.vault [data-up="weapon"]') || document.querySelector('#talk .quest.vault button:not([disabled])'), title: 'Your first pass', text: 'Click <b>Upgrade</b> on your weapon. It costs a little scrap and gold: the quest gave you enough for this one.', click: true, until: () => { const w = p().equipped.weapon; return !!w && (w.plus || 0) > plus0; } },
+        { target: () => document.querySelector('#talk .quest.vault [data-cap="weapon"]') || document.querySelector('#talk .quest.vault'), title: 'How far it can go', text: `Every piece has a limit, shown as <b>+now / limit</b>. Low-level gear stops early; gear for higher levels goes further, up to +${MAX_PLUS}. Gear dropped by ordinary monsters stops a little sooner than a boss's, a quest's or crafted gear.`, next: true },
+        { target: () => document.querySelector('#talk .quest.vault'), title: 'Scrap and gold', text: 'Each pass costs more than the last, and lower-level gear costs much less. Scrap comes from scrapping gear you no longer need (the Inventory\'s <b>Scrap</b> button). Past +10, a pass can fail, and now and then break the piece: it says so before you try.', next: true },
+      ];
+    },
+  },
+  /** The Wishkin's stances: taught when the Wishkin first comes to you. */
+  kin: {
+    name: 'Your Wishkin',
+    steps: ({ world, keys }) => {
+      const p = () => world().player;
+      const start = (p().kin && p().kin.stance) || null; // (null: resting)
+      const list = STANCE_IDS.map((id) => `<li><b style="color:${STANCES[id].css}">${STANCES[id].name}</b>: ${STANCES[id].text}</li>`).join('');
+      void keys;
+      return [
+        { target: '#kin-chip', title: 'Your Wishkin fights with you', text: `It follows you everywhere and takes one stance at a time, shown here:<ul class="tu-list">${list}</ul>Resting, it does nothing and keeps out of the way.`, next: true },
+        { target: '#kin-chip', title: 'Change its stance', text: `Press ${kbd('U')}, or click here, to change its stance. Try it now.`, click: true, until: () => ((p().kin && p().kin.stance) || null) !== start },
+        { target: '#kin-chip', title: 'It grows with you', text: 'It gains levels as you fight together, with a choice in each stance at levels 5, 10, 15 and 20. Its gear and its choices are in the Inventory, on the <b>Wishkin</b> tab.', next: true },
+      ];
+    },
+  },
+  /** Fishing: taught by the angler's quest. */
+  fishing: {
+    name: 'Fishing',
+    steps: ({ world }) => {
+      const p = () => world().player;
+      const near = () => { const w = world(); const P = w.pools ? w.pools() : []; return P.some((q) => Math.hypot(q.x - p().x, q.z - p().z) - q.r <= 3.4); };
+      const caught = () => (p().fish && p().fish.caught ? Object.values(p().fish.caught).reduce((n, c) => n + ((Array.isArray(c) && c[0]) || 0), 0) : 0); // (each kind: [how many, best length])
+      const caught0 = caught();
+      return [
+        { target: null, title: 'To the water', text: 'Walk to the edge of the pool. When you are close enough, the prompt at the bottom says <b>Fish here</b>.', until: near },
+        { target: '#prompt', title: 'Cast', text: `${kbd('Right-click')} the water (or press the interact key) to cast your line. You can't cast in the middle of a fight.`, until: () => !!p().fishing },
+        { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Wait, then hook it', text: 'Watch the float. When a fish bites, a bar appears: right-click as the marker crosses the bright part. A bigger fish fights back once or twice more. Walk away to bring the line in.', until: () => caught() > caught0 },
+        { target: null, title: 'Your first catch', text: 'Every fish pays gold. Rarer ones bring more, and the first of each kind is written in your <b>Fishing journal</b> (in the menu) with a small reward. There are pools on many roads.', next: true },
+      ];
+    },
+  },
+};

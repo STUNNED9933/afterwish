@@ -825,7 +825,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade || g.spec || g.job); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade || g.spec || g.job || (g.gather && g.item) || g.fish); }), QUEST_IDS.length + ' quests'); // (2.4) gather: a road quest's "bring me these"; fish: the angler's // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
   {
     // (1.31.2) A Path of Your Own: the subclass, as a step of the story; (1.91) at level 30, the Second Job (it was 20)
     const w = new World({ seed: 5, cls: 'warrior', mode: 'explore' }), p = w.player;
@@ -2938,7 +2938,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const t2 = w2.spawnThief();
     const tk = w2.player.tickets, dust2 = w2.player.dust, l2 = w2.loot.length;
     w2.killEnemy(t2, 'basic');
-    check('Wishthief: caught, it gives a shard, Wishdust and Ore (gear rework, stage 4: no gear in the fields)', w2.player.tickets >= tk + 1 && Math.abs(w2.player.dust - dust2 - THIEF.dust * 0.75) < 1 && w2.loot.length === l2 && Object.keys(w2.player.misc).some((k) => k.startsWith('ore') && w2.player.misc[k] >= 6));
+    check('Wishthief: caught, it gives a shard, Wishdust and Ore (gear rework, stage 4; (2.4) and only field gear, if any)', w2.player.tickets >= tk + 1 && Math.abs(w2.player.dust - dust2 - THIEF.dust * 0.75) < 1 && w2.loot.filter((l) => l.item && !l.item.field).length === l2 && Object.keys(w2.player.misc).some((k) => k.startsWith('ore') && w2.player.misc[k] >= 6));
   }
   // Remnants
   {
@@ -3701,7 +3701,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     best.push(w.loot.filter((l) => l.item).length); // (gear rework, stage 4) no sure piece now: Ore
   }
   check('elite spoils: Wishdust every time, a fragment about a quarter of the time, a radiant chest now and then', dust >= n && frags === 0 /* (level 200) no fragments: only the daily bosses */ && chests >= 1, `${dust} dust, ${frags} fragments, ${chests} chests from ${n} elites`);
-  check('elite spoils (gear rework, stage 4): no gear from an elite now (its Ore instead)', best.every((r) => r === 0), best.join(','));
+  check('elite spoils (gear rework, stage 4): no sure piece from an elite (its Ore instead); (2.4) field gear now and then', best.filter((r) => r > 0).length <= best.length * 0.2 && best.every((r) => r <= 1), best.join(','));
   check('radiant chests: rarer than before, and they hold Immortal Fragments and better gear', CONFIG.CHEST_RADIANT <= 0.02 && CHEST_TIERS.radiant.fragments && CHEST_TIERS.radiant.items.length >= 3 && EV2.chance <= 0.15 && FR2.event >= 10);
   const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 50 } }); w.loadMap('ridge', 'fen');
   const c = w.addChestAt(w.player.x + 1, w.player.z, 'radiant'); const f0 = w.player.misc.fragment || 0;

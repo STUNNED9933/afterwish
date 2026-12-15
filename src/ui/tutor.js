@@ -1,0 +1,136 @@
+// (2.4) Guided tutorials, on screen. Ko Ko, 15 Dec 2026: "Every system in the game should have a quest to guide players
+// through. It would be even better if the guide is on screen rather than just plain dialogue, pulsing glow highlighting
+// what players need to click and darkening the rest of the screen, if it fits. A option to skip tutorial is also
+// necessary. Keep track of which tutorials players have already seen so making new characters won't have to force them
+// to redo same tutorial (option to skip seen tutorials)".
+//
+// A tutorial is a short list of steps. Each step lights one thing on screen (the rest darkened, the thing ringed with
+// a pulsing glow) and says what to do with it, in a card beside it. A step ends when the player does it (clicks the
+// thing, or `until` comes true), or with Next where there is nothing to do. Skip ends the tutorial at any step. A
+// tutorial seen (finished or skipped) is remembered for the account; with "Skip tutorials I've seen" on (the default),
+// another character never sees it again. The darkening is only a picture: clicks go through to the game as ever.
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/**
+ * env: { seen(id) -> bool, markSeen(id), skipSeen() -> bool, paused() -> bool (a loading screen, say: wait) }.
+ * Steps: { target: selector string, or () => Element|null; title, text (HTML); until: () => bool (the step is done);
+ * click: true (done when the target is clicked); next: true (a Next button); pad: px around the target }.
+ */
+export function createTutor(env) {
+  const root = document.createElement('div');
+  root.id = 'tutor';
+  root.className = 'hidden';
+  root.innerHTML = `<div class="tu-hole" aria-hidden="true"></div><div class="tu-card" role="dialog" aria-live="polite">
+      <div class="tu-top"><span class="tu-n"></span><button type="button" class="tu-skip">Skip tutorial</button></div>
+      <h4 class="tu-title"></h4><div class="tu-text"></div>
+      <div class="tu-foot"><button type="button" class="tu-next primary">Next</button></div></div>`;
+  document.body.appendChild(root);
+  const hole = root.querySelector('.tu-hole'), card = root.querySelector('.tu-card');
+  let run = null; // { id, steps, i, done }
+  const queue = [];
+
+  function find(t) {
+    if (!t) return null;
+    const el = typeof t === 'function' ? t() : document.querySelector(t);
+    if (!el || !el.isConnected) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') return null;
+    return el;
+  }
+  function show(i) {
+    const S = run.steps[i];
+    run.i = i;
+    run.el = null;
+    root.querySelector('.tu-n').textContent = run.steps.length > 1 ? `${run.name || 'Tutorial'} · ${i + 1} of ${run.steps.length}` : run.name || 'Tutorial';
+    root.querySelector('.tu-title').textContent = S.title || '';
+    root.querySelector('.tu-text').innerHTML = S.text || '';
+    const nx = root.querySelector('.tu-next');
+    nx.textContent = i === run.steps.length - 1 && !S.until && !S.click ? 'Got it' : 'Next';
+    nx.classList.toggle('hidden', !S.next && !(!S.until && !S.click));
+    card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    if (S.before) S.before();
+  }
+  function finish(skipped) {
+    if (!run) return;
+    const id = run.id, onEnd = run.onEnd;
+    env.markSeen(id);
+    run = null;
+    root.classList.add('hidden');
+    if (onEnd) onEnd(skipped);
+    if (queue.length) { const q = queue.shift(); start(q.id, q.steps, q.opts); }
+  }
+  function advance() {
+    if (!run) return;
+    if (run.i + 1 >= run.steps.length) return finish(false);
+    show(run.i + 1);
+  }
+  root.querySelector('.tu-next').addEventListener('click', advance);
+  root.querySelector('.tu-skip').addEventListener('click', () => finish(true));
+  // a click on the lit thing ends a click step (after the click has done its work)
+  document.addEventListener('click', (e) => {
+    if (!run) return;
+    const S = run.steps[run.i];
+    const at = run.i; // (once: a step done by its click and by its `until` together moves on one step, not two)
+    if (S.click && run.el && run.el.contains(e.target)) setTimeout(() => { if (run && run.i === at) advance(); }, 0);
+  }, true);
+
+  function place() {
+    const S = run.steps[run.i];
+    const el = find(S.target);
+    run.el = el;
+    const pad = S.pad ?? 8, vw = innerWidth, vh = innerHeight;
+    if (el) {
+      // out of sight in a window that scrolls: brought into view, once a step
+      let r = el.getBoundingClientRect();
+      if (run.scrolled !== run.i && (r.top < 0 || r.bottom > vh)) { run.scrolled = run.i; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); r = el.getBoundingClientRect(); }
+      Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+      hole.classList.remove('none');
+      // the card beside it: below if there is room, else above, else to the side
+      const cw = card.offsetWidth || 340, ch = card.offsetHeight || 160;
+      let x = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2)), y = r.bottom + pad + 14;
+      if (y + ch > vh - 12) y = r.top - pad - 14 - ch;
+      if (y < 12) { y = Math.min(vh - ch - 12, Math.max(12, r.top)); x = r.right + pad + 14 + cw < vw ? r.right + pad + 14 : Math.max(12, r.left - pad - 14 - cw); }
+      y = Math.min(vh - ch - 12, Math.max(12, y));
+      card.style.left = `${x}px`; card.style.top = `${y}px`;
+    } else {
+      hole.classList.add('none'); // nothing to light (a window still to open): the card waits in the middle, the screen dim
+      card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${vh * 0.62}px`;
+    }
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!run) return;
+    const paused = env.paused && env.paused();
+    root.classList.toggle('hidden', !!paused);
+    if (paused) return;
+    const S = run.steps[run.i];
+    if (S.until && S.until()) return advance();
+    place();
+  }
+  requestAnimationFrame(frame);
+
+  function start(id, steps, opts = {}) {
+    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd };
+    root.classList.remove('hidden');
+    show(0);
+  }
+  return {
+    /**
+     * Play tutorial `id` (steps as above). Already seen and "skip seen" on: not played (false). Another playing: it
+     * waits its turn. opts: { name (shown at the top), force (play even if seen), onEnd(skipped) }.
+     */
+    play(id, steps, opts = {}) {
+      if (!opts.force && env.seen(id) && env.skipSeen()) return false;
+      if (run) { if (run.id !== id && !queue.some((q) => q.id === id)) queue.push({ id, steps, opts }); return true; }
+      start(id, steps, opts);
+      return true;
+    },
+    get active() { return run ? run.id : null; },
+    get step() { return run ? run.i : -1; },
+    /** End the one playing (as if skipped), and any waiting. */
+    cancel() { queue.length = 0; if (run) finish(true); },
+    skip() { if (run) finish(true); },
+  };
+}

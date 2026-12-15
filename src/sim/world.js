@@ -68,8 +68,8 @@ export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgam
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
-import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD } from './gearsources.js'; // (gear rework, stage 4)
-import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
+import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR } from './gearsources.js'; // (gear rework, stage 4)
+import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, plusCap, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals, CUBES, CUBE_IDS, cubeCount, cleanCubes, CUBE_PAY, CUBE_FIELD, CUBE_CRAFT } from './potentials.js'; // (1.17); (14 Dec) cubes
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
@@ -974,6 +974,8 @@ export class World {
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
       pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
       outfit: save?.outfit === 'u' ? 'u' : null, // (1.20.1) u: a subclass's earned look; (1.21.3) the Sworn outfits are gone
+      tut: Array.isArray(save?.tut) ? save.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [], // (2.4) guided tutorials seen
+      angler: save?.angler === true || !!(save?.fish && save.fish.casts > 0), // (2.4) fishing, taught (a hero who already fished keeps it)
       looksSeen: Array.isArray(save?.looksSeen) ? save.looksSeen.filter((s) => typeof s === 'string').slice(0, 20) : null, // (1.21.3) earned looks already announced
       emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
@@ -1486,6 +1488,7 @@ export class World {
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
       looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
+      tut: p.tut && p.tut.length ? p.tut : undefined, angler: p.angler || undefined, // (2.4)
       wishkin: p.wishkin || undefined, kin: p.kin, kin20: true, opening: p.opening || undefined, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
@@ -1826,6 +1829,11 @@ export class World {
       }
       if (c.type === 'trove') { this.troveCommand(c); continue; } // (1.74) track a collection's thing, or stop
       if (c.type === 'opening') { openingGrant(this, c.name, cleanPetName); continue; } // (1.73) what the opening gave, given here (sim/opening.js)
+      if (c.type === 'tutSeen') { // (2.4) a guided tutorial seen (finished or skipped): kept with the hero, for the account
+        const id = typeof c.id === 'string' && /^[a-z0-9]{1,24}$/.test(c.id) ? c.id : null;
+        if (id && !(p.tut || []).includes(id)) p.tut = [...(p.tut || []), id].slice(-64);
+        continue;
+      }
       if (c.type === 'petName') {
         // (1.18) name a companion you have
         if (p.wishkin) {
@@ -7302,6 +7310,16 @@ export class World {
     const extra = def.thief ? FIELD.thief : e.rare ? FIELD.rare : e.elite ? FIELD.elite : null;
     if (extra) n += extra.ore;
     if (n > 0) this.giveOre(ore, n);
+    // (2.4) now and then a piece of its area's gear (field gear: gearsources.js FIELD_GEAR)
+    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense();
+    if (!this.practice && this.rng() < chance) {
+      const tier = tierFor(Math.max(GEAR_TIERS[0], lv));
+      const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, field: true });
+      const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * 0.9, e.z + dSin(ang) * 0.9, 1);
+      const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
+      this.loot.push(drop);
+      this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
+    }
   }
   /** (gear rework, stage 4) A piece scrapped gives its tier's Ore too (boss gear twice as much). */
   scrapOre(item) {
@@ -7841,7 +7859,7 @@ export class World {
 
   /** How many of the quest's goal are needed, and how to say what it is. */
   questNeed(q) {
-    return q.goal.kill || q.goal.read || q.goal.stories || q.goal.upgrade || (q.goal.signs && q.goal.signs.length) || (q.goal.find && q.goal.find.length) || 1;
+    return q.goal.kill || q.goal.gather || q.goal.fish || q.goal.read || q.goal.stories || q.goal.upgrade || (q.goal.signs && q.goal.signs.length) || (q.goal.find && q.goal.find.length) || 1;
   }
 
   /** Signs read that count for a quest goal ({ read: n, map? } or { sign: id }). */
@@ -7860,6 +7878,9 @@ export class World {
     const st = (p.quests[id] = { s: 'active', n: 0 });
     if (q.perTier) Object.assign(st, { tier: this.heroReach(), tiers: tiersBefore }); // (0.58) it pays for the step it was taken at
     if (q.give && q.give.glass) this.giveMisc('glass', q.give.glass); // Wren's own Unwishing Glass (0.45)
+    if (q.give && q.give.scrap) p.scrap += q.give.scrap; // (2.4) the smith's start: enough for the first pass
+    if (q.give && q.give.gold) p.gold += q.give.gold;
+    if (q.give && q.give.angler) p.angler = true; // (2.4) fishing, from the angler's quest
     if (q.goal.ending && (p.endings.self || p.endings.place)) st.n = 1;
     if (q.goal.stories) this.sideStoryCount();
     // Some goals may already be met: a map you have been to, signs you have read.
@@ -7962,6 +7983,13 @@ export class World {
           used = true;
           if (q.twist) this.twistKill(id, q, st, data); // (1.80) the leader or thief down; the streak
         }
+      } else if (kind === 'fish' && g.fish) { // (2.4) the angler's: a catch
+        hit = true;
+        st.n = Math.min(g.fish, st.n + 1);
+      } else if (kind === 'kill' && g.gather && (!g.enemy || g.enemy === data.type) && (!g.map || (this.map && this.map.id === g.map))) {
+        // (2.4) a field quest's "bring me these": some of these enemies carry one (seeded: the same on every machine)
+        const r = this.streamRng('gather', (p.gatherN = (p.gatherN || 0) + 1))();
+        if (r < (g.chance || 0.5)) { hit = true; st.n = Math.min(g.gather, st.n + 1); used = true; this.emit('gathered', { id, item: g.item, n: st.n, need: g.gather, x: data.x, z: data.z }); }
       } else if (kind === 'reach' && g.reach === data) {
         hit = true;
         st.n = 1;
@@ -8163,7 +8191,7 @@ export class World {
     if (alt) list.push(Object.assign(alt, { reach: SIGIL.altar - alt.r, pickR: 1.4 }));
     if (this.merchant) list.push({ kind: 'merchant', id: 'merchant', name: 'Travelling Merchant', x: this.merchant.x, z: this.merchant.z, r: 0.6 }); // (0.31)
     if (this.glassChest && this.glassChest.carried == null) list.push({ kind: 'glasschest', id: 'glasschest', name: 'Cursed Wishglass Chest', x: this.glassChest.x, z: this.glassChest.z, r: 0.8 }); // (1.17)
-    { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: 3.2, pickR: P[i].r, water: P[i].water }); } // (1.66)
+    if (this.player && this.player.angler) { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: 3.2, pickR: P[i].r, water: P[i].water }); } // (1.66)
     return list;
   }
 
@@ -14623,7 +14651,7 @@ export class World {
     const p = this.player;
     const item = p.equipped[slot];
     if (!this.anvilOpen()) return; // (1.28) from level 100, The Anvil taken
-    if (!item || (item.plus || 0) >= MAX_PLUS) return;
+    if (!item || (item.plus || 0) >= plusCap(item)) return; // (2.4) its cap, by its level
     const cost = upgradeCost(item);
     if (p.scrap < cost.scrap || p.gold < cost.gold) {
       this.emit('cantAfford');

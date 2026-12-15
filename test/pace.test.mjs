@@ -17,12 +17,14 @@ import './helpers/jobs.mjs';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 
-// ---- quest EXP: half a level for a full share, and quests are not most of the road
+// ---- quest EXP: half a level for a full share; (2.4) quests about half of the road
 {
   ok(CONFIG.QUEST_EXP === 0.5, 'a quest pays half a level for a full share (it was four levels)');
   const road = Object.entries(QUESTS).filter(([, q]) => !q.retired && !q.ch2 && !q.act3 && !q.beyond && !q.job && !q.repeat && !q.perTier && !q.cls && (q.level || 0) < 100 && q.reward && q.reward.exp);
   const levels = road.reduce((s, [, q]) => s + q.reward.exp * CONFIG.QUEST_EXP, 0);
-  ok(levels > 18 && levels < 40, 'every quest on the road to 100 together: between 18 and 40 levels, so kills are most of the climb', levels.toFixed(1));
+  // (2.4) Ko Ko, 15 Dec 2026: "Severe lack of quests to level up" ... "ensuring the player gets enough exp to progress the
+  // main story", as MapleStory, where quests carry much of the climb: the roads' people add about twenty levels' worth
+  ok(levels > 40 && levels < 60, 'every quest on the road to 100 together: between 40 and 60 levels, about half the climb (kills the rest)', levels.toFixed(1));
   const big = road.filter(([, q]) => q.reward.exp * CONFIG.QUEST_EXP > 0.7).map(([id]) => id);
   ok(big.length === 0, 'and no single quest pays more than seven tenths of a level', big.join());
   const w = new World({ seed: 9, mode: 'explore' });

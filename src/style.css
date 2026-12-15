@@ -4690,3 +4690,31 @@ body.is-down #world-ui { filter: grayscale(1); }
 #title .title-top, #title .title-bottom { max-width: none; width: auto; }
 #title .title-top { display: flex; flex-direction: column; align-items: center; }
 #title .title-col { display: block; }
+
+/* (2.4) Guided tutorials (ui/tutor.js): the screen darkened around one thing, ringed with a pulsing glow, and a card
+   saying what to do with it. Only a picture: clicks go through to the game. */
+#tutor { position: fixed; inset: 0; z-index: 96; pointer-events: none; }
+#tutor.hidden { display: none; }
+#tutor .tu-hole { position: fixed; border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(5, 7, 12, 0.6); transition: left 0.18s, top 0.18s, width 0.18s, height 0.18s; }
+#tutor .tu-hole::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 2px solid #ffd877; box-shadow: 0 0 18px rgba(255, 216, 119, 0.75), inset 0 0 12px rgba(255, 216, 119, 0.35); animation: tu-pulse 1.3s ease-in-out infinite; }
+#tutor .tu-hole.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; }
+#tutor .tu-hole.none::after { display: none; }
+@keyframes tu-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.035); opacity: 0.55; } }
+#tutor .tu-card { position: fixed; width: min(340px, calc(100vw - 24px)); padding: 14px 16px 12px; border-radius: 10px; pointer-events: auto;
+  background: linear-gradient(180deg, #2a3346, #181d29); border: 1px solid rgba(255, 216, 119, 0.6); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); color: #eef1f7; }
+#tutor .tu-card.pop { animation: tu-in 0.22s ease-out; }
+@keyframes tu-in { from { opacity: 0; transform: translateY(6px); } }
+#tutor .tu-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 700 12px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: #ffd877; }
+#tutor .tu-skip { border: 0; background: none; color: #a9b4c8; font: 600 12.5px var(--body); text-decoration: underline; cursor: pointer; padding: 2px; text-transform: none; letter-spacing: 0; }
+#tutor .tu-skip:hover { color: #fff; }
+#tutor .tu-title { margin: 8px 0 4px; font: 700 18px var(--body); }
+#tutor .tu-title:empty { display: none; }
+#tutor .tu-text { font-size: 15px; line-height: 1.45; color: #d6dceb; }
+#tutor .tu-text kbd { font-size: 12px; }
+#tutor .tu-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+#tutor .tu-foot .hidden { display: none; }
+#tutor .tu-next { height: 34px; padding: 0 16px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { #tutor .tu-hole::after, #tutor .tu-card.pop { animation: none; } }
+#tutor .tu-list { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+#tutor .tu-list li { margin: 3px 0; }
+.vault-row .plus-cap { margin: 0 10px; font: 700 13px var(--body); color: #c9d3e6; white-space: nowrap; }

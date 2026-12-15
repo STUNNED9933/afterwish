@@ -62,6 +62,8 @@ import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from 
 import { CHAR_SLOTS, NAME_RX, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
+import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
+import { TUTORIALS } from './ui/tutorials.js'; // (2.4) and what each one shows
 import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
 import { SIGILS, SIGIL_IDS, SIGIL_DAILY, SIGIL_MAX, sigilForce, sigilNext, sigilStat, resonance, caelumNeed, DEPTH_RES } from './sim/sigils.js'; // (14 Dec) Sigils
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
@@ -86,7 +88,7 @@ import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
-import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore, TEMPER, temperChance, temperBreak, checkpointOf, plusMult, imprintWhyNot, imprintSand, lineTier } from './sim/items.js';
+import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, plusCap, itemScore, TEMPER, temperChance, temperBreak, checkpointOf, plusMult, imprintWhyNot, imprintSand, lineTier } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
@@ -412,6 +414,7 @@ function start(hot = {}) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
+    if (w.player && w.player.tut && w.player.tut.length && typeof tutMark === 'function') tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
     renderer.setHeroClass(w.cls);
     setGearClass(w.cls);
     w.player.autoAttack = settings.autoAttack !== false;
@@ -560,6 +563,28 @@ function start(hot = {}) {
       next();
     },
   });
+  // (2.4) Guided tutorials (ui/tutor.js; what each shows: ui/tutorials.js). Seen ones are kept in this browser and, by
+  // each character's save, for the account (the server's summary of its characters: renderAccount).
+  const tutSeenSet = () => new Set(settings.tutSeen || []);
+  function tutMark(ids) {
+    const all = tutSeenSet(), n = all.size;
+    for (const id of ids || []) if (typeof id === 'string' && /^[a-z0-9]{1,24}$/.test(id)) all.add(id);
+    if (all.size !== n) { settings.tutSeen = [...all].slice(-64); storeSettings(settings); }
+  }
+  const tutor = createTutor({
+    seen: (id) => tutSeenSet().has(id),
+    markSeen: (id) => { tutMark([id]); if (world && world.player && !(world.player.tut || []).includes(id)) world.command({ type: 'tutSeen', id }); },
+    skipSeen: () => settings.tutSkipSeen !== false,
+    paused: () => loading.open || MENU_SCREENS.has(mode) || sceneOn || opening.active,
+  });
+  /** (2.4) A system's own quest: taking it starts that system's guide. */
+  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing' };
+  /** Play tutorial `id` (ui/tutorials.js), if not seen (or `force`). */
+  function teach(id, force = false) {
+    const T = TUTORIALS[id];
+    if (!T || !world || !world.player) return false;
+    return tutor.play(id, T.steps({ world: () => world, $, mode: () => mode, keys: () => skillKeys(settings.skillKeys) }), { name: T.name, force });
+  }
   /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
   function startOpening(next) {
     openingNext = next;
@@ -854,6 +879,7 @@ function start(hot = {}) {
     // shows a character in the echo ring map". The world behind the menus (a hero in the old Echo Ring arena, made for
     // the title) showed through for a moment while the next screen came up. Nothing is drawn behind them now.
     document.body.classList.toggle('menu-on', MENU_SCREENS.has(mode));
+    if (mode === 'pause') $('btn-fishbook').classList.toggle('hidden', !(world && world.player && world.player.angler)); // (2.4) fishing, once an angler has shown how
     if (mode === 'pause') { const can = !!(net && net.server && !net.alone && net.channel); $('btn-channel').classList.toggle('hidden', !can); if (can) $('btn-channel').textContent = `Change channel (now ${net.channel})`; }
     if (mode === 'charmake') renderCharMake();
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
@@ -4464,6 +4490,7 @@ function start(hot = {}) {
       how.className = 'quest anvil-how';
       how.innerHTML = `<h4>How the anvil works</h4><ul>
         <li><b>Each pass</b> adds 8% to every stat on the piece, and to <b>+10</b> (+80%) it always lands.</li>
+        <li><b>Every piece has a limit</b> by its level: +5 up to level 90 gear, +8 at 100, +10 at 120, +15 at 140, +20 past that. Gear dropped by ordinary monsters stops 3 sooner.</li>
         <li><b>Past +10 is tempering</b>, up to +20: a pass may fail, and a failed one now and then breaks the piece. What that means is written under the anvil, below.</li>
         <li>It costs <b>scrap and gold</b>, more for each pass and for rarer pieces. Scrap comes from scrapping gear you don't need (the Inventory's Scrap button).</li>
         <li>It <b>stays with the piece</b>. Upgrade what you'll keep wearing (an Immortal, an Eternal), not what you'll swap out next week.</li>
@@ -4502,8 +4529,11 @@ function start(hot = {}) {
         const chance = temperChance(plus + 1, item.tf), brk = temperBreak(plus + 1), back = checkpointOf(plus);
         const risk = temper ? ` &middot; <b class="temper-odds">lands ${Math.round(chance * 100)}%</b>${item.tf ? ` <span class="temper-pity">(+${Math.round(Math.min(1, TEMPER.pity * item.tf) * 100)} from ${item.tf} failed)</span>` : ''} &middot; <span class="temper-risk">a failure ${item.eternal ? 'drops it to' : 'breaks it'} ${(brk * 100).toFixed(brk < 0.1 ? 1 : 0).replace(/\.0$/, '')}% of the time${item.eternal ? ` +${back}` : `, leaving an Imprint at +${back}`}</span>` : '';
         row.innerHTML = `<div><b style="color:${RARITIES[item.rarity].color}">${esc(itemName(item))}</b><div class="odds">${SLOT_NAMES[slot]}${plus >= MAX_PLUS ? ' &middot; fully tempered' : ` &middot; ${cost.scrap.toLocaleString()} scrap + ${cost.gold.toLocaleString()} gold${risk}`}</div></div>`;
-        b.textContent = plus >= MAX_PLUS ? 'Max' : temper ? `Temper to +${plus + 1}` : `Upgrade to +${plus + 1}`;
-        b.disabled = plus >= MAX_PLUS || p.scrap < cost.scrap || p.gold < cost.gold;
+        const cap = plusCap(item); // (2.4) how far this piece can go, by its level
+        b.textContent = plus >= cap ? (cap < MAX_PLUS ? `At its limit (+${cap})` : 'Max') : temper ? `Temper to +${plus + 1}` : `Upgrade to +${plus + 1}`;
+        b.disabled = plus >= cap || p.scrap < cost.scrap || p.gold < cost.gold;
+        b.dataset.up = slot; // (2.4) for the guide
+        { const capEl = document.createElement('span'); capEl.className = 'plus-cap'; capEl.dataset.cap = slot; capEl.textContent = `+${plus} / ${cap}`; capEl.title = `This piece can go to +${cap}${item.field ? ' (gear dropped by ordinary monsters stops a little sooner)' : ''}.`; row.appendChild(capEl); }
         if (temper) b.classList.add('temper');
         b.title = temper ? 'One pass. It may fail, and a failure may break the piece.' : 'Shift+click: as many upgrades as you can afford, up to +10';
         b.addEventListener('click', (ev) => {
@@ -4512,7 +4542,7 @@ function start(hot = {}) {
           if (ev.shiftKey && !temper) {
             let scrap = p.scrap, gold = p.gold;
             n = 0;
-            for (let k = plus; k < TEMPER.safe; k++) { // (1.90) never into tempering: each of those is its own choice
+            for (let k = plus; k < Math.min(TEMPER.safe, cap); k++) { // (1.90) never into tempering: each of those is its own choice; (2.4) nor past its cap
               const c = upgradeCost(Object.assign({}, item, { plus: k }));
               if (scrap < c.scrap || gold < c.gold) break;
               scrap -= c.scrap;
@@ -6358,6 +6388,7 @@ function start(hot = {}) {
     const online = Object.entries(a.chars || {}).map(([c, v]) => `${CLASSES[c] ? CLASSES[c].name : c} ${v.level}`);
     $('acct-chars').textContent = online.length ? `Your online characters: ${online.join(' · ')} · ${a.wallet.gold} gold, ${a.wallet.tickets} shards.` : 'No online characters yet. Join to start one, or bring yours from this browser.';
     for (const c in a.chars || {}) Online.cacheChar(acct.base, c, a.chars[c]);
+    for (const c in a.chars || {}) tutMark(a.chars[c].tut); // (2.4) every tutorial any of the account's characters has seen
   }
   function drawGoogle(el, text) {
     if (!acct.cfg || !acct.cfg.google) return;
@@ -8839,6 +8870,12 @@ function start(hot = {}) {
         box.addEventListener('change', (e) => { const k = e.target && e.target.dataset && e.target.dataset.rare; if (!k) return; if (e.target.checked) delete settings.rareOff[k]; else settings.rareOff[k] = true; storeSettings(settings); });
       }
     }
+    { // (2.4) tutorials: skip the ones seen; forget which
+      const ts = $('tut-skip-seen');
+      ts.checked = settings.tutSkipSeen !== false;
+      ts.addEventListener('change', () => { settings.tutSkipSeen = ts.checked; storeSettings(settings); });
+      $('btn-tut-reset').addEventListener('click', () => { settings.tutSeen = []; storeSettings(settings); hud.feedText('Every tutorial will be shown again.'); });
+    }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
       qtr.checked = settings.questTrail !== false;
@@ -9832,6 +9869,7 @@ function start(hot = {}) {
         // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
         if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
+        if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => teach(QUEST_TEACHES[ev.id])); // (2.4) a system's own quest: its guide
         if (ev.what === 'accepted') {
           hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
           // (1.7) once the talk panel has closed; (1.11.5) a boss's own scene waits until you are in its room
@@ -10281,9 +10319,14 @@ function start(hot = {}) {
         updateCosmeticsDot();
         break;
       }
+      case 'gathered': // (2.4) a road quest's "bring me these": one found on the fallen enemy
+        hud.progress('q:' + ev.id, ev.item || 'Found', ev.n, ev.need, ev.n >= ev.need);
+        sfx.questTick && sfx.questTick();
+        break;
       case 'wishkinMet': // (1.20) Pip's Special Quest: the Wishkin comes to you
         sfx.levelUp && sfx.levelUp();
         hud.banner('The Wishkin is yours', 'A little wish that hasn\'t decided what to be. It follows you now, as a bunny for the most part. Name it, and pick the shapes it has learned, in your Inventory\'s Cosmetics tab (Tab). Right-click it for a pat.');
+        later(2600, () => teach('kin')); // (2.4) and how it fights beside you (its stance chip shows from now)
         break;
       case 'bondUp': // (1.18)
         if (!ev.ally) {
@@ -12150,6 +12193,8 @@ function start(hot = {}) {
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
     charMake: (sp, name) => makeChar(sp, name), // (2.3) for tests: a character made, as the creation page makes one
     openMp: () => openMp(), // (2.3) for tests: the online window itself (the server's own checks join through it)
+    get tutor() { return { active: tutor.active, step: tutor.step }; }, // (2.4) for tests: the guide playing, and its step
+    teach: (id, force) => teach(id, force), // (2.4) for tests
     get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models
     get chPick() { return chPick; },
     scene: { play: (lines) => playLines(lines), moment: (k) => playMoment(k), get on() { return sceneOn; }, wrenCall: () => { settings.wrenCall = true; }, state: () => ({ wrenCall: !!settings.wrenCall, sceneOn, op: opening.active, mode, load: loading.open, map: world.map && world.map.id, t: wrenCallT }) }, // (14 Dec) for tests

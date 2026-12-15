@@ -9,11 +9,13 @@ import { MAPS } from '../src/sim/maps.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { BREACH_SHOP_BY_ID } from '../src/sim/breach.js';
 import { geared } from './balance.mjs';
+import { FIELD_GEAR } from '../src/sim/gearsources.js'; // (2.4)
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const near = (a, b, d) => Math.abs(a - b) <= d;
-const hero = (rarity = 6, extra = {}, seed = 21) => {
-  const save = Object.assign(geared('warrior', 100, rarity), { gold: 1e12, scrap: 1e12, quests: { anvil: { s: 'done', n: 1 } }, milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] /* (1.93) had already: no Sand or Wards made good in the middle of a count */ }, extra);
+const hero = (rarity = 6, extra = {}, seed = 21, gear = 160) => {
+  const save = Object.assign(geared('warrior', gear, rarity), { // (2.4) gear of 160 by default: the anvil's caps (items.js PLUS_CAP) let it go to +20
+    gold: 1e12, scrap: 1e12, quests: { anvil: { s: 'done', n: 1 } }, milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] /* (1.93) had already: no Sand or Wards made good in the middle of a count */ }, extra);
   return new World({ seed, mode: 'explore', cls: 'warrior', save });
 };
 const pull = (w) => { const ev = w.events.slice(); w.events.length = 0; return ev; };
@@ -159,7 +161,7 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
 
 // (gear rework) Recasting Sand rolls a piece's flames (by its tier); Starfire, better ones
 {
-  const w = hero(6, {}, 2);
+  const w = hero(6, {}, 2, 100); // (Sand works on gear of 150 and below)
   const p = w.player, it = p.equipped.helm;
   const need = G.flameCost(it, 'sand').sand, before = JSON.stringify(it.flames);
   p.misc.sand = 0;
@@ -184,6 +186,7 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   for (let i = 0; i < 400; i++) {
     const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 100 });
     w.makeElite(e, 1);
+    FIELD_GEAR.elite = 0; // (2.4) its field gear (scrapped as it lands, into Sand) aside: only the kill's own Sand here
     const s0 = p.misc.sand || 0;
     p.hp = p.stats.maxHp;
     w.hitEnemy(e, e.hp * 1e6, {}); w.step(CONFIG.TICK);
@@ -206,6 +209,32 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   road.loadMap('greenwood', 'town');
   for (let i = 0; i < 300; i++) { const e = road.spawnEnemy('grunt', { x: road.player.x + 2, z: road.player.z, level: 5 }); road.hitEnemy(e, e.hp * 1e6, {}); road.step(CONFIG.TICK); road.loot.length = 0; road.player.bag.length = 0; }
   ok(!(road.player.misc.sand > 0), 'an ordinary enemy on the road leaves none');
+}
+
+// (2.4) Star Force's caps and costs (Ko Ko, 15 Dec 2026): by the piece's level, field drops 3 sooner; low gear cheap
+{
+  const cap = (tier, more = {}) => I.plusCap(Object.assign({ rarity: 3, tier, plus: 0 }, more));
+  ok(cap(1) === 5 && cap(10) === 5 && cap(90) === 5 && cap(100) === 8 && cap(120) === 10 && cap(140) === 15 && cap(160) === 20 && cap(200) === 20, 'caps by level, as Star Force: +5 to 90, +8 at 100, +10 at 120, +15 at 140, +20 past', [1, 10, 90, 100, 120, 140, 160].map((t) => cap(t)).join(' '));
+  ok(cap(10, { field: true }) === 2 && cap(100, { field: true }) === 5 && cap(160, { field: true }) === 17, '...a field drop 3 sooner');
+  ok(cap(90, { plus: 10 }) === 10 && cap(10, { eternal: true }) === I.MAX_PLUS, 'a piece already past its cap keeps what it has; an Eternal goes to +20');
+  const c10 = I.upgradeCost({ rarity: 3, tier: 10, plus: 0 }), c100 = I.upgradeCost({ rarity: 3, tier: 100, plus: 0 }), c50 = I.upgradeCost({ rarity: 3, tier: 50, plus: 0 });
+  ok(c10.gold < c50.gold && c50.gold < c100.gold && c10.gold * 15 < c100.gold, 'lower gear costs far less to work on', [c10.gold, c50.gold, c100.gold].join(' < '));
+  const w = hero(3, {}, 9, 90);
+  const it = w.player.equipped.weapon;
+  it.plus = 4;
+  up(w);
+  const at5 = it.plus;
+  up(w);
+  ok(at5 === 5 && it.plus === 5, 'the anvil stops at the cap (a level 90 piece at +5)', `${at5} then ${it.plus}`);
+}
+{
+  // The Anvil: from level 10 now, with what the first pass costs given when taken
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: { v: 2, level: 10 } });
+  const s0 = w.player.scrap, g0 = w.player.gold;
+  w.command({ type: 'acceptQuest', id: 'anvil' }); w.runCommands();
+  ok(w.questState('anvil') === 'active' && w.anvilOpen() && w.player.scrap === s0 + 30 && w.player.gold === g0 + 100, 'The Anvil at level 10: taken, it opens the anvil and gives the first pass\'s scrap and gold');
+  up(w);
+  ok((w.player.equipped.weapon.plus || 0) === 1 && w.questState('anvil') === 'ready', '...and one pass does the quest');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

@@ -63,13 +63,17 @@ export function createOpening(env) {
   let redHits = 0;
 
   function show(el, on) { el.classList.toggle('hidden', !on); }
-  function speak(who, text, secs = 7, tag = null) {
+  // (2.3.1) `then`: what happens as the line is said (not before it waits its turn). Ko Ko: "the npc dialog and husk
+  // spawn is mis-matched (still talking about husk jumping over fence when faster players already killed it)". The Husk
+  // came while Bram's praise was still being read, and his shout about it waited behind; it comes with the shout now.
+  function speak(who, text, secs = 7, tag = null, then = null) {
     // (1.74.30) a tagged line (Bram's word on a blow taken) replaces any of its kind still waiting: never a stale one
     if (tag) sayQ = sayQ.filter((x) => x[3] !== tag);
-    if (sayT > 0 && sayAt < sayRead) { sayQ.push([who, text, secs, tag]); return; }
-    put(who, text, secs);
+    if (sayT > 0 && sayAt < sayRead) { sayQ.push([who, text, secs, tag, then]); return; }
+    put(who, text, secs, tag, then);
   }
-  function put(who, text, secs) {
+  function put(who, text, secs, tag = null, then = null) {
+    if (then) then();
     const W = WHO[who];
     say.querySelector('img').src = W ? W.face : '';
     say.querySelector('b').textContent = W ? W.name : '';
@@ -137,12 +141,13 @@ export function createOpening(env) {
   });
   STEPS.push({ id: 'done', // a breath
     enter(w) { O.openingSparDone(w); speak('bram', redHits ? "There it is! Took you a go, but that's the one. Better than I managed at your age." : "Not a scratch on you. Better than I was at your age, and don't go telling anyone.", 6); hint(''); d.t = 0; },
-    tick(w, dt) { return (d.t += dt) > 3.4; }, // (1.74.29) the Husk comes in the praise's last moments; Bram's shout waits for it
+    tick(w, dt) { return (d.t += dt) > 3.4; }, // (1.74.29) Bram's shout waits for the praise to be read; (2.3.1) and the Husk comes with the shout
   });
   STEPS.push({ id: 'husk', // fighting, a skill, a potion
-    enter(w) { d.husk = O.openingHusk(w); d.hit = false; d.pot = false; speak('bram', "...Was that the fence? A Husk's got through! Go on, it's yours!", 5); hint('<b>Right-click</b> the Husk to attack it.'); },
+    enter(w) { d.husk = null; d.hit = false; d.pot = false; speak('bram', "...Was that the fence? A Husk's got through! Go on, it's yours!", 5, null, () => { const w2 = env.world(); if (w2 && !d.husk) { d.husk = O.openingHusk(w2); hint('<b>Right-click</b> the Husk to attack it.'); } }); },
     tick(w) {
       const p = w.player, h = d.husk;
+      if (!h) return false; // (2.3.1) it comes over the fence as Bram shouts
       if (h.dead) { d.fell = { x: h.x, z: h.z }; return true; }
       if (!d.hit && h.hp < h.maxHp) { d.hit = true; hint(`Now press ${k(env.keys().q)}: your first skill, aimed at your cursor.`); }
       if (!d.pot && p.hp < p.stats.maxHp * 0.6 && p.potions > 0) { d.pot = true; d.potN = p.potions; hint(`You're hurt: press ${k(env.keys().potion)} to drink a potion.`); }

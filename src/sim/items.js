@@ -754,6 +754,24 @@ export function dustValue(item) {
 // --- Blacksmith upgrades ---------------------------------------------------
 export const MAX_PLUS = 20; // (1.90) it was 10: past +10 a pass is tempering (TEMPER), which can fail and now and then breaks the piece
 export const PLUS_BONUS = 0.08; // each +1 adds 8% to every stat on the item, to +10
+/**
+ * (2.4) How far a piece's + can go, by its level, as MapleStory's Star Force (Ko Ko, 15 Dec 2026: "We can treat our
+ * blacksmith system just like the maple star force system where non-boss drops are weaker and have lower cap to their
+ * blacksmith level. Black smithing costs will also be lower for lower cost gear"): to level 90, +5; to 100, +8; to 120,
+ * +10; to 140, +15; past, +20. Gear dropped by ordinary monsters (`field`) stops FIELD_CAP_LESS sooner. A piece already
+ * past its cap keeps what it has: nothing is taken away, it only goes no further.
+ */
+export const PLUS_CAP = [[90, 5], [100, 8], [120, 10], [140, 15], [Infinity, 20]];
+export const FIELD_CAP_LESS = 3;
+export function plusCap(item) {
+  if (!item) return 0;
+  if (item.eternal) return MAX_PLUS;
+  const lv = item.tier || item.ilvl || 1;
+  let cap = MAX_PLUS;
+  for (const [upTo, c] of PLUS_CAP) if (lv <= upTo) { cap = c; break; }
+  if (item.field) cap = Math.max(2, cap - FIELD_CAP_LESS);
+  return Math.min(MAX_PLUS, Math.max(cap, item.plus || 0));
+}
 
 /**
  * (1.90) Tempering: the Anvil past +10. Ko Ko, 12 December 2026: "I also want the +10 blacksmith system to become like
@@ -918,7 +936,10 @@ export function scrapValue(item) {
 /** Cost of taking an item from +n to +n+1. */
 export function upgradeCost(item) {
   const n = (item.plus || 0) + 1;
-  const lv = 1 + 0.1 * ((item.ilvl || 1) - 1); // better gear costs more to work on, in step with what enemies of that level pay
+  // better gear costs more to work on, in step with what enemies of that level pay; (2.4) below level 100 it falls away
+  // faster (as Star Force's cost does with the item's level): a level 10 piece costs a sixth of what it did
+  const t = item.tier || item.ilvl || 1;
+  const lv = t >= 100 ? 1 + 0.1 * (t - 1) : Math.max(0.25, 10.9 * (t / 100) * Math.sqrt(t / 100));
   const steep = n > TEMPER.safe ? 1 + TEMPER.costUp * (n - TEMPER.safe) : 1; // (1.90) tempering costs more again
   return { scrap: Math.round(6 * n * (1 + item.rarity * 0.5) * lv * steep), gold: Math.round(25 * n * n * (1 + item.rarity * 0.25) * lv * steep) };
 }

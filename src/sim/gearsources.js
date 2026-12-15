@@ -4,7 +4,10 @@
 // bosses, quests, crafting and shops (some shops trade for the top gear)"; low gear stays useful and goes to an account
 // storage for your other characters; "nothing scraps itself away"; Immortal shards are spent at NPCs.
 //
-//   fields    no gear. Enemies drop their area's Ore (and gold, Sand, potions as before); elites and Storied ones more.
+//   fields    (2.4) now and then a piece of their area's tier, as MapleStory's monsters drop gear (Ko Ko, 15 Dec 2026:
+//             "lack of early game gear. Maybe some mobs can drop low level gear, just like maple"): field gear, weaker
+//             than a boss's, a quest's or crafted (one flame line fewer, Epic at best, its anvil cap 3 lower). And their
+//             area's Ore (and gold, Sand, potions as before); elites and Storied ones more of both.
 //   bosses    a boss out in the world drops one or two pieces of its tier (boss gear: four flame lines, two tiers up)
 //             the first time each day it falls to a hero; after that, Ore and Sand. Every boss beaten opens its tier's
 //             crafting for that hero.
@@ -31,6 +34,8 @@ export const ORE_MISC = Object.fromEntries(ORE_TIERS.map((t) => [oreId(t), {
 
 /** Fields: how much more often Ore falls than gear used to (one Ore a drop), and what elites, Storied enemies and the Wishthief add. */
 export const FIELD = { oreMore: 2, elite: { ore: 2 }, rare: { ore: 4 }, thief: { ore: 6 } }; // (Sand from kills is items.js SAND, as before)
+/** (2.4) Field gear: the chance a kill drops a piece of its area's tier (an elite, a Storied one, the Wishthief more often). */
+export const FIELD_GEAR = { chance: 0.008, elite: 0.08, rare: 0.3, thief: 0.6 };
 /** Bosses out in the world: pieces on the first kill of the day (one, or two half the time); after it, Ore. */
 export const BOSS_DAY = { pieces: [1, 2], ore: 6 };
 /** Repeatable quests: Ore of their tier instead of a piece. */

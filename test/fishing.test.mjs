@@ -7,7 +7,7 @@ import { FISH, FISHES, FISH_BY_ID, FISH_WATER, WATER_NAME, poolsOf, cleanFish, j
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
-const make = () => { const w = new World({ seed: 11, mode: 'explore', cls: 'warrior', save: { v: 2, level: 40 } }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); return w; };
+const make = () => { const w = new World({ seed: 11, mode: 'explore', cls: 'warrior', save: { v: 2, level: 40, angler: true } }); /* (2.4) taught to fish (the angler's quest) */ for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); return w; };
 const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); const q = w.pools()[0], p = w.player; w.enemies.length = 0; p.x = p.px = q.x + q.r + 1; p.z = p.pz = q.z; p.moveTarget = null; run(w, 0.05); w.enemies.length = 0; return q; };
 { // the table
@@ -92,5 +92,20 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   const w = make(), p = w.player; p.fish.caught.wishfin = [2, 90]; const s = w.exportSave ? w.exportSave() : (w.saveHero ? w.saveHero() : null);
   ok(!s || (s.fish && s.fish.caught.wishfin && s.fish.caught.wishfin[0] === 2), 'and saved');
 }
+// (2.4) fishing comes with the angler's quest: before it, no pool to cast in; taking it, the line; a catch does it
+{
+  const w = new World({ seed: 11, mode: 'explore', cls: 'warrior', save: { v: 2, level: 8 } });
+  for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  w.loadMap('greenwood', 'town');
+  ok(!w.player.angler && !w.interactables().some((o) => o.kind === 'pool'), '(2.4) not taught: the pools are not for casting in yet');
+  ok(w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'gw_hobb'), '(2.4) the angler waits on the Greenwood road');
+  w.command({ type: 'acceptQuest', id: 'angler' }); w.runCommands();
+  ok(w.player.angler && w.interactables().some((o) => o.kind === 'pool') && w.questState('angler') === 'active', '(2.4) his quest taken: the line is yours, and the pools are open');
+  w.questEvent('fish', { id: 'x' });
+  ok(w.questState('angler') === 'ready', '(2.4) one catch does it');
+  const kept = new World({ seed: 1, mode: 'explore', save: { v: 2, level: 40, fish: { caught: {}, casts: 3 } } });
+  ok(kept.player.angler, '(2.4) a hero who already fished keeps fishing');
+}
+
 console.log(`fishing: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

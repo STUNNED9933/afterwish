@@ -67,7 +67,8 @@ export function questWants(world, id) {
     const t = `job1_${world.cls}`;
     return world.questState && world.questState(t) === 'active' && id !== t ? questWants(world, t) : [{ map: 'town', npc: `m_${world.cls}` }];
   }
-  if (g.upgrade) return [{ map: 'town', npc: 'bram' }]; // (1.28) The Anvil: Bram's forge
+  if (g.upgrade) return [{ map: (NPCS[q.giver] && NPCS[q.giver].map) || 'town', npc: q.giver || 'bram' }]; // (1.28) The Anvil: the smith's forge; (2.4) whichever smith gave it
+  if (g.fish) return [{ map: g.map || (NPCS[q.giver] && NPCS[q.giver].map) || 'greenwood', pool: true }]; // (2.4) the angler's: the nearest pool
   if (g.wave) return [{ map: 'town', ring: true }]; // (1.27.1) clear waves: the Echo Ring's stones in Haven
   if (g.ending) return [{ map: 'starwell' }];
   if (g.enemy === 'edric') return [{ map: 'keep', enemy: 'edric' }];
@@ -85,6 +86,7 @@ function pointHere(world, w) {
   if (w.npc) { const o = obs.find((o) => o.kind === 'npc' && o.id === w.npc); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
   if (w.board) { const o = obs.find((o) => o.kind === 'board' && o.id === w.board); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
   if (w.ring) { const o = obs.find((o) => o.kind === 'ring'); return o ? { x: o.x, z: o.z, r: (o.pickR || 3) + 0.3 } : null; }
+  if (w.pool) { const P = world.pools ? world.pools() : []; const q = P.slice().sort((a, b) => near2(p, a) - near2(p, b))[0]; return q ? { x: q.x, z: q.z, r: q.r + 2.5 } : null; } // (2.4)
   if (w.sign) {
     const read = p.signs || [];
     const s = obs.filter((o) => o.kind === 'sign' && (w.sign === '*' ? !read.includes(o.id) : o.id === w.sign)).sort((a, b) => near2(p, a) - near2(p, b))[0];

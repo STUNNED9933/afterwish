@@ -240,6 +240,12 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     if (f.t && f.t.stone) { w.command({ type: 'travel', to: f.t.stone }); return true; } // on a waystone: Haven is on its list
     if (f.t && f.t.tier) { w.command({ type: 'setTier', tier: f.t.tier }); return true; } // on the Waygate: the tier the story waits on
     if (!near) return false;
+    // (2.4) the angler's quest: at a pool, cast, and hook it when it bites (a player watches the float)
+    if (near.kind === 'pool' && q && q.goal.fish && st && st.s === 'active') {
+      const F = p.fishing;
+      if (!F || F.state === 'bite' || F.state === 'fight') { w.command({ type: 'fish' }); return true; }
+      return true; // waiting on the bite is doing something
+    }
     if (near.kind === 'sign') { if ((p.signs || []).includes(near.id)) return false; w.command({ type: 'readSign', id: near.id }); return true; }
     if (!q) return false;
     if (near.kind === 'npc') {

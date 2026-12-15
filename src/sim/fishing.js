@@ -154,6 +154,7 @@ export const fishMethods = {
   fishCommand() {
     const p = this.player;
     if (!p || p.dead || this.mode !== 'explore' || this.trial) return;
+    if (!p.angler) return; // (2.4) Ko Ko: fishing was "unexplained": it comes with an angler's quest, which shows how
     const F = p.fishing;
     if (F) return F.state === 'bite' || F.state === 'fight' ? this.fishHook(p) : this.fishStop(p, 'reeled');
     // (1.74.29) Ko Ko: "disable fishing during combat (with 2 seconds of buffer)", "should have a notification": no cast
@@ -231,6 +232,7 @@ export const fishMethods = {
       this.emit('fishEnd', { pid });
       const tier = this.rng() < FISH.chestGilded ? 'gilded' : 'wooden';
       if (this.addChestAt) this.addChestAt(p.x + (F.x - p.x) * 0.35, p.z + (F.z - p.z) * 0.35, tier);
+      this.questEvent('fish', { chest: true }); // (2.4) the angler's quest
       return void this.emit('fishCaught', { chest: tier, perfect, grade: F.worst, x: F.x, z: F.z, pid });
     }
     const rarity = { common: 0, rare: 1, epic: 2, mythic: 3, immortal: 4 }[what];
@@ -257,6 +259,7 @@ export const fishMethods = {
     let tokens = 0;
     if (first) { tokens = FISH.tokens[rarity]; if (this.shopEarn) this.shopEarn(tokens, 'fish'); p.fishAt = 0; this.recalcStats(); }
     if (rarity >= 3 && this.addChestAt) this.addChestAt(p.x + (F.x - p.x) * 0.35, p.z + (F.z - p.z) * 0.35, rarity >= 4 ? 'radiant' : 'gilded');
+    this.questEvent('fish', { id: K.id }); // (2.4) the angler's quest
     this.emit('fishCaught', { id: K.id, name: K.name, rarity, cm, first, record, perfect, grade, gold, plums, tokens, x: F.x, z: F.z, pid });
   },
 };

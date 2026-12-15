@@ -160,7 +160,7 @@ const pickW = (rng, weights) => {
 /** Roll a piece's flames: `how` is 'drop', 'sand' or 'starfire'. */
 export function rollFlames(rng, piece, how = 'drop') {
   const pool = flamePool(piece.slot).slice();
-  const n = piece.boss ? 4 : 1 + pickW(rng, LINE_ODDS);
+  const n = piece.boss ? 4 : piece.field ? pickW(rng, LINE_ODDS) : 1 + pickW(rng, LINE_ODDS); // (2.4) a field drop: one line fewer
   const out = [];
   for (let i = 0; i < n && pool.length; i++) {
     const k = pool.splice(Math.floor(rng() * pool.length), 1)[0];
@@ -207,7 +207,8 @@ export function flameScore(piece) {
 export const RARITY_AT = [0, 3, 6, 10, 13, 17, 21];
 export const RARITY_PLAIN_MAX = 4;
 /** A piece's colour: its flame score's, up to Legendary unless it is boss gear (or an Eternal). */
-export const rarityOf = (piece) => Math.min(piece.boss || piece.eternal ? 6 : RARITY_PLAIN_MAX, rarityOfScore(flameScore(piece)));
+export const FIELD_RARITY_MAX = 3; // (2.4) a field drop is Epic at best
+export const rarityOf = (piece) => Math.min(piece.boss || piece.eternal ? 6 : piece.field ? FIELD_RARITY_MAX : RARITY_PLAIN_MAX, rarityOfScore(flameScore(piece)));
 export function rarityOfScore(score) {
   let r = 0;
   for (let i = 0; i < RARITY_AT.length; i++) if (score >= RARITY_AT[i]) r = i;
@@ -250,10 +251,10 @@ export function pieceName(slot, tier, cls) {
 
 let made = 0;
 /** Make a piece: `boss` gear has four lines two tiers up; `how` says how its flames are rolled. */
-export function makePiece(rng, { slot, tier, cls = null, boss = false, how = 'drop', id = null } = {}) {
+export function makePiece(rng, { slot, tier, cls = null, boss = false, how = 'drop', id = null, field = false } = {}) {
   const T = tier === STARTER_TIER || GEAR_TIERS.includes(tier) ? tier : tierFor(tier || 1);
   const bound = classBound(slot, T);
-  const piece = { id: id || 'g' + Math.floor(rng() * 2176782336).toString(36) + '-' + (made++).toString(36), rv: 5, slot, tier: T, ilvl: T, cls: bound ? cls || 'warrior' : null, boss: !!boss, plus: 0, stars: 0 };
+  const piece = { id: id || 'g' + Math.floor(rng() * 2176782336).toString(36) + '-' + (made++).toString(36), rv: 5, slot, tier: T, ilvl: T, cls: bound ? cls || 'warrior' : null, boss: !!boss, plus: 0, stars: 0, ...(field && !boss ? { field: true } : {}) }; // (2.4) field: dropped by an ordinary monster
   piece.flames = rollFlames(rng, piece, how);
   return refresh(piece);
 }

@@ -2521,7 +2521,7 @@ export class World {
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
     if (bare || !this.castTimes) return base;
-    return base * (1 + castPay(p.spec) * this.castTimeOf(slot)) * (CAST_BALANCE[p.spec] || 1); // (1.74.17) castPay: a heavy kit is paid more a second // (1.70) a skill that takes time to cast deals more for it, and the kit is paid back what casting costs it
+    return base * (1 + castPay(p.spec) * this.castTimeOf(slot, true)) * (CAST_BALANCE[p.spec] || 1); // (16 Dec) retain Deadeye's existing damage while removing its duplicate cast bar
   }
 
   /**
@@ -18411,3 +18411,4 @@ Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js
+

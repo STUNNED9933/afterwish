@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Warrior recoloured, a stronger first mage (2.4.4)
+
+- **The Warrior's new colours**, made by Ko Ko with ChatGPT: a brighter turquoise coat, lighter steel and clearer skin,
+  so he stands out from the grass at the gameplay camera. Only the texture changed; his model and animations are the
+  same. The old one is in `assets/models/archive`.
+- **The mage's basic attack** hits for 125% of her attack up to level 10, easing to her usual 60% by level 30, as a
+  MapleStory magician is not weak at first. A same-level kill with basic attacks: about 4.5 s, was 9.
+- **A level-up fills your mana** as well as your health.
+
 ### The level-up burst, a lighter start (2.4.3)
 
 - **Level-up burst**: levelling up in the field bursts out 7 m around you, as in MapleStory. Ordinary enemies in it

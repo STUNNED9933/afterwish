@@ -41,6 +41,10 @@ export const CONFIG = {
   // (their EXP and drops as any kill); an elite loses `elite` of its health; a boss is not touched. The hero is healed
   // to full.
   LEVEL_BURST: { r: 7, elite: 0.4 },
+  // (15 Dec) Ko Ko: "we can just follow mapelstory's lead": a MapleStory magician is not weak at first (a cheap spell to
+  // spam). The mage's basic attack hits for `mult` of her attack up to level `full`, easing to her own 60% by `none`,
+  // when her spells carry her (a same-level kill with basic attacks took about 9 s, the others 3-4)
+  EARLY_BASIC: { mage: { mult: 1.25, full: 10, none: 30 } },
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still
   // faster to kill together: two heroes deal twice as much against 1.7 times the health)

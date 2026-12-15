@@ -3402,11 +3402,19 @@ export class World {
     else p.attackCd = 0;
   }
 
+  /** (15 Dec) The basic attack's share of attack: the class's own, and a mage's stronger in her first levels (CONFIG.EARLY_BASIC). */
+  basicMult() {
+    const b = this.basic, E = CONFIG.EARLY_BASIC[this.cls];
+    if (!E || b !== CLASSES[this.cls].basic) return b.mult;
+    const lv = this.player.level, f = lv <= E.full ? 1 : lv >= E.none ? 0 : (E.none - lv) / (E.none - E.full);
+    return b.mult + (E.mult - b.mult) * f;
+  }
+
   basicAttack(target, dmgOverride = null) {
     const p = this.player;
     const b = this.basic;
     p.swingCount++;
-    let dmg = dmgOverride ?? p.stats.ad * b.mult;
+    let dmg = dmgOverride ?? p.stats.ad * this.basicMult();
     // (0.81.4) Gale Force (Windrunner): every arrow hits harder the faster she shoots, on top of Crosswind
     // loosing more of them, so attack speed counts twice over
     if (b.shot && this.mods.galeForce > 0) dmg *= this.galeForce();
@@ -7177,6 +7185,7 @@ export class World {
       }
       this.recalcStats();
       this.healPlayer(p.stats.maxHp, false); // (15 Dec) a level-up heals you to full (it was 15%)
+      p.mp = p.stats.maxMp || p.mp; // ...and fills your mana, as MapleStory's does
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
       if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
@@ -12220,7 +12229,7 @@ export class World {
   /** (0.90) A free strike lands. */
   landFreeSwing(fs) {
     const p = this.player, b = this.basic;
-    const dmg = p.stats.ad * b.mult;
+    const dmg = p.stats.ad * this.basicMult();
     const a = fs.a;
     p.swingCount++;
     if (b.shot && p.possess) {

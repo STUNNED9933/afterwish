@@ -1213,6 +1213,36 @@ export function instantiate(tpl) {
     }
   };
   let staffSpan = null; // the staff's own ends (its local z), measured once
+  // (2.4) Ko Ko: "The characters still pull their weapons through their body when sheathing their weapons ... obvious in
+  // the character select screen". The blade turned to its sheath's way while still in front of the body, and slid to the
+  // sheath through it. Now the hand first takes it out to the side (over the shoulder, for one carried on the back),
+  // its tip turned up and clear; only there does it turn to the sheath's way, and then slide home along its own length.
+  // Drawing is the same, backwards. (Keyed paths, as the Samurai's, are their own.)
+  const SW_OUT = 0.34, SW_TURN = 0.58, SW_HOME = 0.74; // shares of the time: out at the side by, turned by, home by
+  const swOut = new THREE.Vector3(), swUp = new THREE.Vector3(), swDir = new THREE.Vector3(), swQ = new THREE.Quaternion();
+  const ZF = new THREE.Vector3(0, 0, 1), YU = new THREE.Vector3(0, 1, 0);
+  /** Where the hand takes the weapon first, out from the body (model space): beside and above the shoulder it reaches for, or out from the scabbard's mouth. */
+  const waypoint = (st, to) => {
+    const from = st.reach ? st.reach.pos : swUp.set(0, 0, -st.slide).applyQuaternion(st.quat).add(st.pos);
+    swOut.set(from.x, 0, from.z);
+    if (swOut.lengthSq() < 1e-8) swOut.set(1, 0, 0);
+    swOut.normalize();
+    return to.copy(from).addScaledVector(swOut, (st.reach ? 0.24 : 0.2) / tpl.scale).add(swUp.set(0, (st.reach ? 0.22 : 0.06) / tpl.scale, 0));
+  };
+  /** (2.4) Where the hand is at share f of a sheathe (model space): out to the waypoint, then to the shoulder or the mouth, then with the blade home. */
+  const swWay = new THREE.Vector3();
+  const handPath = (st, f, out) => {
+    waypoint(st, swWay);
+    const at = st.reach ? st.reach.pos : swUp.set(0, 0, -st.slide).applyQuaternion(st.quat).add(st.pos);
+    if (f < SW_OUT) return out.copy(swWay);
+    if (f < SW_TURN) return out.copy(swWay).lerp(at, shSmooth((f - SW_OUT) / (SW_TURN - SW_OUT)));
+    out.copy(at);
+    if (!st.reach) out.lerp(st.pos, shSmooth((f - SW_TURN) / (SW_HOME - SW_TURN)));
+    return out;
+  };
+  /** The weapon as held, but turned so its length points up (the tip clear of the body). */
+  const tipUp = (quat, out) => { swDir.copy(ZF).applyQuaternion(quat); swQ.setFromUnitVectors(swDir, YU); return out.copy(swQ).multiply(quat); };
+  const swTip = new THREE.Quaternion();
   // where the weapon is while it is being sheathed (in hand at palmPos / inHandQ to begin with)
   const sheathPose = (k, pos, quat) => {
     const st = stows[k];
@@ -1225,10 +1255,12 @@ export function instantiate(tpl) {
       return;
     }
     const f = sheathing[k] != null ? sheathing[k] / ((spec.stow && spec.stow.time) || 0.7) : 1 - drawing[k] / drawT; // (1.13.8) drawing: backwards
-    if (f >= SH_HOME) { pos.copy(st.pos); quat.copy(st.quat); return; }
-    if (f < SH_TURN) { quat.slerp(st.quat, shSmooth(f / SH_TURN)); return; }
+    if (f >= SW_HOME) { pos.copy(st.pos); quat.copy(st.quat); return; }
+    // (2.4) out to the side, tip turning up; then turned to the sheath's way; then slid home along its length
+    if (f < SW_OUT) { quat.slerp(tipUp(quat, swTip), shSmooth(f / SW_OUT)); return; }
+    if (f < SW_TURN) { tipUp(quat, swTip); quat.copy(swTip).slerp(st.quat, shSmooth((f - SW_OUT) / (SW_TURN - SW_OUT))); return; }
     quat.copy(st.quat);
-    if (st.reach) pos.lerp(st.pos, shSmooth((f - SH_TURN) / (SH_HOME - SH_TURN)));
+    pos.lerp(st.pos, shSmooth((f - SW_TURN) / (SW_HOME - SW_TURN)));
   };
   // Cross-fade to an action (restart: play it again from the start if it is already on).
   const fadeTo = (a, fade = 0.15, restart = false) => {
@@ -1490,6 +1522,8 @@ export function instantiate(tpl) {
     get emoteFx() {
       return emoteFx;
     },
+    /** (2.4) Whether this model has an animation clip of this name (the select screen's stances). */
+    hasClip(name) { return !!clips[name]; },
     /** (1.74.24) Where a blade has just slid home (world), once; then null. */
     takeSheathClick() {
       const c = sheathClick;
@@ -1705,7 +1739,7 @@ export function instantiate(tpl) {
       }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
-      const stowed = (!!s.walk || !!s.sheathe || (!!s.emote && !s.moving) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.74.24) s.sheathe: Quiet Sheath puts the blade home as it is cast // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
+      const stowed = (!!s.walk || !!s.sheathe || (!!s.emote && !s.moving && !s.armed) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.74.24) s.sheathe: Quiet Sheath puts the blade home as it is cast // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());
@@ -1724,11 +1758,8 @@ export function instantiate(tpl) {
           const f = 1 - drawing[k] / drawT;
           if (f <= 0) { delete drawing[k]; continue; }
           const st = stows[k];
-          const w = f < 0.3 ? shSmooth(f / 0.3) : f < SH_HOME ? 1 : 1 - shSmooth((f - SH_HOME) / (1 - SH_HOME));
-          const out = tmpP.set(0, 0, -st.slide).applyQuaternion(st.quat).add(st.pos);
-          if (st.reach) out.copy(st.reach.pos);
-          else if (f >= SH_TURN) out.lerp(st.pos, shSmooth((f - SH_TURN) / (SH_HOME - SH_TURN)));
-          reachArm(st, root.localToWorld(out.clone()), w);
+          const w = f < 0.25 ? shSmooth(f / 0.25) : f < SW_HOME ? 1 : 1 - shSmooth((f - SW_HOME) / (1 - SW_HOME));
+          reachArm(st, root.localToWorld(handPath(st, f, tmpP).clone()), w);
         }
         for (const k of Object.keys(sheathing)) {
           const st = stows[k], P = st.path, TT = P ? P.time : T;
@@ -1765,12 +1796,9 @@ export function instantiate(tpl) {
             reachArm(st.noto, root.localToWorld(mouth.clone()), wl);
             if (f0 < SH_HOME && f >= SH_HOME) sheathClick = { pos: root.localToWorld(mouth.clone()), style: 'walk' };
           }
-          const w = f < 0.3 ? shSmooth(f / 0.3) : f < SH_HOME ? 1 : 1 - shSmooth((f - SH_HOME) / (1 - SH_HOME));
-          // the hand: to the scabbard's mouth with the blade still out (or over the shoulder), then home
-          const out = tmpP.set(0, 0, -st.slide).applyQuaternion(st.quat).add(st.pos);
-          if (st.reach) out.copy(st.reach.pos);
-          else if (f >= SH_TURN) out.lerp(st.pos, shSmooth((f - SH_TURN) / (SH_HOME - SH_TURN)));
-          reachArm(st, root.localToWorld(out.clone()), w);
+          const w = f < 0.25 ? shSmooth(f / 0.25) : f < SW_HOME ? 1 : 1 - shSmooth((f - SW_HOME) / (1 - SW_HOME));
+          // the hand: out to the side first (2.4), then to the scabbard's mouth (or over the shoulder), then home
+          reachArm(st, root.localToWorld(handPath(st, f, tmpP).clone()), w);
         }
         if (Object.keys(sheathing).length || Object.keys(drawing).length) root.updateMatrixWorld(true);
       }

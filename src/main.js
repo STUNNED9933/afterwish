@@ -12196,6 +12196,8 @@ function start(hot = {}) {
     get tutor() { return { active: tutor.active, step: tutor.step }; }, // (2.4) for tests: the guide playing, and its step
     teach: (id, force) => teach(id, force), // (2.4) for tests
     get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models
+    stageSlow: (v) => { charStage.slow = v; }, // (2.4) for tests: the select screen in slow motion
+    stageTest: (v) => { charStage.test = v; }, // (2.4) for tests: the chosen one puts its weapon away
     get chPick() { return chPick; },
     scene: { play: (lines) => playLines(lines), moment: (k) => playMoment(k), get on() { return sceneOn; }, wrenCall: () => { settings.wrenCall = true; }, state: () => ({ wrenCall: !!settings.wrenCall, sceneOn, op: opening.active, mode, load: loading.open, map: world.map && world.map.id, t: wrenCallT }) }, // (14 Dec) for tests
   };

@@ -7,14 +7,24 @@ import * as THREE from 'three';
 import { buildHero } from './models.js';
 import { upgradeHero, heroLook, setWeaponLook, weaponLook } from './rigged.js';
 
-const POSE = 'posed:proud'; // the chosen one's pose (the Proud emote, held)
+// (2.4) Ko Ko: "can you fix all the hero poses in the character select screen? Each class should have a different pose".
+// Each class stands its own way, chosen or not (the chosen one has the light): the Warrior with the blade ready, the
+// Mage with a spell in hand, the Rogue with arms folded and the blades at the back, the Archer bow in hand. A stance
+// held with the weapon in hand (armed) never puts it away, so nothing is drawn through the body here; one without
+// (the Rogue's) has it in its sheaths from the start. A model without the clip stands its own idle, armed.
+export const STANCES = {
+  warrior: { clip: 'idl_Sword_Idle', armed: true },
+  archer: { clip: null, armed: true },
+  rogue: { clip: 'idl_Idle_FoldArms_Loop', armed: false },
+  mage: { clip: 'idl_Spell_Simple_Idle_Loop', armed: true },
+};
 const TURN = -0.32; // a little towards the middle of the stage, as a 3/4 view
 
 export function createCharStage() {
   const canvas = document.createElement('canvas');
   canvas.className = 'ch-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  let r = null, scene = null, cam = null, raf = 0, last = 0, on = false;
+  let r = null, scene = null, cam = null, raf = 0, last = 0, on = false, slow = 1, test = null; // test: an emote for the chosen one (tests: to watch a weapon put away) // slow: for looking at a motion closely (tests)
   const figs = new Map(); // key -> { model, cls, look, wl, sel, poseT }
   let order = [];
 
@@ -72,18 +82,17 @@ export function createCharStage() {
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
     if (!on || !r) return;
-    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016) * slow;
     last = t;
     size();
     for (const f of figs.values()) {
       const rig = f.model.rig;
       if (!rig) continue;
       setWeaponLook(f.model, f.cls, f.wl);
-      if (f.sel) {
-        const start = f.poseT === 0;
-        f.poseT += dt;
-        rig.update(dt, { moving: false, emote: POSE, emoteStart: start });
-      } else rig.update(dt, { moving: false });
+      const S = STANCES[f.cls] || STANCES.warrior;
+      const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
+      if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
+      rig.update(dt, clip ? { moving: false, emote: clip, armed: S.armed } : { moving: false });
     }
     r.render(scene, cam);
   }
@@ -131,6 +140,10 @@ export function createCharStage() {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
     },
+    /** For tests: play the stage slower (0.1: a tenth of the speed), to watch a motion. */
+    set slow(v) { slow = Math.max(0.01, Math.min(1, Number(v) || 1)); },
+    /** For tests: the chosen one does this emote (which puts the weapon away), or null. */
+    set test(v) { test = v || null; },
     /** For tests: how many models stand, and how many have their rigged body. */
     state() {
       const list = order.map((k) => figs.get(k)).filter(Boolean);

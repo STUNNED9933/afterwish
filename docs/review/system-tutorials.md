@@ -14,4 +14,4 @@ The captures use a synthetic offline level-120 Warrior, low graphics and softwar
 | Sigils | [before](system-tutorials/sigils-before-1366.png) · [after](system-tutorials/sigils-after-1366.png) | [before](system-tutorials/sigils-before-1920.png) · [after](system-tutorials/sigils-after-1920.png) |
 | Hyper Stats | [before](system-tutorials/hyper-before-1366.png) · [after](system-tutorials/hyper-after-1366.png) | [before](system-tutorials/hyper-before-1920.png) · [after](system-tutorials/hyper-after-1920.png) |
 
-At 1366×768 the baseline Skills window can extend below the screen when the Sigils section is present. The first-step card and highlight are visible, but the underlying window needs the separately reviewed Skills sizing fix and a combined recheck. These synthetic fixtures are not a progression playthrough.
+The captures include the separately reviewed Skills-window sizing fix, which this branch is stacked on. The highlighted first-step target is visible at both sizes. These synthetic fixtures are not a progression playthrough, and a live online account test remains outstanding.

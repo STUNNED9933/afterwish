@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Class stances, clean sheathing, the sound balance (2.4.1)
+
+- **The select screen**: each class stands its own way (Warrior blade ready, Mage spell in hand, Rogue arms folded,
+  Archer bow in hand).
+- **Weapons put away cleanly**: out to the side, tip up and clear, then home; never drawn through the body.
+- **Sound**: music 3 dB louder at the same setting, every effect 4 dB lower, the click lower again.
+
 ### Guided tutorials, the Star Force anvil, field gear and the roads' people (2.4.0)
 
 Ko Ko, 15 December: "Severe lack of quests to level up, and lack of early game gear"; the blacksmith "just like the

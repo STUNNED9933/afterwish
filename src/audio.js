@@ -120,7 +120,9 @@ export class Sfx {
   }
 
   applyVolume() {
-    if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.5;
+    // (2.4.1) Ko Ko: "the music to click sound ratio is not right, music is too soft, the click sound hurts when volume is
+    // increase to hear music well". Every effect sits 4 dB lower under the music now (0.5 was 0.32), and the click lower again.
+    if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.32;
   }
   setVolume(v) {
     this.volume = v;
@@ -882,7 +884,7 @@ export class Sfx {
     this.tone(1800, 0.3, { type: 'sine', vol: 0.14, delay: 0.08 });
   }
   ui() {
-    if (this.clip('metalClick', { vol: 0.45, rate: 1.25 })) return; // (1.36.1) recorded: a small latch
+    if (this.clip('metalClick', { vol: 0.22, rate: 1.25 })) return; // (1.36.1) recorded: a small latch; (2.4.1) half as loud (it was sharp beside the music)
     // (1.12.10) a button: a soft wooden tap under a little bell, warmer than the old beep
     this.noise(0.03, { vol: 0.05, freq: 2200, type: 'bandpass', q: 1.4 });
     this.tone(1320, 0.09, { type: 'sine', vol: 0.05, wet: 0.15 });

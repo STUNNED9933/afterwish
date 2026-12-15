@@ -798,7 +798,7 @@ function start(hot = {}) {
    * piece, follows the music volume and the mute, and waits for the first click as every browser makes sound do.
    * A song with no recording, or whose file does not load, is played on sampled notes as before.
    */
-  const recorded = makeRecorded({ level: () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 2.2)) });
+  const recorded = makeRecorded({ level: () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 3.2)) }); // (2.4.1) 3 dB louder at the same setting (it was 2.2): the music sat under the clicks
   /** Play the recording for song `id` (true), or say there is none to play (false: the sampled tune plays). */
   function playRecorded(id, fight = false) {
     const file = id == null ? null : id === 'title' ? 'first-snow' : (fight && RECORDED_FIGHT[id]) || RECORDED[id]; // (2.3.1) Ko Ko: "Music may be too intense to fit the main page": First Snow, not Chronicle

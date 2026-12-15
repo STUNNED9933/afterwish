@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { CONFIG } from '../src/config.js';
+import { bindSkinnedGear } from '../src/render/skinned-gear.js';
+
+function skeletonScene(name = 'Arm') {
+  const scene = new THREE.Group();
+  const arm = new THREE.Bone(); arm.name = name; arm.position.y = 1; scene.add(arm);
+  scene.updateMatrixWorld(true);
+  return { scene, arm };
+}
+const hero = skeletonScene(), source = skeletonScene();
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 2, 0], 3));
+geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 0, 0, 0], 4));
+geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0], 4));
+const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial());
+source.scene.add(mesh); source.scene.updateMatrixWorld(true);
+mesh.bind(new THREE.Skeleton([source.arm]));
+assert.equal(CONFIG.SKINNED_GEAR, false);
+assert.equal(bindSkinnedGear(hero.scene, source.scene), null);
+assert.equal(hero.scene.children.length, 1);
+CONFIG.SKINNED_GEAR = true;
+const attachment = bindSkinnedGear(hero.scene, source.scene);
+const attached = attachment.group.children[0];
+assert.notEqual(attached, mesh);
+assert.equal(attached.skeleton.bones[0], hero.arm);
+hero.arm.rotation.z = Math.PI / 2;
+hero.scene.updateMatrixWorld(true);
+attached.skeleton.update();
+const vertex = attached.applyBoneTransform(0, new THREE.Vector3(0, 2, 0));
+assert.ok(vertex.distanceTo(new THREE.Vector3(-1, 1, 0)) < 1e-6, 'the gear follows the hero bone');
+assert.equal(source.arm.rotation.z, 0, 'the original gear skeleton is untouched');
+attachment.remove();
+assert.equal(attachment.group.parent, null);
+const absent = skeletonScene('Wrong');
+assert.throws(() => bindSkinnedGear(absent.scene, source.scene), /Missing or ambiguous gear bone/);
+assert.equal(absent.scene.children.length, 1, 'failed bindings do not change the hero');
+const duplicate = new THREE.Bone(); duplicate.name = 'Arm'; hero.scene.add(duplicate);
+assert.throws(() => bindSkinnedGear(hero.scene, source.scene), /Missing or ambiguous gear bone/);
+console.log('skinned gear: disabled by default, animated binding, removal and invalid rigs passed');

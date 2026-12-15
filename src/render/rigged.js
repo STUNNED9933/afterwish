@@ -47,11 +47,11 @@ const TWO_CUTS = (a, b) => ({
   [b]: { clip: 'ual_SlashA', keys: [[0, 0.13], [0.05, 0.2], [0.11, 0.27], [0.4, 0.43]], stop: [0.11, 0.04], slash: [0.03, 0.14], fade: 0.25 },
 });
 const SWORD = { clip: 'idl_Sword_Idle', t: 3.4 }, YES = { clip: 'idl_Yes', t: 2.4 };
-const SPELL = { clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }, HIP = { clip: 'idle', t: 5 }; // HIP: the Archer's own weight-on-one-leg stance
+const SPELL = { clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }; // (15 Dec: the Archer's own crossed-leg stance, HIP, is no fidget any more)
 // (1.23) the folded arms are gone from the heroes: on our bodies the forearms sank into the chest
 export const IDLE_SETS = {
   m: { warrior: [SWORD, YES], rogue: [SWORD, YES], archer: [YES], mage: [SPELL, YES] },
-  f: { warrior: [SWORD, YES], rogue: [SWORD, YES], archer: [HIP, YES], mage: [SPELL, YES] },
+  f: { warrior: [SWORD, YES], rogue: [SWORD, YES], archer: [YES], mage: [SPELL, YES] }, // (15 Dec) Ko Ko: "make sure the archer in game also doesn't have that pose": HIP (her crossed legs) is no longer one
 };
 /** A model's man or woman ('m' or 'f'). */
 export const genderOf = (spec) => (spec && (spec.gender === 'f' || spec.female) ? 'f' : 'm');

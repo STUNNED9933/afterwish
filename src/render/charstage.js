@@ -149,5 +149,13 @@ export function createCharStage() {
       const list = order.map((k) => figs.get(k)).filter(Boolean);
       return { figs: list.length, rigged: list.filter((f) => f.model.rig).length, posing: list.filter((f) => f.sel).length, on };
     },
+    /** (15 Dec) For tests: a bone of a character's model, its world rotation now ([x, y, z, w]), or null. */
+    bone(key, name) {
+      const f = figs.get(key), b = f && f.model.group.getObjectByName(name);
+      if (!b) return null;
+      b.updateWorldMatrix(true, false);
+      const e = b.matrixWorld.elements;
+      return [e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]];
+    },
   };
 }

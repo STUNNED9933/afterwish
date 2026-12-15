@@ -262,7 +262,10 @@ export const CONFIG = {
   // twenty: a level meant nothing, and a new skill was old before it had been used. Later lives (after any rebirth on
   // the account) climb as fast as ever; Wishborne and Beyond levels are untouched. 1 = as it was.
   FIRST_LIFE_EXP: 1, // (1.33) what a first character's experience is multiplied by below level 100. 1 = the pace as it was. Measured: bots following the trail reach level 100 in about 20 minutes of play at 1 and about 36 at 0.5; the pace is Ko Ko's to set
-  WAY_TOWNS: true, // (1.92) the Waygate and the waystones reach towns only (World.wayReaches)
+  // (1.92) the Waygate and the waystones reach towns only (World.wayReaches). (15 Dec) Ko Ko: "it has also become a major
+  // pain to traverse the map to get to where players need to go, could let players teleport to non-towns": off, so they
+  // reach every map the hero has walked into (a map not yet walked into is still walked to)
+  WAY_TOWNS: false,
   BAG_SIZE: 48, // (1.99) it was 24: the gear tab starts at 48 and grows to 256 with Bag Expansion Tokens (sim/consumables.js BAG)
   MAX_POTIONS: 3,
   POTION_HEAL: 0.35,

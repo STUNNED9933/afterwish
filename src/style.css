@@ -894,7 +894,7 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 .qcat-main { color: #ffcf4a; } .qcat-feature { color: #6ec0ff; } .qcat-story { color: #d6a4ff; } .qcat-side { color: #e8dcb0; } .qcat-repeat { color: #8fdca0; }
 .qcat-special { color: #ff9ad6; } /* (1.20) */
 .jtabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.jtabs button { padding: 5px 12px; font: 600 12px var(--body); letter-spacing: 0.1em; text-transform: uppercase; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 4px; cursor: pointer; }
+.jtabs button { padding: 5px 12px; font: 600 12px var(--body); letter-spacing: 0.1em; text-transform: uppercase; /* (15 Dec: the Journal's own tabs, below, are in plain words on one line) */ background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 4px; cursor: pointer; }
 .jtabs button.on { color: var(--gold); border-color: var(--gold); }
 .avail-head { margin: 12px 0 6px; font: 600 13px var(--body); letter-spacing: 0.1em; text-transform: uppercase; }
 .avail-head:first-child { margin-top: 0; }
@@ -2578,7 +2578,9 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 /* (1.13.8) The Journal holds still: its height is fixed and each column (the quests, and whichever tab is open) scrolls
    on its own */
 @media (min-width: 761px) {
-  #journal .wide-card { height: min(92vh, 980px); display: flex; flex-direction: column; }
+  /* (15 Dec) Ko Ko: "weird scroll on the journal page": with a larger Text size the window is zoomed, and its fixed
+     height went past the screen, so the whole page scrolled. Its height is the screen's, divided by that zoom */
+  #journal .wide-card { height: min(calc((100vh - 32px) / var(--text-k, 1)), 980px); display: flex; flex-direction: column; }
   #journal .journal-cols { flex: 1; min-height: 0; }
   #journal .jcol { display: flex; flex-direction: column; min-height: 0; }
   #journal-quests, #journal-avail, #journal-story, #journal-coll, #journal-lore { flex: 1; min-height: 0; max-height: none; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
@@ -4733,3 +4735,12 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 #lvl-flash.on { animation: lvl-flash 0.7s ease-out; }
 @keyframes lvl-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #lvl-flash.on { animation-duration: 0.3s; } }
+
+/* (15 Dec) Ko Ko: "when moving between tabs in the same page, the width and height should not change. it becomes quite
+   distracting": the Skills window (Skills, Stats and the rest) keeps one size whichever tab is open */
+#talents > .menu-card { width: min(920px, 100%); min-height: min(760px, calc(100vh - 32px)); box-sizing: border-box; }
+
+/* (15 Dec) Ko Ko: "the titles look cramped at the top (esp the story so far tab)": the Journal's tabs are one line each, in
+   plain words (no capitals and spacing that wrapped "The story so far" onto four lines), and the row wraps if it must */
+#journal .jtabs { flex-wrap: wrap; }
+#journal .jtabs button { text-transform: none; letter-spacing: 0; font-size: 13.5px; white-space: nowrap; padding: 7px 12px; }

@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Teleport to fields, a guided job advancement (2.4.6)
+
+- **The Waygate and waystones reach every map you have walked into** again, not only towns. A map never visited is
+  still walked to.
+- **The first job advancement is guided**: what it is, back to Haven if you are out, walked to your instructor, and what
+  their card means (once for the account; Skip as ever).
+- **Logging out leaves your party**, as in MapleStory. Everyone on a channel sees each other anyway.
+- **The Esc menu** no longer has "Play as another class": characters are chosen on the select screen.
+- **The Skills window** keeps one size on every tab. **The Journal** fits the screen at any Text size (it scrolled the
+  whole page at larger sizes), and its tabs read on one line each.
+- **The Archer** no longer drops into her crossed-leg stance while standing, in game or on the select screen.
+
 ### A screen-wide level-up, every name its own (2.4.5)
 
 - **The level-up burst reaches the whole screen** at the widest zoom (20 m north, 15 m south, 19 to 32 m to the

@@ -583,7 +583,7 @@ function start(hot = {}) {
   function teach(id, force = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
-    const steps = T.steps({ world: () => world, $, mode: () => mode, keys: () => skillKeys(settings.skillKeys), send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -2258,7 +2258,8 @@ function start(hot = {}) {
       ? (world.party || (net && net.role === 'client') ? 'Jump to another waystone on this map (just you), or take the whole party to another map.' : 'Jump to another waystone on this map, or travel to another map.')
       : MAPS[world.map.id] && MAPS[world.map.id].lacuna
         ? "Lacuna's Waygate opens on Lacuna first. Haven and Votum are a tab away. ◆ marks a map one of your quests needs you on."
-        : 'Each dot is a map. Point at one for its enemies and their levels. The Waygate and the waystones take you to towns you have walked into (click one); everything else is reached on foot, through the portals. ◆ marks a map one of your quests needs you on.';
+        : CONFIG.WAY_TOWNS ? 'Each dot is a map. Point at one for its enemies and their levels. The Waygate and the waystones take you to towns you have walked into (click one); everything else is reached on foot, through the portals. ◆ marks a map one of your quests needs you on.'
+          : 'Each dot is a map. Point at one for its enemies and their levels; click any map you have walked into to go there at once. A map you have never been to is reached on foot, through the portals. ◆ marks a map one of your quests needs you on.'; // (15 Dec) teleporting to fields again
     if (stones.length) {
       const h = document.createElement('p');
       h.className = 'travel-sub';
@@ -4259,7 +4260,7 @@ function start(hot = {}) {
     if (String(talkTo).startsWith('chapter:')) return renderChapter(String(talkTo).slice(8));
     const npc = NPCS[talkTo];
     if (!npc) return;
-    if (npc.masterCls) return renderMaster(talkTo, npc); // (1.24); (1.31) one instructor a class
+    if (npc.masterCls) { if (npc.masterCls === world.cls && world.mode === 'explore') setTimeout(() => teach('jobadv'), 400); /* (setTimeout: `later` is a word of this function's own, below) */ return renderMaster(talkTo, npc); } // (1.24); (1.31) one instructor a class; (15 Dec) the first time: the guide
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
     const list = $('talk-quests');
@@ -5770,7 +5771,9 @@ function start(hot = {}) {
   }
   function renderSwitch() {
     const box = $('pause-switch');
-    const show = !!(net && net.server);
+    // (15 Dec) Ko Ko: "play as another class section is not needed in the esc menu": a character is chosen on the select
+    // screen (log out to it), as in MapleStory
+    const show = false;
     box.classList.toggle('hidden', !show);
     if (!show) return;
     const row = $('switch-classes');
@@ -11263,6 +11266,7 @@ function start(hot = {}) {
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
+        if ((ev.level === JOB1.level && !p.job1) || (ev.level === CONFIG.SPEC_LEVEL && !p.spec)) later(4200, () => teach('jobadv')); // (15 Dec) the first job advancement waiting: guided, once
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
         else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
@@ -12263,6 +12267,7 @@ function start(hot = {}) {
     get tutor() { return { active: tutor.active, step: tutor.step }; }, // (2.4) for tests: the guide playing, and its step
     teach: (id, force) => teach(id, force), // (2.4) for tests
     get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models
+    stageBone: (key, name) => charStage.bone(key, name), // (15 Dec) for tests: a bone's turn, to catch a twitch
     stageSlow: (v) => { charStage.slow = v; }, // (2.4) for tests: the select screen in slow motion
     stageTest: (v) => { charStage.test = v; }, // (2.4) for tests: the chosen one puts its weapon away
     get chPick() { return chPick; },

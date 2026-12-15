@@ -454,7 +454,10 @@ export class ServerWorld {
     }
     if (polite || pl.accountId) this.sendSave(pl, true); // (an online character is kept even if they just vanish)
     this.logSession(pl); // (1.86) the playtest log
-    this.partyOffline(pl); // (1.12.10) gone for now, still in the party
+    // (15 Dec) Ko Ko: "the players should also leave the party when they log out just like maple. no need to keep in the
+    // same party anymore as all same channel players can already see each other outside of parties" (it was 1.12.10's
+    // partyOffline: gone for now, still in the party)
+    { const party = this.partyOf(pl); pl.party = null; if (party) this.partyDrop(party, pl.key, 'logged out (and left the party)'); }
     for (const party of this.parties.values()) if (party.asks) party.asks.delete(pid); // (1.13.4)
     for (const other of this.players.values()) other.invites.delete(pid);
     if (pl.copy) this.removeFrom(pl.copy, pid);

@@ -6,6 +6,7 @@
 // A step's target is found on screen when it is there (a window still to open: the card waits in the middle).
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
 import { MAX_PLUS } from '../sim/items.js';
+import { NPCS } from '../sim/story.js';
 
 const kbd = (k) => `<kbd>${k}</kbd>`;
 
@@ -37,6 +38,36 @@ export const TUTORIALS = {
         { target: '#kin-chip', title: 'Change its stance', text: `Press ${kbd('U')}, or click here, to change its stance. Try it now.`, click: true, until: () => ((p().kin && p().kin.stance) || null) !== start },
         { target: '#kin-chip', title: 'It grows with you', text: 'It gains levels as you fight together, with a choice in each stance at levels 5, 10, 15 and 20. Its gear and its choices are in the Inventory, on the <b>Wishkin</b> tab.', next: true },
       ];
+    },
+  },
+  /**
+   * (15 Dec) Job advancement. Ko Ko: "job advancement is confusing, and not well explained or guided (should at least
+   * guide the first time)". The first time one is waiting (a level-up to it, or the first talk with your instructor):
+   * what it is, back to Haven if you are out, walked to your instructor, and what their window says.
+   */
+  jobadv: {
+    name: 'Job advancement',
+    steps: ({ world, send, talking }) => {
+      const w = () => world(), p = () => w().player;
+      const id = Object.keys(NPCS).find((k) => NPCS[k].masterCls === w().cls);
+      const M = id && NPCS[id];
+      const who = M ? `${M.name}, your ${M.role ? M.role.toLowerCase() : 'instructor'}` : 'your instructor';
+      const atMaster = () => talking() === id;
+      const inTown = () => w().map && w().map.id === 'town';
+      const steps = [
+        { target: () => document.querySelector('#quest-track .qt-job, #quest-track') , title: 'A job advancement', text: `At certain levels your class grows, as a job does in MapleStory: <b>new skills</b> (and a skill page of their own), more skill points, and a stronger you. Each advancement is given by ${who}, in Haven, after a short <b>trial</b>.`, next: true },
+      ];
+      if (!atMaster()) {
+        if (!inTown()) steps.push({ target: null, title: 'Back to Haven', text: `Go back to Haven: stand in a blue portal, or open the map (${kbd('M')}) and travel to Haven by the Waygate. This guide waits for you there.`, until: inTown });
+        steps.push({ target: null, title: `To ${M ? M.name : 'your instructor'}`, text: `You walk to ${who}, by the well. ${kbd('Right-click')} them to talk.`, until: atMaster, before: () => {
+          const o = M && (w().obstacles || []).find((x) => x.kind === 'npc' && x.id === id);
+          if (!o) return;
+          const me = p(), d = Math.hypot(me.x - o.x, me.z - o.z) || 1;
+          send({ type: 'move', x: o.x + ((me.x - o.x) / d) * 1.6, z: o.z + ((me.z - o.z) / d) * 1.6 });
+        } });
+      }
+      steps.push({ target: () => document.querySelector('#talk .job-card'), title: 'What it brings, and the trial', text: 'This card says what the advancement brings and what its trial is. Press its button to take the trial. Pass it, and you advance; fail, and you can simply try again. The tracker on the right keeps your next step.', next: true });
+      return steps;
     },
   },
   /** Fishing: taught by the angler's quest. */

@@ -70,7 +70,7 @@ ok(fieldMap('asterfell') && fieldMap('wilds') && sharedRoad('asterfell'), 'Aster
   w.loadMap('town', 'sanctum');
   w.events.length = 0;
   w.command({ type: 'travel', to: 'wilds' }); step(w);
-  ok(w.map.id === 'town' && w.events.some((e) => e.type === 'wayTowns') && !w.events.some((e) => e.type === 'wildsLocked'), 'the Wilds are open now, and walked to: (1.92) the Waygate reaches towns only');
+  ok(!w.events.some((e) => e.type === 'wildsLocked'), 'the Wilds are open now (15 Dec: the Waygate reaches any map once walked into)', `${w.map.id} ${(p.visited || []).includes('wilds')}`);
   w.loadMap('spire', 'hollow');
   ok(!w.portalShut('wilds'), 'the way in from the Cliffs is open');
   w.loadMap('wilds', 'spire');

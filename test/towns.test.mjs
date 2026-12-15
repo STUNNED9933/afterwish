@@ -21,7 +21,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
 const towns = TOWN_IDS.filter((id) => id !== 'town' && !MAPS[id].far); // (level 200) the Far Lands' towns: farlands.test.mjs
 
-ok(CONFIG.WAY_TOWNS === true && towns.length === 6 && TOWN_IDS[0] === 'town', 'Haven, and a town for each of the six regions after the Greenwood', towns.join());
+ok(CONFIG.WAY_TOWNS === false && towns.length === 6 && TOWN_IDS[0] === 'town', 'Haven, and a town for each of the six regions after the Greenwood', towns.join());
 ok(REGION_IDS.every((r) => MAPS[REGION_TOWN[r]] && MAPS[REGION_TOWN[r]].safe) && REGION_TOWN.greenwood === 'town' && new Set(REGION_IDS.map((r) => REGION_TOWN[r])).size === 7, 'every region has a town of its own', JSON.stringify(REGION_TOWN));
 ok(towns.every((id) => { const m = MAPS[id]; return m.theme === 'town' && m.safe && m.town === regionOf(id) && mapKind(id) === 'town' && m.look && m.song && m.blurb && isTown(id); }), 'each is a safe town in its region, on its region\'s land, with its region\'s song');
 ok(townOf('smoulder') === 'charwick' && townOf('longnight') === 'hearthstead' && townOf('asterfell') === 'saltgate' && townOf('sickroom') === 'lanternrest' && townOf('wilds') === 'windbreak' && townOf('cradle') === 'lastlight' && townOf('fen') === 'town' && townOf('deep6') === 'town', 'every map of the road knows its region\'s town');
@@ -58,7 +58,9 @@ for (const id of towns) {
 ok(towns.filter((id) => Object.values(QUESTS).some((q) => NPCS[q.giver] && NPCS[q.giver].map === id && q.goal.reach && MAPS[q.goal.reach].danger)).length === 5, 'five towns send you, one day, to their region\'s danger map (the Starfall has none)');
 ok(Object.values(SIGNS).filter((sg) => towns.includes(sg.map)).length === 12, 'twelve glimmers in the towns');
 
-// the Waygate and the waystones: towns only
+// the Waygate and the waystones: (1.92) towns only; (15 Dec) any map walked into again, as Ko Ko asked. The towns-only
+// rule is still there (CONFIG.WAY_TOWNS), checked here as it was
+CONFIG.WAY_TOWNS = true;
 {
   const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 45, 3), { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost'] }) });
   const p = w.player;
@@ -95,6 +97,17 @@ ok(Object.values(SIGNS).filter((sg) => towns.includes(sg.map)).length === 12, 't
   for (let i = 0; i < 60 * (CONFIG.EXPLORE_RESPAWN_DELAY + 2) && p.dead; i++) step(w);
   ok(!p.dead && w.map.id === 'town', '...and in the Greenwood, in Haven');
 }
+CONFIG.WAY_TOWNS = false;
+{
+  // (15 Dec) teleporting to a field: any map walked into before is reached; one never walked into is not
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 45, 3), { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost'] }) });
+  w.loadMap('town', 'greenwood'); step(w);
+  w.command({ type: 'travel', to: 'frost' }); step(w, 5);
+  ok(w.map.id === 'frost', '(15 Dec) the Waygate takes you to a field you have walked into', w.map.id);
+  w.loadMap('town', 'greenwood'); step(w);
+  w.command({ type: 'travel', to: 'dunes' }); step(w, 5);
+  ok(w.map.id === 'town', '...but not to one you have never been to');
+}
 
 // a town's quest, start to finish
 {
@@ -122,7 +135,7 @@ ok(Object.values(SIGNS).filter((sg) => towns.includes(sg.map)).length === 12, 't
   for (let i = 0; i < 10; i++) sv.tick();
   const ca = sv.players.get(a.pid).copy, cb = sv.players.get(b.pid).copy;
   ok(ca === cb && ca.world.map.id === 'charwick', 'two strangers who travel to Charwick stand in the same Charwick', ca.key);
-  sv.message(a.c, { t: 'cmd', cmd: { type: 'travel', to: 'ridge', friend: true } });
+  sv.message(a.c, { t: 'cmd', cmd: { type: 'travel', to: 'starwell', friend: true } }); // (15 Dec: a map never walked into, now any walked into is reached)
   for (let i = 0; i < 10; i++) sv.tick();
   ok(sv.players.get(a.pid).copy.world.map.id === 'charwick', 'a player cannot say "friend" to the Waygate and be sent to a field');
 }

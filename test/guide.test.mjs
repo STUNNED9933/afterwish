@@ -66,6 +66,10 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const t = guideTo(w, [{ map: 'wardengate' }]);
   ok(door && t && t.portal === 'wardengate' && t.x === door.x && t.z === door.z, 'on the Keep, the way to the Warden is the door in the middle', JSON.stringify(t));
   w.loadMap('town', 'greenwood'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  // (15 Dec) the Waygate reaches any map walked into: straight to the Keep (never into its boss room)
+  const near = guideTo(w, [{ map: 'wardengate' }]);
+  ok(near && near.gate === 'keep', '(15 Dec) from Haven, the Keep walked into: the Waygate to the Keep, then the door', JSON.stringify(near));
+  CONFIG.WAY_TOWNS = true; // (the towns-only rule, still a switch: checked as it was)
   const far = guideTo(w, [{ map: 'wardengate' }]);
   // (1.92) the Waygate reaches towns only: on foot until the Marches' town is found, then by the Waygate to it
   ok(far && far.portal === 'greenwood' && !far.gate, 'from Haven with no town found in the Marches: on foot, out by the Greenwood', JSON.stringify(far));
@@ -77,6 +81,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(st && st.stone === 'charwick', 'and from out on the road, a waystone to Charwick', JSON.stringify(st));
   w.command({ type: 'travel', to: 'wardengate' }); w.step(CONFIG.TICK); w.step(CONFIG.TICK);
   ok(w.map.id === 'greenwood', '...and the Waygate will not take you into a boss\'s room');
+  CONFIG.WAY_TOWNS = false;
   w.loadMap('keep', 'ridge'); w.step(CONFIG.TICK); w.step(CONFIG.TICK); p.x = p.px = door.x; p.z = p.pz = door.z; p.moveTarget = null;
   for (let i = 0; i < 600 && w.map.id === 'keep'; i++) w.step(CONFIG.TICK);
   ok(w.map.id === 'wardengate' && w.enemies.length === 1 && w.enemies[0].def.boss && Math.hypot(p.x, p.z) > 18, 'stand in the door and you are in the room, by its entrance, the boss alone in the middle', `${w.map.id} ${w.enemies.length} ${Math.hypot(p.x, p.z).toFixed(1)}`);

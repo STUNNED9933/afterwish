@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Login, worlds, channels and the character stage (2.3.0)
+
+Ko Ko, 15 December: "a login page, first, then select a server, then select their character. Finally ... choose a
+channel to join and they will get into the game (very much like maple)."
+
+- **A login page** in place of the class page (a class is chosen when a character is made). Then **a world**, with how
+  many are playing; **the characters**, each standing as its own model on a lit stone, the chosen one posing; and
+  **a channel**, with how full each is. A new character plays the opening, and Bram's gate leads into Haven in that channel.
+- **Channels, as MapleStory's**: four, sixteen players each; a hero stays in their channel in Haven, the towns and on the
+  roads; Change channel is in the Esc menu. Party members in other channels are not pulled across.
+- **Offline play and private rooms are gone** from the live site (a copy of the game elsewhere keeps offline play, for
+  testing).
+
 ### Characters, scenes, lookouts and the way online (2.2.0)
 
 Ko Ko, 15 December. Saves load as they did: each hero from before becomes a character. The server's player data is

@@ -2,6 +2,7 @@
 // Change a value, run `npm run build`, refresh the page.
 
 export const CONFIG = {
+  SKINNED_GEAR: false, // Experimental renderer groundwork; no equipment is attached automatically.
   BOSS_14: { hp: 1.6, dmg: 1.12 }, // (1.14.2: 1.3 -> 1.6, with the damage talents)
   // (1.25) The road's bosses on World Tier I (the first time through, Greenwood to the Unmade): this many times the
   // health of the map's ordinary enemies of the same level (by the map's mix of them), instead of BOSS_14's 1.6 (which

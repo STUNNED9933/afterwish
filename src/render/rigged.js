@@ -13,6 +13,7 @@ import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
 import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
+import { bindSkinnedGear } from './skinned-gear.js';
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -1474,6 +1475,8 @@ export function instantiate(tpl) {
     group: holder,
     mats,
     hand,
+    /** Attach an aligned, skinned GLB scene; returns a handle to remove it. */
+    bindGear(scene) { return bindSkinnedGear(root, scene); },
     /** Hold a weapon (an Object3D whose blade runs along +Z from its grip at the origin). */
     holdWeapon(w) {
       if (!hand) return;

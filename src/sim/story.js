@@ -1329,7 +1329,7 @@ export const QUESTS = {
   },
   job1_rogue: {
     giver: 'm_rogue', cls: 'rogue', level: 10, minLevel: 10, first: true, name: 'The First Job: Rogue', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "riposte", "n": 2},
-    offer: "Walked in quiet. Most people don't.\n\nThree tricks, that's what you've got. Three's a start. There's four more I could show you, but I don't teach strangers, and you're a stranger till I've seen your work.\n\nThe Greenwood Trail. A dozen. Finish two of them on the turn, when they've swung and missed. Don't tell me how it went. I'll know.",
+    offer: "Walked in quiet. Most people don't.\n\nThree tricks, that's what you've got. Three's a start. There's four more I could show you, but I don't teach strangers, and you're a stranger till I've seen your work.\n\nThe Greenwood Trail. A dozen. Parry their blows and finish two with the riposte. Don't tell me how it went. I'll know.",
     done: "A dozen, and nobody saw you leave. Nearly nobody.\n\nSo you're a Rogue. Here: four more ways to ruin someone's evening. Try not to grin when you use the last one. You will, though.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
@@ -1736,7 +1736,7 @@ export const QUESTS = {
   // ui/tutorials.js anvil). It was the level 100 door to the anvil.
   anvil: {
     giver: 'bram', level: 10, minLevel: 10, name: 'The Anvil', goal: { upgrade: 1 }, give: { scrap: 30, gold: 100 },
-    offer: "That blade's seen some road already. Bring it here: a pass on the anvil and it'll bite deeper.\n\nHere, a bit of scrap and coin to start you off. Go on, put it on.",
+    offer: "That blade's seen some road already. Bring it here: a pass on the anvil and it'll bite deeper.\n\nHere, a bit of scrap and coin to start you off. Find your weapon below and press Upgrade.",
     done: "Feel that? Every pass stays with the piece. Cheap work on gear like that; dearer the better the steel gets.\n\nAnd every piece has its limit. You'll know it when the anvil won't take more. Scrap what you won't wear, and bring me the rest.",
     reward: { exp: 0.6, gold: 80, scrap: 40 },
   },
@@ -2147,21 +2147,21 @@ export const QUESTS = {
   // --- Pip --------------------------------------------------------------------
   scarf: {
     giver: 'pip', level: 3, name: 'Red Scarf', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 2},
-    offer: "My da's out on the Greenwood road. Got a red scarf on. Doesn't know me any more. Could you... make him lie down a bit? He looks that tired.\n\nDon't just hit them. Turn their hands aside first, like you'd catch somebody falling. Twice? For me.",
-    done: "Did he look peaceful? ...Okay. Thank you. Going to go and wave at him tomorrow. From far away. Here, found this. You can have it.",
+    offer: "My da's out on the Greenwood road. Got a red scarf on. Doesn't know me any more. Could you... lay five of the Husks down a bit? Maybe the road will be quieter for him.\n\nDon't just hit them. Turn their hands aside first, like you'd catch somebody falling. Twice? For me.",
+    done: "Five? ...Thank you. Going to go and wave at Da tomorrow. From far away. Here, found this. You can have it.",
     reward: { exp: 0.8, gold: 30, item: 2, slot: 'ring' },
   },
   // (1.20) the Special Quest that brings the Wishkin
   wishkin: {
     giver: 'pip', level: 4, after: 'scarf', special: true, name: "The Bunny That Wasn't", goal: { kill: 4, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "thief", "name": "A Husk Chasing the Bunny"},
-    offer: "There's a bunny out on the Greenwood road. A white one. Only sometimes it isn't a bunny. It's a little light, or a fox, and then it's a bunny again. The Husks scare it. Chase a few off and it'll come to you, reckon. Won't come to me. Tried.\n\nThere's one that keeps chasing it round and round. Chase THAT one. It'll run off when it sees you.",
+    offer: "There's a bunny out on the Greenwood road. A white one. Only sometimes it isn't a bunny. It's a little light, or a fox, and then it's a bunny again. The Husks scare it. Chase four off and it'll come to you, reckon. Won't come to me. Tried.\n\nThere's one that keeps chasing it round and round. Chase THAT one. It'll run off when it sees you.",
     done: "It came! Followed you right up to the gate. Look, now it's a little light. ...It likes you. Wren says it's a wish that hasn't decided what to be yet. Yours, I reckon. You should give it a name.",
     reward: { exp: 0.4, gold: 20, wishkin: true },
   },
   // (1.73) for a hero who met the Wishkin in the opening (sim/opening.js): Pip keeps his part in its story
   kinshape: {
     giver: 'pip', level: 4, after: 'scarf', needKin: true, side: true, name: 'Shapes in the Grass', goal: { kill: 4, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "many", "n": 2, "k": 2},
-    offer: "Your bunny were a little light last night! Over the well, for ages. Wren says a wish learns shapes from what it sees. Take it out on the Greenwood road and let it see things. Chase a few Husks off. Bet it learns summat.\n\nDo something big where it can see. Two at once! Twice! It copies everything.",
+    offer: "Your bunny were a little light last night! Over the well, for ages. Wren says a wish learns shapes from what it sees. Take it out on the Greenwood road and let it see things. Chase four Husks off. Bet it learns summat.\n\nDo something big where it can see. Two at once with one skill! Twice! It copies everything.",
     done: "It was a light again the whole way back, wasn't it? Wren says it's still choosing. Hope it stays a bunny mostly. ...You can pick what shape it wears, you know. In your Inventory, where your looks are. And its name. It likes its name.",
     reward: { exp: 0.4, gold: 20 },
   },

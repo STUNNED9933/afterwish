@@ -125,13 +125,13 @@ export function makeEmotePoser(kit) {
       bend(F, [['Waist', 'pitch', -0.35], ['Spine01', 'pitch', -0.22], ['Spine02', 'pitch', -0.12], ['Head', 'pitch', -0.25]], k);
 
     },
-    // Yes: a thumbs-up held out in front, nodding
+    // Yes: reach forward and out from the chest, so the nod reads from the game camera.
     nod(F, t, env) {
       const nod = Math.max(0, Math.sin(t * TAU * 1.7));
-      bend(F, [['Head', 'pitch', -0.28 * nod], ['NeckTwist01', 'pitch', -0.08 * nod], ['Spine02', 'pitch', 0.04]], env);
+      bend(F, [['Head', 'pitch', -0.36 * nod], ['NeckTwist01', 'pitch', -0.1 * nod], ['Spine02', 'pitch', 0.04]], env);
       const F2 = frame();
-      const bob = 0.02 * Math.sin(t * TAU * 1.7);
-      arms(F2, null, pt(F2, F2.chest, 0.12, -0.02 + bob, 0.32), null, dir(F2, 0.3, -1, 0.1), env);
+      const bob = 0.04 * Math.sin(t * TAU * 1.7);
+      arms(F2, null, pt(F2, F2.chest, 0.22, 0.10 + bob, 0.40), null, dir(F2, 1, -0.8, 0.1), env);
       straight(handR, env);
     },
     // No: forearms crossed in an X in front of the chest, shaking the head

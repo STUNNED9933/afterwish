@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Brush to hide in, a guarded fishing tutorial (2.4.2)
+
+- **Brush instead of lookouts**: three thickets beside the road on every map out in the world. Walk in and you are
+  hidden: enemies don't notice you, those chasing you lose the trail (bosses aren't fooled). You don't auto-attack from
+  it; strike from it and you are seen for 2 seconds.
+- **The fishing tutorial** walks you to the nearest pool, and while it plays you are "in a tutorial": no enemy attacks
+  you (only with Hobb's quest in hand, four minutes at most).
+- **Quest goals** for fishing and gathering read properly (no more "Defeat undefined enemies").
+
 ### Class stances, clean sheathing, the sound balance (2.4.1)
 
 - **The select screen**: each class stands its own way (Warrior blade ready, Mage spell in hand, Rogue arms folded,

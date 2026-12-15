@@ -314,6 +314,8 @@ function goalWords(q) {
   if (g.spec) return "Choose your subclass: see your instructor by the well in Haven (or press L)"; // (1.31.2)
   if (g.job) return "Take your First Job: see your instructor by the well in Haven, and pass their test"; // (1.91)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
+  if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
+  if (g.gather) return `Bring ${g.gather} ${g.item || 'of them'}${g.gather > 1 && g.item && !/s$/.test(g.item) ? 's' : ''}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your Inventory)'; // (1.10)
@@ -2098,7 +2100,9 @@ export class Hud {
   updatePrompt(world) {
     const near = world.interactable();
     const fishing = near && near.kind === 'pool' && world.player && world.player.fishing ? world.player.fishing.state : '';
-    const key = near ? near.id + fishing + (world.player && world.player.perch ? 'up' : '') : '';
+    const hid = !!(world.player && world.player.hidden); // (2.4.2) the hidden status's chip (in the brush)
+    if (hid !== this.hidShown) { this.hidShown = hid; document.body.classList.toggle('is-hidden', hid); }
+    const key = near ? near.id + fishing : '';
     if (key === this.promptKey) return;
     this.promptKey = key;
     const el = $('prompt');
@@ -2106,7 +2110,6 @@ export class Hud {
     el.classList.toggle('locked', !!(near && near.id === 'crack' && world.caelumAll && world.caelumAll() && gateLack(world, 'lacuna'))); // (1.47) a door this hero cannot take yet: the prompt is grey and says so
     if (near && el.classList.contains('locked')) { const L = gateLack(world, 'lacuna'); el.innerHTML = `<kbd>Right-click</kbd> A crack in the air · <b>not yet</b>: ${[L.level ? `level ${L.level}` : '', L.cp ? `Combat Power ${L.cp.toLocaleString()} (you have ${Math.round(L.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}`; }
     else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite' || fishing === 'fight'); el.innerHTML = fishing === 'bite' || fishing === 'fight' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)
-    else if (near && near.kind === 'perch') el.innerHTML = world.player && world.player.perch ? '<kbd>Right-click</kbd> the ground to climb down' : '<kbd>Right-click</kbd> Climb the lookout · <b>out of reach</b> up there'; // (14 Dec)
     else if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 

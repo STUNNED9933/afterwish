@@ -42,13 +42,15 @@ export const TUTORIALS = {
   /** Fishing: taught by the angler's quest. */
   fishing: {
     name: 'Fishing',
-    steps: ({ world }) => {
+    guard: true, // (2.4.2) while it plays, no enemy attacks you (an "in a tutorial" status, as FFXIV's "viewing cutscene")
+    steps: ({ world, send }) => {
       const p = () => world().player;
       const near = () => { const w = world(); const P = w.pools ? w.pools() : []; return P.some((q) => Math.hypot(q.x - p().x, q.z - p().z) - q.r <= 3.4); };
       const caught = () => (p().fish && p().fish.caught ? Object.values(p().fish.caught).reduce((n, c) => n + ((Array.isArray(c) && c[0]) || 0), 0) : 0); // (each kind: [how many, best length])
       const caught0 = caught();
       return [
-        { target: null, title: 'To the water', text: 'Walk to the edge of the pool. When you are close enough, the prompt at the bottom says <b>Fish here</b>.', until: near },
+        // (2.4.2) Ko Ko: "they should auto path to the pond to start fishing": you are walked to the nearest pool's bank
+        { target: null, title: 'To the water', text: 'You walk to the pool. No enemy will bother you while this tutorial plays. When you are close enough, the prompt at the bottom says <b>Fish here</b>.', until: near, before: () => { const w = world(), P = w.pools ? w.pools() : [], me = p(); const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; if (!q) return; const d = Math.hypot(me.x - q.x, me.z - q.z) || 1; send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2) }); } },
         { target: '#prompt', title: 'Cast', text: `${kbd('Right-click')} the water (or press the interact key) to cast your line. You can't cast in the middle of a fight.`, until: () => !!p().fishing },
         { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Wait, then hook it', text: 'Watch the float. When a fish bites, a bar appears: right-click as the marker crosses the bright part. A bigger fish fights back once or twice more. Walk away to bring the line in.', until: () => caught() > caught0 },
         { target: null, title: 'Your first catch', text: 'Every fish pays gold. Rarer ones bring more, and the first of each kind is written in your <b>Fishing journal</b> (in the menu) with a small reward. There are pools on many roads.', next: true },

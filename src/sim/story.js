@@ -1734,7 +1734,7 @@ export const QUESTS = {
   // (2.4) The roads' own quests (their people above). One-time, each worth about half a level at its own level; the
   // second (or first) of each person's gives a piece of the road's gear. Kills before taking one count, as ever.
   angler: {
-    giver: 'gw_hobb', level: 6, name: 'A Line in the Water', goal: { fish: 1 }, give: { angler: true },
+    giver: 'gw_hobb', level: 6, name: 'A Line in the Water', goal: { fish: 1 }, give: { angler: true }, tutor: true, // (2.4.2) its guide guards you (world.js tutorGuard)
     offer: "Ever fished? No shame in it if not. Everyone starts somewhere, and most start by falling in.\n\nHere: a spare line. Cast it in the pool up the road, wait for the float to dip, and bring it in at the right moment. Catch me one, any one, and the line's yours.",
     done: "There it is! Look at that. Not the biggest I've seen, but it's the first, and the first is the one you remember.\n\nKeep the line. There's pools all over, and every one has something different in it.",
     reward: { exp: 0.9, gold: 90 },

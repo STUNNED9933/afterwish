@@ -103,6 +103,22 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   ok(w.player.angler && w.interactables().some((o) => o.kind === 'pool') && w.questState('angler') === 'active', '(2.4) his quest taken: the line is yours, and the pools are open');
   w.questEvent('fish', { id: 'x' });
   ok(w.questState('angler') === 'ready', '(2.4) one catch does it');
+  // (2.4.2) its guide's "in a tutorial" status: only while the angler's quest is in hand, and only so long
+  const g = new World({ seed: 11, mode: 'explore', cls: 'warrior', save: { v: 2, level: 8 } });
+  for (let i = 0; i < 4; i++) g.step(CONFIG.TICK);
+  g.loadMap('greenwood', 'town');
+  g.command({ type: 'tutorGuard', on: true }); g.runCommands();
+  ok(!(g.player.tutorT > 0), '(2.4.2) no tutorial guard without its quest in hand (never a way to be untouchable)');
+  g.command({ type: 'acceptQuest', id: 'angler' }); g.command({ type: 'tutorGuard', on: true }); g.runCommands();
+  const hp0 = g.player.hp;
+  ok(g.player.tutorT > 0 && g.hitPlayer(50, {}) === 'none' && g.player.hp === hp0, '(2.4.2) with it: nothing reaches the hero while the tutorial plays');
+  const e = g.enemies.find((x) => !x.def.boss && !x.dead); e.x = g.player.x + 2; e.z = g.player.z; e.aggro = true;
+  for (let i = 0; i < 240; i++) g.step(CONFIG.TICK); // (past its rising from the ground)
+  ok(!e.aggro && g.player.hp === hp0, '(2.4.2) ...and an enemy close by takes no notice', `${e.aggro} ${e.state}`);
+  for (let i = 0; i < 12; i++) { g.player.tutorT = 0; g.command({ type: 'tutorGuard', on: true }); g.runCommands(); }
+  ok(g.player.guardUsed.angler <= 240 + 1e-6, '(2.4.2) four minutes of it at most, however often it is asked for', String(g.player.guardUsed.angler));
+  g.command({ type: 'tutorGuard', on: false }); g.runCommands();
+  ok(!(g.player.tutorT > 0), '(2.4.2) off when the tutorial ends');
   const kept = new World({ seed: 1, mode: 'explore', save: { v: 2, level: 40, fish: { caught: {}, casts: 3 } } });
   ok(kept.player.angler, '(2.4) a hero who already fished keeps fishing');
 }

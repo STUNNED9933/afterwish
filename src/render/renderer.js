@@ -81,8 +81,6 @@ installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
 import { festivalOn } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
-/** (14 Dec) A lookout's tower: how tall it is drawn, and how high a hero on it stands. */
-const PERCH_TOWER_H = 3.4, PERCH_STAND_Y = 3.0;
 
 const R = CONFIG.ARENA_RADIUS;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1249,9 +1247,6 @@ export class Renderer {
         tg.add(base, lip, sand, glass, rim, line);
         g.add(tg);
         this.placeProp('glassbase', tg, { tint: 0xb8b0a0, tintBy: 0.25, hide: [base, lip] }); // (1.71.8) a stone foot from Quaternius's CC0 village kit
-      } else if (o.kind === 'perch') {
-        // (14 Dec) a lookout (sim/maps.js PERCH): a little tower beside the road; a hero climbs to stand on its top
-        this.placeProp('tower', g, { x: o.x, z: o.z, rot: o.turn || 0, h: PERCH_TOWER_H, tint: 0xb8a888, tintBy: 0.2 });
       } else if (o.kind === 'tower') {
         // (1.7) the crown's old watchtower on Lacuna's north ridge (KayKit)
         placeBuilding('tower_a_yellow', { x: o.x, z: o.z, rot: Math.atan2(-o.x, -o.z), fw: o.r * 2.3, fd: o.r * 2.3, turn: 0 }).then((b) => {
@@ -5898,7 +5893,6 @@ export class Renderer {
     const z = lerp(p.pz, p.z, alpha) + (pr ? pr.dz : 0);
     let y = 0;
     if (p.leap) y = Math.sin(Math.PI * Math.min(1, p.leap.t / p.leap.dur)) * 5.5;
-    if (p.perch) y += PERCH_STAND_Y; // (14 Dec) standing on a lookout
     const sera = this.heroCls === 'statue';
     if (sera) y += this.seraphHover(h, !!p.moving && !p.dash && !p.leap, dt); // (0.93) the Seraph hovers and glides
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it

@@ -348,6 +348,23 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
     else place(sp, o.x, 0, o.z, o.turn * 2, o.r * 1.05, o.r * (0.85 + ((i * 0.29) % 1) * 0.3), o.r * 1.05, shade);
   });
 
+  // (2.4.2) Brush (sim/maps.js BRUSH): a thicket of this land's own bushes, chest high, that a hero walks into and hides in.
+  // A land with no bushes of its own gets a dry one.
+  map.obstacles.forEach((o, i) => {
+    if (o.kind !== 'brush') return;
+    const L = listsAt(o.x, o.z);
+    const own = [...(L.decor || []), ...((L.edge && L.edge.species) || [])].find((sp) => sp.name === 'bush');
+    const sp = own || S('bush', { leaves: ['#4a4a24', '#9a9048'], seed: 7 });
+    const br = makeRnd(i * 7919 + 17);
+    const N = Math.round(o.r * o.r * 2.6);
+    for (let k = 0; k < N; k++) {
+      // golden-angle rings fill the disc evenly, each bush a little off its spot; the outer ones lower, so it reads as a mound
+      const f = Math.sqrt((k + 0.5) / N), a = k * 2.39996 + br() * 0.5, rr = f * (o.r - 0.35);
+      const sc = (2.3 - f * 0.6) * (0.85 + br() * 0.3);
+      place(own ? { ...sp, opts: { ...sp.opts, seed: (sp.opts.seed || 1) + (k % 3) } } : sp, o.x + Math.cos(a) * rr, 0, o.z + Math.sin(a) * rr, br() * 6.28, sc * 1.15, sc, sc * 1.15, 0.8 + br() * 0.3);
+    }
+  });
+
   // Pools: water, ice, glowing spore-water or holes into the stars. Not solid: shallow.
   const pools = [];
   // (1.69) fishing pools (sim/fishing.js) are the land's own water: painted into the ground, dug into the hills, waded

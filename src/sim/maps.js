@@ -595,8 +595,12 @@ function fieldSpot(obstacles, spawns, g, R, off) {
   return null;
 }
 
-/** (14 Dec) Lookouts beside the road (sim/world.js perchOn): where along it, how far off it, how wide, how high a hero stands. */
-export const PERCH = { along: [0.3, 0.6, 0.85], off: [4.6, 6.4], angles: [0.6, 2.7, 4.8], rings: [0.5, 0.65, 0.35], r: 1.1, h: 2.6 };
+/**
+ * (2.4.2) Brush beside the road (sim/world.js: the hidden status): where along it, how far off it, how wide. Ko Ko:
+ * "rather than having towers as a safe spot, there should be brushes instead which should give players the hidden
+ * status that keeps enemies from spotting and attacking them". `reveal`: seconds a hero who strikes from it stays seen.
+ */
+export const BRUSH = { along: [0.3, 0.6, 0.85], off: [5.4, 7.4, 9], angles: [0.6, 2.7, 4.8], rings: [0.5, 0.65, 0.35, 0.8, 0.25], r: 2.2, inside: 0.6, reveal: 2 };
 
 export function buildMap(id, custom = null) {
   // `custom` (Echo Rifts): { def, key } builds a map from a made-up description instead.
@@ -861,29 +865,33 @@ export function buildMap(id, custom = null) {
   // (14 Dec) Ko Ko: "while fighting, players will want to read and level their skills without having to go all the way
   // back to haven ... In maplestory they had ladders, can we make a similar system so players can get some breathing room
   // while in maps with enemies (it is also exciting to hide from enemies while they are so close by)". Lookouts: a tall
-  // post with a ladder beside the road, three on a road map out in the world (sim/world.js perchOn: what climbing does).
+  // post with a ladder beside the road, three on a road map out in the world. (2.4.2) Brush now, in the same places: walk
+  // in and enemies lose sight of you (sim/world.js hidden); strike from it and they see you again for a moment.
   if (!def.safe && def.theme !== 'town' && !custom && !def.wishkeep) {
     const solid = obstacles.filter((o) => o.kind !== 'tree' && o.kind !== 'rock');
-    const ok = (x, z) => dHypot(x, z) <= R - 5 && far(x, z, solid, PERCH.r + 1.5) && far(x, z, portals, PERCH.r + 3) && far(x, z, spawns, PERCH.r + 1.2) && (!road || far(x, z, road.line.map(([px, pz]) => ({ x: px, z: pz, r: 2.2 })), PERCH.r));
+    const ok = (x, z) => dHypot(x, z) <= R - 5 && far(x, z, solid, BRUSH.r + 1.5) && far(x, z, portals, BRUSH.r + 3) && far(x, z, spawns, BRUSH.r + 1.2) && (!road || far(x, z, road.line.map(([px, pz]) => ({ x: px, z: pz, r: 2.2 })), BRUSH.r));
     const tries = [];
     if (road) {
       // beside the road: a third, three fifths and most of the way along it
       const L = road.line;
-      for (const f of PERCH.along) {
-        const i = Math.min(L.length - 2, Math.max(0, Math.floor(f * (L.length - 1))));
-        const [ax, az] = L[i], [bx, bz] = L[i + 1], dd = dHypot(bx - ax, bz - az) || 1, nx = -(bz - az) / dd, nz = (bx - ax) / dd;
-        tries.push(PERCH.off.flatMap((off) => [1, -1].map((sd) => ({ x: ax + nx * off * sd, z: az + nz * off * sd }))));
+      for (const f0 of BRUSH.along) {
+        // (2.4.2) brush is wider than a lookout was: a little up or down the road too, where it will not fit at first
+        tries.push([0, -0.06, 0.06, -0.12].flatMap((df) => {
+          const f = f0 + df, i = Math.min(L.length - 2, Math.max(0, Math.floor(f * (L.length - 1))));
+          const [ax, az] = L[i], [bx, bz] = L[i + 1], dd = dHypot(bx - ax, bz - az) || 1, nx = -(bz - az) / dd, nz = (bx - ax) / dd;
+          return BRUSH.off.flatMap((off) => [1, -1].map((sd) => ({ x: ax + nx * off * sd, z: az + nz * off * sd })));
+        }));
       }
     } else {
       // an open map: three about the middle ring, a third of the way round from each other (no dice: the same every time)
-      for (const a0 of PERCH.angles) tries.push(PERCH.rings.flatMap((k) => [0, 0.35, -0.35, 0.7, -0.7].map((da) => ({ x: dCos(a0 + da) * R * k, z: dSin(a0 + da) * R * k }))));
+      for (const a0 of BRUSH.angles) tries.push(BRUSH.rings.flatMap((k) => [0, 0.35, -0.35, 0.7, -0.7, 1.0, -1.0].map((da) => ({ x: dCos(a0 + da) * R * k, z: dSin(a0 + da) * R * k }))));
     }
     let n = 0;
     for (const list of tries) {
       const spot = list.find((q) => ok(q.x, q.z));
       if (!spot) continue;
-      for (let k = obstacles.length - 1; k >= 0; k--) if ((obstacles[k].kind === 'tree' || obstacles[k].kind === 'rock') && dHypot(obstacles[k].x - spot.x, obstacles[k].z - spot.z) < obstacles[k].r + PERCH.r + 1.4) obstacles.splice(k, 1);
-      obstacles.push({ kind: 'perch', shape: 'circle', id: `perch${n++}`, name: 'Lookout', x: spot.x, z: spot.z, r: PERCH.r, turn: dAtan2(-spot.x, -spot.z) });
+      for (let k = obstacles.length - 1; k >= 0; k--) if ((obstacles[k].kind === 'tree' || obstacles[k].kind === 'rock') && dHypot(obstacles[k].x - spot.x, obstacles[k].z - spot.z) < obstacles[k].r + BRUSH.r + 0.6) obstacles.splice(k, 1);
+      obstacles.push({ kind: 'brush', shape: 'circle', soft: true, id: `brush${n++}`, name: 'Brush', x: spot.x, z: spot.z, r: BRUSH.r, turn: dAtan2(-spot.x, -spot.z) }); // soft: walked into, not round
     }
   }
 

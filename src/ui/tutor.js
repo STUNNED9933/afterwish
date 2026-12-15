@@ -22,6 +22,7 @@ export function createTutor(env) {
   root.className = 'hidden';
   root.innerHTML = `<div class="tu-hole" aria-hidden="true"></div><div class="tu-card" role="dialog" aria-live="polite">
       <div class="tu-top"><span class="tu-n"></span><button type="button" class="tu-skip">Skip tutorial</button></div>
+      <p class="tu-guard">In a tutorial: enemies leave you be</p>
       <h4 class="tu-title"></h4><div class="tu-text"></div>
       <div class="tu-foot"><button type="button" class="tu-next primary">Next</button></div></div>`;
   document.body.appendChild(root);

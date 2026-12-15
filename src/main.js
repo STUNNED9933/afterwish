@@ -583,7 +583,18 @@ function start(hot = {}) {
   function teach(id, force = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
-    return tutor.play(id, T.steps({ world: () => world, $, mode: () => mode, keys: () => skillKeys(settings.skillKeys) }), { name: T.name, force });
+    const steps = T.steps({ world: () => world, $, mode: () => mode, keys: () => skillKeys(settings.skillKeys), send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
+    // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
+    let guardTimer = null;
+    const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
+    const played = tutor.play(id, steps, { name: T.name, force, onEnd: () => { if (T.guard) guardOff(); } });
+    if (played && T.guard) {
+      const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };
+      ask();
+      guardTimer = setInterval(ask, 30000);
+      document.body.classList.add('tut-guard');
+    }
+    return played;
   }
   /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
   function startOpening(next) {
@@ -7327,7 +7338,6 @@ function start(hot = {}) {
       world.command({ type: 'stop' });
       sfx.ui();
       if (near.kind === 'pool') { applyNow({ type: 'fish' }); return; } // (1.66) cast, or hook
-      if (near.kind === 'perch') { applyNow({ type: 'perch', id: near.id }); return; } // (14 Dec) up a lookout's ladder
       if (near.kind === 'glasschest') {
         applyNow({ type: 'takeChest' }); // (1.17) the cursed chest: picked up, not talked to
         return;
@@ -11078,11 +11088,11 @@ function start(hot = {}) {
       case 'jobTokenNeed':
         if (!ev.ally) hud.hint('A job change takes a Job Change Token: your instructor sells them.');
         break;
-      case 'perched': // (14 Dec) up a lookout
-        if (!ev.ally) { sfx.ui(); hintOnce('perch', 'Up the lookout: nothing down there can reach you, and they lose interest. Read and level your skills (L) in peace. Move or strike to climb down.', 9); }
-        break;
-      case 'unperched':
-        if (!ev.ally) sfx.ui();
+      case 'hidden': // (2.4.2) into the brush, or out of it (or seen striking from it)
+        if (!ev.ally) {
+          sfx.noise(0.32, { vol: 0.07, freq: 2600, type: 'bandpass', slide: -900, q: 1.2 }); // a rustle of leaves
+          if (ev.on) hintOnce('brush', 'Hidden in the brush: enemies cannot see you, and those after you lose your trail. Read and level your skills (L) in peace. Strike from it and they see you again.', 9);
+        }
         break;
       case 'linkFull': // (14 Dec) Link Skills
         if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');

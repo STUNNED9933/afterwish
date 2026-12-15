@@ -4718,3 +4718,11 @@ body.is-down #world-ui { filter: grayscale(1); }
 #tutor .tu-list { margin: 6px 0; padding-left: 18px; font-size: 14px; }
 #tutor .tu-list li { margin: 3px 0; }
 .vault-row .plus-cap { margin: 0 10px; font: 700 13px var(--body); color: #c9d3e6; white-space: nowrap; }
+
+/* (2.4.2) the "in a tutorial" status (a guarding tutorial: enemies leave you be) */
+#tutor .tu-guard { display: none; margin: 6px 0 0; padding: 3px 8px; border-radius: 4px; background: rgba(95, 224, 142, 0.14); border: 1px solid rgba(95, 224, 142, 0.5); color: #9fe3b5; font: 600 12.5px var(--body); width: fit-content; }
+body.tut-guard #tutor .tu-guard { display: block; }
+
+/* (2.4.2) the hidden status: a hero in the brush (sim/world.js brushAt) */
+#hidden-chip { display: none; position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 6; pointer-events: none; padding: 4px 12px; border-radius: 4px; background: rgba(20, 44, 26, 0.88); border: 1px solid #6fbf7a; color: #cdeccf; font: 600 14px var(--body); }
+body.is-hidden[data-mode="play"] #hidden-chip { display: block; }

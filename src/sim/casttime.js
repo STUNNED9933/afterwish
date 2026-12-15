@@ -42,9 +42,9 @@ export function castSeconds(ratio, cd) {
 
 export const castMethods = {
   /** This skill's cast time as the hero stands now (0: cast at once). */
-  castTimeOf(slot) {
+  castTimeOf(slot, damageCredit = false) {
     const def = this.kit && this.kit[slot], p = this.player;
-    if (!def || def.toggle || def.heavy || def.wind || (def.type === 'deadeye' && def.channel > 0) || NO_CAST.has(def.type) || (def.type === 'sig' && !SIG_CAST.has(def.sig)) || typeof def.dmg !== 'function') return 0; // (16 Dec) Deadeye already has its own draw; do not put a second cast bar before it.
+    if (!def || def.toggle || def.heavy || def.wind || (!damageCredit && def.type === 'deadeye' && def.channel > 0) || NO_CAST.has(def.type) || (def.type === 'sig' && !SIG_CAST.has(def.sig)) || typeof def.dmg !== 'function') return 0; // (16 Dec) Deadeye already draws; retain its previous damage credit without a second cast bar.
     if ((p.sigRe && p.sigRe.slot === slot) || p.spin || p.possess || p.requiem || p.verdict) return 0;
     // how hard it hits is the skill's own measure (what it deals at rank 1 to a hero of 100 attack damage), not this
     // hero's: ranks and levels raise every skill alike. How often it is used is its cooldown as this hero has it,

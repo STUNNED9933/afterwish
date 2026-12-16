@@ -11,6 +11,9 @@ export const CONFIG = {
   // for each 3rd and 4th Job skill of a subclass, sold by the Bookseller in Haven for gold, read at once. It raises the
   // skill's top by `levels` and brings the points for them (so a full tree still ends at 0 points). Each level past the
   // old top: `step` more damage from that skill.
+  // (2.5.3) The Auction House (src/net/auction.js): listings stay up 12, 24 or 48 hours; the house keeps `cut` of a sale;
+  // `perAccount` listings at once; a page of `page` results.
+  AUCTION: { hours: [12, 24, 48], cut: 0.05, perAccount: 10, minPrice: 1, maxPrice: 2000000000, page: 60 },
   MASTERY_BOOK: { levels: 10, step: 0.015, price: { j3: 50000, j4: 200000 } }, // (2.5.2) Enlightenment gone: X and C are learnt with points like the rest (sim/enlight.js enlightOf) // (2.5.1: it was NIGHTMARE, which the Nightmare tuning key further down overwrote, so 2.5.0 left it on)
   SYSTEM_TUTORIALS: true, // (16 Dec) guides for cubes, flames, links, sigils and Hyper Stats (by ChatGPT; on: Ko Ko wants every system guided)
   BOSS_14: { hp: 1.6, dmg: 1.12 }, // (1.14.2: 1.3 -> 1.6, with the damage talents)

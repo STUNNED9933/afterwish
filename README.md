@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Auction House (2.5.3)
+
+- **Corvin Hale's Auction House** in Haven (where the Nightmare Board stood), MapleStory's: buy and sell between players
+  on the server world. Sell a piece from your bag (anything but an Eternal, upgraded or not) or some cubes, at your
+  price, for 12, 24 or 48 hours; it leaves you at once. Anyone else buys it outright. Your gold (less the house's 5%)
+  and anything unsold or taken back waits in your account's box, collected at the Auction House by any of your heroes.
+  Up to 10 listings an account. A seller who is online is told when something sells.
+- The server keeps it all (`src/net/auction.js`, `shards.js auctionOp`), in `/var/lib/afterwish/auction.json` beside
+  the accounts (so the deploy's backup takes it). Writes are ordered so a crash can only ever leave a copy, never lose
+  anything. `test/auction.test.mjs`, `test/auction.py`.
+
 ### Shops of their own, the Anvil's window, Mastery Books, no Enlightenment (2.5.2)
 
 - **Nightmare is really off now.** 2.5.0's switch was called `NIGHTMARE`, and the Nightmare tuning key further down the

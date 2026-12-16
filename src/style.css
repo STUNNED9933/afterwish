@@ -4793,3 +4793,21 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 .av-note.ok { color: #9fe8a8; } .av-note.no { color: #f0c070; } .av-note.bad { color: #ff7a6a; }
 .av-more { margin-top: 6px; }
 @media (max-width: 720px) { .av-wrap { grid-template-columns: 1fr; } }
+
+/* (2.5.3) The Auction House */
+.auction-card { width: min(900px, 100%); margin: auto; gap: 10px; padding: 20px 24px; max-height: min(calc((100vh - 32px) / var(--text-k, 1)), 940px); overflow-y: auto; }
+.au-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.au-tabs button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; cursor: pointer; }
+.au-tabs button.on { border-color: rgba(255, 217, 138, 0.8); background: rgba(255, 217, 138, 0.12); }
+.au-gold { margin-left: auto; color: #ffd98a; font-weight: 600; }
+.au-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.au-filters select, .au-filters input[type="search"], .au-sell input, .au-sell select { padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.35); color: inherit; font: inherit; }
+.au-list { display: flex; flex-direction: column; gap: 4px; }
+.au-row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; align-items: center; padding: 8px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); }
+.au-row span { display: block; font-size: 0.78rem; opacity: 0.7; }
+.au-row em { font-style: normal; font-weight: 700; color: #ffd98a; white-space: nowrap; }
+.au-sell { display: flex; flex-direction: column; gap: 10px; }
+.au-sell b { font-size: 1.1rem; }
+.au-picks { max-height: 460px; overflow-y: auto; }
+.au-note { margin: 0; color: #ffd98a; }
+.au-notes { margin: 6px 0 0; padding-left: 18px; font-size: 0.82rem; opacity: 0.8; }

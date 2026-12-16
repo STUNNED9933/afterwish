@@ -33,6 +33,7 @@ import { ServerWorld, SERVER_LIMITS } from '../src/net/shards.js';
 import { CONFIG } from '../src/config.js';
 import { NET_VERSION } from '../src/net/sync.js'; // (1.54) reported at /health
 import { AccountStore } from './accounts.mjs';
+import { AuctionStore } from '../src/net/auction.js'; // (2.5.3)
 import { createApi } from './api.mjs';
 import { createUploads } from './uploads.mjs'; // (1.103) pictures and clips with feedback
 import { LandRoom } from '../src/lacuna/room.js'; // (0.99.12) Lacuna's test land, at /lacuna
@@ -61,9 +62,18 @@ const logTo = (kind, data) => {
   }
 };
 
+// (2.5.3) The Auction House: what is up for sale and the sellers' boxes, written whole after every change (a temp file,
+// then a rename, so it is never half written). It lives beside the accounts, so the deploy's backup takes it too.
+const AUCTION_FILE = path.join(STATE_DIR, 'auction.json');
+let auctionData = null;
+try { if (fs.existsSync(AUCTION_FILE)) auctionData = JSON.parse(fs.readFileSync(AUCTION_FILE, 'utf8')); } catch (err) { console.error('auction file unreadable: kept aside', err && err.message); try { fs.copyFileSync(AUCTION_FILE, `${AUCTION_FILE}.bad-${Date.now()}`); } catch {} }
+const auction = new AuctionStore(auctionData, () => {
+  try { fs.mkdirSync(STATE_DIR, { recursive: true }); const tmp = `${AUCTION_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(auction.save()), { mode: 0o600 }); fs.renameSync(tmp, AUCTION_FILE); } catch (err) { console.error('auction write failed', err && err.message); }
+});
 let uploads = null; // (1.103) made below, once originOk exists
 const world = new ServerWorld({
   accounts,
+  auction,
   requireAccount: accountsOn && process.env.ACCOUNTS !== 'optional',
   trialApi: process.env.TRIAL_API_URL || '', // (0.60) the Weekly Echo boards: rewards for taking part, titles
   name: process.env.WORLD_NAME || 'Haven',

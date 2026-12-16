@@ -23,6 +23,8 @@ import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
+import { AuctionStore } from './auction.js'; // (2.5.3) the Auction House
+import { CUBE_IDS } from '../sim/potentials.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
 import { cleanShop } from '../sim/shop.js'; // (1.46)
 import { levelOf as lacunaLevelOf } from '../lacuna/levels.js';
@@ -96,7 +98,7 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
+  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, auction = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
     this.channels = Math.max(1, Math.min(20, Math.floor(channels) || CHANNELS.count)); // (2.3)
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
@@ -111,6 +113,7 @@ export class ServerWorld {
     // (0.57) Online characters: with an account store, a signed-in hero's save and wallet come from the
     // store and go back to it; the browser's own copy is never trusted. requireAccount: no other way in.
     this.accounts = accounts;
+    this.auction = auction || new AuctionStore(); // (2.5.3) kept in a file by game-server/server.mjs; in memory otherwise
     this.requireAccount = !!(accounts && requireAccount);
     this.maxPlayers = Math.max(1, Math.floor(maxPlayers) || SERVER_LIMITS.players);
     this.havenMax = Math.max(2, Math.floor(havenMax) || SERVER_LIMITS.haven);
@@ -162,6 +165,7 @@ export class ServerWorld {
     else if (msg.t === 'weekly') this.weekly(pl, msg.token);
     else if (msg.t === 'feedback') this.feedback(pl, msg);
     else if (msg.t === 'feedbackTicket') this.feedbackTicket(pl); // (1.103)
+    else if (msg.t === 'auction') this.auctionOp(pl, msg); // (2.5.3) the Auction House
     else if (msg.t === 'rename') this.rename(pl, msg.name); // (15 Dec) the Name Change Token, at the Registrar
   }
 
@@ -1112,6 +1116,7 @@ export class ServerWorld {
   tick() {
     this.ticks++;
     if (this.ticks % 36000 === 0) this.partySweep(); // (1.12.10) every ten minutes
+    if (this.ticks % 3600 === 0) this.auction.expire(); // (2.5.3) every minute: what did not sell goes back to its seller's box
     for (const copy of [...this.copies.values()]) {
       const w = copy.world;
       if (w.shared) for (const h of w.heroes) { const o = this.players.get(h.pid); h.band = o && o.party ? 'p' + o.party : null; } // (1.87) who is whose party
@@ -1230,6 +1235,103 @@ export class ServerWorld {
    * (15 Dec) The Name Change Token used at the Registrar: the server checks no other character has the name, then the
    * hero takes it (sim/world.js renameHero) and the save is kept at once. Answers renamed or renameNo.
    */
+  /**
+   * (2.5.3) The Auction House (net/auction.js). The goods come off the hero here and go onto the hero here; the store
+   * only holds them. Writes are ordered so a crash in between can only ever leave a copy, never lose anything: a listing
+   * is written before the hero who listed it, a hero who collects is written before the box is.
+   */
+  auctionOp(pl, msg) {
+    const reply = (o) => this.send(pl.conn, { t: 'auction', op: msg.op, ...o });
+    const read = msg.op === 'browse' || msg.op === 'mine', gap = read ? 40 : 250; // (reads may come in pairs; a change waits its turn)
+    const atKey = read ? 'auctionReadAt' : 'auctionAt';
+    if (Date.now() - (pl[atKey] || 0) < gap) return reply({ ok: false, reason: 'One moment...' });
+    pl[atKey] = Date.now();
+    const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid);
+    if (!h || w.trial) return reply({ ok: false, reason: 'Not here.' });
+    if (this.requireAccount && !pl.accountId) return reply({ ok: false, reason: 'Sign in to use the Auction House.' });
+    const acct = pl.accountId || `local:${pl.name}`;
+    const A = this.auction;
+    const saveHero = () => { this.sendSave(pl, true); if (this.accounts && this.accounts.flush) this.accounts.flush(); };
+    const boxView = () => { const B = A.boxes.get(acct); return B ? { gold: B.gold, items: B.items.map((it) => ({ name: it.name, rarity: it.rarity, plus: it.plus || 0, level: it.level || 1 })), cubes: B.cubes, notes: B.notes.slice(-10) } : { gold: 0, items: [], cubes: {}, notes: [] }; };
+    const mine = () => A.mine(acct);
+    const f = (msg.f && typeof msg.f === 'object') ? msg.f : {};
+    switch (msg.op) {
+      case 'browse':
+        return reply({ ok: true, list: A.browse({ kind: f.kind, slot: f.slot, cls: f.cls, minLevel: Number(f.minLevel) || 0, maxLevel: Number(f.maxLevel) || 0, q: f.q, sort: f.sort }) });
+      case 'mine':
+        return reply({ ok: true, mine: mine(), box: boxView() });
+      case 'sell': {
+        const price = Math.floor(Number(msg.price) || 0), hours = Math.floor(Number(msg.hours) || 0);
+        let goods = null, undo = null;
+        const why = w.as(h, (p) => {
+          if (msg.from === 'bag') {
+            const i = Math.floor(Number(msg.idx)), it = p.bag[i];
+            if (!it || itemSig(it) !== String(msg.sig || '')) return 'That piece is not in your bag any more.';
+            if (it.eternal) return 'Eternal pieces cannot be sold.';
+            const no = AuctionStore.refuse({ kind: 'gear', item: it }, price, hours);
+            if (no) return no;
+            p.bag.splice(i, 1);
+            goods = { kind: 'gear', item: it };
+            undo = () => p.bag.splice(Math.min(i, p.bag.length), 0, it);
+          } else if (msg.from === 'cube') {
+            const key = String(msg.key || ''), n = Math.floor(Number(msg.n) || 0);
+            if (!CUBE_IDS.includes(key)) return 'That cannot be sold here.';
+            const have = key === 'wishglass' ? p.wishglass || 0 : (p.cubes && p.cubes[key]) || 0;
+            if (!(n >= 1) || n > have) return `You have ${have}.`;
+            const no = AuctionStore.refuse({ kind: 'cube', key, n }, price, hours);
+            if (no) return no;
+            if (key === 'wishglass') p.wishglass -= n; else p.cubes[key] -= n;
+            goods = { kind: 'cube', key, n };
+            undo = () => { if (key === 'wishglass') p.wishglass += n; else p.cubes[key] += n; };
+          } else return 'Choose something to sell.';
+          return null;
+        });
+        if (why) return reply({ ok: false, reason: why });
+        const L = A.list({ acct, char: pl.charKey, name: pl.name }, goods, price, hours);
+        if (L.no) { w.as(h, () => undo()); return reply({ ok: false, reason: L.no }); }
+        saveHero();
+        return reply({ ok: true, listed: L, mine: mine(), box: boxView() });
+      }
+      case 'buy': {
+        const gold = w.as(h, (p) => p.gold || 0);
+        const r = A.buy(String(msg.id || ''), { acct }, gold);
+        if (r.no) return reply({ ok: false, reason: r.no });
+        const L = r.L;
+        let toBox = false;
+        w.as(h, (p) => {
+          p.gold -= r.cost;
+          if (L.kind === 'gear') {
+            if (p.bag.length < w.bagSize(p)) p.bag.push(L.item);
+            else { A.boxOf(acct).items.push(L.item); toBox = true; }
+          } else if (L.cube.key === 'wishglass') p.wishglass = (p.wishglass || 0) + L.cube.n;
+          else { p.cubes = p.cubes || {}; p.cubes[L.cube.key] = (p.cubes[L.cube.key] || 0) + L.cube.n; }
+        });
+        saveHero();
+        if (toBox) A.changed();
+        for (const o of this.players.values()) if (o !== pl && (o.accountId || `local:${o.name}`) === L.seller.acct) this.send(o.conn, { t: 'auction', op: 'sold', ok: true, text: `Your ${L.kind === 'cube' ? `${L.cube.n} cube${L.cube.n === 1 ? '' : 's'}` : (L.item && L.item.name) || 'piece'} sold for ${L.price.toLocaleString()} gold. Collect it at the Auction House.` });
+        return reply({ ok: true, bought: L, toBox });
+      }
+      case 'cancel': {
+        const r = A.cancel(String(msg.id || ''), acct);
+        if (r.no) return reply({ ok: false, reason: r.no });
+        return reply({ ok: true, mine: mine(), box: boxView() });
+      }
+      case 'collect': {
+        const room = w.as(h, (p) => Math.max(0, w.bagSize(p) - p.bag.length));
+        const got = A.collect(acct, room);
+        w.as(h, (p) => {
+          p.gold = (p.gold || 0) + got.gold;
+          for (const it of got.items) p.bag.push(it);
+          for (const [k, n] of Object.entries(got.cubes)) { if (k === 'wishglass') p.wishglass = (p.wishglass || 0) + n; else { p.cubes = p.cubes || {}; p.cubes[k] = (p.cubes[k] || 0) + n; } }
+        });
+        saveHero(); // the hero first...
+        A.changed(); // ...then the box
+        return reply({ ok: true, got: { gold: got.gold, items: got.items.length, cubes: got.cubes }, mine: mine(), box: boxView() });
+      }
+    }
+    return reply({ ok: false, reason: 'What was that?' });
+  }
+
   rename(pl, name) {
     const no = (reason) => this.send(pl.conn, { t: 'renameNo', reason });
     if (!pl.accountId || !this.accounts || !this.accounts.nameFree) return no('Sign in to choose a name.');
@@ -1269,3 +1371,6 @@ export class ServerWorld {
     this.send(pl.conn, { t: 'save', ...out, online: !!pl.accountId });
   }
 }
+
+/** (2.5.3) A piece as the Auction House knows it from the bag: enough to be sure the slot still holds the same one. */
+export const itemSig = (it) => (it ? `${it.name || ''}|${it.level || 1}|${it.rarity || 0}|${it.plus || 0}|${it.slot || ''}` : '');

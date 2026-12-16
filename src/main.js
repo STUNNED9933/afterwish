@@ -901,7 +901,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
@@ -931,6 +931,7 @@ function start(hot = {}) {
     if (mode === 'journal') renderJournal();
     if (mode === 'guide') renderGuide(); // (2.5.1)
     if (mode === 'anvil') renderAnvil(); // (2.5.2)
+    if (mode === 'auction') auctionOpen(); // (2.5.3)
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
     if (mode === 'talents') {
@@ -4387,6 +4388,7 @@ function start(hot = {}) {
       list.appendChild(b);
     }
     if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
+    if (npc.auction) { const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.dataset.openAuction = '1'; b.textContent = 'Open the Auction House'; b.addEventListener('click', () => setMode('auction')); list.appendChild(b); } // (2.5.3)
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
     const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
     $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
@@ -4731,6 +4733,104 @@ function start(hot = {}) {
     const more = root.querySelector('.av-more');
     renderSmith(more, true); // Imprints
     renderVault(more); // (0.62) the Warden's caches, opened at the forge
+  }
+
+  /**
+   * (2.5.3) The Auction House (Corvin Hale, Haven), MapleStory's: Browse what others have up and buy it outright; Sell a
+   * piece from your bag (any but an Eternal, upgraded or not) or some cubes, at your price, for 12, 24 or 48 hours; My
+   * listings, to take one back; and the box, where your gold from sales and anything that came back waits. The server
+   * keeps it all (net/auction.js, net/shards.js auctionOp); this window only asks and shows.
+   */
+  const AU = { tab: 'browse', list: [], mine: [], box: null, f: { kind: '', slot: '', mine: true, q: '', sort: 'price' }, sel: null, price: '', hours: 24, n: 1, note: '', busy: false };
+  const auSig = (it) => (it ? `${it.name || ''}|${it.level || 1}|${it.rarity || 0}|${it.plus || 0}|${it.slot || ''}` : '');
+  const auOnline = () => !!(net && net.server && net.room && !net.alone);
+  function auSend(op, extra = {}) { if (!auOnline()) return; AU.busy = true; net.room.send({ t: 'auction', op, ...extra }); }
+  function auBrowse() { auSend('browse', { f: { kind: AU.f.kind, slot: AU.f.slot, cls: AU.f.mine ? world.cls : '', q: AU.f.q, sort: AU.f.sort } }); }
+  function auctionOpen() { AU.note = ''; if (auOnline()) { auBrowse(); auSend('mine'); } renderAuction(); }
+  function auctionAnswer(msg) {
+    AU.busy = false;
+    if (msg.op === 'sold') { hud.banner('Sold at auction', msg.text); sfx.levelUp(); if (mode === 'auction') auSend('mine'); return; }
+    if (!msg.ok) AU.note = msg.reason || 'That did not work.';
+    else {
+      if (msg.list) AU.list = msg.list;
+      if (msg.mine) AU.mine = msg.mine;
+      if (msg.box) AU.box = msg.box;
+      if (msg.op === 'sell') { AU.note = 'Listed.'; AU.sel = null; AU.price = ''; sfx.ui(); auBrowse(); }
+      if (msg.op === 'buy') { AU.note = msg.toBox ? 'Bought. Your bag was full: it waits in your box.' : 'Bought: it is in your bag.'; sfx.pickup(3); auBrowse(); auSend('mine'); }
+      if (msg.op === 'cancel') AU.note = 'Taken back: it waits in your box.';
+      if (msg.op === 'collect') { const g = msg.got || {}; AU.note = `Collected ${(g.gold || 0).toLocaleString()} gold${g.items ? `, ${g.items} piece${g.items === 1 ? '' : 's'}` : ''}${Object.keys(g.cubes || {}).length ? ', and cubes' : ''}.`; sfx.ui(); }
+    }
+    if (mode === 'auction') renderAuction();
+  }
+  const auLeft = (until) => { const m = Math.max(0, Math.round((until - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+  const auName = (L) => L.kind === 'cube' ? `${L.cube.n} × ${CUBES[L.cube.key] ? CUBES[L.cube.key].name : L.cube.key}` : `${itemName(L.item)}`;
+  const auColor = (L) => L.kind === 'cube' ? (CUBES[L.cube.key] ? CUBES[L.cube.key].color : '#ccc') : (RARITIES[L.item.rarity] || RARITIES[0]).color;
+  function renderAuction() {
+    const root = $('auction-body'), p = world.player;
+    if (!auOnline()) { root.innerHTML = '<p class="setting-desc">The Auction House is for the server world: join a channel to buy and sell with other players.</p>'; return; }
+    const B = AU.box, boxN = B ? (B.gold > 0 ? 1 : 0) + B.items.length + Object.keys(B.cubes || {}).length : 0;
+    const tabs = [['browse', 'Browse'], ['sell', 'Sell'], ['mine', `My listings${AU.mine.length ? ` (${AU.mine.length})` : ''}`], ['box', `Collect${boxN ? ` (${boxN})` : ''}`]].map(([id, n]) => `<button type="button" class="${AU.tab === id ? 'on' : ''}" data-au-tab="${id}">${n}</button>`).join('');
+    let body = '';
+    if (AU.tab === 'browse') {
+      const opt = (v, n, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`;
+      body = `<div class="au-filters">
+        <select data-au-f="kind">${opt('', 'Everything', AU.f.kind)}${opt('gear', 'Gear', AU.f.kind)}${opt('cube', 'Cubes', AU.f.kind)}</select>
+        <select data-au-f="slot">${opt('', 'Any slot', AU.f.slot)}${SLOTS.map((s) => opt(s, SLOT_NAMES[s], AU.f.slot)).join('')}</select>
+        <label><input type="checkbox" data-au-f="mine" ${AU.f.mine ? 'checked' : ''}> For my class</label>
+        <input type="search" data-au-f="q" placeholder="Search names" value="${esc(AU.f.q)}" maxlength="40">
+        <select data-au-f="sort">${opt('price', 'Cheapest first', AU.f.sort)}${opt('new', 'Newest first', AU.f.sort)}${opt('level', 'Highest level', AU.f.sort)}</select>
+        <button type="button" class="ghost" data-au-refresh>Search</button></div>
+        <div class="au-list">${AU.list.length ? AU.list.map((L) => `<div class="au-row"><div><b style="color:${auColor(L)}">${esc(auName(L))}</b><span>${L.kind === 'gear' ? `${SLOT_NAMES[L.slot] || ''} · level ${L.level}${L.cls ? ` · ${CLASSES[L.cls] ? CLASSES[L.cls].name : L.cls}` : ''} · ` : ''}from ${esc(L.seller.name)} · ${auLeft(L.until)} left</span></div><em>${L.price.toLocaleString()} gold</em><button type="button" class="primary" data-au-buy="${L.id}" ${L.price > (p.gold || 0) ? 'disabled title="Not enough gold"' : ''}>Buy</button></div>`).join('') : '<p class="setting-desc">Nothing up that matches. Try fewer filters.</p>'}</div>`;
+    } else if (AU.tab === 'sell') {
+      const gear = p.bag.map((it, i) => ({ it, i })).filter(({ it }) => it && !it.eternal);
+      const cubes = [...Object.entries(p.cubes || {}), ['wishglass', p.wishglass || 0]].filter(([, n]) => n > 0);
+      const pick = gear.map(({ it, i }) => `<button type="button" class="av-pick${AU.sel === `b${i}` ? ' on' : ''}" data-au-sel="b${i}"><span>${SLOT_NAMES[it.slot] || ''} · level ${it.level || 1}</span><b style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(itemName(it))}</b></button>`).join('')
+        + cubes.map(([k, n]) => `<button type="button" class="av-pick${AU.sel === `c${k}` ? ' on' : ''}" data-au-sel="c${k}"><span>Cube · you have ${n}</span><b style="color:${CUBES[k] ? CUBES[k].color : '#ccc'}">${CUBES[k] ? CUBES[k].name : k}</b></button>`).join('');
+      let form = '<p class="setting-desc">Choose a piece from your bag (anything but an Eternal, upgraded or not; take off what you wear first) or some cubes.</p>';
+      if (AU.sel) {
+        const cube = AU.sel[0] === 'c', key = AU.sel.slice(1), it = cube ? null : p.bag[Number(key)];
+        const have = cube ? (key === 'wishglass' ? p.wishglass || 0 : (p.cubes || {})[key] || 0) : 1;
+        const price = Math.floor(Number(AU.price) || 0), cut = Math.floor(price * CONFIG.AUCTION.cut);
+        form = `<div class="au-sell"><b style="color:${cube ? (CUBES[key] || {}).color : (RARITIES[it.rarity] || RARITIES[0]).color}">${esc(cube ? (CUBES[key] || { name: key }).name : itemName(it))}</b>
+          ${cube ? `<label>How many <input type="number" data-au-n min="1" max="${have}" value="${Math.min(AU.n, have)}"> of ${have}</label>` : ''}
+          <label>Price <input type="number" data-au-price min="${CONFIG.AUCTION.minPrice}" max="${CONFIG.AUCTION.maxPrice}" value="${esc(AU.price)}" placeholder="gold"> gold${cube ? ' for them all' : ''}</label>
+          <label>Up for <select data-au-hours>${CONFIG.AUCTION.hours.map((h) => `<option value="${h}" ${AU.hours === h ? 'selected' : ''}>${h} hours</option>`).join('')}</select></label>
+          <p class="setting-desc">${price ? `If it sells you get <b>${(price - cut).toLocaleString()}</b> gold (the house keeps ${Math.round(CONFIG.AUCTION.cut * 100)}%: ${cut.toLocaleString()}).` : `The house keeps ${Math.round(CONFIG.AUCTION.cut * 100)}% of a sale.`} It leaves you now; if it doesn't sell in time it comes back to your box. Up to ${CONFIG.AUCTION.perAccount} listings at once.</p>
+          <button type="button" class="primary" data-au-list ${price >= CONFIG.AUCTION.minPrice ? '' : 'disabled'}>List it</button></div>`;
+      }
+      body = `<div class="av-wrap"><div class="av-list au-picks">${pick || '<p class="setting-desc">Nothing in your bag or cubes to sell.</p>'}</div><div class="quest vault">${form}</div></div>`;
+    } else if (AU.tab === 'mine') {
+      body = `<div class="au-list">${AU.mine.length ? AU.mine.map((L) => `<div class="au-row"><div><b style="color:${auColor(L)}">${esc(auName(L))}</b><span>${L.until > Date.now() ? `${auLeft(L.until)} left` : 'time is up: on its way to your box'}</span></div><em>${L.price.toLocaleString()} gold</em><button type="button" class="ghost" data-au-cancel="${L.id}">Take back</button></div>`).join('') : '<p class="setting-desc">You have nothing up. Sell something under Sell.</p>'}</div>`;
+    } else {
+      const b = B || { gold: 0, items: [], cubes: {}, notes: [] };
+      const has = b.gold > 0 || b.items.length || Object.keys(b.cubes).length;
+      body = `<div class="quest vault"><h4>Your box<small>for every hero on this account</small></h4>
+        <p>${b.gold ? `<b>${b.gold.toLocaleString()}</b> gold from sales` : 'No gold waiting.'}</p>
+        ${b.items.length ? `<p>${b.items.map((it) => `<span style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</span>`).join(', ')}</p>` : ''}
+        ${Object.keys(b.cubes).length ? `<p>${Object.entries(b.cubes).map(([k, n]) => `${n} × ${CUBES[k] ? CUBES[k].name : k}`).join(', ')}</p>` : ''}
+        <button type="button" class="primary" data-au-collect ${has ? '' : 'disabled'}>Collect</button>
+        ${b.notes.length ? `<ul class="au-notes">${b.notes.slice().reverse().map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}</div>`;
+    }
+    root.innerHTML = `<div class="au-tabs">${tabs}<span class="au-gold">${(p.gold || 0).toLocaleString()} gold</span></div>${AU.note ? `<p class="au-note">${esc(AU.note)}</p>` : ''}${body}`;
+    for (const b of root.querySelectorAll('[data-au-tab]')) b.addEventListener('click', () => { AU.tab = b.dataset.auTab; AU.note = ''; if (AU.tab === 'browse') auBrowse(); else if (AU.tab !== 'sell') auSend('mine'); renderAuction(); });
+    for (const el of root.querySelectorAll('[data-au-f]')) el.addEventListener(el.type === 'search' ? 'change' : 'change', () => { const k = el.dataset.auF; AU.f[k] = el.type === 'checkbox' ? el.checked : el.value; auBrowse(); });
+    const rf = root.querySelector('[data-au-refresh]'); if (rf) rf.addEventListener('click', () => { const q = root.querySelector('[data-au-f="q"]'); if (q) AU.f.q = q.value; auBrowse(); });
+    for (const b of root.querySelectorAll('[data-au-buy]')) b.addEventListener('click', () => {
+      const L = AU.list.find((x) => x.id === b.dataset.auBuy); if (!L) return;
+      confirmModal({ title: `Buy ${esc(auName(L))}?`, html: `<p>For <b>${L.price.toLocaleString()}</b> gold, from ${esc(L.seller.name)}. You have ${(p.gold || 0).toLocaleString()}.</p>`, ok: 'Buy', onOk: () => auSend('buy', { id: L.id }) });
+    });
+    for (const b of root.querySelectorAll('[data-au-sel]')) b.addEventListener('click', () => { AU.sel = b.dataset.auSel; AU.n = 1; AU.note = ''; renderAuction(); });
+    const pr = root.querySelector('[data-au-price]'); if (pr) pr.addEventListener('input', () => { AU.price = pr.value; const go = root.querySelector('[data-au-list]'); if (go) go.disabled = !(Math.floor(Number(pr.value) || 0) >= CONFIG.AUCTION.minPrice); });
+    if (pr) pr.addEventListener('change', () => renderAuction());
+    const hs = root.querySelector('[data-au-hours]'); if (hs) hs.addEventListener('change', () => { AU.hours = Number(hs.value); });
+    const nn = root.querySelector('[data-au-n]'); if (nn) nn.addEventListener('change', () => { AU.n = Math.max(1, Math.floor(Number(nn.value) || 1)); });
+    const ls = root.querySelector('[data-au-list]'); if (ls) ls.addEventListener('click', () => {
+      const price = Math.floor(Number(AU.price) || 0);
+      if (AU.sel[0] === 'b') { const i = Number(AU.sel.slice(1)); auSend('sell', { from: 'bag', idx: i, sig: auSig(p.bag[i]), price, hours: AU.hours }); }
+      else auSend('sell', { from: 'cube', key: AU.sel.slice(1), n: AU.n, price, hours: AU.hours });
+    });
+    for (const b of root.querySelectorAll('[data-au-cancel]')) b.addEventListener('click', () => auSend('cancel', { id: b.dataset.auCancel }));
+    const col = root.querySelector('[data-au-collect]'); if (col) col.addEventListener('click', () => auSend('collect'));
   }
 
   /** (2.5.2) Aldo's shelves: a Mastery Book for each of this hero's 3rd and 4th Job skills, bought and read at once. */
@@ -5959,6 +6059,7 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'auction') { auctionAnswer(msg); return; } // (2.5.3) the Auction House
     if (msg.t === 'renamed' || msg.t === 'renameNo') { // (15 Dec) the Registrar's answer
       renameMsg = msg.t === 'renameNo' ? msg.reason || 'That did not work.' : '';
       if (msg.t === 'renamed') { if (world && world.player) { world.player.charName = msg.name; world.player.renameTok = 0; } hud.banner(msg.name, 'Your name is in the rolls'); sfx.levelUp(); }
@@ -7533,6 +7634,7 @@ function start(hot = {}) {
         return;
       }
       if (near.kind === 'board' && near.id === 'anvil') { setMode('anvil'); return; } // (2.5.2) the anvil: its own window
+      if (near.kind === 'npc' && NPCS[near.id] && NPCS[near.id].auction) { speak(near.id, 'greet', 1); setMode('auction'); return; } // (2.5.3) the Auction House
       if (near.kind === 'sign') {
         reading = near.id;
         applyNow({ type: 'readSign', id: near.id });
@@ -7591,7 +7693,7 @@ function start(hot = {}) {
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -8285,6 +8387,7 @@ function start(hot = {}) {
   $('btn-casebook').addEventListener('click', () => actions.toggleCasebook());
   $('btn-guide').addEventListener('click', () => actions.toggleGuide()); // (2.5.1)
   $('btn-anvil-close').addEventListener('click', () => { if (mode === 'anvil') setMode('play'); }); // (2.5.2)
+  $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
   // (1.9.4) the Frostlight Festival window

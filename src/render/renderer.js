@@ -1844,9 +1844,18 @@ export class Renderer {
     for (const p of (MAPS[map.id] && MAPS[map.id].portals) || []) preload(modelsFor(types(MAPS[p.to])));
   }
 
-  /** Every class's hero (the title screen's class picker, and friends who join). */
-  preloadHeroes() {
-    preload(Object.keys(RIGGED).filter((id) => id.startsWith('hero_')));
+  /**
+   * The heroes worth having before they are needed: the four classes (the select screen), and with a subclass its own
+   * look, its ultimate's form and its earned look (so the first R never waits on a model). (2.5.3) Ko Ko: "even after
+   * loading the game has lag spikes for the first few seconds" and "lags when using skills for the first time": this
+   * loaded every one of the 44 hero looks in the background (every subclass, form, Wishkeep settler and recruit), each
+   * unpacked and sent to the graphics card mid-play over the first half minute. Anyone else's look loads when they appear.
+   */
+  preloadHeroes(cls = null, spec = null) {
+    const ids = ['hero_warrior', 'hero_archer', 'hero_rogue', 'hero_mage'];
+    if (spec) ids.unshift(`hero_spec_${spec}`, `hero_form_${spec}`, `hero_spec_${spec}_u`);
+    void cls;
+    preload(ids.filter((id) => RIGGED[id]));
   }
 
   /** The Echo Ring's enemies (and its bosses), before a run's first wave. */

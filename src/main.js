@@ -286,7 +286,7 @@ function start(hot = {}) {
     renderer = new Renderer(canvas);
     renderer.labelAt = (x, y) => { try { return hud.labelAt(x, y); } catch { return null; } }; // (1.74.29) a name tag counts as the thing it names
     // (1.70.2) a fight is on: an enemy alive within 16 m of the hero (ahead-of-need model loading waits for calm)
-    preloadGate.calm = () => { const p = world && world.player; if (!p || !world.enemies) return true; for (const e of world.enemies) if (e && !e.dead && e.hp > 0 && Math.abs(e.x - p.x) < 16 && Math.abs(e.z - p.z) < 16) return false; return true; };
+    preloadGate.calm = () => { try { const p = world && world.player; if (!p || !world.enemies) return true; for (const e of world.enemies) if (e && !e.dead && e.hp > 0 && Math.abs(e.x - p.x) < 16 && Math.abs(e.z - p.z) < 16) return false; return true; } catch { return true; } }; // (2.5.3) safe before the world exists (a hero's looks are asked for while the page starts)
     renderer.keepTier = () => (world && world.player && world.player.keep ? world.player.keep.tier : 1); // (0.81) people walking about the keep
     renderer.keepStage = () => (world && world.player && world.player.keep ? keepStage(world.player.keep) : 0); // (0.82.1) and more as it grows
   } catch (err) {
@@ -298,8 +298,7 @@ function start(hot = {}) {
   // (0.56.2) Models load ahead of time, a couple at once, so nothing appears as blocks first: the
   // heroes and the Echo Ring's roster shortly after the page opens; each map's own when you arrive.
   setTimeout(() => {
-    renderer.preloadHeroes();
-    renderer.preloadArena();
+    renderer.preloadHeroes(); // (2.5.3) the four classes only (and the Echo Ring's roster no more: it loads when you go there)
   }, 800);
 
   const sfx = new Sfx();
@@ -419,6 +418,7 @@ function start(hot = {}) {
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
     if (w.player && w.player.tut && w.player.tut.length && typeof tutMark === 'function') tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
     renderer.setHeroClass(w.cls);
+    if (w.player) renderer.preloadHeroes(w.cls, w.player.spec); // (2.5.3) its own form and looks
     setGearClass(w.cls);
     w.player.autoAttack = settings.autoAttack !== false;
     w.player.gold = account.gold;
@@ -840,6 +840,9 @@ function start(hot = {}) {
 
   /** Pick the music for where the player is right now. */
   function tune() {
+    // (2.5.3) Ko Ko: "music starts changing even though the loading has not completed": the song playing stays until the
+    // loading screen lifts (musicMood calls this twice a second, so the new one starts within half a second of it)
+    if (loading.open && !MENU_SCREENS.has(mode)) return;
     let id, fight = false;
     if (MENU_SCREENS.has(mode)) id = 'title'; // (2.3.1) every menu screen, the same calm piece
     else if (mode === 'defeat') id = null;
@@ -1228,6 +1231,7 @@ function start(hot = {}) {
     world = buildTrialWorld(wk, b);
     world.recorder = [];
     renderer.setHeroClass(world.cls);
+    if (world.player) renderer.preloadHeroes(world.cls, world.player.spec); // (2.5.3) its own form and looks, while the screen is up
     setGearClass(world.cls);
     trialRun = { week: wk, build: b, done: false };
     renderer.setEnvironment('arena');
@@ -1302,6 +1306,7 @@ function start(hot = {}) {
     const inputs = await trialApi.unpackInputs(r.inputs);
     world = buildTrialWorld(trialWeek(r.week), r.build);
     renderer.setHeroClass(world.cls);
+    if (world.player) renderer.preloadHeroes(world.cls, world.player.spec); // (2.5.3) its own form and looks, while the screen is up
     setGearClass(world.cls);
     watching = { inputs, i: 0, endTick: r.endTick, name: r.name, ended: false };
     $('watch-badge').textContent = `Watching ${r.name}: floor ${r.floor} · Esc to stop · 2 to change speed`;
@@ -7440,7 +7445,6 @@ function start(hot = {}) {
         ${row('1', 'Drink a potion')}
         ${row('2', 'Drink a mana potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
-        ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; use a rankable skill key)')}
       </div><div>
         <div class="hp-head">Menus</div>
         ${row('Tab | I', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
@@ -11530,10 +11534,10 @@ function start(hot = {}) {
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
         const ms = nextMilestone(p), msNear = ms && !MILESTONE_AT[ev.level] && ms.level - ev.level <= 5 && ms.level - ev.level > 0; // (1.93) a milestone in sight is what the banner says
-        hud.banner(`Level ${ev.level}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : shards === 0 ? `A skill point: rank a skill up (Shift + ${['q', 'w', 'e', 'r'].map((k) => slotKey(k)).join(', ')})` : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`));
+        hud.banner(`Level ${ev.level}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : world.tree && world.tree() ? (world.treePoints() > 0 ? `${world.treePoints()} skill point${world.treePoints() === 1 ? '' : 's'} to spend: Skills (${slotKey('talents') || 'L'})` : 'Every skill point spent') : shards === 0 ? 'A skill point: spend it in Skills (L)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`)); // (2.5.3) the points waiting, not the old Shift tip
         sfx.levelUp();
         if (world.mode === 'explore') persist();
-        if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
+        if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
         if ((ev.level === JOB1.level && !p.job1) || (ev.level === CONFIG.SPEC_LEVEL && !p.spec)) later(4200, () => teach('jobadv')); // (15 Dec) the first job advancement waiting: guided, once
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
         else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
@@ -12484,6 +12488,7 @@ function start(hot = {}) {
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
     renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
+    if (loading.open) preloadGate.shownAt = performance.now(); // (2.5.3) ahead-of-need loading keeps clear of the first seconds after it
     cine.frame(world, dt); // (1.83) the camera's lean and breath in a boss fight, before the picture is drawn
     if (!MENU_SCREENS.has(mode)) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();

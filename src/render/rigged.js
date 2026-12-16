@@ -548,14 +548,14 @@ export function hideWhileLoading(parts, promise, alive = () => true) {
 
 /** Start loading models before they are needed, a few at a time (ids are RIGGED keys). */
 const preloadQueue = [];
-let preloading = 0, preloadWait = null;
+let preloading = 0, preloadWait = null, preloadLast = 0;
 /**
  * (1.70.2) Ko Ko: "when i enter a new map, the early fights are laggy". Measured: the models loaded ahead of need (every
  * hero look, for friends who join) were still arriving in the first fights, each unpacked (20 to 45 ms) and its
  * pictures sent to the graphics card in the middle of a fight. Ahead-of-need loading now waits while a fight is on
  * (`calm` is set by the game); behind a loading screen it goes on as before. Models needed NOW are never held.
  */
-export const preloadGate = { calm: () => true };
+export const preloadGate = { calm: () => true, shownAt: 0 }; // shownAt: when the last loading screen lifted (the game sets it)
 export function preload(ids) {
   if (!canLoad()) return;
   for (const id of ids) if (RIGGED[id] && !cache.has(id) && !preloadQueue.includes(id)) preloadQueue.push(id);
@@ -564,16 +564,20 @@ export function preload(ids) {
 function pump() {
   // (1.106) and while anything needed now is still loading (the town's people, its buildings), so the ahead-of-need
   // models do not take the line from them (the loading screen waits for those, not for these)
-  if (preloadQueue.length && ((!unpackGate.rush && !preloadGate.calm()) || loadStats.started > loadStats.done)) {
+  // (2.5.3) in play (no loading screen), one at a time, not in the first 10 s after a loading screen, and 1.5 s apart:
+  // each is a hitch (unpacked, its pictures sent to the graphics card), so they come rarely and singly, never in a burst
+  const quiet = unpackGate.rush || (performance.now() - (preloadGate.shownAt || 0) > 10000 && performance.now() - preloadLast > 1500);
+  if (preloadQueue.length && ((!unpackGate.rush && (!preloadGate.calm() || !quiet)) || loadStats.started > loadStats.done)) {
     if (!preloadWait) preloadWait = setTimeout(() => { preloadWait = null; pump(); }, 700);
     return;
   }
-  while (preloading < 2 && preloadQueue.length) {
+  while (preloading < (unpackGate.rush ? 2 : 1) && preloadQueue.length) {
     const id = preloadQueue.shift();
     if (cache.has(id)) continue;
     preloading++;
     loadRigged(id, true).finally(() => {
       preloading--;
+      preloadLast = performance.now();
       pump();
     });
   }

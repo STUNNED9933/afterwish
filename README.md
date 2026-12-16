@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Smoother first seconds; music waits for the loading screen (2.5.4)
+
+- **Fewer hitches after loading and on first skills.** The game loaded every one of the 44 hero looks in the background
+  (every subclass, ultimate form, Wishkeep settler and recruit) plus the old Echo Ring's enemies, each unpacked and sent
+  to the graphics card in the first half minute of play. Now only the four classes, and your own subclass's look and
+  ultimate form (behind the loading screen, so the first R never waits). Anything else loading ahead of need waits 10 s
+  after a loading screen, then comes one at a time, 1.5 s apart.
+- **The music stays until the loading screen lifts**, then changes to the new place's.
+- The level-up line and hint no longer talk about holding Shift to rank skills: they say how many skill points are
+  unused and where to spend them (Skills, L, or Auto Assign).
+
 ### The Auction House (2.5.3)
 
 - **The Auction House**, MapleStory's: the HUD's **Auction** button opens it in any town (no NPC). Buy and sell between

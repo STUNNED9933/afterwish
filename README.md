@@ -166,14 +166,16 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### The Auction House (2.5.3)
 
-- **Corvin Hale's Auction House** in Haven (where the Nightmare Board stood), MapleStory's: buy and sell between players
-  on the server world. Sell a piece from your bag (anything but an Eternal, upgraded or not) or some cubes, at your
+- **The Auction House**, MapleStory's: the HUD's **Auction** button opens it in any town (no NPC). Buy and sell between
+  players on the server world. Sell a piece from your bag (anything but an Eternal, upgraded or not) or some cubes, at your
   price, for 12, 24 or 48 hours; it leaves you at once. Anyone else buys it outright. Your gold (less the house's 5%)
   and anything unsold or taken back waits in your account's box, collected at the Auction House by any of your heroes.
   Up to 10 listings an account. A seller who is online is told when something sells.
 - The server keeps it all (`src/net/auction.js`, `shards.js auctionOp`), in `/var/lib/afterwish/auction.json` beside
   the accounts (so the deploy's backup takes it). Writes are ordered so a crash can only ever leave a copy, never lose
   anything. `test/auction.test.mjs`, `test/auction.py`.
+- **Test sellers** (for testing, as Ko Ko asked): about 16 listings from bot accounts named "(test)", gear of every class
+  and level band (Rare to Ancient, some upgraded) and cubes, restocked every minute. `CONFIG.AUCTION.bots: 0` turns them off.
 
 ### Shops of their own, the Anvil's window, Mastery Books, no Enlightenment (2.5.2)
 

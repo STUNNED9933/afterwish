@@ -60,7 +60,7 @@ export class AuctionStore {
     if (why) return { no: why };
     if (this.mine(seller.acct).length >= A().perAccount) return { no: `You have ${A().perAccount} things up already. Wait for one to sell, or take one back.` };
     const L = { id: `a${this.nextId++}`, seller: { acct: seller.acct, char: seller.char || '', name: String(seller.name || 'Someone').slice(0, 24) }, kind: goods.kind, price, at: now, until: now + hours * 3600e3 };
-    if (goods.kind === 'gear') { L.item = goods.item; L.cls = goods.item.cls || null; L.slot = goods.item.slot || null; L.level = goods.item.level || 1; L.rarity = goods.item.rarity || 0; L.plus = goods.item.plus || 0; }
+    if (goods.kind === 'gear') { L.item = goods.item; L.cls = goods.item.cls || null; L.slot = goods.item.slot || null; L.level = goods.item.ilvl || goods.item.level || 1; L.rarity = goods.item.rarity || 0; L.plus = goods.item.plus || 0; }
     else { L.cube = { key: goods.key, n: clampInt(goods.n, 1, 9999) }; }
     this.listings.set(L.id, L);
     this.changed();

@@ -1,4 +1,4 @@
-"""(2.5.3) The Auction House window, online: Corvin opens it, its tabs, a cube listed and seen on the board, taken back to the box and collected.
+"""(2.5.3) The Auction House window, online: the HUD button in town opens it, the test sellers' listings, its tabs.
 Starts its own local server (port 8791, passcode stun, no accounts). Run: python3 -I test/auction.py dist"""
 import pathlib, sys, subprocess, time, os, json
 from playwright.sync_api import sync_playwright
@@ -50,12 +50,14 @@ try:
         pg.click('#btn-channel-go')
         pg.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=60000)
         pg.wait_for_timeout(800)
-        pg.evaluate("() => game.talk('auctioneer')"); pg.wait_for_timeout(600)
-        pg.click('#talk [data-open-auction]'); pg.wait_for_timeout(1500)
-        check(pg.evaluate("() => game.mode") == 'auction', 'the Auctioneer: the Auction House', pg.evaluate("() => game.mode"))
+        pg.click('#btn-auction'); pg.wait_for_timeout(1500)
+        check(pg.evaluate("() => game.mode") == 'auction', 'the HUD\'s Auction button, in town: the Auction House', pg.evaluate("() => game.mode"))
         check(pg.is_visible('#auction .au-tabs'), 'online: its tabs (Browse, Sell, My listings, Collect)')
         shot(pg, 'auction-browse')
-        check('Nothing up' in pg.inner_text('#auction-body'), 'an empty board says so')
+        pg.uncheck('#auction [data-au-f="mine"]'); pg.wait_for_timeout(800)
+        rows = pg.evaluate("() => document.querySelectorAll('#auction .au-row').length")
+        check(rows >= 10 and '(test)' in pg.inner_text('#auction-body'), 'the test sellers\' listings are up', rows)
+        shot(pg, 'auction-browse-all')
         pg.click('#auction [data-au-tab="sell"]'); pg.wait_for_timeout(500)
         check(pg.is_visible('#auction .au-picks'), 'Sell: what you could sell')
         pg.click('#auction [data-au-tab="box"]'); pg.wait_for_timeout(600)

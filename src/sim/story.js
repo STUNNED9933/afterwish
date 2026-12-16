@@ -81,14 +81,6 @@ export const NPCS = {
     idle: "Mind the spines. Some of them are older than the town.",
     after: "Mind the spines. Some of them are older than the town.",
   },
-  // (2.5.3) The Auction House, its own NPC: buy and sell between players (src/net/auction.js). Where the Nightmare Board stood.
-  auctioneer: {
-    name: 'Corvin Hale', role: 'Auction House', at: [3.5, -3.5], auction: true, shop: true,
-    look: { robe: 0x4a2a5a, trim: 0xe0c060, hair: 0x2a2a2a, scale: 1.02 },
-    greet: "Everything has a price, and somebody out there will pay it. Put it on the board, or see what the others have.",
-    idle: "The board never sleeps. Neither do I, some weeks.",
-    after: "The board never sleeps. Neither do I, some weeks.",
-  },
   registrar: {
     name: 'Ines', role: 'Keeper of the Rolls', at: [-3.6, 4.4],
     look: { robe: 0x2f4a6a, trim: 0xd8c890, hair: 0x2a2018, scale: 0.92 },

@@ -31,6 +31,7 @@ import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
+import { isTown as isTownMap } from './sim/maps.js'; // (2.5.3) the Auction House, in any town
 import { TAB_LEVEL as TAB_LEVEL_UI } from './sim/skilltree.js'; // (2.5.2) the Bookseller
 import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
 import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
@@ -4388,7 +4389,6 @@ function start(hot = {}) {
       list.appendChild(b);
     }
     if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
-    if (npc.auction) { const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.dataset.openAuction = '1'; b.textContent = 'Open the Auction House'; b.addEventListener('click', () => setMode('auction')); list.appendChild(b); } // (2.5.3)
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
     const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
     $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
@@ -4705,7 +4705,7 @@ function start(hot = {}) {
         : temper ? `<p class="av-odds"><b class="ok">Success ${Math.round(chance * 100)}%</b> · <b class="no">Fail ${Math.round((1 - chance) * (1 - brk) * 100)}%</b> (it stays +${plus}) · <b class="bad">Break ${((1 - chance) * brk * 100).toFixed(1)}%</b> (an Imprint at +${checkpointOf(plus)})${item.tf ? ` <span class="setting-desc">· +${Math.round(Math.min(1, TEMPER.pity * item.tf) * 100)}% from ${item.tf} fail${item.tf === 1 ? '' : 's'} in a row</span>` : ''}</p>`
         : `<p class="av-odds"><b class="ok">Success 100%</b> · up to +${TEMPER.safe} a pass always lands</p>`;
       const can = !done && p.scrap >= cost.scrap && p.gold >= cost.gold;
-      card = `<div class="av-item"><b style="color:${RARITIES[item.rarity].color}">${esc(itemName(item))}</b><span>${SLOT_NAMES[anvilSel]} · level ${item.level || 1}</span></div>
+      card = `<div class="av-item"><b style="color:${RARITIES[item.rarity].color}">${esc(itemName(item))}</b><span>${SLOT_NAMES[anvilSel]} · level ${item.ilvl || item.level || 1}</span></div>
         <div class="av-pips" title="+${plus} of a limit of +${cap}">${pips}</div>
         <div class="av-step"><b>+${plus}</b>${done ? '' : `<span>→</span><b class="nx">+${plus + 1}</b>`}<em data-cap="${anvilSel}">+${plus} / ${cap}</em></div>
         <p class="av-stat">Every stat on the piece: <b>${Math.round((now - 1) * 100)}%</b> more${done ? '' : ` → <b class="nx">${Math.round((next - 1) * 100)}%</b> more`}</p>
@@ -4736,13 +4736,13 @@ function start(hot = {}) {
   }
 
   /**
-   * (2.5.3) The Auction House (Corvin Hale, Haven), MapleStory's: Browse what others have up and buy it outright; Sell a
+   * (2.5.3) The Auction House (the HUD's Auction button, in any town), MapleStory's: Browse what others have up and buy it outright; Sell a
    * piece from your bag (any but an Eternal, upgraded or not) or some cubes, at your price, for 12, 24 or 48 hours; My
    * listings, to take one back; and the box, where your gold from sales and anything that came back waits. The server
    * keeps it all (net/auction.js, net/shards.js auctionOp); this window only asks and shows.
    */
   const AU = { tab: 'browse', list: [], mine: [], box: null, f: { kind: '', slot: '', mine: true, q: '', sort: 'price' }, sel: null, price: '', hours: 24, n: 1, note: '', busy: false };
-  const auSig = (it) => (it ? `${it.name || ''}|${it.level || 1}|${it.rarity || 0}|${it.plus || 0}|${it.slot || ''}` : '');
+  const auSig = (it) => (it ? `${it.id || ''}|${it.name || ''}|${it.ilvl || it.level || 1}|${it.rarity || 0}|${it.plus || 0}|${it.slot || ''}` : ''); // (as net/shards.js itemSig)
   const auOnline = () => !!(net && net.server && net.room && !net.alone);
   function auSend(op, extra = {}) { if (!auOnline()) return; AU.busy = true; net.room.send({ t: 'auction', op, ...extra }); }
   function auBrowse() { auSend('browse', { f: { kind: AU.f.kind, slot: AU.f.slot, cls: AU.f.mine ? world.cls : '', q: AU.f.q, sort: AU.f.sort } }); }
@@ -4750,7 +4750,7 @@ function start(hot = {}) {
   function auctionAnswer(msg) {
     AU.busy = false;
     if (msg.op === 'sold') { hud.banner('Sold at auction', msg.text); sfx.levelUp(); if (mode === 'auction') auSend('mine'); return; }
-    if (!msg.ok) AU.note = msg.reason || 'That did not work.';
+    if (!msg.ok) { if (msg.op === 'browse' || msg.op === 'mine') return; AU.note = msg.reason || 'That did not work.'; } // (a read turned away for coming too soon: the next one answers)
     else {
       if (msg.list) AU.list = msg.list;
       if (msg.mine) AU.mine = msg.mine;
@@ -4784,7 +4784,7 @@ function start(hot = {}) {
     } else if (AU.tab === 'sell') {
       const gear = p.bag.map((it, i) => ({ it, i })).filter(({ it }) => it && !it.eternal);
       const cubes = [...Object.entries(p.cubes || {}), ['wishglass', p.wishglass || 0]].filter(([, n]) => n > 0);
-      const pick = gear.map(({ it, i }) => `<button type="button" class="av-pick${AU.sel === `b${i}` ? ' on' : ''}" data-au-sel="b${i}"><span>${SLOT_NAMES[it.slot] || ''} · level ${it.level || 1}</span><b style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(itemName(it))}</b></button>`).join('')
+      const pick = gear.map(({ it, i }) => `<button type="button" class="av-pick${AU.sel === `b${i}` ? ' on' : ''}" data-au-sel="b${i}"><span>${SLOT_NAMES[it.slot] || ''} · level ${it.ilvl || it.level || 1}</span><b style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(itemName(it))}</b></button>`).join('')
         + cubes.map(([k, n]) => `<button type="button" class="av-pick${AU.sel === `c${k}` ? ' on' : ''}" data-au-sel="c${k}"><span>Cube · you have ${n}</span><b style="color:${CUBES[k] ? CUBES[k].color : '#ccc'}">${CUBES[k] ? CUBES[k].name : k}</b></button>`).join('');
       let form = '<p class="setting-desc">Choose a piece from your bag (anything but an Eternal, upgraded or not; take off what you wear first) or some cubes.</p>';
       if (AU.sel) {
@@ -7634,7 +7634,6 @@ function start(hot = {}) {
         return;
       }
       if (near.kind === 'board' && near.id === 'anvil') { setMode('anvil'); return; } // (2.5.2) the anvil: its own window
-      if (near.kind === 'npc' && NPCS[near.id] && NPCS[near.id].auction) { speak(near.id, 'greet', 1); setMode('auction'); return; } // (2.5.3) the Auction House
       if (near.kind === 'sign') {
         reading = near.id;
         applyNow({ type: 'readSign', id: near.id });
@@ -7653,6 +7652,13 @@ function start(hot = {}) {
       if (mode === 'play') setMode('journal');
       else if (mode === 'journal') setMode('play');
       else return;
+      sfx.ui();
+    },
+    toggleAuction() { // (2.5.3) from the HUD, in any town
+      if (mode === 'auction') { setMode('play'); return; }
+      if (mode !== 'play') return;
+      if (!world.map || !isTownMap(world.map.id)) { hud.hint('The Auction House opens in any town.', 3); sfx.denied(); return; }
+      setMode('auction');
       sfx.ui();
     },
     toggleGuide() { // (2.5.1)
@@ -8388,6 +8394,8 @@ function start(hot = {}) {
   $('btn-guide').addEventListener('click', () => actions.toggleGuide()); // (2.5.1)
   $('btn-anvil-close').addEventListener('click', () => { if (mode === 'anvil') setMode('play'); }); // (2.5.2)
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
+  // (2.5.3) Ko Ko: "in maple players can access the auction shop from their UI in any town, without a specific NPC"
+  $('btn-auction').addEventListener('click', () => actions.toggleAuction());
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
   // (1.9.4) the Frostlight Festival window

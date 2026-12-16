@@ -25,6 +25,7 @@ import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { AuctionStore } from './auction.js'; // (2.5.3) the Auction House
 import { CUBE_IDS } from '../sim/potentials.js';
+import { rollItem as rollAuctionItem, SLOTS as ITEM_SLOTS } from '../sim/items.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
 import { cleanShop } from '../sim/shop.js'; // (1.46)
 import { levelOf as lacunaLevelOf } from '../lacuna/levels.js';
@@ -118,6 +119,7 @@ export class ServerWorld {
     this.maxPlayers = Math.max(1, Math.floor(maxPlayers) || SERVER_LIMITS.players);
     this.havenMax = Math.max(2, Math.floor(havenMax) || SERVER_LIMITS.haven);
     this.seed = seed >>> 0;
+    this.auctionBots(); // (2.5.3) the test sellers' listings, from the start
     this.players = new Map(); // pid -> player
     this.byConn = new Map(); // conn -> pid
     this.copies = new Map(); // key -> { key, world, map }
@@ -1116,7 +1118,7 @@ export class ServerWorld {
   tick() {
     this.ticks++;
     if (this.ticks % 36000 === 0) this.partySweep(); // (1.12.10) every ten minutes
-    if (this.ticks % 3600 === 0) this.auction.expire(); // (2.5.3) every minute: what did not sell goes back to its seller's box
+    if (this.ticks % 3600 === 0) { this.auction.expire(); this.auctionBots(); } // (2.5.3) every minute: what did not sell goes back to its seller's box; the test sellers restock
     for (const copy of [...this.copies.values()]) {
       const w = copy.world;
       if (w.shared) for (const h of w.heroes) { const o = this.players.get(h.pid); h.band = o && o.party ? 'p' + o.party : null; } // (1.87) who is whose party
@@ -1243,16 +1245,17 @@ export class ServerWorld {
   auctionOp(pl, msg) {
     const reply = (o) => this.send(pl.conn, { t: 'auction', op: msg.op, ...o });
     const read = msg.op === 'browse' || msg.op === 'mine', gap = read ? 40 : 250; // (reads may come in pairs; a change waits its turn)
-    const atKey = read ? 'auctionReadAt' : 'auctionAt';
+    const atKey = read ? `auctionAt_${msg.op}` : 'auctionAt';
     if (Date.now() - (pl[atKey] || 0) < gap) return reply({ ok: false, reason: 'One moment...' });
     pl[atKey] = Date.now();
     const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid);
     if (!h || w.trial) return reply({ ok: false, reason: 'Not here.' });
+    if (!w.map || !TOWN_IDS.includes(w.map.id)) return reply({ ok: false, reason: 'The Auction House opens in any town.' }); // (2.5.3) from the HUD, in a town
     if (this.requireAccount && !pl.accountId) return reply({ ok: false, reason: 'Sign in to use the Auction House.' });
     const acct = pl.accountId || `local:${pl.name}`;
     const A = this.auction;
     const saveHero = () => { this.sendSave(pl, true); if (this.accounts && this.accounts.flush) this.accounts.flush(); };
-    const boxView = () => { const B = A.boxes.get(acct); return B ? { gold: B.gold, items: B.items.map((it) => ({ name: it.name, rarity: it.rarity, plus: it.plus || 0, level: it.level || 1 })), cubes: B.cubes, notes: B.notes.slice(-10) } : { gold: 0, items: [], cubes: {}, notes: [] }; };
+    const boxView = () => { const B = A.boxes.get(acct); return B ? { gold: B.gold, items: B.items.map((it) => ({ name: it.name, rarity: it.rarity, plus: it.plus || 0, level: it.ilvl || it.level || 1 })), cubes: B.cubes, notes: B.notes.slice(-10) } : { gold: 0, items: [], cubes: {}, notes: [] }; };
     const mine = () => A.mine(acct);
     const f = (msg.f && typeof msg.f === 'object') ? msg.f : {};
     switch (msg.op) {
@@ -1332,6 +1335,46 @@ export class ServerWorld {
     return reply({ ok: false, reason: 'What was that?' });
   }
 
+  /**
+   * (2.5.3) The test sellers (Ko Ko: "place some auction items placed by bot accounts just for testing purposes"): keep
+   * about CONFIG.AUCTION.bots listings up from accounts 'bot:auction1'... named "(test)", gear of every class and level
+   * band (Rare to Ancient, now and then upgraded) and cubes, at plain prices. Their boxes are emptied (no one collects).
+   */
+  auctionBots(now = Date.now()) {
+    const want = (CONFIG.AUCTION && CONFIG.AUCTION.bots) || 0, A = this.auction;
+    for (const k of [...A.boxes.keys()]) if (k.startsWith('bot:')) A.boxes.delete(k);
+    let have = [...A.listings.values()].filter((L) => L.bot).length;
+    if (have >= want) return 0;
+    const NAMES = ['Tinker', 'Marigold', 'Pell', 'Juniper', 'Oakley', 'Wren-in-training', 'Hollis', 'Sable'];
+    let seed = (this.seed ^ (A.nextId * 2654435761)) >>> 0;
+    const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const classes = Object.keys(CLASSES), cubes = CUBE_IDS.filter((k) => k !== 'aeon');
+    let made = 0;
+    for (let guard = 0; have < want && guard < want * 3; guard++) {
+      const b = (A.nextId % NAMES.length), seller = { acct: `bot:auction${b + 1}`, char: 'bot', name: `${NAMES[b]} (test)` };
+      if (A.mine(seller.acct).length >= CONFIG.AUCTION.perAccount) continue;
+      let goods, price;
+      if (rng() < 0.25) {
+        const key = cubes[Math.floor(rng() * cubes.length)], n = 1 + Math.floor(rng() * 3);
+        goods = { kind: 'cube', key, n };
+        price = n * ({ prism: 15000, wishglass: 60000, starlit: 150000 }[key] || 40000);
+      } else {
+        const lv = [10, 25, 40, 60, 80, 100, 120, 140][Math.floor(rng() * 8)], cls = classes[Math.floor(rng() * classes.length)];
+        const item = rollAuctionItem(rng, lv, { weights: [0, 0, 5, 4, 2, 1, 0, 0], slot: ITEM_SLOTS[Math.floor(rng() * ITEM_SLOTS.length)], cls });
+        if (!item || item.eternal) continue;
+        if (rng() < 0.4) item.plus = 1 + Math.floor(rng() * Math.min(10, 2 + lv / 12));
+        goods = { kind: 'gear', item };
+        price = Math.round((lv * lv * 6 + 500) * (1 + (item.rarity || 0)) * (1 + (item.plus || 0) * 0.15) / 100) * 100;
+      }
+      const L = A.list(seller, goods, price, CONFIG.AUCTION.hours[CONFIG.AUCTION.hours.length - 1], now);
+      if (L.no) continue;
+      L.bot = true;
+      have++; made++;
+    }
+    if (made) A.changed();
+    return made;
+  }
+
   rename(pl, name) {
     const no = (reason) => this.send(pl.conn, { t: 'renameNo', reason });
     if (!pl.accountId || !this.accounts || !this.accounts.nameFree) return no('Sign in to choose a name.');
@@ -1373,4 +1416,4 @@ export class ServerWorld {
 }
 
 /** (2.5.3) A piece as the Auction House knows it from the bag: enough to be sure the slot still holds the same one. */
-export const itemSig = (it) => (it ? `${it.name || ''}|${it.level || 1}|${it.rarity || 0}|${it.plus || 0}|${it.slot || ''}` : '');
+export const itemSig = (it) => (it ? `${it.id || ''}|${it.name || ''}|${it.ilvl || it.level || 1}|${it.rarity || 0}|${it.plus || 0}|${it.slot || ''}` : '');

@@ -36,6 +36,15 @@ const H = 3600e3, C = CONFIG.AUCTION;
   ok(B.listings.size === A.listings.size && B.boxOf('a1').items.length === 1 && B.nextId === A.nextId, 'written and read back whole');
 }
 
+{ // (2.5.3) the test sellers: listings from the start, marked, restocked, their boxes kept empty
+  const sw = new ServerWorld({ send: () => {}, close: () => {}, passcode: 'stun', name: 'Test', seed: 9 });
+  const bots = [...sw.auction.listings.values()].filter((L) => L.bot);
+  ok(bots.length === C.bots && bots.every((L) => /\(test\)$/.test(L.seller.name) && L.seller.acct.startsWith('bot:')), `${C.bots} test listings, each from a "(test)" seller`, bots.length);
+  ok(bots.some((L) => L.kind === 'cube') && bots.some((L) => L.kind === 'gear' && L.level >= 100) && bots.every((L) => L.kind !== 'gear' || (!L.item.eternal && L.price > 0)), 'gear of every band and cubes, none Eternal');
+  sw.auction.listings.delete(bots[0].id);
+  ok(sw.auctionBots() === 1 && [...sw.auction.listings.values()].filter((L) => L.bot).length === C.bots, 'one bought: restocked');
+}
+CONFIG.AUCTION.bots = 0; // (the checks below count what players put up)
 { // through the server: two players, a sale, a purchase, the box
   const inbox = new Map();
   const sw = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Test', seed: 3 });
@@ -46,7 +55,7 @@ const H = 3600e3, C = CONFIG.AUCTION;
   sw.message(a, hello('Ann', 'archer')); sw.message(b, hello('Bob', 'warrior'));
   for (let i = 0; i < 5; i++) sw.tick();
   const pidOf = (c) => sw.byConn.get(c), heroP = (c) => { const pl = sw.players.get(pidOf(c)), w = pl.copy.world, h = w.heroByPid(pl.pid); return h === w.cur ? w.player : h.player; };
-  const wait = () => { for (const pl of sw.players.values()) pl.auctionAt = pl.auctionReadAt = 0; };
+  const wait = () => { for (const pl of sw.players.values()) pl.auctionAt = pl.auctionAt_browse = pl.auctionAt_mine = 0; };
   const pa = heroP(a), pb = heroP(b);
   pa.bag.push({ name: 'Ann\'s Bow', slot: 'weapon', level: 55, rarity: 3, plus: 7, cls: 'archer', stats: {} });
   const i = pa.bag.length - 1, bagN = pa.bag.length;

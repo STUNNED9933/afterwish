@@ -13,7 +13,10 @@ export const CONFIG = {
   // old top: `step` more damage from that skill.
   // (2.5.3) The Auction House (src/net/auction.js): listings stay up 12, 24 or 48 hours; the house keeps `cut` of a sale;
   // `perAccount` listings at once; a page of `page` results.
-  AUCTION: { hours: [12, 24, 48], cut: 0.05, perAccount: 10, minPrice: 1, maxPrice: 2000000000, page: 60 },
+  AUCTION: { hours: [12, 24, 48], cut: 0.05, perAccount: 10, minPrice: 1, maxPrice: 2000000000, page: 60,
+    // (2.5.3) Ko Ko: "place some auction items placed by bot accounts just for testing purposes": test sellers keep about
+    // this many listings up (gear of every class and level band, and cubes), each marked "(test)". 0: none.
+    bots: 16 },
   MASTERY_BOOK: { levels: 10, step: 0.015, price: { j3: 50000, j4: 200000 } }, // (2.5.2) Enlightenment gone: X and C are learnt with points like the rest (sim/enlight.js enlightOf) // (2.5.1: it was NIGHTMARE, which the Nightmare tuning key further down overwrote, so 2.5.0 left it on)
   SYSTEM_TUTORIALS: true, // (16 Dec) guides for cubes, flames, links, sigils and Hyper Stats (by ChatGPT; on: Ko Ko wants every system guided)
   BOSS_14: { hp: 1.6, dmg: 1.12 }, // (1.14.2: 1.3 -> 1.6, with the damage talents)

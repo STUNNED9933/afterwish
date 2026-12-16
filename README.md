@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No glimpse of Haven before the loading screen (2.4.10)
+
+- Joining a channel raises the loading screen before the game is shown (two frames of Haven showed first).
+  `test/joinflash.py` watches every frame of it.
+
 ### No opening for heroes you already have (2.4.9)
 
 - **An account with any hero past level 1 never gets the opening.** It looked only at the heroes saved in the browser,

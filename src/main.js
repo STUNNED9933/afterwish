@@ -5713,6 +5713,10 @@ function start(hot = {}) {
     renderer.setMap(world.map);
     resetViews();
     sfx.unlock();
+    // (16 Dec) Ko Ko: "after i log in (selected a channel) i would see a small frame of haven before the loading screen
+    // pop": the loading screen is raised here, before play is shown, not by the next frame's check (which let one frame
+    // of the world through). A map this visit has already loaded is shown at once, as everywhere else.
+    if (!quickArrival(world.map)) { const here = world.map; arrive(here.name, { min: 600, max: 15000 }).then(() => { if (world.map === here) warmMaps.add(here.id); }); }
     setMode('play');
     updateRoomBadge();
     if (settings.openingGrant) { // (1.73) what the opening gave, given by the server to this hero (once; a hero past its start is let be)

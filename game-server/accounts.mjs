@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { RANK_SCORE_CAP, accountRank, BOARD_SEASON, BOARD_PAGE } from '../src/sim/ranks.js';
 import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
-import { NAME_RX, nameKey, isClassName } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
+import { NAME_RX, spacelessName, nameKey, isClassName } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
@@ -184,15 +184,15 @@ export class AccountStore {
       const id = f.slice(0, -5);
       let cs = this.chars.get(id);
       if (!cs) { try { cs = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; } }
-      for (const [k, c] of Object.entries(cs || {})) if (c && typeof c.name === 'string' && NAME_RX.test(c.name) && !this.names.has(nameKey(c.name))) this.names.set(nameKey(c.name), `${id}:${k}`);
+      for (const [k, c] of Object.entries(cs || {})) if (c && typeof c.name === 'string' && !this.names.has(nameKey(spacelessName(c.name)))) this.names.set(nameKey(spacelessName(c.name)), `${id}:${k}`); // (2.6.2) a name from before, as it will be fixed
     }
-    for (const [id, cs] of this.chars) for (const [k, c] of Object.entries(cs || {})) if (c && typeof c.name === 'string' && NAME_RX.test(c.name) && !this.names.has(nameKey(c.name))) this.names.set(nameKey(c.name), `${id}:${k}`);
+    for (const [id, cs] of this.chars) for (const [k, c] of Object.entries(cs || {})) if (c && typeof c.name === 'string' && !this.names.has(nameKey(spacelessName(c.name)))) this.names.set(nameKey(spacelessName(c.name)), `${id}:${k}`);
     return this.names;
   }
   /** (15 Dec) Whether a character may take `name`: { ok } or { ok: false, reason }. Its own name (accountId, key) is free to it. */
   nameFree(name, accountId = null, key = null) {
     name = String(name || '').trim().replace(/\s+/g, ' ');
-    if (!NAME_RX.test(name)) return { ok: false, reason: 'A name is 2 to 12 letters or digits (spaces between words are fine).' };
+    if (!NAME_RX.test(name)) return { ok: false, reason: 'A name is 2 to 12 letters or digits, with _ between if you like (no spaces).' };
     if (isClassName(name)) return { ok: false, reason: `"${name}" can't be used as a name. Choose another.` };
     const who = this.nameIndex().get(nameKey(name));
     if (who && who !== `${accountId}:${key}`) return { ok: false, reason: `The name "${name}" is already taken. Choose another.` };
@@ -201,6 +201,19 @@ export class AccountStore {
   /** (15 Dec) The name is this character's now (after nameFree said so). */
   claimName(accountId, key, name) {
     this.nameIndex().set(nameKey(name), `${accountId}:${key}`);
+  }
+  /**
+   * (2.6.2) A character whose name has a space (from before names lost them): its spaces become _, and if another
+   * character has that, a digit at its end. Claimed for it, the old one let go. Returns the name it has now.
+   */
+  fixName(accountId, key, name) {
+    const idx = this.nameIndex(), me = `${accountId}:${key}`;
+    const base = spacelessName(name);
+    let cand = base;
+    for (let i = 2; i < 1000 && idx.get(nameKey(cand)) && idx.get(nameKey(cand)) !== me; i++) cand = base.slice(0, 12 - String(i).length) + i;
+    if (idx.get(nameKey(name)) === me) idx.delete(nameKey(name));
+    idx.set(nameKey(cand), me);
+    return cand;
   }
   getChar(accountId, cls) {
     return this.charsOf(accountId)[cls] || null;

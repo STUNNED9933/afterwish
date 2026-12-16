@@ -111,6 +111,23 @@ export const TUTORIALS = {
     },
   },
   /** Fishing: taught by the angler's quest. */
+  /**
+   * (2.6.2) Expeditions. Ko Ko: "please make sure the expedition has a proper tutorial just like fishing". Started by
+   * Elder Wren's "Out on Expedition" (level 100): the button, the chest, collecting, the stores and the camp.
+   */
+  expedition: {
+    name: 'Expeditions',
+    steps: ({ mode }) => {
+      const open = () => !!document.querySelector('#expedition:not(.hidden) .xp-chest');
+      return [
+        { target: () => document.querySelector('#expedition:not(.hidden) .xp-chest') ? null : document.getElementById('btn-exped'), title: 'Your Expedition', text: 'From level 100 your heroes go out on their own, together, and what they bring back fills a chest, played or not. Open it here: the <b>Expedition</b> button.', click: true, until: () => open() || mode() === 'expedition' },
+        { target: () => document.querySelector('#expedition .xp-stats'), title: 'Who is out there', text: 'Every hero on your account of level 60 or more goes out, and the higher their levels, the faster Seals come in (shown an hour). Raise more heroes, or raise these, and it fills faster.', next: true },
+        { target: () => document.querySelector('#expedition .xp-chest'), title: 'The chest', text: 'Seals pile up in the chest by the clock, even while you are away, until it is full: then it stops filling until you collect. Collect now.', click: true, until: () => /Collected|empty/.test((document.querySelector('#expedition .au-note') || {}).textContent || '') },
+        { target: () => document.querySelector('#expedition .xp-shop'), title: 'The camp\'s stores', text: 'Spend Seals on what gets you past the wall at 100: <b>EXP vouchers</b>, <b>Immortal Fragments</b> (250 make an Immortal piece), anvil scrap and Wards, cubes. Each has so many a week; more every Monday.', next: true },
+        { target: () => document.querySelector('#expedition .xp-camp'), title: 'Grow the camp', text: 'Or spend them on the camp itself: each level is 8% faster and holds an hour more. Every 600 Seals ever earned the expedition also pushes on to a new stage, a little faster again. Come back and collect when you can.', next: true },
+      ];
+    },
+  },
   fishing: {
     name: 'Fishing',
     guard: true, // (2.4.2) while it plays, no enemy attacks you (an "in a tutorial" status, as FFXIV's "viewing cutscene")

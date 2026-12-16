@@ -1750,6 +1750,14 @@ export const QUESTS = {
   // (1.28) the anvil waits for level 100: before that there is plenty to learn without it
   // (2.4) The anvil opens at level 10 now (Ko Ko: blacksmithing as Star Force, with a quest that walks you through it:
   // ui/tutorials.js anvil). It was the level 100 door to the anvil.
+  // (2.6.2) Ko Ko: "please make sure the expedition has a proper tutorial just like fishing": its own quest at level 100,
+  // and the guide through its window (ui/tutorials.js 'expedition', started by taking this)
+  expedition: {
+    giver: 'wren', level: 100, name: 'Out on Expedition', goal: { expedition: 1 },
+    offer: "You've grown past what Haven can teach you. So have the others who came up the road with you, if you've kept them at it.\n\nThere's a camp past the last waystone where heroes like you go out together without anyone needing to lead them. What they bring back fills a chest. Open the Expedition, see what's waiting, and collect it. Then come and tell me.",
+    done: "There. Seals, and the camp will keep filling that chest whether you're there or not. Spend them well. Experience, fragments for Immortal gear, supplies for Bram's anvil.\n\nAnd the more of you there are out there, and the stronger, the faster it fills.",
+    reward: { exp: 0.4, gold: 400 },
+  },
   anvil: {
     giver: 'bram', level: 10, minLevel: 10, name: 'The Anvil', goal: { upgrade: 1 }, give: { scrap: 30, gold: 100 },
     offer: "That blade's seen some road already. Bring it here: a pass on the anvil and it'll bite deeper.\n\nHere, a bit of scrap and coin to start you off. Find your weapon below and press Upgrade.",

@@ -324,9 +324,25 @@ export function guidePath(world, t) {
  * opens at (only when a level is all that stands in the way). Null if a main quest is in hand, or the next one waits
  * on something else (a quest, Act III, a Beyond level).
  */
+/**
+ * (2.6.2) Ko Ko: "the guide does not properly prioritize job advancement quests which is the most important". A job
+ * advancement's quest (the First, Second and Third Jobs' trials, the subclass and the First Job's call by the well) in
+ * hand, or open to take now: it comes before the story and everything else.
+ */
+export const isJobQuest = (q) => !!q && !q.repeat && !q.retired && !!(q.first || q.second || q.third || (q.goal && (q.goal.job || q.goal.spec)));
+export function jobQuest(world) {
+  const p = world.player, qs = p.quests || {};
+  if (!world.questOpen) return null;
+  for (const id of QUEST_IDS) { const q = QUESTS[id]; if (isJobQuest(q) && qs[id] && qs[id].s !== 'done') return { id, have: true, ready: qs[id].s === 'ready' }; }
+  for (const id of QUEST_IDS) { const q = QUESTS[id]; if (isJobQuest(q) && !qs[id] && world.questOpen(id)) return { id, have: false }; }
+  return null;
+}
+
 export function nextMain(world) {
   const p = world.player, qs = p.quests || {};
   if (!world.questOpen || !world.questState) return null;
+  const jq = jobQuest(world); // (2.6.2) a job advancement first
+  if (jq) return { id: jq.id, at: 0, job: true, have: jq.have };
   for (const id of QUEST_IDS) {
     const q = QUESTS[id];
     if (q.cat === 'main' && !q.repeat && qs[id] && qs[id].s !== 'done') return null; // one in hand: that's the thing to do

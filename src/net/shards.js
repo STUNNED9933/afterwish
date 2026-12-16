@@ -18,7 +18,7 @@ import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { linksOfSave, cleanLinks, LINK_CLASSES } from '../sim/links.js'; // (14 Dec)
-import { keyOk, clsOfKey, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, burningNow } from '../sim/chars.js'; // (15 Dec) characters
+import { keyOk, clsOfKey, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, burningNow, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
 import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
@@ -328,6 +328,8 @@ export class ServerWorld {
       // saved over that hero)
       if (!save && charKey !== cls) { charKey = cls; pl.charKey = cls; save = this.accounts.getChar(acct.id, cls); }
       if (save && !save.key) save = { ...save, key: charKey };
+      // (2.6.2) a name with a space (names have none now): fixed as it comes in, kept with the character from here on
+      if (save && typeof save.name === 'string' && /\s/.test(save.name.trim())) { const fixed = this.accounts.fixName ? this.accounts.fixName(acct.id, charKey, save.name) : spacelessName(save.name); save = { ...save, name: fixed }; name = fixed; }
       // (1.5) the echo of the other side, from the account's own Lacuna record (not the browser's word)
       const lac = this.accounts.lacunaOf ? this.accounts.lacunaOf(acct.id) : null;
       echo = lac ? { level: lacunaLevelOf(lac.xp || 0).level, memory: lac.memory || 0 } : null;
@@ -347,15 +349,15 @@ export class ServerWorld {
       try { const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid); if (h) w.as(h, () => { w.player.lacunaEcho = echo; w.recalcStats(); w.player.hp = w.player.stats.maxHp; }); } catch { /* it plays on without */ }
     }
     // (1.0) a hero whose Wishkeep is open starts in it (Haven is a walk or the Waygate away)
-    let home = false;
+    let home = 'town';
     try {
       const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid);
-      home = !!(h && w.as(h, () => w.keepOpen()));
+      home = h ? w.as(h, () => w.homeMap()) : 'town'; // (2.6.2) the Wishkeep only for a hero of 100 and up; else its class's town
     } catch {
-      home = false;
+      home = 'town';
     }
-    if (home) this.moves.push({ pid: pl.pid, copy: pl.copy, to: KEEP.map, from: null, extra: null }); // (0.99.10) logging in: the middle of the keep
-    if (!pl.alone && !home) this.chatAll(`${name} arrived in Haven.`);
+    if (home && home !== 'town') this.moves.push({ pid: pl.pid, copy: pl.copy, to: home, from: null, extra: null }); // (0.99.10) logging in: the middle of the keep (or the class's own town)
+    if (!pl.alone && home === 'town') this.chatAll(`${name} arrived in Haven.`);
     this.rosterDirty = true;
     // (1.86) the playtest: a Playtester (kept with the hero), and the start of this visit's line in the log
     try {
@@ -1260,7 +1262,7 @@ export class ServerWorld {
     const now = Date.now(), D = this.expeditions.data;
     const S = D[acct] || (D[acct] = EXP.fresh(now));
     const saveHero = () => { this.sendSave(pl, true); if (this.accounts && this.accounts.flush) this.accounts.flush(); };
-    if (msg.op === 'collect') { const n = EXP.collect(S, now, levels); this.expeditions.changed(); return reply({ ok: true, got: n, view: EXP.view(S, now, levels) }); }
+    if (msg.op === 'collect') { const n = EXP.collect(S, now, levels); this.expeditions.changed(); w.as(h, () => w.questEvent('expedition', {})); return reply({ ok: true, got: n, view: EXP.view(S, now, levels) }); } // (2.6.2) Out on Expedition
     if (msg.op === 'upgrade') { const r = EXP.upgrade(S); if (r.no) return reply({ ok: false, reason: r.no, view: EXP.view(S, now, levels) }); this.expeditions.changed(); return reply({ ok: true, lvl: r.lvl, view: EXP.view(S, now, levels) }); }
     if (msg.op === 'buy') {
       const it = EXP.buy(S, String(msg.id || ''), now);
@@ -1314,14 +1316,15 @@ export class ServerWorld {
             undo = () => p.bag.splice(Math.min(i, p.bag.length), 0, it);
           } else if (msg.from === 'cube') {
             const key = String(msg.key || ''), n = Math.floor(Number(msg.n) || 0);
-            if (!CUBE_IDS.includes(key)) return 'That cannot be sold here.';
-            const have = key === 'wishglass' ? p.wishglass || 0 : (p.cubes && p.cubes[key]) || 0;
+            // (2.6.2) Ko Ko: "The immortal fragments are fine, you can even let players sell it on the auction": sold as cubes are
+            if (!CUBE_IDS.includes(key) && key !== 'fragment') return 'That cannot be sold here.';
+            const have = key === 'wishglass' ? p.wishglass || 0 : key === 'fragment' ? (p.misc && p.misc.fragment) || 0 : (p.cubes && p.cubes[key]) || 0;
             if (!(n >= 1) || n > have) return `You have ${have}.`;
             const no = AuctionStore.refuse({ kind: 'cube', key, n }, price, hours);
             if (no) return no;
-            if (key === 'wishglass') p.wishglass -= n; else p.cubes[key] -= n;
+            if (key === 'wishglass') p.wishglass -= n; else if (key === 'fragment') p.misc.fragment -= n; else p.cubes[key] -= n;
             goods = { kind: 'cube', key, n };
-            undo = () => { if (key === 'wishglass') p.wishglass += n; else p.cubes[key] += n; };
+            undo = () => { if (key === 'wishglass') p.wishglass += n; else if (key === 'fragment') p.misc.fragment += n; else p.cubes[key] += n; };
           } else return 'Choose something to sell.';
           return null;
         });
@@ -1343,6 +1346,7 @@ export class ServerWorld {
             if (p.bag.length < w.bagSize(p)) p.bag.push(L.item);
             else { A.boxOf(acct).items.push(L.item); toBox = true; }
           } else if (L.cube.key === 'wishglass') p.wishglass = (p.wishglass || 0) + L.cube.n;
+          else if (L.cube.key === 'fragment') { p.misc = p.misc || {}; p.misc.fragment = (p.misc.fragment || 0) + L.cube.n; }
           else { p.cubes = p.cubes || {}; p.cubes[L.cube.key] = (p.cubes[L.cube.key] || 0) + L.cube.n; }
         });
         saveHero();
@@ -1361,7 +1365,7 @@ export class ServerWorld {
         w.as(h, (p) => {
           p.gold = (p.gold || 0) + got.gold;
           for (const it of got.items) p.bag.push(it);
-          for (const [k, n] of Object.entries(got.cubes)) { if (k === 'wishglass') p.wishglass = (p.wishglass || 0) + n; else { p.cubes = p.cubes || {}; p.cubes[k] = (p.cubes[k] || 0) + n; } }
+          for (const [k, n] of Object.entries(got.cubes)) { if (k === 'wishglass') p.wishglass = (p.wishglass || 0) + n; else if (k === 'fragment') { p.misc = p.misc || {}; p.misc.fragment = (p.misc.fragment || 0) + n; } else { p.cubes = p.cubes || {}; p.cubes[k] = (p.cubes[k] || 0) + n; } }
         });
         saveHero(); // the hero first...
         A.changed(); // ...then the box

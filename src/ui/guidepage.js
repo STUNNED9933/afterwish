@@ -8,7 +8,7 @@ import { QUESTS, QUEST_IDS, NPCS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { TABS } from '../sim/skilltree.js';
 import { townOf } from '../sim/regions.js';
-import { nextMain, idlePick, trainMaps, gateTo, questWants, notReadyWhy, mapReady } from './guide.js';
+import { nextMain, idlePick, trainMaps, gateTo, questWants, notReadyWhy, mapReady, jobQuest } from './guide.js';
 
 const STORY = new Set(['main']);
 const SIDE = new Set(['side', 'story', 'feature', 'special']);
@@ -33,6 +33,8 @@ export function jobStep(world) {
 /** The one thing to do next: the main quest in hand or open, else the best quest for the level, else a map to level on. */
 export function nextStep(world) {
   const p = world.player, qs = p.quests || {};
+  const jq = jobQuest(world); // (2.6.2) a job advancement before anything
+  if (jq) return { kind: 'quest', id: jq.id, main: true, job: true, take: !jq.have, ready: !!jq.ready };
   for (const id of QUEST_IDS) if (STORY.has(QUESTS[id].cat) && !QUESTS[id].repeat && qs[id] && qs[id].s !== 'done') return { kind: 'quest', id, main: true, ready: qs[id].s === 'ready' };
   const nm = nextMain(world);
   if (nm && !nm.at) return { kind: 'quest', id: nm.id, main: true, take: true };

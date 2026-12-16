@@ -4513,7 +4513,7 @@ body.is-down #world-ui { filter: grayscale(1); }
 #spec-pop .mp-card { width: min(980px, calc(100vw - 32px)); }
 
 /* (15 Dec) Character select and creation (ui/chars.js), as MapleStory's: the characters standing, breathing */
-#chars, #charmake { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #f2f4f8; }
+#chars, #charmake { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #f2f4f8; background: #0a0e18; } /* (2.6.2) opaque from the first frame: before its painting loaded, the game and its HUD showed through */
 #chars.hidden, #charmake.hidden { display: none; }
 .ch-bg { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 14, 24, 0.35), rgba(10, 14, 24, 0.85)), url(art/land_haven_frost_hr.webp) center / cover no-repeat; filter: saturate(0.9); }
 .cm-bg { background: radial-gradient(ellipse at 62% 45%, color-mix(in srgb, var(--sc) 30%, transparent), transparent 60%), linear-gradient(180deg, rgba(10, 14, 24, 0.55), rgba(10, 14, 24, 0.92)), url(art/land_asterfell.webp) center / cover no-repeat; }
@@ -4846,3 +4846,6 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 .xp-item em { font-style: normal; font-size: 0.8rem; color: #ffd98a; }
 .xp-item button { grid-column: 2; grid-row: 1 / span 3; }
 @media (max-width: 720px) { .xp-top { grid-template-columns: 1fr; } }
+
+/* (2.6.2) Ko Ko: "we don't need the plus icons nor the skill level bar": skills are levelled in the Skills window (L) now */
+.slot .pips, .slot .rankup { display: none !important; }

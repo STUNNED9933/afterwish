@@ -18,6 +18,10 @@ export const CONFIG = {
   // each level gained below `until` brings `extra` more with it (three at a time). Add a window to hold another.
   // Dates are the server's (UTC), from the start of `from` to the end of `to`.
   BURNING: { windows: [{ name: 'Winter Burning', from: '2026-12-16', to: '2027-01-31' }], extra: 2, until: 150 },
+  // (2.6.2) Where a hero below level 100 wakes up, by class (Ko Ko: new characters woke in the Wishkeep, "which could
+  // be an issue if we want to spawn different characters in different towns for different early game story"). Every
+  // class in Haven for now; a hero of 100 and up whose account has the Wishkeep open starts there, as before.
+  START_TOWN: { warrior: 'town', archer: 'town', rogue: 'town', mage: 'town' },
   BOUNTIES_ON: false, // (2.6.1) the bounty board is gone (Ko Ko: "bounty board is weird, and not a fun gameplay loop"): Expeditions are the loop now
   AUCTION: { hours: [12, 24, 48], cut: 0.05, perAccount: 10, minPrice: 1, maxPrice: 2000000000, page: 60,
     // (2.5.3) Ko Ko: "place some auction items placed by bot accounts just for testing purposes": test sellers keep about

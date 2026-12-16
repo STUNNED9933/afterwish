@@ -582,7 +582,7 @@ function start(hot = {}) {
     paused: () => loading.open || MENU_SCREENS.has(mode) || sceneOn || opening.active,
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
-  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing' };
+  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition' }; // (2.6.2) and the Expedition's
   /** Play tutorial `id` (ui/tutorials.js), if not seen (or `force`). */
   function teach(id, force = false) {
     const T = TUTORIALS[id];
@@ -1377,7 +1377,8 @@ function start(hot = {}) {
     setMode('play');
     { const first = world.map; arrive(world.map ? world.map.name : 'Into the world').then(() => { if (first && world.map === first) warmMaps.add(first.id); }); } // (1.5); (1.96) and that map is loaded for the rest of the visit
     // (1.0) once the Wishkeep is open, the day starts there (Haven is a walk or the Waygate away)
-    if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: KEEP.map });
+    const home = world.homeMap ? world.homeMap() : 'town'; // (2.6.2) a new hero wakes in its class's town, not the Wishkeep
+    if (home !== (world.map && world.map.id)) world.command({ type: 'travel', to: home });
     else hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10);
     sizesTip();
   }
@@ -4549,14 +4550,14 @@ function start(hot = {}) {
     if (!(p.renameTok > 0)) { box.innerHTML = '<h4>In the rolls</h4><p>Nothing for you to sign today.</p>'; list.appendChild(box); return; }
     box.innerHTML = `<h4>Name Change Token</h4><p>This hero is still in the rolls as "${esc(CLASSES[world.cls].name)}". Your token lets you write a name of its own, <b>once</b>. No two characters may share a name.</p>
       <form class="reg-form"><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" aria-label="New name" /><button type="submit" class="primary">Use the token</button></form>
-      <small class="reg-msg">${esc(renameMsg || '2 to 12 letters or numbers (spaces between).')}</small>`;
+      <small class="reg-msg">${esc(renameMsg || '2 to 12 letters or numbers, _ between if you like (no spaces).')}</small>`;
     list.appendChild(box);
     const form = box.querySelector('form'), input = form.querySelector('input');
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = input.value.trim().replace(/\s+/g, ' ');
       const msg = box.querySelector('.reg-msg');
-      if (!NAME_RX.test(name)) { msg.textContent = 'A name is 2 to 12 letters or numbers (spaces between words are fine).'; msg.classList.add('bad'); return; }
+      if (!NAME_RX.test(name)) { msg.textContent = 'A name is 2 to 12 letters or numbers, _ between if you like (no spaces).'; msg.classList.add('bad'); return; }
       if (isClassName(name)) { msg.textContent = `"${name}" can't be used as a name. Choose another.`; msg.classList.add('bad'); return; }
       msg.textContent = 'Writing it in...'; msg.classList.remove('bad');
       if (net && net.room) net.room.send({ t: 'rename', name });
@@ -4757,7 +4758,7 @@ function start(hot = {}) {
     if (Math.max(...levels) < EXPEDITION.from) return { ok: false, locked: true, reason: `Expeditions open when a hero reaches level ${EXPEDITION.from}.` };
     if (!S) S = expedFresh(now);
     let r = { ok: true };
-    if (op === 'collect') r.got = expedCollect(S, now, levels);
+    if (op === 'collect') { r.got = expedCollect(S, now, levels); world.questEvent('expedition', {}); } // (2.6.2) Out on Expedition
     else if (op === 'upgrade') { const u = expedUpgrade(S); if (u.no) r = { ok: false, reason: u.no }; }
     else if (op === 'buy') { const it = expedBuy(S, id, now); if (it.no) r = { ok: false, reason: it.no }; else { expedGive(world, it.give); r.bought = it.id; persist(); } }
     try { localStorage.setItem(EXPED_KEY, JSON.stringify(S)); } catch {}
@@ -4788,7 +4789,7 @@ function start(hot = {}) {
     root.innerHTML = `<div class="xp-top">
         <div class="xp-scene${full ? ' full' : ''}" aria-hidden="true"><i></i><i></i><i></i><u></u></div>
         <div class="xp-stats"><h3>Stage ${V.stage + 1}</h3><p>${V.heroes} hero${V.heroes === 1 ? '' : 'es'} out (strength ${V.points}) · <b>${V.rate}</b> Seals an hour${V.stage ? ` (+${Math.round(V.stage * EXPEDITION.stagePct * 100)}% from stages)` : ''}</p><p class="setting-desc">${toStage ? `${toStage} more Seals earned and they push on to stage ${V.stage + 2} (1% faster).` : 'As far as they can go.'} Every hero of level ${EXPEDITION.heroFrom} or more on your account adds to the strength, the higher the more.</p></div></div>
-      <div class="xp-chest"><div class="xp-bar"><i style="width:${(pct * 100).toFixed(1)}%"></i></div><p><b>${live}</b> of ${V.cap} Seals in the chest${full ? ' · <b class="xp-full">full: collect them, or the expedition stops earning</b>' : ` · full in ${((V.cap - live) / Math.max(0.01, V.rate)).toFixed(1)} h`}</p><button type="button" class="primary xp-collect" data-xp-collect ${live > 0 ? '' : 'disabled'}>Collect</button></div>
+      <div class="xp-chest"><div class="xp-bar"><i style="width:${(pct * 100).toFixed(1)}%"></i></div><p><b>${live}</b> of ${V.cap} Seals in the chest${full ? ' · <b class="xp-full">full: collect them, or the expedition stops earning</b>' : ` · full in ${((V.cap - live) / Math.max(0.01, V.rate)).toFixed(1)} h`}</p><button type="button" class="primary xp-collect" data-xp-collect>Collect</button></div>
       <div class="xp-camp"><p>Camp level <b>${V.lvl}</b> · the chest holds ${V.capHours} hours · <b>${V.coins}</b> Seals to spend</p>${V.next != null ? `<button type="button" class="ghost" data-xp-up ${V.coins >= V.next ? '' : 'disabled'}>Grow the camp (${V.next} Seals): ${Math.round(EXPEDITION.ratePerLvl * 100)}% faster, an hour more in the chest</button>` : '<p class="setting-desc">The camp is as big as it gets.</p>'}</div>
       ${XP.note ? `<p class="au-note">${esc(XP.note)}</p>` : ''}
       <h3 class="gd-h">The camp's stores</h3><div class="xp-shop">${shop}</div>`;
@@ -4826,8 +4827,11 @@ function start(hot = {}) {
     if (mode === 'auction') renderAuction();
   }
   const auLeft = (until) => { const m = Math.max(0, Math.round((until - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
-  const auName = (L) => L.kind === 'cube' ? `${L.cube.n} × ${CUBES[L.cube.key] ? CUBES[L.cube.key].name : L.cube.key}` : `${itemName(L.item)}`;
-  const auColor = (L) => L.kind === 'cube' ? (CUBES[L.cube.key] ? CUBES[L.cube.key].color : '#ccc') : (RARITIES[L.item.rarity] || RARITIES[0]).color;
+  // (2.6.2) Immortal Fragments are sold as cubes are
+  const AU_MAT = { fragment: { name: 'Immortal Fragment', color: '#ff9a4a' } };
+  const auThing = (k) => CUBES[k] || AU_MAT[k] || { name: k, color: '#ccc' };
+  const auName = (L) => L.kind === 'cube' ? `${L.cube.n} × ${auThing(L.cube.key).name}` : `${itemName(L.item)}`;
+  const auColor = (L) => L.kind === 'cube' ? auThing(L.cube.key).color : (RARITIES[L.item.rarity] || RARITIES[0]).color;
   function renderAuction() {
     const root = $('auction-body'), p = world.player;
     if (!auOnline()) { root.innerHTML = '<p class="setting-desc">The Auction House is for the server world: join a channel to buy and sell with other players.</p>'; return; }
@@ -4837,7 +4841,7 @@ function start(hot = {}) {
     if (AU.tab === 'browse') {
       const opt = (v, n, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`;
       body = `<div class="au-filters">
-        <select data-au-f="kind">${opt('', 'Everything', AU.f.kind)}${opt('gear', 'Gear', AU.f.kind)}${opt('cube', 'Cubes', AU.f.kind)}</select>
+        <select data-au-f="kind">${opt('', 'Everything', AU.f.kind)}${opt('gear', 'Gear', AU.f.kind)}${opt('cube', 'Cubes and fragments', AU.f.kind)}</select>
         <select data-au-f="slot">${opt('', 'Any slot', AU.f.slot)}${SLOTS.map((s) => opt(s, SLOT_NAMES[s], AU.f.slot)).join('')}</select>
         <label><input type="checkbox" data-au-f="mine" ${AU.f.mine ? 'checked' : ''}> For my class</label>
         <input type="search" data-au-f="q" placeholder="Search names" value="${esc(AU.f.q)}" maxlength="40">
@@ -4846,15 +4850,15 @@ function start(hot = {}) {
         <div class="au-list">${AU.list.length ? AU.list.map((L) => `<div class="au-row"><div><b style="color:${auColor(L)}">${esc(auName(L))}</b><span>${L.kind === 'gear' ? `${SLOT_NAMES[L.slot] || ''} · level ${L.level}${L.cls ? ` · ${CLASSES[L.cls] ? CLASSES[L.cls].name : L.cls}` : ''} · ` : ''}from ${esc(L.seller.name)} · ${auLeft(L.until)} left</span></div><em>${L.price.toLocaleString()} gold</em><button type="button" class="primary" data-au-buy="${L.id}" ${L.price > (p.gold || 0) ? 'disabled title="Not enough gold"' : ''}>Buy</button></div>`).join('') : '<p class="setting-desc">Nothing up that matches. Try fewer filters.</p>'}</div>`;
     } else if (AU.tab === 'sell') {
       const gear = p.bag.map((it, i) => ({ it, i })).filter(({ it }) => it && !it.eternal);
-      const cubes = [...Object.entries(p.cubes || {}), ['wishglass', p.wishglass || 0]].filter(([, n]) => n > 0);
+      const cubes = [...Object.entries(p.cubes || {}), ['wishglass', p.wishglass || 0], ['fragment', (p.misc && p.misc.fragment) || 0]].filter(([, n]) => n > 0);
       const pick = gear.map(({ it, i }) => `<button type="button" class="av-pick${AU.sel === `b${i}` ? ' on' : ''}" data-au-sel="b${i}"><span>${SLOT_NAMES[it.slot] || ''} · level ${it.ilvl || it.level || 1}</span><b style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(itemName(it))}</b></button>`).join('')
-        + cubes.map(([k, n]) => `<button type="button" class="av-pick${AU.sel === `c${k}` ? ' on' : ''}" data-au-sel="c${k}"><span>Cube · you have ${n}</span><b style="color:${CUBES[k] ? CUBES[k].color : '#ccc'}">${CUBES[k] ? CUBES[k].name : k}</b></button>`).join('');
-      let form = '<p class="setting-desc">Choose a piece from your bag (anything but an Eternal, upgraded or not; take off what you wear first) or some cubes.</p>';
+        + cubes.map(([k, n]) => `<button type="button" class="av-pick${AU.sel === `c${k}` ? ' on' : ''}" data-au-sel="c${k}"><span>${k === 'fragment' ? 'Material' : 'Cube'} · you have ${n}</span><b style="color:${auThing(k).color}">${auThing(k).name}</b></button>`).join('');
+      let form = '<p class="setting-desc">Choose a piece from your bag (anything but an Eternal, upgraded or not; take off what you wear first) or some cubes or Immortal Fragments.</p>';
       if (AU.sel) {
         const cube = AU.sel[0] === 'c', key = AU.sel.slice(1), it = cube ? null : p.bag[Number(key)];
-        const have = cube ? (key === 'wishglass' ? p.wishglass || 0 : (p.cubes || {})[key] || 0) : 1;
+        const have = cube ? (key === 'wishglass' ? p.wishglass || 0 : key === 'fragment' ? (p.misc && p.misc.fragment) || 0 : (p.cubes || {})[key] || 0) : 1;
         const price = Math.floor(Number(AU.price) || 0), cut = Math.floor(price * CONFIG.AUCTION.cut);
-        form = `<div class="au-sell"><b style="color:${cube ? (CUBES[key] || {}).color : (RARITIES[it.rarity] || RARITIES[0]).color}">${esc(cube ? (CUBES[key] || { name: key }).name : itemName(it))}</b>
+        form = `<div class="au-sell"><b style="color:${cube ? auThing(key).color : (RARITIES[it.rarity] || RARITIES[0]).color}">${esc(cube ? auThing(key).name : itemName(it))}</b>
           ${cube ? `<label>How many <input type="number" data-au-n min="1" max="${have}" value="${Math.min(AU.n, have)}"> of ${have}</label>` : ''}
           <label>Price <input type="number" data-au-price min="${CONFIG.AUCTION.minPrice}" max="${CONFIG.AUCTION.maxPrice}" value="${esc(AU.price)}" placeholder="gold"> gold${cube ? ' for them all' : ''}</label>
           <label>Up for <select data-au-hours>${CONFIG.AUCTION.hours.map((h) => `<option value="${h}" ${AU.hours === h ? 'selected' : ''}>${h} hours</option>`).join('')}</select></label>
@@ -4870,7 +4874,7 @@ function start(hot = {}) {
       body = `<div class="quest vault"><h4>Your box<small>for every hero on this account</small></h4>
         <p>${b.gold ? `<b>${b.gold.toLocaleString()}</b> gold from sales` : 'No gold waiting.'}</p>
         ${b.items.length ? `<p>${b.items.map((it) => `<span style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</span>`).join(', ')}</p>` : ''}
-        ${Object.keys(b.cubes).length ? `<p>${Object.entries(b.cubes).map(([k, n]) => `${n} × ${CUBES[k] ? CUBES[k].name : k}`).join(', ')}</p>` : ''}
+        ${Object.keys(b.cubes).length ? `<p>${Object.entries(b.cubes).map(([k, n]) => `${n} × ${auThing(k).name}`).join(', ')}</p>` : ''}
         <button type="button" class="primary" data-au-collect ${has ? '' : 'disabled'}>Collect</button>
         ${b.notes.length ? `<ul class="au-notes">${b.notes.slice().reverse().map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}</div>`;
     }
@@ -5094,7 +5098,7 @@ function start(hot = {}) {
     if (S && S.kind === 'quest') {
       const q = QUESTS[S.id];
       const what = S.ready ? 'Hand it in' : S.take ? `Take it from ${NPCS[q.giver] ? esc(NPCS[q.giver].name) : 'its giver'}` : 'In hand';
-      next = `<div class="gd-next"><b>${S.main ? 'Story: ' : ''}${esc(q.name)}</b><span>${what} · level ${q.level || 1}${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(S.id)}">Follow</button></div>`;
+      next = `<div class="gd-next"><b>${S.job ? 'Job advancement: ' : S.main ? 'Story: ' : ''}${esc(q.name)}</b><span>${what} · level ${q.level || 1}${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(S.id)}">Follow</button></div>`;
     } else if (S && S.kind === 'train') {
       next = `<div class="gd-next"><b>Level up in ${esc(mapN(S.map))}</b><span>The best map for your level${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span>${goBtn(S.go)}</div>`;
     }
@@ -8460,7 +8464,7 @@ function start(hot = {}) {
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
   // (2.5.3) Ko Ko: "in maple players can access the auction shop from their UI in any town, without a specific NPC"
   $('btn-auction').addEventListener('click', () => actions.toggleAuction());
-  $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play') { setMode('expedition'); sfx.ui(); } }); // (2.6.1)
+  $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play' || mode === 'talk') { setMode('expedition'); sfx.ui(); } }); // (2.6.1); (2.6.2) from a talk too (the guide starts there)
   $('btn-exped-close').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); });
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });

@@ -78,7 +78,7 @@ export function renderMake(root, opts) {
     </article>
     <nav class="cm-strip" aria-label="Subclasses">${strip}</nav>
     <button type="button" class="ghost cm-back">Back</button>
-    <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers (spaces between).</small><div><button type="button" class="ghost cm-cancel">Cancel</button><button type="submit" class="cm-ok">Create</button></div></form>`;
+    <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Cancel</button><button type="submit" class="cm-ok">Create</button></div></form>`;
   for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');

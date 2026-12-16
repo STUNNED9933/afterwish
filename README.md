@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Expedition's guide, job advancement first, names without spaces (2.6.2)
+
+- **Out on Expedition**: Elder Wren's quest at level 100, and its guide (as fishing's): the button, who is out there,
+  the chest (collect it: the quest is done), the stores, growing the camp. Collect can always be pressed (an empty chest
+  says so).
+- **Job advancement first**: the Guide's next step and the tracker's suggestion put a job advancement's quest (the
+  First, Second and Third Jobs' trials, the subclass, the call by the well) before the story and everything else.
+- **Names have no spaces** (as MapleStory's): letters and digits, with _ between. A character with a space in its name
+  gets _ in its place as it next comes in (a digit at the end if another has that), online and in this browser.
+- **Heroes below 100 wake in their class's town** (Haven for every class now: `CONFIG.START_TOWN`), not the Wishkeep;
+  100 and up with the keep open, in it as before.
+- **Immortal Fragments on the Auction House**, sold as cubes are.
+- The skill bar's + badges and level bars are gone (skills are levelled in the Skills window).
+- Character creation is opaque from its first frame (the game and its HUD showed through while its painting loaded).
+
 ### Expeditions, in the bounty board's place (2.6.1)
 
 - **Expeditions** (the HUD's Expedition button; MapleStory's Legion raid), from level 100: your account's heroes (each

@@ -88,6 +88,14 @@ CONFIG.AUCTION.bots = 0; // (the checks below count what players put up)
   ok(last(a, 'collect').ok && pa.gold === goldA + Math.floor(5000 * (1 - C.cut)) + Math.floor(900 * (1 - C.cut)), 'Ann collects her gold, less the house\'s cut', `${pa.gold - goldA}`);
   wait(); sw.message(a, { t: 'auction', op: 'collect' });
   ok(pa.gold === goldA + 4750 + 855, '...once');
+  // (2.6.2) Immortal Fragments are sold as cubes are
+  pa.misc = Object.assign(pa.misc || {}, { fragment: 40 });
+  wait(); sw.message(a, { t: 'auction', op: 'sell', from: 'cube', key: 'fragment', n: 25, price: 2500, hours: 24 });
+  ok(last(a, 'sell').ok && pa.misc.fragment === 15, 'Immortal Fragments listed: they leave the hero');
+  const fl = [...sw.auction.listings.values()].find((L) => L.cube && L.cube.key === 'fragment');
+  const fb = (pb.misc && pb.misc.fragment) || 0; pb.gold = 3000;
+  wait(); sw.message(b, { t: 'auction', op: 'buy', id: fl.id });
+  ok(last(b, 'buy').ok && pb.misc.fragment === fb + 25, '...and bought: with the buyer\'s fragments');
   pa.bag.push({ name: 'Eternal Thing', slot: 'ring', level: 1, rarity: 7, eternal: true, stats: {} });
   wait(); sw.message(a, { t: 'auction', op: 'sell', from: 'bag', idx: pa.bag.length - 1, sig: itemSig(pa.bag[pa.bag.length - 1]), price: 10, hours: 12 });
   ok(!last(a, 'sell').ok && pa.bag[pa.bag.length - 1].eternal, 'an Eternal stays put');

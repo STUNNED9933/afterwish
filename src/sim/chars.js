@@ -13,8 +13,15 @@ import { CONFIG } from '../config.js';
 /** Character slots on an account (MapleStory's start; event tokens may add up to CHAR_SLOTS_MAX, later). */
 export const CHAR_SLOTS = 12;
 export const CHAR_SLOTS_MAX = 24;
-/** A name: 2 to 12 letters, digits or spaces between (fixed once made). */
-export const NAME_RX = /^[A-Za-z0-9][A-Za-z0-9 ]{0,10}[A-Za-z0-9]$/;
+/** A name: 2 to 12 letters or digits, _ between (fixed once made). */
+// (2.6.2) Ko Ko: "player names should not have a space like maple": letters and digits, and _ between (2 to 12)
+export const NAME_RX = /^[A-Za-z0-9][A-Za-z0-9_]{0,10}[A-Za-z0-9]$/;
+/** (2.6.2) A name from before, made fit: its spaces become _, anything else not allowed goes, 12 at most. */
+export const spacelessName = (n) => {
+  let s = String(n || '').trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_]/g, '').replace(/_+/g, '_').slice(0, 12).replace(/^_+|_+$/g, '');
+  if (s.length < 2) s = (s + 'Hero').slice(0, 12);
+  return s;
+};
 /** (15 Dec) A name as names are compared (no two characters may share one): letters in lower case, spaces single. */
 export const nameKey = (n) => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
 /** (15 Dec) Names no character may take: the classes' own (what an unnamed hero is called), and a few that would mislead. */

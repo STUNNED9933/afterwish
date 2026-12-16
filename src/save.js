@@ -1,3 +1,4 @@
+import { spacelessName } from './sim/chars.js'; // (2.6.2)
 // Saving to the browser's localStorage. Each player's progress stays in their
 // own browser. Storage can be unavailable (private windows, some embeds), so
 // every access is wrapped and the game simply runs without saving if it fails.
@@ -29,6 +30,8 @@ function write(key, value) {
 export function loadSave(cls) {
   let s = read(keyFor(SAVE_KEY, cls));
   s = s && (s.v === 1 || s.v === 2) && s.level >= 1 ? s : null;
+  // (2.6.2) names have no spaces now: this browser's own, fixed as they are read (and kept so)
+  if (s && typeof s.name === 'string' && /\s/.test(s.name.trim())) { s.name = spacelessName(s.name); write(keyFor(SAVE_KEY, cls), s); }
   // Before 0.5 the explorer was a separate character. Fold it into the one save.
   const ex = read(keyFor('stunned-explore-save-v1', cls));
   if (ex && ex.level >= 1) {

@@ -8060,6 +8060,9 @@ export class World {
           used = true;
           if (q.twist) this.twistKill(id, q, st, data); // (1.80) the leader or thief down; the streak
         }
+      } else if (kind === 'expedition' && g.expedition) { // (2.6.2) Seals collected from the Expedition
+        hit = true;
+        st.n = 1;
       } else if (kind === 'fish' && g.fish) { // (2.4) the angler's: a catch
         hit = true;
         st.n = Math.min(g.fish, st.n + 1);
@@ -10270,6 +10273,14 @@ export class World {
   }
 
   /** The keep opens once any class on the account has beaten the Quiet. */
+  /** (2.6.2) Where this hero wakes up: the Wishkeep for a hero of 100 and up once the account has it, else its class's town. */
+  homeMap() {
+    const p = this.player;
+    if (this.keepOpen() && (p.level || 1) >= CONFIG.ENDGAME_LEVEL) return KEEP.map;
+    const t = (CONFIG.START_TOWN && CONFIG.START_TOWN[this.cls]) || 'town';
+    return MAPS[t] ? t : 'town';
+  }
+
   keepOpen() {
     const p = this.player;
     return !this.trial && masteryFor(p.lives, this.cls, p.rebirth).mastered.length >= 1;

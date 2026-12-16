@@ -24,6 +24,7 @@ import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { AuctionStore } from './auction.js'; // (2.5.3) the Auction House
+import * as EXP from './expedition.js'; // (2.6.1) Expeditions
 import { CUBE_IDS } from '../sim/potentials.js';
 import { rollItem as rollAuctionItem, SLOTS as ITEM_SLOTS } from '../sim/items.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
@@ -99,7 +100,7 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, auction = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
+  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
     this.channels = Math.max(1, Math.min(20, Math.floor(channels) || CHANNELS.count)); // (2.3)
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
@@ -115,6 +116,7 @@ export class ServerWorld {
     // store and go back to it; the browser's own copy is never trusted. requireAccount: no other way in.
     this.accounts = accounts;
     this.auction = auction || new AuctionStore(); // (2.5.3) kept in a file by game-server/server.mjs; in memory otherwise
+    this.expeditions = expeditions || { data: {}, changed() {} }; // (2.6.1) each account's camp: { data: { acct: state }, changed() }
     this.requireAccount = !!(accounts && requireAccount);
     this.maxPlayers = Math.max(1, Math.floor(maxPlayers) || SERVER_LIMITS.players);
     this.havenMax = Math.max(2, Math.floor(havenMax) || SERVER_LIMITS.haven);
@@ -168,6 +170,7 @@ export class ServerWorld {
     else if (msg.t === 'feedback') this.feedback(pl, msg);
     else if (msg.t === 'feedbackTicket') this.feedbackTicket(pl); // (1.103)
     else if (msg.t === 'auction') this.auctionOp(pl, msg); // (2.5.3) the Auction House
+    else if (msg.t === 'expedition') this.expeditionOp(pl, msg); // (2.6.1) Expeditions
     else if (msg.t === 'rename') this.rename(pl, msg.name); // (15 Dec) the Name Change Token, at the Registrar
   }
 
@@ -1237,6 +1240,39 @@ export class ServerWorld {
    * (15 Dec) The Name Change Token used at the Registrar: the server checks no other character has the name, then the
    * hero takes it (sim/world.js renameHero) and the save is kept at once. Answers renamed or renameNo.
    */
+  /**
+   * (2.6.1) Expeditions (net/expedition.js): the account's camp, by the server's clock. Its strength is the account's
+   * heroes' levels (each character's, as Fellowship reads them); what is bought goes to the hero who buys it. The hero is
+   * written before the camp, so a crash in between can only ever give twice, never take.
+   */
+  expeditionOp(pl, msg) {
+    const reply = (o) => this.send(pl.conn, { t: 'expedition', op: msg.op, ...o });
+    const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid);
+    if (!h || w.trial) return reply({ ok: false, reason: 'Not here.' });
+    if (this.requireAccount && !pl.accountId) return reply({ ok: false, reason: 'Sign in for Expeditions.' });
+    const acct = pl.accountId || `local:${pl.name}`;
+    // every character on the account at its saved level, this one at its level now
+    const me = w.as(h, (p) => p.level || 1), byKey = {};
+    if (this.accounts && pl.accountId) { const chars = this.accounts.charsOf(pl.accountId) || {}; for (const k in chars) if (chars[k]) byKey[k] = chars[k].level || 1; }
+    byKey[pl.charKey || '_me'] = me;
+    const levels = Object.values(byKey);
+    if (Math.max(me, ...levels) < EXP.EXPEDITION.from) return reply({ ok: false, locked: true, reason: `Expeditions open when a hero on your account reaches level ${EXP.EXPEDITION.from}.` });
+    const now = Date.now(), D = this.expeditions.data;
+    const S = D[acct] || (D[acct] = EXP.fresh(now));
+    const saveHero = () => { this.sendSave(pl, true); if (this.accounts && this.accounts.flush) this.accounts.flush(); };
+    if (msg.op === 'collect') { const n = EXP.collect(S, now, levels); this.expeditions.changed(); return reply({ ok: true, got: n, view: EXP.view(S, now, levels) }); }
+    if (msg.op === 'upgrade') { const r = EXP.upgrade(S); if (r.no) return reply({ ok: false, reason: r.no, view: EXP.view(S, now, levels) }); this.expeditions.changed(); return reply({ ok: true, lvl: r.lvl, view: EXP.view(S, now, levels) }); }
+    if (msg.op === 'buy') {
+      const it = EXP.buy(S, String(msg.id || ''), now);
+      if (it.no) return reply({ ok: false, reason: it.no, view: EXP.view(S, now, levels) });
+      w.as(h, () => EXP.giveTo(w, it.give));
+      saveHero();
+      this.expeditions.changed();
+      return reply({ ok: true, bought: it.id, view: EXP.view(S, now, levels) });
+    }
+    return reply({ ok: true, view: EXP.view(S, now, levels) });
+  }
+
   /**
    * (2.5.3) The Auction House (net/auction.js). The goods come off the hero here and go onto the hero here; the store
    * only holds them. Writes are ordered so a crash in between can only ever leave a copy, never lose anything: a listing

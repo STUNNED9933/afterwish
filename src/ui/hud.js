@@ -2225,7 +2225,7 @@ export class Hud {
           ? `<div class="qt ready bounty">${pin(key)}<b>${escT(b.text)}</b><span>Done · claim it at the Bounty Board in Haven</span></div>`
           : `<div class="qt bounty">${pin(key)}<b>${escT(b.text)}</b><span>${b.need > 1 ? `${b.n}/${b.need}` : 'Not yet'}</span></div>` };
       });
-      if (jobs.length) groups.push({ id: 'bounties', name: 'Bounty Board', rows: jobs });
+      if (jobs.length && CONFIG.BOUNTIES_ON) groups.push({ id: 'bounties', name: 'Bounty Board', rows: jobs }); // (2.6.1) gone with the board
       const k = p.keep;
       if (k && k.wishes.length) {
         const wishes = k.wishes.map((w) => {

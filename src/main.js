@@ -31,6 +31,7 @@ import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
+import { EXPEDITION, EXP_SHOP, fresh as expedFresh, collect as expedCollect, upgrade as expedUpgrade, buy as expedBuy, giveTo as expedGive, view as expedView } from './net/expedition.js'; // (2.6.1) Expeditions
 import { isTown as isTownMap } from './sim/maps.js'; // (2.5.3) the Auction House, in any town
 import { TAB_LEVEL as TAB_LEVEL_UI } from './sim/skilltree.js'; // (2.5.2) the Bookseller
 import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
@@ -905,7 +906,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
@@ -936,6 +937,7 @@ function start(hot = {}) {
     if (mode === 'guide') renderGuide(); // (2.5.1)
     if (mode === 'anvil') renderAnvil(); // (2.5.2)
     if (mode === 'auction') auctionOpen(); // (2.5.3)
+    if (mode === 'expedition') expedOpen(); // (2.6.1)
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
     if (mode === 'talents') {
@@ -4741,6 +4743,62 @@ function start(hot = {}) {
   }
 
   /**
+   * (2.6.1) Expeditions (net/expedition.js): the account's heroes out on their own, filling a chest with Seals by the
+   * clock. Online the server keeps the camp and answers; offline this browser keeps it (its heroes' levels from its
+   * saves) and hands what is bought to the hero here, with the same rules.
+   */
+  const XP = { view: null, at: 0, note: '', locked: '' };
+  const EXPED_KEY = 'afterwish-expedition-v1';
+  const expedOnline = () => !!(net && net.server && net.room && !net.alone);
+  function expedLocalLevels() { const out = {}; for (const k of listSaveKeys()) { const sv = loadSave(k); if (sv && sv.level) out[k] = sv.level; } out._me = world.player.level; return Object.values(out); }
+  function expedLocal(op, id) {
+    let S; try { S = JSON.parse(localStorage.getItem(EXPED_KEY) || 'null'); } catch { S = null; }
+    const now = Date.now(), levels = expedLocalLevels();
+    if (Math.max(...levels) < EXPEDITION.from) return { ok: false, locked: true, reason: `Expeditions open when a hero reaches level ${EXPEDITION.from}.` };
+    if (!S) S = expedFresh(now);
+    let r = { ok: true };
+    if (op === 'collect') r.got = expedCollect(S, now, levels);
+    else if (op === 'upgrade') { const u = expedUpgrade(S); if (u.no) r = { ok: false, reason: u.no }; }
+    else if (op === 'buy') { const it = expedBuy(S, id, now); if (it.no) r = { ok: false, reason: it.no }; else { expedGive(world, it.give); r.bought = it.id; persist(); } }
+    try { localStorage.setItem(EXPED_KEY, JSON.stringify(S)); } catch {}
+    r.view = expedView(S, now, levels);
+    return r;
+  }
+  function expedSend(op, extra = {}) { if (expedOnline()) net.room.send({ t: 'expedition', op, ...extra }); else expedAnswer({ op, ...expedLocal(op, extra.id) }); }
+  function expedOpen() { XP.note = ''; expedSend('view'); renderExped(); }
+  function expedAnswer(msg) {
+    if (msg.view) { XP.view = msg.view; XP.at = Date.now(); }
+    XP.locked = msg.locked ? msg.reason : '';
+    if (!msg.ok && !msg.locked) XP.note = msg.reason || 'That did not work.';
+    else if (msg.op === 'collect') { XP.note = msg.got ? `Collected ${msg.got} Seals.` : 'The chest is empty: come back later.'; if (msg.got) sfx.pickup(3); }
+    else if (msg.op === 'upgrade') { XP.note = `The camp grows: level ${msg.lvl}.`; sfx.levelUp(); }
+    else if (msg.op === 'buy') { const it = EXP_SHOP.find((x) => x.id === msg.bought); XP.note = it ? `Bought: ${it.name}.` : 'Bought.'; sfx.ui(); }
+    if (mode === 'expedition') renderExped();
+  }
+  let expedTick = null;
+  function renderExped() {
+    const root = $('exped-body');
+    if (XP.locked) { root.innerHTML = `<p class="setting-desc">${esc(XP.locked)} Your heroes then go out on their own: the stronger your account's heroes, the faster Seals pile up, even while you are away. Spend them on EXP, Immortal Fragments, cubes and anvil supplies.</p>`; return; }
+    const V = XP.view;
+    if (!V) { root.innerHTML = '<p class="setting-desc">Asking the camp...</p>'; return; }
+    const live = Math.min(V.cap, Math.floor(V.stored + V.rate * (Date.now() - XP.at) / 3600e3));
+    const full = live >= V.cap, pct = V.cap ? Math.min(1, live / V.cap) : 0;
+    const toStage = V.stage < EXPEDITION.stageMax ? EXPEDITION.stageEvery - (V.earned % EXPEDITION.stageEvery) : 0;
+    const shop = EXP_SHOP.map((it) => { const left = it.per - (V.bought[it.id] || 0); return `<div class="xp-item"><b>${esc(it.name)}</b><span>${esc(it.text)}</span><em>${it.cost} Seals · ${left} of ${it.per} left this week</em><button type="button" class="primary" data-xp-buy="${it.id}" ${left > 0 && V.coins >= it.cost ? '' : 'disabled'}>Buy</button></div>`; }).join('');
+    root.innerHTML = `<div class="xp-top">
+        <div class="xp-scene${full ? ' full' : ''}" aria-hidden="true"><i></i><i></i><i></i><u></u></div>
+        <div class="xp-stats"><h3>Stage ${V.stage + 1}</h3><p>${V.heroes} hero${V.heroes === 1 ? '' : 'es'} out (strength ${V.points}) · <b>${V.rate}</b> Seals an hour${V.stage ? ` (+${Math.round(V.stage * EXPEDITION.stagePct * 100)}% from stages)` : ''}</p><p class="setting-desc">${toStage ? `${toStage} more Seals earned and they push on to stage ${V.stage + 2} (1% faster).` : 'As far as they can go.'} Every hero of level ${EXPEDITION.heroFrom} or more on your account adds to the strength, the higher the more.</p></div></div>
+      <div class="xp-chest"><div class="xp-bar"><i style="width:${(pct * 100).toFixed(1)}%"></i></div><p><b>${live}</b> of ${V.cap} Seals in the chest${full ? ' · <b class="xp-full">full: collect them, or the expedition stops earning</b>' : ` · full in ${((V.cap - live) / Math.max(0.01, V.rate)).toFixed(1)} h`}</p><button type="button" class="primary xp-collect" data-xp-collect ${live > 0 ? '' : 'disabled'}>Collect</button></div>
+      <div class="xp-camp"><p>Camp level <b>${V.lvl}</b> · the chest holds ${V.capHours} hours · <b>${V.coins}</b> Seals to spend</p>${V.next != null ? `<button type="button" class="ghost" data-xp-up ${V.coins >= V.next ? '' : 'disabled'}>Grow the camp (${V.next} Seals): ${Math.round(EXPEDITION.ratePerLvl * 100)}% faster, an hour more in the chest</button>` : '<p class="setting-desc">The camp is as big as it gets.</p>'}</div>
+      ${XP.note ? `<p class="au-note">${esc(XP.note)}</p>` : ''}
+      <h3 class="gd-h">The camp's stores</h3><div class="xp-shop">${shop}</div>`;
+    const col = root.querySelector('[data-xp-collect]'); if (col) col.addEventListener('click', () => expedSend('collect'));
+    const up = root.querySelector('[data-xp-up]'); if (up) up.addEventListener('click', () => expedSend('upgrade'));
+    for (const b of root.querySelectorAll('[data-xp-buy]')) b.addEventListener('click', () => expedSend('buy', { id: b.dataset.xpBuy }));
+    if (!expedTick) expedTick = setInterval(() => { if (mode !== 'expedition') { clearInterval(expedTick); expedTick = null; return; } const n = $('exped-body').querySelector('.xp-chest p b'); if (n && XP.view) { const V2 = XP.view; const l2 = Math.min(V2.cap, Math.floor(V2.stored + V2.rate * (Date.now() - XP.at) / 3600e3)); if (String(l2) !== n.textContent) renderExped(); } }, 1000);
+  }
+
+  /**
    * (2.5.3) The Auction House (the HUD's Auction button, in any town), MapleStory's: Browse what others have up and buy it outright; Sell a
    * piece from your bag (any but an Eternal, upgraded or not) or some cubes, at your price, for 12, 24 or 48 hours; My
    * listings, to take one back; and the box, where your gold from sales and anything that came back waits. The server
@@ -6065,6 +6123,7 @@ function start(hot = {}) {
   }
   function onNetMessage1(msg) {
     if (msg.t === 'auction') { auctionAnswer(msg); return; } // (2.5.3) the Auction House
+    if (msg.t === 'expedition') { expedAnswer(msg); return; } // (2.6.1) Expeditions
     if (msg.t === 'renamed' || msg.t === 'renameNo') { // (15 Dec) the Registrar's answer
       renameMsg = msg.t === 'renameNo' ? msg.reason || 'That did not work.' : '';
       if (msg.t === 'renamed') { if (world && world.player) { world.player.charName = msg.name; world.player.renameTok = 0; } hud.banner(msg.name, 'Your name is in the rolls'); sfx.levelUp(); }
@@ -7703,7 +7762,7 @@ function start(hot = {}) {
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -8401,6 +8460,8 @@ function start(hot = {}) {
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
   // (2.5.3) Ko Ko: "in maple players can access the auction shop from their UI in any town, without a specific NPC"
   $('btn-auction').addEventListener('click', () => actions.toggleAuction());
+  $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play') { setMode('expedition'); sfx.ui(); } }); // (2.6.1)
+  $('btn-exped-close').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); });
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
   // (1.9.4) the Frostlight Festival window

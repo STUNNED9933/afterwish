@@ -6,6 +6,7 @@ import { BOOK } from '../src/sim/skillbook.js';
 import { SPECS } from '../src/sim/talents.js';
 import { SIG, inLane, curveAt } from '../src/sim/signature.js';
 import { SIG2 } from '../src/sim/signature2.js';
+CONFIG.BOUNTIES_ON = true; // (2.6.1) these checks were set in Haven with the Bounty Board standing at (4.6, 0.4), close enough to nudge their enemies off one straight line; with it gone, a kicked enemy lined up exactly behind another is stopped by it. Kept as they were set; the board itself is gone from play (CONFIG.BOUNTIES_ON)
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const HP = 1e12;

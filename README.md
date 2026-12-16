@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Expeditions, in the bounty board's place (2.6.1)
+
+- **Expeditions** (the HUD's Expedition button; MapleStory's Legion raid), from level 100: your account's heroes (each
+  of level 60 or more adds strength, the higher the more) are out on their own, and Expedition Seals fill a chest by the
+  clock, played or not, until it holds 12 hours' worth (one hero at 120: about 30 an hour; four, about 85). Collect,
+  then spend at the camp's stores: EXP vouchers (a quarter of a level), Immortal Fragments (at most 250 a week, one
+  Immortal piece: the only door besides the daily bosses), Anvil Scrap and Wards, Prism Cubes and Wishglass, gold; each
+  so many a week. Or grow the camp: 8% faster and an hour more in the chest a level, to 20. Every 600 Seals ever earned
+  they push on to a new stage, 1% faster each. Online the server keeps each account's camp (`expeditions.json` beside
+  the accounts, in the backups); offline this browser does. `src/net/expedition.js`, `test/expedition.test.mjs`,
+  `test/expedition.py`.
+- **The bounty board is gone** (`CONFIG.BOUNTIES_ON`).
+
 ### A faster climb past 100, Burning, softer Deep and Caelum (2.6.0)
 
 - **The climb, measured and refitted** (the farming bot in each stage's gear, all four classes; the story bot from 1).

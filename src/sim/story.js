@@ -75,7 +75,7 @@ export const NPCS = {
     after: "Shelves are full. Take what you need before the road does.",
   },
   aldo: {
-    name: 'Aldo Vane', role: 'Bookseller · Mastery Books', at: [8.4, 0.2], bookseller: true, shop: true,
+    name: 'Aldo Vane', role: 'Bookseller · Mastery Books', at: [7.6, 6.4], /* (off the square's east line: tests and fights cross it) */ bookseller: true, shop: true,
     look: { robe: 0x2a3a5a, trim: 0xc8b070, hair: 0xd8d0c8, scale: 1.0 },
     greet: "Every book here was written by someone who did the thing better than they had any right to. Read one, and so will you.",
     idle: "Mind the spines. Some of them are older than the town.",

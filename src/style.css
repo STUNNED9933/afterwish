@@ -4815,3 +4815,34 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 /* (2.6.0) Burning: the level badge glows like an ember; the creation screen says so */
 #level-badge.burning { color: #fff2c8; text-shadow: 0 0 6px #ff7a1a, 0 0 12px #ff4a00; box-shadow: 0 0 0 2px rgba(255, 120, 30, 0.85), 0 0 14px rgba(255, 90, 0, 0.6); }
 .cm-burn { margin: 6px 0 0; padding: 8px 10px; border-radius: 6px; background: rgba(255, 110, 30, 0.16); border: 1px solid rgba(255, 140, 60, 0.6); color: #ffd0a0; font-weight: 600; }
+
+/* (2.6.1) Expeditions: a little scene of the heroes going at it, the chest filling, the camp, its stores */
+.exped-card { width: min(880px, 100%); margin: auto; gap: 10px; padding: 20px 24px; max-height: min(calc((100vh - 32px) / var(--text-k, 1)), 940px); overflow-y: auto; }
+.xp-top { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; }
+.xp-stats h3 { margin: 0 0 4px; font-size: 1.3rem; color: #ffd98a; }
+.xp-stats p { margin: 2px 0; }
+.xp-scene { position: relative; height: 110px; border-radius: 8px; overflow: hidden; background: linear-gradient(#2a2440, #4a3a2a 70%, #2a2018); border: 1px solid var(--line); }
+.xp-scene u { position: absolute; right: 18px; bottom: 18px; width: 54px; height: 64px; border-radius: 40% 40% 10% 10%; background: radial-gradient(circle at 50% 35%, #7a3a5a, #2a1020); animation: xp-hit 1.2s infinite; }
+.xp-scene i { position: absolute; bottom: 18px; width: 16px; height: 30px; border-radius: 8px 8px 3px 3px; background: #d8c8a0; animation: xp-swing 0.9s infinite; }
+.xp-scene i:nth-child(1) { left: 26px; background: #8ab0e0; animation-delay: -0.3s; }
+.xp-scene i:nth-child(2) { left: 56px; background: #e0a080; animation-delay: -0.6s; }
+.xp-scene i:nth-child(3) { left: 86px; background: #a0d090; }
+.xp-scene.full i, .xp-scene.full u { animation-play-state: paused; opacity: 0.55; }
+@keyframes xp-swing { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(14px); } }
+@keyframes xp-hit { 0%, 100% { transform: translateX(0); filter: none; } 45% { transform: translateX(4px); filter: brightness(1.6); } }
+@media (prefers-reduced-motion: reduce) { .xp-scene i, .xp-scene u { animation: none; } }
+.xp-chest { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(255, 217, 138, 0.5); background: rgba(255, 217, 138, 0.06); }
+.xp-chest p { margin: 0; grid-column: 1; }
+.xp-bar { grid-column: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.xp-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c89a3a, #ffd98a); transition: width 0.6s; }
+.xp-collect { grid-column: 2; grid-row: 1 / span 2; min-width: 130px; padding: 10px 18px; }
+.xp-full { color: #ffb070; }
+.xp-camp { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.xp-camp p { margin: 0; }
+.xp-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.xp-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); }
+.xp-item b, .xp-item span, .xp-item em { grid-column: 1; }
+.xp-item span { font-size: 0.78rem; opacity: 0.75; }
+.xp-item em { font-style: normal; font-size: 0.8rem; color: #ffd98a; }
+.xp-item button { grid-column: 2; grid-row: 1 / span 3; }
+@media (max-width: 720px) { .xp-top { grid-template-columns: 1fr; } }

@@ -130,7 +130,7 @@ import { rollItem, itemScore, itemStats, RARITIES, CACHES, upgradeCost, scrapVal
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from '../src/sim/augments.js';
 import { makeRng } from '../src/sim/rng.js';
 import { classPower } from '../src/sim/balance.js';
-CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
+CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; CONFIG.BOUNTIES_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste) * (w.mods.cycleScale || 1); // (skills rework) and a kit on the 2-minute cycle's scale (sim/rotation.js) // (1.32) and what the skills' own floors moved
 CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they were written for; a first life's own pace is checked in test/contract/journey.test.mjs
 

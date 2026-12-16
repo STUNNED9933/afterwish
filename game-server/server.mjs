@@ -70,10 +70,15 @@ try { if (fs.existsSync(AUCTION_FILE)) auctionData = JSON.parse(fs.readFileSync(
 const auction = new AuctionStore(auctionData, () => {
   try { fs.mkdirSync(STATE_DIR, { recursive: true }); const tmp = `${AUCTION_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(auction.save()), { mode: 0o600 }); fs.renameSync(tmp, AUCTION_FILE); } catch (err) { console.error('auction write failed', err && err.message); }
 });
+// (2.6.1) Expeditions: each account's camp (net/expedition.js), written whole after each change, as the Auction House.
+const EXPED_FILE = path.join(STATE_DIR, 'expeditions.json');
+const expeditions = { data: {}, changed() { try { fs.mkdirSync(STATE_DIR, { recursive: true }); const tmp = `${EXPED_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(this.data), { mode: 0o600 }); fs.renameSync(tmp, EXPED_FILE); } catch (err) { console.error('expeditions write failed', err && err.message); } } };
+try { if (fs.existsSync(EXPED_FILE)) expeditions.data = JSON.parse(fs.readFileSync(EXPED_FILE, 'utf8')) || {}; } catch (err) { console.error('expeditions file unreadable: kept aside', err && err.message); try { fs.copyFileSync(EXPED_FILE, `${EXPED_FILE}.bad-${Date.now()}`); } catch {} }
 let uploads = null; // (1.103) made below, once originOk exists
 const world = new ServerWorld({
   accounts,
   auction,
+  expeditions,
   requireAccount: accountsOn && process.env.ACCOUNTS !== 'optional',
   trialApi: process.env.TRIAL_API_URL || '', // (0.60) the Weekly Echo boards: rewards for taking part, titles
   name: process.env.WORLD_NAME || 'Haven',

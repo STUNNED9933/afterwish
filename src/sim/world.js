@@ -7193,6 +7193,11 @@ export class World {
 
   /** EXP for the next Wishborne level, with Old Wishes (Rebirth, 0.43). */
 
+  /** (2.6.1) EXP to the next level for the hero now (Expedition vouchers are a share of it). */
+  expNeed() {
+    return this.player.level >= CONFIG.MAX_LEVEL ? 0 : expToNext(this.player.level);
+  }
+
   gainExp(amount) {
     const p = this.player;
     if (this.trial) return; // the Weekly Echo fixes your level
@@ -10215,7 +10220,7 @@ export class World {
   /** Keep three jobs on this hero's board. */
   fillBounties() {
     const p = this.player;
-    if (this.trial || this.mode !== 'explore') return;
+    if (this.trial || this.mode !== 'explore' || !CONFIG.BOUNTIES_ON) return; // (2.6.1) the board is gone
     p.bounties = (p.bounties || []).filter(Boolean);
     while (p.bounties.length < BOUNTY.slots) p.bounties.push(this.makeBounty());
   }

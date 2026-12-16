@@ -706,7 +706,7 @@ export function buildMap(id, custom = null) {
     // (1.9.24) Lark's herb stall by the garden: always there, and solid (it was the story's, so nobody's in the way)
     if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)
-    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.95, pickR: 1.9 }); // (1.9.38) its posts solid
+    if (id === 'town' && CONFIG.BOUNTIES_ON) obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.95, pickR: 1.9 }); // (1.9.38) its posts solid
     // (1.9.35) the Nightmare Board: each class's best single Nightmare fights, and its Champions
     if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'anvil', name: 'The Anvil', x: 8.6, z: -4.6, r: 0.9, pickR: 1.9 }); // (2.5.2) the anvil, its own station by Bram's forge
     if (id === 'town' && CONFIG.NIGHTMARE_ON) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.95, pickR: 1.9 });

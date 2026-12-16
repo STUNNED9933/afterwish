@@ -4581,9 +4581,9 @@ body.is-down #world-ui { filter: grayscale(1); }
 .cm-strip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(10, 13, 20, 0.72); border: 1px solid #56627a; }
 .cm-group { display: flex; gap: 6px; align-items: flex-end; position: relative; padding-top: 16px; }
 .cm-group small { position: absolute; top: 0; left: 2px; font: 700 11px var(--body); color: #a9b4c8; }
-.cm-thumb { position: relative; width: 78px; height: 96px; padding: 0; border-radius: 8px; overflow: hidden; border: 2px solid #3a4459; background: #0c0f16; cursor: pointer; }
+.cm-thumb { position: relative; width: 84px; height: 96px; padding: 0; border-radius: 8px; overflow: hidden; border: 2px solid #3a4459; background: #0c0f16; cursor: pointer; }
 .cm-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
-.cm-thumb b { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 3px; background: rgba(8, 10, 16, 0.8); font: 700 11px var(--body); color: #f2f4f8; }
+.cm-thumb b { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; background: rgba(8, 10, 16, 0.8); font: 700 11px var(--body); color: #f2f4f8; overflow-wrap: anywhere; }
 .cm-thumb.on { border-color: var(--sc); box-shadow: 0 0 14px color-mix(in srgb, var(--sc) 60%, transparent); }
 .cm-thumb.made img { filter: grayscale(1) brightness(0.55); }
 .cm-thumb em { position: absolute; top: 4px; right: 4px; padding: 0 5px; border-radius: 3px; background: #46506a; color: #f2f4f8; font: 700 10px var(--body); font-style: normal; }

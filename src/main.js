@@ -62,7 +62,7 @@ import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
-import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
+import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burningNow } from './sim/chars.js'; // (15 Dec) characters
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
@@ -8027,7 +8027,7 @@ function start(hot = {}) {
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
   function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
-    const sv = newCharSave(sp, name);
+    const sv = newCharSave(sp, name, (burningNow(Date.now()) || {}).name || null); // (2.6.0) a Burning window: it burns (online, the server decides)
     storeSave(sv, sp);
     if (charsNext === 'online') { settings.made = { key: sp, name }; storeSettings(settings); } // (the server makes it on joining)
     charPick = sp;
@@ -8042,6 +8042,7 @@ function start(hot = {}) {
     const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
     renderMake($('charmake'), {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
+      burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}).` : ''; })(), // (2.6.0)
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
       onMake: (sp, name) => makeChar(sp, name, taken),
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
@@ -11534,7 +11535,7 @@ function start(hot = {}) {
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
         const ms = nextMilestone(p), msNear = ms && !MILESTONE_AT[ev.level] && ms.level - ev.level <= 5 && ms.level - ev.level > 0; // (1.93) a milestone in sight is what the banner says
-        hud.banner(`Level ${ev.level}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : world.tree && world.tree() ? (world.treePoints() > 0 ? `${world.treePoints()} skill point${world.treePoints() === 1 ? '' : 's'} to spend: Skills (${slotKey('talents') || 'L'})` : 'Every skill point spent') : shards === 0 ? 'A skill point: spend it in Skills (L)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`)); // (2.5.3) the points waiting, not the old Shift tip
+        hud.banner(`Level ${ev.level}${ev.burnt ? ' · Burning' : ''}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : world.tree && world.tree() ? (world.treePoints() > 0 ? `${world.treePoints()} skill point${world.treePoints() === 1 ? '' : 's'} to spend: Skills (${slotKey('talents') || 'L'})` : 'Every skill point spent') : shards === 0 ? 'A skill point: spend it in Skills (L)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`)); // (2.5.3) the points waiting, not the old Shift tip
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)

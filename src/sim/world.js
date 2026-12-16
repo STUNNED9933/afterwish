@@ -1018,6 +1018,7 @@ export class World {
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
       books: Object.fromEntries(Object.entries(save?.books || {}).filter(([k, v]) => v && typeof k === 'string' && k.length < 60).map(([k]) => [k, 1])), // (2.5.2) Mastery Books read
       job: Object.assign(Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])), save && save.spec && JOBS[save.spec] && (save.level || 0) >= JOB_LEVEL ? { [save.spec]: 1 } : {}), // (2.5.0) at 200 it comes with the 5th Job
+      burning: save && typeof save.burning === 'string' ? save.burning.slice(0, 40) : undefined, // (2.6.0) made in a Burning window: three levels a level, to CONFIG.BURNING.until
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
@@ -1572,6 +1573,7 @@ export class World {
       choices: p.choices,
       job: p.job && Object.keys(p.job).length ? p.job : undefined, // (1.24)
       books: p.books && Object.keys(p.books).length ? p.books : undefined, // (2.5.2) Mastery Books read
+      burning: p.burning || undefined, // (2.6.0)
       streak: p.streak,
       dust: p.dust,
       glows: p.glows,
@@ -7203,8 +7205,13 @@ export class World {
     if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
     p.exp += Math.round(amount);
     const levelWas = p.level;
-    while (p.level < CONFIG.MAX_LEVEL && p.exp >= expToNext(p.level)) {
-      p.exp -= expToNext(p.level);
+    // (2.6.0) Burning: each level earned below CONFIG.BURNING.until brings `extra` more with it, at no EXP
+    const BURN = CONFIG.BURNING;
+    let burn = 0;
+    while (p.level < CONFIG.MAX_LEVEL && ((burn > 0 && p.level < BURN.until) || p.exp >= expToNext(p.level))) {
+      let burnt = false;
+      if (burn > 0 && p.level < BURN.until) { burn--; burnt = true; }
+      else { p.exp -= expToNext(p.level); burn = p.burning && p.level + 1 < BURN.until ? BURN.extra : 0; }
       p.level++;
       // (skills rework) a skill point a level up to 29, enough for the Class tab; past it each level's point is the
       // subclass's (talents.js subclassPointsAt), as a MapleStory job's points are its own tab's
@@ -7217,7 +7224,7 @@ export class World {
       this.healPlayer(p.stats.maxHp, false); // (15 Dec) a level-up heals you to full (it was 15%)
       p.mp = p.stats.maxMp || p.mp; // ...and fills your mana, as MapleStory's does
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
-      this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
+      this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z, burnt });
       if (p.level === JOB_LEVEL && p.spec && JOBS[p.spec] && !(p.job && p.job[p.spec])) this.advanceJob(p.spec); // (2.5.0) Job Advancement comes with the 5th Job
       if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)

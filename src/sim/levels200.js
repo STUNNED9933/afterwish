@@ -85,12 +85,15 @@ for (const q of Object.values(QUESTS)) if (q.ch2) q.level = Math.max(q.level || 
  * minutes at 100 rising to about 45 at 200 (docs/design/level200-build.md, Ko Ko's 50 hours).
  */
 export const AREA_TUNE = {
-  deep: { hp: [2.6, 2.6, 2.6, 2.6, 2.6], dmg: [3.5, 3.8, 4.2, 4.6, 5], exp: 2 }, // Depths VI to X (160 to 180)
-  caelum: { hp: 5, dmg: 5, exp: 0.9 }, // 180 to 200
+  // (2.6.0) Ko Ko: "make sure the game progression is not too painfully slow": with the bot in the gear of each stage
+  // (Ancient from 140, Immortal from 180), the Deep had heroes down twice a run and Caelum took them to 0% health, at
+  // 60 to 145 minutes a level. Softer now (deep dmg was 3.5 to 5; caelum hp and dmg were 5), and the bar follows (PACE_FIT).
+  deep: { hp: [2.4, 2.4, 2.4, 2.4, 2.4], dmg: [2.8, 3.0, 3.2, 3.4, 3.6], exp: 2 }, // Depths VI to X (160 to 180)
+  caelum: { hp: 3.4, dmg: 3.2, exp: 0.9 }, // 180 to 200
   lacuna: { hp: 1.6, dmg: 15, exp: 5 },
   // the Far Lands, 100 to 160: their people's damage and pay rise with their level (the hero's gear climbs fast there:
   // Immortals and upgrades); at a map's level L, times (1 + (L - 100) * rise)
-  far: { hp: 1.2, hpRise: 0.05, dmg: 2.2, dmgRise: 0.07, exp: 1.7, expRise: 0.03 },
+  far: { hp: 1.2, hpRise: 0.05, dmg: 2.2, dmgRise: 0.07, exp: 2.1, expRise: 0.03 }, // (2.6.0) exp was 1.7: the wall at 100
 };
 for (const D of Object.values(DEEP.depths)) Object.assign(D, { hp: AREA_TUNE.deep.hp[D.n - 6], dmg: AREA_TUNE.deep.dmg[D.n - 6], exp: AREA_TUNE.deep.exp });
 for (const C of Object.values(CAELUM.maps)) Object.assign(C, { hp: AREA_TUNE.caelum.hp, dmg: AREA_TUNE.caelum.dmg, exp: AREA_TUNE.caelum.exp });

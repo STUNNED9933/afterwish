@@ -402,8 +402,10 @@ const KITS = {
   ],
   // Dune Scarabs: the old city's beetles. A charge, or a dive under the sand and out beneath you.
   scarab: [
-    { name: 'charge', shape: 'rect', trigger: 9, length: 12, width: 2.2, windup: 0.75, recover: 1.2, dmg: 22, parryable: false, lockAt: 0.25, chargeDur: 0.4, weight: 2 },
-    { name: 'burrow', shape: 'rain', trigger: 13, windup: 0.7, recover: 1.3, dmg: 24, parryable: false, lockAt: 0, count: 1, gap: 0, fall: 1.2, radius: 2.4, fx: 'sand', cd: 7 },
+    // (2.6.0) the story bot's Archer went down 17 times on the Dunes at 48 and 49 to scarab packs: the charge can be
+    // parried now, and is shorter and lighter (it was 12 m, 22 damage, red); the burrow a little lighter (24)
+    { name: 'charge', shape: 'rect', trigger: 9, length: 10, width: 2.2, windup: 0.75, recover: 1.2, dmg: 18, parryable: true, lockAt: 0.25, chargeDur: 0.34, weight: 2 },
+    { name: 'burrow', shape: 'rain', trigger: 13, windup: 0.7, recover: 1.3, dmg: 19, parryable: false, lockAt: 0, count: 1, gap: 0, fall: 1.2, radius: 2.4, fx: 'sand', cd: 7 },
   ],
   // Stone Colossi: the Queen's guard, carved in sandstone and woken. A fist, the quake, and the statue falling on you.
   golem: [
@@ -1150,8 +1152,18 @@ export function levelPace(level, P = LEVEL_PACE) {
   return P[P.length - 1][1];
 }
 
+/**
+ * (2.6.0) The climb past 90, fitted again (Ko Ko: "make sure the game progression is not too painfully slow from lv 1,
+ * have worth while rewards like maple"). The farming bot in each stage's gear (test balance runs, 16 Dec 2026) took
+ * about 9 minutes a level at 90, then 22 at 100 (the wall), 33 at 140 and 50 to 70 from 160 to 195: some 70 hours from
+ * 100 to 200 against the design's 50. The bar from 100 on is now about 0.62 to 0.74 of what it was, eased in from 90, so it reads
+ * about 9 at 90, 14 at 100, 20 at 140, 30 to 45 from 160 to 195: about 45 hours of kills from 100 to 200, before quests,
+ * dailies and Expeditions. Kills pay the same; only the bar is shorter (a quest still pays its share of it).
+ */
+// (eased so each level still needs more than the last; the Far Lands pay a quarter more for their kills, levels200.js)
+export const PACE_FIT = [[90, 1], [100, 0.73], [160, 0.74], [176, 0.62], [200, 0.62]];
 export function expToNext(level) {
-  return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level) * levelPace(level) * paceAbove(level));
+  return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level) * levelPace(level) * paceAbove(level) * levelPace(level, PACE_FIT));
 }
 /**
  * (level 200) Levels 101 to 200: the same bar as below (its formula already grows: level 199 is about 3.4 times 99,

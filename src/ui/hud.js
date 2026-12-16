@@ -1038,6 +1038,9 @@ export class Hud {
       $('xp-fill').style.transform = `scaleX(${maxed ? 1 : p.exp / need})`; // (level 200) the bar is the level's, to 200
       $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}: the top` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP`;
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
+      const burn = !!p.burning && p.level < CONFIG.BURNING.until; // (2.6.0) Burning: the badge glows, and says so
+      $('level-badge').classList.toggle('burning', burn);
+      $('level-badge').title = burn ? `Burning: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : '';
     }
     document.body.classList.toggle('beyond', (p.beyond || 0) > 0 && p.level >= CONFIG.ENDGAME_LEVEL); // (1.8)
     if (p.gold !== this.lastGold || p.tickets !== this.lastTickets) {

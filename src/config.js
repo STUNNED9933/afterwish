@@ -13,6 +13,11 @@ export const CONFIG = {
   // old top: `step` more damage from that skill.
   // (2.5.3) The Auction House (src/net/auction.js): listings stay up 12, 24 or 48 hours; the house keeps `cut` of a sale;
   // `perAccount` listings at once; a page of `page` results.
+  // (2.6.0) Burning (MapleStory's Hyper Burning). Ko Ko: "Making new characters for link skills can also be painful,
+  // could add burning event right now and more occasionally to level faster". A hero made while a window is open burns:
+  // each level gained below `until` brings `extra` more with it (three at a time). Add a window to hold another.
+  // Dates are the server's (UTC), from the start of `from` to the end of `to`.
+  BURNING: { windows: [{ name: 'Winter Burning', from: '2026-12-16', to: '2027-01-31' }], extra: 2, until: 150 },
   AUCTION: { hours: [12, 24, 48], cut: 0.05, perAccount: 10, minPrice: 1, maxPrice: 2000000000, page: 60,
     // (2.5.3) Ko Ko: "place some auction items placed by bot accounts just for testing purposes": test sellers keep about
     // this many listings up (gear of every class and level band, and cubes), each marked "(test)". 0: none.

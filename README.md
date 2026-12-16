@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A faster climb past 100, Burning, softer Deep and Caelum (2.6.0)
+
+- **The climb, measured and refitted** (the farming bot in each stage's gear, all four classes; the story bot from 1).
+  1 to 98 with the story: 2.6 to 3.7 hours (unchanged). Past 90 the level bar is shorter and the Far Lands pay a quarter
+  more a kill: minutes a level now about 9 at 90, 13 at 100 (was 22: the wall), 15 at 120, 20 at 140, 22 at 150,
+  33 to 37 in the Deep and the Court of Answers, 50 at 195 (was 60 to 145): about 47 hours of kills from 100 to 200
+  (was about 70), before quests, dailies and Expeditions. Each level still needs more than the last.
+- **The Deep and Caelum hit less**: heroes in the gear of the stage were going down twice a run and to 0% health.
+- **Dune Scarabs** (the Dunes, 48 to 50): their charge can be parried, and it and the burrow hit lighter. The story
+  bot's Archer went down 25 times on the road to 98, 17 of them there; now 9 in all.
+- **Burning** (MapleStory's Hyper Burning), now until 31 January: a hero made in a Burning window gains 3 levels for
+  every level earned, until level 150, each with its points. The level badge glows while it burns; character creation
+  says so. More windows: `CONFIG.BURNING.windows`.
+
 ### Smoother first seconds; music waits for the loading screen (2.5.4)
 
 - **Fewer hitches after loading and on first skills.** The game loaded every one of the 44 hero looks in the background

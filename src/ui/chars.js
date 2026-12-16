@@ -73,6 +73,7 @@ export function renderMake(root, opts) {
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
       <div class="cm-rates">${bars}</div>
       <p class="cm-note">Your path from the start: at level 30 your instructor's trial makes you a ${esc(S.name)}.</p>
+      ${opts.burning ? `<p class="cm-burn">${esc(opts.burning)}</p>` : ''}
       <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Create Character'}</button>
     </article>
     <nav class="cm-strip" aria-label="Subclasses">${strip}</nav>

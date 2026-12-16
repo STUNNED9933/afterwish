@@ -7195,7 +7195,7 @@ function start(hot = {}) {
         ${row('Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
         ${row('&#96;', 'Stop')}
         ${row('Q W E R', 'Your quick skills (some you hold to aim, and let go to cast)')}
-        ${row('A S D F Z | T', 'Further skills as you unlock them; T is your ultimate')}
+        ${row('A S D F · Z X C | T', 'Further skills as you unlock them; T is your ultimate')}
         ${row('Space', 'Parry: just as a blow lands')}
         ${row('G | H', 'Borrowed masteries, when you have them')}
         ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the Surge (its own bar)')}

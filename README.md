@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### ChatGPT's first fixes (2.4.7)
+
+The first pull requests from ChatGPT (Codex), reviewed and tested together:
+
+- **The Sharpshooter's T** (Deadeye) fires the moment her draw ends: it paid a second, generic cast time on top of its
+  own. Its damage is unchanged.
+- **The Archer's right hand** no longer twitches on the select screen.
+- **The EXP bar** runs the full width of the bottom edge, as in MapleStory.
+- **Help** lists the keys as they are now.
+- **Windows fit the screen at larger Text sizes**: the map, the Skills window (it scrolls inside), Ex Voto and the
+  pause menu. Subclass names on the creation page no longer clip.
+- **Clearer quest text** in Haven, the Greenwood and the Ashen Ridge (what a twist asks of you, in plain words).
+
 ### Teleport to fields, a guided job advancement (2.4.6)
 
 - **The Waygate and waystones reach every map you have walked into** again, not only towns. A map never visited is

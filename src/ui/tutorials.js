@@ -11,6 +11,43 @@ import { NPCS } from '../sim/story.js';
 const kbd = (k) => `<kbd>${k}</kbd>`;
 
 export const TUTORIALS = {
+  cubes: {
+    name: 'Cubes and Potential',
+    steps: () => [
+      { target: '#potentials .pt-cubes', title: 'Choose a cube', text: 'Cubes give eligible gear Potential and roll its bonus lines. Each cube shows the highest grade it can reach.', next: true },
+      { target: '#potentials .pt-rows', title: 'Choose a piece', text: 'Rare or better gear can have Potential. Each roll changes its lines and uses a cube; check the cost before rolling.', next: true },
+      { target: '#potentials .pt-have', title: 'Keep a line', text: 'A Starseal can keep one selected line through the next roll. You can leave without rolling.', next: true },
+    ],
+  },
+  flames: {
+    name: 'Flames',
+    steps: () => [
+      { target: '#inventory .fl-panel .fl-lines', title: 'Bonus stats', text: 'Flames are the coloured bonus stats on this piece of gear.', next: true },
+      { target: '#inventory .fl-panel .fl-btns', title: 'Roll together', text: 'Recasting Sand or Starfire rolls all its flame bonuses together. Check the cost and the piece before choosing; you can leave without rolling.', next: true },
+    ],
+  },
+  links: {
+    name: 'Link Skills',
+    steps: () => [
+      { target: '#links-pop .ln-slots', title: 'Links from other heroes', text: 'Other heroes lend their subclass Link Skills once they reach the needed levels. This shows how many slots you use.', next: true },
+      { target: '#links-pop .ln-rows', title: 'Choose links', text: 'Use Link to equip an available skill, or Remove to free its slot. Unavailable links show what level unlocks them.', next: true },
+    ],
+  },
+  sigils: {
+    name: 'Sigils',
+    steps: () => [
+      { target: '#ap-panel .sg-win .st-top', title: 'Resonance', text: 'Sigils give Resonance for the Depths and Caelum, and a little of your main stat.', next: true },
+      { target: '#ap-panel .sg-rows', title: 'Grow a sigil', text: 'Each sigil has a daily mission in its area. Its row shows today’s progress and its level.', next: true },
+    ],
+  },
+  hyper: {
+    name: 'Hyper Stats',
+    steps: () => [
+      { target: '#hyper-pop .hy-pts', title: 'Your points', text: 'Levels past 100 give Hyper Stat points. Your available points are shown here.', next: true },
+      { target: '#hyper-pop .hy-rows', title: 'Choose a stat', text: 'Each row shows a stat and the cost of its next level. Choose where to spend your points.', next: true },
+      { target: '#hyper-pop .hy-foot', title: 'Change your choices', text: 'Reset returns your points. The button shows whether it costs an Unwishing Glass or gold.', next: true },
+    ],
+  },
   /** The blacksmith (the anvil): taught by the smith's first quest. */
   anvil: {
     name: 'The anvil',

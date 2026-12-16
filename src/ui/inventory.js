@@ -250,6 +250,7 @@ export class Inventory {
     this.loomUi = {}; // (1.10)
     this.onTryOn = null; // (1.10) set by main: show a cosmetic on the hero for a while
     this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
+    this.onFlames = null; // the optional tutorial starts only when the player opens a flame panel
     this.cosUi = { tryOn: (kind, id) => { this.trying = kind ? { kind, id } : null; if (this.onTryOn) this.onTryOn(kind, id); if (this.world) this.render(this.world); }, trying: () => this.trying, redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
     this.potUi = { lock: {} }; // (1.17) which line is kept, piece by piece
     for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics'], ['tab-forge', 'forge'], ['tab-pot', 'potential'], ['tab-kin', 'kin']]) {
@@ -456,6 +457,7 @@ export class Inventory {
           this.enchantSlot = this.enchantSlot === slot ? null : slot;
           this.reforgeKey = null;
           this.render(world);
+          if (this.enchantSlot && this.onFlames) this.onFlames();
         });
         btns.appendChild(b);
       }

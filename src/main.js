@@ -7192,23 +7192,25 @@ function start(hot = {}) {
       <div class="hp-cols"><div>
         <div class="hp-head">Moving and fighting</div>
         ${row('Right-click', 'Move; on an enemy, attack; on a person or a sign, talk or read')}
-        ${row('A | Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
-        ${row('S', 'Stop')}
-        ${row('Q | W | E | R', 'Your skills (some you hold to aim, and let go to cast)')}
+        ${row('Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
+        ${row('&#96;', 'Stop')}
+        ${row('Q W E R', 'Your quick skills (some you hold to aim, and let go to cast)')}
+        ${row('A S D F Z | T', 'Further skills as you unlock them; T is your ultimate')}
         ${row('Space', 'Parry: just as a blow lands')}
-        ${row('D | F', 'Borrowed skills, when you have them')}
+        ${row('G | H', 'Borrowed masteries, when you have them')}
         ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the Surge (its own bar)')}
         ${row('1', 'Drink a potion')}
+        ${row('2', 'Drink a mana potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
-        ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
+        ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; use a rankable skill key)')}
       </div><div>
         <div class="hp-head">Menus</div>
         ${row('Tab | I', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
-        ${row('T', 'Talents')}
+        ${row('L', 'Skills and stats')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
         ${row('U', 'Your subclass\'s collection (the Roost for a Sharpshooter)')}
-        ${row('F', 'Use whatever is nearby')}
+        ${row('F', 'Use whatever is nearby when F has no available skill; or right-click it')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
@@ -7222,6 +7224,13 @@ function start(hot = {}) {
       </div></div>
       <div class="hp-head">Forgot a word?</div>
       <div class="hp-notes"><p><b>Tempo</b> (the diamonds over your skill bar): different skills one after another, each within ${FLOW.tempoFor} seconds of the last, make your skills ${Math.round(FLOW.tempoPer * 100)}% stronger a beat, up to ${FLOW.tempoMax} beats. Every other word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
+      <div class="hp-head">Out in the world</div>
+      <div class="hp-notes">
+        <p><b>Brush.</b> Walk well inside a thicket to hide from ordinary enemies and lose pursuers. Bosses can still see you. You won't automatically attack from brush; striking reveals you for two seconds.</p>
+        <p><b>Levelling up.</b> In the field, a level-up releases a screen-wide burst: ordinary enemies fall, elites are hurt, and bosses are unaffected. Your health and mana refill.</p>
+        <p><b>Travel.</b> Use a Waygate or waystone to travel to a map you've walked into. Walk to an undiscovered map first.</p>
+        <p><b>Names and parties.</b> Online character names must be unique, ignoring capitals. A hero still named after its class can use its Name Change Token once at Ines, Keeper of the Rolls in Haven. Logging out leaves your party.</p>
+      </div>
       <div class="hp-head">How drops work</div>
       <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more Ore drops (gear comes from bosses, quests, crafting and shops). <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
       <div class="hp-notes x-detail">

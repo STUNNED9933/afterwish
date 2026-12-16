@@ -17,7 +17,7 @@ export const COMPANIONS = [
   { id: 'bunny', name: 'Bunny', how: "The Wishkin's own shape", look: { kind: 'hare', walk: true, body: 0xf4ecdf, belly: 0xffffff, glow: 0xffc0d0, model: { url: 'models/pet_bunny.glb', height: 0.62, idle: 'Sitting.000', run: 'Running', hop: 'Jump', runAt: 0.6 } }, ok: () => true },
   { id: 'wisp', name: 'Wisp', how: 'The first shape it learns', look: { kind: 'wisp', body: 0xbfe8ff, glow: 0x7fd0ff }, ok: () => true },
   { id: 'ember', name: 'Emberling', how: 'Seal a level 10 Breach', look: { kind: 'ember', body: 0xff9a3a, glow: 0xff6a1a }, ok: (p) => ((p.breach && p.breach.best) || 0) >= 10 },
-  { id: 'gloom', name: 'Gloomkit', how: 'Beat 5 different bosses on Nightmare', look: { kind: 'gloom', body: 0x3a2a4a, glow: 0xb07aff }, ok: (p) => nm(p) >= 5 },
+  { id: 'gloom', nm: true, name: 'Gloomkit', how: 'Beat 5 different bosses on Nightmare', look: { kind: 'gloom', body: 0x3a2a4a, glow: 0xb07aff }, ok: (p) => nm(p) >= 5 },
   { id: 'star', name: 'Starling', how: "Beat The Cinder, or one of Caelum's Granted", look: { kind: 'star', body: 0xfff2b0, glow: 0xffd860 }, ok: (p) => reachOf(p) >= 5 },
   { id: 'snow', name: 'Snowpal', how: 'The Frostlight Festival stall (winter)', look: { kind: 'snow', body: 0xffffff, glow: 0x9fe0ff }, ok: (p) => !!(p.festival && p.festival.owned.includes('pet')) },
   // (1.12.10) ones that walk at your heel rather than float at your shoulder

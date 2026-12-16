@@ -60,6 +60,27 @@ const fan = (V, x, z, pts, o) => { for (const [px, pz] of pts || []) fly(V, x, z
 export function job3Fx(r, ev) {
   const V = r.vfx, x = ev.x, z = ev.z;
   switch (ev.kind) {
+    case 'afterstrike': { // (2.5.0) the Afterstrike (sim/jobs.js AFTERSTRIKE): a ring of its colour where it lands, then its own look
+      const c = ev.color || 0xffffff, R = ev.r || 3;
+      V.ring({ x, z, r0: 0.3, r1: R, color: c, dur: 0.35, thick: 0.1 });
+      // the three it took over keep the look they had (render/skillfx.js)
+      if (ev.fx === 'pillar' || ev.fx === 'fang' || ev.fx === 'shards') { ev.kind = ev.fx === 'pillar' ? 'pillar' : ev.fx === 'fang' ? 'twinFang' : 'starfall'; return false; }
+      const look = {
+        crescent: { frame: F.EMBER, c1: 0xffb0a0, c2: c, n: 26, up: 1 },
+        ring: { frame: F.STAR, c1: 0xffffff, c2: c, n: 30, up: 3 },
+        petals: { frame: F.PETAL, c1: 0xf0f4ff, c2: 0x9aa4c0, n: 30, up: 1 },
+        gust: { frame: F.LEAF, c1: 0xe8fff6, c2: c, n: 24, up: 1.5 },
+        thorns: { frame: F.LEAF, c1: 0xc8ffb0, c2: 0x2a6a1a, n: 26, up: 4 },
+        shot: { frame: F.SPARK, c1: 0xffe08a, c2: c, n: 28, up: 2 },
+        flame: { frame: F.EMBER, c1: 0xffe080, c2: c, n: 30, up: 3 },
+        frost: { frame: F.SNOW, c1: 0xffffff, c2: c, n: 28, up: 2 },
+        rune: { frame: F.RUNE, c1: 0xe0d8ff, c2: c, n: 24, up: 2 },
+      }[ev.fx] || { frame: F.SPARK, c1: 0xffffff, c2: c, n: 24, up: 2 };
+      burst(V, x, z, R, look);
+      if (ev.fx === 'crescent' || ev.fx === 'gust') V.arc({ x, z, dir: ev.dir || 0, range: R, angle: 2.2, color: look.c1, color2: c, dur: 0.25, width: 0.4 });
+      if (ev.fx === 'shot') V.decal({ x, z, kind: 'scorch', size: R * 1.2, color: 0x1a2a2a, dur: 0.6, alpha: 0.5 });
+      return true;
+    }
     // ---- the patches on the ground
     case 'bloodTide': lane(V, ev, { frame: F.EMBER, c1: 0xff4a3a, c2: 0x6a0808, size: 0.4, up: 0.3, decal: 'ink' }); return true;
     case 'windLane': lane(V, ev, { frame: F.LEAF, c1: 0xe8fff6, c2: 0x6affc8, size: 0.55, up: 0.2, rate: 34, y: 0.8 }); return true;

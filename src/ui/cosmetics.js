@@ -7,7 +7,8 @@ import { GLOWS, GLOW_IDS, SPEC_LOOKS, specLookOk } from '../sim/cosmetics.js';
 import { RANKS, rankOf, rankCss, fmtEss } from '../sim/ranks.js'; // (1.21)
 import { RIGGED, heroLook, genderOf } from '../render/rigged.js'; // (1.20.1) whose look each is
 import { COMPANIONS, COMPANION_BY_ID, companionOf, bondOf, BOND_JOBS, BOND_MAX, BOND, WISHKIN } from '../sim/companions.js';
-import { TITLES } from '../sim/titles.js';
+import { TITLES, titlesShown, stickerShown } from '../sim/titles.js';
+import { CONFIG } from '../config.js';
 import { CHAMPION_LOOKS, NM_CHAMPIONS } from '../sim/endgame.js';
 import { SLOTS } from '../sim/items.js';
 import { isKingdom } from '../sim/wishkeep.js';
@@ -125,7 +126,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const SL = SPEC_LOOKS[p.spec];
   // (1.21.3) no Sworn outfits any more: your own look, and your subclass's earned one where it has one
   const looks = [[null, SL ? SL.base : 'Original', 'Your class\'s own look', true, 'Everyone has these']];
-  if (SL) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]);
+  if (SL && (CONFIG.NIGHTMARE || specLookOk(p))) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]); // (2.5.0) Nightmare's: only if had
   const outfits = looks.map(([id, name, note, own, how]) => {
     const g = sex(id);
     return card({
@@ -139,7 +140,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   })).join('');
   // (1.20) one companion, the Wishkin, in every shape it has learned; one bond and one name
   const met = !!p.wishkin;
-  const pets = met ? COMPANIONS.map((C) => card({
+  const pets = met ? COMPANIONS.filter((C) => stickerShown(C, !!p.wishkin && C.ok(p))).map((C) => card({
     kind: 'pet', id: C.id, name: C.name, mark: `<span class="cs-orb pet" style="--c:${hex(C.look.body)};--e:${hex(C.look.glow)}"></span>`,
     own: C.ok(p), on: p.pet === C.id, how: C.how, wear: { type: 'pet', id: C.id }, off: { type: 'pet', id: null },
   })).join('') : '';
@@ -160,13 +161,13 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   } else {
     bond = `<div class="bd-card bd-locked"><p class="setting-desc">★ <b>Special Quest.</b> You haven't met your companion yet. Pip, the child watching the town gate, has heard about a white bunny on the Greenwood road that sometimes isn't a bunny (from level 4, after her Red Scarf).</p></div>`;
   }
-  const titles = TITLES.map((T) => card({
+  const titles = titlesShown(p).map((T) => card({ // (2.5.0)
     kind: null, id: T.id, name: T.name, mark: '<span class="cs-orb tt">❝</span>', own: T.ok(p), on: p.title === T.id, how: T.how,
     wear: { type: 'title', id: T.id }, off: { type: 'title', id: null }, note: 'Shown under your name to other players',
   })).join('');
   const count = (list) => `${list.filter(Boolean).length}`;
-  const owned = count([...GLOW_IDS.map((id) => glows.includes(id)), ...COMPANIONS.map((C) => !!p.wishkin && C.ok(p)), ...TITLES.map((T) => T.ok(p)), champRank > 0, allEternal, king]);
-  const total = GLOW_IDS.length + COMPANIONS.length + TITLES.length + NM_CHAMPIONS + 2;
+  const owned = count([...GLOW_IDS.map((id) => glows.includes(id)), ...COMPANIONS.map((C) => !!p.wishkin && C.ok(p)), ...titlesShown(p).map((T) => T.ok(p)), champRank > 0, allEternal, king]);
+  const total = GLOW_IDS.length + COMPANIONS.length + titlesShown(p).length + NM_CHAMPIONS + 2;
   root.innerHTML = `
     <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
     <div class="cs-plain${plain ? ' on' : ''}">

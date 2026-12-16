@@ -15,21 +15,26 @@ const best = (p) => (p.breach && p.breach.best) || 0;
 
 import { PRIZES, shopHas } from './shop.js';
 import { TROVES, TROVE_SPECS, troveDone } from './troves.js'; // (1.74)
+/** (2.5.0) Nightmare is off (CONFIG.NIGHTMARE): what only it gave is listed only for those who have it. */
+export const nmGone = (x) => !CONFIG.NIGHTMARE && !!(x && (x.nm || x.boss));
+export const stickerShown = (S, own) => own || !nmGone(S);
+export const titlesShown = (p) => TITLES.filter((T) => !nmGone(T) || T.ok(p));
+
 export const TITLES = [
   { id: 'playtester', name: 'Playtester', how: 'Play in the first playtest (and help shape the game)', ok: (p) => !!p.tester }, // (1.86) Ko Ko: testers keep their progress, and a title
   { id: 'wishstruck', name: 'Wishstruck', how: 'Find a Wishstruck piece (the long shot on any kill near your level)', ok: (p) => (p.struck || 0) >= 1 }, // (1.32)
   { id: 'starfavoured', name: 'Star-Favoured', how: 'Find five Wishstruck pieces', ok: (p) => (p.struck || 0) >= 5 }, // (1.32)
-  { id: 'sleepless', name: 'Sleepless', how: 'Beat any boss on Nightmare', ok: (p) => nmBeaten(p) >= 1 },
+  { id: 'sleepless', nm: true, name: 'Sleepless', how: 'Beat any boss on Nightmare', ok: (p) => nmBeaten(p) >= 1 },
   { id: 'sealer', name: 'Tear-Sealer', how: 'Seal a level 5 Breach', ok: (p) => best(p) >= 5 },
   { id: 'chatty', name: 'Chatterbox', how: 'Use 100 emotes or stickers', ok: (p) => (p.emotesUsed || 0) >= 100 },
   { id: 'afterwish', name: 'Afterwish', how: "Beat The Cinder, or one of Caelum's Granted", ok: (p) => reachOf(p) >= 5 },
-  { id: 'nightwalker', name: 'Nightwalker', how: 'Beat 10 different bosses on Nightmare', ok: (p) => nmBeaten(p) >= 10 },
+  { id: 'nightwalker', nm: true, name: 'Nightwalker', how: 'Beat 10 different bosses on Nightmare', ok: (p) => nmBeaten(p) >= 10 },
   { id: 'tearwalker', name: 'Tearwalker', how: 'Seal a level 15 Breach', ok: (p) => best(p) >= 15 },
-  { id: 'hunter', name: 'Hunter', how: 'Finish 9 weekly hunts', ok: (p) => ((p.hunts && p.hunts.total) || 0) >= 9 },
+  { id: 'hunter', nm: true, name: 'Hunter', how: 'Finish 9 weekly hunts', ok: (p) => ((p.hunts && p.hunts.total) || 0) >= 9 },
   { id: 'limitless', name: 'Limitless', how: 'Reach level 200', ok: (p) => p.level >= 100 && (p.beyond || 0) >= CONFIG.BEYOND.max },
   { id: 'rankbreaker', name: 'Rank-Breaker', how: 'Seal a level 30 Breach', ok: (p) => best(p) >= 30 },
-  { id: 'dreadless', name: 'Dreadless', how: 'Beat every boss of Chapter 1, and Lacuna\'s before the Pale Keep, on Nightmare', ok: (p) => DREAD.every((b) => (p.nightmareKills || {})[b] > 0) },
-  { id: 'unheld', name: 'Unheld', how: 'Beat the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer on Nightmare', ok: (p) => UNHELD.every((b) => (p.nightmareKills || {})[b] > 0) }, // (1.11.6)
+  { id: 'dreadless', nm: true, name: 'Dreadless', how: 'Beat every boss of Chapter 1, and Lacuna\'s before the Pale Keep, on Nightmare', ok: (p) => DREAD.every((b) => (p.nightmareKills || {})[b] > 0) },
+  { id: 'unheld', nm: true, name: 'Unheld', how: 'Beat the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer on Nightmare', ok: (p) => UNHELD.every((b) => (p.nightmareKills || {})[b] > 0) }, // (1.11.6)
   { id: 'lamplighter', name: 'Lamplighter', how: 'The Frostlight Festival stall (winter)', ok: (p) => !!(p.festival && p.festival.owned.includes('title')) },
   { id: 'bane', name: "The Unbound's Bane", how: 'Seal a level 50 Breach', ok: (p) => best(p) >= 50 },
   { id: 'steward', name: 'Steward', how: 'Grow the Wishkeep to the Wishkeep Entire', ok: (p) => !!p.keep && keepStage(p.keep) >= 5 }, // (1.9.36)

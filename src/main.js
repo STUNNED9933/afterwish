@@ -56,7 +56,7 @@ import { LEVELS_200 } from './sim/levels200.js';
 import { FAR_BANDS } from './sim/farlands.js'; // (level 200) the Far Lands' page of the Votum map // (level 200) the Deep, Caelum and Lacuna on the Votum map // (level 200) the knocked-out screen says what a boss asks
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
-import { TITLES } from './sim/titles.js';
+import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave } from './sim/chars.js'; // (15 Dec) characters
@@ -1478,7 +1478,7 @@ function start(hot = {}) {
       d.textContent = text;
       root.appendChild(d);
     };
-    if (world.northOpen ? world.northOpen(p) : p.tierMax >= 2) {
+    if (CONFIG.NIGHTMARE && (world.northOpen ? world.northOpen(p) : p.tierMax >= 2)) { // (2.5.0) Standard or Nightmare: no choice while it is off
       // (1.12.9) Difficulty: its own block above the Waygate's tabs (whichever world you look at). (1.89) World Tiers
       // are gone: the one choice left is Standard or Nightmare, with Nightmare's card behind "What's Nightmare?"
       const block = document.createElement('div');
@@ -4465,11 +4465,8 @@ function start(hot = {}) {
     const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
     let state = '';
     if (done) state = `<p class="job-state done">You are ${esc(J.name)}.</p>`;
-    else if (st === 'ready') state = `<p class="job-state ready">Trial beaten. Advance.</p>`;
-    else if (st === 'active') state = `<p class="job-state">The trial: beat a Nightmare boss with at least <b>${JOB_TRIAL.wager} ranks wagered</b> (set the wager on the Nightmare board), as ${esc(SPECS[spec].name)}.</p>`;
-    else if (open) state = `<p class="job-state">You have reached level ${JOB_LEVEL}. The trial is ready for you.</p>`;
     else if (p.spec !== spec) state = `<p class="job-state">For ${esc(SPECS[spec].name)}s only.</p>`;
-    else state = `<p class="job-state">Level ${p.level} of ${JOB_LEVEL}</p><div class="job-bar"><i style="width:${Math.min(100, (p.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>`;
+    else state = `<p class="job-state">Level ${p.level} of ${JOB_LEVEL}: it comes with the 5th Job, no trial.</p><div class="job-bar"><i style="width:${Math.min(100, (p.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>`;
     const list = $('talk-quests');
     list.innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>${state}${perks}<div class="job-perk all"><b>In all</b><p>About a third more damage (with the above, for an average player on a boss), and a mark of ${esc(J.name)} that others can see.</p></div></div>`;
     const btn = document.createElement('button');
@@ -4830,10 +4827,10 @@ function start(hot = {}) {
     };
     const stickerHow = (S) => S.free ? 'Everyone has it' : S.boss ? `Beat ${ENEMIES[S.boss] ? ENEMIES[S.boss].name : S.boss} on Nightmare` : S.breach ? `Seal a level ${S.breach} Breach` : S.festival ? 'The Frostlight Festival stall' : '';
     $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (Shift+X); glows on the gear screen.</p>'
-      + sec('Wishkin shapes', COMPANIONS.map((C) => ({ name: C.name, how: p.wishkin ? C.how : `${C.how} (meet the Wishkin first: Pip's Special Quest)`, own: !!p.wishkin && C.ok(p) }))) // (1.20)
-      + sec('Titles', TITLES.map((T) => ({ name: T.name, how: T.how, own: T.ok(p) })))
+      + sec('Wishkin shapes', COMPANIONS.filter((C) => stickerShown(C, !!p.wishkin && C.ok(p))).map((C) => ({ name: C.name, how: p.wishkin ? C.how : `${C.how} (meet the Wishkin first: Pip's Special Quest)`, own: !!p.wishkin && C.ok(p) }))) // (1.20)
+      + sec('Titles', titlesShown(p).map((T) => ({ name: T.name, how: T.how, own: T.ok(p) })))
       + sec('Weapon glows', Object.entries(GLOWS).map(([id, G]) => ({ name: G.name, how: G.how, own: (p.glows || []).includes(id) })))
-      + sec('Stickers', STICKERS.filter((S) => !S.free).map((S) => ({ name: S.name, how: stickerHow(S), own: hasSticker(p, S.id) })));
+      + sec('Stickers', STICKERS.filter((S) => !S.free && stickerShown(S, hasSticker(p, S.id))).map((S) => ({ name: S.name, how: stickerHow(S), own: hasSticker(p, S.id) })));
   }
 
   function renderJournal() {
@@ -4941,7 +4938,7 @@ function start(hot = {}) {
     const p = world.player;
     const tier = world.worldTier ? world.worldTier() : 1;
     const pct = (v) => `${Math.round(v * 100)}%`;
-    const tiers = [1, 2, 3, 4, 5, 6].filter((t) => TIERS[t]);
+    const tiers = [1, 2, 3, 4, 5, 6].filter((t) => TIERS[t] && (CONFIG.NIGHTMARE || t !== NIGHTMARE_TIER)); // (2.5.0)
     if (id === 'ev:events') {
       const rows = tiers.map((t) => {
         const P = EVENT_PAY[t], lv = t >= 2 ? breachLevelFor(t) : 0;
@@ -7577,7 +7574,7 @@ function start(hot = {}) {
     const em = WHEEL_EMOTES.map((E, i) => `<button type="button" class="ew-emote" data-emote="${E.id}"${E.next ? ' title="Press it again while dancing for another dance"' : ''}>${E.key ? `<kbd>${E.key}</kbd> ` : i < 10 ? `<kbd>${(i + 1) % 10}</kbd> ` : ''}${E.name}</button>`).join('')
       + (festivalOn(Date.now(), festForce) ? '<button type="button" class="ew-emote ew-snow" data-snow="1">Snowball ❄</button>' : ''); // (1.9.18)
     const mine = (id) => hasSticker(p, id);
-    const st = STICKERS.map((S) => {
+    const st = STICKERS.filter((S) => stickerShown(S, mine(S.id))).map((S) => { // (2.5.0)
       const own = mine(S.id);
       const bossName = S.boss && ENEMIES[S.boss] ? ENEMIES[S.boss].name : '';
       const how = S.breach ? `seal a level ${S.breach} Unbound Breach` : `beat ${bossName} on Nightmare`;
@@ -7585,7 +7582,7 @@ function start(hot = {}) {
     }).join('');
     const got = STICKERS.filter((S) => mine(S.id)).length;
     // (1.9.3) titles: the ones earned, then the ones still to earn (greyed, saying how)
-    const titles = `<button type="button" class="ew-title${p.title ? '' : ' on'}" data-title="">None</button>` + TITLES.map((T) => {
+    const titles = `<button type="button" class="ew-title${p.title ? '' : ' on'}" data-title="">None</button>` + titlesShown(p).map((T) => {
       const own = T.ok(p);
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? `${T.name} · owned: ${powerText(ownStat('title', T.id))} · worn: ${powerText(lookStat('title', T.id))}` : `${T.name}: ${T.how} · owned: ${powerText(ownStat('title', T.id))} · worn: ${powerText(lookStat('title', T.id))}`}">${T.name}</button>`;
     }).join('');
@@ -7593,7 +7590,7 @@ function start(hot = {}) {
     const SLw = SPEC_LOOKS[p.spec]; // (1.21.3) no Sworn: your own look, and your subclass's earned one once it is yours
     const looks = [[null, SLw ? SLw.base : 'Original'], ...(SLw && specLookOk(p) ? [['u', SLw.name]] : [])].map(([id, name]) => `<button type="button" class="ew-title${(p.outfit || null) === id ? ' on' : ''}" data-outfit="${id || ''}">${name}</button>`).join('');
     // (1.9.8) companions, the same way
-    const pets = `<button type="button" class="ew-title${p.pet ? '' : ' on'}" data-pet="">None</button>` + COMPANIONS.map((C) => {
+    const pets = `<button type="button" class="ew-title${p.pet ? '' : ' on'}" data-pet="">None</button>` + COMPANIONS.filter((C) => stickerShown(C, !!p.wishkin && C.ok(p))).map((C) => {
       const own = !!p.wishkin && C.ok(p); // (1.20)
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.pet === C.id && own ? ' on' : ''}" data-pet="${C.id}" title="${own ? C.name : `${C.name}: ${C.how}`}">${C.name}</button>`;
     }).join('');
@@ -8234,8 +8231,7 @@ function start(hot = {}) {
     const col = '#' + J.color.toString(16).padStart(6, '0'), st = world.questState(`job_${p.spec}`);
     const master = Object.values(NPCS).find((n) => n && n.id === J.master) || NPCS[J.master] || {};
     const steps = [
-      [`Reach level 100`, p.level >= 100, `you are level ${p.level}`],
-      [`Take the trial from ${esc(master.name || 'your instructor')} in Haven: beat a Nightmare boss with ${JOB_TRIAL.wager} ranks wagered`, st === 'ready' || st === 'done', st === 'active' ? 'taken' : 'not yet'],
+      [`Reach level ${JOB_LEVEL}: it comes with the 5th Job, no trial`, p.level >= JOB_LEVEL, `you are level ${p.level}`], // (2.5.0)
     ];
     const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
     $('job-peek-body').innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[p.spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>

@@ -16,7 +16,8 @@ import { BOOK_LEVELS } from '../sim/skillbook.js';
 import { JOBS, JOB_LEVEL } from '../sim/jobs.js';
 import { MAX_TIER, NIGHTMARE_TIER, reachOf } from '../sim/endgame.js';
 import { STICKERS, hasSticker } from '../sim/emotes.js';
-import { TITLES } from '../sim/titles.js';
+import { TITLES, stickerShown } from '../sim/titles.js';
+import { CONFIG } from '../config.js';
 import { COMPANIONS } from '../sim/companions.js';
 import { GLOWS } from '../sim/cosmetics.js';
 import { FISHES } from '../sim/fishing.js';
@@ -42,6 +43,8 @@ export const GOAL_GROUPS = [
 ];
 /** The order the tracker offers them in, from level 100, when you have pinned none. */
 export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'codex', 'techniques'];
+/** (2.5.0) The goals only Nightmare gave: left out while it is off (CONFIG.NIGHTMARE). */
+const NM_GOALS = new Set(['nightmare', 'hunts', 'nmBosses', 'techniques']);
 export const GOAL_FROM = 100; // below this the main story is the next goal
 
 const bossName = (t) => (ENEMIES[t] ? ENEMIES[t].name : t);
@@ -52,7 +55,7 @@ export function goalsFor(world) {
   const p = world && world.player;
   if (!p) return [];
   const out = [];
-  const add = (g) => out.push({ open: true, ...g, done: g.done ?? g.have >= g.need });
+  const add = (g) => { if (!CONFIG.NIGHTMARE && NM_GOALS.has(g.id)) return; out.push({ open: true, ...g, done: g.done ?? g.have >= g.need }); }; // (2.5.0) Nightmare's are gone
   const lv = p.level || 1;
 
   // ---- Grow
@@ -109,8 +112,8 @@ export function goalsFor(world) {
   else {
     const advanced = !!(p.job && p.job[p.spec]);
     add({
-      id: 'job', group: 'grow', name: `Job Advancement: ${J.name}`, have: advanced ? JOB_LEVEL : Math.min(lv, JOB_LEVEL), need: JOB_LEVEL, done: advanced, open: lv >= JOB_LEVEL,
-      next: advanced ? 'Done.' : lv < JOB_LEVEL ? `At level ${JOB_LEVEL} (you are ${lv}).` : 'Ready: take its trial from your master by the well in Haven.', // (level 200) the Fourth Job at 100
+      id: 'job', group: 'grow', name: `Job Advancement: ${J.name}`, have: advanced ? JOB_LEVEL : Math.min(lv, JOB_LEVEL), need: JOB_LEVEL, done: advanced, open: true, // (2.5.0) nothing to unlock: the levels to 200 are the way
+      next: advanced ? 'Done.' : `With the 5th Job, at level ${JOB_LEVEL} (you are ${lv}).`, // (2.5.0) no trial
     });
   }
   // (1.89) World Tiers are gone: what was "reach World Tier V" is the way past The Unmade, boss by boss
@@ -147,7 +150,7 @@ export function goalsFor(world) {
   const own = (list, ok) => { const n = list.filter(ok).length; return { have: n, need: list.length, miss: list.find((x) => !ok(x)) }; };
   const ti = own(TITLES, (t) => t.ok(p));
   add({ id: 'titles', group: 'collect', name: 'Titles', have: ti.have, need: ti.need, next: ti.miss ? `Next: ${ti.miss.name}. ${ti.miss.how}` : 'Every one.' });
-  const stk = own(STICKERS.filter((S) => !S.free && !S.festival), (S) => hasSticker(p, S.id));
+  const stk = own(STICKERS.filter((S) => !S.free && !S.festival && stickerShown(S, hasSticker(p, S.id))), (S) => hasSticker(p, S.id));
   add({ id: 'stickers', group: 'collect', name: 'Stickers', have: stk.have, need: stk.need, next: stk.miss ? `Next: ${stk.miss.name}. ${stk.miss.boss ? `Beat ${bossName(stk.miss.boss)} on Nightmare.` : stk.miss.breach ? `Seal a level ${stk.miss.breach} Breach.` : ''}`.trim() : 'Every one.' });
   const gl = own(Object.entries(GLOWS), ([id]) => (p.glows || []).includes(id));
   add({ id: 'glows', group: 'collect', name: 'Weapon glows', have: gl.have, need: gl.need, next: gl.miss ? `Next: ${gl.miss[1].name}. ${gl.miss[1].how || ''}`.trim() : 'Every one.' });

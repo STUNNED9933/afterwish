@@ -187,7 +187,7 @@ export function renderSkillPage(world, body, { send, tooltip, links }) {
   // job
   const J = jobOf(p);
   if (!sp) { note(`The Job Advancement is for a subclass, at level ${JOB_LEVEL}.`); return; }
-  note(J ? `${esc(sp.name)}, advanced. What the advancement gives:` : `At level ${JOB_LEVEL}, after its trial, the Job Advancement gives a ${esc(sp.name)} these:`);
+  note(J ? `${esc(sp.name)}, advanced. What the advancement gives:` : `At level ${JOB_LEVEL}, with the 5th Job, the Job Advancement gives a ${esc(sp.name)} these:`);
   const A = JOBS[p.spec], B = JOB3[p.spec];
   for (const pk of (A && A.perks) || []) list.appendChild(row({ icon: 'parry', name: pk.name, key: pk.key && pk.key.length === 1 ? slotKey(pk.key.toLowerCase()) || pk.key : pk.key, lv: J ? 'Learnt' : 'Locked', line: esc(pk.text), locked: !J }));
   if (B) for (const [k, label] of [['ult', 'Ultimate, awakened'], ['chain', 'Chain reaction'], ['rot', 'Combo']]) if (B[k]) list.appendChild(row({ icon: 'parry', name: `${B[k].name}`, lv: J ? label : 'Locked', line: esc(B[k].text), locked: !J }));

@@ -8725,29 +8725,41 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = hero('warrior', 'berserker');
     const mine = Object.keys(NP).filter((id) => NP[id].masterCls && w.npcHere(id));
     check('Job Advancement (1.24): your class\'s instructor is in Haven, and only yours', mine.length === 1 && mine[0] === JOBS.berserker.master, mine.join());
-    const qid = 'job_berserker';
-    const openAt = w.questOpen(qid);
-    w.acceptQuest(qid);
-    w.questEvent('nmTrial', { spec: 'berserker', wager: JT.wager - 1 });
-    const low = w.questState(qid);
-    w.questEvent('nmTrial', { spec: 'bulwark', wager: 9 });
-    const other = w.questState(qid);
-    const e = w.spawnEnemy('boss3', { x: 5, z: 0, level: 100 });
-    e.nightmare = true; e.nmOwner = w.cur.pid; e.nmWager = JT.wager; e.nmDealt = 1;
-    w.bossRewards(e);
-    check('Job Advancement: open at level ' + JOB_LEVEL + '; the trial is a Nightmare boss beaten with enough ranks wagered, in that subclass', openAt && low === 'active' && other === 'active' && w.questState(qid) === 'ready');
-    w.events.length = 0;
-    w.claimQuest(qid);
+    // (2.5.0) no trial: the advancement comes with the 5th Job, at level 200, on its own
+    check('Job Advancement (2.5.0): its trial is gone (the quest is retired, never offered)', !w.questOpen('job_berserker'));
+    check('...and below level ' + JOB_LEVEL + ' it is not on', p.level < JOB_LEVEL && !w.mods.job);
+    p.level = JOB_LEVEL - 1; p.exp = 0; w.events.length = 0;
+    w.gainExp(1e15);
     const ev = w.events.find((x) => x.type === 'jobAdvanced');
-    check('Job Advancement: handed in, you advance', p.job.berserker === 1 && !!ev);
+    check('Job Advancement: at level ' + JOB_LEVEL + ' you advance, with its moment', p.level >= JOB_LEVEL && p.job.berserker === 1 && !!ev && w.mods.job === 'berserker', `level ${p.level}`);
     const w2 = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
     check('Job Advancement: kept in the save', w2.player.job.berserker === 1);
-    w2.player.spec = 'bulwark'; w2.recalcStats();
-    check('Job Advancement: only in the subclass that advanced', !w2.mods.job && w2.questOpen('job_bulwark'));
+    const lowSave = Object.assign(JSON.parse(JSON.stringify(w.toSave())), { level: 150 });
+    const w3 = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: lowSave });
+    w3.player.spec = 'bulwark'; w3.recalcStats();
+    check('Job Advancement: only in the subclass that advanced (below ' + JOB_LEVEL + ')', !w3.mods.job);
+    const old = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: Object.assign(GEARED('warrior', JOB_LEVEL, 6), { spec: 'samurai', job: {} }) });
+    check('Job Advancement: a hero already ' + JOB_LEVEL + ' or more has it as it loads', old.player.job.samurai === 1 && old.mods.job === 'samurai');
   }
   {
     const { w } = hero('mage', 'pyromancer', { level: JOB_LEVEL - 1 });
-    check('Job Advancement: not before level ' + JOB_LEVEL, !w.questOpen('job_pyromancer'));
+    check('Job Advancement: not before level ' + JOB_LEVEL, !w.mods.job);
+  }
+  {
+    // (2.5.0) the Afterstrike: any blow that lands calls it, then not again for its cooldown
+    const { AFTERSTRIKE } = await import('../src/sim/jobs.js');
+    const { w, p } = hero('archer', 'sharpshooter', { level: JOB_LEVEL });
+    const e = w.spawnEnemy('brute'); e.state = 'recover'; e.t = 999; e.x = 4; e.z = 0; e.hp = e.maxHp = 1e9;
+    w.events.length = 0;
+    w.hitEnemy(e, 10, { source: 'basic' });
+    w.hitEnemy(e, 10, { source: 'basic' });
+    run(w, 0.6);
+    const n1 = w.events.filter((x) => x.type === 'jobFx' && x.kind === 'afterstrike').length;
+    run(w, AFTERSTRIKE.sharpshooter.cd);
+    w.hitEnemy(e, 10, { source: 'q' }); run(w, 0.6);
+    const n2 = w.events.filter((x) => x.type === 'jobFx' && x.kind === 'afterstrike').length;
+    check('Afterstrike (2.5.0): any blow calls it, once per cooldown, and again after', n1 === 1 && n2 === 2, `${n1} ${n2}`);
+    check('...every subclass has one, and its line in the advancement', Object.keys(JOBS).every((s) => AFTERSTRIKE[s] && JOBS[s].perks.some((k) => k.key === 'any')));
   }
   {
     // (1.26) the quest trail: where it leads, by what the quest wants and the shortest way there
@@ -8945,7 +8957,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const { w, p } = adv('rogue', 'shadowdancer');
       dummy(w, 6, 0); dummy(w, 7, 1);
       p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands(); run(w, 1);
-      check('Eclipse Dancer (1.24): a Starglass Kunai bursts into starglass shards', fx(w).has('starfall'));
+      check('Eclipse Dancer (2.5.0): Starfall is its Afterstrike now: a Starglass Kunai calls it like any blow', fx(w).has('afterstrike'));
     }
     {
       const { w, p } = adv('warrior', 'berserker');

@@ -2,6 +2,10 @@
 // Change a value, run `npm run build`, refresh the page.
 
 export const CONFIG = {
+  // (2.5.0) Nightmare is gone (Ko Ko: "i think the nightmare bosses have become obsolete can we remove them?"): World Tier VI,
+  // its bosses, hunts, Board, Techniques, and the titles, stickers and looks only it gave. What a save earned is kept, and
+  // so is what it remembers (tierMax 6, Nightmare wins): true brings it all back as it was.
+  NIGHTMARE: false,
   SYSTEM_TUTORIALS: true, // (16 Dec) guides for cubes, flames, links, sigils and Hyper Stats (by ChatGPT; on: Ko Ko wants every system guided)
   BOSS_14: { hp: 1.6, dmg: 1.12 }, // (1.14.2: 1.3 -> 1.6, with the damage talents)
   // (1.25) The road's bosses on World Tier I (the first time through, Greenwood to the Unmade): this many times the

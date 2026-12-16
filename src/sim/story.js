@@ -452,7 +452,7 @@ Object.assign(NPCS, {
     look: { robe: 0xe8e2d4, trim: 0xc8a050, hair: 0xd8d0c0, scale: 1.06 },
     greet: "Your weapon arm rides a little high. Did you know? A good habit. It means you expect to take a blow meant for someone else.\n\nEvery kind of fighter has stood in this square: those who bleed for it, those who stand like walls, those who are behind you before you have seen them draw. Which are you today?",
     choose: "So. You are the one Wren keeps speaking of. Good. Stand where I can see you.\n\nThree roads lie open to a fighter such as you. Some let the red in, and strike harder the more they bleed. Some plant their feet and become the wall the rest shelter behind. Some learn the sword so well it moves before the mind has decided. None of them is wrong. Choose the one you would still choose on a bad day.\n\nOne thing first. Look down the well. Everyone in Haven does, once, before choosing a road: the water shows who you would be upon it. Most see themselves, a few years on. On every road, they say, you will see someone else. Do not let it frighten you. Whoever looks back from the road you choose is who walks out of this square, and it was you all along.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
-    early: "Not yet. Close, though; it shows in how you stand. Return when your Wishborne reaches a thousand, and we shall see what you have become.",
+    early: "Not yet. Close, though; it shows in how you stand. At level 200, when your fifth calling comes, this comes with it. No trial. You will have been tried enough by then.",
     active: "Three ranks over, at the least, on the Nightmare board. You will know it when you are in it. Remember to breathe.",
     after: "Stand a little straighter. That much is earned. Now go and find someone who has need of you.",
     trials: {
@@ -475,7 +475,7 @@ Object.assign(NPCS, {
     look: { robe: 0x7a2418, trim: 0xe0b040, hair: 0x8a8a8a, scale: 1.0 },
     greet: "Don't mind me. Been watching you from the roof. You blink before you loose. Everyone does. Good ones learn when.\n\nSnipers, skirmishers, the ones the forest answers to. Trained the lot of them. They all blink.",
     choose: "Wren said you'd come. Show us your draw. ...Mm. Steady. That's the hard part, and you've got it already.\n\nA bow can take you three ways. A deadeye, who ends a fight from right far off. A storm, who never stands still. Or a keeper of the wild, who never fights alone. Take your time. Then take your pick.\n\nAnd look down the well first. Old Haven custom: the water shows who you'd be on each road. Showed me with grey hair, which was fair enough. They reckon you'll see three strangers. Pick the one whose eyes you trust. You'll be wearing them by supper.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
-    early: "Patience. That's most of it, anyhow. Come back once your Wishborne's reached a thousand.",
+    early: "Patience. That's most of it, anyhow. It comes with your fifth calling, at level 200. You won't need to come find me.",
     active: "Three ranks over, at least. And when you let go, look up. You'll see what I mean after.",
     after: "Still blinking? Good. Means you're still careful.",
     trials: {
@@ -499,7 +499,7 @@ Object.assign(NPCS, {
     look: { robe: 0x1c1418, trim: 0xb02a3a, hair: 0x2a1a20, scale: 1.0 },
     greet: "Didn't hear me come in, did you. Good. Nobody else did either.\n\nThe quiet ones, the ones who dance with their shadows, the ones who'd sooner shoot first and roll the dice after: they all come through here. Which one a person picks tells you plenty.",
     choose: "Walked in quiet. Most people don't. That says something.\n\nThree roads for someone like you. One goes straight for the throat. One dances in the shadows till nobody can find you. One sails under a black flag and trusts its luck. Pick the one that makes you grin.\n\nHave a look in the well first. Shows people who they'd become. Dull trick, usually: same face, more tired. Yours isn't dull, is it? Three faces, and not one of them the face you came in with. Good. Being only one person never suited me either.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
-    early: "Soon. Come back when your Wishborne reaches a thousand. You won't see me. Doesn't mean I've gone.",
+    early: "Soon. Level 200, with your fifth calling. It'll find you on its own. You won't see me. Doesn't mean I've gone.",
     active: "Three ranks over, at least. Patience cuts too, you know. Use it.",
     after: "Mm. Still here. So are you.",
     trials: {
@@ -522,7 +522,7 @@ Object.assign(NPCS, {
     look: { robe: 0x6a8aaa, trim: 0xe8f6ff, hair: 0xe8eef4, scale: 1.08 },
     greet: "Fire, frost, and the lines that run beneath them both. Folk call them different arts. They are not. They are different tempers.\n\nSit. Tell me which is yours.",
     choose: "Ah. The one who keeps coming back. Sit, if you like. The cold stopped troubling these old bones long ago.\n\nThe arts open three ways from here. Fire, for those who want the fight over. Frost, for those who want it on their own terms. And the ley lines beneath everything, for those who want to understand it. No door is wrong. Only the one you will want to walk through every morning.\n\nBefore you choose, look into the well. The water here shows a traveller who they would be on each road; it is the one true thing this village owns. For most it is their own face, older. For you, it will be three people you have never met. Do not ask why. Choose one, and be them well.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
-    early: "Not yet. Return when your Wishborne reaches a thousand. The cold is patient. So are those who live in it.",
+    early: "Not yet. It comes at level 200, with your fifth calling. The cold is patient. So are those who live in it.",
     active: "Three ranks over, at the least. Do not hurry. Whatever burns, freezes or breaks will wait for you.",
     after: "Good. Now go and practise. Mastery is only where the long part begins.",
     trials: {
@@ -2176,7 +2176,7 @@ export const QUESTS = {
 // done by beating a Nightmare boss wagered at least TRIAL.wager ranks over your measure, as it (world.js bossRewards).
 for (const [spec, j] of Object.entries(JOBS)) {
   const M = NPCS[j.master], T = (M.trials && M.trials[spec]) || {};
-  QUESTS[`job_${spec}`] = { giver: j.master, level: 100, job: spec, name: `Job Advancement: ${j.name}`, goal: { nmTrial: TRIAL.wager }, offer: T.offer, done: T.done, reward: { job: spec } };
+  QUESTS[`job_${spec}`] = { giver: j.master, level: 100, job: spec, name: `Job Advancement: ${j.name}`, goal: { nmTrial: TRIAL.wager }, offer: T.offer, done: T.done, reward: { job: spec }, retired: true }; // (2.5.0) no trial: the advancement comes with the 5th Job (sim/jobs.js)
 }
 { // (level 200) the Far Lands (farlands.js)
   const F = farStory();

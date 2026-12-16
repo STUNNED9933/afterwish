@@ -21,7 +21,7 @@ const r2n = (n) => Math.round((n || 0) * 100) / 100;
 const LAG_CAP = 0.5;
 /** (14 Dec) What brings a hero down from a lookout. */
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'manaPotion', 'warp', 'travel']);
-import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
+import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF, AFTERSTRIKE } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
@@ -292,6 +292,10 @@ export function zenithEssencePerKill() {
 /** (1.9.25) Is Nightmare (World Tier VI) open for this save: The Unmade beaten on V (tierMax 6), or Nightmare wins already? */
 function nmOpen(save) {
   return !!save && ((save.tierMax || 0) >= NIGHTMARE_TIER || Object.keys(save.nightmareKills || {}).length > 0);
+}
+/** (2.5.0) Nightmare is switched off (CONFIG.NIGHTMARE): what the save remembers is kept, but nothing opens it. */
+function nmLive(save) {
+  return !!CONFIG.NIGHTMARE && nmOpen(save);
 }
 
 /** (1.10) The four skills threads are woven on. */
@@ -997,9 +1001,11 @@ export class World {
       beyondPts: rv.beyondPts, // (1.8) for skill ranks past the top (1.28: 5)
       ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
-      tierMax: nmOpen(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(TOP_TIER, save?.tierMax ?? 1)), // (1.9.25) VI: The Unmade on V, or Nightmare wins already
+      tierMax: nmLive(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(CONFIG.NIGHTMARE ? TOP_TIER : MAX_TIER, save?.tierMax ?? 1)),
+      nmKept: !CONFIG.NIGHTMARE && nmOpen(save) ? 1 : undefined, // (2.5.0) written back as tierMax 6
+      // (1.9.25) VI: The Unmade on V, or Nightmare wins already
       unmadeOnV: !!save?.unmadeOnV, // (1.16.10) The Unmade beaten on V: Nightmare opens when The Quiet falls too
-      worldTier: nmOpen(save) && save.worldTier === NIGHTMARE_TIER ? NIGHTMARE_TIER : 1, // (1.89) 1, or Nightmare where it is open: the only thing still chosen (a save's World Tier II to V is let go)
+      worldTier: nmLive(save) && save.worldTier === NIGHTMARE_TIER ? NIGHTMARE_TIER : 1, // (1.89) 1, or Nightmare where it is open: the only thing still chosen (a save's World Tier II to V is let go)
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
       hyper: cleanHyper(save?.hyper, save?.level || 1), // (level 200) Hyper Stats: { stat: level }
@@ -1010,7 +1016,7 @@ export class World {
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
-      job: Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])),
+      job: Object.assign(Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])), save && save.spec && JOBS[save.spec] && (save.level || 0) >= JOB_LEVEL ? { [save.spec]: 1 } : {}), // (2.5.0) at 200 it comes with the 5th Job
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
@@ -1546,7 +1552,7 @@ export class World {
       mends: p.mends || 0, // (1.12.5)
       loomAutoAt: p.loomAutoAt == null ? null : p.loomAutoAt, loomKeep: p.loomKeep || [], // (1.13.8)
       loom: Object.assign({}, p.loom || {}),
-      tierMax: p.tierMax,
+      tierMax: p.nmKept ? NIGHTMARE_TIER : p.tierMax, // (2.5.0) kept, though Nightmare is off
       unmadeOnV: p.unmadeOnV || undefined,
       worldTier: p.worldTier,
       riftMax: p.riftMax,
@@ -5118,7 +5124,7 @@ export class World {
       while (q.length && q[0].at <= this.time) {
         const it = q.shift();
         const e = this.enemyById(it.id);
-        if (e && !e.dead) this.hitEnemy(e, Math.max(1, it.dmg), { source: 'echo', echo: true, echoSlot: it.slot, echoDepth: it.depth || 0, raw: true, canCrit: false });
+        if (e && !e.dead) this.hitEnemy(e, Math.max(1, it.dmg), { source: 'afterstrike', echo: true, echoSlot: it.slot, echoDepth: it.depth || 0, raw: true, canCrit: false });
       }
     }
     if (this.player.tether) this.stepTether(dt); // (1.10)
@@ -6925,14 +6931,14 @@ export class World {
    */
   eventSurge() {
     const p = this.player, Q = EVENTS.quick;
-    if ((p.surgeAt || -1e9) > this.time + 1e-6) return; // (1.11.1) a press exactly a cooldown later counts (it was refused by a hair of rounding: every other tap did nothing)
+    if ((p.afterAt || -1e9) > this.time + 1e-6) return; // (1.11.1) a press exactly a cooldown later counts (it was refused by a hair of rounding: every other tap did nothing)
     if ((p.surgeFill ?? 1) < 1) return this.emit('surgeEmpty', { x: p.x, z: p.z, fill: Math.round((p.surgeFill || 0) * 100) }); // (1.21.3) filled by your damage, not by time
     const marks = this.enemies
       .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= Q.surgeR + e.radius)
       .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
       .slice(0, Q.surgeMax);
     if (!marks.length) return this.emit('limitEmpty', { x: p.x, z: p.z, surge: true, reach: Q.surgeR });
-    p.surgeAt = this.time + Q.surgeCd;
+    p.afterAt = this.time + Q.surgeCd;
     p.surgeFill = 0; // (1.21.3) spent: one foe's worth of your damage fills it again
     // (1.10.5) what the surge cuts down leaves nothing to burst (a Volatile week): six bursts at once at your feet
     // killed a hero who did as the event said and held V
@@ -7074,27 +7080,34 @@ export class World {
     const J = this.mods.job, p = this.player, src = opts.source;
     const pid = this.cur.pid;
     this.job3OnHit(e, dmg, opts); // (1.74.38) version 3: the chains, and the perks that ride on blows (sim/jobs3.js)
-    if (J === 'sharpshooter' && src === 'r' && this.kit.r && (this.kit.r.type === 'deadeye' || this.kit.r.type === 'wyrmshot')) {
-      // Pillars of Dawn: a pillar of light from the sky on everything the dragon struck
-      this.delayed.push({ t: 0.35, kind: 'jobPillar', pid, id: e.id, dmg: dmg * 0.2 });
-      this.emit('jobFx', { kind: 'pillarCall', x: e.x, z: e.z, hero: pid });
-    } else if (J === 'assassin' && src === 'r' && p.requiem && p.requiem.id === e.id) {
+    this.afterOnHit(e, J); // (2.5.0) the Afterstrike: on any blow, once in a while (sim/jobs.js AFTERSTRIKE); Pillars of Dawn, Twin Fang and Starfall live there now
+    if (J === 'assassin' && src === 'r' && p.requiem && p.requiem.id === e.id) {
       p.requiem.dealt = (p.requiem.dealt || 0) + dmg; // (Last Verse: what Requiem deals, for the Death Mark)
-    } else if (J === 'assassin' && src === 'q' && this.kit.q && this.kit.q.type === 'strike') {
-      // Twin Fang: a shadow of you stabs it again from the far side
-      this.delayed.push({ t: 0.2, kind: 'jobFang', pid, id: e.id, dmg: dmg * 0.6, a: dAtan2(e.z - p.z, e.x - p.x) });
-    } else if (J === 'shadowdancer' && src === 'q' && this.kit.q && this.kit.q.type === 'kunai') {
-      // Starfall: the kunai bursts into three starglass shards, at the enemies nearest where it struck
-      const near = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= 6 + o.radius).sort((u, v) => dist(u.x, u.z, e.x, e.z) - dist(v.x, v.z, e.x, e.z));
-      const pts = [];
-      for (let i = 0; i < 3; i++) {
-        const o = near.length ? near[i % near.length] : e;
-        if (o.dead) continue;
-        this.hitEnemy(o, dmg * 0.08, { source: 'q', job: true, raw: true, canCrit: false });
-        pts.push([Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]);
-      }
-      this.emit('jobFx', { kind: 'starfall', x: e.x, z: e.z, pts, hero: pid });
     }
+  }
+
+  /** (2.5.0) The Afterstrike: the advanced subclass's signature, set off by any of its blows that lands, once every AFTERSTRIKE.cd seconds. */
+  afterOnHit(e, J) {
+    const E = AFTERSTRIKE[J], p = this.player;
+    if (!E || !e || e.dead || (p.afterAt || 0) > this.time) return;
+    p.afterAt = this.time + E.cd;
+    const pid = this.cur.pid;
+    this.delayed.push({ t: E.delay, kind: 'jobAfter', pid, id: e.id, x: e.x, z: e.z, spec: J, a: dAtan2(e.z - p.z, e.x - p.x) });
+    if (E.fx === 'pillar') this.emit('jobFx', { kind: 'pillarCall', x: e.x, z: e.z, hero: pid });
+  }
+
+  /** (2.5.0) The Afterstrike lands: the enemy it was called on (or where it stood) and everything within AFTERSTRIKE.r of it. */
+  afterLand(d) {
+    const E = AFTERSTRIKE[d.spec], p = this.player;
+    if (!E || !p || p.dead) return;
+    const t = this.enemyById(d.id), x = t && !t.dead ? t.x : d.x, z = t && !t.dead ? t.z : d.z;
+    const dmg = (p.stats.ad || 0) * E.k, pts = []; // hitEnemy adds the advancement's step up (jobDmg)
+    for (const o of this.enemies) {
+      if (o.dead || o.state === 'spawn' || o.ally || dist(o.x, o.z, x, z) > E.r + (o.radius || 0)) continue;
+      this.hitEnemy(o, dmg, { source: 'afterstrike', job: true });
+      if (pts.length < 12) pts.push([Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]);
+    }
+    this.emit('jobFx', { kind: 'afterstrike', fx: E.fx, color: E.color, r: E.r, x, z, dir: d.a, pts, hero: d.pid });
   }
 
   /** (skills rework) A wave of a 5th Job skill: every enemy on the map, wherever it stands (sim/fifth.js). */
@@ -7120,6 +7133,7 @@ export class World {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     if (d.kind === 'jobAw') return this.awakenDelayed(d); // (1.76)
+    if (d.kind === 'jobAfter') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.afterLand(d)); else this.afterLand(d); return true; } // (2.5.0)
     if (d.kind === 'jobFifth') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fifthWave(d)); else this.fifthWave(d); return true; } // (skills rework)
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
     const go = () => {
@@ -7201,6 +7215,7 @@ export class World {
       p.mp = p.stats.maxMp || p.mp; // ...and fills your mana, as MapleStory's does
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
+      if (p.level === JOB_LEVEL && p.spec && JOBS[p.spec] && !(p.job && p.job[p.spec])) this.advanceJob(p.spec); // (2.5.0) Job Advancement comes with the 5th Job
       if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
@@ -7749,12 +7764,12 @@ export class World {
       // (1.89) The Unmade's first fall opens what lies past it: Asterfell, the Wilds, the Breaches. (It opened the next
       // World Tier.) Nightmare opens once The Quiet has fallen too.
       if (first && !((p.tierMax || 1) >= 2)) this.emit('northOpen', {});
-      if (p.tierMax < NIGHTMARE_TIER && p.bossKills[QUIET_BOSS] > 0) {
+      if (CONFIG.NIGHTMARE && p.tierMax < NIGHTMARE_TIER && p.bossKills[QUIET_BOSS] > 0) {
         p.tierMax = NIGHTMARE_TIER;
         this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
       }
     }
-    if (e.type === QUIET_BOSS && p.tierMax < NIGHTMARE_TIER && (p.bossKills.boss3 > 0 || p.unmadeOnV)) {
+    if (CONFIG.NIGHTMARE && e.type === QUIET_BOSS && p.tierMax < NIGHTMARE_TIER && (p.bossKills.boss3 > 0 || p.unmadeOnV)) {
       // (1.16.10) The Quiet falls, The Unmade already beaten: Nightmare opens
       p.tierMax = NIGHTMARE_TIER;
       this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });

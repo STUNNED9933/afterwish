@@ -15,8 +15,9 @@ import { JOB3, job3Lines } from './jobs3.js';
 export const MASTER_FOR = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage' };
 const CLASS_OF = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
 
-/** (level 200) The Fourth Job: at level 100 (it was 1,000 Wishborne levels, which are gone). */
-export const JOB_LEVEL = 100;
+/** (2.5.0) Job Advancement comes with the 5th Job, at level 200, with no trial (Ko Ko: "Make the job advancement part
+ *  of the 5th job instead"; it was level 100 and a Nightmare trial, and Nightmare is gone). Heroes advanced already keep it. */
+export const JOB_LEVEL = 200;
 
 /** The trial: a Nightmare boss beaten with at least this many ranks wagered (each a tenth of a power of ten more health,
  *  and 3% harder blows: at 3, about twice the health of an even fight, and 9% harder), as the subclass advancing. */
@@ -130,4 +131,34 @@ export const MASTER_OF = Object.fromEntries(Object.entries(JOBS).map(([spec, j])
 export const jobQuestId = (spec) => `job_${spec}`;
 /** The Wishborne cap for a hero: lifted once any of its subclasses has advanced. */
 /** The subclass this hero has advanced in, if it is the one it wears (null otherwise). */
-export const jobOf = (p) => (p && p.spec && p.job && p.job[p.spec] && JOBS[p.spec] ? p.spec : null);
+export const jobOf = (p) => (p && p.spec && JOBS[p.spec] && ((p.job && p.job[p.spec]) || (p.level || 0) >= JOB_LEVEL) ? p.spec : null);
+
+/**
+ * (2.5.0) Each advanced subclass's Afterstrike: its signature effect, set off by ANY of its blows that lands, at most once every
+ * `cd` seconds (Ko Ko: "the enhanced effects (like sharpshooter's pillars attacking enemies) to apply of all attack rather
+ * than just 1 fixed ability, with a cooldown"; like Maple's 5th Job, where cores add an effect to every attack). It strikes
+ * the enemy hit and everything within `r` of it, `delay` seconds later, for `k` times your attack. `fx`: how it looks
+ * (render/job3fx.js 'afterstrike'). The key-skill perks stay as they were: those are the skills' own upgrades.
+ * Sized on test/bench-dps.mjs (AVG, level 200, a boss): an Afterstrike adds about 7% for an average player (for the three it took over,
+ * 7% over what the old one-skill version gave). `k` differs so much because each kit's blows are scaled so differently.
+ */
+export const AFTERSTRIKE = {
+  berserker: { name: 'Red Crescent', fx: 'crescent', color: 0xff3a2a, cd: 2.5, k: 9.9, r: 2.6, delay: 0.15, text: 'a red crescent' },
+  bulwark: { name: 'Dawn Ring', fx: 'ring', color: 0xffd870, cd: 3, k: 3.1, r: 3.4, delay: 0.5, text: 'a ring of dawn light that bursts' },
+  samurai: { name: 'Petal Storm', fx: 'petals', color: 0xf0f4ff, cd: 2.5, k: 7.0, r: 3, delay: 0.2, text: 'a storm of steel petals' },
+  sharpshooter: { name: 'Pillars of Dawn', fx: 'pillar', color: 0xffc23a, cd: 2.5, k: 57.3, r: 2.2, delay: 0.35, text: 'a pillar of light from the sky' },
+  windrunner: { name: 'Cutting Gust', fx: 'gust', color: 0x9affd8, cd: 2, k: 18.0, r: 2.6, delay: 0.15, text: 'a cutting gust' },
+  grovekeeper: { name: 'Thornwake', fx: 'thorns', color: 0x7ad860, cd: 3, k: 32.0, r: 3, delay: 0.3, text: 'thorns bursting from the ground' },
+  assassin: { name: 'Twin Fang', fx: 'fang', color: 0xd080ff, cd: 2, k: 17.9, r: 1.6, delay: 0.2, text: 'your shadow stabbing it from the far side' },
+  shadowdancer: { name: 'Starfall', fx: 'shards', color: 0xff5a6a, cd: 2, k: 37.5, r: 3, delay: 0.15, text: 'starglass shards' },
+  corsair: { name: 'Sea Cannon', fx: 'shot', color: 0x5ad8b0, cd: 2.5, k: 27.4, r: 2.6, delay: 0.4, text: 'a cannonball from the sea' },
+  pyromancer: { name: 'Wildfire', fx: 'flame', color: 0xffa030, cd: 2.5, k: 10.7, r: 3, delay: 0.2, text: 'a burst of wildfire' },
+  frostbinder: { name: 'Rime Shatter', fx: 'frost', color: 0x9fdcff, cd: 2.5, k: 9.3, r: 3, delay: 0.25, text: 'shattering ice' },
+  leymage: { name: 'Ley Burst', fx: 'rune', color: 0xa898ff, cd: 2.5, k: 6.2, r: 3, delay: 0.25, text: 'a surge of ley light' },
+};
+/** The Afterstrike as the player reads it. */
+export const afterLine = (spec) => { const E = AFTERSTRIKE[spec]; return E ? { name: E.name, key: 'any', text: `Any of your blows that lands calls ${E.text} onto it and everything close by, for ${Math.round(E.k * 100)}% of your attack. Once every ${E.cd} seconds.` } : null; };
+/** (2.5.0) The perks the Afterstrike took over: they were one skill's, and are now every blow's (world.js jobOnHit). */
+export const AFTER_MOVED = { sharpshooter: 'Pillars of Dawn', assassin: 'Twin Fang', shadowdancer: 'Starfall' };
+// the Afterstrike, last in each subclass's list (in place of the perk it took over, where it took one over)
+for (const spec in AFTERSTRIKE) if (JOBS[spec]) JOBS[spec].perks = [...JOBS[spec].perks.filter((k) => k.name !== AFTER_MOVED[spec]), afterLine(spec)];

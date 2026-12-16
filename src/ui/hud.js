@@ -2314,7 +2314,7 @@ export class Hud {
     { const hp = world && world.player, J = hp && hp.spec && JOBS[hp.spec];
       if (J && !(hp.job && hp.job[hp.spec]) && !world.trial) {
         const col = '#' + J.color.toString(16).padStart(6, '0');
-        const where = hp.level < JOB_LEVEL ? `At level ${JOB_LEVEL} (you are ${hp.level})` : 'Ready: its trial waits by the well in Haven'; // (level 200)
+        const where = `With the 5th Job, at level ${JOB_LEVEL} (you are ${hp.level})`; // (2.5.0) no trial
         jobRow = `<div class="qt job" data-job-peek role="button" tabindex="0" style="--job:${col}"><b>Job Advancement: ${escT(J.name)}</b><span>${where} · click to see what changes</span><i style="width:${Math.min(100, (hp.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>`;
       } }
     // (1.74.25) the next goal (ui/goals.js): the one pinned in the Journal's Goals, else from level 100 the ladder's

@@ -8,6 +8,8 @@ import { STICKERS } from '../src/sim/emotes.js';
 import { FISHES } from '../src/sim/fishing.js';
 import { TROVES } from '../src/sim/troves.js';
 import { HUNT, huntWeek, huntsFor } from '../src/sim/breach.js';
+import { CONFIG } from '../src/config.js';
+CONFIG.NIGHTMARE = true; // (2.5.0) the Nightmare goals' own logic, kept behind the switch; switched off at the end
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const hero = (save, cls = 'warrior') => new World({ seed: 3, mode: 'explore', cls, save: { cls, ...save } });
@@ -29,7 +31,7 @@ const G = (w, id) => goalsFor(w).find((g) => g.id === id);
 { // level 100, a subclass, World Tier II: Job Advancement first
   const w = hero({ level: 100, spec: 'bulwark', tierMax: 2, wish: 400 });
   const g = nextGoal(w);
-  ok(g && g.id === 'job' && g.have === JOB_LEVEL && g.need === JOB_LEVEL && /trial/.test(g.next), 'at 100: Job Advancement first, its trial ready (level 200: no Wishborne cap)', g && g.id);
+  ok(g && g.id === 'job' && g.have === w.player.level && g.need === JOB_LEVEL && /5th Job/.test(g.next) && !/trial/.test(g.next), 'at 100: Job Advancement first, on the way to the 5th Job (2.5.0: no trial)', g && g.id);
   ok(G(w, 'book').done, 'all three skill book pages by level 100');
   ok(G(w, 'trove') && G(w, 'trove').need === TROVES.bulwark.items.length, "the subclass's own collection is counted");
   ok(G(w, 'hunts').open === false && G(w, 'nmBosses').open === false, 'the Nightmare goals wait for Nightmare');
@@ -73,6 +75,15 @@ const G = (w, id) => goalsFor(w).find((g) => g.id === id);
   const before = JSON.stringify(w.toSave());
   goalsFor(w); nextGoal(w, 'trove');
   ok(JSON.stringify(w.toSave()) === before, 'the goals only read');
+}
+
+{ // (2.5.0) Nightmare off (as shipped): none of its goals, whatever the save remembers
+  CONFIG.NIGHTMARE = false;
+  const w = hero({ level: 100, spec: 'bulwark', tierMax: NIGHTMARE_TIER, job: { bulwark: 1 }, nmRanks: [1, 2] });
+  const ids = goalsFor(w).map((g) => g.id);
+  ok(!['nightmare', 'hunts', 'nmBosses', 'techniques'].some((id) => ids.includes(id)), 'Nightmare off: no Nightmare goals, hunts, bosses or Techniques', ids.join());
+  ok(w.player.tierMax === MAX_TIER && w.toSave().tierMax === NIGHTMARE_TIER, '...World Tier VI shut, but the save still remembers it');
+  ok(G(w, 'stickers').need === STICKERS.filter((S) => !S.free && !S.festival && !S.boss).length, "...and the boss stickers only Nightmare gave aren't counted");
 }
 
 console.log(`goals: ${pass} passed, ${fail} failed`);

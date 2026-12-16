@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare retired; Job Advancement joins the 5th Job (2.5.0)
+
+- **Nightmare is switched off** (`CONFIG.NIGHTMARE`): World Tier VI, its bosses, the weekly hunts, the Nightmare Board,
+  Techniques, and the goals, titles, stickers, Wishkin shape and unmasked looks only it gave. Anything a hero already
+  earned is kept and still shown; the save keeps what it remembers (tierMax 6, Nightmare wins, ranks), so turning the
+  switch back on restores it as it was. (Ko Ko's call: new systems and what resets are his.)
+- **Job Advancement comes with the 5th Job at level 200**, with no trial: reaching 200 advances the hero with its moment;
+  a hero already 200 or more has it as it loads; heroes advanced before keep it. The level 100 trial quests are retired.
+- **Afterstrike** (new with the advancement, Ko Ko's design): each subclass's signature effect is set off by *any* of its
+  blows that lands, once every 2 to 3 seconds, on the enemy hit and those close by. Pillars of Dawn, Twin Fang and
+  Starfall moved there from their one skill; the other nine got one of their own (Red Crescent, Dawn Ring, Petal Storm,
+  Cutting Gust, Thornwake, Sea Cannon, Wildfire, Rime Shatter, Ley Burst). Each is fitted on `test/bench-dps.mjs`
+  (AVG, JOB) to add about 7% on a boss for an average player (P2: an earned upgrade you notice).
+- The job advancement tutorial no longer darkens the tracker it points at while the instructor's window is open.
+
 ### No glimpse of Haven before the loading screen (2.4.10)
 
 - Joining a channel raises the loading screen before the game is shown (two frames of Haven showed first).

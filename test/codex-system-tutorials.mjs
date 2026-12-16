@@ -13,7 +13,8 @@ try {
  await page.route('http://g.local/**',async r=>{const p=decodeURIComponent(new URL(r.request().url()).pathname).replace(/^\/+/, '')||'index.html',f=path.resolve(root,p);if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.fulfill({status:404,body:''});return r.fulfill({path:f});});
  await page.addInitScript(()=>{localStorage.setItem('stunned-arena-settings-v1',JSON.stringify({graphics:'lowest',muted:true,openingSeen:true,sizesTold:true}));localStorage.setItem('stunned-arena-save-v1',JSON.stringify({v:2,level:120,cls:'warrior',name:'Ari',key:'warrior'}));});
  await page.goto('http://g.local/index.html');await page.waitForTimeout(4000);await page.locator('#btn-explore').click();await page.waitForTimeout(1000);await page.locator('#chars .ch-start').click();await page.waitForFunction(()=>!game.scene.state().load,null,{timeout:90000});
- assert.equal(await page.evaluate(()=>game.CONFIG.SYSTEM_TUTORIALS),false,'feature defaults off');
+ assert.equal(await page.evaluate(()=>game.CONFIG.SYSTEM_TUTORIALS),true,'(16 Dec) the guides are on: Ko Ko wants every system guided');
+ await page.evaluate(()=>{game.CONFIG.SYSTEM_TUTORIALS=false;}); // (switched off here, to check the switch works)
  await page.evaluate(()=>game.panel('talents'));await page.locator('.ms-links').click();await page.waitForTimeout(500);
  assert.equal(await page.evaluate(()=>game.tutor.active),null,'disabled flag does not start links');await page.locator('#links-pop .mp-close').click();
  await page.evaluate(()=>{game.CONFIG.SYSTEM_TUTORIALS=true;});await page.locator('.ms-links').click();await lit('links','#links-pop .ln-slots');

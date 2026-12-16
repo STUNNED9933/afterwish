@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Five more systems guided (2.4.8)
+
+- **Guided tutorials for cubes, flames, Link Skills, Sigils and Hyper Stats** (by ChatGPT): each starts the first time
+  you open that system, lights up what to look at, can be skipped, and is remembered for the account.
+
 ### ChatGPT's first fixes (2.4.7)
 
 The first pull requests from ChatGPT (Codex), reviewed and tested together:

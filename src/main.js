@@ -611,7 +611,17 @@ function start(hot = {}) {
     document.body.classList.add('op-on'); // (the usual tips wait: the opening's own are on screen)
     opening.start();
   }
-  const openingNow = () => openingDue(settings, listSaveKeys().map((k) => loadSave(k)));
+  // (16 Dec) Ko Ko: "when i try to log into my lv 118 archer, i start at the tutorial at lv 1": the opening looked only at
+  // the heroes saved in this browser, and an account's heroes live on the server. Its characters count too: an account
+  // with any hero past level 1 never gets the opening (and this browser remembers that it has been seen)
+  const openingNow = () => {
+    const online = charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER)) ? onlineChars() : [];
+    if (online.some((c) => (c.level || 1) > 1)) {
+      if (!settings.openingSeen) { settings.openingSeen = true; storeSettings(settings); }
+      return false;
+    }
+    return openingDue(settings, listSaveKeys().map((k) => loadSave(k)));
+  };
   // (1.105) The tester's tools (ui/tester.js): F8, offline only.
   function endPreview() {
     const back = openingPreview;

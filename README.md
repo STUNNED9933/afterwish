@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No opening for heroes you already have (2.4.9)
+
+- **An account with any hero past level 1 never gets the opening.** It looked only at the heroes saved in the browser,
+  so a browser that had forgotten it was seen played the level 1 opening before joining as a level 118 hero. The hero's
+  save was never at risk: the server always uses the one it keeps.
+
 ### Five more systems guided (2.4.8)
 
 - **Guided tutorials for cubes, flames, Link Skills, Sigils and Hyper Stats** (by ChatGPT): each starts the first time

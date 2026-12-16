@@ -92,7 +92,9 @@ export const TUTORIALS = {
       const atMaster = () => talking() === id;
       const inTown = () => w().map && w().map.id === 'town';
       const steps = [
-        { target: () => document.querySelector('#quest-track .qt-job, #quest-track') , title: 'A job advancement', text: `At certain levels your class grows, as a job does in MapleStory: <b>new skills</b> (and a skill page of their own), more skill points, and a stronger you. Each advancement is given by ${who}, in Haven, after a short <b>trial</b>.`, next: true },
+        // (16 Dec) Ko Ko: "the darkened part of the screen should not include the focus area": opened from the instructor's
+        // window, the tracker sits under that window's own dark backdrop (no highlight can lift it), so the card stands alone
+        { target: () => (talking() ? null : document.querySelector('#quest-track .qt-job, #quest-track')), title: 'A job advancement', text: `At certain levels your class grows, as a job does in MapleStory: <b>new skills</b> (and a skill page of their own), more skill points, and a stronger you. Each advancement is given by ${who}, in Haven, after a short <b>trial</b>.`, next: true },
       ];
       if (!atMaster()) {
         if (!inTown()) steps.push({ target: null, title: 'Back to Haven', text: `Go back to Haven: stand in a blue portal, or open the map (${kbd('M')}) and travel to Haven by the Waygate. This guide waits for you there.`, until: inTown });

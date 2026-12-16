@@ -270,7 +270,8 @@ function renderTreePage(world, body, { send, tooltip, links }) {
   const foot = document.createElement('div');
   foot.className = 'ms-foot sk-pool';
   const T = TAB_SP[jtab];
-  foot.innerHTML = `<span class="ms-sp" title="${T ? `This job's own points: ${T.per} a level from ${T.from} to ${T.to}${T.bonus ? `, and ${T.bonus} with the job` : ''}; ${tabPointsAt(jtab, p.level)} so far.` : 'The 5th Job\'s skill comes with the job.'}">SP <b>${pts}</b></span>`;
+  const cost = world.tabCost ? world.tabCost(jtab) : null; // (2.5.1) exactly enough to fill the tab, none over
+  foot.innerHTML = `<span class="ms-sp" title="${T ? `This job's own points: ${cost} in all, exactly enough for every skill here at its top, given from level ${T.from} to ${T.to}${T.bonus ? ` (${Math.min(T.bonus, cost)} with the job)` : ''}; ${tabPointsAt(jtab, p.level, cost)} so far.` : 'The 5th Job\'s skill comes with the job.'}">SP <b>${pts}</b></span>`;
   const auto = document.createElement('button');
   auto.type = 'button';
   auto.className = 'ms-auto';

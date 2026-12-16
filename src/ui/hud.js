@@ -191,6 +191,12 @@ const AUTO_KEY = 'stunned-track-auto';
 let trackAuto = {};
 /** (1.13.8) Pinning and hiding, for the Journal (the tracker's ☆ uses the same pins). */
 export const questPins = {
+  /** (2.5.1) The Guide page's Follow: pin this quest and put the trail on it. */
+  follow(key) {
+    trackPins.add(key); trackHidden.delete(key); trailFollow = key;
+    try { localStorage.setItem(scoped(FOLLOW_KEY), key); } catch {}
+    saveTrack();
+  },
   pinned: (key) => trackPins.has(key),
   hidden: (key) => trackHidden.has(key),
   pin(key) {
@@ -2239,7 +2245,8 @@ export class Hud {
         if (hurt) {
           const dark = k.builds.hearth != null && k.builds.hearth <= 0;
           const cost = world.keepRepairCost ? world.keepRepairCost() : 0;
-          wishes.unshift({ key: 'keep:mend', ready: false, cat: 'keep', urgent: true, html: `<div class="qt keep${dark ? ' urgent' : ''}">${pin('keep:mend')}<b>${dark ? 'The Hearth is dark' : 'Mend the keep'}</b><span>${dark ? 'No night until it is mended · ' : ''}${cost} Wishstone at the Hearth (you have ${k.stone})</span></div>` });
+          wishes.unshift({ key: 'keep:mend', ready: false, cat: 'keep', urgent: dark, // (2.5.1) in Focus only when the Hearth is dark
+           html: `<div class="qt keep${dark ? ' urgent' : ''}">${pin('keep:mend')}<b>${dark ? 'The Hearth is dark' : 'Mend the keep'}</b><span>${dark ? 'No night until it is mended · ' : ''}${cost} Wishstone at the Hearth (you have ${k.stone})</span></div>` });
         }
         groups.push({ id: 'keep', name: 'The Wishkeep', rows: wishes });
       }
@@ -2272,7 +2279,9 @@ export class Hud {
     // the Focus tab: what's pinned (Bounty Board jobs only that way, or all of them if you track every job); or, before
     // anything is, the main story, what's ready to hand in, and a dark Hearth
     const suggested = !all.some((r) => trackPins.has(r.key));
-    let focus = suggested ? all.filter((r) => (r.cat === 'main' || r.ready || r.urgent) && r.cat !== 'bounty').concat(pinned.filter((r) => r.cat === 'bounty')) : pinned;
+    // (2.5.1) Ko Ko: "quests too messy now. simplify". Suggested Focus is the one next step (below), what is ready to
+    // hand in and a dark Hearth: not every main quest in hand (the rest are in All, and on the Guide page, H)
+    let focus = suggested ? all.filter((r) => (r.ready || r.urgent) && r.cat !== 'bounty').concat(pinned.filter((r) => r.cat === 'bounty')) : pinned;
     // (1.29) the next main quest at the top; what's pinned for you while it waits next (after your own pins, if any)
     const mainRow = this.autoMain && all.find((r) => r.key === this.autoMain);
     const pickRow = this.autoPick ? all.find((r) => r.key === this.autoPick) : this.trainTo ? this.trainRow : null;
@@ -2296,7 +2305,7 @@ export class Hud {
     const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆)">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
     let body;
     if (trackTab === 'focus') {
-      body = focus.slice(0, 8).map(mark).join('') + (focus.length > 8 ? `<div class="qt more">and ${focus.length - 8} more · <kbd>J</kbd></div>` : '');
+      body = focus.slice(0, 5).map(mark).join('') + (focus.length > 5 ? `<div class="qt more">and ${focus.length - 5} more · <kbd>J</kbd></div>` : ''); // (2.5.1) five at most
       if (suggested) body = (focus.length ? `<div class="qt-note">Suggested. Pin what you want here with ☆ (in All, or on any row).</div>` : `<div class="qt-note">Nothing pinned. Pin quests, jobs and wishes with ☆ in the All tab.</div>`) + body;
     } else {
       body = groups.map((g) => {
@@ -2339,8 +2348,11 @@ export class Hud {
         const note = world.map && world.map.safe ? `${WYRM.home}× in ${names}` : here ? `${WYRM.home}× here: its own map` : `base rate here · ${WYRM.home}× in ${names}`;
         huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
       } }
-    const html = (groups.length ? tabs + body : '') + jobRow + goalRow; // (1.74) the wyrm hunt is the collection row now (All, and Focus when pinned)
-    this.trackOn = groups.length > 0 || !!jobRow || !!goalRow;
+    // (2.5.1) the job and the next goal live on the Guide page (H) now: one row here opens it
+    const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide, what to do next for your level" style="--job:#ffd98a"><b>Guide <kbd>H</kbd></b><span>Where to level, your next job, bosses to beat</span></div>` : '';
+    jobRow = ''; goalRow = '';
+    const html = (groups.length ? tabs + body : '') + jobRow + goalRow + guideRow; // (1.74) the wyrm hunt is the collection row now (All, and Focus when pinned)
+    this.trackOn = groups.length > 0 || !!guideRow;
     const fitKey = `${top}|${window.innerHeight}`;
     if (html === this.trackHtml) {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
@@ -2356,6 +2368,7 @@ export class Hud {
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-job-peek]')) { document.dispatchEvent(new CustomEvent('job-peek')); return; } // (1.51)
         if (e.target.closest('[data-roost]')) { document.dispatchEvent(new CustomEvent('roost-open')); return; } // (1.65)
+        if (e.target.closest('[data-guide]')) { document.dispatchEvent(new CustomEvent('guide-open')); return; } // (2.5.1)
         if (e.target.closest('[data-goals]')) { document.dispatchEvent(new CustomEvent('goals-open')); return; } // (1.74.25)
         const unauto = e.target.closest('[data-unauto]');
         if (unauto) {

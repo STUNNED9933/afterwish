@@ -8358,7 +8358,15 @@ export class World {
   }
   /** A job's own points left to spend (MapleStory's: each job's points are its own tab's). */
   tabPoints(tab) {
-    return Math.max(0, tabPointsAt(tab, this.player.level) - this.tabSpent(tab));
+    return Math.max(0, tabPointsAt(tab, this.player.level, this.tabCost(tab)) - this.tabSpent(tab));
+  }
+  /** (2.5.1) What this hero's tab takes to fill: every entry at its top, past what came free (its points are exactly this). */
+  tabCost(tab) {
+    const tree = this.tree();
+    if (!tree) return 0;
+    let n = 0;
+    for (const t of tree) if (t.tab === tab && !t.gate) n += Math.max(0, this.treeMax(t) - (t.free || 0));
+    return n;
   }
   /** Every tab's points left, together (the bar's note; the old skillPoints). */
   treePoints() {

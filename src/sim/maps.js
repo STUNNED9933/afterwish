@@ -473,6 +473,13 @@ for (const id in TOWNS) MAPS[id] = Object.assign({ theme: 'town', safe: true, ra
 // Each way into a town stands on the map beside it straight across from where it comes out in the town (as every
 // portal pair does), at an angle chosen clear of that map's other portals.
 for (const id in TOWNS) for (const g of TOWNS[id].portals) MAPS[g.to].portals = [...MAPS[g.to].portals, { to: id, angle: Math.round(((g.angle + Math.PI) % (Math.PI * 2)) * 1000) / 1000 }];
+// (2.5.1) Ko Ko: "Unlock towns in way stone too, exploring should be optional not forced". Every road town opens to the
+// Waygate and the waystones at the level of the road beside it (as the Far Lands towns do, farOpen), walked into or not:
+// Charwick at 20, Hearthstead at 40 ... Last Light at 80. The maps between are still walked, or reached once walked.
+for (const id in TOWNS) if (MAPS[id].farOpen == null) {
+  const lv = (TOWNS[id].portals || []).map((g) => MAPS[g.to]).filter((m) => m && !m.safe && !m.wishkeep && m.level > 0).map((m) => m.level);
+  if (lv.length) MAPS[id].farOpen = Math.min(...lv);
+}
 /** Every town of the road, Haven first: where the Waygate and the waystones reach. */
 export const TOWN_IDS = ['town', ...Object.keys(TOWNS)];
 /** Is this one of the road's towns (Haven, or a region's)? */

@@ -31,6 +31,7 @@ import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
+import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
 import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
@@ -899,7 +900,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
@@ -927,6 +928,7 @@ function start(hot = {}) {
     if (mode === 'talk') renderTalk();
     if (mode === 'read') renderRead();
     if (mode === 'journal') renderJournal();
+    if (mode === 'guide') renderGuide(); // (2.5.1)
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
     if (mode === 'talents') {
@@ -4833,6 +4835,34 @@ function start(hot = {}) {
       + sec('Stickers', STICKERS.filter((S) => !S.free && stickerShown(S, hasSticker(p, S.id))).map((S) => ({ name: S.name, how: stickerHow(S), own: hasSticker(p, S.id) })));
   }
 
+  /**
+   * (2.5.1) The Guide (H), MapleStory's: the next step, the next job, where to level, bosses to beat, the quests for the
+   * level (ui/guidepage.js). Go: the Waygate there (or to its town, whose trail walks you on); Follow: the quest's trail.
+   */
+  function renderGuide() {
+    const g = guidePage(world), p = world.player, root = $('guide-body');
+    const mapN = (id) => (MAPS[id] ? MAPS[id].name : id);
+    const goBtn = (to, label = 'Go') => (to ? `<button type="button" class="gd-go" data-go="${esc(to)}" title="The Waygate to ${esc(mapN(to))}">${label}${to !== 'town' && MAPS[to] && MAPS[to].safe ? ` (${esc(mapN(to))})` : ''}</button>` : `<span class="gd-far" title="Walk there first: the Waygate opens it once you have been">Walk there</span>`);
+    const S = g.step;
+    let next = '<p class="setting-desc">Nothing to point you at just now.</p>';
+    if (S && S.kind === 'quest') {
+      const q = QUESTS[S.id];
+      const what = S.ready ? 'Hand it in' : S.take ? `Take it from ${NPCS[q.giver] ? esc(NPCS[q.giver].name) : 'its giver'}` : 'In hand';
+      next = `<div class="gd-next"><b>${S.main ? 'Story: ' : ''}${esc(q.name)}</b><span>${what} · level ${q.level || 1}${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(S.id)}">Follow</button></div>`;
+    } else if (S && S.kind === 'train') {
+      next = `<div class="gd-next"><b>Level up in ${esc(mapN(S.map))}</b><span>The best map for your level${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span>${goBtn(S.go)}</div>`;
+    }
+    const J = g.job;
+    const job = J.next ? `<div class="gd-job"><b>${esc(J.next.name)} at level ${J.next.at}</b><span>${J.held ? `${esc(J.held.name)} now · ` : ''}level ${g.level}${J.next.id === 'j5' ? ' · Job Advancement comes with it' : ''}</span><i style="width:${(J.pct * 100).toFixed(1)}%"></i></div>` : `<div class="gd-job"><b>Every job taken</b><span>level ${g.level}</span><i style="width:100%"></i></div>`;
+    const maps = g.maps.length ? g.maps.map((m) => `<div class="gd-row"><b>${esc(m.name)}</b><span>level ${m.level}${m.here ? ' · you are here' : ''}</span>${m.here ? '' : goBtn(m.go)}</div>`).join('') : '<p class="setting-desc">None open yet.</p>';
+    const bosses = g.bosses.length ? g.bosses.map((b) => `<div class="gd-row"><b>${esc(b.name)}</b><span>level ${b.level} · ${b.beaten ? 'beaten: again for its loot' : 'not beaten yet: its first win pays most'} · ${esc(b.doorName)}</span>${goBtn(b.go)}</div>`).join('') : '<p class="setting-desc">None near your level yet.</p>';
+    const quests = g.quests.length ? g.quests.map((q) => `<div class="gd-row"><b>${q.main ? 'Story: ' : ''}${esc(q.name)}</b><span>level ${q.level} · ${q.ready ? 'ready to hand in' : q.have ? 'in hand' : `from ${esc(q.giver || 'its giver')}`}${q.blocked ? ' · not ready yet' : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(q.id)}">Follow</button></div>`).join('') : '<p class="setting-desc">None for your level: level on the maps above.</p>';
+    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">Quests for your level</h3>${quests}`;
+    for (const b of root.querySelectorAll('[data-go]')) b.addEventListener('click', () => { const to = b.dataset.go; setMode('play'); if (!world.map || world.map.id !== to) applyNow({ type: 'travel', to }); });
+    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => { questPins.follow('q:' + b.dataset.followQ); hud.trackHtml = null; setMode('play'); });
+    void p;
+  }
+
   function renderJournal() {
     const p = world.player;
     const qs = [];
@@ -7231,6 +7261,7 @@ function start(hot = {}) {
         <div class="hp-head">Menus</div>
         ${row('Tab | I', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
         ${row('L', 'Skills and stats')}
+        ${row('H', 'Guide: what to do next for your level')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
         ${row('U', 'Your subclass\'s collection (the Roost for a Sharpshooter)')}
@@ -7438,6 +7469,12 @@ function start(hot = {}) {
       else return;
       sfx.ui();
     },
+    toggleGuide() { // (2.5.1)
+      if (mode === 'play' || mode === 'journal') setMode('guide');
+      else if (mode === 'guide') setMode('play');
+      else return;
+      sfx.ui();
+    },
     toggleCasebook() {
       if (mode === 'play' || mode === 'journal') setMode('casebook');
       else if (mode === 'casebook') setMode('play');
@@ -7470,7 +7507,7 @@ function start(hot = {}) {
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -8162,6 +8199,9 @@ function start(hot = {}) {
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
   $('btn-casebook').addEventListener('click', () => actions.toggleCasebook());
+  $('btn-guide').addEventListener('click', () => actions.toggleGuide()); // (2.5.1)
+  $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
+  document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
   // (1.9.4) the Frostlight Festival window
   $('btn-festival').addEventListener('click', () => setMode(mode === 'festival' ? 'play' : 'festival'));
   $('btn-festival-close').addEventListener('click', () => setMode('play'));

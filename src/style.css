@@ -4748,3 +4748,18 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
    plain words (no capitals and spacing that wrapped "The story so far" onto four lines), and the row wraps if it must */
 #journal .jtabs { flex-wrap: wrap; }
 #journal .jtabs button { text-transform: none; letter-spacing: 0; font-size: 13.5px; white-space: nowrap; padding: 7px 12px; }
+
+/* (2.5.1) The Guide (H): one next step, the next job, where to level, bosses, quests; each row a name, a line and a button */
+.guide-card { width: min(620px, 100%); margin: auto; gap: 8px; padding: 20px 24px; max-height: min(calc((100vh - 32px) / var(--text-k, 1)), 900px); overflow-y: auto; }
+.gd-h { margin: 10px 0 2px; font-size: 0.82rem; color: var(--gold, #ffd98a); font-weight: 600; letter-spacing: 0.02em; }
+.gd-row, .gd-next, .gd-job { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 8px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); }
+.gd-row b, .gd-next b, .gd-job b { grid-column: 1; font-size: 0.95rem; }
+.gd-row span, .gd-next span, .gd-job span { grid-column: 1; font-size: 0.8rem; opacity: 0.75; }
+.gd-row > button, .gd-row > .gd-far, .gd-next > button, .gd-next > .gd-far { grid-column: 2; grid-row: 1 / span 2; }
+.gd-next { border-color: rgba(255, 217, 138, 0.55); background: rgba(255, 217, 138, 0.08); padding: 12px 14px; }
+.gd-next b { font-size: 1.05rem; }
+.gd-job { overflow: hidden; padding-bottom: 12px; }
+.gd-job i { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffd98a; }
+.gd-go { padding: 6px 14px; border-radius: 5px; border: 1px solid rgba(255, 217, 138, 0.6); background: rgba(255, 217, 138, 0.14); color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+.gd-go:hover, .gd-go:focus-visible { background: rgba(255, 217, 138, 0.28); outline: none; }
+.gd-far { font-size: 0.78rem; opacity: 0.55; white-space: nowrap; }

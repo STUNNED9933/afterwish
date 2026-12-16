@@ -100,7 +100,7 @@ for (const cls of CLASS_IDS) {
   const save = { v: 2, level: 80, spec: 'berserker', talents: { bz_haste: 5, p1: 5 }, ranks: { q: 5, w: 4 }, rankV: 3 };
   const w = new World({ seed: 2, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
-  ok(p.spec === 'berserker' && p.treeV === TREE_V && p.treeRefund === true && w.skillSpent() === 0 && w.treePoints() === treePointsAt(80), 'an old hero keeps the subclass, and every point comes back to spend again', `${w.skillSpent()} ${w.treePoints()}`);
+  ok(p.spec === 'berserker' && p.treeV === TREE_V && p.treeRefund === true && w.skillSpent() === 0 && w.treePoints() === ['j1', 'j2', 'j3', 'j4'].reduce((n, t) => n + tabPointsAt(t, 80, w.tabCost(t)), 0), 'an old hero keeps the subclass, and every point comes back to spend again', `${w.skillSpent()} ${w.treePoints()}`);
   const again = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
   ok(again.player.treeV === TREE_V, 'the reset is marked in the save, so it happens once');
   const fresh = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: { v: 2, level: 1 } });
@@ -139,6 +139,21 @@ for (const cls of CLASS_IDS) {
 
 // ---- the tabs' levels are what the design says
 ok(TAB_LEVEL.j1 === 10 && TAB_LEVEL.j5 === 200, 'the 1st Job at 10, the 5th at 200');
+
+// (2.5.1) Ko Ko: "must have 0 points left after leveling all skills": every subclass, every tab, exactly enough
+{
+  const bad = [];
+  for (const spec of SPEC_IDS) {
+    const cls = SPECS[spec].cls;
+    const w = new World({ seed: 5, mode: 'explore', cls, save: { level: 140, spec, treeV: TREE_V, enlight: 2 } }); // (X and C wait on the Enlightenments)
+    w.treeAuto();
+    for (const t of ['j1', 'j2', 'j3', 'j4']) {
+      const full = w.tree().filter((x) => x.tab === t && !x.gate).every((x) => w.treeLevel(x) >= w.treeMax(x));
+      if (w.tabPoints(t) !== 0 || !full) bad.push(`${spec} ${t}: ${w.tabPoints(t)} left, full ${full}`);
+    }
+  }
+  ok(!bad.length, 'every subclass, every job: all skills at their top and 0 points left', bad.join('; '));
+}
 
 console.log(`skill tree: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

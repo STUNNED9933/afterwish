@@ -43,10 +43,20 @@ export const TAB_LEVEL = Object.fromEntries(TABS.map(([id, , lv]) => [id, lv]));
  */
 export const TAB_SP = { j1: { from: 10, to: 29, per: 6, bonus: 0 }, j2: { from: 30, to: 59, per: 4, bonus: 6 }, j3: { from: 60, to: 99, per: 2, bonus: 0 }, j4: { from: 100, to: 135, per: 2, bonus: 0 } };
 export const SP_FROM = 10, SP_TO = 135;
-/** The points a job's tab has had by `level`. */
-export const tabPointsAt = (tab, level) => {
+/**
+ * The points a job's tab has had by `level`. (2.5.1) With `cost` (what this hero's tab takes to fill, world.js tabCost),
+ * exactly that by the tab's last level, spread evenly over its levels (the job's `bonus` first): every point has a
+ * place, and none is left over once every skill is at its top (Ko Ko: "must have 0 points left after leveling all
+ * skills"; the tables gave the most any subclass's tab costs, so the others had 1 to 21 to spare). Never more than the
+ * old table gave at any level. Without `cost`: the old table (only what a save from before remembers).
+ */
+export const tabPointsAt = (tab, level, cost) => {
   const T = TAB_SP[tab], L = Math.floor(level || 1);
-  return !T || L < T.from ? 0 : T.per * (Math.min(L, T.to) - T.from + 1) + T.bonus;
+  if (!T || L < T.from) return 0;
+  const n = Math.min(L, T.to) - T.from + 1;
+  if (cost == null) return T.per * n + T.bonus;
+  const bonus = Math.min(T.bonus, cost);
+  return bonus + Math.ceil(((cost - bonus) * n) / (T.to - T.from + 1)); // (rounded up: the first levels get theirs early)
 };
 /** Every tab's together (for the bar's note and the save). */
 export const treePointsAt = (level) => Object.keys(TAB_SP).reduce((n, t) => n + tabPointsAt(t, level), 0);

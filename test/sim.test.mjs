@@ -8774,7 +8774,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.loadMap('greenwood', 'town');
     check('...from out on the road: back to the Waygate if that is quicker than walking', guideTarget(w, 'warden').portal === 'town');
     const t3 = guideTarget(w, 'pass');
-    check('...and the portals, one map at a time, to a map you have not been to yet (via the Keep)', t3 && t3.portal === 'town');
+    check('...and to a map you have not been to yet: (2.5.1) by its region\'s town where the Waygate or a waystone reaches it (Hearthstead opens at 40), else the portals', t3 && (t3.stone === 'hearthstead' || t3.gate === 'hearthstead' || t3.portal === 'town'), JSON.stringify(t3));
     w.loadMap('wardengate', 'keep');
     const t4 = guideTarget(w, 'warden'), boss = w.enemies.find((e) => e.type === 'boss');
     const path = guidePath(w, t4);

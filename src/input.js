@@ -471,6 +471,7 @@ export class Input {
     }
     // (1.33) Talents on L: T is the ultimate's key by default (T still opens them for whoever moves the skill off it)
     const skillHere = !typing && this.isPlaying() && !this.shoulderOn() && !!this.skillSlot(this.getWorld(), key);
+    if (!typing && !e.repeat && !skillHere && key === 'h' && !this.shoulderOn() && this.actions.toggleGuide) { this.actions.toggleGuide(); return; } // (2.5.1) the Guide
     if (!typing && !e.repeat && !skillHere && (key === 'j' || key === 't' || key === 'l' || key === 'f' || key === 'g' || key === 'b')) { // (1.35) F uses what is nearby (G does too, for whoever takes the mastery off it)
       if (key === 'j') this.actions.toggleJournal();
       else if (key === 'b') this.actions.toggleCasebook();

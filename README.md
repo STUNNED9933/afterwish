@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Guide, quieter quests, towns by the Waygate, no spare skill points (2.5.1)
+
+- **The Guide (H)**, MapleStory's: the one next step (the story, else the best quest for your level, else the best map
+  to level on), your next job and how far, three places to level, three bosses to beat (unbeaten first: the first win
+  pays most), and up to five quests for your level. Go takes the Waygate there, or to the map's town; Follow puts the
+  quest's trail on. `ui/guidepage.js`, `test/guidepage.test.mjs`, `test/guidepage.py`.
+- **The tracker is quieter**: suggested Focus is the one next step, what is ready to hand in, and a dark Hearth (not
+  every main quest in hand, not the keep's repairs); five rows at most; the Job Advancement and next-goal rows are one
+  "Guide" row now.
+- **Every road town opens to the Waygate and the waystones at its region's level**, walked into or not (Charwick 20,
+  Hearthstead 40, Saltgate 50, Lanternrest 60, Windbreak 70, Last Light 80), as the Far Lands towns already did.
+- **No spare skill points**: each job's tab now gives exactly what it takes to fill it for your subclass (it gave the
+  most any subclass needed, so most had 1 to 21 left over). Spread over the job's levels, rounded up so the first levels
+  get theirs early, never more than before at any level. X and C still wait on the Enlightenments.
+
 ### Nightmare retired; Job Advancement joins the 5th Job (2.5.0)
 
 - **Nightmare is switched off** (`CONFIG.NIGHTMARE`): World Tier VI, its bosses, the weekly hunts, the Nightmare Board,

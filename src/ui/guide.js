@@ -220,7 +220,7 @@ export function notReadyWhy(world, questId) {
 }
 
 /** Can the Waygate take you to this map now (one you've been to; not the special ones it opens by its own rules). */
-function gateTo(world, id) {
+export function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
   const dom = m && m.deep && DEEP.depths[m.deep] && DEEP.depths[m.deep].map === id; // (level 200) a Depth's own map: the Waygate's Descend
   if (dom) return !!(world.depthOpen && world.depthOpen(p, m.deep));
@@ -382,8 +382,12 @@ function climbOpen(world, id) {
   return (p.visited || []).includes(id);
 }
 export function trainMap(world) {
+  return trainMaps(world, 1)[0] || null;
+}
+/** (2.5.1) The `n` maps that suit the hero's level best, best first (the Guide page's hunting grounds). */
+export function trainMaps(world, n = 3) {
   const p = world.player;
-  let best = null;
+  const ok = [];
   for (const [id, m] of Object.entries(MAPS)) {
     const climb = LEVELS_200[id] != null && !m.bossOnly && !m.safe; // (level 200) the Deep, Caelum and Lacuna are where 100 to 200 is trained
     if (m.hall || m.bossOnly) continue; // (level 200) a boss's room is no place to train (the Boss Hall's rooms are level 100 to 190)
@@ -396,9 +400,9 @@ export function trainMap(world) {
     // growing greyer (the last five levels of every ten took two to three times as long as the first five)
     const from = (m.level || 1) + (m.side ? TRAIN_SIDE : 0);
     if (from > p.level || !mapReady(world, id)) continue;
-    if (!best || from > trainFrom(best)) best = id;
+    ok.push(id);
   }
-  return best;
+  return ok.sort((a, b) => trainFrom(b) - trainFrom(a)).slice(0, n);
 }
 
 /**

@@ -232,6 +232,7 @@ window.awPickArt();
     <!-- (1.13.8) two tidy rows: what you carry and grow, then saying things, help and the menu -->
     <button type="button" id="btn-gear" class="hud-btn" title="Your Inventory: Gear, Eternal, the Loom and Cosmetics">Inventory <kbd>Tab</kbd><span id="gear-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-talents" class="hud-btn">Talents <kbd>L</kbd><span id="talent-badge" class="badge hidden"></span></button>
+    <button type="button" id="btn-guide" class="hud-btn" title="The Guide: what to do next for your level">Guide <kbd>H</kbd></button>
     <button type="button" id="btn-journal" class="hud-btn">Journal <kbd>J</kbd></button>
     <button type="button" id="btn-casebook" class="hud-btn" title="Ex Voto: the bestiary. Everything the wish made, and how to give it rest">Ex Voto <kbd>B</kbd><span id="casebook-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-map" class="hud-btn" title="The map: where you are, and every map around you (M)">Map <kbd>M</kbd></button>
@@ -1150,6 +1151,12 @@ window.awPickArt();
   </div>
 </section>
 
+<section id="guide" class="screen hidden">
+  <div class="menu-card guide-card">
+    <div class="card-head"><h2>Guide</h2><button type="button" id="btn-guide-close" class="ghost">Close <kbd>H</kbd></button></div>
+    <div id="guide-body"></div>
+  </div>
+</section>
 <section id="casebook" class="screen hidden">
   <div class="menu-card wide-card">
     <div class="card-head"><h2>Ex Voto</h2><button type="button" id="btn-casebook-close" class="ghost">Close <kbd>B</kbd></button></div>

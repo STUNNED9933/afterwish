@@ -354,6 +354,18 @@ export function buildBoard({ dark = false } = {}) {
   return g;
 }
 
+/** (2.5.2) The anvil, by Bram's forge: a dark iron anvil on an oak stump, a hammer resting on it, coals glowing at its foot. */
+export function buildAnvil() {
+  const g = new THREE.Group();
+  const oak = mat(0x6a4a30), iron = mat(0x3a3c44, { metalness: 0.6, roughness: 0.45 }), coal = mat(0x2a1a14, { emissive: new THREE.Color(0xff5a1a), emissiveIntensity: 0.9 });
+  g.add(cyl(0.5, 0.58, 0.7, oak, 0, 0.35, 0, 10));
+  g.add(box(0.5, 0.22, 0.42, iron, 0, 0.81, 0), box(0.34, 0.2, 0.3, iron, 0, 0.98, 0), box(1.1, 0.22, 0.44, iron, 0.05, 1.18, 0));
+  g.add(cyl(0.02, 0.16, 0.36, iron, 0.74, 1.18, 0, 6).rotateZ(Math.PI / 2));
+  g.add(box(0.08, 0.08, 0.6, mat(0x5a3a22), -0.2, 1.33, 0.12), box(0.2, 0.14, 0.14, iron, -0.2, 1.37, -0.2));
+  for (let i = 0; i < 5; i++) g.add(box(0.16, 0.1, 0.14, coal, -0.7 + (i % 3) * 0.16, 0.05, 0.5 - Math.floor(i / 3) * 0.16));
+  return g;
+}
+
 /** A boss's altar (0.33): a low ring of standing stones round a rune, where a Remnant Sigil calls the Remnant. */
 export function buildAltar(color = 0x4b4655, low = false) {
   const g = new THREE.Group();

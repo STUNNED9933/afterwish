@@ -41,8 +41,8 @@ export const TECH_TIERS = [
 ];
 export const TECH_BY_ID = Object.fromEntries(TECH_TIERS.flat().map((t, i) => [t.id, { ...t, tier: Math.floor(i / 2) }]));
 /** Points: one for every Nightmare rank cleared. */
-// (2.5.0) none while Nightmare is off (CONFIG.NIGHTMARE): the ranks cleared stay in the save
-export const techPoints = (p) => (CONFIG.NIGHTMARE && p && Array.isArray(p.nmRanks) ? p.nmRanks.length : 0);
+// (2.5.0) none while Nightmare is off (CONFIG.NIGHTMARE_ON): the ranks cleared stay in the save
+export const techPoints = (p) => (CONFIG.NIGHTMARE_ON && p && Array.isArray(p.nmRanks) ? p.nmRanks.length : 0);
 /** Is this technique taken (and its tier open)? */
 export const hasTech = (p, id) => { const T = TECH_BY_ID[id]; return !!T && !!p && !!p.tech && p.tech[T.tier] === id && techPoints(p) >= T.tier + 1; };
 export function cleanTech(t) {

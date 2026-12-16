@@ -828,7 +828,7 @@ export class Hud {
     for (const [s, n] of [['en1', 1], ['en2', 2]]) add(s, 'class-skill enl-skill', '', 'open', () => {
       const w = this.world, E = ENLIGHTEN[n - 1];
       if (!w) return '';
-      if (w.kit[s] && (enlightOf(w.player) >= n || w.practice)) return abilityTooltip(w, s) + `<div class="tt-desc">${E.name}: yours for good, through rebirth.</div>`;
+      if (w.kit[s] && (enlightOf(w.player) >= n || w.practice)) return abilityTooltip(w, s) + (CONFIG.ENLIGHTEN_ON ? `<div class="tt-desc">${E.name}: yours for good, through rebirth.</div>` : '');
       return `<div class="tt-name">Locked</div><div class="tt-meta">${slotKey(s) || E.key} &middot; ${E.name}</div><div><b class="tt-lock">Opens with ${E.name}:</b> ${enlightWhy(w.player, n).replace(/^[^:]*: /, '')} One of your subclass's own skills stands here, and it is yours for good, through rebirth.</div>`;
     }, grid);
     const passiveBox = document.createElement('div');

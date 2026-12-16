@@ -9,7 +9,7 @@ import { FISHES } from '../src/sim/fishing.js';
 import { TROVES } from '../src/sim/troves.js';
 import { HUNT, huntWeek, huntsFor } from '../src/sim/breach.js';
 import { CONFIG } from '../src/config.js';
-CONFIG.NIGHTMARE = true; // (2.5.0) the Nightmare goals' own logic, kept behind the switch; switched off at the end
+CONFIG.NIGHTMARE_ON = true; // (2.5.0) the Nightmare goals' own logic, kept behind the switch; switched off at the end
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const hero = (save, cls = 'warrior') => new World({ seed: 3, mode: 'explore', cls, save: { cls, ...save } });
@@ -20,7 +20,7 @@ const G = (w, id) => goalsFor(w).find((g) => g.id === id);
   const all = goalsFor(w);
   ok(all.length >= 10 && all.every((g) => GOAL_GROUPS.some((x) => x.id === g.group) && g.need > 0 && typeof g.next === 'string' && g.next.length > 3), 'every goal has a group, a count and a next step', all.length);
   ok(new Set(all.map((g) => g.id)).size === all.length, 'each goal once');
-  ok(LADDER.every((id) => id === 'trove' || all.some((g) => g.id === id)), 'everything the ladder names is a goal');
+  ok(LADDER.every((id) => id === 'trove' || (id === 'enlight' && !CONFIG.ENLIGHTEN_ON) || all.some((g) => g.id === id)), 'everything the ladder names is a goal (2.5.2: but Enlightenment, switched off)');
   ok(nextGoal(w) === null, 'below level 100, unpinned: no goal on the tracker (the main story is the next goal)');
   ok(G(w, 'book').have === 0 && /level 30/.test(G(w, 'book').next), "the skill book's next page says its level", G(w, 'book').next);
   ok(G(w, 'job').open === false && !G(w, 'trove'), 'no subclass yet: Job Advancement is closed and there is no subclass collection');
@@ -78,7 +78,7 @@ const G = (w, id) => goalsFor(w).find((g) => g.id === id);
 }
 
 { // (2.5.0) Nightmare off (as shipped): none of its goals, whatever the save remembers
-  CONFIG.NIGHTMARE = false;
+  CONFIG.NIGHTMARE_ON = false;
   const w = hero({ level: 100, spec: 'bulwark', tierMax: NIGHTMARE_TIER, job: { bulwark: 1 }, nmRanks: [1, 2] });
   const ids = goalsFor(w).map((g) => g.id);
   ok(!['nightmare', 'hunts', 'nmBosses', 'techniques'].some((id) => ids.includes(id)), 'Nightmare off: no Nightmare goals, hunts, bosses or Techniques', ids.join());

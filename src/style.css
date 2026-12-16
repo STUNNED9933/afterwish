@@ -4763,3 +4763,33 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 .gd-go { padding: 6px 14px; border-radius: 5px; border: 1px solid rgba(255, 217, 138, 0.6); background: rgba(255, 217, 138, 0.14); color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
 .gd-go:hover, .gd-go:focus-visible { background: rgba(255, 217, 138, 0.28); outline: none; }
 .gd-far { font-size: 0.78rem; opacity: 0.55; white-space: nowrap; }
+
+/* (2.5.2) The Anvil's window: the pieces down the side, the chosen one big, its + as a row of marks */
+.anvil-card { width: min(860px, 100%); margin: auto; gap: 10px; padding: 20px 24px; max-height: min(calc((100vh - 32px) / var(--text-k, 1)), 940px); overflow-y: auto; }
+.av-wrap { display: grid; grid-template-columns: 230px 1fr; gap: 14px; }
+.av-list { display: flex; flex-direction: column; gap: 4px; }
+.av-pick { display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 0 8px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; cursor: pointer; }
+.av-pick span { grid-column: 1; font-size: 0.72rem; opacity: 0.65; }
+.av-pick b { grid-column: 1; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-pick em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-weight: 700; color: #ffd98a; }
+.av-pick.on { border-color: rgba(255, 217, 138, 0.8); background: rgba(255, 217, 138, 0.12); }
+.av-pick:disabled { opacity: 0.45; cursor: default; }
+.av-card { gap: 10px; }
+.av-item b { display: block; font-size: 1.15rem; }
+.av-item span { font-size: 0.8rem; opacity: 0.7; }
+.av-pips { display: flex; gap: 3px; flex-wrap: wrap; }
+.av-pips i { width: 14px; height: 14px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: rgba(255, 255, 255, 0.18); }
+.av-pips i.on { background: #ffd04a; }
+.av-pips i.shut { background: rgba(255, 255, 255, 0.05); }
+.av-pips i.gap { margin-right: 8px; }
+.av-step { display: flex; align-items: baseline; gap: 12px; font-size: 1.9rem; }
+.av-step b.nx, .av-stat b.nx { color: #9fe8a8; }
+.av-step em { margin-left: auto; font-size: 0.85rem; font-style: normal; opacity: 0.7; }
+.av-odds .ok { color: #9fe8a8; } .av-odds .no { color: #f0c070; } .av-odds .bad { color: #ff7a6a; }
+.av-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.av-go { min-width: 180px; font-size: 1rem; padding: 10px 18px; }
+.av-go.temper { box-shadow: 0 0 0 1px rgba(255, 140, 80, 0.7); }
+.av-note { margin: 0; font-weight: 600; }
+.av-note.ok { color: #9fe8a8; } .av-note.no { color: #f0c070; } .av-note.bad { color: #ff7a6a; }
+.av-more { margin-top: 6px; }
+@media (max-width: 720px) { .av-wrap { grid-template-columns: 1fr; } }

@@ -155,5 +155,29 @@ ok(TAB_LEVEL.j1 === 10 && TAB_LEVEL.j5 === 200, 'the 1st Job at 10, the 5th at 2
   ok(!bad.length, 'every subclass, every job: all skills at their top and 0 points left', bad.join('; '));
 }
 
+// (2.5.2) Enlightenment gone: X and C learnt with points like the rest; Mastery Books raise a top and bring its points
+{
+  const { CONFIG } = await import('../src/config.js');
+  const w = new World({ seed: 6, mode: 'explore', cls: 'archer', save: { level: 140, spec: 'sharpshooter', treeV: TREE_V } });
+  w.treeAuto();
+  const x = w.tree().find((t) => t.slot === 'en1'), c = w.tree().find((t) => t.slot === 'en2');
+  ok(!CONFIG.ENLIGHTEN_ON && w.treeLevel(x) === w.treeMax(x) && w.treeLevel(c) === w.treeMax(c) && w.abilityUnlocked('en1') && w.abilityUnlocked('en2'), 'no Enlightenment: X and C learnt with points to their top, and on the bar');
+  const q3 = w.tree().find((t) => t.id === 'sharpshooter_q3');
+  const before = w.treeMax(q3), dmg0 = w.kit.q.dmg(w.player.stats, 5);
+  w.player.gold = 1e6;
+  w.buyBook('sharpshooter_q3');
+  ok(w.treeMax(q3) === before + CONFIG.MASTERY_BOOK.levels && w.tabPoints('j4') === CONFIG.MASTERY_BOOK.levels && w.player.gold === 1e6 - CONFIG.MASTERY_BOOK.price.j4, 'a Mastery Book: the top 10 higher, 10 points to spend on it, its price paid');
+  w.treeAuto();
+  const dmg1 = w.kit.q.dmg(w.player.stats, 5);
+  ok(w.tabPoints('j4') === 0 && Math.abs(dmg1 / dmg0 - (1 + CONFIG.MASTERY_BOOK.step * CONFIG.MASTERY_BOOK.levels)) < 0.01, 'spent: 0 points left again, and the skill 15% harder', (dmg1 / dmg0).toFixed(3));
+  const again = new World({ seed: 6, mode: 'explore', cls: 'archer', save: JSON.parse(JSON.stringify(w.toSave())) });
+  ok(again.player.books.sharpshooter_q3 === 1 && again.treeMax(again.tree().find((t) => t.id === 'sharpshooter_q3')) === before + 10, 'kept in the save');
+  w.buyBook('sharpshooter_q3');
+  ok(w.player.gold === 1e6 - CONFIG.MASTERY_BOOK.price.j4, 'one of each: a second is not sold');
+  const low = new World({ seed: 6, mode: 'explore', cls: 'archer', save: { level: 80, spec: 'sharpshooter', treeV: TREE_V, gold: 1e6 } });
+  low.buyBook('sharpshooter_q3');
+  ok(!low.player.books.sharpshooter_q3, 'not before its job (the 4th Job\'s from 100)');
+}
+
 console.log(`skill tree: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

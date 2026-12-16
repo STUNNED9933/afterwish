@@ -56,7 +56,7 @@ export const NPCS = {
     after: "Forge went cold this morning. First time in nineteen years. Stood there and let it, like a daft beggar. Then lit it again, didn't I.",
   },
   odile: {
-    name: 'Sister Odile', role: 'Herbalist', at: [-6.4, 1.8], provisioner: true, // (1.94) her stall sells and brews potions
+    name: 'Sister Odile', role: 'Herbalist', at: [-6.4, 1.8], // (1.94) her stall sold potions; (2.5.2) Merrow's does now (a shop is its own NPC)
     look: { robe: 0x3a6a5a, trim: 0xe8e4dc, hair: 0x8a5a3a, scale: 1 },
     greet: "Physician's apprentice, once, up the mountain. Then I left. Still couldn't tell you if that were the right call.",
     idle: "Got all I need for now, love. Kind of you to ask, mind. Not many do.",
@@ -65,6 +65,22 @@ export const NPCS = {
   },
   // (15 Dec) Ko Ko: "a very limited name change token that can be used at an admin NPC": the keeper of Haven's rolls,
   // where a hero still called by its class takes a name of its own (main.js renderRegistrar)
+  // (2.5.2) Ko Ko: "make dedicated shop NPCs rather than lumping the quests and shops": Haven's shops, each its own
+  // person with no quests. Merrow sells and brews potions (the stall Odile kept); Aldo sells Mastery Books.
+  merrow: {
+    name: 'Merrow', role: 'Potion Shop', at: [-8.0, 3.6], provisioner: true, shop: true,
+    look: { robe: 0x7a3a4a, trim: 0xf0d8a0, hair: 0xb06a3a, scale: 0.95 },
+    greet: "Red for the body, blue for the head. Odile grows it, I bottle it. What'll it be?",
+    idle: "Shelves are full. Take what you need before the road does.",
+    after: "Shelves are full. Take what you need before the road does.",
+  },
+  aldo: {
+    name: 'Aldo Vane', role: 'Bookseller · Mastery Books', at: [8.4, 0.2], bookseller: true, shop: true,
+    look: { robe: 0x2a3a5a, trim: 0xc8b070, hair: 0xd8d0c8, scale: 1.0 },
+    greet: "Every book here was written by someone who did the thing better than they had any right to. Read one, and so will you.",
+    idle: "Mind the spines. Some of them are older than the town.",
+    after: "Mind the spines. Some of them are older than the town.",
+  },
   registrar: {
     name: 'Ines', role: 'Keeper of the Rolls', at: [-3.6, 4.4],
     look: { robe: 0x2f4a6a, trim: 0xd8c890, hair: 0x2a2018, scale: 0.92 },
@@ -90,7 +106,7 @@ export const NPCS = {
   },
   // An Ending for Tobin (0.47): Odile's apprentice, at her stall once she has gone to the garden.
   lark: {
-    name: 'Lark', role: "Odile's apprentice, at her stall", at: [-6.4, 1.8], as: 'odile', onlyFlag: 'tobin', provisioner: true,
+    name: 'Lark', role: "Odile's apprentice, at her stall", at: [-6.4, 1.8], as: 'odile', onlyFlag: 'tobin',
     look: { robe: 0x6a8a5a, trim: 0xd8c8a0, hair: 0xc89a4a, scale: 0.92 },
     greet: "Sister Odile's out in the garden now, with Brother Tobin. Left me her notes, her stall, and a right lot of opinions about thyme.\n\nWhat can I get you?",
     idle: "Sister Odile's notes say you're not to buy owt you don't need. Ignoring that bit, me.",

@@ -8,6 +8,7 @@ import { NET_VERSION } from '../src/net/sync.js';
 import { geared } from './balance.mjs';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import fs from 'node:fs';
+CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 
 let pass = 0, failed = 0;
 function check(name, ok, info = '') {

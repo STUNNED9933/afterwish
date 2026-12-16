@@ -12,6 +12,7 @@ import { USE, USE_IDS, DRINK_IDS, HP_IDS, MP_IDS, HP_SIZES, MP_SIZES, BREW_IDS, 
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
 import { geared } from './balance.mjs';
+CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -167,7 +168,8 @@ ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 15 && CONFIG.
 // ---- a provisioner in every town
 {
   const sellers = TOWN_IDS.map((id) => Object.keys(NPCS).filter((k) => NPCS[k].provisioner && (NPCS[k].map || 'town') === id));
-  ok(sellers.every((l) => l.length >= 1) && sellers[0].includes('odile') && sellers[0].includes('lark') && sellers.slice(1).every((l) => l.length === 1), "every town has a provisioner (Haven's is Sister Odile's stall, and Lark when she has gone)", sellers.map((l) => l.join('+')).join());
+  { const { QUESTS: QQ } = await import('../src/sim/story.js'); const shopQ = Object.values(QQ).filter((q) => q.giver && NPCS[q.giver] && (NPCS[q.giver].provisioner || NPCS[q.giver].bookseller)); ok(!shopQ.length, '(2.5.2) a shop is only a shop: no provisioner or bookseller gives a quest', shopQ.map((q) => q.name).join()); }
+  ok(sellers.every((l) => l.length === 1) && sellers[0][0] === 'merrow', "every town has one provisioner (2.5.2: Haven's is Merrow's potion shop, Odile's stall no more), and none of them gives quests", sellers.map((l) => l.join('+')).join());
   ok(sellers.slice(1).every(([k]) => NPCS[k].role === 'Provisioner' && NPCS[k].greet.length > 80 && NPCS[k].idle), 'each with something to say');
   const w = hero(46, { use: [] }), p = w.player;
   run(w, 0.2);

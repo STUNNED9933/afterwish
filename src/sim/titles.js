@@ -15,8 +15,8 @@ const best = (p) => (p.breach && p.breach.best) || 0;
 
 import { PRIZES, shopHas } from './shop.js';
 import { TROVES, TROVE_SPECS, troveDone } from './troves.js'; // (1.74)
-/** (2.5.0) Nightmare is off (CONFIG.NIGHTMARE): what only it gave is listed only for those who have it. */
-export const nmGone = (x) => !CONFIG.NIGHTMARE && !!(x && (x.nm || x.boss));
+/** (2.5.0) Nightmare is off (CONFIG.NIGHTMARE_ON): what only it gave is listed only for those who have it. */
+export const nmGone = (x) => !CONFIG.NIGHTMARE_ON && !!(x && (x.nm || x.boss));
 export const stickerShown = (S, own) => own || !nmGone(S);
 export const titlesShown = (p) => TITLES.filter((T) => !nmGone(T) || T.ok(p));
 

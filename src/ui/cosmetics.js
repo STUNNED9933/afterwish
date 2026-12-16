@@ -126,7 +126,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const SL = SPEC_LOOKS[p.spec];
   // (1.21.3) no Sworn outfits any more: your own look, and your subclass's earned one where it has one
   const looks = [[null, SL ? SL.base : 'Original', 'Your class\'s own look', true, 'Everyone has these']];
-  if (SL && (CONFIG.NIGHTMARE || specLookOk(p))) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]); // (2.5.0) Nightmare's: only if had
+  if (SL && (CONFIG.NIGHTMARE_ON || specLookOk(p))) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]); // (2.5.0) Nightmare's: only if had
   const outfits = looks.map(([id, name, note, own, how]) => {
     const g = sex(id);
     return card({

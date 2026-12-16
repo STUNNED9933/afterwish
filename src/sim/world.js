@@ -293,9 +293,9 @@ export function zenithEssencePerKill() {
 function nmOpen(save) {
   return !!save && ((save.tierMax || 0) >= NIGHTMARE_TIER || Object.keys(save.nightmareKills || {}).length > 0);
 }
-/** (2.5.0) Nightmare is switched off (CONFIG.NIGHTMARE): what the save remembers is kept, but nothing opens it. */
+/** (2.5.0) Nightmare is switched off (CONFIG.NIGHTMARE_ON): what the save remembers is kept, but nothing opens it. */
 function nmLive(save) {
-  return !!CONFIG.NIGHTMARE && nmOpen(save);
+  return !!CONFIG.NIGHTMARE_ON && nmOpen(save);
 }
 
 /** (1.10) The four skills threads are woven on. */
@@ -1001,8 +1001,8 @@ export class World {
       beyondPts: rv.beyondPts, // (1.8) for skill ranks past the top (1.28: 5)
       ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
-      tierMax: nmLive(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(CONFIG.NIGHTMARE ? TOP_TIER : MAX_TIER, save?.tierMax ?? 1)),
-      nmKept: !CONFIG.NIGHTMARE && nmOpen(save) ? 1 : undefined, // (2.5.0) written back as tierMax 6
+      tierMax: nmLive(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(CONFIG.NIGHTMARE_ON ? TOP_TIER : MAX_TIER, save?.tierMax ?? 1)),
+      nmKept: !CONFIG.NIGHTMARE_ON && nmOpen(save) ? 1 : undefined, // (2.5.0) written back as tierMax 6
       // (1.9.25) VI: The Unmade on V, or Nightmare wins already
       unmadeOnV: !!save?.unmadeOnV, // (1.16.10) The Unmade beaten on V: Nightmare opens when The Quiet falls too
       worldTier: nmLive(save) && save.worldTier === NIGHTMARE_TIER ? NIGHTMARE_TIER : 1, // (1.89) 1, or Nightmare where it is open: the only thing still chosen (a save's World Tier II to V is let go)
@@ -1016,6 +1016,7 @@ export class World {
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
+      books: Object.fromEntries(Object.entries(save?.books || {}).filter(([k, v]) => v && typeof k === 'string' && k.length < 60).map(([k]) => [k, 1])), // (2.5.2) Mastery Books read
       job: Object.assign(Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])), save && save.spec && JOBS[save.spec] && (save.level || 0) >= JOB_LEVEL ? { [save.spec]: 1 } : {}), // (2.5.0) at 200 it comes with the 5th Job
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
@@ -1485,7 +1486,7 @@ export class World {
       tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
       runeLeft: p.runeLeft > 0 ? Math.round(p.runeLeft) : 0, // (stage 5) a rune's EXP buff, carried from map to map
       lib: cleanLib(p.lib), // (stage 7) the Eternal weapon's waking
-      enlight: enlightOf(p) || undefined, // (1.75)
+      enlight: p.enlight || undefined, // (1.75) (2.5.2: what was earned, kept as it was)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
       codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
       nmRanks: p.nmRanks && p.nmRanks.length ? p.nmRanks : undefined, // (1.78)
@@ -1570,6 +1571,7 @@ export class World {
       delveBest: p.delveBest,
       choices: p.choices,
       job: p.job && Object.keys(p.job).length ? p.job : undefined, // (1.24)
+      books: p.books && Object.keys(p.books).length ? p.books : undefined, // (2.5.2) Mastery Books read
       streak: p.streak,
       dust: p.dust,
       glows: p.glows,
@@ -1679,6 +1681,7 @@ export class World {
       else if (c.type === 'autoScrapKeep') this.player.autoScrapKeep = keepList(c.keep); // (1.3.2) Never scrap changed
       else if (c.type === 'scrap') this.scrapNonUpgrades(c.keep);
       else if (c.type === 'upgrade') this.upgradeItem(c.slot, c.ward !== false);
+      else if (c.type === 'buyBook') this.buyBook(String(c.id || '')); // (2.5.2)
       else if (c.type === 'imprint') this.imprintPress(c.index, c.slot); // (1.90)
       else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
       else if (c.type === 'useBuy') this.useBuy(c.id, c.n); // (1.94) a provisioner's potions
@@ -5411,7 +5414,7 @@ export class World {
     if (this.mods.job || (this.j3zones && this.j3zones.length)) this.job3Step(dt); // (1.74.38) Job Advancement v3's patches, pool, storm
     if (!p.enlChk) { p.enlChk = true; this.checkEnlighten(); } // (1.75) a hero that already meets an Enlightenment's terms
     if (p.rebirthOwed) { this.emit('rebirthOwed', p.rebirthOwed); p.rebirthOwed = null; } // (1.81) the new rebirth rules, made good
-    if (p.enlight > 0 || this.practice || (this.enlZones && this.enlZones.length)) this.enlStep(dt); // (1.75) X's and C's things on the ground
+    if (enlightOf(p) > 0 || this.practice || (this.enlZones && this.enlZones.length)) this.enlStep(dt); // (1.75) X's and C's things on the ground
     if (this.awZones && this.awZones.length) this.awakenStep(dt); // (1.76)
     if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
     if (this.mode === 'explore') this.twistStep(dt); // (1.80) a quest's leader or thief, when it is due
@@ -7764,12 +7767,12 @@ export class World {
       // (1.89) The Unmade's first fall opens what lies past it: Asterfell, the Wilds, the Breaches. (It opened the next
       // World Tier.) Nightmare opens once The Quiet has fallen too.
       if (first && !((p.tierMax || 1) >= 2)) this.emit('northOpen', {});
-      if (CONFIG.NIGHTMARE && p.tierMax < NIGHTMARE_TIER && p.bossKills[QUIET_BOSS] > 0) {
+      if (CONFIG.NIGHTMARE_ON && p.tierMax < NIGHTMARE_TIER && p.bossKills[QUIET_BOSS] > 0) {
         p.tierMax = NIGHTMARE_TIER;
         this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
       }
     }
-    if (CONFIG.NIGHTMARE && e.type === QUIET_BOSS && p.tierMax < NIGHTMARE_TIER && (p.bossKills.boss3 > 0 || p.unmadeOnV)) {
+    if (CONFIG.NIGHTMARE_ON && e.type === QUIET_BOSS && p.tierMax < NIGHTMARE_TIER && (p.bossKills.boss3 > 0 || p.unmadeOnV)) {
       // (1.16.10) The Quiet falls, The Unmade already beaten: Nightmare opens
       p.tierMax = NIGHTMARE_TIER;
       this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
@@ -8338,7 +8341,24 @@ export class World {
   }
   treeMax(t) {
     if (t.kind === 'talent') { const T = SPECS[this.player.spec] && SPECS[this.player.spec].talents.find((x) => x.id === t.id); return T ? T.max : 1; }
-    return t.max;
+    return t.max + this.bookLevels(t);
+  }
+  /** (2.5.2) The levels a Mastery Book has added to this skill's top (0 without one). */
+  bookLevels(t) {
+    const b = this.player && this.player.books;
+    return t && t.book && b && b[t.id] ? CONFIG.MASTERY_BOOK.levels : 0;
+  }
+  /** (2.5.2) Buy and read a Mastery Book for one of this hero's 3rd or 4th Job skills (the Bookseller, Haven). */
+  buyBook(id) {
+    const p = this.player, t = (this.tree() || []).find((x) => x.id === id);
+    if (!t || !t.book || (p.books && p.books[id])) return;
+    const price = CONFIG.MASTERY_BOOK.price[t.tab] || 0;
+    if (p.level < (TAB_LEVEL[t.tab] || 0)) return void this.emit('bookNo', { why: 'level', level: TAB_LEVEL[t.tab] });
+    if ((p.gold || 0) < price) return void this.emit('cantAfford');
+    p.gold -= price;
+    p.books = Object.assign({}, p.books, { [id]: 1 });
+    this.recalcStats();
+    this.emit('bookRead', { id, name: t.name || (this.kit[t.slot] && this.kit[t.slot].name) || t.slot, levels: CONFIG.MASTERY_BOOK.levels, max: this.treeMax(t) });
   }
   /** Points spent on the skill page by job, past what came free. (Not treeSpent: that is the subclass talents' rows.) */
   skillSpent() {
@@ -8358,14 +8378,20 @@ export class World {
   }
   /** A job's own points left to spend (MapleStory's: each job's points are its own tab's). */
   tabPoints(tab) {
-    return Math.max(0, tabPointsAt(tab, this.player.level, this.tabCost(tab)) - this.tabSpent(tab));
+    return Math.max(0, tabPointsAt(tab, this.player.level, this.tabCost(tab)) + this.tabBookPoints(tab) - this.tabSpent(tab));
+  }
+  /** (2.5.2) The points this tab's Mastery Books brought (one for each level they added). */
+  tabBookPoints(tab) {
+    let n = 0;
+    for (const t of this.tree() || []) if (t.tab === tab) n += this.bookLevels(t);
+    return n;
   }
   /** (2.5.1) What this hero's tab takes to fill: every entry at its top, past what came free (its points are exactly this). */
   tabCost(tab) {
     const tree = this.tree();
     if (!tree) return 0;
     let n = 0;
-    for (const t of tree) if (t.tab === tab && !t.gate) n += Math.max(0, this.treeMax(t) - (t.free || 0));
+    for (const t of tree) if (t.tab === tab && !t.gate) n += Math.max(0, this.treeMax(t) - this.bookLevels(t) - (t.free || 0));
     return n;
   }
   /** Every tab's points left, together (the bar's note; the old skillPoints). */
@@ -8433,15 +8459,20 @@ export class World {
       const own = base[slot] && this.kit[slot] && this.kit[slot].name !== base[slot].name && list.some((x) => x.src === 'spec');
       const from = t.src === 'class' && own ? base[slot] : this.kit[slot];
       if (!from) continue;
-      const lv = this.treeLevel(t), max = this.treeMax(t);
-      const def = Object.assign({}, from, t.over || {}, { treeId: t.id, treeLv: lv, treeMax: max, treeLocked: lv <= 0 });
+      const lvAll = this.treeLevel(t), maxAll = this.treeMax(t);
+      // (2.5.2) a Mastery Book's levels: past the old top, each a little more damage (the curve to the top stays as it was)
+      const max = t.kind === 'talent' ? maxAll : t.max, lv = Math.min(lvAll, max), past = Math.max(0, lvAll - max), bk = 1 + CONFIG.MASTERY_BOOK.step * past;
+      const def = Object.assign({}, from, t.over || {}, { treeId: t.id, treeLv: lvAll, treeMax: maxAll, treeLocked: lvAll <= 0 });
       if (t.more) def.desc = `${from.desc || ''} ${t.more}`.trim();
       if (t.ver && typeof from.dmg === 'function') {
         // an upgraded main attack: its own curve, from what the last version reached to its own top
         const [a, b] = t.ver, k = lv <= 1 || max <= 1 ? a : a + (b - a) * ((lv - 1) / (max - 1)), d = from.dmg;
-        def.dmg = (s, L) => d(s, L) * k;
+        def.dmg = (s, L) => d(s, L) * k * bk;
         p.ranks[slot] = CONFIG.MAX_RANK;
-      } else p.ranks[slot] = levelRank(lv, max);
+      } else {
+        p.ranks[slot] = levelRank(lv, max);
+        if (past && typeof from.dmg === 'function') { const d = from.dmg; def.dmg = (s, L) => d(s, L) * bk; }
+      }
       this.kit[slot] = def;
     }
   }
@@ -16248,7 +16279,7 @@ export class World {
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
-    if ((p.enlight > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
+    if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if (p.twMany && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
     if (this.mods.job && !opts.job && !opts.dot && dmg > 0) this.jobOnHit(e, dmg, opts); // (1.24) the advanced subclasses' own

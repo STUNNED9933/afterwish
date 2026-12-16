@@ -14,6 +14,7 @@ import { fieldBand, fieldMap } from '../src/net/shards.js';
 import { goalText } from '../src/ui/hud.js';
 import { QUESTS } from '../src/sim/story.js';
 import { geared } from './balance.mjs';
+CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const hero = (extra = {}, seed = 9) => new World({ seed, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), extra) });

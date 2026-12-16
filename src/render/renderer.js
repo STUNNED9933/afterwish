@@ -16,7 +16,7 @@ import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
 import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
-import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAltar } from './models.js';
+import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, YARD } from '../sim/maps.js';
 import { SIG } from '../sim/signature.js'; // (1.36)
@@ -1256,7 +1256,7 @@ export class Renderer {
         // (1.0) the Verge's crack in the air: a jagged tear of light, taller than a door, shards turning round it
         g.add((this.crackView = buildCrack(o)).group);
       } else if (o.kind === 'board') {
-        const board = buildBoard({ dark: o.id === 'nightmares' }); // (1.71.8) its model darkens itself
+        const board = o.id === 'anvil' ? buildAnvil() : buildBoard({ dark: o.id === 'nightmares' }); // (1.71.8) its model darkens itself; (2.5.2) the anvil
         board.position.set(o.x, 0, o.z);
         board.rotation.y = Math.atan2(-o.x, -o.z);
         if (o.id === 'nightmares') {

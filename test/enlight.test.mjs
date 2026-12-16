@@ -2,6 +2,8 @@
 // that every subclass's X and C does what its text says, C doing more cast "with X".
 //   node test/enlight.test.mjs
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
+import { CONFIG as CONFIG_SW } from '../src/config.js';
+CONFIG_SW.NIGHTMARE_ON = true; CONFIG_SW.ENLIGHTEN_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)

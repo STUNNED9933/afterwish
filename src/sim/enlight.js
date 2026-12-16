@@ -13,6 +13,7 @@
 // stands it does more (its "with X" line), which the bar shows by lighting C. Numbers: X about a tenth of a boss
 // fight's damage for an average player, C a little more (test/bench-dps.mjs ENL=2).
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
+import { CONFIG } from '../config.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -37,7 +38,9 @@ export const ENL = { linkFor: 4 }; // how long after a Mirror Stance counter Hun
  */
 export const job3Owed = (p) => !!(p && p.job1 && p.job3 === false);
 /** How many Enlightenments this hero has (0..2). */
-export const enlightOf = (p) => Math.max(0, Math.min(ENLIGHTEN.length, (p && p.enlight) | 0));
+// (2.5.2) Ko Ko: "we can forget about enlightenment. just unlocked the skills normally": off (CONFIG.ENLIGHTEN_ON), every hero
+// counts as having both, so X and C are learnt with points like any skill of their job. What a save earned is kept.
+export const enlightOf = (p) => (!CONFIG.ENLIGHTEN_ON ? ENLIGHTEN.length : Math.max(0, Math.min(ENLIGHTEN.length, (p && p.enlight) | 0)));
 /** The next one, with what it still asks: { E, level: reached?, boss: beaten? } or null when both are earned. */
 export function nextEnlighten(p) {
   const E = ENLIGHTEN[enlightOf(p)];

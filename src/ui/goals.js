@@ -43,8 +43,9 @@ export const GOAL_GROUPS = [
 ];
 /** The order the tracker offers them in, from level 100, when you have pinned none. */
 export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'codex', 'techniques'];
-/** (2.5.0) The goals only Nightmare gave: left out while it is off (CONFIG.NIGHTMARE). */
+/** (2.5.0) The goals only Nightmare gave: left out while it is off (CONFIG.NIGHTMARE_ON). */
 const NM_GOALS = new Set(['nightmare', 'hunts', 'nmBosses', 'techniques']);
+// (2.5.2) Enlightenment is gone too: X and C come with their job
 export const GOAL_FROM = 100; // below this the main story is the next goal
 
 const bossName = (t) => (ENEMIES[t] ? ENEMIES[t].name : t);
@@ -55,7 +56,7 @@ export function goalsFor(world) {
   const p = world && world.player;
   if (!p) return [];
   const out = [];
-  const add = (g) => { if (!CONFIG.NIGHTMARE && NM_GOALS.has(g.id)) return; out.push({ open: true, ...g, done: g.done ?? g.have >= g.need }); }; // (2.5.0) Nightmare's are gone
+  const add = (g) => { if ((!CONFIG.NIGHTMARE_ON && NM_GOALS.has(g.id)) || (!CONFIG.ENLIGHTEN_ON && g.id === 'enlight')) return; out.push({ open: true, ...g, done: g.done ?? g.have >= g.need }); }; // (2.5.0) Nightmare's are gone
   const lv = p.level || 1;
 
   // ---- Grow

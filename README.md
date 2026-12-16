@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Shops of their own, the Anvil's window, Mastery Books, no Enlightenment (2.5.2)
+
+- **Nightmare is really off now.** 2.5.0's switch was called `NIGHTMARE`, and the Nightmare tuning key further down the
+  config overwrote it, so it stayed on. It is `CONFIG.NIGHTMARE_ON` now. Saves are as they were (nothing was cut).
+- **Enlightenment is gone** (`CONFIG.ENLIGHTEN_ON`): X and C are learnt with points like every other skill of their job
+  (3rd and 4th). What a save earned is kept.
+- **Mastery Books**, sold by Aldo Vane (Bookseller, Haven) for gold: one for each 3rd and 4th Job skill of the subclass
+  (50,000 and 200,000 gold). Read at once: the skill's top goes up 10 levels, with the 10 points to fill them (so a
+  full tree still ends at 0), each level past the old top 1.5% more damage from that skill.
+- **Shops are their own people**: Merrow's Potion Shop in Haven (Odile's stall is hers now; Odile keeps her quests), Aldo's
+  books, and the four Far Lands provisioners' one quest each moved to a neighbour.
+- **The Anvil has its own station and window** (by Bram's forge, or Bram's "Use the anvil"): your pieces down the side;
+  the chosen one with its + as a row of stars to its limit, what the next pass does, success / fail / break odds, the
+  cost and what you have, one button, and how it went. Imprints and the Warden's caches under it. The anvil tutorial
+  walks through the window.
+
 ### The Guide, quieter quests, towns by the Waygate, no spare skill points (2.5.1)
 
 - **The Guide (H)**, MapleStory's: the one next step (the story, else the best quest for your level, else the best map

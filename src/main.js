@@ -31,6 +31,7 @@ import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
+import { TAB_LEVEL as TAB_LEVEL_UI } from './sim/skilltree.js'; // (2.5.2) the Bookseller
 import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
 import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
@@ -900,7 +901,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
@@ -929,6 +930,7 @@ function start(hot = {}) {
     if (mode === 'read') renderRead();
     if (mode === 'journal') renderJournal();
     if (mode === 'guide') renderGuide(); // (2.5.1)
+    if (mode === 'anvil') renderAnvil(); // (2.5.2)
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
     if (mode === 'talents') {
@@ -1480,7 +1482,7 @@ function start(hot = {}) {
       d.textContent = text;
       root.appendChild(d);
     };
-    if (CONFIG.NIGHTMARE && (world.northOpen ? world.northOpen(p) : p.tierMax >= 2)) { // (2.5.0) Standard or Nightmare: no choice while it is off
+    if (CONFIG.NIGHTMARE_ON && (world.northOpen ? world.northOpen(p) : p.tierMax >= 2)) { // (2.5.0) Standard or Nightmare: no choice while it is off
       // (1.12.9) Difficulty: its own block above the Waygate's tabs (whichever world you look at). (1.89) World Tiers
       // are gone: the one choice left is Standard or Nightmare, with Nightmare's card behind "What's Nightmare?"
       const block = document.createElement('div');
@@ -4376,10 +4378,15 @@ function start(hot = {}) {
     const ch = world.player.choices && world.player.choices.scarf;
     if (talkTo === 'pip' && ch && !shown && !after) { $('talk-line').textContent = npc[ch]; return; }
     if (talkTo === 'registrar') renderRegistrar(list); // (15 Dec) the Name Change Token
-    if (talkTo === 'bram' && world.mode === 'explore') {
-      if (world.anvilOpen()) renderSmith(list); // (0.75) the blacksmith's +1 to +10 again, here in Haven; (1.28) from The Anvil (level 100)
-      renderVault(list); // (0.62) the Warden's caches, opened at the forge
+    if (talkTo === 'bram' && world.mode === 'explore' && world.anvilOpen()) {
+      // (2.5.2) the anvil is its own station by the forge, with its own window (the upgrades, Imprints and the caches)
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'primary'; b.dataset.openAnvil = '1';
+      b.textContent = 'Use the anvil';
+      b.addEventListener('click', () => setMode('anvil'));
+      list.appendChild(b);
     }
+    if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
     const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
     $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
@@ -4548,8 +4555,9 @@ function start(hot = {}) {
     });
   }
 
-  function renderSmith(list) {
+  function renderSmith(list, imprintsOnly = false) {
     const p = world.player;
+    if (!imprintsOnly) {
     if (world.questState('anvil') === 'active') {
       // (1.28) The Anvil: how it works, once, while the quest is on
       const how = document.createElement('div');
@@ -4624,6 +4632,7 @@ function start(hot = {}) {
       box.appendChild(row);
     }
     list.appendChild(box);
+    } // (2.5.2) the rows above are the anvil window's own now
     // (1.90) Imprints: what broken pieces left, waiting to be pressed onto another piece
     if (p.imprints && p.imprints.length) {
       const ib = document.createElement('div');
@@ -4666,6 +4675,80 @@ function start(hot = {}) {
     }
   }
   let useWard = true; // (1.90) the Anvil: let a Ward stop a break
+
+  /**
+   * (2.5.2) The anvil's own window (Ko Ko: "move blacksmithing into an UI like maplestory starforcing"): the pieces you
+   * wear down the side; the one chosen, big, with its + as a row of marks to its limit, what the next pass does to every
+   * stat, the odds (success, fail, break), the cost and what you have; one button. Under it, Imprints and the caches.
+   */
+  let anvilSel = 'weapon', anvilNote = null;
+  function anvilSaid(kind, text) { anvilNote = { kind, text }; if (mode === 'anvil') renderAnvil(); }
+  function renderAnvil() {
+    const p = world.player, root = $('anvil-body');
+    if (!world.anvilOpen()) { root.innerHTML = `<p class="setting-desc">"Not yet, lad. Bring me a few more levels and we'll talk about the anvil." (Bram, level 10)</p>`; return; }
+    if (!p.equipped[anvilSel]) anvilSel = SLOTS.find((s) => p.equipped[s]) || 'weapon';
+    const list = SLOTS.map((slot) => {
+      const it = p.equipped[slot];
+      return `<button type="button" class="av-pick${slot === anvilSel ? ' on' : ''}" data-sel="${slot}" ${it ? '' : 'disabled'}><span>${SLOT_NAMES[slot]}</span><b style="color:${it ? RARITIES[it.rarity].color : 'var(--muted)'}">${it ? esc(itemName(it)) : 'nothing worn'}</b><em>${it ? `+${it.plus || 0}` : ''}</em></button>`;
+    }).join('');
+    const item = p.equipped[anvilSel];
+    let card = '<p class="setting-desc">Wear something to put it on the anvil.</p>';
+    if (item) {
+      const plus = item.plus || 0, cap = plusCap(item), done = plus >= cap, cost = upgradeCost(item);
+      const temper = plus >= TEMPER.safe && plus < MAX_PLUS;
+      const chance = temper ? temperChance(plus + 1, item.tf) : 1, brk = temper ? temperBreak(plus + 1) : 0;
+      const pips = Array.from({ length: MAX_PLUS }, (_, i) => `<i class="${i < plus ? 'on' : ''}${i >= cap ? ' shut' : ''}${i === TEMPER.safe - 1 ? ' gap' : ''}"></i>`).join('');
+      const now = plusMult(plus), next = plusMult(Math.min(MAX_PLUS, plus + 1));
+      const odds = done ? `<p class="av-odds">${cap < MAX_PLUS ? `At this piece's limit (+${cap}). Higher-level gear goes further.` : 'Fully tempered.'}</p>`
+        : temper ? `<p class="av-odds"><b class="ok">Success ${Math.round(chance * 100)}%</b> · <b class="no">Fail ${Math.round((1 - chance) * (1 - brk) * 100)}%</b> (it stays +${plus}) · <b class="bad">Break ${((1 - chance) * brk * 100).toFixed(1)}%</b> (an Imprint at +${checkpointOf(plus)})${item.tf ? ` <span class="setting-desc">· +${Math.round(Math.min(1, TEMPER.pity * item.tf) * 100)}% from ${item.tf} fail${item.tf === 1 ? '' : 's'} in a row</span>` : ''}</p>`
+        : `<p class="av-odds"><b class="ok">Success 100%</b> · up to +${TEMPER.safe} a pass always lands</p>`;
+      const can = !done && p.scrap >= cost.scrap && p.gold >= cost.gold;
+      card = `<div class="av-item"><b style="color:${RARITIES[item.rarity].color}">${esc(itemName(item))}</b><span>${SLOT_NAMES[anvilSel]} · level ${item.level || 1}</span></div>
+        <div class="av-pips" title="+${plus} of a limit of +${cap}">${pips}</div>
+        <div class="av-step"><b>+${plus}</b>${done ? '' : `<span>→</span><b class="nx">+${plus + 1}</b>`}<em data-cap="${anvilSel}">+${plus} / ${cap}</em></div>
+        <p class="av-stat">Every stat on the piece: <b>${Math.round((now - 1) * 100)}%</b> more${done ? '' : ` → <b class="nx">${Math.round((next - 1) * 100)}%</b> more`}</p>
+        ${odds}
+        ${done ? '' : `<p class="av-cost">Costs <b>${cost.scrap.toLocaleString()}</b> scrap <span class="setting-desc">(you have ${(p.scrap || 0).toLocaleString()})</span> and <b>${cost.gold.toLocaleString()}</b> gold <span class="setting-desc">(you have ${(p.gold || 0).toLocaleString()})</span></p>`}
+        ${temper && !done ? `<label class="temper-ward"><input type="checkbox" id="av-ward" ${useWard ? 'checked' : ''}> Let an Anvil Ward stop a break <span class="setting-desc">(you have ${(p.misc && p.misc.ward) || 0})</span></label>` : ''}
+        <div class="av-btns">${done ? '' : `<button type="button" class="primary av-go${temper ? ' temper' : ''}" data-up="${anvilSel}" ${can ? '' : 'disabled'}>${temper ? `Temper to +${plus + 1}` : `Upgrade to +${plus + 1}`}</button>`}${!done && !temper && plus + 1 < Math.min(TEMPER.safe, cap) ? `<button type="button" class="ghost" data-up-all="${anvilSel}" ${can ? '' : 'disabled'}>As far as I can, to +${Math.min(TEMPER.safe, cap)}</button>` : ''}</div>
+        ${anvilNote ? `<p class="av-note ${anvilNote.kind}">${anvilNote.text}</p>` : ''}`;
+    }
+    root.innerHTML = `<div class="av-wrap"><div class="av-list">${list}</div><div class="av-card quest vault">${card}</div></div><div class="av-more"></div>`;
+    for (const b of root.querySelectorAll('[data-sel]')) b.addEventListener('click', () => { anvilSel = b.dataset.sel; anvilNote = null; renderAnvil(); });
+    const ward = root.querySelector('#av-ward');
+    if (ward) ward.addEventListener('change', (e) => { useWard = e.target.checked; });
+    const go = root.querySelector('[data-up]');
+    if (go) go.addEventListener('click', () => { anvilNote = null; applyNow({ type: 'upgrade', slot: go.dataset.up, ward: useWard }); renderAnvil(); });
+    const all = root.querySelector('[data-up-all]');
+    if (all) all.addEventListener('click', () => {
+      const it = p.equipped[anvilSel], cap = plusCap(it);
+      let scrap = p.scrap, gold = p.gold, n = 0;
+      for (let k = it.plus || 0; k < Math.min(TEMPER.safe, cap); k++) { const c = upgradeCost(Object.assign({}, it, { plus: k })); if (scrap < c.scrap || gold < c.gold) break; scrap -= c.scrap; gold -= c.gold; n++; }
+      anvilNote = null;
+      for (let i = 0; i < n; i++) applyNow({ type: 'upgrade', slot: anvilSel, ward: useWard });
+      renderAnvil();
+    });
+    const more = root.querySelector('.av-more');
+    renderSmith(more, true); // Imprints
+    renderVault(more); // (0.62) the Warden's caches, opened at the forge
+  }
+
+  /** (2.5.2) Aldo's shelves: a Mastery Book for each of this hero's 3rd and 4th Job skills, bought and read at once. */
+  function renderBooks(list) {
+    const p = world.player, tree = world.tree ? world.tree() : null;
+    const box = document.createElement('div');
+    box.className = 'quest vault books';
+    const B = CONFIG.MASTERY_BOOK;
+    const rows = (tree || []).filter((t) => t.book).map((t) => {
+      const have = !!(p.books && p.books[t.id]), lv = TAB_LEVEL_UI[t.tab] || 0, price = B.price[t.tab] || 0;
+      const why = have ? 'Read' : p.level < lv ? `From level ${lv}` : p.gold < price ? 'Not enough gold' : '';
+      const nm = t.name || (world.kit[t.slot] && world.kit[t.slot].name) || t.slot.toUpperCase();
+      return `<div class="vault-row"><div><b>Mastery Book: ${esc(nm)}</b><div class="odds">${t.tab === 'j3' ? '3rd' : '4th'} Job · its top ${t.max} → <b>${t.max + B.levels}</b>, and ${B.levels} points to spend on it · each level past ${t.max}: ${Math.round(B.step * 100 * 10) / 10}% more from it · ${price.toLocaleString()} gold</div></div><button type="button" class="${have ? 'ghost' : 'primary'}" data-book="${esc(t.id)}" ${why ? 'disabled' : ''}>${why || 'Buy and read'}</button></div>`;
+    }).join('');
+    box.innerHTML = `<h4>Mastery Books<small>${(p.gold || 0).toLocaleString()} gold</small></h4><p class="setting-desc">A book raises one skill's top by ${B.levels} levels and brings the points for them (the Skills window, L). Read once, yours for good on this hero and subclass.</p>${rows || '<p class="setting-desc">Choose a subclass first: the books are for its 3rd and 4th Job skills.</p>'}`;
+    for (const b of box.querySelectorAll('[data-book]')) b.addEventListener('click', () => { applyNow({ type: 'buyBook', id: b.dataset.book }); renderTalk(); });
+    list.appendChild(box);
+  }
 
   /**
    * (0.62) Bram's vault: Warden keys (and gold) open caches right here in Haven, so they are worth having
@@ -4968,7 +5051,7 @@ function start(hot = {}) {
     const p = world.player;
     const tier = world.worldTier ? world.worldTier() : 1;
     const pct = (v) => `${Math.round(v * 100)}%`;
-    const tiers = [1, 2, 3, 4, 5, 6].filter((t) => TIERS[t] && (CONFIG.NIGHTMARE || t !== NIGHTMARE_TIER)); // (2.5.0)
+    const tiers = [1, 2, 3, 4, 5, 6].filter((t) => TIERS[t] && (CONFIG.NIGHTMARE_ON || t !== NIGHTMARE_TIER)); // (2.5.0)
     if (id === 'ev:events') {
       const rows = tiers.map((t) => {
         const P = EVENT_PAY[t], lv = t >= 2 ? breachLevelFor(t) : 0;
@@ -7449,6 +7532,7 @@ function start(hot = {}) {
         applyNow({ type: 'takeChest' }); // (1.17) the cursed chest: picked up, not talked to
         return;
       }
+      if (near.kind === 'board' && near.id === 'anvil') { setMode('anvil'); return; } // (2.5.2) the anvil: its own window
       if (near.kind === 'sign') {
         reading = near.id;
         applyNow({ type: 'readSign', id: near.id });
@@ -7507,7 +7591,7 @@ function start(hot = {}) {
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -8200,6 +8284,7 @@ function start(hot = {}) {
   });
   $('btn-casebook').addEventListener('click', () => actions.toggleCasebook());
   $('btn-guide').addEventListener('click', () => actions.toggleGuide()); // (2.5.1)
+  $('btn-anvil-close').addEventListener('click', () => { if (mode === 'anvil') setMode('play'); }); // (2.5.2)
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
   // (1.9.4) the Frostlight Festival window
@@ -11630,17 +11715,20 @@ function start(hot = {}) {
       }
       case 'temperFail': // (1.90) a tempering pass that did not land
         sfx.denied();
+        anvilSaid('no', `Failed: it stays +${ev.target - 1}.${ev.warded ? ' An Anvil Ward stopped a break.' : ''}`); // (2.5.2)
         gearToast(`${itemName(ev.item)}: the pass to +${ev.target} did not land.${ev.warded ? ` It would have broken: an Anvil Ward took the blow (${ev.wards} left).` : ''} The next try lands ${Math.round(ev.next * 100)}% of the time.`, ev.warded ? '#8fd0ff' : null);
         if (mode === 'talk') renderTalk();
         break;
       case 'temperFell': // an Eternal never breaks: it fell back to its checkpoint
         sfx.denied();
+        anvilSaid('bad', `The Eternal held: it fell back to +${ev.to}.`);
         hud.banner('The Eternal held', `${itemName(ev.item)} did not break. It fell back to +${ev.to}.`);
         if (mode === 'talk') renderTalk();
         refreshMenus();
         break;
       case 'temperBreak':
         sfx.shatter();
+        anvilSaid('bad', `Broken. It left an Imprint at +${ev.to} (below).`);
         hud.rare(`${ev.name} broke`, `The pass to +${ev.target} broke it. It left an Imprint at +${ev.to}${ev.stars ? ` with its ${ev.stars} star${ev.stars === 1 ? '' : 's'}` : ''}: press it onto another piece at the anvil.`);
         hud.feedText(`${ev.name} broke on the anvil and left an Imprint (+${ev.to}).`);
         if (mode === 'talk') renderTalk();
@@ -11676,6 +11764,7 @@ function start(hot = {}) {
         if (ev.temper) gearToast(`${itemName(ev.item)}: tempered.`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color);
         if (ev.lucky) { sfx.levelUp(); gearToast(`Lucky strike! ${itemName(ev.item)} went up twice for the price of one`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color); } // (1.32)
         if (mode === 'talk') renderTalk(); // (0.75) Bram's anvil
+        anvilSaid('ok', ev.lucky ? 'Lucky strike: up twice!' : `Success: +${ev.item.plus || 0}.`); // (2.5.2)
         break;
       case 'cacheOpened':
         sfx.pickup(ev.item.rarity);
@@ -11699,6 +11788,15 @@ function start(hot = {}) {
         break;
       case 'cantAfford':
         sfx.denied();
+        break;
+      case 'bookRead': // (2.5.2) a Mastery Book, read
+        sfx.levelUp();
+        hud.banner('Mastery Book read', `${ev.name}: its top is ${ev.max} now, and ${ev.levels} points wait for it in the Skills window (L).`);
+        if (mode === 'talk') renderTalk();
+        break;
+      case 'bookNo':
+        sfx.denied();
+        hud.hint(`That book is for level ${ev.level} and up.`, 4);
         break;
       case 'waygate':
         if (mode === 'play') {

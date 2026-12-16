@@ -5,7 +5,13 @@ export const CONFIG = {
   // (2.5.0) Nightmare is gone (Ko Ko: "i think the nightmare bosses have become obsolete can we remove them?"): World Tier VI,
   // its bosses, hunts, Board, Techniques, and the titles, stickers and looks only it gave. What a save earned is kept, and
   // so is what it remembers (tierMax 6, Nightmare wins): true brings it all back as it was.
-  NIGHTMARE: false,
+  NIGHTMARE_ON: false,
+  ENLIGHTEN_ON: false,
+  // (2.5.2) Mastery Books (Ko Ko: "sell mastery books for certain skills to give players more goals"), MapleStory's: one
+  // for each 3rd and 4th Job skill of a subclass, sold by the Bookseller in Haven for gold, read at once. It raises the
+  // skill's top by `levels` and brings the points for them (so a full tree still ends at 0 points). Each level past the
+  // old top: `step` more damage from that skill.
+  MASTERY_BOOK: { levels: 10, step: 0.015, price: { j3: 50000, j4: 200000 } }, // (2.5.2) Enlightenment gone: X and C are learnt with points like the rest (sim/enlight.js enlightOf) // (2.5.1: it was NIGHTMARE, which the Nightmare tuning key further down overwrote, so 2.5.0 left it on)
   SYSTEM_TUTORIALS: true, // (16 Dec) guides for cubes, flames, links, sigils and Hyper Stats (by ChatGPT; on: Ko Ko wants every system guided)
   BOSS_14: { hp: 1.6, dmg: 1.12 }, // (1.14.2: 1.3 -> 1.6, with the damage talents)
   // (1.25) The road's bosses on World Tier I (the first time through, Greenwood to the Unmade): this many times the

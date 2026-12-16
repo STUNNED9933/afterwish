@@ -708,7 +708,8 @@ export function buildMap(id, custom = null) {
     // The bounty board (0.33)
     if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.95, pickR: 1.9 }); // (1.9.38) its posts solid
     // (1.9.35) the Nightmare Board: each class's best single Nightmare fights, and its Champions
-    if (id === 'town' && CONFIG.NIGHTMARE) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.95, pickR: 1.9 });
+    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'anvil', name: 'The Anvil', x: 8.6, z: -4.6, r: 0.9, pickR: 1.9 }); // (2.5.2) the anvil, its own station by Bram's forge
+    if (id === 'town' && CONFIG.NIGHTMARE_ON) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.95, pickR: 1.9 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road
     // out and well clear of the Waygate; you walk into the circle (it blocks nobody) and press G.
     // (2.3.1) the Echo Ring's stones are gone from Haven (Ko Ko: "echo ring also has become obsolete so we can remove that
@@ -729,7 +730,7 @@ export function buildMap(id, custom = null) {
     if (!custom && id === 'sunmere') {
       const signs = Object.values(SIGNS).filter((sg) => sg.map === id && Array.isArray(sg.spot)).map((sg) => ({ x: sg.spot[0], z: sg.spot[1], r: 2.5 }));
       const at = clearSpot(obstacles, { gate: { x: 0, z: 5.5, r: 1.8 }, avoid: signs });
-      if (at && CONFIG.NIGHTMARE) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: at.x, z: at.z, r: 0.95, pickR: 1.9 });
+      if (at && CONFIG.NIGHTMARE_ON) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: at.x, z: at.z, r: 0.95, pickR: 1.9 });
     }
   }
   for (const sid in SIGNS) {
@@ -1035,7 +1036,7 @@ function layKeep(R, obstacles, keepClear, stage = 0, held = []) {
     obstacles.push({ kind: 'npc', shape: 'circle', id, name: SETTLERS[id].name, x, z, r: 0.55 }); // (0.99.3) solid: in nobody's keep only some see them
   }
   keepClear.push({ x: -R + 4.5, z: 0, r: 8 }); // the road home
-  if (CONFIG.NIGHTMARE) { // (1.13.8) the Nightmare Board, by the plaza, (2.5.0) while Nightmare is on; wherever is clear of the settlers and the stones
+  if (CONFIG.NIGHTMARE_ON) { // (1.13.8) the Nightmare Board, by the plaza, (2.5.0) while Nightmare is on; wherever is clear of the settlers and the stones
     const at = clearSpot(obstacles, { from: 5, to: 10, avoid: [{ x: 0, z: 9, r: 4.5 }, { x: 0, z: 5.5, r: 3.5 }] }); // (never on the way in from the Waygate)
     if (at) { obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: at.x, z: at.z, r: 0.95, pickR: 1.9 }); keepClear.push({ x: at.x, z: at.z, r: 2.5 }); }
   }

@@ -760,7 +760,7 @@ button:disabled:hover { border-color: var(--line); }
 
 /* ---------- Waygate (fast travel) ---------- */
 #travel { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(8, 10, 18, 0.78); }
-.travel-card { width: min(640px, 100%); margin: auto; gap: 10px; padding: 20px 24px; } /* margin:auto centres it, and it scrolls when the window is short */
+.travel-card { width: min(640px, 100%); max-height: calc((100vh - 32px) / var(--text-k, 1)); box-sizing: border-box; overflow-y: auto; margin: auto; gap: 10px; padding: 20px 24px; } /* Keep the card on screen at each text size; scroll its contents. */
 .travel-card h2 { font-size: 34px; }
 #travel-list { display: flex; flex-direction: column; gap: 4px; }
 .travel-row {

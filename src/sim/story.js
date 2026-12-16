@@ -1715,7 +1715,7 @@ export const QUESTS = {
   },
   imps: {
     giver: 'bram', level: 22, name: 'Cinders', goal: { kill: 9, enemy: 'imp' }, twist: {"kind": "riposte", "n": 3}, // (1.92) was: three caught by one skill, three times. The Ridge holds three imps at a time, far apart: none of the four test heroes could do it in eight minutes of trying
-    offer: "The little burning ones up on the Ridge. Nine of them. Folk say they're what's left of the charcoal-burners' bairns. Put them out, I say.\n\nThey come at you all at once. Catch three in one go and they gutter out like candles.",
+    offer: "The little burning ones up on the Ridge. Nine of them. Folk say they're what's left of the charcoal-burners' bairns. Put them out, I say.\n\nTurn their blows and answer straight away. Three finished with the riposte, quick as snuffing candles.",
     done: "Should be quiet up there an hour or so, then. Take this. Made it the night my brother didn't come down.",
     reward: { exp: 0.8, gold: 110, scrap: 20, item: 2, slot: 'helm' },
   },
@@ -1798,7 +1798,7 @@ export const QUESTS = {
   },
   rd_cur: {
     giver: 'rd_corwin', level: 25, after: 'rd_brutes', name: 'The Cinder-Cur', goal: { kill: 14, enemy: 'stalker', map: 'ridge' }, twist: {"kind": "leader", "name": "The Cinder-Cur", "affix": "swift"},
-    offer: "There's one stalker that follows me home every night. Fast, and burnt black. Da says it's been on this ridge longer than he has. I'd like to stop looking over my shoulder.",
+    offer: "There's one stalker that follows me home every night. Fast, and burnt black. Da says it's been on this ridge longer than he has. Put down fourteen of the stalkers and the Cinder-Cur too. I'd like to stop looking over my shoulder.",
     done: "It's done? ...Thank you. I'll tell Da. He'll laugh, and then he'll cough, and then he'll laugh again.",
     reward: { exp: 1.2, gold: 200 },
   },

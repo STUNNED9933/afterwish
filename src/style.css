@@ -910,6 +910,7 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 @media (max-width: 760px) { .journal-cols { grid-template-columns: 1fr; } }
 /* The Casebook (0.56) */
 #casebook { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(6, 8, 14, 0.8); }
+#casebook > .menu-card { max-height: calc((100vh - 32px) / var(--text-k, 1)); box-sizing: border-box; overflow-y: auto; }
 #casebook .card-head { gap: 8px; }
 .case-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .case-bar b { color: var(--gold); font-weight: 600; margin-left: 4px; }

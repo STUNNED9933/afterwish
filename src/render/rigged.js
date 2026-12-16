@@ -1835,7 +1835,7 @@ export function instantiate(tpl) {
         const slung = (!!s.walk || (!!s.emote && !s.moving)) && !s.dead && !move && attackLeft <= 0 && aimW < 0.05 && stows.main;
         bow.update(s.dead ? 0 : Math.min(1, aimW), slung && sheathing.main == null ? stows.main : null, (slung && sheathing.main != null) || (!slung && drawing.main != null && stows.main) ? (p, q) => sheathPose('main', p, q) : null); // (1.13.8) drawn from her back too
       }
-      if (!s.dead) clearTheArms(dt); // (1.23) the arms out of the body
+      if (!s.dead && s.clearArms !== false) clearTheArms(dt); // (1.23) the arms out of the body; select screen opts out to keep slung hands stable
       // (0.96.2) how much the walk is playing (and nothing else is moving the arms): weapons are carried clear of the legs
       const walkW = actions.walk && (actions.walk.isRunning() || actions.walk === current) && !s.dead && !s.spinning && !move && attackLeft <= 0 ? actions.walk.getEffectiveWeight() : 0;
       if (weapon) {

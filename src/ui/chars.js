@@ -1,3 +1,4 @@
+import { turntable } from './turntable.js';
 // (15 December 2026) Character select and creation, as MapleStory's. Ko Ko: "we don't have the typical character selection
 // screen like maplestory. I think it will be very benefitial to have 1"; "players should choose their subclass before
 // entering the game (just like maple), with a dedicated characters page with some animation (breathing but still
@@ -51,10 +52,7 @@ export function renderSelect(root, chars, opts) {
       <div class="ch-stage">
         <div class="ch-plinth" aria-hidden="true"><i></i></div>
         <div class="ch-fig"></div>
-        <div class="ch-turn">
-          <button type="button" data-turn="-1" aria-label="Rotate left">${icon('M3 11a9 9 0 1 1 2 7M3 4v7h7')}</button>
-          <button type="button" data-turn="1" aria-label="Rotate right">${icon('M21 11a9 9 0 1 0-2 7m2-14v7h-7')}</button>
-        </div>
+        <span class="ch-turn">Drag to rotate</span>
       </div>
       <aside class="ch-panel">
         <div class="ch-details" aria-live="polite"></div>
@@ -69,12 +67,14 @@ export function renderSelect(root, chars, opts) {
   function show() {
     if (selected) opts.onShow(selected, stage, turn);
   }
+  const resetTurn = turntable(stage,turn,value=>{ turn=value; show(); });
   function choose(c, initial = false) {
     selected = c;
     root.querySelector('.ch-panel').hidden = !c;
     stage.hidden = !c;
     if (!c) return;
     turn = -.26;
+    resetTurn();
     for (const b of buttons) {
       const active = b.dataset.key === c.key;
       b.classList.toggle('on', active);
@@ -107,7 +107,6 @@ export function renderSelect(root, chars, opts) {
       choose(chars[next]);
     };
   });
-  for (const b of stage.querySelectorAll('[data-turn]')) b.onclick = () => { turn += Number(b.dataset.turn) * Math.PI / 4; show(); };
   root.querySelector('.ch-start').onclick = () => selected && opts.onStart(selected.key);
   root.querySelector('.ch-create').onclick = opts.onCreate;
   const del = root.querySelector('.ch-delete');

@@ -25,7 +25,7 @@ function measure(body) {
   let front = chest.x;
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).applyMatrix4(body.bindMatrix);
-    if (v.y > head.y + .16 && v.y < head.y + .26 && v.x > head.x - .19 && Math.abs(v.z - head.z) < .18) brow.expandByPoint(v);
+    if (v.y > head.y + .113 && v.y < head.y + .185 && v.x > head.x - .19 && Math.abs(v.z - head.z) < .18) brow.expandByPoint(v);
     if (Math.abs(v.y - chest.y) < .105 && Math.abs(v.z - chest.z) < .125) front = Math.max(front, v.x);
   }
   const fit = { bones, brow, front };

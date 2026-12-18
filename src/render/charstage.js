@@ -123,7 +123,7 @@ export function createCharStage() {
         if (pivot) {
           pivot.getWorldPosition(hipPosition);
           f.model.group.position.x += cam.right / 2 - hipPosition.x;
-          if (f.closeUp) f.model.group.position.y += cam.bottom * .6 - hipPosition.y;
+          if (f.closeUp) f.model.group.position.y += cam.bottom * .584 - hipPosition.y;
         }
         continue;
       }
@@ -166,7 +166,7 @@ export function createCharStage() {
         // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
         const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
         const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
-          : c.closeUp ? Math.min(fb.height * 1.94, box.width * 2.08) : (fb.height * (c.preview ? .84 : .96)) / 2;
+          : c.closeUp ? Math.min(fb.height * 1.82, box.width * 1.98) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)

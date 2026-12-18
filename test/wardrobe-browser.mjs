@@ -44,6 +44,20 @@ try {
   await page.locator('[data-slider="jaw"]').fill('24');
   await click('[data-part="style"][data-value="3"]');
   await shot('sculpted-face');
+  assert.equal(await page.locator('[data-turn]').count(),0);
+  const stage=page.locator('.wd-stage');
+  const box=await stage.boundingBox();
+  for (const [angle,name] of [[90,'hair-side'],[180,'hair-back']]) {
+    const x=box.x+box.width*.32, y=box.y+box.height*.5;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+Math.min(112.5,box.width*.28),y,{steps:5});
+    await page.mouse.up();
+    assert.ok(Math.abs(Number(await stage.getAttribute('aria-valuenow'))-angle)<=1);
+    await shot(name);
+  }
+  await stage.press('Home');
+  assert.equal(await stage.getAttribute('aria-valuenow'),'0');
   await click('.wardrobe [data-tab="3"]');
   await click('[data-part="hair"][data-value="5"]');
   await click('[data-part="cloth"][data-value="1"]');

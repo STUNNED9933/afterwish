@@ -71,10 +71,11 @@ def grid(n,m,fn,loop=False):
                     faces.append((b-n,a-n,a,b))
 
 def finish(name, raw=None, atlas_name=None):
-    accessory=not raw and not atlas_name
-    if accessory:
+    # Heads and hair share the new shorter neck. Leave the animation
+    # skeleton intact so the original clips and weapons still match.
+    if not raw:
         for i,(x,y,z) in enumerate(v):
-            v[i]=(x*.735,y*.826+9,z*.825+8)
+            v[i]=(x,y-32,z)
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata([xyz(p) for p in v],[],faces)
     mesh.update()
@@ -102,7 +103,6 @@ def finish(name, raw=None, atlas_name=None):
         shape.value=0
         shape.slider_min=-1
         for i,delta in deltas.items():
-            if accessory: delta=tuple(x*k for x,k in zip(delta,(.735,.826,.825)))
             shape.data[i].co+=Vector(xyz(delta))
     if raw:
         for key,_ in raw['bones']: o.vertex_groups.new(name=key)
@@ -186,6 +186,11 @@ def costume(frame):
         # Tuck the old braid into the coat under the new neckline.
         if frame=='f' and .22<y<.61 and .078<z-hz<.21:
             x-=max(0,x-.079)*smooth((z-hz-.078)/.044)
+        # Compress the raised back straps under the shoulder wrap. Fade out
+        # below the hem and at the arm sockets so sleeves keep their volume.
+        depth=hx-x
+        tuck=smooth((y-hy+.21)/.11)*smooth((.245-abs(z-hz))/.1)
+        x+=max(0,depth-.086)*tuck*.72
         if y>hy-.04:
             y=hy-.04+(y-hy+.04)*.22
         link={}
@@ -225,6 +230,10 @@ def costume(frame):
         y-=max(0,cos(phi)-abs(sin(phi))*.94)*51*(1-t)
         y+=smooth((abs(x)-78)/95)*16
         z=cos(phi)*d+2
+        back=smooth((.19-cos(phi))/.77)*(1-smooth((t-.63)/.32))
+        z-=back*(58 if frame=='m' else 43)
+        x*=1+.09*back
+        y+=back*8
         fold=sin(9*phi+t*3)*gauss(t-.67,.18)*5
         z+=fold*cos(phi)
         x+=fold*sin(phi)
@@ -252,6 +261,23 @@ def costume(frame):
     filigree(0,-106,149,21,31,'583a2a')
     filigree(0,-105,153,18,28,'9dedff',zone=eyes)
     filigree(0,-146,148,5,10,'ffdf98')
+    # Raised, lined collar. The back rises into the hairline; overlap
+    # the mantle rather than leaving gaps when the head turns.
+    piping=[(-73,97,90,'211b2b'),(-44,86,82,'332334'),(-28,76,73,'593644'),
+            (-25,76,72,'c28f53'),(-22,75,71,'f5cc80'),(-20,73,69,'231828'),
+            (-9,69,65,'3d2836'),(-6,70,66,'684856'),(-4,71,66,'c8945c'),
+            (-1,71,66,'ffc679'),(1,67,64,'523332'),(-3,62,59,'1c1724'),
+            (-13,54,54,'261b2b'),(-21,35,32,'191221')]
+    def collar(u,t):
+        y,w,d,c=piping[round(t*(len(piping)-1))]
+        a=2*pi*u
+        x=w*sin(a)
+        z=d*cos(a)-6
+        y+=(-17*cos(a)-9*max(0,cos(a)-abs(sin(a))*1.2))*smooth(t*3)
+        pt((x,y,z),col(c))
+        k=.27+.63*smooth(t*1.45)
+        weights.append([(bone_ids['Spine02'],1-k),(bone_ids['NeckTwist02'],k)])
+    grid(72,len(piping)-1,collar,True)
     finish(frame,dict(weights=weights,bones=src['bones']))
 
 for frame in ('f','m'): costume(frame)
@@ -295,24 +321,17 @@ def tripo_head(male):
             eyeGap=(side*6.2*eye,0,0),brow=(0,(dx*.39+2)*arch,arch),
             nose=(x*.13*nose,0,10*nose),mouth=(x*.37*lip,0,lip),
             ears=(side*19*temple,temple*10,0))
-        # Keep the painted fringe and scalp. Sweep, lift or shorten their own
-        # vertices. For the mage, gather the original long tail behind the nape.
-        crown=smooth((y-135)/89)
-        locks=smooth((ax-53)/35)*smooth((y-58)/53)
-        back=smooth((-z-44)/64)
-        tail=0 if male else smooth((-z-103)/29)
-        tuck=tail*max(0,195-y)
-        tip=tail*smooth((170-y)/124)
-        y+=tuck*.66
-        z+=tail*max(0,-z-114)*.69+tip*76
-        x-=tail*(.26*x)+tip*.65*x
-        y-=crown*max(0,y-215)*(.32 if male else .62)
-        keys.update(hair1=(27*crown+locks*6,9*crown,12*crown),
-            hair2=(-x*.09*crown,30*crown-.53*tuck,-20*crown-34*tail-78*tip),
-            hair3=(side*locks*6,-36*locks-19*back,-5*crown),
-            hair4=(side*locks*11,-58*locks-30*back-.85*tuck,-12*back-89*tip),
-            hair5=(-.125*x*crown, -23*crown+12*back,-.13*z*crown),
-            hair6=(side*locks*8,14*crown,0))
+        # Keep the original face and its UVs. Fit the integrated donor hair
+        # inside the groom using a smooth falloff above the brows and ears.
+        side_mask=smooth((ax-49)/28)*smooth((y-83)/39)
+        crown=smooth((y-122)/28)
+        side_mask=max(side_mask,smooth((ax-43)/23)*smooth((y-102)/27))
+        rear=smooth((-z-19)/50)
+        shell=max(crown,side_mask,rear)
+        scale_down=1-.24*shell
+        x*=scale_down
+        z*=1-.44*shell
+        y-=max(0,y-135)*.48*shell
         # Lift the chin to compensate for the donor rig's resting head pitch.
         angle=.06 if male else .12
         pt((x*scale,(y+angle*z)*scale+14,(z-angle*(y-96))*scale+6),tuple(rgb**2.2),plain,(u,t,3),**keys)
@@ -329,8 +348,8 @@ def tripo_head(male):
     # Crop below the mandible, excluding the original scarf, collar and torso.
     def keep(p):
         x,y,z=p
-        if not male and z < -143 and abs(x)<75: return y>-20
-        if y>52: return abs(x)<122
+        if not male and z < -117: return False
+        if y>52: return abs(x)<114
         if not male and abs(x)<38 and z>5: return y>-12
         if z>49 and abs(x)<67: return y>-8
         if not male: return y>19 and abs(x)<62 and z>-34
@@ -391,8 +410,8 @@ def tripo_head(male):
     # An inset neck joins the skinned outfit under the jaw.
     def neck(u,t):
         a=u*2*pi
-        r=(45 if male else 40)+13*(1-t)**4+8*t**3
-        pt((r*sin(a),t*205-91,r*cos(a)-7),shade((1,.88,.81),.49+.28*gauss(t-.5,.2)),skin)
+        r=(43 if male else 39)+22*(1-t)**4+8*t**3
+        pt((r*sin(a),t*170-67,r*cos(a)-7),shade((1,.88,.81),.36+.39*gauss(t-.36,.20)),skin)
     grid(44,20,neck,True)
     finish(name,atlas_name=name)
     meta[name]['source']='spec_windrunner_p' if male else 'mage_p'
@@ -412,42 +431,136 @@ def ellipsoid(x,y,z,w,h,d,tint,zone=0,keys=None):
         pt((xx,yy,zz),tint,zone,**(keys(xx,yy,zz) if keys else {}))
     grid(14,8,point,True)
 
-# Spline ribbons with a central ridge and fine specular bands along the strand.
-for style in (2,4,6):
+# Groom each cut from the crown down. A continuous underlayer closes the
+# Tripo hairline at the temples and nape even when seen from below.
+def hairstyle(style):
     begin()
-    def lock(points,radius,brightness=1,aspect=.43):
+    def lock(points,radius,brightness=1,aspect=.43,blunt=0):
         path=[Vector(p) for p in points]
-        samples=interpolate_bezier(*path,13)
+        samples=interpolate_bezier(*path[:4],16)
+        for index in range(3,len(path)-1,3):
+            samples.extend(interpolate_bezier(*path[index:index+4],16)[1:])
+        end=len(samples)-1
         last=None
         for i,p in enumerate(samples):
-            t=i/(len(samples)-1)
-            tangent=(samples[min(i+1,12)]-samples[max(i-1,0)]).normalized()
-            normal=Vector((p.x,(p.y-150)*.48,p.z))
+            t=i/end
+            tangent=(samples[min(i+1,end)]-samples[max(i-1,0)]).normalized()
+            normal=Vector((p.x,(p.y-136)*.68,p.z+9))
             direct=normal.normalized() if last is None else last
             side=tangent.cross(direct).normalized()
             front=side.cross(tangent).normalized()
             last=front
-            r=radius*(.014+.986*sin(pi*(t**.74))**.73)
+            r=radius*(.018+.982*sin(pi*t**.74)**.60+blunt*t**4)
             base=len(v)
             for j in range(10):
                 u=2*pi*j/10
-                q=p+side*(r*sin(u))+front*(aspect*r*cos(u)*(1+.115*sin(3*u+t)))
-                light=(.15+.47*max(0,cos(u))+.24*gauss(j-1,.5)+.19*gauss(t-.38,.13))*(1-.42*t)*brightness
-                pt(tuple(q),shade((1,.94,.88),light),hair,((sin(u)+1)*.5,t,2))
+                q=p+side*(r*sin(u))+front*(aspect*r*cos(u)*(1+.12*sin(3*u+t)))
+                light=(.24+.49*max(0,cos(u))+.13*gauss(j-1,.6)+.16*gauss(t-.38,.15))*(1-.32*t)*brightness
+                pt(tuple(q),shade((1,.94,.91),light),hair,((sin(u)+1)*.5,t,2))
                 k=(j+1)%10
                 if i: faces.append((base+j-10,base+j,base+k,base+k-10))
-    for s in (-1,1):
-        if style in [4,6]:
+        if blunt: faces.append(tuple(range(base,base+10)))
+
+    def cap(u,t):
+        a=u*pi*2
+        # Short, shaped sideburns; the neckline follows the occipital bone.
+        length=2.46-.45*cos(a)-.80*smooth((cos(a)-.30)/.59)
+        length+=.043*sin(9*a)+.026*cos(15*a)
+        if style==3: length+=.09
+        if style==4: length+=.064*cos(7*a)*max(0,cos(a))
+        phi=.001+t*length
+        flow=17*a+2.8*sin(phi)*sin(a)+.51*sin(4*a+phi)
+        r=sin(phi)*(1+.017*cos(flow)+.009*cos(2*flow))
+        w=93 if style==5 else 99
+        height=111 if style==5 else 121
+        x=w*r*sin(a)
+        z=(111 if style==5 else 119)*r*cos(a)-13
+        y=132+height*cos(phi)
+        light=(.40+.09*cos(flow)+.045*sin(3*flow)+.04*cos(6*flow))*(1-.49*t**3)
+        pt((x,y,z),shade((1,.95,.95),light),hair,((1+cos(flow))*.5,t,2))
+    grid(112,30,cap,True)
+
+    # Tapered locks overlap around the back. For tied cuts the strands
+    # gather towards the fastening, for the bob the ends form a crisp edge.
+    for j in range(25):
+        a=1.12+4.04*j/24
+        x,z=sin(a),cos(a)
+        d=sin(j*19.3)
+        if style==3:
+            ends=22+6*d+15*max(0,-z)
+            lock([(x*8,248,z*5),(172*x,253,188*z-14),(108*x,69,125*z-22),(92*x,ends,101*z-21)],22,1+.14*d,.51,.50)
+        elif style==4:
+            end=-164-80*abs(z)+d*42
+            # One continuous ribbon over the crown, out over the collar
+            # and back into an S bend. Neighbouring waves vary in phase.
+            side=sin(a+.37)
+            lock([(x*12,246,-9),(148*x,268+9*d,168*z-31),
+                  (110*x,188,133*z-28),(119*x,114,141*z-50),
+                  (128*x,40,149*z-72),(164*x+32*side+14*d,30+12*d,108*z-150),
+                  (151*x+14*side,-48,107*z-166),(124*x-5*side,-128,103*z-182),
+                  (110*x-24*side+12*d,end+47,142*z-127),(155*x+28*d,end,127*z-146)],27,.93+.20*d,.58)
+        elif style==2:
+            lock([(x*32,25+abs(x)*42+13*d,z*57-17),(128*x,86,163*z-38),(130*x,221,143*z-74),(x*27,249,-76)],18,1+.18*d,.40)
+        elif style==6:
+            s=1 if x>0 else -1
+            lock([(x*34,27+abs(x)*52+d*14,55*z-20),(103*x,64,162*z-37),(151*x,186,144*z-44),(s*89,192,-65)],19,.93+.11*d)
+        elif style==5:
+            lock([(x*22,215,z*30),(119*x,252,150*z-28),(129*x,108,157*z-14),(46*x-14,22+21*d+24*abs(x),63*z-22)],14,.84+.09*d,.35)
+        else:
+            lock([(-22,236,-9),(159*x,297,178*z-19),(99*x,114,114*z-26),(109*x-25,42+26*d+22*sin(2*a),96*z-41)],24,1+.18*d,.50)
+
+    if style==1:
+        # Off-centre part and a long, diagonal fringe.
+        for j in range(13):
+            k=j/12
+            lock([(-78,201,26),(-89+65*k,279,153),(114*k+42,208,134-74*k),(49+70*k,109+80*k+9*sin(4*j),100-81*k)],23-4*k,.93+.22*cos(j*2))
+        for j in range(5):
+            lock([(-52,223,5),(-99,257,46+j*13),(-106,171,72-j*7),(-112+j*6,89+14*j,46-j*5)],17,.83+.05*j)
+    elif style==2:
+        # Coiled topknot, double gold band and loose temple pieces.
+        for j in range(-6,7):
+            k=j/6
+            lock([(81*k,171-36*k*k+6*sin(5*j),90-38*k*k),(114*k,236,130-56*k*k),(78*k,273,-31),(25*k,247,-96)],19,.99+.16*cos(j))
+        ellipsoid(0,266,-73,61,55,59,(.49,.45,.40),hair)
+        for j in range(16):
+            a=j*pi/8
+            lock([(27*sin(a),229,-73+27*cos(a)),(93*sin(a+.55),242,-73+90*cos(a+.55)),(73*sin(a+1.4),331,-73+73*cos(a+1.4)),(7*sin(a),315,-73)],19,1+.14*sin(7*a),.68)
+        for y in [231,239]: ellipsoid(0,y,-74,53,6,52,gold)
+        for s in (-1,1):
+            for j in range(3): lock([(s*56,210,45),(s*102,182,93),(s*(103-j*5),113,35),(s*(74+j*6),39+14*j,72)],8-j,1.08)
+    elif style==3:
+        # Graduated blunt bangs, shaped ends just below the jaw.
+        for j in range(-8,9):
+            k=j/8
+            lock([(-17,239,-9),(88*k,265,121),(100*k,186,119-47*k*k),(83*k+9,143-19*k*k+3*sin(j*5),102-38*k*k)],14,.98+.14*cos(5*j),.45,.38)
+        for s in (-1,1):
+            for j in range(4):
+                lock([(s*28,238,17),(s*116,233,89),(s*108,104,67-j*8),(s*(76+j*5),19+j*5,74-j*8)],15,.93+.07*j,.50,.48)
+    elif style==4:
+        # Open centre part with waves falling in front of the shoulders.
+        for s in (-1,1):
             for j in range(6):
-                lock([(s*89,184,-58),(s*(202-j*8),151,-86),(s*(86+j*12),-44,-143+j*9),(s*(183-j*6),-152-j*14,-130+j*13)],38,.82+j*.04,.72)
-            if style==6:
-                ellipsoid(s*133,154,-83,36,16,37,gold)
-    if style==2:
-        ellipsoid(0,264,-91,66,66,72,(.67,.59,.56),hair)
-        for j in range(8):
-            lock([(j*5-20,287,-83),(j*11-38,312,-230),(j*13-40,36,-158),(j*18-69,-116,-239)],34,.91+j*.03)
-        ellipsoid(0,261,-102,72,12,69,gold)
+                lock([(s*2,221,59),(s*80,268-j*4,126-j*4),(s*(122-j*3),155,85-j*10),(s*91,43-j*8,78-j*9)],22,.91+.14*sin(j))
+            for j in range(4):
+                lock([(s*82,195,72),(s*(121-j*5),93,63),(s*86,13,163),(s*(122+j*6),-72-j*14,179-j*4)],16,.95+.1*j,.65)
+    elif style==5:
+        # A lifted, short crest and close tapered sides.
+        for j in range(-8,9):
+            k=j/8
+            lock([(80*k,154-29*k*k+6*cos(j*3),84-39*k*k),(103*k,219,132-71*k*k),(96*k+13,279,52),(66*k+39,224+19*cos(j*4)-48*k*k,-98+22*sin(j*3))],19,1+.18*cos(j*4),.58)
+    else:
+        for j in range(-6,7):
+            k=j/6
+            lock([(12,243,12),(76*k,261,124),(120*k,182,131-62*k*k),(70*k+(20 if j>=0 else -20),128+31*abs(k),98-59*k*k)],17,.99+.14*cos(j*5))
+        for s in (-1,1):
+            for j in range(10):
+                a=j*pi/5
+                lock([(s*97,181,-67),(s*(192+52*cos(a)),253,-66+63*sin(a)),(s*(123+48*cos(a)),43,-169+62*sin(a)),(s*(176+21*cos(a)), -107+34*sin(3*a),-151+33*sin(a))],28,1+.2*sin(a),.77)
+            ellipsoid(s*105,190,-66,23,28,29,gold)
+            ellipsoid(s*107,190,-43,13,17,11,(.85,.92,1),eyes)
     finish('hair'+str(style))
+
+for style in range(1,7): hairstyle(style)
 
 header=json.dumps(meta,separators=(',',':')).encode()
 header+=b' '*((-len(header))%4)
@@ -459,7 +572,7 @@ scene.cycles.samples=5
 scene.render.resolution_x=560
 scene.render.resolution_y=680
 scene.render.resolution_percentage=100
-scene.render.filepath=str(out/'studio-tripo.png')
+scene.render.filepath=str(out/'studio-hair.png')
 def aim(o,target):
     o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 bpy.ops.object.camera_add(location=(.38,-1.95,.18))
@@ -473,5 +586,5 @@ for p,energy in [((-1,-1,2),88),((1,-1,.2),35),((0,1,1),100)]:
     lamp.data.energy=energy
     lamp.data.size=2
     aim(lamp,(0,0,0))
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Afterwish-Tripo.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Afterwish-Hair.blend'),compress=True)
 bpy.ops.render.render(write_still=True)

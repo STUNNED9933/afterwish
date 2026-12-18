@@ -49,7 +49,15 @@ try {
   await shot('select-mage');
   assert.equal(await page.locator('.ch-details h3').textContent(), 'Mage');
   assert.equal(await page.evaluate(() => game.stage.figs), 1);
-  await click('[data-turn="1"]');
+  assert.equal(await page.locator('[data-turn]').count(),0);
+  const stage=page.locator('.ch-stage'), box=await stage.boundingBox();
+  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.7,box.y+box.height*.5,{steps:4});
+  await page.mouse.up();
+  assert.ok(Number(await stage.getAttribute('aria-valuenow'))>60);
+  await stage.press('Home');
+  assert.equal(await stage.getAttribute('aria-valuenow'),'0');
   await page.setViewportSize({ width: 2560, height: 1300 });
   await click('[data-key="shadowdancer"]');
   await ready();

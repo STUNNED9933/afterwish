@@ -1,3 +1,4 @@
+import { turntable } from './turntable.js';
 import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, STYLES } from '../sim/appearance.js';
 import { useCount } from '../sim/consumables.js';
 
@@ -27,8 +28,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
   let choices = { ...initial }, turn = -.12, closeUp = false, naming = false, ready = false;
   dialog.innerHTML = `<div class="wd-view">
     <div class="wd-stage"><div class="ch-fig"></div></div>
-    <div class="wd-turn"><button type="button" data-turn="-1" aria-label="Rotate left">↶</button>
-      <button type="button" data-zoom>Zoom to face</button><button type="button" data-turn="1" aria-label="Rotate right">↷</button></div>
+    <div class="wd-turn"><button type="button" data-zoom>Zoom to face</button></div>
     <p class="wd-help" role="status">Loading preview…</p>
   </div>
   <div class="wd-panel">
@@ -137,7 +137,6 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if ('preset' in d) choices = { ...PRESETS[d.preset][1], hideHelm: choices.hideHelm, hideArmor: choices.hideArmor };
     if (d.part) choices[d.part] = d.part==='body' ? d.value : Number(d.value);
     if ('zoom' in d) closeUp = !closeUp;
-    if (d.turn) turn += Number(d.turn) * Math.PI/4;
     refresh();
   });
   dialog.addEventListener('input',e=>{
@@ -147,14 +146,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     else return;
     refresh();
   });
-  let start;
-  view.onpointerdown = e=>{ view.setPointerCapture(e.pointerId); start=e.clientX; };
-  view.onpointermove = e=>{
-    if (!view.hasPointerCapture(e.pointerId)) return;
-    turn += (e.clientX-start)*.015;
-    start=e.clientX;
-    preview();
-  };
+  turntable(view,turn,value=>{ turn=value; preview(); });
   const observer = new ResizeObserver(preview);
   observer.observe(view);
   if (stage.ok) view.appendChild(stage.canvas);

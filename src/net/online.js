@@ -1,3 +1,4 @@
+import { appearanceOf, gearLook } from '../sim/appearance.js';
 import { shownLevel } from '../config.js'; // (1.21.1)
 // Your account on a server world (0.57): signing in with Google or Discord, adding the other, the
 // one-time import of this browser's characters, and the online characters the server keeps. The
@@ -42,7 +43,7 @@ export function cacheChar(base, cls, save) {
   const ap = save && save.ap ? { str: save.ap.str | 0, dex: save.ap.dex | 0, int: save.ap.int | 0, luk: save.ap.luk | 0 } : null;
   const w = save && (save.weapon || (save.equipped && save.equipped.weapon)); // (2.3) what it holds, for its model on the select screen
   const weapon = w ? { rarity: w.rarity | 0, ...(w.effect === 'edric' ? { effect: 'edric' } : {}) } : null;
-  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap, weapon, outfit: save && save.outfit === 'u' ? 'u' : null }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
+  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap, weapon, appearance: appearanceOf(save?.appearance), gear: save?.gear || gearLook(save?.equipped), plain: !!save?.plain, outfit: save && !save.plain && save.outfit === 'u' ? 'u' : null }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
   writeMap(CACHE, m);
 }
 export function cachedChars(base) {

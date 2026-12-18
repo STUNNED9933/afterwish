@@ -4849,3 +4849,56 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 
 /* (2.6.2) Ko Ko: "we don't need the plus icons nor the skill level bar": skills are levelled in the Skills window (L) now */
 .slot .pips, .slot .rankup { display: none !important; }
+
+/* (18 Dec) Character creation and Inventory share a single fitting room. */
+#charmake .cm-card { max-height: calc(100% - 196px); overflow-y: auto; }
+.cm-fitted { background: radial-gradient(ellipse closest-side, #62728c99, transparent); }
+.cm-fitted::before { content: ""; position: absolute; bottom: 0; left: 26%; width: 48%; height: 7%; background: radial-gradient(ellipse closest-side, #080d18bf, transparent); }
+#charmake .cm-name { z-index: 3; }
+@media (max-width: 1350px) {
+  #charmake .cm-strip { max-width: calc(100vw - 140px); overflow-x: auto; left: auto; right: 16px; transform: none; }
+  #charmake .cm-group { flex-shrink: 0; }
+}
+.cm-customize { width: 100%; margin: 10px 0 8px; min-height: 36px; }
+.wardrobe {
+  width: min(850px, 96vw); max-width: none; max-height: 94vh; margin: auto; padding: 0;
+  color: #f8f1df; font: 14px var(--body); border-radius: 14px; border: 1px solid #b29862;
+  background: linear-gradient(120deg, #202d42, #141c2d); box-shadow: 0 18px 84px #000b;
+}
+.wardrobe[open] { display: grid; grid-template-columns: 46% 54%; }
+.wardrobe::backdrop { background: #050916cd; }
+.wd-view { position: relative; background: radial-gradient(ellipse at 50% 45%, #586979, #263449 53%, #101626 89%); }
+.wd-view::before { content: ""; position: absolute; inset: 8% 7% 16%; border-radius: 50%; border: 1px solid #d7c7943b; box-shadow: 0 0 0 6px #ffe1a008; }
+.wd-stage { position: absolute; inset: 0 0 54px; cursor: grab; touch-action: none; }
+.wd-stage:active { cursor: grabbing; }
+.wd-stage .ch-fig { position: absolute; inset: 0 0 7%; }
+.wd-stage::before { content: ""; position: absolute; bottom: 3%; left: 15%; width: 70%; height: 12%; border-radius: 50%; border: 1px solid #e3c78c77; background: radial-gradient(ellipse, #050a13ab, #10182455 60%, #f1d89325); }
+.wd-turn { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 16px; color: #d0d7e4; }
+.wd-turn button, .wd-row button { background: #141d2e; border: 1px solid #53617a; color: #f8f1df; border-radius: 6px; min-height: 34px; font: 600 14px var(--body); cursor: pointer; }
+.wd-turn button { font-size: 21px; width: 40px; }
+.wd-panel { padding: clamp(15px, 3vw, 28px); border-left: 1px solid #b2986250; overflow-y: auto; max-height: 93vh; }
+.wd-panel header, .wd-panel footer, .wd-options, .wd-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.wd-panel h2 { margin: 0; font: italic 700 30px var(--display); color: #ffde92; }
+.wd-panel p { font-size: 13px; line-height: 1.4; color: #b5c2d6; margin: 6px 0 0; }
+.wd-panel fieldset { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
+.wd-panel legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.wd-panel legend span { margin-left: 6px; font-weight: 400; color: #b5c2d6; }
+.wd-panel [data-part="body"] { flex: 1; }
+.wd-row { justify-content: flex-start; flex-wrap: wrap; }
+.wd-row button[aria-pressed="true"] { border-color: #ffd77b; background: #4f4437; color: #ffe3a0; }
+.wd-row .wd-swatch, .wd-row .wd-swatch[aria-pressed="true"] { background: var(--dye); width: 34px; height: 34px; border: 1px solid #fff4; border-radius: 50%; padding: 0; font-size: 19px; box-shadow: inset 0 3px 7px #fff2, inset 0 -4px 6px #0003; }
+.wd-row .wd-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #182236, 0 0 0 4px #ffd77b; }
+.wd-row button:hover, .wd-turn button:hover { border-color: #ffde92; }
+.wd-options { flex-wrap: wrap; justify-content: flex-start; margin: 20px 0 8px; }
+.wd-options label { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.wd-options input { width: 16px; height: 16px; accent-color: #ffc15a; }
+.wd-panel footer { margin-top: 20px; }
+.wd-panel footer button { flex: 1; min-height: 40px; }
+@media (max-width: 720px) {
+  .wardrobe[open] { grid-template-columns: 42% 58%; }
+  .wd-turn span { display: none; }
+  .wd-row { gap: 8px; }
+  .wd-panel h2 { font-size: 21px; }
+  .wd-panel header, .wd-panel footer { flex-wrap: wrap; }
+  .wd-row .wd-swatch { width: 28px; min-height: 28px; height: 28px; }
+}

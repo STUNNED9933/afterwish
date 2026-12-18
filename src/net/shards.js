@@ -322,7 +322,7 @@ export class ServerWorld {
         const spec = charKey.split('~')[0];
         // (15 Dec) every character's name its own: one taken since the creation page asked is refused here
         const free = this.accounts.nameFree ? this.accounts.nameFree(hello.made.name, acct.id, charKey) : { ok: true, name: hello.made.name }; // (checked before joining, below the channel)
-        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, (burningNow(Date.now()) || {}).name || null); /* (2.6.0) made in a Burning window: it burns */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
+        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, (burningNow(Date.now()) || {}).name || null, hello.made.appearance); /* (2.6.0) made in a Burning window: it burns */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
       }
       // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
       // saved over that hero)

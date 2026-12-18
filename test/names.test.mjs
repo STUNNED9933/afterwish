@@ -59,9 +59,11 @@ const join = (acct, extra) => { const k = {}; box.set(k, []); sv.message(k, hell
 const k1 = join(A, { cls: 'archer', char: 'windrunner', made: { name: 'aiko' } });
 const rej = box.get(k1).find((m) => m.t === 'reject');
 ok(rej && /taken/.test(rej.reason) && !store.getChar(A.id, 'windrunner'), 'a new character with a name already taken is refused, and told why', rej ? rej.reason : JSON.stringify(box.get(k1).map((m) => m.t)));
-const k2 = join(A, { cls: 'archer', char: 'windrunner', made: { name: 'Sora' } });
+const k2 = join(A, { cls: 'archer', char: 'windrunner', made: { name: 'Sora', appearance: { body: 'm', hair: 3, cloth: 99 } } });
 ok(box.get(k2).some((m) => m.t === 'welcome') && !store.nameFree('Sora').ok, 'with a free name it is made, and the name is taken now');
 sv.leave(k2, true);
+const look = store.summary(A).chars.windrunner?.appearance;
+ok(look?.body === 'm' && look.hair === 3 && !look.cloth, 'server creation keeps only valid appearance choices for character select');
 // an old, unnamed hero renames at the Registrar
 const k3 = join(B, { cls: 'warrior' });
 const pid3 = box.get(k3).find((m) => m.t === 'welcome').pid, pl3 = sv.players.get(pid3);

@@ -1,0 +1,82 @@
+// npm run build, then node test/wardrobe-browser.mjs. No account, network or real saves.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { makePiece } from '../src/sim/gear.js';
+
+const root = path.resolve('dist'), errors = [];
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+page.on('pageerror', e => { errors.push(e.message); console.log(e.message); });
+page.on('console', m => { if (m.type() === 'error' && /shader|WebGL/i.test(m.text())) errors.push(m.text()); });
+await page.route('**/*', r => {
+  const url = new URL(r.request().url()), f = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+  if (url.hostname !== 'g.local' || !f.startsWith(root + path.sep) || !fs.existsSync(f)) return r.abort();
+  return r.fulfill({ path: f });
+});
+const shot = name => page.screenshot({ path: path.join(root, name + '.png') });
+const ready = () => page.waitForFunction(() => game.stage.rigged > 0, null, { timeout: 90000 });
+const click = selector => page.locator(selector).click();
+try {
+  await page.addInitScript(() => localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, openingSeen: true, sizesTold: true })));
+  await page.goto('http://g.local/index.html');
+  await page.waitForFunction(() => window.game);
+  await page.evaluate(() => game.panel('charmake'));
+  await click('[data-spec="berserker"].cm-thumb');
+  await shot('creation');
+  await click('.cm-customize');
+  await click('[data-part="body"][data-value="f"]');
+  await click('[data-part="hair"][data-value="5"]');
+  await click('[data-part="cloth"][data-value="1"]');
+  await click('[data-part="skin"][data-value="2"]');
+  await ready();
+  await shot('appearance');
+  await click('[data-apply]');
+  await click('.cm-make');
+  await page.locator('.cm-name input').fill('Ari');
+  await click('.cm-ok');
+  await page.locator('#chars').waitFor({ state: 'visible' });
+  await ready();
+  assert.deepEqual(await page.evaluate(() => game.world.toSave().appearance), { body: 'f', hair: 5, skin: 2, cloth: 1 });
+  await click('#chars .ch-start');
+  await page.waitForFunction(() => game.mode === 'play' && !game.scene.state().load && game.renderer.hero.rig, null, { timeout: 90000 });
+  const gear = ['helm', 'chest', 'boots', 'ring'].map((slot, i) => makePiece(() => .23, { slot, tier: 1, cls: 'warrior', id: 'wd' + i }));
+  await page.evaluate(gear => {
+    const p = game.world.player;
+    for (const item of gear) {
+      p.bag.push(item);
+      game.act({ type: 'equip', index: p.bag.indexOf(item) });
+    }
+  }, gear);
+  await page.waitForFunction(() => game.renderer.hero.fitting?.codes.every(Boolean));
+  assert.equal(await page.evaluate(() => game.renderer.hero.lookId), 'keep_warrior_f');
+  await shot('equipped');
+  await page.evaluate(() => game.panel('gear'));
+  await click('#tab-cos');
+  await click('[data-customize]');
+  await ready();
+  await shot('dressed');
+  await click('[data-hide="hideHelm"]');
+  await page.keyboard.press('Escape');
+  await page.locator('.wardrobe').waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => game.world.player.appearance.hideHelm), undefined);
+  await click('[data-customize]');
+  await click('[data-hide="hideHelm"]');
+  await click('[data-apply]');
+  await page.waitForFunction(() => game.renderer.hero.fitting?.codes[0] === 0);
+  assert.ok(await page.evaluate(() => game.world.player.equipped.helm && game.world.toSave().appearance.hideHelm));
+  await page.evaluate(() => game.act({ type: 'unequip', slot: 'boots' }));
+  await page.waitForFunction(() => game.renderer.hero.fitting?.codes[2] === 0);
+  assert.deepEqual(errors, []);
+  console.log('Creation, select, equip, preview, cancel, hide and unequip passed.');
+} catch (err) {
+  await shot('wardrobe-error');
+  console.log(await page.evaluate(() => [window.game?.mode, window.game?.stage, window.game?.renderer.hero?.fitting?.codes]), errors);
+  throw err;
+} finally {
+  await browser.close();
+}

@@ -260,6 +260,7 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     rankV: 2,
     glows,
     glow: glow || old.glow || null,
+    appearance: old.appearance, // (18 Dec) a preference, kept through rebirth
     talentBuilds: old.talentBuilds, // a remembered build is a preference, not power
     eternals, // (0.71)
     // (1.93) a milestone's gift and a region's log are once a hero, not once a life

@@ -169,7 +169,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const owned = count([...GLOW_IDS.map((id) => glows.includes(id)), ...COMPANIONS.map((C) => !!p.wishkin && C.ok(p)), ...titlesShown(p).map((T) => T.ok(p)), champRank > 0, allEternal, king]);
   const total = GLOW_IDS.length + COMPANIONS.length + titlesShown(p).length + NM_CHAMPIONS + 2;
   root.innerHTML = `
-    <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
+    <div class="cs-top"><h3>Cosmetics</h3><button type="button" class="primary tiny" data-customize>Customize appearance</button><span class="cs-count">${owned} of ${total} earned</span></div>
     <div class="cs-plain${plain ? ' on' : ''}">
       <div><b>Look plain</b><br><span class="setting-desc">Take off every cosmetic at once: glow, outfit, companion, title, crown, Eternal trail and the Champion's look. Your choices are kept for when you turn it off. Other players see you plain too.</span></div>
       <button type="button" class="${plain ? 'primary' : 'ghost'}" data-cmd='${JSON.stringify({ type: 'lookPlain', on: !plain })}'>${plain ? 'Plain: on' : 'Plain: off'}</button>
@@ -198,6 +198,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   root.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
+    if ('customize' in b.dataset) return ui.customize();
     const ask = root.querySelector('#cs-plain-ask');
     // (1.21) worn or tried on: not new any more
     const c = b.closest('.cs-card');

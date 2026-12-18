@@ -74,12 +74,14 @@ export function renderMake(root, opts) {
       <div class="cm-rates">${bars}</div>
       <p class="cm-note">Your path from the start: at level 30 your instructor's trial makes you a ${esc(S.name)}.</p>
       ${opts.burning ? `<p class="cm-burn">${esc(opts.burning)}</p>` : ''}
+      <button type="button" class="ghost cm-customize">${opts.customized ? 'Edit appearance' : 'Customize appearance'}</button>
       <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Create Character'}</button>
     </article>
     <nav class="cm-strip" aria-label="Subclasses">${strip}</nav>
     <button type="button" class="ghost cm-back">Back</button>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Cancel</button><button type="submit" class="cm-ok">Create</button></div></form>`;
   for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
+  root.querySelector('.cm-customize').addEventListener('click', () => opts.onCustomize(S.cls));
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
   root.querySelector('.cm-make').addEventListener('click', () => { form.classList.remove('hidden'); setTimeout(() => input.focus(), 30); });
@@ -110,4 +112,5 @@ export function renderMake(root, opts) {
     if (!r.free) { say(r.reason, true); input.focus(); return; }
     opts.onMake(pick, name);
   });
+  return S.cls;
 }

@@ -64,6 +64,8 @@ import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burningNow } from './sim/chars.js'; // (15 Dec) characters
+import { openWardrobe } from './ui/wardrobe.js';
+import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
@@ -723,6 +725,14 @@ function start(hot = {}) {
     party: () => inParty(),
   });
   // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
+  let closeWardrobe;
+  inventory.cosUi.customize = () => {
+    inventory.cosUi.tryOn(null);
+    closeWardrobe = openWardrobe(charStage, world.cls, world.player, value => {
+      applyNow({ type: 'appearance', value });
+      inventory.cosUi.redraw();
+    });
+  };
   inventory.onTryOn = (kind, id) => { if (renderer) renderer.tryOn = kind ? { kind, id, until: Infinity } : null; }; // (1.12.10) until you leave the Cosmetics tab
   let tutorialPotOpen = false;
   inventory.onTab = (tab) => {
@@ -889,6 +899,7 @@ function start(hot = {}) {
   // ----------------------------------------------------------------- modes
   const TRAIL_TRY = new Set(['eform', 'rankTrail']); // (1.74.33) the cosmetics you only see moving
   function setMode(next) {
+    if (closeWardrobe && document.querySelector('.wardrobe')) closeWardrobe();
     if (next !== mode) rebirthSure = false; // (0.66) closing the panel takes the "Are you sure?" back
     if (next !== 'gear' && renderer && renderer.tryOn) {
       // (1.74.33) Ko Ko: "trails can't have a try on button as they need to exit to test the trail, which would be impossible
@@ -5944,7 +5955,7 @@ function start(hot = {}) {
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name, appearance: settings.made.appearance } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -8019,24 +8030,25 @@ function start(hot = {}) {
    * (15 Dec) Character select and creation (ui/chars.js), as MapleStory's. Offline, this browser's characters; the
    * first time (none yet), straight to creation, then the opening with the character made.
    */
-  let charsNext = 'offline', charPick = null, makePick = null;
+  let charsNext = 'offline', charPick = null, makePick = null, makeAppearance = null;
   const AP0 = (s) => (s && s.ap ? s.ap : null);
   let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
   function onlineChars() {
-    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, outfit: c[k].outfit || null })); } catch (err) { return []; }
+    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, gear: c[k].gear, appearance: c[k].appearance, plain: c[k].plain, outfit: c[k].outfit || null })); } catch (err) { return []; }
   }
   function charList() {
     if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
       const list = onlineChars();
-      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, level: 1, ap: null }); // made, not yet on the server
+      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, appearance: settings.made.appearance, level: 1, ap: null }); // made, not yet on the server
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
     return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
-      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, outfit: s.outfit === 'u' ? 'u' : null }))
+      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, gear: gearLook(s.equipped), appearance: s.appearance, plain: !!s.plain, outfit: !s.plain && s.outfit === 'u' ? 'u' : null }))
       .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
   }
   function openChars(next) {
     charsNext = next;
+    makeAppearance = null;
     sfx.unlock && sfx.unlock();
     if (!charList().length) { makePick = null; return setMode('charmake'); } // nobody yet: make one first
     charPick = charKey();
@@ -8066,7 +8078,7 @@ function start(hot = {}) {
         if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
         startExplore();
       },
-      onCreate: () => { makePick = null; setMode('charmake'); },
+      onCreate: () => { makePick = null; makeAppearance = null; setMode('charmake'); },
       onDelete: (k) => confirmModal({
         title: `Delete ${esc((loadSave(k) || {}).name || CLASSES[clsOfKey(k)].name)}?`,
         html: '<p>This character and everything it carries are gone for good (a backup is kept in this browser first).</p>',
@@ -8090,9 +8102,9 @@ function start(hot = {}) {
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
   function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
-    const sv = newCharSave(sp, name, (burningNow(Date.now()) || {}).name || null); // (2.6.0) a Burning window: it burns (online, the server decides)
+    const sv = newCharSave(sp, name, (burningNow(Date.now()) || {}).name || null, makeAppearance); // (2.6.0) a Burning window: it burns (online, the server decides)
     storeSave(sv, sp);
-    if (charsNext === 'online') { settings.made = { key: sp, name }; storeSettings(settings); } // (the server makes it on joining)
+    if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance }; storeSettings(settings); } // (the server makes it on joining)
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
@@ -8103,10 +8115,18 @@ function start(hot = {}) {
   }
   function renderCharMake() {
     const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
-    renderMake($('charmake'), {
+    const root = $('charmake');
+    const cls = renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}).` : ''; })(), // (2.6.0)
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
+      customized: !!makeAppearance,
+      onCustomize: cls => {
+        closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {
+          makeAppearance = value;
+          renderCharMake();
+        }, true, showCreationModel);
+      },
       onMake: (sp, name) => makeChar(sp, name, taken),
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
       check: async (name) => {
@@ -8116,6 +8136,15 @@ function start(hot = {}) {
       },
       onBack: () => (charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title')),
     });
+    showCreationModel();
+    function showCreationModel() {
+      if (!makeAppearance || !charStage.ok) return;
+      const art = root.querySelector('.cm-art');
+      art.classList.add('cm-fitted');
+      art.replaceChildren(charStage.canvas);
+      charStage.show([{ key: 'wardrobe', cls, appearance: makeAppearance, preview: true }], () => art, 'wardrobe');
+      charStage.start();
+    }
   }
   // ---------------------------------------------------------------- (2.3) login, worlds, channels
   // Ko Ko, 15 Dec: "We won't need players to select a class before they join (can remove our current main page, new

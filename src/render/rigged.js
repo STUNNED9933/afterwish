@@ -1513,6 +1513,7 @@ export function instantiate(tpl) {
       on = !!on;
       if (this.armed === on) return;
       this.armed = on;
+      if (weapon) weapon.visible = on;
       if (bow && bow.group) bow.group.visible = on;
       for (const h of held) if (h.obj) h.obj.visible = on;
     },

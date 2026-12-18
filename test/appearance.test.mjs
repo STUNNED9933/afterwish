@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { World } from '../src/sim/world.js';
+import { newCharSave } from '../src/sim/chars.js';
+import { appearanceOf, gearLook, pieceLook } from '../src/sim/appearance.js';
+import { rebirthSave } from '../src/sim/rebirth.js';
+import { FRIEND_CMDS } from '../src/net/cmds.js';
+import { makeSnapshot } from '../src/net/sync.js';
+import { makePiece } from '../src/sim/gear.js';
+import { heroLook, RIGGED } from '../src/render/rigged.js';
+import { makeWearables } from '../src/render/wearables.js';
+import fs from 'node:fs';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { AnimationMixer, Vector3 } from 'three';
+
+const hero = save => new World({ seed: 21, cls: 'archer', mode: 'explore', save });
+const choices = { body: 'f', hair: 4, skin: 3, cloth: 6, hideHelm: true };
+assert.equal(appearanceOf({ body: 'form_assassin', hair: 9, skin: -1, cloth: '1', hideArmor: 1 }), null);
+assert.equal(hero({ v: 2, level: 7 }).player.appearance, null);
+const initial = newCharSave('sharpshooter', 'Willow', 'Winter Burning', { ...choices, attack: 999 });
+const w = hero(initial), p = w.player;
+assert.deepEqual(p.appearance, choices);
+assert.equal(w.toSave().burning, 'Winter Burning');
+assert.deepEqual(hero(w.toSave()).player.appearance, choices);
+assert.deepEqual(rebirthSave(w.toSave(), () => p.equipped.weapon).appearance, choices);
+assert.ok(FRIEND_CMDS.has('appearance'));
+const act = c => { w.command(c); w.runCommands(); };
+const stats = JSON.stringify(p.stats);
+act({ type: 'appearance', value: { body: 'm', skin: 6, hideArmor: true, stats: { ad: 9000 } } });
+assert.deepEqual(w.toSave().appearance, { body: 'm', skin: 6, hideArmor: true });
+assert.equal(JSON.stringify(p.stats), stats);
+assert.equal(heroLook('archer', 'windrunner', false, p.appearance.body), 'keep_archer_m');
+assert.equal(heroLook('archer', 'windrunner', false, p.appearance.body, 'windrunner'), 'form_windrunner');
+w.addHero(2, { cls: 'mage', name: 'Friend' });
+const ally = () => makeSnapshot(w, 2, {}).allies.find(a => a.pid === w.cur.pid);
+assert.deepEqual(ally().appearance, p.appearance);
+const helm = makePiece(() => .25, { slot: 'helm', tier: 1, id: 'private-item-id' });
+p.bag.push(helm);
+act({ type: 'equip', index: p.bag.indexOf(helm) });
+assert.equal(ally().gear[0], pieceLook(helm));
+assert.deepEqual(ally().gear, gearLook(p.equipped));
+assert.ok(!JSON.stringify(ally()).includes(helm.id));
+for (const change of [{ tier: 30 }, { rarity: 6 }, { boss: true }]) {
+  assert.notEqual(pieceLook(helm), pieceLook({ ...helm, ...change }));
+}
+act({ type: 'lookPlain', on: true });
+assert.ok(ally().plain && !ally().appearance && !ally().outfit);
+act({ type: 'lookPlain', on: false });
+assert.deepEqual(ally().appearance, w.toSave().appearance);
+act({ type: 'unequip', slot: 'helm' });
+assert.equal(ally().gear[0], 0);
+act({ type: 'appearance', value: null });
+assert.equal(w.toSave().appearance, undefined);
+console.log('Appearance, save migration, rebirth, stat isolation and party equipment passed.');
+
+// Exercise the actual rigs in Node. Skip GPU-only maps in an in-memory copy
+// of each GLB, retaining the original positions, skins and animations.
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const rigs = Object.keys(RIGGED).filter(id => /^hero_(warrior$|rogue$|archer$|mage$|keep_|spec_)/.test(id));
+assert.ok(rigs.length >= 24);
+let poses = 0;
+for (const id of rigs) {
+  const spec = RIGGED[id];
+  const bytes = fs.readFileSync(new URL('../assets/' + spec.url, import.meta.url));
+  const end = 20 + bytes.readUInt32LE(12);
+  const header = JSON.parse(bytes.subarray(20, end));
+  header.materials = header.materials.map(() => ({}));
+  header.images = header.textures = [];
+  const json = JSON.stringify(header);
+  assert.ok(Buffer.byteLength(json) <= end - 20);
+  bytes.fill(32, 20, end);
+  bytes.write(json, 20);
+  const { scene, animations } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+  let body;
+  scene.traverse(o => { if (o.isSkinnedMesh) body = o; });
+  assert.ok(body, id);
+  const mixer = new AnimationMixer(scene), v = new Vector3();
+  const pieces = [0, 1, 2, 3].map(slot => {
+    const mesh = makeWearables(body, [0, 1, 2, 3].map(i => i === slot ? 6406 : 0));
+    assert.ok(mesh?.isSkinnedMesh, id + ' slot ' + slot);
+    assert.equal(mesh.skeleton, body.skeleton);
+    body.parent.add(mesh);
+    return mesh;
+  });
+  for (const name of [spec.run, spec.attacks?.[0]?.clip || spec.attack?.clip, spec.moves?.hop?.clip]) {
+    if (!name) continue;
+    const clip = animations.find(c => c.name === name);
+    if (!clip) continue;
+    mixer.stopAllAction();
+    mixer.clipAction(clip).play();
+    mixer.setTime(clip.duration * .4);
+    scene.updateMatrixWorld(true);
+    for (const mesh of pieces) {
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        mesh.getVertexPosition(i, v);
+        assert.ok(Number.isFinite(v.lengthSq()) && v.lengthSq() < 25, id + ' ' + name);
+      }
+    }
+    poses++;
+  }
+}
+assert.ok(poses >= 2 * rigs.length);
+console.log(rigs.length + ' rigs, four slots each, ' + poses + ' sampled poses passed.');

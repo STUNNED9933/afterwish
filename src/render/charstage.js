@@ -5,7 +5,9 @@
 // on its slot (the slots stay the page's buttons, for clicking and names). When new hero models come, they show here too.
 import * as THREE from 'three';
 import { buildHero } from './models.js';
-import { upgradeHero, heroLook, setWeaponLook, weaponLook } from './rigged.js';
+import { dressHero } from './appearance.js';
+import { pieceLook } from '../sim/appearance.js';
+import { upgradeHero, heroLook } from './rigged.js';
 
 // (2.4) Ko Ko: "can you fix all the hero poses in the character select screen? Each class should have a different pose".
 // Each class stands its own way, chosen or not (the chosen one has the light): the Warrior with the blade ready, the
@@ -62,23 +64,40 @@ export function createCharStage() {
     cam.updateProjectionMatrix();
   }
 
+  function removeFig(key, f) {
+    scene.remove(f.model.group);
+    f.model.disposed = true;
+    // Release the stage's private buffers only. Templates share their geometry and maps.
+    const gear = f.model.fitting?.mesh;
+    gear?.geometry.dispose();
+    f.model.rig?.group.traverse(o => {
+      if (o.isSkinnedMesh) o.skeleton.dispose();
+      if (o.isMesh && !o.material.userData?.shared && !o.material.userData?.keep) o.material.dispose();
+    });
+    figs.delete(key);
+  }
+
   function figFor(c) {
-    const look = heroLook(c.cls, c.spec || null, false, c.outfit || null, null);
-    const wl = weaponLook(c.weapon || null);
+    const look = heroLook(c.cls, c.spec || null, false, c.plain ? null : c.outfit || c.appearance?.body || null, null);
     let f = figs.get(c.key);
-    if (f && f.look !== look) { scene.remove(f.model.group); f.model.disposed = true; figs.delete(c.key); f = null; }
+    if (f && f.look !== look) { removeFig(c.key, f); f = null; }
     if (!f) {
       const model = buildHero(c.cls);
       upgradeHero(model, c.cls, look);
       model.group.rotation.y = TURN;
       scene.add(model.group);
-      f = { model, cls: c.cls, look, wl, sel: false, poseT: 0 };
+      f = { model, cls: c.cls, look, sel: false, poseT: 0 };
       figs.set(c.key, f);
     }
-    f.wl = wl;
+    f.gear = c.gear || [0, 0, 0, 0, pieceLook(c.weapon)];
+    f.appearance = c.appearance;
+    f.plain = c.plain;
+    f.preview = c.preview;
+    f.model.group.rotation.y = c.turn ?? TURN;
     return f;
   }
 
+  const hipPosition = new THREE.Vector3();
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
     if (!on || !r) return;
@@ -88,7 +107,14 @@ export function createCharStage() {
     for (const f of figs.values()) {
       const rig = f.model.rig;
       if (!rig) continue;
-      setWeaponLook(f.model, f.cls, f.wl);
+      dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
+      if (f.preview) {
+        rig.update(dt, { moving: false, armed: false });
+        // Old idle clips stand off-centre. Turn around the hips, not the file origin.
+        const hip = rig.group.getObjectByName('Hip');
+        if (hip) f.model.group.position.x += cam.right / 2 - hip.getWorldPosition(hipPosition).x;
+        continue;
+      }
       const S = STANCES[f.cls] || STANCES.warrior;
       const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
       if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
@@ -109,7 +135,7 @@ export function createCharStage() {
       if (!init()) return false;
       size();
       const keep = new Set(chars.map((c) => c.key));
-      for (const [k, f] of figs) if (!keep.has(k)) { scene.remove(f.model.group); f.model.disposed = true; figs.delete(k); }
+      for (const [k, f] of figs) if (!keep.has(k)) { removeFig(k, f); }
       order = chars.map((c) => c.key);
       const box = canvas.getBoundingClientRect();
       for (const c of chars) {
@@ -120,7 +146,7 @@ export function createCharStage() {
         const fig = el.querySelector('.ch-fig') || el;
         const fb = fig.getBoundingClientRect();
         // the model's feet at the bottom of the slot's figure, about 1.85 m tall filling most of its height
-        const px = (fb.height * 0.92) / 1.85;
+        const px = (fb.height * (c.preview ? .82 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)
@@ -137,6 +163,7 @@ export function createCharStage() {
     },
     stop() {
       on = false;
+      for (const [k, f] of figs) if (f.preview) removeFig(k, f);
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
     },

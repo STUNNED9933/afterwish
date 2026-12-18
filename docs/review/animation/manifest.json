@@ -1,0 +1,79 @@
+{
+  "warrior": {
+    "rows": 20,
+    "missing": []
+  },
+  "archer": {
+    "rows": 19,
+    "missing": []
+  },
+  "rogue": {
+    "rows": 20,
+    "missing": []
+  },
+  "mage": {
+    "rows": 20,
+    "missing": []
+  },
+  "spec_berserker": {
+    "rows": 20,
+    "missing": []
+  },
+  "spec_bulwark": {
+    "rows": 20,
+    "missing": []
+  },
+  "spec_samurai": {
+    "rows": 20,
+    "missing": []
+  },
+  "spec_sharpshooter": {
+    "rows": 19,
+    "missing": []
+  },
+  "spec_windrunner": {
+    "rows": 19,
+    "missing": []
+  },
+  "spec_grovekeeper": {
+    "rows": 19,
+    "missing": []
+  },
+  "spec_assassin": {
+    "rows": 20,
+    "missing": [
+      "emote dance"
+    ]
+  },
+  "spec_shadowdancer": {
+    "rows": 20,
+    "missing": [
+      "emote dance"
+    ]
+  },
+  "spec_corsair": {
+    "rows": 20,
+    "missing": [
+      "emote dance"
+    ]
+  },
+  "spec_pyromancer": {
+    "rows": 20,
+    "missing": [
+      "emote dance"
+    ]
+  },
+  "spec_frostbinder": {
+    "rows": 20,
+    "missing": [
+      "emote dance"
+    ]
+  },
+  "spec_leymage": {
+    "rows": 20,
+    "missing": [
+      "emote dance"
+    ]
+  },
+  "pageErrors": []
+}

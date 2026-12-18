@@ -45,7 +45,8 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
   const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport }); // (1.86) and whether the one-time import is open here
   const getKeys = googleKeys(fetchFn);
   const pending = new Pending(now);
-  const steam = steamAuth(cfg.publicUrl, fetchFn, now);
+  // The Steam launcher uses the web account. Separate OpenID is opt-in.
+  const steam = cfg.steamOpenId === true ? steamAuth(cfg.publicUrl, fetchFn, now) : null;
   const discord = { clientId: cfg.discordId, secret: cfg.discordSecret, redirect: `${(cfg.publicUrl || '').replace(/\/+$/, '')}/auth/discord/callback` };
   const buckets = new Map();
   const limited = (ip) => {

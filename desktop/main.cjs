@@ -1,14 +1,11 @@
-// (19 Dec) Only the shipped build can use the local game origin. Remote
-// accounts run in their own sandbox and session, with no native bridge.
 const { app, BrowserWindow, Menu, protocol, session, shell, net } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const ROOT = path.join(__dirname, 'game');
 const HOME = 'afterwish://local/';
 const LIVE = 'https://afterwish.stunnedgames.net/';
-const PLAY = 'https://play.stunnedgames.net';
 const safe = { nodeIntegration:false, contextIsolation:true, sandbox:true, webSecurity:true, webviewTag:false };
-let main, online;
+let main;
 
 protocol.registerSchemesAsPrivileged([{scheme:'afterwish', privileges:{
   standard:true, secure:true, supportFetchAPI:true, corsEnabled:true, stream:true
@@ -16,7 +13,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'afterwish', privileges:{
 app.setAppUserModelId('STUNNEDGames.Afterwish');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => focus(online || main));
+  app.on('second-instance', () => focus(main));
   app.whenReady().then(start).catch(err => {
     require('electron').dialog.showErrorBox('Afterwish could not start',err.message);
     app.quit();
@@ -75,43 +72,17 @@ function windowFor(s,home) {
   });
   return win;
 }
-function liveWindow() {
-  if (online) return focus(online);
-  const win=online=windowFor(session.fromPartition('persist:world'),LIVE);
-  win.on('closed',()=>{online=null;focus(main);});
-  win.webContents.setWindowOpenHandler(({url,frameName})=>{
-    if (url==='about:blank' && ['afterwish-discord','afterwish-steam'].includes(frameName))
-      return {action:'allow',overrideBrowserWindowOptions:{webPreferences:safe}};
-    return {action:'deny'};
-  });
-  win.webContents.on('did-create-window',(popup,{frameName})=>{
-    const hosts = frameName==='afterwish-steam'
-      ? [PLAY,'https://steamcommunity.com','https://login.steampowered.com','https://store.steampowered.com']
-      : [PLAY,'https://discord.com'];
-    const allowed=(e,url)=>{
-      if (!hosts.includes(new URL(url).origin)) e.preventDefault();
-    };
-    popup.webContents.on('will-navigate',allowed);
-    popup.webContents.on('will-redirect',allowed);
-    popup.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  });
-  win.loadURL(LIVE).then(()=>main.hide()).catch(()=>{
-    if (!win.isDestroyed()) win.close();
-    require('electron').dialog.showMessageBox(main,{message:'Could not reach the online world. Check your connection or play locally.'});
-  });
-}
 async function start() {
   Menu.setApplicationMenu(null);
   const s=session.defaultSession;
   protect(s);
-  protect(session.fromPartition('persist:world'));
   s.protocol.handle('afterwish',local);
   // The bundled copy is playable without any server, including on first run.
   s.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_info,cb)=>cb({cancel:true}));
   main=windowFor(s,HOME);
   main.webContents.setWindowOpenHandler(({url})=>{
-    if (url===LIVE) liveWindow();
-    if (url===LIVE+'#browser') shell.openExternal(LIVE);
+    // Keep Google sign-in in a real browser, outside the offline client.
+    if (url===LIVE) shell.openExternal(LIVE);
     return {action:'deny'};
   });
   main.on('closed',()=>{main=null;app.quit();});

@@ -29,34 +29,12 @@ try {
   await p.waitForTimeout(400);
   await p.screenshot({path:path.join(out,'compact.png')});
   await p.locator('#move-saves').click({trial:true});
-  // Stub the production origin inside the world partition, including its
-  // return path. This test never signs in or sends traffic to the live game.
-  await app.evaluate(({session})=>{
-    const s=session.fromPartition('persist:world');
-    s.protocol.handle('https',request=>new Response('<title>Test world</title>Account window',{
-      headers:{'Content-Type':'text/html'}
-    }));
-  });
-  const world=app.waitForEvent('window');
+  // Check the external browser handoff without opening a real account.
+  await app.evaluate(({shell})=>{shell.openExternal=async url=>{globalThis.browserUrl=url;};});
   await p.locator('#play-live').click();
-  const remote=await world;
-  await remote.waitForURL('https://afterwish.stunnedgames.net/');
-  assert.equal(await remote.title(),'Test world');
-  assert.equal(await remote.evaluate(()=>typeof window.require),'undefined');
-  assert.equal(await remote.evaluate(()=>window.open('https://example.invalid')===null),true);
-  const popup=app.waitForEvent('window');
-  await remote.evaluate(()=>{
-    const auth=window.open('about:blank','afterwish-steam','width=640,height=800');
-    auth.location.href='https://steamcommunity.com/openid/login';
-  });
-  const steam=await popup;
-  await steam.waitForURL('https://steamcommunity.com/openid/login');
-  assert.equal(await steam.evaluate(()=>typeof window.require),'undefined');
-  await steam.evaluate(()=>{location.href='https://play.stunnedgames.net/auth/steam/callback';});
-  await steam.waitForURL('https://play.stunnedgames.net/auth/steam/callback');
-  await steam.close();
-  await remote.close();
-  await p.bringToFront();
+  await p.waitForFunction(()=>document.hasFocus());
+  assert.equal(await app.evaluate(()=>globalThis.browserUrl),'https://afterwish.stunnedgames.net/');
+  assert.equal(app.windows().length,1);
   await p.evaluate(()=>{
     localStorage.setItem('stunned-arena-settings-v1',JSON.stringify({cls:'rogue',char:'shadowdancer',graphics:'lowest',muted:true,openingSeen:true,sizesTold:true,tutSeen:['bag']}));
     localStorage.setItem('stunned-arena-save-v1-shadowdancer',JSON.stringify({v:2,key:'shadowdancer',cls:'rogue',path:'shadowdancer',name:'Ari',level:31,spec:'shadowdancer',tut:['move','bag'],appearance:{eyes:2,style:3}}));

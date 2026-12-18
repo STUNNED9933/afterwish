@@ -6,10 +6,8 @@ const [app,depot]=process.argv.slice(2);
 if (![app,depot].every(id=>/^[1-9][0-9]{0,9}$/.test(id) && Number(id)<=0xffffffff))
   throw Error('Pass the numeric Steam App ID and Windows Depot ID.');
 const root=fileURLToPath(new URL('../out/desktop/',import.meta.url));
-const target=path.join(root,'Afterwish');
-for (const item of ['Afterwish.exe','resources/app/game/models/avatars.bin'])
-  fs.accessSync(path.join(target,item));
-const version=JSON.parse(fs.readFileSync(path.join(target,'resources/app/package.json'))).version;
+fs.accessSync(path.join(root,'Launcher','Afterwish.exe'));
+const version=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url))).version;
 const config=path.join(root,'steam');
 fs.mkdirSync(path.join(config,'cache'),{recursive:true});
 fs.writeFileSync(path.join(config,'app_build.vdf'),`"AppBuild"
@@ -17,7 +15,7 @@ fs.writeFileSync(path.join(config,'app_build.vdf'),`"AppBuild"
   "AppID" "${app}"
   "Desc" "Afterwish ${version} Windows x64"
   "Preview" "1"
-  "ContentRoot" "..\\Afterwish"
+  "ContentRoot" "..\\Launcher"
   "BuildOutput" "cache"
   "Depots"
   {
@@ -30,9 +28,9 @@ fs.writeFileSync(path.join(config,'depot_windows.vdf'),`"DepotBuild"
   "DepotID" "${depot}"
   "FileMapping"
   {
-    "LocalPath" "*"
+    "LocalPath" "Afterwish.exe"
     "DepotPath" "."
-    "Recursive" "1"
+    "Recursive" "0"
   }
 }
 `);

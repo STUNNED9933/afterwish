@@ -19,7 +19,8 @@ const endpoint = 'https://steamcommunity.com/openid/login';
 const site = 'https://game.example';
 const cfg = { googleId:'test', publicUrl:'https://world.example' };
 let nonce=0;
-const api = createApi({ store, cfg, originOk:o=>o===site, fetchFn:async (url,opts)=>{
+let api = createApi({ store, cfg, originOk:o=>o===site });
+const linkedApi = createApi({ store, cfg:{...cfg,steamOpenId:true}, originOk:o=>o===site, fetchFn:async (url,opts)=>{
   assert.equal(url,endpoint);
   assert.equal(opts.body.get('openid.mode'),'check_authentication');
   return new Response('is_valid:'+(opts.body.get('openid.sig')==='verified')+'\n');
@@ -54,6 +55,8 @@ async function auth(session,overrides={}) {
 }
 const finish=(session,body,status)=>request('/auth/steam/finish',session,body,status);
 try {
+  assert.deepEqual(await request('/auth/config'),{google:'test',steam:false,discord:false});
+  api=linkedApi;
   assert.ok((await request('/auth/config')).steam);
   await request('/auth/steam/begin',null,{mode:'link'},401);
   await auth(web,{sig:'invalid'});

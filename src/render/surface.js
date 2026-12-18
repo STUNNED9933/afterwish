@@ -63,10 +63,10 @@ const paint = `
     // Flow coordinates are attached to each swept lock, independent of pose.
     float u=st.x+.018*sin(st.y*8.+st.x*5.);
     float fine=1.-smoothstep(.009,.052,fwidth(u));
-    float fibres=.11*sin(93.*u)+.09*sin(147.*u+st.y)+.065*cos(245.*u);
+    float fibres=.16*sin(56.*u+st.y)+.13*sin(133.*u+st.y)+.1*cos(221.*u);
     float crest=exp(-pow(abs(st.y-.418+.053*sin(u*4.))*14.,2.));
-    diffuseColor.rgb*=.86+fibres*fine+.31*crest;
-    diffuseColor.rgb+=vec3(.068,.06,.063)*crest*(.7+fibres);
+    diffuseColor.rgb*=.78+fibres*fine+.23*crest;
+    diffuseColor.rgb+=vec3(.047,.043,.051)*crest*(.7+fibres);
     awRough=.47;
   } else if (abs(region-3.)<.1) {
     vec2 cheek=(st-vec2(.5,.316))*vec2(1.,1.35);
@@ -76,7 +76,7 @@ const paint = `
     diffuseColor.rgb+=awSkin*vec3(.04,.022,.018);
     if (awMasculine) {
       float jaw=1.-smoothstep(.09,.21,st.y-abs(cheek.x)*.22);
-      diffuseColor.rgb*=1.-jaw*(.16+.12*stipple);
+      diffuseColor.rgb*=1.-jaw*(.095+.136*stipple);
     }
     diffuseColor.rgb*=1.+(.035*(stipple-.5)-.2*step(.975,stipple)*cheekMask)*(1.-smoothstep(.003,.012,fwidth(st.x)));
     awRough=.66;
@@ -89,7 +89,12 @@ const paint = `
     diffuseColor.rgb=mix(diffuseColor.rgb,trim,.52*stitch+.12*binding);
     awRough=.52;
   } else if (abs(region-5.)<.1) {
-    diffuseColor.rgb=mix(diffuseColor.rgb,awSkin*vec3(.57,.31,.37),awMasculine ? .54 : .24);
+    diffuseColor.rgb=mix(diffuseColor.rgb,awSkin*vec3(.48,.232,.22),awMasculine ? .74 : .31);
+    float line=abs(st.y-.5);
+    diffuseColor.rgb*=.42+.61*smoothstep(.0,.14,line)+.09*awGrain(floor(st*90.));
+    awRough=.54;
+  } else if (abs(region-6.)<.1) {
+    diffuseColor.rgb=mix(diffuseColor.rgb,awHair*.25,.37)*(.75+.26*sin(133.*st.x-4.*st.y));
   } else if (awUV.w>2.9 && awUV.w<3.1) {
     awRough=.25;
   }

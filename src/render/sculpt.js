@@ -38,7 +38,7 @@ export function loadAvatars() {
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=2', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=3', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m].map(decodeAtlas)))
@@ -49,7 +49,7 @@ export function loadAvatars() {
 export const avatarsReady = () => !!parts;
 export function sculptHero(body, raw) {
   const a = fullLook(raw);
-  const selection = [parts[a.body], parts.Visage, parts['hair'+a.style]];
+  const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]];
   const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
   const bones = {};
   body.skeleton.bones.forEach((bone,i)=>{
@@ -66,7 +66,7 @@ export function sculptHero(body, raw) {
   for (const part of selection) {
     const coords = part.xyz.slice();
     for (const [name,deltas] of Object.entries(part.keys)) {
-      const amount = name==='masculine' ? Number(a.body==='m') : (a[name]-50)/50;
+      const amount = (a[name]-50)/50;
       if (!amount) continue;
       for (let k=0;k<deltas.length;k+=4) {
         const v=deltas[k]*3;

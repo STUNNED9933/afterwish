@@ -112,11 +112,25 @@ for (const id of rigs) {
   const preset = PRESETS[rigs.indexOf(id) % PRESETS.length][1];
   body.geometry = sculptHero(body,preset);
   if (!poses) {
-    const start = body.geometry.attributes.position.array;
-    for (const k of SLIDERS.filter(k => k !== 'height').concat('style','body')) {
-      const other = sculptHero(body,{ ...preset,[k]: k==='body' ? 'm' : 1 });
-      assert.notDeepEqual(other.attributes.position.array, start, k);
-      other.dispose();
+    for (const frame of ['f','m']) {
+      const look = { ...preset, body:frame };
+      for (const k of SLIDERS.filter(k => k !== 'height')) {
+        const low = sculptHero(body,{ ...look,[k]:0 });
+        const high = sculptHero(body,{ ...look,[k]:100 });
+        assert.notDeepEqual(low.attributes.position.array, high.attributes.position.array,frame+' '+k);
+        low.dispose();
+        high.dispose();
+      }
+      for (let style=1;style<=6;style++) {
+        const g = sculptHero(body,{ ...look,style });
+        const n = g.attributes.position.count;
+        assert.ok(n<65536 && g.index.array.every(i=>i<n));
+        assert.ok(g.attributes.position.array.every(Number.isFinite));
+        assert.equal(g.attributes.awSurface.count,n);
+        if (style!==preset.style || frame!==preset.body)
+          assert.notDeepEqual(g.attributes.position.array,body.geometry.attributes.position.array);
+        g.dispose();
+      }
     }
   }
   const mixer = new AnimationMixer(scene), v = new Vector3();

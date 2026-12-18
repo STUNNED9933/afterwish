@@ -1,10 +1,11 @@
-// Decode the game's two painted costumes for Blender, without changing their GLBs.
+// Decode the game's painted costumes and head references for Blender, without changing their GLBs.
 import fs from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 globalThis.self = globalThis;
 fs.mkdirSync('out/avatar', { recursive: true });
-for (const [key,id] of [['f','spec_shadowdancer_p'],['m','spec_assassin_p']]) {
+for (const [key,id] of [['f','spec_shadowdancer_p'],['m','spec_assassin_p'],
+  ['faceF','spec_sharpshooter'],['faceM','spec_windrunner_p']]) {
   const b = fs.readFileSync('assets/models/'+id+'.glb'), n = b.readUInt32LE(12);
   const data = JSON.parse(b.subarray(20,20+n));
   const image = data.bufferViews[data.images[0].bufferView], offset = 28+n+image.byteOffset;

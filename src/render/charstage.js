@@ -166,7 +166,7 @@ export function createCharStage() {
         // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
         const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
         const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
-          : c.closeUp ? Math.min(fb.height * 1.65, box.width * 1.75) : (fb.height * (c.preview ? .84 : .96)) / 2;
+          : c.closeUp ? Math.min(fb.height * 1.94, box.width * 2.08) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)

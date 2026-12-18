@@ -6,6 +6,9 @@ import { rebirthSave } from '../src/sim/rebirth.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { makeSnapshot } from '../src/net/sync.js';
 import { makePiece } from '../src/sim/gear.js';
+import { cleanSave } from '../game-server/api.mjs';
+import { AccountStore } from '../game-server/accounts.mjs';
+import { useAdd, useCount } from '../src/sim/consumables.js';
 import { heroLook, RIGGED } from '../src/render/rigged.js';
 import { makeWearables } from '../src/render/wearables.js';
 import fs from 'node:fs';
@@ -26,7 +29,33 @@ assert.deepEqual(rebirthSave(w.toSave(), () => p.equipped.weapon).appearance, ch
 assert.ok(FRIEND_CMDS.has('appearance'));
 const act = c => { w.command(c); w.runCommands(); };
 const stats = JSON.stringify(p.stats);
-act({ type: 'appearance', value: { body: 'm', skin: 6, hideArmor: true, stats: { ad: 9000 } } });
+// (19 Dec) The first look is free. Only the server's inventory can fund later edits.
+const change = { type: 'appearance', value: { body: 'm', skin: 6, hideArmor: true } };
+const count = () => useCount(p, 'appearanceVoucher');
+act({ ...change, creating: true, vouchers: 1 });
+act({ type: 'appearance', value: null });
+act({ type: 'useBuy', id: 'appearanceVoucher', n: 1 });
+assert.equal(count(), 0);
+assert.deepEqual(p.appearance, choices);
+useAdd(p, 'appearanceVoucher', 2);
+assert.equal(useCount(hero(w.toSave()).player, 'appearanceVoucher'), 2);
+assert.equal(useCount(cleanSave('sharpshooter', w.toSave()), 'appearanceVoucher'), 0);
+// An imported browser save can't overwrite an existing look or add to the server balance.
+const mine = { sharpshooter: w.toSave() };
+const store = Object.assign(Object.create(AccountStore.prototype), {
+  accounts: { owner: {} }, charsOf: () => mine, now: () => 1, touch() {}, setWallet() {},
+});
+const imported = { ...w.toSave(), appearance: { body: 'm' }, use: [{ id: 'appearanceVoucher', n: 99 }] };
+assert.ok(store.importOnce('owner', { sharpshooter: imported }, {}, cleanSave).ok);
+assert.equal(useCount(mine.sharpshooter, 'appearanceVoucher'), 2);
+assert.deepEqual(mine.sharpshooter.appearance, choices);
+act({ type: 'useDrop', index: p.use.findIndex(s => s.id === 'appearanceVoucher') });
+for (const value of [choices, undefined, {}, [], { cloth: 80 }, { body: 'f', stats: { ad: 9000 } }]) act({ type: 'appearance', value });
+assert.equal(count(), 2);
+assert.deepEqual(p.appearance, choices);
+act(change);
+act(change);
+assert.equal(count(), 1);
 assert.deepEqual(w.toSave().appearance, { body: 'm', skin: 6, hideArmor: true });
 assert.equal(JSON.stringify(p.stats), stats);
 assert.equal(heroLook('archer', 'windrunner', false, p.appearance.body), 'keep_archer_m');
@@ -50,6 +79,9 @@ assert.deepEqual(ally().appearance, w.toSave().appearance);
 act({ type: 'unequip', slot: 'helm' });
 assert.equal(ally().gear[0], 0);
 act({ type: 'appearance', value: null });
+assert.equal(w.toSave().appearance, undefined);
+assert.equal(count(), 0);
+act(change);
 assert.equal(w.toSave().appearance, undefined);
 console.log('Appearance, save migration, rebirth, stat isolation and party equipment passed.');
 

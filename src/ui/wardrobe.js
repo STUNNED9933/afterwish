@@ -1,4 +1,4 @@
-import { appearanceOf, DYES, gearLook } from '../sim/appearance.js';
+import { appearanceOf, changedAppearance, DYES, gearLook } from '../sim/appearance.js';
 import { outfitShown } from '../sim/cosmetics.js';
 
 const names = {
@@ -12,7 +12,7 @@ const bodyNames = [['', 'Class'], ['m', 'Man'], ['f', 'Woman']];
 // Both entry points share the character stage. Until Apply, edits only touch
 // this disposable preview, including when another player is standing nearby.
 export function openWardrobe(stage, cls, player, apply, creating = false, onCancel = null) {
-  if (document.querySelector('.wardrobe')) return;
+  if (document.querySelector('.wardrobe') || (!creating && !player.use?.some(s => s.id === 'appearanceVoucher' && s.n > 0))) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'wardrobe';
   dialog.setAttribute('aria-labelledby', 'wardrobe-heading');
@@ -27,14 +27,14 @@ export function openWardrobe(stage, cls, player, apply, creating = false, onCanc
     </div>
     <div class="wd-panel">
       <header><h2 id="wardrobe-heading">Appearance</h2><button type="button" class="ghost" data-reset>Reset</button></header>
-      <p>${creating ? 'Change your look anytime in Inventory → Cosmetics.' : 'These changes are free and keep your stats.'}</p>
+      <p>${creating ? 'Choose freely now. Later changes require a rare Appearance Voucher.' : 'Confirming a change uses one Appearance Voucher. Cancelling costs nothing.'}</p>
       <fieldset><legend>Body</legend><div class="wd-row">${bodyNames.map(([value, name]) => `<button type="button" data-part="body" data-value="${value}">${name}</button>`).join('')}</div></fieldset>
       <p data-body-hint></p>
       ${dyes}
       <div class="wd-options"><label><input type="checkbox" data-hide="hideHelm"> Hide helm</label><label><input type="checkbox" data-hide="hideArmor"> Hide armour &amp; ring</label></div>
       <p>Dyes can tint built-in headwear. Hiding gear keeps your base outfit.</p>
       ${player.plain ? '<p>Look plain is on. Turn it off in Cosmetics to show your choices.</p>' : ''}
-      <footer><button type="button" class="ghost" data-cancel>Cancel</button><button type="button" class="primary" data-apply>Apply</button></footer>
+      <footer><button type="button" class="ghost" data-cancel>Cancel</button><button type="button" class="primary" data-apply>${creating ? 'Apply' : 'Use 1 voucher'}</button></footer>
     </div>`;
   document.body.appendChild(dialog);
   const view = dialog.querySelector('.wd-stage');
@@ -44,7 +44,11 @@ export function openWardrobe(stage, cls, player, apply, creating = false, onCanc
     stage.show([{ key: 'wardrobe', cls, spec: player.spec, outfit, appearance: choices, turn, gear, preview: true }], () => view, 'wardrobe');
     stage.start();
   }
+  function updateApply() {
+    dialog.querySelector('[data-apply]').disabled = !creating && !changedAppearance(player.appearance, appearanceOf(choices));
+  }
   function refresh() {
+    updateApply();
     for (const b of dialog.querySelectorAll('[data-part]')) {
       const key = b.dataset.part;
       const selected = choices[key] || (key === 'body' ? '' : 0);
@@ -83,6 +87,7 @@ export function openWardrobe(stage, cls, player, apply, creating = false, onCanc
   dialog.addEventListener('change', e => {
     if (!e.target.dataset.hide) return;
     choices[e.target.dataset.hide] = e.target.checked;
+    updateApply();
     preview();
   });
   let start;

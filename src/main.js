@@ -727,6 +727,7 @@ function start(hot = {}) {
   // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
   let closeWardrobe;
   inventory.cosUi.customize = () => {
+    if (world.trial || !useCount(world.player, 'appearanceVoucher')) return;
     inventory.cosUi.tryOn(null);
     closeWardrobe = openWardrobe(charStage, world.cls, world.player, value => {
       applyNow({ type: 'appearance', value });
@@ -8067,11 +8068,18 @@ function start(hot = {}) {
   }
   function renderChars() {
     const list = charList();
+    if (!list.length) charStage.stop();
     renderSelect($('chars'), list, {
       selected: charPick, mode: charsNext,
       world: charsNext === 'online' ? worldName || 'Haven' : 'This computer',
       hint: charsNext === 'online' ? 'Next, you choose a channel.' : '',
-      onPick: (k) => { charPick = k; sfx.ui(); renderChars(); },
+      onPick: (k) => { charPick = k; sfx.ui(); },
+      onShow: (c, stage, turn) => {
+        if (!charStage.ok) return;
+        if (charStage.canvas.parentElement !== stage) stage.appendChild(charStage.canvas);
+        charStage.show([{ ...c, turn, featured: true }], () => stage, c.key);
+        charStage.start();
+      },
       onStart: (k) => {
         selectChar(k);
         if (charsNext === 'online') return openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); // (2.3) a channel first
@@ -8087,17 +8095,6 @@ function start(hot = {}) {
       }),
       onBack: () => setMode(charsNext === 'online' ? 'worlds' : 'title'),
     });
-    // (2.3) each character's own model, standing on its stone
-    const root = $('chars');
-    root.classList.toggle('ch-3d', charStage.ok);
-    if (charStage.ok) {
-      root.querySelector('.ch-bg').after(charStage.canvas);
-      requestAnimationFrame(() => {
-        if (mode !== 'chars') return;
-        charStage.show(list, (k) => root.querySelector(`.ch-stand[data-key="${CSS.escape(k)}"]`), charPick || (list[0] && list[0].key));
-        charStage.start();
-      });
-    }
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
   function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
@@ -11673,6 +11670,9 @@ function start(hot = {}) {
         sfx.pickup(2);
         hud.feedText(`Bought ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''} for ${ev.gold.toLocaleString('en-US')} gold (you carry ${ev.total}).`);
         if (world.mode === 'explore') persist();
+        break;
+      case 'looksSet':
+        if (ev.voucher && (ev.hero ?? 0) === (net ? net.pid : 0)) hud.feedText('Appearance changed. Used one Appearance Voucher.');
         break;
       case 'useBrewed':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;

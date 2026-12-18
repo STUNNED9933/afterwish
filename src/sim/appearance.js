@@ -17,6 +17,14 @@ export function appearanceOf(raw) {
   return Object.keys(a).length ? a : null;
 }
 
+// Saved looks are forgiving. Spending a voucher requires a complete, valid
+// choice. Only explicit null resets the character to its original look.
+export function changedAppearance(current, value) {
+  const next = appearanceOf(value);
+  if (value !== null && (!next || Object.keys(next).length !== Object.keys(value).length)) return false;
+  return JSON.stringify(appearanceOf(current)) !== JSON.stringify(next);
+}
+
 // Compact public silhouettes for parties and character select. No item IDs, rolls or bag data.
 export const WEAR_SLOTS = ['helm', 'chest', 'boots', 'ring'];
 export function pieceLook(item) {

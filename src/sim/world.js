@@ -75,7 +75,7 @@ import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the 
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
-import { appearanceOf, gearLook, shownAppearance } from './appearance.js';
+import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './appearance.js';
 import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
@@ -1844,8 +1844,11 @@ export class World {
         continue;
       }
       if (c.type === 'appearance') {
-        if (c.value === null || (c.value && typeof c.value === 'object' && !Array.isArray(c.value))) {
+        // (19 Dec) Creation writes the initial save directly. Every later change
+        // spends one item here, in the same step, including a reset to default.
+        if (changedAppearance(p.appearance, c.value) && useTake(p, 'appearanceVoucher', 1) === 1) {
           p.appearance = appearanceOf(c.value);
+          this.emit('looksSet', { voucher: true });
         }
         continue;
       }
@@ -13795,7 +13798,7 @@ export class World {
   /** Throw a stack away, to free its slot. */
   useDrop(index) {
     const p = this.player, s = p.use && p.use[index];
-    if (!s) return;
+    if (!s || USE[s.id]?.cash) return;
     p.use.splice(index, 1);
     this.emit('useDropped', { id: s.id, n: s.n });
   }

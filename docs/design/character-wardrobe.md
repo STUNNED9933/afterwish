@@ -1,6 +1,10 @@
 # Character appearance and worn equipment
 
-Use **Customize appearance** at creation or in **Inventory → Cosmetics**. Drag the model or use the arrows. Apply commits a choice to this character. Cancel and Escape discard the preview. Look plain hides custom choices and worn armour without changing stats.
+Choose **Customize appearance** freely during character creation. Drag the model or use the arrows. After creation, open an **Appearance Voucher** in the inventory's **Use** tab or use the voucher shortcut in **Cosmetics**. Confirming a different look, including a reset, consumes one voucher. Cancel, Escape and unchanged choices cost nothing. Look plain temporarily hides custom choices and worn armour without changing the saved appearance or stats.
+
+The simulation checks and spends a voucher in the same step as the change. This cosmetic cash item has no store listing, gold price, loot source or automatic grant. Browser imports cannot add vouchers or overwrite an existing online character's look.
+
+On character select, pick a portrait or use the up and down arrows to view one equipped model at a time. Rotate with the buttons under the model. Start or double-click a portrait to continue. Delete is only available for offline saves.
 
 ## How it works
 
@@ -12,6 +16,6 @@ Use **Customize appearance** at creation or in **Inventory → Cosmetics**. Drag
 
 ## Verification
 
-Run `node test/appearance.test.mjs` for saves, multiplayer snapshots and the actual GLB skins in motion. Run `node test/names.test.mjs` for server creation. After `npm run build`, run `node test/wardrobe-browser.mjs` for creation, selection, equipment and the Cosmetics editor. The browser check uses an isolated offline context and can take a Chrome executable through `CHROME_PATH`.
+Run `node test/appearance.test.mjs` for saves, multiplayer snapshots and the actual GLB skins in motion. Run `node test/names.test.mjs` for server creation and reconnects. After `npm run build`, run `node test/character-select-browser.mjs` for roster layouts and `node test/wardrobe-browser.mjs` for creation, equipment and voucher use. Both browser checks use isolated offline contexts and accept a Chrome executable through `CHROME_PATH`.
 
 When adding new rigs, also inspect running, attacking, jumping and a side view in the browser. The numeric tests detect broken bindings and invalid positions but cannot rule out intersections with hair, capes or bulky sleeves.

@@ -28,6 +28,8 @@ export function cleanSave(key, save) {
   if (!(save.level >= 1)) return null;
   try {
     const w = new World({ seed: 1, mode: 'explore', cls, save: Object.assign({}, save, { cls, key }) });
+    // Browser imports cannot grant a cash item on the server.
+    w.player.use = w.player.use.filter(item => item.id !== 'appearanceVoucher');
     return w.toSave();
   } catch (err) {
     return null;

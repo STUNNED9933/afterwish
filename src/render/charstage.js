@@ -1,8 +1,5 @@
-// (2.3) The character select's stage: each character's own model standing in its slot, breathing, the chosen one
-// striking a pose. Ko Ko: "character select screen could use a lot of work to improve the UI. Perhaps we can let the
-// characters pose with their model." The models are the game's own (the hero as it looks in the world: its subclass's
-// model from level 30, its weapon's look by rarity), drawn on a canvas of their own over the painting, each standing
-// on its slot (the slots stay the page's buttons, for clicking and names). When new hero models come, they show here too.
+// Character select, creation and wardrobe reuse one transparent stage.
+// Draw the selected hero with the same rig, dyes and equipment as in the world.
 import * as THREE from 'three';
 import { buildHero } from './models.js';
 import { dressHero } from './appearance.js';
@@ -36,7 +33,7 @@ export function createCharStage() {
       r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     } catch (err) {
       r = null;
-      return false; // no WebGL here: the slots show their pictures instead (style.css, .ch-flat)
+      return false; // Keep the painted portrait when WebGL is unavailable.
     }
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -93,6 +90,7 @@ export function createCharStage() {
     f.appearance = c.appearance;
     f.plain = c.plain;
     f.preview = c.preview;
+    f.featured = c.featured;
     f.model.group.rotation.y = c.turn ?? TURN;
     return f;
   }
@@ -106,6 +104,11 @@ export function createCharStage() {
     size();
     for (const f of figs.values()) {
       const rig = f.model.rig;
+      if (f.featured && f.placeholder) {
+        // Keep the painted portrait on slow connections, also if the GLB fails.
+        f.model.group.visible = !!rig;
+        if (rig) { f.placeholder.hidden = true; f.placeholder = null; }
+      }
       if (!rig) continue;
       dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
       if (f.preview) {
@@ -119,6 +122,10 @@ export function createCharStage() {
       const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
       if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
       rig.update(dt, clip ? { moving: false, emote: clip, armed: S.armed, clearArms: !(f.look === 'archer' && clip === 'idl_Idle_Loop') } : { moving: false });
+      if (f.featured) {
+        const hip = rig.group.getObjectByName('Hip');
+        if (hip) f.model.group.position.x += cam.right / 2 - hip.getWorldPosition(hipPosition).x;
+      }
     }
     r.render(scene, cam);
   }
@@ -146,7 +153,11 @@ export function createCharStage() {
         const fig = el.querySelector('.ch-fig') || el;
         const fb = fig.getBoundingClientRect();
         // the model's feet at the bottom of the slot's figure, about 1.85 m tall filling most of its height
-        const px = (fb.height * (c.preview ? .82 : .96)) / 2;
+        if (c.featured) f.placeholder = fig.querySelector('img');
+        // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
+        const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
+        const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
+          : (fb.height * (c.preview ? .82 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)
@@ -163,7 +174,7 @@ export function createCharStage() {
     },
     stop() {
       on = false;
-      for (const [k, f] of figs) if (f.preview) removeFig(k, f);
+      for (const [k, f] of figs) if (f.preview || f.featured) removeFig(k, f);
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
     },

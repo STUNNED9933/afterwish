@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { RANK_SCORE_CAP, accountRank, BOARD_SEASON, BOARD_PAGE } from '../src/sim/ranks.js';
 import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
+import { useAdd, useCount } from '../src/sim/consumables.js';
 import { gearLook, shownAppearance } from '../src/sim/appearance.js';
 import { NAME_RX, spacelessName, nameKey, isClassName } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 
@@ -445,6 +446,13 @@ export class AccountStore {
     }
     if (!Object.keys(got).length) return { ok: false, reason: 'There are no characters in this browser to bring.' };
     const mine = this.charsOf(accountId);
+    // A one-time browser import cannot replace an online hero's paid appearance or inventory.
+    for (const cls in got) {
+      if (!mine[cls]) continue;
+      const n = useCount(mine[cls], 'appearanceVoucher');
+      if (n && useAdd(got[cls], 'appearanceVoucher', n) !== n) return { ok: false, reason: 'Make room in the imported Use tab for your Appearance Vouchers.' };
+      got[cls].appearance = mine[cls].appearance;
+    }
     for (const cls in got) mine[cls] = got[cls];
     this.touch(accountId);
     a.imported = this.now();

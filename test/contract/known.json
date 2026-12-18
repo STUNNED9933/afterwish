@@ -21,7 +21,6 @@
   },
   "silentEvents": {
     "cmdFailed": "for the server's log and bug reports: a command that threw in a shared world (1.31.4). Players need not see it.",
-    "looksSet": "a setting (every cosmetic off at once): the hero's look itself changes, drawn from the hero's state.",
     "nightmareDown": "the same kill already says so through nightmareEssence (the feed line for that boss on Nightmare, with its Essence) and, the first time, stickerUnlocked.",
     "reckonStack": "the Bulwark's Reckoning stacks are the number on W (ui/hud.js), read from the hero's state every frame; a flash for every stack would be noise in a fight.",
     "streamEnd": "a held stream's effect is drawn while it is held (from the hero's state), so its end needs no event of its own."

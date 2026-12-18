@@ -51,8 +51,8 @@ with sync_playwright() as pw:
     pg.click('#charmake .cm-thumb[data-spec="bulwark"]'); pg.wait_for_timeout(300)
     pg.click('#charmake .cm-make'); pg.fill('#charmake .cm-name input', 'Tor'); pg.click('#charmake .cm-ok'); pg.wait_for_timeout(1200)
     stands = pg.eval_on_selector_all('#chars .ch-stand[data-key]', 'els => els.map((e) => e.dataset.key)')
-    empty = pg.eval_on_selector_all('#chars .ch-stand.empty', 'els => els.length')
-    check(sorted(stands) == ['bulwark', 'shadowdancer'] and empty == 10, 'two characters standing, ten empty slots (twelve in all)', f'{stands} {empty}')
+    # (19 Dec) The roster has one entry per hero, with one shared stage and a slot count.
+    check(sorted(stands) == ['bulwark', 'shadowdancer'] and pg.is_enabled('#chars .ch-create') and pg.locator('#chars .ch-stage').count() == 1, 'two selectable characters and space to make more', str(stands))
     slots = pg.evaluate("() => document.querySelector('#chars .ch-slots').textContent")
     check('2' in slots and '12' in slots, 'the slots counted', slots)
     pg.click('#chars .ch-stand[data-key="shadowdancer"]'); pg.wait_for_timeout(400)

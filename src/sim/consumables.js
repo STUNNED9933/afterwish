@@ -52,6 +52,8 @@ export const USE = {
   wishing: P('Wishing Elixir', { hpPct: 1, mpPct: 1, brew: { herb: 3, level: 80 }, color: '#f2e27a' }),
   // (1.99) what a provisioner brews with, and what opens bag slots
   herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's provisioner brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
+  // (19 Dec) Reserved for the future cash shop. No price, recipe or drop source.
+  appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'A rare cash item. Click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
   token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From a limited-time event\'s shop, and one at each of the Second, Third and Fourth Job.' },
 };
 export const USE_IDS = Object.keys(USE);

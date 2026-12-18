@@ -64,6 +64,23 @@ ok(box.get(k2).some((m) => m.t === 'welcome') && !store.nameFree('Sora').ok, 'wi
 sv.leave(k2, true);
 const look = store.summary(A).chars.windrunner?.appearance;
 ok(look?.body === 'm' && look.hair === 3 && !look.cloth, 'server creation keeps only valid appearance choices for character select');
+// An existing online hero cannot be re-created with another look or claim a
+// voucher in a join message. Only the inventory of this server copy counts.
+const rejoin = () => join(A, { cls: 'archer', char: 'windrunner', made: { name: 'Sora', appearance: { body: 'f' } }, save: { level: 1, use: [{ id: 'appearanceVoucher', n: 9 }] } });
+const editor = rejoin();
+const owner = sv.players.get(box.get(editor).find(m => m.t === 'welcome').pid);
+const player = owner.copy.world.heroByPid(owner.pid).player;
+const change = value => { sv.message(editor, { t: 'cmd', cmd: { type: 'appearance', value } }); sv.tick(); };
+change({ body: 'f' });
+ok(player.appearance?.body === 'm', 'existing character cannot reapply a creation look or claim a client voucher');
+player.use.push({ id: 'appearanceVoucher', n: 1 });
+change({ cloth: 99 });
+ok(player.use.some(s => s.id === 'appearanceVoucher'), 'bad palette does not spend a voucher');
+change({ body: 'f' });
+change(null);
+ok(player.appearance?.body === 'f' && !player.use.some(s => s.id === 'appearanceVoucher'), 'one server voucher pays for one change and cannot be replayed');
+sv.leave(editor, true);
+ok(store.summary(A).chars.windrunner?.appearance?.body === 'f', 'the paid appearance persists on the account');
 // an old, unnamed hero renames at the Registrar
 const k3 = join(B, { cls: 'warrior' });
 const pid3 = box.get(k3).find((m) => m.t === 'welcome').pid, pl3 = sv.players.get(pid3);

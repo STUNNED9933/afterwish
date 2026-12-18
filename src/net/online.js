@@ -112,36 +112,42 @@ export function loadGoogle() {
 }
 
 /**
- * Discord: open the popup at once (browsers only allow popups straight from a click), ask the server
- * where to send it, and wait for the answer it posts back. Resolves with { session } or { ticket }.
+ * Discord or Steam: open the popup at once (browsers only allow popups straight from a click), ask the server
+ * where to send it, and wait for the answer it posts back. Only the opening window can complete a Steam ticket.
  */
-export function discordPopup(base, mode) {
-  const pop = window.open('about:blank', 'afterwish-discord', 'width=520,height=760');
+export function providerPopup(base, mode, provider) {
+  const pop = window.open('about:blank', 'afterwish-'+provider, 'width=640,height=800');
   return new Promise((resolve, reject) => {
-    if (!pop) return reject(new Error('Your browser blocked the Discord window. Allow popups for this site, then try again.'));
-    let done = false;
-    const origin = new URL(base).origin;
-    const onMsg = (e) => {
-      if (e.origin !== origin || !e.data || e.data.afterwish !== 'auth') return;
+    if (!pop) return reject(new Error('Allow the sign-in popup for this site, then try again.'));
+    let done = false, state = null;
+    const stop = () => {
       done = true;
       window.removeEventListener('message', onMsg);
       clearInterval(watch);
+    };
+    const origin = new URL(base).origin;
+    const onMsg = (e) => {
+      if (e.source !== pop || e.origin !== origin || e.data?.afterwish !== 'auth' || e.data.provider !== provider) return;
+      if (provider==='steam' && (!state || e.data.state !== state)) return;
+      stop();
       if (e.data.ok) resolve(e.data);
-      else reject(new Error(e.data.error || 'Discord sign-in did not work.'));
+      else reject(new Error(e.data.error || 'Sign-in did not work.'));
     };
     window.addEventListener('message', onMsg);
     const watch = setInterval(() => {
       if (pop.closed && !done) {
         clearInterval(watch);
         window.removeEventListener('message', onMsg);
-        reject(new Error('The Discord window was closed.'));
+        reject(new Error('The sign-in window was closed.'));
       }
     }, 500);
-    call(base, '/auth/discord/begin', { method: 'POST', body: { mode }, auth: mode === 'link' })
-      .then(({ url }) => {
+    call(base, '/auth/'+provider+'/begin', { method: 'POST', body: { mode }, auth: mode === 'link' })
+      .then(({ url, state: request }) => {
+        state = request;
         pop.location.href = url;
       })
       .catch((err) => {
+        stop();
         pop.close();
         reject(err);
       });

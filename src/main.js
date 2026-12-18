@@ -6714,6 +6714,9 @@ function start(hot = {}) {
     $('acct-out').classList.toggle('hidden', inn);
     $('acct-in').classList.toggle('hidden', !inn);
     $('btn-acct-discord').classList.toggle('hidden', !acct.cfg.discord);
+    $('btn-acct-steam').classList.toggle('hidden', !acct.cfg.steam);
+    $('btn-link-steam').classList.toggle('hidden', !inn || !acct.cfg.steam);
+    $('btn-link-steam').textContent = acct.info?.steam ? 'Unlink Steam' : 'Link Steam for shared characters';
     $('js-acct').classList.toggle('done', inn); // (1.9.23)
     if (!inn) {
       acct.googleMode = 'login';
@@ -6722,7 +6725,7 @@ function start(hot = {}) {
     }
     const a = acct.info;
     $('acct-name').textContent = a.name;
-    $('acct-ways').textContent = '· ' + [a.google && 'Google', a.discord && 'Discord'].filter(Boolean).join(' and ');
+    $('acct-ways').textContent = '· ' + [a.google && 'Google', a.discord && 'Discord', a.steam && 'Steam'].filter(Boolean).join(' and ');
     // add the other way to sign in, or take one away (only while another remains)
     const link = $('acct-link');
     link.innerHTML = '';
@@ -6790,9 +6793,27 @@ function start(hot = {}) {
       acctMsg(err.message, false);
     }
   }
+  async function steamSignIn(mode) {
+    const base = acct.base;
+    try {
+      const { ticket, state } = await Online.providerPopup(base, mode, 'steam');
+      if (acct.base !== base) return;
+      const result = await Online.call(base, '/auth/steam/finish', { method:'POST', body:{ ticket,state }, auth:mode==='link' });
+      if (result.session) Online.setSession(base, result.session);
+      if (acct.base !== base) return;
+      await refreshAccount();
+      acctMsg(result.linked ? 'Steam linked. Your online heroes are shared with the desktop game.' : 'Signed in with Steam.', true);
+      if (result.session && mode==='login' && !$('title').classList.contains('hidden')) doLogin();
+    } catch (err) { acctMsg(err.message, false); }
+  }
+  $('btn-acct-steam').addEventListener('click', () => steamSignIn('login'));
+  $('btn-link-steam').addEventListener('click', e => {
+    if (!acct.info?.steam) return steamSignIn('link');
+    armThenRun(e.currentTarget, 'Click again to unlink Steam', () => acctDo('/account/unlink', { provider:'steam' }, 'Steam unlinked. Your characters are unchanged.'));
+  });
   async function discordSignIn(mode) {
     try {
-      const d = await Online.discordPopup(acct.base, mode);
+      const d = await Online.providerPopup(acct.base, mode, 'discord');
       if (d.session) Online.setSession(acct.base, d.session);
       if (d.ticket) await Online.call(acct.base, '/auth/discord/link', { method: 'POST', body: { ticket: d.ticket } });
       acctMsg(mode === 'link' ? 'Discord added: you can sign in with either now.' : 'Signed in with Discord.', true);
@@ -8167,7 +8188,7 @@ function start(hot = {}) {
     if (typed) { settings.serverPass = typed; storeSettings(settings); }
     if (!(settings.serverPass || '').trim()) { loginView(); loginMsg('Type the passcode: ask whoever invited you.'); $('login-pass').focus(); return; }
     if (!acct.cfg) await refreshAccount();
-    if (acct.cfg && !acct.info) { loginMsg('Sign in with Google or Discord first.'); return; }
+    if (acct.cfg && !acct.info) { loginMsg('Sign in to your Afterwish account first.'); return; }
     loginMsg('');
     openWorlds();
   }

@@ -6,6 +6,14 @@ Run `out/desktop/Afterwish/Afterwish.exe`. Keep its DLLs, locales and resources 
 
 **Play online** opens the released site in a separate sandboxed window. Close it to return to the local game. The server and website determine which version and sign-in methods are available. Use the external browser option for Google sign-in. Website sessions, local characters and the desktop online window have separate storage. New local models reach online players when the corresponding web and server changes are released together.
 
+## Shared online characters
+
+After the updated web and server builds are released, sign in on the web with your existing Google or Discord account. Return to the signed-in title screen, choose **Link Steam for shared characters** and complete the Steam sign-in. In the Windows app, choose **Play online** and **Sign in with Steam**. The same Afterwish account owns the roster, wallet, equipment and appearance on both devices. Leave the online world before switching clients. Local characters stay local. Linking never imports, replaces or merges saves.
+
+Steam uses [Valve's OpenID sign-in](https://partner.steamgames.com/doc/features/auth) on the server's HTTPS PUBLIC_URL. It requires the existing Afterwish account service and a reachable /auth/steam/callback. Only the initiating window can finish a short-lived sign-in with the returned ticket and state. Linking requires a valid session for the account that began the request. An unlinked Steam ID cannot create a duplicate account. Unlinking revokes Steam sessions and keeps the original login and characters.
+
+Run `node test/steam.test.mjs` and `node test/steam-browser.mjs` to exercise the simulated provider and browser flow. Verify Steam's real consent page, callback, login from a second machine, logout and unlink on staging before release. This is a web-based Steam sign-in and does not use the native Steamworks SDK.
+
 ## Build and test
 
 On Windows x64 with Node and npm, run these commands in the project root.
@@ -31,4 +39,4 @@ node desktop/steam.mjs $AppID $WindowsDepotID
 
 The generator writes `app_build.vdf` and `depot_windows.vdf` to `out/desktop/steam`. The recursive file mapping includes only the contents of `out/desktop/Afterwish`. Keep the test profiles, build cache, screenshots and scripts outside that folder. The generated SteamPipe configuration sets Preview to 1 and contains no branch promotion. It can be passed to SteamCMD's run_app_build for a manifest dry run with an authorized build account. See [Valve's SteamPipe documentation](https://partner.steamgames.com/doc/sdk/uploading).
 
-No Steam credentials or partner SDK are required for local play. Steam authentication, cloud sync, achievements and ownership checks are separate integrations. Before distributing, review the bundled game credits and runtime licenses, sign the executable and verify the package through Steam on a clean Windows installation.
+No Steam credentials or partner SDK are required for local play. Native Steam client tickets, Steam Cloud for offline files, achievements and ownership checks are separate integrations. Before distributing, review the bundled game credits and runtime licenses, sign the executable and verify the package through Steam on a clean Windows installation.

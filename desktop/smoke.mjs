@@ -44,6 +44,17 @@ try {
   assert.equal(await remote.title(),'Test world');
   assert.equal(await remote.evaluate(()=>typeof window.require),'undefined');
   assert.equal(await remote.evaluate(()=>window.open('https://example.invalid')===null),true);
+  const popup=app.waitForEvent('window');
+  await remote.evaluate(()=>{
+    const auth=window.open('about:blank','afterwish-steam','width=640,height=800');
+    auth.location.href='https://steamcommunity.com/openid/login';
+  });
+  const steam=await popup;
+  await steam.waitForURL('https://steamcommunity.com/openid/login');
+  assert.equal(await steam.evaluate(()=>typeof window.require),'undefined');
+  await steam.evaluate(()=>{location.href='https://play.stunnedgames.net/auth/steam/callback';});
+  await steam.waitForURL('https://play.stunnedgames.net/auth/steam/callback');
+  await steam.close();
   await remote.close();
   await p.bringToFront();
   await p.evaluate(()=>{

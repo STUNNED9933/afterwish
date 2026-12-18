@@ -12,6 +12,7 @@
 //   POST /account/unlink          { provider }  (only while another way to sign in remains)
 //
 // Signed-in calls carry "Authorization: Bearer <session>". Only pages from ALLOWED_ORIGINS may call.
+import { steamAuth } from './steam.mjs';
 import { World } from '../src/sim/world.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { verifyGoogle, googleKeys, Pending, discordAuthorizeUrl, discordUser } from './auth.mjs';
@@ -44,6 +45,7 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
   const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport }); // (1.86) and whether the one-time import is open here
   const getKeys = googleKeys(fetchFn);
   const pending = new Pending(now);
+  const steam = steamAuth(cfg.publicUrl, fetchFn, now);
   const discord = { clientId: cfg.discordId, secret: cfg.discordSecret, redirect: `${(cfg.publicUrl || '').replace(/\/+$/, '')}/auth/discord/callback` };
   const buckets = new Map();
   const limited = (ip) => {
@@ -76,17 +78,28 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
     if (limited(ip)) return send(429, { error: 'Too many tries. Wait a minute.' });
     // (the Discord popup comes back here from Discord, not from the game page: no Origin to check)
     if (p === '/auth/discord/callback') return discordCallback(url, res);
+    if (steam && p === '/auth/steam/callback' && req.method === 'GET') {
+      const { origin: target, ...result } = await steam.complete(url.searchParams);
+      return popup(res, target, 'steam', { ...result, ok: !!result.ticket });
+    }
     if (origin && !originOk(origin)) return send(403, { error: 'Not from the game.' });
     const token = /^Bearer (.+)$/.exec(req.headers.authorization || '');
     const me = token ? store.bySession(token[1]) : null;
 
     try {
       if (p === '/auth/config' && req.method === 'GET') {
-        return send(200, { google: cfg.googleId || null, discord: !!(cfg.discordId && cfg.discordSecret && cfg.publicUrl) });
+        return send(200, { steam: !!steam, google: cfg.googleId || null, discord: !!(cfg.discordId && cfg.discordSecret && cfg.publicUrl) });
       }
       if (req.method !== 'POST' && p !== '/account') return send(405, { error: 'No.' });
       const body = req.method === 'POST' ? await readJson(req) : {};
 
+      if (steam && (p === '/auth/steam/begin' || p === '/auth/steam/finish')) {
+        if (!origin || origin === 'null') return send(403, { error: 'Open Afterwish to use Steam.' });
+        if (p === '/auth/steam/finish') return send(200, steam.finish(body, origin, me, store));
+        if (!['login','link'].includes(body.mode)) return send(400, { error: 'Invalid request.' });
+        if (body.mode === 'link' && !me) return send(401, { error: 'Sign in first, then link Steam.' });
+        return send(200, steam.begin(origin, body.mode === 'link' ? me.id : null));
+      }
       if (p === '/auth/google') {
         const who = await verifyGoogle(body.credential, cfg.googleId, getKeys, now());
         if (body.mode === 'link') {
@@ -159,10 +172,13 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
       }
     }
     // The popup tells the page that opened it (only if that page is the game), then closes.
-    const target = info ? info.origin : null;
+    return popup(res, info?.origin, 'discord', out);
+  }
+
+  function popup(res, target, provider, out) {
     const html = `<!doctype html><meta charset="utf-8"><title>Afterwish</title><body style="background:#0a0d16;color:#ece5d6;font:16px sans-serif;padding:24px">
-<p>${out.ok ? 'Signed in. You can close this window.' : 'Sign-in did not work: ' + esc(out.error)}</p>
-<script>try{${target ? `window.opener&&window.opener.postMessage(${JSON.stringify({ afterwish: 'auth', provider: 'discord', ...out }).replace(/</g, '\\u003c')},${JSON.stringify(target)});` : ''}}catch(e){}setTimeout(function(){window.close()},${out.ok ? 300 : 4000});</script>`;
+<p>${out.ok ? 'Verified. Return to Afterwish to finish.' : 'Sign-in did not work: ' + esc(out.error)}</p>
+<script>try{${target ? `window.opener&&window.opener.postMessage(${JSON.stringify({ afterwish: 'auth', provider, ...out }).replace(/</g, '\\u003c')},${JSON.stringify(target)});` : ''}}catch(e){}setTimeout(function(){window.close()},${out.ok ? 300 : 4000});</script>`;
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
     res.end(html);
     return true;

@@ -21,7 +21,7 @@ import { NAME_RX, spacelessName, nameKey, isClassName } from '../src/sim/chars.j
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
-export const PROVIDERS = ['google', 'discord'];
+export const PROVIDERS = ['google', 'discord', 'steam'];
 const SESSION_DAYS = 120;
 const SESSIONS_PER_ACCOUNT = 10;
 const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
@@ -116,19 +116,24 @@ export class AccountStore {
   /** Remove a way to sign in, as long as another one remains. */
   unlink(accountId, provider) {
     const a = this.accounts[accountId];
-    if (!a || !a[provider]) return { ok: false, reason: 'Nothing to remove.' };
+    if (!a || !PROVIDERS.includes(provider) || !a[provider]) return { ok: false, reason: 'Nothing to remove.' };
     if (!PROVIDERS.some((p) => p !== provider && a[p])) return { ok: false, reason: 'That is the only way you sign in. Add another before removing it.' };
     this.index.delete(`${provider}:${a[provider]}`);
     delete a[provider];
+    if (provider === 'steam') {
+      for (const [key, session] of Object.entries(this.sessions)) {
+        if (session.id === accountId && session.provider === 'steam') delete this.sessions[key];
+      }
+    }
     this.touch('accounts');
     return { ok: true };
   }
 
   // --------------------------------------------------------------- sessions
   /** A new sign-in token for the account (only its hash is kept). */
-  newSession(accountId) {
+  newSession(accountId, provider) {
     const token = crypto.randomBytes(32).toString('base64url');
-    this.sessions[hash(token)] = { id: accountId, exp: this.now() + SESSION_DAYS * 864e5, at: this.now() };
+    this.sessions[hash(token)] = { id: accountId, provider, exp: this.now() + SESSION_DAYS * 864e5, at: this.now() };
     // keep only the newest few per account
     const mine = Object.entries(this.sessions).filter(([, s]) => s.id === accountId).sort((x, y) => y[1].at - x[1].at);
     for (const [h] of mine.slice(SESSIONS_PER_ACCOUNT)) delete this.sessions[h];
@@ -467,7 +472,7 @@ export class AccountStore {
     const mine = this.charsOf(a.id);
     // (15 Dec) by character: what the select screen shows (its class, its subclass or path, its fixed name, its stats)
     for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null, weapon: c.equipped && c.equipped.weapon ? { rarity: c.equipped.weapon.rarity | 0, ...(c.equipped.weapon.effect === 'edric' ? { effect: 'edric' } : {}) } : null, appearance: shownAppearance(c), gear: gearLook(c.equipped), plain: !!c.plain, outfit: !c.plain && c.outfit === 'u' ? 'u' : null, tut: Array.isArray(c.tut) ? c.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [] }; } // (2.3) weapon, outfit: its model on the select screen; (2.4) tut: guided tutorials it has seen (the account's, together)
-    return { name: a.name, google: !!a.google, discord: !!a.discord, imported: a.imported || 0, wallet: a.wallet, chars };
+    return { name: a.name, google: !!a.google, discord: !!a.discord, steam: !!a.steam, imported: a.imported || 0, wallet: a.wallet, chars };
   }
 
   // --------------------------------------------------------------- writing

@@ -562,6 +562,10 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
 .acct-who b { color: var(--gold); }
 .acct-ways { color: var(--muted); font-size: 13px; }
 .acct-discord { border-color: #5865f2; }
+.acct-steam { border: 1px solid #6798bd; background: linear-gradient(#244361, #172d45); color: #eff8ff; font-size: 15px; padding: 9px 16px; border-radius: 4px; }
+.acct-steam:hover { background: #305477; }
+#login-acct .acct-steam { width: 100%; min-height: 40px; }
+#login-acct #btn-link-steam { margin: 4px 0 10px; }
 .acct-import { padding: 10px 12px; border-left: 2px solid var(--gold); background: rgba(233, 211, 161, 0.06); }
 .acct-import.hidden { display: none; }
 #acct-msg.bad { color: var(--danger); }

@@ -80,13 +80,16 @@ function liveWindow() {
   const win=online=windowFor(session.fromPartition('persist:world'),LIVE);
   win.on('closed',()=>{online=null;focus(main);});
   win.webContents.setWindowOpenHandler(({url,frameName})=>{
-    if (url==='about:blank' && frameName==='afterwish-discord')
+    if (url==='about:blank' && ['afterwish-discord','afterwish-steam'].includes(frameName))
       return {action:'allow',overrideBrowserWindowOptions:{webPreferences:safe}};
     return {action:'deny'};
   });
-  win.webContents.on('did-create-window',popup=>{
+  win.webContents.on('did-create-window',(popup,{frameName})=>{
+    const hosts = frameName==='afterwish-steam'
+      ? [PLAY,'https://steamcommunity.com','https://login.steampowered.com','https://store.steampowered.com']
+      : [PLAY,'https://discord.com'];
     const allowed=(e,url)=>{
-      if (!['https://discord.com',PLAY].includes(new URL(url).origin)) e.preventDefault();
+      if (!hosts.includes(new URL(url).origin)) e.preventDefault();
     };
     popup.webContents.on('will-navigate',allowed);
     popup.webContents.on('will-redirect',allowed);

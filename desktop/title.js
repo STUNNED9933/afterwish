@@ -6,8 +6,8 @@ menu.innerHTML=`
   <button type="button" class="primary big" id="play-local">Play on this PC</button>
   <p>Local characters stay in this app.</p>
   <button type="button" class="ghost big" id="play-live">Play online</button>
-  <p>The live version opens in a separate window. Close it to return here.</p>
-  <button type="button" class="link-btn" id="play-web">Open in browser for Google sign-in</button>
+  <p>Use the same Afterwish account as on the web to continue your online characters.</p>
+  <button type="button" class="link-btn" id="play-web">Open web account in browser</button>
   <button type="button" class="link-btn" id="move-saves">Import or export local characters</button>
   <small>F11 or Alt + Enter for fullscreen</small>`;
 document.querySelector('#login-box').append(menu);

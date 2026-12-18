@@ -6,6 +6,7 @@ import { DYES } from '../sim/appearance.js';
 export function bindSurface(material) {
   const before = material.onBeforeCompile;
   const params = {
+    awFace:{value:null}, awHasFace:{value:false}, awIris:{value:new Color()},
     awAtlas:{value:null}, awPainted:{value:false}, awMasculine:{value:false},
     awDye:{value:new Color()}, awSkin:{value:new Color()}, awHair:{value:new Color()},
   };
@@ -13,13 +14,16 @@ export function bindSurface(material) {
   material.onBeforeCompile = (shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,params);
-    shader.vertexShader = 'attribute vec4 awSurface; varying vec4 awUV;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nawUV=awSurface;');
+    shader.vertexShader = 'attribute vec3 awRest; varying vec3 awP; attribute vec4 awSurface; varying vec4 awUV;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nawUV=awSurface; awP=awRest/16.;');
     shader.fragmentShader = declarations + shader.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n'+paint)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=awRough;');
   };
-  return (look,texture)=>{
+  return (look,texture,face)=>{
+    params.awFace.value=face || null;
+    params.awHasFace.value=!!face;
+    params.awIris.value.set(DYES.eyes[look.eyes]);
     params.awAtlas.value=texture || null;
     params.awPainted.value=!!texture;
     params.awMasculine.value=look.body==='m';
@@ -33,12 +37,10 @@ const declarations = `
   varying vec4 awUV;
   uniform vec3 awDye, awSkin, awHair;
   uniform bool awPainted, awMasculine;
-  uniform sampler2D awAtlas;
-  float awGrain(vec2 p) {
-    vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
-    v+=dot(v,v.yzx+33.33);
-    return fract((v.x+v.y)*v.z);
-  }
+  varying vec3 awP;
+  uniform sampler2D awFace,awAtlas;
+  uniform bool awHasFace;
+  uniform vec3 awIris;
 `;
 const paint = `
   vec2 st=awUV.xy;
@@ -68,18 +70,37 @@ const paint = `
     diffuseColor.rgb*=.78+fibres*fine+.23*crest;
     diffuseColor.rgb+=vec3(.047,.043,.051)*crest*(.7+fibres);
     awRough=.47;
-  } else if (abs(region-3.)<.1) {
-    vec2 cheek=(st-vec2(.5,.316))*vec2(1.,1.35);
-    float cheekMask=exp(-dot(cheek,cheek)*10.)*smoothstep(.02,.13,abs(cheek.x));
-    float stipple=awGrain(floor(st*210.));
-    // Warm the midtones and keep a little reflected light under the brow.
-    diffuseColor.rgb+=awSkin*vec3(.04,.022,.018);
-    if (awMasculine) {
-      float jaw=1.-smoothstep(.09,.21,st.y-abs(cheek.x)*.22);
-      diffuseColor.rgb*=1.-jaw*(.095+.136*stipple);
-    }
-    diffuseColor.rgb*=1.+(.035*(stipple-.5)-.2*step(.975,stipple)*cheekMask)*(1.-smoothstep(.003,.012,fwidth(st.x)));
-    awRough=.66;
+  } else if (abs(region-3.)<.1 && awHasFace) {
+    // Sample the original GLB's painted face, including brows, lips and lashes.
+    // The mask is evaluated in the unmorphed bind pose, in millimetres.
+    vec3 paint=texture2D(awFace,st).rgb;
+    vec2 texelSize=1./vec2(textureSize(awFace,0));
+    vec3 neighbours=texture2D(awFace,st+vec2(texelSize.x,0.)).rgb+
+      texture2D(awFace,st-vec2(texelSize.x,0.)).rgb+
+      texture2D(awFace,st+vec2(0.,texelSize.y)).rgb+
+      texture2D(awFace,st-vec2(0.,texelSize.y)).rgb;
+    paint=clamp(paint+(paint-neighbours*.25)*.44,0.,1.);
+    float value=dot(paint,vec3(.2126,.7152,.0722));
+    float x=abs(awP.x), z=awP.z;
+    float y=awP.y-z*(awMasculine ? .06 : .105);
+    float front=smoothstep(8.,72.,z);
+    vec2 eye=(vec2(x,y)-(awMasculine?vec2(35.,116.):vec2(41.,113.)))/vec2(10.,6.8);
+    float socket=exp(-dot(eye,eye)*.13)*front;
+    float iris=(1.-smoothstep(.32,1.04,length(eye)))*front;
+    float warm=paint.r-paint.b;
+    float hairMask=awMasculine ? 1.-smoothstep(.012,.08,warm) : 1.-smoothstep(.002,.065,warm);
+    hairMask*=smoothstep(40.,90.,y);
+    hairMask=max(hairMask,max(smoothstep(176.,208.,y),1.-smoothstep(-52.,-16.,z)));
+    hairMask*=1.-smoothstep(.1,.54,socket);
+    vec3 skinTint=awSkin/(awMasculine?vec3(.64,.50,.407):vec3(.75,.6,.57));
+    vec3 face=paint*mix(skinTint,vec3(.88),socket);
+    face=mix(face,awIris*(.21+value*1.42)+paint*.26,iris*.81);
+    face+=vec3(.29,.27,.26)*exp(-dot(eye+vec2(.24,.27),eye+vec2(.24,.27))*34.);
+    face+=awSkin*socket*.035;
+    float hairValue=awMasculine ? pow(max(.001,value),.6)*3.45 : value*1.18;
+    vec3 dyed=awHair*hairValue+vec3(.044,.042,.058)*hairValue*hairValue;
+    diffuseColor.rgb=mix(face,dyed,hairMask);
+    awRough=mix(.72,.49,hairMask)-iris*.21;
   } else if (abs(region-4.)<.1) {
     float hem=abs(st.y-.308);
     float motif=abs(fract(st.x*16.)-.5);
@@ -88,13 +109,6 @@ const paint = `
     vec3 trim=vec3(.68,.38,.13);
     diffuseColor.rgb=mix(diffuseColor.rgb,trim,.52*stitch+.12*binding);
     awRough=.52;
-  } else if (abs(region-5.)<.1) {
-    diffuseColor.rgb=mix(diffuseColor.rgb,awSkin*vec3(.48,.232,.22),awMasculine ? .74 : .31);
-    float line=abs(st.y-.5);
-    diffuseColor.rgb*=.42+.61*smoothstep(.0,.14,line)+.09*awGrain(floor(st*90.));
-    awRough=.54;
-  } else if (abs(region-6.)<.1) {
-    diffuseColor.rgb=mix(diffuseColor.rgb,awHair*.25,.37)*(.75+.26*sin(133.*st.x-4.*st.y));
   } else if (awUV.w>2.9 && awUV.w<3.1) {
     awRough=.25;
   }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
-import { sculptHero, avatarsReady, costumeMap } from './sculpt.js';
+import { sculptHero, avatarsReady, costumeMap, faceMap } from './sculpt.js';
 import { bindSurface } from './surface.js';
 
 // A loaded model supplies its skeleton, animation mixer and weapon sockets.
@@ -25,7 +25,7 @@ function refit(f, rig, appearance, cls) {
     f.surface = bindSurface(mat);
     mat.needsUpdate = true;
   }
-  f.surface(look,costumeMap(look.body));
+  f.surface(look,costumeMap(look.body),faceMap(look.body));
   const next = sculptHero(b, look);
   f.sculpt?.dispose();
   b.geometry = f.sculpt = next;

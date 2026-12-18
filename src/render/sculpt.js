@@ -1,4 +1,4 @@
-// (19 Dec) Blender exports two costume meshes, a face with shape keys and six
+// (19 Dec) Blender exports two costume meshes, two Tripo heads with shape keys and
 // hair meshes. Bake the chosen combination into a single skinned draw per player.
 import * as THREE from 'three';
 import { DYES, fullLook } from '../sim/appearance.js';
@@ -33,15 +33,16 @@ async function decodeAtlas(item) {
   } catch (err) { console.warn('Costume texture unavailable',err); }
 }
 export const costumeMap = frame => parts?.[frame]?.map;
+export const faceMap = frame => parts?.[frame==='m'?'VisageM':'VisageF']?.map;
 export function loadAvatars() {
   if (loading) return loading;
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=3', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=4', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
-    .then(()=>Promise.all([parts.f,parts.m].map(decodeAtlas)))
+    .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))
     .finally(()=>clearTimeout(timer))
     .catch(err=>{ console.warn('Using original outfit',err); loading=null; });
   return loading;
@@ -49,7 +50,7 @@ export function loadAvatars() {
 export const avatarsReady = () => !!parts;
 export function sculptHero(body, raw) {
   const a = fullLook(raw);
-  const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]];
+  const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter(Boolean);
   const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
   const bones = {};
   body.skeleton.bones.forEach((bone,i)=>{
@@ -59,6 +60,7 @@ export function sculptHero(body, raw) {
   const size = selection.reduce((n,p)=>n+p.n,0);
   const pos = new Float32Array(3*size), color = new Float32Array(3*size);
   const detail = new Float32Array(4*size);
+  const rest = new Int16Array(3*size);
   const skin = new Uint16Array(4*size), weight = new Float32Array(4*size);
   const tri = new Uint16Array(selection.reduce((n,p)=>n+p.count,0));
   let start=0, idx=0;
@@ -66,12 +68,16 @@ export function sculptHero(body, raw) {
   for (const part of selection) {
     const coords = part.xyz.slice();
     for (const [name,deltas] of Object.entries(part.keys)) {
-      const amount = (a[name]-50)/50;
+      const amount = name.startsWith('hair') ? Number(name==='hair'+a.style) : (a[name]-50)/50;
       if (!amount) continue;
       for (let k=0;k<deltas.length;k+=4) {
         const v=deltas[k]*3;
         for (let j=0;j<3;j++) coords[v+j] += deltas[k+j+1]*amount/32000;
       }
+    }
+    if (part.source) {
+      // Retain pre-morph face coordinates for skin, iris and hair dye masks.
+      for (let i=0;i<part.xyz.length;i++) rest[start*3+i]=Math.round(part.xyz[i]*16000);
     }
     // Translate weighted rest positions onto the current class skeleton.
     const sourceHead = part.bones?.find(([id])=>id==='Head')[1];
@@ -118,6 +124,7 @@ export function sculptHero(body, raw) {
   for (const [key,buffer,n] of [['position',pos,3],['color',color,3],['skinIndex',skin,4],['skinWeight',weight,4]]) {
     g.setAttribute(key,new THREE.BufferAttribute(buffer,n));
   }
+  g.setAttribute('awRest',new THREE.BufferAttribute(rest,3));
   g.setAttribute('awSurface',new THREE.BufferAttribute(detail,4));
   g.setIndex(new THREE.BufferAttribute(tri,1));
   g.computeVertexNormals();

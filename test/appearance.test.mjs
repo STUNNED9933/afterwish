@@ -127,6 +127,8 @@ for (const id of rigs) {
         assert.ok(n<65536 && g.index.array.every(i=>i<n));
         assert.ok(g.attributes.position.array.every(Number.isFinite));
         assert.equal(g.attributes.awSurface.count,n);
+        assert.equal(g.attributes.awRest.count,n);
+        assert.ok(g.attributes.awRest.array.some(x=>x!==0));
         if (style!==preset.style || frame!==preset.body)
           assert.notDeepEqual(g.attributes.position.array,body.geometry.attributes.position.array);
         g.dispose();

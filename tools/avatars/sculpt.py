@@ -7,7 +7,6 @@ import numpy as np
 from math import sin, cos, pi, exp, sqrt
 from pathlib import Path
 from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 from mathutils.geometry import interpolate_bezier
 
 root = Path.cwd()
@@ -71,8 +70,9 @@ def grid(n,m,fn,loop=False):
                     b=a-1 if i else a+n-1
                     faces.append((b-n,a-n,a,b))
 
-def finish(name, raw=None):
-    if not raw:
+def finish(name, raw=None, atlas_name=None):
+    accessory=not raw and not atlas_name
+    if accessory:
         for i,(x,y,z) in enumerate(v):
             v[i]=(x*.735,y*.826+9,z*.825+8)
     mesh=bpy.data.meshes.new(name)
@@ -102,7 +102,7 @@ def finish(name, raw=None):
         shape.value=0
         shape.slider_min=-1
         for i,delta in deltas.items():
-            if not raw: delta=tuple(x*k for x,k in zip(delta,(.735,.826,.825)))
+            if accessory: delta=tuple(x*k for x,k in zip(delta,(.735,.826,.825)))
             shape.data[i].co+=Vector(xyz(delta))
     if raw:
         for key,_ in raw['bones']: o.vertex_groups.new(name=key)
@@ -118,11 +118,23 @@ def finish(name, raw=None):
     # Per-point material region, plus donor UVs or local coordinates for
     # the face, swept hair and mantle. Preserve seams through subdivision.
     row['surface']=append(np.rint(np.array(surfaces)*[65535,65535,1]),'<u2')
-    if raw:
-        layer=mesh.uv_layers.new(name='Costume')
+    if raw or atlas_name:
+        layer=mesh.uv_layers.new(name='Face' if atlas_name else 'Costume')
         for loop in mesh.loops:
             u,t,kind=surfaces[loop.vertex_index]
-            if kind==1: layer.data[loop.index].uv=(u,1-t)
+            if kind in (1,3): layer.data[loop.index].uv=(u,1-t)
+        tex=tree.nodes.new('ShaderNodeTexImage')
+        tex.image=bpy.data.images.load(str(out/(name+'.webp')),check_existing=True)
+        tex.image.pack()
+        mask=mesh.color_attributes.new('Paint','FLOAT_COLOR','POINT')
+        mask.data.foreach_set('color',np.array([(float(s[2] in (1,3)),0,0,1) for s in surfaces],np.float32).ravel())
+        region=tree.nodes.new('ShaderNodeVertexColor')
+        region.layer_name='Paint'
+        blend=tree.nodes.new('ShaderNodeMixRGB')
+        tree.links.new(region.outputs['Color'],blend.inputs[0])
+        tree.links.new(vertex.outputs['Color'],blend.inputs[1])
+        tree.links.new(tex.outputs['Color'],blend.inputs[2])
+        tree.links.new(blend.outputs[0],tree.nodes.get('Principled BSDF').inputs['Base Color'])
         image=(out/(name+'.webp')).read_bytes()
         row['atlas']=[append(list(image),'u1'),len(image)]
     if mods:
@@ -244,23 +256,152 @@ def costume(frame):
 
 for frame in ('f','m'): costume(frame)
 
-# Cubic interpolation through anatomical sections, from chin to crown.
-def curve(arr,x):
-    i=next((i for i in range(1,len(arr)) if arr[i][0]>=x),len(arr)-1)
-    a,b,c,d=arr[max(0,i-2)],arr[i-1],arr[i],arr[min(i+1,len(arr)-1)]
-    t=(x-b[0])/(c[0]-b[0])
-    return [b[k]+.5*t*((c[k]-a[k])+t*((2*a[k]-5*b[k]+4*c[k]-d[k])+t*(-a[k]+3*b[k]-3*c[k]+d[k]))) for k in range(1,len(a))]
+# Original Tripo topology and UV islands, with local subdivisions for the
+# morph controls. Every face triangle comes from the corresponding GLB.
+def tripo_head(male):
+    name='VisageM' if male else 'VisageF'
+    src=json.loads((out/(name+'.json')).read_text())
+    image=bpy.data.images.load(str(out/(name+'.webp')))
+    w,h=image.size
+    pixels=np.array(image.pixels[:]).reshape(h,w,4)
+    begin()
+    hx,hy,hz=dict(src['bones'])['Head']
+    center,chin,depth=(17,37,37) if male else (16,25,0)
+    scale=.95 if male else 1.04
+    original=[((z-hz)*1000-center,(y-hy)*1000-chin,(x-hx)*1000-depth) for x,y,z in src['position']]
+    cache={}
+    def vertex(ids):
+        # A sorted quartet identifies corners, quarter edges and internal points.
+        key=tuple(sorted(ids))
+        if key in cache: return cache[key]
+        cache[key]=len(v)
+        x,y,z=[sum(original[i][k] for i in ids)/4 for k in range(3)]
+        u,t=[sum(src['uv'][i][k] for i in ids)/4 for k in range(2)]
+        rgb=pixels[int((1-t)*h)%h,int(u*w)%w,:3]
+        ax=abs(x)
+        side=1 if x>0 else -1
+        eye_y=108 if male else 95
+        gap=37 if male else 40
+        dx=ax-gap
+        dy=y-eye_y
+        front=smooth((z-29)/42)
+        eye=gauss(dx,24)*gauss(dy,14)*front
+        nose=gauss(x,14)*gauss(y-(64 if male else 55),26)*front
+        lip=gauss(x,28)*gauss(y-(39 if male else 34),13)*front
+        mandible=gauss(y-32,36)*smooth((ax-8)/28)*smooth((z+21)/65)
+        temple=gauss(y-86,28)*smooth((ax-54)/19)*gauss(z,47)
+        arch=gauss(dx,27)*gauss(dy-15,10)*front
+        keys=dict(jaw=(x*.155*mandible,0,0),eyeSize=(side*dx*.32*eye,dy*.48*eye,eye*1.4),
+            eyeGap=(side*6.2*eye,0,0),brow=(0,(dx*.39+2)*arch,arch),
+            nose=(x*.13*nose,0,10*nose),mouth=(x*.37*lip,0,lip),
+            ears=(side*19*temple,temple*10,0))
+        # Keep the painted fringe and scalp. Sweep, lift or shorten their own
+        # vertices. For the mage, gather the original long tail behind the nape.
+        crown=smooth((y-135)/89)
+        locks=smooth((ax-53)/35)*smooth((y-58)/53)
+        back=smooth((-z-44)/64)
+        tail=0 if male else smooth((-z-103)/29)
+        tuck=tail*max(0,195-y)
+        tip=tail*smooth((170-y)/124)
+        y+=tuck*.66
+        z+=tail*max(0,-z-114)*.69+tip*76
+        x-=tail*(.26*x)+tip*.65*x
+        y-=crown*max(0,y-215)*(.32 if male else .62)
+        keys.update(hair1=(27*crown+locks*6,9*crown,12*crown),
+            hair2=(-x*.09*crown,30*crown-.53*tuck,-20*crown-34*tail-78*tip),
+            hair3=(side*locks*6,-36*locks-19*back,-5*crown),
+            hair4=(side*locks*11,-58*locks-30*back-.85*tuck,-12*back-89*tip),
+            hair5=(-.125*x*crown, -23*crown+12*back,-.13*z*crown),
+            hair6=(side*locks*8,14*crown,0))
+        # Lift the chin to compensate for the donor rig's resting head pitch.
+        angle=.06 if male else .12
+        pt((x*scale,(y+angle*z)*scale+14,(z-angle*(y-96))*scale+6),tuple(rgb**2.2),plain,(u,t,3),**keys)
+        return cache[key]
+    def split(a,b,c,n):
+        if n==0:
+            faces.append((vertex(a),vertex(b),vertex(c)))
+            return
+        ab,bc,ca=a[::2]+b[::2],b[::2]+c[::2],c[::2]+a[::2]
+        split(a,ab,ca,n-1)
+        split(b,bc,ab,n-1)
+        split(c,ca,bc,n-1)
+        split(ab,bc,ca,n-1)
+    # Crop below the mandible, excluding the original scarf, collar and torso.
+    def keep(p):
+        x,y,z=p
+        if not male and z < -143 and abs(x)<75: return y>-20
+        if y>52: return abs(x)<122
+        if not male and abs(x)<38 and z>5: return y>-12
+        if z>49 and abs(x)<67: return y>-8
+        if not male: return y>19 and abs(x)<62 and z>-34
+        return y>18 and abs(x)<77 and z>(-141 if male else -109)
+    # UV seams are split in the GLB. Weld only for the smoothing stencil so
+    # the two sides stay coincident without altering their texture coordinates.
+    def position_id(p):
+        return tuple(round(a,3) for a in p)
+    group={}
+    weld=[group.setdefault(position_id(p),len(group)) for p in original]
+    source=[tri for tri in zip(*[iter(src['tris'])]*3) if all(keep(original[i]) for i in tri)]
+    neighbours={}
+    for j,tri in enumerate(source):
+        for i in tri: neighbours.setdefault(weld[i],[]).append(j)
+    todo=set(range(len(source)))
+    count=0
+    while todo:
+        stack=[todo.pop()]
+        component=[]
+        while stack:
+            tri=source[stack.pop()]
+            component.append(tri)
+            for i in tri:
+                for j in neighbours[weld[i]]:
+                    if j in todo:
+                        stack.append(j)
+                        todo.remove(j)
+        if len(component)<8: continue
+        for a,b,c in component:
+            split([a]*4,[b]*4,[c]*4,2)
+            count+=1
+    verts,ids=np.unique(np.round(np.array(v),4),axis=0,return_inverse=True)
+    ids=ids.ravel()
+    tri=ids[np.array(faces)]
+    edges=np.concatenate([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]])
+    edges=np.unique(np.concatenate([edges,edges[:,::-1]]),axis=0)
+    a,b=edges.T
+    degree=np.bincount(a,minlength=len(verts)).clip(min=1)[:,None]
+    strength=np.where((verts[:,2]>49)&(verts[:,1]<165),.56,.34)[:,None]
+    for _ in range(7):
+        dest=np.zeros_like(verts)
+        np.add.at(dest,a,verts[b])
+        verts+=strength*(dest/degree-verts)
+    v[:]=verts[ids].tolist()
+    print(name,'source triangles',count,'vertices',len(v))
+    # The donor necklines are open. Overlap their cut edges from inside with
+    # a rounded nape under the hair, keeping the original jaw and face intact.
+    def nape(u,t):
+        a=u*2*pi
+        phi=(t-.5)*pi
+        r=cos(phi)
+        x=(62 if male else 67)*sin(a)*r
+        z=(70 if male else 71)*cos(a)*r-(39 if male else 36)
+        y=123+90*sin(phi)
+        c=.145+.27*smooth((y-15)/126)+.043*sin(a*31+phi*5)
+        pt((x,y,z),shade((1,.9,.82),c*.66),hair,((sin(a)+1)*.5,t,2))
+    grid(68,38,nape,True)
+    # An inset neck joins the skinned outfit under the jaw.
+    def neck(u,t):
+        a=u*2*pi
+        r=(45 if male else 40)+13*(1-t)**4+8*t**3
+        pt((r*sin(a),t*205-91,r*cos(a)-7),shade((1,.88,.81),.49+.28*gauss(t-.5,.2)),skin)
+    grid(44,20,neck,True)
+    finish(name,atlas_name=name)
+    meta[name]['source']='spec_windrunner_p' if male else 'mage_p'
+    meta[name]['sourceTriangles']=count
 
-# Neck and a turned, embroidered collar bridge the painted garments.
-def neck():
-    def ring(u,t):
-        a=u*pi*2
-        r=55+21*(1-t)**4+9*t**3
-        shade_factor=.46+.36*gauss(t-.58,.38)-.13*gauss(t-.78,.15)
-        pt((r*sin(a),t*185-135,r*cos(a)),shade((1,.89,.86),shade_factor),skin)
-    grid(44,20,ring,True)
+tripo_head(False)
+tripo_head(True)
+
 gold=col('ecc47e')
-
 def ellipsoid(x,y,z,w,h,d,tint,zone=0,keys=None):
     def point(u,v):
         t=u*2*pi
@@ -271,200 +412,8 @@ def ellipsoid(x,y,z,w,h,d,tint,zone=0,keys=None):
         pt((xx,yy,zz),tint,zone,**(keys(xx,yy,zz) if keys else {}))
     grid(14,8,point,True)
 
-# Register the studio's two Tripo heads to the slider cage. Reproject their
-# painted midtones and sculpted planes onto clean rings, excluding the old
-# hair, brows and eyeballs. The new lids, brows and lips move independently.
-def donor(name):
-    src=json.loads((out/(name+'.json')).read_text())
-    img=bpy.data.images.load(str(out/(name+'.webp')))
-    w,h=img.size
-    pix=np.array(img.pixels[:]).reshape(h,w,4)
-    verts=(np.array(src['position'])-dict(src['bones'])['Head'])*1000
-    tris=np.array(src['tris']).reshape(-1,3)
-    uv=np.array(src['uv'])
-    tree=BVHTree.FromPolygons(verts.tolist(),tris.tolist(),all_triangles=True)
-    def sample(x,y):
-        hit,_,idx,_=tree.ray_cast(Vector((300,y,x)),Vector((-1,0,0)))
-        if idx is None: return None
-        tri=tris[idx]
-        a,b,c=verts[tri,1:]
-        mat=np.array([a-c,b-c])
-        if abs(np.linalg.det(mat))<.001: return None
-        i,j=(np.array([y,x])-c)@np.linalg.inv(mat)
-        u,t=np.array([i,j,1-i-j])@uv[tri]
-        px,py=u*w-.5,(1-t)*h-.5
-        x0,y0=math.floor(px),math.floor(py)
-        rgb=sum(pix[(y0+l)%h,(x0+k)%w,:3]*(1-abs(px-x0-k))*(1-abs(py-y0-l))
-                for k in range(2) for l in range(2))
-        return hit.x,rgb
-    return sample
-
-def visage(male):
-    begin()
-    sample=donor('faceM' if male else 'faceF')
-    center,chin,scale=(17,37,.79) if male else (45,40,.83)
-    # Chin, mandibular angle, zygoma, temple and skull sections.
-    profile=[(-7,1,92,91),(0,29,113,53),(12,46,119,18),(32,67,117,-34),
-     (54,85,119,-69),(82,100,124,-91),(104,109,120,-107),(122,109,116,-114),
-     (144,110,125,-119),(171,111,122,-120),(202,108,115,-114),(230,94,103,-98),
-     (254,68,76,-69),(269,37,45,-42),(275,1,6,5)] if male else [
-     (-6,1,96,95),(0,25,110,57),(13,45,115,15),(32,66,118,-33),
-     (54,85,120,-65),(81,101,124,-91),(101,107,121,-106),(121,109,119,-112),
-     (143,110,122,-118),(171,112,125,-119),(202,109,116,-113),(230,97,104,-99),
-     (254,72,78,-70),(269,43,49,-44),(277,1,6,5)]
-
-    def face(x,y,dims=None):
-        w,f,b=dims or curve(profile,y)
-        xx=abs(x)
-        z=f-(f-b)*.5*(1-sqrt(max(0,1-(x/w)**2)))
-        z+=gauss(xx-53,33)*(gauss(y-87,21)*6-gauss(y-117,17)*10+gauss(y-137,12)*(8 if male else 4))
-        z-=gauss(xx-68,22)*gauss(y-59,23)*(5 if male else 3)
-        z+=gauss(x,32)*(gauss(y-36,14)*4-gauss(y-19,6)*3)
-        z+=gauss(x,14)*(gauss(y-102,46)*(21 if male else 16)+gauss(y-75,13)*18)
-        z+=gauss(xx-12,7)*gauss(y-70,8)*9
-        z-=gauss(xx-8,4)*gauss(y-66,3)*3
-        z+=gauss(xx-4,3)*gauss(y-53,10)*1.4
-        return z
-
-    def morph(x,y,z):
-        t=smooth((y+7)/29)*smooth((94-y)/62)
-        return dict(jaw=(x*t*.113,0,0),nose=(0,0,gauss(x,17)*gauss(y-84,27)*9))
-
-    def face_vertex(u,v):
-        t=(u-.5)*pi*2
-        y=-6+281*v
-        w,f,b=curve(profile,y)
-        x=w*sin(t)
-        front=cos(t)>0
-        z=face(x,y,(w,f,b)) if front else (f+b+(f-b)*cos(t))*.5
-        xx=abs(x)
-        blush=gauss(xx-58,32)*gauss(y-86,20)
-        socket=gauss(xx-47,32)*gauss(y-118,16)
-        tone=mix((1,.96,.95),(.84,.35,.32),(.22 if male else .47)*blush)
-        tone=mix(tone,(.26,.10,.115),.84*socket)
-        tone=mix(tone,(.72,.25,.20),gauss(x,19)*gauss(y-71,17)*.36)
-        tone=shade(tone,1-.15*gauss(xx-18,7)*gauss(y-88,20)-.25*smooth((y-141)/46))
-        tone=shade(tone,1-.24*gauss(y-24,5)*gauss(xx,18)-.25*gauss(y-62,4)*gauss(xx,16))
-        tone=shade(tone,.71+.29*smooth((y+6)/34))
-        if front and y<180:
-            k=smooth((.87-xx/w)*4)*smooth((167-y)/33)*smooth((y+4)/21)
-            k*=1-.97*gauss(xx-45,39)*gauss(y-116,22)
-            k*=1-.94*gauss(xx,31)*gauss(y-39,10)
-            if male: k*=1-smooth((y-113)/26)*smooth((xx-9)/32)
-            # Sample both cheeks so lighting baked into a donor doesn't make
-            # a second permanent shadow on a character that turns in the sun.
-            samples=[sample(center+s*xx*scale,chin+y*(.90 if male else 1.01)) for s in [-1,1]]
-            hits=[h for h in samples if h is not None and h[0]>47]
-            if k>.005 and hits:
-                pigment=np.mean([h[1] for h in hits],axis=0)
-                neutral=np.array((.775,.665,.578) if male else (.80,.555,.416))
-                detail=np.clip((pigment/neutral)**1.75,.29,1.23)
-                tone=tuple(np.minimum(1,np.array(tone)*(1+(detail-1)*k*.72)))
-                depth=sum(h[0] for h in hits)/len(hits)
-                z+=k*.14*max(-12,min(12,depth-z*.86-(19 if male else 14)))
-        pt((x,y,z),tone,skin,((x+128)/256,(y+8)/288,3),**morph(x,y,z))
-    grid(116,100,face_vertex,True)
-    neck()
-    for s in [-1,1]:
-        def ear(x,y,z):
-            return dict(ears=(s*max(0,abs(x)-105)*.90,max(0,y-86)*.59,0))
-        def wing(u,v):
-            t=2*pi*u
-            x=98+v*44
-            y=88+v*v*45
-            r=sin(v*pi)**.72
-            fold=gauss(cos(t),.58)*sin(t)*r
-            pt((s*x,y+cos(t)*r*26,3-26*v+sin(t)*r*16-fold*10),mix((.96,.77,.73),(.52,.21,.18),max(0,fold)),skin,**ear(s*x,y,0))
-        grid(26,16,wing,True)
-        ellipsoid(s*116,73,17,7,7,7,gold,0,ear)
-        ellipsoid(s*116,57,16,2,13,2,gold,0,ear)
-        ellipsoid(s*116,40,17,5,11,5,(1,1,1),eyes,ear)
-        def eyept(x,y,d,color,zone=0):
-            z=face(x,y)+d
-            dx=(x-45)*.19
-            dy=(y-111)*.28
-            def delta(dx,dy):
-                return (s*dx,dy,face(x+dx,y+dy)-face(x,y))
-            keys=morph(s*x,y,z)
-
-            pt((s*x,y,z),color,zone,eyeSize=delta(dx,dy),eyeGap=delta(7,0),**keys)
-        def lid(t):
-            mid=111+(4.3 if male else 3.2)*t
-            r=max(0,1-t*t)**.74
-            return mid+(7.1 if male else 9.1)*r,mid-(5.2 if male else 6.7)*r
-        def eyegrid(u,v):
-            k=2*u-1
-            hi,lo=lid(k)
-            x=45+26*k
-            y=lo+(hi-lo)*v
-            eyept(x,y,3.2+2*(1-k*k)*sin(pi*v),shade((.54,.465,.41),1-.35*v-.36*v**3-.44*abs(k)**3))
-        grid(23,10,eyegrid)
-        def iris(u,v):
-            t=2*pi*u
-            x=44+sin(t)*(9.2 if male else 10.6)*v
-            hi,lo=lid((x-45)/26)
-            y=min(hi,max(lo,112+cos(t)*(9.4 if male else 10.7)*v))
-            if v<.52: eyept(x,y,6.9,col('100d17'))
-            elif v>.88: eyept(x,y,6.6,col('22182a'))
-            else:
-                striae=1+.16*sin(19*t)+.12*cos(31*t+v)
-                eyept(x,y,6.8,shade((1,.96,.87),(.14+1.08*smooth((116-y)/12))*striae),eyes)
-        grid(64,12,iris,True)
-        for dx,dy,r in [(-s*3.3,3.7,1.85),(s*4,-3,.88)]:
-            grid(10,1,lambda u,v:eyept(44+dx+v*cos(2*pi*u)*r,112+dy+v*sin(2*pi*u)*r,9,(1,1,1)),True)
-        # Sculpt the upper lid crease and the warm lower lid edge.
-        def crease(u,v):
-            k=2*u-1
-            hi,lo=lid(k)
-            lift=sin(pi*u)
-            eyept(45+k*26.7,hi+lift*(4.7+v*2.3),2.2+v*.6,shade((.65,.37,.31),.7+v*.6),skin)
-        grid(29,3,crease)
-        for top in (True,False):
-            def lash(u,v):
-                k=u*(2.23 if top else 2)-1
-                hi,lo=lid(min(1,k))
-                y=(hi+max(k-1,0)*27 if top else lo)
-                w=(1+(1.7 if male else 3.4)*u)*smooth((1-u)*6) if top else -.98
-                eyept(45+26*k,y+(v-.32)*w,8.5 if abs(k)<.44 else 5,col('241725' if top else '6f4147'))
-            grid(33,2,lash)
-        def eyebrow(u,v):
-            x=15+u*67
-            y=(124+10*u if male else 130+3*u)+9*sin(pi*u**1.36)
-            thick=((6.5 if male else 3.2)+3*(1-u))*smooth((1-u)*3)*smooth(u*11)
-            y+=v*thick
-            z=face(x,y)+3
-            keys=morph(x,y,z)
-
-            pt((s*x,y,z),shade(col('493533'),.5+.44*v+.22*sin(u*77+v*4)),0,(u,v,6),brow=(0,(u-.44)*17,0),**keys)
-        grid(55,5,eyebrow)
-        for i in range(2 if male else 6):
-            def lash_tip(u,v):
-                k=.42+i*.108+.175*v
-                hi,_=lid(.42+i*.108)
-                x=45+26*k
-                y=hi+v*(3.4+i*.46)+u*(1-v)*2.1
-                eyept(x,y,6.5,col('2b1c27'))
-            grid(3,3,lash_tip)
-        ellipsoid(s*8,67,face(8,67)+.8,2.65,1.22,1.2,col('7e4341'),0,morph)
-    def lips(u,v):
-        k=2*u-1
-        x=k*(32 if male else 29)
-        y=38+(1.5 if male else 2.8)*k*k+1.6*gauss(k,.2)+(v-.5)*(1-k*k)*((12 if male else 16)-2*gauss(k,.16)+1.5*gauss(abs(k)-.27,.19))
-        z=face(x,y)+2.2+sin(pi*v)*1.8+gauss(v-.26,.17)*1.25
-        c=col('c66a69') if v<.5 else col('984954')
-        c=shade(c,.68+.32*(1-k*k)+.22*gauss(v-.3,.1))
-        if abs(v-.5)<.055: c=col('592936')
-        keys=morph(x,y,z)
-
-        pt((x,y,z),c,plain,(u,v,5),mouth=(x*.28,0,-2.4*abs(k)),**keys)
-    grid(53,16,lips)
-    finish('VisageM' if male else 'VisageF')
-
-visage(False)
-visage(True)
-
 # Spline ribbons with a central ridge and fine specular bands along the strand.
-for style in range(1,7):
+for style in (2,4,6):
     begin()
     def lock(points,radius,brightness=1,aspect=.43):
         path=[Vector(p) for p in points]
@@ -487,26 +436,7 @@ for style in range(1,7):
                 pt(tuple(q),shade((1,.94,.88),light),hair,((sin(u)+1)*.5,t,2))
                 k=(j+1)%10
                 if i: faces.append((base+j-10,base+j,base+k,base+k-10))
-    def cap(u,v):
-        t=u*2*pi
-        phi=(1-v)*(1.84-.71*cos(t))
-        pt((121*sin(phi)*sin(t),152+140*cos(phi),138*sin(phi)*cos(t)-5),(.39,.37,.42),hair)
-    grid(36,15,cap,True)
-    # Finer strands overlap the part and break up the outline of the crown.
-    for j in range(-3,4):
-        side=j/3
-        lock([(-26,269,8),(-38+side*32,309,29),(73*side,291,-60),(104*side,212,-91)],13,1.03+.12*cos(j),.58)
-    # flow from a side part to the nape
-    for i in range(26):
-        t=1.04+4.2*i/25
-        x,z=sin(t),cos(t)
-        end=(40,24,-26,-125,73,52)[style-1]+sin(i*5)*11
-        lock([(10,276,10),(167*x,304,194*z),(133*x,112,139*z),(123*x,end,148*z-(42 if style==4 else 0))],
-             27+cos(i*3)*4,.9+.23*sin(i*4))
-    for s in [-1,1]:
-        for j in range(3):
-            end=(80,33,1,-77,90,24)[style-1]+j*10
-            lock([(0,271,5),(129*s,276,94-j*18),(114*s,119,43+j*15),((92+j*7)*s,end,42+j*22)],22-j*3,1+.12*j)
+    for s in (-1,1):
         if style in [4,6]:
             for j in range(6):
                 lock([(s*89,184,-58),(s*(202-j*8),151,-86),(s*(86+j*12),-44,-143+j*9),(s*(183-j*6),-152-j*14,-130+j*13)],38,.82+j*.04,.72)
@@ -517,43 +447,6 @@ for style in range(1,7):
         for j in range(8):
             lock([(j*5-20,287,-83),(j*11-38,312,-230),(j*13-40,36,-158),(j*18-69,-116,-239)],34,.91+j*.03)
         ellipsoid(0,261,-102,72,12,69,gold)
-    for j in range(-6,7):
-        k=j/6
-        s=-1 if k<0 else 1
-        if style==5:
-            lock([(k*107,164+abs(k)*34,120-60*k*k),(k*129,246,163-78*k*k),
-                  (k*112-33,307,105),(k*82-69,275+25*cos(4*j),-46)],25,1.08+.24*sin(j*3))
-        elif style==2:
-            lock([(k*109,188+12*cos(3*k),122-56*k*k),(k*147,278,144-100*k*k),
-                  (k*112,322,8),(k*69,274+27*sin(j),-104)],20,.99+.23*sin(j*3))
-        elif style==3:
-            lock([(21*k-20,278,3),(k*92-36,312,130),(k*116-20,194,162-68*k*k),
-                  (k*103+33,159+16*cos(5*k)+sin(4*j)*9,141-62*k*k)],18,1.02+.24*cos(j*7))
-        else:
-            part=49 if style==1 else -23
-            end=124+abs(k)*24 if style==1 else 188-75*abs(k)
-            lock([(part,276,17),(part*.7+82*k,297,148-44*k*k),
-                  (k*138,177,177-107*k*k),(k*106+(-59 if style==1 else 30*s),end+13*sin(7*j),139-66*k*k)],23,1.05+.19*sin(j*5))
-    for s in (-1,1):
-        for j in range(3):
-            # Fine, uneven wisps over the temples, tucked behind the fringe.
-            lock([(s*49,256,53),(s*(114+j*4),243,102),(s*(89+j*3),128,103),
-                  (s*(80+j*8),74+j*17+(37 if style==5 else 0),89-j*4)],4.7-j*.7,1.18)
-    # Split the silhouette with individually swept, tapered secondary locks.
-    for j in range(19):
-        k=j/9-1
-        s=-1 if k<0 else 1
-        fringe=131+34*abs(k)+13*sin(j*19)
-        if style in (1,3,4,6):
-            part=52 if style==1 else -24
-            finish_x=k*108+(-48 if style==1 else 29*s if style!=3 else 17)
-            if style==3: fringe+=16
-            if style in (4,6): fringe+=41-96*abs(k)
-            lock([(part,267,11),(k*72+part,308,138-45*k*k),
-                  (k*123-14,196,192-73*k*k),(finish_x,fringe,142-65*(finish_x/121)**2)],4+2.6*sin(j*3),1.15+.22*cos(j),.38)
-        else:
-            lock([(k*104,171+19*k*k,121-51*k*k),(k*149,238,177-78*k*k),
-                  (k*135-31,322,82),(k*76-62,247+33*sin(j*3),-90)],6+3*cos(j),1.2,.39)
     finish('hair'+str(style))
 
 header=json.dumps(meta,separators=(',',':')).encode()
@@ -566,7 +459,7 @@ scene.cycles.samples=5
 scene.render.resolution_x=560
 scene.render.resolution_y=680
 scene.render.resolution_percentage=100
-scene.render.filepath=str(out/'studio-portraits.png')
+scene.render.filepath=str(out/'studio-tripo.png')
 def aim(o,target):
     o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 bpy.ops.object.camera_add(location=(.38,-1.95,.18))
@@ -580,5 +473,5 @@ for p,energy in [((-1,-1,2),88),((1,-1,.2),35),((0,1,1),100)]:
     lamp.data.energy=energy
     lamp.data.size=2
     aim(lamp,(0,0,0))
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Afterwish-portraits.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Afterwish-Tripo.blend'),compress=True)
 bpy.ops.render.render(write_still=True)

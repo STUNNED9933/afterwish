@@ -758,7 +758,7 @@ export class World {
         pet: companionOf(p) || undefined, // (1.9.8)
         petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
         appearance: shownAppearance(p) || undefined, gear: gearLook(p.equipped), plain: p.plain || undefined,
-        outfit: (!p.plain && (outfitShown(p) || p.appearance?.body)) || undefined, // (1.9.14); (1.20.1) an earned look only while earned
+        outfit: (!p.plain && outfitShown(p)) || undefined, // (1.9.14); (1.20.1) an earned look only while earned
         regalia: (p.regalia && !p.plain && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
         champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
@@ -1846,7 +1846,7 @@ export class World {
       if (c.type === 'appearance') {
         // (19 Dec) Creation writes the initial save directly. Every later change
         // spends one item here, in the same step, including a reset to default.
-        if (changedAppearance(p.appearance, c.value) && useTake(p, 'appearanceVoucher', 1) === 1) {
+        if (changedAppearance(p.appearance, c.value, this.cls) && useTake(p, 'appearanceVoucher', 1) === 1) {
           p.appearance = appearanceOf(c.value);
           this.emit('looksSet', { voucher: true });
         }

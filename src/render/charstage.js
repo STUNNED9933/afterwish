@@ -44,6 +44,9 @@ export function createCharStage() {
     const key = new THREE.DirectionalLight(0xffdcae, 2.0); // the lanterns' warm light, from the upper left
     key.position.set(-0.6, 1, 0.9);
     scene.add(key);
+    const fill = new THREE.DirectionalLight(0xfff8fa, 1.44);
+    fill.position.set(.35, -.21, 1);
+    scene.add(fill);
     const rim = new THREE.DirectionalLight(0x9fc4ff, 0.7); // the cold night behind
     rim.position.set(0.8, 0.6, -1);
     scene.add(rim);
@@ -67,6 +70,7 @@ export function createCharStage() {
     // Release the stage's private buffers only. Templates share their geometry and maps.
     const gear = f.model.fitting?.mesh;
     gear?.geometry.dispose();
+    f.model.fitting?.sculpt?.dispose();
     f.model.rig?.group.traverse(o => {
       if (o.isSkinnedMesh) o.skeleton.dispose();
       if (o.isMesh && !o.material.userData?.shared && !o.material.userData?.keep) o.material.dispose();
@@ -75,7 +79,7 @@ export function createCharStage() {
   }
 
   function figFor(c) {
-    const look = heroLook(c.cls, c.spec || null, false, c.plain ? null : c.outfit || c.appearance?.body || null, null);
+    const look = heroLook(c.cls, c.spec || null, false, c.plain ? null : c.outfit || null, null);
     let f = figs.get(c.key);
     if (f && f.look !== look) { removeFig(c.key, f); f = null; }
     if (!f) {
@@ -87,9 +91,10 @@ export function createCharStage() {
       figs.set(c.key, f);
     }
     f.gear = c.gear || [0, 0, 0, 0, pieceLook(c.weapon)];
-    f.appearance = c.appearance;
+    f.appearance = c.appearance && { ...c.appearance };
     f.plain = c.plain;
     f.preview = c.preview;
+    f.closeUp = c.closeUp;
     f.featured = c.featured;
     f.model.group.rotation.y = c.turn ?? TURN;
     return f;
@@ -114,8 +119,12 @@ export function createCharStage() {
       if (f.preview) {
         rig.update(dt, { moving: false, armed: false });
         // Old idle clips stand off-centre. Turn around the hips, not the file origin.
-        const hip = rig.group.getObjectByName('Hip');
-        if (hip) f.model.group.position.x += cam.right / 2 - hip.getWorldPosition(hipPosition).x;
+        const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
+        if (pivot) {
+          pivot.getWorldPosition(hipPosition);
+          f.model.group.position.x += cam.right / 2 - hipPosition.x;
+          if (f.closeUp) f.model.group.position.y += cam.bottom * .6 - hipPosition.y;
+        }
         continue;
       }
       const S = STANCES[f.cls] || STANCES.warrior;
@@ -157,7 +166,7 @@ export function createCharStage() {
         // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
         const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
         const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
-          : (fb.height * (c.preview ? .82 : .96)) / 2;
+          : c.closeUp ? Math.min(fb.height * 1.65, box.width * 1.75) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)
@@ -185,7 +194,7 @@ export function createCharStage() {
     /** For tests: how many models stand, and how many have their rigged body. */
     state() {
       const list = order.map((k) => figs.get(k)).filter(Boolean);
-      return { figs: list.length, rigged: list.filter((f) => f.model.rig).length, posing: list.filter((f) => f.sel).length, on };
+      return { figs: list.length, sculpted: list.filter(f=>f.model.fitting?.sculpt).length, rigged: list.filter((f) => f.model.rig).length, posing: list.filter((f) => f.sel).length, on };
     },
     /** (15 Dec) For tests: a bone of a character's model, its world rotation now ([x, y, z, w]), or null. */
     bone(key, name) {

@@ -1234,6 +1234,39 @@ window.awPickArt();
   </div>
 </section>
 
+<script>
+// This must run even when the bundle itself is missing or cannot start.
+(() => {
+  const boot = document.getElementById('boot');
+  const slow = setTimeout(() => fail('Startup is taking longer than expected. Check that the game server is running.'), 30000);
+  function fail(message) {
+    if (boot.querySelector('[role="alert"]')) return;
+    clearTimeout(slow);
+    const panel = document.createElement('div');
+    panel.setAttribute('role', 'alert');
+    panel.style.cssText = 'position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:18px;background:#101627de;color:#fff2cc;font:18px/1.5 system-ui;z-index:5;pointer-events:auto';
+    const info = document.createElement('div');
+    info.style.maxWidth = '460px';
+    info.textContent = message;
+    const retry = document.createElement('button');
+    retry.textContent = 'Retry';
+    retry.onclick = () => location.reload();
+    panel.append(info, retry);
+    boot.append(panel);
+  }
+  window.awBootError = fail;
+  function error(e) {
+    if (e.target?.tagName === 'SCRIPT' && e.target.src.includes('game.js')) fail('The game files did not load. Check the preview window or your connection and try again.');
+    else if (e.error && e.filename?.includes('game.js')) fail('Afterwish could not start. ' + e.message);
+  }
+  window.addEventListener('error', error, true);
+  window.awBootReady = () => {
+    clearTimeout(slow);
+    window.removeEventListener('error', error, true);
+    boot.querySelector('[role="alert"]')?.remove();
+  };
+})();
+</script>
 <script src="game.js"></script>
 </body>
 </html>

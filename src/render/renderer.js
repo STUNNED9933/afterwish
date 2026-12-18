@@ -7322,7 +7322,7 @@ export class Renderer {
     }
     const eform = this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(world.player); // (0.76); (1.10) or tried on
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
-    const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && (outfitShown(world.player) || world.player.appearance?.body)) || null; // (1.9.14); (1.20.1) an earned look only while earned; (1.10) not while plain, or tried on
+    const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && outfitShown(world.player)) || null; // (1.9.14); (1.20.1) an earned look only while earned; (1.10) not while plain, or tried on
     const form = (!seraph && world.player.form && world.player.form.id) || null; // (1.14) a bossing form: its own model
     const formKey = `${world.player.spec}|${outfit === 'u' ? 'u' : ''}`;
     if (world.player.spec && this.formReady !== formKey && RIGGED[`hero_form_${world.player.spec}`]) {

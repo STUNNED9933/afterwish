@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addRim } from './environment.js';
+import { loadAvatars } from './sculpt.js';
 import { anchorLift } from './terrain.js'; // (1.52.1) a body rides the land as one piece
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
@@ -2185,7 +2186,7 @@ export function upgradeHero(model, cls, look = cls) {
   const id = `hero_${look}`;
   model.lookId = look;
   if (!RIGGED[id]) return;
-  const both = Promise.all([loadRigged(id), loadWeapon(cls, (RIGGED[id] && RIGGED[id].weaponScale) || 1, (RIGGED[id] && RIGGED[id].weaponLook) || null)]);
+  const both = Promise.all([loadRigged(id), loadWeapon(cls, RIGGED[id].weaponScale || 1, RIGGED[id].weaponLook || null), loadAvatars()]);
   hideWhileLoading([model.parts.body], both.then(([tpl]) => !!tpl), () => !model.disposed && !model.rig); // (0.56.2) no blocky hero first
   both.then(([tpl, made]) => {
     if (!tpl || model.disposed || model.rig) return;

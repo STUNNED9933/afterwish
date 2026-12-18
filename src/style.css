@@ -4920,21 +4920,18 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 
 /* (18 Dec) Character creation and Inventory share a single fitting room. */
 #charmake .cm-card { max-height: calc(100% - 196px); overflow-y: auto; }
-.cm-fitted { background: radial-gradient(ellipse closest-side, #62728c99, transparent); }
-.cm-fitted::before { content: ""; position: absolute; bottom: 0; left: 26%; width: 48%; height: 7%; background: radial-gradient(ellipse closest-side, #080d18bf, transparent); }
 #charmake .cm-name { z-index: 3; }
 @media (max-width: 1350px) {
   #charmake .cm-strip { max-width: calc(100vw - 140px); overflow-x: auto; left: auto; right: 16px; transform: none; }
   #charmake .cm-group { flex-shrink: 0; }
 }
-.cm-customize { width: 100%; margin: 10px 0 8px; min-height: 36px; }
 .wardrobe {
-  width: min(850px, 96vw); max-width: none; max-height: 94vh; margin: auto; padding: 0;
+  width: min(1120px, 96vw); height: min(820px, 94vh); max-width: none; max-height: 94vh; margin: auto; padding: 0;
   color: #f8f1df; font: 14px var(--body); border-radius: 14px; border: 1px solid #b29862;
   background: linear-gradient(120deg, #202d42, #141c2d); box-shadow: 0 18px 84px #000b;
 }
-.wardrobe[open] { display: grid; grid-template-columns: 46% 54%; }
-.wardrobe::backdrop { background: #050916cd; }
+.wardrobe[open] { display: grid; grid-template-columns: 53% 47%; grid-template-rows: minmax(0, 1fr); }
+.wardrobe::backdrop { background: #050916d9; backdrop-filter: blur(12px); }
 .wd-view { position: relative; background: radial-gradient(ellipse at 50% 45%, #586979, #263449 53%, #101626 89%); }
 .wd-view::before { content: ""; position: absolute; inset: 8% 7% 16%; border-radius: 50%; border: 1px solid #d7c7943b; box-shadow: 0 0 0 6px #ffe1a008; }
 .wd-stage { position: absolute; inset: 0 0 54px; cursor: grab; touch-action: none; }
@@ -4969,4 +4966,59 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
   .wd-panel h2 { font-size: 21px; }
   .wd-panel header, .wd-panel footer { flex-wrap: wrap; }
   .wd-row .wd-swatch { width: 28px; min-height: 28px; height: 28px; }
+}
+.wardrobe [hidden] { display: none !important; }
+.wardrobe .wd-view { background: radial-gradient(ellipse at 50% 40%, #8196ab88, #162138ca 66%, #090f20fa), var(--ward-art, #51627d); overflow: hidden; }
+.wd-stage { bottom: 82px; }
+.wd-stage .ch-fig { bottom: 5%; }
+.wd-stage .ch-canvas { filter: drop-shadow(0 10px 8px #08132288); }
+.close-up .wd-stage::before { display: none; }
+.wd-turn { bottom: 36px; }
+.wd-turn [data-zoom] { width: auto; padding: 0 18px; font-size: 14px; font-weight: 500; }
+.wd-help { position: absolute; bottom: 9px; margin: 0; width: 100%; text-align: center; color: #d0dae9; }
+.wardrobe .wd-panel { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 0; gap: 16px; background: linear-gradient(120deg,#18263a,#0c1323); font-size: clamp(14px,1.14vw,18px); }
+.wd-panel header small, .wardrobe .cm-name::before { display: block; color: #e2c591; text-transform: uppercase; font-size: .82em; font-weight: 600; letter-spacing: .16em; margin-bottom: 6px; }
+.wd-panel h2 { font-size: 2.3em; color: #fff1cf; }
+.wd-panel nav, .wd-styles, .wd-presets, .wd-panel footer div { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+.wd-panel nav button { padding: 10px 3px; color: #c8d3e7; font: 600 1em var(--body); border: none; background: transparent; border-bottom: 2px solid #3d495e; }
+.wd-panel nav button[aria-pressed=true] { border-color: #ffda84; color: #ffda84; background: linear-gradient(transparent,#fdb54419); }
+.wd-content { overflow-y: auto; min-height: 0; scrollbar-width: thin; padding: 4px; }
+.wd-presets, .wd-styles { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.wd-presets button, .wd-styles button { padding: 0; font: 600 .98em var(--body); text-align: center; color: #e1e9f9; border: 1px solid #58647a; background: #101b2e; border-radius: 6px; overflow: hidden; }
+.wd-presets img { width: 100%; display: block; height: clamp(94px,18vh,162px); object-fit: cover; object-position: 50% 42%; }
+.wd-presets span, .wd-styles button { display: block; padding: 9px 1px; }
+.wd-presets button[aria-pressed=true], .wd-styles button[aria-pressed=true] { border-color: #ffda84; color: #ffda84; background: #493828; box-shadow: 0 0 0 1px #ffda84; }
+.wd-presets button:hover, .wd-styles button:hover { border-color: #ffdf9c; filter: brightness(1.12); }
+.wd-content fieldset { margin: 0 0 20px; }
+.wd-content section > p { margin-top: 16px; color: #c5d4ea; }
+.wd-slider { display: grid; grid-template-columns: 28% 1fr 2em; align-items: center; gap: 12px; min-height: clamp(33px,5vh,50px); }
+.wd-slider + fieldset { margin-top: 22px; }
+.wd-slider input { width: 100%; min-width: 0; accent-color: #f8c975; cursor: pointer; }
+.wd-slider output { text-align: right; color: #ffd98f; font-variant-numeric: tabular-nums; }
+.wd-panel footer { margin: 0; display: block; border-top: 1px solid #e3c08b38; padding-top: 10px; }
+.wd-panel footer p { margin: 0 0 12px; color: #c5d4ea; }
+.wd-panel footer div { grid-template-columns: 2fr 3fr; }
+.wd-panel footer button { font: 600 1.05em var(--body); letter-spacing: 0; text-transform: none; }
+.wd-apply { background: linear-gradient(#ffe49f,#eda844); color: #362103; border: 1px solid #ffe4a7; border-radius: 6px; }
+.wd-apply:disabled { opacity: .48; cursor: default; }
+.wardrobe .cm-name { position: static; transform: none; width: auto; background: none; align-self: center; border: none; box-shadow: none; padding: 8%; }
+.wardrobe .cm-name::before { content: "03 / 03   ·   Name"; margin-bottom: 1em; }
+.wardrobe .cm-name p { font: 600 28px/1.2 var(--display); color: #fff0cb; margin-bottom: .8em; }
+.wardrobe .cm-name small { font-size: 14px; margin-bottom: 24px; }
+@media (max-height: 690px) {
+  .wardrobe .wd-panel { padding: 12px; gap: 7px; }
+  .wd-panel h2 { font-size: 1.65em; }
+  .wd-panel header small { margin-bottom: 0; }
+}
+@media (max-width: 720px) {
+  .wardrobe[open] { grid-template-columns: 100%; grid-template-rows: minmax(0, 40%) minmax(0, 60%); }
+  .wardrobe .wd-panel { padding: 10px 14px; gap: 5px; }
+  .wd-panel header { flex-wrap: nowrap; }
+  .wd-panel h2 { font-size: 1.55em; }
+  .wd-stage { bottom: 0; }
+  .wd-turn { justify-content: space-between; pointer-events: none; inset: auto 8px 8px; }
+  .wd-turn button { pointer-events: auto; }
+  .wd-turn [data-zoom] { position: absolute; bottom: 45px; right: 0; padding: 0 6px; }
+  .wd-help { font-size: 12px; bottom: 2px; pointer-events: none; }
+  .wd-presets img { height: 90px; }
 }

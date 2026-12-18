@@ -293,7 +293,9 @@ function start(hot = {}) {
     renderer.keepTier = () => (world && world.player && world.player.keep ? world.player.keep.tier : 1); // (0.81) people walking about the keep
     renderer.keepStage = () => (world && world.player && world.player.keep ? keepStage(world.player.keep) : 0); // (0.82.1) and more as it grows
   } catch (err) {
-    $('title-save').textContent = 'This game needs WebGL, which this browser or device has turned off. Try a current version of Chrome, Edge or Firefox.';
+    window.awBootError?.(/webgl|context/i.test(err.message)
+      ? 'Afterwish needs WebGL 2. Enable hardware acceleration in your browser, restart it and try again.'
+      : 'The 3D renderer could not start. ' + err.message);
     $('btn-explore').disabled = true;
     console.error(err);
     return;
@@ -8113,16 +8115,14 @@ function start(hot = {}) {
   function renderCharMake() {
     const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
     const root = $('charmake');
-    const cls = renderMake(root, {
+    renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}).` : ''; })(), // (2.6.0)
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
-      customized: !!makeAppearance,
-      onCustomize: cls => {
+      onCustomize: (cls, job, form) => {
         closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {
           makeAppearance = value;
-          renderCharMake();
-        }, true, showCreationModel);
+        }, { job, form });
       },
       onMake: (sp, name) => makeChar(sp, name, taken),
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
@@ -8133,15 +8133,6 @@ function start(hot = {}) {
       },
       onBack: () => (charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title')),
     });
-    showCreationModel();
-    function showCreationModel() {
-      if (!makeAppearance || !charStage.ok) return;
-      const art = root.querySelector('.cm-art');
-      art.classList.add('cm-fitted');
-      art.replaceChildren(charStage.canvas);
-      charStage.show([{ key: 'wardrobe', cls, appearance: makeAppearance, preview: true }], () => art, 'wardrobe');
-      charStage.start();
-    }
   }
   // ---------------------------------------------------------------- (2.3) login, worlds, channels
   // Ko Ko, 15 Dec: "We won't need players to select a class before they join (can remove our current main page, new
@@ -12662,6 +12653,7 @@ function start(hot = {}) {
   const portraitIds = [...Object.keys(CLASSES), ...Object.keys(SPECS)];
   for (const id of portraitIds) prefetch(`portraits/class/${id}.webp`);
   setMode('title');
+  window.awBootReady?.();
   requestAnimationFrame(frame);
   loading.until(() => {
     const n = picturesPending($('title')) + prePics.filter((im) => !im.complete).length, all = prePics.length + 4;

@@ -1,21 +1,25 @@
-# Character appearance and worn equipment
+# Characters and worn equipment
 
-Choose **Customize appearance** freely during character creation. Drag the model or use the arrows. After creation, open an **Appearance Voucher** in the inventory's **Use** tab or use the voucher shortcut in **Cosmetics**. Confirming a different look, including a reset, consumes one voucher. Cancel, Escape and unchanged choices cost nothing. Look plain temporarily hides custom choices and worn armour without changing the saved appearance or stats.
+Choose a subclass first. On the Appearance page, pick a preset and use Body, Face and Colours to adjust it. Drag the model or use the arrows to turn it. The face view follows the animated head. Choose **Continue to name** to enter a fixed name. Back returns to the editor without losing your choices.
 
-The simulation checks and spends a voucher in the same step as the change. This cosmetic cash item has no store listing, gold price, loot source or automatic grant. Browser imports cannot add vouchers or overwrite an existing online character's look.
+After creation, open an **Appearance Voucher** in Inventory → Use or use the shortcut in Cosmetics. Confirming a different look spends one voucher. Cancel, Escape and unchanged choices cost nothing. The server validates the submitted appearance and spends the voucher in the same simulation step. Browser imports cannot add vouchers or overwrite an existing online character's look. There is no automatic grant, store listing, gold price or drop source.
 
-On character select, pick a portrait or use the up and down arrows to view one equipped model at a time. Rotate with the buttons under the model. Start or double-click a portrait to continue. Delete is only available for offline saves.
+Character select uses a scrollable roster with a rotating preview and the equipped gear. The up and down arrows select a hero. Start or double-click a portrait to continue. Delete is available for offline saves.
 
-## How it works
+## Blender assets
 
-- The Class option follows job advancement. Man and Woman reuse the class's alternate adult rigs, keeping the same chosen body across advancement. An earned outfit or a temporary boss form takes priority. Forms keep their own models.
-- The original textures and UVs are unchanged. The dye shader estimates hair, skin and clothing from bind coordinates and texture colours. Built-in helmets, hoods and hair can share a dye. These models have no independent haircut or face meshes.
-- Wearable geometry is generated in the hero's bind space and shares the active skeleton. One extra skinned mesh holds the visible slots. The helm is a brow guard, chest armour includes pauldrons, boots add greaves, and the ring is a signet at the base of the left hand because the rigs lack finger bones. Long robes can obscure greaves. The existing weapon system supplies the weapon shape.
-- The tier chooses the metal and trim. Higher tiers and boss drops add ornamentation. Gem colour follows rarity. Pieces of the same visual family share geometry. To add a set palette, extend the tier table in `src/render/wearables.js`.
-- `src/sim/appearance.js` validates optional save data. The public gear array holds helm, chest, boots, ring and weapon in that order. Zero means empty. The bottom three bits store rarity, bit three marks boss gear, bit four marks Edric's sword and the remaining bits store tier. Equipment and stats remain authoritative in the simulation.
+The character pack is generated locally from the studio's painted Shadowdancer and Assassin outfits and original Blender meshes. Source GLBs stay untouched. The original class and keep rigs remain available for animations, NPCs and fallback. An earned Unmasked costume or temporary boss form can replace the normal appearance. Look plain hides custom choices and equipment without rewriting them.
+
+1. Run `node tools/avatars/unpack.mjs` from the project root to decode the two compressed outfit meshes and their atlases into `out/avatar`.
+2. With Blender 5.3 run `blender --background --factory-startup --python-exit-code 1 --python tools/avatars/sculpt.py`. This writes the editable `out/avatar/Afterwish.blend`, a Cycles studio render and the runtime pack `assets/models/avatars.bin`. This regenerates those outputs, so save hand edits separately. In Blender toggle visibility of the f/m costume objects and hair1 through hair6. Select Visage to inspect the facial shape keys. The studio material previews one colour scheme. Animation is bound in the game.
+3. Run `npm run build`. The preset portraits are snapshots of the actual editor. To regenerate them after changing geometry or presets, run `node tools/avatars/portraits.mjs` after the build and rebuild once more.
+
+The pack starts with a little-endian length and padded JSON directory. Each mesh has quantized positions, palette indices, baked vertex colours, triangle indices and sparse Blender shape key deltas. The body also supplies four joint weights and source rest positions. At runtime the renderer maps them to the current animation skeleton by bone name. The head and hair follow Head. Height scales the visual rig and attached gear. Appearance has no influence on stats, combat range or collision.
+
+The server accepts only known options and whole slider values from 0 through 100. Presets store their resolved choices. Old saves with missing choices use class defaults. Gear codes remain ordered by helm, chest, boots, ring and weapon. The lower three bits hold rarity, bit three marks boss gear, bit four marks Edric's sword and the remaining bits store tier. Zero means empty. The armour and weapon systems retain their own geometry and colours. Long hair and some large gear can intersect during animations.
 
 ## Verification
 
-Run `node test/appearance.test.mjs` for saves, multiplayer snapshots and the actual GLB skins in motion. Run `node test/names.test.mjs` for server creation and reconnects. After `npm run build`, run `node test/character-select-browser.mjs` for roster layouts and `node test/wardrobe-browser.mjs` for creation, equipment and voucher use. Both browser checks use isolated offline contexts and accept a Chrome executable through `CHROME_PATH`.
-
-When adding new rigs, also inspect running, attacking, jumping and a side view in the browser. The numeric tests detect broken bindings and invalid positions but cannot rule out intersections with hair, capes or bulky sleeves.
+- Run `node test/appearance.test.mjs` for saves, voucher use, shape keys, party snapshots and motion on real rigged meshes. Run `node test/names.test.mjs` for creation and reconnects.
+- After building, run `node test/preview-browser.mjs` to check Chrome startup, missing scripts and WebGL errors. Run `node test/character-select-browser.mjs` for the roster and `node test/wardrobe-browser.mjs` for class selection, customization, naming, equipment, cancel and voucher use. The tests use isolated browser contexts. Set `CHROME_PATH` to override the executable.
+- For local play use `python -I scripts/preview.py` or add `--firefox` on Windows. Keep the terminal open. Saves belong to the browser profile and the origin at `http://127.0.0.1:8176/`.

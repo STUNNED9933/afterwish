@@ -1,0 +1,98 @@
+// (19 Dec) Blender exports two costume meshes, a face with shape keys and six
+// hair meshes. Bake the chosen combination into a single skinned draw per player.
+import * as THREE from 'three';
+import { DYES, fullLook } from '../sim/appearance.js';
+
+let parts, loading;
+export function readAvatars(buffer) {
+  const base = 4 + new DataView(buffer).getUint32(0,true);
+  const items = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,base-4)));
+  for (const item of Object.values(items)) {
+    item.xyz = Float32Array.from(new Int16Array(buffer,base+item.pos,item.n*3),x=>x/16000);
+    item.rgb = new Uint8Array(buffer,base+item.colors,item.n*4);
+    item.tri = new Uint16Array(buffer,base+item.index,item.count);
+    if (item.bones) item.links = new Uint8Array(buffer,base+item.weights,item.n*8);
+    for (const [name,[offset,count]] of Object.entries(item.keys)) item.keys[name] = new Int16Array(buffer,base+offset,count*4);
+  }
+  parts = items;
+}
+export function loadAvatars() {
+  if (parts || typeof location==='undefined' || location.protocol==='file:') return;
+  if (!loading) {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),12000);
+    loading = fetch('models/avatars.bin', { signal: controller.signal })
+      .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
+      .then(readAvatars).finally(()=>clearTimeout(timer)).catch(err=>{ console.warn('Using original outfit',err); loading=null; });
+  }
+  return loading;
+}
+export const avatarsReady = () => !!parts;
+export function sculptHero(body, raw) {
+  const a = fullLook(raw);
+  const selection = [parts[a.body], parts.Visage, parts['hair'+a.style]];
+  const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
+  const bones = {};
+  body.skeleton.bones.forEach((bone,i)=>{
+    const p = new THREE.Vector3().setFromMatrixPosition(body.skeleton.boneInverses[i].clone().invert());
+    bones[bone.name] = { i, p };
+  });
+  const size = selection.reduce((n,p)=>n+p.n,0);
+  const pos = new Float32Array(3*size), color = new Float32Array(3*size);
+  const skin = new Uint16Array(4*size), weight = new Float32Array(4*size);
+  const tri = new Uint16Array(selection.reduce((n,p)=>n+p.count,0));
+  let start=0, idx=0;
+  const head = bones.Head;
+  for (const part of selection) {
+    const coords = part.xyz.slice();
+    for (const [name,deltas] of Object.entries(part.keys)) {
+      const amount = name==='masculine' ? Number(a.body==='m') : (a[name]-50)/50;
+      if (!amount) continue;
+      for (let k=0;k<deltas.length;k+=4) {
+        const v=deltas[k]*3;
+        for (let j=0;j<3;j++) coords[v+j] += deltas[k+j+1]*amount/32000;
+      }
+    }
+    // Translate weighted rest positions onto the current class skeleton.
+    const sourceHead = part.bones?.find(([id])=>id==='Head')[1];
+    const link = part.bones?.map(([id,p])=>{
+      const dest=bones[id] || bones.Hip;
+      return { i:dest.i, x:dest.p.x-p[0]+sourceHead[0], y:dest.p.y-p[1]+sourceHead[1], z:dest.p.z-p[2]+sourceHead[2] };
+    });
+    for (let i=0;i<part.n;i++) {
+      const j=(start+i)*3, b=(start+i)*4, k=i*4;
+      let x=head.p.x, y=head.p.y, z=head.p.z;
+      if (link) {
+        const off=i*8, s=part.links;
+        const total = s[off+4]+s[off+5]+s[off+6]+s[off+7];
+        x=y=z=0;
+        for (let h=0;h<4;h++) {
+          const dest=link[s[off+h]], w=s[off+4+h]/total;
+          skin[b+h]=dest.i;
+          weight[b+h]=w;
+          x+=dest.x*w; y+=dest.y*w; z+=dest.z*w;
+        }
+      } else {
+        skin[b]=head.i;
+        weight[b]=1;
+      }
+      pos[j]=x+coords[i*3+2];
+      pos[j+1]=y+coords[i*3+1];
+      pos[j+2]=z+coords[i*3];
+      const c=palette[part.rgb[k+3]];
+      color[j]=c.r*(part.rgb[k]/255)**2;
+      color[j+1]=c.g*(part.rgb[k+1]/255)**2;
+      color[j+2]=c.b*(part.rgb[k+2]/255)**2;
+    }
+    for (const v of part.tri) tri[idx++]=v+start;
+    start+=part.n;
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [key,buffer,n] of [['position',pos,3],['color',color,3],['skinIndex',skin,4],['skinWeight',weight,4]]) {
+    g.setAttribute(key,new THREE.BufferAttribute(buffer,n));
+  }
+  g.setIndex(new THREE.BufferAttribute(tri,1));
+  g.computeVertexNormals();
+  g.applyMatrix4(body.bindMatrix.clone().invert());
+  return g;
+}

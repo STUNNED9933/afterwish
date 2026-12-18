@@ -10,6 +10,8 @@ import { cleanSave } from '../game-server/api.mjs';
 import { AccountStore } from '../game-server/accounts.mjs';
 import { useAdd, useCount } from '../src/sim/consumables.js';
 import { heroLook, RIGGED } from '../src/render/rigged.js';
+import { sculptHero, readAvatars } from '../src/render/sculpt.js';
+import { PRESETS, SLIDERS } from '../src/sim/appearance.js';
 import { makeWearables } from '../src/render/wearables.js';
 import fs from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -50,7 +52,7 @@ assert.ok(store.importOnce('owner', { sharpshooter: imported }, {}, cleanSave).o
 assert.equal(useCount(mine.sharpshooter, 'appearanceVoucher'), 2);
 assert.deepEqual(mine.sharpshooter.appearance, choices);
 act({ type: 'useDrop', index: p.use.findIndex(s => s.id === 'appearanceVoucher') });
-for (const value of [choices, undefined, {}, [], { cloth: 80 }, { body: 'f', stats: { ad: 9000 } }]) act({ type: 'appearance', value });
+for (const value of [choices, undefined, {}, [], { cloth: 80 }, { jaw: -1 }, { waist: 101 }, { style: 7 }, { ears: 0.5 }, { body: 'f', stats: { ad: 9000 } }]) act({ type: 'appearance', value });
 assert.equal(count(), 2);
 assert.deepEqual(p.appearance, choices);
 act(change);
@@ -87,6 +89,7 @@ console.log('Appearance, save migration, rebirth, stat isolation and party equip
 
 // Exercise the actual rigs in Node. Skip GPU-only maps in an in-memory copy
 // of each GLB, retaining the original positions, skins and animations.
+readAvatars(Uint8Array.from(fs.readFileSync(new URL('../assets/models/avatars.bin', import.meta.url))).buffer);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const rigs = Object.keys(RIGGED).filter(id => /^hero_(warrior$|rogue$|archer$|mage$|keep_|spec_)/.test(id));
 assert.ok(rigs.length >= 24);
@@ -106,6 +109,16 @@ for (const id of rigs) {
   let body;
   scene.traverse(o => { if (o.isSkinnedMesh) body = o; });
   assert.ok(body, id);
+  const preset = PRESETS[rigs.indexOf(id) % PRESETS.length][1];
+  body.geometry = sculptHero(body,preset);
+  if (!poses) {
+    const start = body.geometry.attributes.position.array;
+    for (const k of SLIDERS.filter(k => k !== 'height').concat('style','body')) {
+      const other = sculptHero(body,{ ...preset,[k]: k==='body' ? 'm' : 1 });
+      assert.notDeepEqual(other.attributes.position.array, start, k);
+      other.dispose();
+    }
+  }
   const mixer = new AnimationMixer(scene), v = new Vector3();
   const pieces = [0, 1, 2, 3].map(slot => {
     const mesh = makeWearables(body, [0, 1, 2, 3].map(i => i === slot ? 6406 : 0));
@@ -122,7 +135,7 @@ for (const id of rigs) {
     mixer.clipAction(clip).play();
     mixer.setTime(clip.duration * .4);
     scene.updateMatrixWorld(true);
-    for (const mesh of pieces) {
+    for (const mesh of [body,...pieces]) {
       for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
         mesh.getVertexPosition(i, v);
         assert.ok(Number.isFinite(v.lengthSq()) && v.lengthSq() < 25, id + ' ' + name);

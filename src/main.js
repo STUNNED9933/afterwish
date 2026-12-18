@@ -421,7 +421,7 @@ function start(hot = {}) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
-    if (w.player && w.player.tut && w.player.tut.length && typeof tutMark === 'function') tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
+    if (w.player?.tut?.length) tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
     renderer.setHeroClass(w.cls);
     if (w.player) renderer.preloadHeroes(w.cls, w.player.spec); // (2.5.3) its own form and looks
     setGearClass(w.cls);
@@ -573,7 +573,9 @@ function start(hot = {}) {
   });
   // (2.4) Guided tutorials (ui/tutor.js; what each shows: ui/tutorials.js). Seen ones are kept in this browser and, by
   // each character's save, for the account (the server's summary of its characters: renderAccount).
-  const tutSeenSet = () => new Set(settings.tutSeen || []);
+  // (19 Dec) The very first makeWorld calls tutMark for returning players.
+  // Both helpers must be available before the tutorial UI is constructed.
+  function tutSeenSet() { return new Set(settings.tutSeen || []); }
   function tutMark(ids) {
     const all = tutSeenSet(), n = all.size;
     for (const id of ids || []) if (typeof id === 'string' && /^[a-z0-9]{1,24}$/.test(id)) all.add(id);

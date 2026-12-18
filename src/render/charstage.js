@@ -44,10 +44,10 @@ export function createCharStage() {
     const key = new THREE.DirectionalLight(0xffdcae, 2.0); // the lanterns' warm light, from the upper left
     key.position.set(-0.6, 1, 0.9);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xfff8fa, 1.44);
+    const fill = new THREE.DirectionalLight(0xffeadf, 1.04);
     fill.position.set(.35, -.21, 1);
     scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x9fc4ff, 0.7); // the cold night behind
+    const rim = new THREE.DirectionalLight(0x9fc4ff, 1.05); // the cold night behind
     rim.position.set(0.8, 0.6, -1);
     scene.add(rim);
     // far back along z: the heroes' rim light (environment.js addRim) reads the view direction from each point to the

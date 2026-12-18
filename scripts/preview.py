@@ -50,7 +50,14 @@ def main():
     if '--no-browser' not in sys.argv:
         # A blocking browser launcher must never hold up the first HTTP request.
         firefox = Path(os.environ.get('ProgramFiles', '')) / 'Mozilla Firefox/firefox.exe'
-        if '--firefox' in sys.argv and firefox.is_file():
+        chrome = next((exe for folder in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')
+                       if os.environ.get(folder)
+                       if (exe := Path(os.environ[folder]) / 'Google/Chrome/Application/chrome.exe').is_file()), None)
+        if '--chrome' in sys.argv:
+            if not chrome:
+                sys.exit('Chrome was not found. Install Google Chrome or open this preview from Chrome.')
+            subprocess.Popen([str(chrome), URL])
+        elif '--firefox' in sys.argv and firefox.is_file():
             subprocess.Popen([str(firefox), URL])
         else:
             webbrowser.open(URL)

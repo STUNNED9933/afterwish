@@ -12,7 +12,9 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
 page.on('pageerror', e => { errors.push(e.message); console.log(e.message); });
-page.on('console', m => { if (m.type() === 'error' && /shader|WebGL/i.test(m.text())) errors.push(m.text()); });
+page.on('console', m => {
+  if ((m.type() === 'error' && /shader|WebGL/i.test(m.text())) || m.text().includes('Costume texture unavailable')) errors.push(m.text());
+});
 await page.route('**/*', r => {
   const url = new URL(r.request().url()), f = path.resolve(root, '.' + decodeURIComponent(url.pathname));
   if (url.hostname !== 'g.local' || !f.startsWith(root + path.sep) || !fs.existsSync(f)) return r.abort();

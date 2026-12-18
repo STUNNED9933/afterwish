@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
-import { sculptHero, avatarsReady } from './sculpt.js';
+import { sculptHero, avatarsReady, costumeMap } from './sculpt.js';
+import { bindSurface } from './surface.js';
 
 // A loaded model supplies its skeleton, animation mixer and weapon sockets.
 // Replace only this instance's surface. NPC templates remain untouched.
@@ -21,8 +22,10 @@ function refit(f, rig, appearance, cls) {
     mat.side = THREE.DoubleSide;
     mat.metalness = .03;
     mat.roughness = .7;
+    f.surface = bindSurface(mat);
     mat.needsUpdate = true;
   }
+  f.surface(look,costumeMap(look.body));
   const next = sculptHero(b, look);
   f.sculpt?.dispose();
   b.geometry = f.sculpt = next;

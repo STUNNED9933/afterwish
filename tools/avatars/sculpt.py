@@ -47,10 +47,12 @@ def append(arr, dtype):
     return offset
 
 def begin():
-    global v, faces, colors, zones, mods
+    global v, faces, colors, zones, mods, surfaces
+    surfaces=[]
     v,faces,colors,zones,mods = [],[],[],[],{}
 
-def pt(p,c,zone=0,**keys):
+def pt(p,c,zone=0,surface=(0,0,0),**keys):
+    surfaces.append(surface)
     for key,delta in keys.items():
         mods.setdefault(key,{})[len(v)] = delta
     v.append(p)
@@ -111,6 +113,16 @@ def finish(name, raw=None):
     tri=[i for t in mesh.loop_triangles for i in t.vertices]
     packed = np.array([[*np.rint(np.sqrt(np.maximum(0,c.color[:3]))*255),z] for c,z in zip(mesh.color_attributes['Pigment'].data,zones)])
     row=meta[name]=dict(n=len(v),count=len(tri),pos=append(np.rint(coords*16),'<i2'),colors=append(packed,'u1'),index=append(tri,'<u2'),keys={})
+    # Per-point material region, plus donor UVs or local coordinates for
+    # the face, swept hair and mantle. Preserve seams through subdivision.
+    row['surface']=append(np.rint(np.array(surfaces)*[65535,65535,1]),'<u2')
+    if raw:
+        layer=mesh.uv_layers.new(name='Costume')
+        for loop in mesh.loops:
+            u,t,kind=surfaces[loop.vertex_index]
+            if kind==1: layer.data[loop.index].uv=(u,1-t)
+        image=(out/(name+'.webp')).read_bytes()
+        row['atlas']=[append(list(image),'u1'),len(image)]
     if mods:
         for shape in list(mesh.shape_keys.key_blocks)[1:]:
             delta=np.rint((np.array([mm(t.co) for t in shape.data])-coords)*32)
@@ -169,7 +181,7 @@ def costume(frame):
         weights.append(sorted(link.items(),key=lambda v:-v[1])[:4])
         build=smooth((y-hip[1])/.32)*smooth((.56-abs(z-hz))/.3)
         middle=gauss(y-hip[1]-.115,.116)*smooth((.32-abs(z-hz))/.13)
-        pt(((z-hz)*1000,(y-hy)*1000,(x-hx)*1000),tint,dye,
+        pt(((z-hz)*1000,(y-hy)*1000,(x-hx)*1000),tint,dye,(u,t,1),
            build=(build*(z-hz)*135,0,build*(x-hx)*130),
            waist=(middle*(z-hz)*180,0,middle*(x-hx)*120))
         return cache[key]
@@ -182,27 +194,50 @@ def costume(frame):
         faces.extend([(A,D,F),(B,E,D),(C,F,E),(D,E,F)])
     # A new layered mantle covers the neckline, bound to the clavicles.
     bone_ids={key:i for i,(key,_) in enumerate(src['bones'])}
-    rows=[(-114,237,132,'a47b49'),(-106,238,134,'f5d699'),(-101,239,135,'382d41'),
-          (-94,238,135,'231d37'),(-72,232,129,'342b49'),(-67,230,128,'967355'),
-          (-62,229,126,'342b49'),(-1,209,111,'231d37'),(4,156,102,'282439'),
-          (-19,117,96,'322747'),(-24,83,86,'e8bc72'),(-19,78,80,'fde3aa'),(-27,54,55,'291d31')]
+    # Contoured leather gorget with two piped edges and a layered enamel clasp.
+    # Local coordinates follow the folds, even when the frame morphs.
+    rows=[(-107,220,138,'492f21'),(-102,222,140,'e8b966'),(-98,222,140,'ffdea1'),
+          (-94,218,138,'563a2b'),(-89,219,137,'1b1423'),(-84,218,138,'513849'),
+          (-78,216,138,'362436'),(-74,213,137,'584052'),(-67,213,134,'292030'),
+          (-57,213,131,'403142'),(-42,210,128,'392a3c'),(-37,211,129,'261b2d'),
+          (-34,211,129,'c79757'),(-31,210,129,'f8d799'),(-27,205,124,'271a2a'),
+          (-22,200,121,'584859'),(-13,192,113,'352d3f'),(-5,176,105,'191823'),
+          (-4,147,96,'393349'),(-16,113,92,'151722'),(-18,93,85,'745339'),
+          (-10,85,83,'dca858'),(-9,81,81,'392737'),(-21,53,58,'141126')]
     def mantle(u,t):
         y,w,d,c=rows[round(t*(len(rows)-1))]
         phi=2*pi*u
         x=w*sin(phi)
-        y-=max(0,cos(phi)-abs(sin(phi)))*58*(1-t)
-        y+=smooth((abs(x)-78)/95)*19
-        z=cos(phi)*d+4
-        pt((x,y,z),col(c),plain,build=(x*.105,0,z*.08))
+        y-=max(0,cos(phi)-abs(sin(phi))*.94)*51*(1-t)
+        y+=smooth((abs(x)-78)/95)*16
+        z=cos(phi)*d+2
+        fold=sin(9*phi+t*3)*gauss(t-.67,.18)*5
+        z+=fold*cos(phi)
+        x+=fold*sin(phi)
+        y+=sin(phi*6)*3
+        pt((x,y,z),col(c),plain,(abs(sin(phi)),t,4),build=(x*.105,0,z*.08))
         k=smooth((abs(x)-60)/132)
         weights.append([(bone_ids['Spine02'],1-k),(bone_ids[('R' if x>0 else 'L')+'_Clavicle'],k)])
-    grid(44,len(rows)-1,mantle,True)
-    for d,w,h,c in [(134,28,37,'edbc64'),(140,20,29,'513422'),(144,16,24,'95e2e3')]:
-        def brooch(u,v):
+    grid(80,len(rows)-1,mantle,True)
+    def filigree(x,y,d,w,h,c,tilt=0,zone=plain):
+        def gem(u,v):
             r=1-abs(v*2-1)
-            pt((w*sin(u*pi*2)*r,-105+h*(v*2-1),d+10*cos(u*pi*2)*r),col(c),plain,build=(0,0,11))
+            a=sin(u*pi*2)*r
+            z=d+min(9,w)*cos(u*pi*2)*r
+            pt((x+w*a+tilt*(v*2-1),y+h*(v*2-1),z),shade(col(c),.62+.36*v+.2*a),zone,build=(x*.1,0,11))
             weights.append([(bone_ids['Spine02'],1)])
-        grid(8,2,brooch,True)
+        grid(8,4,gem,True)
+    for s in (-1,1):
+        for j in range(3):
+            filigree(s*(27+j*12),-99+j*7,141-j*2,7,23-j*4,'fac97a',s*(13+j*2))
+            filigree(s*(27+j*12),-99+j*7,145-j*2,3,16-j*3,'5e3624',s*(10+j*2))
+        for j in range(4):
+            filigree(s*(72+j*15),-82+j*4,132-j*5,3,5,'e1b478')
+    filigree(0,-106,142,32,42,'45251a')
+    filigree(0,-106,146,29,39,'f7cd85')
+    filigree(0,-106,149,21,31,'583a2a')
+    filigree(0,-105,153,18,28,'9dedff',zone=eyes)
+    filigree(0,-146,148,5,10,'ffdf98')
     finish(frame,dict(weights=weights,bones=src['bones']))
 
 for frame in ('f','m'): costume(frame)
@@ -223,16 +258,17 @@ def face(x,y,dims=None):
     w,f,b=dims or curve(profile,y)
     xx=abs(x)
     z=f-(f-b)*.5*(1-sqrt(max(0,1-(x/w)**2)))
-    z+=gauss(xx-55,39)*(gauss(y-87,26)*3-gauss(y-114,17)*4+gauss(y-139,17)*3)
+    z+=gauss(xx-55,39)*(gauss(y-87,25)*5-gauss(y-114,16)*7+gauss(y-139,16)*4)
+    z-=gauss(xx-65,19)*gauss(y-56,22)*3
     z+=gauss(x,30)*(gauss(y-35,16)*4-gauss(y-18,6)*2)
-    z+=gauss(x,13)*(gauss(y-103,40)*13+gauss(y-76,15)*13+gauss(y-69,8)*2)
-    z+=gauss(xx-11,7)*gauss(y-69,9)*4
+    z+=gauss(x,15)*(gauss(y-103,43)*15+gauss(y-76,14)*16+gauss(y-69,8)*3)
+    z+=gauss(xx-12,8)*gauss(y-70,8)*7
     return z
 
 def morph(x,y,z):
-    t=smooth((y+7)/30)*smooth((94-y)/54)
-    return dict(jaw=(x*t*.14,0,0),nose=(0,0,gauss(x,16)*gauss(y-84,27)*7),
-        masculine=(x*.04+x*t*.07,-6*smooth((60-y)/45),gauss(y-138,18)*4+gauss(x,20)*gauss(y-80,22)*4))
+    t=smooth((y+7)/30)*smooth((94-y)/63)
+    return dict(jaw=(x*t*.135,0,0),nose=(0,0,gauss(x,16)*gauss(y-84,27)*7),
+        masculine=(x*.018+x*t*.06,-12*smooth((86-y)/80),gauss(y-138,18)*5+gauss(x,20)*gauss(y-80,22)*5))
 
 def face_vertex(u,v):
     t=(u-.5)*pi*2
@@ -244,9 +280,12 @@ def face_vertex(u,v):
     blush=gauss(xx-62,31)*gauss(y-83,21)
     shadow=gauss(xx-46,32)*gauss(y-119,17)
     tone=mix((1,.95,.95),(.89,.41,.41),.43*blush)
-    tone=mix(tone,(.55,.26,.27),.65*shadow)
+    tone=mix(tone,(.36,.15,.16),.83*shadow)
+    tone=mix(tone,(.71,.27,.23),gauss(x,19)*gauss(y-71,18)*.33)
+    tone=shade(tone,1-.23*gauss(xx-18,7)*gauss(y-88,20)-.27*smooth((y-138)/42))
+    tone=shade(tone,1-.17*gauss(y-24,5)*gauss(xx,18)-.18*gauss(y-61,5)*gauss(xx,16))
     tone=shade(tone,.66+.34*smooth((y+5)/27))
-    pt((x,y,z),tone,skin,**morph(x,y,z))
+    pt((x,y,z),tone,skin,((x+128)/256,(y+8)/288,3),**morph(x,y,z))
 grid(80,78,face_vertex,True)
 # Neck and a turned, embroidered collar bridge the painted garments.
 def band(rows,zone):
@@ -277,10 +316,12 @@ for s in [-1,1]:
         x=98+v*44
         y=88+v*v*45
         r=sin(v*pi)**.72
-        pt((s*x,y+cos(t)*r*26,3-26*v+sin(t)*r*14),(.96,.77,.73),skin,**ear(s*x,y,0))
+        fold=gauss(cos(t),.58)*sin(t)*r
+        pt((s*x,y+cos(t)*r*26,3-26*v+sin(t)*r*14-fold*7),mix((.96,.77,.73),(.52,.21,.18),max(0,fold)),skin,**ear(s*x,y,0))
     grid(16,12,wing,True)
-    ellipsoid(s*110,71,12,7,7,7,gold,0,ear)
-    ellipsoid(s*110,54,12,4,12,4,(1,1,1),eyes,ear)
+    ellipsoid(s*116,73,17,7,7,7,gold,0,ear)
+    ellipsoid(s*116,57,16,2,13,2,gold,0,ear)
+    ellipsoid(s*116,40,17,5,11,5,(1,1,1),eyes,ear)
     def eyept(x,y,d,color,zone=0):
         z=face(x,y)+d
         dx=(x-45)*.19
@@ -291,9 +332,9 @@ for s in [-1,1]:
         keys['masculine']=delta(0,-(y-111)*.19)
         pt((s*x,y,z),color,zone,eyeSize=delta(dx,dy),eyeGap=delta(7,0),**keys)
     def lid(t):
-        mid=111+4*t
+        mid=111+2.5*t
         r=max(0,1-t*t)**.74
-        return mid+13*r,mid-9*r
+        return mid+12*r,mid-8*r
     def eyegrid(u,v):
         k=2*u-1
         hi,lo=lid(k)
@@ -303,15 +344,24 @@ for s in [-1,1]:
     grid(23,10,eyegrid)
     def iris(u,v):
         t=2*pi*u
-        x=42+sin(t)*11.35*v
+        x=42+sin(t)*11.55*v
         hi,lo=lid((x-45)/29)
         y=min(hi,max(lo,113+cos(t)*12*v))
-        if v<.47: eyept(x,y,7.5,col('191326'))
-        elif v>.89: eyept(x,y,7,col('22182a'))
-        else: eyept(x,y,7.4,shade((1,1,1),.15+.85*smooth((115-y)/12)),eyes)
-    grid(32,12,iris,True)
+        if v<.48: eyept(x,y,6.9,col('100d17'))
+        elif v>.88: eyept(x,y,6.6,col('22182a'))
+        else:
+            striae=1+.16*sin(19*t)+.12*cos(31*t+v)
+            eyept(x,y,6.8,shade((1,.96,.87),(.09+.87*smooth((115-y)/13))*striae),eyes)
+    grid(64,12,iris,True)
     for dx,dy,r in [(-s*4,5,2.55),(s*5,-4,1.12)]:
         grid(10,1,lambda u,v:eyept(44+dx+v*cos(2*pi*u)*r,112+dy+v*sin(2*pi*u)*r,9,(1,1,1)),True)
+    # Sculpt the upper lid crease and the warm lower lid edge.
+    def crease(u,v):
+        k=2*u-1
+        hi,lo=lid(k)
+        lift=sin(pi*u)
+        eyept(45+k*30,hi+lift*(4+v*4),2.2+v*.6,shade((.65,.37,.31),.7+v*.6),skin)
+    grid(29,3,crease)
     for top in (True,False):
         def lash(u,v):
             k=u*(2.23 if top else 2)-1
@@ -321,26 +371,35 @@ for s in [-1,1]:
             eyept(45+29*k,y+(v-.32)*w,8.5 if abs(k)<.44 else 5,col('241725' if top else '6f4147'))
         grid(33,2,lash)
     def eyebrow(u,v):
-        x=16+u*64
-        y=139+8*sin(pi*u)-3*u
-        thick=(3.7+3*(1-u))*smooth((1-u)*3)*smooth(u*11)
+        x=15+u*67
+        y=137+9*sin(pi*u)-4*u
+        thick=(4.5+3*(1-u))*smooth((1-u)*3)*smooth(u*11)
         y+=v*thick
         z=face(x,y)+3
         keys=morph(x,y,z)
         keys['masculine']=(0,(v-1)*4,4)
-        pt((s*x,y,z),shade(col('513746'),.56+.44*v),0,brow=(0,(u-.44)*17,0),**keys)
+        pt((s*x,y,z),shade(col('422d35'),.46+.5*v+.15*sin(u*47+v)),0,brow=(0,(u-.44)*17,0),**keys)
     grid(28,3,eyebrow)
+    for i in range(5):
+        def lash_tip(u,v):
+            k=.42+i*.108+.175*v
+            hi,_=lid(.42+i*.108)
+            x=45+29*k
+            y=hi+v*(4.3+i*.53)+u*(1-v)*2.1
+            eyept(x,y,6.5,col('2b1c27'))
+        grid(3,3,lash_tip)
     ellipsoid(s*8,67,face(8,67)+.8,2.65,1.22,1.2,col('7e4341'),0,morph)
 def lips(u,v):
     k=2*u-1
-    x=k*25
-    y=38+2.7*k*k+(v-.5)*(1-k*k)*(12.5-2*gauss(k,.16))
+    x=k*27
+    y=38+2.2*k*k+(v-.5)*(1-k*k)*(13.5-2*gauss(k,.16)+1.5*gauss(abs(k)-.27,.19))
     z=face(x,y)+1.8+sin(pi*v)*2
     c=col('c66a69') if v<.5 else col('984954')
-    if abs(v-.5)<.06: c=col('672f38')
+    c=shade(c,.68+.32*(1-k*k)+.22*gauss(v-.3,.1))
+    if abs(v-.5)<.055: c=col('592936')
     keys=morph(x,y,z)
-    keys['masculine']=(0,(.5-v)*3,1)
-    pt((x,y,z),c,plain,mouth=(x*.28,0,-1.4*abs(k)),**keys)
+    keys['masculine']=(x*.085,(.5-v)*3-7.8,2.6)
+    pt((x,y,z),c,plain,(u,v,5),mouth=(x*.28,0,-1.4*abs(k)),**keys)
 grid(26,10,lips)
 finish('Visage')
 
@@ -364,8 +423,8 @@ for style in range(1,7):
             for j in range(10):
                 u=2*pi*j/10
                 q=p+side*(r*sin(u))+front*(aspect*r*cos(u))
-                light=(.34+.36*max(0,cos(u))+.21*gauss(j-1,.5)+.19*gauss(t-.41,.13))*(1-.5*t)*brightness
-                pt(tuple(q),shade((1,.97,1),light),hair)
+                light=(.15+.47*max(0,cos(u))+.24*gauss(j-1,.5)+.19*gauss(t-.38,.13))*(1-.42*t)*brightness
+                pt(tuple(q),shade((1,.94,.88),light),hair,((sin(u)+1)*.5,t,2))
                 k=(j+1)%10
                 if i: faces.append((base+j-10,base+j,base+k,base+k-10))
     def cap(u,v):
@@ -373,6 +432,10 @@ for style in range(1,7):
         phi=(1-v)*(1.84-.71*cos(t))
         pt((121*sin(phi)*sin(t),152+140*cos(phi),138*sin(phi)*cos(t)-5),(.39,.37,.42),hair)
     grid(36,15,cap,True)
+    # Finer strands overlap the part and break up the outline of the crown.
+    for j in range(-3,4):
+        side=j/3
+        lock([(-26,269,8),(-38+side*32,309,29),(73*side,291,-60),(104*side,212,-91)],13,1.03+.12*cos(j),.58)
     # flow from a side part to the nape
     for i in range(26):
         t=1.04+4.2*i/25
@@ -404,13 +467,18 @@ for style in range(1,7):
             lock([(k*109,188+12*cos(3*k),122-56*k*k),(k*147,278,144-100*k*k),
                   (k*112,322,8),(k*69,274+27*sin(j),-104)],20,.99+.23*sin(j*3))
         elif style==3:
-            lock([(23*k,275,14),(k*90,307,135),(k*110,194,158-68*k*k),
-                  (k*105+13,156+12*cos(5*k)+sin(4*j)*9,144-61*k*k)],20,1.05+.23*cos(j*7))
+            lock([(21*k-20,278,3),(k*92-36,312,130),(k*116-20,194,162-68*k*k),
+                  (k*103+33,159+16*cos(5*k)+sin(4*j)*9,141-62*k*k)],18,1.02+.24*cos(j*7))
         else:
             part=49 if style==1 else -23
             end=124+abs(k)*24 if style==1 else 188-75*abs(k)
             lock([(part,276,17),(part*.7+82*k,297,148-44*k*k),
                   (k*138,177,177-107*k*k),(k*106+(-59 if style==1 else 30*s),end+13*sin(7*j),139-66*k*k)],23,1.05+.19*sin(j*5))
+    for s in (-1,1):
+        for j in range(3):
+            # Fine, uneven wisps over the temples, tucked behind the fringe.
+            lock([(s*49,256,53),(s*(114+j*4),243,102),(s*(89+j*3),128,103),
+                  (s*(80+j*8),74+j*17+(37 if style==5 else 0),89-j*4)],4.7-j*.7,1.18)
     finish('hair'+str(style))
 
 header=json.dumps(meta,separators=(',',':')).encode()
@@ -423,7 +491,7 @@ scene.cycles.samples=5
 scene.render.resolution_x=560
 scene.render.resolution_y=680
 scene.render.resolution_percentage=100
-scene.render.filepath=str(out/'studio.png')
+scene.render.filepath=str(out/'studio-detail.png')
 def aim(o,target):
     o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 bpy.ops.object.camera_add(location=(.38,-1.95,.18))
@@ -437,5 +505,5 @@ for p,energy in [((-1,-1,2),88),((1,-1,.2),35),((0,1,1),100)]:
     lamp.data.energy=energy
     lamp.data.size=2
     aim(lamp,(0,0,0))
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Afterwish.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Afterwish-detail.blend'),compress=True)
 bpy.ops.render.render(write_still=True)

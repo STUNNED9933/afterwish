@@ -11,20 +11,39 @@ export function readAvatars(buffer) {
     item.xyz = Float32Array.from(new Int16Array(buffer,base+item.pos,item.n*3),x=>x/16000);
     item.rgb = new Uint8Array(buffer,base+item.colors,item.n*4);
     item.tri = new Uint16Array(buffer,base+item.index,item.count);
+    if (item.surface != null) item.surfaceData = new Uint16Array(buffer,base+item.surface,item.n*3);
+    if (item.atlas) item.pixels = new Uint8Array(buffer,base+item.atlas[0],item.atlas[1]);
     if (item.bones) item.links = new Uint8Array(buffer,base+item.weights,item.n*8);
     for (const [name,[offset,count]] of Object.entries(item.keys)) item.keys[name] = new Int16Array(buffer,base+offset,count*4);
   }
   parts = items;
 }
+// WebP payloads live inside the avatar pack. Decode once, independent of
+// character count. Vertex colours remain a fallback if the decoder fails.
+async function decodeAtlas(item) {
+  if (!item.pixels) return;
+  try {
+    const bitmap = await createImageBitmap(new Blob([item.pixels],{type:'image/webp'}), { colorSpaceConversion:'none' });
+    const texture = new THREE.Texture(bitmap);
+    texture.flipY = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.userData.keep = true;
+    texture.needsUpdate = true;
+    item.map = texture;
+  } catch (err) { console.warn('Costume texture unavailable',err); }
+}
+export const costumeMap = frame => parts?.[frame]?.map;
 export function loadAvatars() {
+  if (loading) return loading;
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
-  if (!loading) {
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(),12000);
-    loading = fetch('models/avatars.bin', { signal: controller.signal })
-      .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
-      .then(readAvatars).finally(()=>clearTimeout(timer)).catch(err=>{ console.warn('Using original outfit',err); loading=null; });
-  }
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),12000);
+  loading = fetch('models/avatars.bin?v=2', { signal: controller.signal })
+    .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
+    .then(readAvatars)
+    .then(()=>Promise.all([parts.f,parts.m].map(decodeAtlas)))
+    .finally(()=>clearTimeout(timer))
+    .catch(err=>{ console.warn('Using original outfit',err); loading=null; });
   return loading;
 }
 export const avatarsReady = () => !!parts;
@@ -39,6 +58,7 @@ export function sculptHero(body, raw) {
   });
   const size = selection.reduce((n,p)=>n+p.n,0);
   const pos = new Float32Array(3*size), color = new Float32Array(3*size);
+  const detail = new Float32Array(4*size);
   const skin = new Uint16Array(4*size), weight = new Float32Array(4*size);
   const tri = new Uint16Array(selection.reduce((n,p)=>n+p.count,0));
   let start=0, idx=0;
@@ -80,6 +100,13 @@ export function sculptHero(body, raw) {
       pos[j+1]=y+coords[i*3+1];
       pos[j+2]=z+coords[i*3];
       const c=palette[part.rgb[k+3]];
+      const surf=part.surfaceData;
+      if (surf) {
+        detail[b]=surf[i*3]/65535;
+        detail[b+1]=surf[i*3+1]/65535;
+        detail[b+2]=surf[i*3+2];
+        detail[b+3]=part.rgb[k+3];
+      }
       color[j]=c.r*(part.rgb[k]/255)**2;
       color[j+1]=c.g*(part.rgb[k+1]/255)**2;
       color[j+2]=c.b*(part.rgb[k+2]/255)**2;
@@ -91,6 +118,7 @@ export function sculptHero(body, raw) {
   for (const [key,buffer,n] of [['position',pos,3],['color',color,3],['skinIndex',skin,4],['skinWeight',weight,4]]) {
     g.setAttribute(key,new THREE.BufferAttribute(buffer,n));
   }
+  g.setAttribute('awSurface',new THREE.BufferAttribute(detail,4));
   g.setIndex(new THREE.BufferAttribute(tri,1));
   g.computeVertexNormals();
   g.applyMatrix4(body.bindMatrix.clone().invert());

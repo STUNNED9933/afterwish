@@ -59,7 +59,7 @@ import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as M
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
 import { ENLIGHTEN, enlightOf, nextEnlighten, enlightWhy, job3Owed } from './sim/enlight.js'; // (1.98) the Third Job's trial
-import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
+import { BOSSES, ENEMIES, LEVEL_BAND, expToNext } from './sim/defs.js';
 import { deathVoice } from './deathvoice.js'; // (2.14.0)
 import { BOSS_CP } from './sim/bosscp.js';
 import { LEVELS_200 } from './sim/levels200.js';
@@ -513,6 +513,48 @@ function start(hot = {}) {
   function startGuideWalk(o) {
     actions.walkToInteract(o);
     guideWalk = { id: o.id, name: o.name || '', at: performance.now(), lastX: world.player.x, lastZ: world.player.z, still: 0 };
+  }
+  // (2.14.0) EXP gained, as MapleStory says it: a short line in the corner for each kill's worth (gains within a fifth of
+  // a second are one line), fading after a few seconds, five at most. Read from the hero's EXP, so it counts every
+  // source the same way. Off in a menu, the Test Realm's level buttons (a jump of a level or more) and on level 200.
+  let expSeen = null, expPend = 0, expPendAt = 0, expEl = null;
+  function expLogFrame(now) {
+    const p = world && world.player;
+    if (!p || mode !== 'play' || world.mode !== 'explore') { expSeen = null; return; }
+    if (!expSeen || p.level !== expSeen.level) { expSeen = { level: p.level, exp: p.exp }; return; } // (a level up: the next line counts from its new bar)
+    const d = p.exp - expSeen.exp;
+    expSeen.exp = p.exp;
+    if (d > 0) { if (!expPend) expPendAt = now; expPend += d; }
+    if (expPend && now - expPendAt > 200) {
+      if (!expEl) { expEl = document.createElement('div'); expEl.id = 'exp-log'; document.body.appendChild(expEl); }
+      const need = expToNext(p.level), pct = need ? (expPend / need) * 100 : 0;
+      const li = document.createElement('div');
+      li.className = 'exp-line';
+      li.textContent = `+${expPend.toLocaleString()} EXP${pct >= 0.01 ? ` (${pct < 1 ? pct.toFixed(2) : pct.toFixed(1)}%)` : ''}`;
+      expEl.appendChild(li);
+      while (expEl.children.length > 5) expEl.firstChild.remove();
+      setTimeout(() => li.classList.add('gone'), 2600);
+      setTimeout(() => li.remove(), 3200);
+      expPend = 0;
+    }
+  }
+  // (2.14.0) the hero's footsteps (Kenney's RPG Audio, CC0): quiet, a step every third of a second at a run (slower at a
+  // walk), never the same take twice running, none in a menu, a scene, dead, dashing or leaping.
+  const STEPS = ['step0', 'step2', 'step4', 'step5', 'step7', 'step9'];
+  let stepAt = 0, stepLast = -1, stepPos = null;
+  function stepFrame(now) {
+    const p = world && world.player;
+    if (!p || mode !== 'play' || sceneOn || p.dead || p.dash || p.leap) { stepPos = null; return; }
+    const moved = stepPos ? Math.hypot(p.x - stepPos.x, p.z - stepPos.z) : 0;
+    stepPos = { x: p.x, z: p.z };
+    if (moved < 0.02 || moved > 1.5) return; // standing, or carried (a warp, a map change)
+    const gap = p.walkPace ? 470 : 330;
+    if (now - stepAt < gap) return;
+    stepAt = now;
+    let k = Math.floor(Math.random() * STEPS.length);
+    if (k === stepLast) k = (k + 1) % STEPS.length;
+    stepLast = k;
+    sfx.clip(STEPS[k], { vol: 0.16, rate: 0.92 + Math.random() * 0.16 });
   }
   let guideEl = null;
   function guideBanner(name) {
@@ -11043,6 +11085,7 @@ function start(hot = {}) {
         hud.rare(ev.name, ev.changed ? `Job changed from ${ev.from}: your skills learnt again on the new path` : 'Subclass chosen');
         if (!ev.changed) { const cp0 = hud.cpShown; later(900, () => jobCard('2nd Job', ev.name, 'Your path is chosen: its own skills, and your class\'s remade to suit it.', 'j2', cp0)); } // (2.6.3)
         if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) its talents and points at once
+        later(400, () => jobUpgradeNews()); // (2.12.3) a subclass (the 2nd Job) may bring job upgrades (2.14.0: this case was a second one, never reached)
         break;
       case 'talent':
         sfx.ui();
@@ -12287,7 +12330,6 @@ function start(hot = {}) {
         }
         break;
       case 'realm': realmSaw(ev); break; // (2.12.0) the Test Realm's switches
-      case 'spec': later(400, () => jobUpgradeNews()); break; // (2.12.3) a subclass (the 2nd Job) may bring job upgrades
       case 'levelUp': {
         if (realmOn) realmLevel(ev); // (2.12.0) the realm's record of levels
         later(400, () => jobUpgradeNews()); // (2.12.3) and a level its job's upgrades
@@ -13175,6 +13217,8 @@ function start(hot = {}) {
     lessonTick(); // (2.6.3) the first minutes' lessons
     nudgeTick(); // (2.6.9) and the nudges: a glow where to click, to get stronger
     troveFrame(performance.now()); // (1.74) the collection button and prompt
+    expLogFrame(performance.now()); // (2.14.0) EXP gained, as a line in the corner
+    stepFrame(performance.now()); // (2.14.0) the hero's own footsteps
     if (guideWalkOn()) {
       // (2.14.0) the guided walk: the banner says where to, and a hero that has stood still a second and a half (caught on
       // a corner, a pushed crowd) is sent on again, so it never just stops

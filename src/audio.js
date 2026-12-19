@@ -71,6 +71,7 @@ export class Sfx {
         this.sampler = new Sampler(this.ctx); // (1.2)
         for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
         for (let k = 1; k <= 3; k++) this.clipReady(`hit_thud${k}`);
+        for (const k of [0, 2, 4, 5, 7, 9]) this.clipReady(`step${k}`); // (2.14.0) the hero's footsteps
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);

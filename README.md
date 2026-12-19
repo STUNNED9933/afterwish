@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Footsteps and EXP as you earn it (2.14.1)
+
+- **Your hero's footsteps**, quietly, at a walk or a run (Kenney's RPG Audio, CC0).
+- **EXP as you earn it**: each kill's worth shows as a short line at the lower left ("+108 EXP (0.26%)"), as
+  MapleStory says it, fading after a few seconds.
+- Fixed: the "New tricks" line after choosing a subclass never showed (a second handler for the same event).
+
 ### Packs, monster cries, and a road to every Boss Hall boss (2.14.0)
 
 - **Monsters come in packs** on the levelling maps (up to level 100): each spot holds three, a lead and two at its

@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Archer's Tripline and Bank Shot (2.7.1)
+
+- **Tripline** (R) takes Pinning Shot's place: an arrow trailing a rope, stuck in the first enemy or in a tree, a rock or the ground. While it holds, the rope is a tripwire you carry: any enemy it sweeps through is struck and tripped (a boss slowed), once each. Press again to snap it back: an enemy on it is yanked to your feet, an arrow in the ground pulls you to it. Stretched past 18 m it snaps.
+- **Bank Shot** (S) takes Scatter Shot's place: an arrow through every enemy in its way that rebounds off trees, rocks, walls and the edge of the map, up to three times, a third harder after each. Hold the key: the aim draws the whole path.
+- Two short tutorials, each once and skippable: Q strings (on your first Q) and these two (on the first use).
+- Measured: Archer kills a minute about the same at 15 and higher at 40, with fewer knock-outs.
+
 ### Q strings and hits with weight (2.7.0)
 
 The first round of the kit work (docs/design/kits-8-strings-evolve.md: how the ideas were found and scored, and what comes next).

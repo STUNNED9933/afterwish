@@ -25,7 +25,9 @@ export const SKILL_SHORT = {
   'Arrow Storm': 'Rain arrows on an area: the first volley pins enemies, the rest slow them.',
   'Snap Shot': 'A quick arrow at the first enemy in front of you.',
   'Pinning Shot': 'A heavy arrow through a line that slows everything it hits.',
+  Tripline: 'An arrow on a rope: the rope trips what it crosses; press again to yank them in, or zip to the arrow.', // (2.7.1)
   'Scatter Shot': 'A cone of arrows that hits and slows everything in front of you.',
+  'Bank Shot': 'An arrow that rebounds off trees, rocks and walls, harder after each rebound.', // (2.7.1)
   'Ricochet': 'An arrow that bounces between up to 4 enemies.',
   'Steady Breath': 'Your next skill hits much harder and always crits.',
   'Deadeye': 'A huge dragon shot across the whole map. Always crits.',

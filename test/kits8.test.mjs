@@ -152,5 +152,81 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   ok(!/"qs"|qStep|qBase/.test(s), 'the save holds nothing of the string');
 }
 
+// ======== (2.7.1) the Archer's Tripline and Bank Shot (sim/archerkit.js)
+{
+  const { bankPath, rayHit, TRIP, BANK } = await import('../src/sim/archerkit.js');
+  const near = (a, b, e = 1e-3) => Math.abs(a - b) < e;
+  // a wall (a box) 5 m ahead, square on: straight back
+  let path = bankPath([{ shape: 'box', x: 5.5, z: 0, hw: 0.5, hd: 3, rot: 0 }], 0, 0, 0, 0, 12, 3);
+  ok(path.length >= 2 && near(path[0].x1, 5) && path[0].wall && path[1].x1 < path[1].x0, 'Bank Shot: it rebounds straight back off a wall struck square on', JSON.stringify(path.slice(0, 2)));
+  // a box turned 45 degrees: a right angle
+  path = bankPath([{ shape: 'box', x: 6, z: 0, hw: 0.5, hd: 3, rot: Math.PI / 4 }], 0, 0, 0, 0, 12, 1);
+  ok(path.length === 2 && Math.abs(path[1].x1 - path[1].x0) < 0.05 && Math.abs(path[1].z1 - path[1].z0) > 1, 'off a wall turned 45 degrees it turns a right angle', JSON.stringify(path));
+  // a round rock in the way, off centre: glances aside
+  path = bankPath([{ x: 5, z: 0.5, r: 1 }], 0, 0, 0, 0, 12, 1);
+  ok(path.length === 2 && path[0].x1 < 5 && path[1].z1 < path[1].z0, 'off a round rock struck high it glances low', JSON.stringify(path));
+  // the map's edge: it comes back in
+  path = bankPath([], 20, 0, 0, 0, 30, 1);
+  ok(path.length === 2 && near(path[0].x1, 20, 0.01) && path[1].x1 < 20, 'off the edge of the map it comes back in');
+  ok(bankPath([{ x: 5, z: 0, r: 1, soft: true }, { x: 7, z: 0, r: 1, kind: 'npc' }], 0, 0, 0, 0, 12, 3).length === 1, 'never off soft things or people');
+  ok(bankPath([{ shape: 'box', x: 3, z: 0, hw: 0.5, hd: 9, rot: 0 }, { shape: 'box', x: -3, z: 0, hw: 0.5, hd: 9, rot: 0 }], 0, 0, 0, 0, 100, BANK.bounces).length === BANK.bounces + 1, `between two walls, ${BANK.bounces} rebounds and no more`);
+  ok(rayHit([], 0, 0, 0, 1, 0, 10) === null, 'nothing in the way: no hit');
+}
+{
+  const { TRIP } = await import('../src/sim/archerkit.js');
+  const w = make('archer'), p = w.player;
+  p.job1 = true; w.recalcMods(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0; // (the First Job taken, R and S learnt as Auto Assign does)
+  const live = w.enemies.filter((e) => !e.dead);
+  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; }
+  w.obstacles = []; // (open ground for these checks)
+  const [e1, e2] = live;
+  e1.x = p.x + 8; e1.z = p.z;
+  p.cd.x = 0;
+  ok(w.kit.x.name === 'Tripline' && w.kit.c.name === 'Bank Shot', 'the Archer has Tripline on R and Bank Shot on S');
+  w.command({ type: 'cast', slot: 'x', x: e1.x, z: e1.z }); steps(w, 2);
+  ok(p.snare && p.snare.eid === e1.id && e1.hp < e1.maxHp, 'Tripline: the arrow sticks in the first enemy', JSON.stringify(p.snare));
+  e2.x = p.x + 4; e2.z = p.z + 0.2; steps(w, 2);
+  ok(p.snare && p.snare.trip.includes(e2.id) && e2.stunT > 0 && e2.hp < e2.maxHp, 'an enemy on the rope is struck and tripped', `${e2.stunT} ${e2.maxHp - e2.hp}`);
+  let trips = 0; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.k === 'trip' && d.id === e2.id) trips++; return em(t, d); };
+  steps(w, 30);
+  ok(trips === 0, '...once only (it stays on the rope and is not tripped again)', trips);
+  const d0 = Math.hypot(e1.x - p.x, e1.z - p.z);
+  w.command({ type: 'cast', slot: 'x', x: e1.x, z: e1.z }); steps(w, 60);
+  ok(Math.hypot(e1.x - p.x, e1.z - p.z) < d0 - 4, 'press again: the enemy on it is yanked to your feet', `${d0.toFixed(1)} -> ${Math.hypot(e1.x - p.x, e1.z - p.z).toFixed(1)}`);
+  // into the ground: you are pulled to it
+  steps(w, Math.ceil(1 / CONFIG.TICK));
+  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; }
+  p.cd.x = 0; p.castLock = 0; p.snare = null; p.sigRe = null;
+  const x0 = p.x;
+  w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
+  ok(p.snare && p.snare.eid == null && Math.abs(p.snare.x - (x0 + TRIP.range)) < 0.6, 'with no one on its line it sticks in the ground at its reach', JSON.stringify(p.snare));
+  w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 40);
+  ok(p.x > x0 + TRIP.range - 1.5 && !p.snare, 'press again: you are pulled to the arrow', `${x0.toFixed(1)} -> ${p.x.toFixed(1)}`);
+  // stretched too far, it snaps
+  p.cd.x = 0; p.castLock = 0;
+  w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
+  p.x -= TRIP.snap + 2; steps(w, 2);
+  ok(!p.snare && !p.sigRe, 'stretched past its length, the rope snaps');
+  ok(!/snare/.test(JSON.stringify(w.toSave())), 'nothing of the rope is saved');
+}
+{
+  const { BANK } = await import('../src/sim/archerkit.js');
+  const w = make('archer'), p = w.player;
+  p.job1 = true; w.recalcMods(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0; // (the First Job taken, R and S learnt as Auto Assign does)
+  const live = w.enemies.filter((e) => !e.dead);
+  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; }
+  w.obstacles = [{ shape: 'box', x: p.x + 6, z: p.z, hw: 0.5, hd: 4, rot: 0 }];
+  const [front, back] = live;
+  front.x = p.x + 3; front.z = p.z; back.x = p.x - 4; back.z = p.z; // one before the wall; one behind you, only the rebound reaches
+  p.cd.c = 0; p.stats.crit = 0;
+  const seen = [];
+  const emit = w.emit.bind(w);
+  w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy') seen.push([d.id, d.amount]); return emit(t, d); };
+  w.command({ type: 'cast', slot: 'c', x: p.x + 5, z: p.z }); steps(w, 2);
+  const f = seen.filter(([id]) => id === front.id), b = seen.filter(([id]) => id === back.id);
+  ok(f.length === 2, 'Bank Shot: the enemy before the wall is struck going out and coming back', f.length);
+  ok(b.length === 1 && b[0][1] > f[0][1] * 1.2, 'the rebound reaches the one behind you, a third harder', JSON.stringify({ f, b }));
+}
+
 console.log(`kits8: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

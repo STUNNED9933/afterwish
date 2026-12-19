@@ -10193,12 +10193,16 @@ function start(hot = {}) {
         if (!ev.follow || ev.n > 1 || ev.to) renderer.chainFx(ev); // (a twist as it begins is a word over you, not a burst)
         if (ev.big) { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } else sfx.ping();
         break;
+      case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
+        if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
+        break;
       case 'sig': // (1.36) a signature skill's moments, heard
+        if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach('archerkit'); }); // (2.7.1)
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally) sfx.sheathe(); // (1.74.24) the hiss and the click home
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
         else if (ev.k === 'wind') sfx.swing();
-        else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab');
+        else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab' || ev.k === 'trip') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab'); // (2.7.1) a trip on the Archer's rope
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing
         else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet' || ev.k === 'close') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }

@@ -68,17 +68,23 @@ subclass's, Q I to III), so every rule that reads Q still works. The next step s
 Rejected: three identical hits, the third a crit (V2 D2 R4 F3 S2 U2 = 15); a held, charged Q for the Archer (U2: the
 Sharpshooter's Long Draw already is one; 21).
 
-## 3. The Archer's own keys
+## 3. The Archer's own keys (2.7.1)
 
-Fantasy: the hunter who never stands still. Hook: space is damage (further shots hit harder, steps buy space).
+Fantasy: the hunter who never stands still. Hook: space is damage (further shots hit harder, steps buy space). Ko Ko,
+20 December: "some skills should be able to cause unique effects ... (don't merely copy the idea and add more
+features)". So the first picks below were thrown out for being one game's skill moved across (a Condemn, a bomblet
+arrow), and each replacement is built around a moment the player chooses.
 
-- **X (R key), Pinning Shot → Drive Shot.** The first enemy hit is driven back; whatever it is driven into is struck and
-  both are stunned (Vayne's Condemn, on our kick rail). V5 D5 R5 F4 S4 U4 = 27. Others scored: a bola tying two enemies
-  (V4 D3 R3 F3 S3 U3 = 19); the same line, more slow (V1, no).
-- **C (S key), Scatter Shot → Cascade Arrow.** One arrow down the line; it drops bomblets that burst one after another
-  along its path (Diablo III's bomblet arrow, Path of Exile's bursting arrows). V4 D4 R5 F4 S3 U5 = 25. Others: a burst
-  arrow that splits at a point (W territory, 22); an arc of arrows raining in an ellipse (R's Arrow Storm already, U2).
-- **The Sharpshooter's Z** is renamed: the Q's name was on two keys.
+- **X (R key), Pinning Shot → Tripline.** An arrow trailing a rope, stuck in the first enemy or in whatever it meets.
+  While it holds, the rope between you and the arrow is a tripwire you carry: run round a pack and it trips them all.
+  Press again to snap it back: an enemy on it is yanked to you, an arrow in the ground pulls you to it.
+  V5 D5 R4 F5 S4 U5 = 28. (Thrown out: Drive Shot, Vayne's Condemn moved across, U2; a bola, 19.)
+- **C (S key), Scatter Shot → Bank Shot.** An arrow that rebounds off trees, rocks, walls and the map's edge, a third
+  harder after each; the aim draws the whole path. The skill is finding the angle. V5 D5 R4 F4 S3 U5 = 26. (Thrown out:
+  a bomblet arrow, Diablo III's moved across, U2; an arc of falling arrows, R's Arrow Storm already, U2.)
+- Both in sim/archerkit.js; the rebound path is one pure function shared by the simulation and the aim indicator.
+- Measured (four seeds, 3 minutes, a bot that leaves a rope in the ground out rather than zipping away): Archer kills a
+  minute 28.7 at 15 (2.7.0: 27.8) and 22.7 at 40 (20.6), with no knock-outs (one before).
 
 ## 4. Evolutions (at each Job Advancement)
 
@@ -94,6 +100,6 @@ three; change your picks freely outside a fight. Tier III changes the skill's na
 
 - Q: three steps advance within the window, lapse back to the first, the wait after the third; every class.
 - Q's share of presses and kills a minute measured before and after (no class slower than before).
-- Drive Shot and Cascade Arrow: each does what it says (driven, crashed, stunned; bomblets in order along the line).
+- Tripline and Bank Shot: each does what it says (tests in test/kits8.test.mjs: the geometry off walls, rocks and the map's edge; trips once; yank, zip, snap).
 - Evolutions: every option has at least one behaviour key; an old save loads; picks survive a subclass change.
 - Hitstop: only in the renderer; the determinism run passes.

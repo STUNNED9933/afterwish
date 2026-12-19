@@ -381,6 +381,8 @@ export const sigMethods = {
         this.sigShot({ sig: def.sig, fx: def.sig === 'hook' ? 'hook' : 'chainshot', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, radius: S.radius });
         say('cast', { len: range });
         break;
+      case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
+      case 'bank': this.castBankShot(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's S
       default:
         if (SIG2[def.sig]) this.castSig2(slot, def, x, z, a, dmg, range, ax, az, say); // (1.43) sim/signature2.js
         break;
@@ -451,6 +453,7 @@ export const sigMethods = {
   sigRecast(slot, x, z) {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
+    if (re.snare) return this.triplineRecast(slot); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)
     if (p.sigWalk) { this.sigErupt(); return true; }
     if (re.anchor) {

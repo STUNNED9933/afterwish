@@ -275,6 +275,26 @@ export const TUTORIALS = {
       { target: '#cashshop .cash-item[data-cash="appearanceVoucher"]', title: 'Appearance Voucher', text: 'Changes your hero\'s hair, face, body or colours once, and only a confirmed change uses it. <b>Get</b> takes one (one at a time while it is free); then <b>Change my look</b>, or click it in your Use tab.', next: true },
     ],
   },
+  // (2.7.0) Q strings (sim/qstring.js) and (2.7.1) the Archer's Tripline and Bank Shot (sim/archerkit.js)
+  qstring: {
+    name: 'Q strings',
+    about: 'Q is three presses in a rhythm, the third a finisher.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="q"]', title: 'A string of three', text: 'Q is three presses in a rhythm: press it again within 2.5 seconds to go on. The third is a <b>finisher</b>, much harder (the pips on the key turn gold when it is next), and then Q has its full wait. Your dash cuts any step short.', next: true },
+    ],
+  },
+  archerkit: {
+    name: 'Tripline and Bank Shot',
+    about: "The Archer's rope and the arrow that rebounds.",
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="x"]', title: 'Tripline', text: 'The arrow trails a rope. While it holds, the rope trips any enemy it sweeps through: run round a pack to catch them all. Press it again to snap it back: an enemy on the arrow is yanked to you, an arrow in the ground pulls you to it.', next: true },
+      { target: '.slot[data-slot="c"]', title: 'Bank Shot', text: 'This arrow rebounds off trees, rocks and walls, a third harder after each. Hold the key to see the path it will take, and find the angle that brings it back through them.', next: true },
+    ],
+  },
   tutpage: {
     name: 'Tutorials',
     about: 'This page.',

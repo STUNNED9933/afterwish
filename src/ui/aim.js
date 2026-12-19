@@ -8,6 +8,7 @@
 // This only shows the shot. The cast itself is the ordinary one, sent on release, so the server and the
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
+import { bankPath, rayHit, TRIP, BANK } from '../sim/archerkit.js'; // (2.7.1)
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
@@ -211,6 +212,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
  * (1.36) The indicator of a signature skill (sim/signature.js), as parts for render/sigfx.js to draw: what it will
  * do, not only how far it reaches. Each mirrors the sim's own geometry (the same SIG numbers).
  */
+const segD = (x, z, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, t = L2 > 1e-6 ? Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2)) : 0; return Math.hypot(x - (ax + vx * t), z - (az + vz * t)); };
 export function sigParts(world, slot, def, gx, gz, hx, hz) {
   const p = world.player, S = SIG[def.sig] || SIG2[def.sig] || {}, parts = [];
   const pid = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : p && p.pid;
@@ -446,6 +448,39 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       band(ex - cos, ez - sin, dir, 1 + S.endDepth, S.width + 1, 0.2, 0xdff3ff); // where it shatters
       for (const o of [-S.width / 4, 0, S.width / 4]) for (let i = 1; i <= 2; i++) arrow(sx + cos * range * i / 2.6 + px * o, sz + sin * range * i / 2.6 + pz * o, dir, 0.8, 0.8, 0xa9dcff);
       for (const e of foes) if (inLane(e.x, e.z, sx, sz, cos, sin, range, S.width, e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); // whom it would carry
+      break;
+    }
+    // ---- (2.7.1) the Archer's Tripline and Bank Shot (sim/archerkit.js)
+    case 'tripline': {
+      const S2 = p && p.snare;
+      if (S2) {
+        // the rope is out: the next press snaps it back, and the arrows say which way
+        const e = S2.eid != null ? foes.find((f) => f.id === S2.eid) : null, tx = e ? e.x : S2.x, tz = e ? e.z : S2.z;
+        const heavy = e && e.def && (e.def.boss || e.def.heavy || e.def.dummy), d2 = Math.atan2(tz - hz, tx - hx), L = Math.hypot(tx - hx, tz - hz);
+        band(hx, hz, d2, L, 0.12, 0.9, 0xf0d890);
+        for (let i = 1; i <= 3; i++) arrow(hx + Math.cos(d2) * L * i / 4, hz + Math.sin(d2) * L * i / 4, e && !heavy ? d2 + Math.PI : d2, 0.7, 0.95, 0xf0d890);
+        ring(tx, tz, 0.9, 1, 0xffffff);
+        break;
+      }
+      const wall = rayHit(world.obstacles, world.radius, hx, hz, cos, sin, range);
+      const far = wall ? wall.t : range;
+      lane(hx, hz, dir, far, TRIP.catch * 2, 0xf0d890);
+      let first = null, fd = far;
+      for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin; if (along >= 0 && along <= fd + (e.radius || 0.6) && Math.abs(-rx * sin + rz * cos) <= TRIP.catch + (e.radius || 0.6)) { first = e; fd = along; } }
+      if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff);
+      else ring(hx + cos * far, hz + sin * far, 0.5, 0.9, wall ? 0xffffff : 0xf0d890); // where it will stick
+      break;
+    }
+    case 'bank': {
+      const path = bankPath(world.obstacles, world.radius, hx, hz, dir, range, BANK.bounces), cols = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a];
+      for (const g of path) {
+        const L = Math.hypot(g.x1 - g.x0, g.z1 - g.z0), d2 = Math.atan2(g.z1 - g.z0, g.x1 - g.x0);
+        band(g.x0, g.z0, d2, L, BANK.width, g.n ? 0.5 : 0.6, cols[Math.min(3, g.n)]);
+        if (g.wall) ring(g.x1, g.z1, 0.45, 1, 0xffffff);
+      }
+      const last = path[path.length - 1];
+      if (last) arrow(last.x1, last.z1, Math.atan2(last.z1 - last.z0, last.x1 - last.x0), 0.8, 0.9, cols[Math.min(3, last.n)]);
+      for (const e of foes) if (path.some((g) => segD(e.x, e.z, g.x0, g.z0, g.x1, g.z1) <= BANK.width / 2 + (e.radius || 0.6))) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
       break;
     }
     case 'hook':

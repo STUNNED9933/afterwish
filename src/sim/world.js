@@ -9,6 +9,7 @@
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
+import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
@@ -5138,6 +5139,7 @@ export class World {
 
   stepPlayer(dt) {
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
+    if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     {
       // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
       // (not while walking about), kept in the save; Nightmare bosses' health is set from it
@@ -18535,6 +18537,7 @@ Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
 Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
+Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
 Object.assign(World.prototype, twistMixin); // (1.80) sim/questtwist.js

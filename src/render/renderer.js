@@ -5362,6 +5362,43 @@ export class Renderer {
     L.material.opacity = 0.65 + 0.3 * Math.sin(this.time * 9);
   }
 
+  /**
+   * (2.7.1) Tripline's rope (sim/archerkit.js, player.snare): a taut cord from the hero's hand to the arrow (in its
+   * enemy, or where it stuck), a little stake where it is in the ground. Gold while it may still trip someone; it pales
+   * as its time runs out. Yours and your friends'.
+   */
+  syncSnare(world) {
+    const list = [];
+    for (const h of world.heroes || [{ player: world.player }]) if (h.player && h.player.snare) list.push(h.player);
+    if (!list.length && world.player && world.player.snare) list.push(world.player);
+    this.snareMeshes = this.snareMeshes || [];
+    while (this.snareMeshes.length < list.length) {
+      const geo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+      const cord = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xf0d890, transparent: true, opacity: 0.95, depthWrite: false }));
+      const stake = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.9, 5).translate(0, 0.45, 0), new THREE.MeshBasicMaterial({ color: 0xe8d8b0 }));
+      cord.frustumCulled = stake.frustumCulled = false;
+      this.scene.add(cord); this.scene.add(stake);
+      this.snareMeshes.push({ cord, stake });
+    }
+    this.snareMeshes.forEach((m, i) => {
+      const p = list[i], S = p && p.snare;
+      m.cord.visible = m.stake.visible = !!S;
+      if (!S) return;
+      const me = p === world.player && this.hero;
+      const hx = me ? this.hero.group.position.x : p.x, hz = me ? this.hero.group.position.z : p.z, hy = (me ? this.hero.group.position.y : heightAt(p.x, p.z)) + 1.15;
+      const e = S.eid != null && world.enemyById ? world.enemyById(S.eid) : null;
+      const ax = e ? e.x : S.x, az = e ? e.z : S.z, ay = e ? heightAt(ax, az) + (e.def && e.def.height ? e.def.height * 0.5 : 1) : heightAt(ax, az) + 0.35;
+      const d = Math.hypot(hx - ax, hy - ay, hz - az) || 1;
+      m.cord.position.set(hx, hy, hz); m.cord.lookAt(ax, ay, az);
+      const left = world.time != null ? Math.max(0, Math.min(1, (S.until - world.time) / 5)) : 1;
+      m.cord.scale.set(0.075, 0.075, d);
+      m.cord.material.color.setHex(left > 0.3 ? 0xf0d890 : 0xd8d0c0);
+      m.cord.material.opacity = 0.5 + 0.45 * left;
+      m.stake.visible = !e;
+      if (!e) { m.stake.position.set(ax, heightAt(ax, az), az); m.stake.rotation.set(0, 0, 0.5); }
+    });
+  }
+
   /** (1.10.3) The cages' stone: bursting up, standing, sinking away when they fall (or when their time is long past). */
   /**
    * (1.11.3) The Clockless has no hands on its face: its hand is on the floor. A long gold hand sweeps round it once
@@ -7564,6 +7601,7 @@ export class Renderer {
     this.syncIncarnate(world, dt, heroPos); // (0.85) the channel's light, the god rising
     this.syncMiracles(world, dt); // (0.87)
     this.syncTether(world); // (1.10)
+    this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)

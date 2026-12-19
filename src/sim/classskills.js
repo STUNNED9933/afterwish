@@ -68,15 +68,17 @@ export const CLASS_SKILLS = {
       dmg: (s, lvl) => 0.9 * s.ad + 8 + 3 * lvl,
       desc: 'A quick arrow from the hip at the first enemy toward your cursor. Quick to come back.',
     },
+    // (2.7.1) Pinning Shot and Scatter Shot were a line and a cone; Ko Ko: "scatter shot ... is very weak", "some skills
+    // should be able to cause unique effects". Their places, damage and cooldowns, each a moment of its own (sim/archerkit.js).
     x: {
-      name: 'Pinning Shot', type: 'line', icon: 'pinning_shot', unlock: 10, cd: 5.5, range: 13, width: 1.3, slow: 0.45, slowDur: 2, rankOf: 'e',
+      name: 'Tripline', type: 'sig', sig: 'tripline', icon: 'pinning_shot', unlock: 10, cd: 5.5, range: 13, rankOf: 'e',
       dmg: (s, lvl) => 1.1 * s.ad + 14 + 5 * lvl,
-      desc: 'A heavy arrow that goes through every enemy in a line 13 m long and pins their feet: slowed by 45% for 2 seconds.',
+      desc: 'An arrow trailing a rope. It sticks in the first enemy it meets, or in a tree, a rock or the ground at its reach (13 m). For 5 seconds the rope between you and the arrow is a tripwire: any enemy it sweeps through is struck for half and tripped (stunned a moment; a boss is slowed), once each. Press again to snap it back: an enemy on the arrow is yanked to your feet (something too heavy to move pulls you to it), an arrow in the ground pulls you to it. Stretched past 18 m, the rope snaps.',
     },
     c: {
-      name: 'Scatter Shot', type: 'cone', icon: 'scatter_shot', unlock: 18, cd: 10, range: 9, angle: 1.1, slow: 0.35, slowDur: 2, rankOf: 'w',
+      name: 'Bank Shot', type: 'sig', sig: 'bank', icon: 'scatter_shot', unlock: 18, cd: 10, range: 26, rankOf: 'w',
       dmg: (s, lvl) => 1.5 * s.ad + 25 + 7 * lvl,
-      desc: 'A fistful of arrows loosed at once in a cone 9 m long: everything in it is hit and slowed by 35% for 2 seconds.',
+      desc: 'An arrow that goes through every enemy in its way and rebounds off trees, rocks, walls and the edge of the map, up to 3 times, a third harder after each rebound (an enemy is struck at most twice). Its aim shows the path it will take: find the angle that brings it back through them.',
     },
   },
   rogue: {

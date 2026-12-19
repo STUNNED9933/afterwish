@@ -53,6 +53,7 @@ import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
+import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
 import { USE, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
 import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
@@ -8875,13 +8876,25 @@ function start(hot = {}) {
         <div class="cash-act">${act}</div>
       </div>`;
     }).join('') + dmgSkinsHtml(p);
+    // (2.13.1) each skin's demo drawn as it shows in a fight: a hit of each kind, and a crit
+    for (const d of $('cashshop-body').querySelectorAll('[data-demo]')) {
+      const arts = [['12,480', 'phys', false], ['9,215', 'magic', false], ['38,906', 'phys', true]].map(([t, kind, crit]) => drawNumber(t, { skin: d.dataset.demo, kind, crit, px: crit ? 52 : 38 }));
+      if (arts.every(Boolean)) { d.innerHTML = ''; for (const a of arts) d.appendChild(a); }
+    }
   }
   /** (2.12.4) Damage skins (sim/dmgskins.js): each with a hit and a crit in its look, and Use (free for now). */
+  /** (2.13.1) A hit's number, drawn in its skin and kind (ui/dmgnum.js), sized by how it landed. */
+  hud.numberArt = (text, cls) => {
+    const skin = (/skin-([a-z]+)/.exec(cls) || [])[1] || 'classic', kind = (/k-([a-z]+)/.exec(cls) || [])[1] || 'phys';
+    const crit = /\bcrit\b/.test(cls), big = /\b(heavy|huge)\b/.test(cls);
+    return drawNumber(text, { skin, kind, crit, px: crit ? (big ? 66 : 58) : big ? 48 : 42 }); // (the canvas has room round its digits: these are about two-thirds digit)
+  };
+  numbersReady();
   function dmgSkinsHtml(p) {
     const mine = p.dmgSkin || 'classic';
     return `<div class="cash-skins"><h3>Damage skins</h3><p class="cash-note">How the numbers of your own hits look. A look only: never any power.</p>
       ${DMG_SKINS.map((S) => `<div class="cash-skin${S.id === mine ? ' on' : ''}">
-        <div class="sk-demo"><div class="float dmg skin-${S.id}"><span>12,480</span></div><div class="float dmg crit skin-${S.id}"><span>38,906</span></div></div>
+        <div class="sk-demo" data-demo="${S.id}"><div class="float dmg skin-${S.id}"><span>12,480</span></div><div class="float dmg crit skin-${S.id}"><span>38,906</span></div></div>
         <div class="sk-text"><b>${esc(S.name)}</b><span>${esc(S.blurb)}</span></div>
         <div class="cash-act">${S.id === mine ? '<span class="cash-note">Wearing</span>' : `<span class="cash-price"><b>Free</b><small>for now</small></span> <button type="button" class="primary" data-skin="${S.id}">Use</button>`}</div>
       </div>`).join('')}</div>`;
@@ -10220,7 +10233,7 @@ function start(hot = {}) {
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
           // (2.12.4) your own hits in your damage skin (sim/dmgskins.js), stacked per enemy; a friend's in the default
           const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
-          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
+          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
           sfx.hurt();
           hud.float(renderer, ev.x, 2.6, ev.z, '-' + shortNum(ev.amount), 'hurt');

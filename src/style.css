@@ -5245,3 +5245,9 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .cash-skin .sk-text b { display: block; }
 .cash-skin .sk-text span { opacity: 0.75; font-size: 13px; }
 .ebar.airborne .fill { background: #9fe0ff; } .ebar.airborne .tag { color: #bfeaff; } /* (2.13.0) launched */
+.float.drawn { text-shadow: none; } /* (2.13.1) drawn numbers (ui/dmgnum.js) carry their own edges */
+.float.drawn > span { line-height: 0; }
+.dmg-art { display: block; width: auto; image-rendering: auto; }
+.cash-skin .sk-demo .dmg-art { display: inline-block; }
+.cash-skin { grid-template-columns: 340px 1fr auto; }
+.ebar.airborne .tag { white-space: nowrap; }

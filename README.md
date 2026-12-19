@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Damage numbers, drawn (2.13.1)
+
+- **New faces**: every hit's number is drawn MapleStory-style: a round heavy face, a thick dark outer edge, a light
+  inner edge, a top-to-bottom gradient and a gloss. **Crits** have a face of their own (slanted, comic), are bigger,
+  and carry a burst before the digits.
+- **The colour says the kind of damage**: physical warm gold, magic violet-blue (the Mage), true white-pink (damage
+  that ignores everything, such as a form's finale).
+- Every damage skin has its own colours for the three kinds and its own crit; the Cash Shop shows a hit of each kind
+  and a crit for each skin.
+- The faces are Lilita One and Bangers (Google Fonts, SIL Open Font Licence, credited). Until they have loaded, the
+  plain numbers stand in.
+
 ### The Warrior's weight: launch and juggle (2.13.0)
 
 - **Launch**: what the Warrior hits hard leaves the ground. A launched enemy hangs in the air, helpless; every blow that

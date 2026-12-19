@@ -2689,7 +2689,9 @@ export class Hud {
     // (0.72.1) the text in its own span: a crit's pop scales the span, never the placed box (scaling the
     // box scaled its position too, so crits flew in from the right)
     const inner = document.createElement('span');
-    inner.textContent = text;
+    // (2.13.1) a hit's number drawn (ui/dmgnum.js), when the faces are loaded; the text stands in until then
+    const art = this.numberArt && cls.includes(' dmg') ? this.numberArt(text, cls) : null;
+    if (art) { inner.appendChild(art); el.classList.add('drawn'); } else inner.textContent = text;
     el.appendChild(inner);
     const jitter = cls.includes('word') ? 0 : stack != null ? (Math.random() - 0.5) * 10 : (Math.random() - 0.5) * 36;
     el.style.transform = `translate(${Math.round(s.x + jitter)}px, ${Math.round(s.y - lift)}px) translate(-50%, -50%)`;

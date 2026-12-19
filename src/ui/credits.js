@@ -58,5 +58,6 @@ export const CREDITS = [
     { name: 'PeerJS', what: 'Private rooms between friends', licence: 'MIT', link: 'https://peerjs.com' },
     { name: 'Tripo', what: 'The game\'s own characters, creatures, gear, landmarks and paintings were generated with Tripo from our own designs', link: 'https://www.tripo3d.ai' },
     { name: 'Cormorant Garamond and Barlow Semi Condensed', what: 'The game\'s typefaces, from Google Fonts', licence: 'SIL Open Font Licence', link: 'https://fonts.google.com' },
+    { name: 'Lilita One (by Juan Montoreano) and Bangers (by Vernon Adams)', what: 'The faces of the damage numbers: hits, and crits', licence: 'SIL Open Font Licence', link: 'https://fonts.google.com' },
   ] },
 ];

@@ -68,9 +68,10 @@ export const CLASS_SKILLS = {
   },
   archer: {
     z: {
-      name: 'Snap Shot', type: 'bolt', icon: 'snap_shot', unlock: 2, cd: 2.5, range: 12, speed: 46, rankOf: 'q',
+      // (2.13.4) it punishes the helpless: a sure crit on what cannot move (tripped, stunned, pinned or in the air)
+      name: 'Snap Shot', type: 'bolt', icon: 'snap_shot', unlock: 2, cd: 2.5, range: 12, speed: 46, rankOf: 'q', opportunist: true,
       dmg: (s, lvl) => 0.9 * s.ad + 8 + 3 * lvl,
-      desc: 'A quick arrow from the hip at the first enemy toward your cursor. Quick to come back.',
+      desc: 'A quick arrow from the hip at the first enemy toward your cursor. On an enemy that cannot move (tripped by Tripline, stunned, pinned or in the air) it is a sure critical hit. Quick to come back.',
     },
     // (2.7.1) Pinning Shot and Scatter Shot were a line and a cone; Ko Ko: "scatter shot ... is very weak", "some skills
     // should be able to cause unique effects". Their places, damage and cooldowns, each a moment of its own (sim/archerkit.js).
@@ -107,9 +108,10 @@ export const CLASS_SKILLS = {
   },
   mage: {
     z: {
-      name: 'Spark Lance', type: 'line', icon: 'spark_lance', unlock: 2, cd: 3, range: 14, width: 1.2, rankOf: 'q',
+      // (2.13.3) and from the first it strikes, a spark leaps on (sim/magekit.js SPARK); each subclass's lance keeps it
+      name: 'Spark Lance', type: 'line', icon: 'spark_lance', unlock: 2, cd: 3, range: 14, width: 1.2, rankOf: 'q', spark: true,
       dmg: (s, lvl) => 0.9 * s.ad + 8 + 3 * lvl,
-      desc: 'A thin lance of light that passes through every enemy in a line 14 m long. Quick to come back.',
+      desc: 'A thin lance of light that passes through every enemy in a line 14 m long. From the first it strikes, a spark leaps to the two nearest enemies within 5 m that the lance missed, for 60%. Quick to come back.',
     },
     x: {
       name: 'Flame Fan', type: 'sig', sig: 'fan', icon: 'flame_fan', unlock: 10, cd: 5.5, range: 7.5, angle: 1.3, rankOf: 'e', // (1.45) five tongues and their fires (sim/signature2.js)

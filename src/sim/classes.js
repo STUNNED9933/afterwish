@@ -64,9 +64,10 @@ export const CLASSES = {
         desc: 'Roll toward your cursor, then attack 50% faster for 4 seconds. Nothing can hit you mid-roll.',
       },
       r: {
-        key: 'R', name: 'Arrow Storm', type: 'zone', icon: 'storm', unlock: 6, cd: 40, range: 12, radius: 5, duration: 3, tick: 0.5, slow: 0.3, slowDur: 1, channel: 1, channelSlow: 0.6, opening: 0.5, pin: 1.2, // (0.51) drawn for 1 s (slowed 60%), then Skyfall: half the storm lands at once and pins
+        key: 'R', name: 'Arrow Storm', type: 'zone', icon: 'storm', unlock: 6, cd: 40, range: 12, radius: 5, duration: 3, tick: 0.5, slow: 0.3, slowDur: 1, channel: 1, channelSlow: 0.6, opening: 0.5, pin: 1.2, cage: true, // (2.13.4) a ring of arrows round the storm (sim/archerkit.js CAGE) // (0.51) drawn for 1 s (slowed 60%), then Skyfall: half the storm lands at once and pins
         dmg: (s, lvl) => 3.0 * s.ad + 60 + 14 * lvl,
-        desc: 'Draw for 1 second (you can walk, slowly), then loose high into the sky. Skyfall: the first arrows land together for half the storm\'s damage again and pin everything inside (90% slower for 1.2 s), then arrows rain on the area for 3 seconds, slowing everything inside.',
+        desc: 'Draw for 1 second (you can walk, slowly), then loose high into the sky. Skyfall: the first arrows land together for half the storm\'s damage again and pin everything inside (90% slower for 1.2 s), then arrows rain on the area for 3 seconds, slowing everything inside A ring of arrows stands round the storm while it lasts: an enemy caught inside that tries to leave is tripped (stunned 0.8 s), struck and thrown back in.',
+
       },
     },
   },
@@ -132,9 +133,10 @@ export const CLASSES = {
         desc: 'Blink toward your cursor and loose 3 motes of starlight that seek out the nearest enemies (a different one each, when there are three). They cannot be parried or sent back.',
       },
       r: {
-        key: 'R', name: 'Meteor', type: 'meteor', icon: 'meteor', unlock: 6, cd: 40, range: 16, radius: 7.4, delay: 0.6, stun: 1,
+        // (2.13.3) and it breaks: four burning fragments roll out from where it lands (sim/magekit.js FRAG)
+        key: 'R', name: 'Meteor', type: 'meteor', icon: 'meteor', unlock: 6, cd: 40, range: 16, radius: 7.4, delay: 0.6, stun: 1, frags: true,
         dmg: (s, lvl) => 3.8 * s.ad + 80 + 18 * lvl,
-        desc: 'Call a meteor onto your cursor. It lands after a moment for heavy damage and a stun.',
+        desc: 'Call a meteor onto your cursor. It lands after a moment for heavy damage and a stun, and breaks into four burning fragments that roll outward 8 m, striking everything they pass for 40%.',
       },
     },
   },

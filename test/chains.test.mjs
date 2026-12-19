@@ -126,6 +126,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   A.cast('z', 6, 0); A.run(0.4);
   ok(A.foes[0].leyMarkT > A.w.time && A.foes[0].leyMarkPid != null && chains(A.all).length === 0, 'Ley Lance lays the Ley Mark (and sets off nothing itself)');
   const B = setup('leymage', [[6, 0]]), C = setup('leymage', [[6, 0]]);
+  B.w.evoOn = C.w.evoOn = () => false; // (2.13.3) without the job upgrades: Wildfire's creeping fires are burns, which the mark does not amplify
   C.cast('z', 6, 0); C.run(0.4); const c0 = C.took(C.foes[0]);
   B.cast('x', 6, 0); B.run(1.2); C.cast('x', 6, 0); C.run(1.2); // (2.11.0) the Ley Fan (her S is Threefold Sigil now, round her feet: not 6 m away)
   const plain = B.took(B.foes[0]), marked = C.took(C.foes[0]) - c0;

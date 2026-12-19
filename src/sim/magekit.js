@@ -30,7 +30,30 @@ export const triArea = ([ax, az], [bx, bz], [cx, cz]) => Math.abs((bx - ax) * (c
 
 export const SIGIL = { reach: 9, lasts: 6, width: 0.9, lineShare: 0.3, every: 1, walls: 3, wallShare: 0.3, small: 2.5, burst: 3.2, gap: 0.25, pulse: 2.5, pulseShare: 0.2 }; // (pulse: each sigil pulses where it lands: every press lands something)
 
+// (2.13.3) Spark Lance's spark, Meteor's fragments; the job upgrades (sim/evolve.js): Flame Fan's Wildfire (its fires
+// spread to what burns) and Firestorm (the five tongues come twice); Threefold Sigil's Binding (the eruption holds what
+// it strikes) and Living Glyph (the closed triangle stays, pulsing)
+export const SPARK = { n: 2, r: 5, share: 0.6 };
+export const FRAG = { n: 4, speed: 13, range: 8, radius: 1.2, share: 0.4 };
+export const MAGE_UP = { bind: 1.5, glyph: 3, glyphEvery: 0.6, glyphShare: 0.15, twice: 0.45, creep: 2.2, creepR: 7 };
+
 export const mageKitMethods = {
+  /** (2.13.3) Spark Lance: from the first it struck, a spark leaps to the nearest it missed. */
+  sparkLeap(slot, dmg, from, struck) {
+    const near = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && !struck.has(o.id) && dist(o.x, o.z, from.x, from.z) <= SPARK.r + o.radius)
+      .sort((a, b) => dist(a.x, a.z, from.x, from.z) - dist(b.x, b.z, from.x, from.z)).slice(0, SPARK.n);
+    for (const o of near) {
+      this.hitEnemy(o, dmg * SPARK.share, { source: slot });
+      this.emit('sig', { k: 'spark', slot, sig: 'lance', x: from.x, z: from.z, tx: o.x, tz: o.z, id: o.id });
+    }
+  },
+  /** (2.13.3) Meteor: four burning fragments roll out from where it landed. */
+  meteorFrags(d) {
+    for (let i = 0; i < FRAG.n; i++) {
+      const a = (i / FRAG.n) * Math.PI * 2 + Math.PI / 4;
+      this.shot2({ x: d.x, z: d.z }, a, { speed: FRAG.speed, range: FRAG.range, radius: FRAG.radius, pierce: 999, fx: 'fragment' }, d.dmg * FRAG.share, d.slot || 'r');
+    }
+  },
   /** Where a sigil goes: where you aim, no further than its reach, on the map. */
   sigilAt(x, z) {
     const p = this.player, d = dist(x, z, p.x, p.z);
@@ -67,9 +90,11 @@ export const mageKitMethods = {
       const inside = small ? dist(e.x, e.z, cx, cz) <= SIGIL.burst + e.radius : inTriangle(e.x, e.z, A, B, C) || [[A, B], [B, C], [C, A]].some(([u, v]) => segDist(e.x, e.z, u[0], u[1], v[0], v[1]) <= e.radius);
       if (!inside) continue;
       this.hitEnemy(e, S.dmg, { source: slot, heavy: true });
+      if (!e.dead && !e.def.boss && !e.def.dummy && this.evoOn(slot, 'binding')) { e.slowT = Math.max(e.slowT || 0, MAGE_UP.bind); e.slow = Math.max(e.slow || 0, 0.95); if (this.lightSlow) this.lightSlow(e); } // (2.13.3) Binding (2nd Job): held where it stands
       n++;
     }
     if (!small) p.sigilWalls = { slot, dmg: S.dmg, pts: S.pts, until: this.time + SIGIL.walls, hit: {}, el: S.el };
+    if (!small && this.evoOn(slot, 'glyph')) p.sigilGlyph = { slot, dmg: S.dmg, pts: S.pts, until: this.time + MAGE_UP.glyph, next: this.time + MAGE_UP.glyphEvery, el: S.el }; // (2.13.3) Living Glyph (3rd Job)
     this.emit('sig', { k: 'close', slot, sig: 'sigil', x: cx, z: cz, pts: S.pts, small, radius: small ? SIGIL.burst : undefined, n, el: S.el });
     return true;
   },
@@ -81,6 +106,16 @@ export const mageKitMethods = {
     if (S) {
       if (p.dead || this.time > S.until) { p.sigil = null; if (p.sigRe && p.sigRe.sigil) p.sigRe = null; this.emit('sig', { k: 'fade', slot: S.slot, sig: 'sigil', x: p.x, z: p.z }); }
       else if (S.pts.length === 2) this.sigilStrike(S, [[S.pts[0], S.pts[1]]], SIGIL.lineShare);
+    }
+    const G = p.sigilGlyph;
+    if (G) { // (2.13.3) Living Glyph: the triangle stays, pulsing through everything inside
+      if (p.dead || this.time > G.until) p.sigilGlyph = undefined;
+      else if (this.time >= G.next) {
+        G.next = this.time + MAGE_UP.glyphEvery;
+        const [A, B, C] = G.pts;
+        for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && inTriangle(e.x, e.z, A, B, C)) this.hitEnemy(e, G.dmg * MAGE_UP.glyphShare, { source: G.slot });
+        this.emit('sig', { k: 'glyph', slot: G.slot, sig: 'sigil', x: (A[0] + B[0] + C[0]) / 3, z: (A[1] + B[1] + C[1]) / 3, pts: G.pts, el: G.el });
+      }
     }
     const W = p.sigilWalls;
     if (W) {

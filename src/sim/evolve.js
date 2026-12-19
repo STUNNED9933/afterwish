@@ -53,6 +53,23 @@ export const OPTS = {
       ],
     },
   },
+  // (2.13.3) the Mage's (Flame Fan in each element: sim/signature2.js; Threefold Sigil: sim/magekit.js)
+  mage: {
+    x: {
+      skill: 'Flame Fan', skills: ['Flame Fan', 'Icicle Fan', 'Ley Fan'],
+      tiers: [
+        [{ id: 'wildfire', name: 'Wildfire', text: 'The small fires each tongue leaves creep toward the nearest enemy within 7 m: what flees the fan is followed.', behaviour: ['its fires creep after enemies'] }],
+        [{ id: 'firestorm', name: 'Firestorm', text: 'A moment after the five tongues, five more sweep back the other way: one press, a fan there and back.', behaviour: ['sweeps there and back'] }],
+      ],
+    },
+    c: {
+      skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Cinder Sigil', 'Rime Sigil', 'Ley Sigil'],
+      tiers: [
+        [{ id: 'binding', name: 'Binding', text: 'What the closed triangle erupts under is held where it stands for 1.5 seconds (a boss is not).', behaviour: ['holds what it strikes'] }],
+        [{ id: 'glyph', name: 'Living Glyph', text: 'The closed triangle stays for 3 seconds, a glyph pulsing through everything inside it.', behaviour: ['stays and pulses'] }],
+      ],
+    },
+  },
   // (2.13.2) the Rogue's (sim/roguekit.js reads them)
   rogue: {
     x: {
@@ -100,6 +117,11 @@ export const JOB_UPGRADES = {
   // then its throw lands as a blow of its own
   // (2.13.2) the Rogue's: Pickpocket's theft reaches further (its line, then a burst); Shadow Swap gets out again, then
   // makes its swap count (sure crits)
+  // (2.13.3) the Mage's: Flame Fan's fires follow, then the fan sweeps there and back; Threefold Sigil holds, then stays
+  mage: {
+    x: { skill: 'Flame Fan', skills: ['Flame Fan', 'Icicle Fan', 'Ley Fan'], steps: [opt('mage', 'x', 'wildfire'), opt('mage', 'x', 'firestorm'), null] },
+    c: { skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Cinder Sigil', 'Rime Sigil', 'Ley Sigil'], steps: [opt('mage', 'c', 'binding'), opt('mage', 'c', 'glyph'), null] },
+  },
   rogue: {
     x: { skill: 'Pickpocket', steps: [opt('rogue', 'x', 'sleight'), opt('rogue', 'x', 'shatter'), null] },
     c: { skill: 'Shadow Swap', steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
@@ -122,7 +144,7 @@ export const JOB_UPGRADES = {
 /** This hero's job upgrades for `slot` (its class's, for the skill on that key now), or null. */
 export function upgradesFor(cls, slot, def) {
   const U = JOB_UPGRADES[cls] && JOB_UPGRADES[cls][slot];
-  return U && def && def.name === U.skill ? U : null;
+  return U && def && (def.name === U.skill || (U.skills && U.skills.includes(def.name))) ? U : null; // (2.13.3) a skill named by its element in each subclass
 }
 
 export const evolveMethods = {

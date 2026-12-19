@@ -7,6 +7,7 @@
 // (`stepSig2`); what lands later is a delayed job (`sigDelayed2`); a second press while `player.sigRe.two` stands is
 // `sigRecast2`; what a hero holds open (a trance, a brace, a drawn bow) is stepped by `stepSigHero2`.
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { MAGE_UP } from './magekit.js'; // (2.13.3) Flame Fan's job upgrades
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 const TAU = Math.PI * 2;
@@ -151,6 +152,8 @@ export const sig2Methods = {
       case 'fan': {
         const side = (p.sigFanSide = -(p.sigFanSide || -1)); // it sweeps the other way each time
         for (let i = 0; i < S.n; i++) this.delayed.push({ t: i * S.gap, kind: 'sig', sig: 'fan', slot, dmg, pid, el: def.element || 'fire', own: !!def.element, a: a + side * (i / (S.n - 1) - 0.5) * S.arc, len: range, x: p.x, z: p.z });
+        // (2.13.3) Firestorm (3rd Job): a moment later the five come again, sweeping back the other way
+        if (this.evoOn && this.evoOn(slot, 'firestorm')) for (let i = 0; i < S.n; i++) this.delayed.push({ t: MAGE_UP.twice + i * S.gap, kind: 'sig', sig: 'fan', slot, dmg, pid, el: def.element || 'fire', own: !!def.element, a: a - side * (i / (S.n - 1) - 0.5) * S.arc, len: range, x: p.x, z: p.z });
         say('cast', { arc: S.arc, len: range });
         break;
       }
@@ -343,7 +346,7 @@ export const sig2Methods = {
       let n = 0;
       for (const e of this.sigLaneFoes(d.x, d.z, d.a, d.len, S.width)) { this.hitEnemy(e, d.dmg * S.share, { source: d.slot }); if (!e.dead && !d.own) this.addBurn(e, S.burns); n++; } // (1.51) a subclass's own fan feeds its rule through its element (world.js)
       const to = this.clampToArena(ex, ez, 0.4);
-      this.sigShot({ sig: 'fan', fx: d.el === 'fire' ? 'ember' : 'patch', el: d.el, slot: d.slot, dmg: d.dmg, x: to.x, z: to.z, px: to.x, pz: to.z, life: S.lasts, radius: S.patch, next: S.every });
+      this.sigShot({ sig: 'fan', fx: d.el === 'fire' ? 'ember' : 'patch', el: d.el, slot: d.slot, dmg: d.dmg, x: to.x, z: to.z, px: to.x, pz: to.z, life: S.lasts, radius: S.patch, next: S.every, creep: (this.evoOn && this.evoOn(d.slot, 'wildfire')) || undefined }); // (2.13.3) creep: Wildfire
       this.emit('sig', { k: 'tongue', el: d.el, slot: d.slot, sig: 'fan', x: d.x, z: d.z, dir: d.a, len: d.len, tx: to.x, tz: to.z, radius: S.patch, lasts: S.lasts, n });
     } else if (d.sig === 'backdraft') {
       const S = SIG2.backdraft, r = S.radius * (1 + S.grow * d.n);
@@ -478,6 +481,11 @@ export const sig2Methods = {
       // a small fire left where a tongue ended
       const S = SIG2.fan;
       pr.life -= dt; pr.next -= dt;
+      if (pr.creep) { // (2.13.3) Wildfire (2nd Job): the fire creeps toward the nearest enemy
+        let t = null, best = MAGE_UP.creepR;
+        for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dHypot(e.x - pr.x, e.z - pr.z); if (d < best) { best = d; t = e; } }
+        if (t && best > 0.4) { const go = Math.min(best, MAGE_UP.creep * dt), at = this.clampToArena(pr.x + ((t.x - pr.x) / best) * go, pr.z + ((t.z - pr.z) / best) * go, 0.5); pr.px = pr.x; pr.pz = pr.z; pr.x = at.x; pr.z = at.z; }
+      }
       if (pr.next <= 0) { pr.next += S.every; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.patchShare, { source: pr.slot, dot: true }); if (e.dead) continue; if (pr.el === 'ice') this.addFrost(e, 1); else if (pr.el !== 'ley') this.addBurn(e, 1); } } // (1.51) rime adds Hoarfrost, fire burns, ley only hurts
       if (pr.life <= 0) pr.dead = true;
     }

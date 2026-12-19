@@ -636,6 +636,13 @@ export function sigEvent(R, ev, S) {
       else if (k === 'shatter') { circ(ev.x, ev.z, 0.4, ev.r || 3, { color: 0xd8d0ff, dur: 0.3 }); puff(ev.x, ev.z, 16, { y: 1, color: 0x8a7aff, speed: 7, up: 3 }); } // (2.13.2) Shatter
       break;
     // (2.13.2) the Rogue's base tricks: Fan of Knives ripped back, Flying Dagger's mark popped
+    case 'storm': // (2.13.4) Arrow Storm's cage: a ring of arrows planted round it; one thrown back in
+      if (k === 'cage') { circ(ev.x, ev.z, ev.radius, ev.radius, { color: 0xfff0c0, dur: 0.5 }); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; puff(ev.x + Math.cos(a) * ev.radius, ev.z + Math.sin(a) * ev.radius, 2, { y: 0.8, color: 0xfff0c0, speed: 0.5, up: 4 }); } }
+      else if (k === 'caged') { circ(ev.x, ev.z, 0.3, 1.4, { color: 0xffffff, dur: 0.2 }); puff(ev.x, ev.z, 8, { y: 0.6, color: 0xfff0c0, speed: 4, up: 2 }); }
+      break;
+    case 'lance': // (2.13.3) Spark Lance's spark leaping on
+      if (k === 'spark') R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.1, width: 0.25, color: 0xffffff, color2: 0x8ab8ff, dur: 0.2, draw: 0.05 });
+      break;
     case 'knives':
       if (k === 'rip') R.vfx.slash({ x0: ev.tx, z0: ev.tz, x1: ev.x, z1: ev.z, y: 1, width: 0.2, color: 0xffffff, color2: 0xc8c0e8, dur: 0.2, draw: 0.1 });
       break;
@@ -650,6 +657,7 @@ export function sigEvent(R, ev, S) {
     case 'sigil': {
       const col = SIGIL_COL[ev.el] || SIGIL_COL.arcane;
       if (k === 'mark') { circ(ev.tx, ev.tz, 0.3, 1.5, { color: col, dur: 0.3 }); puff(ev.tx, ev.tz, 8, { y: 0.4, color: col, speed: 2.5, up: 3 }); }
+      else if (k === 'glyph') { const [A, B, C] = ev.pts; for (const [u, v] of [[A, B], [B, C], [C, A]]) R.vfx.slash({ x0: u[0], z0: u[1], x1: v[0], z1: v[1], y: 0.3, width: 0.35, color: col, color2: col, dur: 0.3, draw: 0.05 }); puff(ev.x, ev.z, 8, { y: 0.4, color: col, speed: 3, up: 2 }); } // (2.13.3) Living Glyph
       else if (k === 'close') {
         if (ev.small) { circ(ev.x, ev.z, 0.5, ev.radius || 3.2, { color: col, dur: 0.4 }); puff(ev.x, ev.z, 26, { y: 0.6, color: col, speed: 6, up: 5 }); }
         else {

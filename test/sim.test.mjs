@@ -592,7 +592,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('mage Twin Bolt: two bolts', a.w.projectiles.filter((pr) => pr.kind === 'bolt').length === 2);
     const b = withAug('mage', 'mage_w_freeze', 3); b.p.level = 15; b.w.recalcStats(); b.e.state = 'chase'; b.w.command({ type: 'cast', slot: 'w', x: 3, z: 0 }); run(b.w, 0.5); // (1.84) A opens at 15 now
     check("mage Deep Freeze: Frozen Orb's shatter stuns", b.e.state === 'stunned');
-    const c = withAug('mage', 'mage_r_twin'); c.w.command({ type: 'cast', slot: 'r', x: 6, z: 0 }); run(c.w, 2.3);
+    const c = withAug('mage', 'mage_r_twin'); c.w.kit.r = Object.assign({}, c.w.kit.r, { frags: false }); c.w.command({ type: 'cast', slot: 'r', x: 6, z: 0 }); run(c.w, 2.3); // (2.13.3) the landings alone (not Meteor's fragments)
     const spell = hits(c.w).filter((h) => !h.basic);
     check('mage Second Impact: Meteor hits twice', spell.length === 2 && c.w.telegraphs.length === 0, spell.length + ' hits');
     const d = withAug('mage', 'mage_e_rift', 2); d.w.command({ type: 'cast', slot: 'e', x: -8, z: 0 }); run(d.w, 0.05);

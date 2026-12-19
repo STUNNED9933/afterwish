@@ -4084,6 +4084,7 @@ export class World {
       case 'line': {
         p.facing = a;
         p.castLock = 0.16;
+        const lineHit = def.spark ? new Set() : null; let lineFirst = null, lineFirstAt = 1e9; // (2.13.3) Spark Lance: what it struck, and the first
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
           const rx = e.x - p.x;
@@ -4097,9 +4098,11 @@ export class World {
             e.vuln = m.qSunder;
           }
           this.hitEnemy(e, dmg * (def.far ? 1 + (def.far * Math.max(0, along)) / range : 1), { source: slot, forceCrit: slot === 'q' && m.qCrit }); // Bullseye Loop; (0.70) Javelin: further, harder
+          if (lineHit) { lineHit.add(e.id); if (along < lineFirstAt) { lineFirstAt = along; lineFirst = { x: e.x, z: e.z }; } }
           if (def.shove && !e.dead && !e.def.boss && !e.def.dummy) { e.kx = cos * def.shove * 9; e.kz = sin * def.shove * 9; } // (1.53) blown back along the line (knockback slows at 9/s)
         }
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width });
+        if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
         if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
         break;
       }
@@ -4355,7 +4358,7 @@ export class World {
         const lasts = def.duration + (m[slot + 'Duration'] || 0); // Endless Rain adds ticks, each as strong as before
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: lasts + (def.channel || 0), parryable: false };
         this.telegraphs.push(tele);
-        const zone = { x: c.x, z: c.z, radius, lasts, tick: def.tick, dmg: dmg / ticks, total: dmg, slow: def.slow || 0, slowDur: def.slowDur || 1, slot, tele, opening: def.opening || 0, pin: def.pin || 0, burn: def.burnTick || 0 };
+        const zone = { x: c.x, z: c.z, radius, lasts, tick: def.tick, dmg: dmg / ticks, total: dmg, slow: def.slow || 0, slowDur: def.slowDur || 1, slot, tele, opening: def.opening || 0, pin: def.pin || 0, burn: def.burnTick || 0, cage: def.cage || undefined };
         p.facing = a;
         if (def.channel) {
           // (0.51) Arrow Storm is drawn for a second, slowed, and only then loosed
@@ -4680,7 +4683,7 @@ export class World {
         }
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: delay, kind: 'quake', x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
+        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
         p.facing = a;
         p.castLock = 0.2;
         this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, fist: def.fist || undefined, tele: tele.id, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined });
@@ -4790,6 +4793,7 @@ export class World {
    */
   startZone(z) {
     const p = this.player;
+    if (z.cage) this.cageOpen(z); // (2.13.4) Arrow Storm's ring of arrows (sim/archerkit.js)
     z.tele.t = 0;
     z.tele.dur = z.lasts;
     if (!this.telegraphs.includes(z.tele)) this.telegraphs.push(z.tele);
@@ -5108,6 +5112,7 @@ export class World {
           }
         }
         this.emit('impact', { x: d.x, z: d.z, radius: d.radius, kind: d.fx || 'aftershock', big: d.big || undefined });
+        if (d.frags && !d.echo) this.meteorFrags(d); // (2.13.3) Meteor breaks (sim/magekit.js)
         if (d.burnZone) {
           // Cinderfall: the ground stays on fire, adding burn stacks to whatever stands in it.
           const bz = d.burnZone;
@@ -5168,7 +5173,8 @@ export class World {
     if (this.player && this.player.fissure) this.fissureTick(); // (2.9.0) the Warrior's carving
     if (this.player && this.player.flail) this.flailTick(dt); // (2.9.0) and his swing
     if (this.player && this.player.dagger) this.daggerTick(); // (2.10.0) the Rogue's thrown dagger
-    if (this.player && (this.player.sigil || this.player.sigilWalls)) this.sigilTick(); // (2.11.0) the Mage's sigils
+    if (this.player && (this.player.sigil || this.player.sigilWalls || this.player.sigilGlyph)) this.sigilTick(); // (2.11.0) the Mage's sigils; (2.13.3) and her Living Glyph
+    if (this.player && this.player.cage) this.cageTick(); // (2.13.4) Arrow Storm's cage
     if (this.player && this.player.stolen && this.time > this.player.stolen.until) this.player.stolen = null; // (2.10.0) a stolen blow held too long slips away
     {
       // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
@@ -16091,6 +16097,7 @@ export class World {
       if (opts.source === 'q' && e.daggerMarkT > this.time && e.daggerMarkPid === this.cur.pid) { e.daggerMarkT = 0; opts = Object.assign({}, opts, { forceCrit: true }); this.emit('sig', { k: 'markPop', slot: 'z', sig: 'dagger', x: e.x, z: e.z, id: e.id }); }
       else if (e.critMarkN > 0 && e.critMarkT > this.time && e.critMarkPid === this.cur.pid && opts.source && opts.source !== 'basic') { e.critMarkN--; opts = Object.assign({}, opts, { forceCrit: true }); }
     }
+    if (opts.source === 'z' && base > 0 && !opts.dot && opts.canCrit !== false && !opts.forceCrit && this.kit.z && this.kit.z.opportunist && (e.state === 'stunned' || e.airT > 0 || (e.slowT > 0 && e.slow >= 0.8))) opts = Object.assign({}, opts, { forceCrit: true }); // (2.13.4) Snap Shot on the helpless
     if (opts.source === 'z' && base > 0 && !opts.dot && this.kit.z && this.kit.z.daggerMark && !e.dead) { e.daggerMarkT = this.time + DAGGER_MARK.lasts; e.daggerMarkPid = this.cur.pid; } // (2.13.2) Flying Dagger marks
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)

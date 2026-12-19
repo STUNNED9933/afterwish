@@ -4,6 +4,7 @@ import './helpers/legacy-skills.mjs';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { ROGUE_UP, RIP } from '../src/sim/roguekit.js';
+import { SPARK, FRAG, MAGE_UP } from '../src/sim/magekit.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const steps = (w, n) => { for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); w.events.length = 0; } };
@@ -71,6 +72,55 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
   ok(crits.length === 2 && a.critMarkN === ROGUE_UP.markN - 2, 'Shadow Mark: its next blows are sure crits');
   w.command({ type: 'cast', slot: 'c', x: p.x, z: p.z }); steps(w, 2);
   ok(Math.hypot(p.x - x0, p.z - z0) < 1, 'Swap Back: a press takes you home', `${Math.hypot(p.x - x0, p.z - z0).toFixed(2)}`);
+}
+// ---- the Mage
+{
+  const { w, p, live } = hero('mage'); const [a, b, c] = live; a.x = p.x + 4; a.z = p.z; b.x = a.x + 1; b.z = a.z + 3; c.x = a.x - 1; c.z = a.z - 3.5;
+  const hb = b.hp, hc = c.hp;
+  p.cd.z = 0; w.command({ type: 'cast', slot: 'z', x: p.x + 10, z: p.z, free: true }); steps(w, 2);
+  ok(a.hp < a.maxHp && b.hp < hb && c.hp < hc, 'Spark Lance: a spark leaps from the first it strikes to the two nearest it missed');
+}
+{
+  const { w, p, live } = hero('mage'); const [a, b] = live; a.x = p.x + 8; a.z = p.z; b.x = p.x + 8 + 10; b.z = p.z + 0.3; // b beyond the meteor, on a fragment's way? (fragments go diagonal)
+  b.x = a.x + 9 * Math.cos(Math.PI / 4) * 0.8; b.z = a.z + 9 * Math.sin(Math.PI / 4) * 0.8;
+  const hb = b.hp;
+  p.cd.r = 0; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); steps(w, 120);
+  ok(b.hp < hb, 'Meteor: a fragment rolls out and strikes beyond where it landed', `${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)}`);
+}
+{
+  const on = (L, spec) => hero('mage', L, spec).w.jobUpgradesOn().map((u) => u.id).sort().join();
+  ok(on(40, 'pyromancer') === 'binding,wildfire' && on(70, 'frostbinder') === 'binding,firestorm,glyph,wildfire', "the Mage's job upgrades, in every subclass's element", `${on(40, 'pyromancer')} | ${on(70, 'frostbinder')}`);
+}
+{
+  const { w, p, live } = hero('mage', 70, 'pyromancer'); const [a, b, c] = live; a.x = p.x + 5; a.z = p.z;
+  p.cd.c = 0; for (const [x, z] of [[p.x + 3, p.z - 3], [p.x + 3, p.z + 3], [p.x + 8, p.z]]) { w.command({ type: 'cast', slot: 'c', x, z }); steps(w, 3); }
+  ok(a.slowT > 1 && a.slow > 0.9, 'Binding (2nd Job): the eruption holds what it strikes');
+  const h1 = a.hp; steps(w, Math.ceil(1.5 / CONFIG.TICK));
+  ok(a.hp < h1 && p.sigilGlyph, 'Living Glyph (3rd Job): the triangle stays, pulsing');
+}
+{
+  const { w, p, live } = hero('mage', 70, 'pyromancer');
+  let tongues = 0; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.k === 'tongue') tongues++; return em(t, d); };
+  p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); for (let i = 0; i < 90; i++) w.step(CONFIG.TICK);
+  ok(tongues === 10, 'Firestorm (3rd Job): five tongues, then five back', `${tongues}`);
+  const fires = w.projectiles.filter((pr) => pr.sig === 'fan' && pr.creep);
+  ok(fires.length > 0, 'Wildfire (2nd Job): its fires creep');
+}
+// ---- the Archer
+{
+  const { w, p, live } = hero('archer'); const [a, b] = live; a.x = p.x + 5; a.z = p.z; b.x = p.x + 5; b.z = p.z + 6; p.stats.crit = 0;
+  const crits = []; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy' && d.crit) crits.push(d.id); return em(t, d); };
+  p.cd.z = 0; w.command({ type: 'cast', slot: 'z', x: b.x, z: b.z, free: true }); steps(w, 20);
+  ok(!crits.includes(b.id), 'Snap Shot on an enemy that can move: as before');
+  w.stun(a, 2); p.cd.z = 0; w.command({ type: 'cast', slot: 'z', x: a.x, z: a.z, free: true }); steps(w, 20);
+  ok(crits.includes(a.id), 'Snap Shot on a helpless enemy (stunned, tripped, in the air): a sure crit');
+}
+{
+  const { w, p, live } = hero('archer'); const a = live[0]; a.x = p.x + 8; a.z = p.z; a.state = 'idle';
+  p.cd.r = 0; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); steps(w, 120);
+  ok(p.cage && p.cage.ids.includes(a.id), 'Arrow Storm: what is inside as it opens is caged');
+  a.stunT = 0; a.state = 'idle'; a.x = p.cage.x + p.cage.r + 0.5; a.z = p.cage.z; const h = a.hp; steps(w, 2);
+  ok(Math.hypot(a.x - p.cage.x, a.z - p.cage.z) < p.cage.r && a.hp < h && a.state === 'stunned', 'trying to leave: tripped, struck and thrown back in');
 }
 console.log(`kits9: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

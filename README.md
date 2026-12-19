@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Mage's spark and meteor, the Archer's cage and snap (2.13.3)
+
+- **Spark Lance** (the Mage's W, and each subclass's lance): from the first enemy it strikes, a spark leaps to the two
+  nearest it missed within 5 m, for 60%.
+- **Meteor** (T) breaks where it lands into four burning fragments that roll outward 8 m, striking all they pass for 40%.
+- **The Mage's job upgrades** (Flame Fan in every element, Threefold Sigil in every element): the fan's small fires
+  creep toward the nearest enemy (Wildfire, 2nd Job), then the five tongues sweep there and back (Firestorm, 3rd Job).
+  The sigil's eruption holds what it strikes for 1.5 seconds (Binding, 2nd Job), then the closed triangle stays 3
+  seconds, pulsing (Living Glyph, 3rd Job).
+- **Snap Shot** (the Archer's W): a sure crit on an enemy that cannot move: tripped by Tripline, stunned, pinned or in
+  the air. Trip, then snap.
+- **Arrow Storm** (T) stands a ring of arrows round itself: an enemy caught inside that tries to leave is tripped,
+  struck and thrown back in.
+- In the Test Realm: "The Mage's spark and meteor", "The Archer's cage and snap".
+
 ### The Rogue's marks and rips (2.13.2)
 
 - **Flying Dagger** (W) marks what it strikes for 4 seconds: your next Q on it is a sure critical hit.

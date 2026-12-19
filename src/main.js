@@ -10435,6 +10435,8 @@ function start(hot = {}) {
         else if (ev.k === 'throw' || ev.k === 'swap') sfx.swing(); // (2.9.0); (2.10.0)
         else if (ev.k === 'steal' || ev.k === 'return' || ev.k === 'shatter') sfx.hit(true); // (2.10.0); (2.13.2) Shatter
         else if (ev.k === 'rip') sfx.swing(); // (2.13.2) Fan of Knives ripped back
+        else if (ev.k === 'spark') sfx.ping(); // (2.13.3) Spark Lance's spark
+        else if (ev.k === 'caged') sfx.hit(false); // (2.13.4) thrown back into Arrow Storm
         else if (ev.k === 'markPop') { sfx.hit(true); if (!ev.ally) hud.float(renderer, ev.x, 3.4, ev.z, 'Marked', 'word warn'); } // (2.13.2) Flying Dagger's mark
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing

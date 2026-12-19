@@ -1605,6 +1605,12 @@ export function shotFx(r, pr, m) {
     return true;
   }
   switch (pr.kind === 'shot2' ? pr.fx : pr.kind) {
+    case 'fragment': // (2.13.3) a burning piece of Meteor rolling out
+      V.emit({ x, y: 0.6, z, n: 1, frame: F.GLOW, color: 0xff7a20, size: 2.2, life: 0.05, always: true });
+      V.emit({ x, y: 0.6, z, n: 1, frame: F.DOT, color: 0xfff0c0, size: 0.8, life: 0.05, always: true });
+      if (Math.random() < 0.8 * q) V.emit({ x, y: 0.5, z, n: 1, frame: F.EMBER, color: 0xff5a10, size: 0.5, life: 0.5, speed: 1.2 });
+      if (Math.random() < 0.4 * q) V.emit({ x, y: 0.4, z, n: 1, frame: F.SMOKE, color: 0x3a2a20, size: 1.2, life: 0.7, speed: 0.4 });
+      return true;
     case 'arrow':
       V.emit({ x, y, z, n: 1, frame: F.SPARK, color: pr.gale ? 0xc8ffe8 : 0xfff0c0, size: 0.22, life: 0.07, vx: vx * 0.5, vz: vz * 0.5, stretch: 5, always: true });
       return true;

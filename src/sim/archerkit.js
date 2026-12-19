@@ -97,7 +97,34 @@ export function bankPath(obstacles, R, x, z, dir, len, bounces) {
   return out;
 }
 
+// (2.13.4) Arrow Storm's cage: a ring of arrows round the storm; what was inside when it opened is kept in
+export const CAGE = { share: 0.12, trip: 0.8, edge: 0.4 };
+
 export const archerKitMethods = {
+  /** (2.13.4) The storm opens: everything inside is caged. */
+  cageOpen(z) {
+    const p = this.player, ids = [];
+    for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && !e.def.boss && !e.def.dummy && dist(e.x, e.z, z.x, z.z) <= z.radius + e.radius * 0.5) ids.push(e.id);
+    p.cage = { x: z.x, z: z.z, r: z.radius, until: this.time + z.lasts, ids, dmg: z.total, slot: z.slot };
+    this.emit('sig', { k: 'cage', slot: z.slot, sig: 'storm', x: z.x, z: z.z, radius: z.radius, lasts: z.lasts });
+  },
+  /** Each step: a caged enemy at the ring is tripped, struck and thrown back in. */
+  cageTick() {
+    const p = this.player, C = p.cage;
+    if (!C) return;
+    if (p.dead || this.time > C.until) { p.cage = null; return; }
+    for (const id of C.ids) {
+      const e = this.enemyById(id);
+      if (!e || e.dead) continue;
+      const d = dist(e.x, e.z, C.x, C.z);
+      if (d < C.r - CAGE.edge) continue;
+      const k = (C.r - CAGE.edge - 0.8) / (d || 1), at = this.clampToArena(C.x + (e.x - C.x) * k, C.z + (e.z - C.z) * k, e.radius);
+      e.x = at.x; e.z = at.z; e.kx = e.kz = 0;
+      this.hitEnemy(e, C.dmg * CAGE.share, { source: C.slot });
+      if (!e.dead) this.stun(e, CAGE.trip);
+      this.emit('sig', { k: 'caged', slot: C.slot, sig: 'storm', x: e.x, z: e.z, id: e.id });
+    }
+  },
   // ---- Tripline
   castTripline(slot, def, x, z, a, dmg, range, say) {
     const p = this.player, c = dCos(a), s = dSin(a), through = this.evoOn && this.evoOn(slot, 'through'), reach = through ? EVO_ARCHER.throughRange : range || TRIP.range;

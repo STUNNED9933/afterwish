@@ -37,6 +37,7 @@ import { TAB_LEVEL as TAB_LEVEL_UI } from './sim/skilltree.js'; // (2.5.2) the B
 import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
 import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
+import { nudge, clearNudge, nudgeShowing, nudgeFollow } from './ui/nudge.js'; // (2.6.9) glowing borders where to click
 import { Town } from './ui/town.js';
 import { renderSkillPage } from './ui/skillpage.js'; // (skills rework) the MapleStory-style skill page
 import { Input } from './input.js';
@@ -650,6 +651,41 @@ function start(hot = {}) {
   let lessonAt = 0;
   // (as the opening: the automated playtests test the game behind the lessons, so they wait unless the address asks, ?lessons)
   const lessonsOn = !(typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]lessons\b/.test(location.search));
+  /**
+   * (2.6.9) Nudges (ui/nudge.js). Ko Ko, 19 Dec 2026: "help new players get stronger more with more pop up tutorial (like
+   * the glowing borders around where to click etc)". Each is a glow on the thing to click and one line: better gear in the
+   * bag (the Inventory button, then Equip every upgrade inside), skill points to spend (Skills, then Auto Assign), and a
+   * potion when health runs low in a fight. Each shows a few times (this browser counts), never over a tutorial, a scene
+   * or a window it is not about; a new one waits for a calm moment; × puts one away for good.
+   */
+  let nudgeAt = 0, nudgeQuiet = 0;
+  const NUDGE_MAX = { upgrade: 6, equipnow: 6, skills: 6, autoassign: 4, potion: 3, stats: 6, apauto: 4 };
+  const nudgeCount = (id) => (settings.nudges && settings.nudges[id]) || 0;
+  const nudgeMark = (id, n) => { settings.nudges = settings.nudges || {}; settings.nudges[id] = n; storeSettings(settings); };
+  function nudgeTick() {
+    const now = performance.now();
+    if (now < nudgeAt) return;
+    nudgeAt = now + 400;
+    const showing = nudgeShowing();
+    if (!CONFIG.SYSTEM_TUTORIALS || !lessonsOn || !world || !world.player || world.mode !== 'explore' || world.trial || world.practice || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview || world.player.dead) { if (showing) clearNudge(); return; }
+    const p = world.player;
+    const may = (id) => nudgeCount(id) < NUDGE_MAX[id] || showing === id;
+    const calm = () => showing || (now > nudgeQuiet && now - lastTutEnd > 15000 && !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9));
+    const ups = Inventory.upgradeCount(world);
+    const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
+    let want = null;
+    if (mode === 'play' && p.hp < p.stats.maxHp * 0.35 && p.potionCd <= 0 && HP_SIZES.some((id) => useCount(p, id) > 0) && may('potion')) want = ['potion', document.querySelector('#ability-bar .slot[data-slot="potion"], .slot[data-slot="potion"]'), 'Low on health: press <kbd>1</kbd> to drink a potion'];
+    else if (mode === 'gear' && ups > 0 && may('equipnow')) want = ['equipnow', $('btn-equip-all'), 'Put on every better piece in one click (or click a piece with a green arrow)'];
+    else if (mode === 'talents' && p.ap && p.ap.free > 0 && may('apauto') && document.querySelector('.st-auto:not([disabled])')) want = ['apauto', document.querySelector('.st-auto:not([disabled])'), '<b>Auto Assign</b> places your stat points where your class needs them'];
+    else if (mode === 'talents' && pts > 0 && may('autoassign') && document.querySelector('.ms-auto:not([disabled])')) want = ['autoassign', document.querySelector('.ms-auto:not([disabled])'), '<b>Auto Assign</b> spends your skill points for you'];
+    else if (mode === 'play' && ups > 0 && may('upgrade') && calm()) want = ['upgrade', $('btn-gear'), 'Better gear in your bag: open Inventory <kbd>Tab</kbd>'];
+    else if (mode === 'play' && pts > 0 && (p.job1 || p.level >= 10) && may('skills') && calm()) want = ['skills', $('btn-talents'), 'Skill points to spend: open Skills <kbd>L</kbd>'];
+    else if (mode === 'play' && p.ap && p.ap.free >= 5 && may('stats') && calm()) want = ['stats', $('btn-talents'), `${p.ap.free} stat points to place: open Skills <kbd>L</kbd>`]; // (a level's worth or more)
+    if (!want || !want[1] || !want[1].offsetParent) { if (showing) { clearNudge(); nudgeQuiet = now + 20000; } return; }
+    const [id, el, text] = want;
+    if (showing === id) { nudgeFollow(); return; }
+    if (nudge(id, el, text, (how) => { nudgeQuiet = performance.now() + 20000; if (how === 'closed') nudgeMark(id, 99); })) nudgeMark(id, nudgeCount(id) + 1);
+  }
   function lessonTick() {
     const now = performance.now();
     if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn) return;
@@ -4348,6 +4384,20 @@ function start(hot = {}) {
   // over it (the scene then held the hero still behind the menu, and Wren's window never came). In a scene now: Esc skips
   // to its end (what comes after it still comes: Wren's window), and no other key opens a window over it.
   function skipScene() { if (!sceneOn) return; momentQ.length = 0; sceneWait = null; nextMoment(); }
+  // (2.6.9) Esc during a tutorial, with no window open, twice skips it (its card says "Skip tutorial"). It opened the
+  // pause menu behind the card instead, and the tutorial went on over the menu. With a window open, Esc closes the window as ever
+  // (a tutorial that goes on after the window, like the first quest's, carries on).
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat || sceneOn || !tutor.active || mode !== 'play') return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    e.preventDefault(); e.stopPropagation();
+    // twice to skip: one Esc meant for a window that had just closed must not throw a tutorial away
+    const skip = document.querySelector('#tutor .tu-skip');
+    if (escSkipArm && performance.now() - escSkipArm < 2500) { escSkipArm = 0; tutor.skip(); return; }
+    escSkipArm = performance.now();
+    if (skip) { const t = skip.textContent; skip.textContent = 'Esc again to skip'; skip.classList.add('armed'); later(2500, () => { if (skip.isConnected) { skip.textContent = t; skip.classList.remove('armed'); } }); }
+  }, true);
+  let escSkipArm = 0;
   addEventListener('keydown', (e) => {
     if (!sceneOn) return;
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -12811,6 +12861,7 @@ function start(hot = {}) {
     if (sceneOn) sceneTick(dt); // (14 Dec) a story scene's walk to the speaker
     wrenCallTick(dt); // (14 Dec) after the opening, Wren's call
     lessonTick(); // (2.6.3) the first minutes' lessons
+    nudgeTick(); // (2.6.9) and the nudges: a glow where to click, to get stronger
     troveFrame(performance.now()); // (1.74) the collection button and prompt
     if (pendingTalk) {
       // Walking to someone you right-clicked: open the conversation when they are in reach.

@@ -1289,6 +1289,8 @@ export class Inventory {
   /** How many bag items are better than what is equipped (shown on the Gear button). */
   static upgradeCount(world) {
     const p = world.player;
-    return p.bag.filter((it) => itemScore(it) > itemScore(p.equipped[it.slot])).length;
+    // (2.6.9) only what can be worn now: not another class's weapon, nor a piece above the hero's level (the nudge and
+    // the Inventory badge pointed at gear that would not go on)
+    return p.bag.filter((it) => !(it.cls && it.cls !== world.cls) && !(it.rv === 5 && (it.tier || 0) > p.level) && itemScore(it) > itemScore(p.equipped[it.slot])).length;
   }
 }

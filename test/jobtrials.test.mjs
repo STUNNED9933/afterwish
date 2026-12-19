@@ -45,9 +45,9 @@ ok(CLASS_IDS.every((c) => { const q = QUESTS[`job2_${c}`]; return q.giver === MA
 ok(MAPS.keep.level === 30, "the Warden's Keep begins at level 30: the trial is where the hero already is");
 {
   const all = [...J2, 'job3'].map((id) => QUESTS[id].twist);
-  ok(all.every((t) => t.kind === 'leader' && t.trial && t.name && ENEMIES[t.type] && !ENEMIES[t.type].boss && AFFIXES[t.affix] && t.hp >= 20 && t.scale >= 1.5 && t.at === 1), 'every trial ends with a named foe of its own kind, with one elite trait, far sturdier and taller than a leader, after the last of the kills');
+  ok(all.every((t) => t.kind === 'leader' && t.trial && t.name && ENEMIES[t.type] && !ENEMIES[t.type].boss && (!t.affix || AFFIXES[t.affix]) && t.hp >= 8 && t.scale >= 1.5 && t.at === 1), 'every trial ends with a named foe of its own kind (2.6.9: an elite trait where it is fair, never Swift; about half a minute of fight, test/trials-duel.mjs), far sturdier and taller than a leader, after the last of the kills');
   ok(all.slice(0, 4).every((t) => t.level === 30) && QUESTS.job3.twist.level === 60, 'a trial foe is the level of the trial, not the top of its map');
-  ok(new Set(all.map((t) => t.name)).size === 5 && new Set(all.slice(0, 4).map((t) => t.affix)).size === 4, 'five names; the four Second Job foes each have a different trait (the lesson of the class)');
+  ok(new Set(all.map((t) => t.name)).size === 5 && new Set(all.slice(0, 4).filter((t) => t.affix).map((t) => t.affix)).size === all.slice(0, 4).filter((t) => t.affix).length && all.every((t) => t.affix !== 'swift'), 'five names; the four Second Job foes each have a different trait (the lesson of the class)');
   ok(QUESTS.job3.giver === 'lr_hush' && NPCS.lr_hush.map === 'lanternrest' && QUESTS.job3.third && QUESTS.job3.level === ENLIGHTEN[0].level && QUESTS.job3.goal.map === 'hollow' && QUESTS.job3.reward.job3, "the Third Job's trial: Hush, in Lanternrest, at level 60, in the Hollow");
 }
 
@@ -70,9 +70,9 @@ for (const cls of CLASS_IDS) {
   ok(p.quests[q2].n === 7 && !run(w, 3).some((e) => e.type === 'questTwist') && !w.enemies.some((e) => e.qLead === q2), `${cls}: seven down: the foe has not come`);
   fell(w, 1);
   const came = run(w, 3).filter((e) => e.type === 'questTwist' && e.what === 'leader'), b = w.enemies.find((e) => e.qLead === q2 && !e.dead);
-  ok(came.length === 1 && came[0].trial === true && came[0].name === Q.twist.name && b && b.type === Q.twist.type && b.level === 30 && b.rare === Q.twist.name && b.elite.join() === Q.twist.affix, `${cls}: the eighth: ${Q.twist.name} comes, level 30, with its trait, and the page is told it is a trial`);
+  ok(came.length === 1 && came[0].trial === true && came[0].name === Q.twist.name && b && b.type === Q.twist.type && b.level === 30 && b.rare === Q.twist.name && (Q.twist.affix ? b.elite && b.elite.join() === Q.twist.affix : !b.elite), `${cls}: the eighth: ${Q.twist.name} comes, level 30, with its trait, and the page is told it is a trial`);
   const plain = w.spawnEnemy(Q.twist.type, { x: 0, z: 0, level: 30 });
-  ok(Math.abs(b.maxHp / plain.maxHp - Q.twist.hp) < 0.01 && b.troveSize === Q.twist.scale && Math.abs(b.radius / plain.radius - Q.twist.scale) < 0.01 && Q.twist.hp > TWIST.leaderHp * 4, `${cls}: its own health and height, well past an ordinary quest's leader`);
+  ok(Math.abs(b.maxHp / plain.maxHp - Q.twist.hp) < 0.01 && b.troveSize === Q.twist.scale && Math.abs(b.radius / plain.radius - Q.twist.scale) < 0.01 && Q.twist.hp >= TWIST.leaderHp * 2, /* (2.6.9) it was over four times a leader's: too much */ `${cls}: its own health and height, well past an ordinary quest's leader`);
   plain.dead = true;
   ok(w.questState(q2) === 'active' && /here now/.test(twistText(w, q2, Q, p.quests[q2])), `${cls}: eight down is not the trial passed: the foe is`);
   p.x = p.px = b.x + 3; p.z = p.pz = b.z; p.invuln = 5;
@@ -123,7 +123,7 @@ for (const cls of CLASS_IDS) {
   w.loadMap('hollow', 'dunes'); run(w, 2);
   fell(w, 10);
   const came = run(w, 3).filter((e) => e.type === 'questTwist' && e.what === 'leader'), b = w.enemies.find((e) => e.qLead === 'job3' && !e.dead);
-  ok(came.length === 1 && came[0].trial && b && b.rare === 'The Dark Between Lamps' && b.type === 'wraith' && b.level === 60 && b.swift, 'ten down in the Hollow: The Dark Between Lamps comes, a wraith of level 60, Swift');
+  ok(came.length === 1 && came[0].trial && b && b.rare === 'The Dark Between Lamps' && b.type === 'wraith' && b.level === 60 && !b.swift, 'ten down in the Hollow: The Dark Between Lamps comes, a wraith of level 60 (2.6.9: no longer Swift)');
   p.x = p.px = b.x + 3; p.z = p.pz = b.z; p.invuln = 5;
   w.hitEnemy(b, b.hp * 100, {});
   run(w, 0.3);

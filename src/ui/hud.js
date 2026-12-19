@@ -2366,11 +2366,13 @@ export class Hud {
       const on = this.trailOn === qid(r) || this.trailOn2 === qid(r); // (1.29) either of the two trails
       return r.html.replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
     };
-    const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆)">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
+    const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆), or before you pin anything, what is suggested">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
     let body;
     if (trackTab === 'focus') {
       body = focus.slice(0, 5).map(mark).join('') + (focus.length > 5 ? `<div class="qt more">and ${focus.length - 5} more · <kbd>J</kbd></div>` : ''); // (2.5.1) five at most
-      if (suggested) body = (focus.length ? `<div class="qt-note">Suggested. Pin what you want here with ☆ (in All, or on any row).</div>` : `<div class="qt-note">Nothing pinned. Pin quests, jobs and wishes with ☆ in the All tab.</div>`) + body;
+      // (2.6.9) Ko Ko: "a huge readability issue with the guides". The "Suggested. Pin what you want..." line sat over
+      // every quest; it is the Focus tab's tooltip now, and only an empty Focus says how to fill it
+      if (suggested && !focus.length) body = `<div class="qt-note">Nothing pinned. Pin quests, jobs and wishes with ☆ in the All tab.</div>` + body;
     } else {
       body = groups.map((g) => {
         const folded = trackFolded.has(g.id);
@@ -2413,7 +2415,7 @@ export class Hud {
         huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
       } }
     // (2.5.1) the job and the next goal live on the Guide page (H) now: one row here opens it
-    const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide, what to do next for your level" style="--job:#ffd98a"><b>Guide <kbd>H</kbd></b><span>Where to level, your next job, bosses to beat</span></div>` : '';
+    const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>where to level, your next job</small></b></div>` : '';
     jobRow = ''; goalRow = '';
     // (2.6.7) Ko Ko: job advancement "should be displayed on the right side like all quests". With no job advancement's
     // quest in hand or open to take, the next job waits on levels: a row says which, at what level, and how far along

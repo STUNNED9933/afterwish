@@ -1360,7 +1360,7 @@ export const QUESTS = {
   // Keep: eight of what walks it, and then it comes. Passed, they show the three paths (A Path of Your Own).
   job2_warrior: {
     giver: 'm_warrior', cls: 'warrior', level: 30, minLevel: 30, second: true, name: 'The Second Job: Warrior', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Gate-Sergeant', type: 'knight', affix: 'shielded', level: 30, hp: 24, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Gate-Sergeant', type: 'knight', affix: 'shielded', level: 30, hp: 12, scale: 1.5, at: 1 },
     offer: "Stand where you can be seen. Yes. You carry yourself as someone ready to be told which road is theirs.\n\nNot yet. First a thing must be shown here: that you will hold when it matters.\n\nThere is a sergeant on the Keep's wall who drilled its garrison when it had one. He drills them still, and does not know the watch ended. Thin his ranks by eight and he will come down to see who dares. His guard is the best that ever stood under my command. Break it. Then come back, and we shall speak of roads.",
     waiting: "The sergeant is not yet relieved. Eight of his ranks on the Warden's Keep, and then the man himself. Turn one of his blows aside and his guard breaks: he taught that lesson to every recruit, and never learned it.",
     done: "So. He is relieved of his watch at last, and by someone who stood their ground to do it.\n\nYou have earned the choosing. Three roads, and none of them is the wrong one. Look, and take your time.",
@@ -1368,7 +1368,10 @@ export const QUESTS = {
   },
   job2_archer: {
     giver: 'm_archer', cls: 'archer', level: 30, minLevel: 30, second: true, name: 'The Second Job: Archer', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'Old Quickfoot', type: 'stalker', affix: 'swift', level: 30, hp: 36, scale: 1.5, at: 1 },
+    // (2.6.9) Ko Ko: "this guy is way too strong to beat for job advancements and not fun to fight". Every trial's leader
+    // is now a test of the new job of about half a minute (test/trials-duel.mjs): health cut by half or more, its blows its
+    // kind's own, and no Swift (it closed on an archer faster than she could step back, and wound up faster than she could read)
+    twist: { kind: 'leader', trial: true, name: 'Old Quickfoot', type: 'stalker', level: 30, hp: 14, scale: 1.5, at: 1 },
     offer: "You've come for t'choosing. Not yet. Summat first.\n\nThere's a thing on t'Warden's Keep, runs the walls like it owns 'em. Old Quickfoot, the garrison called it, when there was a garrison. Loosed at it three times from this very roof, years back. Missed three times. Don't tell anyone.\n\nDrop eight of what walks the Keep and it'll come to see what's thinning its patch. Then don't blink. Fetch it down and we'll talk about which way you're going.",
     waiting: "Still running, is it? Eight on t'Warden's Keep first, then Quickfoot comes looking. It's faster than owt you've met. Loose where it's going, not where it is.",
     done: "Down? Well. Three arrows of mine are still in that wall somewhere, and you did it in one go.\n\nRight. You've earned t'choosing. Three ways a bow can take you. Have a look.",
@@ -1376,7 +1379,7 @@ export const QUESTS = {
   },
   job2_rogue: {
     giver: 'm_rogue', cls: 'rogue', level: 30, minLevel: 30, second: true, name: 'The Second Job: Rogue', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Bailiff', type: 'brute', affix: 'vampiric', level: 30, hp: 22, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Bailiff', type: 'brute', affix: 'vampiric', level: 30, hp: 8, scale: 1.5, at: 1 },
     offer: "You want the three roads. Everyone does, about now.\n\nOne job first. There's a brute on the Warden's Keep the garrison called the Bailiff, because it always collected. Caught a certain young thief by the collar once. Only time anyone has. No names.\n\nEight of what walks the Keep, and it'll come to collect on you. Every time it lands one it gets its strength back, so here's the whole trick: don't let it. Then we'll talk.",
     waiting: "The Bailiff's still collecting. Eight on the Warden's Keep and it comes for you. It mends itself on every hit it lands. So it lands none. Simple.",
     done: "Paid in full, then. A debt of mine too, though you didn't hear that here.\n\nYou've earned the choosing. Three roads. Pick the one that makes you grin.",
@@ -1384,7 +1387,7 @@ export const QUESTS = {
   },
   job2_mage: {
     giver: 'm_mage', cls: 'mage', level: 30, minLevel: 30, second: true, name: 'The Second Job: Mage', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Glass Sentry', type: 'spitter', affix: 'reflective', level: 30, hp: 80, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Glass Sentry', type: 'spitter', affix: 'reflective', level: 30, hp: 35, scale: 1.5, at: 1 },
     offer: "Ah. You have come to ask which door is yours. Sit. Not yet.\n\nA student of mine set a sentry on the wall of the Warden's Keep, long ago, and bound a mirror into it. It was clever work. The student is gone and the sentry is not, and whatever is thrown at it carelessly comes back.\n\nPut down eight of what walks the Keep and it will turn to look at you. Do not use the hammer. Two true workings crack the mirror, and then it is only a thing on a wall. Unmake it, and we will speak of doors.",
     waiting: "The sentry still stands. Eight on the Warden's Keep, and it will look your way. A plain blow comes back at you from its mirror. Two workings crack it. You know which you are fond of; use them.",
     done: "Unmade. Good. That mirror has outlived its maker by forty winters, and troubled this old conscience for most of them.\n\nYou have earned the choosing. Three doors. None is wrong. Look.",
@@ -1394,7 +1397,7 @@ export const QUESTS = {
   // Warden beaten), X and C come at once.
   job3: {
     giver: 'lr_hush', level: 60, minLevel: 60, third: true, name: 'The Third Job: Enlightenment', goal: { kill: 10, map: 'hollow' },
-    twist: { kind: 'leader', trial: true, name: 'The Dark Between Lamps', type: 'wraith', affix: 'swift', level: 60, hp: 110, scale: 1.6, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Dark Between Lamps', type: 'wraith', level: 60, hp: 20, scale: 1.6, at: 1 },
     offer: "...\n\nYou've the look. Stood at the edge of something, and no name for it yet.\n\nThere's a thing a fighter only learns where it's deepest. Two workings that answer each other. Can't be taught up top. Too much light: folk watch their own hands.\n\nGo into the Hollow. Ten of what's there, soft as you can. Then something comes that no lamp ever reached. Don't look for it. Listen. Put it down and come back.",
     waiting: "... Not yet. Ten in the Hollow, and then what comes after. It moves quicker than the eye wants it to. Mind your light, and listen.",
     done: "... You heard it before you saw it. That's the whole of the lesson.\n\nTwo workings, and each answers the other. They were yours already. Now you know where to find them in the dark. Bless your wick.",

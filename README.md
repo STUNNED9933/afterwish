@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fair job trials, a clearer tracker, and nudges where to click (2.6.9)
+
+- **Job trial leaders** are a test of about half a minute now, not a wall: Old Quickfoot and the Dark Between Lamps
+  are no longer Swift (they closed in and wound up faster than anyone could read), every trial foe has half the
+  health or less, and they hit as hard as their kind (test/trials-duel.mjs measures each).
+- **The tracker** is wider and quieter: the "Suggested. Pin what you want here" line is gone (the Focus tab's tooltip
+  says it), the guide's target is shown in full, and the Guide row is one line. The arrow at the screen's edge stays
+  clear of the tracker.
+- **Nudges**: a glowing border on what to click, and one line beside it: better gear in your bag (Inventory, then
+  Equip every upgrade), skill points or stat points to spend (Skills, then Auto Assign), and a potion when your health
+  runs low in a fight. Each shows a few times; × puts one away for good.
+- **Esc during a tutorial** (with no window open) no longer opens the menu behind it: press it twice to skip.
+- The Inventory badge counts only gear you can wear now.
+- The Playtest robot no longer marks every push as failed (no more emails); its findings stay in the run's summary
+  and the nightly report.
+
 ### Steam first, clearer gear, and job trials on the right (2.6.8)
 
 - **Sign in with Steam** is the main way in, on the website and in the new **desktop app**, which ships the game and

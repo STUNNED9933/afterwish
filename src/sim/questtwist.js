@@ -220,7 +220,7 @@ export const twistMixin = {
       e.elite = t.affix ? [t.affix] : null;
       e.swift = t.affix === 'swift';
       e.maxHp = e.hp = Math.round(e.maxHp * (t.hp || TWIST.leaderHp));
-      e.dmgMult *= TWIST.leaderDmg;
+      e.dmgMult *= t.trial ? 1 : TWIST.leaderDmg; // (2.6.9) a job trial's foe hits as hard as its kind: Ko Ko, of Old Quickfoot, "way too strong ... not fun to fight"
       e.expValue *= TWIST.leaderReward;
       e.goldValue = Math.round(e.goldValue * TWIST.leaderReward);
       e.radius *= t.scale || TWIST.leaderScale;

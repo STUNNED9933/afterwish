@@ -7401,7 +7401,13 @@ export class Renderer {
       const k = Math.max(Math.abs(sx), Math.abs(sy)) || 1;
       const ex = sx / k, ey = sy / k;
       // (kept clear of the HUD: the bar along the bottom and the tracker on the right)
-      const py = Math.min(H - 200, Math.max(70, (-ey * 0.5 + 0.5) * H)), px = Math.min(py < 440 ? W - 250 : W - 50, Math.max(50, (ex * 0.5 + 0.5) * W));
+      // (2.6.9) the tracker is 250 wide now, and as tall as its rows: the arrow stays left of it while beside it (it was
+      // drawn over the quest rows, its icon on their words)
+      const qt = typeof document !== 'undefined' && document.getElementById('quest-track');
+      const qr = qt && qt.offsetParent ? qt.getBoundingClientRect() : null;
+      const py = Math.min(H - 200, Math.max(70, (-ey * 0.5 + 0.5) * H));
+      const clearX = qr && py < qr.bottom + 30 ? qr.left - 34 : py < 440 ? W - 290 : W - 50;
+      const px = Math.min(clearX, Math.max(50, (ex * 0.5 + 0.5) * W));
       const ang = Math.atan2(-ey, ex);
       K.edge.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
       K.edge.querySelector('i').style.transform = `translate(-50%, -50%) rotate(${ang}rad)`;

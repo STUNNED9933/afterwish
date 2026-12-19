@@ -367,6 +367,8 @@ export function sigMarks(R, world) {
 }
 
 /** What a `sig` event draws. */
+/** (2.11.0) Threefold Sigil's colour by element. */
+export const SIGIL_COL = { fire: 0xff7a3a, ice: 0x9fd8ff, ley: 0xb48cff, arcane: 0xd8c8ff };
 export function sigEvent(R, ev, S) {
   const c = SIG_COLOR[ev.sig] || 0xffffff, ring = R.ringGeo(), rect = R.rectGeo(), disc = R.discGeo();
   const band = (x, z, dir, len, w, o = {}) => R.flash(rect, { x, z, y: o.y ?? 0.12, dir, color: o.color ?? c, sx: len, sz: w, dur: o.dur ?? 0.3, opacity: o.opacity ?? 0.85 });
@@ -635,6 +637,22 @@ export function sigEvent(R, ev, S) {
       if (k === 'cast') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.1, width: 0.25, color: 0xffffff, color2: 0x8a7aff, dur: 0.22, draw: 0.1 }); circ(ev.tx, ev.tz, 0.2, 1.2, { y: ev.id != null ? 1.1 : 0.2, color: 0xb0a0ff, dur: 0.25 }); }
       else if (k === 'swap') { for (const [x, z] of [[ev.x, ev.z], [ev.tx, ev.tz]]) { circ(x, z, 0.3, 1.8, { color: 0xb0a0ff, dur: 0.3 }); puff(x, z, 14, { y: 1, color: 0x6a5acd, speed: 3, up: 3 }); } band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.2, { y: 1, color: 0xb0a0ff, dur: 0.25, opacity: 0.7 }); }
       break;
+    // ---- (2.11.0) the Mage's Threefold Sigil (sim/magekit.js); the stones, the line and the edges each frame: renderer.syncSigils
+    case 'sigil': {
+      const col = SIGIL_COL[ev.el] || SIGIL_COL.arcane;
+      if (k === 'mark') { circ(ev.tx, ev.tz, 0.3, 1.5, { color: col, dur: 0.3 }); puff(ev.tx, ev.tz, 8, { y: 0.4, color: col, speed: 2.5, up: 3 }); }
+      else if (k === 'close') {
+        if (ev.small) { circ(ev.x, ev.z, 0.5, ev.radius || 3.2, { color: col, dur: 0.4 }); puff(ev.x, ev.z, 26, { y: 0.6, color: col, speed: 6, up: 5 }); }
+        else {
+          const [A, B, C] = ev.pts;
+          for (const [u, v] of [[A, B], [B, C], [C, A]]) R.vfx.slash({ x0: u[0], z0: u[1], x1: v[0], z1: v[1], y: 0.5, width: 0.6, color: 0xffffff, color2: col, dur: 0.45, draw: 0.15 });
+          // the inside erupts: bursts spread over the triangle
+          for (let i = 0; i < 9; i++) { const a1 = ((i * 7) % 9) / 9, b1 = ((i * 4) % 9) / 9, u = a1 + b1 > 1 ? [1 - a1, 1 - b1] : [a1, b1]; const x = A[0] + (B[0] - A[0]) * u[0] + (C[0] - A[0]) * u[1], z = A[1] + (B[1] - A[1]) * u[0] + (C[1] - A[1]) * u[1]; R.later ? R.later(i * 0.03, () => puff(x, z, 10, { y: 0.4, color: col, speed: 5, up: 6 })) : puff(x, z, 10, { y: 0.4, color: col, speed: 5, up: 6 }); }
+        }
+        R.shake = Math.max(R.shake || 0, 0.3);
+      } else if (k === 'fade') puff(ev.x, ev.z, 5, { y: 0.5, color: col, speed: 1.5, up: 2 });
+      break;
+    }
     case 'bank':
       if (k === 'cast' && ev.path) ev.path.forEach(([x0, z0, x1, z1, wall], i) => {
         const L = Math.hypot(x1 - x0, z1 - z0), d = Math.atan2(z1 - z0, x1 - x0), col = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a][Math.min(3, i)];

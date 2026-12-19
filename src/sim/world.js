@@ -13,6 +13,7 @@ import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank 
 import { evolveMethods, cleanEvo } from './evolve.js'; // (2.8.0) Evolutions
 import { warriorKitMethods, FISSURE } from './warriorkit.js'; // (2.9.0) Earthsplitter and Flail Swing
 import { rogueKitMethods } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
+import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
@@ -5150,6 +5151,7 @@ export class World {
     if (this.player && this.player.fissure) this.fissureTick(); // (2.9.0) the Warrior's carving
     if (this.player && this.player.flail) this.flailTick(dt); // (2.9.0) and his swing
     if (this.player && this.player.dagger) this.daggerTick(); // (2.10.0) the Rogue's thrown dagger
+    if (this.player && (this.player.sigil || this.player.sigilWalls)) this.sigilTick(); // (2.11.0) the Mage's sigils
     if (this.player && this.player.stolen && this.time > this.player.stolen.until) this.player.stolen = null; // (2.10.0) a stolen blow held too long slips away
     {
       // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
@@ -15993,6 +15995,7 @@ export class World {
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
+    if (p && p.flail && p.flail.id === e.id && opts.source !== p.flail.slot && !opts.dot) return; // (2.9.1) the enemy a Warrior swings is his weapon: his other blows pass it by (it is struck when it is thrown)
     if (this.shared && base > 0) (e.hitBy || (e.hitBy = new Set())).add(this.cur.pid); // (1.87) who fought it, for its rewards
     if (opts.basic && p.spec === 'windrunner' && !p.form && (p.gale || 0) < FORM.galeMax) {
       // (1.14) the Gale fills with every arrow that lands; full, R calls the storm. (1.16) Ability haste fills it faster
@@ -18553,6 +18556,7 @@ Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js
 Object.assign(World.prototype, warriorKitMethods); // (2.9.0) sim/warriorkit.js
 Object.assign(World.prototype, rogueKitMethods); // (2.10.0) sim/roguekit.js
+Object.assign(World.prototype, mageKitMethods); // (2.11.0) sim/magekit.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
 Object.assign(World.prototype, twistMixin); // (1.80) sim/questtwist.js

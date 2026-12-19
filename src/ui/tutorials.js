@@ -305,6 +305,15 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Flail Swing', text: 'Seize an enemy and swing it round you: whatever it strikes is knocked away. Press it again to throw it where you aim, through whatever is in its way.', next: true },
     ],
   },
+  magekit: { // (2.11.0) sim/magekit.js
+    name: 'Threefold Sigil',
+    about: "The Mage's triangle of sigils.",
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="c"]', title: 'Threefold Sigil', text: 'You have set your first sigil where you aimed. Aim and press again for the second (a line between them strikes what crosses it), and again for the third: the triangle closes, and everything inside erupts. Draw it round a pack to close it in.', next: true },
+    ],
+  },
   roguekit: { // (2.10.0) sim/roguekit.js
     name: 'Pickpocket and Shadow Swap',
     about: "The Rogue's lifted blow and her dagger.",

@@ -64,6 +64,7 @@ import { Vfx, F as VF } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
+import { SIGIL_COL } from './sigfx.js'; // (2.11.0)
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE, anchorLift } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 // (1.53) The game's own effect shaders (a warning on the ground, an arc, a shockwave, a trail) are compiled once a
@@ -5399,6 +5400,28 @@ export class Renderer {
     });
   }
 
+  /** (2.11.0) Threefold Sigil (sim/magekit.js, player.sigil and sigilWalls): a glowing stone at each corner, the line between the first two, the three edges while they burn. */
+  syncSigils(world) {
+    const stones = [], lines = [];
+    const heroes = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player];
+    for (const p of heroes) {
+      if (!p) continue;
+      const S = p.sigil, W = p.sigilWalls;
+      if (S) { const c = SIGIL_COL[S.el] || SIGIL_COL.arcane; for (const q of S.pts) stones.push([q[0], q[1], c]); if (S.pts.length === 2) lines.push([S.pts[0], S.pts[1], c, 1]); }
+      if (W) { const c = SIGIL_COL[W.el] || SIGIL_COL.arcane, left = world.time != null ? Math.max(0, Math.min(1, (W.until - world.time) / 1.5)) : 1; const [A, B, C] = W.pts; for (const q of W.pts) stones.push([q[0], q[1], c]); for (const [u, v] of [[A, B], [B, C], [C, A]]) lines.push([u, v, c, left]); }
+    }
+    this.sigilStones = this.sigilStones || []; this.sigilLines = this.sigilLines || [];
+    while (this.sigilStones.length < stones.length) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.frustumCulled = false; this.scene.add(m); this.sigilStones.push(m); }
+    while (this.sigilLines.length < lines.length) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; this.scene.add(m); this.sigilLines.push(m); }
+    this.sigilStones.forEach((m, i) => { const g = stones[i]; m.visible = !!g; if (!g) return; m.position.set(g[0], heightAt(g[0], g[1]) + 0.55 + 0.1 * Math.sin(this.time * 3 + i), g[1]); m.rotation.y = this.time * 1.5 + i; m.material.color.setHex(g[2]); });
+    this.sigilLines.forEach((m, i) => {
+      const g = lines[i]; m.visible = !!g; if (!g) return;
+      const [u, v, c, left] = g, L = Math.hypot(v[0] - u[0], v[1] - u[1]);
+      m.position.set(u[0], heightAt(u[0], u[1]) + 0.08, u[1]); m.rotation.set(0, Math.atan2(v[0] - u[0], v[1] - u[1]), 0);
+      m.scale.set(0.5 + 0.1 * Math.sin(this.time * 10 + i), 1, Math.max(0.01, L)); m.material.color.setHex(c); m.material.opacity = 0.35 + 0.5 * left;
+    });
+  }
+
   /** (2.10.0) Shadow Swap's dagger (sim/roguekit.js, player.dagger): a small violet blade standing where it stuck, over its enemy's head or in the ground. */
   syncDaggers(world) {
     const list = [];
@@ -7679,6 +7702,7 @@ export class Renderer {
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
     this.syncFissures(world); // (2.9.0) Earthsplitter, as it is carved
     this.syncDaggers(world); // (2.10.0) Shadow Swap's dagger, while it waits
+    this.syncSigils(world); // (2.11.0) Threefold Sigil: its stones, its line, its burning edges
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)

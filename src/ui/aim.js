@@ -11,6 +11,7 @@
 import { bankPath, rayHit, bankObstacles, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FISSURE, FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
+import { SIGIL, inTriangle, triArea } from '../sim/magekit.js'; // (2.11.0)
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
@@ -526,6 +527,22 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       let first = null, fd = far;
       for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, al = rx * cos + rz * sin; if (al >= 0 && al <= fd + (e.radius || 0.6) && Math.abs(-rx * sin + rz * cos) <= SWAP.catch + (e.radius || 0.6)) { first = e; fd = al; } }
       if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff); else ring(hx + cos * far, hz + sin * far, 0.5, 0.9, 0xb0a0ff);
+      break;
+    }
+    // ---- (2.11.0) the Mage's Threefold Sigil (sim/magekit.js): the corners so far, the next where you aim, and the triangle it would close
+    case 'sigil': {
+      const S2 = p && p.sigil, col = 0xd8c8ff;
+      const dn = Math.hypot(gx - hx, gz - hz), kk = dn > SIGIL.reach ? SIGIL.reach / dn : 1; // the next corner: where you aim, no further than 9 m
+      ring(hx, hz, SIGIL.reach, 0.25, col);
+      const pts = (S2 ? S2.pts : []).concat([[hx + (gx - hx) * kk, hz + (gz - hz) * kk]]);
+      for (const q of pts) ring(q[0], q[1], 0.45, 0.95, col);
+      for (let i = 1; i < pts.length; i++) band(pts[i - 1][0], pts[i - 1][1], Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]), Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), 0.9, i === pts.length - 1 ? 0.35 : 0.8, col);
+      if (pts.length === 3) {
+        band(pts[2][0], pts[2][1], Math.atan2(pts[0][1] - pts[2][1], pts[0][0] - pts[2][0]), Math.hypot(pts[0][0] - pts[2][0], pts[0][1] - pts[2][1]), 0.9, 0.35, col);
+        const small = triArea(pts[0], pts[1], pts[2]) < SIGIL.small, cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cz = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+        if (small) ring(cx, cz, SIGIL.burst, 0.6, col);
+        for (const e of foes) if (small ? Math.hypot(e.x - cx, e.z - cz) <= SIGIL.burst + (e.radius || 0.6) : inTriangle(e.x, e.z, pts[0], pts[1], pts[2])) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); // whom it would close in
+      }
       break;
     }
     case 'bank': {

@@ -25,6 +25,10 @@ export const SKILL_SHORT = {
   'Arrow Storm': 'Rain arrows on an area: the first volley pins enemies, the rest slow them.',
   'Snap Shot': 'A quick arrow at the first enemy in front of you.',
   'Pinning Shot': 'A heavy arrow through a line that slows everything it hits.',
+  'Threefold Sigil': 'Set three sigils as you move; the third closes a triangle and it erupts.', // (2.11.0)
+  'Cinder Sigil': 'Set three fire sigils as you move; the third closes a triangle and it erupts.',
+  'Rime Sigil': 'Set three frost sigils as you move; the third closes a triangle and it erupts.',
+  'Ley Sigil': 'Set three ley sigils as you move; the third closes a triangle and it erupts.',
   Pickpocket: 'Slip past an enemy; mid wind-up, steal its blow and throw it back.', // (2.10.0)
   'Shadow Swap': 'Throw a dagger, then trade places with it (an enemy is left facing away).', // (2.10.0)
   Earthsplitter: 'Carve a fissure as you walk; press again and it all erupts.', // (2.9.0)

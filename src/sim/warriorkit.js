@@ -23,7 +23,7 @@ const segDist = (x, z, ax, az, bx, bz) => {
 const r2 = (v) => Math.round(v * 100) / 100;
 
 export const FISSURE = { lasts: 2.2, slow: 0.25, step: 0.6, max: 24, width: 3.6, stun: 0.7, still: 3, snare: 0.85, drive: 4, driveShare: 0.5 }; // (drive: the blade going in reaches as far as Rising Cut's cut did, for half) // (width: rock breaks up 1.8 m either side of the crack: a fight is beside you, not under your feet)
-export const FLAIL = { reach: 4, r: 2.3, spin: 11, lasts: 1.25, hitR: 1.1, share: 0.8, knock: 5, knockStun: 0.4, first: 0.2, fly: 10, heave: 1.4 }; // (its damage in the swing and the throw, as Groundbreaker's was in everything round you: a grab that killed left nothing to swing)
+export const FLAIL = { reach: 4, r: 2.3, spin: 13, lasts: 0.8, hitR: 1.1, share: 0.8, knock: 5, knockStun: 0.4, first: 0.2, fly: 10, heave: 1.4 }; // (its damage in the swing and the throw, as Groundbreaker's was in everything round you: a grab that killed left nothing to swing)
 /** Too heavy to swing: a boss, a heavy foe, the training dummy. */
 const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 

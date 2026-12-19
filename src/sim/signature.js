@@ -384,6 +384,7 @@ export const sigMethods = {
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'fissure': this.castFissure(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's R (sim/warriorkit.js)
       case 'pick': this.castPick(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's R (sim/roguekit.js)
+      case 'sigil': this.castSigil(slot, def, x, z, a, dmg, range, say); break; // (2.11.0) the Mage's S (sim/magekit.js)
       case 'swap': this.castSwap(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's S
       case 'flail': this.castFlail(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's S
       case 'bank': this.castBankShot(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's S
@@ -460,6 +461,7 @@ export const sigMethods = {
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.fissure) return this.fissureErupt(); // (2.9.0) Earthsplitter: the fissure erupts (sim/warriorkit.js)
     if (re.stolen) return this.pickThrow(slot, x, z); // (2.10.0) Pickpocket: the stolen blow thrown (sim/roguekit.js)
+    if (re.sigil) return this.sigilNext(slot, x, z); // (2.11.0) Threefold Sigil: the next corner (sim/magekit.js)
     if (re.dagger) return this.swapNow(slot); // (2.10.0) Shadow Swap: places traded
     if (re.flail) return this.flailThrow(x, z); // (2.9.0) Flail Swing: let go
     if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)

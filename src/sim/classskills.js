@@ -113,10 +113,12 @@ export const CLASS_SKILLS = {
       dmg: (s, lvl) => 1.1 * s.ad + 14 + 5 * lvl,
       desc: 'Sweep your open hand: five tongues of fire fan out one after another, 7.5 m long, the other way each time. Each burns what is on its line (up close, an enemy stands in two or three of them) and leaves a small fire where it ends for 3 seconds. A Pyromancer can call those fires in with Backdraft.',
     },
+    // (2.11.0) Frost Ring (and the subclasses' Cinder and Ley Rings) was a ring round her; Threefold Sigil now
+    // (sim/magekit.js), on the same key, damage and cooldown, in each subclass's element.
     c: {
-      name: 'Frost Ring', type: 'nova', icon: 'frost_ring', unlock: 18, cd: 12, radius: 5.5, knockback: 6, slow: 0.5, slowDur: 3, rankOf: 'w',
+      name: 'Threefold Sigil', type: 'sig', sig: 'sigil', icon: 'frost_ring', unlock: 18, cd: 12, range: 0, rankOf: 'w',
       dmg: (s, lvl) => 1.3 * s.ad + 25 + 7 * lvl,
-      desc: 'A ring of frost bursts out from you: everything within 5.5 m is hit, pushed back and slowed by 50% for 3 seconds.',
+      desc: 'Each press sets a sigil where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).',
     },
   },
 };
@@ -166,16 +168,16 @@ export const SPEC_CLASS_SKILLS = {
   pyromancer: {
     z: { ...M.z, name: 'Ember Lance', element: 'fire', castFx: 'z_ember', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
     x: { ...M.x, name: 'Flame Fan', element: 'fire' },
-    c: { ...M.c, name: 'Cinder Ring', element: 'fire', desc: 'A ring of cinders bursts out from you: everything within 5.5 m is hit, set burning, pushed back and slowed by 50% for 3 seconds.' },
+    c: { ...M.c, name: 'Cinder Sigil', element: 'fire', desc: 'Each press sets a sigil of fire where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of fire that strikes and burns what crosses it; the third closes the triangle: everything inside erupts and burns, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
   frostbinder: {
     z: { ...M.z, name: 'Rime Lance', element: 'ice', castFx: 'frostlance', desc: 'A thin lance of ice that passes through every enemy in a line 14 m long, and leaves Hoarfrost on each. Quick to come back.' },
     x: { ...M.x, name: 'Icicle Fan', element: 'ice', desc: 'Sweep your open hand: five sprays of icicles fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line and leaves Hoarfrost (up close, an enemy stands in two or three of them), and leaves a patch of rime where it ends for 3 seconds that keeps adding Hoarfrost to what stands on it.' },
-    c: { ...M.c, name: 'Frost Ring', element: 'ice', desc: 'A ring of frost bursts out from you: everything within 5.5 m is hit, given Hoarfrost, pushed back and slowed by 50% for 3 seconds.' },
+    c: { ...M.c, name: 'Rime Sigil', element: 'ice', desc: 'Each press sets a sigil of frost where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of frost that strikes what crosses it and leaves Hoarfrost; the third closes the triangle: everything inside erupts and is frosted, and its edges stay for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
   leymage: {
     z: { ...M.z, name: 'Ley Lance', element: 'ley', castFx: 'z_ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
     x: { ...M.x, name: 'Ley Fan', element: 'ley', desc: 'Sweep your open hand: five ribbons of ley light fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line (up close, an enemy stands in two or three of them) and leaves a small pool of ley where it ends for 3 seconds, which hurts what stands in it.' },
-    c: { ...M.c, name: 'Ley Ring', element: 'ley', desc: 'A ring of ley light bursts out from you: everything within 5.5 m is hit, pushed back and slowed by 50% for 3 seconds.' },
+    c: { ...M.c, name: 'Ley Sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
 };

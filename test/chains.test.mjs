@@ -127,7 +127,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(A.foes[0].leyMarkT > A.w.time && A.foes[0].leyMarkPid != null && chains(A.all).length === 0, 'Ley Lance lays the Ley Mark (and sets off nothing itself)');
   const B = setup('leymage', [[6, 0]]), C = setup('leymage', [[6, 0]]);
   C.cast('z', 6, 0); C.run(0.4); const c0 = C.took(C.foes[0]);
-  B.cast('c', 0, 0); B.run(0.6); C.cast('c', 0, 0); C.run(0.6);
+  B.cast('x', 6, 0); B.run(1.2); C.cast('x', 6, 0); C.run(1.2); // (2.11.0) the Ley Fan (her S is Threefold Sigil now, round her feet: not 6 m away)
   const plain = B.took(B.foes[0]), marked = C.took(C.foes[0]) - c0;
   ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp - 0.01 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills (and Tempo, for following one skill with another)', `${plain} -> ${marked}`);
   const before = A.took(A.foes[1]);

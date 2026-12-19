@@ -10241,6 +10241,8 @@ function start(hot = {}) {
       case 'sig': // (1.36) a signature skill's moments, heard
         if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach('archerkit'); }); // (2.7.1)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'fissure') || (ev.k === 'grab' && ev.sig === 'flail')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('warriorkit'); }); // (2.9.0) (after the carve, not over it)
+        if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
+        if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach('roguekit'); }); // (2.10.0)
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());

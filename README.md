@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Mage's Threefold Sigil (2.11.0)
+
+- **Threefold Sigil** (S) takes the Mage's ring's place (Cinder Sigil, Rime Sigil, Ley Sigil in each subclass's element): each press sets a sigil where you aim (within 9 m; it pulses where it lands), three within 6 seconds. A line joins the first two and strikes what crosses it; the third closes the triangle: everything inside erupts (with your element), and the edges burn for 3 seconds. Draw it round a pack. Three on one spot burst there. The reactions on S keep their effects (Ember Seal, Hard Frost, Seal Resonance).
+- **Flail Swing** is quicker (0.8 s), and the enemy you swing is your weapon: your other blows pass it by until it is thrown, so the throw always comes.
+- **The balance bot now presses second presses** (it never had: every recast comes while the skill waits), for the class skills of 2.7 to 2.11. Measured with it, kills a minute at 15 and 40 against before the kit work: Archer 28.5 and 22.7 (28.1, 21.2), Assassin 30.0 and 32.0 (29.4, 32.8), Shadowdancer 30.0 and 27.4 (29.4, 28.4), Mage 27.9 and 18.8 (26.0, 18.5), Warrior 23.9 and 15.3 (30.0, 15.3): only the Warrior at 15 is behind, where packs die before a fissure is carved.
+
 ### The Rogue's Pickpocket and Shadow Swap (2.10.0)
 
 - **Pickpocket** (R) takes Whirl of Blades' place for the Shadowdancer and the Corsair: slip past the enemy nearest where you aim and come up behind it, cutting it. Do it while it winds up an attack (its aim ring turns gold) and you steal the blow: it comes to nothing (a boss's still lands), and pressing again throws it at anyone within 12 m, more than twice as hard as the cut (a red blow, three times). No wind-up: a slip past a blow must be at once. The Assassin keeps her Whirl of Blades (her rhythm is built on it).

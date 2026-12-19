@@ -103,6 +103,18 @@ wind-up, steal the blow and throw it back: V5 D5 R4 F5 S4 U5 = 28), Shadow Swap 
 the enemy left facing away: V5 D5 R4 F5 S5 U4 = 28). Rejected: a decoy (U2), a smoke cloak (U2). The Assassin keeps
 Whirl of Blades: her W, R, W, Q rhythm (Bloodwheel hands Black Needle back) is built on it.
 
+## 3d. The Mage's S (2.11.0)
+
+Her R (the fan of five) is a mechanic already; her S was a ring in three elements. Threefold Sigil (three sigils where
+you aim; the line between the first two strikes; the third closes a triangle that erupts: V5 D5 R5 F5 S4 U5 = 29).
+First built at her feet: a caster who fights from 10 m never closed one (the bot set 23 in three minutes, every one
+faded), so they go where she aims. Rejected: a gravity well (23), a rewind (U2), a time echo (the Corsair's Double or
+Nothing, U2).
+
+The bot had never pressed a recast (every second press comes while the skill waits, and it pressed only what was off
+its wait), so 2.7.1 to 2.10.0 were measured without their payoffs. It presses those of the new class skills now (not
+the subclasses' older ones: pressed at once, the Samurai's Anchor took him to Vesper's side and cost the dodges).
+
 ## 4. Evolutions (at each Job Advancement)
 
 Lost Ark's Tripods, as Ko Ko asked: "job advancements should lead to better skills and skill evolutions". Each skill

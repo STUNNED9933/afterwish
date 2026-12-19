@@ -623,20 +623,19 @@ export function loadRigged(id, ahead = false) { // (1.106) `ahead`: loaded befor
       counted(loader
         .loadAsync(spec.url)
         .then((gltf) => unpackTurn().then(() => gltf)) // (1.58) one model unpacked a frame, never several in a row
-        .then((gltf) => {
+        .then(async (gltf) => {
           // (1.5) how long each model holds the page (for the loading screen and the perf overlay)
           const t = typeof performance !== 'undefined' ? performance.now() : 0;
           const tpl = prepare(spec, gltf);
           if (typeof window !== 'undefined') (window.__modelMs = window.__modelMs || []).push([id, Math.round(performance.now() - t)]);
-          if (tpl && /^hero_(archer|mage|rogue|ninja)$/.test(id) && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
-            // (1.9) a hero model made without the emote clips borrows the warrior's, once both are here
-            loadRigged('hero_warrior').then((donor) => {
-              try {
-                if (donor) lendClips(donor, tpl, EMOTE_CLIPS);
-              } catch (err) {
-                console.warn('Could not lend emote clips to', id, err && err.message);
-              }
-            });
+          if (tpl && id !== 'hero_warrior' && /^hero_/.test(id) && EMOTE_CLIPS.some((name) => !tpl.clips[name]) && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
+            // Finish lending before a rig is instantiated, including subclass and form models.
+            try {
+              const donor = await loadRigged('hero_warrior');
+              if (donor) lendClips(donor, tpl, EMOTE_CLIPS);
+            } catch (err) {
+              console.warn('Could not lend emote clips to', id, err && err.message);
+            }
           }
           return warmed(tpl && tpl.scene).then(() => tpl);
         })

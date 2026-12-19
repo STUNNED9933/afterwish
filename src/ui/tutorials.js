@@ -190,6 +190,7 @@ export const TUTORIALS = {
   // these come after it, each when it is first needed and never two close together (main.js lessonTick).
   /** Your first quest: taking it, and where your quests and the way to them are shown. */
   quests: {
+    soft: true, // (2.6.3) a first-minutes lesson: a system's own tutorial may cut in
     name: 'Quests and the guide',
     about: 'Taking a quest, the tracker, the glowing arrows and the Guide (H).',
     steps: ({ world, talking }) => {
@@ -209,6 +210,7 @@ export const TUTORIALS = {
   },
   /** Stat points: from level 2, five a level, and Auto Assign. */
   stats: {
+    soft: true, // (2.6.3) a first-minutes lesson: a system's own tutorial may cut in
     name: 'Stat points',
     about: 'The five stat points every level brings, and Auto Assign.',
     steps: ({ world, mode }) => {
@@ -224,6 +226,7 @@ export const TUTORIALS = {
   },
   /** Skill points: from the First Job, on the Skills page. */
   skills: {
+    soft: true, // (2.6.3) a first-minutes lesson: a system's own tutorial may cut in
     name: 'Skill points',
     about: 'Skill points, the Skills page and its Auto Assign.',
     steps: ({ world, mode }) => {
@@ -236,6 +239,24 @@ export const TUTORIALS = {
         { target: () => (skillsOpen() ? null : document.querySelector('#talents-views [data-view="skills"]')), title: 'Your skills', text: 'The <b>Skills</b> page: a tab for each job, every skill with its level.', until: skillsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
         { target: () => document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled])') || document.querySelector('#talents .ms-auto'), title: 'Level a skill', text: 'Press <b>+</b> to spend a point on a skill, or <b>Auto Assign</b> at the bottom to spend them all where they help most. Point at a skill for what it does and its damage (hold <kbd>Shift</kbd> for the sums).', until: () => pts() < p0, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
         { target: null, title: 'More with every level', text: 'Every level brings more points, until each skill of the job is at its top. A new job opens a new tab.', next: true },
+      ];
+    },
+  },
+  /** (2.6.3) Better gear in the bag: the Inventory, the ▲, wearing it. */
+  gear: {
+    soft: true, // (2.6.3) a first-minutes lesson: a system's own tutorial may cut in
+    name: 'Better gear',
+    about: 'Gear that drops: the ▲ on what beats yours, and wearing it.',
+    steps: ({ world, mode }) => {
+      const p = () => world().player;
+      const worn = () => JSON.stringify(Object.values(p().equipped || {}).map((it) => (it ? it.id : 0)));
+      const w0 = worn();
+      const up = () => { const a = document.querySelector('#bag .arrow'); return a ? a.closest('.cell, button, span') || a : null; };
+      const invOpen = () => mode() === 'gear';
+      return [
+        { target: () => (invOpen() ? null : document.getElementById('btn-gear')), title: 'Something better', text: `Enemies drop gear. The number on the <b>Inventory</b> button counts pieces better than what you wear. Open it (${kbd('Tab')}).`, until: invOpen },
+        { target: up, title: 'The ▲', text: 'A <b>▲</b> marks a piece better than the one you wear in its place. Point at it to compare, and <b>click</b> it to wear it.', until: () => worn() !== w0, lost: { target: () => document.getElementById('btn-gear'), text: `Open the Inventory again (${kbd('Tab')}).` } },
+        { target: null, title: 'Worn', text: `What you took off went into the bag. Gear you will not use can be <b>scrapped</b> for scrap, which the anvil turns into +1s. ${kbd('Tab')} or ${kbd('Esc')} closes the Inventory.`, next: true },
       ];
     },
   },

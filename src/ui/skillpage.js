@@ -302,7 +302,7 @@ function treeRow(world, t, { send, tooltip, book }) {
     const def = world.kit[t.slot] || {}, onKey = def.treeId === t.id;
     name = t.name || def.name; icon = (onKey && def.icon) || t.icon || def.icon || t.slot; key = slotKey(t.slot);
     const lines = [];
-    if (onKey && lv > 0) { const c = cdLine(world, t.slot); if (c) lines.push(c); if (def.role) lines.push(esc(def.role)); }
+    if (onKey && lv > 0) { let dm = 0; try { dm = world.abilityBreakdown(t.slot).final; } catch (e) { dm = 0; } if (dm > 0) lines.push(`${Math.round(dm).toLocaleString('en-US')} damage`); const c = cdLine(world, t.slot); if (c) lines.push(c); if (def.role) lines.push(esc(def.role)); } // (2.6.3) its damage on its row too
     else if (lv > 0) lines.push(`Replaced on its key by ${esc(def.name || 'a later version')}`);
     else lines.push(t.needEnl && why.startsWith('needs') ? esc(why[0].toUpperCase() + why.slice(1)) : 'Not learnt yet');
     if (t.more) lines.push(esc(t.more));

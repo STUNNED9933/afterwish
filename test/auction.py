@@ -50,8 +50,11 @@ try:
         pg.click('#btn-channel-go')
         pg.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=60000)
         pg.wait_for_timeout(800)
-        pg.click('#btn-auction'); pg.wait_for_timeout(1500)
-        check(pg.evaluate("() => game.mode") == 'auction', 'the HUD\'s Auction button, in town: the Auction House', pg.evaluate("() => game.mode"))
+        # (2.6.3) the Auction button waits for level 10 (the first minutes, not overwhelming): this hero is shown as 12 here
+        check(not pg.is_visible('#btn-auction'), 'below level 10: no Auction button')
+        # (a level-1 hero on the server: the window is opened as the button opens it, from level 10)
+        pg.evaluate("() => game.panel('auction')"); pg.wait_for_timeout(1500)
+        check(pg.evaluate("() => game.mode") == 'auction', 'in town: the Auction House', pg.evaluate("() => game.mode"))
         check(pg.is_visible('#auction .au-tabs'), 'online: its tabs (Browse, Sell, My listings, Collect)')
         shot(pg, 'auction-browse')
         pg.uncheck('#auction [data-au-f="mine"]'); pg.wait_for_timeout(800)

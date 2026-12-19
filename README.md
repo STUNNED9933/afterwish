@@ -164,6 +164,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The first minutes: a clear way, one lesson at a time, and skills that show their damage (2.6.3)
+
+- **The guide line** is arrows now, larger, in moving colours on a dark backing; a **beam of light** stands where it
+  ends (over the person to talk to), and an **arrow at the screen's edge** points there while it is off screen.
+- **It leads where the tracker says**: a quest not taken yet leads to whoever gives it (the next job's instructor,
+  not its trial's map); Follow on the Guide page works for quests not taken yet; the quest or trial in hand heads
+  Focus (it was empty right after taking The Road Out).
+- **Wren's scene**: Esc skips it (it opened the pause menu, and the scene froze); her window still opens after.
+- **Fishing's guide** works from any map: it names where the water is, the line leads there, and you are walked to
+  the bank. **Job advancement's guide** leads the line to your instructor and lights the card with its button.
+- **Tutorials recover**: a step whose window was closed says how to open it again; a window's tour ends with its
+  window. **New lessons**, each when first needed and never within a minute of another: taking a quest (and the
+  tracker, arrows and Guide), stat points, better gear, skill points.
+- **A Tutorials page** (Help, or the pause menu): every tutorial, ticked when seen, with Replay.
+- **Skills show their damage**: every damaging skill (Z, X, C and the 5th Job's included) shows it, with a one-line
+  formula, a clear table with Shift, and the damage its next level brings. Levels read "Level 3 of 10".
+- **Job advancements** get a card: the job, each new skill and its key, Power before and after, the points to spend
+  (the 4th Job at 100 had no word at all, and the advancement at 200's banner failed).
+- **A lighter HUD early**: the Expedition button from level 100 (or any hero of the account there), the Auction's
+  from 10, the Festival's from 5.
+
 ### The Expedition's guide, job advancement first, names without spaces (2.6.2)
 
 - **Out on Expedition**: Elder Wren's quest at level 100, and its guide (as fishing's): the button, who is out there,

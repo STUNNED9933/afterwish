@@ -597,7 +597,7 @@ function start(hot = {}) {
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
-    const played = tutor.play(id, steps, { name: T.name, force, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
+    const played = tutor.play(id, steps, { name: T.name, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
     if (played && T.guard) {
       const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };
       ask();
@@ -610,7 +610,7 @@ function start(hot = {}) {
    * (2.6.3) The Tutorials page. Ko Ko: "Players should have a page to revisit all the tutorial mechanics (also should have
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
-  const TUT_ORDER = ['quests', 'stats', 'skills', 'jobadv', 'kin', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition'];
   function openTutorials() {
     const seen = tutSeenSet();
     const box = miniPop('tut-pop', 'Tutorials', (body) => {
@@ -634,9 +634,11 @@ function start(hot = {}) {
    * minute after the last tutorial, or the opening, ended.
    */
   let lessonAt = 0;
+  // (as the opening: the automated playtests test the game behind the lessons, so they wait unless the address asks, ?lessons)
+  const lessonsOn = !(typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]lessons\b/.test(location.search));
   function lessonTick() {
     const now = performance.now();
-    if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS) return;
+    if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn) return;
     lessonAt = now + 500;
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
     const p = world.player;
@@ -647,6 +649,7 @@ function start(hot = {}) {
     if (p.level >= 2 && p.ap && p.ap.free > 0 && !tutSeen.has('stats')) { teach('stats'); return; }
     const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
     if (p.job1 && pts > 0 && !tutSeen.has('skills')) { teach('skills'); return; }
+    if (p.level >= 2 && !tutSeen.has('gear') && Inventory.upgradeCount(world) > 0) { teach('gear'); return; }
   }
   /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
   function startOpening(next) {
@@ -1888,7 +1891,9 @@ function start(hot = {}) {
     // from level 100 (or once its quest is taken), the Auction House's from level 10, the Festival's from level 5
     if (world && world.player) {
       const L = world.player.level || 1;
-      $('btn-exped').classList.toggle('hidden', L < EXPEDITION.from && !world.questState('expedition'));
+      let top = L;
+      if (L < EXPEDITION.from) { try { top = Math.max(L, ...(net ? (onlineChars() || []).map((c) => c.level || 1) : expedLocalLevels())); } catch (e) { top = L; } } // (any hero of the account at 100 opens it for all)
+      $('btn-exped').classList.toggle('hidden', top < EXPEDITION.from && !world.questState('expedition'));
       $('btn-auction').classList.toggle('hidden', L < 10);
     }
     const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < 5);
@@ -2313,7 +2318,7 @@ function start(hot = {}) {
         if (t) break; // (its trail ends on this map: nothing to travel for)
       }
       if (!dest && !(hud.trailQuests || []).some((q) => QUESTS[q] && QUESTS[q].cat === 'main')) {
-        const next = QUEST_IDS.find((q) => QUESTS[q].cat === 'main' && !QUESTS[q].repeat && world.questOpen(q) && NPCS[QUESTS[q].giver] && world.npcHere(QUESTS[q].giver));
+        const am = hud.autoMain && hud.autoMain.slice(2), next = am && QUESTS[am] && world.questOpen(am) && NPCS[world.questTaker(QUESTS[am].giver)] ? am : QUEST_IDS.find((q) => QUESTS[q].cat === 'main' && !QUESTS[q].repeat && world.questOpen(q) && NPCS[QUESTS[q].giver] && world.npcHere(QUESTS[q].giver)); // (2.6.3) the tracker's next step first (a job's trial before the story: the line led to Wren while the tracker said the Second Job)
         const t = next ? guideTo(world, [{ map: NPCS[QUESTS[next].giver].map || 'town', npc: QUESTS[next].giver }]) : null;
         if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[next].name; }
       }
@@ -3887,14 +3892,22 @@ function start(hot = {}) {
     }
     if (!off && !t) {
       for (const q of hud.trailQuests || []) {
+        // (2.6.3) a quest not taken yet (the next job's, shown in Focus) leads to whoever gives it, not to where it will
+        // send you: the line went "On to Greenwood Trail" while the tracker said "talk to Dame Ysolde"
+        if (QUESTS[q] && !world.player.quests[q] && world.questOpen(q)) {
+          const g = world.questTaker(QUESTS[q].giver);
+          t = NPCS[g] ? guideTo(world, [{ map: NPCS[g].map || 'town', npc: g }]) : null;
+          if (t) { id = '+' + q; break; }
+          continue;
+        }
         t = guideTarget(world, q);
         if (t) { id = q; break; }
       }
       if (!t && !(hud.trailQuests || []).some((q) => QUESTS[q] && QUESTS[q].cat === 'main')) {
         // nothing main on: whoever has the next main quest to give (the first open one, in story order)
-        const next = QUEST_IDS.find((q) => QUESTS[q].cat === 'main' && !QUESTS[q].repeat && world.questOpen(q) && NPCS[QUESTS[q].giver] && world.npcHere(QUESTS[q].giver));
+        const am = hud.autoMain && hud.autoMain.slice(2), next = am && QUESTS[am] && world.questOpen(am) && NPCS[world.questTaker(QUESTS[am].giver)] ? am : QUEST_IDS.find((q) => QUESTS[q].cat === 'main' && !QUESTS[q].repeat && world.questOpen(q) && NPCS[QUESTS[q].giver] && world.npcHere(QUESTS[q].giver)); // (2.6.3) the tracker's next step first (a job's trial before the story: the line led to Wren while the tracker said the Second Job)
         if (next) {
-          const giver = QUESTS[next].giver;
+          const giver = world.questTaker(QUESTS[next].giver);
           t = guideTo(world, [{ map: NPCS[giver].map || 'town', npc: giver }]);
           if (t) id = '+' + next;
         }
@@ -5399,6 +5412,29 @@ function start(hot = {}) {
     const p = world.player;
     if (world.trial || !world.borrowable || !p.borrowed) return false;
     return world.borrowable().length > 0 && (!p.borrowed.d || !p.borrowed.f);
+  }
+  /**
+   * (2.6.3) A job advancement, celebrated: a card of its own, its name and every skill it brings, and the points to spend
+   * on them. Ko Ko: "make sure ... getting job advancements is rewarding". It was a banner of a few seconds, the same as a
+   * level-up's; the 4th Job (level 100) had none at all.
+   */
+  function jobCard(eyebrow, title, sub, tab, cp0) {
+    try {
+      const cp1 = hud.cpShown, gain = cp0 > 0 && cp1 > cp0 ? `<p class="jc-cp">Power ${cp0.toLocaleString()} → <b>${cp1.toLocaleString()}</b> (+${Math.round((cp1 / cp0 - 1) * 100)}%)</p>` : '';
+      const tree = world.tree && world.tree();
+      const list = tree ? tree.filter((t) => t.tab === tab && t.kind === 'active').map((t) => ({ name: t.name || (world.kit[t.slot] || {}).name, key: slotKey(t.slot) || '' })).filter((x) => x.name) : [];
+      const pts = tree ? world.treePoints() : 0;
+      let el = $('job-card-pop');
+      if (!el) { el = document.createElement('div'); el.id = 'job-card-pop'; el.dataset.esc = '1'; document.body.appendChild(el); }
+      el.innerHTML = `<div class="jc-card" role="dialog" aria-label="${esc(title)}"><small>${esc(eyebrow)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p>${gain}${list.length ? `<div class="jc-skills">${list.map((x) => `<span><b>${esc(x.name)}</b>${x.key ? `<kbd>${esc(x.key.toUpperCase())}</kbd>` : ''}</span>`).join('')}</div>` : ''}${pts > 0 ? `<p class="jc-pts">${pts} skill point${pts === 1 ? '' : 's'} to spend: <b>Talents</b> (L)</p>` : ''}<div class="jc-foot">${pts > 0 ? '<button type="button" class="primary jc-open">Open Talents</button>' : ''}<button type="button" class="ghost jc-ok">Got it</button></div></div>`;
+      el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('on');
+      const close = () => { el.classList.add('hidden'); el.classList.remove('on'); clearTimeout(el._t); };
+      el.querySelector('.jc-ok').addEventListener('click', close);
+      const op = el.querySelector('.jc-open');
+      if (op) op.addEventListener('click', () => { close(); if (mode === 'play') { talentsView = 'skills'; setMode('talents'); } });
+      clearTimeout(el._t); el._t = setTimeout(close, 15000);
+      hud.screenFlash(0.6);
+    } catch (e) { /* a card is a nicety: never in the way of the game */ }
   }
   function talentBadge() {
     const p = world.player;
@@ -10270,7 +10306,20 @@ function start(hot = {}) {
         break;
       }
       case 'jobAdvanced': { // (1.91) the First Job: four skills at once
+        // (2.6.3) two cases had this name, and only the first ever ran: the Job Advancement at 200 (it carries no skills)
+        // threw here (ev.skills.join) and never had its own banner. It has now (below, in this case).
+        if (!ev.n) {
+          { const cp0 = hud.cpShown; later(900, () => jobCard('5th Job · Job Advancement', ev.name, 'Your key skills are remade, and a skill of the 5th Job is yours.', 'j5', cp0)); } // (2.6.3)
+          hud.rare(`Job Advancement: ${ev.name}`, 'Your key skills are remade. See them in Talents (L).');
+          hud.screenFlash(0.5);
+          sfx.levelUp();
+          talentBadge();
+          if (mode === 'talk') renderTalk();
+          persist();
+          break;
+        }
         const C = CLASSES[ev.cls] ? CLASSES[ev.cls].name : 'your class';
+        { const cp0 = hud.cpShown; later(900, () => jobCard('1st Job', C, 'Your class is yours now: four new skills, all at once, and a skill page to grow them.', 'j1', cp0)); } // (2.6.3)
         hud.rare(`First Job: ${C}`, `${ev.skills.join(', ')} are yours, all at once: ${ev.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}.`);
         hud.screenFlash(0.5);
         sfx.levelUp();
@@ -10294,15 +10343,6 @@ function start(hot = {}) {
         hud.screenFlash(0.4);
         sfx.levelUp();
         if (hud.flashSlot) hud.flashSlot(ev.n === 1 ? 'en1' : 'en2');
-        break;
-      }
-      case 'jobAdvanced': {
-        // (1.24) the ceremony's words (the light is the renderer's)
-        hud.rare(`Job Advancement: ${ev.name}`, 'Your key skills are remade. See them in Talents (L).');
-        hud.screenFlash(0.5);
-        sfx.levelUp();
-        talentBadge();
-        if (mode === 'talk') renderTalk();
         break;
       }
       case 'shieldBreak':
@@ -10460,6 +10500,7 @@ function start(hot = {}) {
       case 'spec':
         sfx.pickup(5);
         hud.rare(ev.name, ev.changed ? `Job changed from ${ev.from}: your skills learnt again on the new path` : 'Subclass chosen');
+        if (!ev.changed) { const cp0 = hud.cpShown; later(900, () => jobCard('2nd Job', ev.name, 'Your path is chosen: its own skills, and your class\'s remade to suit it.', 'j2', cp0)); } // (2.6.3)
         if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) its talents and points at once
         break;
       case 'talent':
@@ -10467,7 +10508,7 @@ function start(hot = {}) {
         break;
       case 'talentsAuto':
         sfx.ui();
-        hud.feedText(`${ev.n} talent point${ev.n === 1 ? '' : 's'} spent${ev.remembered ? ', as you had them before' : ''}.`);
+        hud.feedText(`${ev.n} skill point${ev.n === 1 ? '' : 's'} spent${ev.remembered ? ', as you had them before' : ''}.`);
         break;
       case 'respec':
         hud.feedText('Talents reset. Choose a path again.');
@@ -11711,7 +11752,8 @@ function start(hot = {}) {
         hud.banner(`Level ${ev.level}${ev.burnt ? ' · Burning' : ''}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : world.tree && world.tree() ? (world.treePoints() > 0 ? `${world.treePoints()} skill point${world.treePoints() === 1 ? '' : 's'} to spend: Skills (${slotKey('talents') || 'L'})` : 'Every skill point spent') : shards === 0 ? 'A skill point: spend it in Skills (L)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`)); // (2.5.3) the points waiting, not the old Shift tip
         sfx.levelUp();
         if (world.mode === 'explore') persist();
-        if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
+        if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Talents (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
+        if (ev.level === TAB_LEVEL_UI.j4 && p.spec && world.tree && world.tree()) later(2600, () => jobCard('4th Job', `${SPECS[p.spec] ? SPECS[p.spec].name : ''}`.trim() || 'The 4th Job', 'Level 100: the 4th Job\'s skills open on your skill page. Learn them with your points.', 'j4')); // (2.6.3) it came with no word at all
         if ((ev.level === JOB1.level && !p.job1) || (ev.level === CONFIG.SPEC_LEVEL && !p.spec)) later(4200, () => teach('jobadv')); // (15 Dec) the first job advancement waiting: guided, once
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
         else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
@@ -12471,7 +12513,7 @@ function start(hot = {}) {
     if (p.ap && p.ap.free > 0) t.push(`You have <b>${p.ap.free}</b> Ability Points to place (Stats).`);
     const hy = p.level > CONFIG.ENDGAME_LEVEL ? hyperFree(p.level, p.hyper) : 0;
     if (hy > 0) t.push(`You have <b>${hy}</b> Hyper Stat points to spend.`);
-    if (p.spec && world.talentPoints() > 0) t.push('You have talent points to spend.');
+    if (p.spec && world.talentPoints() > 0) t.push('You have skill points to spend.');
     const worn = Object.values(p.equipped || {}).filter(Boolean);
     const low = worn.length ? Math.min(...worn.map((it) => it.plus || 0)) : 0;
     if (worn.length < 5) t.push('Fill every gear slot: an empty one is a lot of power missing.');

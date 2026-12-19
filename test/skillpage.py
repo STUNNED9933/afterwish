@@ -50,7 +50,8 @@ with sync_playwright() as pw:
     pool = pg.eval_on_selector('#talents .sk-pool span', 'e => e.textContent')
     check(pool.replace(' ', '') == 'SP2', 'each job its own points: the 4th Job, just begun, has 2 to spend', pool)
     badges = pg.eval_on_selector_all('#talents .sk-tab .sk-badge', 'els => els.map((e) => e.textContent)')
-    check(badges == ['120', '126', '80', '2'], 'each tab shows the points its own job has left (none came spent)', str(badges))
+    # (2.6.3) since 2.5.1 each job's points are exactly its skills' cost (117, 115, 76 for a Shadowdancer): this still said 120, 126, 80
+    check(badges == ['117', '115', '76', '2'], 'each tab shows the points its own job has left (none came spent)', str(badges))
     shot(pg, '1-fourth')
     tab(1)
     lv = pg.evaluate(f"() => [...document.querySelectorAll('#talents .sk-row')].map((e) => e.querySelector('.sk-name').textContent.split(' ').slice(0, 2).join(' ') + ' ' + e.querySelector('.sk-lv').textContent)")

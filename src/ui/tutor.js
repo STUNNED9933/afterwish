@@ -131,7 +131,7 @@ export function createTutor(env) {
   requestAnimationFrame(frame);
 
   function start(id, steps, opts = {}) {
-    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd };
+    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft };
     root.classList.remove('hidden');
     show(0);
   }
@@ -142,6 +142,9 @@ export function createTutor(env) {
      */
     play(id, steps, opts = {}) {
       if (!opts.force && env.seen(id) && env.skipSeen()) return false;
+      // (2.6.3) a system's own tutorial, started by its quest (or a job advancement), ends a first-minutes lesson still
+      // playing (soft): the lesson has said its part, and the system is in front of the player now
+      if (run && opts.preempt && run.soft && run.id !== id) finish(false);
       if (run) { if (run.id !== id && !queue.some((q) => q.id === id)) queue.push({ id, steps, opts }); return true; }
       start(id, steps, opts);
       return true;

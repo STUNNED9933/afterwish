@@ -731,18 +731,6 @@ export function skillFx(r, ev, world, an, fx) {
       V.emit({ x, y: 1.1, z, n: 2, frame: F.WISP, color: 0xeaffff, color2: 0x5ab8ff, size: 0.8, size1: 0.2, life: 0.35, speed: 1, up: 0.8, always: true });
       if (Math.random() < 0.5) V.arc({ x, z, dir: Math.random() * 6.28, range: 2.4, angle: Math.PI * 1.5, color: 0xeaffff, color2: 0x5ab8ff, dur: 0.18, width: 0.3, glowParts: false });
       return true;
-    case 'sunwave': {
-      // (1.16.5) a great wave of fire rolling forward: flames along its whole width, bright at its crest
-      const len = Math.hypot(vx, vz) || 1, nx = -vz / len, nz = vx / len;
-      const W = (pr.radius || 3);
-      for (let i = -3; i <= 3; i++) {
-        const k = i / 3, bend = (1 - k * k) * 0.8;
-        V.emit({ x: x + nx * W * k + (vx / len) * bend, y: 0.9, z: z + nz * W * k + (vz / len) * bend, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.5 - Math.abs(k) * 0.5, size1: 0.2, life: 0.35, speed: 0.6, up: 2.5, always: i === 0 });
-      }
-      V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xffa040, size: W * 2.6, life: 0.08, always: true });
-      if (Math.random() < 0.7 * q) V.emit({ x: x + nx * W * rnd(1), y: 0.5, z: z + nz * W * rnd(1), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.6, up: 1.5, speed: 1 });
-      return true;
-    }
     case 'firetrail':
       // (1.16.5) a Flamestep trail's running head
       V.emit({ x, y: 0.6, z, n: 2, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.2, life: 0.35, up: 2, always: true });

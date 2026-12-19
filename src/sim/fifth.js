@@ -48,7 +48,7 @@ export function fifthDef(spec) {
     key: '3', name: F.name, icon: F.icon, type: 'fifth', cd: FIFTH_CD, realCd: true, unlock: FIFTH_LEVEL, range: 999, fifth: true,
     waves: F.waves, gap: F.gap, status: F.status, color: F.color,
     dmg: (s) => s.ad * per,
-    desc: `${F.text} ${F.waves} blows of ${Math.round(per * 100)}% of your attack each, to every enemy on the map. The 5th Job: once every ${FIFTH_CD / 60} minutes, its own moment.`,
+    desc: `${F.text} ${F.waves} blows, each ${per >= 10 ? `${Math.round(per)} times` : `${Math.round(per * 100)}% of`} your attack damage, to every enemy on the map. The 5th Job: once every ${FIFTH_CD / 60} minutes, its own moment.`,
     role: 'The 5th Job, every 6 minutes: every enemy on the map at once.',
   };
 }

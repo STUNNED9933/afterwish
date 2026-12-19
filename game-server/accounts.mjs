@@ -15,13 +15,14 @@ import crypto from 'node:crypto';
 import { RANK_SCORE_CAP, accountRank, BOARD_SEASON, BOARD_PAGE } from '../src/sim/ranks.js';
 import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
+import { useAdd, useCount } from '../src/sim/consumables.js';
+import { gearLook, shownAppearance } from '../src/sim/appearance.js';
 import { NAME_RX, spacelessName, nameKey, isClassName } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
-export const PROVIDERS = ['google', 'discord'];
+export const PROVIDERS = ['google', 'discord', 'steam'];
 const SESSION_DAYS = 120;
-const SESSIONS_PER_ACCOUNT = 10;
 const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const newId = () => crypto.randomBytes(9).toString('base64url'); // 12 characters
 const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Player';
@@ -43,7 +44,15 @@ export class AccountStore {
     const file = path.join(dir, 'accounts.json');
     const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: 1, accounts: {}, sessions: {} };
     this.accounts = data.accounts || {};
-    this.sessions = data.sessions || {};
+    this.sessions = {};
+    this.onSignOut = new Set();
+    // Old installations kept up to ten tokens per account. Keep the
+    // last issued token, including when two sign-ins shared a millisecond.
+    const latest = new Map();
+    for (const [key,s] of Object.entries(data.sessions || {})) {
+      if (s.exp >= this.now() && !(latest.get(s.id)?.[1].at > s.at)) latest.set(s.id,[key,s]);
+    }
+    this.sessions = Object.fromEntries(latest.values());
     this.bots = data.botsV === BOTS_VERSION ? data.bots || {} : {}; // (1.21) the Nightmare Board's bots (boardbots.mjs); (1.21.2) remade when their rules change
     // (level 200) a new season of the Nightmare Board (ranks.js BOARD_SEASON): every record starts again. Ko Ko, 13 December
     // 2026: "you can reset the nightmare board". What each account had is kept aside (`nmPast`, by season), never shown.
@@ -114,24 +123,39 @@ export class AccountStore {
   /** Remove a way to sign in, as long as another one remains. */
   unlink(accountId, provider) {
     const a = this.accounts[accountId];
-    if (!a || !a[provider]) return { ok: false, reason: 'Nothing to remove.' };
+    if (!a || !PROVIDERS.includes(provider) || !a[provider]) return { ok: false, reason: 'Nothing to remove.' };
     if (!PROVIDERS.some((p) => p !== provider && a[p])) return { ok: false, reason: 'That is the only way you sign in. Add another before removing it.' };
     this.index.delete(`${provider}:${a[provider]}`);
     delete a[provider];
+    if (provider === 'steam') {
+      for (const [key, session] of Object.entries(this.sessions)) {
+        if (session.id === accountId && session.provider === 'steam') delete this.sessions[key];
+      }
+    }
     this.touch('accounts');
     return { ok: true };
   }
 
   // --------------------------------------------------------------- sessions
   /** A new sign-in token for the account (only its hash is kept). */
-  newSession(accountId) {
+  newSession(accountId, provider, exp = this.now() + SESSION_DAYS * 864e5) {
     const token = crypto.randomBytes(32).toString('base64url');
-    this.sessions[hash(token)] = { id: accountId, exp: this.now() + SESSION_DAYS * 864e5, at: this.now() };
-    // keep only the newest few per account
-    const mine = Object.entries(this.sessions).filter(([, s]) => s.id === accountId).sort((x, y) => y[1].at - x[1].at);
-    for (const [h] of mine.slice(SESSIONS_PER_ACCOUNT)) delete this.sessions[h];
+    // Save and detach live players before the next login reads the roster.
+    this.signOut(accountId);
+    this.sessions[hash(token)] = { id: accountId, provider, exp, at: this.now() };
     this.touch('accounts');
     return token;
+  }
+
+  signOut(id) {
+    for (const fn of this.onSignOut) fn(id);
+    for (const [key,s] of Object.entries(this.sessions)) if (s.id === id) delete this.sessions[key];
+    this.touch('accounts');
+  }
+
+  resume(token) {
+    const current = this.sessions[hash(token)];
+    return current && this.bySession(token) ? this.newSession(current.id,current.provider,current.exp) : null;
   }
 
   /** The account a token signs in to, or null (unknown or expired). */
@@ -148,10 +172,8 @@ export class AccountStore {
   }
 
   endSession(token) {
-    if (this.sessions[hash(token)]) {
-      delete this.sessions[hash(token)];
-      this.touch('accounts');
-    }
+    const session = this.sessions[hash(token)];
+    if (session) this.signOut(session.id);
   }
 
   // --------------------------------------------------------------- characters
@@ -444,6 +466,13 @@ export class AccountStore {
     }
     if (!Object.keys(got).length) return { ok: false, reason: 'There are no characters in this browser to bring.' };
     const mine = this.charsOf(accountId);
+    // A one-time browser import cannot replace an online hero's paid appearance or inventory.
+    for (const cls in got) {
+      if (!mine[cls]) continue;
+      const n = useCount(mine[cls], 'appearanceVoucher');
+      if (n && useAdd(got[cls], 'appearanceVoucher', n) !== n) return { ok: false, reason: 'Make room in the imported Use tab for your Appearance Vouchers.' };
+      got[cls].appearance = mine[cls].appearance;
+    }
     for (const cls in got) mine[cls] = got[cls];
     this.touch(accountId);
     a.imported = this.now();
@@ -457,8 +486,8 @@ export class AccountStore {
     const chars = {};
     const mine = this.charsOf(a.id);
     // (15 Dec) by character: what the select screen shows (its class, its subclass or path, its fixed name, its stats)
-    for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null, weapon: c.equipped && c.equipped.weapon ? { rarity: c.equipped.weapon.rarity | 0, ...(c.equipped.weapon.effect === 'edric' ? { effect: 'edric' } : {}) } : null, outfit: c.outfit === 'u' ? 'u' : null, tut: Array.isArray(c.tut) ? c.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [] }; } // (2.3) weapon, outfit: its model on the select screen; (2.4) tut: guided tutorials it has seen (the account's, together)
-    return { name: a.name, google: !!a.google, discord: !!a.discord, imported: a.imported || 0, wallet: a.wallet, chars };
+    for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null, weapon: c.equipped && c.equipped.weapon ? { rarity: c.equipped.weapon.rarity | 0, ...(c.equipped.weapon.effect === 'edric' ? { effect: 'edric' } : {}) } : null, appearance: shownAppearance(c), gear: gearLook(c.equipped), plain: !!c.plain, outfit: !c.plain && c.outfit === 'u' ? 'u' : null, tut: Array.isArray(c.tut) ? c.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [] }; } // (2.3) weapon, outfit: its model on the select screen; (2.4) tut: guided tutorials it has seen (the account's, together)
+    return { name: a.name, google: !!a.google, discord: !!a.discord, steam: !!a.steam, imported: a.imported || 0, wallet: a.wallet, chars };
   }
 
   // --------------------------------------------------------------- writing

@@ -1,10 +1,10 @@
+import { turntable } from './turntable.js';
 // (15 December 2026) Character select and creation, as MapleStory's. Ko Ko: "we don't have the typical character selection
 // screen like maplestory. I think it will be very benefitial to have 1"; "players should choose their subclass before
 // entering the game (just like maple), with a dedicated characters page with some animation (breathing but still
 // posing)"; "as much as possible please just follow maple".
 //
-// Select: the account's characters standing in two rows (their own picture, breathing), empty slots as outlines, the
-// chosen one's level, name, job and stats on a panel with Start; Create Character and Delete Character under them.
+// Select: portrait roster, equipped hero on stage, level, job and stats alongside Start.
 // Create: the twelve subclasses along the bottom, the chosen one large and breathing, a card with what it is and how it
 // plays, and Create Character, which asks for its name (fixed once made).
 import { CLASSES } from '../sim/classes.js';
@@ -16,44 +16,103 @@ const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage'];
 const SPEC_ORDER = CLASS_ORDER.flatMap((c) => Object.keys(SPECS).filter((s) => SPECS[s].cls === c));
 const AP_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK' };
 
-/**
- * The select screen. chars: [{ key, cls, spec, path, name, level, ap }]; opts: { selected, slots, mode ('offline' or
- * 'online'), world (its name, shown by the heading), hint (under Start), onPick(key), onStart(key), onCreate(),
- * onDelete(key), onBack() }. (2.3) The models stand on the slots' stones (render/charstage.js), drawn by the caller.
- */
+// (19 Dec) One shared stage, one hero at a time. Keep the list mounted while
+// selecting so scroll, keyboard focus and double-click all survive a change.
+const statPaths = {
+  str: 'M4 20l5-5m-3-3 6 6M8 14 17 3l4-1-1 5-10 9M3 18l3 3',
+  dex: 'M3 21 21 3m-6 0h6v6M4 5q13 2 15 15L4 5Zm0 0L2 3m17 17 2 2',
+  int: 'M12 2 4 10l8 12 8-12-8-8Zm0 0-3 8 3 12 3-12-3-8ZM4 10h16',
+  luk: 'M12 12C-1 12 2 1 8 5c-3-6 7-6 4 7Zm0 0c0-13 11-10 7-4 6-3 6 7-7 4Zm0 0c13 0 10 11 4 7 3 6-7 6-4-7Zm0 0C12 25 1 22 5 16c-6 3-6-7 7-4Z',
+};
+const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
 export function renderSelect(root, chars, opts) {
   const slots = opts.slots || CHAR_SLOTS;
-  const sel = chars.find((c) => c.key === opts.selected) || chars[0] || null;
-  const face = (c) => c.spec || c.path || c.cls;
-  const jobOf = (c) => (c.spec ? SPECS[c.spec].name : c.path ? `${CLASSES[c.cls].name} · ${SPECS[c.path].name} path` : CLASSES[c.cls].name);
-  const stands = [];
-  for (let i = 0; i < slots; i++) {
-    const c = chars[i];
-    // (2.3) an empty slot is a way to make one (the first empty one only: the rest wait their turn)
-    if (!c) { stands.push(i === chars.length ? `<button type="button" class="ch-stand empty ch-new"><i class="ch-stone"></i><div class="ch-fig"></div><span class="ch-tag">+ New character</span></button>` : `<div class="ch-stand empty locked" aria-hidden="true"><i class="ch-stone"></i><div class="ch-fig"></div><span class="ch-tag">&nbsp;</span></div>`); continue; }
-    stands.push(`<button type="button" class="ch-stand${sel && c.key === sel.key ? ' on' : ''}" data-key="${esc(c.key)}" style="--d:${(i % 5) * 0.37}s" aria-pressed="${sel && c.key === sel.key}">
-      <i class="ch-stone"></i><div class="ch-fig"><img src="portraits/class/${esc(face(c))}.webp" alt="" draggable="false"></div>
-      <span class="ch-tag">${esc(c.name || CLASSES[c.cls].name)}<small>Lv. ${c.level || 1}</small></span></button>`);
-  }
-  const panel = sel ? `<div class="ch-lv">Level<b>${sel.level || 1}</b></div><div class="ch-name">${esc(sel.name || CLASSES[sel.cls].name)}</div>
-      <dl class="ch-stats"><dt>Job</dt><dd>${esc(jobOf(sel))}</dd>${sel.ap ? Object.keys(AP_NAMES).map((k) => `<dt>${AP_NAMES[k]}</dt><dd>${(sel.ap[k] || 0).toLocaleString()}</dd>`).join('') : ''}</dl>
-      <button type="button" class="ch-start">Start</button>${opts.hint ? `<p class="ch-hint">${esc(opts.hint)}</p>` : ''}` : `<p class="ch-none">No characters yet. Create one to begin.</p>`;
+  let selected = chars.find(c => c.key === opts.selected) || chars[0];
+  const name = c => esc(c.name || CLASSES[c.cls].name);
+  const job = c => esc(SPECS[c.spec]?.name || CLASSES[c.cls].name);
+  const portrait = c => `portraits/class/${esc(c.spec || c.path || c.cls)}.webp`;
+  const rows = chars.map(c => `<button type="button" class="ch-stand" data-key="${esc(c.key)}">
+    <img src="${portrait(c)}" alt="" draggable="false">
+    <span class="ch-tag"><strong>${name(c)}</strong><small>${job(c)}</small></span>
+    <span class="ch-lv">Lv. ${Number(c.level) || 1}</span>
+  </button>`).join('');
+  const full = chars.length >= slots;
   root.innerHTML = `<div class="ch-bg" aria-hidden="true"></div>
-    <header class="ch-head"><h2>Select a character${opts.world ? `<span class="ch-world">${esc(opts.world)}</span>` : ''}</h2><span class="ch-slots">Character slots <b>${chars.length}</b> / ${slots}</span></header>
-    <div class="ch-stage">${stands.join('')}</div>
-    <aside class="ch-panel">${panel}</aside>
-    <footer class="ch-foot"><button type="button" class="ghost ch-back">Back</button><button type="button" class="ch-create"${chars.length >= slots ? ' disabled title="Every slot is in use"' : ''}>Create Character</button><button type="button" class="ghost ch-delete"${sel ? '' : ' disabled'}>Delete Character</button></footer>`;
-  for (const b of root.querySelectorAll('.ch-stand[data-key]')) {
-    b.addEventListener('click', () => opts.onPick(b.dataset.key));
-    b.addEventListener('dblclick', () => opts.onStart(b.dataset.key));
+    <header class="ch-head">
+      <button class="ch-back" type="button">${icon('M20 12H4m7-7-7 7 7 7')}Back</button>
+      <h2>Select a character</h2>
+      <span class="ch-world">${icon('M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0')}${esc(opts.world)}</span>
+    </header>
+    <div class="ch-layout">
+      <nav class="ch-roster" aria-label="Characters">
+        <div class="ch-roster-head">Characters <span class="ch-slots" aria-label="Character slots"><b>${chars.length}</b> / ${slots}</span></div>
+        <div class="ch-list">${rows}</div>
+        <button type="button" class="ch-create"${full ? ' disabled' : ''}>${full ? 'All slots filled' : icon('M12 4v16M4 12h16') + 'Create character'}</button>
+      </nav>
+      <div class="ch-stage">
+        <div class="ch-plinth" aria-hidden="true"><i></i></div>
+        <div class="ch-fig"></div>
+        <span class="ch-turn">Drag to rotate</span>
+      </div>
+      <aside class="ch-panel">
+        <div class="ch-details" aria-live="polite"></div>
+        <button class="ch-start" type="button">Start ${icon('M4 12h16m-7-7 7 7-7 7')}</button>
+        ${opts.hint ? `<p class="ch-hint">${esc(opts.hint)}</p>` : ''}
+        ${opts.mode === 'offline' ? '<button type="button" class="ch-delete">Delete character</button>' : ''}
+      </aside>
+    </div>`;
+  const stage = root.querySelector('.ch-stage'), list = root.querySelector('.ch-list');
+  const buttons = [...list.querySelectorAll('button')];
+  let turn = -.26;
+  function show() {
+    if (selected) opts.onShow(selected, stage, turn);
   }
-  const start = root.querySelector('.ch-start');
-  if (start) start.addEventListener('click', () => opts.onStart(sel.key));
-  root.querySelector('.ch-create').addEventListener('click', () => opts.onCreate());
-  const fresh = root.querySelector('.ch-new');
-  if (fresh) fresh.addEventListener('click', () => opts.onCreate());
-  root.querySelector('.ch-delete').addEventListener('click', () => sel && opts.onDelete(sel.key));
-  root.querySelector('.ch-back').addEventListener('click', () => opts.onBack());
+  const resetTurn = turntable(stage,turn,value=>{ turn=value; show(); });
+  function choose(c, initial = false) {
+    selected = c;
+    root.querySelector('.ch-panel').hidden = !c;
+    stage.hidden = !c;
+    if (!c) return;
+    turn = -.26;
+    resetTurn();
+    for (const b of buttons) {
+      const active = b.dataset.key === c.key;
+      b.classList.toggle('on', active);
+      b.setAttribute('aria-pressed', String(active));
+      if (active) b.scrollIntoView({ block: 'nearest' });
+    }
+    const path = !c.spec && SPECS[c.path] ? `<p class="ch-path">${esc(SPECS[c.path].name)} path</p>` : '';
+    const stats = c.ap ? Object.keys(AP_NAMES).map(k => `<div><dt>${icon(statPaths[k])}${AP_NAMES[k]}</dt><dd>${Number(c.ap[k] || 0).toLocaleString()}</dd></div>`).join('') : '';
+    root.querySelector('.ch-details').innerHTML = `<div class="ch-level">Level ${Number(c.level) || 1}</div>
+      <h3>${name(c)}</h3><div class="ch-job">${job(c)}</div>${path}
+      ${stats ? `<dl class="ch-stats">${stats}</dl>` : ''}`;
+    // A twelve-letter name can be much wider in capitals. Fit the actual
+    // lettering to the panel while keeping the short names large.
+    const title = root.querySelector('.ch-details h3');
+    if (title.scrollWidth > title.clientWidth) {
+      title.style.fontSize = Math.floor(parseFloat(getComputedStyle(title).fontSize) * title.clientWidth / title.scrollWidth) + 'px';
+    }
+    stage.querySelector('.ch-fig').innerHTML = `<img src="${portrait(c)}" alt="" draggable="false">`;
+    if (!initial) opts.onPick(c.key);
+    show();
+  }
+  buttons.forEach((b, i) => {
+    b.onclick = () => choose(chars[i]);
+    b.ondblclick = () => opts.onStart(chars[i].key);
+    b.onkeydown = e => {
+      const next = i + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0);
+      if (next === i || !buttons[next]) return;
+      e.preventDefault();
+      buttons[next].focus();
+      choose(chars[next]);
+    };
+  });
+  root.querySelector('.ch-start').onclick = () => selected && opts.onStart(selected.key);
+  root.querySelector('.ch-create').onclick = opts.onCreate;
+  const del = root.querySelector('.ch-delete');
+  if (del) del.onclick = () => selected && opts.onDelete(selected.key);
+  root.querySelector('.ch-back').onclick = opts.onBack;
+  choose(selected, true);
 }
 
 /**
@@ -68,22 +127,21 @@ export function renderMake(root, opts) {
   root.innerHTML = `<div class="ch-bg cm-bg" aria-hidden="true" style="--sc:${acc}"></div>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
     <article class="cm-card" style="--sc:${acc}">
-      <small class="cm-cls">${esc(CLASSES[S.cls].name)}</small>
+      <small class="cm-cls">01 / 03   ·   ${esc(CLASSES[S.cls].name)}</small>
       <h2>${esc(S.name)}</h2>
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
       <div class="cm-rates">${bars}</div>
       <p class="cm-note">Your path from the start: at level 30 your instructor's trial makes you a ${esc(S.name)}.</p>
       ${opts.burning ? `<p class="cm-burn">${esc(opts.burning)}</p>` : ''}
-      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Create Character'}</button>
+      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Choose ' + esc(S.name) + ' →'}</button>
     </article>
     <nav class="cm-strip" aria-label="Subclasses">${strip}</nav>
     <button type="button" class="ghost cm-back">Back</button>
-    <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Cancel</button><button type="submit" class="cm-ok">Create</button></div></form>`;
+    <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
   for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
-  root.querySelector('.cm-make').addEventListener('click', () => { form.classList.remove('hidden'); setTimeout(() => input.focus(), 30); });
-  form.querySelector('.cm-cancel').addEventListener('click', () => form.classList.add('hidden'));
+  root.querySelector('.cm-make').addEventListener('click', () => opts.onCustomize(S.cls, S.name, form));
   // (15 Dec) every character's name its own: the server says whether a name is free (as it is typed, and again on
   // Create), and the page says so when it is taken
   const hint = form.querySelector('small'), plain = hint.textContent;
@@ -108,6 +166,7 @@ export function renderMake(root, opts) {
     const r = await ask(name);
     go.disabled = false;
     if (!r.free) { say(r.reason, true); input.focus(); return; }
-    opts.onMake(pick, name);
+    if (form.isConnected && !form.classList.contains('hidden') && name === input.value.trim()) opts.onMake(pick, name);
   });
+  return S.cls;
 }

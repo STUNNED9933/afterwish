@@ -364,6 +364,10 @@ export class Inventory {
       const i = Number(el.dataset.use), s = list[i], U = USE[s.id];
       const hp = HP_IDS.includes(s.id), mp = MP_IDS.includes(s.id);
       el.addEventListener('click', (ev) => {
+        if (s.id === 'appearanceVoucher') {
+          if (!ev.shiftKey) this.cosUi.customize();
+          return;
+        }
         if (ev.shiftKey) return this.send({ type: 'useDrop', index: i });
         if (hp) this.send({ type: 'potionSlot', id: s.id, slot: 1 });
         else if (mp) this.send({ type: 'potionSlot', id: s.id, slot: 2 });

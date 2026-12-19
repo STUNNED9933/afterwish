@@ -115,6 +115,7 @@ export class ServerWorld {
     // (0.57) Online characters: with an account store, a signed-in hero's save and wallet come from the
     // store and go back to it; the browser's own copy is never trusted. requireAccount: no other way in.
     this.accounts = accounts;
+    accounts?.onSignOut?.add(id => this.signOut(id));
     this.auction = auction || new AuctionStore(); // (2.5.3) kept in a file by game-server/server.mjs; in memory otherwise
     this.expeditions = expeditions || { data: {}, changed() {} }; // (2.6.1) each account's camp: { data: { acct: state }, changed() }
     this.requireAccount = !!(accounts && requireAccount);
@@ -265,6 +266,15 @@ export class ServerWorld {
     }
   }
 
+  signOut(id) {
+    for (const pl of this.players.values()) {
+      if (pl.accountId !== id) continue;
+      this.leave(pl.conn, true);
+      this.send(pl.conn, { t:'signedOut' });
+      this.close(pl.conn, 'This account signed in elsewhere or signed out.');
+    }
+  }
+
   join(conn, hello) {
     const say = (reason) => {
       this.send(conn, { t: 'reject', reason });
@@ -273,21 +283,23 @@ export class ServerWorld {
     if (hello.v !== NET_VERSION) return say('You and the server are on different versions of the game. Reload the page (Ctrl+F5) and try again.');
     if (!this.passcode) return say('The server world is not open yet (its owner has not set a passcode).');
     if (String(hello.pass || '') !== this.passcode) return say('Wrong passcode.');
-    if (this.players.size >= this.maxPlayers) return say(`This server is full (${this.maxPlayers} players). Try again later, or another server.`);
     let acct = null;
     if (this.accounts && hello.session) {
       acct = this.accounts.bySession(String(hello.session));
       if (!acct) return say('Your sign-in has run out. Sign in again (Play online, on the title screen).');
-      if ([...this.players.values()].some((o) => o.accountId === acct.id)) return say('You are already in this server world, in another tab or on another computer.');
+      // A resumed WebSocket can replace a stale transport with the same token.
     } else if (this.requireAccount) return say('Sign in with Google or Discord to play in this server world (Play online, on the title screen). Your characters come with you once.');
+    const previous = acct && [...this.players.values()].find(o=>o.accountId===acct.id);
+    if (!previous && this.players.size >= this.maxPlayers) return say(`This server is full (${this.maxPlayers} players). Try again later, or another server.`);
     // (2.3) the channel chosen (none: the old way); a full one is refused, so another can be picked
     const channel = !hello.alone && Number.isInteger(hello.channel) && hello.channel >= 1 && hello.channel <= this.channels ? hello.channel : 0;
-    if (channel && this.channelLoads()[channel - 1] >= this.havenMax) return say(`Channel ${channel} is full. Choose another channel.`);
+    if (channel && previous?.channel !== channel && this.channelLoads()[channel - 1] >= this.havenMax) return say(`Channel ${channel} is full. Choose another channel.`);
     // (15 Dec) a new character's name taken by another since the creation page asked: refused before anything is made
     if (acct && hello.made && keyOk(hello.char) && this.accounts.nameFree && !this.accounts.getChar(acct.id, hello.char)) {
       const free = this.accounts.nameFree(hello.made.name, acct.id, hello.char);
       if (!free.ok) return say(free.reason);
     }
+    if (previous) this.signOut(acct.id);
     const pid = this.nextPid++;
     let name = clean(hello.name, 16) || 'Player';
     const taken = new Set([...this.players.values()].map((p) => p.name));
@@ -322,7 +334,7 @@ export class ServerWorld {
         const spec = charKey.split('~')[0];
         // (15 Dec) every character's name its own: one taken since the creation page asked is refused here
         const free = this.accounts.nameFree ? this.accounts.nameFree(hello.made.name, acct.id, charKey) : { ok: true, name: hello.made.name }; // (checked before joining, below the channel)
-        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, (burningNow(Date.now()) || {}).name || null); /* (2.6.0) made in a Burning window: it burns */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
+        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, (burningNow(Date.now()) || {}).name || null, hello.made.appearance); /* (2.6.0) made in a Burning window: it burns */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
       }
       // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
       // saved over that hero)

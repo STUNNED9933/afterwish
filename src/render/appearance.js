@@ -1,0 +1,74 @@
+import * as THREE from 'three';
+import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
+import { makeWearables } from './wearables.js';
+import { setWeaponLook, weaponLook } from './rigged.js';
+import { sculptHero, avatarsReady, costumeMap, faceMap } from './sculpt.js';
+import { bindSurface } from './surface.js';
+
+// A loaded model supplies its skeleton, animation mixer and weapon sockets.
+// Replace only this instance's surface. NPC templates remain untouched.
+function refit(f, rig, appearance, cls) {
+  if (f.look && f.source === appearance) return false;
+  const look = fullLook(appearance,cls);
+  f.source = appearance;
+  if (f.look && Object.keys(look).every(k => k === 'hideHelm' || k === 'hideArmor' || look[k] === f.look[k])) return false;
+  const b = f.body;
+  if (!f.sculpt) {
+    f.scale = rig.group.scale.x;
+    const mat = b.material;
+    mat.map = mat.normalMap = mat.roughnessMap = mat.metalnessMap = mat.aoMap = null;
+    mat.color.set(0xffffff);
+    mat.vertexColors = true;
+    mat.side = THREE.DoubleSide;
+    mat.metalness = .03;
+    mat.roughness = .7;
+    f.surface = bindSurface(mat);
+    mat.needsUpdate = true;
+  }
+  f.surface(look,costumeMap(look.body),faceMap(look.body));
+  const next = sculptHero(b, look);
+  f.sculpt?.dispose();
+  b.geometry = f.sculpt = next;
+  b.updateMorphTargets();
+  rig.avatarBody = b;
+  rig.group.scale.setScalar(f.scale * (.92 + look.height * .0016));
+  f.look = look;
+  return true;
+}
+
+// Full items stay on the owner. Other players and the stage need only the
+// visible codes. Rebuild geometry on an actual slot change, never on a tick.
+export function dressHero(model, cls, appearance, gear, equipped = null, plain = false) {
+  const rig = model.rig;
+  if (!rig || model.lookId === 'statue' || model.lookId?.startsWith('form_')) return;
+  const weapon = equipped ? equipped.weapon : null;
+  const code = equipped ? pieceLook(weapon) : gear?.[4] || 0;
+  if (model.weaponCode !== code) {
+    model.weaponCode = code;
+    setWeaponLook(model, cls, weaponLook(weapon || { rarity: code & 7, effect: code & 16 ? 'edric' : null }));
+    rig.setArmed(!!code);
+  }
+  if (!model.fitting) {
+    let body;
+    rig.group.traverse(o => { if (!body && o.isSkinnedMesh && o.skeleton) body = o; });
+    model.fitting = { body, codes: [0, 0, 0, 0] };
+  }
+  const f = model.fitting;
+  if (!f.body) return;
+  const a = plain ? null : appearance;
+  // The earned Unmasked costume and boss forms have their own geometry.
+  let changed = avatarsReady() && !model.lookId?.endsWith('_u') && refit(f, rig, a, cls);
+  for (let i = 0; i < WEAR_SLOTS.length; i++) {
+    const hide = plain || (i === 0 ? a?.hideHelm : a?.hideArmor);
+    const value = hide ? 0 : equipped ? pieceLook(equipped[WEAR_SLOTS[i]]) : gear?.[i] || 0;
+    if (value !== f.codes[i]) { f.codes[i] = value; changed = true; }
+  }
+  if (!changed) return;
+  if (f.mesh) {
+    f.mesh.removeFromParent();
+    f.mesh.geometry.dispose();
+    f.mesh.material.dispose();
+  }
+  f.mesh = f.codes.some(Boolean) ? makeWearables(f.body, f.codes) : null;
+  if (f.mesh) f.body.parent.add(f.mesh);
+}

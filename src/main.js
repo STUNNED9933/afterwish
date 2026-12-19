@@ -64,6 +64,8 @@ import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burningNow } from './sim/chars.js'; // (15 Dec) characters
+import { openWardrobe } from './ui/wardrobe.js';
+import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
@@ -127,7 +129,9 @@ import { openingWorld } from './sim/opening.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
 // (2.3) the live site has no offline play (Ko Ko: "Remove offline"); a copy of the game anywhere else keeps it, for testing
-const LIVE_SITE = typeof location !== 'undefined' && /(^|\.)stunnedgames\.net$/i.test(location.hostname);
+// Only the local development harness may start a standalone simulation.
+// (2.6.5) a page opened from a file (no host: tests, a copy on disk) is not the live site either
+const LIVE_SITE = typeof location !== 'undefined' && !!location.hostname && !['localhost','127.0.0.1','[::1]','g.local'].includes(location.hostname);
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
@@ -291,7 +295,9 @@ function start(hot = {}) {
     renderer.keepTier = () => (world && world.player && world.player.keep ? world.player.keep.tier : 1); // (0.81) people walking about the keep
     renderer.keepStage = () => (world && world.player && world.player.keep ? keepStage(world.player.keep) : 0); // (0.82.1) and more as it grows
   } catch (err) {
-    $('title-save').textContent = 'This game needs WebGL, which this browser or device has turned off. Try a current version of Chrome, Edge or Firefox.';
+    window.awBootError?.(/webgl|context/i.test(err.message)
+      ? 'Afterwish needs WebGL 2. Enable hardware acceleration in your browser, restart it and try again.'
+      : 'The 3D renderer could not start. ' + err.message);
     $('btn-explore').disabled = true;
     console.error(err);
     return;
@@ -417,7 +423,7 @@ function start(hot = {}) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
-    if (w.player && w.player.tut && w.player.tut.length && typeof tutMark === 'function') tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
+    if (w.player?.tut?.length) tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
     renderer.setHeroClass(w.cls);
     if (w.player) renderer.preloadHeroes(w.cls, w.player.spec); // (2.5.3) its own form and looks
     setGearClass(w.cls);
@@ -570,7 +576,9 @@ function start(hot = {}) {
   });
   // (2.4) Guided tutorials (ui/tutor.js; what each shows: ui/tutorials.js). Seen ones are kept in this browser and, by
   // each character's save, for the account (the server's summary of its characters: renderAccount).
-  const tutSeenSet = () => new Set(settings.tutSeen || []);
+  // (19 Dec) The very first makeWorld calls tutMark for returning players.
+  // Both helpers must be available before the tutorial UI is constructed.
+  function tutSeenSet() { return new Set(settings.tutSeen || []); }
   function tutMark(ids) {
     const all = tutSeenSet(), n = all.size;
     for (const id of ids || []) if (typeof id === 'string' && /^[a-z0-9]{1,24}$/.test(id)) all.add(id);
@@ -774,6 +782,15 @@ function start(hot = {}) {
     party: () => inParty(),
   });
   // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
+  let closeWardrobe;
+  inventory.cosUi.customize = () => {
+    if (world.trial || !useCount(world.player, 'appearanceVoucher')) return;
+    inventory.cosUi.tryOn(null);
+    closeWardrobe = openWardrobe(charStage, world.cls, world.player, value => {
+      applyNow({ type: 'appearance', value });
+      inventory.cosUi.redraw();
+    });
+  };
   inventory.onTryOn = (kind, id) => { if (renderer) renderer.tryOn = kind ? { kind, id, until: Infinity } : null; }; // (1.12.10) until you leave the Cosmetics tab
   let tutorialPotOpen = false;
   inventory.onTab = (tab) => {
@@ -940,6 +957,7 @@ function start(hot = {}) {
   // ----------------------------------------------------------------- modes
   const TRAIL_TRY = new Set(['eform', 'rankTrail']); // (1.74.33) the cosmetics you only see moving
   function setMode(next) {
+    if (closeWardrobe && document.querySelector('.wardrobe')) closeWardrobe();
     if (next !== mode) rebirthSure = false; // (0.66) closing the panel takes the "Are you sure?" back
     if (next !== 'gear' && renderer && renderer.tryOn) {
       // (1.74.33) Ko Ko: "trails can't have a try on button as they need to exit to test the trail, which would be impossible
@@ -6085,8 +6103,9 @@ function start(hot = {}) {
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
+      if (LIVE_SITE && (!room.server || !session)) throw Error('Sign in to play online.');
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name, appearance: settings.made.appearance } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -6268,6 +6287,7 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'signedOut') return signedOutElsewhere(net?.url ? Online.baseOf(net.url) : acct.base, true);
     if (msg.t === 'auction') { auctionAnswer(msg); return; } // (2.5.3) the Auction House
     if (msg.t === 'expedition') { expedAnswer(msg); return; } // (2.6.1) Expeditions
     if (msg.t === 'renamed' || msg.t === 'renameNo') { // (15 Dec) the Registrar's answer
@@ -6797,6 +6817,17 @@ function start(hot = {}) {
     el.textContent = text || '';
     el.className = 'setting-desc' + (ok === undefined ? '' : ok ? ' ok' : ' bad');
   };
+  function signedOutElsewhere(base, socket=false) {
+    if (!Online.sessionFor(base)) return;
+    Online.setSession(base,'',socket);
+    if (acct.base===base) acct.info=null;
+    if (net) leaveRoom('Signed out.');
+    else setMode('title');
+    renderAccount();
+    refreshTitle();
+    showNotice({title:'Signed out',text:'Your account signed in from another window or device, or your session ended. Sign in again to play here.',go:'Back to login',onGo:hideNotice});
+  }
+  if (LIVE_SITE) Online.watchSession(()=>acct.base,signedOutElsewhere);
   async function refreshAccount() {
     const base = Online.baseOf($('mp-server').value.trim() || DEFAULT_SERVER);
     acct.base = base;
@@ -6811,7 +6842,9 @@ function start(hot = {}) {
     acct.info = null;
     if (acct.cfg && Online.sessionFor(base)) {
       try {
-        acct.info = (await Online.call(base, '/account')).account;
+        const result = await (LIVE_SITE ? Online.restore(base) : Online.call(base, '/account'));
+        if (acct.base!==base || !Online.sessionFor(base)) return;
+        acct.info = result.account;
       } catch (err) {
         if (err.status === 401) Online.setSession(base, '');
       }
@@ -6840,6 +6873,9 @@ function start(hot = {}) {
     $('acct-out').classList.toggle('hidden', inn);
     $('acct-in').classList.toggle('hidden', !inn);
     $('btn-acct-discord').classList.toggle('hidden', !acct.cfg.discord);
+    $('btn-acct-steam').classList.toggle('hidden', !acct.cfg.steam);
+    $('btn-link-steam').classList.toggle('hidden', !inn || !acct.cfg.steam);
+    $('btn-link-steam').textContent = acct.info?.steam ? 'Unlink Steam' : 'Link Steam for shared characters';
     $('js-acct').classList.toggle('done', inn); // (1.9.23)
     if (!inn) {
       acct.googleMode = 'login';
@@ -6848,7 +6884,7 @@ function start(hot = {}) {
     }
     const a = acct.info;
     $('acct-name').textContent = a.name;
-    $('acct-ways').textContent = '· ' + [a.google && 'Google', a.discord && 'Discord'].filter(Boolean).join(' and ');
+    $('acct-ways').textContent = '· ' + [a.google && 'Google', a.discord && 'Discord', a.steam && 'Steam'].filter(Boolean).join(' and ');
     // add the other way to sign in, or take one away (only while another remains)
     const link = $('acct-link');
     link.innerHTML = '';
@@ -6916,9 +6952,27 @@ function start(hot = {}) {
       acctMsg(err.message, false);
     }
   }
+  async function steamSignIn(mode) {
+    const base = acct.base;
+    try {
+      const { ticket, state } = await Online.providerPopup(base, mode, 'steam');
+      if (acct.base !== base) return;
+      const result = await Online.call(base, '/auth/steam/finish', { method:'POST', body:{ ticket,state }, auth:mode==='link' });
+      if (result.session) Online.setSession(base, result.session);
+      if (acct.base !== base) return;
+      await refreshAccount();
+      acctMsg(result.linked ? 'Steam linked. Your online heroes are shared with the desktop game.' : 'Signed in with Steam.', true);
+      if (result.session && mode==='login' && !$('title').classList.contains('hidden')) doLogin();
+    } catch (err) { acctMsg(err.message, false); }
+  }
+  $('btn-acct-steam').addEventListener('click', () => steamSignIn('login'));
+  $('btn-link-steam').addEventListener('click', e => {
+    if (!acct.info?.steam) return steamSignIn('link');
+    armThenRun(e.currentTarget, 'Click again to unlink Steam', () => acctDo('/account/unlink', { provider:'steam' }, 'Steam unlinked. Your characters are unchanged.'));
+  });
   async function discordSignIn(mode) {
     try {
-      const d = await Online.discordPopup(acct.base, mode);
+      const d = await Online.providerPopup(acct.base, mode, 'discord');
       if (d.session) Online.setSession(acct.base, d.session);
       if (d.ticket) await Online.call(acct.base, '/auth/discord/link', { method: 'POST', body: { ticket: d.ticket } });
       acctMsg(mode === 'link' ? 'Discord added: you can sign in with either now.' : 'Signed in with Discord.', true);
@@ -8162,24 +8216,26 @@ function start(hot = {}) {
    * (15 Dec) Character select and creation (ui/chars.js), as MapleStory's. Offline, this browser's characters; the
    * first time (none yet), straight to creation, then the opening with the character made.
    */
-  let charsNext = 'offline', charPick = null, makePick = null;
+  let charsNext = 'offline', charPick = null, makePick = null, makeAppearance = null;
   const AP0 = (s) => (s && s.ap ? s.ap : null);
   let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
   function onlineChars() {
-    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, outfit: c[k].outfit || null })); } catch (err) { return []; }
+    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, gear: c[k].gear, appearance: c[k].appearance, plain: c[k].plain, outfit: c[k].outfit || null })); } catch (err) { return []; }
   }
   function charList() {
     if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
       const list = onlineChars();
-      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, level: 1, ap: null }); // made, not yet on the server
+      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, appearance: settings.made.appearance, level: 1, ap: null }); // made, not yet on the server
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
     return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
-      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, outfit: s.outfit === 'u' ? 'u' : null }))
+      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, gear: gearLook(s.equipped), appearance: s.appearance, plain: !!s.plain, outfit: !s.plain && s.outfit === 'u' ? 'u' : null }))
       .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
   }
   function openChars(next) {
+    if (LIVE_SITE && (next!=='online' || !acct.info)) return setMode('title');
     charsNext = next;
+    makeAppearance = null;
     sfx.unlock && sfx.unlock();
     if (!charList().length) { makePick = null; return setMode('charmake'); } // nobody yet: make one first
     charPick = charKey();
@@ -8198,18 +8254,25 @@ function start(hot = {}) {
   }
   function renderChars() {
     const list = charList();
+    if (!list.length) charStage.stop();
     renderSelect($('chars'), list, {
       selected: charPick, mode: charsNext,
       world: charsNext === 'online' ? worldName || 'Haven' : 'This computer',
       hint: charsNext === 'online' ? 'Next, you choose a channel.' : '',
-      onPick: (k) => { charPick = k; sfx.ui(); renderChars(); },
+      onPick: (k) => { charPick = k; sfx.ui(); },
+      onShow: (c, stage, turn) => {
+        if (!charStage.ok) return;
+        if (charStage.canvas.parentElement !== stage) stage.appendChild(charStage.canvas);
+        charStage.show([{ ...c, turn, featured: true }], () => stage, c.key);
+        charStage.start();
+      },
       onStart: (k) => {
         selectChar(k);
         if (charsNext === 'online') return openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); // (2.3) a channel first
         if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
         startExplore();
       },
-      onCreate: () => { makePick = null; setMode('charmake'); },
+      onCreate: () => { makePick = null; makeAppearance = null; setMode('charmake'); },
       onDelete: (k) => confirmModal({
         title: `Delete ${esc((loadSave(k) || {}).name || CLASSES[clsOfKey(k)].name)}?`,
         html: '<p>This character and everything it carries are gone for good (a backup is kept in this browser first).</p>',
@@ -8218,24 +8281,13 @@ function start(hot = {}) {
       }),
       onBack: () => setMode(charsNext === 'online' ? 'worlds' : 'title'),
     });
-    // (2.3) each character's own model, standing on its stone
-    const root = $('chars');
-    root.classList.toggle('ch-3d', charStage.ok);
-    if (charStage.ok) {
-      root.querySelector('.ch-bg').after(charStage.canvas);
-      requestAnimationFrame(() => {
-        if (mode !== 'chars') return;
-        charStage.show(list, (k) => root.querySelector(`.ch-stand[data-key="${CSS.escape(k)}"]`), charPick || (list[0] && list[0].key));
-        charStage.start();
-      });
-    }
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
   function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
-    const sv = newCharSave(sp, name, (burningNow(Date.now()) || {}).name || null); // (2.6.0) a Burning window: it burns (online, the server decides)
+    const sv = newCharSave(sp, name, (burningNow(Date.now()) || {}).name || null, makeAppearance); // (2.6.0) a Burning window: it burns (online, the server decides)
     storeSave(sv, sp);
-    if (charsNext === 'online') { settings.made = { key: sp, name }; storeSettings(settings); } // (the server makes it on joining)
+    if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance }; storeSettings(settings); } // (the server makes it on joining)
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
@@ -8246,10 +8298,16 @@ function start(hot = {}) {
   }
   function renderCharMake() {
     const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
-    renderMake($('charmake'), {
+    const root = $('charmake');
+    renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}).` : ''; })(), // (2.6.0)
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
+      onCustomize: (cls, job, form) => {
+        closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {
+          makeAppearance = value;
+        }, { job, form });
+      },
       onMake: (sp, name) => makeChar(sp, name, taken),
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
       check: async (name) => {
@@ -8282,7 +8340,7 @@ function start(hot = {}) {
     box.classList.toggle('signed-in', !!who);
     box.classList.toggle('needs-sign', !!cfg && !who);
     $('login-h').textContent = who ? 'Welcome back' : 'Log in';
-    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : 'Type the passcode to play.';
+    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : LIVE_SITE ? 'Connect to Afterwish to sign in and play.' : 'Type the passcode to play.';
     $('btn-login').textContent = who ? 'Play' : 'Log in';
   }
   async function doLogin() {
@@ -8291,7 +8349,8 @@ function start(hot = {}) {
     if (typed) { settings.serverPass = typed; storeSettings(settings); }
     if (!(settings.serverPass || '').trim()) { loginView(); loginMsg('Type the passcode: ask whoever invited you.'); $('login-pass').focus(); return; }
     if (!acct.cfg) await refreshAccount();
-    if (acct.cfg && !acct.info) { loginMsg('Sign in with Google or Discord first.'); return; }
+    if (LIVE_SITE && !acct.cfg) { loginMsg('Cannot reach the account server. Check your connection and try again.'); return; }
+    if (acct.cfg && !acct.info) { loginMsg('Sign in to your Afterwish account first.'); return; }
     loginMsg('');
     openWorlds();
   }
@@ -11794,6 +11853,9 @@ function start(hot = {}) {
         hud.feedText(`Bought ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''} for ${ev.gold.toLocaleString('en-US')} gold (you carry ${ev.total}).`);
         if (world.mode === 'explore') persist();
         break;
+      case 'looksSet':
+        if (ev.voucher && (ev.hero ?? 0) === (net ? net.pid : 0)) hud.feedText('Appearance changed. Used one Appearance Voucher.');
+        break;
       case 'useBrewed':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.upgrade();
@@ -12783,6 +12845,7 @@ function start(hot = {}) {
   const portraitIds = [...Object.keys(CLASSES), ...Object.keys(SPECS)];
   for (const id of portraitIds) prefetch(`portraits/class/${id}.webp`);
   setMode('title');
+  window.awBootReady?.();
   requestAnimationFrame(frame);
   loading.until(() => {
     const n = picturesPending($('title')) + prePics.filter((im) => !im.complete).length, all = prePics.length + 4;

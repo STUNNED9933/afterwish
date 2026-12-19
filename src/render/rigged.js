@@ -1,3 +1,4 @@
+import { animateFace, animateDigits } from './articulation.js';
 // Rigged, animated character models (0.35), made with the Tripo API (tools/models).
 // Each model is loaded once, when first needed (or ahead of time: preload), and copied for every
 // character that uses it. (0.56.2) While one is on its way, the hand-built model from models.js is
@@ -8,6 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addRim } from './environment.js';
+import { loadAvatars } from './sculpt.js';
 import { anchorLift } from './terrain.js'; // (1.52.1) a body rides the land as one piece
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
@@ -1298,6 +1300,7 @@ export function instantiate(tpl) {
   const handL = lh ? { hand: lh, palm: gripAt(lh) } : null, handR = rh ? { hand: rh, palm: gripAt(rh) } : null;
   const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
   let posedAt = 0;
+  let faceTime = 0;
   let emoteFx = null; // (1.19.3) what the posed emote wants drawn (tears)
   let sheathLoading = false; // (1.74.26) a scabbard model on its way
   let sheathClick = null; // (1.74.24) where a blade has just gone home (world), for the renderer's glint; read once
@@ -1513,6 +1516,7 @@ export function instantiate(tpl) {
       on = !!on;
       if (this.armed === on) return;
       this.armed = on;
+      if (weapon) weapon.visible = on;
       if (bow && bow.group) bow.group.visible = on;
       for (const h of held) if (h.obj) h.obj.visible = on;
     },
@@ -1814,6 +1818,14 @@ export function instantiate(tpl) {
         const env = Math.min(1, posedAt / 0.4);
         emoteFx = poser.pose(s.emote.slice(6), posedAt, env * env * (3 - 2 * env), genderOf(spec) === 'f');
         root.updateMatrixWorld(true);
+      }
+      if (this.avatarBody) {
+        faceTime+=dt;
+        const emote=(!s.dead && !s.moving && s.emote?.startsWith('posed:')) ? s.emote.slice(6) : '';
+        const attacking=!s.dead && (attackLeft>0 || !!move || s.spinning || s.attackStart);
+        const held=this.armed && !stowed && !s.dead;
+        animateDigits(this.avatarBody.skeleton,dt,faceTime,emote,attacking,held && spec.hand,held && spec.offhand);
+        animateFace(this.avatarBody,dt,faceTime,emote,attacking,s.dead);
       }
       if (anchors.idle || anchors.run) {
         // (0.97.2) how much she stands or runs (and nothing else moves her arms): the staff held her own way
@@ -2184,7 +2196,7 @@ export function upgradeHero(model, cls, look = cls) {
   const id = `hero_${look}`;
   model.lookId = look;
   if (!RIGGED[id]) return;
-  const both = Promise.all([loadRigged(id), loadWeapon(cls, (RIGGED[id] && RIGGED[id].weaponScale) || 1, (RIGGED[id] && RIGGED[id].weaponLook) || null)]);
+  const both = Promise.all([loadRigged(id), loadWeapon(cls, RIGGED[id].weaponScale || 1, RIGGED[id].weaponLook || null), loadAvatars()]);
   hideWhileLoading([model.parts.body], both.then(([tpl]) => !!tpl), () => !model.disposed && !model.rig); // (0.56.2) no blocky hero first
   both.then(([tpl, made]) => {
     if (!tpl || model.disposed || model.rig) return;

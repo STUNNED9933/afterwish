@@ -3,6 +3,7 @@
 // the window (1.12.10: no timer); each can be worn or taken off, and "Look plain" takes them all off at once (each choice
 // is kept for when it is on again). (1.12.10) While Plain is on, a chosen look is "chosen", not "worn", its button stays
 // Wear, and Wear asks whether to turn Plain off (else nothing would seem to happen).
+import { useCount } from '../sim/consumables.js';
 import { GLOWS, GLOW_IDS, SPEC_LOOKS, specLookOk } from '../sim/cosmetics.js';
 import { RANKS, rankOf, rankCss, fmtEss } from '../sim/ranks.js'; // (1.21)
 import { RIGGED, heroLook, genderOf } from '../render/rigged.js'; // (1.20.1) whose look each is
@@ -70,6 +71,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   if (!seen) seen = new Set();
   const ownedKeys = [];
   const plain = !!p.plain;
+  const vouchers = useCount(p, 'appearanceVoucher');
   const champRank = world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0;
   const allEternal = !!p.equipped && SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
   const king = isKingdom(p.keep);
@@ -170,6 +172,10 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const total = GLOW_IDS.length + COMPANIONS.length + titlesShown(p).length + NM_CHAMPIONS + 2;
   root.innerHTML = `
     <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
+    <div class="cs-plain">
+      <div><b>Appearance Voucher</b><br><span class="setting-desc">${vouchers ? 'One voucher changes this character’s look. You have ' + vouchers + '.' : 'Changing your look after creation requires this rare cash item.'}</span></div>
+      <button type="button" class="ghost tiny" data-customize ${vouchers ? '' : 'disabled'}>Use voucher</button>
+    </div>
     <div class="cs-plain${plain ? ' on' : ''}">
       <div><b>Look plain</b><br><span class="setting-desc">Take off every cosmetic at once: glow, outfit, companion, title, crown, Eternal trail and the Champion's look. Your choices are kept for when you turn it off. Other players see you plain too.</span></div>
       <button type="button" class="${plain ? 'primary' : 'ghost'}" data-cmd='${JSON.stringify({ type: 'lookPlain', on: !plain })}'>${plain ? 'Plain: on' : 'Plain: off'}</button>
@@ -198,6 +204,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   root.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
+    if ('customize' in b.dataset) return ui.customize();
     const ask = root.querySelector('#cs-plain-ask');
     // (1.21) worn or tried on: not new any more
     const c = b.closest('.cs-card');

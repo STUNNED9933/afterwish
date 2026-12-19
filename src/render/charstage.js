@@ -1,11 +1,10 @@
-// (2.3) The character select's stage: each character's own model standing in its slot, breathing, the chosen one
-// striking a pose. Ko Ko: "character select screen could use a lot of work to improve the UI. Perhaps we can let the
-// characters pose with their model." The models are the game's own (the hero as it looks in the world: its subclass's
-// model from level 30, its weapon's look by rarity), drawn on a canvas of their own over the painting, each standing
-// on its slot (the slots stay the page's buttons, for clicking and names). When new hero models come, they show here too.
+// Character select, creation and wardrobe reuse one transparent stage.
+// Draw the selected hero with the same rig, dyes and equipment as in the world.
 import * as THREE from 'three';
 import { buildHero } from './models.js';
-import { upgradeHero, heroLook, setWeaponLook, weaponLook } from './rigged.js';
+import { dressHero } from './appearance.js';
+import { pieceLook } from '../sim/appearance.js';
+import { upgradeHero, heroLook } from './rigged.js';
 
 // (2.4) Ko Ko: "can you fix all the hero poses in the character select screen? Each class should have a different pose".
 // Each class stands its own way, chosen or not (the chosen one has the light): the Warrior with the blade ready, the
@@ -34,7 +33,7 @@ export function createCharStage() {
       r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     } catch (err) {
       r = null;
-      return false; // no WebGL here: the slots show their pictures instead (style.css, .ch-flat)
+      return false; // Keep the painted portrait when WebGL is unavailable.
     }
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -45,7 +44,10 @@ export function createCharStage() {
     const key = new THREE.DirectionalLight(0xffdcae, 2.0); // the lanterns' warm light, from the upper left
     key.position.set(-0.6, 1, 0.9);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9fc4ff, 0.7); // the cold night behind
+    const fill = new THREE.DirectionalLight(0xffeadf, 1.04);
+    fill.position.set(.35, -.21, 1);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x9fc4ff, 1.05); // the cold night behind
     rim.position.set(0.8, 0.6, -1);
     scene.add(rim);
     // far back along z: the heroes' rim light (environment.js addRim) reads the view direction from each point to the
@@ -62,23 +64,45 @@ export function createCharStage() {
     cam.updateProjectionMatrix();
   }
 
+  function removeFig(key, f) {
+    scene.remove(f.model.group);
+    f.model.disposed = true;
+    // Release the stage's private buffers only. Templates share their geometry and maps.
+    const gear = f.model.fitting?.mesh;
+    gear?.geometry.dispose();
+    f.model.fitting?.sculpt?.dispose();
+    f.model.rig?.group.traverse(o => {
+      if (o.isSkinnedMesh) o.skeleton.dispose();
+      if (o.isMesh && !o.material.userData?.shared && !o.material.userData?.keep) o.material.dispose();
+    });
+    figs.delete(key);
+  }
+
   function figFor(c) {
-    const look = heroLook(c.cls, c.spec || null, false, c.outfit || null, null);
-    const wl = weaponLook(c.weapon || null);
+    const look = heroLook(c.cls, c.spec || null, false, c.plain ? null : c.outfit || null, null);
     let f = figs.get(c.key);
-    if (f && f.look !== look) { scene.remove(f.model.group); f.model.disposed = true; figs.delete(c.key); f = null; }
+    if (f && f.look !== look) { removeFig(c.key, f); f = null; }
     if (!f) {
       const model = buildHero(c.cls);
       upgradeHero(model, c.cls, look);
       model.group.rotation.y = TURN;
       scene.add(model.group);
-      f = { model, cls: c.cls, look, wl, sel: false, poseT: 0 };
+      f = { model, cls: c.cls, look, sel: false, poseT: 0 };
       figs.set(c.key, f);
     }
-    f.wl = wl;
+    f.gear = c.gear || [0, 0, 0, 0, pieceLook(c.weapon)];
+    f.appearance = c.appearance && { ...c.appearance };
+    f.plain = c.plain;
+    f.preview = c.preview;
+    f.closeUp = c.closeUp;
+    if (f.gesture !== c.gesture) f.startGesture=true;
+    f.gesture=c.gesture;
+    f.featured = c.featured;
+    f.model.group.rotation.y = c.turn ?? TURN;
     return f;
   }
 
+  const hipPosition = new THREE.Vector3();
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
     if (!on || !r) return;
@@ -87,12 +111,33 @@ export function createCharStage() {
     size();
     for (const f of figs.values()) {
       const rig = f.model.rig;
+      if (f.featured && f.placeholder) {
+        // Keep the painted portrait on slow connections, also if the GLB fails.
+        f.model.group.visible = !!rig;
+        if (rig) { f.placeholder.hidden = true; f.placeholder = null; }
+      }
       if (!rig) continue;
-      setWeaponLook(f.model, f.cls, f.wl);
+      dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
+      if (f.preview) {
+        rig.update(dt, { moving:false, armed:false, emote:f.gesture, emoteStart:f.startGesture });
+        f.startGesture=false;
+        // Old idle clips stand off-centre. Turn around the hips, not the file origin.
+        const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
+        if (pivot) {
+          pivot.getWorldPosition(hipPosition);
+          f.model.group.position.x += cam.right / 2 - hipPosition.x;
+          if (f.closeUp) f.model.group.position.y += cam.bottom * .584 - hipPosition.y;
+        }
+        continue;
+      }
       const S = STANCES[f.cls] || STANCES.warrior;
       const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
       if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
       rig.update(dt, clip ? { moving: false, emote: clip, armed: S.armed, clearArms: !(f.look === 'archer' && clip === 'idl_Idle_Loop') } : { moving: false });
+      if (f.featured) {
+        const hip = rig.group.getObjectByName('Hip');
+        if (hip) f.model.group.position.x += cam.right / 2 - hip.getWorldPosition(hipPosition).x;
+      }
     }
     r.render(scene, cam);
   }
@@ -109,7 +154,7 @@ export function createCharStage() {
       if (!init()) return false;
       size();
       const keep = new Set(chars.map((c) => c.key));
-      for (const [k, f] of figs) if (!keep.has(k)) { scene.remove(f.model.group); f.model.disposed = true; figs.delete(k); }
+      for (const [k, f] of figs) if (!keep.has(k)) { removeFig(k, f); }
       order = chars.map((c) => c.key);
       const box = canvas.getBoundingClientRect();
       for (const c of chars) {
@@ -120,7 +165,11 @@ export function createCharStage() {
         const fig = el.querySelector('.ch-fig') || el;
         const fb = fig.getBoundingClientRect();
         // the model's feet at the bottom of the slot's figure, about 1.85 m tall filling most of its height
-        const px = (fb.height * 0.92) / 1.85;
+        if (c.featured) f.placeholder = fig.querySelector('img');
+        // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
+        const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
+        const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
+          : c.closeUp ? Math.min(fb.height * 1.82, box.width * (c.gesture==='posed:wave' ? .78 : c.gesture==='posed:nod' ? 1.33 : 1.98)) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)
@@ -137,6 +186,7 @@ export function createCharStage() {
     },
     stop() {
       on = false;
+      for (const [k, f] of figs) if (f.preview || f.featured) removeFig(k, f);
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
     },
@@ -147,7 +197,7 @@ export function createCharStage() {
     /** For tests: how many models stand, and how many have their rigged body. */
     state() {
       const list = order.map((k) => figs.get(k)).filter(Boolean);
-      return { figs: list.length, rigged: list.filter((f) => f.model.rig).length, posing: list.filter((f) => f.sel).length, on };
+      return { figs: list.length, sculpted: list.filter(f=>f.model.fitting?.sculpt).length, rigged: list.filter((f) => f.model.rig).length, posing: list.filter((f) => f.sel).length, on };
     },
     /** (15 Dec) For tests: a bone of a character's model, its world rotation now ([x, y, z, w]), or null. */
     bone(key, name) {

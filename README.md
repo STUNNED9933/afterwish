@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Your hero's own look, and one window per account (2.6.5)
+
+Built by ChatGPT (Codex), merged and checked by Claude.
+
+- **Appearance** is step 2 of making a hero: six starting looks, then body, face and colours, with a turning
+  preview. Hair styles, faces and outfits come from a new model pack (`models/avatars.bin`, loaded once; if it
+  cannot load, heroes wear the old outfit). Fingers bend and faces change expression.
+- **Character select** shows each hero in their look and gear; parties and other players see it too.
+- **Changing your look later** takes an Appearance Voucher (no way to get one yet).
+- **One window per account**: signing in again, on any computer or tab, saves the hero in the older window and
+  signs it out. The live site is online only. A copy opened from a file or on this computer can still play
+  offline.
+- **Steam**: the account server can link a Steam login to an Afterwish account, but it stays off unless turned on.
+
 ### The anvil's own station, and one word for the parry (2.6.4)
 
 - **The Anvil quest** leads to the anvil by the forge (its own station since 2.5.2), not to Bram.

@@ -1,3 +1,4 @@
+import { appearanceOf, gearLook } from '../sim/appearance.js';
 import { shownLevel } from '../config.js'; // (1.21.1)
 // Your account on a server world (0.57): signing in with Google or Discord, adding the other, the
 // one-time import of this browser's characters, and the online characters the server keeps. The
@@ -25,16 +26,49 @@ function writeMap(k, m) {
     /* storage full or blocked: signing in still works for this visit */
   }
 }
-/** (15 Dec) Signed in on this server? */
-export const signedIn = (base) => !!readMap(KEY)[base];
-export function sessionFor(base) {
-  return readMap(KEY)[base] || '';
+// Keep a snapshot. Another tab's new sign-in must never become this tab's.
+const mine = readMap(KEY), owned = new Set(), restoring = new Map();
+export const signedIn = base => !!sessionFor(base);
+export function sessionFor(base) { return mine[base] || ''; }
+export function setSession(base, token, localOnly=false) {
+  const previous = mine[base], m = readMap(KEY);
+  owned.add(base);
+  if (token) mine[base] = m[base] = token;
+  else {
+    delete mine[base];
+    if (localOnly || m[base] !== previous) return;
+    delete m[base];
+  }
+  writeMap(KEY,m);
 }
-export function setSession(base, token) {
-  const m = readMap(KEY);
-  if (token) m[base] = token;
-  else delete m[base];
-  writeMap(KEY, m);
+// Claim a remembered session once per page without extending its lifetime.
+export function restore(base) {
+  if (!mine[base] || owned.has(base)) return call(base,'/account');
+  if (!restoring.has(base)) {
+    const before = mine[base];
+    restoring.set(base,call(base,'/auth/resume',{method:'POST',body:{}}).then(result=>{
+      if (before !== mine[base]) throw Error('Sign-in changed.');
+      setSession(base,result.session);
+      return result;
+    }).finally(()=>restoring.delete(base)));
+  }
+  return restoring.get(base);
+}
+export function watchSession(getBase, lost) {
+  let checking = false;
+  async function check() {
+    const base = getBase(), token = sessionFor(base);
+    if (!token || checking || restoring.has(base)) return;
+    checking = true;
+    try { await call(base,'/auth/status',{method:'POST',body:{}}); }
+    catch (e) {
+      if (e.status===401 && sessionFor(base)===token) lost(base);
+    } finally { checking=false; }
+  }
+  window.addEventListener('storage',e=>{ if(e.key===KEY) check(); });
+  window.addEventListener('pageshow',e=>{ if(e.persisted) check(); });
+  window.addEventListener('focus',check);
+  setInterval(check,15000);
 }
 export function cacheChar(base, cls, save) {
   const m = readMap(CACHE);
@@ -42,7 +76,7 @@ export function cacheChar(base, cls, save) {
   const ap = save && save.ap ? { str: save.ap.str | 0, dex: save.ap.dex | 0, int: save.ap.int | 0, luk: save.ap.luk | 0 } : null;
   const w = save && (save.weapon || (save.equipped && save.equipped.weapon)); // (2.3) what it holds, for its model on the select screen
   const weapon = w ? { rarity: w.rarity | 0, ...(w.effect === 'edric' ? { effect: 'edric' } : {}) } : null;
-  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap, weapon, outfit: save && save.outfit === 'u' ? 'u' : null }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
+  m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, name: (save && typeof save.name === 'string' && save.name) || null, ap, weapon, appearance: appearanceOf(save?.appearance), gear: save?.gear || gearLook(save?.equipped), plain: !!save?.plain, outfit: save && !save.plain && save.outfit === 'u' ? 'u' : null }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
   writeMap(CACHE, m);
 }
 export function cachedChars(base) {
@@ -111,36 +145,42 @@ export function loadGoogle() {
 }
 
 /**
- * Discord: open the popup at once (browsers only allow popups straight from a click), ask the server
- * where to send it, and wait for the answer it posts back. Resolves with { session } or { ticket }.
+ * Discord or Steam: open the popup at once (browsers only allow popups straight from a click), ask the server
+ * where to send it, and wait for the answer it posts back. Only the opening window can complete a Steam ticket.
  */
-export function discordPopup(base, mode) {
-  const pop = window.open('about:blank', 'afterwish-discord', 'width=520,height=760');
+export function providerPopup(base, mode, provider) {
+  const pop = window.open('about:blank', 'afterwish-'+provider, 'width=640,height=800');
   return new Promise((resolve, reject) => {
-    if (!pop) return reject(new Error('Your browser blocked the Discord window. Allow popups for this site, then try again.'));
-    let done = false;
-    const origin = new URL(base).origin;
-    const onMsg = (e) => {
-      if (e.origin !== origin || !e.data || e.data.afterwish !== 'auth') return;
+    if (!pop) return reject(new Error('Allow the sign-in popup for this site, then try again.'));
+    let done = false, state = null;
+    const stop = () => {
       done = true;
       window.removeEventListener('message', onMsg);
       clearInterval(watch);
+    };
+    const origin = new URL(base).origin;
+    const onMsg = (e) => {
+      if (e.source !== pop || e.origin !== origin || e.data?.afterwish !== 'auth' || e.data.provider !== provider) return;
+      if (provider==='steam' && (!state || e.data.state !== state)) return;
+      stop();
       if (e.data.ok) resolve(e.data);
-      else reject(new Error(e.data.error || 'Discord sign-in did not work.'));
+      else reject(new Error(e.data.error || 'Sign-in did not work.'));
     };
     window.addEventListener('message', onMsg);
     const watch = setInterval(() => {
       if (pop.closed && !done) {
         clearInterval(watch);
         window.removeEventListener('message', onMsg);
-        reject(new Error('The Discord window was closed.'));
+        reject(new Error('The sign-in window was closed.'));
       }
     }, 500);
-    call(base, '/auth/discord/begin', { method: 'POST', body: { mode }, auth: mode === 'link' })
-      .then(({ url }) => {
+    call(base, '/auth/'+provider+'/begin', { method: 'POST', body: { mode }, auth: mode === 'link' })
+      .then(({ url, state: request }) => {
+        state = request;
         pop.location.href = url;
       })
       .catch((err) => {
+        stop();
         pop.close();
         reject(err);
       });

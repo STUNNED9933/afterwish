@@ -44,7 +44,8 @@ import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
-import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
+import { dressHero } from './appearance.js';
+import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -5900,7 +5901,7 @@ export class Renderer {
     const triedGlow = this.tried('glow');
     const wantGlow = triedGlow !== undefined ? triedGlow : p.plain ? null : p.glow || (p.equipped && p.equipped.weapon && p.equipped.weapon.effect === 'edric' ? 'edricblue' : null);
     if ((wantGlow || null) !== (h.glowId ?? null)) this.applyGlow(h, wantGlow);
-    if (h.rig) setWeaponLook(h, world.cls, weaponLook(p.equipped && p.equipped.weapon)); // its look by rarity (0.48)
+    dressHero(h, world.cls, p.appearance, null, p.equipped, p.plain);
     { // (1.105.2) no weapon worn: empty hands (a form holds its own)
       const armed = !!(p.equipped && p.equipped.weapon) || !!p.form || !!p.possess;
       if (h.rig && h.rig.setArmed) h.rig.setArmed(armed);
@@ -8240,6 +8241,7 @@ export class Renderer {
         v = { model, cls: a.cls, look, walk: 0 };
         this.allyViews.set(a.pid, v);
       }
+      if (!a.troop && a.gear) dressHero(v.model, a.cls, a.appearance, a.gear, null, a.plain);
       if (!v.model.keep && (a.glow || null) !== (v.model.glowId ?? null)) this.applyGlow(v.model, a.glow);
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)

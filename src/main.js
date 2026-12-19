@@ -130,8 +130,10 @@ import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more lik
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
 // (2.3) the live site has no offline play (Ko Ko: "Remove offline"); a copy of the game anywhere else keeps it, for testing
 // Only the local development harness may start a standalone simulation.
-// (2.6.5) a page opened from a file (no host: tests, a copy on disk) is not the live site either
-const LIVE_SITE = typeof location !== 'undefined' && !!location.hostname && !['localhost','127.0.0.1','[::1]','g.local'].includes(location.hostname);
+// (2.6.5) the live site (and its GitHub Pages address): online only. Any other copy (this computer, a file, the
+// playtest's own host) still plays offline. ChatGPT's 19 Dec version counted every host but localhost as live,
+// which stopped the playtest bot (game.local) at the title.
+const LIVE_SITE = typeof location !== 'undefined' && /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname);
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them

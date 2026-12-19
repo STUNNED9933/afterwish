@@ -580,7 +580,7 @@ function start(hot = {}) {
     seen: (id) => tutSeenSet().has(id),
     markSeen: (id) => { tutMark([id]); if (world && world.player && !(world.player.tut || []).includes(id)) world.command({ type: 'tutSeen', id }); },
     skipSeen: () => settings.tutSkipSeen !== false,
-    paused: () => loading.open || MENU_SCREENS.has(mode) || sceneOn || opening.active,
+    paused: () => loading.open || MENU_SCREENS.has(mode) || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
   const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition' }; // (2.6.2) and the Expedition's
@@ -643,7 +643,7 @@ function start(hot = {}) {
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
     const p = world.player;
     if (mode === 'talk' && !Object.keys(p.quests || {}).length && [...document.querySelectorAll('#talk-quests button')].some((b) => /accept/i.test(b.textContent) && !b.disabled)) { teach('quests'); return; }
-    if (mode !== 'play' || settings.wrenCall || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
+    if (mode !== 'play' || settings.wrenCall || ($('job-card-pop') && !$('job-card-pop').classList.contains('hidden')) || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
     if (world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 11)) return; // (a calm moment: nothing close)
     const tutSeen = tutSeenSet();
     if (p.level >= 2 && p.ap && p.ap.free > 0 && !tutSeen.has('stats')) { teach('stats'); return; }
@@ -5418,20 +5418,20 @@ function start(hot = {}) {
    * on them. Ko Ko: "make sure ... getting job advancements is rewarding". It was a banner of a few seconds, the same as a
    * level-up's; the 4th Job (level 100) had none at all.
    */
-  function jobCard(eyebrow, title, sub, tab, cp0) {
+  function jobCard(eyebrow, title, sub, tab, cp0, only) {
     try {
       const cp1 = hud.cpShown, gain = cp0 > 0 && cp1 > cp0 ? `<p class="jc-cp">Power ${cp0.toLocaleString()} → <b>${cp1.toLocaleString()}</b> (+${Math.round((cp1 / cp0 - 1) * 100)}%)</p>` : '';
       const tree = world.tree && world.tree();
-      const list = tree ? tree.filter((t) => t.tab === tab && t.kind === 'active').map((t) => ({ name: t.name || (world.kit[t.slot] || {}).name, key: slotKey(t.slot) || '' })).filter((x) => x.name) : [];
+      const list = only ? only.map((k) => ({ name: (world.kit[k] || {}).name, key: slotKey(k) || '' })).filter((x) => x.name) : tree ? tree.filter((t) => t.tab === tab && t.kind === 'active').map((t) => ({ name: t.name || (world.kit[t.slot] || {}).name, key: slotKey(t.slot) || '' })).filter((x) => x.name) : [];
       const pts = tree ? world.treePoints() : 0;
       let el = $('job-card-pop');
       if (!el) { el = document.createElement('div'); el.id = 'job-card-pop'; el.dataset.esc = '1'; document.body.appendChild(el); }
-      el.innerHTML = `<div class="jc-card" role="dialog" aria-label="${esc(title)}"><small>${esc(eyebrow)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p>${gain}${list.length ? `<div class="jc-skills">${list.map((x) => `<span><b>${esc(x.name)}</b>${x.key ? `<kbd>${esc(x.key.toUpperCase())}</kbd>` : ''}</span>`).join('')}</div>` : ''}${pts > 0 ? `<p class="jc-pts">${pts} skill point${pts === 1 ? '' : 's'} to spend: <b>Talents</b> (L)</p>` : ''}<div class="jc-foot">${pts > 0 ? '<button type="button" class="primary jc-open">Open Talents</button>' : ''}<button type="button" class="ghost jc-ok">Got it</button></div></div>`;
+      el.innerHTML = `<div class="jc-card" role="dialog" aria-label="${esc(title)}"><small>${esc(eyebrow)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p>${gain}${list.length ? `<div class="jc-skills">${list.map((x) => `<span><b>${esc(x.name)}</b>${x.key ? `<kbd>${esc(x.key.toUpperCase())}</kbd>` : ''}</span>`).join('')}</div>` : ''}${pts > 0 ? `<p class="jc-pts">${pts} skill point${pts === 1 ? '' : 's'} to spend: <b>Skills</b> (L)</p>` : ''}<div class="jc-foot">${pts > 0 ? '<button type="button" class="primary jc-open">Open Skills</button>' : ''}<button type="button" class="ghost jc-ok">Got it</button></div></div>`;
       el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('on');
-      const close = () => { el.classList.add('hidden'); el.classList.remove('on'); clearTimeout(el._t); };
+      const close = () => { el.classList.add('hidden'); el.classList.remove('on'); clearTimeout(el._t); lastTutEnd = performance.now(); }; // (the next lesson waits a minute after it)
       el.querySelector('.jc-ok').addEventListener('click', close);
       const op = el.querySelector('.jc-open');
-      if (op) op.addEventListener('click', () => { close(); if (mode === 'play') { talentsView = 'skills'; setMode('talents'); } });
+      if (op) op.addEventListener('click', () => { close(); if (mode === 'play') { talentsView = 'skills'; setMode('talents'); later(300, () => teach('skills')); } }); // (its lesson, now that the window is open)
       clearTimeout(el._t); el._t = setTimeout(close, 15000);
       hud.screenFlash(0.6);
     } catch (e) { /* a card is a nicety: never in the way of the game */ }
@@ -10226,8 +10226,8 @@ function start(hot = {}) {
         if (!(net && net.server)) startExplore(true); // (0.55.2) on the server, the server wakes the new life in Haven
         sfx.levelUp();
         if (ev.ng) hud.rare(`You took her place · New Game+ ${ev.ng}`, `The wish begins again, stronger. At the top of the mountain, the Unmade wears your face. +${ev.marks} Starmarks.`);
-        else hud.rare(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Talents (L), Essence on the gear screen.`);
-        hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Talents (L)${ev.glow ? ', and new weapon glows are on the gear screen' : ''}.`, 12);
+        else hud.rare(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Skills (L), Essence on the gear screen.`);
+        hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Skills (L)${ev.glow ? ', and new weapon glows are on the gear screen' : ''}.`, 12);
         break;
       }
       case 'perkBought':
@@ -10265,7 +10265,7 @@ function start(hot = {}) {
         hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Dimension Step: nothing close enough to step to.', 3);
         break;
       case 'apPoints': // (level 200) AP to place (Auto-assign is off)
-        if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have AP to place: open Talents (L) and put it into your stats, or turn on Auto-assign.', 8); }
+        if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have AP to place: open Skills (L) and put it into your stats, or turn on Auto-assign.', 8); }
         break;
       case 'apPlaced': case 'apReset': case 'apShort':
         if (ev.type === 'apShort' && !ev.ally) hud.hint(`An AP reset costs ${ev.cost.toLocaleString()} gold.`, 4);
@@ -10274,7 +10274,7 @@ function start(hot = {}) {
         if (mode === 'talents') renderTalents();
         break;
       case 'hyperPoints': // (level 200) a level past 100: Hyper Stat points
-        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'Past level 100 every level gives Hyper Stat points: spend them in Talents (L). Each level of a stat costs more than the last.', 8); }
+        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'Past level 100 every level gives Hyper Stat points: spend them in Skills (L). Each level of a stat costs more than the last.', 8); }
         break;
       case 'hyperSpent': case 'hyperReset': case 'hyperShort': case 'hyperFull':
         if (ev.type === 'hyperShort' && !ev.ally) hud.hint(ev.gold ? `A reset costs ${ev.gold.toLocaleString()} gold.` : `Not enough points: that level costs ${ev.need}, you have ${ev.have}.`, 4);
@@ -10287,7 +10287,7 @@ function start(hot = {}) {
         break;
       case 'momentum': break; // (1.78) shown beside the parry key (hud) and over you (render)
       case 'techPoint': // (1.78) a Nightmare rank cleared for the first time
-        hud.rare(`Technique point: rank ${ev.rank} cleared`, `${ev.points} point${ev.points === 1 ? '' : 's'}: take a Technique in the Talents window (L).`);
+        hud.rare(`Technique point: rank ${ev.rank} cleared`, `${ev.points} point${ev.points === 1 ? '' : 's'}: take a Technique in the Skills window (L).`);
         sfx.levelUp();
         break;
       case 'techPicked': hud.feedText(`Technique: ${ev.name}`); if (mode === 'talents') renderTalents(); break;
@@ -10310,7 +10310,7 @@ function start(hot = {}) {
         // threw here (ev.skills.join) and never had its own banner. It has now (below, in this case).
         if (!ev.n) {
           { const cp0 = hud.cpShown; later(900, () => jobCard('5th Job · Job Advancement', ev.name, 'Your key skills are remade, and a skill of the 5th Job is yours.', 'j5', cp0)); } // (2.6.3)
-          hud.rare(`Job Advancement: ${ev.name}`, 'Your key skills are remade. See them in Talents (L).');
+          hud.rare(`Job Advancement: ${ev.name}`, 'Your key skills are remade. See them in Skills (L).');
           hud.screenFlash(0.5);
           sfx.levelUp();
           talentBadge();
@@ -10319,8 +10319,7 @@ function start(hot = {}) {
           break;
         }
         const C = CLASSES[ev.cls] ? CLASSES[ev.cls].name : 'your class';
-        { const cp0 = hud.cpShown; later(900, () => jobCard('1st Job', C, 'Your class is yours now: four new skills, all at once, and a skill page to grow them.', 'j1', cp0)); } // (2.6.3)
-        hud.rare(`First Job: ${C}`, `${ev.skills.join(', ')} are yours, all at once: ${ev.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}.`);
+        { const cp0 = hud.cpShown, slots = ev.slots.slice(); later(900, () => jobCard('1st Job', C, 'Your class is yours now: four new skills, all at once, and a skill page to grow them.', 'j1', cp0, slots)); } // (2.6.3) the card says it (the banner, the same words, went)
         hud.screenFlash(0.5);
         sfx.levelUp();
         if (hud.flashSlot) for (const k of ev.slots) hud.flashSlot(k);
@@ -11752,7 +11751,7 @@ function start(hot = {}) {
         hud.banner(`Level ${ev.level}${ev.burnt ? ' · Burning' : ''}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : world.tree && world.tree() ? (world.treePoints() > 0 ? `${world.treePoints()} skill point${world.treePoints() === 1 ? '' : 's'} to spend: Skills (${slotKey('talents') || 'L'})` : 'Every skill point spent') : shards === 0 ? 'A skill point: spend it in Skills (L)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`)); // (2.5.3) the points waiting, not the old Shift tip
         sfx.levelUp();
         if (world.mode === 'explore') persist();
-        if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Talents (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
+        if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
         if (ev.level === TAB_LEVEL_UI.j4 && p.spec && world.tree && world.tree()) later(2600, () => jobCard('4th Job', `${SPECS[p.spec] ? SPECS[p.spec].name : ''}`.trim() || 'The 4th Job', 'Level 100: the 4th Job\'s skills open on your skill page. Learn them with your points.', 'j4')); // (2.6.3) it came with no word at all
         if ((ev.level === JOB1.level && !p.job1) || (ev.level === CONFIG.SPEC_LEVEL && !p.spec)) later(4200, () => teach('jobadv')); // (15 Dec) the first job advancement waiting: guided, once
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint

@@ -106,7 +106,7 @@ export function goalsFor(world) {
     const free = TECH_TIERS.findIndex((T, i) => pts >= i + 1 && !(p.tech && p.tech[i]));
     const best = (p.nmRanks || []).length ? Math.max(...p.nmRanks) : 0;
     add({ id: 'techniques', group: 'grow', name: 'Techniques', have: taken, need: TECH_TIERS.length, open: (p.tierMax || 1) >= NIGHTMARE_TIER,
-      next: free >= 0 ? `Tier ${free + 1} is open: take a Technique in the Talents window (L).` : `Beat a Nightmare boss at a rank you haven't cleared for a point${best ? ` (your highest: rank ${best})` : ''}.` });
+      next: free >= 0 ? `Tier ${free + 1} is open: take a Technique in the Skills window (L).` : `Beat a Nightmare boss at a rank you haven't cleared for a point${best ? ` (your highest: rank ${best})` : ''}.` });
   }
   const J = p.spec && JOBS[p.spec];
   if (!J) add({ id: 'job', group: 'grow', name: 'Job Advancement', have: 0, need: 1, open: false, next: 'Choose a subclass first.' });

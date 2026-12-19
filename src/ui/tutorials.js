@@ -34,7 +34,7 @@ export const TUTORIALS = {
   },
   links: {
     about: 'Link Skills lent by your other heroes.',
-    where: 'Talents → Skills → Link Skills', // (2.6.3) a window's tour: it plays when that window is next opened
+    where: 'Skills (L) → Link Skills', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Link Skills',
     steps: () => [
       { target: '#links-pop .ln-slots', title: 'Links from other heroes', text: 'Other heroes lend their subclass Link Skills once they reach the needed levels. This shows how many slots you use.', next: true, quitIf: () => !onScreen('#links-pop') },
@@ -43,7 +43,7 @@ export const TUTORIALS = {
   },
   sigils: {
     about: 'Sigils: Resonance for the Depths and Caelum.',
-    where: 'Talents → Stats → Sigils', // (2.6.3) a window's tour: it plays when that window is next opened
+    where: 'Skills (L) → Stats → Sigils', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Sigils',
     steps: () => [
       { target: '#ap-panel .sg-win .st-top', title: 'Resonance', text: 'Sigils give Resonance for the Depths and Caelum, and a little of your main stat.', next: true, quitIf: () => !onScreen('#ap-panel .sg-win') },
@@ -52,7 +52,7 @@ export const TUTORIALS = {
   },
   hyper: {
     about: 'Hyper Stats, from level 101.',
-    where: 'Talents → Stats → Hyper Stats', // (2.6.3) a window's tour: it plays when that window is next opened
+    where: 'Skills (L) → Stats → Hyper Stats', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Hyper Stats',
     steps: () => [
       { target: '#hyper-pop .hy-pts', title: 'Your points', text: 'Levels past 100 give Hyper Stat points. Your available points are shown here.', next: true, quitIf: () => !onScreen('#hyper-pop') },
@@ -127,7 +127,7 @@ export const TUTORIALS = {
       const k0 = jobKey();
       const name = M ? M.name : 'your instructor';
       steps.push({ target: () => (document.querySelector('#talk .job-card') ? document.getElementById('talk-quests') : null), title: 'What it brings, and the trial', text: 'This card says what the advancement brings and what its trial is. Press its button: <b>Take the test</b> (or, the trial passed, take the job). Fail a trial, and you can simply try again.', until: () => jobKey() !== k0, lost: { target: null, text: `Talk to ${name} again: walk up and ${kbd('Right-click')} them.` } });
-      steps.push({ target: () => (talking() ? null : document.querySelector('#quest-track')), title: 'Your next step', text: () => { const P = p(), q = Object.keys(P.quests || {}).find((x) => /^job\d_/.test(x) && P.quests[x].s === 'active'); return q ? `The trial is in your tracker, and the <b>glowing arrows</b> lead to it. When it is done, the arrows bring you back to ${name}.` : `Done: your new skills are on your bar. Their levels are bought with skill points in the <b>Talents</b> window (${kbd('L')}), on its Skills page.`; }, next: true });
+      steps.push({ target: () => (talking() ? null : document.querySelector('#quest-track')), title: 'Your next step', text: () => { const P = p(), q = Object.keys(P.quests || {}).find((x) => /^job\d_/.test(x) && P.quests[x].s === 'active'); return q ? `The trial is in your tracker, and the <b>glowing arrows</b> lead to it. When it is done, the arrows bring you back to ${name}.` : `Done: your new skills are on your bar. Their levels are bought with skill points in the <b>Skills</b> window (${kbd('L')}), on its Skills page.`; }, next: true });
       return steps;
     },
   },
@@ -217,10 +217,10 @@ export const TUTORIALS = {
       const p = () => world().player;
       const statsOpen = () => onScreen('#ap-panel .st-auto');
       return [
-        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Stat points', text: `Every level gives you <b>5 stat points</b>. Open the <b>Talents</b> window (${kbd('L')}) to place them.`, until: () => mode() === 'talents' },
-        { target: () => (statsOpen() ? null : document.querySelector('#talents-views [data-view="char"]')), title: 'Your stats', text: 'Open the <b>Stats</b> page.', until: statsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
-        { target: () => document.querySelector('#ap-panel .st-auto'), title: 'Auto Assign', text: 'Press <b>Auto Assign</b>: every point goes where your class needs it. (You can place them one by one too.)', until: () => !(p().ap && p().ap.free > 0), lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}), then Stats.` } },
-        { target: null, title: 'Stronger already', text: `That is all there is to it. Come back when the Talents button shows a number, or press Auto Assign each time. ${kbd('Esc')} closes the window.`, next: true },
+        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Stat points', text: `Every level gives you <b>5 stat points</b>. Open the <b>Skills</b> window (${kbd('L')}) to place them.`, until: () => mode() === 'talents' },
+        { target: () => (statsOpen() ? null : document.querySelector('#talents-views [data-view="char"]')), title: 'Your stats', text: 'Open the <b>Stats</b> page.', until: statsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
+        { target: () => document.querySelector('#ap-panel .st-auto'), title: 'Auto Assign', text: 'Press <b>Auto Assign</b>: every point goes where your class needs it. (You can place them one by one too.)', until: () => !(p().ap && p().ap.free > 0), lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}), then Stats.` } },
+        { target: null, title: 'Stronger already', text: `That is all there is to it. Come back when the Skills button shows a number, or press Auto Assign each time. ${kbd('Esc')} closes the window.`, next: true },
       ];
     },
   },
@@ -235,9 +235,9 @@ export const TUTORIALS = {
       const p0 = pts();
       const skillsOpen = () => onScreen('#talents-body .ms-auto, #talents .ms-auto');
       return [
-        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Skill points', text: `Your job brings <b>skill points</b>: each one levels a skill up. Open the <b>Talents</b> window (${kbd('L')}).`, until: () => mode() === 'talents' },
-        { target: () => (skillsOpen() ? null : document.querySelector('#talents-views [data-view="skills"]')), title: 'Your skills', text: 'The <b>Skills</b> page: a tab for each job, every skill with its level.', until: skillsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
-        { target: () => document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled])') || document.querySelector('#talents .ms-auto'), title: 'Level a skill', text: 'Press <b>+</b> to spend a point on a skill, or <b>Auto Assign</b> at the bottom to spend them all where they help most. Point at a skill for what it does and its damage (hold <kbd>Shift</kbd> for the sums).', until: () => pts() < p0, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
+        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Skill points', text: `Your job brings <b>skill points</b>: each one levels a skill up. Open the <b>Skills</b> window (${kbd('L')}).`, until: () => mode() === 'talents' },
+        { target: () => (skillsOpen() ? null : document.querySelector('#talents-views [data-view="skills"]')), title: 'Your skills', text: 'The <b>Skills</b> page: a tab for each job, every skill with its level.', until: skillsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
+        { target: () => document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled])') || document.querySelector('#talents .ms-auto'), title: 'Level a skill', text: 'Press <b>+</b> to spend a point on a skill, or <b>Auto Assign</b> at the bottom to spend them all where they help most. Point at a skill for what it does and its damage (hold <kbd>Shift</kbd> for the sums).', until: () => pts() < p0, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
         { target: null, title: 'More with every level', text: 'Every level brings more points, until each skill of the job is at its top. A new job opens a new tab.', next: true },
       ];
     },

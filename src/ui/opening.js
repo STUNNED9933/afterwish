@@ -109,6 +109,12 @@ export function createOpening(env) {
     enter(w) { env.setLead(null); d.gift = O.openingGift(w); speak('bram', "Morning! Finished it last night. Your old one's more nick than edge by now. Go on, see how it sits."); hint(`Press ${k('Tab')} and click <b>${esc(d.gift.name)}</b> to hold it.`); },
     tick(w) {
       const on = w.player.equipped.weapon && w.player.equipped.weapon.gift === 'bram';
+      // (2.6.3) ChatGPT's first-hour review: "the bag shows an unlabeled item icon". Bram's sword is lit in the bag, its
+      // name over it, while this step waits for it
+      if (!on && env.mode() !== 'play' && typeof document !== 'undefined') {
+        const i = w.player.bag.findIndex((it) => it && it.gift === 'bram'), bag = document.getElementById('bag'), cell = bag && i >= 0 ? bag.children[i] : null;
+        if (cell && !cell.classList.contains('op-pick')) { cell.classList.add('op-pick'); cell.dataset.label = d.gift ? d.gift.name : "Bram's gift"; }
+      }
       if (on && env.mode() !== 'play') hint(`Good. Press ${k('Tab')} again to close.`);
       return on && env.mode() === 'play';
     },

@@ -5198,3 +5198,49 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .rl-levels th, .rl-levels td { text-align: left; padding: 2px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .rl-row button { font: inherit; padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(24, 36, 30, 0.9); color: inherit; cursor: pointer; margin-top: 8px; }
 .rl-warn { margin: 8px 0 0; padding: 5px 8px; border-radius: 6px; background: rgba(255, 190, 110, 0.12); color: #ffd9a8; font-size: 12px; }
+
+/* (2.12.4) Damage numbers, bolder (Ko Ko: "the game would do better with better dmg numbers"), and damage skins
+   (sim/dmgskins.js). Your own hits carry .dmg and .skin-<id>; each skin sets the fill, edge and glow, and its crits. */
+.float.dmg {
+  --nf: #fff3dc; --ns: #2b1708; --cf: #ffd34d; --cs: #6b2400; --glow: rgba(0, 0, 0, 0);
+  font: 800 23px/1 'Barlow Semi Condensed', var(--body); letter-spacing: -0.01em; color: var(--nf);
+  text-shadow: -2px -2px 0 var(--ns), 2px -2px 0 var(--ns), -2px 2px 0 var(--ns), 2px 2px 0 var(--ns), 0 -2px 0 var(--ns), 0 2px 0 var(--ns), -2px 0 0 var(--ns), 2px 0 0 var(--ns), 0 0 10px var(--glow), 0 4px 5px rgba(0, 0, 0, 0.55);
+  animation-duration: 0.95s;
+}
+.float.dmg > span { animation: dmgPop 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.float.dmg.crit {
+  font-size: 32px; color: var(--cf);
+  text-shadow: -2px -2px 0 var(--cs), 2px -2px 0 var(--cs), -2px 2px 0 var(--cs), 2px 2px 0 var(--cs), 0 -2px 0 var(--cs), 0 2px 0 var(--cs), -2px 0 0 var(--cs), 2px 0 0 var(--cs), 0 0 14px var(--glow), 0 5px 6px rgba(0, 0, 0, 0.6);
+}
+.float.dmg.crit > span { animation: dmgCrit 0.24s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.float.dmg.crit > span::before { content: var(--cmark, ''); font-size: 0.6em; vertical-align: 0.35em; margin-right: 2px; }
+.float.dmg.heavy { font-size: 27px; }
+.float.dmg.crit.heavy { font-size: 36px; }
+.float.dmg.huge { font-size: 27px; }
+.float.dmg.crit.huge { font-size: 38px; }
+@keyframes dmgPop { from { transform: scale(1.45) translateY(4px); } to { transform: none; } }
+@keyframes dmgCrit { 0% { transform: scale(1.9) rotate(-4deg); } 60% { transform: scale(0.94) rotate(1deg); } 100% { transform: none; } }
+.float.skin-classic { --cmark: '✦'; }
+.float.skin-ember { --nf: #ffb347; --ns: #5a1200; --cf: #fff6d8; --cs: #c23a00; --glow: rgba(255, 110, 20, 0.85); --cmark: '🔥'; }
+.float.skin-frost { --nf: #e9f8ff; --ns: #1b5b8c; --cf: #bfeaff; --cs: #0b3a66; --glow: rgba(140, 220, 255, 0.7); --cmark: '❄'; font-style: italic; }
+.float.skin-ink { --nf: #17130f; --ns: #f6efe1; --cf: #c4161c; --cs: #f6efe1; --cmark: '◆'; font-family: 'Cormorant Garamond', var(--display); font-style: italic; font-weight: 600; font-size: 27px; }
+.float.skin-ink.crit { font-size: 36px; }
+.float.skin-candy { --nf: #ffb6d9; --ns: #ffffff; --cf: #8ff0d2; --cs: #ffffff; --glow: rgba(255, 150, 210, 0.6); --cmark: '♥'; font-family: 'Trebuchet MS', 'Barlow Semi Condensed', sans-serif; font-weight: 800; }
+.float.skin-candy > span { animation: dmgBounce 0.32s cubic-bezier(0.3, 2.2, 0.5, 1); }
+.float.skin-candy.crit > span { animation: dmgBounce 0.4s cubic-bezier(0.3, 2.4, 0.5, 1); }
+@keyframes dmgBounce { 0% { transform: scale(0.4) translateY(10px); } 70% { transform: scale(1.12) translateY(-3px); } 100% { transform: none; } }
+.float.skin-star { --nf: #e7d4ff; --ns: #3a1466; --cf: #ffe48a; --cs: #5a2a8a; --glow: rgba(190, 140, 255, 0.85); --cmark: '✧'; }
+.float.skin-pixel { --nf: #7dff8a; --ns: #0a2a10; --cf: #fffd6b; --cs: #3a3000; --cmark: '★'; font-family: 'Courier New', Consolas, monospace; font-weight: 700; letter-spacing: 0.02em; text-shadow: 3px 3px 0 var(--ns), 2px 2px 0 var(--ns), -1px -1px 0 var(--ns), 1px -1px 0 var(--ns), -1px 1px 0 var(--ns); }
+.float.skin-pixel.crit { text-shadow: 3px 3px 0 var(--cs), 2px 2px 0 var(--cs), -1px -1px 0 var(--cs), 1px -1px 0 var(--cs), -1px 1px 0 var(--cs); }
+.float.skin-pixel > span { animation: dmgStep 0.2s steps(3); }
+@keyframes dmgStep { from { transform: scale(1.6); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .float.dmg > span, .float.dmg.crit > span { animation: none; } }
+/* the Cash Shop's skins: a row each, with how its numbers look */
+.cash-skins h3 { margin: 18px 0 8px; font-size: 16px; }
+.cash-skin { display: grid; grid-template-columns: 220px 1fr auto; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); margin-bottom: 8px; }
+.cash-skin.on { outline: 2px solid #ffd27a; background: rgba(255, 210, 122, 0.08); }
+.cash-skin .sk-demo { position: relative; height: 52px; display: flex; align-items: center; gap: 14px; }
+.cash-skin .sk-demo .float { position: static; animation: none; transform: none; }
+.cash-skin .sk-demo .float > span { animation: none; }
+.cash-skin .sk-text b { display: block; }
+.cash-skin .sk-text span { opacity: 0.75; font-size: 13px; }

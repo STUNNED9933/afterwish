@@ -160,6 +160,7 @@ import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP,
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
 import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
+import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skins
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -1054,6 +1055,7 @@ export class World {
       // trial gives, is not asked for it.
       job2: save && 'job2' in save ? !!save.job2 : !!save && (!!save.spec || (save.level || 1) >= CONFIG.SPEC_LEVEL),
       job3: save && 'job3' in save ? !!save.job3 : !!save && ((save.enlight | 0) > 0 || (save.level || 1) >= ENLIGHTEN[0].level),
+      dmgSkin: cleanDmgSkin(save && save.dmgSkin), // (2.12.4) how this hero's damage numbers look (sim/dmgskins.js)
       evo: save && save.evo && typeof save.evo === 'object' && !Array.isArray(save.evo) ? save.evo : undefined, // (2.8.0) a 2.8 hero's Evolution picks: kept (unused since 2.12.3's job upgrades)
       imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => unLifestealImprint(JSON.parse(JSON.stringify(x)))) : [], // (1.104) a Lifesteal line made over // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
@@ -1601,6 +1603,7 @@ export class World {
       job1: !!p.job1, // (1.91)
       job2: !!p.job2, // (1.98)
       job3: !!p.job3,
+      dmgSkin: cleanDmgSkin(p.dmgSkin), // (2.12.4)
       evo: p.evo && Object.keys(p.evo).length ? p.evo : undefined, // (2.8.0) 2.8's picks, kept as they were (unused since 2.12.3's job upgrades)
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
@@ -1865,6 +1868,14 @@ export class World {
           p.appearance = appearanceOf(c.value);
           this.emit('looksSet', { voucher: true });
         }
+        continue;
+      }
+      if (c.type === 'dmgSkin') {
+        // (2.12.4) a damage skin from the Cash Shop (free for now): worn at once; 'classic' is the default
+        const S = dmgSkinOf(c.id);
+        if (!S || !S.free) continue;
+        p.dmgSkin = cleanDmgSkin(S.id);
+        this.emit('dmgSkin', { id: S.id });
         continue;
       }
       if (c.type === 'cashClaim') {

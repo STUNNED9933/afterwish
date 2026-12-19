@@ -2669,10 +2669,21 @@ export class Hud {
   }
 
   /** Text that pops up at a world position and drifts upward. */
-  float(renderer, x, y, z, text, cls = '') {
+  float(renderer, x, y, z, text, cls = '', stack = null) {
     if (this.floatCount > 40) return;
     const s = renderer.project(x, y, z);
     if (!s.visible) return; // (0.85) behind the camera, over the shoulder
+    // (2.12.4) hits on one enemy in quick succession stack upward, one over the last (as MapleStory's do), so a flurry
+    // reads as a column of numbers rather than a pile
+    let lift = 0;
+    if (stack != null) {
+      if (!this.stacks) this.stacks = new Map();
+      const now = performance.now(), st = this.stacks.get(stack);
+      const n = st && now - st.t < 650 ? Math.min(7, st.n + 1) : 0;
+      this.stacks.set(stack, { n, t: now });
+      if (this.stacks.size > 200) this.stacks.clear();
+      lift = n * 21;
+    }
     const el = document.createElement('div');
     el.className = 'float ' + cls;
     // (0.72.1) the text in its own span: a crit's pop scales the span, never the placed box (scaling the
@@ -2680,8 +2691,8 @@ export class Hud {
     const inner = document.createElement('span');
     inner.textContent = text;
     el.appendChild(inner);
-    const jitter = cls.includes('word') ? 0 : (Math.random() - 0.5) * 36;
-    el.style.transform = `translate(${Math.round(s.x + jitter)}px, ${Math.round(s.y)}px) translate(-50%, -50%)`;
+    const jitter = cls.includes('word') ? 0 : stack != null ? (Math.random() - 0.5) * 10 : (Math.random() - 0.5) * 36;
+    el.style.transform = `translate(${Math.round(s.x + jitter)}px, ${Math.round(s.y - lift)}px) translate(-50%, -50%)`;
     this.worldUi.appendChild(el);
     this.floatCount++;
     el.addEventListener('animationend', (e) => {

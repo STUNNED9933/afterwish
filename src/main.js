@@ -52,6 +52,7 @@ import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLi
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
+import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { USE, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
 import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
@@ -8873,12 +8874,23 @@ function start(hot = {}) {
         <div class="cash-price">${item.free ? '<b>Free</b><small>for now</small>' : ''}</div>
         <div class="cash-act">${act}</div>
       </div>`;
-    }).join('');
+    }).join('') + dmgSkinsHtml(p);
+  }
+  /** (2.12.4) Damage skins (sim/dmgskins.js): each with a hit and a crit in its look, and Use (free for now). */
+  function dmgSkinsHtml(p) {
+    const mine = p.dmgSkin || 'classic';
+    return `<div class="cash-skins"><h3>Damage skins</h3><p class="cash-note">How the numbers of your own hits look. A look only: never any power.</p>
+      ${DMG_SKINS.map((S) => `<div class="cash-skin${S.id === mine ? ' on' : ''}">
+        <div class="sk-demo"><div class="float dmg skin-${S.id}"><span>12,480</span></div><div class="float dmg crit skin-${S.id}"><span>38,906</span></div></div>
+        <div class="sk-text"><b>${esc(S.name)}</b><span>${esc(S.blurb)}</span></div>
+        <div class="cash-act">${S.id === mine ? '<span class="cash-note">Wearing</span>' : `<span class="cash-price"><b>Free</b><small>for now</small></span> <button type="button" class="primary" data-skin="${S.id}">Use</button>`}</div>
+      </div>`).join('')}</div>`;
   }
   $('cashshop-body').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !world || !world.player) return;
     if (b.dataset.cashGet) { applyNow({ type: 'cashClaim', id: b.dataset.cashGet }); sfx.ui(); return; }
+    if (b.dataset.skin) { applyNow({ type: 'dmgSkin', id: b.dataset.skin }); sfx.ui(); return; } // (2.12.4)
     if (b.dataset.cashUse) { setMode('play'); later(50, () => inventory.cosUi.customize()); }
   });
   $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play' || mode === 'talk') { setMode('expedition'); sfx.ui(); } }); // (2.6.1); (2.6.2) from a talk too (the guide starts there)
@@ -10202,7 +10214,9 @@ function start(hot = {}) {
           if (!ev.dot) sfx.hit(ev.crit);
           // (1.23) a burn's tick: a fire number, bigger and hotter the fuller the burn (tiers 1 to 4, 'blaze' at the cap)
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
-          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : ''));
+          // (2.12.4) your own hits in your damage skin (sim/dmgskins.js), stacked per enemy; a friend's in the default
+          const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
+          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
           sfx.hurt();
           hud.float(renderer, ev.x, 2.6, ev.z, '-' + shortNum(ev.amount), 'hurt');
@@ -12248,6 +12262,12 @@ function start(hot = {}) {
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.pickup(2);
         hud.feedText(`${USE[ev.id].name} added to your Use tab.`);
+        if (mode === 'cashshop') renderCashShop();
+        if (world.mode === 'explore') persist();
+        break;
+      case 'dmgSkin': // (2.12.4) a damage skin put on
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.feedText(`Damage skin: ${(DMG_SKINS.find((S) => S.id === ev.id) || {}).name || ev.id}.`);
         if (mode === 'cashshop') renderCashShop();
         if (world.mode === 'explore') persist();
         break;

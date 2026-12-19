@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bolder damage numbers, and damage skins (2.12.4)
+
+- **Your hits read better**: heavy outlined numbers that pop in; crits bigger, gold and marked; a Q finisher's hit
+  bigger still. Hits on one enemy in quick succession stack upward in a column instead of piling up.
+- **Damage skins** in the Cash Shop, free for now: Afterwish (the default), Ember, Frostglass, Ink and Brush,
+  Sugarloaf, Starlight and Arcade. Each shows a hit and a crit in its look; Use wears it at once. Only your own hits
+  wear your skin; a look only, never power. Kept with the hero (`sim/dmgskins.js`).
+
 ### Job upgrades take the place of Evolutions (2.12.3)
 
 - **No more picking**: Ko Ko found Evolutions confusing, and players would only look up the best pick. Now each Job

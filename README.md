@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Awakenings come with the jobs; your path, once (2.13.4)
+
+- **Awakenings without feats** (Ko Ko: "annoying to meet the requirements"): Q's and W's Awakenings come with the 3rd
+  Job (level 60), E's and your form's with the 4th (level 100), like the job upgrades. A hero who already earned one
+  keeps it. The tooltip says which job brings it (what it becomes stays a surprise); the feat bars on the keys are gone.
+- **Your path, chosen once**: a hero made for a path (the character creation's choice) is not asked again at the 2nd
+  Job. The instructor makes you that path ("Become a Windrunner"); another path is still a Job Change Token away.
+- **The pause menu's portrait** shows the Windrunner's face (the crop cut it off), and the Berserker's.
+- **After a job advancement**, one short line names the new tricks (what each does is in the skill's tooltip).
+- Fixed: Rebound (the Bulwark's Q Awakening) is a struck cone again, not a second cast (it turned the hero round and
+  ate the Q string's step); a shield's blocked damage now counts toward the Bulwark's Reckoning.
+
 ### The Mage's spark and meteor, the Archer's cage and snap (2.13.3)
 
 - **Spark Lance** (the Mage's W, and each subclass's lance): from the first enemy it strikes, a spark leaps to the two

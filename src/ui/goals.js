@@ -90,11 +90,10 @@ export function goalsFor(world) {
   }
   if (!(p.spec && AWAKEN[p.spec])) add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
   else { // (1.76) the subclass's Skill Awakenings
-    const slots = ['q', 'w', 'e', 'r'], doneN = slots.filter((k) => awakenCount(p, p.spec, k) >= FEAT[k].n).length;
-    const near = slots.filter((k) => awakenCount(p, p.spec, k) < FEAT[k].n).sort((a, b) => awakenCount(p, p.spec, b) / FEAT[b].n - awakenCount(p, p.spec, a) / FEAT[a].n)[0];
-    const kname = (k) => (world.kit && world.kit[k] ? world.kit[k].name : k.toUpperCase());
+    // (2.13.4) they come with the jobs now (Q and W at the 3rd, E and the form at the 4th), no feats
+    const slots = ['q', 'w', 'e', 'r'], doneN = slots.filter((k) => world.awakenOn && world.awakenOn(k)).length;
     add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: doneN, need: slots.length,
-      next: !near ? 'Done: all four awakened.' : `${AWAKEN[p.spec][near].name}: ${FEAT[near].say(FEAT[near].n, kname(near))} (${awakenCount(p, p.spec, near).toLocaleString()} of ${FEAT[near].n.toLocaleString()}).` });
+      next: doneN >= 4 ? 'Done: all four awakened.' : doneN >= 2 ? 'E and your form awaken with the 4th Job (level 100).' : 'Q and W awaken with the 3rd Job (level 60), E and your form with the 4th (level 100).' });
   }
   if (!(p.spec && CODEX_ENTRIES[p.spec])) add({ id: 'codex', group: 'collect', name: 'Chain Codex', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
   else { // (1.77) the Chain Codex

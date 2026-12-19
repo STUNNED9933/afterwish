@@ -24,6 +24,14 @@ export const FEAT = {
   r: { by: 'forms', n: 30, say: (n) => `take your form ${n} times` },
 };
 export const AW_SLOTS = ['q', 'w', 'e', 'r'];
+/**
+ * (2.13.4) Ko Ko, 20 December 2026: "not a big fan of the awakening system to be honest as it can be annoying to meet
+ * the requirements". He chose to fold them into the job upgrades: no feats. Q's and W's Awakenings come with the 3rd Job
+ * (level 60), E's and the form's with the 4th (level 100), like the job upgrades (sim/evolve.js). A hero who had already
+ * earned one by its feat keeps it; the counts are kept in the save, no longer added to.
+ */
+export const AW_TAB = { q: 'j3', w: 'j3', e: 'j4', r: 'j4' };
+export const AW_JOB = { q: '3rd Job', w: '3rd Job', e: '4th Job', r: '4th Job' };
 
 /**
  * Each subclass's four. `kind` names the mechanic (awakenMethods); its numbers sit beside it. `text`: what the player
@@ -126,12 +134,19 @@ export const awakenMethods = {
     const p = this.player, spec = p && p.spec, A = spec && AWAKEN[spec] && AWAKEN[spec][slot];
     if (!A || this.trial) return null;
     if (this.practice && this.practice.awaken) return A;
-    return awakened(p, spec, slot) ? A : null;
+    return awakened(p, spec, slot) || this.tabOpen(AW_TAB[slot]) ? A : null; // (2.13.4) or its job reached
+  },
+  /** (2.13.4) Every Awakening this hero has now: [{ slot, name, skill, text }] (for the news when a job brings them). */
+  awakeningsOn() {
+    const out = [];
+    for (const k of AW_SLOTS) { const A = this.awakenOn(k); if (A && !(this.practice && this.practice.awaken)) out.push({ slot: k, name: A.name, skill: this.kit[k] ? this.kit[k].name : k, text: A.text }); }
+    return out;
   },
   /** A feat counts one more (and the skill may awaken). */
   awakenCount(slot, n = 1) {
     const p = this.player, spec = p && p.spec;
     if (!spec || !AWAKEN[spec] || !AWAKEN[spec][slot] || this.trial || this.practice || p.possess) return;
+    return; // (2.13.4) no feats any more: Awakenings come with the jobs (AW_TAB)
     const A = p.awaken || (p.awaken = {}), S = A[spec] || (A[spec] = {});
     const before = S[slot] | 0, need = FEAT[slot].n;
     if (before >= need) return;
@@ -352,7 +367,31 @@ export const awakenMethods = {
         if (p.dead || !this.kit[d.slot]) return;
         const cd = p.cd[d.slot], lock = p.castLock, keep = this.recasting;
         p.cd[d.slot] = 0; p.castLock = 0; this.recasting = d.mult; this.awEchoing = true;
-        try { this.castAbility0(d.slot, d.x, d.z); } finally { this.recasting = keep; this.awEchoing = false; p.cd[d.slot] = cd; p.castLock = lock; }
+        // (2.13.4) Q's echo is the plain cut, never the string's step (a Falling Slam's leap echoed carried the Bulwark
+        // off mid-fight: found when Awakenings came with the 3rd Job and every Bulwark had Rebound)
+        const kq = this.kit[d.slot], plain = d.slot === 'q' && kq && kq.qStep && this.qBase ? this.qBase : null;
+        if (plain) this.kit[d.slot] = plain;
+        // (2.13.4) and it leaves the hero as it found them: facing, walking, and fighting what they were
+        const keepP = { facing: p.facing, moveTarget: p.moveTarget, targetId: p.targetId, attackMove: p.attackMove, autoAcquire: p.autoAcquire, atkWind: p.atkWind, attackCd: p.attackCd };
+        const D = this.kit[d.slot];
+        if (D && D.type === 'cone' && D.range > 0) {
+          // (2.13.4) a cut that comes back is a cut, not a cast: the cone is struck again and nothing else happens
+          // (a cast counted twice for Tempo and the string, and turned the hero round: the Bulwark farmed a fifth slower)
+          const a = dAtan2(d.z - p.z, d.x - p.x), half = (D.angle || 1.6) / 2, dmg = (this.abilityDamage ? this.abilityDamage(d.slot) : 0) * d.mult;
+          for (const e of this.enemies) {
+            if (e.dead || e.state === 'spawn') continue;
+            const dd = dist(e.x, e.z, p.x, p.z);
+            if (dd > D.range + e.radius) continue;
+            let da = Math.abs(dAtan2(e.z - p.z, e.x - p.x) - a); if (da > Math.PI) da = 2 * Math.PI - da;
+            if (da > half + dAtan2(e.radius, Math.max(0.5, dd))) continue;
+            this.hitEnemy(e, dmg, { source: d.slot, echo: true });
+          }
+          this.emit('cast', { slot: d.slot, fx: 'cone', x: p.x, z: p.z, dir: a, range: D.range, angle: D.angle, echo: true });
+          if (plain) this.kit[d.slot] = kq;
+          this.recasting = keep; this.awEchoing = false; p.cd[d.slot] = cd; p.castLock = lock; Object.assign(p, keepP);
+        } else {
+          try { this.castAbility0(d.slot, d.x, d.z); } finally { if (plain) this.kit[d.slot] = kq; this.recasting = keep; this.awEchoing = false; p.cd[d.slot] = cd; p.castLock = lock; Object.assign(p, keepP); }
+        }
         this.awFx('echo', { x: p.x, z: p.z });
       }
     };

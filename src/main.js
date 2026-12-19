@@ -458,7 +458,7 @@ function start(hot = {}) {
     w.player.stash = cleanStash(account.stash); // (gear rework, stage 4) the account's storage
     w.player.fellows = realmOn ? {} : browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
-    if (w.jobUpgradesOn) upSeen = { world: w, ids: new Set(w.jobUpgradesOn().map((u) => u.slot + ':' + u.id)) }; // (2.12.3) what this hero already had
+    if (w.jobUpgradesOn) upSeen = { world: w, ids: new Set(w.jobUpgradesOn().map((u) => u.slot + ':' + u.id).concat(w.awakeningsOn ? w.awakeningsOn().map((A) => A.slot + ':aw') : [])) }; // (2.12.3) what this hero already had
     return w;
   }
   /** (1.9.15) Fellowship: each class's level in this browser (Beyond levels count). (15 Dec) Its highest character's. */
@@ -492,6 +492,9 @@ function start(hot = {}) {
 
   // mode: 'title' | 'town' | 'play' | 'pause' | 'gear' | 'augment' | 'defeat'
   // (1.54) where each subclass's painting sits in its square on the subclass page (percent from the top: by its face)
+  // (2.13.4) and across: Ko Ko, "pause menu character portrait for wind runner is wrong": the Windrunner leans in from
+  // the left of his painting, so a tall crop down the middle cut his face off
+  const PORTRAIT_FOCUS_X = { windrunner: 22, berserker: 42 };
   const PORTRAIT_FOCUS = { berserker: 12, bulwark: 0, samurai: 0, sharpshooter: 0, windrunner: 15, grovekeeper: 15, assassin: 18, shadowdancer: 12, corsair: 9, pyromancer: 18, frostbinder: 3, leymage: 15 };
   let mode = 'title';
   let rebirthSure = false; // the rebirth button's "Are you sure?" (0.66: reset by setMode and after 6 s)
@@ -4689,6 +4692,23 @@ function start(hot = {}) {
       list.appendChild(btn);
       return;
     }
+    if (!p.spec && p.path && SPECS[p.path] && SPECS[p.path].cls === npc.masterCls) {
+      // (2.13.4) Ko Ko: "Not sure how to feel about class selection, when players have already selected a class from
+      // character creation". A hero made for a path (character creation) is not asked again: the 2nd Job makes them that
+      // path, as MapleStory's advancement does. Another path stays possible later with a Job Change Token.
+      $('talk-line').textContent = talkNote || `You set out already knowing your road. The ${SPECS[p.path].name}'s. Good: knowing is half of it.\n\nThe other half you show me.`;
+      const ready = p.level >= CONFIG.SPEC_LEVEL, S = SPECS[p.path];
+      const list = $('talk-quests');
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>2nd Job</small><h4>${esc(S.name)}</h4><em>${ready ? 'The path you chose when you made your hero.' : `At level ${CONFIG.SPEC_LEVEL} (you are ${p.level}): the path you chose when you made your hero.`}</em></div><div class="job-perk"><p>${esc(S.blurb || '')}</p></div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = ready ? `Become a ${S.name}` : `At level ${CONFIG.SPEC_LEVEL}`;
+      btn.disabled = !ready;
+      btn.addEventListener('click', () => { talkNote = ''; applyNow({ type: 'chooseSpec', id: p.path }); sfx.ui(); if (mode === 'talk') setMode('talents'); });
+      list.appendChild(btn);
+      return;
+    }
     if (!p.spec) {
       // (1.31.2) before you have a subclass (A Path of Your Own): the instructor speaks of the paths, and you choose
       $('talk-line').textContent = talkNote || npc.choose || npc.greet;
@@ -5800,15 +5820,15 @@ function start(hot = {}) {
    */
   function jobUpgradeNews() {
     if (!world || !world.jobUpgradesOn || !world.player) return;
-    const now = world.jobUpgradesOn(), ids = new Set(now.map((u) => u.slot + ':' + u.id));
+    const now = world.jobUpgradesOn().concat(world.awakeningsOn ? world.awakeningsOn().map((A) => ({ slot: A.slot, id: 'aw', skill: A.skill, name: A.name })) : []), ids = new Set(now.map((u) => u.slot + ':' + u.id)); // (2.13.4) and the Awakenings a job brings
     if (upSeen.world !== world) { upSeen = { world, ids }; return; }
     const fresh = now.filter((u) => !upSeen.ids.has(u.slot + ':' + u.id));
     upSeen.ids = ids;
     if (!fresh.length) return;
     sfx.unlock();
-    const u = fresh[0];
-    hud.banner(`${u.skill} learns ${u.name}`, `A ${EVO_TIER_JOB[u.job]} upgrade${fresh.length > 1 ? ` (and ${fresh.length - 1} more)` : ''}: see the skill's tooltip.`);
-    for (const f of fresh) hud.feedText(`${f.skill}, ${EVO_TIER_JOB[f.job]}: ${f.name}. ${f.text}`);
+    // (2.13.4) Ko Ko: "too much text on right after job advancement": one short line, the tricks by name; what each does
+    // is in the skill's tooltip
+    hud.feedText(`New tricks: ${fresh.map((f) => `${f.skill} · ${f.name}`).join(', ')} (see the skills' tooltips)`);
   }
   /** (14 Dec) Mastery's panel is gone (Link Skills took its place); an open Link Skills pop-up keeps up with changes. */
   function renderMastery() {
@@ -5940,7 +5960,7 @@ function start(hot = {}) {
         const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
         const R = SPEC_RATINGS[id];
         const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:${PORTRAIT_FOCUS_X[id] ?? 50}% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;
@@ -6326,7 +6346,7 @@ function start(hot = {}) {
     const p = world.player, cls = settings.cls, id = (p && p.spec) || cls;
     const art = $('pause-hero-art'), src = `portraits/class/large/${id}.webp`;
     if (art.getAttribute('src') !== src) art.src = src;
-    art.style.objectPosition = `50% ${PORTRAIT_FOCUS[id] ?? 8}%`;
+    art.style.objectPosition = `${PORTRAIT_FOCUS_X[id] ?? 50}% ${PORTRAIT_FOCUS[id] ?? 8}%`;
     $('pause-hero-name').textContent = settings.name || CLASSES[cls].name;
     $('pause-hero-line').textContent = `Level ${shownLevel(p)} ${p.spec && SPECS[p.spec] ? SPECS[p.spec].name : CLASSES[cls].name}`;
     $('pause-hero-where').textContent = world.map && world.map.name ? `In ${world.map.name}${net && net.server ? ', on the server world' : net ? ", in a friend's room" : ''}` : '';

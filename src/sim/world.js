@@ -6610,7 +6610,13 @@ export class World {
       if (p.dguard === false) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
     }
     if (p.form && p.form.id === 'grovekeeper' && dmg > 0 && this.absorbMech(dmg)) return 'none'; // (1.31) the Elder Treant's bark takes it
-    if (p.j3shield > 0 && dmg > 0) { dmg = this.job3Soak(dmg); if (!(dmg > 0)) return 'none'; } // (1.74.38) Dawnfall's shield
+    if (p.j3shield > 0 && dmg > 0) {
+      // (1.74.38) Dawnfall's shield; (2.13.4) what it takes still counts as a blow taken for the Bulwark's Reckoning (a
+      // Sanctuary shield, once Awakenings came with the 3rd Job, starved it and the Bulwark fell to Vesper)
+      const pre = dmg; dmg = this.job3Soak(dmg);
+      if (this.mods.reckoning && pre > dmg) { p.reckAcc += pre - Math.max(0, dmg); const step = p.stats.maxHp * (this.mods.reckonHp || CONFIG.RECKON_HP); while (p.reckAcc >= step) { p.reckAcc -= step; this.addReckoning(1); } }
+      if (!(dmg > 0)) return 'none';
+    }
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
     let warded = 0;

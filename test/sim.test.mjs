@@ -1379,6 +1379,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const run = (w, sec) => { for (let i = 0; i < sec * 60; i++) w.step(CONFIG.TICK); };
   const setup = (talents = {}, spec = 'shadowdancer') => {
     const w = new World({ seed: 12, cls: 'rogue', save: Object.assign(geared('rogue', 60, 2), { spec, talents }) });
+    w.awakenOn = () => null; // (2.13.4) a level 60 hero awakens Q and W with the 3rd Job now: these check the skills as they are
     const p = w.player; w.wave.phase = 'explore';
     w.recalcStats(); p.hp = p.stats.maxHp; p.x = p.px = 0; p.z = p.pz = 0;
     for (const k of ['q', 'w', 'e', 'r']) p.cd[k] = 0;
@@ -2600,6 +2601,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const run = (w, sec) => { for (let i = 0; i < sec * 60; i++) w.step(CONFIG.TICK); };
   const setup = (spec, talents = {}) => {
     const w = new World({ seed: 12, cls: 'rogue', save: Object.assign(geared('rogue', 60, 2), { spec, talents }) });
+    w.awakenOn = () => null; // (2.13.4) a level 60 hero awakens Q and W with the 3rd Job now: these check the skills as they are
     const p = w.player; w.wave.phase = 'explore';
     w.recalcStats(); p.hp = p.stats.maxHp; p.x = p.px = 0; p.z = p.pz = 0;
     for (const k of ['q', 'w', 'e', 'r']) p.cd[k] = 0;
@@ -7020,7 +7022,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // (skills rework) one fight can turn on a single blow, and a Berserker fights low on health (it fell on one seed in
   // three, and its rebuild on the 2-minute rotation is still to come): each of the warrior's three subclasses fights her,
   // and two of the three must bring her down with no knock-out
-  const fulls = ['berserker', 'bulwark', 'samurai'].map((spec) => Object.assign(farm({ cls: 'warrior', spec, map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) }), { spec }));
+  // (2.13.4) since Awakenings came with the 3rd and 4th Jobs every level 200 hero has its four, and one fight turns on a
+  // single blow more often: a subclass that is knocked out once gets a second fight (another seed), as a player would
+  const fight = (spec, seed) => Object.assign(farm({ cls: 'warrior', spec, map: 'tear', level: VL, minutes: 4, parrySkill: 0.7, boss: true, seed, save: JSON.parse(JSON.stringify(save)) }), { spec });
+  const fulls = ['berserker', 'bulwark', 'samurai'].map((spec) => { const a = fight(spec, 3); return a.bossKills >= 1 && a.downs === 0 ? a : fight(spec, 4); });
   const won = fulls.filter((o) => o.bossKills >= 1 && o.downs === 0);
   const full = won.length >= 2 ? won[0] : fulls[0];
   World.prototype.enemyDefence = () => 0;

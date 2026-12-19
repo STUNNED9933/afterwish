@@ -17,6 +17,7 @@ function setup(spec, on = true, at = [[3.5, 0], [5, 1.6], [5, -1.6], [7, 0]]) {
   const save = geared(cls, 100, 3);
   if (on) save.awaken = { [spec]: { q: FEAT.q.n, w: FEAT.w.n, e: FEAT.e.n, r: FEAT.r.n } };
   const w = new World({ seed: 9, mode: 'explore', cls, save });
+  if (!on) w.awakenOn = () => null; // (2.13.4) a level 100 hero has all four with its jobs now: "before" is the skill without them
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
@@ -60,21 +61,13 @@ for (const spec of Object.keys(AWAKEN)) {
     ok(!check(false), `${spec} ${slot}: and nothing of it before`);
   }
 }
-// ---- the feats
+// ---- (2.13.4) no feats any more: Awakenings come with the jobs (test/kits9.test.mjs checks which job brings which)
 {
   const t = setup('berserker', false);
-  const S = () => (t.p.awaken.berserker || {}).q || 0;
   t.cast('q', t.es[0].x, t.es[0].z, 0.8);
-  ok(S() >= 1, 'a Q that strikes counts toward its Awakening', String(S()));
-  t.p.awaken.berserker.q = FEAT.q.n - 1;
-  t.cast('q', t.es[0].x, t.es[0].z, 0.8);
-  ok(awakened(t.p, 'berserker', 'q') && t.evs.some((v) => v.type === 'awakened' && v.name === 'Exsanguinate'), 'at its count it awakens, and says so');
-  const e0 = (t.p.awaken.berserker.e) || 0;
-  t.cast('e', t.es[3].x, t.es[3].z, 0.6);
-  ok((t.p.awaken.berserker.e || 0) === e0 + 1, 'an E counts each use');
-  const r0 = (t.p.awaken.berserker.r) || 0;
-  t.w.enterForm('berserker');
-  ok((t.p.awaken.berserker.r || 0) === r0 + 1, 'R counts each form taken');
+  ok(!((t.p.awaken && t.p.awaken.berserker) || {}).q, 'a Q that strikes no longer counts toward anything');
+  t.p.awaken = { berserker: { q: FEAT.q.n } };
+  ok(awakened(t.p, 'berserker', 'q'), 'one earned by its feat before stays earned');
   const save = t.w.toSave();
   ok(save.awaken && save.awaken.berserker.q === FEAT.q.n, 'it is saved');
   const re = rebirthSave(save, () => null);
@@ -83,6 +76,7 @@ for (const spec of Object.keys(AWAKEN)) {
 }
 {
   const t = setup('pyromancer', false);
+  delete t.w.awakenOn; // (the yard's switch, on the rules' own check)
   t.w.practice = { god: true, awaken: true };
   ok(!!t.w.awakenOn('q'), 'the Practice Yard can switch every Awakening on to try');
   t.p.awaken = {}; t.cast('q', t.es[0].x, t.es[0].z, 0.6);

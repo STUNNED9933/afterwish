@@ -122,5 +122,15 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
   a.stunT = 0; a.state = 'idle'; a.x = p.cage.x + p.cage.r + 0.5; a.z = p.cage.z; const h = a.hp; steps(w, 2);
   ok(Math.hypot(a.x - p.cage.x, a.z - p.cage.z) < p.cage.r && a.hp < h && a.state === 'stunned', 'trying to leave: tripped, struck and thrown back in');
 }
+// ---- (2.13.4) Awakenings come with the jobs: Q and W at the 3rd, E and the form at the 4th; no feats
+{
+  const at = (L) => { const { w } = hero('archer', L, 'windrunner'); return ['q', 'w', 'e', 'r'].map((k) => (w.awakenOn(k) ? k : '')).join(''); };
+  ok(at(59) === '' && at(60) === 'qw' && at(100) === 'qwer', 'Awakenings: Q and W with the 3rd Job, E and the form with the 4th', `${at(59)} ${at(60)} ${at(100)}`);
+  const { w, p } = hero('archer', 40, 'windrunner');
+  for (let i = 0; i < 700; i++) w.awakenCount('q', 1);
+  ok(!w.awakenOn('q'), 'no feats any more: striking enemies does not awaken a skill early');
+  p.awaken = { windrunner: { q: 600 } };
+  ok(!!w.awakenOn('q'), 'one already earned by its feat is kept');
+}
 console.log(`kits9: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

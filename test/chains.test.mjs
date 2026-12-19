@@ -12,6 +12,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const HP = 1e12;
 function setup(spec, spots, seed = 5) {
   const w = new World({ seed, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80, enlight: 2 } } /* (1.75) with X and C */), p = w.player;
+  w.awakenOn = () => null; // (2.13.4) a level 80 hero has Q's and W's Awakenings with the 3rd Job now: these check the chain reactions alone
   w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
   for (const k of ['p1', 'p2', 'p3']) p.talents[k] = PASSIVE_MAX; w.recalcStats(); // (skills rework) passives are levelled now: these are of each at its top level
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;

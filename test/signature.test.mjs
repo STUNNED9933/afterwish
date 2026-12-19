@@ -12,6 +12,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const HP = 1e12;
 function setup(spec, spots) {
   const w = new World({ seed: 5, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80 } }), p = w.player;
+  w.awakenOn = () => null; // (2.13.4) a level 80 hero has Q's and W's Awakenings with the 3rd Job now: these check the signature skills alone
   w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });

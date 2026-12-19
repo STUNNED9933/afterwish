@@ -13,6 +13,7 @@
 //
 // Signed-in calls carry "Authorization: Bearer <session>". Only pages from ALLOWED_ORIGINS may call.
 import { steamAuth } from './steam.mjs';
+import { linkCodes } from './link.mjs'; // (2.6.8) a Google or Discord account brought to Steam
 import { World } from '../src/sim/world.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { verifyGoogle, googleKeys, Pending, discordAuthorizeUrl, discordUser } from './auth.mjs';
@@ -45,8 +46,11 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
   const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport }); // (1.86) and whether the one-time import is open here
   const getKeys = googleKeys(fetchFn);
   const pending = new Pending(now);
-  // The Steam launcher uses the web account. Separate OpenID is opt-in.
-  const steam = cfg.steamOpenId === true ? steamAuth(cfg.publicUrl, fetchFn, now) : null;
+  // (2.6.8) Steam is the main way to sign in: on wherever the server has an https address, unless turned off
+  // (STEAM_OPENID=off). Its OpenID needs no key or app id.
+  const steam = cfg.steamOpenId !== false ? steamAuth(cfg.publicUrl, fetchFn, now) : null;
+  const links = linkCodes(now);
+  const site = (cfg.siteUrl || 'https://afterwish.stunnedgames.net/').replace(/\/*$/, '/');
   const discord = { clientId: cfg.discordId, secret: cfg.discordSecret, redirect: `${(cfg.publicUrl || '').replace(/\/+$/, '')}/auth/discord/callback` };
   const buckets = new Map();
   const limited = (ip) => {
@@ -108,6 +112,30 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         if (!['login','link'].includes(body.mode)) return send(400, { error: 'Invalid request.' });
         if (body.mode === 'link' && !me) return send(401, { error: 'Sign in first, then link Steam.' });
         return send(200, steam.begin(origin, body.mode === 'link' ? me.id : null));
+      }
+      if (steam && p === '/auth/steam/create') {
+        // (2.6.8) a new Steam player starts here: a new account, with Steam as its sign-in
+        const f = steam.takeFresh(body.fresh, origin);
+        if (!f) return send(400, { error: 'That took too long. Sign in with Steam again.' });
+        if (store.byProvider('steam', f.pid)) return send(409, { error: 'That Steam account already has an account here. Sign in with Steam again.' });
+        const a = store.signIn('steam', f.pid, body.name || 'Player');
+        return send(200, { session: store.newSession(a.id, 'steam'), account: sum(a) });
+      }
+      if (steam && p === '/auth/link/begin') {
+        // (2.6.8) bring a Google or Discord account to Steam: from a new Steam ID (fresh) or a Steam account with no heroes
+        let pid = null;
+        if (body.fresh) { const f = steam.takeFresh(body.fresh, origin); if (f) pid = f.pid; }
+        else if (me && me.steam && !me.google && !me.discord && !Object.keys(store.charsOf(me.id) || {}).length) pid = me.steam;
+        if (!pid) return send(400, { error: 'Sign in with Steam first.' });
+        const { code, secret } = links.begin(pid);
+        return send(200, { code, secret, url: `${site}?link=${code}` });
+      }
+      if (p === '/auth/link/poll') return send(200, links.poll(body.code, body.secret, store));
+      if (p === '/auth/link/open') return send(200, { open: links.open(body.code) });
+      if (p === '/auth/link/claim') {
+        if (!me) return send(401, { error: 'Sign in with the Google or Discord account you played on first.' });
+        const r = links.claim(body.code, me.id, store);
+        return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
       }
       if (p === '/auth/google') {
         const who = await verifyGoogle(body.credential, cfg.googleId, getKeys, now());

@@ -807,6 +807,11 @@ window.awPickArt();
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 8-6 12-4 2 1 3 2 4 4-1 2-2 3-4 4-4 2-9 1-12-4zm16 0l4-4v8l-4-4zM8 11a1 1 0 100 2 1 1 0 000-2z"/></svg>
           <span><b>Fishing journal</b><small id="btn-fishbook-n">The fish of every pool</small></span>
         </button>
+        <!-- (2.6.8) the desktop app: quitting from the game's own menu (Steam asks for it) -->
+        <button type="button" id="btn-pause-quit" class="pause-row hidden">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>
+          <span><b>Quit Afterwish</b><small>Saves your hero and closes the game</small></span>
+        </button>
         <button type="button" id="btn-roost" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c4-1 6-4 7-9 1 3 3 5 6 6-2 0-3 1-4 2 3 0 6-1 9-4-1 6-6 10-12 9-3 0-5-2-6-4z"/></svg>
           <span><b>The Roost</b><small id="btn-roost-n">The Sharpshooter's wyrms</small></span>
@@ -1033,11 +1038,30 @@ window.awPickArt();
       <div class="acct-head"><span class="setting-label">Your account</span><span class="acct-tag" id="acct-tag">Signed out</span></div>
       <div id="acct-out">
         <p class="setting-desc">Sign in and your heroes live on the server: safe from a cleared browser, the same on any computer, and with everyone else in Haven. Offline play never needs an account.</p>
-        <div class="acct-row"><div id="acct-google" class="acct-google"></div><button type="button" id="btn-acct-discord" class="acct-discord"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8.3 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Sign in with Discord</button><button type="button" id="btn-acct-steam" class="acct-steam hidden">Sign in with Steam</button></div>
+        <!-- (2.6.8) Steam first: the main way in; Google and Discord for those who played on the website -->
+        <div id="acct-linkweb" class="acct-code hidden"><p class="acct-who">Linking Steam</p><p class="setting-desc" id="acct-linkweb-desc">Sign in with the Google or Discord account you played on. Its heroes will then open from Steam.</p></div>
+        <button type="button" id="btn-acct-steam" class="acct-steam acct-steam-main hidden">Sign in with Steam</button>
+        <p class="setting-desc acct-web-note" id="acct-web-note">Played on the website before? Use the account you played with:</p>
+        <div class="acct-row"><div id="acct-google" class="acct-google"></div><button type="button" id="btn-acct-discord" class="acct-discord"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8.3 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Sign in with Discord</button></div>
+        <div id="acct-fresh" class="acct-fresh hidden">
+          <p class="acct-who">Welcome. Is this your first time in Afterwish?</p>
+          <button type="button" id="btn-fresh-new" class="primary">Yes: start as a new player</button>
+          <button type="button" id="btn-fresh-old" class="ghost">No: I played with Google or Discord</button>
+          <p class="setting-desc">Bringing your heroes keeps everything they have. You do it once, on the website.</p>
+        </div>
+        <div id="acct-code" class="acct-code hidden">
+          <p class="acct-who">Bring your heroes to Steam</p>
+          <p class="setting-desc">Your browser opens Afterwish's website. Sign in there with the Google or Discord account you played on. This window carries on by itself.</p>
+          <div class="acct-code-box">Code <b id="acct-code-val"></b></div>
+          <button type="button" id="btn-code-open" class="ghost">Open the website again</button>
+          <button type="button" id="btn-code-cancel" class="link-btn">Cancel</button>
+        </div>
       </div>
       <div id="acct-in" class="hidden">
         <p class="acct-who">Signed in as <b id="acct-name"></b> <span id="acct-ways"></span></p>
         <button type="button" id="btn-link-steam" class="acct-steam hidden">Link Steam for shared characters</button>
+        <button type="button" id="btn-bring-heroes" class="ghost hidden">Bring heroes from a Google or Discord account</button>
+        <button type="button" id="btn-claim-link" class="primary hidden">Link this account to Steam</button>
         <div class="acct-row" id="acct-link"></div>
         <div id="acct-import" class="acct-import hidden">
           <p class="setting-desc" id="acct-import-desc"></p>

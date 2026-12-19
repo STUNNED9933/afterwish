@@ -2343,6 +2343,14 @@ export class Hud {
     // all ("Focus 0") right after taking The Road Out. The one in hand is the next step: it heads Focus
     const heldRow = !mainRow && suggested ? all.find((r) => r.key.startsWith('q:') && !r.ahead && (r.cat === 'main' || r.cat === 'job')) || all.find((r) => r.key === trailFollow) : null;
     focus = [mainRow || heldRow, ...(suggested ? [pickRow, ...focus.filter((r) => r !== heldRow)] : [...focus, pickRow])].filter(Boolean);
+    // (2.6.8) Ko Ko: "the players can't see the trial requirements on the right side of the screen. usually people would
+    // look there to track their quest progress". A job's trial in hand heads Focus, pinned or not: "A Path of Your Own"
+    // (the instructor's call) was found first and the trial itself (8 in the Keep, then its leader) was only in All
+    const trialRow = all.find((r) => r.key.startsWith('q:') && !r.ahead && QUESTS[r.key.slice(2)] && (QUESTS[r.key.slice(2)].first || QUESTS[r.key.slice(2)].second || QUESTS[r.key.slice(2)].third));
+    if (trialRow) {
+      const call = (r) => r.key.startsWith('q:') && QUESTS[r.key.slice(2)] && QUESTS[r.key.slice(2)].goal && (QUESTS[r.key.slice(2)].goal.job || QUESTS[r.key.slice(2)].goal.spec);
+      focus = [trialRow, ...focus.filter((r) => r !== trialRow && !(suggested && call(r)))]; // the call says only "see your instructor": the trial says what to do
+    }
     if (collectRow && collectRow.pinned && !focus.includes(collectRow)) focus.splice(mainRow ? 1 : 0, 0, collectRow); // (1.74) a tracked collection thing, pinned like a quest
     // (1.26) the quest trail: the quest you chose to follow (while it's in the list), then Focus's quests in order,
     // then the main story's (main.js takes the first of these it can show a way to)

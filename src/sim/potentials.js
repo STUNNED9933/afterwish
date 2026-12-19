@@ -20,7 +20,7 @@ export const POT_GRADES = [
   null,
   { name: 'Rare', color: '#5aa2ff' },
   { name: 'Epic', color: '#b97aff' },
-  { name: 'Mythic', color: '#ff5d7a' },
+  { name: 'Mythic', color: '#ef6bd6' }, // (2.6.8) pink, not red
   { name: 'Immortal', color: '#ffd24a' },
   { name: 'Eternal', color: '#7affd8' },
 ];

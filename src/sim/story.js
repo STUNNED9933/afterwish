@@ -2238,6 +2238,7 @@ export function questCat(q) {
   if (q.repeat) return 'repeat';
   if (q.job) return 'job'; // (1.24)
   if (q.first) return 'main'; // (1.91) the First Job's test: the trail leads to it
+  if (q.second || q.third) return 'job'; // (2.6.8) the 2nd and 3rd Jobs' trials: Job Advancement, not side quests ("Safe to skip")
   if (q.special) return 'special'; // (1.20)
   if (FEATURE.has(q.id)) return 'feature';
   if (q.giver === 'wren' || q.act3 || q.ch2 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main'; // (1.7) and Chapter 2's

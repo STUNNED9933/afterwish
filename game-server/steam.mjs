@@ -1,5 +1,5 @@
-// (19 Dec) Steam OpenID signs into an existing Afterwish account. Never
-// accept a SteamID supplied by the client or automatically create a second roster.
+// (19 Dec) Steam OpenID signs into an Afterwish account. Never accept a SteamID supplied by the client.
+// (2.6.8) Steam is the main way in: a new Steam ID chooses a new account or brings an old one (link.mjs).
 import { Pending } from './auth.mjs';
 
 const endpoint = 'https://steamcommunity.com/openid/login';
@@ -10,7 +10,7 @@ const required = ['op_endpoint', 'claimed_id', 'identity', 'return_to', 'respons
 export function steamAuth(publicUrl, fetchFn, now) {
   if (!publicUrl || !/^https:\/\//.test(publicUrl)) return null;
   const callback = new URL('/auth/steam/callback', publicUrl);
-  const requests = new Pending(now), tickets = new Pending(now);
+  const requests = new Pending(now), tickets = new Pending(now), fresh = new Pending(now); // fresh: (2.6.8) a new Steam ID choosing
   const used = new Map();
   const returnURL = state => callback.href + '?state=' + state;
   const fail = () => { throw Error('Steam could not verify this sign-in. Try again.'); };
@@ -72,8 +72,14 @@ export function steamAuth(publicUrl, fetchFn, now) {
       return { linked:true };
     }
     const account = store.byProvider('steam',t.pid);
-    if (!account) throw Error('Sign in on the web with Google or Discord, then choose Link Steam on the title screen. Your heroes stay on that account.');
+    // (2.6.8) Ko Ko, 19 Dec 2026: "lets make steam the main method of login ... Please ensure current players can
+    // integrate their google accounts into the new steam account". A Steam ID new to the server makes no account yet:
+    // the player chooses first, so nobody plays a new hero on Steam and then finds their old heroes on another account.
+    //   fresh -> /auth/steam/create (a new account) or /auth/link/begin (bring a Google or Discord account's heroes)
+    if (!account) return { fresh:fresh.add({ pid:t.pid, origin }) };
     return { session:store.newSession(account.id,'steam') };
   }
-  return { begin, complete, finish };
+  /** (2.6.8) A Steam ID that chose: its token, once (null if unknown or expired). */
+  const takeFresh = (token, origin) => { const f = fresh.take(String(token || '')); return f && f.origin === origin ? f : null; };
+  return { begin, complete, finish, takeFresh };
 }

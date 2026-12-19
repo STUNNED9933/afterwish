@@ -6,7 +6,7 @@ import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
 import { renderPotentials } from './potentials.js'; // (1.17)
 import { canPotential, CUBE_IDS, cubeCount } from '../sim/potentials.js';
-import { flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
+import { flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts, GEAR_TIERS, GEAR_SETS, GEAR_SLOTS, tierFor, tierOfOld, setEffect, STARTER_TIER, RARITY_PLAIN_MAX, FIELD_RARITY_MAX } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
 import { renderCosmetics } from './cosmetics.js';
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 import { renderForge } from './forge.js'; // (gear rework, stage 8)
@@ -31,6 +31,68 @@ import { USE, BAG, BAG_PLUS_MAX, HP_IDS, MP_IDS, useSlots, useCount, slotKind, u
 let powerProbe = null;
 // ...and how many pieces of each set are worn (0.29).
 let setsWorn = {};
+// (2.6.8) who is looking: their level and what they wear, for a piece's verdict ("the best level you can wear")
+let wearer = null;
+export const setGearWearer = (p) => { wearer = p ? { level: p.level || 1, equipped: p.equipped || {} } : null; };
+
+/**
+ * (2.6.8) Ko Ko, 19 Dec 2026: "it's quite confusing that weapons can have immortal rarity even though they are not end
+ * game items. Can we have clearer way for players to determine how good a gear is, as well as know what gear to chase
+ * (without spoilers)? ... Also the red stat colors make it look bad like it has negative effects."
+ * A piece now leads with its level (what decides most of its strength, and what to chase); its flames are a grade of
+ * six stars, so "Immortal" no longer reads as an endgame item. The rarity's colour stays on the name.
+ */
+export const FLAME_GRADES = ['No flames', 'Good', 'Fine', 'Great', 'Superb', 'Exquisite', 'Perfect'];
+const setStat = (k, v) => (k === 'atk' ? `+${v} Attack` : formatStat(k, v)); // a set's Attack is the class's own (Attack or Spell Power)
+const pieceTier = (it) => (it.rv === 5 ? it.tier || STARTER_TIER : tierOfOld(it.ilvl));
+export function flameStarsHtml(item, small = false) {
+  const r = Math.min(6, item.rarity || 0), top = item.boss ? 6 : item.field ? FIELD_RARITY_MAX : RARITY_PLAIN_MAX;
+  const title = `Flames: ${FLAME_GRADES[r]} (${r} of 6 stars). ${item.boss ? 'Boss gear can roll all six.' : `Gear that is not a boss's rolls up to ${top}.`}`;
+  return `<span class="fl-stars${small ? ' small' : ''}" style="--fc:${RARITIES[r].color}" title="${title}">${'★'.repeat(r)}<i>${'★'.repeat(Math.max(0, 6 - r))}</i></span>`;
+}
+const slotTier = (eq, slot) => (eq && eq[slot] ? pieceTier(eq[slot]) : 0);
+/** What a piece means for the one looking at it: one short line, and whether it is good news. */
+function pieceVerdict(item) {
+  if (!wearer || item.rv !== 5 || item.starter) return null;
+  const t = pieceTier(item), can = tierFor(wearer.level);
+  if (t > wearer.level) return { cls: 'later', text: `Wear it at level ${t} (you are ${wearer.level})` };
+  if (t < can) return { cls: 'low', text: `Level ${can} gear is open to you: this is below it` };
+  const mine = wearer.equipped[item.slot];
+  if (mine && mine !== item && pieceTier(mine) === t && (mine.rarity || 0) > (item.rarity || 0)) return { cls: 'low', text: 'The best level you can wear, with weaker flames than yours' };
+  return { cls: 'good', text: 'The best level you can wear' };
+}
+/** (2.6.8) The set a piece belongs to (pieces of one level count together, any slot): how many worn, what each step gives. */
+function pieceSetHtml(item) {
+  const t = pieceTier(item), set = GEAR_SETS[t];
+  if (!set || item.rv !== 5) return '';
+  const n = wearer ? GEAR_SLOTS.filter((sl) => slotTier(wearer.equipped, sl) === t).length : 0;
+  const step = (k) => { const a = setEffect(t, k), b = setEffect(t, k - 1); return Object.keys(a).filter((key) => a[key] !== (b[key] || 0)).map((key) => setStat(key, a[key] - (b[key] || 0))).join(', '); };
+  return `<div class="tt-set"><b>${set.name} set</b> &middot; ${n} of 5 worn${[2, 3, 4, 5].map((k) => `<div class="${n >= k ? 'on' : ''}">(${k}) ${step(k)}</div>`).join('')}</div>`;
+}
+/** (2.6.8) The equipment panel's "what to chase": the level of gear open to you, the set, and flames. No names ahead. */
+export function chaseHtml(p) {
+  if (!p) return '';
+  const lv = p.level || 1, can = tierFor(lv), eq = p.equipped || {};
+  const below = GEAR_SLOTS.filter((sl) => slotTier(eq, sl) < can).map((sl) => SLOT_NAMES[sl].toLowerCase());
+  const list = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+  const lines = [];
+  if (lv < GEAR_TIERS[0]) lines.push(`Your first set comes at level ${GEAR_TIERS[0]}: enemies there drop it, and bosses drop it with better flames.`);
+  else if (below.length) lines.push(`<b>Level ${can} gear</b> is open to you. Still below it: your ${list(below)}. Enemies of level ${can} and up drop it, bosses with better flames.`);
+  else {
+    const next = GEAR_TIERS.find((t) => t > can);
+    lines.push(next ? `All your gear is <b>level ${can}</b>, the best you can wear. Next: <b>level ${next}</b> gear, at level ${next} (you are ${lv}).` : `All your gear is level ${can}: the highest there is.`);
+  }
+  if (lv >= GEAR_TIERS[0] && GEAR_SETS[can]) {
+    const n = GEAR_SLOTS.filter((sl) => slotTier(eq, sl) === can).length;
+    if (n < 5) lines.push(`${GEAR_SETS[can].name} set: ${n} of 5 worn.${n < 2 ? ' Two pieces start its bonus.' : ` One more adds ${(() => { const a = setEffect(can, n + 1), b = setEffect(can, n); return Object.keys(a).filter((k) => a[k] !== (b[k] || 0)).map((k) => setStat(k, a[k] - (b[k] || 0))).join(', '); })()}.`}`);
+  }
+  const worn = GEAR_SLOTS.map((sl) => eq[sl]).filter((it) => it && it.rv === 5 && !it.starter);
+  if (worn.length) {
+    const weakest = worn.reduce((a, b) => ((b.rarity || 0) < (a.rarity || 0) ? b : a));
+    if ((weakest.rarity || 0) < 6) lines.push(`Weakest flames: your ${SLOT_NAMES[weakest.slot].toLowerCase()} ${flameStarsHtml(weakest, true)}. Roll them again with Flames, or find a boss's piece.`);
+  }
+  return `<div class="gear-chase"><b class="gc-title">What to chase</b>${lines.map((l) => `<div>${l}</div>`).join('')}</div>`;
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,7 +102,14 @@ export function itemTooltip(item, compareTo) {
   const stats = itemStats(item);
   const keys = Object.keys(stats);
   const pic = paintedIcon(item, item.effect && EFFECTS[item.effect] && !EFFECTS[item.effect].unique ? gearSpecNow() : null); // (1.7) the item's picture beside its name, as a shop would show it
-  let html = `<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${itemName(item)}</div><div class="tt-meta">${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item))}</div></div></div>`;
+  // (2.6.8) a piece of the new gear leads with its level; its flames are stars (rarity's name was "Immortal Bow")
+  const v5 = item.rv === 5 && !item.eternal;
+  const verdict = v5 ? pieceVerdict(item) : null;
+  const meta = v5
+    ? `${item.starter ? 'Starter' : `Level ${pieceTier(item)}`} ${itemTypeName(item).toLowerCase()}${item.boss ? ' &middot; a boss\'s' : ''} &middot; gear score ${Math.round(itemScore(item))}`
+    : `${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item))}`;
+  let html = `<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${itemName(item)}</div><div class="tt-meta">${meta}</div>${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
+  if (verdict) html += `<div class="tt-verdict ${verdict.cls}">${verdict.text}</div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
   const fl = item.rv === 5 ? flameParts(item) : {}; // (14 Dec) flames: their part of each stat, as a "+" in its tier's colour
   keys.forEach((k, i) => {
@@ -54,6 +123,7 @@ export function itemTooltip(item, compareTo) {
     const cap = CONFIG.ETERNAL_GEAR_CAP;
     html += `<div class="tt-as x-detail">At least ten times a made Immortal's every line. Gear limits with Eternal on: Attack Speed +${cap.as}%, Move Speed +${cap.ms}%, Haste ${cap.haste}, Crit ${cap.crit}%.</div>`;
   }
+  if (v5) html += pieceSetHtml(item); // (2.6.8) the level's set
   if (item.set && SETS[item.set]) {
     // A set piece (0.29): its set's bonuses, lit when enough pieces are worn.
     const set = SETS[item.set];
@@ -388,9 +458,10 @@ export class Inventory {
     if (this.tab !== 'cosmetics' && this.trying) { this.trying = null; if (this.onTryOn) this.onTryOn(null); } // (1.12.10) a try-on ends with the tab
     this.wallet(world); // (0.62.1) gold, shards, scrap, Wishdust, keys and Echo Essence, each with an icon and its uses
     setsWorn = setCounts(p.equipped);
+    setGearWearer(p); // (2.6.8)
 
     const eq = $('equipped');
-    eq.innerHTML = '';
+    eq.innerHTML = chaseHtml(p); // (2.6.8) what to chase, above the slots
     for (const slot of SLOTS) {
       const item = p.equipped[slot];
       const row = document.createElement('div');
@@ -406,7 +477,7 @@ export class Inventory {
         row.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; e.preventDefault(); this.tooltip.hide(); this.send({ type: 'unequip', slot }); });
       }
       const text = document.createElement('div');
-      text.innerHTML = `<div class="eq-slot">${SLOT_NAMES[slot]}${item ? ' · gear score ' + Math.round(itemScore(item)) : ''}${item && item.set ? ` · <span class="set-tag">${SETS[item.set].name} ${setsWorn[item.set] || 0}/4</span>` : ''}</div><div class="eq-name${item && RARITIES[item.rarity].effect ? ' immortal' : ''}${item && item.eternal ? ' eternal' : ''}" style="color:${item ? RARITIES[item.rarity].color : 'var(--muted)'}">${item ? itemName(item) : 'Empty'}</div>`;
+      text.innerHTML = `<div class="eq-slot">${SLOT_NAMES[slot]}${item && item.rv === 5 && !item.starter && !item.eternal ? ` · level ${pieceTier(item)}` : ''}${item ? ' · gear score ' + Math.round(itemScore(item)) : ''}${item && item.set ? ` · <span class="set-tag">${SETS[item.set].name} ${setsWorn[item.set] || 0}/4</span>` : ''}</div><div class="eq-name${item && RARITIES[item.rarity].effect ? ' immortal' : ''}${item && item.eternal ? ' eternal' : ''}" style="color:${item ? RARITIES[item.rarity].color : 'var(--muted)'}">${item ? itemName(item) : 'Empty'}${item && item.rv === 5 && !item.starter && !item.eternal ? ' ' + flameStarsHtml(item, true) : ''}</div>`;
       row.append(cell, text);
       const btns = document.createElement('div');
       btns.className = 'eq-btns';

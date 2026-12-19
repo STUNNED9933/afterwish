@@ -77,7 +77,7 @@ export const RARITIES = [
   { key: 'rare', prefix: 'Superior', name: 'Rare', color: '#5aa2ff', mult: 1.55, affixes: 2, weight: 14 },
   { key: 'epic', prefix: 'Exalted', name: 'Epic', color: '#b97aff', mult: 1.9, affixes: 3, weight: 5.5 },
   // (0.30: Ancient, the old Legendary, moved above Mythic, just below Immortal: see migrateItem)
-  { key: 'mythic', prefix: 'Mythic', name: 'Mythic', color: '#ff5d7a', mult: 2.3, affixes: 3, weight: 1.8 },
+  { key: 'mythic', prefix: 'Mythic', name: 'Mythic', color: '#ef6bd6', /* (2.6.8) pink, not red: red reads as a minus */ mult: 2.3, affixes: 3, weight: 1.8 },
   { key: 'ancient', prefix: 'Ancient', name: 'Ancient', color: '#ffa53a', mult: 2.8, affixes: 4, weight: 0.5 },
   // weight 0: since 0.32 an Immortal never comes from an ordinary roll, only from the endgame sources that ask for one
   // (The Unmade, Remnants, the Warden's Cache, radiant chests on tier IV and up).

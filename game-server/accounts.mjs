@@ -120,6 +120,29 @@ export class AccountStore {
     return { ok: true };
   }
 
+  /**
+   * (2.6.8) Add a Steam ID to the account that has the heroes (link.mjs). If the Steam ID already signs in to an
+   * account of its own, that account is set aside only when it holds nothing (no heroes, no other sign-in); otherwise
+   * nothing changes and the reason says why. Never merges, never deletes.
+   */
+  linkSteamInto(accountId, pid) {
+    const a = this.accounts[accountId];
+    if (!a) return { ok: false, reason: 'Not signed in.' };
+    pid = String(pid);
+    if (a.steam === pid) return { ok: true };
+    if (a.steam) return { ok: false, reason: 'This account already has a different Steam account. Remove it first (Account, on the title screen).' };
+    const other = this.byProvider('steam', pid);
+    if (other && other.id !== a.id) {
+      const heroes = Object.keys(this.charsOf(other.id) || {}).length;
+      if (heroes || other.google || other.discord) return { ok: false, reason: `That Steam account already has ${heroes ? (heroes > 1 ? 'heroes of its own' : 'a hero of its own') : 'another sign-in'}. Nothing was changed.` };
+      this.signOut(other.id);
+      this.index.delete(`steam:${pid}`);
+      delete other.steam;
+      other.retired = { into: a.id, at: this.now() }; // kept, empty, on disk
+    }
+    return this.link(a.id, 'steam', pid);
+  }
+
   /** Remove a way to sign in, as long as another one remains. */
   unlink(accountId, provider) {
     const a = this.accounts[accountId];

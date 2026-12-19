@@ -6,7 +6,7 @@ const [app,depot]=process.argv.slice(2);
 if (![app,depot].every(id=>/^[1-9][0-9]{0,9}$/.test(id) && Number(id)<=0xffffffff))
   throw Error('Pass the numeric Steam App ID and Windows Depot ID.');
 const root=fileURLToPath(new URL('../out/desktop/',import.meta.url));
-fs.accessSync(path.join(root,'Launcher','Afterwish.exe'));
+fs.accessSync(path.join(root,'Afterwish','Afterwish.exe')); // (2.6.8) the app itself (build.mjs), not the old browser launcher
 const version=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url))).version;
 const config=path.join(root,'steam');
 fs.mkdirSync(path.join(config,'cache'),{recursive:true});
@@ -15,7 +15,7 @@ fs.writeFileSync(path.join(config,'app_build.vdf'),`"AppBuild"
   "AppID" "${app}"
   "Desc" "Afterwish ${version} Windows x64"
   "Preview" "1"
-  "ContentRoot" "..\\Launcher"
+  "ContentRoot" "..\\Afterwish"
   "BuildOutput" "cache"
   "Depots"
   {
@@ -28,9 +28,9 @@ fs.writeFileSync(path.join(config,'depot_windows.vdf'),`"DepotBuild"
   "DepotID" "${depot}"
   "FileMapping"
   {
-    "LocalPath" "Afterwish.exe"
+    "LocalPath" "*"
     "DepotPath" "."
-    "Recursive" "0"
+    "Recursive" "1"
   }
 }
 `);

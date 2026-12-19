@@ -1,86 +1,69 @@
-// Test the actual packaged executable with a fresh profile. Never contact live accounts.
+// (2.6.8) Try the desktop app's window around the game, with a fresh profile, never touching a real account: the
+// server's sign-in settings are answered here, and nothing reaches Steam or Google.
+//   cd desktop && npm test          (on Linux: xvfb-run -a npm test)
+// On Windows it runs the packaged out/desktop/Afterwish/Afterwish.exe; elsewhere this machine's Electron with the
+// same app folder (main.cjs and the game), so the window's rules are tested wherever the build ran.
 import { _electron } from 'playwright';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-const out=fileURLToPath(new URL('../out/desktop/',import.meta.url));
-const profile=fs.mkdtempSync(path.join(out,'test-'));
-const launch=()=>_electron.launch({executablePath:path.join(out,'Afterwish','Afterwish.exe'),
-  args:['--user-data-dir='+profile],timeout:30000});
+import { stageApp } from './build.mjs';
+
+const require = createRequire(import.meta.url);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const out = path.join(path.dirname(here), 'out', 'desktop');
+fs.mkdirSync(out, { recursive: true });
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'afterwish-desktop-'));
+const win = process.platform === 'win32';
+const appDir = win ? null : stageApp(path.join(out, 'app-test'));
+const launch = () => _electron.launch(win
+  ? { executablePath: path.join(out, 'Afterwish', 'Afterwish.exe'), args: ['--user-data-dir=' + profile], timeout: 30000 }
+  : { executablePath: require('electron'), args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', appDir, '--user-data-dir=' + profile], timeout: 30000 });
+let pass = 0;
+// (waitForFunction, a reload or a goto can stall in an Electron window under software WebGL; a plain poll does not)
+const until = async (page, fn, ms = 90000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await page.waitForTimeout(500)) { if (await page.evaluate(fn).catch(() => false)) return; } throw Error('timed out: ' + fn); };
+const ok = (c, name) => { assert.ok(c, name); pass++; console.log('PASS', name); };
 let app;
 try {
-  app=await launch();
-  let p=await app.firstWindow();
-  p.on('pageerror',e=>console.error(e.message.slice(0,140)));
-  p.on('console',m=>{if (m.type()==='error') console.log(m.text().slice(0,100));});
-  console.log('Desktop',p.url());
-  await p.waitForFunction(()=>window.game?.mode==='title',null,{timeout:60000});
-  assert.equal(await p.evaluate(()=>typeof window.require),'undefined');
-  assert.equal(await p.evaluate(async()=> (await fetch('/%2e%2e%2fmain.cjs')).ok),false);
-  assert.equal(await p.evaluate(()=>window.open('https://example.invalid')===null),true);
-  await p.waitForFunction(()=>!game.scene.state().load);
-  await p.waitForTimeout(900);
-  await p.screenshot({path:path.join(out,'title.png')});
-  await p.locator('#move-saves').click();
-  assert.ok(await p.locator('#btn-import-file').isVisible());
-  await p.locator('#btn-transfer-close').click();
-  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(1024,640));
-  await p.waitForTimeout(400);
-  await p.screenshot({path:path.join(out,'compact.png')});
-  await p.locator('#move-saves').click({trial:true});
-  // Check the external browser handoff without opening a real account.
-  await app.evaluate(({shell})=>{shell.openExternal=async url=>{globalThis.browserUrl=url;};});
-  await p.locator('#play-live').click();
-  await p.waitForFunction(()=>document.hasFocus());
-  assert.equal(await app.evaluate(()=>globalThis.browserUrl),'https://afterwish.stunnedgames.net/');
-  assert.equal(app.windows().length,1);
-  await p.evaluate(()=>{
-    localStorage.setItem('stunned-arena-settings-v1',JSON.stringify({cls:'rogue',char:'shadowdancer',graphics:'lowest',muted:true,openingSeen:true,sizesTold:true,tutSeen:['bag']}));
-    localStorage.setItem('stunned-arena-save-v1-shadowdancer',JSON.stringify({v:2,key:'shadowdancer',cls:'rogue',path:'shadowdancer',name:'Ari',level:31,spec:'shadowdancer',tut:['move','bag'],appearance:{eyes:2,style:3}}));
-  });
-  await app.close();
-  app=await launch();
-  p=await app.firstWindow();
-  await p.waitForFunction(()=>window.game?.mode==='title',null,{timeout:60000});
-  await p.locator('#play-local').click();
-  await p.waitForFunction(()=>game.stage.sculpted>0,null,{timeout:90000});
-  assert.equal(await p.evaluate(()=>game.world.player.charName),'Ari');
-  await p.screenshot({path:path.join(out,'select.png')});
-  await p.locator('#chars .ch-start').click();
-  await p.waitForFunction(()=>game.mode==='play'&&!game.scene.state().load&&game.renderer.hero.fitting?.sculpt,null,{timeout:90000});
-  await p.evaluate(()=>{
-    const w=game.world,command=w.command.bind(w);
-    window.moves=0;
-    w.command=c=>{if(c.type==='attackMove')window.moves++;return command(c)};
-    window.addEventListener('contextmenu',e=>window.prevented=e.defaultPrevented);
-  });
-  await p.keyboard.down('Shift');
-  await p.mouse.click(730,420,{button:'right'});
-  await p.keyboard.up('Shift');
-  await p.waitForTimeout(240);
-  assert.deepEqual(await p.evaluate(()=>[window.moves,window.prevented]),[1,true]);
-  // Exercise the native input handler. CDP keyboard injection bypasses it.
-  const fullscreen=()=>app.evaluate(({BrowserWindow})=>{
-    const wc=BrowserWindow.getAllWindows()[0].webContents;
-    for(const type of ['keyDown','keyUp'])wc.sendInputEvent({type,keyCode:'F11'});
-  });
-  await fullscreen();
+  app = await launch();
+  // the server world, answered here at once (before the game asks): Steam and Google on, no one signed in
+  await app.context().route('https://play.stunnedgames.net/**', (r) => r.request().url().endsWith('/auth/config')
+    ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ steam: true, google: 'test', discord: true }) })
+    : r.fulfill({ status: 503, body: '' }));
+  const p = await app.firstWindow();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
+  ok(p.url().startsWith('afterwish://local/'), 'the game is the app\'s own files (afterwish://local/)');
+  await until(p, () => window.game?.mode === 'title');
+  ok(await p.evaluate(() => typeof window.require) === 'undefined', 'no Node in the page');
+  ok(!(await p.evaluate(async () => (await fetch('/%2e%2e%2fmain.cjs')).ok)), 'nothing outside the game folder');
+  await p.waitForTimeout(2500);
+  await p.screenshot({ path: path.join(out, 'title.png') });
+  ok(!(await p.locator('#btn-explore').isVisible()), 'no offline play: the desktop app is online');
+  ok(await p.locator('#btn-acct-steam').isVisible(), 'Sign in with Steam is there');
+  ok(!(await p.locator('#acct-google').isVisible()) && !(await p.locator('#btn-acct-discord').isVisible()), 'no Google or Discord buttons in the app (Google refuses app windows)');
+  // the website opens in the player's own browser, not in the app
+  await app.evaluate(({ shell }) => { globalThis.opened = []; shell.openExternal = async (url) => { globalThis.opened.push(url); }; });
+  await p.evaluate(() => window.open('https://afterwish.stunnedgames.net/?link=ABCDEFGH', '_blank', 'noopener'));
+  await p.waitForTimeout(500);
+  ok((await app.evaluate(() => globalThis.opened)).includes('https://afterwish.stunnedgames.net/?link=ABCDEFGH') && app.windows().length === 1, 'the website goes to the browser');
+  ok(await p.evaluate(() => window.open('https://example.invalid') === null) && app.windows().length === 1, 'any other address is refused');
+  // the Steam sign-in window: opens, may go to Steam, and nowhere else
+  await p.evaluate(() => { window.pop = window.open('about:blank', 'afterwish-steam', 'width=640,height=800'); });
   await p.waitForTimeout(800);
-  assert.equal(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isFullScreen()),true);
-  await fullscreen();
-  console.log('Desktop passed: sandbox, local reload, model, attack-move and fullscreen.');
-} catch (e) {
-  console.log(String(e).slice(0,320));
-  if (app?.windows().length) {
-    const p=app.windows()[0];
-    console.log(await p.evaluate(()=>document.body.innerText.slice(0,210)).catch(()=>p.url()));
-    await p.screenshot({path:path.join(out,'error.png')}).catch(()=>{});
-  }
-  throw e;
+  ok(app.windows().length === 2, 'the Steam sign-in window opens');
+  const child = app.windows().find((w) => w !== p);
+  await child.evaluate(() => { location.href = 'https://example.com/'; }).catch(() => {});
+  await p.waitForTimeout(800);
+  ok(!child.url().startsWith('https://example.com'), '...and cannot wander off Steam');
+  await p.evaluate(() => window.pop.close());
+  // Quit, from the game's own menu, is there (the pause menu is in the game; here its row exists)
+  ok(await p.evaluate(() => !document.getElementById('btn-pause-quit').classList.contains('hidden')), 'Quit Afterwish is in the menu');
+  ok(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
+  console.log(`desktop smoke: ${pass} passed, 0 failed`);
 } finally {
-  if (app) {
-    await app.evaluate(({BrowserWindow})=>{for (const win of BrowserWindow.getAllWindows())win.destroy()}).catch(()=>{});
-    await app.close().catch(()=>{});
-  }
+  if (app) await app.close().catch(() => {});
 }

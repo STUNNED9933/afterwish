@@ -41,14 +41,14 @@ import { linkFrom } from '../src/lacuna/sim.js';
 
 const PORT = Number(process.env.PORT) || 8787;
 const PASSCODE = process.env.AFTERWISH_PASSCODE || '';
-const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://afterwish.stunnedgames.net,http://localhost,http://127.0.0.1,null').split(',').map((s) => s.trim());
+const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://afterwish.stunnedgames.net,http://localhost,http://127.0.0.1,null').split(',').map((s) => s.trim()).concat('afterwish://local'); // (2.6.8) and always the desktop app
 const PER_IP = 4; // connections from one address
 const HELLO_WITHIN = 10000; // ms to say hello before being dropped
 const BURST = 240, REFILL = 90; // messages: a burst, then this many a second (moves while holding the button are ~10)
 const BACKLOG = 256 * 1024; // bytes waiting to go out before a connection counts as backed up
 
 // Accounts (0.57): on once a way to sign in is set up.
-const AUTH = { googleId: process.env.GOOGLE_CLIENT_ID || '', discordId: process.env.DISCORD_CLIENT_ID || '', discordSecret: process.env.DISCORD_CLIENT_SECRET || '', publicUrl: process.env.PUBLIC_URL || '', allowImport: process.env.IMPORT === 'on' }; // (1.86) allowImport
+const AUTH = { googleId: process.env.GOOGLE_CLIENT_ID || '', discordId: process.env.DISCORD_CLIENT_ID || '', discordSecret: process.env.DISCORD_CLIENT_SECRET || '', publicUrl: process.env.PUBLIC_URL || (process.env.STATE_DIRECTORY ? 'https://play.stunnedgames.net' : ''), /* (2.6.8) the installed server (systemd gives it STATE_DIRECTORY) is play.stunnedgames.net: Steam's sign-in comes back there */ allowImport: process.env.IMPORT === 'on', steamOpenId: process.env.STEAM_OPENID !== 'off', siteUrl: process.env.SITE_URL || '' }; // (2.6.8) Steam on unless STEAM_OPENID=off // (1.86) allowImport
 const accountsOn = !!(AUTH.googleId || (AUTH.discordId && AUTH.discordSecret));
 const STATE_DIR = process.env.STATE_DIRECTORY || process.env.DATA_DIR || new URL('./data', import.meta.url).pathname;
 const accounts = accountsOn ? new AccountStore(STATE_DIR) : null;

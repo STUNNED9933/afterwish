@@ -368,7 +368,7 @@ export function flameParts(piece, wearer = null) {
   return out;
 }
 /** Each flame tier's colour, 1 to 7 (MapleStory shows bonus stats apart; here the tier sets the colour of the +). */
-export const FLAME_COLORS = [null, '#b9bdc7', '#58c98b', '#5aa2ff', '#b97aff', '#ff5d7a', '#ffa53a', '#ffd24a'];
+export const FLAME_COLORS = [null, '#b9bdc7', '#58c98b', '#5aa2ff', '#b97aff', '#ef6bd6', '#ffa53a', '#ffd24a']; // (2.6.8) tier 5 pink, not red: Ko Ko, "the red stat colors make it look bad like it has negative effects"
 
 /**
  * Fit a piece's flames to a colour: the lines rolled as usual, then tiers raised or lowered (and lines added or taken

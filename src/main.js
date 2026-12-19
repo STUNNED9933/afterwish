@@ -134,7 +134,9 @@ import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's s
 // (2.6.5) the live site (and its GitHub Pages address): online only. Any other copy (this computer, a file, the
 // playtest's own host) still plays offline. ChatGPT's 19 Dec version counted every host but localhost as live,
 // which stopped the playtest bot (game.local) at the title.
-const LIVE_SITE = typeof location !== 'undefined' && /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname);
+// (2.6.8) the desktop app (its pages are afterwish://local/): Steam is its way in, and it is online only like the site
+const DESKTOP = typeof location !== 'undefined' && location.protocol === 'afterwish:';
+const LIVE_SITE = typeof location !== 'undefined' && (DESKTOP || /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname));
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
@@ -376,7 +378,8 @@ function start(hot = {}) {
   renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
   if (softGPU) {
     const w = document.getElementById('gpu-warn');
-    w.innerHTML = '<b>This browser is drawing the game without your graphics card</b>, so it will be slow. Turn on <b>hardware acceleration</b>: in Chrome, Settings → System → "Use graphics acceleration when available" (in Opera: Settings → Browser → System), then restart the browser. On a laptop, plug it in, and in Windows Settings → Display → Graphics, set the browser to High performance. (Until then, Auto graphics starts on Very low.)';
+    if (DESKTOP) w.innerHTML = '<b>Afterwish is drawing without your graphics card</b>, so it will be slow. Update your graphics driver; on a laptop, plug it in, and in Windows Settings → Display → Graphics, set Afterwish to High performance. (Until then, Auto graphics starts on Very low.)'; // (2.6.8) the app has no browser settings
+    else w.innerHTML = '<b>This browser is drawing the game without your graphics card</b>, so it will be slow. Turn on <b>hardware acceleration</b>: in Chrome, Settings → System → "Use graphics acceleration when available" (in Opera: Settings → Browser → System), then restart the browser. On a laptop, plug it in, and in Windows Settings → Display → Graphics, set the browser to High performance. (Until then, Auto graphics starts on Very low.)';
     w.classList.remove('hidden');
   }
 
@@ -6830,7 +6833,9 @@ function start(hot = {}) {
   // ---------------------------------------------------------------------------
   // (0.57) Your account on the server world: Google first, Discord as well, and the one-time import
   // ---------------------------------------------------------------------------
-  const acct = { base: '', cfg: null, info: null, googleMode: 'login', busy: false };
+  const acct = { base: '', cfg: null, info: null, googleMode: 'login', busy: false, fresh: null, code: null, linkCode: null };
+  // (2.6.8) the website opened from the desktop app to bring an account to Steam: ?link=CODE (see game-server/link.mjs)
+  try { const lc = new URLSearchParams(location.search).get('link'); if (lc && /^[A-Za-z0-9]{8}$/.test(lc)) acct.linkCode = lc.toUpperCase(); } catch (e) { /* no address */ }
   const acctMsg = (text, ok) => {
     const el = $('acct-msg');
     el.textContent = text || '';
@@ -6892,13 +6897,22 @@ function start(hot = {}) {
     $('acct-out').classList.toggle('hidden', inn);
     $('acct-in').classList.toggle('hidden', !inn);
     $('btn-acct-discord').classList.toggle('hidden', !acct.cfg.discord);
-    $('btn-acct-steam').classList.toggle('hidden', !acct.cfg.steam);
+    $('btn-acct-steam').classList.toggle('hidden', !acct.cfg.steam || !!acct.linkCode);
+    // (2.6.8) Steam first; on the desktop, Steam only (Google refuses to sign in inside an app's window)
+    $('acct-web-note').classList.toggle('hidden', !acct.cfg.steam || DESKTOP || !!acct.linkCode);
+    $('acct-google').classList.toggle('hidden', DESKTOP);
+    if (DESKTOP) $('btn-acct-discord').classList.add('hidden');
+    $('acct-fresh').classList.toggle('hidden', inn || !acct.fresh);
+    $('acct-code').classList.toggle('hidden', !acct.code);
+    $('acct-linkweb').classList.toggle('hidden', !acct.linkCode);
+    $('btn-bring-heroes').classList.toggle('hidden', !(inn && acct.info.steam && !acct.info.google && !acct.info.discord && !Object.keys(acct.info.chars || {}).length && !acct.code));
+    $('btn-claim-link').classList.toggle('hidden', !(inn && acct.linkCode));
     $('btn-link-steam').classList.toggle('hidden', !inn || !acct.cfg.steam);
     $('btn-link-steam').textContent = acct.info?.steam ? 'Unlink Steam' : 'Link Steam for shared characters';
     $('js-acct').classList.toggle('done', inn); // (1.9.23)
     if (!inn) {
       acct.googleMode = 'login';
-      drawGoogle($('acct-google'), 'signin_with');
+      if (!DESKTOP) drawGoogle($('acct-google'), 'signin_with'); // (2.6.8) not in the app: Google refuses app windows
       return;
     }
     const a = acct.info;
@@ -6907,7 +6921,7 @@ function start(hot = {}) {
     // add the other way to sign in, or take one away (only while another remains)
     const link = $('acct-link');
     link.innerHTML = '';
-    if (!a.google && acct.cfg.google) {
+    if (!a.google && acct.cfg.google && !DESKTOP) {
       const g = document.createElement('div');
       link.appendChild(g);
       acct.googleMode = 'link';
@@ -6917,7 +6931,7 @@ function start(hot = {}) {
       note.textContent = 'Add Google, to sign in with either.';
       link.appendChild(note);
     }
-    if (!a.discord && acct.cfg.discord) {
+    if (!a.discord && acct.cfg.discord && !DESKTOP) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'acct-discord';
@@ -6966,6 +6980,7 @@ function start(hot = {}) {
       acct.info = r.account;
       acctMsg(mode === 'link' ? 'Google added: you can sign in with either now.' : `Signed in. Welcome, ${r.account.name}.`, true);
       renderAccount();
+      if (mode === 'login' && acct.linkCode) { await claimLink(); return; } // (2.6.8) here to bring this account to Steam
       if (mode === 'login' && $('acct').parentElement === $('login-acct') && document.body.contains($('login-box')) && !$('title').classList.contains('hidden')) doLogin(); // (2.3.1) from the login page: straight on
     } catch (err) {
       acctMsg(err.message, false);
@@ -6979,6 +6994,7 @@ function start(hot = {}) {
       const result = await Online.call(base, '/auth/steam/finish', { method:'POST', body:{ ticket,state }, auth:mode==='link' });
       if (result.session) Online.setSession(base, result.session);
       if (acct.base !== base) return;
+      if (result.fresh) { acct.fresh = result.fresh; renderAccount(); return; } // (2.6.8) new here: start, or bring heroes
       await refreshAccount();
       acctMsg(result.linked ? 'Steam linked. Your online heroes are shared with the desktop game.' : 'Signed in with Steam.', true);
       if (result.session && mode==='login' && !$('title').classList.contains('hidden')) doLogin();
@@ -6996,6 +7012,7 @@ function start(hot = {}) {
       if (d.ticket) await Online.call(acct.base, '/auth/discord/link', { method: 'POST', body: { ticket: d.ticket } });
       acctMsg(mode === 'link' ? 'Discord added: you can sign in with either now.' : 'Signed in with Discord.', true);
       await refreshAccount();
+      if (mode !== 'link' && acct.linkCode) { await claimLink(); return; } // (2.6.8)
       if (mode !== 'link' && $('acct').parentElement === $('login-acct') && !$('title').classList.contains('hidden')) doLogin(); // (2.3.1) from the login page: straight on
     } catch (err) {
       acctMsg(err.message, false);
@@ -7014,6 +7031,63 @@ function start(hot = {}) {
     }
   }
   $('btn-acct-discord').addEventListener('click', () => discordSignIn('login'));
+  // (2.6.8) Steam as the main way in. Ko Ko, 19 Dec 2026: "lets make steam the main method of login ... Please ensure
+  // current players can integrate their google accounts into the new steam account." A new Steam ID chooses: a new
+  // account, or a code that the website (signed in with Google or Discord) claims for the account with the heroes.
+  $('btn-fresh-new').addEventListener('click', async () => {
+    try {
+      const r = await Online.call(acct.base, '/auth/steam/create', { method: 'POST', body: { fresh: acct.fresh }, auth: false });
+      acct.fresh = null;
+      Online.setSession(acct.base, r.session);
+      await refreshAccount();
+      acctMsg('Welcome to Afterwish.', true);
+      if (!$('title').classList.contains('hidden')) doLogin();
+    } catch (err) { acct.fresh = null; renderAccount(); acctMsg(err.message, false); }
+  });
+  $('btn-fresh-old').addEventListener('click', () => beginLink({ fresh: acct.fresh }, false));
+  $('btn-bring-heroes').addEventListener('click', () => beginLink({}, true));
+  $('btn-code-open').addEventListener('click', () => { if (acct.code) window.open(acct.code.url, '_blank', 'noopener'); });
+  $('btn-code-cancel').addEventListener('click', () => { acct.code = null; renderAccount(); acctMsg('Cancelled. Sign in with Steam to try again.', false); });
+  $('btn-claim-link').addEventListener('click', () => claimLink());
+  async function beginLink(body, auth) {
+    try {
+      const r = await Online.call(acct.base, '/auth/link/begin', { method: 'POST', body, auth });
+      acct.fresh = null;
+      acct.code = { code: r.code, secret: r.secret, url: r.url, base: acct.base };
+      $('acct-code-val').textContent = r.code;
+      renderAccount();
+      window.open(r.url, '_blank', 'noopener'); // the desktop app opens it in the player's own browser
+      pollLink(acct.code);
+    } catch (err) { acct.fresh = null; renderAccount(); acctMsg(err.message, false); }
+  }
+  async function pollLink(C) {
+    for (let i = 0; i < 400 && acct.code === C; i++) {
+      await new Promise((r) => setTimeout(r, 2500));
+      if (acct.code !== C) return;
+      let r;
+      try { r = await Online.call(C.base, '/auth/link/poll', { method: 'POST', body: { code: C.code, secret: C.secret }, auth: false }); } catch (err) { continue; }
+      if (r.session) {
+        acct.code = null;
+        Online.setSession(C.base, r.session);
+        await refreshAccount();
+        acctMsg('Your heroes are here. From now on, Steam signs you in to them.', true);
+        if (!$('title').classList.contains('hidden')) doLogin();
+        return;
+      }
+      if (r.error && !r.waiting) { acct.code = null; renderAccount(); acctMsg(r.error, false); return; }
+      if (r.error) acctMsg(r.error, false); // claimed was refused on the website (it says why there too)
+    }
+  }
+  async function claimLink() {
+    try {
+      const r = await Online.call(acct.base, '/auth/link/claim', { method: 'POST', body: { code: acct.linkCode } });
+      acct.linkCode = null;
+      if (r.account) acct.info = r.account;
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* fine */ }
+      renderAccount();
+      acctMsg('Done: this account now signs in with Steam too. Go back to the Afterwish app; it carries on by itself.', true);
+    } catch (err) { acctMsg(err.message, false); renderAccount(); }
+  }
   /**
    * (0.57.1) Play alone: your online character on the server world, in a Haven of your own, so a
    * signed-in player has one character everywhere (playing alone in the browser keeps its own).
@@ -8998,6 +9072,10 @@ function start(hot = {}) {
   }
   $('btn-glossary').addEventListener('click', () => toggleGlossary(true));
   $('btn-pause-tuts').addEventListener('click', () => openTutorials()); // (2.6.3)
+  // (2.6.8) the desktop app: Quit, from the game's own menu. Steam's review: "players must be able to quit from an
+  // in-game menu". Online, the hero is saved by the server as the window goes; offline there is no desktop play.
+  $('btn-pause-quit').classList.toggle('hidden', !DESKTOP);
+  $('btn-pause-quit').addEventListener('click', () => { try { if (world && world.mode === 'explore' && !net) persist(); } catch (e) { /* closing anyway */ } window.close(); });
   // ------------------------------------------------------- (1.74.23) the Practice Yard (sim/practice.js)
   // Ko Ko: "its really hard for me to try out all the unlockable skills/ awakened skills to review. I also don't want
   // to cheat my account ... still need ways to check if the new skills are good or not". Entered from the title

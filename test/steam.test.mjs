@@ -55,6 +55,8 @@ async function auth(session,overrides={}) {
 }
 const finish=(session,body,status)=>request('/auth/steam/finish',session,body,status);
 try {
+  // (2.6.8) Steam is on by default now; it can be turned off (STEAM_OPENID=off)
+  api=createApi({ store, cfg:{...cfg,steamOpenId:false}, originOk:o=>o===site });
   assert.deepEqual(await request('/auth/config'),{google:'test',steam:false,discord:false});
   api=linkedApi;
   assert.ok((await request('/auth/config')).steam);
@@ -63,7 +65,10 @@ try {
   await auth(web,{return_to:'https://other.example/'});
   await auth(web,{signed:'identity'});
   await auth(web,{response_nonce:'2000-01-01T00:00:00Zexpired'});
-  await finish(null,await auth(null),400); // never make a duplicate account
+  // (2.6.8) a Steam ID new here makes no account by itself: it is asked to choose (fresh), and the token is single-use
+  const choose=await finish(null,await auth(null));
+  assert.ok(choose.fresh && !choose.session);
+  assert.equal(store.byProvider('steam','76561198000000001'),null);
   await finish(other,await auth(web),400);
   const link=await auth(web);
   assert.ok((await finish(web,link)).linked);
@@ -91,7 +96,7 @@ try {
   assert.equal(restored.getChar(user.id,'rogue').level,32);
   await request('/account/unlink',web,{provider:'steam'});
   await request('/account',desktop,undefined,401);
-  await finish(null,await auth(null),400);
+  assert.ok((await finish(null,await auth(null))).fresh); // (2.6.8) unlinked: a new choice, not an error
   assert.equal((await roster(web)).chars.rogue.level,32);
   console.log('Shared Steam/web roster, wallet, equipment, persistence, unlink and verification checks passed.');
 } finally {

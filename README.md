@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Steam first, clearer gear, and job trials on the right (2.6.8)
+
+- **Sign in with Steam** is the main way in, on the website and in the new **desktop app**, which ships the game and
+  plays online. A Steam account new to Afterwish is asked first: start as a new player, or **bring your heroes** from
+  the Google or Discord account you played on (a one-time code, finished on the website). Nothing is merged or deleted.
+  Google and Discord still sign in on the website. The app has **Quit Afterwish** in its menu.
+- **Job trials** in hand head Focus, with every step (the 2nd Job's eight in the Keep, then its leader). The 2nd and
+  3rd Jobs' trials are listed as Job Advancement, not side quests.
+- **Gear says what it is**: a piece leads with its level ("Level 30 bow"), its flames are six stars with a word
+  (Good to Perfect) instead of "Immortal", and it says what it means for you ("The best level you can wear", "Level 50
+  gear is open to you: this is below it"). Each level's set shows how many you wear and what each step gives. The
+  equipment panel has **What to chase**: the level of gear open to you and what is still below it, the set, and your
+  weakest flames. No names ahead of where you are.
+- **No more red bonuses**: flame tier 5 and Mythic are pink, so a bonus never looks like a minus.
+
 ### One trail, red for bosses, and the next job in the tracker (2.6.7)
 
 - **One guide trail**, in one colour, to the first quest in Focus (or the one you click there). The second trail and

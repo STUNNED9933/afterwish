@@ -267,7 +267,7 @@ export const REACTIONS = {
     primer: 'Exposed', primerSlot: 'b1', when: 'an Exposed enemy', primed: (w, e, pid) => (e.exposedT > 0 && (e.exposedPid == null || e.exposedPid === pid) ? e : null),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      c: { name: 'Fang and Fang', share: 0.35, radius: 3.5, spare: true, text: 'the fangs widen the opening: every other enemy within 3.5 m takes 35% of the hit.' },
+      c: { name: 'Through the Opening', share: 0.35, radius: 3.5, spare: true, text: 'you come through the opening: every other enemy within 3.5 m takes 35% of the hit.' }, // (2.10.0) Shadow Swap's (it was Twin Fangs')
       q: { name: 'Open Vein', share: 0.35, radius: 3, text: 'the stab finds the opening: everything within 3 m, the one you stabbed too, takes 35% of the hit.' },
       // (1.71.10) Ko Ko: "assassin's w needs more power budget ... extra unique chain interactions": the needle in an opening
       // now cuts too, and the whirl (his R) has a reaction of its own that hands the needle back
@@ -286,9 +286,9 @@ export const REACTIONS = {
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       z: { name: 'Crossing Blades', share: 0.25, leap: { most: 2, reach: 6 }, slow: [0.4, 2], remark: true, text: 'the fangs cross on the blades in it: up to 2 other enemies within 6 m take 25% of the hit, are slowed by 40% for 2 seconds and are Bladed too.' },
-      c: { name: 'Blade Ring', share: 0.3, radius: 4, spare: true, slow: [0.3, 2], text: 'the fangs ring on the blades: every other enemy within 4 m takes 30% of the hit and is slowed by 30% for 2 seconds.' },
+      c: { name: 'Shadow Ring', share: 0.3, radius: 4, spare: true, slow: [0.3, 2], text: 'the blades in it ring as you trade places: every other enemy within 4 m takes 30% of the hit and is slowed by 30% for 2 seconds.' }, // (2.10.0) Shadow Swap's
       q: { name: 'Glint', share: 0.3, leap: { most: 2, reach: 7 }, remark: true, text: 'the kunai glances off the blades in it: up to 2 other enemies within 7 m take 30% of the hit and are Bladed too.' },
-      x: { name: 'Pinwheel', share: 0.4, radius: 4, spare: true, slow: [0.4, 2], text: 'the blades in it spin with yours: every other enemy within 4 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
+      x: { name: 'Light Fingers', share: 0.4, radius: 4, spare: true, slow: [0.4, 2], text: 'you lift it off the blades in it: every other enemy within 4 m takes 40% of the hit and is slowed by 40% for 2 seconds.' }, // (2.10.0) Pickpocket's (it was Whirl of Blades')
       b2: { name: 'Moonfall', share: 0.45, radius: 4.5, spare: true, stun: 0.5, text: 'the crescent rings on the blades: every other enemy within 4.5 m takes 45% of the hit and is stunned for half a second.' },
       b3: { name: 'Total Eclipse', share: 0.6, radius: 6, spare: true, back: ['b1', 2], big: true, text: 'the dark closes over it: every other enemy within 6 m takes 60% of the hit, and Hanging Blades comes back 2 seconds sooner. The biggest of them.' },
     },
@@ -298,10 +298,10 @@ export const REACTIONS = {
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       z: { name: 'Ricochet Round', self: 0.4, share: 0.3, leap: { most: 2, reach: 7 }, text: 'the shot catches the rigging: the one it is tied to takes 40% of the hit over again, and up to 2 other enemies within 7 m take 30%.' },
-      x: { name: 'Tangled Rigging', self: 0.3, share: 0.4, radius: 3.5, spare: true, slow: [0.4, 2], text: 'the blades tangle the ropes: the one tied takes 30% of the hit over again, and every other enemy within 3.5 m takes 40% and is slowed by 40% for 2 seconds.' },
+      x: { name: 'Tangled Rigging', self: 0.3, share: 0.4, radius: 3.5, spare: true, slow: [0.4, 2], text: 'your hand catches the ropes as you pass: the one tied takes 30% of the hit over again, and every other enemy within 3.5 m takes 40% and is slowed by 40% for 2 seconds.' },
       q: { name: 'Powder Flash', self: 1, share: 0.4, radius: 3.5, spare: true, text: 'the shot sets off the powder on the rope: the one you shot takes the hit over again, and every other enemy within 3.5 m takes 40% of it (once a second).' },
       e: { name: 'Keelhaul', hold: 0.6, pull: 5, text: 'you haul on the rigging as you land: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 5 m is dragged to it.' },
-      c: { name: 'Cut the Line', share: 0.4, leap: { most: 3, reach: 7 }, slow: [0.3, 2], text: 'the cut line whips out: up to 3 other enemies within 7 m take 40% of the hit and are slowed by 30% for 2 seconds.' },
+      c: { name: 'Cut the Line', share: 0.4, leap: { most: 3, reach: 7 }, slow: [0.3, 2], text: 'the line whips out as you trade places: up to 3 other enemies within 7 m take 40% of the hit and are slowed by 30% for 2 seconds.' },
       r: { name: 'Broadside', self: 0.8, share: 0.5, radius: 6, spare: true, remark: true, big: true, text: 'the cannons follow the rope: the one it is tied to takes 80% of the hit over again, and every other enemy within 6 m takes 50% and is Rigged (once a second). The biggest of them.' },
     },
   },

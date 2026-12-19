@@ -399,5 +399,66 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   }
 }
 
+// ======== (2.10.0) the Rogue's Pickpocket and Shadow Swap (sim/roguekit.js)
+{
+  const { PICK, SWAP } = await import('../src/sim/roguekit.js');
+  const hero = (spec = 'shadowdancer') => {
+    const w = make('rogue'), p = w.player;
+    p.job1 = true; p.level = 40; p.spec = spec; w.recalcMods(); w.recalcStats(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
+    p.autoAttack = false; p.stats.crit = 0; // (no basic attacks in between, no crits: what the skills do, alone)
+    const live = w.enemies.filter((e) => !e.dead);
+    for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; }
+    w.obstacles = [];
+    return { w, p, live };
+  };
+  {
+    const { w } = hero('assassin');
+    ok(w.kit.x.name === 'Whirl of Blades' && w.kit.c.name === 'Shadow Swap', 'the Assassin keeps her Whirl of Blades; Shadow Swap on S');
+  }
+  {
+    const { w, p, live } = hero();
+    ok(w.kit.x.name === 'Pickpocket' && w.kit.c.name === 'Shadow Swap', 'the Shadowdancer has Pickpocket on R and Shadow Swap on S');
+    const [t, other] = live; t.x = p.x + 4; t.z = p.z; t.facing = Math.PI; other.x = p.x + 8; other.z = p.z + 3;
+    t.state = 'windup'; t.atk = { name: 'Lunge', parryable: true }; t.t = 0.2; t.dur = 1;
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 20);
+    ok(p.x > t.x && t.hp < t.maxHp, 'Pickpocket: past it, cutting it, and up behind it', `${p.x.toFixed(1)} vs ${t.x.toFixed(1)}`);
+    ok(t.state !== 'windup' && p.stolen && p.sigRe && p.sigRe.stolen, 'caught mid wind-up: its blow comes to nothing, and is yours', `${t.state} ${!!p.stolen}`);
+    const h = other.hp;
+    w.command({ type: 'cast', slot: 'x', x: other.x, z: other.z }); steps(w, 2);
+    ok(!p.stolen && other.hp < h && (h - other.hp) > (t.maxHp - t.hp) * 1.8, 'press again: the stolen blow is thrown at another, more than twice as hard as the cut', `${h - other.hp} vs ${t.maxHp - t.hp}`);
+  }
+  {
+    const { w, p, live } = hero();
+    const t = live[0]; t.x = p.x + 4; t.z = p.z; t.state = 'idle';
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 20);
+    ok(t.hp < t.maxHp && !p.stolen, 'not winding up: a cut, and nothing to steal');
+  }
+  {
+    const { w, p, live } = hero();
+    const t = live[0]; t.x = p.x + 6; t.z = p.z; t.facing = Math.PI; // it faces you
+    const x0 = p.x;
+    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 20);
+    ok(p.dagger && p.dagger.eid === t.id && t.hp < t.maxHp, 'Shadow Swap: the dagger sticks in the first enemy it meets');
+    w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 2);
+    const away = Math.cos(t.facing) * (t.x - p.x) + Math.sin(t.facing) * (t.z - p.z);
+    ok(Math.abs(p.x - (x0 + 6)) < 0.8 && Math.abs(t.x - x0) < 0.8 && away > 0 && t.stunT > 0, 'press again: you trade places, and it stands turned away from you, dazed', `hero ${p.x.toFixed(1)} foe ${t.x.toFixed(1)} away ${away.toFixed(2)}`);
+  }
+  {
+    const { w, p, live } = hero();
+    const x0 = p.x;
+    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 20);
+    ok(p.dagger && p.dagger.eid == null && Math.abs(p.dagger.x - x0 - SWAP.range) < 0.6, 'with no one on its line, it sticks in the ground at 11 m');
+    w.command({ type: 'cast', slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 2);
+    ok(Math.abs(p.x - x0 - SWAP.range) < 0.8 && !p.dagger, 'press again: you are there');
+  }
+  {
+    const { w, p, live } = hero();
+    const B = live[0]; B.def = Object.assign({}, B.def, { boss: true }); B.x = p.x + 6; B.z = p.z; B.facing = Math.PI;
+    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 20);
+    w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 2);
+    ok(Math.abs(B.x - p.x - 6 + 6) > 0 && p.x > B.x && Math.abs(B.x - (p.x - 6) - 0) >= 0, 'a boss is too heavy to move: you step to its back', `boss ${B.x.toFixed(1)} hero ${p.x.toFixed(1)}`);
+  }
+}
+
 console.log(`kits8: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

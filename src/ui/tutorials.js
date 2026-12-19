@@ -305,6 +305,16 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Flail Swing', text: 'Seize an enemy and swing it round you: whatever it strikes is knocked away. Press it again to throw it where you aim, through whatever is in its way.', next: true },
     ],
   },
+  roguekit: { // (2.10.0) sim/roguekit.js
+    name: 'Pickpocket and Shadow Swap',
+    about: "The Rogue's lifted blow and her dagger.",
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="x"]', title: 'Pickpocket', text: 'Slip past an enemy and come up behind it. Do it while it winds up an attack (its aim ring turns gold) and you steal the blow: it comes to nothing, and pressing again throws it at anyone, harder than you could hit.', next: true },
+      { target: '.slot[data-slot="c"]', title: 'Shadow Swap', text: 'Throw a dagger. Press again to trade places with it: with an enemy, it ends up where you stood, turned away from you, so your next blow is from behind.', next: true },
+    ],
+  },
   evolve: { // (2.8.0) sim/evolve.js
     name: 'Evolutions',
     about: 'Each Job Advancement lets some skills evolve: one of two in each tier.',

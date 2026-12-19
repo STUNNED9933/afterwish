@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Rogue's Pickpocket and Shadow Swap (2.10.0)
+
+- **Pickpocket** (R) takes Whirl of Blades' place for the Shadowdancer and the Corsair: slip past the enemy nearest where you aim and come up behind it, cutting it. Do it while it winds up an attack (its aim ring turns gold) and you steal the blow: it comes to nothing (a boss's still lands), and pressing again throws it at anyone within 12 m, more than twice as hard as the cut (a red blow, three times). No wind-up: a slip past a blow must be at once. The Assassin keeps her Whirl of Blades (her rhythm is built on it).
+- **Shadow Swap** (S) takes Twin Fangs' place: throw a dagger; press again within 4 s to trade places with it. With an enemy: it stands where you stood, turned away from you and dazed (your next blow is from behind). In the ground: you are there. A boss: you step to its back.
+- The reactions on those keys keep their effects under fitting names (Light Fingers, Shadow Ring, Through the Opening); a short tutorial on first use.
+- Measured: Shadowdancer and Assassin kills a minute as before (within 3%).
+
 ### The Warrior's Earthsplitter and Flail Swing (2.9.0)
 
 - **Earthsplitter** (R) takes Rising Cut's place: the blade goes into the ground (everything within 4 m struck for half) and you walk with it, carving a fissure that snares what it passes. Press again (or after 2.2 s) and the whole fissure erupts, end to end: everything on it struck and thrown down. Walk it through a pack, or round one; standing still, it bursts round you.

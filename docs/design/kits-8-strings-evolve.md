@@ -96,6 +96,13 @@ two blows, so the blade going in strikes at once (as far as Rising Cut reached, 
 passes (carving gathers the pack); and the swing's damage belongs in the swing and the throw, not the grab (a grab
 that killed left nothing to swing). The bot carves until a pack is on the line, or erupts at once with nothing near.
 
+## 3c. The Rogue's own keys (2.10.0)
+
+Fantasy: the thief. Hook: reading the enemy (its wind-up, which way it looks). Scored: Pickpocket (slip past it; mid
+wind-up, steal the blow and throw it back: V5 D5 R4 F5 S4 U5 = 28), Shadow Swap (a thrown dagger, then trade places;
+the enemy left facing away: V5 D5 R4 F5 S5 U4 = 28). Rejected: a decoy (U2), a smoke cloak (U2). The Assassin keeps
+Whirl of Blades: her W, R, W, Q rhythm (Bloodwheel hands Black Needle back) is built on it.
+
 ## 4. Evolutions (at each Job Advancement)
 
 Lost Ark's Tripods, as Ko Ko asked: "job advancements should lead to better skills and skill evolutions". Each skill

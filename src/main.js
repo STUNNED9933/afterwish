@@ -10241,12 +10241,15 @@ function start(hot = {}) {
       case 'sig': // (1.36) a signature skill's moments, heard
         if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach('archerkit'); }); // (2.7.1)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'fissure') || (ev.k === 'grab' && ev.sig === 'flail')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('warriorkit'); }); // (2.9.0) (after the carve, not over it)
+        if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
+        if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach('roguekit'); }); // (2.10.0)
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally) sfx.sheathe(); // (1.74.24) the hiss and the click home
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
         else if (ev.k === 'wind') sfx.swing();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab' || ev.k === 'trip' || ev.k === 'struck' || ev.k === 'heave') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab' || ev.k === 'heave'); // (2.7.1) a trip on the Archer's rope; (2.9.0) the Warrior's swing
-        else if (ev.k === 'throw') sfx.swing(); // (2.9.0)
+        else if (ev.k === 'throw' || ev.k === 'swap') sfx.swing(); // (2.9.0); (2.10.0)
+        else if (ev.k === 'steal' || ev.k === 'return') sfx.hit(true); // (2.10.0)
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing
         else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet' || ev.k === 'close') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }

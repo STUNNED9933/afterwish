@@ -624,6 +624,17 @@ export function sigEvent(R, ev, S) {
       else if (k === 'heave') { circ(ev.tx, ev.tz, 0.4, 2.4, { color: 0xffffff, dur: 0.25 }); puff(ev.tx, ev.tz, 18, { y: 1, color: 0xffb070, speed: 7, up: 4 }); R.shake = Math.max(R.shake || 0, 0.35); }
       else if (k === 'miss') puff(ev.x, ev.z, 5, { y: 0.8, color: 0xc0b0a0, speed: 2, up: 2 });
       break;
+    // ---- (2.10.0) the Rogue's Pickpocket and Shadow Swap (sim/roguekit.js); the dagger while it waits: renderer.syncDaggers
+    case 'pick':
+      if (k === 'cast') R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1, width: 0.6, color: 0xd8d0ff, color2: 0x6a5acd, dur: 0.25, draw: 0.1 });
+      else if (k === 'steal') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1, width: 0.7, color: 0xffffff, color2: ev.red ? 0xff5a6a : 0xffd36a, dur: 0.3, draw: 0.1 }); circ(ev.tx, ev.tz, 0.4, 2.2, { y: 1.2, color: ev.red ? 0xff5a6a : 0xffd36a, dur: 0.35 }); puff(ev.tx, ev.tz, 18, { y: 1.3, color: 0xffe9a8, speed: 5, up: 4 }); }
+      else if (k === 'return') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.2, width: 0.9, color: 0xffffff, color2: ev.red ? 0xff5a6a : 0xffd36a, dur: 0.35, draw: 0.15 }); circ(ev.tx, ev.tz, 0.3, 2.4, { y: 1, color: 0xffffff, dur: 0.25 }); puff(ev.tx, ev.tz, 20, { y: 1.1, color: ev.red ? 0xff8a8a : 0xffe9a8, speed: 7, up: 3 }); }
+      else if (k === 'miss') puff(ev.x, ev.z, 6, { y: 1, color: 0xb0a8d0, speed: 2, up: 2 });
+      break;
+    case 'swap':
+      if (k === 'cast') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.1, width: 0.25, color: 0xffffff, color2: 0x8a7aff, dur: 0.22, draw: 0.1 }); circ(ev.tx, ev.tz, 0.2, 1.2, { y: ev.id != null ? 1.1 : 0.2, color: 0xb0a0ff, dur: 0.25 }); }
+      else if (k === 'swap') { for (const [x, z] of [[ev.x, ev.z], [ev.tx, ev.tz]]) { circ(x, z, 0.3, 1.8, { color: 0xb0a0ff, dur: 0.3 }); puff(x, z, 14, { y: 1, color: 0x6a5acd, speed: 3, up: 3 }); } band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.2, { y: 1, color: 0xb0a0ff, dur: 0.25, opacity: 0.7 }); }
+      break;
     case 'bank':
       if (k === 'cast' && ev.path) ev.path.forEach(([x0, z0, x1, z1, wall], i) => {
         const L = Math.hypot(x1 - x0, z1 - z0), d = Math.atan2(z1 - z0, x1 - x0), col = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a][Math.min(3, i)];

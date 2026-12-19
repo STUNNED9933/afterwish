@@ -30,7 +30,7 @@ export const ROTATION = {
     q: { cd: 0.55, mul: SD_Q * SD, filler: true, shave: { e: 0.3 }, role: 'Filler: hold Q, a throw every 0.55 s; every throw takes 0.3 s off Nightstep.' },
     e: { cd: 5, role: 'Your dash, every 5 seconds (sooner while you throw).' },
     z: { cd: 6, mul: 4 * SD, role: 'A short skill: between throws, as it comes back.' },
-    c: { cd: 8, mul: 2 * SD, name: 'Fang Sweep', role: 'A short skill: between throws, as it comes back.' },
+    c: { cd: 8, mul: 2 * SD, role: 'A short skill: between throws, as it comes back.' }, // (2.10.0) no longer renamed Fang Sweep: Shadow Swap is the Rogue's S now
     x: { cd: 12, mul: 4.8 * SD, role: 'A short skill: between throws, as it comes back.' },
     b1: { cd: 14, mul: 2 * SD, role: 'A short skill: between throws, as it comes back.' },
     b2: { cd: 10, mul: 1.82 * SD, role: 'A short skill: between throws, as it comes back.' },

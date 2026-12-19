@@ -89,15 +89,17 @@ export const CLASS_SKILLS = {
       dmg: (s, lvl) => 0.85 * s.ad + 8 + 3 * lvl,
       desc: 'Throw a dagger at the first enemy toward your cursor, up to 11 m away. Quick to come back.',
     },
+    // (2.10.0) Whirl of Blades and Twin Fangs were a ring and a cone; each a thief's trick now (sim/roguekit.js), on the
+    // same keys, damage and cooldowns. The Assassin keeps her Whirl (WHIRL below): her rhythm is built on it.
     x: {
-      name: 'Whirl of Blades', type: 'nova', icon: 'whirl_of_blades', unlock: 10, cd: 5, radius: 3.4, knockback: 0, rankOf: 'e',
+      name: 'Pickpocket', type: 'sig', sig: 'pick', icon: 'whirl_of_blades', unlock: 10, cd: 5, range: 7, rankOf: 'e',
       dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
-      desc: 'Spin once with both blades out: everything within 3.4 m of you is cut.',
+      desc: 'Slip past the enemy nearest where you aim (within 7 m), cutting it, and come up behind it. Catch it in the middle of a wind-up and you lift the blow out of its hands: its attack comes to nothing (a boss\'s still lands), and for 6 seconds you hold it. Press again to throw it at the enemy nearest where you aim, more than twice as hard as the cut (a red blow, three times).',
     },
     c: {
-      name: 'Twin Fangs', type: 'cone', icon: 'twin_fangs', unlock: 18, cd: 8, range: 4.2, angle: 2.4, rankOf: 'w',
+      name: 'Shadow Swap', type: 'sig', sig: 'swap', icon: 'twin_fangs', unlock: 18, cd: 8, range: 11, rankOf: 'w',
       dmg: (s, lvl) => 1.7 * s.ad + 28 + 8 * lvl,
-      desc: 'Both blades cut across everything in front of you, in a wide arc 4 m deep.',
+      desc: 'Throw a dagger: it sticks in the first enemy it meets, or in what stops it, or the ground at 11 m. For 4 seconds, press again to trade places with it: with an enemy, you stand where it stood and it stands where you stood, turned away from you and dazed, so your next blow is from behind; with the dagger in the ground, you are there. A boss is too heavy to move: you step to its back.',
     },
   },
   mage: {
@@ -133,6 +135,12 @@ const M = CLASS_SKILLS.mage;
 // (so every kit's chain starts the same honest way), but a Bulwark's is short and wide and shoves, a Samurai's long
 // and thin, a Corsair's kicks him back; the same damage as before.
 const W = CLASS_SKILLS.warrior, A = CLASS_SKILLS.archer, G = CLASS_SKILLS.rogue;
+/** (2.10.0) The Rogue's Whirl of Blades as it was: the Assassin keeps it (her Bloodwheel and her W, R, W, Q rhythm stand on it). */
+const WHIRL = {
+  name: 'Whirl of Blades', type: 'nova', icon: 'whirl_of_blades', unlock: 10, cd: 5, radius: 3.4, knockback: 0, rankOf: 'e',
+  dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
+  desc: 'Spin once with both blades out: everything within 3.4 m of you is cut.',
+};
 const line = (base, o) => ({ ...base, type: 'line', ...o });
 /** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
 export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.4 }; // (1.72.2) Ko Ko: "the assassin's skills which has little damage and range": 1.8 to 2.4 each, and reach (11 m to 14, 3.4 m to 4.4): 9.32M to 9.83M on the bench, Requiem as it was // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
@@ -151,7 +159,7 @@ export const SPEC_CLASS_SKILLS = {
   // back, so W, R, W, Q is a rhythm. And each strikes 80% harder (ASSASSIN_QUICK), and Requiem a fifth lighter, so the budget moves to them.
   assassin: {
     z: line(G.z, { name: 'Black Needle', range: ASSASSIN_QUICK.needleRange, width: 1.1, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 14 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
-    x: { ...G.x, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * G.x.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
+    x: { ...WHIRL, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * WHIRL.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
   },
   shadowdancer: { z: line(G.z, { name: 'Twin Fangs', range: 7, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 7 m long, wide where they cross. Quick to come back.' }) },
   corsair: { z: line(G.z, { name: 'Quick Draw', range: 10, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 10 m long, and kicks you a step back. Quick to come back.' }) },

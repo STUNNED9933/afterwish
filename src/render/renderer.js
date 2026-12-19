@@ -5399,6 +5399,26 @@ export class Renderer {
     });
   }
 
+  /** (2.10.0) Shadow Swap's dagger (sim/roguekit.js, player.dagger): a small violet blade standing where it stuck, over its enemy's head or in the ground. */
+  syncDaggers(world) {
+    const list = [];
+    const heroes = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player];
+    for (const p of heroes) if (p && p.dagger) list.push(p.dagger);
+    this.daggerMeshes = this.daggerMeshes || [];
+    while (this.daggerMeshes.length < list.length) {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.8, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xc0b0ff, transparent: true, opacity: 0.95, depthWrite: false }));
+      m.frustumCulled = false; this.scene.add(m); this.daggerMeshes.push(m);
+    }
+    this.daggerMeshes.forEach((m, i) => {
+      const D = list[i];
+      m.visible = !!D;
+      if (!D) return;
+      const e = D.eid != null && world.enemyById ? world.enemyById(D.eid) : null;
+      const x = e ? e.x : D.x, z = e ? e.z : D.z, y = heightAt(x, z) + (e ? (e.def && e.def.height ? e.def.height : 1.6) + 0.6 + 0.15 * Math.sin(this.time * 5) : 0.4);
+      m.position.set(x, y, z); m.rotation.y = this.time * 2;
+    });
+  }
+
   /** (2.9.0) Earthsplitter (sim/warriorkit.js, player.fissure): a glowing crack in the ground behind the Warrior, along his steps, to his feet. */
   syncFissures(world) {
     const segs = [];
@@ -7658,6 +7678,7 @@ export class Renderer {
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
     this.syncFissures(world); // (2.9.0) Earthsplitter, as it is carved
+    this.syncDaggers(world); // (2.10.0) Shadow Swap's dagger, while it waits
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)

@@ -10,6 +10,7 @@
 
 import { bankPath, rayHit, bankObstacles, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FISSURE, FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
@@ -501,6 +502,30 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       let t = null, best = 1e9;
       for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) > FLAIL.reach + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - gx, e.z - gz); if (d < best) { best = d; t = e; } }
       if (t) { ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffffff); ring(hx, hz, FLAIL.r, 0.7, 0xffb070); }
+      break;
+    }
+    // ---- (2.10.0) the Rogue's Pickpocket and Shadow Swap (sim/roguekit.js)
+    case 'pick': {
+      if (p && p.stolen) { // a blow in hand: whom it will be thrown at
+        let t = null, best = 1e9;
+        for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) > PICK.throwReach + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - gx, e.z - gz); if (d < best) { best = d; t = e; } }
+        if (t) { band(hx, hz, Math.atan2(t.z - hz, t.x - hx), Math.hypot(t.x - hx, t.z - hz), 0.5, 0.9, p.stolen.red ? 0xff5a6a : 0xffd36a); ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffffff); }
+        break;
+      }
+      ring(hx, hz, PICK.reach, 0.35, 0xb0a0ff);
+      let t = null, best = 1e9;
+      for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) > PICK.reach + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - gx, e.z - gz); if (d < best) { best = d; t = e; } }
+      if (t) { const winding = t.state === 'windup'; ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, winding ? 0xffd36a : 0xffffff); arrow(t.x, t.z, Math.atan2(t.z - hz, t.x - hx), 0.8, 0.9, winding ? 0xffd36a : 0xb0a0ff); } // gold: a blow there to steal
+      break;
+    }
+    case 'swap': {
+      const D = p && p.dagger;
+      if (D) { const e = D.eid != null ? foes.find((f) => f.id === D.eid) : null, tx = e ? e.x : D.x, tz = e ? e.z : D.z; band(hx, hz, Math.atan2(tz - hz, tx - hx), Math.hypot(tx - hx, tz - hz), 0.15, 0.8, 0xb0a0ff); ring(tx, tz, 0.9, 1, 0xffffff); arrow(tx, tz, Math.atan2(hz - tz, hx - tx), 0.7, 0.9, 0xb0a0ff); break; }
+      const wall = rayHit(world.obstacles, world.radius, hx, hz, cos, sin, SWAP.range), far = wall ? wall.t : SWAP.range;
+      lane(hx, hz, dir, far, SWAP.catch * 2, 0xb0a0ff);
+      let first = null, fd = far;
+      for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, al = rx * cos + rz * sin; if (al >= 0 && al <= fd + (e.radius || 0.6) && Math.abs(-rx * sin + rz * cos) <= SWAP.catch + (e.radius || 0.6)) { first = e; fd = al; } }
+      if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff); else ring(hx + cos * far, hz + sin * far, 0.5, 0.9, 0xb0a0ff);
       break;
     }
     case 'bank': {

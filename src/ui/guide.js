@@ -67,7 +67,7 @@ export function questWants(world, id) {
     const t = `job1_${world.cls}`;
     return world.questState && world.questState(t) === 'active' && id !== t ? questWants(world, t) : [{ map: 'town', npc: `m_${world.cls}` }];
   }
-  if (g.upgrade) return [{ map: (NPCS[q.giver] && NPCS[q.giver].map) || 'town', npc: q.giver || 'bram' }]; // (1.28) The Anvil: the smith's forge; (2.4) whichever smith gave it
+  if (g.upgrade) { const m = (NPCS[q.giver] && NPCS[q.giver].map) || 'town'; return m === 'town' ? [{ map: m, board: 'anvil' }] : [{ map: m, npc: q.giver || 'bram' }]; } // (1.28) The Anvil: the smith's forge; (2.4) whichever smith gave it; (2.6.3) in Haven, the anvil itself (its own station since 2.5.2)
   if (g.fish) return [{ map: g.map || (NPCS[q.giver] && NPCS[q.giver].map) || 'greenwood', pool: true }]; // (2.4) the angler's: the nearest pool
   if (g.wave) return [{ map: 'town', ring: true }]; // (1.27.1) clear waves: the Echo Ring's stones in Haven
   if (g.ending) return [{ map: 'starwell' }];

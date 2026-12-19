@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The anvil's own station, and one word for the parry (2.6.4)
+
+- **The Anvil quest** leads to the anvil by the forge (its own station since 2.5.2), not to Bram.
+- **The opening's parry hint** says what the rest of the game says: press Space when it flashes white (a pale gold
+  attack).
+
 ### The first minutes: a clear way, one lesson at a time, and skills that show their damage (2.6.3)
 
 - **The guide line** is arrows now, larger, in moving colours on a dark backing; a **beam of light** stands where it

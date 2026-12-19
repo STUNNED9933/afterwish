@@ -122,13 +122,13 @@ export function createOpening(env) {
   STEPS.push({ id: 'parry', // the game's heart
     // (1.74.26) Ko Ko: "the enemies to practice parrying (space) do not attack": it waited for him to come up, and nothing
     // said so. The light leads him to it now (and it comes to him: sim/opening.js), and the hint says to go to it.
-    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak('bram', "Same as every morning, then. Tuned the golem up a notch for you. Catch the pale gold ones, as ever.", 9); hint(`Walk up to the golem (follow the light). When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); },
+    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak('bram', "Same as every morning, then. Tuned the golem up a notch for you. Catch the pale gold ones, as ever.", 9); hint(`Walk up to the golem (follow the light). When it flashes <b>white</b> (a <b class="op-gold">pale gold</b> attack), press ${k(env.keys().parry)}.`); },
     event(ev, w) {
       if (ev.type === 'parry') { env.setLead(null); return true; }
-      if (ev.type === 'windup' && ev.parryable) { d.hp = w.player.hp; if (!d.met) { d.met = true; env.setLead(null); hint(`When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); } }
+      if (ev.type === 'windup' && ev.parryable) { d.hp = w.player.hp; if (!d.met) { d.met = true; env.setLead(null); hint(`When it flashes <b>white</b> (a <b class="op-gold">pale gold</b> attack), press ${k(env.keys().parry)}.`); } }
       return false;
     },
-    tick(w) { sparHere(w, 'parry'); if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b class="op-gold">pale gold</b>.`); } return false; },
+    tick(w) { sparHere(w, 'parry'); if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b>white</b> (a <b class="op-gold">pale gold</b> attack).`); } return false; },
   });
   STEPS.push({ id: 'dodge',
     enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; redHits = 0; speak('bram', "Ha! Clean as anything. Now the one nobody blocks. Mind the red."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },

@@ -16,6 +16,9 @@ import { CONFIG } from '../config.js';
 
 export const REALM = {
   rates: [1, 2, 5, 10], // the EXP rates on offer (1: as a player earns it)
+  // (2.12.2) Ko Ko: "can you allow option to have little cooldown in test realm". How fast cooldowns run: 1 as for a
+  // player, 4 (short: a quarter of the wait), 0 (none: ready at once)
+  cds: [1, 4, 0],
   window: 120, // seconds the panel's "now" figures are taken over
   keep: 600, // seconds of notes kept (older ones are only in the totals)
 };
@@ -23,7 +26,7 @@ export const REALM = {
 /** A fresh realm state (World option `realm`). */
 export function realmState(opts = {}) {
   const rate = REALM.rates.includes(opts.exp) ? opts.exp : 1;
-  return { exp: rate, log: [], tot: { kills: 0, dealt: 0, taken: 0, downs: 0, exp: 0, since: 0 } };
+  return { exp: rate, cd: REALM.cds.includes(opts.cd) ? opts.cd : 1, log: [], tot: { kills: 0, dealt: 0, taken: 0, downs: 0, exp: 0, since: 0 } };
 }
 
 /**
@@ -50,6 +53,12 @@ export function realmStats(R, now, toNext = 0) {
 }
 
 export const realmMethods = {
+  /** Each step: cooldowns run faster (or not at all) when asked. */
+  realmStep(dt) {
+    const R = this.realm, p = this.player;
+    if (!R || !p || R.cd === 1) return;
+    for (const k of Object.keys(p.cd)) if (p.cd[k] > 0) p.cd[k] = R.cd === 0 ? 0 : Math.max(0, p.cd[k] - dt * (R.cd - 1));
+  },
   /** A note for the panel (from emit and gainExp). */
   realmNote(kind, n) {
     const R = this.realm;
@@ -76,6 +85,7 @@ export const realmMethods = {
     if (!R || !p) return;
     switch (c.do) {
       case 'exp': if (REALM.rates.includes(c.n)) { R.exp = c.n; this.emit('realm', { what: 'exp', n: c.n }); } break;
+      case 'cd': if (REALM.cds.includes(c.n)) { R.cd = c.n; this.emit('realm', { what: 'cd', n: c.n }); } break;
       // a level, earned (its milestone, skill point and the rest come as they would), at the realm's rate of 1
       case 'level': {
         const want = Math.min(CONFIG.MAX_LEVEL, p.level + Math.max(1, Math.min(10, Math.floor(Number(c.n) || 1))));

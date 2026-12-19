@@ -66,6 +66,7 @@ export function realmPowerHtml(w, levels) {
       <div><b>${s.nextMin == null ? '–' : fmtTime(s.nextMin * 60)}</b><span>to level ${p.level + 1}${R.exp > 1 ? ` (×${R.exp})` : ''}</span></div>
       <div><b>${s.downs}</b><span>falls</span></div>
     </div>
+    ${R.cd !== 1 ? `<p class="rl-warn">${R.cd === 0 ? 'No cooldowns' : 'Short cooldowns'}: these are not a player's numbers.</p>` : ''}
     <p class="rl-note">The last ${fmtTime(s.span)} of play. This visit: ${s.total.kills} kills in ${fmtTime(s.total.secs)} (${num(s.total.killsMin, 1)} a minute), ${s.total.downs} falls.</p>
     ${rows.length ? `<h4>Levels reached</h4><table class="rl-levels"><thead><tr><th>Level</th><th>Took</th><th>A player at ×1</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.lv}</td><td>${r.took == null ? '–' : fmtTime(r.took)}</td><td>${r.took == null ? (r.how || '–') : r.mixed ? 'about ' + fmtTime(r.real) : fmtTime(r.real)}</td></tr>`).join('')}</tbody></table>
       <p class="rl-note">Play time in the realm for each level. "A player at ×1" scales the time by the EXP rate you played at; a level from the Level button took no play.</p>` : ''}

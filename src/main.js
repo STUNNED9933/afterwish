@@ -439,7 +439,7 @@ function start(hot = {}) {
   function makeWorld(opts) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
-    if (realmOn && opts && !opts.practice) opts = Object.assign({ realm: { exp: (realmLoad() || {}).exp || 1 } }, opts); // (2.12.0) the Test Realm's counts and EXP rate
+    if (realmOn && opts && !opts.practice) { const R0 = realmLoad() || {}; opts = Object.assign({ realm: { exp: R0.exp || 1, cd: R0.cd == null ? 1 : R0.cd } }, opts); } // (2.12.0) the Test Realm's counts and EXP rate
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
     if (w.player?.tut?.length) tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
     renderer.setHeroClass(w.cls);
@@ -621,7 +621,7 @@ function start(hot = {}) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
-    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) actions.walkToInteract(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -8049,7 +8049,7 @@ function start(hot = {}) {
     const p = world.player;
     const d = Math.hypot(p.x - o.x, p.z - o.z) || 1;
     const stand = o.r + 1.1;
-    pendingTalk = { id: o.id, until: performance.now() + 9000 };
+    pendingTalk = { id: o.id, until: performance.now() + Math.max(9000, d * 450) }; // (2.12.2) a long walk is waited out too
     if (d <= o.r + (o.reach ?? CONFIG.INTERACT_RANGE) - 0.2) return; // already close enough
     world.command({ type: 'move', x: o.x + ((p.x - o.x) / d) * stand, z: o.z + ((p.z - o.z) / d) * stand });
   }
@@ -9384,7 +9384,8 @@ function start(hot = {}) {
     realmRun.lvPlayed = realmRun.played; realmRun.lvReal = realmRun.real; realmRun.mixed = false;
   }
   function realmSaw(ev) {
-    if (ev.what === 'exp') { realmKeep({ exp: ev.n }); hud.feedText(ev.n === 1 ? 'EXP as a player earns it.' : `EXP ×${ev.n}: the power panel still shows what a player at ×1 would take.`); }
+    if (ev.what === 'cd') { realmKeep({ cd: ev.n }); hud.feedText(ev.n === 1 ? 'Cooldowns as a player has them.' : ev.n === 0 ? 'No cooldowns: the power panel is not a player\'s numbers now.' : 'Short cooldowns (a quarter): the power panel is not a player\'s numbers now.'); }
+    else if (ev.what === 'exp') { realmKeep({ exp: ev.n }); hud.feedText(ev.n === 1 ? 'EXP as a player earns it.' : `EXP ×${ev.n}: the power panel still shows what a player at ×1 would take.`); }
     else if (ev.what === 'level') hud.feedText(`Level ${ev.level}.`);
     else if (ev.what === 'heal') hud.feedText('Full again.');
     else if (ev.what === 'clearLog') hud.feedText('Counting from now.');
@@ -9396,6 +9397,7 @@ function start(hot = {}) {
     bar.classList.toggle('hidden', !on);
     if (!on) return;
     for (const b of bar.querySelectorAll('[data-rb="exp"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.exp);
+    for (const b of bar.querySelectorAll('[data-rb="cd"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.cd);
     if (!$('realm-power').classList.contains('hidden')) drawRealmPower();
   }
   function drawRealmPower() {
@@ -9414,6 +9416,7 @@ function start(hot = {}) {
     const d = b.dataset;
     if (d.rb === 'exp') { realmTick(); realmRun.mixed = true; applyNow({ type: 'realm', do: 'exp', n: Number(d.n) }); }
     else if (d.rb === 'level') { realmTick(); realmButton = true; try { applyNow({ type: 'realm', do: 'level', n: Number(d.n) || 1 }); } finally { realmButton = false; } }
+    else if (d.rb === 'cd') applyNow({ type: 'realm', do: 'cd', n: Number(d.n) });
     else if (d.rb === 'heal') applyNow({ type: 'realm', do: 'heal' });
     else if (d.rb === 'clearLog') applyNow({ type: 'realm', do: 'clearLog' });
     else if (d.rb === 'gear') {

@@ -33,6 +33,28 @@ let powerProbe = null;
 let setsWorn = {};
 // (2.6.8) who is looking: their level and what they wear, for a piece's verdict ("the best level you can wear")
 let wearer = null;
+/**
+ * (2.12.2) Is a piece better for this hero? By their real power with it on (World.gearGain), not the gear score alone
+ * (Ko Ko: "it seems wrong for a weapon with perfect flame to be not considered an upgrade"). Measured once per piece
+ * while the hero's gear, level and subclass stay the same; a piece far behind on paper is not measured.
+ */
+const gainCache = { sig: '', map: new Map() };
+export function gearGainOf(world, item) {
+  const p = world && world.player;
+  if (!item || !p) return 0;
+  const worn = p.equipped[item.slot];
+  if (worn === item) return 0;
+  if (!worn) return 1;
+  if (!world.gearGain) return itemScore(item, world.cls, p.spec) - itemScore(worn, world.cls, p.spec);
+  if (itemScore(item, world.cls, p.spec) < itemScore(worn, world.cls, p.spec) * 0.8) return -1;
+  const sig = [p.level, p.spec, p.ap ? p.ap.str + '.' + p.ap.dex + '.' + p.ap.int + '.' + p.ap.luk : '', ...Object.values(p.equipped).map((it) => (it ? it.id + ':' + (it.plus || 0) + ':' + (it.stars || 0) + ':' + JSON.stringify(it.flames || '') : '-'))].join('|');
+  if (sig !== gainCache.sig) { gainCache.sig = sig; gainCache.map.clear(); }
+  const key = item.id + ':' + (item.plus || 0) + ':' + (item.stars || 0) + ':' + JSON.stringify(item.flames || '');
+  if (!gainCache.map.has(key)) gainCache.map.set(key, world.gearGain(item));
+  return gainCache.map.get(key);
+}
+/** The upgrade test, as the arrow, the badge and the town's chests show it. */
+export const isUpgrade = (world, item) => !!item && gearGainOf(world, item) > 0.0005;
 export const setGearWearer = (p) => { wearer = p ? { level: p.level || 1, equipped: p.equipped || {} } : null; };
 
 /**
@@ -106,8 +128,8 @@ export function itemTooltip(item, compareTo) {
   const v5 = item.rv === 5 && !item.eternal;
   const verdict = v5 ? pieceVerdict(item) : null;
   const meta = v5
-    ? `${item.starter ? 'Starter' : `Level ${pieceTier(item)}`} ${itemTypeName(item).toLowerCase()}${item.boss ? ' &middot; a boss\'s' : ''} &middot; gear score ${Math.round(itemScore(item))}`
-    : `${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item))}`;
+    ? `${item.starter ? 'Starter' : `Level ${pieceTier(item)}`} ${itemTypeName(item).toLowerCase()}${item.boss ? ' &middot; a boss\'s' : ''} &middot; gear score ${Math.round(itemScore(item, gearClassNow(), gearSpecNow()))}`
+    : `${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item, gearClassNow(), gearSpecNow()))}`;
   let html = `<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${itemName(item)}</div><div class="tt-meta">${meta}</div>${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
   if (verdict) html += `<div class="tt-verdict ${verdict.cls}">${verdict.text}</div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
@@ -148,8 +170,9 @@ export function itemTooltip(item, compareTo) {
       if (d !== 0) diff += `<div class="${d > 0 ? 'plus' : 'minus'}">${formatStat(k, d)}</div>`;
     }
     if (compareTo.effect && compareTo.effect !== item.effect) diff += `<div class="minus">Loses ${effectFor(compareTo.effect, compareTo.cls || gearClassNow(), gearSpecNow()).name}</div>`;
-    const dp = Math.round(itemScore(item) - itemScore(compareTo));
-    html += `<div class="tt-diff"><b>Compared with what you are wearing</b>${diff || '<div>No change</div>'}<div class="${dp >= 0 ? 'plus' : 'minus'}">${dp >= 0 ? '+' : ''}${dp} gear score</div>${cpLine(item)}</div>`;
+    const dp = Math.round(itemScore(item, gearClassNow(), gearSpecNow()) - itemScore(compareTo, gearClassNow(), gearSpecNow()));
+    const cpL = cpLine(item);
+    html += `<div class="tt-diff"><b>Compared with what you are wearing</b>${diff || '<div>No change</div>'}${cpL ? cpL : `<div class="${dp >= 0 ? 'plus' : 'minus'}">${dp >= 0 ? '+' : ''}${dp} gear score</div>`}</div>`; // (2.12.2) Combat Power decides (the arrow follows it); the gear score only where it cannot be worked out
   } else if (!compareTo && powerProbe && powerProbe.empty(item)) {
     html += `<div class="tt-diff">${cpLine(item)}</div>`;
   }
@@ -340,7 +363,7 @@ export class Inventory {
       const v = as.value === '' ? null : custom ? 5 : Number(as.value);
       const kept = new Set(this.keep.get());
       if (v != null) {
-        const n = this.world ? this.world.player.bag.filter((it) => it && !it.locked && !it.set && it.rarity <= v && !kept.has(it.rarity) && itemScore(it) <= itemScore(this.world.player.equipped[it.slot])).length : 0;
+        const n = this.world ? this.world.player.bag.filter((it) => it && !it.locked && !it.set && it.rarity <= v && !kept.has(it.rarity) && itemScore(it, gearClassNow(), gearSpecNow()) <= itemScore(this.world.player.equipped[it.slot], gearClassNow(), gearSpecNow())).length : 0;
         const what = custom ? 'every rarity not ticked under Never scrap' : `${RARITIES[v].name}${v ? ' and below' : ''}`;
         if (n && !window.confirm(`Auto-scrap ${what}: this also scraps the ${n} piece${n > 1 ? 's' : ''} like that in your gear box now (not upgrades, set pieces, locked ones, or rarities ticked under Never scrap). Go ahead?`)) {
           if (this.world) this.render(this.world);
@@ -477,7 +500,7 @@ export class Inventory {
         row.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; e.preventDefault(); this.tooltip.hide(); this.send({ type: 'unequip', slot }); });
       }
       const text = document.createElement('div');
-      text.innerHTML = `<div class="eq-slot">${SLOT_NAMES[slot]}${item && item.rv === 5 && !item.starter && !item.eternal ? ` · level ${pieceTier(item)}` : ''}${item ? ' · gear score ' + Math.round(itemScore(item)) : ''}${item && item.set ? ` · <span class="set-tag">${SETS[item.set].name} ${setsWorn[item.set] || 0}/4</span>` : ''}</div><div class="eq-name${item && RARITIES[item.rarity].effect ? ' immortal' : ''}${item && item.eternal ? ' eternal' : ''}" style="color:${item ? RARITIES[item.rarity].color : 'var(--muted)'}">${item ? itemName(item) : 'Empty'}${item && item.rv === 5 && !item.starter && !item.eternal ? ' ' + flameStarsHtml(item, true) : ''}</div>`;
+      text.innerHTML = `<div class="eq-slot">${SLOT_NAMES[slot]}${item && item.rv === 5 && !item.starter && !item.eternal ? ` · level ${pieceTier(item)}` : ''}${item ? ' · gear score ' + Math.round(itemScore(item, gearClassNow(), gearSpecNow())) : ''}${item && item.set ? ` · <span class="set-tag">${SETS[item.set].name} ${setsWorn[item.set] || 0}/4</span>` : ''}</div><div class="eq-name${item && RARITIES[item.rarity].effect ? ' immortal' : ''}${item && item.eternal ? ' eternal' : ''}" style="color:${item ? RARITIES[item.rarity].color : 'var(--muted)'}">${item ? itemName(item) : 'Empty'}${item && item.rv === 5 && !item.starter && !item.eternal ? ' ' + flameStarsHtml(item, true) : ''}</div>`;
       row.append(cell, text);
       const btns = document.createElement('div');
       btns.className = 'eq-btns';
@@ -668,7 +691,7 @@ export class Inventory {
     for (let i = 0; i < world.bagSize(); i++) {
       const item = p.bag[i] || null;
       const current = item ? p.equipped[item.slot] : null;
-      const upgrade = item ? itemScore(item) > itemScore(current) : false;
+      const upgrade = item ? isUpgrade(world, item) : false; // (2.12.2) by real power
       if (item && !upgrade && !keep.has(item.rarity) && !item.locked) scrapTotal += scrapValue(item);
       const el = itemCell(this.tooltip, item, { button: !!item, compareTo: current, upgrade });
       const offered = this.trade.offered ? this.trade.offered() : null;
@@ -726,7 +749,7 @@ export class Inventory {
       }
     }
     const offeredIds = this.trade.offered ? this.trade.offered() : null;
-    const ups = Object.keys(bestUpgrades(p.equipped, p.bag, world.cls, offeredIds || new Set())).length;
+    const ups = Object.keys(bestUpgrades(p.equipped, p.bag, world.cls, offeredIds || new Set(), p.spec, (it) => gearGainOf(world, it))).length; // (2.12.2) as "Wear upgrades" decides
     const eqAll = $('btn-equip-all');
     eqAll.textContent = ups ? `Equip every upgrade (${ups})` : 'No upgrades to equip';
     eqAll.disabled = !ups || !!world.trial;
@@ -1291,6 +1314,6 @@ export class Inventory {
     const p = world.player;
     // (2.6.9) only what can be worn now: not another class's weapon, nor a piece above the hero's level (the nudge and
     // the Inventory badge pointed at gear that would not go on)
-    return p.bag.filter((it) => !(it.cls && it.cls !== world.cls) && !(it.rv === 5 && (it.tier || 0) > p.level) && itemScore(it) > itemScore(p.equipped[it.slot])).length;
+    return p.bag.filter((it) => !(it.cls && it.cls !== world.cls) && !(it.rv === 5 && (it.tier || 0) > p.level) && isUpgrade(world, it)).length; // (2.12.2) by real power
   }
 }

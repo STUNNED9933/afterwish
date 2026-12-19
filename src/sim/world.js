@@ -159,6 +159,7 @@ import { festivalOn, stallOpen, FEST_BAR, festInRange, festLeft, FEST_DAILY, FES
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
+import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -13911,7 +13912,7 @@ export class World {
     if (!Array.isArray(p.milestones)) p.milestones = milestonesOwed(level - 1).had; // (a hero from before: see lookForwardStep)
     if (p.milestones.includes(level)) return;
     p.milestones.push(level);
-    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : itemScore(it)); // (gear rework) what it gives, not its colour
+    const worth = (it) => (!it ? -1 : it.eternal ? 1e12 : this.itemWorth(it)); // (gear rework) what it gives, not its colour
     const slot = SLOTS.slice().sort((a, b) => worth(p.equipped[a]) - worth(p.equipped[b]))[0];
     const item = rollItem(this.streamRng('milestone', level), p.level, { weights: RARITY_ONLY(M.rarity), slot, cls: this.cls });
     this.giveItem(item);
@@ -14296,7 +14297,7 @@ export class World {
         l.taken = true;
         if (l.droppedBy !== undefined && l.droppedBy !== this.cur.pid) l.item.gift = true; // (0.58) dropped by a friend: a gift
         const current = p.equipped[l.item.slot];
-        const upgrade = itemScore(l.item) > itemScore(current);
+        const upgrade = this.itemWorth(l.item) > this.itemWorth(current);
         if (!current) {
           p.equipped[l.item.slot] = l.item; // empty slot: wear it straight away
           this.recalcStats();
@@ -14636,7 +14637,7 @@ export class World {
     if ((p.autoScrapKeep || []).includes(item.rarity)) return false; // (1.3.2) ticked under Never scrap: never
     // (0.81.4) kept only if it beats what you wear AND anything already waiting in the bag for that slot:
     // after a rebirth every slot is bare, and "an upgrade" used to keep every piece that dropped
-    if (itemScore(item) > this.bestFor(item.slot)) return false;
+    if (this.itemWorth(item) > this.bestFor(item.slot)) return false;
     const scrap = scrapValue(item); this.scrapOre(item);
     const dust = this.keptRate(dustValue(item));
     p.scrap += scrap;
@@ -14648,8 +14649,8 @@ export class World {
   /** (0.81.4) The best score among what is worn in a slot and what waits in the bag for it. */
   bestFor(slot, skip = null) {
     const p = this.player;
-    let best = itemScore(p.equipped[slot]);
-    for (const it of p.bag) if (it && it !== skip && it.slot === slot) best = Math.max(best, itemScore(it));
+    let best = this.itemWorth(p.equipped[slot]);
+    for (const it of p.bag) if (it && it !== skip && it.slot === slot) best = Math.max(best, this.itemWorth(it));
     return best;
   }
 
@@ -14666,9 +14667,9 @@ export class World {
     // (0.81.4) of the pieces that beat what you wear, only the best for each slot is kept
     const keep = new Set();
     for (const it of p.bag) {
-      if (!it || itemScore(it) <= itemScore(p.equipped[it.slot])) continue;
+      if (!it || this.itemWorth(it) <= this.itemWorth(p.equipped[it.slot])) continue;
       const cur = [...keep].find((k) => k.slot === it.slot);
-      if (!cur || itemScore(it) > itemScore(cur)) {
+      if (!cur || this.itemWorth(it) > this.itemWorth(cur)) {
         if (cur) keep.delete(cur);
         keep.add(it);
       }
@@ -14697,7 +14698,7 @@ export class World {
     const p = this.player;
     if (!p.eternalAuto || this.trial || !item || item.rarity !== IMMORTAL || item.eternal || item.set || item.heirloom) return false;
     const worn = p.equipped[item.slot];
-    if (!(worn && worn.eternal) && itemScore(item) > itemScore(worn)) return false; // (1.13.8) an upgrade is kept, unless an Eternal is worn there (it could never replace that: a young Eternal scored lower, so nothing was ever fed)
+    if (!(worn && worn.eternal) && this.itemWorth(item) > this.itemWorth(worn)) return false; // (1.13.8) an upgrade is kept, unless an Eternal is worn there (it could never replace that: a young Eternal scored lower, so nothing was ever fed)
     const lv = (s) => (this.eternalAt(s) ? this.eternalAt(s).level || 1 : 99);
     const order = [...(p.eternalAuto === 'low' ? [] : [p.eternalAuto]), ...SLOTS.slice().sort((a, b) => lv(a) - lv(b))];
     const slot = order.find((s) => this.eternalAt(s) && xpToMax(this.eternalAt(s)) > 0);
@@ -14788,7 +14789,8 @@ export class World {
   equipUpgrades() {
     const p = this.player;
     const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
-    const picks = bestUpgrades(p.equipped, p.bag, this.cls, trading);
+    const base = this.gearRatings(); // (2.12.2) by the hero's real power with each piece on
+    const picks = bestUpgrades(p.equipped, p.bag, this.cls, trading, p.spec, (it) => this.gearGain(it, base));
     let count = 0;
     for (const slot of SLOTS) {
       if (!(slot in picks)) continue;
@@ -14844,7 +14846,7 @@ export class World {
     const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
     p.bag = p.bag.filter((it) => {
       if (it.locked || kept.has(it.rarity) || trading.has(it.id)) return true; // never scrap what is on offer in a trade, or (0.75.2) locked
-      if (itemScore(it) > itemScore(p.equipped[it.slot])) return true;
+      if (this.itemWorth(it) > this.itemWorth(p.equipped[it.slot])) return true;
       scrap += scrapValue(it); this.scrapOre(it);
       dust += dustValue(it);
       count++;
@@ -15020,7 +15022,7 @@ export class World {
     const p = this.player;
     let best = null, low = Infinity;
     for (const slot of SLOTS) {
-      const sc = itemScore(p.equipped[slot]);
+      const sc = this.itemWorth(p.equipped[slot]);
       if (sc < low) { low = sc; best = slot; }
     }
     return best;
@@ -18277,6 +18279,7 @@ inTown() {
       }
     }
     if (this.practice) this.stepPractice(); // (1.74.23)
+    if (this.realm && this.realm.cd !== 1) this.realmStep(dt); // (2.12.2) the Test Realm's short cooldowns
     if (this.gameOver) return;
     this.ticks++;
     this.time += dt;
@@ -18551,6 +18554,7 @@ Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
+Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js

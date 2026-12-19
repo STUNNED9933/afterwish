@@ -100,7 +100,7 @@ export const TUTORIALS = {
   jobadv: {
     about: 'Job advancement: where to go, and the trial.',
     name: 'Job advancement',
-    steps: ({ world, send, talking }) => {
+    steps: ({ world, send, talking, walkTalk }) => {
       const w = () => world(), p = () => w().player;
       const id = Object.keys(NPCS).find((k) => NPCS[k].masterCls === w().cls);
       const M = id && NPCS[id];
@@ -119,7 +119,10 @@ export const TUTORIALS = {
       ];
       if (!atMaster()) {
         if (!inTown()) steps.push({ target: null, title: 'Back to Haven', text: `Go back to Haven: follow the <b>glowing arrows</b> to a blue portal, or open the map (${kbd('M')}) and travel to Haven by the Waygate. This guide waits for you there.`, until: () => inTown() || moved() });
-        steps.push({ target: null, title: `To ${M ? M.name : 'your instructor'}`, text: `You walk to ${who}, by the well. ${kbd('Right-click')} them to talk.`, until: () => atMaster() || moved(), before: () => {
+        // (2.12.2) Ko Ko: "auto pathing should also auto open dialog rather than left in the dark": the walk ends in the
+        // conversation, as a right-click on them does
+        steps.push({ target: null, title: `To ${M ? M.name : 'your instructor'}`, text: `You walk to ${who}, by the well: the conversation opens when you get there.`, until: () => atMaster() || moved(), before: () => {
+          if (walkTalk && M) { walkTalk(id); return; }
           const o = M && (w().obstacles || []).find((x) => x.kind === 'npc' && x.id === id);
           if (!o) return;
           const me = p(), d = Math.hypot(me.x - o.x, me.z - o.z) || 1;

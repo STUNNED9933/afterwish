@@ -1,5 +1,5 @@
 import { dExp, dLog2 } from './dmath.js'; // (level 200)
-import { CLASS_STATS } from './apstats.js'; // (level 200)
+import { CLASS_STATS, mainStats } from './apstats.js'; // (level 200)
 import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh, fitFlames } from './gear.js'; // (gear rework)
 import { ORE_MISC } from './gearsources.js'; // (gear rework, stage 4) each tier's Ore
 // Gear: slots, rarities, stat rolls, upgrades, scrap, loot caches.
@@ -32,7 +32,7 @@ export const STATS = {
   // (gear rework, sim/gear.js) what flames and set effects give: never rolled as an old line
   allStat: { label: 'All Stats', base: 0, growth: 0, weight: 4 },
   allPct: { label: 'All Stats', base: 0, growth: 0, weight: 30, pct: true },
-  boss: { label: 'Boss Damage', base: 0, growth: 0, weight: 25, pct: true },
+  boss: { label: 'Boss Damage', base: 0, growth: 0, weight: 12.5, pct: true }, // (2.12.2) bosses only: half of Damage's worth (as Combat Power counts it)
   dmg: { label: 'Damage', base: 0, growth: 0, weight: 25, pct: true },
   ied: { label: 'Ignore Defence', base: 0, growth: 0, weight: 15, pct: true },
   hpPct: { label: 'Health', base: 0, growth: 0, weight: 8, pct: true },
@@ -944,11 +944,28 @@ export function upgradeCost(item) {
   return { scrap: Math.round(6 * n * (1 + item.rarity * 0.5) * lv * steep), gold: Math.round(25 * n * n * (1 + item.rarity * 0.25) * lv * steep) };
 }
 
-export function itemScore(item) {
+/**
+ * (2.12.2) A piece's gear score. Ko Ko, 20 December 2026: "i don't think stats like dex are being used for dmg
+ * calculations. also it seems wrong for a weapon with perfect flame to be not considered an upgrade." DEX is used (an
+ * Archer's DEX is worth about an Attack a point), but the score counted every stat alike: INT and LUK on an Archer's bow
+ * scored as much as its DEX, so a bow with weaker DEX and stray INT could outscore a perfectly flamed one. For a wearer
+ * (`cls`, `spec`; or the piece's own class), STR, DEX, INT and LUK now count as the damage formula uses them
+ * (apstats.js: 4 x main + secondary): the main stat as much as an Attack, the secondary a quarter of that, the others
+ * nothing. Without a wearer, all alike (as before). Whether a piece is an upgrade for a hero is decided by the hero's
+ * real power with it (World.gearGain, sim/gearworth.js); the score is the quick, readable stand-in.
+ */
+const SCORE_STATS = new Set(['str', 'dex', 'int', 'luk']);
+export function itemScore(item, cls = null, spec = null) {
   if (!item) return 0;
+  const who = cls || item.cls || null;
+  const [main, sec] = who ? mainStats(who, spec) : [null, null];
   const stats = itemStats(item);
   let s = 0;
-  for (const k in stats) if (STATS[k]) s += stats[k] * STATS[k].weight; // (1.104) a stat the game no longer has counts for nothing
+  for (const k in stats) {
+    if (!STATS[k]) continue; // (1.104) a stat the game no longer has counts for nothing
+    const w = who && SCORE_STATS.has(k) ? (k === main ? STATS.ad.weight : k === sec ? STATS.ad.weight / 4 : 0) : STATS[k].weight;
+    s += stats[k] * w;
+  }
   if (item.effect) s *= 1.15;
   if (item.eternal) s *= 1.3;
   return s;
@@ -1012,19 +1029,25 @@ export const CHEST_TIERS = {
  */
 /** (1.92) "Wear upgrades" takes an Immortal or a set piece off for a plain piece once that piece is half again as strong. */
 export const OUTGROWN = 1.5;
-export function bestUpgrades(equipped, bag, cls, skip = new Set()) {
+// (2.12.2) `spec` scores the stats as the hero's subclass uses them; `gain(item)` (World.gearGain), when given, decides
+// by the hero's real power with the piece on (0 for what is worn): only pieces whose score is near the worn one's or
+// above are measured, so a full bag costs a few measurements, not forty.
+export function bestUpgrades(equipped, bag, cls, skip = new Set(), spec = null, gain = null) {
   const out = {};
   for (const slot of SLOTS) {
     const worn = equipped[slot];
     let best = -1;
-    let bestScore = itemScore(worn);
+    const wornScore = itemScore(worn, cls, spec);
+    let bestScore = gain ? 0 : wornScore;
     bag.forEach((it, i) => {
       if (!it || it.slot !== slot || skip.has(it.id) || (it.cls && it.cls !== cls)) return;
       if (worn && worn.eternal) return; // (0.71) an Eternal never comes off for anything
-      const sc = itemScore(it);
+      const raw = itemScore(it, cls, spec);
+      if (gain && worn && raw < wornScore * 0.8) return; // (far behind on paper: not worth measuring)
+      const sc = gain ? gain(it) : raw;
       // an Immortal stays on, and so does a set piece: (1.92) until it is outgrown. The story bot reached level 97 in
       // a level 18 set chest with twelve better chests in a full bag, because "Wear upgrades" never took it off
-      const outgrown = sc >= itemScore(worn) * OUTGROWN;
+      const outgrown = raw >= wornScore * OUTGROWN;
       if (worn && worn.effect && !it.effect && !outgrown) return;
       if (worn && worn.set && !it.set && !it.effect && !outgrown) return;
       if (sc > bestScore) { best = i; bestScore = sc; }

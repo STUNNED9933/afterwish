@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Upgrades by real power, short cooldowns in the Test Realm (2.12.2)
+
+- **Is it an upgrade?** The green arrow, the Gear button's count, "Equip every upgrade" and the chests in town now decide
+  by your hero's real power with the piece on (Combat Power, worked out by the rules themselves), not the gear score.
+  The comparison in a tooltip shows that power change.
+- **STR, DEX, INT and LUK** always counted in damage (an Archer's DEX is worth about an Attack a point at level 60), but
+  the gear score counted every one of them alike for everyone: INT on an Archer's bow scored as much as its DEX. The
+  score now counts them as your class uses them (main stat like Attack, secondary a quarter, the others nothing), and
+  Boss Damage at half of Damage (it only works on bosses). A perfectly flamed bow is no longer passed over for one with
+  stray stats.
+- **Test Realm**: cooldowns Normal, Short (a quarter) or None, on the bar. The power panel says when the numbers are not
+  a player's.
+- **Walked to someone, the conversation opens**: the job advancement guide's walk to your instructor ends in their
+  window, as a right-click does.
+
 ### The Test Realm, for testing as a player (2.12.0)
 
 - **Test Realm** (on the title of a copy of the game: never the live site, never online): a test hero of any class,

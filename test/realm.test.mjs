@@ -96,5 +96,19 @@ const mk = (realm) => new World({ seed: 11, mode: 'explore', cls: 'warrior', sav
   for (let i = 0; i < 9000; i++) { w.time += 0.1; w.realmNote('dealt', 5); }
   ok(w.realm.log.length <= 4000 && w.realm.log[0][0] >= w.time - REALM.keep - 0.2 && w.realm.tot.dealt === 45000, 'the log stays small (totals kept whole)', `${w.realm.log.length}`);
 }
+{
+  // (2.12.2) short cooldowns: a quarter of the wait; none: ready at once; normal: as a player has them
+  const w = mk({}), p = w.player;
+  for (const [n, want] of [[1, 'normal'], [4, 'short'], [0, 'none']]) {
+    w.command({ type: 'realm', do: 'cd', n }); w.runCommands();
+    p.cd.q = 4; run(w, 1);
+    const left = p.cd.q;
+    ok(want === 'normal' ? Math.abs(left - 3) < 0.05 : want === 'short' ? Math.abs(left - 0) < 0.05 : left === 0, `cooldowns ${want}: 4 s waits ${want === 'normal' ? '3' : '0'} s more after a second`, `${left}`);
+  }
+  p.cd.q = 8; w.command({ type: 'realm', do: 'cd', n: 4 }); w.runCommands(); run(w, 1);
+  ok(Math.abs(p.cd.q - 4) < 0.05, 'short: an 8 s wait is 2 s (4 s left after one)', `${p.cd.q}`);
+  w.command({ type: 'realm', do: 'cd', n: 3 }); w.runCommands();
+  ok(w.realm.cd === 4, 'only the choices on offer');
+}
 console.log(`realm: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

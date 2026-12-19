@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { ABILITY_SLOTS } from '../sim/defs.js';
 import { itemTypeName, SLOTS, SLOT_NAMES, RARITIES, CACHES, MAX_PLUS, itemName, itemScore, scrapValue, upgradeCost } from '../sim/items.js';
 import { svg, abilityTooltip, gearIcon, rankPips } from './hud.js';
-import { itemCell } from './inventory.js';
+import { itemCell, isUpgrade } from './inventory.js';
 import { RING_FOCUS, RING_FOCUS_IDS, ringCost } from '../sim/ring.js';
 import { ringInfoHtml } from './ringinfo.js';
 
@@ -187,7 +187,7 @@ export class Town {
     if (this.lastCache) {
       const it = this.lastCache;
       const current = p.equipped[it.slot];
-      const better = itemScore(it) > itemScore(current);
+      const better = isUpgrade(world, it); // (2.12.2) by the hero's real power with it on
       const cell = itemCell(this.tooltip, it, { compareTo: current, upgrade: better });
       const text = document.createElement('div');
       text.className = 'town-row-text';

@@ -5197,3 +5197,4 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .rl-levels { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .rl-levels th, .rl-levels td { text-align: left; padding: 2px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .rl-row button { font: inherit; padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(24, 36, 30, 0.9); color: inherit; cursor: pointer; margin-top: 8px; }
+.rl-warn { margin: 8px 0 0; padding: 5px 8px; border-radius: 6px; background: rgba(255, 190, 110, 0.12); color: #ffd9a8; font-size: 12px; }

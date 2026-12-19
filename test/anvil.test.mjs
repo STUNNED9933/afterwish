@@ -181,7 +181,7 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   const p = w.player;
   w.loadMap('wilds', 'town'); // Peril IV, level 100: 6 Sand a find
   for (const e of w.enemies) e.dead = true; // (only the ones made below)
-  w.enemies.length = 0; w.camps.length = 0;
+  w.enemies.length = 0; w.camps.length = 0; w.chests.length = 0; w.chestRefill.length = 0; // (2.14.0: and no chest where the hero stands)
   let elites = 0, got = 0;
   for (let i = 0; i < 400; i++) {
     const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 100 });
@@ -189,7 +189,7 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
     FIELD_GEAR.elite = 0; // (2.4) its field gear (scrapped as it lands, into Sand) aside: only the kill's own Sand here
     const s0 = p.misc.sand || 0;
     p.hp = p.stats.maxHp;
-    w.hitEnemy(e, e.hp * 1e6, {}); w.step(CONFIG.TICK);
+    w.hitEnemy(e, e.hp * 1e6, {}); w.chests.length = 0; w.chestRefill.length = 0; w.step(CONFIG.TICK); // (a world event's chest at the hero's feet aside)
     if ((p.misc.sand || 0) > s0) { got++; if ((p.misc.sand || 0) - s0 !== 6) got = -1e9; }
     elites++; w.loot.length = 0; p.bag.length = 0;
   }

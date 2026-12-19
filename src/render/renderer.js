@@ -6243,6 +6243,7 @@ export class Renderer {
           v.loot.visible = false;
           v.model.group.add(v.loot);
         }
+        v.boss = !!e.def.boss; // (2.14.0) a boss is not thrown about
         this.scene.add(v.model.group);
         this.views.set(e.id, v);
         this.upgradeCreature(v, creatureSpec(e.type, e));
@@ -6270,6 +6271,22 @@ export class Renderer {
         v.air = (v.air || 0) + (want - (v.air || 0)) * Math.min(1, dt * (up ? (want > (v.air || 0) ? 16 : 5) : 14));
         if (v.air > 0.01) { group.position.y += v.air; group.rotation.z = -Math.min(0.9, v.air * 0.4); }
         else if (group.rotation.z) group.rotation.z = 0;
+      }
+      // (2.14.0) a flinch: each fresh blow knocks it back a hand's width from the hero, then it
+      // springs back (drawn only: where it really is does not move). A boss barely rocks. Ko Ko: "something feels
+      // missing" about the grind; blows that land with nothing to show for it were part of it.
+      {
+        const fresh = e.hitFlash > (v.lastFlash || 0) + 0.01 && !e.dead;
+        v.lastFlash = e.hitFlash;
+        if (fresh) {
+          const hp = world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1;
+          v.flinchT = 0.16; v.flinchX = dx / d; v.flinchZ = dz / d;
+        }
+        if (v.flinchT > 0) {
+          v.flinchT -= dt;
+          const k = Math.max(0, v.flinchT) / 0.16, push = Math.sin(k * Math.PI) * (e.def.boss ? 0.05 : 0.22);
+          group.position.x += v.flinchX * push; group.position.z += v.flinchZ * push;
+        }
       }
 
       // Spawn-in
@@ -6447,19 +6464,31 @@ export class Renderer {
         if (v.blazeRing) { this.scene.remove(v.blazeRing); v.blazeRing.material.dispose(); v.blazeRing = null; } // (1.23)
         if (this.wades) this.wades.delete("e" + id); // (1.13.8)
         v.deathT = 0;
-        this.setEmissive(v.model.mats, 0.6, 0.6, 0.6);
+        { // (2.14.0) the killing blow throws it back from the hero, up and away, before it falls (not a boss)
+          const hp = world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
+          v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
+        }
+        this.setEmissive(v.model.mats, 1.4, 1.35, 1.2); // (2.14.0) a white flash as it goes (was 0.6)
         if (v.model.parts.stars) v.model.parts.stars.visible = false;
         if (v.markRing) v.markRing.visible = false;
         this.corpses.push(v);
       }
     }
     for (const c of this.corpses) {
+      if (c.throwT > 0) {
+        // (2.14.0) thrown: 3.5 m a second back from the hero, slowing, in a little hop
+        const k0 = c.throwT / 0.32, step = dt * 3.5 * k0 * 1.6;
+        c.throwT -= dt;
+        c.model.group.position.x += c.throwX * step; c.model.group.position.z += c.throwZ * step;
+        c.hop = Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55;
+        if (c.deathT < 0.12) this.setEmissive(c.model.mats, 1.4 - c.deathT * 6, 1.35 - c.deathT * 6, 1.2 - c.deathT * 6);
+      } else c.hop = 0;
       if (c.rig) {
         // a rigged body falls the way it should, then sinks away
         c.rig.update(dt, { dead: true });
         c.deathT += dt / 1.8;
         const k = Math.min(1, c.deathT);
-        c.model.group.position.y = -Math.max(0, k - 0.65) * 2.2;
+        c.model.group.position.y = -Math.max(0, k - 0.65) * 2.2 + (c.hop || 0);
         // (1.11.9) no fall of its own (the Stalker and the Frost Wolf): it goes over onto its side, then sinks away,
         // instead of standing there until the ground takes it
         if (c.rig.hasDeath === false) c.model.group.rotation.z = 1.35 * easeOut(Math.min(1, k / 0.35));
@@ -6472,7 +6501,7 @@ export class Renderer {
       c.deathT += dt / 0.45;
       const k = Math.min(1, c.deathT);
       c.model.group.scale.setScalar(1 - easeOut(k) * 0.95);
-      c.model.group.position.y = -k * 0.4;
+      c.model.group.position.y = -k * 0.4 + (c.hop || 0);
       c.model.group.rotation.y += dt * 8;
       if (k >= 1) {
         this.disposeGroup(c.model.group);

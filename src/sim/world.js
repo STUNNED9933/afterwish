@@ -74,6 +74,7 @@ import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFac
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR } from './gearsources.js'; // (gear rework, stage 4)
+import { HALL_PRE, hallPreLast } from './hallquests.js'; // (2.14.0)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, plusCap, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals, CUBES, CUBE_IDS, cubeCount, cleanCubes, CUBE_PAY, CUBE_FIELD, CUBE_CRAFT } from './potentials.js'; // (1.17); (14 Dec) cubes
@@ -3430,9 +3431,15 @@ export class World {
       else this.stun(target, m[slot + 'Stun']);
     }
     if (target.dead && def.refundOnKill) {
-      p.cd[slot] *= 1 - def.refundOnKill;
+      // (2.14.0) a full refund chains at most three times in a row (with packs, Last Rites was pressed 300 times in three
+      // minutes: an ultimate on a loop); the fourth kill gives back what the skill did before (60%)
+      const full = def.refundOnKill >= 1;
+      p.rtChain = full && (p.rtChainT || 0) > this.time ? (p.rtChain || 0) + 1 : 1;
+      p.rtChainT = this.time + 6;
+      p.cd[slot] *= 1 - (full && p.rtChain > 3 ? 0.6 : def.refundOnKill);
+      if (full && p.rtChain > 3) p.rtChain = 0;
       this.emit('cdReset', { slot });
-    }
+    } else if (def.refundOnKill >= 1) p.rtChain = 0; // (a Rites that kills nothing ends the chain)
   }
 
   /** How far basic attacks reach (talents and augments can stretch it; a Bloodied Berserker's crescents, 0.60.2). */
@@ -9036,8 +9043,10 @@ export class World {
     if (rift) at = Object.assign({}, camp.def, { level: Math.max(1, this.heroes[0].player.level) });
     const onClimb = !rift && this.map && placed200(this.map.id); // (level 200) at its own level (levels200.js)
     if (!rift && !onClimb && (tier >= 2 || nmOn)) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
+    if (slot.pack && (slot.dx || slot.dz)) at = Object.assign({}, at, { x: camp.def.x + slot.dx, z: camp.def.z + slot.dz }); // (2.14.0) its place in the pack
     const e = this.spawnEnemy(slot.type, at);
     let hp = 1, dmg = 1, exp = 1;
+    if (slot.pack) { hp *= CONFIG.PACK.hp; exp *= CONFIG.PACK.exp; e.pack = true; if (slot.lead) e.packLead = true; } // (2.14.0) one of a pack: a little lighter, worth a little less
     if (rift) {
       const sc = riftScale(rift.tier);
       hp = sc.hp;
@@ -9091,10 +9100,10 @@ export class World {
     }
     const T = TIERS[tier];
     const chance = (rift ? 0.1 : tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.elite : 0) + (this.map.wilds ? WILDS.elite : 0);
-    if (!e.def.boss && (camp.def.elite || this.rng() < chance)) this.makeElite(e, rift ? Math.min(3, 1 + Math.floor(rift.tier / 8)) : T.affixes); // (0.64) a camp's captain is always one
+    if (!e.def.boss && (!slot.pack || slot.lead) && (camp.def.elite || this.rng() < chance)) this.makeElite(e, rift ? Math.min(3, 1 + Math.floor(rift.tier / 8)) : T.affixes); // (0.64) a camp's captain is always one
     if (!rift && !this.trial) {
       // Exploration surprises (0.29): now and then a named Rare; a boss you know well may come back as its Remnant.
-      if (!e.def.boss && !this.enemies.some((o) => o.rare && !o.dead)) {
+      if (!e.def.boss && (!slot.pack || slot.lead) && !this.enemies.some((o) => o.rare && !o.dead)) {
         const r = this.streamRng('rare', this.surpriseN++);
         if (r() < RARE.chance * (this.map.wilds ? WILDS.storied : 1)) this.makeRare(e, r, Math.max(RARE.affixes, tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.affixes : 0));
       } else if (e.def.boss && BOSS_LOOT[e.type] && (this.heroes[0].player.bossKills[e.type] || 0) >= REMNANT.after) {
@@ -14022,13 +14031,20 @@ export class World {
     return !!Q && !Q.repeat && !Q.daily && !Q.weekly;
   }
   /** (level 200) The Boss Hall: go in to a boss, from a town. */
+  /** (2.14.0) Whether this hero has walked the road to a Boss Hall boss (hallquests.js), or beaten it already. */
+  hallPreOpen(id) {
+    const p = this.player, last = hallPreLast(id);
+    if (!last || this.questState(last) === 'done') return true;
+    const B = BOSS_HALL[id];
+    return !!(B && p.bossKills && p.bossKills[B.type] > 0) || !!(p.hall && p.hall.beaten && Array.isArray(p.hall.beaten[id]) && p.hall.beaten[id].length);
+  }
   enterHall(id, diff) {
     const p = this.player;
     if (this.mode !== 'explore' || this.trial || !BOSS_HALL[id] || !DIFFS[diff]) return;
     if (!this.map || !(this.map.safe || isTown(this.map.id))) return this.emit('hallRefused', { why: 'town', id });
     const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now()));
-    const why = hallWhy(rec, id, diff, p.level);
-    if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level });
+    const why = hallWhy(rec, id, diff, p.level, this.hallPreOpen(id));
+    if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level, quest: why === 'prequest' ? HALL_PRE[id].quests[0].id : undefined });
     p.hallRun = { id, diff, from: this.map.id, until: this.time + BOSS_TIME, limit: BOSS_TIME }; // (skills rework) thirty minutes for the fight
     p.hallFrom = this.map.id; // (kept after the run: the room's door goes back there, homeOf)
     this.goMap('bh_' + id, null);
@@ -17540,7 +17556,13 @@ inTown() {
     // Every spawn point is a "camp" of one enemy that comes back after a while. A camp beaten
     // before you left stays beaten until its timer runs out: leaving and coming back does not
     // bring a boss back early (campDown is kept in the save, so reloading does not either).
-    this.camps = map.spawns.map((def, i) => ({ def, key: `${map.id}:${i}`, slots: [{ type: def.type, id: null, timer: 0, respawn: def.respawn || CONFIG.RESPAWN_TIME }] }));
+    // (2.14.0) an ordinary spot on a levelling map is a pack (CONFIG.PACK): three round it, the first its lead
+    const PK = CONFIG.PACK, packHere = this.mode === 'explore' && !this.trial && !map.safe && map.id !== 'rift' && (MAPS[map.id] ? (MAPS[map.id].level || 0) <= PK.maxLevel : false);
+    const packSlots = (def) => Array.from({ length: PK.n }, (_, k) => {
+      const a = k === 0 ? 0 : ((k - 1) / Math.max(1, PK.n - 1)) * Math.PI * 2 + (def.x * 0.37 + def.z * 0.11), d = k === 0 ? 0 : PK.spread;
+      return { type: def.type, id: null, timer: 0, respawn: PK.respawn, pack: true, lead: k === 0, dx: Math.round(dCos(a) * d * 100) / 100, dz: Math.round(dSin(a) * d * 100) / 100 };
+    });
+    this.camps = map.spawns.map((def, i) => ({ def, key: `${map.id}:${i}`, slots: packHere && def.pack && !def.elite && !def.door ? packSlots(def) : [{ type: def.type, id: null, timer: 0, respawn: def.respawn || CONFIG.RESPAWN_TIME }] }));
     for (const camp of this.camps) {
       const left = (this.campDown[camp.key] || 0) - this.ticks;
       for (const slot of camp.slots) {

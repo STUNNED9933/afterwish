@@ -5251,3 +5251,11 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .cash-skin .sk-demo .dmg-art { display: inline-block; }
 .cash-skin { grid-template-columns: 340px 1fr auto; }
 .ebar.airborne .tag { white-space: nowrap; }
+
+/* (2.14.0) a tutorial walking the hero somewhere */
+#guide-walk { position: fixed; left: 50%; bottom: 168px; transform: translateX(-50%); z-index: 40; padding: 7px 16px; border-radius: 8px;
+  background: rgba(20, 24, 38, 0.86); border: 1px solid rgba(255, 214, 120, 0.55); color: #ffe9b8; font-size: 14px; pointer-events: none; white-space: nowrap; }
+#guide-walk.hidden { display: none; }
+#guide-walk .k { display: inline-block; padding: 0 5px; margin: 0 2px; border: 1px solid rgba(255, 233, 184, 0.6); border-radius: 4px; font-size: 12px; }
+/* (2.14.0) a Boss Hall boss's road, before its first fight */
+#boss-hall .hall-road { color: #f3d48a; }

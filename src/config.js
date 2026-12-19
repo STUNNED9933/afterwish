@@ -309,6 +309,13 @@ export const CONFIG = {
   PATIENCE_TIME_BOSS: 8, // ...and give it longer
   LEASH_RANGE_BOSS: 45, // a boss's hard leash
   RESPAWN_TIME: 25, // seconds before a killed enemy returns
+  // (2.14.0) Packs. Ko Ko, 20 December 2026: "there's something wrong with the skills that make them not feel right, like
+  // the players will not enjoy grinding the game. Something feels missing". Measured (docs/design/grind-feel.md): a
+  // farming hero had no enemy within 10 m for 44 to 91% of the time, and 0.1 to 0.8 near on average: one enemy at a time,
+  // then a walk. Every skill that strikes an area struck one. Now each ordinary spawn on a levelling map is a pack of
+  // three round its spot (MapleStory's platforms full of mobs, our way), each a little lighter and worth a little less,
+  // and a pack comes back sooner. `lead`: the first of a pack, the only one that may be an elite or a Rare.
+  PACK: { n: 3, spread: 2.4, hp: 0.75, exp: 0.6, respawn: 14, maxLevel: 100 },
   PORTAL_TIME: 0.9, // seconds you must stand in a portal before it takes you
   WANDER_RANGE: 4, // idle enemies drift this far from their spot
   EXPLORE_RESPAWN_DELAY: 60, // seconds knocked out before you wake up in town (level 200: a minute, as in MapleStory; Return sooner)

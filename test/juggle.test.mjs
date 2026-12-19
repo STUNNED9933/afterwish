@@ -14,7 +14,7 @@ const hero = (level = 20, spec = null) => {
   w.loadMap('greenwood');
   w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
   const live = w.enemies.filter((e) => !e.dead);
-  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; }
+  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; o.shield = o.maxShield = 0; }
   w.obstacles = [];
   return { w, p, live };
 };

@@ -164,6 +164,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Packs, monster cries, and a road to every Boss Hall boss (2.14.0)
+
+- **Monsters come in packs** on the levelling maps (up to level 100): each spot holds three, a lead and two at its
+  side, each a little lighter (75% health) and worth a little less (60% EXP). A skill that hits a crowd now has a crowd
+  to hit. Measured over three minutes: kills a minute about doubled at levels 15 and 40, and EXP a minute with them.
+  The lead is the one that can be an elite or a Rare, so a map has as many of those as before.
+- **Every monster cries out as it falls**: its own kind of voice (beasts, ghosts, slimes, giants, bugs, stone, glass,
+  little wisps), pitched for its size, never the same take twice running. Crits land with a thump.
+- **The places sound like places**: birds and leaves in the woods, wind and drips underground, under the music.
+- **Hits you can see**: each blow knocks the enemy back a hand's width and it springs back; the killing blow throws
+  it away from you in a white flash.
+- **A road to each Boss Hall boss**, as Zakum has its pre-quest: three quests from someone in the world who knows it
+  (Corra in Brinemark for the Lantern Matron, Old Peck in Lampshaft for Old Grindstone, Ama in Ribcamp for Hollowmaw,
+  Abbot Ren in Mistcup for Vaelmor, Suki in Mistcup for the Sablewing Matriarch, Sabine in Tarnish for the Hollow
+  Crown). A sign to find, a hunt, and the boss's herald. The Boss Hall shows who to see. A hero who has beaten a boss
+  already keeps it open.
+- **Guided walks take you there**: when a tutorial walks you to someone, your keys wait until you arrive (a banner
+  says where to; Esc takes over), and a walk caught on a corner sets off again by itself.
+- **Last Rites** (Rogue) is ready again after a kill three times in a row; the fourth kill gives back 60% of its wait.
+
 ### Awakenings come with the jobs; your path, once (2.13.4)
 
 - **Awakenings without feats** (Ko Ko: "annoying to meet the requirements"): Q's and W's Awakenings come with the 3rd

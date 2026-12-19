@@ -41,7 +41,7 @@ ok(FIELD.hp === 16 && FIELD.kills === 60 && FIELD.rarity === 4, 'sixteen times a
   plain.dead = true;
   const gate = w.map.portals[0];
   const far = Math.max(...w.map.spawns.map((s) => Math.hypot(s.x - gate.x, s.z - gate.z)));
-  ok(Math.abs(Math.hypot(b.x - gate.x, b.z - gate.z) - far) < 0.01 && Math.hypot(b.x - p.x, b.z - p.z) > 30, 'at the camp furthest from the way in, nowhere near the hero');
+  ok(Math.abs(Math.hypot(b.x - gate.x, b.z - gate.z) - far) < 2.5 && Math.hypot(b.x - p.x, b.z - p.z) > 30, 'at the camp furthest from the way in, nowhere near the hero');
   ok(!run(w, 6).some((e) => e.type === 'fieldSpawn') && w.enemies.filter((e) => e.field && !e.dead).length === 1, 'one at a time');
 
   // ---- beaten: its spoils, the log, and the wait

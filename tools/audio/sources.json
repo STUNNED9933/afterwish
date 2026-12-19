@@ -364,6 +364,56 @@
       "credit": "'Sanctuary' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
       "bitrate": "128k",
       "title": "Sanctuary"
+    },
+    {
+      "id": "oga-creatures",
+      "kind": "zip",
+      "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+      "by": "rubberduck (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "80 CC0 creature SFX by rubberduck, CC0",
+      "bitrate": "96k",
+      "url": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX.zip"
+    },
+    {
+      "id": "oga-rpg-sounds",
+      "kind": "zip",
+      "page": "https://opengameart.org/content/rpg-sound-pack",
+      "by": "artisticdude (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "RPG Sound Pack by artisticdude (opengameart.org), CC0",
+      "bitrate": "96k",
+      "url": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip"
+    },
+    {
+      "id": "oga-hits",
+      "kind": "zip",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "by": "rubberduck (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "75 CC0 breaking/falling/hit SFX by rubberduck, CC0",
+      "bitrate": "96k",
+      "url": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip"
+    },
+    {
+      "id": "forest-ambience",
+      "kind": "mp3",
+      "url": "https://opengameart.org/sites/default/files/Forest_Ambience.mp3",
+      "page": "https://opengameart.org/content/forest-ambience",
+      "by": "TinyWorlds (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "Forest Ambience by TinyWorlds, CC0",
+      "bitrate": "64k"
+    },
+    {
+      "id": "dungeon-ambience",
+      "kind": "mp3",
+      "url": "https://opengameart.org/sites/default/files/dungeon_ambient_1.ogg",
+      "page": "https://opengameart.org/content/loopable-dungeon-ambience",
+      "by": "JaggedStone (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "Loopable Dungeon Ambience by JaggedStone, CC0",
+      "bitrate": "64k"
     }
   ]
 }

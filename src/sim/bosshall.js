@@ -83,10 +83,11 @@ export function hallNow(rec, day, week) {
   return rec;
 }
 /** Why a hero may not go in now (a word for the client), or null. */
-export function hallWhy(rec, id, diff, level) {
+export function hallWhy(rec, id, diff, level, pre = true) {
   const B = BOSS_HALL[id];
   if (!B || !DIFFS[diff]) return 'unknown';
   if (level < B.level - 10) return 'level';
+  if (!pre && !(rec.beaten[id] || []).length) return 'prequest'; // (2.14.0) its road first (hallquests.js); once beaten, always open
   if (diff === 'hard' && !(rec.beaten[id] || []).includes('normal')) return 'normalFirst';
   if ((B.kind === 'daily' ? rec.daily : rec.weekly)[id]) return 'cleared';
   return null;

@@ -58,7 +58,7 @@ for (const id of Object.keys(MAPS)) {
 }
 // quests sent to these places open two levels below them (the Far Lands' have their own levels)
 for (const q of Object.values(QUESTS)) {
-  if (q.far) continue;
+  if (q.far || q.hallPre) continue; // (2.14.0) a Boss Hall boss's road has its levels set by hand (hallquests.js)
   const g = q.goal || {};
   const where = g.map || g.reach || (g.boss && Object.keys(MAPS).find((m) => MAPS[m].boss === g.boss));
   if (where && LEVELS_200[where] != null) {

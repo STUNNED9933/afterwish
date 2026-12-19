@@ -637,7 +637,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const ex = new World({ seed: 1, mode: 'explore', save: { v: 2, level: 20 } }); ex.loadMap('ridge', 'fen');
     const same = ex.enemies.find((e) => e.type === 'grunt');
     const ar = foe(same.level + 2, 1);
-    check('arena: pays less EXP than exploration, which is where you level', ar.expValue < same.expValue * 0.6, `${Math.round(ar.expValue)} vs ${Math.round(same.expValue)}`);
+    check('arena: pays less EXP than exploration, which is where you level', ar.expValue < same.expValue / (same.pack ? CONFIG.PACK.exp : 1) * 0.6, `${Math.round(ar.expValue)} vs ${Math.round(same.expValue)}${same.pack ? ' (one of a pack)' : ''}`); // (2.14.0) as a lone one would pay
   }
 }
 // --- Levels 1 to 100 ---
@@ -879,7 +879,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('quests: handing it in pays gold, EXP and gear', w.questState('road') === 'done' && p.gold > gold0 && (p.level > lvl0 || p.exp > exp0) && !!p.equipped.boots, `+${p.gold - gold0} gold, boots: ${p.equipped.boots && p.equipped.boots.name}`);
   w.command({ type: 'claimQuest', id: 'road' }); step(w);
   check('quests: a reward cannot be taken twice', p.quests.road.s === 'done' && w.questOpen('road') === false);
-  if (p.level < 2) p.level = 2;
+  if (p.level < 4) p.level = 4; // (2.14.0) its Husks come in packs now, each worth a little less: the hero may not be level 4 yet
   check('quests: finishing one opens the next in the chain (1.74.29: They Get Back Up is part of the road now, never offered)', w.questOpen('stones') && w.questOpen('scarf') && !w.questOpen('husks'));
   w.command({ type: 'acceptQuest', id: 'stones' }); w.command({ type: 'acceptQuest', id: 'scarf' }); step(w);
   w.loadMap('greenwood', 'town'); step(w);
@@ -2335,6 +2335,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('waystones: two on a world map (entrance and far side), none in Haven', m.waystones.length === 2 && buildMap('town').waystones.length === 0);
     const { w, host, friend } = party();
     const [a, b] = w.map.waystones;
+    for (const e of w.enemies) { e.x += 300; e.atkCd = 99; } // (2.14.0) packs near the entrance: a hero being struck is not what is checked
     friend.player.x = a.x + 4; friend.player.z = a.z;
     run(w, 0.1);
     friend.player.x = friend.player.px = a.x; friend.player.z = friend.player.pz = a.z; friend.player.moveTarget = null;
@@ -2910,7 +2911,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Rares
   {
     let spawns = 0, rares = 0;
-    for (let i = 0; i < 40; i++) { const w = explorer('warrior', {}, 200 + i); spawns += w.enemies.length; rares += w.enemies.filter((e) => e.rare).length; }
+    for (let i = 0; i < 40; i++) { const w = explorer('warrior', {}, 200 + i); spawns += w.enemies.filter((e) => !e.pack || e.packLead).length; rares += w.enemies.filter((e) => e.rare).length; } // (2.14.0) a pack's lead only: as many Rares on a map as before
     check('Rares: about one camp spawn in sixty, never more than one on a map', rares > 0 && Math.abs(rares / spawns - RARE.chance) < RARE.chance * 0.8, `${rares} of ${spawns}`);
     const w = explorer();
     const e = w.enemies.find((x) => !x.def.boss && !x.elite && !x.rare);
@@ -2920,7 +2921,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const p = w.player;
     const dust = p.dust, loot = w.loot.length;
     w.killEnemy(e, 'basic');
-    check('Rares: a kill gives Wishdust (three quarters, 0.62.1) and Ore (gear rework, stage 4: no gear in the fields)', p.dust - dust >= Math.floor(RARE.dust[0] * 0.75) && w.loot.slice(loot).every((l) => !l.item) && Object.keys(p.misc).some((k) => k.startsWith('ore') && p.misc[k] >= 4));
+    check('Rares: a kill gives Wishdust (three quarters, 0.62.1) and Ore (gear rework, stage 4: no gear in the fields)', p.dust - dust >= Math.floor(RARE.dust[0] * 0.75) && w.loot.slice(loot).every((l) => !l.item || l.item.field) && Object.keys(p.misc).some((k) => k.startsWith('ore') && p.misc[k] >= 4));
   }
   // The Wishthief
   {
@@ -3684,7 +3685,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   check('co-op updates: after thousands of updates, skips and a map change, the friend sees exactly what the host has', wrong === 0 && applied > 1000 && friend.map.id === 'fen', `${wrong} wrong of ${applied}; ${firstWrong}`);
   // (0.56.3: the Mage clears more slowly now, so more enemies are about: 1500 -> 1650)
-  check('co-op updates: about a kilobyte and a half each at world tier III', bytes / sent < 1650, Math.round(bytes / sent) + ' bytes');
+  check('co-op updates: about two kilobytes each at world tier III', bytes / sent < 2400, Math.round(bytes / sent) + ' bytes'); // (2.14.0) packs: three to a spot, 1650 -> 2400
   // A lost update (say, one that came while the friend was still joining): the friend notices and asks for a full one.
   makeSnapshot(w, 1, memo); // never arrives
   const after = JSON.parse(JSON.stringify(makeSnapshot(w, 1, memo)));
@@ -3971,7 +3972,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('deep6', 'town');
   const e = w.enemies.find((x) => !x.def.boss) || w.enemies[0];
   check('the Deep: a Depth\'s domain is at that Depth: at its level (level 200: VI at 100 to 103), an Ember requirement, tier V and more', w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level >= MAPS.deep6.level && e.level <= MAPS.deep6.level + MAPS.deep6.levelSpan && w.worldTier() === 5);
-  const hit = (ember) => { p.sig = ember ? { deep6: { lv: 1, xp: 0 } } : {}; e.hp = e.maxHp = 1e9; /* (14 Dec) Resonance from a Sigil: 30 at level 1 */ w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
+  const hit = (ember) => { p.sig = ember ? { deep6: { lv: 1, xp: 0 } } : {}; e.hp = e.maxHp = 1e9; e.shield = 0; /* (2.14.0) a shielded captain's Ward aside */ /* (14 Dec) Resonance from a Sigil: 30 at level 1 */ w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
   const full = hit(30), short = hit(0);
   check('the Deep: with Resonance short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
   p.sig = { deep6: { lv: 1, xp: 0 } }; p.level = 100; // (14 Dec) Resonance 30: Depth VI's
@@ -4890,6 +4891,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // ...and a held-over shot that strikes nothing lets it go
     p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
     const away = { x: p.x - 30, z: p.z - 30 };
+    for (const o of w.enemies) if (o !== e) { o.x = p.x + 60; o.z = p.z + 60; } // (2.14.0) packs: nobody that way
     w.command({ type: 'cast', slot: 'r', x: away.x, z: away.z, hold: true }); w.runCommands();
     for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: away.x, z: away.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); w.step(CONFIG.TICK);

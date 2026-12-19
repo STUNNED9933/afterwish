@@ -2,6 +2,7 @@
 // Ko Ko: "Farming is for EXP only"; gear "mostly from bosses, quests, crafting and shops"; low gear to an account storage;
 // "nothing scraps itself away".
 import { World } from '../src/sim/world.js';
+import { HALL_PRE } from '../src/sim/hallquests.js'; // (2.14.0)
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';
 import { QUESTS } from '../src/sim/story.js';
@@ -59,6 +60,7 @@ const field = (w, map = 'greenwood') => { w.loadMap(map, MAPS[map].portals[0].to
   w.command({ type: 'buyGear', tier: 160, slot: 'ring' }); run(w, 0.05);
   ok(p.bag.length === bag + 1 && p.bag[p.bag.length - 1].tier === 160 && p.misc.coin === 0, 'a coin shop ring of the Deep\'s set');
   w.loadMap('town', null);
+  for (const q of HALL_PRE.lantern.quests) p.quests[q.id] = { s: 'done', n: 1 }; // (2.14.0) its road walked
   w.command({ type: 'bossHall', id: 'lantern', diff: 'normal' }); run(w, 0.5);
   const hb = w.enemies.find((e) => e.def.hall === 'lantern');
   w.hitEnemy(hb, hb.maxHp * 100, { raw: true }); evs = run(w, 0.5);

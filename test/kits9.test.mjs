@@ -14,7 +14,7 @@ const hero = (cls, level = 20, spec = null) => {
   w.loadMap('greenwood');
   w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
   const live = w.enemies.filter((e) => !e.dead);
-  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; }
+  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; o.shield = o.maxShield = 0; }
   w.obstacles = [];
   return { w, p, live };
 };
@@ -83,9 +83,10 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
 {
   const { w, p, live } = hero('mage'); const [a, b] = live; a.x = p.x + 8; a.z = p.z; b.x = p.x + 8 + 10; b.z = p.z + 0.3; // b beyond the meteor, on a fragment's way? (fragments go diagonal)
   b.x = a.x + 9 * Math.cos(Math.PI / 4) * 0.8; b.z = a.z + 9 * Math.sin(Math.PI / 4) * 0.8;
-  const hb = b.hp;
-  p.cd.r = 0; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); steps(w, 120);
-  ok(b.hp < hb, 'Meteor: a fragment rolls out and strikes beyond where it landed', `${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)}`);
+  b.x = a.x + 10 * Math.cos(Math.PI / 4); b.z = a.z + 10 * Math.sin(Math.PI / 4); // (beyond the meteor's own reach: only a fragment gets there)
+  const hitB = seen(w, (t, d) => t === 'damage' && d.who === 'enemy' && d.id === b.id); // (counted by its blows: an enemy left alone mends)
+  p.cd.r = 0; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); for (let i = 0; i < 120; i++) w.step(CONFIG.TICK);
+  ok(hitB.length >= 1, 'Meteor: a fragment rolls out and strikes beyond where it landed', `${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)}`);
 }
 {
   const on = (L, spec) => hero('mage', L, spec).w.jobUpgradesOn().map((u) => u.id).sort().join();

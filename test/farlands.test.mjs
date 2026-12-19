@@ -62,7 +62,7 @@ for (const r of FAR_IDS) {
   ok(qs.some(([, q]) => q.giver === 'wren' && q.goal.reach === R.town.id && q.level === R.from), `${R.name}: Wren's letter, at ${R.from}`);
   ok(qs.filter(([, q]) => q.goal.kill).every(([, q]) => !q.goal.enemy || ids.some((id) => MAPS[id].roster[q.goal.enemy])), `${R.name}: each asks for enemies that live there`);
   ok(qs.some(([, q]) => q.goal.boss === MAPS[ids[3]].lairBoss), `${R.name}: its story ends at its boss`);
-  const signs = Object.values(SIGNS).filter((s) => regionOf(s.map) === r);
+  const signs = Object.values(SIGNS).filter((s) => regionOf(s.map) === r && !s.hallPre); // (2.14.0) a Boss Hall road's sign is its own (test/hallquests.test.mjs)
   ok(signs.length === 10 && signs.every((s) => s.title && s.text.length > 60) && [R.town.id, ...ids].every((id) => signs.filter((sg) => sg.map === id).length === 2), `${R.name}: ten glimmers of its lore, two in the town and on each land`, signs.length);
   ok(REGION_PRIZE[r] && TITLE_BY_ID[REGION_PRIZE[r].title] && TITLE_BY_ID[REGION_PRIZE[r].title].name === REGION_PRIZE[r].name, `${R.name}: a log, and a title for finishing it (${REGION_PRIZE[r] && REGION_PRIZE[r].name})`);
 }

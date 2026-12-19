@@ -3,6 +3,8 @@
 import { Sampler } from './music/samples.js';
 import { guardOf, resetGuard, guardPoisoned } from './audio-guard.js';
 
+import { VOICE_SETS as VOICE_N } from './deathvoice.js'; // (2.14.0) how many takes each cry has
+
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -67,6 +69,8 @@ export class Sfx {
         }
         this.applyVolume();
         this.sampler = new Sampler(this.ctx); // (1.2)
+        for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
+        for (let k = 1; k <= 3; k++) this.clipReady(`hit_thud${k}`);
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);
@@ -210,6 +214,8 @@ export class Sfx {
     this.tone(2640, 0.09, { type: 'triangle', vol: 0.035, delay: 0.475 });
   }
   hit(crit) {
+    // (2.14.0) a crit lands with a recorded thump under the synth's snap (CC0, rubberduck): weight you can hear
+    if (crit) this.clip(`hit_thud${1 + Math.floor(Math.random() * 3)}`, { vol: 0.32, rate: 0.9 + Math.random() * 0.2 });
     this.noise(0.09, { vol: 0.3, freq: 1800 });
     this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.3, slide: -70 });
     if (crit) this.tone(880, 0.12, { type: 'square', vol: 0.06 });
@@ -590,16 +596,52 @@ export class Sfx {
   shoot() {
     this.tone(640, 0.18, { type: 'square', vol: 0.06, slide: -380 });
   }
-  death(boss) {
+  death(boss, voice = null, far = 0) {
     // (1.4.3) a boss and everything it called up fall in the same moment: one boss's fall, and at most one small
     // death every 80 ms (a dozen summons used to sound all at once)
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     if (boss) { if (now - (this.bossDiedAt ?? -9) < 1.5) return; this.bossDiedAt = now; }
     else { if (now - (this.diedAt ?? -9) < 0.08 || now - (this.bossDiedAt ?? -9) < 0.6) return; this.diedAt = now; }
+    // (2.14.0) its own cry (src/deathvoice.js): a recorded voice for its kind, quieter further off, and never the same
+    // take twice running. Ko Ko: "monsters also lack a death sound for immersion ... think maplestory mob death sounds".
+    let cried = false;
+    if (voice && VOICE_N[voice.set]) {
+      const n = VOICE_N[voice.set];
+      this.voiceLast = this.voiceLast || {};
+      let k = 1 + Math.floor(Math.random() * n);
+      if (n > 1 && k === this.voiceLast[voice.set]) k = (k % n) + 1;
+      this.voiceLast[voice.set] = k;
+      const fade = Math.max(0.35, 1 - Math.max(0, far - 8) / 30);
+      cried = this.clip(`die_${voice.set}${k}`, { vol: (boss ? 0.75 : 0.5) * fade, rate: voice.rate * (0.94 + Math.random() * 0.12), wet: boss ? 0.35 : 0.12 });
+    }
     if (boss && this.note('taiko', 36, { vol: 0.7, wet: 0.5 })) { this.noise(0.9, { vol: 0.35, freq: 1400, slide: -1200 }); this.note('bells', 52, { delay: 0.3, dur: 4, vol: 0.4 }); return; }
-    this.tone(boss ? 110 : 170, boss ? 1.0 : 0.25, { type: 'sawtooth', vol: boss ? 0.3 : 0.12, slide: boss ? -80 : -110 });
+    this.tone(boss ? 110 : 170, boss ? 1.0 : 0.25, { type: 'sawtooth', vol: (boss ? 0.3 : 0.12) * (cried ? 0.5 : 1), slide: boss ? -80 : -110 });
     if (boss) this.noise(0.9, { vol: 0.4, freq: 1400, slide: -1200 });
+  }
+  /**
+   * (2.14.0) A bed of sound for the place (amb_<kind>.mp3), looped quietly under the music; null: none. A change fades
+   * one out over two seconds as the next fades in. It rides the master volume like everything else.
+   */
+  ambience(kind) {
+    if (!this.ctx || kind === (this.ambKind ?? null)) return;
+    const name = kind ? `amb_${kind}` : null;
+    if (name && !this.clipReady(name)) return; // (asked again twice a second: it starts once it has loaded)
+    this.ambKind = kind;
+    const now = this.ctx.currentTime;
+    if (this.amb) { const old = this.amb; try { old.gain.gain.setTargetAtTime(0, now, 0.6); old.src.stop(now + 3); } catch { /* gone */ } }
+    this.amb = null;
+    if (!name) return;
+    try {
+      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      src.buffer = this.clips.get(name).buf;
+      src.loop = true;
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(kind === 'cave' ? 0.32 : 0.26, now, 0.8);
+      src.connect(gain).connect(this.master);
+      src.start(now, Math.random() * Math.max(0, src.buffer.duration - 1));
+      this.amb = { src, gain };
+    } catch { this.amb = null; }
   }
   /** (1.2) A recorded note (music/samples.js), if it has loaded; false if not (the caller plays its synth). */
   note(inst, midi, { delay = 0, dur = 0.6, vol = 0.4, wet = 0.3 } = {}) {

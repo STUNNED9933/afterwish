@@ -738,6 +738,12 @@ export function buildMap(id, custom = null) {
     if (sg.map !== id) continue;
     let x, z;
     if (Array.isArray(sg.spot)) [x, z] = sg.spot;
+    else if (sg.spot === 'mid' && portals[0]) {
+      // (2.14.0) 'mid': off to the side of the map's middle, square to the way in (a third sign on a map with both ends taken)
+      const d = dHypot(portals[0].x, portals[0].z) || 1;
+      x = (-portals[0].z / d) * 9;
+      z = (portals[0].x / d) * 9;
+    }
     else if (road && /^shrine\d$/.test(sg.spot)) {
       const sh = road.shrines[Number(sg.spot.slice(6)) - 1];
       if (!sh) continue;
@@ -821,7 +827,7 @@ export function buildMap(id, custom = null) {
     }
     // Enemies get tougher the further you are from the entrance (the first portal).
     const depth = Math.min(1, dHypot(x - portals[0].x, z - portals[0].z) / (2 * R - 12));
-    spawns.push({ x, z, type, level: def.level + Math.round(def.levelSpan * depth), r: 6.5 });
+    spawns.push({ x, z, type, level: def.level + Math.round(def.levelSpan * depth), r: 6.5, pack: true }); // (2.14.0) a pack's spot (world.js loadMap: CONFIG.PACK)
   }
   { const di = spawns.findIndex((sp) => sp.door); if (di >= 0) spawns.splice(di, 1); } // (1.38) the door's place was only kept: nothing spawns there
   // (1.102) Each kind gets its share of the map. A kind was drawn for each place by chance, so a map could come out

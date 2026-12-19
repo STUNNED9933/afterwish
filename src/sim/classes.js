@@ -101,7 +101,7 @@ export const CLASSES = {
         // (2.13.2) a kill readies it again at once: a chain of executions through a weakened pack
         key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 40, range: 10, gap: true, behind: 0, refundOnKill: 1,
         dmg: (s, lvl) => 3.6 * s.ad + 70 + 16 * lvl,
-        desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it. If it dies, Last Rites is ready again at once: leap to the next.',
+        desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it. If it dies, Last Rites is ready again at once: leap to the next (three times in a row; a fourth kill gives back 60% of its wait).',
       },
     },
   },

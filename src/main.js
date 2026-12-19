@@ -60,6 +60,7 @@ import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
 import { ENLIGHTEN, enlightOf, nextEnlighten, enlightWhy, job3Owed } from './sim/enlight.js'; // (1.98) the Third Job's trial
 import { BOSSES, ENEMIES, LEVEL_BAND } from './sim/defs.js';
+import { deathVoice } from './deathvoice.js'; // (2.14.0)
 import { BOSS_CP } from './sim/bosscp.js';
 import { LEVELS_200 } from './sim/levels200.js';
 import { FAR_BANDS } from './sim/farlands.js'; // (level 200) the Far Lands' page of the Votum map // (level 200) the Deep, Caelum and Lacuna on the Votum map // (level 200) the knocked-out screen says what a boss asks
@@ -84,6 +85,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
+import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
 import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
 import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost, HYPER_FROM } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
@@ -504,6 +506,34 @@ function start(hot = {}) {
   let reading = null; // the sign being read
   let talkNote = ''; // what they say after you hand a quest in
   let pendingTalk = null; // { id, until }: a person or sign you right-clicked and are walking to
+  // (2.14.0) a tutorial walking the hero somewhere: movement and skills wait until it arrives (Esc takes over).
+  // Ko Ko: "guides/ tutorials that auto move players should not allow movement inputs temp and do almost everything for
+  // the player to avoid bugs". It ends on arrival, when the walk is given up (pendingTalk gone), or after 25 s.
+  let guideWalk = null; // { id, name, at, lastX, lastZ, still }
+  function startGuideWalk(o) {
+    actions.walkToInteract(o);
+    guideWalk = { id: o.id, name: o.name || '', at: performance.now(), lastX: world.player.x, lastZ: world.player.z, still: 0 };
+  }
+  let guideEl = null;
+  function guideBanner(name) {
+    if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
+    if (!guideEl) { guideEl = document.createElement('div'); guideEl.id = 'guide-walk'; guideEl.className = 'hidden'; document.body.appendChild(guideEl); }
+    const text = `Walking you to ${name || 'them'}… <span class="k">Esc</span> to walk yourself`;
+    if (guideEl.dataset.t !== text) { guideEl.innerHTML = text; guideEl.dataset.t = text; }
+    guideEl.classList.remove('hidden');
+  }
+  // Esc during a guided walk hands the hero back (and closes nothing else)
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !guideWalk || !guideWalkOn()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    guideWalk = null; pendingTalk = null; guideBanner(null);
+    if (world) world.command({ type: 'stop' });
+  }, true);
+  const guideWalkOn = () => {
+    if (!guideWalk) return false;
+    if (!pendingTalk || pendingTalk.id !== guideWalk.id || mode !== 'play' || performance.now() - guideWalk.at > 25000) { guideWalk = null; guideBanner(null); return false; }
+    return true;
+  };
   let frameNo = 0; // counts frames, to check what the mouse is over only every few
   let freeze = 0; // brief hit-stop after a parry
   // Multiplayer: null alone; { role: 'host' | 'client', room, pid, code, ... } in a room.
@@ -628,7 +658,7 @@ function start(hot = {}) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
-    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) actions.walkToInteract(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -971,6 +1001,9 @@ function start(hot = {}) {
     return true;
   }
 
+  // (2.14.0) which bed of sound each kind of place has (assets/sfx/amb_*.mp3, CC0: TinyWorlds, JaggedStone)
+  const AMBIENCE = { forest: 'forest', meadow: 'forest', amber: 'forest', terrace: 'forest', swamp: 'forest', veil: 'forest', bone: 'forest', coast: 'forest',
+    fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave', mirror: 'cave' };
   /** Pick the music for where the player is right now. */
   function tune() {
     // (2.5.3) Ko Ko: "music starts changing even though the loading has not completed": the song playing stays until the
@@ -989,6 +1022,8 @@ function start(hot = {}) {
     }
     else if (world.wave.phase === 'active' && world.wave.n % CONFIG.BOSS_EVERY === 0) { id = BOSS_SONG[BOSSES[(world.wave.n / CONFIG.BOSS_EVERY - 1) % BOSSES.length]]; fight = true; } // each boss brings its own theme
     else id = world.ring ? 'ring' : 'arena'; // (0.72) the Echo Ring has its own
+    // (2.14.0) under the music, the place itself: birds and leaves in the woods, wind and drips underground
+    sfx.ambience(MENU_SCREENS.has(mode) || mode === 'defeat' || world.mode !== 'explore' || fight ? null : AMBIENCE[world.map.theme] || null);
     if (playRecorded(id, fight)) return music.play(null); // (1.37) the recording plays; the sampled tune rests
     music.play(id === 'title' ? 'haven' : id);
   }
@@ -3514,18 +3549,24 @@ function start(hot = {}) {
     const inTown = !!(world.map && (world.map.safe || world.inTown()));
     const untilDay = Math.max(0, (dayOf(now) + 1) * 86400000 - now), untilWeek = Math.max(0, hallWeekEnds(now) - now);
     const hm = (ms) => `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`;
-    const why = { level: 'Too low a level', normalFirst: 'Beat Normal first', cleared: 'Cleared', town: 'From a town' };
+    const why = { level: 'Too low a level', normalFirst: 'Beat Normal first', cleared: 'Cleared', town: 'From a town', prequest: 'Walk its road first (see below its name)' };
     const row = (id) => {
       const B = BOSS_HALL[id], P = PAY[B.kind];
       const done = (B.kind === 'daily' ? rec.daily : rec.weekly)[id];
       const btns = DIFF_IDS.map((d) => {
-        const w = hallWhy(rec, id, d, p.level) || (inTown ? null : 'town');
+        const w = hallWhy(rec, id, d, p.level, world.hallPreOpen(id)) || (inTown ? null : 'town');
         return `<button type="button" class="${w ? 'ghost' : 'primary'} tiny" data-hall="${id}" data-diff="${d}"${w ? ` disabled title="${esc(why[w] || '')}"` : ''}>${DIFFS[d].name}</button>`;
       }).join(' ');
       const pays = B.kind === 'daily'
         ? `${Math.round(P.exp * 100)}% of a level's EXP, ${P.fragments} Immortal Fragments, ${Math.round(P.immortal.normal * 100)}% an Immortal (Hard: ${DIFFS.hard.pay}x, ${Math.round(P.immortal.hard * 100)}%)`
         : `${P.eternal.normal} Eternal Fragments (Hard ${P.eternal.hard}), ${P.fragments} Immortal Fragments, ${Math.round(P.exp * 100)}% of a level's EXP${P.immortal.hard ? `, Hard ${Math.round(P.immortal.hard * 100)}% an Immortal` : ''}`;
-      return `<tr class="${done ? 'past' : ''}"><td><b>${esc(B.name)}</b><br><small>Level ${B.level} · ${esc(B.blurb)}</small></td><td><small>${pays}</small></td><td>${done ? `<i>Cleared on ${DIFFS[done].name}</i>` : btns}</td></tr>`;
+      // (2.14.0) its road (hallquests.js): who to see, and how far along
+      const C = HALL_PRE[id], road = C && !world.hallPreOpen(id) ? (() => {
+        const n = C.quests.filter((q) => world.questState(q.id) === 'done').length, next = C.quests[n];
+        const who = NPCS[C.giver] ? NPCS[C.giver].name : 'someone';
+        return `<br><small class="hall-road">First, its road (${n} of ${C.quests.length}): <b>${esc(next.name)}</b>, from ${esc(who)} in ${esc(C.town)}${p.level < next.level - 1 ? ` (level ${next.level - 1} and up)` : ''}</small>`;
+      })() : '';
+      return `<tr class="${done ? 'past' : ''}"><td><b>${esc(B.name)}</b><br><small>Level ${B.level} · ${esc(B.blurb)}</small>${road}</td><td><small>${pays}</small></td><td>${done ? `<i>Cleared on ${DIFFS[done].name}</i>` : btns}</td></tr>`;
     };
     box.innerHTML = `<div class="rt-card"><h3>The Boss Hall</h3><p class="setting-desc">Daily bosses can be cleared once a day (resets in ${hm(untilDay)}), weekly ones once a week (resets in ${hm(untilWeek)}), on Normal or Hard. Hard opens once you have beaten Normal. Only daily bosses give Immortals and Immortal Fragments; only weekly ones give Eternal Fragments.${inTown ? '' : ' <b>Go in from a town.</b>'}</p>
       <table><thead><tr><th>Daily</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'daily').map(row).join('')}</tbody>
@@ -8331,7 +8372,7 @@ function start(hot = {}) {
     canvas,
     renderer,
     getWorld: () => world,
-    isPlaying: () => mode === 'play' && !sceneOn, // (14 Dec) a story scene holds the hero still until it ends
+    isPlaying: () => mode === 'play' && !sceneOn && !guideWalkOn(), // (14 Dec) a story scene holds the hero still until it ends; (2.14.0) so does a guided walk
     actions,
   });
 
@@ -10567,7 +10608,7 @@ function start(hot = {}) {
         else sfx.swing();
         break;
       case 'death':
-        sfx.death(ev.boss);
+        sfx.death(ev.boss, deathVoice(ev.enemyType, ENEMIES[ev.enemyType]), Math.hypot(ev.x - world.player.x, ev.z - world.player.z)); // (2.14.0) each kind its own cry
         if (comboN >= 3 && performance.now() < comboUntil && settings.showCombo !== false) comboHit(true); // (1.14) a kill in the combo
         // Ex Voto: a death close to your hero is one you helped with (in the Echo Ring, all of them).
         if (world.mode === 'arena' || Casebook.near(world.player, ev.x, ev.z, Casebook.RANGES.kill)) caseNote('kill', ev.enemyType, { remnant: ev.remnant, old: ev.old });
@@ -12505,6 +12546,7 @@ function start(hot = {}) {
         hud.feedText(ev.frags ? `That needs ${ev.need} Eternal Fragments${ev.gold ? ` and ${ev.gold.toLocaleString()} gold` : ''}: the weekly bosses give them (the Boss Hall).` : `Forging needs ${ev.need} Eternity Essence.`);
         break;
       case 'hallRefused': // (level 200) the Boss Hall
+        if (!ev.ally && ev.why === 'prequest') { const C = HALL_PRE[ev.id]; hud.hint(C ? `Not yet: ${NPCS[C.giver] ? NPCS[C.giver].name : 'someone'} in ${C.town} knows the way to ${C.boss}.` : 'Not yet.', 5); break; } // (2.14.0)
         if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss is for level ${ev.level - 10} and up.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
         break;
       case 'hallTimeUp': // (skills rework) thirty minutes ran out
@@ -13133,6 +13175,16 @@ function start(hot = {}) {
     lessonTick(); // (2.6.3) the first minutes' lessons
     nudgeTick(); // (2.6.9) and the nudges: a glow where to click, to get stronger
     troveFrame(performance.now()); // (1.74) the collection button and prompt
+    if (guideWalkOn()) {
+      // (2.14.0) the guided walk: the banner says where to, and a hero that has stood still a second and a half (caught on
+      // a corner, a pushed crowd) is sent on again, so it never just stops
+      const p = world.player, g = guideWalk;
+      const moved = Math.hypot(p.x - g.lastX, p.z - g.lastZ) > 0.15;
+      g.lastX = p.x; g.lastZ = p.z;
+      g.still = moved ? 0 : g.still + 1;
+      if (g.still > 90) { g.still = 0; const o = world.interactables().find((x) => x.id === g.id); if (o) { const keep = g; actions.walkToInteract(o); guideWalk = keep; } }
+      guideBanner(g.name);
+    }
     if (pendingTalk) {
       // Walking to someone you right-clicked: open the conversation when they are in reach.
       // (0.80.2) the thing you clicked, once it is in reach, even when someone else is standing nearer
@@ -13279,6 +13331,9 @@ function start(hot = {}) {
     opening, // (1.73) for tests: its step
     sfx, // (0.93) for tests
     act: (c) => applyNow(c), // (0.61.1) a command as the game's own buttons send it (tests, the console)
+    guideWalk: (id) => { const o = world.interactables().find((x) => x.id === id); if (o) startGuideWalk(o); return !!o; }, // (2.14.0) for tests: a tutorial's walk
+    get guiding() { return guideWalkOn(); },
+    bossHall: () => showBossHall(), // (2.14.0) for tests
     talk: (id) => { talkTo = id; talkNote = ''; setMode('talk'); }, // (0.62) open someone's panel (tests)
     panel: (m) => setMode(m), // (0.64) open a window by its mode (tests): 'travel', 'play', ...
     maps: MAP_IDS, // (1.1.4) every map (the menu bot)

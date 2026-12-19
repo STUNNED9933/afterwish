@@ -2,6 +2,7 @@
 // (and the forge); Eternal pieces forged and levelled with Eternal Fragments. node test/bosshall.test.mjs
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World, IMMORTAL_GATE } from '../src/sim/world.js';
+import { HALL_PRE } from '../src/sim/hallquests.js'; // (2.14.0)
 import { CONFIG } from '../src/config.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DAILY_IDS, WEEKLY_IDS, DIFFS, PAY, cleanHall, hallWhy } from '../src/sim/bosshall.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -23,8 +24,10 @@ ok(FRIEND_CMDS.has('bossHall') && FRIEND_CMDS.has('levelEternal'), 'its commands
 }
 
 // ---- in, at the difficulty chosen, and paid once
+const ROADS = Object.fromEntries(Object.values(HALL_PRE).flatMap((C) => C.quests.map((q) => [q.id, { s: 'done', n: 1 }]))); // (2.14.0) each boss's road walked (test/hallquests.test.mjs)
 const hero = (level = 120, extra = {}) => {
-  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', level, 5), extra) });
+  const base = geared('warrior', level, 5);
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: Object.assign(base, { quests: { ...(base.quests || {}), ...ROADS } }, extra) });
   run(w, 0.1);
   return w;
 };
@@ -121,7 +124,7 @@ const hero = (level = 120, extra = {}) => {
   ok(it.level === 2, 'nothing is fed to it any more');
 }
 { // (level 200) the room's door goes back to the town the hero came in from
-  const w = new World({ seed: 9, mode: 'explore', save: geared('warrior', 130, 5) });
+  const w = new World({ seed: 9, mode: 'explore', save: Object.assign(geared('warrior', 130, 5), { quests: ROADS }) }); // (2.14.0) its road walked
   const p = w.player;
   const town = Object.keys(MAPS).find((id) => MAPS[id].safe && id !== 'town' && MAPS[id].waygate !== false && !MAPS[id].lacuna) || 'town';
   w.loadMap(town, null); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);

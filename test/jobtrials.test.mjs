@@ -65,7 +65,7 @@ for (const cls of CLASS_IDS) {
   w.command({ type: 'acceptQuest', id: 'path' }); w.command({ type: 'acceptQuest', id: q2 }); run(w);
   ok(w.questState(q2) === 'active' && JSON.stringify(questWants(w, 'path')) === JSON.stringify(questWants(w, q2)) && questWants(w, q2)[0].map === 'keep', `${cls}: with the trial in hand, A Path of Your Own leads where the trial leads: the Warden's Keep`);
   ok(/comes once 8 are down/.test(twistText(w, q2, Q, p.quests[q2])) && twistAt(w, Q) === 8, `${cls}: the tracker says when the foe comes`, twistText(w, q2, Q, p.quests[q2]));
-  w.loadMap('keep', 'ridge'); run(w, 2);
+  w.loadMap('keep', 'ridge'); w.hitPlayer = () => 'none'; run(w, 2); // (2.14.0) the Keep comes in packs now: a hero standing still among them is not what is checked
   fell(w, 7);
   ok(p.quests[q2].n === 7 && !run(w, 3).some((e) => e.type === 'questTwist') && !w.enemies.some((e) => e.qLead === q2), `${cls}: seven down: the foe has not come`);
   fell(w, 1);

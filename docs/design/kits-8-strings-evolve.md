@@ -1,0 +1,99 @@
+# Kits 8: strings, weight and evolutions (2.7)
+
+Ko Ko, 19 December 2026: "a big hint is the kits (aka the skills), and how good they feel to use. players may get bored
+with the same skills for too long and no way to try something new if they want to." Then: build skill variants and Q as
+a combo string; "the skills you have made so far on the first try are weak and often lack the enjoyment factor. think
+outside the box ... take proper notes from other games ... Players also want to feel attached to 1 character rather
+than swapping classes"; "Job advancements should lead to better skills and skill evolutions ... the archer's skill that
+simply shoot in a arc (scatter shot) is very weak"; "do not simply rely on me, find proven ways to ideate everything
+and make sure they must be good."
+
+## What was measured (2.6.10, farming bot, 3 minutes a band)
+
+- **The bar stops changing at 60.** New keys at 1, 10, 30 and 60; at 100 only Q III (a stronger Q), at 200 one skill.
+  Past 65 a level takes 12–19 minutes: about ten hours from 60 to 100 with nothing new to press. Awakenings' feats
+  (600 Q hits, 400 W hits) are done in the 30s, so they don't fill the gap.
+- **Q is about half of every press** from 40 on (Pyromancer 50% at 40, 43% at 95); the rest of the bar 1–10 presses a
+  minute each. At 70 and 95 the presses are those of 40 plus two skills used about once a minute.
+- **The keys pressed most are plain shapes.** Q is a line, cone, bolt or stab. The class X and C are a line and a cone
+  (Archer), a ring and a cone (Rogue), and the Mage's are one lance, one fan and one ring in three elements. The
+  Sharpshooter's Z is even named Piercing Shot, as is its Q.
+- **Hits have no weight.** The renderer has hitstop for a parry's riposte only; an ordinary hit is particles and a
+  white flash.
+
+## Method (where the ideas come from, and how they are judged)
+
+1. **Fantasy first, then the hook** (Riot's champion process): one line of fantasy per class and subclass, one verb
+   that is the kit's hook. Riot's four questions for a direction: does it open new gameplay, does the theme appeal to
+   its players, does the hook fit the theme, does it leave room to be satisfying and healthy?
+2. **Many candidates, not one** (Riot: dozens of abilities tried before a kit settles; trying several directions keeps
+   a team from fixating). Each slot gets at least three candidates drawn from kits with loyal players: League (Riven's
+   three-part Q, Vayne's Tumble and Condemn, Ezreal's Essence Flux), Overwatch (Hanzo), Lost Ark (Tripods), Hades
+   (Daedalus Hammer upgrades that change how an attack behaves), Monster Hunter's bow (charge, step, arc shot), Path of
+   Exile and Diablo III bows (shots that burst at a point, bomblets along a path). Mechanics only: every name, look and
+   number here is ours.
+3. **Scored against a rubric** (Riot evaluates kits on a Likert scale against acceptance criteria). Each 1 to 5:
+   - **V**erb: does the player do something new, not the same thing harder?
+   - **D**ecision: is there a right and a wrong moment or place to press it?
+   - **R**eadable: can you see it coming and see what it did (P8)?
+   - **F**antasy: does it feel like this class?
+   - **S**ynergy: does it set up or cash in another key?
+   - **U**nique: is nothing else in the game the same?
+   A candidate ships at 24 of 30 or more, with nothing under 3. Pure numbers (+% damage) score V 1 and never ship.
+4. **Feel is built, not hoped for** (Swink's *Game Feel*; Jonasson and Purho, *Juice it or lose it*; Nijman, *The Art of
+   Screenshake*): hitstop (2–3 frames light, more heavy), a hit flash, a kick of knockback, sound and a wind-up you can
+   read, stacked together.
+5. **Code checks it** (P11): every new skill and evolution comes with a test (below), and the farming bot measures
+   it before release.
+
+## 1. Weight (every class)
+
+Hitstop on screen only (the simulation never pauses: determinism and lag stay as they are), scaled by the blow:
+about 2 frames for a quick hit, 4 for a finisher or a crit, 6 for a big one; capped so a pack of hits holds the frame
+once, not twenty times. Off in Reduce motion.
+
+## 2. Q strings (every class)
+
+Q becomes three presses in a rhythm, the third a finisher, in the manner of Riven's Broken Wings: press within 2.5
+seconds to go on, the full wait after the third (or when you stop). Each step is laid over whatever Q the hero has (a
+subclass's, Q I to III), so every rule that reads Q still works. The next step shows on the Q key.
+
+| Class | 1 | 2 | 3 (finisher) | Scored |
+|---|---|---|---|---|
+| Archer | a quick narrow shot | a shot loosed as you hop back (kiting) | Heartseeker: wide, harder the further it flies, knocks back | V5 D4 R5 F5 S4 U4 = 27 |
+| Warrior | a cut | the back-cut | a short leap and a slam that staggers | V4 D4 R5 F5 S4 U4 = 26 |
+| Rogue | a stab | a stab | through the shadow: behind the target, a stab from behind | V5 D4 R4 F5 S5 U4 = 27 |
+| Mage | a bolt | a bolt | a heavy bolt, twice the burst | V3 D4 R5 F4 S4 U4 = 24 |
+
+Rejected: three identical hits, the third a crit (V2 D2 R4 F3 S2 U2 = 15); a held, charged Q for the Archer (U2: the
+Sharpshooter's Long Draw already is one; 21).
+
+## 3. The Archer's own keys
+
+Fantasy: the hunter who never stands still. Hook: space is damage (further shots hit harder, steps buy space).
+
+- **X (R key), Pinning Shot → Drive Shot.** The first enemy hit is driven back; whatever it is driven into is struck and
+  both are stunned (Vayne's Condemn, on our kick rail). V5 D5 R5 F4 S4 U4 = 27. Others scored: a bola tying two enemies
+  (V4 D3 R3 F3 S3 U3 = 19); the same line, more slow (V1, no).
+- **C (S key), Scatter Shot → Cascade Arrow.** One arrow down the line; it drops bomblets that burst one after another
+  along its path (Diablo III's bomblet arrow, Path of Exile's bursting arrows). V4 D4 R5 F4 S3 U5 = 25. Others: a burst
+  arrow that splits at a point (W territory, 22); an arc of arrows raining in an ellipse (R's Arrow Storm already, U2).
+- **The Sharpshooter's Z** is renamed: the Q's name was on two keys.
+
+## 4. Evolutions (at each Job Advancement)
+
+Lost Ark's Tripods, as Ko Ko asked: "job advancements should lead to better skills and skill evolutions". Each skill
+has three tiers: I with the 2nd Job (30), II with the 3rd (60), III with the 4th (100). In each tier pick one of two or
+three; change your picks freely outside a fight. Tier III changes the skill's name and look: it has evolved. Rules:
+
+- Every option changes what the skill does (a test fails any option that only changes numbers).
+- Options in a tier are sideways: within a band of each other on the bench (P3).
+- They belong to the hero, so a main grows with them; nothing is lost on a subclass change within the class.
+
+## Checks (test/kits8.test.mjs and the bot)
+
+- Q: three steps advance within the window, lapse back to the first, the wait after the third; every class.
+- Q's share of presses and kills a minute measured before and after (no class slower than before).
+- Drive Shot and Cascade Arrow: each does what it says (driven, crashed, stunned; bomblets in order along the line).
+- Evolutions: every option has at least one behaviour key; an old save loads; picks survive a subclass change.
+- Hitstop: only in the renderer; the determinism run passes.

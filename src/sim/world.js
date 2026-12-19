@@ -8,6 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
+import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
@@ -207,7 +208,7 @@ function turnToward(current, target, maxStep) {
  * so all the single-hero code below works unchanged for whichever hero is
  * acting (casting, being attacked, picking up loot ...).
  */
-const HERO_KEYS = ['player', 'cls', 'kit', 'spine', 'basic', 'mods', 'augments', 'offer', 'picks', 'rerolls', 'portalT', 'portalArmed', 'portalOn', 'wayT', 'wayArmed', 'gateT', 'gateArmed', 'stoneT', 'stoneArmed', 'stoneOn', 'respawnT', 'stats', 'bestWave', 'maxCheckpoint', 'parryPreset'];
+const HERO_KEYS = ['qBase', 'qHeavyUntil' /* (2.7.0) sim/qstring.js */, 'player', 'cls', 'kit', 'spine', 'basic', 'mods', 'augments', 'offer', 'picks', 'rerolls', 'portalT', 'portalArmed', 'portalOn', 'wayT', 'wayArmed', 'gateT', 'gateArmed', 'stoneT', 'stoneArmed', 'stoneOn', 'respawnT', 'stats', 'bestWave', 'maxCheckpoint', 'parryPreset'];
 
 /** Rarity weights that allow exactly one rarity. */
 /** Commands the Weekly Echo ignores: its gear and build are fixed by the week. */
@@ -1346,6 +1347,7 @@ export class World {
     const J = this.trial ? null : jobOf(this.player);
     if (J) { JOBS[J].apply(m); m.job = J; m.jobDmg = JOBS[J].dmg; }
     this.techMods(m); // (1.78) Techniques: the parry's window
+    this.qStringApply(); // (2.7.0) Q stands as the next step of its string (sim/qstring.js)
     this.mods = m;
   }
 
@@ -2257,6 +2259,7 @@ export class World {
 
   tryParry(seen = null) {
     const p = this.player;
+    if (p.leap && p.leap.qFin) this.qSlamCancel(); // (2.7.0) a parry calls off Q's Falling Slam too: a finisher never locks out the guard
     if (p.dash || p.leap) return;
     if (p.form && FORMS[p.form.id] && FORMS[p.form.id].guard) return this.formGuard(); // (1.16.13) the Frostblade guards on Space
     if (p.parryT > 0) return;
@@ -3663,6 +3666,7 @@ export class World {
       return;
     }
     if (this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
+    const qn = this.qStringBefore(slot); // (2.7.0) which step of Q's string this is (sim/qstring.js)
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
     const ax0 = p.x, az0 = p.z; // (1.76) where the hero stood (the Awakenings)
@@ -3677,6 +3681,7 @@ export class World {
       p.combatAt = this.time;
       (p.mpUntil || (p.mpUntil = {}))[slot] = this.time + Math.max(p.cd[slot] || 0, this.abilityCooldown(slot)); // the wait this skill has, by rights
     }
+    if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
@@ -3810,6 +3815,8 @@ export class World {
     if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
     const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && (def.linkFrom || baseLinked(p.sigLink.slot, slot)))) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
     if (flow && p.dash && p.dash.slot === 'recoil') p.dash = null; // (the slide back does not hold the next skill)
+    if (p.leap && p.leap.qFin && slot !== 'q' && def && (def.type === 'dash' || def.type === 'blink') && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) this.qSlamCancel();
+    if (p.castLock > 0.05 && p.qCancelTo > this.time && slot !== 'q' && def && (def.type === 'dash' || def.type === 'blink') && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) p.castLock = 0; // (2.7.0) and cuts a Q step's recovery short (an evade-cancel, as action games have): pressing Q three times as often never costs the escape // (2.7.0) a dash calls off Q's Falling Slam mid-air (as it calls off a heavy blow's wind-up): a finisher never locks out the escape
     if (!def || def.passive || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || (p.sealT > 0 && p.sealSlot === slot)) return; // (0.60.2) a passive is never cast
     if (def.charge && !this.charging && (this.castHeld || (p.form && p.form.id === 'bulwark'))) {
       // (1.16) a charged skill (the Bulwark's Whirlwind): held, it winds up; let go and it goes, bigger the longer you held.
@@ -4041,7 +4048,7 @@ export class World {
       case 'leap': {
         p.facing = a;
         const end = aimPoint();
-        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, slot, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
+        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, slot, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false };
         this.telegraphs.push(tele);
@@ -4306,7 +4313,7 @@ export class World {
         if (def.gap) {
           if (slot === 'r' && m.rShadow) this.addShadow('r', p.x, p.z, dAtan2(target.z - p.z, target.x - p.x));
           // Jump next to the target, then strike on arrival.
-          const ta = def.borrowed ? dAtan2(target.z - p.z, target.x - p.x) : dAtan2(p.z - target.z, p.x - target.x); // (0.70) a borrowed blink lands behind it
+          const ta = def.borrowed || def.behind ? dAtan2(target.z - p.z, target.x - p.x) : dAtan2(p.z - target.z, p.x - target.x); // (0.70) a borrowed blink lands behind it; (2.7.0) so does Q's finisher, Through the Shadow
           const stand = target.radius + p.radius + 0.4;
           const end = this.clampToArena(target.x + dCos(ta) * stand, target.z + dSin(ta) * stand, p.radius);
           p.dash = { t: 0, dur: 0.14, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, width: 0, strike: { id: target.id, dmg } };
@@ -5130,6 +5137,7 @@ export class World {
   }
 
   stepPlayer(dt) {
+    this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     {
       // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
       // (not while walking about), kept in the save; Nightmare bosses' health is set from it
@@ -16347,7 +16355,7 @@ export class World {
       }
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
-    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
+    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if (p.twMany && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
@@ -18526,6 +18534,7 @@ Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
 Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
 Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
+Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
 Object.assign(World.prototype, twistMixin); // (1.80) sim/questtwist.js

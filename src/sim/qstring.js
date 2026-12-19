@@ -1,0 +1,160 @@
+// (2.7.0) Q strings (docs/design/kits-8-strings-evolve.md, section 2). Ko Ko, 19 December 2026: build "Q as a combo
+// string"; "the skills you have made so far ... often lack the enjoyment factor". Q was about half of every press, and
+// every press the same: now it is three in a rhythm, the third a finisher (the shape of Riven's Broken Wings, our own
+// steps). Press again within QSTR.window to go on; after the third, the full wait. Stop early and the wait is a share of
+// it, so the finisher is always worth reaching.
+//
+// Each step is laid over whatever Q the hero has (the class's, a subclass's, its I, II or III), so every rule that reads
+// Q (Awakenings, Job Advancements, chains, talents) still works. The step's own shape comes from the Q's type: a line is
+// shot (the Archer's), a cone is cut (the Warrior's), a strike is a stab (the Rogue's), a bolt is thrown (the Mage's).
+// Any other Q keeps its own shape and only changes weight. Not in a form (it has its own Q) or as the Seraph.
+//
+// Balance: a whole string is QSTR.total times the Q, on QSTR.cd3 times its wait. Measured with test/balance.mjs's bot
+// in the 2.7.0 notes (no class slower; the gain is in how it plays, not much in numbers).
+import { dAtan2, dHypot } from './dmath.js';
+
+export const QSTR = { window: 2.5, gap: 0.2, cd3: 1.8, heavyFor: 0.6 };
+
+/** Each type's three steps: `mult` its share of the Q's damage, the rest laid over the Q (`hop`: metres the hero moves, back if positive, forward if negative). */
+export const QSTR_STEPS = {
+  line: [
+    { mult: 0.6, widthMult: 0.7 },
+    { mult: 0.66, hop: 2.6 },
+    { mult: 1.38, widthMult: 1.6, rangeMult: 1.15, far: 0.6, shove: 0.7, heavy: true },
+  ],
+  cone: [
+    { mult: 0.6 },
+    { mult: 0.66, angleMult: 1.15 },
+    // (the slam leaps in place, as wide as the cut reaches: a step and a leap at the target carried a Bulwark, whose cut
+    // reaches 9 m, into Vesper's arms, and he was knocked out where he had stood clear before)
+    { mult: 1.38, become: 'leap', leapRange: 0.3, leapDur: 0.3, radius: 4.2, reachShare: 0.8, stun: 0.5, heavy: true },
+  ],
+  strike: [
+    { mult: 0.6 },
+    { mult: 0.66 },
+    { mult: 1.38, gap: true, behind: true, rangeMult: 1.4, heavy: true },
+  ],
+  bolt: [
+    { mult: 0.6 },
+    { mult: 0.66 },
+    { mult: 1.38, splashMult: 1.8, speedMult: 0.8, heavy: true },
+  ],
+};
+/**
+ * Only a Q that is a plain shape runs as a string: every class's own before the Second Job, and after it the subclasses
+ * whose Q is still one (the Bulwark's cut, the Windrunner's arrow, the Assassin's stab, the Ley Mage's bolt). A Q made
+ * with a rhythm of its own (Dawnbreaker's blows, Iai Slash's chain, the kunai, the chain of fire...) keeps it: a string
+ * laid over one breaks it (the checks for Dawnbreaker and Iai Slash said so at once).
+ */
+export const qStrings = (def) => !!(def && QSTR_STEPS[def.type] && !def.combo && !def.recast && !def.chainCut);
+/** What the string adds up to: the sum of its steps' shares (each type the same). */
+export const QSTR_TOTAL = QSTR_STEPS.line.reduce((n, s) => n + s.mult, 0);
+
+/** Each class's names for its steps, when its Q is its own shape; the finisher's what the player learns. */
+export const QSTR_NAMES = {
+  archer: { type: 'line', names: ['Quick Shot', 'Step Shot', 'Heartseeker'], says: ['a quick, narrow shot', 'a shot loosed as you hop back', 'a wide arrow, harder the further it flies, that knocks back'] },
+  warrior: { type: 'cone', names: ['Cut', 'Back-Cut', 'Falling Slam'], says: ['a cut', 'the back-cut, wider', 'a leap where you stand and a slam all round you, as far as your cut reaches, that stuns'] },
+  rogue: { type: 'strike', names: ['Stab', 'Stab', 'Through the Shadow'], says: ['a stab', 'a stab', 'you step through the shadow behind your target and strike its back'] },
+  mage: { type: 'bolt', names: ['Bolt', 'Bolt', 'Heavy Bolt'], says: ['a bolt', 'a bolt', 'a slow, heavy bolt with twice the burst'] },
+};
+
+const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
+
+/** The Q as step `n` (1 to 3) of its string. */
+export function qStepDef(base, cls, n) {
+  if (!base) return base;
+  const t = typeOf(base), S = QSTR_STEPS[t][Math.max(0, Math.min(2, n - 1))], N = QSTR_NAMES[cls];
+  const own = N && N.type === t;
+  const d = Object.assign({}, base, { qStep: n, qBase: base.name });
+  const dmg = base.dmg;
+  if (typeof dmg === 'function') d.dmg = (s, lvl) => dmg(s, lvl) * S.mult;
+  if (S.widthMult && base.width) d.width = base.width * S.widthMult;
+  if (S.rangeMult && base.range) d.range = base.range * S.rangeMult;
+  if (S.angleMult && base.angle) d.angle = base.angle * S.angleMult;
+  if (S.splashMult && base.splash) d.splash = base.splash * S.splashMult;
+  if (S.speedMult && base.speed) d.speed = base.speed * S.speedMult;
+  if (S.far) d.far = Math.max(base.far || 0, S.far);
+  if (S.shove) d.shove = Math.max(base.shove || 0, S.shove);
+  if (S.gap) { d.gap = true; d.behind = !!S.behind; }
+  if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun });
+  if (n === 3) d.cd = (base.cd || 0) * QSTR.cd3;
+  if (own) d.name = n === 1 ? base.name : N.names[n - 1];
+  else if (n === 3) d.name = `${base.name}: finisher`;
+  d.qSays = own ? N.says[n - 1] : n === 3 ? 'the finisher, much harder' : 'a lighter blow';
+  return d;
+}
+
+/** The string's line for a tooltip (plain text: some tooltips escape it): its three steps, the next one marked. */
+export function qStringText(base, cls, next) {
+  const parts = [1, 2, 3].map((n) => { const d = qStepDef(base, cls, n); return `${n}. ${d.name}, ${d.qSays}${n === next ? ' (next)' : ''}`; });
+  return `A string of three: press again within ${QSTR.window} s to go on. ${parts.join('; ')}.`;
+}
+
+export const qStringMethods = {
+  /** Q as step n, its tooltip naming the whole string (the next step in bold). */
+  qDef(n) {
+    const d = qStepDef(this.qBase, this.cls, n);
+    return Object.assign(d, { desc: `${this.qBase.desc || ''} ${qStringText(this.qBase, this.cls, n)}` });
+  },
+  /** Does this hero's Q run as a string just now? */
+  qStringOn() {
+    const p = this.player, b = this.qBase;
+    return !!(p && b && qStrings(b) && !b.passive && !b.toggleForm && !p.form && !p.possess && typeof b.dmg === 'function' && !(this.tide && this.tide.state === 'on'));
+  },
+  /** (after the kit is built) Q stands as the step that comes next. */
+  qStringApply() {
+    const p = this.player;
+    this.qBase = this.kit && this.kit.q;
+    if (!this.qStringOn()) return;
+    const n = p.qs && p.qs.n < 3 ? p.qs.n + 1 : 1;
+    this.kit = Object.assign({}, this.kit, { q: this.qDef(n) });
+  },
+  /** (castAbility, before the cast) which step this press is, or 0. */
+  qStringBefore(slot) {
+    if (slot !== 'q' || this.recasting || this.sigEchoing || this.awEchoing || this.verdictCast || !this.qStringOn()) return 0;
+    const p = this.player;
+    if (p.qs && this.time > p.qs.until) this.qStringLapse();
+    const n = p.qs && p.qs.n < 3 ? p.qs.n + 1 : 1;
+    if (!this.kit.q || this.kit.q.qStep !== n) this.kit = Object.assign({}, this.kit, { q: this.qDef(n) });
+    if (n === 3) this.qHeavyUntil = this.time + QSTR.heavyFor; // its blows land heavy (a bolt's, a leap's, a moment later)
+    return n;
+  },
+  /** (castAbility, once it went off) on to the next step, or the wait. */
+  qStringAfter(n, x, z) {
+    const p = this.player;
+    p.qCancelTo = this.time + Math.max(p.castLock || 0, 0) + 0.02; // a dash may cut this step's recovery short (world.js castAbility0)
+    if (n < 3) {
+      p.cd.q = Math.min(p.cd.q, QSTR.gap);
+      p.qs = { n, until: this.time + QSTR.window, full: (this.qBase.cd || 0) };
+      const hop = QSTR_STEPS[typeOf(this.qBase)][n - 1].hop;
+      if (hop && !p.dash && !p.leap) { const a = dHypot(x - p.x, z - p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing; this.sigRecoil(a, hop, 'q', 'qstep'); }
+    } else p.qs = null;
+    this.kit = Object.assign({}, this.kit, { q: this.qDef(p.qs ? p.qs.n + 1 : 1) });
+    this.emit('qStep', { n, next: p.qs ? p.qs.n + 1 : 1, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });
+  },
+  /** Stopped before the finisher: a share of the wait (the steps used, of three), and the string starts over. */
+  qStringLapse() {
+    const p = this.player, S = p.qs;
+    if (!S) return;
+    p.qs = null;
+    p.cd.q = Math.max(p.cd.q || 0, ((S.full || 0) * QSTR.cd3 * S.n) / 3 - Math.max(0, this.time - S.until));
+    if (this.qBase && this.qStringOn()) this.kit = Object.assign({}, this.kit, { q: this.qDef(1) });
+    this.emit('qStep', { n: 0, next: 1, lapsed: true, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });
+  },
+  /** A dash pressed in Falling Slam's leap: the slam is called off where the hero is, nothing lands, and the dash goes at once. */
+  qSlamCancel() {
+    const p = this.player, L = p.leap;
+    if (!L) return;
+    if (L.tele) this.telegraphs = this.telegraphs.filter((t) => t !== L.tele);
+    p.leap = null;
+    p.castLock = 0;
+    this.emit('qStep', { n: 3, next: 1, called: true, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });
+  },
+  /** (each step of the world) a string left waiting too long lapses. */
+  qStringTick() {
+    const p = this.player;
+    if (!p || !p.qs) return;
+    if (!this.qStringOn()) { p.qs = null; return; } // a form (or the Seraph) took Q's place: the string just ends, and its wait is no one's
+    if (this.time > p.qs.until) this.qStringLapse();
+  },
+};

@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Q strings and hits with weight (2.7.0)
+
+The first round of the kit work (docs/design/kits-8-strings-evolve.md: how the ideas were found and scored, and what comes next).
+- **Q is a string of three.** Press again within 2.5 s to go on; the third is a finisher, and then the full wait (stop early and Q waits a share of it). The Archer's: Quick Shot, Step Shot (you hop back), Heartseeker (wide, harder the further it flies, knocks back). The Warrior's: Cut, Back-Cut, Falling Slam (a leap where you stand and a slam all round you, as far as your cut reaches, that stuns). The Rogue's: Stab, Stab, Through the Shadow (you strike your target's back). The Mage's: Bolt, Bolt, Heavy Bolt (twice the burst). Three pips on the Q key; gold when the finisher is next.
+- Every class's Q before the Second Job, and after it the Bulwark, Windrunner, Assassin and Ley Mage (whose Q is still a plain shape). A subclass Q with a rhythm of its own (Bloodletter, Ricochet, the kunai, Searing Chain, Frost Lance, Iai Slash, Call Spirit, the Flintlock) keeps it.
+- Your dash cuts a Q step's recovery short, and a dash or a parry calls off Falling Slam in the air: a string never costs you the escape or the guard.
+- **Weight:** your skills' hits hold the picture for a frame or two (crits a little more, a finisher more and a nudge of the camera), on screen only. Off when your system asks for reduced motion.
+- Measured (farming bot, four seeds, 3 minutes): kills a minute within a few percent of before for every class at 15 and 40, except the Warrior at 15 (30.0 to about 28: still above the Archer and the Mage there). Vesper at level 200: the Bulwark brings her down in the same time or a little sooner.
+
 ### Collections that pay (2.6.10)
 
 - Every subclass collection and the Roost come sooner: odds 1 in 240 / 480 / 900 / 1,400 / 2,400 kills by rarity (were 300 to 2,500 for the Roost, 360 to 7,800 for the others), and the sign meter that guarantees the tracked one fills in about half the kills (150 to 3,600).

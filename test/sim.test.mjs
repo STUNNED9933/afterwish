@@ -1,6 +1,7 @@
 // Headless playtest: a simple bot plays the simulation with no graphics.
 // Run with: npm test
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
+import { QSTR_STEPS } from '../src/sim/qstring.js'; // (2.7.0)
 import { World } from '../src/sim/world.js';
 const REAL_DEFENCE = World.prototype.enemyDefence; // (gear rework) for the balance checks that need it
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)
@@ -1512,6 +1513,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     cast(w, 'e', -6, 0); run(w, 0.3); p.x = 0; p.z = 0;
     check('Nightstep empowers the next ability (the button bar glows)', p.empowerT > 0);
     p.stats.crit = 0; e.facing = 0; // (the dummy turned to watch the rogue; face it away again, as for the first stab)
+    p.qs = null; // (2.7.0) Q is a string now (sim/qstring.js): its first step again, like for like with the first stab
     cast(w, 'q', 2, 0);
     const boosted = dealt(w, e.id)[0];
     check('Nightstep: that ability deals 35% more', Math.abs(boosted / plain - 1.35) < 0.02 && p.empowerT === 0, `${plain} -> ${boosted}`);
@@ -2754,7 +2756,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = setup('warrior', 'bulwark');
     const d0 = w.abilityDamage('q');
     p.stats.armor += 1000;
-    check('Weight of Iron: armor adds to Bulwark ability damage', w.abilityDamage('q') > d0 + 1.5 * 700 * 0.9);
+    const qShare = w.kit.q.qStep ? QSTR_STEPS[w.kit.q.type][w.kit.q.qStep - 1].mult : 1; // (2.7.0) Q is a string: each step a share of it (sim/qstring.js)
+    check('Weight of Iron: armor adds to Bulwark ability damage', w.abilityDamage('q') > d0 + 1.5 * 700 * 0.9 * qShare);
     const py = setup('mage', 'pyromancer');
     const cap0 = py.w.burnCap(); py.p.level = 100;
     check('Searing (gear rework): ten more burn stacks at level 75, twenty at 100 (haste is gone)', py.w.burnCap() === cap0 + 20, `${cap0} -> ${py.w.burnCap()}`);

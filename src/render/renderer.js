@@ -4906,6 +4906,9 @@ export class Renderer {
       case 'empowered':
         this.burst(ev.x, 1.2, ev.z, { count: 12, color: 0xffd27a, speed: 4, up: 3, life: 0.35 });
         break;
+      case 'qStep': // (2.7.0) Q's string (sim/qstring.js): the finisher is next, a glint in the hand that says so
+        if (ev.next === 3 && !ev.ally) this.burst(ev.x, 1.4, ev.z, { count: 8, color: 0xfff0c0, speed: 2.4, up: 2.6, life: 0.3, size: 0.8 });
+        break;
       case 'lightning': {
         if (ev.small) {
           // Stormcaller (Warrior): one bolt per enemy hit, so keep each light.
@@ -4934,6 +4937,7 @@ export class Renderer {
         this.burst(p.x, 0.4, p.z, { count: 24, color: 0xffe2a0, speed: 3, up: 10, gravity: 6, life: 0.8 });
         break;
       case 'damage':
+        if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) this.hitPause(ev.heavy ? 0.075 : ev.crit ? 0.05 : 0.032, !!(ev.heavy || ev.crit)); // (2.7.0) every blow of yours has weight
         if (ev.who === 'enemy') {
           this.burst(ev.x, 1.1, ev.z, { count: ev.crit ? 12 : 6, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
           if (!ev.dot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.burst(ev.x, 1.2, ev.z, { count: ev.crit ? 7 : 4, color: 0xffe9a8, speed: 2.2, up: 5, gravity: 0.6, life: 0.55, size: 0.45 }); // (1.33) the Eternal's gold in every hit
@@ -7416,6 +7420,21 @@ export class Renderer {
       if (lb.dataset.icon !== ik) { lb.dataset.icon = ik; lb.innerHTML = GUIDE_ICONS[ik]; }
       if (K.edge.title !== (B.label || '')) { K.edge.title = B.label || ''; lb.setAttribute('aria-label', B.label || ''); }
     }
+  }
+
+  /**
+   * (2.7.0) Hitstop for your own blows (docs/design/kits-8-strings-evolve.md, "Weight"): the picture holds for a frame or
+   * a few (a skill's hit about 2 at 60 a second, a crit 3, a finisher 4 and a nudge of the camera), as fighting games
+   * do. On screen only: the simulation never waits. At most one every 0.3 s, so a flurry never stutters, but a heavier
+   * blow may always deepen the one under way. Off for players who ask their system for less motion.
+   */
+  hitPause(secs, big) {
+    if (this.calmHits == null) this.calmHits = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.calmHits) return;
+    if (this.time < (this.hitPauseNext || 0) && !(big && secs > (this.hitStop || 0))) return;
+    this.hitStop = Math.max(this.hitStop || 0, secs);
+    this.hitPauseNext = this.time + 0.3;
+    if (secs >= 0.07) this.shake = Math.max(this.shake, 0.22);
   }
 
   render(world, alpha, dt) {

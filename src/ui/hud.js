@@ -1240,6 +1240,12 @@ export class Hud {
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
       if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
+      if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js): three pips, those done lit, the finisher's gold when it is next
+        const on = !locked && !!(def.qStep && !p.form && !p.possess) && (!!p.qs || !(p.cd.q > 0.5)), step = on ? def.qStep : 0; // (hidden through the long wait: the countdown says it)
+        let pips = slot.qpips;
+        if (!pips && on) { pips = slot.qpips = document.createElement('span'); pips.className = 'qpips'; pips.innerHTML = '<i></i><i></i><i></i>'; slot.el.appendChild(pips); }
+        if (pips && pips.dataset.step !== String(step)) { pips.dataset.step = String(step); pips.hidden = !on; [...pips.children].forEach((c, i) => { c.className = i < step - 1 ? 'done' : i === step - 1 ? (step === 3 ? 'next fin' : 'next') : ''; }); }
+      }
       { // (1.76) its Awakening: a thin bar filling with the feat, then the skill is marked awakened for good
         const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][s], need = FEAT[s] ? FEAT[s].n : 0, n = W ? awakenCount(p, p.spec, s) : 0;
         const on = !!W && (n >= need || !!(world.practice && world.practice.awaken)), k = W && !on ? Math.min(1, n / need) : 0;

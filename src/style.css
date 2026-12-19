@@ -5128,3 +5128,11 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .nudge-x:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .nudge-glow { animation: none; } }
 #tutor .tu-skip.armed { color: #ffd88a; text-decoration: underline; } /* (2.6.9) Esc once: Esc again skips */
+
+/* (2.7.0) Q's string: three pips under the key (src/ui/hud.js) */
+.qpips { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); display: flex; gap: 3px; pointer-events: none; z-index: 3; }
+.qpips[hidden] { display: none; }
+.qpips i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.22); box-shadow: 0 0 0 1px rgba(0,0,0,0.55); }
+.qpips i.done { background: #f2e6c4; }
+.qpips i.next { background: transparent; box-shadow: 0 0 0 1.5px #f2e6c4; }
+.qpips i.next.fin { box-shadow: 0 0 0 1.5px #ffd36a, 0 0 6px #ffd36a; background: rgba(255,211,106,0.35); }

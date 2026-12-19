@@ -13,6 +13,7 @@
 //
 // The record lives on the account (account.casebook): { seen, kills, falls, rem, old, unread }.
 
+import { redKept } from '../sim/redrule.js'; // (2.6.7)
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS, mapTier } from '../sim/maps.js';
 import { CONFIG } from '../config.js';
@@ -701,7 +702,7 @@ function movesOf(id) {
     const label = a.name in MOVE_NAME ? MOVE_NAME[a.name] : cap(a.name);
     if (!label) continue;
     const t = moveText(a);
-    out.push({ label, parry: a.shape !== 'call' && a.parryable, call: a.shape === 'call', warn: a.windup, ...t });
+    out.push({ label, parry: a.shape !== 'call' && (a.parryable || !redKept({ def: ENEMIES[id] }, a)), call: a.shape === 'call', warn: a.windup, ...t }); // (2.6.7) red only for bosses and big slow blows
   }
   return out;
 }

@@ -77,6 +77,7 @@ const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin:
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
 import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './appearance.js';
 import { cashItem } from './cashshop.js'; // (2.6.5)
+import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
 import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
@@ -15411,6 +15412,7 @@ export class World {
   }
 
   startWindup(e, atk, isChain) {
+    if (atk && atk.parryable === false && atk.shape !== 'call' && !redKept(e, atk)) atk = softAtk(atk); // (2.6.7) red is for bosses
     const p = this.kinDecoy && KIN_SHAPES.has(atk.shape) && !atk.lattice ? this.kinDecoy : this.player; // (1.83) at a Guarding Wishkin
     if (atk.cd) (e.atkCds || (e.atkCds = {}))[atk.name] = atk.cd;
     if (e.def.boss) {

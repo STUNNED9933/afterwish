@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One trail, red for bosses, and the next job in the tracker (2.6.7)
+
+- **One guide trail**, in one colour, to the first quest in Focus (or the one you click there). The second trail and
+  its second colour are gone. It no longer blinks off and on when you fight at the edge of a quest's area: once you
+  arrive, it stays arrived until you walk clear.
+- **Red attacks are for bosses.** Ordinary enemies' red blows can be parried now. Bosses (field bosses and elders
+  too) keep theirs, and so do the big, tough enemies' slow blows (golems' quakes, cairns, the Breach captain). Bram's
+  lesson in the opening stays red. The bestiary says which.
+- **Job advancement in the tracker**: before you take a job's trial, its row says what the trial asks (defeat 12 in
+  Greenwood Trail, parry 3 blows). Between jobs, a **Next job** row says at what level and how far along you are.
+
 ### The Cash Shop, and a quieter guide (2.6.6)
 
 - **Cash Shop** (button from level 10, and from Inventory → Cosmetics): looks and conveniences, never power. Nothing is

@@ -205,7 +205,7 @@ export const TUTORIALS = {
         { target: () => (talking() ? accept() : null), title: 'A quest for you', text: `Read what they want, then press <b>Accept</b> (or ${kbd('F')}).`, until: () => taken() > n0, lost: { target: null, text: `Talk to them again to take it: walk up and ${kbd('Right-click')} them. The light over their head marks them.` } },
         { target: () => (talking() ? document.getElementById('btn-talk-close') : null), title: 'Off you go', text: `Close this window: ${kbd('Esc')}.`, until: () => !talking() },
         { target: '#quest-track', title: 'Your quests', text: 'What you are doing now, and what is next, is kept here. Click a quest to follow it.', next: true },
-        { target: null, title: 'Follow the arrows', text: 'The <b>glowing arrows</b> on the ground always lead to your next step, and a <b>beam of light</b> stands where they end. Off the screen, an arrow at its edge points the way.', next: true },
+        { target: null, title: 'Follow the arrows', text: 'The <b>glowing arrows</b> on the ground lead to your next step: the first quest in Focus, or one you click there to follow. A soft <b>beam of light</b> stands where they end. Off the screen, an arrow at its edge points the way, with an icon for what waits there.', next: true },
         { target: '#btn-guide', title: 'The Guide', text: `Press ${kbd('H')} for the Guide: what to do next, where to level, and your next job.`, next: true },
         { target: '#btn-help', title: 'Seen it before?', text: `Every tutorial can be played again: ${kbd('?')} Help, then <b>Tutorials</b>.`, next: true },
       ];

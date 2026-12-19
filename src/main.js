@@ -3810,6 +3810,8 @@ function start(hot = {}) {
    * quest open, whoever offers the next one). The renderer draws it, softly, and keeps it flowing.
    */
   let trailAt = 0, trailMap = null;
+  let trailArrive = null; // (2.6.6) where the trail last arrived: it stays arrived until you walk well clear (no flicker)
+  const GUIDE_COL = 0xffd88a; // (2.6.6) one trail, one colour
   /**
    * (1.65) The wyrm hunt's own way, when a Sharpshooter has nothing more pressing: to the wild wyrm (or where it will
    * land); else, away from the tracked wyrm's own maps, toward the nearest of them; else to the nearest sign-bearer.
@@ -3943,7 +3945,7 @@ function start(hot = {}) {
     if (!off) {
       const pick = hud.autoPick ? hud.autoPick.slice(2) : null, main = hud.autoMain ? hud.autoMain.slice(2) : null;
       const other = pick && id === pick ? main || (hud.trailQuests || []).find((q) => isMain(q)) : pick && isMain(id) ? pick : null;
-      if (other && other !== id) { t2 = guideTarget(world, other); if (t2) id2 = other; }
+      void other; // (2.6.6) the second trail is gone; Focus's other quest is in the tracker
       if (!t && hud.trailTrain) { t = guideTo(world, [{ map: hud.trailTrain }]); if (t) id = 'train'; }
     }
     // (1.37) never without a way: with nothing else to follow, the nearest thing to fight, or the way on
@@ -3966,7 +3968,15 @@ function start(hot = {}) {
     let fb = null;
     if (!off && !t) { fb = guideFallback(world); if (fb) { t = fb; id = fb.fight ? 'fight' : 'onward'; } }
     const p = world && world.player;
-    const there = (x) => x && p && Math.hypot(x.x - p.x, x.z - p.z) < (x.r || 2) + 0.5; // there: nothing to follow
+    // there: nothing to follow. (2.6.6) Ko Ko: "it keep disappearing sometimes". Fighting at the edge of a quest's area
+    // stepped in and out of it, and the trail and its marker blinked off and on each time; once there, it stays there
+    // until you are 3 m clear of it
+    const there = (x) => {
+      if (!x || !p) return false;
+      const d = Math.hypot(x.x - p.x, x.z - p.z), r = x.r || 2;
+      if (d < r + 0.5) { trailArrive = { x: x.x, z: x.z }; return true; }
+      return !!trailArrive && Math.hypot(trailArrive.x - x.x, trailArrive.z - x.z) < 1.5 && d < r + 3.5;
+    };
     // (2.6.3) where it leads, marked (renderer.stepBeacon): a beacon there, and an arrow at the screen's edge while it is
     // out of sight. Over someone to talk to it stays when you are beside them (a quest to take or hand in is a talk away).
     {
@@ -3984,16 +3994,18 @@ function start(hot = {}) {
         else if (bt.onward) label = bt.onward;
         else { const q = id && QUESTS[String(id).replace('+', '')]; label = q ? q.name : ''; }
       }
-      const colB = bt ? ((x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; if (x === 'jobadv') return 0xd8b8ff; const q = QUESTS[String(x).replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; })(String(id || '')) : null; // (colOf's, below)
+      const colB = bt ? GUIDE_COL : null; // (2.6.6) one colour for every kind of target (it was gold, blue, purple or orange, unexplained)
       renderer.setBeacon(bt && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, icon, col: colB } : null);
     }
     if (there(t)) t = null;
     if (there(t2)) t2 = null;
     guideSwitch(off, id, t, fb);
-    const on = t ? id : null, on2 = t2 ? id2 : null;
+    const on = t ? id : null, on2 = null; // (2.6.6) no second trail
     if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
-    const colOf = (x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; if (x === 'jobadv') return 0xd8b8ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
-    renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
+    const colOf = () => GUIDE_COL; // (2.6.6) one colour
+    // (2.6.6) Ko Ko: "the current 2 arrow system is too confusing to know where to go ... the 2 different colors are
+    // also not explained". One trail: what Focus heads (or the event, meeting or wyrm that takes its place for a while).
+    renderer.setTrail(null, null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
     // (1.33.1) and the stone or gate the trail ends on says where it goes on: "Waystone · your quest: travel to Haven"

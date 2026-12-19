@@ -34,7 +34,7 @@ export const OPENING = {
   riseAfter: 2.2, // seconds before the Husk gets back up
 };
 /** The golem's other blow: a stamp with the ground red round it, that no parry turns. */
-export const SPAR_RED = { name: 'stomp', shape: 'circle', trigger: 3.6, radius: 3.2, offset: 0, windup: 1.7, recover: 1.4, dmg: 8, parryable: false, lockAt: 0 };
+export const SPAR_RED = { name: 'stomp', shape: 'circle', trigger: 3.6, radius: 3.2, offset: 0, windup: 1.7, recover: 1.4, dmg: 8, parryable: false, lockAt: 0, keepRed: true }; // (2.6.7) red on purpose: Bram teaches what bosses do
 export const GIFT_NAME = { warrior: "Bram's Sword", archer: "Bram's Bow", rogue: "Bram's Daggers", mage: "Bram's Staff" };
 
 /** Make a fresh world the opening's: Haven, but a copy in which blows land and the air does not heal. */

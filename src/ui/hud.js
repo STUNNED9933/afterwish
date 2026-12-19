@@ -17,7 +17,8 @@ import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
-import { notReadyWhy, nextMain, idlePick, trainMap } from './guide.js';
+import { notReadyWhy, nextMain, idlePick, trainMap, isJobQuest, jobQuest } from './guide.js';
+import { TABS as JOB_TABS } from '../sim/skilltree.js'; // (2.6.7) the job ladder, for the tracker's Next job row
 import { LEY } from '../sim/newkits.js'; // (1.31) // (1.26.1); (1.29) the wait for the next main quest
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
 import { holdToRank } from '../input.js'; // (0.91.1)
@@ -302,6 +303,21 @@ export function questStepsHtml(steps, esc = (x) => x) {
 /** ...and as one line of plain words, for a map's marks: "Defeat 6 Husks (3/6); Parry their blows (1/2)". */
 export const questStepsLine = (steps) => steps.map((S) => `${S.text}${S.need > 1 ? ` (${S.n}/${S.need})` : S.done ? ' (done)' : ''}`).join('; ');
 
+/**
+ * (2.6.7) Ko Ko: "job advancement quest requirements should be displayed on the right side like all quests". A job
+ * advancement not taken yet says in the tracker what its trial asks, as a taken quest does: Wren's call by the well (and
+ * the instructor's own) shows the instructor's trial. Lines of plain words, or [].
+ */
+export function jobTrialLines(world, id) {
+  const q = QUESTS[id];
+  if (!q || !isJobQuest(q)) return [];
+  const trial = q.goal && (q.goal.job || q.goal.spec) ? QUESTS[`job${q.goal.job ? 1 : 2}_${world.cls}`] : q;
+  if (!trial || !trial.goal || trial.goal.job || trial.goal.spec) return [];
+  const out = [`Trial: ${goalWords(trial)}`];
+  const t = trial.twist;
+  if (t) { const S = twistStep(world, trial.id || '', trial, { t: 0 }); if (S) out.push(S.need > 1 ? `${S.text} (${S.need})` : S.text); }
+  return out;
+}
 export function goalText(q, tier = 0) {
   void tier; // (1.89) once per World Tier it said which; there are none to say now
   return goalWords(q);
@@ -2215,7 +2231,8 @@ export class Hud {
           : p.level < questOpensAt(q) ? `Opens at level ${questOpensAt(q)} (you are ${p.level}) · then ${who}`
           : `Not open to you yet · ${who}`;
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
-        (byCat[cat] = byCat[cat] || []).push({ key, ahead: true, cat, html: `<div class="qt ahead${open ? '' : ' locked'}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });
+        const req = jobTrialLines(world, q.id || key.slice(2)).map((l) => `<span class="qt-req">${escT(l)}</span>`).join(''); // (2.6.7)
+        (byCat[cat] = byCat[cat] || []).push({ key, ahead: true, cat, html: `<div class="qt ahead${open ? '' : ' locked'}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span>${req}</div>` });
       }
       // (1.29) the next main quest when none is in hand (open now, or the level it opens at); and while it waits on a
       // level, a side quest pinned for you (or a map to grow on), marked so it isn't taken for one of your own pins
@@ -2226,7 +2243,8 @@ export class Hud {
         const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
         if (!trackPins.has(key) && !(p.quests && p.quests[auto.main])) { // (pinned, or in hand (2.6.2: a job advancement's): its own row says the same)
           const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `New quest · talk to ${who} to take it`;
-          (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });
+          const req = jobTrialLines(world, auto.main).map((l) => `<span class="qt-req">${escT(l)}</span>`).join(''); // (2.6.7)
+          (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span>${req}</div>` });
         }
         this.autoMain = key;
       }
@@ -2389,6 +2407,18 @@ export class Hud {
     // (2.5.1) the job and the next goal live on the Guide page (H) now: one row here opens it
     const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide, what to do next for your level" style="--job:#ffd98a"><b>Guide <kbd>H</kbd></b><span>Where to level, your next job, bosses to beat</span></div>` : '';
     jobRow = ''; goalRow = '';
+    // (2.6.7) Ko Ko: job advancement "should be displayed on the right side like all quests". With no job advancement's
+    // quest in hand or open to take, the next job waits on levels: a row says which, at what level, and how far along
+    // (a click opens the Guide). Once its quest opens, that quest's own row (with its trial) takes over.
+    { const hp = world && world.player;
+      if (hp && world.mode === 'explore' && !world.trial && !world.practice && !jobQuest(world)) {
+        const lv = hp.level || 1, next = JOB_TABS.find(([, , at]) => lv < at);
+        if (next) {
+          const [, name, at] = next, from = (JOB_TABS.filter(([, , a]) => a <= lv).pop() || [0, '', 1])[2];
+          const pc = Math.max(0, Math.min(100, ((lv - from) / Math.max(1, at - from)) * 100)).toFixed(1);
+          jobRow = `<div class="qt job next-job" data-guide role="button" tabindex="0" title="Click: the Guide (H)" style="--job:#d8b8ff"><b>Next job: ${escT(name)}</b><span>Reach level ${at} (you are ${lv})</span><i style="width:${pc}%"></i></div>`;
+        }
+      } }
     const html = (groups.length ? tabs + body : '') + jobRow + goalRow + guideRow; // (1.74) the wyrm hunt is the collection row now (All, and Focus when pinned)
     this.trackOn = groups.length > 0 || !!guideRow;
     const fitKey = `${top}|${window.innerHeight}`;

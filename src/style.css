@@ -5088,3 +5088,5 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .cash-act button { min-width: 132px; }
 .cash-note { color: #9aa6ba; font-size: 0.85em; }
 @media (max-width: 560px) { .cash-item { grid-template-columns: 48px 1fr; } .cash-icon { width: 48px; height: 48px; } .cash-price, .cash-act { grid-column: 2; align-items: flex-start; } }
+/* (2.6.7) a job advancement's trial, in the tracker before it is taken */
+.qt .qt-req { display: block; margin-top: 2px; padding-left: 10px; border-left: 2px solid #d8b8ff66; color: #d9d2e8; font-size: 12.5px; }

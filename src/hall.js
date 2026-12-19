@@ -13,7 +13,11 @@ function read(key) {
     return null;
   }
 }
+// (2.12.0) the Test Realm's hero sets no records here (main.js mutes it while the realm is open)
+let muted = false;
+export function hallMute(on) { muted = !!on; }
 function write(key, value) {
+  if (muted) return false;
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;

@@ -1,0 +1,97 @@
+// (2.12.0) The Test Realm's heroes (see sim/realm.js): a hero of any class, subclass and level, built the way a player
+// of that level has one. Kept out of realm.js because it makes a World (world.js takes realm.js's methods).
+//
+// - Levels: earned one by one through gainExp, so every milestone gift, skill point, Iron Cache token and the job
+//   advancement at its level come as they would.
+// - Jobs: the 1st at 10, the 2nd and the subclass at 30, the 3rd at 60 (as the job quests give them).
+// - Story: every main quest below the hero's level done (no rewards: the levels already paid for them), the next one
+//   waiting to be taken, as a player who kept up with the story.
+// - Skills: every point spent as Auto spends it (the skill page's own button), as the balance bot does.
+// - Gear: `typical` keeps, for each slot, the best of the drops a player of that level would have seen (rolled from the
+//   game's own drop odds, items a few levels below the hero's); `base` is the balance tests' Uncommon set; 0 to 6 a full
+//   set of that rarity. Potions as a player of the level carries.
+import { World } from './world.js';
+import { SPECS } from './talents.js';
+import { CONFIG } from '../config.js';
+import { rollItem, RARITIES, SLOTS, itemScore } from './items.js';
+import { USE } from './consumables.js';
+import { QUESTS } from './story.js';
+import { expToNext } from './defs.js';
+
+/** The main story's quests, in the order a player meets them (each after the one it follows; the roots by level). */
+export function storyChain() {
+  const ids = Object.keys(QUESTS).filter((id) => (QUESTS[id].cat === 'main' || QUESTS[id].cat === 'story') && !QUESTS[id].retired);
+  const set = new Set(ids), kids = {};
+  for (const id of ids) { const a = QUESTS[id].after; if (a && set.has(a)) (kids[a] = kids[a] || []).push(id); }
+  const roots = ids.filter((id) => !(QUESTS[id].after && set.has(QUESTS[id].after))).sort((a, b) => (QUESTS[a].level || 0) - (QUESTS[b].level || 0));
+  const out = [], seen = new Set();
+  const walk = (id) => { if (seen.has(id)) return; seen.add(id); out.push(id); for (const k of (kids[id] || []).sort((a, b) => (QUESTS[a].level || 0) - (QUESTS[b].level || 0))) walk(k); };
+  for (const r of roots) walk(r);
+  return out;
+}
+
+/** How many drops of a slot a player has had the pick of by this level (a stand-in, measured against play in the realm). */
+export const seenDrops = (level) => Math.max(3, Math.min(20, 3 + Math.floor(level / 5)));
+
+/** One slot's gear for a hero of this level, by the realm's gear choice. */
+export function realmGear(rng, cls, level, slot, gear = 'typical') {
+  if (gear === 'typical') {
+    let best = null;
+    for (let i = 0, n = seenDrops(level); i < n; i++) {
+      const il = Math.max(1, level - Math.floor(rng() * 7)); // dropped somewhere in the last few levels
+      const it = rollItem(rng, il, { slot, cls });
+      if (!best || itemScore(it) > itemScore(best)) best = it;
+    }
+    return best;
+  }
+  const r = gear === 'base' ? 1 : Math.max(0, Math.min(RARITIES.length - 1, Math.floor(Number(gear)) || 0));
+  return rollItem(rng, level, { minRarity: r, weights: RARITIES.map((_, i) => (i === r ? 1 : 0)), slot, cls });
+}
+
+/** The best potion of each kind a provisioner sells at this level (as the balance tests carry them). */
+function potions(level) {
+  const best = (k) => ['1', '2', '3', '4'].map((n) => k + n).filter((id) => USE[id] && USE[id].level <= level).pop();
+  return [{ id: best('hp'), n: 60 }, { id: best('mp'), n: 40 }].filter((u) => u.id);
+}
+
+/**
+ * A test hero's save: { cls, spec, level, gear, story, seed }. Returns a save marked `testHero` (the server refuses one)
+ * and `realm` (made in the Test Realm).
+ */
+export function realmHero({ cls = 'warrior', spec = null, level = 1, gear = 'typical', story = true, seed = 1 } = {}) {
+  const L = Math.max(1, Math.min(CONFIG.MAX_LEVEL, Math.floor(Number(level)) || 1));
+  const w = new World({ seed, mode: 'explore', cls, save: { v: 2, cls, level: 1 }, realm: {} });
+  const p = w.player;
+  const step = () => w.step(CONFIG.TICK);
+  // jobs before the levels that need them, as the job quests come before the next stretch of levels
+  w.realm.raw = true; // (each level's EXP exactly, as it is: sim/realm.js)
+  for (let g = 0; p.level < L && g < 400; g++) w.gainExp(Math.max(1, expToNext(p.level) - (p.exp || 0)));
+  w.realm.raw = false;
+  // (Burning can carry a level or two past L in one go: back to the level asked for)
+  if (p.level !== L) { p.level = L; p.exp = 0; w.recalcStats(); }
+  if (L >= 10) p.job1 = true;
+  if (L >= CONFIG.SPEC_LEVEL) {
+    p.job2 = true;
+    const sp = spec && SPECS[spec] && SPECS[spec].cls === cls ? spec : Object.keys(SPECS).find((s) => SPECS[s].cls === cls);
+    if (sp) { w.command({ type: 'chooseSpec', id: sp }); step(); }
+  }
+  if (L >= 60) p.job3 = true;
+  w.recalcStats();
+  // skill points, as Auto spends them
+  if (w.tree()) { w.command({ type: 'autoTalents' }); step(); }
+  else for (let i = 0; i < 400 && p.skillPoints > 0; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c']) if (p.skillPoints > 0) { w.command({ type: 'rankUp', slot: k }); step(); }
+  if (p.ap && p.ap.free > 0) { w.command({ type: 'apAuto', on: true }); step(); }
+  // story: the main quests below this level done, the rest not yet taken
+  if (story) for (const id of storyChain()) if ((QUESTS[id].level || 1) < L || (QUESTS[id].level || 1) <= 1 && L > 1) p.quests[id] = { s: 'done', n: 1 };
+  // gear
+  let s = (seed * 2654435761 + L * 97) >>> 0;
+  const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (const slot of SLOTS) p.equipped[slot] = realmGear(rng, cls, L, slot, gear);
+  w.recalcStats();
+  p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp;
+  const save = w.toSave();
+  save.use = potions(L);
+  save.testHero = true;
+  save.realm = true;
+  return save;
+}

@@ -158,6 +158,7 @@ import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchR
 import { festivalOn, stallOpen, FEST_BAR, festInRange, festLeft, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
+import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -453,6 +454,7 @@ export class World {
     // Weekly Echo: fixed rules (see sim/trial.js). Normal play leaves this null.
     this.trial = opts.trial || null;
     this.practice = opts.practice ? { god: true, noCd: false, limit: false } : null; // (1.74.23) the Practice Yard (sim/practice.js): never saved
+    this.realm = opts.realm ? realmState(opts.realm) : null; // (2.12.0) the Test Realm (sim/realm.js): a test hero, kept apart, with its counts
     this.travelHook = null; // the server world sets this (see goMap)
     this.offerCount = 0;
     this.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone: no parry-timing choice any more
@@ -821,6 +823,7 @@ export class World {
 
   emit(type, data) {
     this.events.push(Object.assign({ type, hero: this.cur ? this.cur.pid : 0 }, data));
+    if (this.realm && data) this.realmEvent(type, data); // (2.12.0) the Test Realm's power panel counts
   }
 
   /** Queue a command. It is applied at the start of the next step. */
@@ -2082,6 +2085,7 @@ export class World {
         case 'practice': // (1.74.23)
           this.practiceDo(c);
           break;
+        case 'realm': this.realmDo(c); break; // (2.12.0) the Test Realm (offline only: never in FRIEND_CMDS)
         case 'talent':
           if (this.tree()) { // (skills rework) on the skill page: n levels at once (Shift-click: as many as it takes)
             const n = Math.max(1, Math.min(1000, c.n | 0 || 1));
@@ -7254,6 +7258,7 @@ export class World {
   gainExp(amount) {
     const p = this.player;
     if (this.trial) return; // the Weekly Echo fixes your level
+    const asked = amount; // (2.12.0) the Test Realm's level button gives this much, as it is
     amount *= expMult(p.rebirth, p.acctRebirths); // Quick Study, and every rebirth on the account (0.43)
     amount *= 1 + this.masteryExp(); // (0.70.4) and each class mastered on the account
     // (level 200) Past 100 the levels simply go on, to 200: no Wishborne, no Beyond levels (see docs/design/level200-build.md).
@@ -7261,6 +7266,7 @@ export class World {
     amount *= 1 + ((this.mods && this.mods.hyperExp) || 0); // Bonus EXP, a Hyper Stat
     if (p.runeLeft > 0) amount *= 1 + EVENTS.rune.exp; // (gear rework, stage 5) a rune's EXP buff
     if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
+    if (this.realm) { amount = this.realm.raw ? asked : amount * this.realm.exp; if (!this.realm.raw) this.realmNote('exp', Math.round(amount)); } // (2.12.0) the Test Realm's rate (sim/realm.js)
     p.exp += Math.round(amount);
     const levelWas = p.level;
     // (2.6.0) Burning: each level earned below CONFIG.BURNING.until brings `extra` more with it, at no EXP
@@ -18544,6 +18550,7 @@ Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
+Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js

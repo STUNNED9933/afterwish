@@ -507,6 +507,7 @@ window.awPickArt();
       <div class="title-more">
         <button type="button" id="btn-title-weekly" class="link-btn local-only">The Weekly Echo</button>
         <button type="button" id="btn-title-practice" class="link-btn local-only">Practice Yard</button>
+        <button type="button" id="btn-title-realm" class="link-btn local-only">Test Realm</button>
         <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
         <button type="button" id="btn-title-credits" class="link-btn">Credits</button>
       </div>
@@ -657,6 +658,31 @@ window.awPickArt();
     <button type="button" id="practice-enter" class="primary">Enter the Practice Yard</button>
   </div>
 </section>
+<!-- (2.12.0) the Test Realm (sim/realm.js, ui/realm.js): a test hero of any class and level, played as a player would, kept apart -->
+<section id="realm" class="hidden" data-esc aria-label="Test Realm">
+  <div class="shop-page pr-page rl-page">
+    <header class="shop-head">
+      <h2>Test Realm</h2>
+      <p class="shop-sub">A test hero of any class and level, built as a player of that level would have it, in the real world: real enemies, drops and EXP. It is kept apart from your heroes and never goes to the server.</p>
+      <button type="button" id="realm-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div id="realm-body"></div>
+  </div>
+</section>
+<div id="realm-bar" class="hidden" role="toolbar" aria-label="Test Realm">
+  <b>Test Realm</b>
+  <span class="rl-rates" role="group" aria-label="EXP rate">EXP <button type="button" data-rb="exp" data-n="1">×1</button><button type="button" data-rb="exp" data-n="2">×2</button><button type="button" data-rb="exp" data-n="5">×5</button><button type="button" data-rb="exp" data-n="10">×10</button></span>
+  <button type="button" data-rb="level" data-n="1" title="Earn the next level at once (its milestone and points come as they would)">Level +1</button>
+  <button type="button" data-rb="level" data-n="5">+5</button>
+  <button type="button" data-rb="gear" title="Replace the worn gear with what a player of this level usually has">Gear for my level</button>
+  <button type="button" data-rb="heal">Heal</button>
+  <button type="button" data-rb="power" class="pr-main" title="Kills a minute, damage, EXP an hour, time to the next level (F7)">Power <kbd>F7</kbd></button>
+  <button type="button" data-rb="leave" class="pr-leave">Leave</button>
+</div>
+<aside id="realm-power" class="hidden" data-esc aria-label="Test Realm: power">
+  <header><h3>Power</h3><button type="button" id="realm-power-close" class="ghost" aria-label="Close">&times;</button></header>
+  <div id="realm-power-body"></div>
+</aside>
 <!-- the yard's own bar, while you are in it -->
 <div id="practice-bar" class="hidden" role="toolbar" aria-label="Practice Yard">
   <b>Practice Yard</b>

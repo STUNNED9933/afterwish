@@ -164,6 +164,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Test Realm, for testing as a player (2.12.0)
+
+- **Test Realm** (on the title of a copy of the game: never the live site, never online): a test hero of any class,
+  subclass and level 1 to 200, built the way a player of that level has one. The levels are earned one by one
+  (milestones, points and caches as they come), the jobs of the level passed, the main story caught up, the skill
+  points spent as Auto spends them, and the gear a player keeps from drops (or the balance tests' Uncommon set, or any
+  rarity). It plays in the real world: real enemies, drops, EXP and tutorials (a new account's: every one comes again).
+- **Kept apart**: its hero and account go to a store of their own, never the real heroes, the Hall of Echoes, the
+  expedition camp or the server (the save is marked a test hero, which the server refuses anyway). Continue the same
+  test hero next time to follow its progression.
+- **A bar at the top**: EXP ×1, ×2, ×5 or ×10; Level +1 or +5 (earned, so milestones come); gear for my level; heal.
+- **Power panel (F7)**: kills a minute, damage a second, damage taken, EXP an hour, time to the next level, falls, and
+  every level reached with the play time it took and what that is for a player at ×1.
+- **Try what's new**: a click sets up each recent addition at the level a player meets it, with what to look for.
+  Each release that adds something to try adds a line (`src/ui/realm.js`; `test/realm.test.mjs` checks each one).
+- How to test, all the tools in one place: `docs/ops/testing.md`.
+
 ### The Mage's Threefold Sigil (2.11.0)
 
 - **Threefold Sigil** (S) takes the Mage's ring's place (Cinder Sigil, Rime Sigil, Ley Sigil in each subclass's element): each press sets a sigil where you aim (within 9 m; it pulses where it lands), three within 6 seconds. A line joins the first two and strikes what crosses it; the third closes the triangle: everything inside erupts (with your element), and the edges burn for 3 seconds. Draw it round a pack. Three on one spot burst there. The reactions on S keep their effects (Ember Seal, Hard Frost, Seal Resonance).

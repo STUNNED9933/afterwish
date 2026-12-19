@@ -1,0 +1,75 @@
+// (2.12.0) The Test Realm's pages (sim/realm.js says what it is; main.js runs it).
+//
+// TRY_NEW: a set-up for each thing added lately, with what to look for, so a new addition can be tried in a click as a
+// player of the right level meets it. Each release that adds something to try adds a line here (test/realm.test.mjs
+// checks every line builds a hero who has it).
+import { CLASSES, CLASS_IDS } from '../sim/classes.js';
+import { SPECS } from '../sim/talents.js';
+import { RARITIES } from '../sim/items.js';
+import { REALM, realmStats } from '../sim/realm.js';
+import { expToNext } from '../sim/defs.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** { id, name, added, cls, spec?, level, has: [slot, name] (what the hero must have), look (what to look for) } */
+export const TRY_NEW = [
+  { id: 'magekit', name: 'Threefold Sigil', added: '2.11.0', cls: 'mage', level: 15, has: ['c', 'Threefold Sigil'], look: 'Place three sigils where you aim; the third closes the triangle and erupts. Does placing them feel deliberate, and is the eruption worth the setup?' },
+  { id: 'roguekit', name: 'Pickpocket and Shadow Swap', added: '2.10.0', cls: 'rogue', level: 15, has: ['x', 'Pickpocket'], look: "Pickpocket an enemy's wind-up (steal it), then throw it back. Shadow Swap: throw the dagger, recast to trade places. Is the steal window readable?" },
+  { id: 'warriorkit', name: 'Earthsplitter and Flail Swing', added: '2.9.0', cls: 'warrior', level: 15, has: ['x', 'Earthsplitter'], look: 'Crack the ground, let foes walk on it, recast to erupt. Grab with Flail Swing and throw. The Warrior at 15 clears slower than the others: does it feel slow?' },
+  { id: 'evolve', name: 'Skill Evolutions (Archer)', added: '2.8.0', cls: 'archer', level: 60, has: ['x', 'Tripline'], look: 'Open the skill page: Evolve on Tripline and Bank Shot, a pick per job. Change picks out of a fight and feel each one.' },
+  { id: 'archerkit', name: 'Tripline and Bank Shot', added: '2.7.1', cls: 'archer', level: 15, has: ['x', 'Tripline'], look: 'String a line between two places; recast to yank or zip. Bank Shot off walls and trees. Do they reward aiming?' },
+  { id: 'qstring', name: 'Q as a combo string', added: '2.7.0', cls: 'warrior', level: 12, has: ['q', null], look: 'Press Q three times in rhythm: the third is a finisher with a hit-pause. Try it on every class (the class buttons above set this up for any of them).' },
+];
+
+/** The setup page's body. `pick` = { cls, spec, level, gear, story }; `kept` = the realm's saved hero, if any. */
+export function realmSetupHtml(pick, kept) {
+  const specs = Object.keys(SPECS).filter((s) => SPECS[s].cls === pick.cls);
+  const gearOpts = [['typical', 'Like a player: the best of the drops a player of this level has seen'], ['base', 'Balance baseline: all Uncommon (what the balance numbers assume)'], ...RARITIES.map((r, i) => [String(i), `All ${r.name}`])];
+  return `
+    ${kept ? `<section class="rl-kept"><h3>Your test hero</h3><p>${esc(CLASSES[kept.cls] ? CLASSES[kept.cls].name : kept.cls)}${kept.spec && SPECS[kept.spec] ? ', ' + esc(SPECS[kept.spec].name) : ''}, level ${kept.level}. ${kept.played ? `Played ${fmtTime(kept.played)} in the realm.` : ''}</p>
+      <button type="button" class="primary" data-rl="continue">Continue with this hero</button></section>` : ''}
+    <section><h3>Try what's new</h3><p class="rl-note">Each sets up a hero of the level a player meets it at.</p>
+      <ul class="rl-new">${TRY_NEW.map((t) => `<li><button type="button" data-try="${t.id}"><b>${esc(t.name)}</b><small>${esc(CLASSES[t.cls].name)}, level ${t.level} &middot; ${esc(t.added)}</small></button><p>${esc(t.look)}</p></li>`).join('')}</ul></section>
+    <section><h3>Or make your own</h3>
+      <div class="pr-row" role="group" aria-label="Class">${CLASS_IDS.map((c) => `<button type="button" data-rcls="${c}" class="${c === pick.cls ? 'on' : ''}">${esc(CLASSES[c].name)}</button>`).join('')}</div>
+      <div class="rl-grid">
+        <label>Level <input id="realm-level" type="number" min="1" max="200" value="${pick.level}"></label>
+        <label>Subclass (from level 30) <select id="realm-spec">${specs.map((s) => `<option value="${s}"${s === pick.spec ? ' selected' : ''}>${esc(SPECS[s].name)}</option>`).join('')}</select></label>
+        <label class="rl-wide">Gear <select id="realm-gear">${gearOpts.map(([v, t]) => `<option value="${v}"${v === String(pick.gear) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="rl-wide rl-check"><input id="realm-story" type="checkbox"${pick.story ? ' checked' : ''}> The main story caught up to this level (off: start it from the beginning)</label>
+      </div>
+      <p class="rl-note">The levels are earned one by one (milestones, skill points and caches as they come), the jobs for the level are passed and the skill points spent as Auto spends them. The account is a new one: no other heroes, no rebirths. ${kept ? 'Making a new hero replaces the test hero above.' : ''}</p>
+      <button type="button" class="primary" data-rl="make">Make this hero and go in</button></section>`;
+}
+
+/** "1h 05m", "12m 30s". */
+export function fmtTime(secs) {
+  secs = Math.max(0, Math.round(secs));
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+  return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+}
+const num = (n, d = 0) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–');
+
+/** The power panel, from the world (its realm counts) and the realm's own record of levels. */
+export function realmPowerHtml(w, levels) {
+  const p = w.player, R = w.realm;
+  if (!R || !p) return '';
+  const toNext = Math.max(0, expToNext(p.level) - (p.exp || 0));
+  const s = realmStats(R, w.time, toNext);
+  const rows = (levels || []).slice(-8).reverse();
+  return `
+    <div class="rl-stats">
+      <div><b>${num(s.killsMin, 1)}</b><span>kills a minute</span></div>
+      <div><b>${num(s.dps)}</b><span>damage a second</span></div>
+      <div><b>${num(s.takenSec)}</b><span>damage taken a second</span></div>
+      <div><b>${num(s.expHr)}</b><span>EXP an hour${R.exp > 1 ? ` (at ×${R.exp})` : ''}</span></div>
+      <div><b>${s.nextMin == null ? '–' : fmtTime(s.nextMin * 60)}</b><span>to level ${p.level + 1}${R.exp > 1 ? ` (×${R.exp})` : ''}</span></div>
+      <div><b>${s.downs}</b><span>falls</span></div>
+    </div>
+    <p class="rl-note">The last ${fmtTime(s.span)} of play. This visit: ${s.total.kills} kills in ${fmtTime(s.total.secs)} (${num(s.total.killsMin, 1)} a minute), ${s.total.downs} falls.</p>
+    ${rows.length ? `<h4>Levels reached</h4><table class="rl-levels"><thead><tr><th>Level</th><th>Took</th><th>A player at ×1</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.lv}</td><td>${r.took == null ? '–' : fmtTime(r.took)}</td><td>${r.took == null ? (r.how || '–') : r.mixed ? 'about ' + fmtTime(r.real) : fmtTime(r.real)}</td></tr>`).join('')}</tbody></table>
+      <p class="rl-note">Play time in the realm for each level. "A player at ×1" scales the time by the EXP rate you played at; a level from the Level button took no play.</p>` : ''}
+    <div class="rl-row"><button type="button" data-rb="clearLog">Start counting again</button></div>`;
+}
+
+export { REALM };

@@ -1,0 +1,92 @@
+// (2.12.0) The Test Realm. Ko Ko, 20 December 2026: "can you make sure i have proper testing environments so i can check
+// what you add quickly but also as if i were an actual player (for things like power progression)".
+//
+// The Practice Yard answers "what does this skill do" (level 100, an empty floor, no damage taken). The Test Realm
+// answers "how does this feel to a player": a test hero of any class, subclass and level, built as a player of that
+// level would have it (the EXP earned level by level, the jobs passed, the story caught up, the skill points spent,
+// the gear a player keeps from drops), played in the real world with real enemies, drops and EXP. It is kept apart:
+// main.js writes its hero and its account to a store of their own (never the real heroes, never the server), and the
+// save is marked a test hero, which the server refuses anyway. Only on a copy of the game (not the live site).
+//
+// In the realm a few switches stay at hand (the EXP rate, a level up, gear for the level, a heal) and the power panel
+// keeps count of how the hero is doing: kills a minute, damage a second, damage taken, falls, EXP an hour, and the time
+// to the next level at this rate. The world keeps the counts (realmNote, from its own events); realmStats reads them.
+import { expToNext } from './defs.js';
+import { CONFIG } from '../config.js';
+
+export const REALM = {
+  rates: [1, 2, 5, 10], // the EXP rates on offer (1: as a player earns it)
+  window: 120, // seconds the panel's "now" figures are taken over
+  keep: 600, // seconds of notes kept (older ones are only in the totals)
+};
+
+/** A fresh realm state (World option `realm`). */
+export function realmState(opts = {}) {
+  const rate = REALM.rates.includes(opts.exp) ? opts.exp : 1;
+  return { exp: rate, log: [], tot: { kills: 0, dealt: 0, taken: 0, downs: 0, exp: 0, since: 0 } };
+}
+
+/**
+ * What the panel shows, from a realm state at sim time `now`: over the last REALM.window seconds (or since the realm
+ * opened, if that is less) and over the whole visit. `toNext` is the hero's EXP still to earn for the next level.
+ */
+export function realmStats(R, now, toNext = 0) {
+  const from = Math.max(R.tot.since, now - REALM.window), span = Math.max(1, now - from);
+  const s = { kills: 0, dealt: 0, taken: 0, downs: 0, exp: 0 };
+  for (const [t, k, n] of R.log) if (t >= from) s[k] += n;
+  const all = Math.max(1, now - R.tot.since);
+  const expHr = (s.exp / span) * 3600;
+  return {
+    span: Math.round(span),
+    killsMin: (s.kills / span) * 60,
+    dps: s.dealt / span,
+    takenSec: s.taken / span,
+    downs: s.downs,
+    expHr,
+    // minutes to the next level at this rate (null: no EXP coming in yet)
+    nextMin: s.exp > 0 && toNext > 0 ? toNext / (s.exp / span) / 60 : null,
+    total: { secs: Math.round(all), kills: R.tot.kills, killsMin: (R.tot.kills / all) * 60, downs: R.tot.downs, exp: R.tot.exp },
+  };
+}
+
+export const realmMethods = {
+  /** A note for the panel (from emit and gainExp). */
+  realmNote(kind, n) {
+    const R = this.realm;
+    if (!R || !(n > 0)) return;
+    R.tot[kind] += n;
+    R.log.push([this.time, kind, n]);
+    if (R.log.length > 4000 || (R.log.length && R.log[0][0] < this.time - REALM.keep)) {
+      const cut = this.time - REALM.keep;
+      let i = 0; while (i < R.log.length && (R.log[i][0] < cut || R.log.length - i > 4000)) i++;
+      R.log.splice(0, i);
+    }
+  },
+  /** The events the panel counts, as the world sends them (a single check in emit when there is no realm). */
+  realmEvent(type, d) {
+    if (type === 'damage') {
+      if (d.who === 'enemy' && !d.troop && !d.reflected) this.realmNote('dealt', d.amount);
+      else if (d.who === 'player') this.realmNote('taken', d.amount);
+    } else if (type === 'death' && !d.ally) this.realmNote('kills', 1);
+    else if (type === 'playerDown') this.realmNote('downs', 1);
+  },
+  /** The realm's own commands (only in a world made with the `realm` option: the server never makes one). */
+  realmDo(c) {
+    const R = this.realm, p = this.player;
+    if (!R || !p) return;
+    switch (c.do) {
+      case 'exp': if (REALM.rates.includes(c.n)) { R.exp = c.n; this.emit('realm', { what: 'exp', n: c.n }); } break;
+      // a level, earned (its milestone, skill point and the rest come as they would), at the realm's rate of 1
+      case 'level': {
+        const want = Math.min(CONFIG.MAX_LEVEL, p.level + Math.max(1, Math.min(10, Math.floor(Number(c.n) || 1))));
+        R.raw = true; // (gainExp takes the amount as it is: no rate, no bonuses, and no note for the panel)
+        for (let g = 0; p.level < want && g < 40; g++) this.gainExp(Math.max(1, expToNext(p.level) - (p.exp || 0)));
+        R.raw = false;
+        this.emit('realm', { what: 'level', level: p.level });
+        break;
+      }
+      case 'clearLog': R.log.length = 0; for (const k of Object.keys(R.tot)) R.tot[k] = 0; R.tot.since = this.time; this.emit('realm', { what: 'clearLog' }); break;
+      case 'heal': p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp; this.emit('realm', { what: 'heal' }); break;
+    }
+  },
+};

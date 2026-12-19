@@ -109,10 +109,19 @@ import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
+import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
+import { TRY_NEW, realmSetupHtml, realmPowerHtml } from './ui/realm.js';
+import { hallMute } from './hall.js';
 // (1.74.23) While the Practice Yard is open nothing is written: not the hero's save, not the account.
 let practiceOn = false;
-const storeSave = (...a) => (practiceOn ? null : storeSaveNow(...a));
-const storeAccount = (...a) => (practiceOn ? null : storeAccountNow(...a));
+// (2.12.0) While the Test Realm is open its hero and account go to a store of their own (never the real ones, never
+// "stunned-": not exported, imported or cleared with the real saves). sim/realm.js says what the realm is.
+let realmOn = false, realmMeta = () => ({});
+const REALM_KEY = 'afterwish-test-realm-v1';
+function realmLoad() { try { const o = JSON.parse(localStorage.getItem(REALM_KEY) || 'null'); return o && typeof o === 'object' ? o : null; } catch { return null; } }
+function realmKeep(part) { const o = Object.assign(realmLoad() || {}, part); try { localStorage.setItem(REALM_KEY, JSON.stringify(o)); } catch { /* a private window: kept for this visit */ } return null; }
+const storeSave = (...a) => (practiceOn ? null : realmOn ? realmKeep(Object.assign({ save: a[0] }, realmMeta())) : storeSaveNow(...a));
+const storeAccount = (...a) => (practiceOn ? null : realmOn ? realmKeep({ account: a[0] }) : storeAccountNow(...a));
 import { WEAPONS } from './sim/items.js';
 import { ServerRoom } from './net/server-room.js';
 import { startProbe } from './net/probe.js'; // (1.9.23)
@@ -430,6 +439,7 @@ function start(hot = {}) {
   function makeWorld(opts) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
+    if (realmOn && opts && !opts.practice) opts = Object.assign({ realm: { exp: (realmLoad() || {}).exp || 1 } }, opts); // (2.12.0) the Test Realm's counts and EXP rate
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
     if (w.player?.tut?.length) tutMark(w.player.tut); // (2.4) what this hero has seen, for every other
     renderer.setHeroClass(w.cls);
@@ -439,11 +449,11 @@ function start(hot = {}) {
     w.player.gold = account.gold;
     w.player.tickets = account.tickets;
     w.player.acctRebirths = account.rebirths || 0; // Rebirth (0.43): every hero's EXP grows with the account's rebirths
-    w.player.lives = browserLives(); // (0.63) Mastery: this browser's other classes
+    w.player.lives = realmOn ? {} : browserLives(); // (0.63) Mastery: this browser's other classes ((2.12.0) a realm hero's account has none)
     w.player.keep = cleanKeep(account.keep); // (0.80) the account's Wishkeep
     w.player.shop = cleanShop(account.shop); // (1.46) the account's Wish Tokens and prizes
     w.player.stash = cleanStash(account.stash); // (gear rework, stage 4) the account's storage
-    w.player.fellows = browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
+    w.player.fellows = realmOn ? {} : browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
     return w;
   }
@@ -586,11 +596,13 @@ function start(hot = {}) {
   // each character's save, for the account (the server's summary of its characters: renderAccount).
   // (19 Dec) The very first makeWorld calls tutMark for returning players.
   // Both helpers must be available before the tutorial UI is constructed.
-  function tutSeenSet() { return new Set(settings.tutSeen || []); }
+  // (2.12.0) a Test Realm hero's account has its own (a new player's: every tutorial comes as it would)
+  function tutSeenSet() { return new Set((realmOn ? (realmLoad() || {}).tutSeen : settings.tutSeen) || []); }
   function tutMark(ids) {
     const all = tutSeenSet(), n = all.size;
     for (const id of ids || []) if (typeof id === 'string' && /^[a-z0-9]{1,24}$/.test(id)) all.add(id);
-    if (all.size !== n) { settings.tutSeen = [...all].slice(-64); storeSettings(settings); }
+    if (all.size !== n && realmOn) realmKeep({ tutSeen: [...all].slice(-64) });
+    else if (all.size !== n) { settings.tutSeen = [...all].slice(-64); storeSettings(settings); }
   }
   const tutor = createTutor({
     seen: (id) => tutSeenSet().has(id),
@@ -1016,6 +1028,7 @@ function start(hot = {}) {
     } // (1.12.10) a try-on lasts while the Gear window is open
     // (1.103.1) the opening, left for the title: it is over (and starts again next time)
     if (next === 'title' && opening.active) { opening.cancel(); openingNext = null; document.body.classList.remove('op-on'); renderer.petLead = null; }
+    if (realmOn && MENU_SCREENS.has(next)) leaveRealm(); // (2.12.0) out of the Test Realm, whichever way the menus are reached
     if (next === 'title' && openingPreview) { save = openingPreview.save; settings.cls = openingPreview.cls; openingPreview = null; } // (1.105) the tester's replay, left for the title: the hero is as it was
     mode = next;
     document.body.dataset.mode = mode;
@@ -1070,9 +1083,10 @@ function start(hot = {}) {
     if (mode === 'pause' && trialRun) $('btn-town').textContent = 'End this Weekly Echo run';
     // (1.74.26) Ko Ko: "the leave the ring button and exit room button (found in esc menu) should be called return to start menu"
     else if (mode === 'pause' && world.practice) $('btn-town').textContent = 'Return to start menu';
+    else if (mode === 'pause' && realmOn) $('btn-town').textContent = 'Leave the Test Realm'; // (2.12.0)
     else if (mode === 'pause' && net && net.server && world.mode === 'arena') $('btn-town').textContent = 'Return to start menu (with your spoils)';
     else if (mode === 'pause') $('btn-town').textContent = net ? (net.role === 'host' ? 'Return to start menu (closes the room)' : 'Return to start menu') : world.mode === 'explore' ? 'Save and return to start menu' : 'Return to start menu (with your spoils)'; // (1.9.23) home to Haven
-    if (mode === 'pause') $('btn-wipe').classList.toggle('hidden', !!net);
+    if (mode === 'pause') $('btn-wipe').classList.toggle('hidden', !!net || realmOn); // (2.12.0) never in the Test Realm
     if (mode === 'pause') renderSwitch();
     if (mode === 'pause') pauseView('main'); // (1.9.50) always opens on the short menu
     last = performance.now();
@@ -4086,7 +4100,7 @@ function start(hot = {}) {
     setTimeout(() => hud.banner(`The story goes on: ${q.name}`, `Level ${world.player.level}: ${who} has it for you. The trail shows the way.`), 3000); // (after the level-up's own)
   };
   hud.onTrail = () => trailFrame(performance.now(), true);
-  hud.scopeOf = (w) => `${net && net.server ? 'on' : 'off'}:${w.cls}`; // (1.27.3) whose pins the tracker shows
+  hud.scopeOf = (w) => (realmOn ? `realm:${w.cls}` : `${net && net.server ? 'on' : 'off'}:${w.cls}`); // (1.27.3) whose pins the tracker shows ((2.12.0) the Test Realm's own)
 
   function shoulderFrame() {
     const t = world && world.tide;
@@ -4963,9 +4977,10 @@ function start(hot = {}) {
   const XP = { view: null, at: 0, note: '', locked: '' };
   const EXPED_KEY = 'afterwish-expedition-v1';
   const expedOnline = () => !!(net && net.server && net.room && !net.alone);
-  function expedLocalLevels() { const out = {}; for (const k of listSaveKeys()) { const sv = loadSave(k); if (sv && sv.level) out[k] = sv.level; } out._me = world.player.level; return Object.values(out); }
+  function expedLocalLevels() { if (realmOn) return [world.player.level]; /* (2.12.0) the realm hero alone */ const out = {}; for (const k of listSaveKeys()) { const sv = loadSave(k); if (sv && sv.level) out[k] = sv.level; } out._me = world.player.level; return Object.values(out); }
   function expedLocal(op, id) {
-    let S; try { S = JSON.parse(localStorage.getItem(EXPED_KEY) || 'null'); } catch { S = null; }
+    const EK = realmOn ? EXPED_KEY + '-realm' : EXPED_KEY; // (2.12.0) the Test Realm's camp is its own
+    let S; try { S = JSON.parse(localStorage.getItem(EK) || 'null'); } catch { S = null; }
     const now = Date.now(), levels = expedLocalLevels();
     if (Math.max(...levels) < EXPEDITION.from) return { ok: false, locked: true, reason: `Expeditions open when a hero reaches level ${EXPEDITION.from}.` };
     if (!S) S = expedFresh(now);
@@ -4973,7 +4988,7 @@ function start(hot = {}) {
     if (op === 'collect') { r.got = expedCollect(S, now, levels); world.questEvent('expedition', {}); } // (2.6.2) Out on Expedition
     else if (op === 'upgrade') { const u = expedUpgrade(S); if (u.no) r = { ok: false, reason: u.no }; }
     else if (op === 'buy') { const it = expedBuy(S, id, now); if (it.no) r = { ok: false, reason: it.no }; else { expedGive(world, it.give); r.bought = it.id; persist(); } }
-    try { localStorage.setItem(EXPED_KEY, JSON.stringify(S)); } catch {}
+    try { localStorage.setItem(EK, JSON.stringify(S)); } catch {}
     r.view = expedView(S, now, levels);
     return r;
   }
@@ -8390,6 +8405,7 @@ function start(hot = {}) {
   }
   // A new character always starts at the beginning of the story, in Haven.
   const wipe = () => {
+    if (realmOn) return; // (2.12.0) the Test Realm's hero is not a real one: nothing real is deleted from it
     clearSave(world.cls); // keeps a backup first
     clearTrackScope(`off:${world.cls}`); // (1.27.3) and its pins go with it
     settings.backupSeen = (loadBackups().best || {}).t; // a deliberate fresh start: no "missing progress?" note for it
@@ -9276,6 +9292,146 @@ function start(hot = {}) {
   }
   // (the cursor's last place over the yard itself, not over its bar or panel: the bar's Dummy button uses it too)
   window.addEventListener('mousemove', (e) => { if (world && world.practice && !(e.target && e.target.closest && e.target.closest('#practice-bar, #practice-panel'))) practiceCursor = { x: e.clientX, y: e.clientY }; });
+  // ------------------------------------------------------- (2.12.0) the Test Realm (sim/realm.js, ui/realm.js)
+  // Ko Ko: "proper testing environments so i can check what you add quickly but also as if i were an actual player (for
+  // things like power progression)". From the title on a copy of the game (never the live site, never online). Its hero
+  // and account live in a store of their own (storeSave / storeAccount above); the real account in memory is put back
+  // as it was on the way out, whichever way that is (setMode, any menu screen).
+  let realmPick = { cls: settings.cls || 'warrior', spec: null, level: 15, gear: 'typical', story: true };
+  let realmSnap = null, realmRun = null, realmButton = false;
+  realmMeta = () => (realmRun ? { played: realmRun.played, levels: realmRun.levels.slice(-200) } : {});
+  function openRealm() {
+    const el = $('realm'); if (!el) return;
+    if (net) { hud.feedText('The Test Realm is played offline: leave the server first.'); return; }
+    const draw = () => {
+      const kept = realmLoad(), ks = kept && kept.save;
+      $('realm-body').innerHTML = realmSetupHtml(realmPick, ks && ks.cls ? { cls: ks.cls, spec: ks.spec, level: ks.level || 1, played: kept.played || 0 } : null);
+    };
+    el.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const read = () => { realmPick.level = Math.max(1, Math.min(CONFIG.MAX_LEVEL, Math.floor(Number($('realm-level').value)) || 1)); realmPick.spec = $('realm-spec').value || null; realmPick.gear = $('realm-gear').value; realmPick.story = $('realm-story').checked; };
+      if (b.dataset.rcls) { read(); realmPick.cls = b.dataset.rcls; realmPick.spec = null; draw(); }
+      else if (b.dataset.try) {
+        const t = TRY_NEW.find((x) => x.id === b.dataset.try); if (!t) return;
+        realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: 'typical', story: true }, t);
+      } else if (b.dataset.rl === 'make') { read(); realmMake(realmPick); }
+      else if (b.dataset.rl === 'continue') { const kept = realmLoad(); if (kept && kept.save) enterRealm(kept.save, kept); }
+    };
+    draw();
+    el.classList.remove('hidden');
+  }
+  function realmMake(pick, tryIt = null) {
+    let hero;
+    try { hero = realmHero(Object.assign({}, pick, { seed: (Date.now() & 0xffff) + 1 })); } catch (err) { console.error(err); hud.feedText('That hero could not be made: ' + err.message); return; }
+    // a new hero, a new account (its gold what the hero earned on the way), a new record
+    const meta = { account: { gold: hero.gold || 0, tickets: CONFIG.START_TICKETS }, tutSeen: [], played: 0, levels: [{ lv: hero.level, took: null, how: 'made here' }], exp: 1, made: { cls: pick.cls, level: pick.level, gear: pick.gear, try: tryIt ? tryIt.id : null } };
+    try { localStorage.setItem(REALM_KEY, JSON.stringify(Object.assign({ save: hero }, meta))); } catch { /* a private window: kept for this visit */ }
+    try { localStorage.removeItem('afterwish-expedition-v1-realm'); } catch { /* a private window */ } // a new test hero starts a new camp
+    enterRealm(hero, meta, tryIt);
+  }
+  function enterRealm(hero, meta, tryIt = null) {
+    if (net || realmOn || (world && world.practice)) return;
+    $('realm').classList.add('hidden');
+    if (mode !== 'title') persist();
+    realmSnap = { account: JSON.stringify(account), save, cls: settings.cls };
+    settings.cls = hero.cls; // (the world is made for this class; put back on the way out)
+    realmOn = true;
+    hallMute(true);
+    const was = (meta && meta.account) || { gold: 0, tickets: CONFIG.START_TICKETS };
+    for (const k of Object.keys(account)) delete account[k];
+    Object.assign(account, JSON.parse(JSON.stringify(was)));
+    account.casebook = Casebook.freshBook(account.casebook); // (as the account is made ready at the start)
+    if (!Array.isArray(account.signs)) account.signs = [];
+    save = Object.assign({}, hero, { testHero: true, realm: true });
+    realmRun = { at: 0, played: (meta && meta.played) || 0, lvPlayed: (meta && meta.played) || 0, real: 0, lvReal: 0, mixed: false, levels: ((meta && meta.levels) || []).slice() };
+    startExplore(true);
+    realmRun.at = world.time;
+    drawRealmBar();
+    hud.banner('The Test Realm', tryIt ? tryIt.look : 'A test hero, kept apart from yours. The bar at the top has the EXP rate, levels, gear and the power panel (F7).');
+  }
+  function leaveRealm() {
+    if (!realmOn) return;
+    realmTick();
+    try { if (world && world.player && !world.practice) realmKeep(Object.assign({ save: world.toSave(), account: JSON.parse(JSON.stringify(account)) }, realmMeta())); } catch { /* kept as it last was */ }
+    realmOn = false;
+    hallMute(false);
+    $('realm-bar').classList.add('hidden');
+    $('realm-power').classList.add('hidden');
+    if (realmSnap) {
+      const a = JSON.parse(realmSnap.account);
+      for (const k of Object.keys(account)) delete account[k];
+      Object.assign(account, a);
+      save = realmSnap.save;
+      settings.cls = realmSnap.cls;
+    }
+    realmSnap = null; realmRun = null;
+    world = makeWorld({ save });
+  }
+  /** Play time in the realm, and that time at the rate it was played (what it would have been at ×1). */
+  function realmTick() {
+    if (!realmRun || !world || !world.realm) return;
+    if (world.time < realmRun.at) realmRun.at = world.time;
+    const dt = world.time - realmRun.at;
+    realmRun.at = world.time;
+    realmRun.played += dt;
+    realmRun.real += dt * world.realm.exp;
+  }
+  function realmLevel(ev) {
+    if (!realmRun) return;
+    realmTick();
+    const took = realmRun.played - realmRun.lvPlayed, real = realmRun.real - realmRun.lvReal;
+    realmRun.levels.push(realmButton ? { lv: ev.level, took: null, how: 'Level button' } : { lv: ev.level, took, real, mixed: realmRun.mixed });
+    realmRun.lvPlayed = realmRun.played; realmRun.lvReal = realmRun.real; realmRun.mixed = false;
+  }
+  function realmSaw(ev) {
+    if (ev.what === 'exp') { realmKeep({ exp: ev.n }); hud.feedText(ev.n === 1 ? 'EXP as a player earns it.' : `EXP ×${ev.n}: the power panel still shows what a player at ×1 would take.`); }
+    else if (ev.what === 'level') hud.feedText(`Level ${ev.level}.`);
+    else if (ev.what === 'heal') hud.feedText('Full again.');
+    else if (ev.what === 'clearLog') hud.feedText('Counting from now.');
+    drawRealmBar();
+  }
+  function drawRealmBar() {
+    const bar = $('realm-bar'); if (!bar) return;
+    const on = realmOn && world && world.realm;
+    bar.classList.toggle('hidden', !on);
+    if (!on) return;
+    for (const b of bar.querySelectorAll('[data-rb="exp"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.exp);
+    if (!$('realm-power').classList.contains('hidden')) drawRealmPower();
+  }
+  function drawRealmPower() {
+    if (!realmOn || !world || !world.realm) return;
+    realmTick();
+    $('realm-power-body').innerHTML = realmPowerHtml(world, realmRun ? realmRun.levels : []);
+  }
+  function toggleRealmPower(open) {
+    const el = $('realm-power');
+    el.classList.toggle('hidden', !open);
+    if (open) drawRealmPower();
+  }
+  setInterval(() => { if (realmOn && mode === 'play' && !$('realm-power').classList.contains('hidden')) drawRealmPower(); }, 1000);
+  function realmBarDo(b) {
+    if (!realmOn || !world || !world.realm) return;
+    const d = b.dataset;
+    if (d.rb === 'exp') { realmTick(); realmRun.mixed = true; applyNow({ type: 'realm', do: 'exp', n: Number(d.n) }); }
+    else if (d.rb === 'level') { realmTick(); realmButton = true; try { applyNow({ type: 'realm', do: 'level', n: Number(d.n) || 1 }); } finally { realmButton = false; } }
+    else if (d.rb === 'heal') applyNow({ type: 'realm', do: 'heal' });
+    else if (d.rb === 'clearLog') applyNow({ type: 'realm', do: 'clearLog' });
+    else if (d.rb === 'gear') {
+      const p = world.player;
+      let sd = (Date.now() & 0xffff) + 11;
+      const rng = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (const slot of SLOTS) p.equipped[slot] = realmGear(rng, world.cls, p.level, slot, 'typical');
+      world.recalcStats(); persist();
+      hud.feedText('Gear a player of this level usually has: on.');
+    } else if (d.rb === 'power') toggleRealmPower($('realm-power').classList.contains('hidden'));
+    else if (d.rb === 'leave') { persist(); setMode('title'); }
+  }
+  $('realm-bar').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
+  $('realm-power').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
+  $('realm-power-close').addEventListener('click', () => toggleRealmPower(false));
+  $('realm-close').addEventListener('click', () => $('realm').classList.add('hidden'));
+  $('btn-title-realm').addEventListener('click', () => openRealm());
+  window.addEventListener('keydown', (e) => { if (e.key === 'F7' && !e.repeat && realmOn && mode === 'play') { e.preventDefault(); toggleRealmPower($('realm-power').classList.contains('hidden')); } });
   $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
   $('btn-practice').addEventListener('click', () => {
     if (world && world.practice) return;
@@ -12039,7 +12195,9 @@ function start(hot = {}) {
           const fl = $('lvl-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); // (the whole screen lights: the burst reaches all of it)
         }
         break;
+      case 'realm': realmSaw(ev); break; // (2.12.0) the Test Realm's switches
       case 'levelUp': {
+        if (realmOn) realmLevel(ev); // (2.12.0) the realm's record of levels
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
         const ms = nextMilestone(p), msNear = ms && !MILESTONE_AT[ev.level] && ms.level - ev.level <= 5 && ms.level - ev.level > 0; // (1.93) a milestone in sight is what the banner says

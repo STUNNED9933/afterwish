@@ -558,6 +558,7 @@ function start(hot = {}) {
       world.command({ type: 'opening', name });
       settings.openingSeen = true;
       settings.wrenCall = true; // (14 Dec) once in Haven: someone calls out, and Wren's scene (wrenCall)
+      lastTutEnd = performance.now(); // (2.6.3) the next lesson waits a while
       const next = openingNext;
       openingNext = null;
       if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10); sizesTip(); return; }
@@ -584,14 +585,19 @@ function start(hot = {}) {
   /** (2.4) A system's own quest: taking it starts that system's guide. */
   const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition' }; // (2.6.2) and the Expedition's
   /** Play tutorial `id` (ui/tutorials.js), if not seen (or `force`). */
+  // (2.6.3) the Tutorials page's Replay: a window's tour plays the next time its window opens (tutReplay); the time the
+  // last tutorial ended keeps the first minutes' lessons apart (lessonTick)
+  const tutReplay = new Set();
+  let lastTutEnd = 0;
   function teach(id, force = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
+    if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
-    const played = tutor.play(id, steps, { name: T.name, force, onEnd: () => { if (T.guard) guardOff(); } });
+    const played = tutor.play(id, steps, { name: T.name, force, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
     if (played && T.guard) {
       const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };
       ask();
@@ -599,6 +605,48 @@ function start(hot = {}) {
       document.body.classList.add('tut-guard');
     }
     return played;
+  }
+  /**
+   * (2.6.3) The Tutorials page. Ko Ko: "Players should have a page to revisit all the tutorial mechanics (also should have
+   * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
+   */
+  const TUT_ORDER = ['quests', 'stats', 'skills', 'jobadv', 'kin', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition'];
+  function openTutorials() {
+    const seen = tutSeenSet();
+    const box = miniPop('tut-pop', 'Tutorials', (body) => {
+      body.innerHTML = `<p class="setting-desc">Every tutorial in the game. Ticked: seen. Replay plays one again.</p><div class="tp-list">${TUT_ORDER.filter((id) => TUTORIALS[id]).map((id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><button type="button" class="tiny" data-tut="${id}">Replay</button></div>`; }).join('')}</div>`;
+      for (const b of body.querySelectorAll('[data-tut]')) b.addEventListener('click', () => {
+        const id = b.dataset.tut, T = TUTORIALS[id];
+        $('tut-pop').classList.add('hidden');
+        sfx.ui();
+        if (T.where) { tutReplay.add(id); hud.feedText(`${T.name}: open ${T.where}, and its tour plays.`); return; }
+        if (mode !== 'play' && !MENU_SCREENS.has(mode)) setMode('play');
+        later(250, () => teach(id, true));
+      });
+    });
+    void box;
+    later(150, () => teach('tutpage'));
+  }
+  /**
+   * (2.6.3) The first minutes' lessons (ui/tutorials.js quests, stats, skills), each when it is first needed. Ko Ko: "part
+   * by part tutorial quests for every mechanic, not too close to each other to prevent overwhelming". The first quest's
+   * comes as you are offered it; the others wait for a calm moment (out of a fight, in no window, no scene) at least a
+   * minute after the last tutorial, or the opening, ended.
+   */
+  let lessonAt = 0;
+  function lessonTick() {
+    const now = performance.now();
+    if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS) return;
+    lessonAt = now + 500;
+    if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
+    const p = world.player;
+    if (mode === 'talk' && !Object.keys(p.quests || {}).length && [...document.querySelectorAll('#talk-quests button')].some((b) => /accept/i.test(b.textContent) && !b.disabled)) { teach('quests'); return; }
+    if (mode !== 'play' || settings.wrenCall || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
+    if (world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 11)) return; // (a calm moment: nothing close)
+    const tutSeen = tutSeenSet();
+    if (p.level >= 2 && p.ap && p.ap.free > 0 && !tutSeen.has('stats')) { teach('stats'); return; }
+    const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
+    if (p.job1 && pts > 0 && !tutSeen.has('skills')) { teach('skills'); return; }
   }
   /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
   function startOpening(next) {
@@ -1836,7 +1884,14 @@ function start(hot = {}) {
   const festForce = new URLSearchParams(location.search).get('fest') === '1' ? true : undefined;
   let festSeen = 0; // (1.9.20) seconds in play, so the festival's hint waits for the opening ones
   function festivalButton() {
-    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore';
+    // (2.6.3) the first minutes, not overwhelming: a button for what is not yours yet waits until it is. The Expedition's
+    // from level 100 (or once its quest is taken), the Auction House's from level 10, the Festival's from level 5
+    if (world && world.player) {
+      const L = world.player.level || 1;
+      $('btn-exped').classList.toggle('hidden', L < EXPEDITION.from && !world.questState('expedition'));
+      $('btn-auction').classList.toggle('hidden', L < 10);
+    }
+    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < 5);
     $('btn-festival').classList.toggle('hidden', !open);
     if (!open) return;
     const f = world.player.festival;
@@ -3703,6 +3758,7 @@ function start(hot = {}) {
       if (id === 'fight') what = 'Fight what is near';
       else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine', rune: 'Event: a rune', hunt: 'Event: a Bounty Hunt portal' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
+      else if (id === 'jobadv') what = 'Job advancement: your instructor'; // (2.6.3)
       else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
       else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn here' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm here' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
       else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
@@ -3799,14 +3855,37 @@ function start(hot = {}) {
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); popFresh(el);
     clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
   }
+  let questSeek = null; // (2.6.3) a quest not yet taken, followed from the Guide page: the trail leads to its giver
   function trailFrame(now, force) {
     const mid = world && world.map ? world.map.id : null;
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
     if (!force && now < trailAt) return;
     trailAt = now + 350;
-    const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead;
+    const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead || opening.active || sceneOn; // (2.6.3) the opening's light leads alone (ChatGPT's first-hour review: the quest's trail competed with it), and a scene holds still
     let t = null, id = null;
-    if (!off) {
+    if (questSeek && world && world.player) {
+      const st = world.player.quests[questSeek];
+      if (st && st.s !== 'done') { const q = questSeek; questSeek = null; questPins.follow('q:' + q); hud.trackHtml = null; }
+      else if (st || !world.questOpen(questSeek)) questSeek = null;
+    }
+    // (2.6.3) a tutorial that walks you somewhere for its quest (the angler's to the water): that quest leads the line
+    if (!off && tutor.active) {
+      const tq = Object.keys(QUEST_TEACHES).find((q) => QUEST_TEACHES[q] === tutor.active && world.questState(q) === 'active');
+      if (tq) { t = guideTarget(world, tq); if (t) id = tq; }
+      // the job advancement's guide walks you to your instructor: the line goes there too (not to Wren's "Someone by the
+      // Well", which only sends you on to them)
+      const mid = tutor.active === 'jobadv' && Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls);
+      if (!t && mid && !(world.player.quests && Object.keys(world.player.quests).some((q) => /^job\d_/.test(q) && world.questState(q) === 'active'))) {
+        t = guideTo(world, [{ map: NPCS[mid].map || 'town', npc: mid }]);
+        if (t) id = 'jobadv';
+      }
+    }
+    if (!off && !t && questSeek) {
+      const giver = world.questTaker(QUESTS[questSeek].giver);
+      t = NPCS[giver] ? guideTo(world, [{ map: NPCS[giver].map || 'town', npc: giver }]) : null;
+      if (t) id = '+' + questSeek;
+    }
+    if (!off && !t) {
       for (const q of hud.trailQuests || []) {
         t = guideTarget(world, q);
         if (t) { id = q; break; }
@@ -3852,12 +3931,30 @@ function start(hot = {}) {
     if (!off && !t) { fb = guideFallback(world); if (fb) { t = fb; id = fb.fight ? 'fight' : 'onward'; } }
     const p = world && world.player;
     const there = (x) => x && p && Math.hypot(x.x - p.x, x.z - p.z) < (x.r || 2) + 0.5; // there: nothing to follow
+    // (2.6.3) where it leads, marked (renderer.stepBeacon): a beacon there, and an arrow at the screen's edge while it is
+    // out of sight. Over someone to talk to it stays when you are beside them (a quest to take or hand in is a talk away).
+    {
+      const bt = t && !off ? t : null;
+      const close = bt && there(bt);
+      let label = '';
+      if (bt) {
+        if (bt.npc && NPCS[bt.npc]) label = NPCS[bt.npc].name;
+        else if (bt.gate) label = 'Waygate';
+        else if (bt.stone) label = 'Waystone';
+        else if (bt.portal && MAPS[bt.portal]) label = MAPS[bt.portal].name;
+        else if (bt.fight || bt.foe) label = 'Fight here';
+        else if (bt.onward) label = bt.onward;
+        else { const q = id && QUESTS[String(id).replace('+', '')]; label = q ? q.name : ''; }
+      }
+      const colB = bt ? ((x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; if (x === 'jobadv') return 0xd8b8ff; const q = QUESTS[String(x).replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; })(String(id || '')) : null; // (colOf's, below)
+      renderer.setBeacon(bt && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, col: colB } : null);
+    }
     if (there(t)) t = null;
     if (there(t2)) t2 = null;
     guideSwitch(off, id, t, fb);
     const on = t ? id : null, on2 = t2 ? id2 : null;
     if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
-    const colOf = (x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
+    const colOf = (x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; if (x === 'jobadv') return 0xd8b8ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
     renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
@@ -4194,10 +4291,17 @@ function start(hot = {}) {
     if (sceneOn) world.command({ type: 'scene', on: true }); // (and the world keeps the scene on while it is read)
     else if (scenePassive) momentT = setTimeout(nextMoment, 3200 + text.length * 45);
   }
+  // (2.6.3) Ko Ko: "the guide to elder wren can bug out if the player clicks out". Esc in a scene opened the pause menu
+  // over it (the scene then held the hero still behind the menu, and Wren's window never came). In a scene now: Esc skips
+  // to its end (what comes after it still comes: Wren's window), and no other key opens a window over it.
+  function skipScene() { if (!sceneOn) return; momentQ.length = 0; sceneWait = null; nextMoment(); }
   addEventListener('keydown', (e) => {
-    if (!sceneOn || sceneWait || !$('moment').classList.contains('on')) return;
+    if (!sceneOn) return;
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skipScene(); return; }
+    if (sceneWait || !$('moment').classList.contains('on')) { if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } return; }
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'g' || e.key === 'G') { e.preventDefault(); e.stopPropagation(); if (!popTooSoon($('moment'))) nextMoment(); }
+    else if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   $('moment').addEventListener('click', () => { if (!popTooSoon($('moment'))) nextMoment(); }); // (1.73) a line stays its first second
   /**
@@ -5109,7 +5213,9 @@ function start(hot = {}) {
     const quests = g.quests.length ? g.quests.map((q) => `<div class="gd-row"><b>${q.main ? 'Story: ' : ''}${esc(q.name)}</b><span>level ${q.level} · ${q.ready ? 'ready to hand in' : q.have ? 'in hand' : `from ${esc(q.giver || 'its giver')}`}${q.blocked ? ' · not ready yet' : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(q.id)}">Follow</button></div>`).join('') : '<p class="setting-desc">None for your level: level on the maps above.</p>';
     root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">Quests for your level</h3>${quests}`;
     for (const b of root.querySelectorAll('[data-go]')) b.addEventListener('click', () => { const to = b.dataset.go; setMode('play'); if (!world.map || world.map.id !== to) applyNow({ type: 'travel', to }); });
-    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => { questPins.follow('q:' + b.dataset.followQ); hud.trackHtml = null; setMode('play'); });
+    // (2.6.3) Follow on a quest not taken yet led nowhere (the tracker forgets a follow it has no row for, and the trail
+    // stayed on the story): it now leads to whoever gives it, and once taken, on along the quest's own way
+    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => { const id = b.dataset.followQ; if (world.player.quests[id]) { questSeek = null; questPins.follow('q:' + id); } else questSeek = id; hud.trackHtml = null; setMode('play'); trailFrame(performance.now(), true); });
     void p;
   }
 
@@ -7493,7 +7599,7 @@ function start(hot = {}) {
     el.classList.toggle('hidden', !open);
     if (!open) return; // (1.11.2) built each time it opens: what it says follows the story (the Loom)
     const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
-    el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
+    el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="tiny" id="help-tuts" title="Play any tutorial again">Tutorials</button><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
       <p class="hp-sizes setting-desc">Text or buttons too small? <b>Esc</b> → Settings → Display: <b>Interface size</b> and <b>Text size</b>.</p>
       <div class="hp-cols"><div>
         <div class="hp-head">Moving and fighting</div>
@@ -7552,6 +7658,7 @@ function start(hot = {}) {
         <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. From Act IV's <i>The Fourth Thread</i>, three Immortals and 2,000 Skeins make an <b>Eternal</b>.</p>
       </div>` : ''}`;
     $('help-close').addEventListener('click', () => toggleHelp(false));
+    $('help-tuts').addEventListener('click', () => { toggleHelp(false); openTutorials(); }); // (2.6.3)
     { const g2 = $('help-glossary2'); if (g2) g2.addEventListener('click', () => { toggleHelp(false); toggleGlossary(true); }); } // (1.74.15)
   }
 
@@ -8741,6 +8848,7 @@ function start(hot = {}) {
     f.focus();
   }
   $('btn-glossary').addEventListener('click', () => toggleGlossary(true));
+  $('btn-pause-tuts').addEventListener('click', () => openTutorials()); // (2.6.3)
   // ------------------------------------------------------- (1.74.23) the Practice Yard (sim/practice.js)
   // Ko Ko: "its really hard for me to try out all the unlockable skills/ awakened skills to review. I also don't want
   // to cheat my account ... still need ways to check if the new skills are good or not". Entered from the title
@@ -12453,6 +12561,7 @@ function start(hot = {}) {
     if (opening.active) opening.tick(dt); // (1.73)
     if (sceneOn) sceneTick(dt); // (14 Dec) a story scene's walk to the speaker
     wrenCallTick(dt); // (14 Dec) after the opening, Wren's call
+    lessonTick(); // (2.6.3) the first minutes' lessons
     troveFrame(performance.now()); // (1.74) the collection button and prompt
     if (pendingTalk) {
       // Walking to someone you right-clicked: open the conversation when they are in reach.

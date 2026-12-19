@@ -581,6 +581,23 @@ export function jobPerkTip(world, slot) {
   if (!on) return '';
   return perks.map((k) => `<div class="tt-job${on ? ' on' : ''}" style="--job:${col}"><b>${on ? `${escT(J.name)} (Job Advancement)` : `At Job Advancement (${escT(J.name)})`} · ${escT(k.name)}</b>${escT(k.text)}</div>`).join('');
 }
+/**
+ * (2.6.3) A skill's damage in one line, always shown under the number: what it is made of, and what multiplies it.
+ * Ko Ko: "all skills should have dmg calculations shown. Make the calculation easier to read also."
+ */
+function dmgFormula(b, adName) {
+  const parts = [];
+  if (b.exact) {
+    if (b.adRatio) parts.push(`${pctN(b.adRatio)} of ${adName}`);
+    if (b.flat) parts.push(fmtN(b.flat));
+    if (b.perLevel) parts.push(`${numN(b.perLevel)} a level`);
+  }
+  let out = parts.length ? parts.join(' + ') + (b.asScales ? ', &times; attacks a second' : '') : `${fmtN(b.formula)} from the skill`;
+  const m = (b.rank || 1) * (b.mods || 1) * (b.over || 1) * (b.cast || 1);
+  if (Math.abs(m - 1) > 1e-6) out += ` &middot; &times;${m.toFixed(2)} skill level and talents`;
+  if (Math.abs((b.power || 1) - 1) > 1e-6) out += ` &middot; &times;${b.power.toFixed(2)} class power`;
+  return `= ${out}`;
+}
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
   const p = world.player;
@@ -598,7 +615,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.treeMax ? (a.treeLv > 0 ? `Level ${a.treeLv} of ${a.treeMax}` : `Not learnt yet (up to level ${a.treeMax})`) : a.fifth ? '5th Job' : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Level ${Math.round(rank)} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
   const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
   html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
@@ -606,7 +623,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   { const R0 = { q: ['e', 'b1'], b1: ['q', null], w: [null, 'b2'], b2: ['w', null], e: [null, 'q'] }[slot]; // (1.51) the chain route every kit shares
     const nm = (k) => (world.kit[k] && !world.kit[k].passive ? world.kit[k].name : null);
     if (R0 && !a.passive) { const from = R0[0] && nm(R0[0]), to = R0[1] && nm(R0[1]); chainNote = `${to ? ` Chains into ${to}.` : ''}${from ? ` Chain: within 3 seconds of ${from} it goes off at once and comes back 30% sooner.` : ''}`; } }
-  if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
+  if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>${detail ? '' : `<div class="tt-formula">${dmgFormula(b, adName)}</div>`}`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
   // (1.55) Ko Ko: "skill descriptions are too long make shorter (... make holding shift give longer description, with
   // detailed damage calculation)" and "seperate the chain effect in the description". Short: what it does, in a
@@ -626,20 +643,25 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
     if (b.final > 0) {
+      // (2.6.3) Ko Ko: "Make the calculation easier to read". A table: each part of the skill's own formula with its
+      // number, its total, then each multiplier with what it is, and the damage a hit
+      const R = (label, val, cls = '') => `<div class="cr${cls ? ' ' + cls : ''}"><span>${label}</span><b>${val}</b></div>`;
       const rows = [];
       if (b.exact) {
-        rows.push(`<div><span>${fmtN(b.flat)}</span> base</div>`);
-        if (b.perLevel) rows.push(`<div>+ <span>${numN(b.perLevel)}</span> per level <i>(level ${b.level}: ${fmtN(b.perLevel * b.level)})</i></div>`);
-        if (b.adRatio) rows.push(`<div>+ <span class="r-ad">${pctN(b.adRatio)} ${adName}</span> <i>(${fmtN(b.ad)}${b.iron ? `, ${fmtN(b.iron)} of it from armor` : ''}: ${fmtN(b.adRatio * b.ad)})</i></div>`);
-        if (b.asScales) rows.push(`<div>&times; <span class="r-as">your attacks per second</span> <i>(${b.as.toFixed(2)})</i></div>`);
-        rows.push(`<div class="sum">= ${fmtN(b.formula)}</div>`);
-      } else rows.push(`<div>${fmtN(b.formula)} from the skill itself</div>`);
-      rows.push(`<div>&times; ${b.rank.toFixed(2)} <i>rank ${rank} (+${Math.round(CONFIG.RANK_DAMAGE * 100)}% a rank past the first${rank > CONFIG.MAX_RANK ? `, +${Math.round(CONFIG.RANK_DAMAGE_BEYOND * 100)}% each Beyond rank` : ''})</i></div>`);
-      if (Math.abs(b.mods - 1) > 1e-6) rows.push(`<div>&times; ${b.mods.toFixed(2)} <i>talents and augments</i></div>`);
-      if (b.over > 1) rows.push(`<div>&times; <span class="r-haste">${b.over.toFixed(2)}</span> <i>Overflow: haste past the ${numN(b.cd.floor)} s floor</i></div>`);
-      if (Math.abs(b.power - 1) > 1e-6) rows.push(`<div>&times; ${b.power.toFixed(2)} <i>class power</i></div>`);
-      rows.push(`<div class="sum">= ${fmtN(b.final)}${unit ? ` ${unit}` : ''}</div>`);
-      rows.push(`<div class="note">Crits: ${Math.round(b.crit)}% chance, ${pctN(b.critMult)} damage. Enemies above your level take less, below it more.</div>`);
+        if (b.adRatio) rows.push(R(`<span class="r-ad">${pctN(b.adRatio)}</span> of ${adName} <i>(${fmtN(b.ad)}${b.iron ? `, ${fmtN(b.iron)} from armor` : ''})</i>`, fmtN(b.adRatio * b.ad)));
+        if (b.flat) rows.push(R('Base', fmtN(b.flat)));
+        if (b.perLevel) rows.push(R(`${numN(b.perLevel)} for each of your ${b.level} levels`, fmtN(b.perLevel * b.level)));
+        if (b.asScales) rows.push(R(`&times; your attacks a second <i>(${b.as.toFixed(2)})</i>`, ''));
+        rows.push(R('The skill', fmtN(b.formula), 'sum'));
+      } else rows.push(R('The skill', fmtN(b.formula), 'sum'));
+      const mul = (x, what) => { if (Math.abs(x - 1) > 1e-6) rows.push(R(`&times; ${x.toFixed(2)} <i>${what}</i>`, '')); };
+      mul(b.rank, a.treeMax ? `skill level ${a.treeLv}` : a.fifth ? 'the 5th Job' : `level ${Math.round(rank)}`);
+      mul(b.mods, 'talents and augments');
+      mul(b.over, 'Overflow: haste past the cooldown floor');
+      mul(b.power, 'class power (grows with your level and gear)');
+      mul(b.cast || 1, 'cast time');
+      rows.push(R(`Damage${unit ? ' ' + unit : ' a hit'}`, fmtN(b.final), 'sum total'));
+      rows.push(`<div class="note">Crits: ${Math.round(b.crit)}% chance, for ${pctN(b.critMult)} damage. Enemies above your level take less, below it more.</div>`);
       html += `<div class="tt-calc"><b>Damage</b>${rows.join('')}</div>`;
     }
     const c = b.cd;
@@ -653,11 +675,20 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   if (augs.length) html += `<div class="tt-diff"><b>Augments</b>${augs.join('')}</div>`;
   // (1.13.8) a skill that deals no damage grows its effect instead (Evasive Roll's attack speed, Nightstep's next hit)
   const buffOnly = !!(a.rush || a.empower || a.quick) && !(a.dmg && a.dmg(world.player.stats, world.player.level) > 0);
-  const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
-  if (rank < CONFIG.MAX_RANK && !a.realCd) html += `<div class="tt-desc">Next level: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`; // (skills rework) every skill levelled on its own
-  else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next level: ${gain}.</div>`; // (a rebuilt kit's pace never changes)
-  else if (false) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
-  else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
+  { // (2.6.3) the next level, worked out for this skill at its level (world.skillNextGain); the old ranks' steps otherwise
+    const g = world.skillNextGain ? world.skillNextGain(slot) : null;
+    if (g && g.learn) html += `<div class="tt-desc">Not learnt yet: a skill point on the skill page (L) learns it.</div>`;
+    else if (g) {
+      const bits = [];
+      if (g.dmg > 1.0005) bits.push(buffOnly ? `+${((g.dmg - 1) * 100).toFixed(1)}% to its effect` : `${b.final > 0 ? `${fmtN(b.final * g.dmg)} damage (` : ''}+${((g.dmg - 1) * 100).toFixed(1)}%${b.final > 0 ? ')' : ' damage'}`);
+      if (g.cd < 0.9995) bits.push(`${((1 - g.cd) * 100).toFixed(1)}% shorter cooldown`);
+      if (bits.length) html += `<div class="tt-desc">Next level${g.book ? ' (Mastery Book)' : ''}: ${bits.join(', ')}.</div>`;
+    } else if (!a.treeMax && !a.fifth) {
+      const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
+      if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next level: ${gain}${a.realCd ? '' : `, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown`}.</div>`;
+      else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}.</div>`;
+    }
+  }
   { // (1.76) its Awakening: named, with its feat, until earned; then what it does
     const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][slot];
     if (W && !p.possess) {
@@ -2194,7 +2225,7 @@ export class Hud {
         const key = 'q:' + auto.main, q = QUESTS[auto.main];
         const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
         if (!trackPins.has(key) && !(p.quests && p.quests[auto.main])) { // (pinned, or in hand (2.6.2: a job advancement's): its own row says the same)
-          const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `Ready for you · ${who} has it`;
+          const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `New quest · talk to ${who} to take it`;
           (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });
         }
         this.autoMain = key;
@@ -2290,7 +2321,10 @@ export class Hud {
     const mainRow = this.autoMain && all.find((r) => r.key === this.autoMain);
     const pickRow = this.autoPick ? all.find((r) => r.key === this.autoPick) : this.trainTo ? this.trainRow : null;
     focus = focus.filter((r) => r !== mainRow && r !== pickRow);
-    focus = [mainRow, ...(suggested ? [pickRow, ...focus] : [...focus, pickRow])].filter(Boolean);
+    // (2.6.3) with the story's quest (or a job's trial) in hand, there is no "next main quest" row: Focus showed nothing at
+    // all ("Focus 0") right after taking The Road Out. The one in hand is the next step: it heads Focus
+    const heldRow = !mainRow && suggested ? all.find((r) => r.key.startsWith('q:') && !r.ahead && (r.cat === 'main' || r.cat === 'job')) || all.find((r) => r.key === trailFollow) : null;
+    focus = [mainRow || heldRow, ...(suggested ? [pickRow, ...focus.filter((r) => r !== heldRow)] : [...focus, pickRow])].filter(Boolean);
     if (collectRow && collectRow.pinned && !focus.includes(collectRow)) focus.splice(mainRow ? 1 : 0, 0, collectRow); // (1.74) a tracked collection thing, pinned like a quest
     // (1.26) the quest trail: the quest you chose to follow (while it's in the list), then Focus's quests in order,
     // then the main story's (main.js takes the first of these it can show a way to)

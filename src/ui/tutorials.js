@@ -9,55 +9,68 @@ import { MAX_PLUS } from '../sim/items.js';
 import { NPCS } from '../sim/story.js';
 
 const kbd = (k) => `<kbd>${k}</kbd>`;
+/** (2.6.3) Whether a window (or a part of one) is on screen now. */
+const onScreen = (sel) => { const el = document.querySelector(sel); if (!el || el.closest('.hidden')) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
 
 export const TUTORIALS = {
   cubes: {
+    about: 'Cubes give gear Potential: bonus lines you can roll again.',
+    where: 'Inventory → Potential', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Cubes and Potential',
     steps: () => [
-      { target: '#potentials .pt-cubes', title: 'Choose a cube', text: 'Cubes give eligible gear Potential and roll its bonus lines. Each cube shows the highest grade it can reach.', next: true },
-      { target: '#potentials .pt-rows', title: 'Choose a piece', text: 'Rare or better gear can have Potential. Each roll changes its lines and uses a cube; check the cost before rolling.', next: true },
-      { target: '#potentials .pt-have', title: 'Keep a line', text: 'A Starseal can keep one selected line through the next roll. You can leave without rolling.', next: true },
+      { target: '#potentials .pt-cubes', title: 'Choose a cube', text: 'Cubes give eligible gear Potential and roll its bonus lines. Each cube shows the highest grade it can reach.', next: true, quitIf: () => !onScreen('#potentials') },
+      { target: '#potentials .pt-rows', title: 'Choose a piece', text: 'Rare or better gear can have Potential. Each roll changes its lines and uses a cube; check the cost before rolling.', next: true, quitIf: () => !onScreen('#potentials') },
+      { target: '#potentials .pt-have', title: 'Keep a line', text: 'A Starseal can keep one selected line through the next roll. You can leave without rolling.', next: true, quitIf: () => !onScreen('#potentials') },
     ],
   },
   flames: {
+    about: 'Flames: the coloured bonus stats on gear, and how to roll them.',
+    where: "Inventory → a piece's flames", // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Flames',
     steps: () => [
-      { target: '#inventory .fl-panel .fl-lines', title: 'Bonus stats', text: 'Flames are the coloured bonus stats on this piece of gear.', next: true },
-      { target: '#inventory .fl-panel .fl-btns', title: 'Roll together', text: 'Recasting Sand or Starfire rolls all its flame bonuses together. Check the cost and the piece before choosing; you can leave without rolling.', next: true },
+      { target: '#inventory .fl-panel .fl-lines', title: 'Bonus stats', text: 'Flames are the coloured bonus stats on this piece of gear.', next: true, quitIf: () => !onScreen('#inventory .fl-panel') },
+      { target: '#inventory .fl-panel .fl-btns', title: 'Roll together', text: 'Recasting Sand or Starfire rolls all its flame bonuses together. Check the cost and the piece before choosing; you can leave without rolling.', next: true, quitIf: () => !onScreen('#inventory .fl-panel') },
     ],
   },
   links: {
+    about: 'Link Skills lent by your other heroes.',
+    where: 'Talents → Skills → Link Skills', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Link Skills',
     steps: () => [
-      { target: '#links-pop .ln-slots', title: 'Links from other heroes', text: 'Other heroes lend their subclass Link Skills once they reach the needed levels. This shows how many slots you use.', next: true },
-      { target: '#links-pop .ln-rows', title: 'Choose links', text: 'Use Link to equip an available skill, or Remove to free its slot. Unavailable links show what level unlocks them.', next: true },
+      { target: '#links-pop .ln-slots', title: 'Links from other heroes', text: 'Other heroes lend their subclass Link Skills once they reach the needed levels. This shows how many slots you use.', next: true, quitIf: () => !onScreen('#links-pop') },
+      { target: '#links-pop .ln-rows', title: 'Choose links', text: 'Use Link to equip an available skill, or Remove to free its slot. Unavailable links show what level unlocks them.', next: true, quitIf: () => !onScreen('#links-pop') },
     ],
   },
   sigils: {
+    about: 'Sigils: Resonance for the Depths and Caelum.',
+    where: 'Talents → Stats → Sigils', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Sigils',
     steps: () => [
-      { target: '#ap-panel .sg-win .st-top', title: 'Resonance', text: 'Sigils give Resonance for the Depths and Caelum, and a little of your main stat.', next: true },
-      { target: '#ap-panel .sg-rows', title: 'Grow a sigil', text: 'Each sigil has a daily mission in its area. Its row shows today’s progress and its level.', next: true },
+      { target: '#ap-panel .sg-win .st-top', title: 'Resonance', text: 'Sigils give Resonance for the Depths and Caelum, and a little of your main stat.', next: true, quitIf: () => !onScreen('#ap-panel .sg-win') },
+      { target: '#ap-panel .sg-rows', title: 'Grow a sigil', text: 'Each sigil has a daily mission in its area. Its row shows today’s progress and its level.', next: true, quitIf: () => !onScreen('#ap-panel .sg-win') },
     ],
   },
   hyper: {
+    about: 'Hyper Stats, from level 101.',
+    where: 'Talents → Stats → Hyper Stats', // (2.6.3) a window's tour: it plays when that window is next opened
     name: 'Hyper Stats',
     steps: () => [
-      { target: '#hyper-pop .hy-pts', title: 'Your points', text: 'Levels past 100 give Hyper Stat points. Your available points are shown here.', next: true },
-      { target: '#hyper-pop .hy-rows', title: 'Choose a stat', text: 'Each row shows a stat and the cost of its next level. Choose where to spend your points.', next: true },
-      { target: '#hyper-pop .hy-foot', title: 'Change your choices', text: 'Reset returns your points. The button shows whether it costs an Unwishing Glass or gold.', next: true },
+      { target: '#hyper-pop .hy-pts', title: 'Your points', text: 'Levels past 100 give Hyper Stat points. Your available points are shown here.', next: true, quitIf: () => !onScreen('#hyper-pop') },
+      { target: '#hyper-pop .hy-rows', title: 'Choose a stat', text: 'Each row shows a stat and the cost of its next level. Choose where to spend your points.', next: true, quitIf: () => !onScreen('#hyper-pop') },
+      { target: '#hyper-pop .hy-foot', title: 'Change your choices', text: 'Reset returns your points. The button shows whether it costs an Unwishing Glass or gold.', next: true, quitIf: () => !onScreen('#hyper-pop') },
     ],
   },
   /** The blacksmith (the anvil): taught by the smith's first quest. */
   anvil: {
+    about: 'The anvil: +1 at a time on the gear you wear.',
     name: 'The anvil',
     steps: ({ world }) => {
       const p = () => world().player;
       const w0 = p().equipped.weapon, plus0 = (w0 && w0.plus) || 0;
       return [
         // (2.5.2) the anvil is its own window now (its own station by the forge, or Bram's "Use the anvil")
-        { target: () => document.querySelector('#talk [data-open-anvil]') || document.querySelector('#anvil .av-card'), title: 'The anvil', text: 'Gear you wear can go on the anvil. Each pass adds a <b>+1</b> to the piece, and every +1 makes all of its stats stronger. Open it here (it also stands by the forge).', click: true, until: () => !!document.querySelector('#anvil:not(.hidden) .av-card') },
-        { target: () => document.querySelector('#anvil [data-up="weapon"]') || document.querySelector('#anvil .av-go'), title: 'Your first pass', text: 'Your weapon is chosen. Click <b>Upgrade</b>: it costs a little scrap and gold, and the quest gave you enough for this one.', click: true, until: () => { const w = p().equipped.weapon; return !!w && (w.plus || 0) > plus0; } },
+        { target: () => document.querySelector('#talk [data-open-anvil]') || document.querySelector('#anvil .av-card'), title: 'The anvil', text: 'Gear you wear can go on the anvil. Each pass adds a <b>+1</b> to the piece, and every +1 makes all of its stats stronger. Open it here (it also stands by the forge).', click: true, until: () => !!document.querySelector('#anvil:not(.hidden) .av-card'), lost: { target: () => document.querySelector('#talk [data-open-anvil]'), text: 'The anvil stands by the forge in Haven (the guide line leads there): <b>right-click</b> it, or talk to the smith and press <b>Use the anvil</b>.' } },
+        { target: () => document.querySelector('#anvil [data-up="weapon"]') || document.querySelector('#anvil .av-go'), title: 'Your first pass', text: 'Your weapon is chosen. Click <b>Upgrade</b>: it costs a little scrap and gold, and the quest gave you enough for this one.', click: true, until: () => { const w = p().equipped.weapon; return !!w && (w.plus || 0) > plus0; }, lost: { target: () => document.querySelector('#talk [data-open-anvil]'), text: 'The anvil stands by the forge in Haven (the guide line leads there): <b>right-click</b> it, or talk to the smith and press <b>Use the anvil</b>.' } },
         { target: () => document.querySelector('#anvil [data-cap="weapon"]') || document.querySelector('#anvil .av-pips'), title: 'How far it can go', text: `Every piece has a limit, shown as <b>+now / limit</b> and the row of marks. Low-level gear stops early; gear for higher levels goes further, up to +${MAX_PLUS}. Gear dropped by ordinary monsters stops a little sooner than a boss's, a quest's or crafted.`, next: true },
         { target: () => document.querySelector('#anvil .av-card'), title: 'Scrap and gold', text: 'Each pass costs more than the last, and lower-level gear costs much less. Scrap comes from scrapping gear you no longer need (the Inventory\'s <b>Scrap</b> button). Past +10, a pass can fail, and now and then break the piece: the odds are shown before you try.', next: true },
       ];
@@ -65,6 +78,7 @@ export const TUTORIALS = {
   },
   /** The Wishkin's stances: taught when the Wishkin first comes to you. */
   kin: {
+    about: 'Your Wishkin and its stances.',
     name: 'Your Wishkin',
     steps: ({ world, keys }) => {
       const p = () => world().player;
@@ -84,6 +98,7 @@ export const TUTORIALS = {
    * what it is, back to Haven if you are out, walked to your instructor, and what their window says.
    */
   jobadv: {
+    about: 'Job advancement: where to go, and the trial.',
     name: 'Job advancement',
     steps: ({ world, send, talking }) => {
       const w = () => world(), p = () => w().player;
@@ -106,7 +121,13 @@ export const TUTORIALS = {
           send({ type: 'move', x: o.x + ((me.x - o.x) / d) * 1.6, z: o.z + ((me.z - o.z) / d) * 1.6 });
         } });
       }
-      steps.push({ target: () => document.querySelector('#talk .job-card'), title: 'What it brings, and the trial', text: 'This card says what the advancement brings and what its trial is. Press its button to take the trial. Pass it, and you advance; fail, and you can simply try again. The tracker on the right keeps your next step.', next: true });
+      // (2.6.3) the card and its button lit together (the button sat in the dark), and the step ends when you press it:
+      // then where the trial is (the tracker, and the arrows), or, the trial passed, what came with it
+      const jobKey = () => { const P = p(); return JSON.stringify([!!P.job1, P.spec || '', !!P.job2, !!P.job3, Object.keys(P.quests || {}).filter((q) => /^job\d_/.test(q)).map((q) => q + ':' + P.quests[q].s)]); };
+      const k0 = jobKey();
+      const name = M ? M.name : 'your instructor';
+      steps.push({ target: () => (document.querySelector('#talk .job-card') ? document.getElementById('talk-quests') : null), title: 'What it brings, and the trial', text: 'This card says what the advancement brings and what its trial is. Press its button: <b>Take the test</b> (or, the trial passed, take the job). Fail a trial, and you can simply try again.', until: () => jobKey() !== k0, lost: { target: null, text: `Talk to ${name} again: walk up and ${kbd('Right-click')} them.` } });
+      steps.push({ target: () => (talking() ? null : document.querySelector('#quest-track')), title: 'Your next step', text: () => { const P = p(), q = Object.keys(P.quests || {}).find((x) => /^job\d_/.test(x) && P.quests[x].s === 'active'); return q ? `The trial is in your tracker, and the <b>glowing arrows</b> lead to it. When it is done, the arrows bring you back to ${name}.` : `Done: your new skills are on your bar. Their levels are bought with skill points in the <b>Talents</b> window (${kbd('L')}), on its Skills page.`; }, next: true });
       return steps;
     },
   },
@@ -116,33 +137,114 @@ export const TUTORIALS = {
    * Elder Wren's "Out on Expedition" (level 100): the button, the chest, collecting, the stores and the camp.
    */
   expedition: {
+    about: 'Expeditions: Seals your heroes bring back, played or not.',
     name: 'Expeditions',
     steps: ({ mode }) => {
       const open = () => !!document.querySelector('#expedition:not(.hidden) .xp-chest');
       return [
         { target: () => document.querySelector('#expedition:not(.hidden) .xp-chest') ? null : document.getElementById('btn-exped'), title: 'Your Expedition', text: 'From level 100 your heroes go out on their own, together, and what they bring back fills a chest, played or not. Open it here: the <b>Expedition</b> button.', click: true, until: () => open() || mode() === 'expedition' },
-        { target: () => document.querySelector('#expedition .xp-stats'), title: 'Who is out there', text: 'Every hero on your account of level 60 or more goes out, and the higher their levels, the faster Seals come in (shown an hour). Raise more heroes, or raise these, and it fills faster.', next: true },
-        { target: () => document.querySelector('#expedition .xp-chest'), title: 'The chest', text: 'Seals pile up in the chest by the clock, even while you are away, until it is full: then it stops filling until you collect. Collect now.', click: true, until: () => /Collected|empty/.test((document.querySelector('#expedition .au-note') || {}).textContent || '') },
-        { target: () => document.querySelector('#expedition .xp-shop'), title: 'The camp\'s stores', text: 'Spend Seals on what gets you past the wall at 100: <b>EXP vouchers</b>, <b>Immortal Fragments</b> (250 make an Immortal piece), anvil scrap and Wards, cubes. Each has so many a week; more every Monday.', next: true },
-        { target: () => document.querySelector('#expedition .xp-camp'), title: 'Grow the camp', text: 'Or spend them on the camp itself: each level is 8% faster and holds an hour more. Every 600 Seals ever earned the expedition also pushes on to a new stage, a little faster again. Come back and collect when you can.', next: true },
+        { target: () => document.querySelector('#expedition .xp-stats'), title: 'Who is out there', text: 'Every hero on your account of level 60 or more goes out, and the higher their levels, the faster Seals come in (shown an hour). Raise more heroes, or raise these, and it fills faster.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
+        { target: () => document.querySelector('#expedition .xp-chest'), title: 'The chest', text: 'Seals pile up in the chest by the clock, even while you are away, until it is full: then it stops filling until you collect. Collect now.', click: true, until: () => /Collected|empty/.test((document.querySelector('#expedition .au-note') || {}).textContent || ''), lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
+        { target: () => document.querySelector('#expedition .xp-shop'), title: 'The camp\'s stores', text: 'Spend Seals on what gets you past the wall at 100: <b>EXP vouchers</b>, <b>Immortal Fragments</b> (250 make an Immortal piece), anvil scrap and Wards, cubes. Each has so many a week; more every Monday.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
+        { target: () => document.querySelector('#expedition .xp-camp'), title: 'Grow the camp', text: 'Or spend them on the camp itself: each level is 8% faster and holds an hour more. Every 600 Seals ever earned the expedition also pushes on to a new stage, a little faster again. Come back and collect when you can.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
       ];
     },
   },
   fishing: {
+    about: 'Fishing: casting, hooking, and what fish are worth.',
     name: 'Fishing',
     guard: true, // (2.4.2) while it plays, no enemy attacks you (an "in a tutorial" status, as FFXIV's "viewing cutscene")
-    steps: ({ world, send }) => {
+    // (2.6.3) Ko Ko: "poor guide currently especially the fishing quest". Taken anywhere but beside the water (or the
+    // window closed before the walk), it waited on "To the water" with nothing to show where the water was. Now it says
+    // which map the nearest water is on and the guide line leads there (main.js: a tutorial's quest leads the line); on a
+    // map with water you are walked to the bank, again on every map you arrive on; and walking off mid-step says how to
+    // get back to it.
+    steps: ({ world, send, mode }) => {
       const p = () => world().player;
-      const near = () => { const w = world(); const P = w.pools ? w.pools() : []; return P.some((q) => Math.hypot(q.x - p().x, q.z - p().z) - q.r <= 3.4); };
+      const pools = () => { const w = world(); return w.pools ? w.pools() : []; };
+      const near = () => pools().some((q) => Math.hypot(q.x - p().x, q.z - p().z) - q.r <= 3.4);
       const caught = () => (p().fish && p().fish.caught ? Object.values(p().fish.caught).reduce((n, c) => n + ((Array.isArray(c) && c[0]) || 0), 0) : 0); // (each kind: [how many, best length])
       const caught0 = caught();
+      const walked = new Set();
+      const walk = () => {
+        const w = world(), P = pools(), me = p();
+        if (!P.length || !w.map || walked.has(w.map.id) || mode() !== 'play') return;
+        walked.add(w.map.id);
+        const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
+        const d = Math.hypot(me.x - q.x, me.z - q.z) || 1;
+        send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2) });
+      };
       return [
-        // (2.4.2) Ko Ko: "they should auto path to the pond to start fishing": you are walked to the nearest pool's bank
-        { target: null, title: 'To the water', text: 'You walk to the pool. No enemy will bother you while this tutorial plays. When you are close enough, the prompt at the bottom says <b>Fish here</b>.', until: near, before: () => { const w = world(), P = w.pools ? w.pools() : [], me = p(); const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; if (!q) return; const d = Math.hypot(me.x - q.x, me.z - q.z) || 1; send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2) }); } },
-        { target: '#prompt', title: 'Cast', text: `${kbd('Right-click')} the water (or press the interact key) to cast your line. You can't cast in the middle of a fight.`, until: () => !!p().fishing },
-        { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Wait, then hook it', text: 'Watch the float. When a fish bites, a bar appears: right-click as the marker crosses the bright part. A bigger fish fights back once or twice more. Walk away to bring the line in.', until: () => caught() > caught0 },
+        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk to the pool. No enemy will bother you while this tutorial plays. When you are close enough, the prompt at the bottom says <b>Fish here</b>.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several): this guide walks you to the bank once you are there.'), until: near, each: walk },
+        { target: '#prompt', title: 'Cast', text: `${kbd('Right-click')} the water (or press the interact key) to cast your line. You can't cast in the middle of a fight.`, until: () => !!p().fishing, lost: { target: null, text: 'Walk back to the water\'s edge: the prompt at the bottom says <b>Fish here</b> when you are close enough.' } },
+        { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Wait, then hook it', text: 'Watch the float. When a fish bites, a bar appears: right-click as the marker crosses the bright part. A bigger fish fights back once or twice more. Walk away to bring the line in.', until: () => caught() > caught0, lost: { target: () => document.querySelector('#prompt'), text: 'The line is in. Cast again: <b>right-click</b> the water.' } },
         { target: null, title: 'Your first catch', text: 'Every fish pays gold. Rarer ones bring more, and the first of each kind is written in your <b>Fishing journal</b> (in the menu) with a small reward. There are pools on many roads.', next: true },
       ];
     },
+  },
+
+
+  // ---- (2.6.3) The first minutes, one lesson at a time. Ko Ko, 17 Dec 2026: "for the first 15 mins of the game, i want
+  // there to be no areas for confusion ... we should had part by part tutorial quests for every mechanic, not too close
+  // to each other to prevent overwhelming." The opening teaches walking, gear, the parry, the red, a skill and a potion;
+  // these come after it, each when it is first needed and never two close together (main.js lessonTick).
+  /** Your first quest: taking it, and where your quests and the way to them are shown. */
+  quests: {
+    name: 'Quests and the guide',
+    about: 'Taking a quest, the tracker, the glowing arrows and the Guide (H).',
+    steps: ({ world, talking }) => {
+      const p = () => world().player;
+      const taken = () => Object.keys(p().quests || {}).length;
+      const n0 = taken();
+      const accept = () => [...document.querySelectorAll('#talk-quests button')].find((b) => /accept/i.test(b.textContent) && !b.disabled) || null;
+      return [
+        { target: () => (talking() ? accept() : null), title: 'A quest for you', text: `Read what they want, then press <b>Accept</b> (or ${kbd('F')}).`, until: () => taken() > n0, lost: { target: null, text: `Talk to them again to take it: walk up and ${kbd('Right-click')} them. The light over their head marks them.` } },
+        { target: () => (talking() ? document.getElementById('btn-talk-close') : null), title: 'Off you go', text: `Close this window: ${kbd('Esc')}.`, until: () => !talking() },
+        { target: '#quest-track', title: 'Your quests', text: 'What you are doing now, and what is next, is kept here. Click a quest to follow it.', next: true },
+        { target: null, title: 'Follow the arrows', text: 'The <b>glowing arrows</b> on the ground always lead to your next step, and a <b>beam of light</b> stands where they end. Off the screen, an arrow at its edge points the way.', next: true },
+        { target: '#btn-guide', title: 'The Guide', text: `Press ${kbd('H')} for the Guide: what to do next, where to level, and your next job.`, next: true },
+        { target: '#btn-help', title: 'Seen it before?', text: `Every tutorial can be played again: ${kbd('?')} Help, then <b>Tutorials</b>.`, next: true },
+      ];
+    },
+  },
+  /** Stat points: from level 2, five a level, and Auto Assign. */
+  stats: {
+    name: 'Stat points',
+    about: 'The five stat points every level brings, and Auto Assign.',
+    steps: ({ world, mode }) => {
+      const p = () => world().player;
+      const statsOpen = () => onScreen('#ap-panel .st-auto');
+      return [
+        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Stat points', text: `Every level gives you <b>5 stat points</b>. Open the <b>Talents</b> window (${kbd('L')}) to place them.`, until: () => mode() === 'talents' },
+        { target: () => (statsOpen() ? null : document.querySelector('#talents-views [data-view="char"]')), title: 'Your stats', text: 'Open the <b>Stats</b> page.', until: statsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
+        { target: () => document.querySelector('#ap-panel .st-auto'), title: 'Auto Assign', text: 'Press <b>Auto Assign</b>: every point goes where your class needs it. (You can place them one by one too.)', until: () => !(p().ap && p().ap.free > 0), lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}), then Stats.` } },
+        { target: null, title: 'Stronger already', text: `That is all there is to it. Come back when the Talents button shows a number, or press Auto Assign each time. ${kbd('Esc')} closes the window.`, next: true },
+      ];
+    },
+  },
+  /** Skill points: from the First Job, on the Skills page. */
+  skills: {
+    name: 'Skill points',
+    about: 'Skill points, the Skills page and its Auto Assign.',
+    steps: ({ world, mode }) => {
+      const w = () => world();
+      const pts = () => (w().tree && w().tree() ? w().treePoints() : w().talentPoints());
+      const p0 = pts();
+      const skillsOpen = () => onScreen('#talents-body .ms-auto, #talents .ms-auto');
+      return [
+        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Skill points', text: `Your job brings <b>skill points</b>: each one levels a skill up. Open the <b>Talents</b> window (${kbd('L')}).`, until: () => mode() === 'talents' },
+        { target: () => (skillsOpen() ? null : document.querySelector('#talents-views [data-view="skills"]')), title: 'Your skills', text: 'The <b>Skills</b> page: a tab for each job, every skill with its level.', until: skillsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
+        { target: () => document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled])') || document.querySelector('#talents .ms-auto'), title: 'Level a skill', text: 'Press <b>+</b> to spend a point on a skill, or <b>Auto Assign</b> at the bottom to spend them all where they help most. Point at a skill for what it does and its damage (hold <kbd>Shift</kbd> for the sums).', until: () => pts() < p0, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Talents window again (${kbd('L')}).` } },
+        { target: null, title: 'More with every level', text: 'Every level brings more points, until each skill of the job is at its top. A new job opens a new tab.', next: true },
+      ];
+    },
+  },
+  /** (2.6.3) The Tutorials page, the first time it opens. */
+  tutpage: {
+    name: 'Tutorials',
+    about: 'This page.',
+    steps: () => [
+      { target: '#tut-pop .tp-list', title: 'Every tutorial', text: 'Each tutorial in the game is here: those you have seen are ticked. <b>Replay</b> plays one again (a window\'s tour plays the next time you open that window).', next: true, quitIf: () => !onScreen('#tut-pop .tp-list') },
+    ],
   },
 };

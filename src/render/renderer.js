@@ -7224,29 +7224,41 @@ export class Renderer {
    * read as two lines, not one muddled one.
    */
   stepQuestTrail(dt) {
-    const N = 20, GAP = 1.5, REACH = 26;
+    const WHITE_C = (this.whiteC = this.whiteC || new THREE.Color(1, 1, 1));
+    // (2.6.3) Ko Ko: "The subtle dotted line can easily be missed early on, and sometimes the trail can be hard to see on
+    // certain background (should make it moving colors)". The soft dots are arrows now, larger and closer together, each
+    // pointing the way, on a dark ground of their own; the first trail runs through moving colours (a band of hues
+    // drifting along it toward where it leads), the second keeps its own colour with a pulse. Where it leads: a beacon
+    // (stepBeacon), and an arrow at the screen's edge while that is out of sight.
+    const N = 26, GAP = 1.2, REACH = 30;
     this.trails = this.trails || [{}, {}];
     if (!this.qTrailMat) {
-      // a soft round light, not a hard disc
       const cv = document.createElement('canvas');
-      cv.width = cv.height = 32;
-      const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
-      gr.addColorStop(0, 'rgba(255,255,255,1)');
-      gr.addColorStop(0.35, 'rgba(255,255,255,0.75)');
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      cx.fillStyle = gr;
-      cx.fillRect(0, 0, 32, 32);
-      this.qTrailGeo = new THREE.PlaneGeometry(0.62, 0.62); // (1.32) a little larger (0.5)
+      cv.width = cv.height = 64;
+      const cx = cv.getContext('2d');
+      // a chevron pointing +x, with a soft glow round it
+      cx.lineCap = 'round'; cx.lineJoin = 'round';
+      cx.strokeStyle = 'rgba(255,255,255,0.35)'; cx.lineWidth = 20;
+      cx.beginPath(); cx.moveTo(22, 12); cx.lineTo(44, 32); cx.lineTo(22, 52); cx.stroke();
+      cx.strokeStyle = 'rgba(255,255,255,1)'; cx.lineWidth = 10;
+      cx.beginPath(); cx.moveTo(22, 12); cx.lineTo(44, 32); cx.lineTo(22, 52); cx.stroke();
+      this.qTrailGeo = new THREE.PlaneGeometry(0.95, 0.95);
       this.qTrailGeo.rotateX(-Math.PI / 2);
       const tex = new THREE.CanvasTexture(cv);
       this.qTrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      // (1.32) under each light, a soft dark ground for it: light added to pale ground (Lacuna's tiles, snow, sand) is
-      // light on light, and the trail all but vanished there. The dark shows nothing on dark ground and everything on pale.
-      this.qTrailUnderGeo = new THREE.PlaneGeometry(1.35, 1.35);
+      // under each arrow a soft dark ground: light on pale ground (Lacuna's tiles, snow, sand) still shows
+      const cu = document.createElement('canvas');
+      cu.width = cu.height = 32;
+      const ux = cu.getContext('2d'), gr = ux.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ux.fillStyle = gr; ux.fillRect(0, 0, 32, 32);
+      this.qTrailUnderGeo = new THREE.PlaneGeometry(1.5, 1.5);
       this.qTrailUnderGeo.rotateX(-Math.PI / 2);
-      this.qTrailUnderMat = new THREE.MeshBasicMaterial({ color: 0x0a0d16, map: tex, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
+      this.qTrailUnderMat = new THREE.MeshBasicMaterial({ color: 0x05070d, map: new THREE.CanvasTexture(cu), transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false });
+      this.qTrailRot = new THREE.Matrix4();
     }
     const hp = this.hero && this.hero.group ? this.hero.group.position : null;
+    const hsl = { h: 0, s: 0, l: 0 };
     for (let slot = 0; slot < 2; slot++) {
       const S = this.trails[slot], pts = S.pts;
       if (!S.T) {
@@ -7256,41 +7268,46 @@ export class Renderer {
         mesh.frustumCulled = false;
         mesh.renderOrder = 2;
         this.scene.add(mesh);
-        const under = new THREE.InstancedMesh(this.qTrailUnderGeo, this.qTrailUnderMat, N); // (1.32) the dark under each light
+        const under = new THREE.InstancedMesh(this.qTrailUnderGeo, this.qTrailUnderMat, N);
         under.frustumCulled = false;
         under.renderOrder = 1;
         this.scene.add(under);
-        S.T = { mesh, under, flow: 0, m: new THREE.Matrix4(), c: new THREE.Color(), base: new THREE.Color() };
+        S.T = { mesh, under, flow: 0, m: new THREE.Matrix4(), c: new THREE.Color(), base: new THREE.Color(), hue: new THREE.Color() };
       }
       const T = S.T;
       if (!pts) { T.mesh.visible = T.under.visible = false; continue; }
       T.mesh.visible = T.under.visible = true;
-      T.flow = (T.flow + dt * 0.9) % GAP; // drifting along, toward it
-      // the walk, from where the hero is drawn now
+      T.flow = (T.flow + dt * 1.6) % GAP; // drifting along, toward it
       const way = hp ? [{ x: hp.x, z: hp.z }, ...pts.slice(1)] : pts;
       const lens = [];
       let total = 0;
       for (let i = 1; i < way.length; i++) { const l = Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z); lens.push(l); total += l; }
-      const end = Math.min(total - 0.8, REACH);
+      const end = Math.min(total - 0.6, REACH);
       T.base.setHex(S.col || 0xffd88a);
-      const side = slot ? 0.4 : 0, lag = slot ? GAP / 2 : 0;
+      T.base.getHSL(hsl);
+      const side = slot ? 0.45 : 0, lag = slot ? GAP / 2 : 0;
       let n = 0, seg = 0, segStart = 0;
-      for (let d = 1.4 + ((T.flow + lag) % GAP); d < end && n < N; d += GAP) {
+      for (let d = 1.2 + ((T.flow + lag) % GAP); d < end && n < N; d += GAP) {
         while (seg < lens.length - 1 && d > segStart + lens[seg]) { segStart += lens[seg]; seg++; }
         const L = lens[seg], k = L > 0 ? (d - segStart) / L : 0;
         const dx = way[seg + 1].x - way[seg].x, dz = way[seg + 1].z - way[seg].z;
         let x = way[seg].x + dx * k, z = way[seg].z + dz * k;
         if (side && L > 0) { x += (-dz / L) * side; z += (dx / L) * side; }
-        const near = Math.min(1, (d - 1.2) / 2.5), far = Math.min(1, (end - d) / 5);
-        const swell = 0.5 + 0.5 * Math.max(0, Math.cos((d - this.time * 6) * 0.35)) ** 6; // a brighter wave now and then
+        const near = Math.min(1, (d - 1.0) / 1.6), far = Math.min(1, (end - d) / 3);
         const fade = Math.max(0, near) * Math.max(0, far);
-        const a = 0.72 * fade * (0.7 + 0.6 * swell); // (1.32) brighter (0.5)
-        T.m.makeTranslation(x, 0.05, z); // (the built-in shaders lift it onto the hills, like everything on the ground)
+        const swell = 0.5 + 0.5 * Math.max(0, Math.cos((d - this.time * 7) * 0.4)) ** 4;
+        if (slot === 0) {
+          // moving colours: a band of hues flowing toward where it leads, kept near the trail's own colour
+          const h = (hsl.h + 0.18 * Math.sin(d * 0.32 - this.time * 3.2) + 0.08 * Math.sin(this.time * 0.9)) % 1;
+          T.hue.setHSL((h + 1) % 1, 0.95, 0.62);
+          T.c.copy(T.base).lerp(T.hue, 0.7).lerp(WHITE_C, 0.25 * swell).multiplyScalar(fade * (0.85 + 0.5 * swell));
+        } else T.c.copy(T.base).multiplyScalar(fade * (0.7 + 0.55 * swell));
+        T.qRot = Math.atan2(-dz, dx);
+        T.m.makeRotationY(T.qRot).setPosition(x, 0.06, z); // (the built-in shaders lift it onto the hills, like everything on the ground)
         T.mesh.setMatrixAt(n, T.m);
-        T.mesh.setColorAt(n, T.c.copy(T.base).multiplyScalar(a));
-        // the dark under it: it fades by shrinking (one material for them all)
+        T.mesh.setColorAt(n, T.c);
         const ks = Math.sqrt(Math.max(0.0001, fade));
-        T.m.makeScale(ks, 1, ks).setPosition(x, 0.04, z);
+        T.m.makeScale(ks, 1, ks).setPosition(x, 0.045, z);
         T.under.setMatrixAt(n, T.m);
         n++;
       }
@@ -7298,6 +7315,87 @@ export class Renderer {
       T.mesh.instanceMatrix.needsUpdate = true;
       T.under.instanceMatrix.needsUpdate = true;
       T.mesh.instanceColor.needsUpdate = true;
+    }
+    this.stepBeacon(dt);
+  }
+
+  /**
+   * (2.6.3) Where the guide leads, marked: `b` { x, z, col, npc (over someone's head), label } or null. Ko Ko: "special
+   * indicators to highlight where they need to go".
+   */
+  setBeacon(b) {
+    this.beacon = b && Number.isFinite(b.x) && Number.isFinite(b.z) ? b : null;
+  }
+
+  /** (2.6.3) The beacon: a pillar of light and a ring on the ground (an arrow over a head), and the screen-edge arrow. */
+  stepBeacon(dt) {
+    const B = this.beacon, WHITE_C = (this.whiteC = this.whiteC || new THREE.Color(1, 1, 1));
+    if (!this.bcn) {
+      if (!B) return;
+      const cv = document.createElement('canvas');
+      cv.width = 8; cv.height = 64;
+      const cx = cv.getContext('2d'), gr = cx.createLinearGradient(0, 0, 0, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0.9)');
+      cx.fillStyle = gr; cx.fillRect(0, 0, 8, 64);
+      const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide };
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 7, 20, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), ...add }));
+      const ringGeo = new THREE.RingGeometry(0.95, 1.3, 40); ringGeo.rotateX(-Math.PI / 2);
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ ...add }));
+      const ring2 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ ...add }));
+      const coneGeo = new THREE.ConeGeometry(0.34, 0.62, 4); coneGeo.rotateX(Math.PI);
+      const arrow = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ toneMapped: false }));
+      const g = new THREE.Group();
+      g.add(pillar, ring, ring2, arrow);
+      for (const o of [pillar, ring, ring2, arrow]) { o.frustumCulled = false; o.renderOrder = 3; }
+      this.scene.add(g);
+      const edge = document.createElement('div');
+      edge.id = 'guide-edge';
+      edge.innerHTML = '<i></i><span></span>';
+      document.body.appendChild(edge);
+      this.bcn = { g, pillar, ring, ring2, arrow, edge, c: new THREE.Color(), t: 0 };
+    }
+    const K = this.bcn;
+    const on = !!B && this.trailsShown !== false;
+    K.g.visible = on;
+    if (!on) { K.edge.classList.remove('on'); return; }
+    K.t += dt;
+    const base = (K.base = K.base || new THREE.Color()).setHex(B.col || (this.trails && this.trails[0] && this.trails[0].col) || 0xffd88a);
+    const hsl = { h: 0, s: 0, l: 0 };
+    base.getHSL(hsl);
+    K.c.setHSL((hsl.h + 0.18 * Math.sin(this.time * 2.2) + 1) % 1, 0.95, 0.62).lerp(base, 0.3);
+    const y0 = heightAt(B.x, B.z);
+    K.g.position.set(B.x, 0, B.z); // (the built-in shaders lift it onto the hills, as the trail)
+    K.pillar.position.y = 3.5;
+    K.pillar.material.color.copy(K.c).multiplyScalar(B.npc ? 0.55 : 0.9);
+    K.pillar.visible = !B.npc || !B.close;
+    const p1 = (K.t * 0.8) % 1, p2 = (K.t * 0.8 + 0.5) % 1;
+    for (const [r, p] of [[K.ring, p1], [K.ring2, p2]]) {
+      r.position.y = 0.07;
+      r.scale.setScalar(0.6 + 1.3 * p);
+      r.material.color.copy(K.c).multiplyScalar((1 - p) * 1.1);
+    }
+    K.arrow.position.y = (B.npc ? 3.6 : 2.4) + 0.22 * Math.sin(K.t * 4.2);
+    K.arrow.rotation.y = K.t * 1.6;
+    K.arrow.material.color.copy(K.c).lerp(WHITE_C, 0.2);
+    // the screen-edge arrow, while it is out of sight
+    const v = this.tmpV.set(B.x, y0 + 1.2, B.z).project(this.camera);
+    let sx = v.x, sy = v.y;
+    const behind = v.z > 1;
+    if (behind) { sx = -sx; sy = -sy; }
+    const inside = !behind && Math.abs(sx) < 0.92 && Math.abs(sy) < 0.88;
+    K.edge.classList.toggle('on', !inside);
+    if (!inside) {
+      const W = this.width, H = this.height;
+      const k = Math.max(Math.abs(sx), Math.abs(sy)) || 1;
+      const ex = sx / k, ey = sy / k;
+      // (kept clear of the HUD: the bar along the bottom and the tracker on the right)
+      const py = Math.min(H - 200, Math.max(70, (-ey * 0.5 + 0.5) * H)), px = Math.min(py < 440 ? W - 250 : W - 50, Math.max(50, (ex * 0.5 + 0.5) * W));
+      const ang = Math.atan2(-ey, ex);
+      K.edge.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
+      K.edge.querySelector('i').style.transform = `translate(-50%, -50%) rotate(${ang}rad)`;
+      K.edge.style.setProperty('--gc', `#${K.c.getHexString()}`);
+      const lb = K.edge.querySelector('span');
+      if (lb.textContent !== (B.label || '')) lb.textContent = B.label || '';
     }
   }
 

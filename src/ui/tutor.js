@@ -14,7 +14,9 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 /**
  * env: { seen(id) -> bool, markSeen(id), skipSeen() -> bool, paused() -> bool (a loading screen, say: wait) }.
  * Steps: { target: selector string, or () => Element|null; title, text (HTML); until: () => bool (the step is done);
- * click: true (done when the target is clicked); next: true (a Next button); pad: px around the target }.
+ * click: true (done when the target is clicked); next: true (a Next button); pad: px around the target;
+ * (2.6.3) text may be a function; lost: { target, text } (the target gone: how to get it back); each(): called a few
+ * times a second while the step plays }.
  */
 export function createTutor(env) {
   const root = document.createElement('div');
@@ -44,14 +46,25 @@ export function createTutor(env) {
     const S = run.steps[i];
     run.i = i;
     run.el = null;
+    run.seen = false;
+    run.eachAt = 0;
     root.querySelector('.tu-n').textContent = run.steps.length > 1 ? `${run.name || 'Tutorial'} · ${i + 1} of ${run.steps.length}` : run.name || 'Tutorial';
     root.querySelector('.tu-title').textContent = S.title || '';
-    root.querySelector('.tu-text').innerHTML = S.text || '';
+    run.text = null; setText(S);
     const nx = root.querySelector('.tu-next');
     nx.textContent = i === run.steps.length - 1 && !S.until && !S.click ? 'Got it' : 'Next';
     nx.classList.toggle('hidden', !S.next && !(!S.until && !S.click));
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     if (S.before) S.before();
+  }
+  // (2.6.3) a step's text can be worked out as it plays (`text: () => html`: where to go, from where you are now), and a
+  // step whose lit thing is gone (its window closed: Ko Ko, "the tutorial highlights still have a lot of bugs ... if the
+  // player clicks out") says how to get it back (`lost: { target, text }`) and lights that instead
+  function setText(S, lost) {
+    const t = lost && S.lost ? S.lost.text : typeof S.text === 'function' ? S.text() : S.text || '';
+    if (run.text === t) return;
+    run.text = t;
+    root.querySelector('.tu-text').innerHTML = t;
   }
   function finish(skipped) {
     if (!run) return;
@@ -79,8 +92,11 @@ export function createTutor(env) {
 
   function place() {
     const S = run.steps[run.i];
-    const el = find(S.target);
+    let el = find(S.target), lost = false;
+    if (!el && S.lost) { const alt = find(S.lost.target); if (alt || !S.target || run.seen) { el = alt; lost = true; } }
+    if (el && !lost) run.seen = run.everSeen = true;
     run.el = el;
+    if (lost || S.lost || typeof S.text === 'function') setText(S, lost);
     const pad = S.pad ?? 8, vw = innerWidth, vh = innerHeight;
     if (el) {
       // out of sight in a window that scrolls: brought into view, once a step
@@ -107,7 +123,9 @@ export function createTutor(env) {
     root.classList.toggle('hidden', !!paused);
     if (paused) return;
     const S = run.steps[run.i];
+    if (S.quitIf && run.everSeen && S.quitIf()) return finish(true); // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (S.until && S.until()) return advance();
+    if (S.each && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
     place();
   }
   requestAnimationFrame(frame);

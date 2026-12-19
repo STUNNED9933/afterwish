@@ -2552,17 +2552,22 @@ export class World {
     const ad = s.ad + iron;
     const formula = (flat + perLevel * p.level + adRatio * ad) * (asScales ? Math.max(1, s.as || 1) : 1);
     const real = def.dmg(Object.assign({}, s, { ad }), p.level);
-    const rank = rankDmg(p.ranks[slot]);
-    const mods = m[slot + 'Dmg'];
+    // (2.6.3) Ko Ko: "all skills should have dmg calculations shown". The class skills (Z X C) and the 5th Job's showed
+    // none: they have no talent multiplier of their own (undefined, so NaN), and their level is another's (abilityDamage's
+    // rules, here the same: a borrowed skill grows with Q, the 5th Job's comes whole)
+    const rankLv = def.borrowed ? p.ranks.q || 1 : def.fifth || def.lib ? CONFIG.MAX_RANK : p.ranks[slot] || 1;
+    const rank = rankDmg(rankLv);
+    const mods = (m[slot + 'Dmg'] ?? 1) * (def.borrowed ? m.qDmg ?? 1 : 1);
+    const cast = this.castTimes ? (1 + castPay(p.spec) * this.castTimeOf(slot, true)) * (CAST_BALANCE[p.spec] || 1) : 1;
     const over = this.overflowMult(slot);
     const power = BOOK_SOURCES.has(slot) ? bookPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste) : classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
-    const cdMods = m[slot + 'Cd'];
+    const cdMods = m[slot + 'Cd'] ?? 1;
     const cdRank = rankCd(p.ranks[slot]); // (1.8) Beyond ranks are damage only
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
-      rank, mods, over, power, final: real * rank * mods * over * power,
+      rank, rankLv, mods, over, power, cast, final: real * rank * mods * over * power * cast,
       crit: Math.min(100, s.crit), critMult: this.critMultiplier(),
       cd: { base: def.cd, mods: cdMods, rank: cdRank, haste: s.haste, raw: this.rawCooldown(slot), final: this.abilityCooldown(slot), floor: this.cooldownFloor(slot) },
     };
@@ -8459,6 +8464,22 @@ export class World {
       }
     }
     if (n > 0) { this.recalcStats(); this.emit('talentsAuto', { n, remembered: false }); }
+  }
+  /**
+   * (2.6.3) What the next level of a key's skill brings, as multipliers { dmg, cd } (null: at its top, or not on the
+   * skill page). The tooltip said "+28% damage, 7% shorter cooldown" for every skill, the old ranks' step, whatever its
+   * level; on the skill page a level is a smaller step (and an upgraded main attack's, or a Mastery Book's, another).
+   */
+  skillNextGain(slot) {
+    const def = this.kit[slot], tree = def && def.treeId ? this.tree() : null;
+    const t = tree && tree.find((x) => x.id === def.treeId);
+    if (!t || def.treeLv >= def.treeMax) return null;
+    const max = t.kind === 'talent' ? def.treeMax : t.max, lvAll = def.treeLv || 0;
+    if (lvAll <= 0) return { learn: true, dmg: 1, cd: 1 };
+    if (lvAll >= max) { const step = CONFIG.MASTERY_BOOK.step, past = lvAll - max; return { dmg: (1 + step * (past + 1)) / (1 + step * past), cd: 1, book: true }; }
+    if (t.ver) { const [a, b] = t.ver, k = (L) => (L <= 1 || max <= 1 ? a : a + (b - a) * ((L - 1) / (max - 1))); return { dmg: k(lvAll + 1) / k(lvAll), cd: 1 }; }
+    const r0 = levelRank(lvAll, max), r1 = levelRank(lvAll + 1, max);
+    return { dmg: rankDmg(r1) / rankDmg(r0), cd: def.realCd ? 1 : rankCd(r1) / rankCd(r0) };
   }
   /** Each key's skill as the tree has it: the latest job's learnt skill on it, at its level (or locked, if none is). */
   applyTree(tree) {

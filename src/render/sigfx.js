@@ -625,6 +625,7 @@ export function sigEvent(R, ev, S) {
       else if (k === 'throw') R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1, width: 0.8, color: 0xffffff, color2: 0xff9a50, dur: 0.35, draw: 0.18 });
       else if (k === 'heave') { circ(ev.tx, ev.tz, 0.4, 2.4, { color: 0xffffff, dur: 0.25 }); puff(ev.tx, ev.tz, 18, { y: 1, color: 0xffb070, speed: 7, up: 4 }); R.shake = Math.max(R.shake || 0, 0.35); }
       else if (k === 'miss') puff(ev.x, ev.z, 5, { y: 0.8, color: 0xc0b0a0, speed: 2, up: 2 });
+      else if (k === 'crashland') { circ(ev.x, ev.z, 0.5, ev.r || 3, { color: 0xffe0b0, dur: 0.35 }); puff(ev.x, ev.z, 22, { y: 0.4, color: 0xcbb994, speed: 8, up: 6 }); R.shake = Math.max(R.shake || 0, 0.5); } // (2.13.0) Crash Landing
       break;
     // ---- (2.10.0) the Rogue's Pickpocket and Shadow Swap (sim/roguekit.js); the dagger while it waits: renderer.syncDaggers
     case 'pick':

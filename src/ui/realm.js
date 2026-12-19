@@ -13,6 +13,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** { id, name, added, cls, spec?, level, has: [slot, name] (what the hero must have), look (what to look for) } */
 export const TRY_NEW = [
+  { id: 'juggle', name: "The Warrior's launch and juggle", added: '2.13.0', cls: 'warrior', level: 15, has: ['z', 'Lunge'], look: 'Lunge (W) carries the first foe and throws it up; Q three times ends in Falling Slam, which throws them up; Skyfall (T) launches a whole pack. Keep them up with blows (harder in the air), slam them down with a heavy one. Does it feel weighty? Is it readable?' },
   { id: 'jobups', name: 'Job upgrades (Archer)', added: '2.12.3', cls: 'archer', level: 60, has: ['x', 'Tripline'], look: 'At the 2nd and 3rd Jobs, Tripline and Bank Shot learned a new trick each, on their own (the tooltips say which). Do the tricks change how you play them? Make a level 29 Archer and level up to see the news.' },
   { id: 'magekit', name: 'Threefold Sigil', added: '2.11.0', cls: 'mage', level: 15, has: ['c', 'Threefold Sigil'], look: 'Place three sigils where you aim; the third closes the triangle and erupts. Does placing them feel deliberate, and is the eruption worth the setup?' },
   { id: 'roguekit', name: 'Pickpocket and Shadow Swap', added: '2.10.0', cls: 'rogue', level: 15, has: ['x', 'Pickpocket'], look: "Pickpocket an enemy's wind-up (steal it), then throw it back. Shadow Swap: throw the dagger, recast to trade places. Is the steal window readable?" },

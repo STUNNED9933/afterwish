@@ -27,7 +27,8 @@ export const QSTR_STEPS = {
     { mult: 0.66, angleMult: 1.15 },
     // (the slam leaps in place, as wide as the cut reaches: a step and a leap at the target carried a Bulwark, whose cut
     // reaches 9 m, into Vesper's arms, and he was knocked out where he had stood clear before)
-    { mult: 1.38, become: 'leap', leapRange: 0.3, leapDur: 0.3, radius: 4.2, reachShare: 0.8, stun: 0.5, heavy: true },
+    // (2.13.0) and what it slams goes up in the air (sim/juggle.js): the string's end starts the juggle
+    { mult: 1.38, become: 'leap', leapRange: 0.3, leapDur: 0.3, radius: 4.2, reachShare: 0.8, stun: 0.5, launch: 0.9, heavy: true },
   ],
   strike: [
     { mult: 0.6 },
@@ -53,7 +54,7 @@ export const QSTR_TOTAL = QSTR_STEPS.line.reduce((n, s) => n + s.mult, 0);
 /** Each class's names for its steps, when its Q is its own shape; the finisher's what the player learns. */
 export const QSTR_NAMES = {
   archer: { type: 'line', names: ['Quick Shot', 'Step Shot', 'Heartseeker'], says: ['a quick, narrow shot', 'a shot loosed as you hop back', 'a wide arrow, harder the further it flies, that knocks back'] },
-  warrior: { type: 'cone', names: ['Cut', 'Back-Cut', 'Falling Slam'], says: ['a cut', 'the back-cut, wider', 'a leap where you stand and a slam all round you, as far as your cut reaches, that stuns'] },
+  warrior: { type: 'cone', names: ['Cut', 'Back-Cut', 'Falling Slam'], says: ['a cut', 'the back-cut, wider', 'a leap where you stand and a slam all round you, as far as your cut reaches, that throws them into the air'] },
   rogue: { type: 'strike', names: ['Stab', 'Stab', 'Through the Shadow'], says: ['a stab', 'a stab', 'you step through the shadow behind your target and strike its back'] },
   mage: { type: 'bolt', names: ['Bolt', 'Bolt', 'Heavy Bolt'], says: ['a bolt', 'a bolt', 'a slow, heavy bolt with twice the burst'] },
 };
@@ -76,7 +77,7 @@ export function qStepDef(base, cls, n) {
   if (S.far) d.far = Math.max(base.far || 0, S.far);
   if (S.shove) d.shove = Math.max(base.shove || 0, S.shove);
   if (S.gap) { d.gap = true; d.behind = !!S.behind; }
-  if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun });
+  if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun, launch: S.launch || 0 });
   if (n === 3) d.cd = (base.cd || 0) * QSTR.cd3;
   if (own) d.name = n === 1 ? base.name : N.names[n - 1];
   else if (n === 3) d.name = `${base.name}: finisher`;

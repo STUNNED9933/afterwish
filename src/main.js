@@ -10140,9 +10140,13 @@ function start(hot = {}) {
       case 'unparryable':
         hud.float(renderer, ev.x, 3.1, ev.z, "Can't parry red", 'word warn');
         break;
+      case 'air': // (2.13.0) launched, or slammed down (sim/juggle.js); the renderer draws the dust
+        if (ev.thud) sfx.impact();
+        else if (ev.launch) { hud.float(renderer, ev.x, 3.4, ev.z, 'Launched', 'word stun'); hintOnce('air', 'Launched: it cannot act while it is in the air, and every blow that lands keeps it up longer and lands harder. A heavy blow slams it down.', 6); }
+        break;
       case 'stagger':
         sfx.stagger();
-        hud.float(renderer, ev.x, 3.4, ev.z, 'Stunned', 'word stun');
+        if (!ev.air) hud.float(renderer, ev.x, 3.4, ev.z, 'Stunned', 'word stun'); // (2.13.0) a launch says so itself
         hintOnce('stun', 'Stunned enemies take 50% more damage. Strike now.', 5);
         break;
       case 'postureHit':
@@ -10419,7 +10423,7 @@ function start(hot = {}) {
         else if (ev.k === 'steal' || ev.k === 'return') sfx.hit(true); // (2.10.0)
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing
-        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet' || ev.k === 'close') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
+        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'crashland' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet' || ev.k === 'close') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
         break;
       case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which
         const md = world.kit[ev.slot];

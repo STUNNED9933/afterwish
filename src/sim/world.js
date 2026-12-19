@@ -161,6 +161,7 @@ import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
 import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
 import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skins
+import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -4055,7 +4056,7 @@ export class World {
         if (def.qReset) p.cd.q = 0; // (1.31.1) Swift Step: the sword drawn again
         if (def.critBuff) { p.critBuffT = def.critBuff.dur; p.critBuffPct = def.critBuff.pct; this.emit('buff', { name: `+${def.critBuff.pct}% crit`, x: p.x, z: p.z }); } // (1.31) Swift Step
         if (def.turretBuff) { p.turretBuffT = def.turretBuff.dur; p.turretBuffD = def.turretBuff.dmg; p.rushT = Math.max(p.rushT || 0, def.turretBuff.dur); p.rushAs = Math.max(p.rushAs || 0, def.turretBuff.as); this.recalcStats(); } // (1.31) Rocket Dash
-        p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
+        p.dash = { t: 0, dur: def.duration, carry: def.carry || undefined, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: !!def.noRefund, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
         if (def.wake) {
           // (0.98) Radiant Wake: light left along the glide burns what stands in it, again and again
           const W = def.wake;
@@ -4071,7 +4072,7 @@ export class World {
       case 'leap': {
         p.facing = a;
         const end = aimPoint();
-        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, slot, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
+        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false };
         this.telegraphs.push(tele);
@@ -5558,11 +5559,22 @@ export class World {
           this.hitEnemy(e, ds.dmg, { source: ds.slot });
           if (ds.frost > 0 && !e.dead) this.addFrost(e, ds.frost); // (1.14) Snowfall Waltz
           if (ds.stunAll > 0 && !e.dead && !e.def.dummy) this.stun(e, ds.stunAll); // (1.16) Aegis Charge: a boss too
+          if (ds.carry && ds.carried == null && !e.dead && !unliftable(e)) ds.carried = e.id; // (2.13.0) Lunge: the first it meets goes with it
+        }
+      }
+      if (ds.carry && ds.carried != null) {
+        const c = this.enemyById(ds.carried);
+        if (!c || c.dead) ds.carried = null;
+        else {
+          const a = dAtan2(ds.ez - ds.sz, ds.ex - ds.sx), at = this.clampToArena(p.x + dCos(a) * (p.radius + c.radius + 0.25), p.z + dSin(a) * (p.radius + c.radius + 0.25), c.radius);
+          c.x = at.x; c.z = at.z; c.moving = false;
+          if (c.state !== 'stunned') this.stun(c, 0.3);
         }
       }
       if (ds.deflect) this.deflectAround(p.x, p.z, Math.max(2.4, ds.width)); // (1.14) and it turns shots back
       if (k >= 1) {
         p.dash = null;
+        if (ds.carry && ds.carried != null) { const c = this.enemyById(ds.carried); if (c && !c.dead) this.launch(c, ds.carry.air); } // (2.13.0) and up it goes
         const over = ds.slot === 'dodge' ? 1 : this.overflowBuff(ds.slot) * rankBuff(p.ranks[ds.slot]); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
         if (ds.rush) {
           p.rushT = ds.rush.time + (this.mods.eRushTime || 0);
@@ -5624,6 +5636,7 @@ export class World {
           if (e.dead) continue;
           if (lp.burn > 0) this.addBurn(e, lp.burn, true);
           if (e.def.boss) this.addPosture(e, 1, false);
+          else if (lp.launch > 0) this.launch(e, lp.launch); // (2.13.0) Skyfall, Falling Slam: up they go
           else if (lp.stun > 0) this.stun(e, lp.stun);
         }
         this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall', seraph: p.possess ? true : undefined }); // (0.93) the Seraph's Descent lands as light
@@ -7205,6 +7218,7 @@ export class World {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     if (d.kind === 'jobAw') return this.awakenDelayed(d); // (1.76)
+    if (d.kind === 'jobAftershock') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fissureErupt(d.F)); else this.fissureErupt(d.F); return; } // (2.13.0) Earthsplitter's Aftershock
     if (d.kind === 'jobBankEcho') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.bankEcho(d)); else this.bankEcho(d); return; } // (2.8.0) Echo Path
     if (d.kind === 'jobAfter') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.afterLand(d)); else this.afterLand(d); return true; } // (2.5.0)
     if (d.kind === 'jobFifth') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fifthWave(d)); else this.fifthWave(d); return true; } // (skills rework)
@@ -9256,7 +9270,8 @@ export class World {
     }
     if (e.state === 'stunned') {
       e.stunT -= dt;
-      if (e.stunT <= 0) e.state = 'recover';
+      if (e.airT > 0) e.airT = Math.max(0, e.airT - dt); // (2.13.0) coming down
+      if (e.stunT <= 0) { e.state = 'recover'; e.airT = 0; }
       return;
     }
     if (!h) return;
@@ -16004,7 +16019,7 @@ export class World {
     e.posture = 0;
     e.cue = 0;
     e.moving = false;
-    this.emit('stagger', { id: e.id, x: e.x, z: e.z, duration });
+    this.emit('stagger', { id: e.id, x: e.x, z: e.z, duration, air: this.launching || undefined }); // (2.13.0) air: a launch's (its own word)
   }
 
   hitEnemy(e, base, opts = {}) {
@@ -16037,6 +16052,7 @@ export class World {
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
     if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four
     if (p.fus && base > 0) dmg *= this.followBefore(e, opts); // (1.72) a follow-up's twist
+    if (e.airT > 0 && base > 0) { dmg *= this.juggleHit(e, opts); if (this.airThud) this.airThuds(opts.source || 'q', dmg); } // (2.13.0) in the air: harder, kept up; a heavy blow slams it down
     if (!opts.limit && (p.surgeFill ?? 1) < 1 && base > 0 && this.happening && this.surgeOn(p)) {
       // (1.21.3) in an event, the surge (V) fills with your damage: one foe's whole health of it (one bar of a foe of many) fills it
       const bars = e.bars || e.hpBars || 0;
@@ -16831,8 +16847,10 @@ export class World {
 
         case 'stunned':
           e.stunT -= dt;
+          if (e.airT > 0) e.airT = Math.max(0, e.airT - dt); // (2.13.0) coming down (sim/juggle.js)
           if (e.stunT <= 0) {
             e.stunT = 0;
+            e.airT = 0;
             e.state = 'recover';
             e.t = 0.35;
           }
@@ -18565,6 +18583,7 @@ Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
+Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js

@@ -53,6 +53,23 @@ export const OPTS = {
       ],
     },
   },
+  // (2.13.0) the Warrior's (sim/warriorkit.js reads them)
+  warrior: {
+    x: {
+      skill: 'Earthsplitter',
+      tiers: [
+        [{ id: 'aftershock', name: 'Aftershock', text: 'A moment after the fissure erupts, the whole line erupts again, for half: what stood up, or walked onto it, is struck and thrown down too.', behaviour: ['erupts twice'] }],
+        [{ id: 'upheaval', name: 'Upheaval', text: 'The eruption throws everything it strikes into the air instead of down: launched, they cannot act, and each blow that lands keeps them up longer.', behaviour: ['launches'] }],
+      ],
+    },
+    c: {
+      skill: 'Flail Swing',
+      tiers: [
+        [{ id: 'gather', name: 'Gathering Swing', text: 'While you swing, enemies within 7 m are drawn in toward you, into the path of the foe you swing.', behaviour: ['draws enemies in'] }],
+        [{ id: 'crash', name: 'Crash Landing', text: 'The thrown foe bursts where it comes down: everything within 3 m of it is struck for 60% and thrown into the air.', behaviour: ['bursts on landing'] }],
+      ],
+    },
+  },
 };
 
 
@@ -62,6 +79,12 @@ const opt = (cls, slot, id) => { for (const tier of OPTS[cls][slot].tiers) for (
  * (null: nothing at that job yet).
  */
 export const JOB_UPGRADES = {
+  // (2.13.0) the Warrior's: Earthsplitter erupts twice, then launches (the juggle, sim/juggle.js); Flail Swing gathers,
+  // then its throw lands as a blow of its own
+  warrior: {
+    x: { skill: 'Earthsplitter', steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
+    c: { skill: 'Flail Swing', steps: [opt('warrior', 'c', 'gather'), opt('warrior', 'c', 'crash'), null] },
+  },
   archer: {
     // Tripline: Through and Into first (one shot trips a whole line of a pack: the trick most fights use), then Snap
     // Volley (the snap pays off every enemy it tripped, from range: an Archer keeps her distance, so not Drag Line,

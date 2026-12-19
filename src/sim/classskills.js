@@ -47,9 +47,11 @@ export const JOB_NAMES = ['First Job', 'Second Job', 'Third Job', 'Fourth Job'];
 export const CLASS_SKILLS = {
   warrior: {
     z: {
-      name: 'Lunge', type: 'line', icon: 'lunge', unlock: 2, cd: 3, range: 6.5, width: 1.5, rankOf: 'q',
+      // (2.13.0) a thrust you go with: the first foe it meets is carried to the end and thrown up (sim/juggle.js). It
+      // was a line that left you where you stood.
+      name: 'Lunge', type: 'dash', icon: 'lunge', unlock: 2, cd: 3, range: 6.5, minRange: 2.5, duration: 0.2, width: 1.5, carry: { air: 0.9 }, noRefund: true, rankOf: 'q',
       dmg: (s, lvl) => 0.85 * s.ad + 8 + 3 * lvl,
-      desc: 'A straight thrust toward your cursor that runs through everything in a line 6.5 m long. Quick to come back.',
+      desc: 'Thrust toward your cursor, going with the blade up to 6.5 m: everything on the way is struck, and the first enemy it meets is carried to the end and thrown into the air. A boss or a heavy enemy is only struck. Quick to come back.',
     },
     // (2.9.0) Rising Cut and Groundbreaker were a cone and a ring; each is a thing a Warrior does with his weight now
     // (sim/warriorkit.js), on the same keys, damage and cooldowns.

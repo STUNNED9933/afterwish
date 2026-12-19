@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Warrior's weight: launch and juggle (2.13.0)
+
+- **Launch**: what the Warrior hits hard leaves the ground. A launched enemy hangs in the air, helpless; every blow that
+  lands on it keeps it up a little longer and lands 15% harder (up to 2.4 seconds from the launch); a heavy blow slams
+  it down with a thud that strikes what is round it. Bosses, heavy foes and the dummy are never lifted. Its bar says
+  "in the air".
+- **Q's Falling Slam** (the third press) launches what it lands on; **Skyfall** (T) launches the whole pack.
+- **Lunge** (W) is a thrust you go with (6.5 m): the first enemy it meets is carried to the end and thrown up.
+- **Job upgrades**: Earthsplitter erupts again a moment later (Aftershock, 2nd Job), then its eruption launches
+  (Upheaval, 3rd Job). Flail Swing draws the pack in while you swing (Gathering Swing, 2nd Job), then its throw bursts
+  where it lands, launching what is there (Crash Landing, 3rd Job).
+- In the Test Realm: "The Warrior's launch and juggle". Design: `docs/design/kits-9-warrior.md`.
+
 ### Bolder damage numbers, and damage skins (2.12.4)
 
 - **Your hits read better**: heavy outlined numbers that pop in; crits bigger, gold and marked; a Q finisher's hit

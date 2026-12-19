@@ -4762,6 +4762,11 @@ export class Renderer {
           this.burst(ev.x + Math.cos(a) * r, 0.2, ev.z + Math.sin(a) * r, { count: 3, color: 0xfff0b0, speed: 2, up: 5, life: 0.35 });
         }
         break;
+      case 'air': { // (2.13.0) launched (dust kicked up) or slammed down (a ring where it lands): sim/juggle.js
+        if (ev.thud) { this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xe8d6b0, from: 0.6, to: 2.8, dur: 0.35, opacity: 0.85 }); this.burst(ev.x, 0.3, ev.z, { count: 16, color: 0xcbb994, speed: 7, up: 4, size: 1.3, life: 0.5 }); this.shake = Math.max(this.shake || 0, 0.35); }
+        else if (ev.launch) this.burst(ev.x, 0.2, ev.z, { count: 10, color: 0xcbb994, speed: 3, up: 9, size: 1.1, life: 0.45 });
+        break;
+      }
       case 'impact': {
         if (ev.kind === 'hand') {
           this.seraphFx({ kind: 'land', x: ev.x, z: ev.z, radius: ev.radius, fist: true }); // (0.94) the fist lands
@@ -6258,6 +6263,14 @@ export class Renderer {
       if (v.wades == null) { const cs = creatureSpec(e.type, e); v.wades = !(cs && (cs.float != null || cs.fly)); } // (1.13.8) floaters stay up
       if (v.wades) group.position.y = -this.wade('e' + e.id, group.position.x, group.position.z, dt, !!e.moving) * Math.min(1, 1.9 / Math.max(1, e.def.height || 1.9)); // (1.13.8) beasts wade too (big ones less deep)
       group.rotation.y = Math.PI / 2 - e.facing;
+      // (2.13.0) launched (sim/juggle.js): up fast, hanging while it is kept up, down with a drop; tipped back as it flies
+      {
+        const up = e.airT > 0 && e.state === 'stunned' && !e.dead;
+        const want = up ? Math.min(2.6, 1.3 + e.airT * 0.7) : 0;
+        v.air = (v.air || 0) + (want - (v.air || 0)) * Math.min(1, dt * (up ? (want > (v.air || 0) ? 16 : 5) : 14));
+        if (v.air > 0.01) { group.position.y += v.air; group.rotation.z = -Math.min(0.9, v.air * 0.4); }
+        else if (group.rotation.z) group.rotation.z = 0;
+      }
 
       // Spawn-in
       const s = (e.state === 'spawn' ? Math.max(0.01, easeOut(1 - e.t / 0.9)) : 1) * (v.size || 1);

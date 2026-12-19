@@ -1770,16 +1770,16 @@ export class Hud {
       // Burns and Hoarfrost show their stacks; a mage's Ignite is a burn, not a bleed.
       const burning = e.burnT > 0 || (e.bleedT > 0 && e.bleedFire);
       const frostMax = world.mods.frostMax || 6;
-      const status = e.state === 'stunned' ? (e.frostLock > 0.3 ? 'frozen' : 'stunned')
+      const status = e.state === 'stunned' ? (e.frostLock > 0.3 ? 'frozen' : e.airT > 0 ? 'airborne' : 'stunned') // (2.13.0) launched (sim/juggle.js)
         : e.vulnT > 0 ? (e.brittle ? 'brittle' : 'sundered')
         : e.exposedT > 0 ? 'exposed'
         : burning ? 'burning'
         : e.frostT > 0 && e.frostStacks > 0 ? 'hoarfrost'
         : e.bleedT > 0 ? 'bleeding'
         : e.slowT > 0 ? 'slowed' : '';
-      const label = status === 'burning' && e.burnStacks > 1 ? `burning ×${e.burnStacks}` : status === 'hoarfrost' ? `hoarfrost ${e.frostStacks}/${frostMax}` : status;
+      const label = status === 'airborne' ? 'in the air' : status === 'burning' && e.burnStacks > 1 ? `burning ×${e.burnStacks}` : status === 'hoarfrost' ? `hoarfrost ${e.frostStacks}/${frostMax}` : status;
       if (bar.status !== status) {
-        bar.el.classList.remove('stunned', 'sundered', 'bleeding', 'slowed', 'burning', 'hoarfrost', 'brittle', 'frozen', 'exposed');
+        bar.el.classList.remove('airborne', 'stunned', 'sundered', 'bleeding', 'slowed', 'burning', 'hoarfrost', 'brittle', 'frozen', 'exposed');
         if (status) bar.el.classList.add(status);
         bar.status = status;
       }

@@ -23,6 +23,8 @@ const segDist = (x, z, ax, az, bx, bz) => {
 const r2 = (v) => Math.round(v * 100) / 100;
 
 export const FISSURE = { lasts: 2.2, slow: 0.25, step: 0.6, max: 24, width: 3.6, stun: 0.7, still: 3, snare: 0.85, drive: 4, driveShare: 0.5 }; // (drive: the blade going in reaches as far as Rising Cut's cut did, for half) // (width: rock breaks up 1.8 m either side of the crack: a fight is beside you, not under your feet)
+// (2.13.0) the job upgrades (sim/evolve.js): Aftershock's second eruption, Upheaval's launch, Gathering Swing's draw, Crash Landing's burst
+export const WARRIOR_UP = { after: 0.6, afterShare: 0.5, upAir: 1.0, gatherR: 7, gatherSpeed: 4, crashR: 3, crashShare: 0.6, crashAir: 0.8 };
 export const FLAIL = { reach: 4, r: 2.3, spin: 13, lasts: 0.8, hitR: 1.1, share: 0.8, knock: 5, knockStun: 0.4, first: 0.2, fly: 10, heave: 1.4 }; // (its damage in the swing and the throw, as Groundbreaker's was in everything round you: a grab that killed left nothing to swing)
 /** Too heavy to swing: a boss, a heavy foe, the training dummy. */
 const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
@@ -56,27 +58,28 @@ export const warriorKitMethods = {
     if (this.time >= F.until) this.fissureErupt();
   },
   /** The whole fissure at once (press again, or its time up): everything on it struck and thrown down. */
-  fissureErupt() {
-    const p = this.player, F = p.fissure;
+  fissureErupt(again = null) {
+    const p = this.player, F = again || p.fissure;
     if (!F) return false;
-    p.fissure = null;
-    if (p.sigRe && p.sigRe.fissure) p.sigRe = null;
+    if (!again) { p.fissure = null; if (p.sigRe && p.sigRe.fissure) p.sigRe = null; }
     const [lx, lz] = F.pts[F.pts.length - 1];
-    const all = dist(p.x, p.z, lx, lz) > 0.2 ? F.pts.concat([[r2(p.x), r2(p.z)]]) : F.pts; // (to your feet: the last stretch too)
+    const all = again ? F.pts : dist(p.x, p.z, lx, lz) > 0.2 ? F.pts.concat([[r2(p.x), r2(p.z)]]) : F.pts; // (to your feet: the last stretch too)
     const pts = all.length > 1 ? all : null;
     let n = 0;
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
-      if (F.held && F.held.includes(e.id) && !e.def.boss) { e.slowT = 0; e.slow = 0; } // let go (the eruption throws them down instead)
+      if (!again && F.held && F.held.includes(e.id) && !e.def.boss) { e.slowT = 0; e.slow = 0; } // let go (the eruption throws them down instead)
       let on = false;
       if (pts) { for (let i = 1; i < pts.length && !on; i++) on = segDist(e.x, e.z, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) <= FISSURE.width / 2 + e.radius; }
-      else on = dist(e.x, e.z, p.x, p.z) <= FISSURE.still + e.radius; // you never moved: it bursts round where you stand
+      else on = dist(e.x, e.z, again ? F.pts[0][0] : p.x, again ? F.pts[0][1] : p.z) <= FISSURE.still + e.radius; // you never moved: it bursts round where you stand
       if (!on) continue;
-      this.hitEnemy(e, F.dmg, { source: F.slot, heavy: true });
-      if (!e.dead && !e.def.boss && !e.def.dummy) this.stun(e, FISSURE.stun);
+      this.hitEnemy(e, F.dmg * (F.share || 1), { source: F.slot, heavy: true });
+      if (!e.dead && !e.def.boss && !e.def.dummy) { if (this.evoOn(F.slot, 'upheaval')) this.launch(e, WARRIOR_UP.upAir); else this.stun(e, FISSURE.stun); } // (2.13.0) Upheaval (3rd Job): up instead of down
       n++;
     }
-    this.emit('sig', { k: 'erupt', slot: F.slot, sig: 'fissure', x: p.x, z: p.z, pts: pts || undefined, radius: pts ? undefined : FISSURE.still, n });
+    // (2.13.0) Aftershock (2nd Job): the same line again, a moment later, for half
+    if (!F.after && this.evoOn(F.slot, 'aftershock')) this.delayed.push({ t: WARRIOR_UP.after, kind: 'jobAftershock', pid: this.cur.pid, F: { slot: F.slot, dmg: F.dmg, pts: pts || [[r2(p.x), r2(p.z)]], share: WARRIOR_UP.afterShare, after: true } });
+    this.emit('sig', { k: 'erupt', slot: F.slot, sig: 'fissure', x: again ? F.pts[0][0] : p.x, z: again ? F.pts[0][1] : p.z, pts: pts || undefined, radius: pts ? undefined : FISSURE.still, n, again: again ? true : undefined });
     return true;
   },
 
@@ -111,6 +114,15 @@ export const warriorKitMethods = {
     const e = this.enemyById(F.id);
     if (!e || e.dead || p.dead) { p.flail = null; if (p.sigRe && p.sigRe.flail) p.sigRe = null; return; }
     F.ang += FLAIL.spin * dt;
+    if (this.evoOn(F.slot, 'gather')) { // (2.13.0) Gathering Swing (2nd Job): the pack is drawn into the swing
+      for (const o of this.enemies) {
+        if (o === e || o.dead || o.state === 'spawn' || o.def.boss || o.def.dummy || o.def.heavy) continue;
+        const d = dist(o.x, o.z, p.x, p.z);
+        if (d > WARRIOR_UP.gatherR + o.radius || d < FLAIL.r) continue;
+        const go = Math.min(d - FLAIL.r, WARRIOR_UP.gatherSpeed * dt), at = this.clampToArena(o.x - ((o.x - p.x) / d) * go, o.z - ((o.z - p.z) / d) * go, o.radius);
+        o.x = at.x; o.z = at.z;
+      }
+    }
     const to = this.clampToArena(p.x + dCos(F.ang) * FLAIL.r, p.z + dSin(F.ang) * FLAIL.r, e.radius);
     e.x = to.x; e.z = to.z; e.kx = e.kz = 0;
     for (const o of this.enemies) {
@@ -126,6 +138,16 @@ export const warriorKitMethods = {
     }
     if (this.time >= F.until) this.flailThrow(null, null);
   },
+  /** (2.13.0) Crash Landing (3rd Job): the thrown foe bursts where it comes down, throwing what is round it into the air. */
+  flailCrash(e, T) {
+    for (const o of this.enemies) {
+      if (o === e || o.dead || o.state === 'spawn' || dist(o.x, o.z, e.x, e.z) > WARRIOR_UP.crashR + o.radius) continue;
+      this.hitEnemy(o, T.dmg * WARRIOR_UP.crashShare, { source: T.slot });
+      if (!o.dead) this.launch(o, WARRIOR_UP.crashAir);
+    }
+    if (!e.dead) this.launch(e, WARRIOR_UP.crashAir);
+    this.emit('sig', { k: 'crashland', slot: T.slot, sig: 'flail', x: e.x, z: e.z, r: WARRIOR_UP.crashR });
+  },
   /** Let go: it flies the way you aim (or the way it was going), through whatever is in its way. */
   flailThrow(x, z) {
     const p = this.player, F = p.flail;
@@ -140,7 +162,7 @@ export const warriorKitMethods = {
     const from = this.clampToArena(p.x + cos * 1.4, p.z + sin * 1.4, e.radius);
     e.x = from.x; e.z = from.z;
     this.stun(e, 0.5 + FLAIL.fly / 24);
-    (this.sigThrown = this.sigThrown || []).push({ id: e.id, pid: this.cur.pid, cos, sin, left: FLAIL.fly, dmg: F.dmg, slot: F.slot, hit: new Set(F.hit) });
+    (this.sigThrown = this.sigThrown || []).push({ id: e.id, pid: this.cur.pid, cos, sin, left: FLAIL.fly, dmg: F.dmg, slot: F.slot, hit: new Set(F.hit), crash: this.evoOn(F.slot, 'crash') || undefined });
     this.emit('sig', { k: 'throw', slot: F.slot, sig: 'flail', x: e.x, z: e.z, tx: e.x + cos * FLAIL.fly, tz: e.z + sin * FLAIL.fly, id: e.id });
     return true;
   },

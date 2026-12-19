@@ -523,7 +523,10 @@ export const sigMethods = {
         this.sigBlood(1); // (1.42) Bloodied, he drinks from every crash
         this.emit('sig', { k: 'crash', slot: T.slot, sig: 'kick', x: o.x, z: o.z });
       }
-      if (T.left <= 0.01 || moved < go * 0.5) { T.done = true; this.emit('sig', { k: 'land', slot: T.slot, sig: 'kick', x: e.x, z: e.z, wall: moved < go * 0.5 }); } // (it stops at the end of its flight, or against a wall)
+      if (T.left <= 0.01 || moved < go * 0.5) {
+        T.done = true; this.emit('sig', { k: 'land', slot: T.slot, sig: 'kick', x: e.x, z: e.z, wall: moved < go * 0.5 });
+        if (T.crash && this.flailCrash) this.flailCrash(e, T); // (2.13.0) Flail Swing's Crash Landing (sim/warriorkit.js)
+      } // (it stops at the end of its flight, or against a wall)
     }
     this.sigThrown = this.sigThrown.filter((T) => !T.done);
   },

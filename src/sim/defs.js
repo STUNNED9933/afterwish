@@ -53,8 +53,9 @@ export const ABILITIES = {
     radius: 5.2,
     duration: 0.5,
     stun: 1.25,
+    launch: 1.3, // (2.13.0) what it lands on goes up in the air (sim/juggle.js); a boss staggers
     dmg: (s, lvl) => 3.2 * s.ad + 60 + 15 * lvl,
-    desc: 'Leap to your cursor and crash down for heavy damage, stunning everything hit.',
+    desc: 'Leap to your cursor and crash down for heavy damage, throwing everything hit into the air: while it is up it cannot act, and each blow that lands on it keeps it up a little longer and lands harder. A boss is stunned.',
   },
 };
 export const ABILITY_SLOTS = ['q', 'w', 'e', 'r'];

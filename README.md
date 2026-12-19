@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Collections that pay (2.6.10)
+
+- Every subclass collection and the Roost come sooner: odds 1 in 240 / 480 / 900 / 1,400 / 2,400 kills by rarity (were 300 to 2,500 for the Roost, 360 to 7,800 for the others), and the sign meter that guarantees the tracked one fills in about half the kills (150 to 3,600).
+- A find now gives EXP: the first of each a share of a level (5% for a Common up to 60% for an Immortal), repeats half. Gold scales with your level.
+- Four found adds an Epic's worth of the collection's stat on top, all eight a Mythic's: a whole collection is about a fifth of its stat (was 14%). The page shows both milestones and what's lit.
+- A meter that adds up to full now counts as full (a sum of fractions could stop a hair short).
+- Tip bubbles no longer float over a full page such as the Trophy Wall; the guide's edge arrow keeps further from the tracker.
+
 ### Fair job trials, a clearer tracker, and nudges where to click (2.6.9)
 
 - **Job trial leaders** are a test of about half a minute now, not a wall: Old Quickfoot and the Dark Between Lamps

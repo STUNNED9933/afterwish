@@ -7406,7 +7406,7 @@ export class Renderer {
       const qt = typeof document !== 'undefined' && document.getElementById('quest-track');
       const qr = qt && qt.offsetParent ? qt.getBoundingClientRect() : null;
       const py = Math.min(H - 200, Math.max(70, (-ey * 0.5 + 0.5) * H));
-      const clearX = qr && py < qr.bottom + 30 ? qr.left - 34 : py < 440 ? W - 290 : W - 50;
+      const clearX = qr && py < qr.bottom + 40 ? qr.left - 56 : py < 440 ? W - 290 : W - 50;
       const px = Math.min(clearX, Math.max(50, (ex * 0.5 + 0.5) * W));
       const ang = Math.atan2(-ey, ex);
       K.edge.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;

@@ -3678,6 +3678,7 @@ body.op-on #trove-prompt, body.op-on .trove-btn { display: none; }
 #trove-prompt { bottom: auto; top: 108px; transform: translate(-50%, -10px); } /* (top, under the map's name: the tip line below can grow to two lines) */
 #trove-prompt.on { transform: translate(-50%, 0); }
 
+.trove-mile { margin-top: 4px !important; font-size: 13px !important; color: var(--muted) !important; } .trove-mile span { display: inline-block; padding: 1px 8px; margin-right: 6px; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; } .trove-mile span.on { color: #ffd98a; border-color: #ffd98a; } /* (2.6.10) */
 .trove-title { margin-top: 4px !important; font-size: 13.5px !important; color: var(--muted) !important; } .trove-title b { color: #ffd98a; font: 600 13.5px/1.2 var(--ui-font, system-ui) !important; } /* (1.74) */
 
 /* ---- (1.74.23) the Practice Yard: its chooser, and its bar along the top while you are in it */

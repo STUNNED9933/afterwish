@@ -236,10 +236,12 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
 // ---- (1.101) hard to fail: it comes again, easier; never in a crowd; rarer and worth more
 {
   ok(TROVE_BACK.kills === 12 && TROVE_BACK.ease === 0.5 && TROVE_BACK.max === 3, 'one that got away comes again after 12 enemies, half again as easy each time, up to three times over');
-  ok(TROVE_ODDS.join() === '360,720,1300,2000,3300' && TROVE.signs.join() === '360,900,1950,3900,7800', 'half again as rare, by chance and by the meter');
+  ok(TROVE_ODDS.join() === '240,480,900,1400,2400' && TROVE.signs.join() === '150,400,900,1800,3600', '(2.6.10) sooner, by chance and by the meter: the first in a quarter of an hour or less');
   ok(TROVE.gold.join() === '180,420,900,1800,3600' && TROVE.dust.join() === '4,8,16,28,48' && TROVE.sand.join() === '1,2,3,5,8' && TROVE.chest.join() === 'wooden,gilded,gilded,radiant,radiant', 'a find pays three times the gold, twice the Wishdust, Recasting Sand, and a better chest');
   ok(Object.values(TROVE_STAT).every((v) => v.length === 5 && v.every((x, i) => i === 0 || x > v[i - 1])) && TROVE_STAT.ad[0] === 0.008 && TROVE_STAT.ad[4] === 0.048, 'each kind found is worth 1.6 times the lasting power it was');
-  { const all = {}; for (const I of TROVES.berserker.items) all[I.id] = 1; const P = trovePower('berserker', { got: all }); ok(P.ad > 0.13 && P.ad < 0.16, 'a whole collection: about 14% of its stat (it was 9%)', String(P.ad)); }
+  { const all = {}; for (const I of TROVES.berserker.items) all[I.id] = 1; const P = trovePower('berserker', { got: all }); ok(P.ad > 0.17 && P.ad < 0.2, '(2.6.10) a whole collection: about a fifth of its stat, with the four and eight milestones (it was 14%)', String(P.ad));
+  const half = {}; for (const I of TROVES.berserker.items.slice(0, 4)) half[I.id] = 1; const H = trovePower('berserker', { got: half }), H3 = {}; for (const I of TROVES.berserker.items.slice(0, 3)) H3[I.id] = 1;
+  ok(H.ad - trovePower('berserker', { got: H3 }).ad > TROVE_STAT.ad[TROVES.berserker.items[3].rarity] + 0.01, '(2.6.10) the fourth find also brings the halfway milestone'); }
   ok(WAYS.draw.window.every((x) => x >= 0.8) && WAYS.draw.secs === 120 && WAYS.parry.secs === 120 && WAYS.edge.secs === 240 && WAYS.gale.per.every((x) => x >= 3.7) && WAYS.mark.window.every((x) => x >= 6) && WAYS.shade.secs === 120 && WAYS.kindle.secs === 150 && WAYS.glacier.secs === 150 && WAYS.dowse.secs === 150, 'every way has longer clocks and wider windows');
   // it comes again after twelve kills, and easier
   const w = make('bulwark'), p = w.player, I = first('bulwark', 2), st = w.troveState().bulwark;
@@ -266,7 +268,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   const on4 = w.troveOn, e4 = w.enemyById(on4.eid);
   for (let i = 0; i < on4.need; i++) w.troveParry(e4);
   ok(got(w, 'bulwark', I.id) && !st.back && !w.troveOn, 'won: it is in the collection, and nothing is coming again');
-  ok(w.events.some((x) => x.type === 'trove' && x.what === 'found' && x.sand === TROVE.sand[2] && x.gold === TROVE.gold[2]), 'and it pays its gold and its Recasting Sand');
+  ok(w.events.some((x) => x.type === 'trove' && x.what === 'found' && x.sand === TROVE.sand[2] && x.gold >= TROVE.gold[2] && x.exp > 0), '(2.6.10) and it pays gold for its level, EXP and its Recasting Sand');
   w.events.length = 0;
   // saved: what is coming again is kept
   const c = cleanTroves({ bulwark: { got: {}, back: { id: I.id, n: 99, wait: 500 }, owed: I.id }, samurai: { back: { id: 'nonsense', n: 1, wait: 3 }, owed: 'nonsense' } });

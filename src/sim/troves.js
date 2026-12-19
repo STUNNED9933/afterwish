@@ -30,7 +30,10 @@ import { dCos, dSin, dHypot, dAtan2 } from './dmath.js';
 export const TROVE_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
 export const TROVE_COLOR = ['#c9c2ae', '#5aa8ff', '#b07aff', '#ff8a3a', '#ff4a5c'];
 /** One meeting for this many kills, by rarity, on any map (five times as likely on the thing's own maps). */
-export const TROVE_ODDS = [360, 720, 1300, 2000, 3300]; // (1.101) half again as rare (240, 480, 850, 1300, 2200): see TROVE_BACK
+// (2.6.10) Ko Ko, 19 Dec 2026: "the collection system needs improvement". A first find took about half an hour of
+// kills at mid levels and an Immortal ten hours: now the first comes in a quarter of an hour or less, and each find pays
+// at your level (EXP and gold), with more for half a collection and all of it (troveMilestone)
+export const TROVE_ODDS = [240, 480, 900, 1400, 2400]; // (1.101) half again as rare (240, 480, 850, 1300, 2200): see TROVE_BACK
 /**
  * (1.101) Hard to fail. Ko Ko, 13 December 2026: "the duel scrolls system is too harsh, as it is very easy to miss
  * capturing the rare spawn, which feels really bad. Can you make it more forgiving and easier to pass? Can you make
@@ -50,7 +53,7 @@ export const TROVE_BACK = { kills: 12, ease: 0.5, max: 3 };
  * warn: seconds of warning before it begins. gold/dust: what a find pays (a repeat pays it too). chest: the chest left.
  * again: one already found comes again for this many kills (it pays; nothing new).
  */
-export const TROVE = { home: 5, signs: [360, 900, 1950, 3900, 7800], warn: 3, gold: [180, 420, 900, 1800, 3600], dust: [4, 8, 16, 28, 48], sand: [1, 2, 3, 5, 8], chest: ['wooden', 'gilded', 'gilded', 'radiant', 'radiant'], again: 1100 }; // (1.101) signs half again as many; gold three times, Wishdust twice, a better chest, and Recasting Sand
+export const TROVE = { home: 5, signs: [150, 400, 900, 1800, 3600], exp: [0.05, 0.1, 0.18, 0.3, 0.6], /* (2.6.10) a find's EXP, in shares of a level */ warn: 3, gold: [180, 420, 900, 1800, 3600], dust: [4, 8, 16, 28, 48], sand: [1, 2, 3, 5, 8], chest: ['wooden', 'gilded', 'gilded', 'radiant', 'radiant'], again: 1100 }; // (1.101) signs half again as many; gold three times, Wishdust twice, a better chest, and Recasting Sand
 /** The lasting power each kind found gives, by rarity (half an owned look's worth; the Immortal a full one). */
 export const TROVE_STAT = {
   // (1.101) each worth 1.6 times what it was: a whole collection is about 14% of its stat (it was 9%)
@@ -280,11 +283,17 @@ export function cleanTroves(s) {
   return out;
 }
 /** What a collection gives for good: { ad, hp, as, crit, critDmg, haste, n } (only for the subclass it is). */
+/**
+ * (2.6.10) Half a collection, and all of it, give more again: four found adds an Epic's worth, all eight a Mythic's
+ * (a whole collection is about a fifth of its stat now, it was 14%).
+ */
+export const TROVE_MILESTONE = [[4, 2], [8, 3]];
 export function trovePower(spec, st) {
   const out = { ad: 0, hp: 0, as: 0, crit: 0, critDmg: 0, haste: 0, n: 0 };
   const T = TROVES[spec];
   if (!T || !st) return out;
   for (const I of T.items) if (st.got && st.got[I.id]) { out[T.stat] += TROVE_STAT[T.stat][I.rarity]; out.n++; }
+  for (const [n, r] of TROVE_MILESTONE) if (out.n >= n) out[T.stat] += TROVE_STAT[T.stat][r];
   for (const k of ['ad', 'hp', 'as', 'critDmg']) out[k] = Math.round(out[k] * 10000) / 10000;
   return out;
 }
@@ -358,6 +367,7 @@ export const troveMethods = {
     const C = this.troveOf(p), W = WAYS[C.T.method], mid = this.map.id, tier = this.heroReach ? this.heroReach() : 1;
     const T = this.troveTracked(p);
     if (T) C.st.sign = Math.min(1, (C.st.sign || 0) + troveRate(T, mid) / TROVE.signs[T.rarity]);
+    if (C.st.sign > 1 - 1e-9) C.st.sign = 1; // (2.6.10) a sum of fractions can fall a hair short of whole
     const r = this.rng();
     if (C.T.method === 'grow') return this.troveGrowKill(e, C, r);
     if (C.T.method === 'map') return this.troveMapKill(e, C, r);
@@ -449,13 +459,16 @@ export const troveMethods = {
     if (st.track === I.id || (first && this.troveTracked(p) == null) || (first && st.sign >= 1)) st.sign = 0;
     if (st.track === I.id) st.track = null; // found: the pin comes off (the next one is picked)
     if (st.back && st.back.id === I.id) st.back = null; // (1.101) it is not coming again: it is found
-    const gold = TROVE.gold[I.rarity], dust = TROVE.dust[I.rarity], sand = TROVE.sand[I.rarity];
+    // (2.6.10) gold grows with the hero's level as a quest's does, and a find gives EXP: a share of this level
+    const lv = Math.min(p.level || 1, 199), gold = Math.round((TROVE.gold[I.rarity] * (1 + 0.12 * (lv - 1))) / 5) * 5, dust = TROVE.dust[I.rarity], sand = TROVE.sand[I.rarity];
+    const exp = this.expNeed ? Math.round(this.expNeed() * TROVE.exp[I.rarity] * (first ? 1 : 0.5)) : 0; // a repeat, half
     p.gold = (p.gold || 0) + gold;
     p.dust = (p.dust || 0) + dust;
     if (this.giveMisc) this.giveMisc('sand', sand); // (1.101) Recasting Sand
     if (this.addChestAt && !this.trial) this.addChestAt(x, z, TROVE.chest[I.rarity]);
-    this.emit('trove', { what: 'found', spec, id: I.id, name: I.name, rarity: I.rarity, x, z, first, gold, dust, sand, n: Object.keys(st.got).length });
+    this.emit('trove', { what: 'found', spec, id: I.id, name: I.name, rarity: I.rarity, x, z, first, gold, dust, sand, exp, n: Object.keys(st.got).length });
     if (first) this.recalcStats();
+    if (exp > 0) this.gainExp(exp);
     this.shopSync(p);
     return I;
   },

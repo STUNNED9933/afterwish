@@ -16,7 +16,7 @@ export const WYRM_AD = [0.03, 0.06, 0.1, 0.15, 0.22, 0.3];
  * (1.65) One wild wyrm for this many kills, by rarity, on ANY map: the base rate. On a wyrm's own maps the rate is
  * WYRM.home times that. Ko Ko: "a smaller chance to spawn everywhere else, with the highest in their dedicated map".
  */
-export const WYRM_ODDS = [300, 600, 1000, 1500, 2500];
+export const WYRM_ODDS = [240, 480, 900, 1400, 2400]; // (2.6.10) as every collection's now (troves.js): sooner (it was 300, 600, 1000, 1500, 2500)
 /**
  * spentAt/spentFor: spent at a tenth of its health, for this long. home: how many times likelier on its own maps.
  * signs: the kills' worth of sign that brings the tracked wyrm for certain, by rarity (a kill is 1, a sign-bearer
@@ -27,7 +27,7 @@ export const WYRM_ODDS = [300, 600, 1000, 1500, 2500];
 // (1.101) hard to fail, as the other collections are (sim/troves.js TROVE_BACK): a spent wyrm lies 30 seconds (it was
 // 14); one that flies off comes again after `back` more enemies; and none is heralded while a world event is on or a
 // boss is awake (it waits, and she is told)
-export const WYRM = { back: 12, spentAt: 0.1, spentFor: 30, maxLv: 30, home: 5, signs: [300, 700, 1500, 3000, 6000], markWorth: 10, marks: 3, markEvery: 9, warn: 6, visit: 1200, hpBy: 0.25, size: 2.6 };
+export const WYRM = { back: 12, spentAt: 0.1, spentFor: 30, maxLv: 30, home: 5, signs: [150, 400, 900, 1800, 3600], /* (2.6.10) it was 300, 700, 1500, 3000, 6000 */ markWorth: 10, marks: 3, markEvery: 9, warn: 6, visit: 1200, hpBy: 0.25, size: 2.6 };
 /** Ember Plums to raise a wyrm from this level to the next (104 for all thirty). */
 export const wyrmPlums = (lv) => 1 + Math.floor(lv / 5);
 /** Ember Plums a wild wyrm leaves when it is caught (or, one already hers, when it is calmed). */
@@ -134,6 +134,7 @@ export const wyrmMethods = {
     const T = this.wyrmTracked(p);
     if (e.wyrmSign) { S.food = (S.food || 0) + 1; this.emit('wyrmSign', { x: e.x, z: e.z, food: S.food }); }
     if (T) S.sign = Math.min(1, (S.sign || 0) + ((e.wyrmSign ? WYRM.markWorth : 1) * wyrmRate(T, mid)) / WYRM.signs[T.rarity]);
+    if (S.sign > 1 - 1e-9) S.sign = 1; // (2.6.10) thirty fifths of a meter is 0.99999...: full is full
     if (e.wyrmSign) this.shopSync(p);
     if (this.wyrmAbout() || S.owed) return;
     // (1.101) one that flew off comes again, before anything new

@@ -123,7 +123,8 @@ export function createTutor(env) {
     root.classList.toggle('hidden', !!paused);
     if (paused) return;
     const S = run.steps[run.i];
-    if (S.quitIf && run.everSeen && S.quitIf()) return finish(true); // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
+    if (S.quitIf && run.everSeen && S.quitIf()) return finish(true);
+    if (S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (S.until && S.until()) return advance();
     if (S.each && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
     place();

@@ -35,6 +35,9 @@ with sync_playwright() as pw:
     pg.evaluate("""() => { document.getElementById('boot').style.display = 'none'; const w = game.world, p = w.player;
       p.level = 60; p.job1 = true; p.tiersOpen = { 10: true, 30: true, 50: true }; p.misc.ore30 = 20; p.gold = 1e6; p.misc.coin = 5; w.recalcStats(); w.loadMap('haven', 'town'); }""")
     pg.wait_for_timeout(2500)
+    # (2.6.3) Wren's scene, after the opening: keys wait while it plays, and Esc skips it (then her window: Esc again)
+    for _ in range(2):
+        if pg.evaluate("() => game.scene.on || game.mode === 'talk'"): pg.keyboard.press('Escape'); pg.wait_for_timeout(700)
     pg.keyboard.press('Tab'); pg.wait_for_timeout(800)
     pg.click('#tab-forge'); pg.wait_for_timeout(500)
     heads = pg.eval_on_selector_all('#forge h3', 'els => els.map((e) => e.textContent)')

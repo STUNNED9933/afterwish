@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => game.mode === 'talk'", timeout=8000)
     check(pg.evaluate("() => game.mode === 'talk' && !game.scene.on"), "Esc in Wren's scene: the scene ends and her window opens (not the pause menu)", pg.evaluate("() => game.mode"))
     pg.wait_for_function("() => game.tutor.active === 'quests'", timeout=8000)
+    pg.wait_for_timeout(700)  # (the hole follows its target on the next frames)
     lit = pg.evaluate("""() => { const h = document.querySelector('#tutor .tu-hole').getBoundingClientRect(), a = [...document.querySelectorAll('#talk-quests button')].find((x) => /accept/i.test(x.textContent)).getBoundingClientRect();
       return a.left >= h.left - 1 && a.right <= h.right + 1 && a.top >= h.top - 1 && a.bottom <= h.bottom + 1; }""")
     check(lit, 'the first quest: its Accept button lit')

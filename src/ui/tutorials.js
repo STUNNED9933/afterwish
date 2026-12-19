@@ -107,14 +107,19 @@ export const TUTORIALS = {
       const who = M ? `${M.name}, your ${M.role ? M.role.toLowerCase() : 'instructor'}` : 'your instructor';
       const atMaster = () => talking() === id;
       const inTown = () => w().map && w().map.id === 'town';
+      // (2.6.3) the job's state when it began: a trial taken (or the job taken) while a step still waits moves it on, so
+      // it never sends you back to the instructor for a trial you already have
+      const jobKey = () => { const P = p(); return JSON.stringify([!!P.job1, P.spec || '', !!P.job2, !!P.job3, Object.keys(P.quests || {}).filter((q) => /^job\d_/.test(q)).map((q) => q + ':' + P.quests[q].s)]); };
+      const k0 = jobKey();
+      const moved = () => jobKey() !== k0;
       const steps = [
         // (16 Dec) Ko Ko: "the darkened part of the screen should not include the focus area": opened from the instructor's
         // window, the tracker sits under that window's own dark backdrop (no highlight can lift it), so the card stands alone
         { target: () => (talking() ? null : document.querySelector('#quest-track .qt-job, #quest-track')), title: 'A job advancement', text: `At certain levels your class grows, as a job does in MapleStory: <b>new skills</b> (and a skill page of their own), more skill points, and a stronger you. Each advancement is given by ${who}, in Haven, after a short <b>trial</b>.`, next: true },
       ];
       if (!atMaster()) {
-        if (!inTown()) steps.push({ target: null, title: 'Back to Haven', text: `Go back to Haven: stand in a blue portal, or open the map (${kbd('M')}) and travel to Haven by the Waygate. This guide waits for you there.`, until: inTown });
-        steps.push({ target: null, title: `To ${M ? M.name : 'your instructor'}`, text: `You walk to ${who}, by the well. ${kbd('Right-click')} them to talk.`, until: atMaster, before: () => {
+        if (!inTown()) steps.push({ target: null, title: 'Back to Haven', text: `Go back to Haven: follow the <b>glowing arrows</b> to a blue portal, or open the map (${kbd('M')}) and travel to Haven by the Waygate. This guide waits for you there.`, until: () => inTown() || moved() });
+        steps.push({ target: null, title: `To ${M ? M.name : 'your instructor'}`, text: `You walk to ${who}, by the well. ${kbd('Right-click')} them to talk.`, until: () => atMaster() || moved(), before: () => {
           const o = M && (w().obstacles || []).find((x) => x.kind === 'npc' && x.id === id);
           if (!o) return;
           const me = p(), d = Math.hypot(me.x - o.x, me.z - o.z) || 1;
@@ -123,10 +128,8 @@ export const TUTORIALS = {
       }
       // (2.6.3) the card and its button lit together (the button sat in the dark), and the step ends when you press it:
       // then where the trial is (the tracker, and the arrows), or, the trial passed, what came with it
-      const jobKey = () => { const P = p(); return JSON.stringify([!!P.job1, P.spec || '', !!P.job2, !!P.job3, Object.keys(P.quests || {}).filter((q) => /^job\d_/.test(q)).map((q) => q + ':' + P.quests[q].s)]); };
-      const k0 = jobKey();
       const name = M ? M.name : 'your instructor';
-      steps.push({ target: () => (document.querySelector('#talk .job-card') ? document.getElementById('talk-quests') : null), title: 'What it brings, and the trial', text: 'This card says what the advancement brings and what its trial is. Press its button: <b>Take the test</b> (or, the trial passed, take the job). Fail a trial, and you can simply try again.', until: () => jobKey() !== k0, lost: { target: null, text: `Talk to ${name} again: walk up and ${kbd('Right-click')} them.` } });
+      steps.push({ target: () => (document.querySelector('#talk .job-card') ? document.getElementById('talk-quests') : null), title: 'What it brings, and the trial', skipIf: moved, text: 'This card says what the advancement brings and what its trial is. Press its button: <b>Take the test</b> (or, the trial passed, take the job). Fail a trial, and you can simply try again.', until: () => jobKey() !== k0, lost: { target: null, text: `Talk to ${name} again: walk up and ${kbd('Right-click')} them.` } });
       steps.push({ target: () => (talking() ? null : document.querySelector('#quest-track')), title: 'Your next step', text: () => { const P = p(), q = Object.keys(P.quests || {}).find((x) => /^job\d_/.test(x) && P.quests[x].s === 'active'); return q ? `The trial is in your tracker, and the <b>glowing arrows</b> lead to it. When it is done, the arrows bring you back to ${name}.` : `Done: your new skills are on your bar. Their levels are bought with skill points in the <b>Skills</b> window (${kbd('L')}), on its Skills page.`; }, next: true });
       return steps;
     },

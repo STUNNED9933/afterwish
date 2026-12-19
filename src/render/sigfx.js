@@ -608,6 +608,22 @@ export function sigEvent(R, ev, S) {
       else if (k === 'drag') { circ(ev.x, ev.z, 4, 0.6, { color: 0xf0e2b8, dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.4, color: 0xc9b89a, speed: 3, up: 2 }); }
       else if (k === 'volley' && ev.pts) for (const [x1, z1] of ev.pts) { R.vfx.slash({ x0: ev.x, z0: ev.z, x1, z1, y: 1.2, width: 0.3, color: 0xffffff, color2: 0xe8c070, dur: 0.28, draw: 0.1 }); puff(x1, z1, 6, { y: 1.1, color: 0xffe8a0, speed: 3, up: 2 }); }
       break;
+    // ---- (2.9.0) the Warrior's Earthsplitter and Flail Swing (sim/warriorkit.js); the fissure as it is carved: renderer.syncFissures
+    case 'fissure':
+      if (k === 'cast') { circ(ev.x, ev.z, 0.4, 4, { color: 0xffb070, dur: 0.3 }); puff(ev.x, ev.z, 16, { y: 0.3, color: 0x8a7a6a, speed: 5, up: 4 }); R.shake = Math.max(R.shake || 0, 0.2); } // (the blade going in)
+      else if (k === 'erupt') {
+        if (ev.pts) ev.pts.forEach(([x, z], i) => { const d = Math.min(0.45, i * 0.025); R.later ? R.later(d, () => { puff(x, z, 9, { y: 0.3, color: 0x9a8670, speed: 6, up: 7, gravity: 14 }); circ(x, z, 0.3, 1.6, { y: 0.15, color: 0xffb070, dur: 0.3 }); }) : (puff(x, z, 9, { y: 0.3, color: 0x9a8670, speed: 6, up: 7, gravity: 14 }), circ(x, z, 0.3, 1.6, { y: 0.15, color: 0xffb070, dur: 0.3 })); });
+        else { circ(ev.x, ev.z, 0.6, ev.radius || 2.6, { color: 0xffb070, dur: 0.35 }); puff(ev.x, ev.z, 24, { y: 0.3, color: 0x9a8670, speed: 7, up: 7, gravity: 14 }); }
+        R.shake = Math.max(R.shake || 0, ev.pts ? 0.45 : 0.3);
+      }
+      break;
+    case 'flail':
+      if (k === 'grab') { circ(ev.tx, ev.tz, 0.3, 1.8, { color: 0xffffff, dur: 0.2 }); puff(ev.tx, ev.tz, 10, { y: 1, color: 0xffd0a0, speed: 4, up: 3 }); }
+      else if (k === 'struck') { circ(ev.x, ev.z, 0.3, 1.6, { y: 1, color: 0xffffff, dur: 0.18 }); puff(ev.x, ev.z, 12, { y: 1, color: 0xffb070, speed: 6, up: 3 }); R.shake = Math.max(R.shake || 0, 0.2); }
+      else if (k === 'throw') R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1, width: 0.8, color: 0xffffff, color2: 0xff9a50, dur: 0.35, draw: 0.18 });
+      else if (k === 'heave') { circ(ev.tx, ev.tz, 0.4, 2.4, { color: 0xffffff, dur: 0.25 }); puff(ev.tx, ev.tz, 18, { y: 1, color: 0xffb070, speed: 7, up: 4 }); R.shake = Math.max(R.shake || 0, 0.35); }
+      else if (k === 'miss') puff(ev.x, ev.z, 5, { y: 0.8, color: 0xc0b0a0, speed: 2, up: 2 });
+      break;
     case 'bank':
       if (k === 'cast' && ev.path) ev.path.forEach(([x0, z0, x1, z1, wall], i) => {
         const L = Math.hypot(x1 - x0, z1 - z0), d = Math.atan2(z1 - z0, x1 - x0), col = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a][Math.min(3, i)];

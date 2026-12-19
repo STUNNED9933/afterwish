@@ -32,7 +32,7 @@ export const CAST_BALANCE = { bulwark: 1.165, samurai: 1.075, windrunner: 1.055,
 const NO_CAST = new Set(['dash', 'blinkTo', 'leystep', 'leap', 'iaidash', 'transform', 'combo', 'dice', 'calm', 'overclock', 'grapple', 'spin', 'umbralshadows', 'turret']);
 // (1.73) the kinds that strike one enemy they must find first (strikeTargetFor looks as their own code does)
 const NEEDS_FOE = new Set(['strike', 'barrage', 'ricochet', 'blink', 'requiem', 'verdict', 'shot', 'gaze']);
-const SIG_CAST = new Set(['skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'circle2', 'tether', 'lane', 'gyre']);
+const SIG_CAST = new Set(['tripline', 'bank', 'fissure', 'flail' /* (2.7.1, 2.9.0): the short wind-up, and its pay, of the line, cone and ring skills they replaced */, 'skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'circle2', 'tether', 'lane', 'gyre']);
 /** Seconds to cast a skill of this damage (as a multiple of attack damage) and cooldown. */
 export function castSeconds(ratio, cd) {
   if (!(ratio > 0) || !(cd > 0)) return 0;

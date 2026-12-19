@@ -382,6 +382,8 @@ export const sigMethods = {
         say('cast', { len: range });
         break;
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
+      case 'fissure': this.castFissure(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's R (sim/warriorkit.js)
+      case 'flail': this.castFlail(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's S
       case 'bank': this.castBankShot(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's S
       default:
         if (SIG2[def.sig]) this.castSig2(slot, def, x, z, a, dmg, range, ax, az, say); // (1.43) sim/signature2.js
@@ -454,6 +456,8 @@ export const sigMethods = {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
+    if (re.fissure) return this.fissureErupt(); // (2.9.0) Earthsplitter: the fissure erupts (sim/warriorkit.js)
+    if (re.flail) return this.flailThrow(x, z); // (2.9.0) Flail Swing: let go
     if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)
     if (p.sigWalk) { this.sigErupt(); return true; }
     if (re.anchor) {

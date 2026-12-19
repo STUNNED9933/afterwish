@@ -346,5 +346,58 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   }
 }
 
+// ======== (2.9.0) the Warrior's Earthsplitter and Flail Swing (sim/warriorkit.js)
+{
+  const { FISSURE, FLAIL } = await import('../src/sim/warriorkit.js');
+  const hero = () => {
+    const w = make('warrior'), p = w.player;
+    p.job1 = true; w.recalcMods(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
+    const live = w.enemies.filter((e) => !e.dead);
+    for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; }
+    w.obstacles = [];
+    return { w, p, live };
+  };
+  {
+    const { w, p, live } = hero();
+    ok(w.kit.x.name === 'Earthsplitter' && w.kit.c.name === 'Flail Swing', 'the Warrior has Earthsplitter on R and Flail Swing on S');
+    const [on, off, beside] = live; on.x = p.x + 3; on.z = p.z + 0.3; off.x = p.x + 3; off.z = p.z + 4; beside.x = p.x + 2; beside.z = p.z - 1.6; // one on the way, one off it, one beside it (a fight is beside you)
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
+    ok(p.fissure && p.fissure.pts.length === 1, 'Earthsplitter: the blade goes in where you stand');
+    const ms = p.stats.ms;
+    w.command({ type: 'move', x: p.x + 6, z: p.z }); const x0 = p.x; steps(w, 60);
+    ok(p.fissure && p.fissure.pts.length >= 4, 'walking, it carves a fissure behind you', p.fissure && p.fissure.pts.length);
+    ok(on.slowT > 0 && on.slow >= FISSURE.snare && !(off.slowT > 0 && off.slow >= FISSURE.snare), 'what the crack passes beside is snared, and only that');
+    ok(p.x - x0 < ms * 1.0 * (1 - FISSURE.slow) + 0.3, 'and you walk slower while you carve', `${(p.x - x0).toFixed(2)} in 1 s at ${ms}`);
+    const before = [on.hp, off.hp];
+    w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
+    ok(!p.fissure && on.hp < before[0] && on.stunT > 0 && off.hp === before[1], 'press again: the fissure erupts along its whole length, and only there');
+    ok(beside.hp < beside.maxHp, '...and the rock breaks up either side of it: what fights beside the path is caught');
+  }
+  {
+    const { w, p, live } = hero();
+    const [near, far] = live; near.x = p.x + 2; near.z = p.z; far.x = p.x + 6; far.z = p.z;
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
+    steps(w, Math.ceil((FISSURE.lasts + 0.1) / CONFIG.TICK));
+    ok(!p.fissure && near.hp < near.maxHp && far.hp === far.maxHp, 'standing still, its time up, it bursts round you');
+  }
+  {
+    const { w, p, live } = hero();
+    const [held, other] = live; held.x = p.x + 2; held.z = p.z; other.x = p.x; other.z = p.z + FLAIL.r; // the other stands where the swing will pass
+    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: held.x, z: held.z }); steps(w, 2);
+    ok(p.flail && p.flail.id === held.id, 'Flail Swing: it seizes the enemy nearest where you aim');
+    steps(w, 20);
+    ok(Math.abs(Math.hypot(held.x - p.x, held.z - p.z) - FLAIL.r) < 0.3, 'and swings it round you', Math.hypot(held.x - p.x, held.z - p.z));
+    ok(other.hp < other.maxHp && p.flail.hit.includes(other.id), 'what it swings into is struck and knocked away');
+    w.command({ type: 'cast', slot: 'c', x: p.x - 10, z: p.z }); steps(w, 40);
+    ok(!p.flail && held.x < p.x - 4, 'press again: it is thrown where you aim', `${(held.x - p.x).toFixed(1)}`);
+  }
+  {
+    const { w, p, live } = hero();
+    const B = live[0]; B.def = Object.assign({}, B.def, { boss: true }); B.x = p.x + 2; B.z = p.z;
+    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 2);
+    ok(!p.flail && B.hp < B.maxHp && Math.abs(B.x - p.x - 2) < 0.2, 'a boss is too heavy to swing: one heaving blow instead');
+  }
+}
+
 console.log(`kits8: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

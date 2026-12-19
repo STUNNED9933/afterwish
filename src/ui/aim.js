@@ -9,6 +9,7 @@
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
 import { bankPath, rayHit, bankObstacles, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
+import { FISSURE, FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
@@ -481,6 +482,25 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin; if (along >= 0 && along <= fd + (e.radius || 0.6) && Math.abs(-rx * sin + rz * cos) <= TRIP.catch + (e.radius || 0.6)) { first = e; fd = along; } }
       if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff);
       else ring(hx + cos * far, hz + sin * far, 0.5, 0.9, wall ? 0xffffff : 0xf0d890); // where it will stick
+      break;
+    }
+    // ---- (2.9.0) the Warrior's Earthsplitter and Flail Swing (sim/warriorkit.js)
+    case 'fissure': {
+      const F = p && p.fissure;
+      if (F) { // carving: the fissure so far, as wide as it will erupt, to your feet
+        const pts = F.pts.concat([[hx, hz]]);
+        for (let i = 1; i < pts.length; i++) band(pts[i - 1][0], pts[i - 1][1], Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]), Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), FISSURE.width, 0.5, 0xffb070);
+        for (const e of foes) if (pts.some((q, i) => i > 0 && segD(e.x, e.z, pts[i - 1][0], pts[i - 1][1], q[0], q[1]) <= FISSURE.width / 2 + (e.radius || 0.6))) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
+      } else { ring(hx, hz, FISSURE.still, 0.6, 0xffb070); arrow(hx + cos * 2, hz + sin * 2, dir, 0.8, 0.6, 0xffb070); } // where it bursts if you stand still; walk to carve
+      break;
+    }
+    case 'flail': {
+      const F = p && p.flail;
+      if (F) { lane(hx, hz, dir, FLAIL.fly + 1.4, 2, 0xffb070); arrow(hx + cos * (FLAIL.fly + 1), hz + sin * (FLAIL.fly + 1), dir, 0.9, 0.9, 0xffb070); break; } // where the throw goes
+      ring(hx, hz, FLAIL.reach, 0.4, 0xffb070);
+      let t = null, best = 1e9;
+      for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) > FLAIL.reach + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - gx, e.z - gz); if (d < best) { best = d; t = e; } }
+      if (t) { ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffffff); ring(hx, hz, FLAIL.r, 0.7, 0xffb070); }
       break;
     }
     case 'bank': {

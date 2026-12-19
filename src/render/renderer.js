@@ -5399,6 +5399,34 @@ export class Renderer {
     });
   }
 
+  /** (2.9.0) Earthsplitter (sim/warriorkit.js, player.fissure): a glowing crack in the ground behind the Warrior, along his steps, to his feet. */
+  syncFissures(world) {
+    const segs = [];
+    const heroes = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player];
+    for (const p of heroes) {
+      const F = p && p.fissure;
+      if (!F) continue;
+      const me = p === world.player && this.hero, hx = me ? this.hero.group.position.x : p.x, hz = me ? this.hero.group.position.z : p.z;
+      const pts = F.pts.concat([[hx, hz]]);
+      for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]]);
+    }
+    this.fissureMeshes = this.fissureMeshes || [];
+    while (this.fissureMeshes.length < segs.length) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.frustumCulled = false; this.scene.add(m); this.fissureMeshes.push(m);
+    }
+    this.fissureMeshes.forEach((m, i) => {
+      const g = segs[i];
+      m.visible = !!g;
+      if (!g) return;
+      const [x0, z0, x1, z1] = g, L = Math.hypot(x1 - x0, z1 - z0);
+      m.position.set(x0, heightAt(x0, z0) + 0.06, z0);
+      m.rotation.set(0, Math.atan2(x1 - x0, z1 - z0), 0);
+      m.scale.set(0.35 + 0.12 * Math.sin(this.time * 14 + i), 1, Math.max(0.01, L));
+      m.material.opacity = 0.6 + 0.3 * Math.sin(this.time * 9 + i * 0.7);
+    });
+  }
+
   /** (2.8.0) Two Stakes (sim/archerkit.js, player.traps): a cord strung at knee height between two stakes, for as long as it stands. */
   syncTraps(world) {
     const lines = [];
@@ -7629,6 +7657,7 @@ export class Renderer {
     this.syncTether(world); // (1.10)
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
+    this.syncFissures(world); // (2.9.0) Earthsplitter, as it is carved
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)

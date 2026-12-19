@@ -1,6 +1,7 @@
 // Balance report: a bot of the right level, in gear of that level, farms each map for a few minutes.
 // Run with: node test/balance.mjs [class]
 import { rotHold } from '../src/sim/rotation.js';
+import { FISSURE } from '../src/sim/warriorkit.js'; // (2.9.0)
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS, MAP_IDS } from '../src/sim/maps.js';
@@ -23,6 +24,14 @@ export function geared(cls, level, rarity = 1, seed = 5) {
 const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'a', 's', 'd', 'f'];
 /** (skills rework) a kit on the 2-minute rotation (sim/rotation.js): the burst first, the finisher kept for its end, the filler between */
 const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
+/** (2.9.0) Earthsplitter as a player uses it: carve until the pack is on the line (two on it, or one and most of a second gone), then erupt; with nothing near, at once. */
+function fissureWait(w, p) {
+  const F = p.fissure, pts = F.pts.concat([[p.x, p.z]]);
+  const sd = (x, z, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, t = L2 > 1e-6 ? Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2)) : 0; return Math.hypot(x - (ax + vx * t), z - (az + vz * t)); };
+  const n = w.enemies.filter((e) => !e.dead && (pts.length < 2 ? Math.hypot(e.x - p.x, e.z - p.z) <= FISSURE.still + e.radius : pts.some((q, i) => i > 0 && sd(e.x, e.z, pts[i - 1][0], pts[i - 1][1], q[0], q[1]) <= FISSURE.width / 2 + e.radius))).length;
+  const any = w.enemies.some((e) => !e.dead && Math.hypot(e.x - p.x, e.z - p.z) < 7); // nothing near to carve toward: erupt now, rather than walk on slowed
+  return !(n >= 2 || !any || (n >= 1 && w.time > F.until - FISSURE.lasts + 0.8));
+}
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
   const w = new World({ seed, mode: 'explore', cls, save: save || geared(cls, level, rarity) });
   const p = w.player;
@@ -66,9 +75,10 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
       if (!e.atk.parryable && remain < 0.3 && p.cd.e <= 0 && rnd() < parrySkill) w.command(w.kit.e && w.kit.e.type === 'leap' ? { type: 'cast', slot: 'e', x: e.x, z: e.z } : { type: 'cast', slot: 'e', x: p.x - (e.x - p.x), z: p.z - (e.z - p.z) }); // (1.14: a leap that hits lands on it)
     }
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
+    if (p.fissure && !fissureWait(w, p)) w.command({ type: 'cast', slot: p.fissure.slot, x: p.x, z: p.z }); // (2.9.0) erupt when the time is right, fight or no fight
     if (near && nd < (ranged ? 12 : 4)) {
       // (gear rework) the whole bar, as a player presses it (it was Q, W and R: with haste they came back often enough to carry a fight)
-      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !(p.snare && p.snare.slot === k && p.snare.eid == null) /* (2.7.1) Tripline in the ground: a player leaves the rope out to trip, not zips away from the fight */ && !rotHold(w, k) /* (skills rework) the ultimate with the burst: sim/rotation.js */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
+      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !(p.snare && p.snare.slot === k && p.snare.eid == null) /* (2.7.1) Tripline in the ground: a player leaves the rope out to trip, not zips away from the fight */ && !(p.fissure && p.fissure.slot === k && fissureWait(w, p)) && !(p.flail && p.flail.slot === k && w.time < p.flail.until - 0.55) /* (2.9.0) a player carves a few steps before the eruption, and swings a moment before the throw */ && !rotHold(w, k) /* (skills rework) the ultimate with the burst: sim/rotation.js */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
     }
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     w.step(CONFIG.TICK);

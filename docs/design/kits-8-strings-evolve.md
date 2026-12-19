@@ -86,6 +86,16 @@ arrow), and each replacement is built around a moment the player chooses.
 - Measured (four seeds, 3 minutes, a bot that leaves a rope in the ground out rather than zipping away): Archer kills a
   minute 28.7 at 15 (2.7.0: 27.8) and 22.7 at 40 (20.6), with no knock-outs (one before).
 
+## 3b. The Warrior's own keys (2.9.0)
+
+Fantasy: weight. Hook: the ground and the body as weapons. Scored: Earthsplitter (carve a fissure as you walk, erupt
+it all at once: V5 D5 R4 F5 S4 U5 = 28), Flail Swing (swing an enemy as a club, throw it: V5 D4 R4 F5 S4 U5 = 27).
+Rejected: Shield Wall (not every Warrior carries a shield), a thrown enemy alone (the Berserker's kick already, U3).
+What the bot taught: a fissure that only paid off two seconds later did nothing at level 15, where packs die in one or
+two blows, so the blade going in strikes at once (as far as Rising Cut reached, for half) and the crack snares what it
+passes (carving gathers the pack); and the swing's damage belongs in the swing and the throw, not the grab (a grab
+that killed left nothing to swing). The bot carves until a pack is on the line, or erupts at once with nothing near.
+
 ## 4. Evolutions (at each Job Advancement)
 
 Lost Ark's Tripods, as Ko Ko asked: "job advancements should lead to better skills and skill evolutions". Each skill

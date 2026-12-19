@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Warrior's Earthsplitter and Flail Swing (2.9.0)
+
+- **Earthsplitter** (R) takes Rising Cut's place: the blade goes into the ground (everything within 4 m struck for half) and you walk with it, carving a fissure that snares what it passes. Press again (or after 2.2 s) and the whole fissure erupts, end to end: everything on it struck and thrown down. Walk it through a pack, or round one; standing still, it bursts round you.
+- **Flail Swing** (S) takes Groundbreaker's place: seize the enemy nearest where you aim and swing it round you, a club that knocks away whatever it strikes; press again to throw it where you aim, through whatever is in its way. A boss is too heavy: one great heaving blow instead.
+- The Archer's Tripline and Bank Shot keep the short wind-up (and what it pays back) of the skills they replaced; so do the Warrior's two.
+- A short tutorial on first use. Measured: Warrior kills a minute 15.8 at 40 (15.3 before), and at 15 about 10% fewer than 2.7 (25 a minute, with the Mage), where small packs die before a fissure is carved.
+
 ### Evolutions (2.8.0)
 
 Ko Ko: "Job advancements should lead to better skills and skill evolutions". Each Job Advancement opens a tier for some skills: I with the 2nd Job, II with the 3rd (III with the 4th, to come). In each tier pick one of two; each changes what the skill does. Change picks freely out of a fight (Skills, then **Evolutions**; a badge counts the tiers waiting, and a nudge says when one opens). Saved with the hero; an old save has none. The Archer's first:

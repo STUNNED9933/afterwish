@@ -51,15 +51,17 @@ export const CLASS_SKILLS = {
       dmg: (s, lvl) => 0.85 * s.ad + 8 + 3 * lvl,
       desc: 'A straight thrust toward your cursor that runs through everything in a line 6.5 m long. Quick to come back.',
     },
+    // (2.9.0) Rising Cut and Groundbreaker were a cone and a ring; each is a thing a Warrior does with his weight now
+    // (sim/warriorkit.js), on the same keys, damage and cooldowns.
     x: {
-      name: 'Rising Cut', type: 'cone', icon: 'rising_cut', unlock: 10, cd: 5, range: 4.6, angle: 2.0, slow: 0.3, slowDur: 1.5, rankOf: 'e',
+      name: 'Earthsplitter', type: 'sig', sig: 'fissure', icon: 'rising_cut', unlock: 10, cd: 5, range: 4.6, rankOf: 'e',
       dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
-      desc: 'An upward cut across everything in front of you, 4.6 m deep, that staggers what it hits: slowed by 30% for 1.5 seconds.',
+      desc: 'Drive your blade into the ground (everything within 4 m of you is struck for half) and walk with it (a little slower), carving a fissure behind you for up to 2.2 seconds; what the crack passes beside is snared in the broken ground. Press again, or let the time run out, and the whole fissure erupts at once: everything on it is struck and thrown off its feet. You draw the shape: through a pack, round one. Standing still, it bursts round you.',
     },
     c: {
-      name: 'Groundbreaker', type: 'nova', icon: 'groundbreaker', unlock: 18, cd: 12, radius: 5, knockback: 0, slow: 0.4, slowDur: 2.5, rankOf: 'w',
+      name: 'Flail Swing', type: 'sig', sig: 'flail', icon: 'groundbreaker', unlock: 18, cd: 12, range: 4, rankOf: 'w',
       dmg: (s, lvl) => 1.6 * s.ad + 30 + 8 * lvl,
-      desc: 'Drive your blade into the ground: the earth breaks open around you, hitting everything within 5 m and slowing it by 40% for 2.5 seconds.',
+      desc: 'Seize the enemy nearest where you aim (within 4 m) and swing it round you: whatever it strikes is struck and knocked away. Press again (or after a moment) and it is thrown where you aim, through whatever is in its way. A boss or a heavy foe is too much to lift: it takes one great heaving blow instead.',
     },
   },
   archer: {

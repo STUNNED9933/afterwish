@@ -25,6 +25,8 @@ export const SKILL_SHORT = {
   'Arrow Storm': 'Rain arrows on an area: the first volley pins enemies, the rest slow them.',
   'Snap Shot': 'A quick arrow at the first enemy in front of you.',
   'Pinning Shot': 'A heavy arrow through a line that slows everything it hits.',
+  Earthsplitter: 'Carve a fissure as you walk; press again and it all erupts.', // (2.9.0)
+  'Flail Swing': 'Swing an enemy round you as a club, then throw it.', // (2.9.0)
   Tripline: 'An arrow on a rope: the rope trips what it crosses; press again to yank them in, or zip to the arrow.', // (2.7.1)
   'Scatter Shot': 'A cone of arrows that hits and slows everything in front of you.',
   'Bank Shot': 'An arrow that rebounds off trees, rocks and walls, harder after each rebound.', // (2.7.1)

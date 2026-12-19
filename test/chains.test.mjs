@@ -245,22 +245,25 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
     const A = setup(spec, SPOTS);
     if (primed) prime[spec](A);
     seat(A);
-    const echo = new Map(), h0 = A.w.hitEnemy.bind(A.w);
-    A.w.hitEnemy = (e, dmg, opts = {}) => { if (opts.chainEcho) echo.set(e.id, (echo.get(e.id) || 0) + 1); return h0(e, dmg, opts); };
+    const echo = new Map(), first = new Map(), h0 = A.w.hitEnemy.bind(A.w), t0 = A.w.time;
+    // (2.9.0) `first`: the echoes of the first reaction alone (before the one-a-second limit lets another go). A skill that
+    // strikes over a while (the Warrior's Flail Swing: a grab, a swing, a throw) may set off a second, from another enemy,
+    // which may splash on the first: each still spares the one that set it off.
+    A.w.hitEnemy = (e, dmg, opts = {}) => { if (opts.chainEcho) { echo.set(e.id, (echo.get(e.id) || 0) + 1); if (A.w.time < t0 + 0.9) first.set(e.id, (first.get(e.id) || 0) + 1); } return h0(e, dmg, opts); };
     A.cast(slot, 3, 0); let evs = A.run(0.5);
     A.w.command({ type: 'castUp', slot, x: A.p.x + 3, z: A.p.z });
     A.first = { state: A.foes[0].state, wounds: A.foes[0].woundN || 0 };
     evs = evs.concat(A.run(2.0));
-    return { A, evs, echo };
+    return { A, evs, echo, first };
   };
   for (const spec of Object.keys(prime)) {
     const R = REACTIONS[spec];
     for (const [slot, rx] of Object.entries(R.by)) {
-      const { A, evs, echo } = go(spec, slot, true);
+      const { A, evs, echo, first } = go(spec, slot, true);
       const c = chains(evs, rx.name);
       ok(c.length >= 1, `${spec} ${slot}: ${rx.name} goes off on ${R.when}`, String(c.length));
       ok(A.foes[3].hp === HP, `${spec} ${slot}: ...and one 40 m away is not touched`);
-      if (rx.spare && !rx.self) ok(!echo.get(A.foes[0].id), `${spec} ${slot}: ${rx.name} spares the enemy that set it off`, String(echo.get(A.foes[0].id)));
+      if (rx.spare && !rx.self) ok(!first.get(A.foes[0].id), `${spec} ${slot}: ${rx.name} spares the enemy that set it off`, String(first.get(A.foes[0].id)));
       if (rx.self) ok(echo.get(A.foes[0].id) >= 1, `${spec} ${slot}: ${rx.name} strikes the one that set it off again`);
       if (rx.share && (rx.leap || rx.radius)) ok(echo.get(A.foes[1].id) >= 1 && echo.get(A.foes[2].id) >= 1, `${spec} ${slot}: ${rx.name} strikes the others near it`);
       const bare = go(spec, slot, false);

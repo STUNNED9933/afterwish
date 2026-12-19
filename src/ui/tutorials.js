@@ -295,6 +295,16 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Bank Shot', text: 'This arrow rebounds off trees, rocks and walls, a third harder after each. Hold the key to see the path it will take, and find the angle that brings it back through them.', next: true },
     ],
   },
+  warriorkit: { // (2.9.0) sim/warriorkit.js
+    name: 'Earthsplitter and Flail Swing',
+    about: "The Warrior's fissure and his swing.",
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="x"]', title: 'Earthsplitter', text: 'The blade goes into the ground (striking what is close) and you walk with it, carving a fissure that snares what it passes. Press it again and the whole fissure erupts: walk it through a pack, or round one.', next: true },
+      { target: '.slot[data-slot="c"]', title: 'Flail Swing', text: 'Seize an enemy and swing it round you: whatever it strikes is knocked away. Press it again to throw it where you aim, through whatever is in its way.', next: true },
+    ],
+  },
   evolve: { // (2.8.0) sim/evolve.js
     name: 'Evolutions',
     about: 'Each Job Advancement lets some skills evolve: one of two in each tier.',

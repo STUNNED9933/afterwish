@@ -453,7 +453,7 @@ export const sigMethods = {
   sigRecast(slot, x, z) {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
-    if (re.snare) return this.triplineRecast(slot); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
+    if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)
     if (p.sigWalk) { this.sigErupt(); return true; }
     if (re.anchor) {

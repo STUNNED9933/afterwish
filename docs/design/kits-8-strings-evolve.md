@@ -96,6 +96,19 @@ three; change your picks freely outside a fight. Tier III changes the skill's na
 - Options in a tier are sideways: within a band of each other on the bench (P3).
 - They belong to the hero, so a main grows with them; nothing is lost on a subclass change within the class.
 
+### Built (2.8.0): the Archer's tiers I and II
+
+Q evolutions do not fit the Archer after the 2nd Job (two of her three subclasses put a Q of their own on the key), so
+hers are on the keys every Archer keeps. Scored (V D R F S U, 24 to ship):
+
+| Skill | Tier I | Tier II |
+|---|---|---|
+| Tripline | Two Stakes: a second arrow strings the rope into a standing trap line (28) / Through and Into: through every enemy, tripping each, sticks only in terrain (25) | Drag Line: the snap drags every tripped enemy in (26) / Snap Volley: an arrow at each tripped (26) |
+| Bank Shot | Splinters: wood and stone burst at each rebound (26) / Homecoming: it flies back to you (24) | Off the Armour: rebounds off big enemies (26) / Echo Path: the path runs again backwards (24) |
+
+Rejected: swap places (22), a faster rope with cooldowns back (23), a split arrow (23). Tier III and the other classes
+next, each class's own keys first.
+
 ## Checks (test/kits8.test.mjs and the bot)
 
 - Q: three steps advance within the window, lapse back to the first, the wait after the third; every class.

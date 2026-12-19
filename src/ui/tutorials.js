@@ -295,6 +295,16 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Bank Shot', text: 'This arrow rebounds off trees, rocks and walls, a third harder after each. Hold the key to see the path it will take, and find the angle that brings it back through them.', next: true },
     ],
   },
+  evolve: { // (2.8.0) sim/evolve.js
+    name: 'Evolutions',
+    about: 'Each Job Advancement lets some skills evolve: one of two in each tier.',
+    where: 'Skills, then Evolutions',
+    soft: true,
+    steps: () => [
+      { target: '#evolve-pop .ev-skill', title: 'Skills that evolve', text: 'Each Job Advancement opens a tier: I with the 2nd Job, II with the 3rd, III with the 4th. In each, pick one of two. Each changes what the skill does, not only how hard it hits.', next: true },
+      { target: '#evolve-pop .ev-opts', title: 'Pick, and change your mind', text: 'Press one to choose it. Out of a fight you can change your picks as often as you like, so try both.', next: true },
+    ],
+  },
   tutpage: {
     name: 'Tutorials',
     about: 'This page.',

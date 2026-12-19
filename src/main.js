@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { EVOLVE, evoFor, EVO_TIER_NAME, EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
@@ -659,7 +660,7 @@ function start(hot = {}) {
    * or a window it is not about; a new one waits for a calm moment; × puts one away for good.
    */
   let nudgeAt = 0, nudgeQuiet = 0;
-  const NUDGE_MAX = { upgrade: 6, equipnow: 6, skills: 6, autoassign: 4, potion: 3, stats: 6, apauto: 4 };
+  const NUDGE_MAX = { upgrade: 6, equipnow: 6, skills: 6, autoassign: 4, potion: 3, stats: 6, apauto: 4, evolve: 4, evolvebtn: 4 }; // (2.8.0) evolve: Evolutions to choose
   const nudgeCount = (id) => (settings.nudges && settings.nudges[id]) || 0;
   const nudgeMark = (id, n) => { settings.nudges = settings.nudges || {}; settings.nudges[id] = n; storeSettings(settings); };
   function nudgeTick() {
@@ -675,12 +676,15 @@ function start(hot = {}) {
     const ups = Inventory.upgradeCount(world);
     const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
     let want = null;
+    if (document.querySelector('.mini-pop:not(.hidden)')) { if (showing) clearNudge(); return; } // (2.8.0) never over a pop-up (Evolutions, Link Skills)
     if (playing && p.hp < p.stats.maxHp * 0.35 && p.potionCd <= 0 && HP_SIZES.some((id) => useCount(p, id) > 0) && may('potion')) want = ['potion', document.querySelector('#ability-bar .slot[data-slot="potion"], .slot[data-slot="potion"]'), 'Low on health: press <kbd>1</kbd> to drink a potion'];
     else if (mode === 'gear' && ups > 0 && may('equipnow')) want = ['equipnow', $('btn-equip-all'), 'Put on every better piece in one click (or click a piece with a green arrow)'];
     else if (mode === 'talents' && p.ap && p.ap.free > 0 && may('apauto') && document.querySelector('.st-auto:not([disabled])')) want = ['apauto', document.querySelector('.st-auto:not([disabled])'), '<b>Auto Assign</b> places your stat points where your class needs them'];
+    else if (mode === 'talents' && world.evoToPick && world.evoToPick().length && may('evolvebtn') && document.querySelector('.ms-evolve')) want = ['evolvebtn', document.querySelector('.ms-evolve'), 'A Job Advancement opened new Evolutions: choose how your skills change']; // (2.8.0)
     else if (mode === 'talents' && pts > 0 && may('autoassign') && document.querySelector('.ms-auto:not([disabled])')) want = ['autoassign', document.querySelector('.ms-auto:not([disabled])'), '<b>Auto Assign</b> spends your skill points for you'];
     else if (playing && ups > 0 && may('upgrade') && calm()) want = ['upgrade', $('btn-gear'), 'Better gear in your bag: open Inventory <kbd>Tab</kbd>'];
     else if (playing && pts > 0 && (p.job1 || p.level >= 10) && may('skills') && calm()) want = ['skills', $('btn-talents'), 'Skill points to spend: open Skills <kbd>L</kbd>'];
+    else if (playing && world.evoToPick && world.evoToPick().length && may('evolve') && calm()) want = ['evolve', $('btn-talents'), 'New Evolutions to choose: open Skills <kbd>L</kbd>']; // (2.8.0)
     else if (playing && p.ap && p.ap.free >= 5 && may('stats') && calm()) want = ['stats', $('btn-talents'), `${p.ap.free} stat points to place: open Skills <kbd>L</kbd>`]; // (a level's worth or more)
     if (!want || !want[1] || !want[1].offsetParent) { if (showing) { clearNudge(); nudgeQuiet = now + 20000; } return; }
     const [id, el, text] = want;
@@ -5773,6 +5777,38 @@ function start(hot = {}) {
       <div class="ln-rows">${rows}</div>`;
     for (const b of body.querySelectorAll('[data-link]')) b.addEventListener('click', () => { applyNow({ type: 'linkSet', id: b.dataset.link, on: !on.has(b.dataset.link) }); sfx.ui(); fillLinks(body); renderTalents(); });
   }
+  /**
+   * (2.8.0) Evolutions (sim/evolve.js): a pop-up from the skill window. Each skill that can evolve, its tiers (one a Job
+   * Advancement), and in each a choice of two; a press picks one (or changes it, out of a fight). Locked tiers say when.
+   */
+  function openEvolve() {
+    sfx.ui();
+    miniPop('evolve-pop', 'Evolutions', (body) => fillEvolve(body));
+    if (CONFIG.SYSTEM_TUTORIALS) teach('evolve');
+  }
+  function fillEvolve(body) {
+    const p = world.player, E0 = EVOLVE[world.cls] || {};
+    const blocks = Object.entries(E0).map(([slot, E]) => {
+      const def = world.kit[slot], here = evoFor(world.cls, slot, def);
+      const key = slotKey(slot);
+      if (!here) return `<div class="ev-skill off"><div class="ev-head"><b>${esc(E.skill)}</b>${key ? ` <kbd>${esc(key)}</kbd>` : ''}</div><p class="st-help">Not on your bar now.</p></div>`;
+      const row = (p.evo && p.evo[slot]) || [];
+      const tiers = E.tiers.map((opts, t) => {
+        const open = world.evoTierOpen(t);
+        const cards = opts.map((o) => `<button type="button" class="ev-opt${row[t] === o.id ? ' on' : ''}" data-ev="${slot}|${t}|${o.id}" ${open ? '' : 'disabled'} aria-pressed="${row[t] === o.id}"><b>${esc(o.name)}</b><span>${esc(o.text)}</span></button>`).join('');
+        return `<div class="ev-tier${open ? '' : ' shut'}"><div class="ev-tn">${EVO_TIER_NAME[t]}<small>${open ? (row[t] ? 'chosen' : 'choose one') : `with the ${EVO_TIER_JOB[t]}`}</small></div><div class="ev-opts">${cards}</div></div>`;
+      }).join('');
+      return `<div class="ev-skill"><div class="ev-head"><span class="ev-ic">${svg(def.icon || slot)}</span><b>${esc(E.skill)}</b>${key ? ` <kbd>${esc(key)}</kbd>` : ''}</div>${tiers}</div>`;
+    }).join('');
+    body.innerHTML = `<p class="st-help">Each Job Advancement lets these skills evolve: pick one of two in each tier. Each changes what the skill does, not only how hard it hits. Change your picks freely when you are out of a fight.</p>${blocks || '<p class="st-help">Your class\'s evolutions are still to come.</p>'}`;
+    for (const b of body.querySelectorAll('[data-ev]')) b.addEventListener('click', () => {
+      const [slot, t, id] = b.dataset.ev.split('|');
+      const row = (world.player.evo && world.player.evo[slot]) || [];
+      applyNow({ type: 'evolve', slot, tier: +t, id: row[+t] === id ? null : id });
+      sfx.ui();
+      later(60, () => { if (popOpen('evolve-pop')) fillEvolve(body); if (mode === 'talents') renderTalents(); });
+    });
+  }
   /** (14 Dec) Mastery's panel is gone (Link Skills took its place); an open Link Skills pop-up keeps up with changes. */
   function renderMastery() {
     $('mastery-panel').classList.add('hidden');
@@ -6012,14 +6048,14 @@ function start(hot = {}) {
       // skills page": the paths are chosen at the class's instructor (openSpecPick); here, only where to go
       $('talents-title').textContent = `Skills · ${clsName}`;
       if (popOpen('spec-pop')) fillSpecPick($('spec-pop').querySelector('.mp-body'));
-      renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks }); // (skills rework) the Class tab is there from the start
+      renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks, evolve: openEvolve }); // (skills rework) the Class tab is there from the start
       return;
     }
     // (skills rework) the skill page: a tab for each advancement, every skill and passive levelled there (ui/skillpage.js)
     const sp = SPECS[p.spec];
     $('talents-title').textContent = `Skills · ${sp.name}`;
     $('talents-sub').textContent = sp.blurb;
-    renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks });
+    renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks, evolve: openEvolve });
     // (14 Dec) a different path is chosen at the instructor now, with a Job Change Token (jobChangeCard)
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
     if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked
@@ -10192,6 +10228,12 @@ function start(hot = {}) {
         if (!ev.again) hud.float(renderer, ev.x, ev.big ? 3.4 : 2.9, ev.z, ev.name, 'chain' + (ev.big ? ' big' : '') + (ev.follow ? ' follow' : '')); // (1.72) a follow-up's name in blue (once: not again for its blow)
         if (!ev.follow || ev.n > 1 || ev.to) renderer.chainFx(ev); // (a twist as it begins is a word over you, not a burst)
         if (ev.big) { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } else sfx.ping();
+        break;
+      case 'evolved': // (2.8.0) an Evolution picked (sim/evolve.js)
+        if (!ev.ally) { sfx.unlock(); hud.feedText(ev.id ? `${ev.skill} evolves: ${ev.name}.` : `${ev.skill}: that evolution set aside.`); }
+        break;
+      case 'evoNo':
+        if (!ev.ally) { sfx.denied(); hud.feedText(ev.why === 'fight' ? 'Change an evolution when you are out of the fight (a few seconds clear).' : ev.why === 'locked' ? `That tier opens with the ${EVO_TIER_JOB[ev.tier] || 'next Job'}.` : 'That evolution is not for this skill.'); }
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });

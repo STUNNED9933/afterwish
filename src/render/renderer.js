@@ -5399,6 +5399,32 @@ export class Renderer {
     });
   }
 
+  /** (2.8.0) Two Stakes (sim/archerkit.js, player.traps): a cord strung at knee height between two stakes, for as long as it stands. */
+  syncTraps(world) {
+    const lines = [];
+    const heroes = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player];
+    for (const p of heroes) if (p && p.traps) for (const L of p.traps) lines.push(L);
+    this.trapMeshes = this.trapMeshes || [];
+    while (this.trapMeshes.length < lines.length) {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xf0d890, transparent: true, opacity: 0.95, depthWrite: false }));
+      const mk = () => new THREE.Mesh(new THREE.ConeGeometry(0.1, 1, 5).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xe8d8b0 }));
+      const a = mk(), b = mk();
+      for (const m of [cord, a, b]) { m.frustumCulled = false; this.scene.add(m); }
+      this.trapMeshes.push({ cord, a, b });
+    }
+    this.trapMeshes.forEach((m, i) => {
+      const L = lines[i];
+      m.cord.visible = m.a.visible = m.b.visible = !!L;
+      if (!L) return;
+      const ya = heightAt(L.ax, L.az) + 0.55, yb = heightAt(L.bx, L.bz) + 0.55;
+      m.a.position.set(L.ax, heightAt(L.ax, L.az), L.az); m.b.position.set(L.bx, heightAt(L.bx, L.bz), L.bz);
+      m.cord.position.set(L.ax, ya, L.az); m.cord.lookAt(L.bx, yb, L.bz);
+      m.cord.scale.set(0.07, 0.07, Math.hypot(L.bx - L.ax, yb - ya, L.bz - L.az) || 0.01);
+      const left = world.time != null ? Math.max(0, Math.min(1, (L.until - world.time) / 2)) : 1;
+      m.cord.material.opacity = 0.35 + 0.6 * left;
+    });
+  }
+
   /** (1.10.3) The cages' stone: bursting up, standing, sinking away when they fall (or when their time is long past). */
   /**
    * (1.11.3) The Clockless has no hands on its face: its hand is on the floor. A long gold hand sweeps round it once
@@ -7602,6 +7628,7 @@ export class Renderer {
     this.syncMiracles(world, dt); // (0.87)
     this.syncTether(world); // (1.10)
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
+    this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)

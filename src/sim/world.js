@@ -10,6 +10,7 @@
 // same World can run on a server.
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
+import { evolveMethods, cleanEvo } from './evolve.js'; // (2.8.0) Evolutions
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
@@ -221,7 +222,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['evolve' /* (2.8.0) */, 'linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -1046,6 +1047,7 @@ export class World {
       // trial gives, is not asked for it.
       job2: save && 'job2' in save ? !!save.job2 : !!save && (!!save.spec || (save.level || 1) >= CONFIG.SPEC_LEVEL),
       job3: save && 'job3' in save ? !!save.job3 : !!save && ((save.enlight | 0) > 0 || (save.level || 1) >= ENLIGHTEN[0].level),
+      evo: cleanEvo(this.cls, save && save.evo), // (2.8.0) Evolutions: the picks of each skill's tiers (sim/evolve.js); an old save has none
       imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => unLifestealImprint(JSON.parse(JSON.stringify(x)))) : [], // (1.104) a Lifesteal line made over // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
       // (1.93) level milestones had (sim/milestones.js), and region logs paid for (sim/regionlog.js). A save from
@@ -1592,6 +1594,7 @@ export class World {
       job1: !!p.job1, // (1.91)
       job2: !!p.job2, // (1.98)
       job3: !!p.job3,
+      evo: p.evo && Object.keys(p.evo).length ? p.evo : undefined, // (2.8.0)
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
@@ -2105,6 +2108,7 @@ export class World {
         case 'buyJobToken': this.buyJobToken(); break; // (14 Dec) at the instructor
         case 'scene': this.scene(!!c.on); break; // (14 Dec) a story scene: the foes near cleared away, and nothing reaches you until it ends
         case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
+        case 'evolve': this.evolve(String(c.slot || ''), c.tier | 0, c.id == null ? null : String(c.id)); break; // (2.8.0) an Evolution picked (sim/evolve.js)
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
@@ -5140,6 +5144,7 @@ export class World {
   stepPlayer(dt) {
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
+    if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     {
       // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
       // (not while walking about), kept in the save; Nightmare bosses' health is set from it
@@ -7177,6 +7182,7 @@ export class World {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     if (d.kind === 'jobAw') return this.awakenDelayed(d); // (1.76)
+    if (d.kind === 'jobBankEcho') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.bankEcho(d)); else this.bankEcho(d); return; } // (2.8.0) Echo Path
     if (d.kind === 'jobAfter') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.afterLand(d)); else this.afterLand(d); return true; } // (2.5.0)
     if (d.kind === 'jobFifth') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fifthWave(d)); else this.fifthWave(d); return true; } // (skills rework)
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
@@ -18538,6 +18544,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
+Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
 Object.assign(World.prototype, twistMixin); // (1.80) sim/questtwist.js

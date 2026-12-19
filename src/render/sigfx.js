@@ -603,6 +603,10 @@ export function sigEvent(R, ev, S) {
       else if (k === 'catch') { band(ev.hx, ev.hz, Math.atan2(ev.z - ev.hz, ev.x - ev.hx), Math.hypot(ev.x - ev.hx, ev.z - ev.hz), 0.1, { y: 1.1, color: 0xf0e2b8, dur: 0.3, opacity: 1 }); circ(ev.x, ev.z, 0.3, 1.8, { color: 0xffffff, dur: 0.22 }); }
       else if (k === 'pull') { band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.5, { y: 0.9, color: 0xfff2d0, dur: 0.3, opacity: 0.6 }); puff(ev.x, ev.z, 8, { y: 0.3, color: 0xc9b89a, speed: 3, up: 2 }); }
       else if (k === 'snap') puff(ev.x, ev.z, 6, { y: 0.8, color: 0xf0e2b8, speed: 2.5, up: 2 });
+      // (2.8.0) its Evolutions: a trap line strung (drawn each frame after), the tripped dragged in, the volley
+      else if (k === 'trap') { R.vfx.slash({ x0: ev.hx, z0: ev.hz, x1: ev.tx, z1: ev.tz, y: 1.15, width: 0.35, color: 0xffffff, color2: 0xe8c070, dur: 0.3, draw: 0.12 }); circ(ev.x, ev.z, 0.3, 1.4, { color: 0xffffff, dur: 0.25 }); circ(ev.tx, ev.tz, 0.3, 1.4, { color: 0xffffff, dur: 0.25 }); }
+      else if (k === 'drag') { circ(ev.x, ev.z, 4, 0.6, { color: 0xf0e2b8, dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.4, color: 0xc9b89a, speed: 3, up: 2 }); }
+      else if (k === 'volley' && ev.pts) for (const [x1, z1] of ev.pts) { R.vfx.slash({ x0: ev.x, z0: ev.z, x1, z1, y: 1.2, width: 0.3, color: 0xffffff, color2: 0xe8c070, dur: 0.28, draw: 0.1 }); puff(x1, z1, 6, { y: 1.1, color: 0xffe8a0, speed: 3, up: 2 }); }
       break;
     case 'bank':
       if (k === 'cast' && ev.path) ev.path.forEach(([x0, z0, x1, z1, wall], i) => {
@@ -612,6 +616,9 @@ export function sigEvent(R, ev, S) {
         band(x0, z0, d, L, 0.3 + 0.1 * i, { y: 0.14, color: col, dur: 0.6 + 0.1 * i, opacity: 0.75 }); // and its line on the ground, which no canopy hides
         if (wall) { circ(x1, z1, 0.3, 1.4 + 0.4 * i, { y: 1.15, color: 0xffffff, dur: 0.25 }); puff(x1, z1, 12 + 4 * i, { y: 1.15, color: col, speed: 5, up: 2.5 }); }
       });
+      if (k === 'cast' && ev.splinters) for (const [x, z] of ev.splinters) { circ(x, z, 0.4, 3, { y: 0.6, color: 0xd9b27a, dur: 0.35 }); puff(x, z, 22, { y: 1.1, color: 0xc9a46a, speed: 7, up: 3, size: 0.9 }); } // (2.8.0) Splinters
+      if (k === 'cast' && ev.home) { const [x0, z0, x1, z1] = ev.home; R.vfx.slash({ x0, z0, x1, z1, y: 1.15, width: 0.5, color: 0xffffff, color2: 0xfff2d0, dur: 0.5, draw: 0.3 }); } // (2.8.0) Homecoming
+      if (k === 'echo' && ev.path) ev.path.forEach(([x0, z0, x1, z1]) => R.vfx.slash({ x0, z0, x1, z1, y: 1.15, width: 0.4, color: 0xd8e8ff, color2: 0x9ab8ff, dur: 0.45, draw: 0.2 })); // (2.8.0) Echo Path, a paler arrow
       break;
     case 'chain':
       if (k === 'bind') { circ(ev.x, ev.z, 0.4, 2.2, { color: 0xffffff, dur: 0.25 }); circ(ev.x, ev.z, 6, 5.6, { dur: 0.4, opacity: 0.35 }); puff(ev.x, ev.z, 16, { speed: 6, color: 0xffe9b0 }); }

@@ -8,7 +8,7 @@
 // This only shows the shot. The cast itself is the ordinary one, sent on release, so the server and the
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
-import { bankPath, rayHit, TRIP, BANK } from '../sim/archerkit.js'; // (2.7.1)
+import { bankPath, rayHit, bankObstacles, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
@@ -453,6 +453,16 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     // ---- (2.7.1) the Archer's Tripline and Bank Shot (sim/archerkit.js)
     case 'tripline': {
       const S2 = p && p.snare;
+      const evo = (id) => !!(world.evoOn && world.evoOn(slot, id));
+      if (S2 && evo('stakes')) {
+        // (2.8.0) Two Stakes: the next press looses a second arrow, and this is the trap line it will string
+        const e = S2.eid != null ? foes.find((f) => f.id === S2.eid) : null, tx = e ? e.x : S2.x, tz = e ? e.z : S2.z;
+        const wall = rayHit(world.obstacles, world.radius, hx, hz, cos, sin, TRIP.range), far = wall ? wall.t : TRIP.range, bx = hx + cos * far, bz = hz + sin * far;
+        lane(hx, hz, dir, far, TRIP.catch * 2, 0xf0d890);
+        band(tx, tz, Math.atan2(bz - tz, bx - tx), Math.hypot(bx - tx, bz - tz), 0.3, 0.95, 0xffe8a0);
+        ring(tx, tz, 0.6, 1, 0xffffff); ring(bx, bz, 0.6, 1, 0xffffff);
+        break;
+      }
       if (S2) {
         // the rope is out: the next press snaps it back, and the arrows say which way
         const e = S2.eid != null ? foes.find((f) => f.id === S2.eid) : null, tx = e ? e.x : S2.x, tz = e ? e.z : S2.z;
@@ -462,9 +472,11 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
         ring(tx, tz, 0.9, 1, 0xffffff);
         break;
       }
-      const wall = rayHit(world.obstacles, world.radius, hx, hz, cos, sin, range);
-      const far = wall ? wall.t : range;
+      const thru = evo('through'), reachT = thru ? EVO_ARCHER.throughRange : range;
+      const wall = rayHit(world.obstacles, world.radius, hx, hz, cos, sin, reachT);
+      const far = wall ? wall.t : reachT;
       lane(hx, hz, dir, far, TRIP.catch * 2, 0xf0d890);
+      if (thru) { for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, al = rx * cos + rz * sin; if (al >= 0 && al <= far && Math.abs(-rx * sin + rz * cos) <= TRIP.catch + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); } ring(hx + cos * far, hz + sin * far, 0.5, 0.9, 0xffffff); break; } // (2.8.0) Through and Into: everyone on its line, and where it sticks
       let first = null, fd = far;
       for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin; if (along >= 0 && along <= fd + (e.radius || 0.6) && Math.abs(-rx * sin + rz * cos) <= TRIP.catch + (e.radius || 0.6)) { first = e; fd = along; } }
       if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff);
@@ -472,7 +484,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       break;
     }
     case 'bank': {
-      const path = bankPath(world.obstacles, world.radius, hx, hz, dir, range, BANK.bounces), cols = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a];
+      const ev = (id) => !!(world.evoOn && world.evoOn(slot, id));
+      const path = bankPath(bankObstacles(world, ev('armour')), world.radius, hx, hz, dir, range, BANK.bounces), cols = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a];
+      if (ev('splinter')) for (const g of path) if (g.wall && !g.edge && g.foe == null) ring(g.x1, g.z1, EVO_ARCHER.splinter, 0.6, 0xffe08a); // (2.8.0) where it will splinter
+      { const L = path[path.length - 1]; if (ev('home') && L) band(L.x1, L.z1, Math.atan2(hz - L.z1, hx - L.x1), Math.hypot(hx - L.x1, hz - L.z1), BANK.width, 0.25, 0xfff2d0); } // (2.8.0) and its way home
       for (const g of path) {
         const L = Math.hypot(g.x1 - g.x0, g.z1 - g.z0), d2 = Math.atan2(g.z1 - g.z0, g.x1 - g.x0);
         band(g.x0, g.z0, d2, L, BANK.width, g.n ? 0.5 : 0.6, cols[Math.min(3, g.n)]);

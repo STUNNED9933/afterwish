@@ -14,7 +14,7 @@
 //
 // Both are signature skills (type 'sig'), cast from signature.js's castSig1. The path maths (bankPath) is pure and
 // shared with the aim indicator (src/ui/aim.js), so what you see is what flies.
-import { dCos, dSin, dHypot } from './dmath.js';
+import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 const segDist = (x, z, ax, az, bx, bz) => {
@@ -25,16 +25,25 @@ const segDist = (x, z, ax, az, bx, bz) => {
 
 export const TRIP = { range: 13, catch: 0.9, width: 0.45, lasts: 5, snap: 18, first: 0.5, trip: 0.55, stun: 0.9, bossSlow: 0.4, slowFor: 1.5, yank: 1, yankStun: 1, zip: 30 };
 export const BANK = { range: 26, bounces: 3, per: 0.33, width: 1.1, most: 2 };
+/** (2.8.0) The Evolutions' numbers (sim/evolve.js names and explains them). */
+export const EVO_ARCHER = { stakesFor: 6, stakesEvery: 1.5, throughRange: 20, volley: 0.6, volleyReach: 20, splinter: 3, splinterShare: 0.5, homeBack: 2.5, echoDelay: 0.8, echoShare: 0.5 };
+/** What Bank Shot may rebound off for this hero: the map's things, and (Off the Armour) bosses and heavy enemies. */
+export function bankObstacles(world, armour) {
+  if (!armour) return world.obstacles;
+  const big = (world.enemies || []).filter((e) => !e.dead && e.state !== 'spawn' && e.def && (e.def.boss || e.def.heavy || e.elite)).map((e) => ({ x: e.x, z: e.z, r: e.radius || 1, foe: e.id }));
+  return big.length ? (world.obstacles || []).concat(big) : world.obstacles;
+}
 
 /** What an arrow may rebound off: what blocks the way (not people, not the soft things only some can see). */
 const solid = (ob) => !ob.soft && ob.kind !== 'npc' && (ob.shape === 'box' ? ob.hw > 0 && ob.hd > 0 : ob.r > 0);
 
 /** Where a ray from (x, z) along (c, s) first meets an obstacle or the map's edge, within `max`: { t, nx, nz } or null. */
 export function rayHit(obstacles, R, x, z, c, s, max) {
-  let best = null;
-  const take = (t, nx, nz) => { if (t > 1e-4 && t <= max && (!best || t < best.t)) best = { t, nx, nz }; };
+  let best = null, cur = null;
+  const take = (t, nx, nz, edge) => { if (t > 1e-4 && t <= max && (!best || t < best.t)) best = { t, nx, nz, edge: !!edge, foe: cur && cur.foe != null ? cur.foe : undefined }; };
   for (const ob of obstacles || []) {
     if (!solid(ob)) continue;
+    cur = ob;
     const dx = x - ob.x, dz = z - ob.z;
     if (ob.shape === 'box') {
       // into the box's own frame; the slabs of its two axes
@@ -60,10 +69,11 @@ export function rayHit(obstacles, R, x, z, c, s, max) {
       if (cc > 0 && disc >= 0) { const t = -b - Math.sqrt(disc); if (t > 1e-4) { const hx = x + c * t - ob.x, hz = z + s * t - ob.z, L = dHypot(hx, hz) || 1; take(t, hx / L, hz / L); } }
     }
   }
+  cur = null;
   if (R > 0) {
     // the edge of the map, from inside: |p + t u| = R
     const b = x * c + z * s, cc = x * x + z * z - R * R, disc = b * b - cc;
-    if (disc >= 0) { const t = -b + Math.sqrt(disc); if (t > 1e-4) { const hx = x + c * t, hz = z + s * t, L = dHypot(hx, hz) || 1; take(t, -hx / L, -hz / L); } }
+    if (disc >= 0) { const t = -b + Math.sqrt(disc); if (t > 1e-4) { const hx = x + c * t, hz = z + s * t, L = dHypot(hx, hz) || 1; take(t, -hx / L, -hz / L, true); } }
   }
   return best;
 }
@@ -76,7 +86,7 @@ export function bankPath(obstacles, R, x, z, dir, len, bounces) {
     const h = rayHit(obstacles, R, px, pz, c, s, left);
     const t = h ? h.t : left;
     const ex = px + c * t, ez = pz + s * t;
-    out.push({ x0: px, z0: pz, x1: ex, z1: ez, n: k, wall: !!h });
+    out.push({ x0: px, z0: pz, x1: ex, z1: ez, n: k, wall: !!h, edge: !!(h && h.edge), foe: h ? h.foe : undefined });
     left -= t;
     if (!h) break;
     const dot = c * h.nx + s * h.nz;
@@ -90,10 +100,26 @@ export function bankPath(obstacles, R, x, z, dir, len, bounces) {
 export const archerKitMethods = {
   // ---- Tripline
   castTripline(slot, def, x, z, a, dmg, range, say) {
-    const p = this.player, c = dCos(a), s = dSin(a), reach = range || TRIP.range;
+    const p = this.player, c = dCos(a), s = dSin(a), through = this.evoOn && this.evoOn(slot, 'through'), reach = through ? EVO_ARCHER.throughRange : range || TRIP.range;
     // the first enemy on its line, or what it sticks in: a tree, a rock, the map's edge, the ground at its reach
     const wall = rayHit(this.obstacles, this.radius, p.x, p.z, c, s, reach);
     const far = wall ? wall.t : reach;
+    if (through) {
+      // (2.8.0) Through and Into: through every enemy on its line, each tripped as it passes; it sticks only in what is solid
+      const passed = [];
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn') continue;
+        const rx = e.x - p.x, rz = e.z - p.z, along = rx * c + rz * s;
+        if (along < 0 || along > far + e.radius || Math.abs(-rx * s + rz * c) > TRIP.catch + e.radius) continue;
+        passed.push(e);
+      }
+      const ax = p.x + c * far, az = p.z + s * far;
+      p.snare = { slot, x: ax, z: az, eid: null, until: this.time + TRIP.lasts, dmg, trip: [], wall: !!wall, snap: EVO_ARCHER.throughRange + 4 }; // (its rope is as long as its reach, and a little more)
+      p.sigRe = { slot, until: this.time + TRIP.lasts, snare: true };
+      say('cast', { tx: ax, tz: az, id: null, wall: !!wall, through: true });
+      for (const e of passed) this.tripOne(p.snare, e);
+      return;
+    }
     let t = null, td = far;
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
@@ -117,12 +143,25 @@ export const archerKitMethods = {
     return null;
   },
   /** Press again: snapped back. */
-  triplineRecast(slot) {
+  triplineRecast(slot, x, z) {
     const p = this.player, S = p.snare;
     p.sigRe = null;
     if (!S) return false;
     const e = this.snareAnchor(S);
     const d = dist(S.x, S.z, p.x, p.z) || 1;
+    if (this.evoOn(slot, 'stakes') && Number.isFinite(x)) {
+      // (2.8.0) Two Stakes: a second arrow where you aim, and the rope strung between the two as a standing trap line
+      const a = dHypot(x - p.x, z - p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing, c = dCos(a), s = dSin(a);
+      const wall = rayHit(this.obstacles, this.radius, p.x, p.z, c, s, TRIP.range);
+      let far = wall ? wall.t : TRIP.range;
+      for (const f of this.enemies) { if (f.dead || f.state === 'spawn') continue; const rx = f.x - p.x, rz = f.z - p.z, al = rx * c + rz * s; if (al >= 0 && al < far && Math.abs(-rx * s + rz * c) <= TRIP.catch + f.radius) far = al; }
+      const bx = p.x + c * far, bz = p.z + s * far;
+      p.snare = null;
+      p.traps = (p.traps || []).concat([{ slot, ax: Math.round(S.x * 100) / 100, az: Math.round(S.z * 100) / 100, bx: Math.round(bx * 100) / 100, bz: Math.round(bz * 100) / 100, until: this.time + EVO_ARCHER.stakesFor, dmg: S.dmg, hit: {} }]).slice(-2);
+      this.emit('sig', { k: 'trap', slot, sig: 'tripline', x: S.x, z: S.z, tx: bx, tz: bz, secs: EVO_ARCHER.stakesFor, hx: p.x, hz: p.z });
+      return true;
+    }
+    this.snapTripped(S, slot, e ? e.id : null);
     if (e && !(e.def.boss || e.def.heavy || e.def.dummy)) {
       // the enemy on it, yanked to your feet (the hook's haul): struck, and held for the way
       this.hitEnemy(e, S.dmg * TRIP.yank, { source: slot });
@@ -149,7 +188,7 @@ export const archerKitMethods = {
     if (!S) return;
     if (p.dead) { p.snare = null; return; }
     const held = this.snareAnchor(S);
-    if (this.time > S.until || (!S.zip && dist(S.x, S.z, p.x, p.z) > TRIP.snap)) {
+    if (this.time > S.until || (!S.zip && dist(S.x, S.z, p.x, p.z) > (S.snap || TRIP.snap))) {
       p.snare = null;
       if (p.sigRe && p.sigRe.snare) p.sigRe = null;
       this.emit('sig', { k: 'snap', slot: S.slot, sig: 'tripline', x: S.x, z: S.z, hx: p.x, hz: p.z });
@@ -158,31 +197,105 @@ export const archerKitMethods = {
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn' || (held && e === held) || S.trip.includes(e.id)) continue;
       if (segDist(e.x, e.z, p.x, p.z, S.x, S.z) > TRIP.width + e.radius) continue;
-      S.trip.push(e.id);
-      this.hitEnemy(e, S.dmg * TRIP.trip, { source: S.slot });
-      if (e.dead) continue;
-      if (e.def.boss || e.def.dummy) { e.slowT = Math.max(e.slowT || 0, TRIP.slowFor); e.slow = Math.max(e.slow || 0, TRIP.bossSlow); if (this.lightSlow) this.lightSlow(e); }
-      else this.stun(e, TRIP.stun);
-      this.emit('sig', { k: 'trip', slot: S.slot, sig: 'tripline', x: e.x, z: e.z, id: e.id });
+      this.tripOne(S, e);
+    }
+  },
+  /** One enemy caught on a rope: struck and tripped (a boss is slowed); `S.trip` remembers it. */
+  tripOne(S, e) {
+    if (S.trip && !S.trip.includes(e.id)) S.trip.push(e.id);
+    this.hitEnemy(e, S.dmg * TRIP.trip, { source: S.slot });
+    if (e.dead) return;
+    if (e.def.boss || e.def.dummy) { e.slowT = Math.max(e.slowT || 0, TRIP.slowFor); e.slow = Math.max(e.slow || 0, TRIP.bossSlow); if (this.lightSlow) this.lightSlow(e); }
+    else this.stun(e, TRIP.stun);
+    this.emit('sig', { k: 'trip', slot: S.slot, sig: 'tripline', x: e.x, z: e.z, id: e.id });
+  },
+  /** (2.8.0) Two Stakes: the trap lines a hero has strung (player.traps), each tripping what crosses it every so often. */
+  trapTick() {
+    const p = this.player, T = p.traps;
+    if (!T || !T.length) return;
+    p.traps = T.filter((L) => this.time <= L.until);
+    for (const L of p.traps) for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn') continue;
+      if ((L.hit[e.id] ?? -99) + EVO_ARCHER.stakesEvery > this.time) continue;
+      if (segDist(e.x, e.z, L.ax, L.az, L.bx, L.bz) > TRIP.width + e.radius) continue;
+      L.hit[e.id] = this.time;
+      this.tripOne({ slot: L.slot, dmg: L.dmg }, e);
+    }
+    if (!p.traps.length) p.traps = undefined;
+  },
+  /** (2.8.0) Drag Line and Snap Volley: what the snap back does to every enemy the rope tripped. */
+  snapTripped(S, slot, but) {
+    const p = this.player, ids = (S.trip || []).filter((id) => id !== but);
+    if (this.evoOn(slot, 'drag')) {
+      let n = 0;
+      for (const id of ids) {
+        const e = this.enemyById(id);
+        if (!e || e.dead || e.def.boss || e.def.heavy || e.def.dummy) continue;
+        this.stun(e, TRIP.yankStun); e.kx = e.kz = 0;
+        (this.sigPulled = this.sigPulled || []).push({ id: e.id, pid: this.cur.pid, slot });
+        n++;
+      }
+      if (n) this.emit('sig', { k: 'drag', slot, sig: 'tripline', x: p.x, z: p.z, n });
+    }
+    if (this.evoOn(slot, 'volley')) {
+      const pts = [];
+      for (const id of ids) {
+        const e = this.enemyById(id);
+        if (!e || e.dead || dist(e.x, e.z, p.x, p.z) > EVO_ARCHER.volleyReach) continue;
+        pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
+        this.hitEnemy(e, S.dmg * EVO_ARCHER.volley, { source: slot });
+      }
+      if (pts.length) this.emit('sig', { k: 'volley', slot, sig: 'tripline', x: p.x, z: p.z, pts });
     }
   },
 
   // ---- Bank Shot
   castBankShot(slot, def, x, z, a, dmg, range, say) {
-    const p = this.player;
-    const path = bankPath(this.obstacles, this.radius, p.x, p.z, a, range || BANK.range, BANK.bounces);
+    const p = this.player, on = (id) => this.evoOn && this.evoOn(slot, id);
+    const path = bankPath(bankObstacles(this, on('armour')), this.radius, p.x, p.z, a, range || BANK.range, BANK.bounces);
     const struck = new Map();
-    for (const seg of path) {
-      const mult = 1 + BANK.per * seg.n;
+    const strike = (seg, mult) => {
       for (const e of this.enemies) {
         if (e.dead || e.state === 'spawn') continue;
         const n = struck.get(e.id) || 0;
-        if (n >= BANK.most || segDist(e.x, e.z, seg.x0, seg.z0, seg.x1, seg.z1) > BANK.width / 2 + e.radius) continue;
+        // (an enemy it rebounds off, Off the Armour, is struck as it turns even though the arrow stops short of its middle)
+        const onIt = seg.foe === e.id || segDist(e.x, e.z, seg.x0, seg.z0, seg.x1, seg.z1) <= BANK.width / 2 + e.radius;
+        if (n >= BANK.most || !onIt) continue;
         if (n && struck.get(-e.id) === seg.n) continue; // once a piece
         struck.set(e.id, n + 1); struck.set(-e.id, seg.n);
         this.hitEnemy(e, dmg * mult, { source: slot, heavy: seg.n >= 2 || undefined });
       }
+    };
+    const splinters = [];
+    for (const seg of path) {
+      const mult = 1 + BANK.per * seg.n;
+      strike(seg, mult);
+      if (on('splinter') && seg.wall && !seg.edge && seg.foe == null) {
+        // (2.8.0) Splinters: the wood or stone it struck bursts, round where it struck
+        for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, seg.x1, seg.z1) <= EVO_ARCHER.splinter + e.radius) this.hitEnemy(e, dmg * mult * EVO_ARCHER.splinterShare, { source: slot });
+        splinters.push([Math.round(seg.x1 * 10) / 10, Math.round(seg.z1 * 10) / 10]);
+      }
     }
-    say('cast', { path: path.map((g) => [Math.round(g.x0 * 10) / 10, Math.round(g.z0 * 10) / 10, Math.round(g.x1 * 10) / 10, Math.round(g.z1 * 10) / 10, g.wall ? 1 : 0]) });
+    const last = path[path.length - 1];
+    let home = null;
+    if (on('home') && last) {
+      // (2.8.0) Homecoming: from the end of its path straight back to the archer, through all between; caught, it gives time back
+      home = { x0: last.x1, z0: last.z1, x1: p.x, z1: p.z, n: last.n, wall: false };
+      for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, home.x0, home.z0, home.x1, home.z1) <= BANK.width / 2 + e.radius) this.hitEnemy(e, dmg * (1 + BANK.per * last.n), { source: slot });
+      if (p.cd[slot] > 0) p.cd[slot] = Math.max(0, p.cd[slot] - EVO_ARCHER.homeBack);
+    }
+    if (on('echo') && path.length) this.delayed.push({ t: EVO_ARCHER.echoDelay, kind: 'jobBankEcho', pid: this.cur.pid, slot, dmg, path: path.map((g) => [g.x0, g.z0, g.x1, g.z1, g.n]) });
+    const r1 = (v) => Math.round(v * 10) / 10;
+    say('cast', { path: path.map((g) => [r1(g.x0), r1(g.z0), r1(g.x1), r1(g.z1), g.wall ? 1 : 0]), splinters: splinters.length ? splinters : undefined, home: home ? [r1(home.x0), r1(home.z0), r1(home.x1), r1(home.z1)] : undefined });
+  },
+  /** (2.8.0) Echo Path: the second arrow, from the end of the path back to where it began, for half. */
+  bankEcho(d) {
+    const segs = d.path.slice().reverse();
+    for (const [x1, z1, x0, z0, n] of segs) for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || segDist(e.x, e.z, x0, z0, x1, z1) > BANK.width / 2 + e.radius) continue;
+      this.hitEnemy(e, d.dmg * (1 + BANK.per * n) * EVO_ARCHER.echoShare, { source: d.slot });
+    }
+    const r1 = (v) => Math.round(v * 10) / 10;
+    this.emit('sig', { k: 'echo', slot: d.slot, sig: 'bank', x: segs[0][2], z: segs[0][3], path: segs.map(([a, b, c, e2]) => [r1(c), r1(e2), r1(a), r1(b), 0]), hero: d.pid });
   },
 };

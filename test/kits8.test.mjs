@@ -228,5 +228,123 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   ok(b.length === 1 && b[0][1] > f[0][1] * 1.2, 'the rebound reaches the one behind you, a third harder', JSON.stringify({ f, b }));
 }
 
+// ======== (2.8.0) Evolutions (sim/evolve.js) and the Archer's
+{
+  const { EVOLVE, cleanEvo, EVO_CALM } = await import('../src/sim/evolve.js');
+  const { EVO_ARCHER, TRIP } = await import('../src/sim/archerkit.js');
+  // every option changes what its skill does: it names a behaviour, and the two of a tier are told apart by it
+  for (const [cls, slots] of Object.entries(EVOLVE)) for (const [slot, E] of Object.entries(slots)) E.tiers.forEach((opts, t) => {
+    ok(opts.length >= 2, `${cls} ${slot} tier ${t + 1}: a choice of at least two`);
+    for (const o of opts) ok(Array.isArray(o.behaviour) && o.behaviour.length > 0 && o.text.length > 40 && !/^\+?\d+% (more|harder)/.test(o.text), `${cls} ${slot} ${o.name}: it names what it does, not a number`);
+    ok(new Set(opts.map((o) => o.behaviour.join())).size === opts.length, `${cls} ${slot} tier ${t + 1}: no two options do the same`);
+  });
+  // a hero, the archer, at each job
+  const hero = (level, spec = 'windrunner') => {
+    const w = make('archer'), p = w.player;
+    p.job1 = true; p.level = level; if (level >= 30) p.spec = spec; w.recalcMods(); w.recalcStats();
+    w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
+    const live = w.enemies.filter((e) => !e.dead);
+    for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; }
+    w.obstacles = [];
+    return { w, p, live };
+  };
+  {
+    const { w, p } = hero(20);
+    w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'stakes' }); steps(w, 1);
+    ok(!(p.evo && p.evo.x), 'before the 2nd Job no tier is open');
+  }
+  {
+    const { w, p } = hero(40);
+    ok(w.evoToPick().length === 2, 'at the 2nd Job, tier I of Tripline and of Bank Shot to pick', JSON.stringify(w.evoToPick()));
+    w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'stakes' }); steps(w, 1);
+    ok(p.evo && p.evo.x && p.evo.x[0] === 'stakes' && w.evoOn('x', 'stakes'), 'a pick is made');
+    w.command({ type: 'evolve', slot: 'x', tier: 1, id: 'drag' }); steps(w, 1);
+    ok(!(p.evo.x[1]), 'tier II waits for the 3rd Job');
+    w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'nonsense' }); steps(w, 1);
+    ok(p.evo.x[0] === 'stakes', 'an unknown option changes nothing');
+    p.combatAt = w.time; w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'through' }); steps(w, 1);
+    ok(p.evo.x[0] === 'stakes', 'in a fight, a pick is not changed');
+    steps(w, Math.ceil((EVO_CALM + 0.1) / CONFIG.TICK)); w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'through' }); steps(w, 1);
+    ok(p.evo.x[0] === 'through' && !w.evoOn('x', 'stakes'), 'out of it, freely');
+    const save = w.toSave();
+    ok(save.evo && save.evo.x[0] === 'through', 'it is saved');
+    const w2 = new World({ seed: 3, mode: 'explore', cls: 'archer', save: JSON.parse(JSON.stringify(save)) });
+    ok(w2.player.evo.x[0] === 'through', 'and loaded');
+    const old = w.toSave(); delete old.evo;
+    ok(JSON.stringify(new World({ seed: 3, mode: 'explore', cls: 'archer', save: old }).player.evo) === '{}', 'an old save has none');
+    ok(JSON.stringify(cleanEvo('archer', { x: ['drag', 'stakes', 'x'], q: ['a'], c: 'no' })) === '{}', 'a save\'s picks are cleaned: only known options in their own tier');
+    p.spec = 'sharpshooter'; w.recalcMods();
+    ok(w.evoOn('x', 'through'), 'a change of subclass keeps them (they are the class\'s skills)');
+  }
+  // ---- Tripline's
+  {
+    const { w, p, live } = hero(40);
+    w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'stakes' }); steps(w, 1);
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
+    w.command({ type: 'cast', slot: 'x', x: p.x, z: p.z + 20 }); steps(w, 2);
+    ok(!p.snare && p.traps && p.traps.length === 1, 'Two Stakes: the second press strings a trap line between the two arrows', JSON.stringify(p.traps));
+    const L = p.traps[0], e = live[0];
+    e.x = (L.ax + L.bx) / 2 + 3; e.z = (L.az + L.bz) / 2 + 3; e.stunT = 0; steps(w, 2);
+    const off = e.maxHp - e.hp;
+    e.x = (L.ax + L.bx) / 2; e.z = (L.az + L.bz) / 2; steps(w, 2);
+    ok(off === 0 && e.hp < e.maxHp && e.stunT > 0, 'an enemy that walks into the line is tripped');
+    let trips = 0; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.k === 'trip' && d.id === e.id) trips++; return em(t, d); };
+    steps(w, Math.ceil(0.5 / CONFIG.TICK));
+    ok(trips === 0, '...not again at once', trips); e.stunT = 0;
+    for (let i = 0; i < Math.ceil(EVO_ARCHER.stakesEvery / CONFIG.TICK); i++) { e.x = (L.ax + L.bx) / 2; e.z = (L.az + L.bz) / 2; steps(w, 1); } // (held where it is)
+    ok(trips >= 1, '...but again after a while, while it stands in it', trips);
+    steps(w, Math.ceil(EVO_ARCHER.stakesFor / CONFIG.TICK));
+    ok(!p.traps, 'and the line comes down when its time is up');
+  }
+  {
+    const { w, p, live } = hero(40);
+    w.command({ type: 'evolve', slot: 'x', tier: 0, id: 'through' }); steps(w, 1);
+    const [a, b] = live; a.x = p.x + 4; a.z = p.z; b.x = p.x + 8; b.z = p.z;
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 2);
+    ok(p.snare && p.snare.eid == null && p.snare.trip.includes(a.id) && p.snare.trip.includes(b.id) && Math.abs(p.snare.x - p.x - EVO_ARCHER.throughRange) < 0.6, 'Through and Into: through both, tripping each, to the ground at 20 m', JSON.stringify(p.snare));
+  }
+  for (const id of ['drag', 'volley']) {
+    const { w, p, live } = hero(70);
+    w.command({ type: 'evolve', slot: 'x', tier: 1, id }); steps(w, 1);
+    const [anchor, tripped] = live; anchor.x = p.x + 10; anchor.z = p.z; tripped.x = p.x + 5; tripped.z = p.z + 4;
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: anchor.x, z: anchor.z }); steps(w, 2);
+    tripped.x = p.x + 5; tripped.z = p.z + 0.2; steps(w, 2);
+    tripped.x = p.x + 5; tripped.z = p.z + 5; // (it stumbles clear of the rope)
+    const d0 = Math.hypot(tripped.x - p.x, tripped.z - p.z), h0 = tripped.hp;
+    w.command({ type: 'cast', slot: 'x', x: anchor.x, z: anchor.z }); steps(w, 60);
+    const d1 = Math.hypot(tripped.x - p.x, tripped.z - p.z);
+    if (id === 'drag') ok(d1 < d0 - 2, 'Drag Line: the tripped enemy is dragged in with the snap', `${d0.toFixed(1)} -> ${d1.toFixed(1)}`);
+    else ok(tripped.hp < h0 && d1 > d0 - 0.5, 'Snap Volley: an arrow flies at the tripped enemy (it stays where it is)', `${h0 - tripped.hp} ${d0.toFixed(1)} -> ${d1.toFixed(1)}`);
+  }
+  // ---- Bank Shot's
+  const bank = (level, id, place) => {
+    const { w, p, live } = hero(level);
+    if (id) { w.command({ type: 'evolve', slot: 'c', tier: id === 'armour' || id === 'echo' ? 1 : 0, id }); steps(w, 1); }
+    const seen = [];
+    const em = w.emit.bind(w);
+    w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy' && !d.basic) seen.push(d.id); return em(t, d); };
+    place(w, p, live);
+    p.cd.c = 0; p.stats.crit = 0;
+    w.command({ type: 'cast', slot: 'c', x: p.x + 10, z: p.z, free: true }); steps(w, 2); // (aimed by hand: not at the enemy nearest the cursor)
+    return { w, p, live, seen };
+  };
+  {
+    const wallAt = (w, p) => { w.obstacles = [{ shape: 'box', x: p.x + 6, z: p.z, hw: 0.5, hd: 4, rot: 0 }]; };
+    const near = (w, p, live) => { wallAt(w, p); live[0].x = p.x + 5.2; live[0].z = p.z + 2.2; }; // beside where it strikes, off its line
+    const a = bank(40, null, near), b = bank(40, 'splinter', near);
+    ok(!a.seen.includes(a.live[0].id) && b.seen.includes(b.live[0].id), 'Splinters: the wood it strikes bursts, catching one beside it');
+    const behind = (w, p, live) => { live[0].x = p.x - 0.5; live[0].z = p.z + 9; }; // off the path, but on the way home (the path ends 26 m off, at an angle)
+    const h = bank(40, 'home', (w, p, live) => { w.obstacles = [{ shape: 'box', x: p.x + 8, z: p.z, hw: 0.5, hd: 30, rot: 0.6 }]; live[0].x = p.x + 4; live[0].z = p.z + 1.5; });
+    ok(h.p.cd.c < h.w.abilityCooldown('c') - 2, 'Homecoming: caught, it gives time back', h.p.cd.c);
+    const big = (w, p, live) => { const B = live[0]; B.def = Object.assign({}, B.def, { heavy: true }); B.x = p.x + 7; B.z = p.z; B.radius = 1.2; live[1].x = p.x - 4; live[1].z = p.z; };
+    const plain = bank(70, null, big), armour = bank(70, 'armour', big);
+    ok(!plain.seen.includes(plain.live[1].id) && armour.seen.includes(armour.live[1].id), 'Off the Armour: it rebounds off a heavy enemy back to the one behind you');
+    const echo = bank(70, 'echo', (w, p, live) => { live[0].x = p.x + 6; live[0].z = p.z; });
+    const n0 = echo.seen.filter((x) => x === echo.live[0].id).length;
+    steps(echo.w, Math.ceil((EVO_ARCHER.echoDelay + 0.1) / CONFIG.TICK));
+    ok(echo.seen.filter((x) => x === echo.live[0].id).length === n0 + 1, 'Echo Path: a moment later it runs the path again', `${n0}`);
+  }
+}
+
 console.log(`kits8: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

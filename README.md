@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Evolutions (2.8.0)
+
+Ko Ko: "Job advancements should lead to better skills and skill evolutions". Each Job Advancement opens a tier for some skills: I with the 2nd Job, II with the 3rd (III with the 4th, to come). In each tier pick one of two; each changes what the skill does. Change picks freely out of a fight (Skills, then **Evolutions**; a badge counts the tiers waiting, and a nudge says when one opens). Saved with the hero; an old save has none. The Archer's first:
+- **Tripline I:** *Two Stakes* (press again to loose a second arrow: the rope becomes a trap line between them for 6 s, tripping whoever crosses it) or *Through and Into* (through every enemy on its line, tripping each; it sticks only in wood or stone, 20 m).
+- **Tripline II:** *Drag Line* (the snap back drags every tripped enemy in too) or *Snap Volley* (an arrow at each one tripped).
+- **Bank Shot I:** *Splinters* (wood and stone it strikes burst, 3 m) or *Homecoming* (it flies back to you, striking again; 2.5 s back).
+- **Bank Shot II:** *Off the Armour* (it rebounds off bosses and heavy enemies too) or *Echo Path* (a second arrow runs the path backwards).
+- Each option's aim shows what it will do (the trap line, the longer reach, the splinters, the way home, the rebounds off big enemies).
+- Nudges no longer float over an open pop-up.
+
 ### The Archer's Tripline and Bank Shot (2.7.1)
 
 - **Tripline** (R) takes Pinning Shot's place: an arrow trailing a rope, stuck in the first enemy or in a tree, a rock or the ground. While it holds, the rope is a tripwire you carry: any enemy it sweeps through is struck and tripped (a boss slowed), once each. Press again to snap it back: an enemy on it is yanked to your feet, an arrow in the ground pulls you to it. Stretched past 18 m it snaps.

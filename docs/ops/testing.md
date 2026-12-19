@@ -16,7 +16,10 @@ server.
 
 ## The Test Realm
 
-On the title: **Test Realm**.
+Double-click **`Update and play Test Realm.bat`** (beside `Update and play Afterwish.bat`): it updates and builds the
+game like the other one, then opens the Test Realm's page straight away (http://localhost:8080/?realm). On a copy already
+running, **Test Realm** is also on the title. `?realm=<id>` (an id from "Try what's new", like `?realm=magekit`) goes
+straight in with that set-up.
 
 - **Try what's new**: one click per recent addition. The hero is the class and level a player first meets it at; the
   line beside it says what to look for.

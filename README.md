@@ -180,6 +180,8 @@ also keeps its own beat instead of the frame that noticed it.
 - **Try what's new**: a click sets up each recent addition at the level a player meets it, with what to look for.
   Each release that adds something to try adds a line (`src/ui/realm.js`; `test/realm.test.mjs` checks each one).
 - How to test, all the tools in one place: `docs/ops/testing.md`.
+- (2.12.1) **One double-click**: `Update and play Test Realm.bat` updates, builds and opens the Test Realm's page
+  (`?realm` on the address; `?realm=magekit` and the like go straight in with a "Try what's new" set-up).
 
 ### The Mage's Threefold Sigil (2.11.0)
 

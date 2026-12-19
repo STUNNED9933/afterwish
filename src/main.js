@@ -9431,6 +9431,20 @@ function start(hot = {}) {
   $('realm-power-close').addEventListener('click', () => toggleRealmPower(false));
   $('realm-close').addEventListener('click', () => $('realm').classList.add('hidden'));
   $('btn-title-realm').addEventListener('click', () => openRealm());
+  // (2.12.1) Ko Ko: "can you make it easy and just have it on a batch file or so". `?realm` opens the Test Realm's page as
+  // the game starts (the batch file "Play Afterwish - Test Realm.bat" opens that address); `?realm=<id>` goes straight in
+  // with one of "Try what's new". Never on the live site (no offline play there).
+  if (!LIVE_SITE && /[?&]realm\b/.test(BOOT_SEARCH)) {
+    const want = new URLSearchParams(BOOT_SEARCH).get('realm');
+    let n = 0;
+    const go = () => {
+      if (mode !== 'title' || loading.open) { if (n++ < 150) setTimeout(go, 200); return; }
+      const t = want && TRY_NEW.find((x) => x.id === want);
+      if (t) realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: 'typical', story: true }, t);
+      else openRealm();
+    };
+    setTimeout(go, 300);
+  }
   window.addEventListener('keydown', (e) => { if (e.key === 'F7' && !e.repeat && realmOn && mode === 'play') { e.preventDefault(); toggleRealmPower($('realm-power').classList.contains('hidden')); } });
   $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
   $('btn-practice').addEventListener('click', () => {

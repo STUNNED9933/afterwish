@@ -85,9 +85,10 @@ export const CLASSES = {
         desc: 'Stab the enemy nearest your cursor. 60% more damage from behind or against a stunned enemy.',
       },
       w: {
-        key: 'W', name: 'Fan of Knives', type: 'nova', icon: 'knives', unlock: 15, cd: 8, radius: 4.5, knockback: 0, bleed: 0.8,
+        // (2.13.2) the knives stay in what they hit: press again to rip them back (sim/roguekit.js RIP)
+        key: 'W', name: 'Fan of Knives', type: 'nova', icon: 'knives', unlock: 15, cd: 8, radius: 4.5, knockback: 0, bleed: 0.8, rip: true,
         dmg: (s, lvl) => 0.9 * s.ad + 10 + 4 * lvl,
-        desc: 'Throw knives all around you. Enemies hit bleed for 80% attack damage over 3 seconds.',
+        desc: 'Throw knives all around you: enemies hit bleed for 80% attack damage over 3 seconds, and the knives stay in them. Press again within 3 seconds to rip every knife back to you: each enemy holding one is struck again for 60% and dragged 2.5 m toward you.',
       },
       e: {
         key: 'E', name: 'Nightstep', type: 'dash', icon: 'blink', unlock: 3, cd: 6, range: 8.5, minRange: 2, duration: 0.1, width: 0,
@@ -96,9 +97,10 @@ export const CLASSES = {
         desc: 'Blink a long way toward your cursor. The next ability you use within 3 seconds deals 35% more.',
       },
       r: {
-        key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 40, range: 10, gap: true, behind: 0, refundOnKill: 0.6,
+        // (2.13.2) a kill readies it again at once: a chain of executions through a weakened pack
+        key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 40, range: 10, gap: true, behind: 0, refundOnKill: 1,
         dmg: (s, lvl) => 3.6 * s.ad + 70 + 16 * lvl,
-        desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it. A kill gives back 60% of the cooldown.',
+        desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it. If it dies, Last Rites is ready again at once: leap to the next.',
       },
     },
   },

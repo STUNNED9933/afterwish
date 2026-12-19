@@ -87,9 +87,10 @@ export const CLASS_SKILLS = {
   },
   rogue: {
     z: {
-      name: 'Flying Dagger', type: 'bolt', icon: 'flying_dagger', unlock: 2, cd: 3, range: 11, speed: 40, rankOf: 'q',
+      // (2.13.2) it marks: your next Q on the marked enemy is a sure crit (sim/roguekit.js MARK)
+      name: 'Flying Dagger', type: 'bolt', icon: 'flying_dagger', unlock: 2, cd: 3, range: 11, speed: 40, rankOf: 'q', daggerMark: true,
       dmg: (s, lvl) => 0.85 * s.ad + 8 + 3 * lvl,
-      desc: 'Throw a dagger at the first enemy toward your cursor, up to 11 m away. Quick to come back.',
+      desc: 'Throw a dagger at the first enemy toward your cursor, up to 11 m away: it is marked for 4 seconds, and your next Q on it is a sure critical hit. Quick to come back.',
     },
     // (2.10.0) Whirl of Blades and Twin Fangs were a ring and a cone; each a thief's trick now (sim/roguekit.js), on the
     // same keys, damage and cooldowns. The Assassin keeps her Whirl (WHIRL below): her rhythm is built on it.

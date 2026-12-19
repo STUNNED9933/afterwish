@@ -10433,7 +10433,9 @@ function start(hot = {}) {
         else if (ev.k === 'wind') sfx.swing();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab' || ev.k === 'trip' || ev.k === 'struck' || ev.k === 'heave') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab' || ev.k === 'heave'); // (2.7.1) a trip on the Archer's rope; (2.9.0) the Warrior's swing
         else if (ev.k === 'throw' || ev.k === 'swap') sfx.swing(); // (2.9.0); (2.10.0)
-        else if (ev.k === 'steal' || ev.k === 'return') sfx.hit(true); // (2.10.0)
+        else if (ev.k === 'steal' || ev.k === 'return' || ev.k === 'shatter') sfx.hit(true); // (2.10.0); (2.13.2) Shatter
+        else if (ev.k === 'rip') sfx.swing(); // (2.13.2) Fan of Knives ripped back
+        else if (ev.k === 'markPop') { sfx.hit(true); if (!ev.ally) hud.float(renderer, ev.x, 3.4, ev.z, 'Marked', 'word warn'); } // (2.13.2) Flying Dagger's mark
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing
         else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'crashland' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet' || ev.k === 'close') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }

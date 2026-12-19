@@ -463,6 +463,8 @@ export const sigMethods = {
     if (re.stolen) return this.pickThrow(slot, x, z); // (2.10.0) Pickpocket: the stolen blow thrown (sim/roguekit.js)
     if (re.sigil) return this.sigilNext(slot, x, z); // (2.11.0) Threefold Sigil: the next corner (sim/magekit.js)
     if (re.dagger) return this.swapNow(slot); // (2.10.0) Shadow Swap: places traded
+    if (re.back) return this.swapHome(slot); // (2.13.2) Swap Back
+    if (re.rip) return this.ripKnives(slot); // (2.13.2) Fan of Knives: ripped back
     if (re.flail) return this.flailThrow(x, z); // (2.9.0) Flail Swing: let go
     if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)
     if (p.sigWalk) { this.sigErupt(); return true; }

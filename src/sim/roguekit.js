@@ -19,6 +19,12 @@ const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 
 export const PICK = { reach: 7, dash: 0.16, width: 1.4, stagger: 0.8, holdFor: 6, blow: 2.2, red: 3, throwReach: 12, miss: 6 };
 export const SWAP = { range: 11, catch: 0.9, lasts: 4, first: 0.6, swap: 0.6, daze: 0.7 };
+// (2.13.2) the base kit's tricks: Fan of Knives' knives ripped back, Flying Dagger's mark; and the job upgrades
+// (sim/evolve.js): Sleight of Hand (the thrown blow cuts its whole line), Shatter (it bursts round the target), Swap Back
+// (a second swap, home), Shadow Mark (the swapped enemy's next blows are sure crits)
+export const RIP = { lasts: 3, share: 0.6, pull: 2.5 };
+export const MARK = { lasts: 4 };
+export const ROGUE_UP = { lineW: 1.2, burstR: 3, burstShare: 0.5, backFor: 2, markN: 3, markFor: 5 };
 
 export const rogueKitMethods = {
   // ---- Pickpocket
@@ -63,9 +69,23 @@ export const rogueKitMethods = {
       if (d < best) { best = d; t = e; }
     }
     if (!t) { this.emit('sig', { k: 'miss', slot, sig: 'pick', x: p.x, z: p.z }); return true; }
+    const tx = t.x, tz = t.z;
+    if (this.evoOn(slot, 'sleight')) { // (2.13.2) Sleight of Hand (2nd Job): everything on the way is cut too
+      const L = dist(tx, tz, p.x, p.z) || 1, c = (tx - p.x) / L, s = (tz - p.z) / L;
+      for (const o of this.enemies) {
+        if (o === t || o.dead || o.state === 'spawn') continue;
+        const rx = o.x - p.x, rz = o.z - p.z, along = rx * c + rz * s;
+        if (along < 0 || along > L || Math.abs(-rx * s + rz * c) > ROGUE_UP.lineW + o.radius) continue;
+        this.hitEnemy(o, S.dmg * 0.5, { source: slot });
+      }
+    }
     this.hitEnemy(t, S.dmg, { source: slot, heavy: true });
     if (!t.dead && !heavy(t)) this.stun(t, 0.5);
-    this.emit('sig', { k: 'return', slot, sig: 'pick', x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, red: S.red });
+    if (this.evoOn(slot, 'shatter')) { // (2.13.2) Shatter (3rd Job): it bursts round where it lands
+      for (const o of this.enemies) if (o !== t && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, tx, tz) <= ROGUE_UP.burstR + o.radius) this.hitEnemy(o, S.dmg * ROGUE_UP.burstShare, { source: slot });
+      this.emit('sig', { k: 'shatter', slot, sig: 'pick', x: tx, z: tz, r: ROGUE_UP.burstR });
+    }
+    this.emit('sig', { k: 'return', slot, sig: 'pick', x: p.x, z: p.z, tx, tz, id: t.id, red: S.red });
     return true;
   },
 
@@ -119,7 +139,49 @@ export const rogueKitMethods = {
     p.x = p.px = at.x; p.z = p.pz = at.z; p.dash = null; p.moveTarget = null;
     if (this.pushOut) this.pushOut(p, p.radius);
     if (e && !e.dead) p.facing = dAtan2(e.z - p.z, e.x - p.x);
+    if (e && !e.dead && this.evoOn(slot, 'mark')) { e.critMarkN = ROGUE_UP.markN; e.critMarkT = this.time + ROGUE_UP.markFor; e.critMarkPid = this.cur.pid; } // (2.13.2) Shadow Mark (3rd Job)
+    if (!D.back && this.evoOn(slot, 'back')) { p.swapBack = { x: fx, z: fz, until: this.time + ROGUE_UP.backFor }; p.sigRe = { slot, until: this.time + ROGUE_UP.backFor, back: true }; } // (2.13.2) Swap Back (2nd Job)
     this.emit('sig', { k: 'swap', slot, sig: 'swap', x: fx, z: fz, tx: p.x, tz: p.z, id: e ? e.id : null });
     return true;
+  },
+  /** (2.13.2) Swap Back: home to where the swap took you from. */
+  swapHome(slot) {
+    const p = this.player, B = p.swapBack;
+    p.sigRe = null; p.swapBack = null;
+    if (!B || this.time > B.until) return false;
+    const fx = p.x, fz = p.z, at = this.clampToArena(B.x, B.z, p.radius);
+    p.x = p.px = at.x; p.z = p.pz = at.z; p.dash = null; p.moveTarget = null;
+    if (this.pushOut) this.pushOut(p, p.radius);
+    this.emit('sig', { k: 'swap', slot, sig: 'swap', x: fx, z: fz, tx: p.x, tz: p.z, home: true });
+    return true;
+  },
+  /** (2.13.2) Fan of Knives: the knives stay in what they hit (marked), ready to be ripped back. */
+  knivesIn(slot, radius) {
+    const p = this.player, until = this.time + RIP.lasts;
+    let n = 0;
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > radius + e.radius) continue;
+      e.knifeT = until; e.knifePid = this.cur.pid; n++;
+    }
+    if (n) p.sigRe = { slot, until, rip: true };
+  },
+  /** Press again: every knife ripped back, striking its enemy again and dragging it toward you. */
+  ripKnives(slot) {
+    const p = this.player, dmg = this.abilityDamage ? this.abilityDamage(slot) : 0;
+    p.sigRe = null;
+    let n = 0;
+    for (const e of this.enemies) {
+      if (e.dead || !(e.knifeT > this.time) || e.knifePid !== this.cur.pid) continue;
+      e.knifeT = 0;
+      this.hitEnemy(e, dmg * RIP.share, { source: slot });
+      if (!e.dead && !heavy(e)) {
+        const d = dist(e.x, e.z, p.x, p.z) || 1, go = Math.min(RIP.pull, Math.max(0, d - p.radius - e.radius - 0.3));
+        const at = this.clampToArena(e.x - ((e.x - p.x) / d) * go, e.z - ((e.z - p.z) / d) * go, e.radius);
+        e.x = at.x; e.z = at.z;
+      }
+      this.emit('sig', { k: 'rip', slot, sig: 'knives', x: p.x, z: p.z, tx: e.x, tz: e.z, id: e.id });
+      n++;
+    }
+    return n > 0 || true;
   },
 };

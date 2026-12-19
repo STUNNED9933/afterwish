@@ -12,7 +12,7 @@ import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { warriorKitMethods, FISSURE } from './warriorkit.js'; // (2.9.0) Earthsplitter and Flail Swing
-import { rogueKitMethods } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
+import { rogueKitMethods, MARK as DAGGER_MARK } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
 import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
@@ -3836,7 +3836,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
+    if (def && (def.type === 'sig' || def.rip) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && (def.linkFrom || baseLinked(p.sigLink.slot, slot)))) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
     if (flow && p.dash && p.dash.slot === 'recoil') p.dash = null; // (the slide back does not hold the next skill)
     if (p.leap && p.leap.qFin && slot !== 'q' && def && (def.type === 'dash' || def.type === 'blink') && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) this.qSlamCancel();
@@ -3990,6 +3990,7 @@ export class World {
           p.reckAcc = 0;
         }
         const hits = this.novaHit(slot, def, dmg, radius, true, true);
+        if (def.rip) this.knivesIn(slot, radius); // (2.13.2) the knives stay in what they hit (sim/roguekit.js)
         if (def.mend && this.tide && this.tide.state === 'on') for (const tr of this.troops || []) if (!tr.dead && dist(tr.x, tr.z, p.x, p.z) <= radius) this.troopMend(tr, tr.maxHp * def.mend); // (0.92) Wingbeat
         for (let i = 1; i < (def.pulses || 1); i++) this.delayed.push({ t: def.gap * i, kind: 'seraphPulse', x: p.x, z: p.z, r: radius, dmg, mend: def.mend || 0, fx: 'wings', slot }); // (0.98) Wrath of Wings
         this.emit('cast', { slot, fx: 'nova', x: p.x, z: p.z, radius, pull: slot === 'w' && m.wPull, wings: !!def.mend });
@@ -16085,6 +16086,12 @@ export class World {
     if (e.kinHarryT > 0 && e.kinHarryPid === this.cur.pid && opts.source !== 'kin') dmg *= 1.06; // (1.82) the Wishkin's Harry
     if (base > 0 && (p.momentumT > 0 || (p.release != null && p.release === this.castSeq) || (e.state === 'stunned' && p.tech))) dmg *= this.techBefore(e, opts); // (1.78) Momentum, Release, Exploit
     let crit = false;
+    // (2.13.2) the Rogue's marks: Flying Dagger's (your next Q on it), Shadow Mark's (your next three blows): sure crits
+    if (base > 0 && !opts.dot && opts.canCrit !== false) {
+      if (opts.source === 'q' && e.daggerMarkT > this.time && e.daggerMarkPid === this.cur.pid) { e.daggerMarkT = 0; opts = Object.assign({}, opts, { forceCrit: true }); this.emit('sig', { k: 'markPop', slot: 'z', sig: 'dagger', x: e.x, z: e.z, id: e.id }); }
+      else if (e.critMarkN > 0 && e.critMarkT > this.time && e.critMarkPid === this.cur.pid && opts.source && opts.source !== 'basic') { e.critMarkN--; opts = Object.assign({}, opts, { forceCrit: true }); }
+    }
+    if (opts.source === 'z' && base > 0 && !opts.dot && this.kit.z && this.kit.z.daggerMark && !e.dead) { e.daggerMarkT = this.time + DAGGER_MARK.lasts; e.daggerMarkPid = this.cur.pid; } // (2.13.2) Flying Dagger marks
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
     let gearM = 1; // (gear rework) what Damage %, Boss Damage % and Ignore Defence added: a mortal's blow on the Tide leaves it out

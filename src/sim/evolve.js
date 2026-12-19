@@ -53,6 +53,23 @@ export const OPTS = {
       ],
     },
   },
+  // (2.13.2) the Rogue's (sim/roguekit.js reads them)
+  rogue: {
+    x: {
+      skill: 'Pickpocket',
+      tiers: [
+        [{ id: 'sleight', name: 'Sleight of Hand', text: 'The stolen blow cuts everything on its way to the one you throw it at, for half: line them up and one theft strikes them all.', behaviour: ['the throw cuts its line'] }],
+        [{ id: 'shatter', name: 'Shatter', text: 'The stolen blow bursts where it lands: everything within 3 m of the one it strikes is struck for half.', behaviour: ['bursts round the target'] }],
+      ],
+    },
+    c: {
+      skill: 'Shadow Swap',
+      tiers: [
+        [{ id: 'back', name: 'Swap Back', text: 'For 2 seconds after a swap, press again to step back to where you swapped from: in, a cut from behind, and out.', behaviour: ['swaps home'] }],
+        [{ id: 'mark', name: 'Shadow Mark', text: 'The enemy you trade places with is marked for 5 seconds: your next three blows on it are sure critical hits.', behaviour: ['sure crits on the swapped'] }],
+      ],
+    },
+  },
   // (2.13.0) the Warrior's (sim/warriorkit.js reads them)
   warrior: {
     x: {
@@ -81,6 +98,12 @@ const opt = (cls, slot, id) => { for (const tier of OPTS[cls][slot].tiers) for (
 export const JOB_UPGRADES = {
   // (2.13.0) the Warrior's: Earthsplitter erupts twice, then launches (the juggle, sim/juggle.js); Flail Swing gathers,
   // then its throw lands as a blow of its own
+  // (2.13.2) the Rogue's: Pickpocket's theft reaches further (its line, then a burst); Shadow Swap gets out again, then
+  // makes its swap count (sure crits)
+  rogue: {
+    x: { skill: 'Pickpocket', steps: [opt('rogue', 'x', 'sleight'), opt('rogue', 'x', 'shatter'), null] },
+    c: { skill: 'Shadow Swap', steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
+  },
   warrior: {
     x: { skill: 'Earthsplitter', steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
     c: { skill: 'Flail Swing', steps: [opt('warrior', 'c', 'gather'), opt('warrior', 'c', 'crash'), null] },

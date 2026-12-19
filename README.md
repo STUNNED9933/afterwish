@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Rogue's marks and rips (2.13.2)
+
+- **Flying Dagger** (W) marks what it strikes for 4 seconds: your next Q on it is a sure critical hit.
+- **Fan of Knives** (A): the knives stay in what they hit. Press again within 3 seconds to rip them all back: each
+  enemy holding one is struck again (60%) and dragged 2.5 m toward you.
+- **Last Rites** (T): a kill readies it again at once (it gave back 60%): leap from one execution to the next.
+- **Job upgrades**: Pickpocket's thrown blow cuts everything on its way (Sleight of Hand, 2nd Job), then bursts round
+  the one it strikes (Shatter, 3rd Job). Shadow Swap lets you swap back home within 2 seconds (Swap Back, 2nd Job), then
+  marks the enemy you traded places with: your next three blows on it are sure crits (Shadow Mark, 3rd Job).
+- In the Test Realm: "The Rogue's marks and rips". Checks: `test/kits9.test.mjs`.
+
 ### Damage numbers, drawn (2.13.1)
 
 - **New faces**: every hit's number is drawn MapleStory-style: a round heavy face, a thick dark outer edge, a light

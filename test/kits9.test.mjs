@@ -1,0 +1,76 @@
+// (2.13.2) Kits 9: the remaining skills, class by class (the Warrior's: test/juggle.test.mjs). The Rogue: Flying
+// Dagger's mark, Fan of Knives ripped back, Last Rites' chain, and the job upgrades of Pickpocket and Shadow Swap.
+import './helpers/legacy-skills.mjs';
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { ROGUE_UP, RIP } from '../src/sim/roguekit.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const steps = (w, n) => { for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); w.events.length = 0; } };
+const hero = (cls, level = 20, spec = null) => {
+  const w = new World({ seed: 4, mode: 'explore', cls }), p = w.player;
+  p.job1 = true; p.level = level; if (spec) p.spec = spec; w.recalcMods(); w.recalcStats();
+  w.loadMap('greenwood');
+  w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
+  const live = w.enemies.filter((e) => !e.dead);
+  for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; o.atkCd = 99; o.hp = o.maxHp = 1e9; o.state = 'idle'; o.speed = 0; }
+  w.obstacles = [];
+  return { w, p, live };
+};
+const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = (t, d) => { if (pred(t, d)) out.push(d); return em(t, d); }; return out; };
+
+// ---- the Rogue
+{
+  const { w, p, live } = hero('rogue'); const a = live[0]; a.x = p.x + 3; a.z = p.z; p.stats.crit = 0;
+  const crits = seen(w, (t, d) => t === 'damage' && d.who === 'enemy' && d.crit);
+  p.cd.z = 0; w.command({ type: 'cast', slot: 'z', x: a.x, z: a.z, free: true }); steps(w, 20);
+  ok(a.daggerMarkT > w.time, 'Flying Dagger marks what it strikes');
+  p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: a.x, z: a.z }); steps(w, 20);
+  ok(crits.length === 1 && !(a.daggerMarkT > w.time), "...and the next Q on it is a sure crit (the mark spent)", `${crits.length}`);
+}
+{
+  const { w, p, live } = hero('rogue'); const [a, b] = live; a.x = p.x + 3; a.z = p.z; b.x = p.x - 3.5; b.z = p.z;
+  p.cd.w = 0; w.command({ type: 'cast', slot: 'w', x: p.x, z: p.z }); steps(w, 5);
+  const da = Math.hypot(a.x - p.x, a.z - p.z), ha = a.hp;
+  ok(a.knifeT > w.time && b.knifeT > w.time && p.sigRe && p.sigRe.rip, 'Fan of Knives: the knives stay in what they hit');
+  w.command({ type: 'cast', slot: 'w', x: p.x, z: p.z }); steps(w, 2);
+  ok(a.hp < ha && Math.hypot(a.x - p.x, a.z - p.z) < da - 0.3 && !(a.knifeT > w.time), 'press again: ripped back, struck again and dragged in', `${(da - Math.hypot(a.x - p.x, a.z - p.z)).toFixed(2)}`);
+  ok(p.cd.w > 1, 'the rip is part of the same cast (its cooldown runs on)', `${p.cd.w}`);
+}
+{
+  const { w, p, live } = hero('rogue'); const a = live[0]; a.x = p.x + 5; a.z = p.z; a.hp = 1; a.maxHp = 1e9;
+  p.cd.r = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); steps(w, 40);
+  ok(a.dead && p.cd.r === 0, 'Last Rites: a kill readies it again at once', `${a.dead} ${p.cd.r}`);
+}
+// the Rogue's job upgrades
+{
+  const { w, p } = hero('rogue', 40, 'shadowdancer');
+  ok(w.evoOn('x', 'sleight') && w.evoOn('c', 'back') && !w.evoOn('x', 'shatter'), "the 2nd Job: Sleight of Hand, Swap Back");
+  const h = hero('rogue', 70, 'shadowdancer');
+  ok(h.w.evoOn('x', 'shatter') && h.w.evoOn('c', 'mark'), 'the 3rd Job: Shatter, Shadow Mark');
+}
+{
+  // Sleight of Hand and Shatter: a stolen blow thrown
+  const { w, p, live } = hero('rogue', 70, 'shadowdancer'); const [t, mid, near] = live;
+  t.x = p.x + 9; t.z = p.z; mid.x = p.x + 4.5; mid.z = p.z + 0.4; near.x = t.x + 1.5; near.z = t.z + 1;
+  p.stolen = { slot: 'x', until: w.time + 5, dmg: 1000, name: 'a blow' }; p.sigRe = { slot: 'x', until: w.time + 5, stolen: true };
+  const hm = mid.hp, hn = near.hp;
+  w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 2);
+  ok(mid.hp < hm, 'Sleight of Hand: the throw cuts what is on its way');
+  ok(near.hp < hn, 'Shatter: it bursts round the one it strikes');
+}
+{
+  // Swap Back and Shadow Mark
+  const { w, p, live } = hero('rogue', 70, 'shadowdancer'); const a = live[0]; a.x = p.x + 5; a.z = p.z; p.stats.crit = 0;
+  const x0 = p.x, z0 = p.z;
+  p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z, free: true }); steps(w, 2);
+  w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z }); steps(w, 2);
+  ok(Math.hypot(p.x - x0, p.z - z0) > 3 && a.critMarkN === ROGUE_UP.markN, 'swapped: the enemy marked for sure crits');
+  const crits = seen(w, (t, d) => t === 'damage' && d.who === 'enemy' && d.crit);
+  w.hitEnemy(a, 10, { source: 'z' }); w.hitEnemy(a, 10, { source: 'z' });
+  ok(crits.length === 2 && a.critMarkN === ROGUE_UP.markN - 2, 'Shadow Mark: its next blows are sure crits');
+  w.command({ type: 'cast', slot: 'c', x: p.x, z: p.z }); steps(w, 2);
+  ok(Math.hypot(p.x - x0, p.z - z0) < 1, 'Swap Back: a press takes you home', `${Math.hypot(p.x - x0, p.z - z0).toFixed(2)}`);
+}
+console.log(`kits9: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

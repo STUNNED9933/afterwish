@@ -633,6 +633,14 @@ export function sigEvent(R, ev, S) {
       else if (k === 'steal') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1, width: 0.7, color: 0xffffff, color2: ev.red ? 0xff5a6a : 0xffd36a, dur: 0.3, draw: 0.1 }); circ(ev.tx, ev.tz, 0.4, 2.2, { y: 1.2, color: ev.red ? 0xff5a6a : 0xffd36a, dur: 0.35 }); puff(ev.tx, ev.tz, 18, { y: 1.3, color: 0xffe9a8, speed: 5, up: 4 }); }
       else if (k === 'return') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.2, width: 0.9, color: 0xffffff, color2: ev.red ? 0xff5a6a : 0xffd36a, dur: 0.35, draw: 0.15 }); circ(ev.tx, ev.tz, 0.3, 2.4, { y: 1, color: 0xffffff, dur: 0.25 }); puff(ev.tx, ev.tz, 20, { y: 1.1, color: ev.red ? 0xff8a8a : 0xffe9a8, speed: 7, up: 3 }); }
       else if (k === 'miss') puff(ev.x, ev.z, 6, { y: 1, color: 0xb0a8d0, speed: 2, up: 2 });
+      else if (k === 'shatter') { circ(ev.x, ev.z, 0.4, ev.r || 3, { color: 0xd8d0ff, dur: 0.3 }); puff(ev.x, ev.z, 16, { y: 1, color: 0x8a7aff, speed: 7, up: 3 }); } // (2.13.2) Shatter
+      break;
+    // (2.13.2) the Rogue's base tricks: Fan of Knives ripped back, Flying Dagger's mark popped
+    case 'knives':
+      if (k === 'rip') R.vfx.slash({ x0: ev.tx, z0: ev.tz, x1: ev.x, z1: ev.z, y: 1, width: 0.2, color: 0xffffff, color2: 0xc8c0e8, dur: 0.2, draw: 0.1 });
+      break;
+    case 'dagger':
+      if (k === 'markPop') { circ(ev.x, ev.z, 0.3, 1.6, { y: 1.2, color: 0xff6a7a, dur: 0.25 }); puff(ev.x, ev.z, 10, { y: 1.2, color: 0xff8a9a, speed: 5, up: 3 }); }
       break;
     case 'swap':
       if (k === 'cast') { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.1, width: 0.25, color: 0xffffff, color2: 0x8a7aff, dur: 0.22, draw: 0.1 }); circ(ev.tx, ev.tz, 0.2, 1.2, { y: ev.id != null ? 1.1 : 0.2, color: 0xb0a0ff, dur: 0.25 }); }

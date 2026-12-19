@@ -13,10 +13,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** { id, name, added, cls, spec?, level, has: [slot, name] (what the hero must have), look (what to look for) } */
 export const TRY_NEW = [
+  { id: 'jobups', name: 'Job upgrades (Archer)', added: '2.12.3', cls: 'archer', level: 60, has: ['x', 'Tripline'], look: 'At the 2nd and 3rd Jobs, Tripline and Bank Shot learned a new trick each, on their own (the tooltips say which). Do the tricks change how you play them? Make a level 29 Archer and level up to see the news.' },
   { id: 'magekit', name: 'Threefold Sigil', added: '2.11.0', cls: 'mage', level: 15, has: ['c', 'Threefold Sigil'], look: 'Place three sigils where you aim; the third closes the triangle and erupts. Does placing them feel deliberate, and is the eruption worth the setup?' },
   { id: 'roguekit', name: 'Pickpocket and Shadow Swap', added: '2.10.0', cls: 'rogue', level: 15, has: ['x', 'Pickpocket'], look: "Pickpocket an enemy's wind-up (steal it), then throw it back. Shadow Swap: throw the dagger, recast to trade places. Is the steal window readable?" },
   { id: 'warriorkit', name: 'Earthsplitter and Flail Swing', added: '2.9.0', cls: 'warrior', level: 15, has: ['x', 'Earthsplitter'], look: 'Crack the ground, let foes walk on it, recast to erupt. Grab with Flail Swing and throw. The Warrior at 15 clears slower than the others: does it feel slow?' },
-  { id: 'evolve', name: 'Skill Evolutions (Archer)', added: '2.8.0', cls: 'archer', level: 60, has: ['x', 'Tripline'], look: 'Open the skill page: Evolve on Tripline and Bank Shot, a pick per job. Change picks out of a fight and feel each one.' },
   { id: 'archerkit', name: 'Tripline and Bank Shot', added: '2.7.1', cls: 'archer', level: 15, has: ['x', 'Tripline'], look: 'String a line between two places; recast to yank or zip. Bank Shot off walls and trees. Do they reward aiming?' },
   { id: 'qstring', name: 'Q as a combo string', added: '2.7.0', cls: 'warrior', level: 12, has: ['q', null], look: 'Press Q three times in rhythm: the third is a finisher with a hit-pause. Try it on every class (the class buttons above set this up for any of them).' },
 ];

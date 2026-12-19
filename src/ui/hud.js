@@ -1,4 +1,5 @@
 import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
+import { upgradesFor, EVO_TIER_JOB } from '../sim/evolve.js'; // (2.12.3) job upgrades
 import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
 import { aimsItself } from '../sim/aim.js';
 import { popFresh } from './popguard.js';
@@ -585,6 +586,23 @@ export function jobPerkSlots(spec) {
   const J = JOBS[spec];
   return new Set(J ? J.perks.filter((k) => k.key && k.key !== 'passive').map((k) => k.key.toLowerCase()) : []);
 }
+/**
+ * (2.12.3) A skill's job upgrades (sim/evolve.js): each one earned, named with what it does; the next only as "a new
+ * trick at the 3rd Job" (no spoilers before the advancement, as Ko Ko asked for Job Advancement's own changes).
+ */
+export function jobUpgradeTip(world, slot) {
+  const p = world.player, U = p && upgradesFor(world.cls, slot, world.kit && world.kit[slot]);
+  if (!U) return '';
+  let html = '';
+  let next = -1;
+  U.steps.forEach((o, t) => {
+    if (!o) return;
+    if (world.evoTierOpen(t)) html += `<div class="tt-job on" style="--job:#9fd8ff"><b>${EVO_TIER_JOB[t]} · ${escT(o.name)}</b>${escT(o.text)}</div>`;
+    else if (next < 0) next = t;
+  });
+  if (next >= 0) html += `<div class="tt-job" style="--job:#9fd8ff"><b>At the ${EVO_TIER_JOB[next]}</b>This skill learns a new trick.</div>`;
+  return html;
+}
 /** (1.74.26) What Job Advancement does to this skill: on now, or to come (with the job's name), in the job's colour. */
 export function jobPerkTip(world, slot) {
   const p = world.player, J = p && p.spec && JOBS[p.spec];
@@ -717,6 +735,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // (1.74.36) a form's R is its finale: say so, and what it does
   { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes (not a boss) loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides. If the form runs out first, it goes off by itself at the nearest enemy.</div>`; }
   html += jobPerkTip(world, slot); // (1.74.26)
+  html += jobUpgradeTip(world, slot); // (2.12.3)
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description and the calculation</div>`;
   return html;
 }

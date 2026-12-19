@@ -8,7 +8,6 @@
 //   Job          level 100: what the Job Advancement adds
 // Each row: the icon (its tooltip is the bar's), the name and key, its level of its most, where it sits in the rotation,
 // and a + that spends a point. A level that cannot be bought says why.
-import { EVOLVE } from '../sim/evolve.js'; // (2.8.0)
 import { CONFIG } from '../config.js';
 import { SPECS, ROW_NEED } from '../sim/talents.js';
 import { BOOK, PASSIVE_SLOTS } from '../sim/skillbook.js';
@@ -82,10 +81,10 @@ function cdLine(world, slot) {
  * Draw the page into `body`. `send(cmd)` runs a command and redraws; `tooltip` is the game's (hud.js Tooltip).
  * Returns the points line for the window's heading.
  */
-export function renderSkillPage(world, body, { send, tooltip, links, evolve }) {
+export function renderSkillPage(world, body, { send, tooltip, links }) {
   const p = world.player, sp = SPECS[p.spec];
   if (tooltip) tooltip.hide(); // (14 Dec) the page is drawn again: a tooltip on what was there would stay behind
-  if (world.tree()) return renderTreePage(world, body, { send, tooltip, links, evolve }); // (skills rework) MapleStory's page, by job
+  if (world.tree()) return renderTreePage(world, body, { send, tooltip, links }); // (skills rework) MapleStory's page, by job
   body.classList.add('sk-page');
   const tabs = document.createElement('div');
   tabs.className = 'sk-tabs';
@@ -202,7 +201,7 @@ export function renderSkillPage(world, body, { send, tooltip, links, evolve }) {
 let jtab = null;
 const JOB_WORD = { j1: '1st Job', j2: '2nd Job', j3: '3rd Job', j4: '4th Job', j5: '5th Job' };
 const TAB_SHORT = { j1: '1st', j2: '2nd', j3: '3rd', j4: '4th', j5: '5th' };
-function renderTreePage(world, body, { send, tooltip, links, evolve }) {
+function renderTreePage(world, body, { send, tooltip, links }) {
   const p = world.player, sp = SPECS[p.spec], tree = world.tree();
   const opens = JOB_TABS.filter(([id]) => world.tabOpen(id)).map(([id]) => id);
   // first open: the newest job with points to spend (else the newest job)
@@ -290,16 +289,6 @@ function renderTreePage(world, body, { send, tooltip, links, evolve }) {
     lk.title = av ? `${n} link${n === 1 ? '' : 's'} slotted, from your other heroes` : 'Links come from your other heroes: each subclass gives one from level 60';
     lk.addEventListener('click', () => links());
     foot.insertBefore(lk, foot.firstChild);
-  }
-  if (evolve && world.evoToPick && EVOLVE[world.cls]) { // (2.8.0) Evolutions: a pop-up of their own (sim/evolve.js), with how many tiers wait for a pick
-    const ev = document.createElement('button');
-    ev.type = 'button';
-    ev.className = 'ms-links ms-evolve';
-    const todo = world.evoToPick().length;
-    ev.innerHTML = `Evolutions${todo ? ` <i class="sk-badge">${todo}</i>` : ''}`;
-    ev.title = todo ? `${todo} evolution${todo === 1 ? '' : 's'} to choose` : 'Each Job Advancement lets some skills evolve: choose how';
-    ev.addEventListener('click', () => evolve());
-    foot.insertBefore(ev, foot.firstChild);
   }
   win.appendChild(foot);
 }

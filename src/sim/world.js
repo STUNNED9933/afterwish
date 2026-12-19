@@ -10,7 +10,7 @@
 // same World can run on a server.
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
-import { evolveMethods, cleanEvo } from './evolve.js'; // (2.8.0) Evolutions
+import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { warriorKitMethods, FISSURE } from './warriorkit.js'; // (2.9.0) Earthsplitter and Flail Swing
 import { rogueKitMethods } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
 import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
@@ -227,7 +227,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['evolve' /* (2.8.0) */, 'linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -1054,7 +1054,7 @@ export class World {
       // trial gives, is not asked for it.
       job2: save && 'job2' in save ? !!save.job2 : !!save && (!!save.spec || (save.level || 1) >= CONFIG.SPEC_LEVEL),
       job3: save && 'job3' in save ? !!save.job3 : !!save && ((save.enlight | 0) > 0 || (save.level || 1) >= ENLIGHTEN[0].level),
-      evo: cleanEvo(this.cls, save && save.evo), // (2.8.0) Evolutions: the picks of each skill's tiers (sim/evolve.js); an old save has none
+      evo: save && save.evo && typeof save.evo === 'object' && !Array.isArray(save.evo) ? save.evo : undefined, // (2.8.0) a 2.8 hero's Evolution picks: kept (unused since 2.12.3's job upgrades)
       imprints: Array.isArray(save?.imprints) ? save.imprints.filter((x) => x && Array.isArray(x.lines) && x.lines.length && SLOTS.includes(x.slot)).map((x) => unLifestealImprint(JSON.parse(JSON.stringify(x)))) : [], // (1.104) a Lifesteal line made over // (1.90) what broken pieces left, waiting at the Anvil
       temperN: Math.max(0, Math.floor(Number(save?.temperN) || 0)), // (1.90) tempering tries so far (each has its own roll)
       // (1.93) level milestones had (sim/milestones.js), and region logs paid for (sim/regionlog.js). A save from
@@ -1601,7 +1601,7 @@ export class World {
       job1: !!p.job1, // (1.91)
       job2: !!p.job2, // (1.98)
       job3: !!p.job3,
-      evo: p.evo && Object.keys(p.evo).length ? p.evo : undefined, // (2.8.0)
+      evo: p.evo && Object.keys(p.evo).length ? p.evo : undefined, // (2.8.0) 2.8's picks, kept as they were (unused since 2.12.3's job upgrades)
       imprints: p.imprints && p.imprints.length ? p.imprints : undefined, // (1.90)
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
@@ -2116,7 +2116,6 @@ export class World {
         case 'buyJobToken': this.buyJobToken(); break; // (14 Dec) at the instructor
         case 'scene': this.scene(!!c.on); break; // (14 Dec) a story scene: the foes near cleared away, and nothing reaches you until it ends
         case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
-        case 'evolve': this.evolve(String(c.slot || ''), c.tier | 0, c.id == null ? null : String(c.id)); break; // (2.8.0) an Evolution picked (sim/evolve.js)
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.

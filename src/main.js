@@ -1,6 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
-import { EVOLVE, evoFor, EVO_TIER_NAME, EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions
+import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
@@ -436,6 +436,7 @@ function start(hot = {}) {
       return null;
     }
   }
+  let upSeen = { world: null, ids: new Set() }; // (2.12.3) the job upgrades a hero had when its world was made (jobUpgradeNews)
   function makeWorld(opts) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
@@ -455,6 +456,7 @@ function start(hot = {}) {
     w.player.stash = cleanStash(account.stash); // (gear rework, stage 4) the account's storage
     w.player.fellows = realmOn ? {} : browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
+    if (w.jobUpgradesOn) upSeen = { world: w, ids: new Set(w.jobUpgradesOn().map((u) => u.slot + ':' + u.id)) }; // (2.12.3) what this hero already had
     return w;
   }
   /** (1.9.15) Fellowship: each class's level in this browser (Beyond levels count). (15 Dec) Its highest character's. */
@@ -672,7 +674,7 @@ function start(hot = {}) {
    * or a window it is not about; a new one waits for a calm moment; × puts one away for good.
    */
   let nudgeAt = 0, nudgeQuiet = 0;
-  const NUDGE_MAX = { upgrade: 6, equipnow: 6, skills: 6, autoassign: 4, potion: 3, stats: 6, apauto: 4, evolve: 4, evolvebtn: 4 }; // (2.8.0) evolve: Evolutions to choose
+  const NUDGE_MAX = { upgrade: 6, equipnow: 6, skills: 6, autoassign: 4, potion: 3, stats: 6, apauto: 4 };
   const nudgeCount = (id) => (settings.nudges && settings.nudges[id]) || 0;
   const nudgeMark = (id, n) => { settings.nudges = settings.nudges || {}; settings.nudges[id] = n; storeSettings(settings); };
   function nudgeTick() {
@@ -692,11 +694,9 @@ function start(hot = {}) {
     if (playing && p.hp < p.stats.maxHp * 0.35 && p.potionCd <= 0 && HP_SIZES.some((id) => useCount(p, id) > 0) && may('potion')) want = ['potion', document.querySelector('#ability-bar .slot[data-slot="potion"], .slot[data-slot="potion"]'), 'Low on health: press <kbd>1</kbd> to drink a potion'];
     else if (mode === 'gear' && ups > 0 && may('equipnow')) want = ['equipnow', $('btn-equip-all'), 'Put on every better piece in one click (or click a piece with a green arrow)'];
     else if (mode === 'talents' && p.ap && p.ap.free > 0 && may('apauto') && document.querySelector('.st-auto:not([disabled])')) want = ['apauto', document.querySelector('.st-auto:not([disabled])'), '<b>Auto Assign</b> places your stat points where your class needs them'];
-    else if (mode === 'talents' && world.evoToPick && world.evoToPick().length && may('evolvebtn') && document.querySelector('.ms-evolve')) want = ['evolvebtn', document.querySelector('.ms-evolve'), 'A Job Advancement opened new Evolutions: choose how your skills change']; // (2.8.0)
     else if (mode === 'talents' && pts > 0 && may('autoassign') && document.querySelector('.ms-auto:not([disabled])')) want = ['autoassign', document.querySelector('.ms-auto:not([disabled])'), '<b>Auto Assign</b> spends your skill points for you'];
     else if (playing && ups > 0 && may('upgrade') && calm()) want = ['upgrade', $('btn-gear'), 'Better gear in your bag: open Inventory <kbd>Tab</kbd>'];
     else if (playing && pts > 0 && (p.job1 || p.level >= 10) && may('skills') && calm()) want = ['skills', $('btn-talents'), 'Skill points to spend: open Skills <kbd>L</kbd>'];
-    else if (playing && world.evoToPick && world.evoToPick().length && may('evolve') && calm()) want = ['evolve', $('btn-talents'), 'New Evolutions to choose: open Skills <kbd>L</kbd>']; // (2.8.0)
     else if (playing && p.ap && p.ap.free >= 5 && may('stats') && calm()) want = ['stats', $('btn-talents'), `${p.ap.free} stat points to place: open Skills <kbd>L</kbd>`]; // (a level's worth or more)
     if (!want || !want[1] || !want[1].offsetParent) { if (showing) { clearNudge(); nudgeQuiet = now + 20000; } return; }
     const [id, el, text] = want;
@@ -5793,36 +5793,20 @@ function start(hot = {}) {
     for (const b of body.querySelectorAll('[data-link]')) b.addEventListener('click', () => { applyNow({ type: 'linkSet', id: b.dataset.link, on: !on.has(b.dataset.link) }); sfx.ui(); fillLinks(body); renderTalents(); });
   }
   /**
-   * (2.8.0) Evolutions (sim/evolve.js): a pop-up from the skill window. Each skill that can evolve, its tiers (one a Job
-   * Advancement), and in each a choice of two; a press picks one (or changes it, out of a fight). Locked tiers say when.
+   * (2.12.3) Job upgrades (sim/evolve.js): when a job brings a skill its new trick, say so: a banner with the skill and
+   * the trick, and a line in the feed with what it does. Measured against what this hero had when its world was made.
    */
-  function openEvolve() {
-    sfx.ui();
-    miniPop('evolve-pop', 'Evolutions', (body) => fillEvolve(body));
-    if (CONFIG.SYSTEM_TUTORIALS) teach('evolve');
-  }
-  function fillEvolve(body) {
-    const p = world.player, E0 = EVOLVE[world.cls] || {};
-    const blocks = Object.entries(E0).map(([slot, E]) => {
-      const def = world.kit[slot], here = evoFor(world.cls, slot, def);
-      const key = slotKey(slot);
-      if (!here) return `<div class="ev-skill off"><div class="ev-head"><b>${esc(E.skill)}</b>${key ? ` <kbd>${esc(key)}</kbd>` : ''}</div><p class="st-help">Not on your bar now.</p></div>`;
-      const row = (p.evo && p.evo[slot]) || [];
-      const tiers = E.tiers.map((opts, t) => {
-        const open = world.evoTierOpen(t);
-        const cards = opts.map((o) => `<button type="button" class="ev-opt${row[t] === o.id ? ' on' : ''}" data-ev="${slot}|${t}|${o.id}" ${open ? '' : 'disabled'} aria-pressed="${row[t] === o.id}"><b>${esc(o.name)}</b><span>${esc(o.text)}</span></button>`).join('');
-        return `<div class="ev-tier${open ? '' : ' shut'}"><div class="ev-tn">${EVO_TIER_NAME[t]}<small>${open ? (row[t] ? 'chosen' : 'choose one') : `with the ${EVO_TIER_JOB[t]}`}</small></div><div class="ev-opts">${cards}</div></div>`;
-      }).join('');
-      return `<div class="ev-skill"><div class="ev-head"><span class="ev-ic">${svg(def.icon || slot)}</span><b>${esc(E.skill)}</b>${key ? ` <kbd>${esc(key)}</kbd>` : ''}</div>${tiers}</div>`;
-    }).join('');
-    body.innerHTML = `<p class="st-help">Each Job Advancement lets these skills evolve: pick one of two in each tier. Each changes what the skill does, not only how hard it hits. Change your picks freely when you are out of a fight.</p>${blocks || '<p class="st-help">Your class\'s evolutions are still to come.</p>'}`;
-    for (const b of body.querySelectorAll('[data-ev]')) b.addEventListener('click', () => {
-      const [slot, t, id] = b.dataset.ev.split('|');
-      const row = (world.player.evo && world.player.evo[slot]) || [];
-      applyNow({ type: 'evolve', slot, tier: +t, id: row[+t] === id ? null : id });
-      sfx.ui();
-      later(60, () => { if (popOpen('evolve-pop')) fillEvolve(body); if (mode === 'talents') renderTalents(); });
-    });
+  function jobUpgradeNews() {
+    if (!world || !world.jobUpgradesOn || !world.player) return;
+    const now = world.jobUpgradesOn(), ids = new Set(now.map((u) => u.slot + ':' + u.id));
+    if (upSeen.world !== world) { upSeen = { world, ids }; return; }
+    const fresh = now.filter((u) => !upSeen.ids.has(u.slot + ':' + u.id));
+    upSeen.ids = ids;
+    if (!fresh.length) return;
+    sfx.unlock();
+    const u = fresh[0];
+    hud.banner(`${u.skill} learns ${u.name}`, `A ${EVO_TIER_JOB[u.job]} upgrade${fresh.length > 1 ? ` (and ${fresh.length - 1} more)` : ''}: see the skill's tooltip.`);
+    for (const f of fresh) hud.feedText(`${f.skill}, ${EVO_TIER_JOB[f.job]}: ${f.name}. ${f.text}`);
   }
   /** (14 Dec) Mastery's panel is gone (Link Skills took its place); an open Link Skills pop-up keeps up with changes. */
   function renderMastery() {
@@ -6063,14 +6047,14 @@ function start(hot = {}) {
       // skills page": the paths are chosen at the class's instructor (openSpecPick); here, only where to go
       $('talents-title').textContent = `Skills · ${clsName}`;
       if (popOpen('spec-pop')) fillSpecPick($('spec-pop').querySelector('.mp-body'));
-      renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks, evolve: openEvolve }); // (skills rework) the Class tab is there from the start
+      renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks }); // (skills rework) the Class tab is there from the start
       return;
     }
     // (skills rework) the skill page: a tab for each advancement, every skill and passive levelled there (ui/skillpage.js)
     const sp = SPECS[p.spec];
     $('talents-title').textContent = `Skills · ${sp.name}`;
     $('talents-sub').textContent = sp.blurb;
-    renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks, evolve: openEvolve });
+    renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks });
     // (14 Dec) a different path is chosen at the instructor now, with a Job Change Token (jobChangeCard)
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
     if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked
@@ -10402,12 +10386,6 @@ function start(hot = {}) {
         if (!ev.follow || ev.n > 1 || ev.to) renderer.chainFx(ev); // (a twist as it begins is a word over you, not a burst)
         if (ev.big) { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } else sfx.ping();
         break;
-      case 'evolved': // (2.8.0) an Evolution picked (sim/evolve.js)
-        if (!ev.ally) { sfx.unlock(); hud.feedText(ev.id ? `${ev.skill} evolves: ${ev.name}.` : `${ev.skill}: that evolution set aside.`); }
-        break;
-      case 'evoNo':
-        if (!ev.ally) { sfx.denied(); hud.feedText(ev.why === 'fight' ? 'Change an evolution when you are out of the fight (a few seconds clear).' : ev.why === 'locked' ? `That tier opens with the ${EVO_TIER_JOB[ev.tier] || 'next Job'}.` : 'That evolution is not for this skill.'); }
-        break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
         break;
@@ -12213,8 +12191,10 @@ function start(hot = {}) {
         }
         break;
       case 'realm': realmSaw(ev); break; // (2.12.0) the Test Realm's switches
+      case 'spec': later(400, () => jobUpgradeNews()); break; // (2.12.3) a subclass (the 2nd Job) may bring job upgrades
       case 'levelUp': {
         if (realmOn) realmLevel(ev); // (2.12.0) the realm's record of levels
+        later(400, () => jobUpgradeNews()); // (2.12.3) and a level its job's upgrades
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
         const ms = nextMilestone(p), msNear = ms && !MILESTONE_AT[ev.level] && ms.level - ev.level <= 5 && ms.level - ev.level > 0; // (1.93) a milestone in sight is what the banner says

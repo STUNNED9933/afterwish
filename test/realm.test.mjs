@@ -47,9 +47,9 @@ for (const t of TRY_NEW) {
   ok(t.look && t.look.length > 30 && /^\d+\.\d+\.\d+$/.test(t.added), `try "${t.name}": says what to look for, and when it came`);
 }
 {
-  const t = TRY_NEW.find((x) => x.id === 'evolve');
+  const t = TRY_NEW.find((x) => x.id === 'jobups');
   const w = new World({ seed: 2, mode: 'explore', cls: t.cls, save: realmHero({ cls: t.cls, level: t.level, seed: 5 }) });
-  ok(w.evoTierOpen(0) && w.evoTierOpen(1), 'the Evolutions set-up has both of its picks open');
+  ok(w.evoTierOpen(0) && w.evoTierOpen(1), 'the job upgrades set-up has the 2nd and 3rd Jobs\' upgrades');
 }
 
 // --- the realm's switches

@@ -327,16 +327,6 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Shadow Swap', text: 'Throw a dagger. Press again to trade places with it: with an enemy, it ends up where you stood, turned away from you, so your next blow is from behind.', next: true },
     ],
   },
-  evolve: { // (2.8.0) sim/evolve.js
-    name: 'Evolutions',
-    about: 'Each Job Advancement lets some skills evolve: one of two in each tier.',
-    where: 'Skills, then Evolutions',
-    soft: true,
-    steps: () => [
-      { target: '#evolve-pop .ev-skill', title: 'Skills that evolve', text: 'Each Job Advancement opens a tier: I with the 2nd Job, II with the 3rd, III with the 4th. In each, pick one of two. Each changes what the skill does, not only how hard it hits.', next: true },
-      { target: '#evolve-pop .ev-opts', title: 'Pick, and change your mind', text: 'Press one to choose it. Out of a fight you can change your picks as often as you like, so try both.', next: true },
-    ],
-  },
   tutpage: {
     name: 'Tutorials',
     about: 'This page.',

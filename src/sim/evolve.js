@@ -1,3 +1,12 @@
+// (2.12.3) Job upgrades. Ko Ko, 20 December 2026: "i think skill evolutions are too confusing, and players will likely
+// want to optimize their kits. For variety, can we have something else preferrably more simple but new." He chose job
+// upgrades: no choices. With each Job Advancement (the 2nd, the 3rd, the 4th) a signature skill gains its next trick, on
+// its own, for good. Nothing to pick or optimise, and each advancement visibly changes how the skills play. What a skill
+// gains at a job is kept a surprise until then (Ko Ko, 1.74.31: no spoilers before the advancement).
+//
+// The tricks were written as 2.8.0's Evolutions (two a tier, to pick between); each job now brings the one that suits the
+// class best (the reasons by each), and the rest wait in OPTS for a later job or another skill.
+//
 // (2.8.0) Evolutions (docs/design/kits-8-strings-evolve.md, section 4). Ko Ko, 19 December 2026: "Job advancements should
 // lead to better skills and skill evolutions ... must have diversity in skills that lets players experience new things";
 // and "some skills should be able to cause unique effects" (not more damage, not faster). Lost Ark's tiers, as he chose:
@@ -12,13 +21,10 @@
 // The Archer's are first (her Tripline and Bank Shot: sim/archerkit.js reads them with `this.evoOn(slot, id)`).
 
 export const EVO_TABS = ['j2', 'j3', 'j4'];
-export const EVO_TIER_NAME = ['I', 'II', 'III'];
 export const EVO_TIER_JOB = ['2nd Job', '3rd Job', '4th Job'];
-/** How long after the last blow, cast or hurt a hero is out of the fight and may change a pick. */
-export const EVO_CALM = 5;
 
-/** Each class's evolutions, by key slot: the skill they belong to (by name), and a list of options per tier. */
-export const EVOLVE = {
+/** Every trick written, by class and key slot (2.8.0's tiers, kept as they were written). */
+export const OPTS = {
   archer: {
     x: {
       skill: 'Tripline',
@@ -49,68 +55,47 @@ export const EVOLVE = {
   },
 };
 
-/** This hero's evolutions for `slot` (its class's, for the skill on that key now), or null. */
-export function evoFor(cls, slot, def) {
-  const E = EVOLVE[cls] && EVOLVE[cls][slot];
-  return E && def && def.name === E.skill ? E : null;
-}
-/** An option by id in a slot's evolutions: { tier, opt }. */
-export function evoOption(E, id) {
-  if (!E) return null;
-  for (let t = 0; t < E.tiers.length; t++) { const o = E.tiers[t].find((x) => x.id === id); if (o) return { tier: t, opt: o }; }
-  return null;
-}
-/** A save's picks, cleaned: only known options, in their own tier. */
-export function cleanEvo(cls, evo) {
-  const out = {};
-  if (!evo || typeof evo !== 'object') return out;
-  for (const [slot, picks] of Object.entries(evo)) {
-    const E = EVOLVE[cls] && EVOLVE[cls][slot];
-    if (!E || !Array.isArray(picks)) continue;
-    const row = E.tiers.map((opts, t) => (opts.some((o) => o.id === picks[t]) ? picks[t] : null));
-    if (row.some(Boolean)) out[slot] = row;
-  }
-  return out;
+
+const opt = (cls, slot, id) => { for (const tier of OPTS[cls][slot].tiers) for (const o of tier) if (o.id === id) return o; throw Error(`no trick ${cls} ${slot} ${id}`); };
+/**
+ * Each class's job upgrades, by key slot: the skill (by name) and, in order, what the 2nd, 3rd and 4th Jobs bring it
+ * (null: nothing at that job yet).
+ */
+export const JOB_UPGRADES = {
+  archer: {
+    // Tripline: Through and Into first (one shot trips a whole line of a pack: the trick most fights use), then Snap
+    // Volley (the snap pays off every enemy it tripped, from range: an Archer keeps her distance, so not Drag Line,
+    // which pulls them onto her). Two Stakes, a trap, changes what the second press does: kept for a skill of its own.
+    x: { skill: 'Tripline', steps: [opt('archer', 'x', 'through'), opt('archer', 'x', 'volley'), null] },
+    // Bank Shot: Splinters (each rebound bursts: it clears packs among trees), then Off the Armour (it has walls to use in
+    // a boss fight, where it was weakest), then Echo Path at the 4th (the whole path again, backwards).
+    c: { skill: 'Bank Shot', steps: [opt('archer', 'c', 'splinter'), opt('archer', 'c', 'armour'), opt('archer', 'c', 'echo')] },
+  },
+};
+
+/** This hero's job upgrades for `slot` (its class's, for the skill on that key now), or null. */
+export function upgradesFor(cls, slot, def) {
+  const U = JOB_UPGRADES[cls] && JOB_UPGRADES[cls][slot];
+  return U && def && def.name === U.skill ? U : null;
 }
 
 export const evolveMethods = {
-  /** Is tier `t` (0, 1, 2) open: its Job Advancement taken? */
+  /** Has the job that brings step `t` (0, 1, 2: the 2nd, 3rd, 4th Job) been reached? */
   evoTierOpen(t) { return !!EVO_TABS[t] && this.tabOpen(EVO_TABS[t]); },
-  /** Is option `id` picked for `slot`, its tier open, and the skill on the key the one it belongs to? */
+  /** Is trick `id` on for the skill on `slot`: its job reached, and the skill on the key the one it belongs to? */
   evoOn(slot, id) {
-    const p = this.player, row = p && p.evo && p.evo[slot];
-    if (!row) return false;
-    const E = evoFor(this.cls, slot, this.kit && this.kit[slot]), o = evoOption(E, id);
-    return !!(o && row[o.tier] === id && this.evoTierOpen(o.tier));
+    const U = upgradesFor(this.cls, slot, this.kit && this.kit[slot]);
+    if (!U) return false;
+    const t = U.steps.findIndex((o) => o && o.id === id);
+    return t >= 0 && this.evoTierOpen(t);
   },
-  /** Out of the fight (nothing cast, struck or suffered for a few seconds): picks may change. */
-  evoCalm() {
-    const p = this.player;
-    return !p.combatAt || this.time - p.combatAt >= EVO_CALM;
-  },
-  /** Command: pick (or, with id null, clear) a tier's option for a slot. */
-  evolve(slot, tier, id) {
-    const p = this.player, def = this.kit && this.kit[slot], E = evoFor(this.cls, slot, def);
-    const t = tier | 0;
-    if (!E || t < 0 || t >= E.tiers.length) return this.emit('evoNo', { why: 'none' });
-    if (!this.evoTierOpen(t)) return this.emit('evoNo', { why: 'locked', tier: t });
-    if (id != null && !E.tiers[t].some((o) => o.id === id)) return this.emit('evoNo', { why: 'none' });
-    const row = (p.evo && p.evo[slot]) || [];
-    if ((row[t] || null) === (id || null)) return;
-    if (row[t] && !this.evoCalm()) return this.emit('evoNo', { why: 'fight' }); // the first pick of a tier may be made anywhere; a change, out of the fight
-    const next = E.tiers.map((_, k) => (k === t ? id || null : row[k] || null));
-    p.evo = Object.assign({}, p.evo, { [slot]: next });
-    if (!next.some(Boolean)) { const { [slot]: _gone, ...rest } = p.evo; p.evo = rest; }
-    this.emit('evolved', { slot, tier: t, id: id || null, name: id ? evoOption(E, id).opt.name : null, skill: E.skill });
-  },
-  /** How many open tiers have no pick yet (for the skill page's badge and the nudge). */
-  evoToPick() {
-    const p = this.player, out = [];
-    const E0 = EVOLVE[this.cls] || {};
-    for (const slot of Object.keys(E0)) {
-      const E = evoFor(this.cls, slot, this.kit && this.kit[slot]);
-      if (!E) continue;
-      E.tiers.forEach((_, t) => { if (this.evoTierOpen(t) && !(p.evo && p.evo[slot] && p.evo[slot][t])) out.push({ slot, tier: t }); });
+  /** Every job upgrade the hero has now: [{ slot, skill, job, id, name, text }] (for the HUD's news and tooltips). */
+  jobUpgradesOn() {
+    const out = [];
+    for (const [slot, U0] of Object.entries(JOB_UPGRADES[this.cls] || {})) {
+      const U = upgradesFor(this.cls, slot, this.kit && this.kit[slot]);
+      if (!U) continue;
+      U.steps.forEach((o, t) => { if (o && this.evoTierOpen(t)) out.push({ slot, skill: U0.skill, job: t, id: o.id, name: o.name, text: o.text }); });
     }
     return out;
   },

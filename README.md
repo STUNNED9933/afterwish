@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Job upgrades take the place of Evolutions (2.12.3)
+
+- **No more picking**: Ko Ko found Evolutions confusing, and players would only look up the best pick. Now each Job
+  Advancement gives a signature skill its next trick on its own, for good.
+- **The Archer's**: Tripline learns Through and Into at the 2nd Job (one shot trips a whole line) and Snap Volley at the
+  3rd (an arrow at every enemy it tripped). Bank Shot learns Splinters at the 2nd, Off the Armour at the 3rd (bosses
+  become walls) and Echo Path at the 4th. The other classes get theirs as their skills are reworked.
+- **You hear about it**: a banner and a line in the feed when a skill learns a trick. Its tooltip lists the tricks it
+  has, and for the next one only says "At the 3rd Job: this skill learns a new trick" (no spoilers).
+- The Evolutions window, its button, its tutorial and its nudges are gone. A 2.8 hero's picks stay in the save, unused.
+
 ### Upgrades by real power, short cooldowns in the Test Realm (2.12.2)
 
 - **Is it an upgrade?** The green arrow, the Gear button's count, "Equip every upgrade" and the chests in town now decide

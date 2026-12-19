@@ -49,6 +49,7 @@ import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
+import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { USE, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
 import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
@@ -620,7 +621,7 @@ function start(hot = {}) {
    * (2.6.3) The Tutorials page. Ko Ko: "Players should have a page to revisit all the tutorial mechanics (also should have
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition', 'cashshop'];
   function openTutorials() {
     const seen = tutSeenSet();
     const box = miniPop('tut-pop', 'Tutorials', (body) => {
@@ -977,7 +978,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
@@ -1008,6 +1009,7 @@ function start(hot = {}) {
     if (mode === 'guide') renderGuide(); // (2.5.1)
     if (mode === 'anvil') renderAnvil(); // (2.5.2)
     if (mode === 'auction') auctionOpen(); // (2.5.3)
+    if (mode === 'cashshop') { renderCashShop(); if (CONFIG.SYSTEM_TUTORIALS) later(200, () => { if (mode === 'cashshop') teach('cashshop'); }); } // (2.6.5)
     if (mode === 'expedition') expedOpen(); // (2.6.1)
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
@@ -1915,6 +1917,7 @@ function start(hot = {}) {
       if (L < EXPEDITION.from) { try { top = Math.max(L, ...(net ? (onlineChars() || []).map((c) => c.level || 1) : expedLocalLevels())); } catch (e) { top = L; } } // (any hero of the account at 100 opens it for all)
       $('btn-exped').classList.toggle('hidden', top < EXPEDITION.from && !world.questState('expedition'));
       $('btn-auction').classList.toggle('hidden', L < 10);
+      $('btn-cashshop').classList.toggle('hidden', L < 10); // (2.6.5) with the Auction House (the Cosmetics tab links to it before then)
     }
     const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < 5);
     $('btn-festival').classList.toggle('hidden', !open);
@@ -3969,18 +3972,20 @@ function start(hot = {}) {
     {
       const bt = t && !off ? t : null;
       const close = bt && there(bt);
-      let label = '';
+      // (2.6.5) Ko Ko: "there should be icons like a sword icon rather than words like fight here on the guide,
+      // otherwise players may feel too hand held". The edge arrow shows an icon; the words stay as its tooltip.
+      let label = '', icon = 'go';
       if (bt) {
-        if (bt.npc && NPCS[bt.npc]) label = NPCS[bt.npc].name;
-        else if (bt.gate) label = 'Waygate';
-        else if (bt.stone) label = 'Waystone';
-        else if (bt.portal && MAPS[bt.portal]) label = MAPS[bt.portal].name;
-        else if (bt.fight || bt.foe) label = 'Fight here';
+        if (bt.npc && NPCS[bt.npc]) { label = NPCS[bt.npc].name; icon = 'talk'; }
+        else if (bt.gate) { label = 'Waygate'; icon = 'gate'; }
+        else if (bt.stone) { label = 'Waystone'; icon = 'gate'; }
+        else if (bt.portal && MAPS[bt.portal]) { label = MAPS[bt.portal].name; icon = 'gate'; }
+        else if (bt.fight || bt.foe) { label = 'Fight here'; icon = 'fight'; }
         else if (bt.onward) label = bt.onward;
         else { const q = id && QUESTS[String(id).replace('+', '')]; label = q ? q.name : ''; }
       }
       const colB = bt ? ((x) => { if (x === 'wyrm' || x === 'collect' || x === 'event') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; if (x === 'jobadv') return 0xd8b8ff; const q = QUESTS[String(x).replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; })(String(id || '')) : null; // (colOf's, below)
-      renderer.setBeacon(bt && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, col: colB } : null);
+      renderer.setBeacon(bt && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, icon, col: colB } : null);
     }
     if (there(t)) t = null;
     if (there(t2)) t2 = null;
@@ -7927,6 +7932,13 @@ function start(hot = {}) {
       setMode('auction');
       sfx.ui();
     },
+    toggleCashShop() { // (2.6.5) from the HUD and the Cosmetics tab, anywhere in the world
+      if (mode === 'cashshop') { setMode('play'); return; }
+      if (mode === 'gear') setMode('play');
+      if (mode !== 'play') return;
+      setMode('cashshop');
+      sfx.ui();
+    },
     toggleGuide() { // (2.5.1)
       if (mode === 'play' || mode === 'journal') setMode('guide');
       else if (mode === 'guide') setMode('play');
@@ -7965,7 +7977,7 @@ function start(hot = {}) {
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -8668,6 +8680,34 @@ function start(hot = {}) {
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
   // (2.5.3) Ko Ko: "in maple players can access the auction shop from their UI in any town, without a specific NPC"
   $('btn-auction').addEventListener('click', () => actions.toggleAuction());
+  // (2.6.5) The Cash Shop (sim/cashshop.js). Ko Ko, 19 Dec 2026: "we can make a cash shop with the character
+  // customization token temporarily listed as free". Get claims one (the sim's cashClaim); a hero holding one is shown
+  // Change my look instead, which opens the wardrobe.
+  $('btn-cashshop').addEventListener('click', () => actions.toggleCashShop());
+  $('btn-cashshop-close').addEventListener('click', () => { if (mode === 'cashshop') setMode('play'); });
+  inventory.cosUi.cashShop = () => actions.toggleCashShop();
+  function renderCashShop() {
+    const p = world && world.player;
+    if (!p) return;
+    $('cashshop-body').innerHTML = CASH_SHOP.map((item) => {
+      const U = USE[item.id], have = useCount(p, item.id);
+      const act = world.trial ? '<span class="cash-note">Not during a trial</span>'
+        : have ? `<button type="button" class="primary" data-cash-use="${item.id}">Change my look</button>`
+        : `<button type="button" class="primary" data-cash-get="${item.id}">Get</button>`;
+      return `<div class="cash-item" data-cash="${item.id}">
+        <div class="cash-icon" style="--c:${U.color}"><i class="use-ico${U.glyph ? ' g-' + U.glyph : ''}" aria-hidden="true"></i></div>
+        <div class="cash-text"><b>${esc(U.name)}</b><span>${esc(item.blurb)}</span><small>${have ? `You have ${have}. Get another once it is used.` : 'One at a time while it is free.'}</small></div>
+        <div class="cash-price">${item.free ? '<b>Free</b><small>for now</small>' : ''}</div>
+        <div class="cash-act">${act}</div>
+      </div>`;
+    }).join('');
+  }
+  $('cashshop-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !world || !world.player) return;
+    if (b.dataset.cashGet) { applyNow({ type: 'cashClaim', id: b.dataset.cashGet }); sfx.ui(); return; }
+    if (b.dataset.cashUse) { setMode('play'); later(50, () => inventory.cosUi.customize()); }
+  });
   $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play' || mode === 'talk') { setMode('expedition'); sfx.ui(); } }); // (2.6.1); (2.6.2) from a talk too (the guide starts there)
   $('btn-exped-close').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); });
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
@@ -11855,7 +11895,21 @@ function start(hot = {}) {
         hud.feedText(`Bought ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''} for ${ev.gold.toLocaleString('en-US')} gold (you carry ${ev.total}).`);
         if (world.mode === 'explore') persist();
         break;
+      case 'cashGot': // (2.6.5) the Cash Shop
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.pickup(2);
+        hud.feedText(`${USE[ev.id].name} added to your Use tab.`);
+        if (mode === 'cashshop') renderCashShop();
+        if (world.mode === 'explore') persist();
+        break;
+      case 'cashNo':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.denied();
+        hud.hint(ev.why === 'room' ? 'No room in your Use tab. Shift-click a stack there to throw it away, then try again.' : `You already have a ${USE[ev.id].name}. Use it first.`, 4);
+        if (mode === 'cashshop') renderCashShop();
+        break;
       case 'looksSet':
+        if (mode === 'cashshop') renderCashShop();
         if (ev.voucher && (ev.hero ?? 0) === (net ? net.pid : 0)) hud.feedText('Appearance changed. Used one Appearance Voucher.');
         break;
       case 'useBrewed':

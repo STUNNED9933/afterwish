@@ -394,6 +394,15 @@ const PICK_SHAPE = {
   other: { lo: 0.1, hi: 1.7, w: null, foot: 0 },
 };
 
+// (2.6.5) The guide's screen-edge arrow shows an icon, not words (its words are the tooltip). Ko Ko: "there should be
+// icons like a sword icon rather than words like fight here on the guide".
+const GI = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const GUIDE_ICONS = {
+  fight: GI('<path d="M14.5 3.5 20 3.5 20 9 9 20 4 15z"/><path d="M5.5 13.5 10.5 18.5"/><path d="M3.5 20.5 6 18"/>'), // a sword
+  talk: GI('<path d="M4 5h16v11H11l-5 4v-4H4z"/>'), // a speech bubble
+  gate: GI('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M9 21v-8a3 3 0 0 1 6 0v8"/>'), // an arch
+  go: GI('<path d="M6 21V4"/><path d="M6 4h11l-3 4 3 4H6"/>'), // a flag
+};
 export class Renderer {
   constructor(canvas) {
     loadKit().then((ok) => { if (ok) this.refreshBiome(); }); // (1.64) the nature kit, fetched as the page opens
@@ -7243,7 +7252,7 @@ export class Renderer {
       cx.beginPath(); cx.moveTo(22, 12); cx.lineTo(44, 32); cx.lineTo(22, 52); cx.stroke();
       cx.strokeStyle = 'rgba(255,255,255,1)'; cx.lineWidth = 10;
       cx.beginPath(); cx.moveTo(22, 12); cx.lineTo(44, 32); cx.lineTo(22, 52); cx.stroke();
-      this.qTrailGeo = new THREE.PlaneGeometry(0.95, 0.95);
+      this.qTrailGeo = new THREE.PlaneGeometry(0.8, 0.8); // (2.6.5) a little smaller, and dimmer below
       this.qTrailGeo.rotateX(-Math.PI / 2);
       const tex = new THREE.CanvasTexture(cv);
       this.qTrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
@@ -7255,7 +7264,7 @@ export class Renderer {
       ux.fillStyle = gr; ux.fillRect(0, 0, 32, 32);
       this.qTrailUnderGeo = new THREE.PlaneGeometry(1.5, 1.5);
       this.qTrailUnderGeo.rotateX(-Math.PI / 2);
-      this.qTrailUnderMat = new THREE.MeshBasicMaterial({ color: 0x05070d, map: new THREE.CanvasTexture(cu), transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false });
+      this.qTrailUnderMat = new THREE.MeshBasicMaterial({ color: 0x05070d, map: new THREE.CanvasTexture(cu), transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
       this.qTrailRot = new THREE.Matrix4();
     }
     const hp = this.hero && this.hero.group ? this.hero.group.position : null;
@@ -7299,10 +7308,10 @@ export class Renderer {
         const swell = 0.5 + 0.5 * Math.max(0, Math.cos((d - this.time * 7) * 0.4)) ** 4;
         if (slot === 0) {
           // moving colours: a band of hues flowing toward where it leads, kept near the trail's own colour
-          const h = (hsl.h + 0.18 * Math.sin(d * 0.32 - this.time * 3.2) + 0.08 * Math.sin(this.time * 0.9)) % 1;
-          T.hue.setHSL((h + 1) % 1, 0.95, 0.62);
-          T.c.copy(T.base).lerp(T.hue, 0.7).lerp(WHITE_C, 0.25 * swell).multiplyScalar(fade * (0.85 + 0.5 * swell));
-        } else T.c.copy(T.base).multiplyScalar(fade * (0.7 + 0.55 * swell));
+          const h = (hsl.h + 0.1 * Math.sin(d * 0.32 - this.time * 3.2) + 0.05 * Math.sin(this.time * 0.9)) % 1;
+          T.hue.setHSL((h + 1) % 1, 0.75, 0.6);
+          T.c.copy(T.base).lerp(T.hue, 0.55).lerp(WHITE_C, 0.15 * swell).multiplyScalar(fade * (0.6 + 0.3 * swell));
+        } else T.c.copy(T.base).multiplyScalar(fade * (0.5 + 0.35 * swell));
         T.qRot = Math.atan2(-dz, dx);
         T.m.makeRotationY(T.qRot).setPosition(x, 0.06, z); // (the built-in shaders lift it onto the hills, like everything on the ground)
         T.mesh.setMatrixAt(n, T.m);
@@ -7339,11 +7348,11 @@ export class Renderer {
       gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0.9)');
       cx.fillStyle = gr; cx.fillRect(0, 0, 8, 64);
       const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide };
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 7, 20, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), ...add }));
-      const ringGeo = new THREE.RingGeometry(0.95, 1.3, 40); ringGeo.rotateX(-Math.PI / 2);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 5, 20, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), ...add }));
+      const ringGeo = new THREE.RingGeometry(0.95, 1.18, 40); ringGeo.rotateX(-Math.PI / 2);
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ ...add }));
       const ring2 = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ ...add }));
-      const coneGeo = new THREE.ConeGeometry(0.34, 0.62, 4); coneGeo.rotateX(Math.PI);
+      const coneGeo = new THREE.ConeGeometry(0.26, 0.48, 4); coneGeo.rotateX(Math.PI);
       const arrow = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ toneMapped: false }));
       const g = new THREE.Group();
       g.add(pillar, ring, ring2, arrow);
@@ -7351,7 +7360,7 @@ export class Renderer {
       this.scene.add(g);
       const edge = document.createElement('div');
       edge.id = 'guide-edge';
-      edge.innerHTML = '<i></i><span></span>';
+      edge.innerHTML = '<i></i><span></span>'; // (2.6.5) the span holds an icon (GUIDE_ICONS), its words in the tooltip
       document.body.appendChild(edge);
       this.bcn = { g, pillar, ring, ring2, arrow, edge, c: new THREE.Color(), t: 0 };
     }
@@ -7363,21 +7372,23 @@ export class Renderer {
     const base = (K.base = K.base || new THREE.Color()).setHex(B.col || (this.trails && this.trails[0] && this.trails[0].col) || 0xffd88a);
     const hsl = { h: 0, s: 0, l: 0 };
     base.getHSL(hsl);
-    K.c.setHSL((hsl.h + 0.18 * Math.sin(this.time * 2.2) + 1) % 1, 0.95, 0.62).lerp(base, 0.3);
+    // (2.6.5) Ko Ko: "tone down the visuals just a little bit where the guide is bringing the player": thinner, shorter
+    // and dimmer than 2.6.3's, with a gentler colour swing and one softer ring at a time
+    K.c.setHSL((hsl.h + 0.08 * Math.sin(this.time * 2.2) + 1) % 1, 0.75, 0.62).lerp(base, 0.5);
     const y0 = heightAt(B.x, B.z);
     K.g.position.set(B.x, 0, B.z); // (the built-in shaders lift it onto the hills, as the trail)
-    K.pillar.position.y = 3.5;
-    K.pillar.material.color.copy(K.c).multiplyScalar(B.npc ? 0.55 : 0.9);
+    K.pillar.position.y = 2.5;
+    K.pillar.material.color.copy(K.c).multiplyScalar(B.npc ? 0.3 : 0.5);
     K.pillar.visible = !B.npc || !B.close;
     const p1 = (K.t * 0.8) % 1, p2 = (K.t * 0.8 + 0.5) % 1;
     for (const [r, p] of [[K.ring, p1], [K.ring2, p2]]) {
       r.position.y = 0.07;
-      r.scale.setScalar(0.6 + 1.3 * p);
-      r.material.color.copy(K.c).multiplyScalar((1 - p) * 1.1);
+      r.scale.setScalar(0.6 + 0.9 * p);
+      r.material.color.copy(K.c).multiplyScalar((1 - p) * 0.55);
     }
-    K.arrow.position.y = (B.npc ? 3.6 : 2.4) + 0.22 * Math.sin(K.t * 4.2);
+    K.arrow.position.y = (B.npc ? 3.5 : 2.2) + 0.15 * Math.sin(K.t * 3);
     K.arrow.rotation.y = K.t * 1.6;
-    K.arrow.material.color.copy(K.c).lerp(WHITE_C, 0.2);
+    K.arrow.material.color.copy(K.c).lerp(WHITE_C, 0.1).multiplyScalar(0.85);
     // the screen-edge arrow, while it is out of sight
     const v = this.tmpV.set(B.x, y0 + 1.2, B.z).project(this.camera);
     let sx = v.x, sy = v.y;
@@ -7395,8 +7406,9 @@ export class Renderer {
       K.edge.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
       K.edge.querySelector('i').style.transform = `translate(-50%, -50%) rotate(${ang}rad)`;
       K.edge.style.setProperty('--gc', `#${K.c.getHexString()}`);
-      const lb = K.edge.querySelector('span');
-      if (lb.textContent !== (B.label || '')) lb.textContent = B.label || '';
+      const lb = K.edge.querySelector('span'), ik = GUIDE_ICONS[B.icon] ? B.icon : 'go';
+      if (lb.dataset.icon !== ik) { lb.dataset.icon = ik; lb.innerHTML = GUIDE_ICONS[ik]; }
+      if (K.edge.title !== (B.label || '')) { K.edge.title = B.label || ''; lb.setAttribute('aria-label', B.label || ''); }
     }
   }
 

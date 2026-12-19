@@ -264,6 +264,17 @@ export const TUTORIALS = {
     },
   },
   /** (2.6.3) The Tutorials page, the first time it opens. */
+  // (2.6.5) the Cash Shop's tour, the first time it opens
+  cashshop: {
+    name: 'Cash Shop',
+    about: 'The Cash Shop: looks, never power.',
+    where: 'Cash Shop',
+    soft: true,
+    steps: () => [
+      { target: '#cashshop .cash-intro', title: 'The Cash Shop', text: 'Looks and conveniences, never power: nothing here makes you stronger. Nothing can be bought yet, and what is listed is free for now.', next: true },
+      { target: '#cashshop .cash-item[data-cash="appearanceVoucher"]', title: 'Appearance Voucher', text: 'Changes your hero\'s hair, face, body or colours once, and only a confirmed change uses it. <b>Get</b> takes one (one at a time while it is free); then <b>Change my look</b>, or click it in your Use tab.', next: true },
+    ],
+  },
   tutpage: {
     name: 'Tutorials',
     about: 'This page.',

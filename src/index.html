@@ -234,6 +234,7 @@ window.awPickArt();
     <button type="button" id="btn-talents" class="hud-btn">Skills <kbd>L</kbd><span id="talent-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-exped" class="hud-btn" title="Expedition: your heroes earn Seals on their own, from level 100">Expedition</button>
     <button type="button" id="btn-auction" class="hud-btn" title="The Auction House: buy and sell with other players (in any town)">Auction</button>
+    <button type="button" id="btn-cashshop" class="hud-btn cash-btn" title="The Cash Shop: looks, never power">Cash Shop</button>
     <button type="button" id="btn-guide" class="hud-btn" title="The Guide: what to do next for your level">Guide <kbd>H</kbd></button>
     <button type="button" id="btn-journal" class="hud-btn">Journal <kbd>J</kbd></button>
     <button type="button" id="btn-casebook" class="hud-btn" title="Ex Voto: the bestiary. Everything the wish made, and how to give it rest">Ex Voto <kbd>B</kbd><span id="casebook-badge" class="badge hidden"></span></button>
@@ -1168,6 +1169,14 @@ window.awPickArt();
   <div class="menu-card auction-card">
     <div class="card-head"><h2>Auction House</h2><button type="button" id="btn-auction-close" class="ghost">Close <kbd>Esc</kbd></button></div>
     <div id="auction-body"></div>
+  </div>
+</section>
+<!-- (2.6.5) The Cash Shop: looks, never power (sim/cashshop.js). Free items for now. -->
+<section id="cashshop" class="screen hidden">
+  <div class="menu-card cash-card">
+    <div class="card-head"><h2>Cash Shop</h2><button type="button" id="btn-cashshop-close" class="ghost">Close <kbd>Esc</kbd></button></div>
+    <p class="setting-desc cash-intro">Looks and conveniences, never power. Nothing here can be bought yet: what is listed is free for now.</p>
+    <div id="cashshop-body"></div>
   </div>
 </section>
 <section id="anvil" class="screen hidden">

@@ -173,8 +173,8 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   root.innerHTML = `
     <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
     <div class="cs-plain">
-      <div><b>Appearance Voucher</b><br><span class="setting-desc">${vouchers ? 'One voucher changes this character’s look. You have ' + vouchers + '.' : 'Changing your look after creation requires this rare cash item.'}</span></div>
-      <button type="button" class="ghost tiny" data-customize ${vouchers ? '' : 'disabled'}>Use voucher</button>
+      <div><b>Appearance Voucher</b><br><span class="setting-desc">${vouchers ? 'One voucher changes this character’s look. You have ' + vouchers + '.' : 'Changing your look after creation takes one. The Cash Shop gives them free for now.'}</span></div>
+      ${vouchers ? '<button type="button" class="ghost tiny" data-customize>Use voucher</button>' : '<button type="button" class="ghost tiny" data-cashshop>Cash Shop</button>'}
     </div>
     <div class="cs-plain${plain ? ' on' : ''}">
       <div><b>Look plain</b><br><span class="setting-desc">Take off every cosmetic at once: glow, outfit, companion, title, crown, Eternal trail and the Champion's look. Your choices are kept for when you turn it off. Other players see you plain too.</span></div>
@@ -205,6 +205,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     const b = ev.target.closest('button');
     if (!b) return;
     if ('customize' in b.dataset) return ui.customize();
+    if ('cashshop' in b.dataset) return ui.cashShop && ui.cashShop(); // (2.6.5)
     const ask = root.querySelector('#cs-plain-ask');
     // (1.21) worn or tried on: not new any more
     const c = b.closest('.cs-card');

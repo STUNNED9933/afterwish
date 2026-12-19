@@ -4925,10 +4925,10 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 /* (2.6.3) where the guide leads, while it is off screen: an arrow at the edge, pointing to it (renderer.stepBeacon) */
 #guide-edge { position: fixed; left: 0; top: 0; z-index: 6; pointer-events: none; display: none; --gc: #ffd88a; }
 #guide-edge.on { display: block; }
-#guide-edge i { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; background: rgba(8, 10, 18, 0.72); box-shadow: 0 0 0 2px var(--gc), 0 0 18px var(--gc); animation: ge-pulse 1.1s ease-in-out infinite; }
-#guide-edge i::after { content: ''; position: absolute; left: 15px; top: 12px; border-left: 18px solid var(--gc); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
-#guide-edge span { position: absolute; left: 0; top: 26px; transform: translateX(-50%); white-space: nowrap; font: 700 12px/1.2 var(--body); color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
-@keyframes ge-pulse { 50% { box-shadow: 0 0 0 3px var(--gc), 0 0 28px var(--gc); } }
+#guide-edge i { position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; background: rgba(8, 10, 18, 0.62); box-shadow: 0 0 0 1.5px var(--gc), 0 0 8px var(--gc); animation: ge-pulse 1.6s ease-in-out infinite; } /* (2.6.5) toned down */
+#guide-edge i::after { content: ''; position: absolute; left: 13px; top: 10px; border-left: 14px solid var(--gc); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+#guide-edge span { position: absolute; left: 0; top: 22px; transform: translateX(-50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(8, 10, 18, 0.6); color: #f3ead6; filter: drop-shadow(0 1px 2px #000); }
+@keyframes ge-pulse { 50% { box-shadow: 0 0 0 2px var(--gc), 0 0 14px var(--gc); } }
 body.in-scene #guide-edge, body.op-on #guide-edge { display: none; }
 body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) the opening: one instruction at a time (the tracker waits until Haven) */
 /* (2.6.3) the Tutorials page */
@@ -5069,3 +5069,22 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
   .wd-help { font-size: 12px; bottom: 2px; pointer-events: none; }
   .wd-presets img { height: 90px; }
 }
+
+/* (2.6.5) The Cash Shop: one row an item, its price on the right */
+.cash-card { width: min(640px, 100%); margin: auto; gap: 12px; padding: 20px 24px; }
+.cash-intro { margin: 0; }
+#cashshop-body { display: flex; flex-direction: column; gap: 10px; }
+.cash-item { display: grid; grid-template-columns: 64px 1fr auto auto; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.cash-icon { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 8px; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
+.cash-icon .use-ico { position: relative; width: 44px; height: 30px; }
+.cash-icon .use-ico.g-voucher::after { font-size: 18px; line-height: 30px; }
+.cash-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cash-text b { font-size: 1.05em; }
+.cash-text span { color: var(--ink-dim, #c9cfdb); font-size: 0.92em; }
+.cash-text small { color: #9aa6ba; font-size: 0.82em; }
+.cash-price { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.cash-price b { color: #8fe3a2; font-size: 1.15em; }
+.cash-price small { color: #9aa6ba; font-size: 0.78em; }
+.cash-act button { min-width: 132px; }
+.cash-note { color: #9aa6ba; font-size: 0.85em; }
+@media (max-width: 560px) { .cash-item { grid-template-columns: 48px 1fr; } .cash-icon { width: 48px; height: 48px; } .cash-price, .cash-act { grid-column: 2; align-items: flex-start; } }

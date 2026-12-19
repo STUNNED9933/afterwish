@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Cash Shop, and a quieter guide (2.6.6)
+
+- **Cash Shop** (button from level 10, and from Inventory → Cosmetics): looks and conveniences, never power. Nothing is
+  sold yet. The Appearance Voucher is free for now, one held at a time; **Change my look** opens the wardrobe. A short
+  tour plays the first time, and it is on the Tutorials page.
+- **The guide's marker** is quieter: a thinner, dimmer beam, one soft ring, gentler colours, and smaller arrows on the
+  ground. The arrow at the screen's edge shows an **icon** (a sword to fight, a speech bubble to talk, an arch for a
+  gate, a flag otherwise) instead of words.
+
 ### Your hero's own look, and one window per account (2.6.5)
 
 Built by ChatGPT (Codex), merged and checked by Claude.

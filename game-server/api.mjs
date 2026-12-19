@@ -85,7 +85,8 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
     }
     if (origin && !originOk(origin)) return send(403, { error: 'Not from the game.' });
     const token = /^Bearer (.+)$/.exec(req.headers.authorization || '');
-    const me = token ? store.bySession(token[1]) : null;
+    // Read the body before validating bearer credentials. A different
+    // window may sign in while a request is still being streamed.
 
     try {
       if (p === '/auth/config' && req.method === 'GET') {
@@ -94,6 +95,13 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
       if (req.method !== 'POST' && p !== '/account') return send(405, { error: 'No.' });
       const body = req.method === 'POST' ? await readJson(req) : {};
 
+      const me = token ? store.bySession(token[1]) : null;
+      if (p === '/auth/resume' && me) {
+        const session = store.resume(token[1]);
+        if (session) return send(200, { session, account: sum(me) });
+        return send(401, { error: 'Sign in again.' });
+      }
+      if (p === '/auth/status') return send(me ? 200 : 401, { ok: !!me });
       if (steam && (p === '/auth/steam/begin' || p === '/auth/steam/finish')) {
         if (!origin || origin === 'null') return send(403, { error: 'Open Afterwish to use Steam.' });
         if (p === '/auth/steam/finish') return send(200, steam.finish(body, origin, me, store));
@@ -104,7 +112,7 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
       if (p === '/auth/google') {
         const who = await verifyGoogle(body.credential, cfg.googleId, getKeys, now());
         if (body.mode === 'link') {
-          if (!me) return send(401, { error: 'Sign in first, then add Google.' });
+          if (!me || store.bySession(token[1]) !== me) return send(401, { error: 'Sign in first, then add Google.' });
           const r = store.link(me.id, 'google', who.sub);
           return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
         }

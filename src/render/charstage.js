@@ -95,6 +95,8 @@ export function createCharStage() {
     f.plain = c.plain;
     f.preview = c.preview;
     f.closeUp = c.closeUp;
+    if (f.gesture !== c.gesture) f.startGesture=true;
+    f.gesture=c.gesture;
     f.featured = c.featured;
     f.model.group.rotation.y = c.turn ?? TURN;
     return f;
@@ -117,7 +119,8 @@ export function createCharStage() {
       if (!rig) continue;
       dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
       if (f.preview) {
-        rig.update(dt, { moving: false, armed: false });
+        rig.update(dt, { moving:false, armed:false, emote:f.gesture, emoteStart:f.startGesture });
+        f.startGesture=false;
         // Old idle clips stand off-centre. Turn around the hips, not the file origin.
         const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
         if (pivot) {
@@ -166,7 +169,7 @@ export function createCharStage() {
         // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
         const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
         const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
-          : c.closeUp ? Math.min(fb.height * 1.82, box.width * 1.98) : (fb.height * (c.preview ? .84 : .96)) / 2;
+          : c.closeUp ? Math.min(fb.height * 1.82, box.width * (c.gesture==='posed:wave' ? .78 : c.gesture==='posed:nod' ? 1.33 : 1.98)) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
         f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)

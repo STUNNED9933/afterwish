@@ -52,7 +52,7 @@ assert.ok(store.importOnce('owner', { sharpshooter: imported }, {}, cleanSave).o
 assert.equal(useCount(mine.sharpshooter, 'appearanceVoucher'), 2);
 assert.deepEqual(mine.sharpshooter.appearance, choices);
 act({ type: 'useDrop', index: p.use.findIndex(s => s.id === 'appearanceVoucher') });
-for (const value of [choices, undefined, {}, [], { cloth: 80 }, { jaw: -1 }, { waist: 101 }, { style: 7 }, { ears: 0.5 }, { body: 'f', stats: { ad: 9000 } }]) act({ type: 'appearance', value });
+for (const value of [choices, undefined, {}, [], { cloth: 80 }, { jaw: -1 }, { waist: 101 }, { style: 10 }, { ears: 0.5 }, { body: 'f', stats: { ad: 9000 } }]) act({ type: 'appearance', value });
 assert.equal(count(), 2);
 assert.deepEqual(p.appearance, choices);
 act(change);
@@ -121,7 +121,7 @@ for (const id of rigs) {
         low.dispose();
         high.dispose();
       }
-      for (let style=1;style<=6;style++) {
+      for (let style=1;style<=9;style++) {
         const g = sculptHero(body,{ ...look,style });
         const n = g.attributes.position.count;
         assert.ok(n<65536 && g.index.array.every(i=>i<n));

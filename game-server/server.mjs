@@ -125,6 +125,14 @@ const land = new LandRoom({
   },
 });
 
+accounts?.onSignOut.add(id => {
+  for (const [ws,m] of land.byConn) {
+    if (accounts.bySession(m.session)?.id !== id) continue;
+    land.leave(ws);
+    ws.close(4001, 'Signed out on this device.');
+  }
+});
+
 const perIp = new Map();
 const ipOf = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const originOk = (origin) => !origin || ORIGINS.some((o) => origin === o || (o.startsWith('http://localhost') && origin.startsWith('http://localhost:')) || (o.startsWith('http://127.0.0.1') && origin.startsWith('http://127.0.0.1:')));
@@ -216,6 +224,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
     try {
+      if (ws.readyState !== WebSocket.OPEN) return;
       room.message(ws, msg);
     } catch (err) {
       console.error('message failed', err && err.stack);

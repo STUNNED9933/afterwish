@@ -1,6 +1,7 @@
 // (19 Dec) Blender exports two costume meshes, two Tripo heads with shape keys and
 // hair meshes. Bake the chosen combination into a single skinned draw per player.
 import * as THREE from 'three';
+import { addDigits, EXPRESSIONS } from './articulation.js';
 import { DYES, fullLook } from '../sim/appearance.js';
 
 let parts, loading;
@@ -39,7 +40,7 @@ export function loadAvatars() {
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=5', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=6', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))
@@ -52,6 +53,7 @@ export function sculptHero(body, raw) {
   const a = fullLook(raw);
   const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter(Boolean);
   const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
+  addDigits(body,parts[a.body]);
   const bones = {};
   body.skeleton.bones.forEach((bone,i)=>{
     const p = new THREE.Vector3().setFromMatrixPosition(body.skeleton.boneInverses[i].clone().invert());
@@ -68,6 +70,7 @@ export function sculptHero(body, raw) {
   for (const part of selection) {
     const coords = part.xyz.slice();
     for (const [name,deltas] of Object.entries(part.keys)) {
+      if (EXPRESSIONS.includes(name)) continue;
       const amount = (a[name]-50)/50;
       if (!amount) continue;
       for (let k=0;k<deltas.length;k+=4) {
@@ -128,6 +131,21 @@ export function sculptHero(body, raw) {
   g.setAttribute('awSurface',new THREE.BufferAttribute(detail,4));
   g.setIndex(new THREE.BufferAttribute(tri,1));
   g.computeVertexNormals();
-  g.applyMatrix4(body.bindMatrix.clone().invert());
+  const inverse=body.bindMatrix.clone().invert();
+  g.applyMatrix4(inverse);
+  const axes=new THREE.Matrix3().setFromMatrix4(inverse);
+  const vertex=new THREE.Vector3();
+  g.morphTargetsRelative=true;
+  g.morphAttributes.position=EXPRESSIONS.map(name=>{
+    const offsets=new Float32Array(size*3);
+    const key=selection[1].keys[name];
+    for (let k=0; k<key?.length; k+=4) {
+      vertex.fromArray(key,k+1).multiplyScalar(1/32000).applyMatrix3(axes);
+      vertex.toArray(offsets,(selection[0].n+key[k])*3);
+    }
+    const attr=new THREE.BufferAttribute(offsets,3);
+    attr.name=name;
+    return attr;
+  });
   return g;
 }

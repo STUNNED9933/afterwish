@@ -4980,7 +4980,7 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 .wd-stage .ch-canvas { filter: drop-shadow(0 10px 8px #08132288); }
 .close-up .wd-stage::before { display: none; }
 .wd-turn { bottom: 36px; }
-.wd-turn [data-zoom] { width: auto; padding: 0 18px; font-size: 14px; font-weight: 500; }
+.wd-turn [data-zoom], .wd-turn [data-gesture] { width: auto; padding: 0 18px; font-size: 14px; font-weight: 500; }
 .wd-help { position: absolute; bottom: 9px; margin: 0; width: 100%; text-align: center; color: #d0dae9; }
 .wardrobe .wd-panel { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 0; gap: 16px; background: linear-gradient(120deg,#18263a,#0c1323); font-size: clamp(14px,1.14vw,18px); }
 .wd-panel header small, .wardrobe .cm-name::before { display: block; color: #e2c591; text-transform: uppercase; font-size: .82em; font-weight: 600; letter-spacing: .16em; margin-bottom: 6px; }
@@ -5024,6 +5024,7 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
   .wd-stage { bottom: 0; }
   .wd-turn { justify-content: space-between; pointer-events: none; inset: auto 8px 8px; }
   .wd-turn button { pointer-events: auto; }
+  .wd-turn [data-gesture] { position: absolute; bottom: 45px; left: 0; padding: 0 6px; }
   .wd-turn [data-zoom] { position: absolute; bottom: 45px; right: 0; padding: 0 6px; }
   .wd-help { font-size: 12px; bottom: 2px; pointer-events: none; }
   .wd-presets img { height: 90px; }

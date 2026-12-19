@@ -129,7 +129,8 @@ import { openingWorld } from './sim/opening.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
 // (2.3) the live site has no offline play (Ko Ko: "Remove offline"); a copy of the game anywhere else keeps it, for testing
-const LIVE_SITE = typeof location !== 'undefined' && /(^|\.)stunnedgames\.net$/i.test(location.hostname);
+// Only the local development harness may start a standalone simulation.
+const LIVE_SITE = typeof location !== 'undefined' && !['localhost','127.0.0.1','[::1]','g.local'].includes(location.hostname);
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
@@ -5959,6 +5960,7 @@ function start(hot = {}) {
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
+      if (LIVE_SITE && (!room.server || !session)) throw Error('Sign in to play online.');
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
       welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name, appearance: settings.made.appearance } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
@@ -6142,6 +6144,7 @@ function start(hot = {}) {
     try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
   }
   function onNetMessage1(msg) {
+    if (msg.t === 'signedOut') return signedOutElsewhere(net?.url ? Online.baseOf(net.url) : acct.base, true);
     if (msg.t === 'auction') { auctionAnswer(msg); return; } // (2.5.3) the Auction House
     if (msg.t === 'expedition') { expedAnswer(msg); return; } // (2.6.1) Expeditions
     if (msg.t === 'renamed' || msg.t === 'renameNo') { // (15 Dec) the Registrar's answer
@@ -6671,6 +6674,17 @@ function start(hot = {}) {
     el.textContent = text || '';
     el.className = 'setting-desc' + (ok === undefined ? '' : ok ? ' ok' : ' bad');
   };
+  function signedOutElsewhere(base, socket=false) {
+    if (!Online.sessionFor(base)) return;
+    Online.setSession(base,'',socket);
+    if (acct.base===base) acct.info=null;
+    if (net) leaveRoom('Signed out.');
+    else setMode('title');
+    renderAccount();
+    refreshTitle();
+    showNotice({title:'Signed out',text:'Your account signed in from another window or device, or your session ended. Sign in again to play here.',go:'Back to login',onGo:hideNotice});
+  }
+  if (LIVE_SITE) Online.watchSession(()=>acct.base,signedOutElsewhere);
   async function refreshAccount() {
     const base = Online.baseOf($('mp-server').value.trim() || DEFAULT_SERVER);
     acct.base = base;
@@ -6685,7 +6699,9 @@ function start(hot = {}) {
     acct.info = null;
     if (acct.cfg && Online.sessionFor(base)) {
       try {
-        acct.info = (await Online.call(base, '/account')).account;
+        const result = await (LIVE_SITE ? Online.restore(base) : Online.call(base, '/account'));
+        if (acct.base!==base || !Online.sessionFor(base)) return;
+        acct.info = result.account;
       } catch (err) {
         if (err.status === 401) Online.setSession(base, '');
       }
@@ -8073,6 +8089,7 @@ function start(hot = {}) {
       .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
   }
   function openChars(next) {
+    if (LIVE_SITE && (next!=='online' || !acct.info)) return setMode('title');
     charsNext = next;
     makeAppearance = null;
     sfx.unlock && sfx.unlock();
@@ -8179,7 +8196,7 @@ function start(hot = {}) {
     box.classList.toggle('signed-in', !!who);
     box.classList.toggle('needs-sign', !!cfg && !who);
     $('login-h').textContent = who ? 'Welcome back' : 'Log in';
-    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : 'Type the passcode to play.';
+    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : LIVE_SITE ? 'Connect to Afterwish to sign in and play.' : 'Type the passcode to play.';
     $('btn-login').textContent = who ? 'Play' : 'Log in';
   }
   async function doLogin() {
@@ -8188,6 +8205,7 @@ function start(hot = {}) {
     if (typed) { settings.serverPass = typed; storeSettings(settings); }
     if (!(settings.serverPass || '').trim()) { loginView(); loginMsg('Type the passcode: ask whoever invited you.'); $('login-pass').focus(); return; }
     if (!acct.cfg) await refreshAccount();
+    if (LIVE_SITE && !acct.cfg) { loginMsg('Cannot reach the account server. Check your connection and try again.'); return; }
     if (acct.cfg && !acct.info) { loginMsg('Sign in to your Afterwish account first.'); return; }
     loginMsg('');
     openWorlds();

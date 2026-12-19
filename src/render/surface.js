@@ -6,11 +6,12 @@ import { DYES } from '../sim/appearance.js';
 export function bindSurface(material) {
   const before = material.onBeforeCompile;
   const params = {
+    awBlink:{get value(){return material.userData.awBlink || 0;}},
     awFace:{value:null}, awHasFace:{value:false}, awIris:{value:new Color()},
     awAtlas:{value:null}, awPainted:{value:false}, awMasculine:{value:false},
     awDye:{value:new Color()}, awSkin:{value:new Color()}, awHair:{value:new Color()},
   };
-  material.customProgramCacheKey = () => 'aw-rim-surface-v2';
+  material.customProgramCacheKey = () => 'aw-rim-surface-v3';
   material.onBeforeCompile = (shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,params);
@@ -37,6 +38,7 @@ const declarations = `
   varying vec4 awUV;
   uniform vec3 awDye, awSkin, awHair;
   uniform bool awPainted, awMasculine;
+  uniform float awBlink;
   varying vec3 awP;
   uniform sampler2D awFace,awAtlas;
   uniform bool awHasFace;
@@ -63,13 +65,15 @@ const paint = `
     awRough=mix(.48,.78,panel);
   } else if (abs(region-2.)<.1) {
     // Flow coordinates are attached to each swept lock, independent of pose.
-    float u=st.x+.018*sin(st.y*8.+st.x*5.);
+    float u=st.x+.022*sin(st.y*8.+st.x*5.)+.009*cos(15.*st.y+st.x*11.);
     float fine=1.-smoothstep(.009,.052,fwidth(u));
     float fibres=.16*sin(56.*u+st.y)+.13*sin(133.*u+st.y)+.1*cos(221.*u);
     float crest=exp(-pow(abs(st.y-.418+.053*sin(u*4.))*14.,2.));
-    diffuseColor.rgb*=.78+fibres*fine+.23*crest;
-    diffuseColor.rgb+=vec3(.047,.043,.051)*crest*(.7+fibres);
-    awRough=.47;
+    float glint=exp(-pow(abs(st.y-.59+.1*sin(8.*u))*19.,2.));
+    float filament=sin(348.*u+sin(12.*st.y))*clamp(1.-fwidth(u)*80.,0.,1.);
+    diffuseColor.rgb*=.83+fibres*fine+.14*crest+.11*filament;
+    diffuseColor.rgb+=vec3(.029,.028,.032)*(crest+.27*glint)*(.67+fibres);
+    awRough=.56-.1*crest;
   } else if (abs(region-3.)<.1 && awHasFace) {
     // Sample the original GLB's painted face, including brows, lips and lashes.
     // The mask is evaluated in the unmorphed bind pose, in millimetres.
@@ -94,13 +98,33 @@ const paint = `
     hairMask*=1.-smoothstep(.1,.54,socket);
     vec3 skinTint=awSkin/(awMasculine?vec3(.64,.50,.407):vec3(.75,.6,.57));
     vec3 face=paint*mix(skinTint,vec3(.88),socket);
-    face=mix(face,awIris*(.21+value*1.42)+paint*.26,iris*.81);
-    face+=vec3(.29,.27,.26)*exp(-dot(eye+vec2(.24,.27),eye+vec2(.24,.27))*34.);
-    face+=awSkin*socket*.035;
+    // Iris, pupil and limbal ring follow the painted eye under every morph.
+    vec2 local=eye*vec2(1.28,1.);
+    float radius=length(local);
+    float spokes=sin(atan(local.y,local.x)*27.+radius*4.);
+    vec3 irisCol=awIris*(.52+value*1.6+.08*spokes)*(.85-.29*local.y);
+    irisCol*=.14+.86*smoothstep(.26,.43,radius);
+    irisCol*=1.-.65*smoothstep(.59,.88,radius);
+    face=mix(face,irisCol+paint*.17,iris*.83);
+    vec2 glint=local+vec2(.28*sign(awP.x),-.23);
+    face+=vec3(.86,.86,.91)*exp(-dot(glint,glint)*58.)*front;
+    face+=awSkin*socket*.055;
+    float blush=exp(-pow(abs(x-49.)/23.,2.)-pow(abs(y-86.)/14.,2.))*front;
+    face=mix(face,face*vec3(1.16,.86,.81),blush*.54);
+    float lipY=awMasculine?51.:49.;
+    float lips=exp(-pow(x/21.,2.)-pow(abs(y-lipY)/6.,2.))*front;
+    face=mix(face,face*vec3(1.12,.8,.77),lips*.59);
+    // Fine, surface-locked grain and a softer cheek highlight.
+    vec2 cell=floor(st*2600.);
+    float grain=fract(52.982*fract(dot(cell,vec2(.06711,.00584))))-.5;
+    face*=1.+.048*grain*(1.-socket);
+    float closed=awBlink*(1.-smoothstep(.72,1.71,length(eye*vec2(.77,1.21))))*front;
+    float lidLine=exp(-pow(abs(eye.y+.19-.08*eye.x*eye.x)*7.,2.));
+    face=mix(face,awSkin*vec3(.53,.39,.32)*(1.-.88*lidLine),closed);
     float hairValue=awMasculine ? min(.58,pow(max(.001,value),.6)*1.42) : value*.66;
     vec3 dyed=awHair*hairValue+vec3(.044,.042,.058)*hairValue*hairValue;
     diffuseColor.rgb=mix(face,dyed,hairMask);
-    awRough=mix(.72,.49,hairMask)-iris*.21;
+    awRough=mix(.64,.52,hairMask)-iris*.27*(1.-awBlink)-lips*.13-blush*.05;
   } else if (abs(region-4.)<.1) {
     float hem=abs(st.y-.308);
     float motif=abs(fract(st.x*16.)-.5);

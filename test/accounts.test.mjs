@@ -121,7 +121,7 @@ function idToken(claims, key = privateKey) {
   check('other websites may not call it', bad.status === 403);
   const g = await req('/auth/google', { method: 'POST', body: { credential: idToken({ sub: 'g-77' }), mode: 'login' } });
   check('Google sign-in gives a session and an account', g.status === 200 && !!g.data.session && g.data.account.google === true, JSON.stringify(g.data));
-  const S = g.data.session;
+  let S = g.data.session;
   const me = await req('/account', { session: S });
   check('the account is there with that session', me.status === 200 && me.data.account.name === 'Ko' && !JSON.stringify(me.data).includes('g-77'));
   check('no session, no account', (await req('/account')).status === 401);
@@ -147,6 +147,10 @@ function idToken(claims, key = privateKey) {
   const dsess = /"session":"([^"]+)"/.exec(cb3.data.html);
   check('signing in with Discord now reaches the same account', !!dsess && (await req('/account', { session: dsess[1] })).data.account.name === 'Ko');
   check('Discord sign-in refused when Discord says no', /did not accept/.test((await req(`/auth/discord/callback?code=nope&state=${new URL((await req('/auth/discord/begin', { method: 'POST', body: { mode: 'login' } })).data.url).searchParams.get('state')}`, { origin: undefined })).data.html));
+  check('a new login invalidates the previous provider session', (await req('/account',{session:S})).status===401);
+  const resumed = await req('/auth/resume',{method:'POST',session:dsess[1],body:{}});
+  S=resumed.data.session;
+  check('only the new window owns a remembered login', S && (await req('/account',{session:dsess[1]})).status===401);
   // the import: (1.86) closed unless the server says IMPORT=on (online characters start fresh)
   const shutIm = await req('/account/import', { method: 'POST', session: S, body: { saves: { warrior: geared('warrior', 60, 4) } } });
   check('(1.86) the one-time import is closed by default, and the account says so', shutIm.status === 410 && (await req('/account', { session: S })).data.account.importOpen === false && !store.getChar(store.bySession(S).id, 'warrior'));
@@ -192,8 +196,7 @@ function idToken(claims, key = privateKey) {
   const p = pl.copy.world.heroByPid(pl.pid).player;
   check('the browser\'s own save and gold are ignored (level 100 sent, 30 played)', p.level === 30 && p.gold === 300 && p.tickets === 4, `${p.level} ${p.gold}`);
   const c2 = conn();
-  sw.message(c2, hello({ session: token }));
-  check('the same account cannot be in twice at once', inbox.get(c2).some((m) => m.t === 'reject' && /already/.test(m.reason)));
+
   p.gold = 777;
   p.exp += 50;
   for (let i = 0; i < 301; i++) sw.tick();
@@ -201,8 +204,15 @@ function idToken(claims, key = privateKey) {
   const sv = inbox.get(c1).filter((m) => m.t === 'save').pop();
   check('the browser gets a copy, marked as an online character\'s', sv && sv.online === true);
   p.gold = 800;
-  sw.leave(c1, false);
-  check('even dropping out without saying goodbye keeps the latest', a.wallet.gold === 800);
+  const next = store.newSession(a.id);
+  check('another login saves and signs out the old player immediately', !sw.size && a.wallet.gold===800 && inbox.get(c1).at(-1).t==='signedOut');
+  sw.message(c2, hello({session:next}));
+  const c4=conn();
+  sw.message(c4, hello({session:next}));
+  check('a second connection replaces the first and keeps the latest save', sw.size===1 && sw.byConn.has(c4) && !sw.byConn.has(c2) && a.wallet.gold===800);
+  sw.message(c1, hello({session:token}));
+  check('the old session cannot take back the account', sw.size===1 && sw.byConn.has(c4) && inbox.get(c1).at(-1).t==='reject');
+  sw.leave(c4,false);
   const c3 = conn();
   sw.message(c3, hello({ session: 'expired-or-made-up' }));
   check('a sign-in that ran out is refused, with a reason', inbox.get(c3).some((m) => m.t === 'reject' && /run out/.test(m.reason)));

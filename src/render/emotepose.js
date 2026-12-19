@@ -3,8 +3,7 @@
 // sit on the floor). Every emote loops until the hero moves (a bow holds its bow). Positions are in metres, measured
 // from the hero's own shoulders, hips and head each frame, so every model and size fits.
 //
-// No finger bones in these rigs: a fist, an open hand or a thumbs-up comes from where the arm puts the hand, not from
-// the fingers.
+// This solver poses the wrists. The fitted avatar poses each finger afterwards.
 import * as THREE from 'three';
 
 const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));

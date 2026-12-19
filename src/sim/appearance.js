@@ -7,16 +7,16 @@ export const DYES = {
 };
 // (19 Dec) Presets are starting points. Only the actual choices travel to the server.
 export const SLIDERS = ['height', 'build', 'waist', 'jaw', 'eyeSize', 'eyeGap', 'brow', 'nose', 'mouth', 'ears'];
-export const STYLES = ['Windswept', 'High knot', 'Silken bob', 'Long waves', 'Cropped', 'Twin tails'];
+export const STYLES = ['Windswept', 'High knot', 'Silken bob', 'Long waves', 'Cropped', 'Twin tails', 'Textured crop', 'Side part', 'Brush back'];
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };
 export const PRESETS = [
   ['Moonlit', { ...base, style: 3, eyes: 5, jaw: 33, ears: 87, cloth: 4 }],
-  ['Ember', { ...base, body: 'm', style: 1, hair: 3, eyes: 4, skin: 3, cloth: 2, build: 75, jaw: 78, brow: 72 }],
+  ['Ember', { ...base, body: 'm', style: 7, hair: 3, eyes: 4, skin: 3, cloth: 2, build: 75, jaw: 78, brow: 72 }],
   ['Willow', { ...base, style: 4, hair: 2, cloth: 3, eyes: 2, skin: 4, height: 60, eyeSize: 58, ears: 68 }],
-  ['Dusk', { ...base, body: 'm', style: 2, hair: 1, cloth: 7, eyes: 6, skin: 2, height: 72, eyeSize: 33 }],
+  ['Dusk', { ...base, body: 'm', style: 8, hair: 1, cloth: 7, eyes: 6, skin: 2, height: 72, eyeSize: 33 }],
   ['Marigold', { ...base, style: 6, hair: 4, cloth: 5, eyes: 1, skin: 1, height: 34, waist: 65, mouth: 60 }],
-  ['Frost', { ...base, body: 'm', style: 5, hair: 5, skin: 5, cloth: 1, build: 89, jaw: 91, eyes: 2, nose: 70 }],
+  ['Frost', { ...base, body: 'm', style: 9, hair: 5, skin: 5, cloth: 1, build: 89, jaw: 91, eyes: 2, nose: 70 }],
 ];
 // Saves from before appearance choices keep a class-appropriate frame. Once
 // confirmed, every choice is explicit so job advancement cannot change it.

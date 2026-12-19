@@ -23,7 +23,6 @@ const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
 export const PROVIDERS = ['google', 'discord', 'steam'];
 const SESSION_DAYS = 120;
-const SESSIONS_PER_ACCOUNT = 10;
 const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const newId = () => crypto.randomBytes(9).toString('base64url'); // 12 characters
 const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Player';
@@ -45,7 +44,15 @@ export class AccountStore {
     const file = path.join(dir, 'accounts.json');
     const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: 1, accounts: {}, sessions: {} };
     this.accounts = data.accounts || {};
-    this.sessions = data.sessions || {};
+    this.sessions = {};
+    this.onSignOut = new Set();
+    // Old installations kept up to ten tokens per account. Keep the
+    // last issued token, including when two sign-ins shared a millisecond.
+    const latest = new Map();
+    for (const [key,s] of Object.entries(data.sessions || {})) {
+      if (s.exp >= this.now() && !(latest.get(s.id)?.[1].at > s.at)) latest.set(s.id,[key,s]);
+    }
+    this.sessions = Object.fromEntries(latest.values());
     this.bots = data.botsV === BOTS_VERSION ? data.bots || {} : {}; // (1.21) the Nightmare Board's bots (boardbots.mjs); (1.21.2) remade when their rules change
     // (level 200) a new season of the Nightmare Board (ranks.js BOARD_SEASON): every record starts again. Ko Ko, 13 December
     // 2026: "you can reset the nightmare board". What each account had is kept aside (`nmPast`, by season), never shown.
@@ -131,14 +138,24 @@ export class AccountStore {
 
   // --------------------------------------------------------------- sessions
   /** A new sign-in token for the account (only its hash is kept). */
-  newSession(accountId, provider) {
+  newSession(accountId, provider, exp = this.now() + SESSION_DAYS * 864e5) {
     const token = crypto.randomBytes(32).toString('base64url');
-    this.sessions[hash(token)] = { id: accountId, provider, exp: this.now() + SESSION_DAYS * 864e5, at: this.now() };
-    // keep only the newest few per account
-    const mine = Object.entries(this.sessions).filter(([, s]) => s.id === accountId).sort((x, y) => y[1].at - x[1].at);
-    for (const [h] of mine.slice(SESSIONS_PER_ACCOUNT)) delete this.sessions[h];
+    // Save and detach live players before the next login reads the roster.
+    this.signOut(accountId);
+    this.sessions[hash(token)] = { id: accountId, provider, exp, at: this.now() };
     this.touch('accounts');
     return token;
+  }
+
+  signOut(id) {
+    for (const fn of this.onSignOut) fn(id);
+    for (const [key,s] of Object.entries(this.sessions)) if (s.id === id) delete this.sessions[key];
+    this.touch('accounts');
+  }
+
+  resume(token) {
+    const current = this.sessions[hash(token)];
+    return current && this.bySession(token) ? this.newSession(current.id,current.provider,current.exp) : null;
   }
 
   /** The account a token signs in to, or null (unknown or expired). */
@@ -155,10 +172,8 @@ export class AccountStore {
   }
 
   endSession(token) {
-    if (this.sessions[hash(token)]) {
-      delete this.sessions[hash(token)];
-      this.touch('accounts');
-    }
+    const session = this.sessions[hash(token)];
+    if (session) this.signOut(session.id);
   }
 
   // --------------------------------------------------------------- characters

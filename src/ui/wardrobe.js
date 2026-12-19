@@ -26,9 +26,11 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
   const gear = gearLook(player.equipped);
   const initial = creation && !player.appearance ? PRESETS[0][1] : fullLook(appearanceOf(player.appearance), cls);
   let choices = { ...initial }, turn = -.12, closeUp = false, naming = false, ready = false;
+  const gestures = [['Idle',null],['Wave','posed:wave'],['Yes','posed:nod'],['Laugh','posed:laugh'],['Angry','posed:angry']];
+  let gesture=0;
   dialog.innerHTML = `<div class="wd-view">
     <div class="wd-stage"><div class="ch-fig"></div></div>
-    <div class="wd-turn"><button type="button" data-zoom>Zoom to face</button></div>
+    <div class="wd-turn"><button type="button" data-zoom>Zoom to face</button><button type="button" data-gesture title="Preview an emote">Pose · Idle</button></div>
     <p class="wd-help" role="status">Loading preview…</p>
   </div>
   <div class="wd-panel">
@@ -60,7 +62,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if (!stage.ok) return;
     dialog.classList.toggle('close-up',closeUp);
     get('[data-zoom]').textContent = closeUp ? 'Full body' : 'Zoom to face';
-    stage.show([{ key:'wardrobe', cls, spec:player.spec, appearance:choices, turn, gear, preview:true, closeUp }], () => view, 'wardrobe');
+    stage.show([{ key:'wardrobe', cls, spec:player.spec, appearance:choices, turn, gear, preview:true, closeUp, gesture:gestures[gesture][1] }], () => view, 'wardrobe');
     stage.start();
   }
   function refresh() {
@@ -136,6 +138,10 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if ('reset' in d) choices = { ...initial };
     if ('preset' in d) choices = { ...PRESETS[d.preset][1], hideHelm: choices.hideHelm, hideArmor: choices.hideArmor };
     if (d.part) choices[d.part] = d.part==='body' ? d.value : Number(d.value);
+    if ('gesture' in d) {
+      gesture=(gesture+1)%gestures.length;
+      b.textContent='Pose · '+gestures[gesture][0];
+    }
     if ('zoom' in d) closeUp = !closeUp;
     refresh();
   });

@@ -29,6 +29,8 @@ function refit(f, rig, appearance, cls) {
   const next = sculptHero(b, look);
   f.sculpt?.dispose();
   b.geometry = f.sculpt = next;
+  b.updateMorphTargets();
+  rig.avatarBody = b;
   rig.group.scale.setScalar(f.scale * (.92 + look.height * .0016));
   f.look = look;
   return true;

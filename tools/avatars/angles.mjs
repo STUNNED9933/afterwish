@@ -34,10 +34,10 @@ try {
     await click('[data-tab="2"]');
     const sheet=await page.evaluate(async()=>{
       const stage=document.querySelector('.wd-stage'), source=stage.querySelector('canvas');
-      const c=document.createElement('canvas');c.width=1500;c.height=970;
+      const c=document.createElement('canvas');c.width=2250;c.height=970;
       const ctx=c.getContext('2d');
       const wait=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      for(let col=0;col<6;col++){
+      for(let col=0;col<9;col++){
         document.querySelector('[data-part="style"][data-value="'+(col+1)+'"]').click();
         for(let row=0;row<3;row++){
           stage.dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));

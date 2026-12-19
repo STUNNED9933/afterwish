@@ -26,16 +26,49 @@ function writeMap(k, m) {
     /* storage full or blocked: signing in still works for this visit */
   }
 }
-/** (15 Dec) Signed in on this server? */
-export const signedIn = (base) => !!readMap(KEY)[base];
-export function sessionFor(base) {
-  return readMap(KEY)[base] || '';
+// Keep a snapshot. Another tab's new sign-in must never become this tab's.
+const mine = readMap(KEY), owned = new Set(), restoring = new Map();
+export const signedIn = base => !!sessionFor(base);
+export function sessionFor(base) { return mine[base] || ''; }
+export function setSession(base, token, localOnly=false) {
+  const previous = mine[base], m = readMap(KEY);
+  owned.add(base);
+  if (token) mine[base] = m[base] = token;
+  else {
+    delete mine[base];
+    if (localOnly || m[base] !== previous) return;
+    delete m[base];
+  }
+  writeMap(KEY,m);
 }
-export function setSession(base, token) {
-  const m = readMap(KEY);
-  if (token) m[base] = token;
-  else delete m[base];
-  writeMap(KEY, m);
+// Claim a remembered session once per page without extending its lifetime.
+export function restore(base) {
+  if (!mine[base] || owned.has(base)) return call(base,'/account');
+  if (!restoring.has(base)) {
+    const before = mine[base];
+    restoring.set(base,call(base,'/auth/resume',{method:'POST',body:{}}).then(result=>{
+      if (before !== mine[base]) throw Error('Sign-in changed.');
+      setSession(base,result.session);
+      return result;
+    }).finally(()=>restoring.delete(base)));
+  }
+  return restoring.get(base);
+}
+export function watchSession(getBase, lost) {
+  let checking = false;
+  async function check() {
+    const base = getBase(), token = sessionFor(base);
+    if (!token || checking || restoring.has(base)) return;
+    checking = true;
+    try { await call(base,'/auth/status',{method:'POST',body:{}}); }
+    catch (e) {
+      if (e.status===401 && sessionFor(base)===token) lost(base);
+    } finally { checking=false; }
+  }
+  window.addEventListener('storage',e=>{ if(e.key===KEY) check(); });
+  window.addEventListener('pageshow',e=>{ if(e.persisted) check(); });
+  window.addEventListener('focus',check);
+  setInterval(check,15000);
 }
 export function cacheChar(base, cls, save) {
   const m = readMap(CACHE);

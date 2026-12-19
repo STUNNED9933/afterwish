@@ -150,7 +150,7 @@ def finish(name, raw=None, atlas_name=None):
             links.extend([g.group for g in groups]+[0]*(4-len(groups)))
             links.extend([round(g.weight*255) for g in groups]+[0]*(4-len(groups)))
         row['weights']=append(links,'u1')
-    o.hide_render=name in ('m','VisageM','hair1','hair2','hair4','hair5','hair6')
+    o.hide_render=name in ('m','VisageM') or (name.startswith('hair') and name!='hair8')
     o.hide_set(o.hide_render)
     return o
 
@@ -206,6 +206,7 @@ def costume(frame):
         return cache[key]
     for i in range(0,len(src['tris']),3):
         a,b,c=src['tris'][i:i+3]
+        if any((src['position'][k][2]>joints['R_Hand'][2]+.003 or src['position'][k][2]<joints['L_Hand'][2]-.003) for k in (a,b,c)): continue
         if any(src['position'][k][1]>hy-.033 and abs(src['position'][k][2]-hz)<.129 for k in (a,b,c)): continue
         if any(sum(val for j,val in zip(src['skinIndex'][k],src['skinWeight'][k]) if src['bones'][j][0]=='Head')>.42 for k in (a,b,c)): continue
         A,B,C=vert(a,a),vert(b,b),vert(c,c)
@@ -278,7 +279,50 @@ def costume(frame):
         k=.27+.63*smooth(t*1.45)
         weights.append([(bone_ids['Spine02'],1-k),(bone_ids['NeckTwist02'],k)])
     grid(72,len(piping)-1,collar,True)
+    # Replace the single-piece gloves beyond the cuffs. Each digit has
+    # three articulated links. Ring weights blend across the two creases.
+    fingers=[]
+    for sign,prefix in [(-1,'L'),(1,'R')]:
+        name=prefix+'_Hand'
+        wrist=bone_ids[name]
+        wx,wy,wz=joints[name]
+        def handpt(lateral,up,along,c,links,dye=skin):
+            pt(((wz-hz)*1000+sign*along,(wy-hy)*1000+up,(wx-hx)*1000+lateral),c,dye)
+            weights.append(links)
+        def palm(u,t):
+            a=2*pi*u
+            i=round(12*t)
+            along,width,height=[(-42,32,26),(-25,43,33),(-21,46,35),(-17,46,35),(-14,43,33),
+                                (0,40,30),(7,40,29),(10,33,20),(30,36,18),(54,42,17),(73,42,14),(86,38,11),(90,2,1)][i]
+            dye=skin if i>=7 else plain
+            color=shade((1,.90,.83),.62+.22*cos(a)) if dye else col('d9ad65' if i in (2,3,6) else '382637')
+            handpt(-11+width*sin(a),height*cos(a)-2,along,color,[(wrist,1)],dye)
+        grid(22,12,palm,True)
+        # Along a finger the knuckles descend in size, with a soft pad on
+        # the palm side and slight splay towards the little finger.
+        for finger,(offset,start,length,r,splay) in enumerate([(16,24,71,12,.83),(19,76,77,10,.10),(-1,79,84,10,.01),(-21,76,78,9.4,-.07),(-40,70,63,8.3,-.16)]):
+            def center(t):
+                return (offset+length*t*sin(splay), -3-(9 if not finger else 3)*t, start+length*t*cos(splay))
+            links=[]
+            for k,t in enumerate([0,.43,.74]):
+                x,y,z=center(t)
+                joint=prefix+'_Digit'+str(finger)+'_'+str(k)
+                links.append(len(src['bones']))
+                src['bones'].append([joint,[wx+x/1000,wy+y/1000,wz+sign*z/1000]])
+                fingers.append([joint,name,finger,k])
+            def digit(u,t):
+                a=2*pi*u
+                x,y,z=center(t)
+                radius=r*(1-.29*t+.08*gauss(t-.43,.061)+.06*gauss(t-.74,.05))*sqrt(max(0,1-max(0,(t-.89)/.11)**2))
+                i=smooth((t-.34)/.18)
+                j=smooth((t-.66)/.16)
+                color=shade((1,.91,.86),.72+.16*cos(a)-.14*gauss(t-.43,.035)-.09*gauss(t-.74,.036))
+                if .79<t<.98 and cos(a)>.63: color=(.95,.86,.84)
+                handpt(x+radius*sin(a)*cos(splay),y+radius*cos(a),z-radius*sin(a)*sin(splay),
+                       color,[(links[0],1-i),(links[1],i-j),(links[2],j)])
+            grid(10,16,digit,True)
     finish(frame,dict(weights=weights,bones=src['bones']))
+    meta[frame]['fingers']=fingers
 
 for frame in ('f','m'): costume(frame)
 
@@ -321,13 +365,26 @@ def tripo_head(male):
             eyeGap=(side*6.2*eye,0,0),brow=(0,(dx*.39+2)*arch,arch),
             nose=(x*.13*nose,0,10*nose),mouth=(x*.37*lip,0,lip),
             ears=(side*19*temple,temple*10,0))
+        # Expression deltas are distinct from the user's permanent features.
+        # Vertical eyelid and lip motion, cheek lift and inner brow compression.
+        lid=gauss(dx,21)*gauss(dy,10)*front
+        corner=gauss(ax-22,12)*gauss(y-(40 if male else 34),10)*front
+        keys.update(blink=(0,-.98*dy*lid,0),smile=(side*3*corner,7*corner+2*gauss(dy+16,11)*eye,0),
+                    speak=(0,-9*gauss(y-19,20)*smooth((z-17)/45),0),
+                    scowl=(0,-6*arch*gauss(ax-21,17),0))
         # Keep the original face and its UVs. Fit the integrated donor hair
         # inside the groom using a smooth falloff above the brows and ears.
         side_mask=smooth((ax-49)/28)*smooth((y-83)/39)
-        crown=smooth((y-122)/28)
-        side_mask=max(side_mask,smooth((ax-43)/23)*smooth((y-102)/27))
+        crown=smooth((y-124)/25)
+        side_mask=max(side_mask,smooth((ax-48)/22)*smooth((y-103)/26))
         rear=smooth((-z-19)/50)
         shell=max(crown,side_mask,rear)
+        # Push the free tips of the old swept bangs inside the forehead.
+        # Isolate the outer layer by depth, away from the brows and sockets.
+        fringe=smooth((z-(93 if male else 97)+.004*x*x)/9)*smooth((y-(99 if male else 92))/13)
+        shell=max(shell,fringe*.75)
+        sideburn=smooth((ax-62)/18)*smooth((y-93)/14)
+        shell=max(shell,sideburn)
         scale_down=1-.24*shell
         x*=scale_down
         z*=1-.44*shell
@@ -401,12 +458,23 @@ def tripo_head(male):
         a=u*2*pi
         phi=(t-.5)*pi
         r=cos(phi)
-        x=(62 if male else 67)*sin(a)*r
+        x=(58 if male else 63)*sin(a)*r
         z=(70 if male else 71)*cos(a)*r-(39 if male else 36)
-        y=123+90*sin(phi)
+        y=132+91*sin(phi)
         c=.145+.27*smooth((y-15)/126)+.043*sin(a*31+phi*5)
         pt((x,y,z),shade((1,.9,.82),c*.66),hair,((sin(a)+1)*.5,t,2))
     grid(68,38,nape,True)
+    # A shallow ear bowl, folded rim and lobe close the old donor seams.
+    for side in (-1,1):
+        def pinna(u,t):
+            a=2*pi*u
+            r=sin(t*pi/2)
+            z=(18*r*cos(a)-4)+r*sin(a)*6
+            y=102+29*r*sin(a)
+            x=side*(76+6*r*sin(a)+9*gauss(t-.72,.22)-15*smooth((t-.84)/.16))
+            pt((x,y,z),shade((1,.81,.74),.41+.41*gauss(t-.72,.27)+.10*sin(a)),skin,
+               ears=(side*11*max(0,sin(a))*r,13*r*max(0,sin(a)),0))
+        grid(22,10,pinna,True)
     # An inset neck joins the skinned outfit under the jaw.
     def neck(u,t):
         a=u*2*pi
@@ -450,45 +518,121 @@ def hairstyle(style):
             side=tangent.cross(direct).normalized()
             front=side.cross(tangent).normalized()
             last=front
-            r=radius*(.018+.982*sin(pi*t**.74)**.60+blunt*t**4)
+            r=radius*(.009+.991*sin(pi*t**.82)**.72+blunt*t**4)
             base=len(v)
             for j in range(10):
                 u=2*pi*j/10
                 q=p+side*(r*sin(u))+front*(aspect*r*cos(u)*(1+.12*sin(3*u+t)))
-                light=(.24+.49*max(0,cos(u))+.13*gauss(j-1,.6)+.16*gauss(t-.38,.15))*(1-.32*t)*brightness
+                light=(.34+.30*max(0,cos(u))+.12*gauss(j-1,.6)+.11*gauss(t-.38,.21))*(1-.32*t)*brightness
                 pt(tuple(q),shade((1,.94,.91),light),hair,((sin(u)+1)*.5,t,2))
                 k=(j+1)%10
                 if i: faces.append((base+j-10,base+j,base+k,base+k-10))
         if blunt: faces.append(tuple(range(base,base+10)))
 
-    def cap(u,t):
-        a=u*pi*2
-        # Short, shaped sideburns; the neckline follows the occipital bone.
-        length=2.46-.45*cos(a)-.80*smooth((cos(a)-.30)/.59)
-        length+=.043*sin(9*a)+.026*cos(15*a)
-        if style==3: length+=.09
-        if style==4: length+=.064*cos(7*a)*max(0,cos(a))
+    # Vary the follicle line over the brow, notch above the ear and drop
+    # into the nape. The base follows the skull instead of a flat fringe.
+    short=style in (5,7,8,9)
+    def scalp(a,t):
+        c=cos(a)
+        temple=gauss(c-.47,.13)
+        length=1.26+.28*(1-c)+.87*smooth((.17-c)/.81)+.48*temple
+        length+=.058*sin(7*a+.31)+.033*cos(17*a-.7)+.019*sin(27*a)
+        if style in (3,6): length+=.14
         phi=.001+t*length
-        flow=17*a+2.8*sin(phi)*sin(a)+.51*sin(4*a+phi)
-        r=sin(phi)*(1+.017*cos(flow)+.009*cos(2*flow))
-        w=93 if style==5 else 99
-        height=111 if style==5 else 121
-        x=w*r*sin(a)
-        z=(111 if style==5 else 119)*r*cos(a)-13
-        y=132+height*cos(phi)
-        light=(.40+.09*cos(flow)+.045*sin(3*flow)+.04*cos(6*flow))*(1-.49*t**3)
-        pt((x,y,z),shade((1,.95,.95),light),hair,((1+cos(flow))*.5,t,2))
-    grid(112,30,cap,True)
+        flow=24*a+2.8*sin(phi)*sin(a)+.68*sin(4*a+phi)
+        r=sin(phi)*(1+.009*cos(flow)+.005*cos(2*flow))
+        w=87 if short else 94
+        h=105 if short else 115
+        return (w*r*sin(a),133+h*cos(phi),(109 if short else 116)*r*c-11),flow
+    def cap(u,t):
+        p,flow=scalp(u*2*pi,t)
+        light=(.37+.056*cos(flow)+.047*sin(3*flow)+.032*cos(6*flow))*(1-.38*t**3)
+        pt(p,shade((1,.95,.95),light),hair,((1+cos(flow))*.5,t,2))
+    grid(152,27,cap,True)
 
+    # Break the outline into staggered fine tapering hairs along the hairline.
+    # A small number of ribbon strips provide wisps even in profile.
+    def fine(path,width,value):
+        points=interpolate_bezier(*[Vector(p) for p in path],9)
+        for i,p in enumerate(points):
+            t=i/8
+            d=points[min(8,i+1)]-points[max(0,i-1)]
+            n=Vector((p.x,p.y-134,p.z+10)).normalized()
+            side=d.cross(n).normalized()
+            r=width*(1-t)**.76
+            for j in (-1,0,1):
+                q=p+side*(r*j)+n*(.6*r*(1-abs(j)))
+                pt(tuple(q),shade((1,.94,.91),value*(1-.32*abs(j))*(1-.34*t)),hair,((j+1)/2,t,2))
+                k=len(v)-1
+                if i and j!=-1: faces.append((k-4,k-3,k,k-1))
+    for j in range(104):
+        a=2*pi*(j+.21*sin(j*2.7))/104
+        b=a+.051*sin(9*a+style)+.03*sin(7.5*j)
+        c=cos(a)
+        depth=.026+.046*(.5+.5*sin(7.8*j))+.066*gauss(c-.42,.09)
+        b+=.075*sin(a)+.036*cos(j*2.5)
+        path=[]
+        for k,(angle,t) in enumerate([(a-.09,.66),(a,.85),(b,.975),(b+.04,1+depth)]):
+            p,_=scalp(angle,t)
+            p=Vector(p)
+            p+=Vector((sin(angle),.12,cos(angle)))*[0,5,4,1][k]
+            path.append(p)
+        fine(path,1.9+1.45*(.5+.5*sin(j*31)),.45+.22*sin(j*13.6))
+
+    if short:
+        # Cropped sides follow the head and sweep behind the ears. Break up
+        # the crown with offset layers, keeping the temples close to the skin.
+        for j in range(33):
+            a=1.02+4.24*j/32
+            x,z=sin(a),cos(a)
+            d=sin(3.9*j)
+            sign=1 if x>0 else -1
+            flow=.18+.10*d
+            u=a+sign*flow
+            tip=77+21*d+52*smooth((z+.86)/.78)
+            lock([(13*x,224,15*z-3),(102*x,248,125*z-8),
+                  (115*sin(u),161,128*cos(u)-14),(70*sin(u+.16*sign),tip,77*cos(u+.16*sign)-12)],15,.86+.21*d,.36)
+            # Splayed flyaways sit above the shorter, flatter clumps.
+            fine([(30*x,229,33*z),(106*x,242,129*z-13),
+                  (114*sin(u),165,129*cos(u)-16),(76*sin(u+.1*sign),tip-4,86*cos(u+.1*sign)-10)],2.3,.69+.14*d)
+        if style>=7:
+            for row in range(3):
+                for j in range(-8,9):
+                    k=j/8
+                    d=sin(19.74*j+row*5)
+                    s=cos(j*11.5+row*2)
+                    # Textured crop, swept part and brushed-back taper.
+                    if style==7:
+                        path=[(43*k,221,-73+row*23),(90*k+9*d,254-23*k*k,-3+row*27),
+                              (97*k-13*s,255+23*d-29*k*k,65+row*14-47*k*k),
+                              (81*k+14*d+14,212-25*row+18*s-17*k*k,99-53*k*k+9*d)]
+                    elif style==8:
+                        path=[(-48+row*6,214+14*(1-k*k),45+38*k),
+                              (-21+12*d,269+18*k,64+75*k-19*row),
+                              (102+11*d,251-9*row,73*k+30-31*row),
+                              (84-11*k,126+19*row+13*s,42*k-18*row)]
+                        if j<-4:
+                            path=[(-43,219,24+row*17),(-79,227,87+4*d),(-95,177,61+12*s),(-74,116+row*16+7*d,14+3*j)]
+                    else:
+                        path=[(74*k,158+row*20-19*k*k,93-49*k*k),
+                              (101*k,241+17*s-22*k*k,139-66*k*k-22*row),
+                              (98*k+14,297+16*d-43*k*k,-40-22*row),
+                              (64*k+19*d,173+19*s-20*row,-91+35*k*k-13*row)]
+                    width=(14 if style==7 else 18)+3*s
+                    lock(path,width,.96+.24*d,.39)
+                    fine([(x+6*d,y+3+3*s,z+4) for x,y,z in path[:-1]]+
+                         [(path[-1][0]+7*s,path[-1][1]-7,path[-1][2]+6*d)],2.3,.71+.21*d)
+            finish('hair'+str(style))
+            return
     # Tapered locks overlap around the back. For tied cuts the strands
     # gather towards the fastening, for the bob the ends form a crisp edge.
-    for j in range(25):
+    for j in range(0 if short else 25):
         a=1.12+4.04*j/24
         x,z=sin(a),cos(a)
         d=sin(j*19.3)
         if style==3:
             ends=22+6*d+15*max(0,-z)
-            lock([(x*8,248,z*5),(172*x,253,188*z-14),(108*x,69,125*z-22),(92*x,ends,101*z-21)],22,1+.14*d,.51,.50)
+            lock([(x*8,248,z*5),(156*x,252,173*z-14),(108*x,69,125*z-22),(92*x,ends,101*z-21)],22,1+.14*d,.51,.50)
         elif style==4:
             end=-164-80*abs(z)+d*42
             # One continuous ribbon over the crown, out over the collar
@@ -500,14 +644,12 @@ def hairstyle(style):
                   (151*x+14*side,-48,107*z-166),(124*x-5*side,-128,103*z-182),
                   (110*x-24*side+12*d,end+47,142*z-127),(155*x+28*d,end,127*z-146)],27,.93+.20*d,.58)
         elif style==2:
-            lock([(x*32,25+abs(x)*42+13*d,z*57-17),(128*x,86,163*z-38),(130*x,221,143*z-74),(x*27,249,-76)],18,1+.18*d,.40)
+            lock([(x*32,25+abs(x)*42+13*d,z*57-17),(115*x,86,151*z-31),(115*x,221,135*z-58),(x*27,249,-76)],18,1+.18*d,.40)
         elif style==6:
             s=1 if x>0 else -1
             lock([(x*34,27+abs(x)*52+d*14,55*z-20),(103*x,64,162*z-37),(151*x,186,144*z-44),(s*89,192,-65)],19,.93+.11*d)
-        elif style==5:
-            lock([(x*22,215,z*30),(119*x,252,150*z-28),(129*x,108,157*z-14),(46*x-14,22+21*d+24*abs(x),63*z-22)],14,.84+.09*d,.35)
         else:
-            lock([(-22,236,-9),(159*x,297,178*z-19),(99*x,114,114*z-26),(109*x-25,42+26*d+22*sin(2*a),96*z-41)],24,1+.18*d,.50)
+            lock([(-22,236,-9),(147*x,278,165*z-19),(99*x,114,114*z-26),(109*x-25,42+26*d+22*sin(2*a),96*z-41)],24,1+.18*d,.50)
 
     if style==1:
         # Off-centre part and a long, diagonal fringe.
@@ -520,7 +662,7 @@ def hairstyle(style):
         # Coiled topknot, double gold band and loose temple pieces.
         for j in range(-6,7):
             k=j/6
-            lock([(81*k,171-36*k*k+6*sin(5*j),90-38*k*k),(114*k,236,130-56*k*k),(78*k,273,-31),(25*k,247,-96)],19,.99+.16*cos(j))
+            lock([(81*k,171-36*k*k+6*sin(5*j),90-38*k*k),(100*k,228,111-54*k*k),(78*k,273,-31),(25*k,247,-96)],19,.99+.16*cos(j))
         ellipsoid(0,266,-73,61,55,59,(.49,.45,.40),hair)
         for j in range(16):
             a=j*pi/8
@@ -540,14 +682,14 @@ def hairstyle(style):
         # Open centre part with waves falling in front of the shoulders.
         for s in (-1,1):
             for j in range(6):
-                lock([(s*2,221,59),(s*80,268-j*4,126-j*4),(s*(122-j*3),155,85-j*10),(s*91,43-j*8,78-j*9)],22,.91+.14*sin(j))
+                lock([(s*2,221,59),(s*80,249-j*4,114-j*4),(s*(122-j*3),155,85-j*10),(s*91,43-j*8,78-j*9)],22,.91+.14*sin(j))
             for j in range(4):
                 lock([(s*82,195,72),(s*(121-j*5),93,63),(s*86,13,163),(s*(122+j*6),-72-j*14,179-j*4)],16,.95+.1*j,.65)
     elif style==5:
         # A lifted, short crest and close tapered sides.
         for j in range(-8,9):
             k=j/8
-            lock([(80*k,154-29*k*k+6*cos(j*3),84-39*k*k),(103*k,219,132-71*k*k),(96*k+13,279,52),(66*k+39,224+19*cos(j*4)-48*k*k,-98+22*sin(j*3))],19,1+.18*cos(j*4),.58)
+            lock([(80*k,154-29*k*k+6*cos(j*3),84-39*k*k),(98*k,220,112-65*k*k),(96*k+13,279,52),(66*k+39,224+19*cos(j*4)-48*k*k,-98+22*sin(j*3))],19,1+.18*cos(j*4),.58)
     else:
         for j in range(-6,7):
             k=j/6
@@ -560,7 +702,7 @@ def hairstyle(style):
             ellipsoid(s*107,190,-43,13,17,11,(.85,.92,1),eyes)
     finish('hair'+str(style))
 
-for style in range(1,7): hairstyle(style)
+for style in range(1,10): hairstyle(style)
 
 header=json.dumps(meta,separators=(',',':')).encode()
 header+=b' '*((-len(header))%4)

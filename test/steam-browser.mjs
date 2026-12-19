@@ -22,6 +22,8 @@ try {
     if (url.origin!==server) return r.abort();
     const json=data=>r.fulfill({json:data,headers:{'access-control-allow-origin':site}});
     if(p==='/auth/config')return json({steam:true,discord:true});
+    if(p==='/auth/resume')return json({session:'web',account:account()});
+    if(p==='/auth/status')return json({ok:true});
     if(p==='/account')return json({account:account()});
     if(p==='/auth/logout')return json({ok:true});
     if(p==='/auth/steam/begin')return json({state:'test',url:server+'/auth/steam/callback'});

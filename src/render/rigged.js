@@ -1,3 +1,4 @@
+import { animateFace, animateDigits } from './articulation.js';
 // Rigged, animated character models (0.35), made with the Tripo API (tools/models).
 // Each model is loaded once, when first needed (or ahead of time: preload), and copied for every
 // character that uses it. (0.56.2) While one is on its way, the hand-built model from models.js is
@@ -1299,6 +1300,7 @@ export function instantiate(tpl) {
   const handL = lh ? { hand: lh, palm: gripAt(lh) } : null, handR = rh ? { hand: rh, palm: gripAt(rh) } : null;
   const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
   let posedAt = 0;
+  let faceTime = 0;
   let emoteFx = null; // (1.19.3) what the posed emote wants drawn (tears)
   let sheathLoading = false; // (1.74.26) a scabbard model on its way
   let sheathClick = null; // (1.74.24) where a blade has just gone home (world), for the renderer's glint; read once
@@ -1816,6 +1818,14 @@ export function instantiate(tpl) {
         const env = Math.min(1, posedAt / 0.4);
         emoteFx = poser.pose(s.emote.slice(6), posedAt, env * env * (3 - 2 * env), genderOf(spec) === 'f');
         root.updateMatrixWorld(true);
+      }
+      if (this.avatarBody) {
+        faceTime+=dt;
+        const emote=(!s.dead && !s.moving && s.emote?.startsWith('posed:')) ? s.emote.slice(6) : '';
+        const attacking=!s.dead && (attackLeft>0 || !!move || s.spinning || s.attackStart);
+        const held=this.armed && !stowed && !s.dead;
+        animateDigits(this.avatarBody.skeleton,dt,faceTime,emote,attacking,held && spec.hand,held && spec.offhand);
+        animateFace(this.avatarBody,dt,faceTime,emote,attacking,s.dead);
       }
       if (anchors.idle || anchors.run) {
         // (0.97.2) how much she stands or runs (and nothing else moves her arms): the staff held her own way

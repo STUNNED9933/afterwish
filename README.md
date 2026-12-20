@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Try the Whirlwind (2.14.26)
+
+- **Test Realm:** a new entry sets up a level 40 Berserker to try Whirlwind's pull, the hit knocks and the swooshes.
+
 ### Skills that swoosh (2.14.25)
 
 - **Sweeping blades** (Cleave and the other wide swings), **spins** and **dashes** have a recorded swoosh under their

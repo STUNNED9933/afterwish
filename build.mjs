@@ -147,7 +147,7 @@ function writeHtml() {
     let cur = null;
     for (const l of lines) {
       const h = l.match(/^### (.+) \((\d+\.\d+\.\d+)\)\s*$/);
-      if (h) { if (notes.length >= 24) break; cur = { title: h[1], version: h[2], items: [] }; notes.push(cur); continue; }
+      if (h) { if (notes.length >= 40) break; cur = { title: h[1], version: h[2], items: [] }; notes.push(cur); continue; }
       if (!cur) continue;
       if (/^#{1,3} /.test(l)) { cur = null; continue; }
       if (/^- /.test(l)) cur.items.push(l.slice(2).trim());

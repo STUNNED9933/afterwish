@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Hits you can feel (2.14.24)
+
+- **Every blow lands with a short recorded knock** under the old synthesised snap (pitched a little each time, one at
+  a time when a crowd is struck at once; a crit keeps its heavier thump). Magic keeps its own sound.
+- Fixed: **the coins' clink and a struck monster's cry never played** (since 2.14.7 and 2.14.9). A sound cut short was
+  told to stop before it had started, which the browser refuses.
+- What's new keeps up to 40 releases (it was 24, and today's first, 2.14.0, would have dropped off).
+
 ### Gentler packs on the first maps (2.14.23)
 
 - **Below level 20** (the Greenwood, the Fen, the Ridge's start), a pack's two followers are never a kind whose every

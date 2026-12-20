@@ -37,10 +37,11 @@ export class Sfx {
       src.buffer = this.clips.get(name).buf;
       src.playbackRate.value = rate;
       gain.gain.value = vol;
-      if (dur > 0) { const t = this.ctx.currentTime + delay; gain.gain.setValueAtTime(vol, t + dur * 0.6); gain.gain.linearRampToValueAtTime(0, t + dur); src.stop(t + dur + 0.02); } // (2.14.7) just the start of it
+      if (dur > 0) { const t = this.ctx.currentTime + delay; gain.gain.setValueAtTime(vol, t + dur * 0.6); gain.gain.linearRampToValueAtTime(0, t + dur); } // (2.14.7) just the start of it
       src.connect(gain).connect(this.master);
       if (wet && this.verbIn) { const send = this.ctx.createGain(); send.gain.value = wet; gain.connect(send).connect(this.verbIn); }
       src.start(this.ctx.currentTime + delay);
+      if (dur > 0) src.stop(this.ctx.currentTime + delay + dur + 0.02); // (2.14.24) after start: stop() before start() throws, and a clip cut short (the coins, the hurt cries) never sounded
       this.lastPlay = performance.now();
       return true;
     } catch { return false; }
@@ -72,7 +73,7 @@ export class Sfx {
         this.applyVolume();
         this.sampler = new Sampler(this.ctx); // (1.2)
         for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
-        for (let k = 1; k <= 3; k++) this.clipReady(`hit_thud${k}`);
+        for (let k = 1; k <= 3; k++) { this.clipReady(`hit_thud${k}`); this.clipReady(`hit_body${k}`); }
         for (const k of [0, 2, 4, 5, 7, 9]) this.clipReady(`step${k}`); // (2.14.0) the hero's footsteps
         for (const k of ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3', 'slam_rock']) this.clipReady(k); // (2.14.3)
         for (const k of ['coin_coin', 'coin_coin2', 'coin_coin3']) this.clipReady(k); // (2.14.9)
@@ -221,9 +222,15 @@ export class Sfx {
     if (!this.note('woodblock', 84, { vol: 0.12, delay: 0.47 })) this.noise(0.04, { vol: 0.1, freq: 3000, type: 'bandpass', q: 4, delay: 0.47 });
     this.tone(2640, 0.09, { type: 'triangle', vol: 0.035, delay: 0.475 });
   }
-  hit(crit) {
+  hit(crit, school) {
     // (2.14.0) a crit lands with a recorded thump under the synth's snap (CC0, rubberduck): weight you can hear
     if (crit) this.clip(`hit_thud${1 + Math.floor(Math.random() * 3)}`, { vol: 0.32, rate: 0.9 + Math.random() * 0.2 });
+    else if (school !== 'magic' && this.ctx && this.ctx.currentTime - (this.bodyAt ?? -1) > 0.05) {
+      // (2.14.24) and every other blow a short recorded knock, pitched a little each time and never more than one
+      // in 50 ms (a crowd struck at once is one knock): the synth's snap alone was a tick, the same for every hit
+      this.bodyAt = this.ctx.currentTime;
+      this.clip(`hit_body${1 + Math.floor(Math.random() * 3)}`, { vol: 0.2, rate: 0.78 + Math.random() * 0.3 });
+    }
     this.noise(0.09, { vol: 0.3, freq: 1800 });
     this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.3, slide: -70 });
     if (crit) this.tone(880, 0.12, { type: 'square', vol: 0.06 });

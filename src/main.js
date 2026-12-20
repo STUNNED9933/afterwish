@@ -10470,7 +10470,7 @@ function start(hot = {}) {
       case 'damage':
         if (ev.who === 'enemy') {
           if (!ev.dot && !ev.ally && !ev.troop && settings.showCombo !== false) comboHit(false); // (1.14) the combo counter
-          if (!ev.dot) sfx.hit(ev.crit);
+          if (!ev.dot) sfx.hit(ev.crit, ev.school);
           if (!ev.dot && !ev.ally && !ev.troop) { const fe = world.enemies.find((x) => x.id === ev.id); if (fe && !fe.dead) sfx.hurtCry(ev.id, deathVoice(fe.type, fe.def)); } // (2.14.7) its own hurt sound
           // (1.23) a burn's tick: a fire number, bigger and hotter the fuller the burn (tiers 1 to 4, 'blaze' at the cap)
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';

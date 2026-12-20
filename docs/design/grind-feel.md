@@ -122,6 +122,14 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
   still hurts him there, in health bars over nine minutes: a Stalker leader's charge 2.8, Spitters' bolts 3.8, Grunts'
   swipes 1.8, a Stalker leader's pounce 1.1. A Warrior the same way: no downs at the Fen or the Ridge.
 
+### 2.14.24
+- **A recorded knock under every non-crit hit** (three CC0 takes from rubberduck's set, 0.2 s, pitched 0.78 to 1.08,
+  one per 50 ms). The hit sound was a 90 ms burst of noise and a 140 Hz blip, the same for every blow: in a grind it
+  is the sound heard most, hundreds of times a minute. Magic hits keep the synth alone.
+- **Fixed: clips cut short never played.** `clip(..., { dur })` called `stop()` before `start()`, which Web Audio
+  refuses; the coins (2.14.9) and hurt cries (2.14.7) were silent. Found by logging every clip in a browser fight.
+  test/sfxclip.test.mjs now plays one on a stand-in context that throws as a browser does.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

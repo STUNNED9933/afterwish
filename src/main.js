@@ -10477,7 +10477,7 @@ function start(hot = {}) {
           const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
           if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
-          if (autoWalk && !ev.ally) stopAutoWalk('The walk stopped: you were struck.'); // (2.14.6)
+          if (autoWalk && !ev.ally) { autoWalk.struck = (autoWalk.struck || 0) + 1; const P = world.player; if (autoWalk.struck >= 3 || (P && P.hp < P.stats.maxHp * 0.6)) stopAutoWalk('The walk stopped: you are under attack.'); } // (2.14.6; 2.14.18: a graze on the way does not stop it, a fight does)
           sfx.hurt();
           hud.float(renderer, ev.x, 2.6, ev.z, '-' + shortNum(ev.amount), 'hurt');
         }

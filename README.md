@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Walk there through a crowd (2.14.18)
+
+- **Walk there keeps going past a graze**: with packs on every map a walk was stopped by the first blow on the way. It
+  stops now when you are in a real fight (struck three times, or under 60% health).
+
 ### What's new, in the game (2.14.17)
 
 - **What's new**: the newest releases' notes in a page of their own, from the title screen and the pause menu (the

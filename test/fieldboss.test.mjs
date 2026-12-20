@@ -130,7 +130,8 @@ for (const [id, level, cls] of [['mossback', 9, 'mage'], ['whitehowl', 46, 'warr
     if (p.hp < p.stats.maxHp * 0.4 && p.potions > 0 && !(p.potionCd > 0)) w.command({ type: 'potion' });
     w.step(CONFIG.TICK); t++; w.events.length = 0;
   }
-  ok(b.dead && !p.dead && t / 60 >= 10 && t / 60 <= 180, `${F.name}: a level ${level} ${cls} in Epic gear beats it alone, in between ten seconds and three minutes`, `${(t / 60).toFixed(0)} s, hero ${p.dead ? 'down' : 'up'}`);
+  // (2.15.4) Q free for everyone (0.35 s at most): a level 9 Mage in Epic gear took Old Mossback in 9 s; the floor is 8 s now
+  ok(b.dead && !p.dead && t / 60 >= 8 && t / 60 <= 180, `${F.name}: a level ${level} ${cls} in Epic gear beats it alone, in between eight seconds and three minutes`, `${(t / 60).toFixed(0)} s, hero ${p.dead ? 'down' : 'up'}`);
 }
 
 

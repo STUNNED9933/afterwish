@@ -30,10 +30,11 @@ function setup(spec, spots) {
   A.run(0.2);
   const z0 = A.p.z;
   ok(A.p.sigHeavy && A.p.sigHeavy.phase === 'recover' && A.w.projectiles.some((q) => q.sig === 'wheel'), 'then it goes, and the recovery begins');
-  A.run(0.1); A.press('q', 8 - (A.p.x), 0); A.run(0.6);
+  // (2.15.4) Q's wait is read just after the press: Q is free for everyone now (0.35 s at most), so 0.6 s on it is over
+  A.run(0.1); A.press('q', 8 - (A.p.x), 0); A.run(0.02); const qWait = A.p.cd.q; A.run(0.58);
   const B = setup('pyromancer', [[0, 6], [8, 0]]); B.p.x = B.p.px = A.p.x; B.p.z = B.p.pz = A.p.z; B.press('q', 8 - B.p.x, 0 - B.p.z + B.p.z - B.p.z); B.run(0.6);
   const ratio = A.took(A.foes[1]) / Math.max(1, B.took(B.foes[1]));
-  ok(A.p.cd.q > 0 && A.sig('flow').length === 1 && !A.sig('flow')[0].chain && !A.p.sigHeavy && ratio > 1.1 && ratio < 1.35, 'a skill pressed in the recovery cuts it short and hits 20% harder', ratio.toFixed(2));
+  ok(qWait > 0 && A.sig('flow').length === 1 && !A.sig('flow')[0].chain && !A.p.sigHeavy && ratio > 1.1 && ratio < 1.35, 'a skill pressed in the recovery cuts it short and hits 20% harder', ratio.toFixed(2));
   ok(Math.abs((A.sig('recoil')[0] || {}).tz - (A.sig('recoil')[0] || {}).z) > 2.5, 'and the Sun Wheel throws her back as it leaves', JSON.stringify(A.sig('recoil')[0] || null).slice(0, 80));
 }
 { // a dash or blink in the wind-up calls it off

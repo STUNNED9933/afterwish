@@ -147,3 +147,6 @@ export function rotHold(w, k) {
   if (r.opener) return !(p.burstT > w.time);
   return !(p.burstT > w.time && p.burstT - w.time <= 15);
 }
+
+// (2.15.4) Q comes back at a swing's pace for every hero (0.35 s at most), as it was in the Test Realm
+export const Q_FREE = 0.35;

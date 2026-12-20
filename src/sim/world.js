@@ -106,7 +106,7 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
-import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
+import { applyRotation, rotationMods, RESET_NEVER, Q_FREE } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
 import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp, SWAP_SLOTS } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
@@ -5313,6 +5313,7 @@ export class World {
       if (p.trail.length > 40) p.trail.shift();
     }
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
+    if (p.cd.q > Q_FREE) p.cd.q = Q_FREE; // (2.15.4) free Q, for everyone
     this.masteryCast(p); // (1.35) a mastery that is ready casts itself at the nearest enemy in its reach
     this.stepSigHero(p, dt); // (1.36)
     if (p.fangT > 0) p.fangT -= dt;
@@ -5788,8 +5789,28 @@ export class World {
       if (d > reach) {
         if (p.atkWind > 0) p.attackCd = 0; // and a swing that never landed costs nothing
         p.atkWind = 0;
-        this.movePlayer(dCos(a), dSin(a), speed * dt);
-        p.facing = turnToward(p.facing, a, 14 * dt);
+        // (2.15.4) chasing a target walked straight at it and stood wedged against a tree or a rock with the enemy a few
+        // metres off (a melee hero farming stood still most of the time): when the straight way is not clear, the hero
+        // goes round, on the same path a move order finds (navPath), worked out again when the target moves on
+        let ma = a;
+        if (this.obstacles.length) {
+          p.chaseT = (p.chaseT || 0) - dt;
+          if (p.chaseT <= 0 || p.chaseId !== target.id) {
+            p.chaseT = 0.2; p.chaseId = target.id;
+            p.chaseOk = this.lineFree(p.x, p.z, target.x, target.z, p.radius * 0.85);
+            if (p.chaseOk) p.chasePath = null;
+            else if (!p.chasePath || !p.chaseGoal || dHypot(p.chaseGoal.x - target.x, p.chaseGoal.z - target.z) > 1.5 || (p.chaseNav = (p.chaseNav || 0) - 0.2) <= 0) {
+              p.chasePath = this.navPath(p.x, p.z, target.x, target.z, 2500) || [];
+              p.chaseGoal = { x: target.x, z: target.z }; p.chaseNav = 0.6;
+            }
+          }
+          if (!p.chaseOk && p.chasePath) {
+            while (p.chasePath.length > 1 && dHypot(p.chasePath[0].x - p.x, p.chasePath[0].z - p.z) < 0.6) p.chasePath.shift();
+            if (p.chasePath.length > 1) ma = dAtan2(p.chasePath[0].z - p.z, p.chasePath[0].x - p.x);
+          }
+        }
+        this.movePlayer(dCos(ma), dSin(ma), speed * dt);
+        p.facing = turnToward(p.facing, ma, 14 * dt);
       } else {
         p.facing = turnToward(p.facing, a, 14 * dt);
         if (!parrying && !p.channel) {

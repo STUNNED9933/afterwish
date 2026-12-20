@@ -1,6 +1,7 @@
 // (2.7.0) Kits 8 (docs/design/kits-8-strings-evolve.md): Q strings and the weight of a finisher.
 // Run with: node test/kits8.test.mjs
 import { World } from '../src/sim/world.js';
+import { Q_FREE } from '../src/sim/rotation.js';
 import { CONFIG } from '../src/config.js';
 import { QSTR, QSTR_STEPS, QSTR_TOTAL, QSTR_NAMES, qStepDef } from '../src/sim/qstring.js';
 
@@ -48,7 +49,8 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     if (i < 2) ok(p.qs && p.qs.n === i + 1 && !(p.cd.q > QSTR.gap), `${cls}: step ${i + 1} cast, the next is ready at once`, JSON.stringify(p.qs) + ' cd ' + p.cd.q);
   }
   ok(seen.join() === '1,2,3', `${cls}: the steps go 1, 2, 3`, seen.join());
-  ok(!p.qs && p.cd.q > QSTR.gap * 3, `${cls}: after the finisher, the long wait`, p.cd.q);
+  // (2.15.4) Q is free for everyone now (Q_FREE, 0.35 s at most): after the finisher the string starts again, with no long wait
+  ok(!p.qs && p.cd.q <= Q_FREE, `${cls}: after the finisher, the string ends and Q is back at a swing's pace`, p.cd.q);
   ok(w.kit.q.qStep === 1, `${cls}: then the string starts over`);
   ok(e.hp < e.maxHp, `${cls}: the string struck`);
 }

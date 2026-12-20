@@ -1,3 +1,4 @@
+import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
 import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
 import { upgradesFor, EVO_TIER_JOB } from '../sim/evolve.js'; // (2.12.3) job upgrades
 import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
@@ -650,7 +651,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.treeMax ? (a.treeLv > 0 ? `Level ${a.treeLv} of ${a.treeMax}` : `Not learnt yet (up to level ${a.treeMax})`) : a.fifth ? '5th Job' : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Level ${Math.round(rank)} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.treeMax ? (a.treeLv > 0 ? `Level ${a.treeLv} of ${a.treeMax}` : `Not learnt yet (up to level ${a.treeMax})`) : a.fifth ? '5th Job' : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Level ${Math.round(rank)} of ${CONFIG.MAX_RANK}`} &middot; ${(slot === 'q' ? Math.min(b.cd.final, Q_FREE) : b.cd.final).toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
   const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
   html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;

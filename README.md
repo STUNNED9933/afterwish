@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Free Q for everyone (2.15.5)
+
+- Q comes back in 0.35 s at most, for every hero everywhere (it was the Test Realm's "Q free"). Its tooltips say so.
+- A hero chasing a target goes round trees and rocks on a path instead of standing wedged against them. Melee heroes
+  stood still half the time with an enemy a few metres off.
+- A foe launched by a Falling Slam (or any launch) rests on the ground 3 s before it can be launched again (was 1 s).
+  With Q free a pack was kept helpless in the air two thirds of the time, spread out and never walking into the cut.
+- Measured (bot farm, 2 minutes, 3 seeds, kills a minute at levels 40 / 75): Sharpshooter 76 / 96, Assassin 87 / 78,
+  Frostbinder 82 / 84, Ley Mage 78 / 74, Corsair 76 / 72, Shadowdancer 62 / 66, Windrunner 56 / 66, Grovekeeper 60 / 66,
+  Samurai 55 / 57, Pyromancer 49 / 61, Berserker 39 / 53, Bulwark 27 / 30. In packs placed next to the hero every
+  melee subclass clears as fast as the Sharpshooter or faster (2.0 to 3.2 s for 8 foes against her 3.8 to 4.7): the gap
+  is reach, not damage. More damage moved the slow ones very little (and the Bulwark up or down at random), so none was
+  added; see the release message for the choices.
+- Bosses fall a little sooner with Q free (Old Mossback to a level 9 Mage in Epic gear: 9 s; the check's floor is 8 s).
+
 ### Ko Ko's 21 December list, first batch (2.15.4)
 
 **Playing**

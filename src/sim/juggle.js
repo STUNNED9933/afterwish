@@ -13,7 +13,11 @@
 // lifts it while airT > 0 (sync.js sends airT).
 import { dHypot } from './dmath.js';
 
-export const AIR = { bonus: 0.15, keep: 0.18, cap: 2.4, thud: 2.6, thudShare: 0.4, thudStun: 0.35 };
+export const AIR = { bonus: 0.15, keep: 0.18, cap: 2.4, thud: 2.6, thudShare: 0.4, thudStun: 0.35, rest: 3 };
+// (2.15.4) rest: seconds after a launch's cap before the same foe can be launched afresh (was 1). With Q free for everyone
+// a Falling Slam comes about every second, and a pack was kept in the air two thirds of the time: helpless but spread
+// out and never walking into the cut (the Bulwark's farm fell from 103 to 60). Three seconds on the ground between
+// juggles: a pack is up half the time, and she farms 103 again
 /** Too heavy to lift. */
 export const unliftable = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy || e.wyrmId || e.ally);
 
@@ -24,7 +28,7 @@ export const juggleMethods = {
     if (unliftable(e)) { if (!e.def.boss && !e.def.dummy) this.stun(e, secs * 0.5); return false; }
     // a fresh launch sets how long it can be kept up; launched again inside that (a second Falling Slam), it stays up no
     // longer than the first allowed: no endless juggle
-    const fresh = !(e.airCap != null && this.time < e.airCap + 1);
+    const fresh = !(e.airCap != null && this.time < e.airCap + AIR.rest);
     if (fresh) e.airCap = this.time + AIR.cap;
     const t = Math.min(secs, Math.max(0.3, e.airCap - this.time));
     this.launching = true;

@@ -139,6 +139,23 @@ function writeHtml() {
   const simV = (readFileSync('src/sim/version.js', 'utf8').match(/SIM_VERSION = '([0-9a-f]+)'/) || [])[1] || '';
   const netN = (readFileSync('src/net/sync.js', 'utf8').match(/NET_VERSION = `(\d+):/) || [])[1] || '';
   writeFileSync('dist/version.json', JSON.stringify({ version, tag, net: `${netN}:${simV}` }) + '\n');
+  // (2.14.17) What's new: the newest releases' notes (README.md's "### Title (version)" sections), for the game's own page
+  {
+    const all = readFileSync('README.md', 'utf8').split('\n'), notes = [];
+    const from = all.findIndex((l) => l.startsWith('### ') && l.trim().endsWith(`(${version})`)); // (the notes begin at this version's)
+    const lines = from >= 0 ? all.slice(from) : [];
+    let cur = null;
+    for (const l of lines) {
+      const h = l.match(/^### (.+) \((\d+\.\d+\.\d+)\)\s*$/);
+      if (h) { if (notes.length >= 24) break; cur = { title: h[1], version: h[2], items: [] }; notes.push(cur); continue; }
+      if (!cur) continue;
+      if (/^#{1,3} /.test(l)) { cur = null; continue; }
+      if (/^- /.test(l)) cur.items.push(l.slice(2).trim());
+      else if (/^\s{2,}\S/.test(l) && cur.items.length) cur.items[cur.items.length - 1] += ' ' + l.trim();
+      else if (l.trim() && !cur.items.length) cur.items.push(l.trim());
+    }
+    writeFileSync('dist/notes.json', JSON.stringify(notes) + '\n');
+  }
   // (0.99.11) Lacuna's test land: a page of its own (lacuna.html), apart from the game
   writeFileSync('dist/lacuna.html', readFileSync('src/lacuna/index.html', 'utf8').replace('__VERSION__', version).replace('<script src="lacuna.js"></script>', `<script src="lacuna.js?v=${tag}"></script>`));
 }

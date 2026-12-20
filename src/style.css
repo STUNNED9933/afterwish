@@ -5277,3 +5277,12 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 #multi-kill b { font-weight: 400; font-size: 26px; color: #ffd24a; letter-spacing: 0.5px; }
 #multi-kill i { font-style: normal; font-size: 34px; color: #fff3c4; }
 #multi-kill small { font-family: var(--body), sans-serif; font-size: 13px; color: #fff2b0; text-shadow: 0 1px 2px #000; }
+
+/* (2.14.17) What's new: the credits page's look, scrolling, newest first */
+#notes { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 120%, #2a2340 0%, #07070c 70%); overflow-y: auto; }
+#notes.hidden { display: none; }
+#notes .notes-page { max-width: 760px; margin: 40px auto; padding: 0 20px 40px; }
+#notes h3 small { font-weight: 400; color: #9aa3b5; margin-left: 6px; font-size: 0.8em; }
+#notes ul { margin: 6px 0 18px; padding-left: 20px; line-height: 1.5; }
+#notes li { margin: 4px 0; color: #dfe4ee; }
+#btn-title-notes.fresh::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: #ffcf4a; vertical-align: middle; }

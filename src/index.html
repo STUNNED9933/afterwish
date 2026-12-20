@@ -509,6 +509,7 @@ window.awPickArt();
         <button type="button" id="btn-title-practice" class="link-btn local-only">Practice Yard</button>
         <button type="button" id="btn-title-realm" class="link-btn local-only">Test Realm</button>
         <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
+        <button type="button" id="btn-title-notes" class="link-btn">What's new</button>
         <button type="button" id="btn-title-credits" class="link-btn">Credits</button>
       </div>
       <p id="title-save" class="save-line local-only"></p>
@@ -634,6 +635,16 @@ window.awPickArt();
 <section id="job-peek" class="hidden" data-esc aria-label="Job Advancement"><div class="job-peek-card"><div id="job-peek-body"></div><button type="button" id="job-peek-close" class="ghost">Close <kbd>Esc</kbd></button></div></section>
 
 <!-- (1.46) The Wishing Shop: a page of its own, from the pause menu. Tokens come from playing; prizes are looks. -->
+<!-- (2.14.17) What's new: the newest releases' notes (dist/notes.json, made from README.md by build.mjs) -->
+<section id="notes" class="hidden" data-esc aria-label="What's new">
+  <div class="credits-page notes-page">
+    <header class="credits-head">
+      <h2>What's new</h2>
+      <button type="button" id="notes-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div id="notes-list"></div>
+  </div>
+</section>
 <!-- (1.71.1) the credits page: opened from the title screen and the pause menu (src/ui/credits.js holds the list) -->
 <section id="credits" class="hidden" data-esc aria-label="Credits">
   <div class="credits-page">
@@ -854,7 +865,7 @@ window.awPickArt();
         <button type="button" id="btn-town" class="ghost">Return to town</button>
         <button type="button" id="btn-channel" class="ghost hidden">Change channel</button>
         <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
-        <button type="button" id="btn-pause-credits" class="pause-quiet pause-credits" title="Who made the game, and the music and art it uses">Credits</button> <!-- (1.71.2) apart from the menu's places, as Ko Ko asked -->
+        <button type="button" id="btn-pause-notes" class="pause-quiet pause-credits" title="The newest changes to the game">What's new</button> <button type="button" id="btn-pause-credits" class="pause-quiet pause-credits" title="Who made the game, and the music and art it uses">Credits</button> <!-- (1.71.2) apart from the menu's places, as Ko Ko asked -->
         <button type="button" id="btn-lag-report" class="pause-quiet" title="Every long frame since you opened the page, with where its time went: paste it to whoever is fixing the lag">Lag? Copy a report</button>
       </div>
       <span id="lag-report-note" class="setting-desc" hidden></span>

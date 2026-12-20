@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### What's new, in the game (2.14.17)
+
+- **What's new**: the newest releases' notes in a page of their own, from the title screen and the pause menu (the
+  title's button wears a dot while there are notes you have not opened). Made from these notes when the game is built.
+- The title screen's "Happening now" says what 2.14 brought.
+
 ### The EXP bar's share; bosses sigh (2.14.16)
 
 - **The EXP bar shows its share** too, as MapleStory's does ("184 / 41,685 EXP (0.44%)").

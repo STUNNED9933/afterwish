@@ -1290,8 +1290,8 @@ function start(hot = {}) {
     heads.push(`<li><b>Nightmare hunts</b> change ${dateOf(huntEnds(now))}</li>`);
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
     items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
-    heads.push('<li><b>New:</b> more skills, and a full bar</li>');
-    items.push(`<li><b>New:</b> every hero repainted and rebuilt; a two-row skill bar (Q W E R, A S, Z X C and T); three passives for every subclass; masteries that cast themselves (G H); the Sharpshooter's dragon bites back.</li>`); // (1.35)
+    heads.push('<li><b>New:</b> packs, monster cries, Walk there</li>'); // (2.14.17)
+    items.push(`<li><b>New (2.14):</b> monsters come in packs, and each kind cries out as it falls; gold flies to you; Multi Kill; a road of three quests before every Boss Hall boss; twelve side quests in the Deep; Walk there walks the guide line for you; the woods, caves, sea and wind sound like places. All of it: <b>What's new</b>, below.</li>`);
     $('title-news').innerHTML = `<h3>Happening now</h3><ul>${heads.join('')}</ul><span class="tn-more">Read it all</span>`;
     $('title-newsbox-list').innerHTML = items.join('');
   }
@@ -9376,6 +9376,28 @@ function start(hot = {}) {
     if (open) $('credits-close').focus();
   }
   $('btn-title-credits').addEventListener('click', () => toggleCredits(true));
+  // (2.14.17) What's new: the newest releases' notes, from the title screen and the pause menu; the title's button is
+  // marked while there are notes this browser has not opened
+  let notesLoaded = false;
+  function toggleNotes(open) {
+    const el = $('notes'); if (!el) return;
+    el.classList.toggle('hidden', !open);
+    if (!open) return;
+    $('notes-close').focus();
+    settings.notesSeen = BUILT; storeSettings(settings); $('btn-title-notes').classList.remove('fresh');
+    if (notesLoaded) return;
+    fetch('notes.json').then((r) => r.json()).then((notes) => {
+      notesLoaded = true;
+      const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const md = (t) => e(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+      $('notes-list').innerHTML = notes.map((n) => `<section class="credits-sec"><h3>${e(n.title)} <small>${e(n.version)}</small></h3><ul>${n.items.map((i) => `<li>${md(i)}</li>`).join('')}</ul></section>`).join('');
+    }).catch(() => { $('notes-list').textContent = 'The notes could not be loaded.'; });
+  }
+  $('btn-title-notes').addEventListener('click', () => toggleNotes(true));
+  $('btn-pause-notes').addEventListener('click', () => toggleNotes(true));
+  $('notes-close').addEventListener('click', () => toggleNotes(false));
+  if (settings.notesSeen && BUILT && settings.notesSeen !== BUILT) $('btn-title-notes').classList.add('fresh');
+  else if (!settings.notesSeen && BUILT) { settings.notesSeen = BUILT; storeSettings(settings); } // (a new player starts from here)
   $('btn-pause-credits').addEventListener('click', () => toggleCredits(true));
   $('credits-close').addEventListener('click', () => toggleCredits(false));
   function toggleFishbook(open) { const el = $('fishbook'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderFishbook(); $('fishbook-close').focus(); } }

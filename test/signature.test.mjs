@@ -55,18 +55,27 @@ function setup(spec, spots) {
   const after = evs.find((e) => e.type === 'sig' && e.sig === 'phantom' && e.k === 'after');
   ok(took(foes[0]) > 0 && foes[0].state === 'stunned' && took(foes[1]) === onLine && after && Math.abs(after.tx - p.x) < 0.01 && Math.abs(after.tz - p.z) < 0.01, 'There and Back: the phantom runs to wherever he is by then, cutting what lies between (not the old line again)', `${Math.round(took(foes[0]))}, ${Math.round(took(foes[1]) - onLine)}`);
 }
-{ // Samurai, Sheathed Cut: a little at the cut, most when the blade goes home
-  const { p, foes, run, cast, took } = setup('samurai', [[4, 0]]);
-  const x0 = p.x; cast('b2', 8, 0); run(0.4); const first = took(foes[0]); run(0.8);
-  ok(p.x - x0 > 6 && first > 0 && took(foes[0]) > first * 2.5, 'Sheathed Cut: through them, and the wound opens after', `${Math.round(first)} then ${Math.round(took(foes[0]))}`);
+{ // (2.15.4) Samurai, Hundred Moons (Z; Sheathed Cut is gone, Ko Ko): eight cuts round him while nothing reaches him, then a stun
+  const { w, p, foes, run, cast, took } = setup('samurai', [[4, 0], [-6, 3], [14, 0]]);
+  ok(w.kit.b3 && w.kit.b3.name === 'Hundred Moons' && w.kit.b2 && w.kit.b2.name === 'Quiet Sheath', 'the Samurai: Quiet Sheath on F, Hundred Moons on Z');
+  cast('b3', 1, 0); const evs = run(0.6);
+  const hp0 = p.hp; w.hitPlayer(p.stats.maxHp * 0.3, { x: p.x + 1, z: p.z }); w.step(CONFIG.TICK);
+  ok(p.hp === hp0, 'nothing reaches him while the moons cross');
+  evs.push(...run(0.8));
+  ok(evs.filter((e) => e.type === 'sig' && e.sig === 'moons' && e.k === 'cut').length === 7 && evs.some((e) => e.type === 'sig' && e.sig === 'moons' && e.k === 'burst'), 'eight cuts, the last a burst');
+  ok(took(foes[0]) > 0 && took(foes[1]) > 0 && took(foes[2]) === 0, 'everything within 9 m is cut, nothing beyond');
+  ok(foes[0].state === 'stunned' || foes[0].stunT > 0, 'and what stands is stunned');
+  const far = setup('samurai', [[20, 0]]); far.cast('b3', 1, 0); far.run(0.2);
+  ok(!(far.p.sigMoonsT > 0) && far.p.cd.b3 < 1, 'with nobody near it does not cast');
 }
 { // Sharpshooter, Skyfall: nothing until it lands; double in the bullseye
   const { foes, run, cast, took } = setup('sharpshooter', [[10, 0], [10, 3], [10, 8]]);
   cast('b2', 10, 0); run(0.5); const early = took(foes[0]); run(1);
-  ok(early === 0 && took(foes[0]) > 0, 'Skyfall: lands a second later');
+  ok(early === 0 && took(foes[0]) > 0, 'Skyfall: lands a moment later');
   // (her hits crit at random: the middle of nine arrows for each)
   const eye = [], rim = [], mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
-  for (let i = 0; i < 9; i++) { const a0 = took(foes[0]), b0 = took(foes[1]); cast('b2', 10, 0); run(1.3); eye.push(took(foes[0]) - a0); rim.push(took(foes[1]) - b0); }
+  // (2.15.4) the rain after it falls round the ring: measured at the moment it lands, before the rain
+  for (let i = 0; i < 9; i++) { cast('b2', 10, 0); run(SIG.skyfall.delay - 0.02); const a0 = took(foes[0]), b0 = took(foes[1]); run(0.06); eye.push(took(foes[0]) - a0); rim.push(took(foes[1]) - b0); run(1.2); }
   ok(Math.abs(mid(eye) / mid(rim) - SIG.skyfall.eyeMult) < 0.4 && took(foes[2]) === 0, '...double in the bullseye, nothing outside the ring', `${Math.round(mid(eye))} / ${Math.round(mid(rim))}`);
 }
 { // Windrunner, Crosswind: cut and carried along it

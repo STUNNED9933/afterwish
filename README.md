@@ -164,6 +164,52 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ko Ko's 21 December list, first batch (2.15.4)
+
+**Playing**
+- The world waits behind the loading screen: no auto-attack killing things before you can see the map.
+- Divine Providence holds you fully still while you read (a walk already set and auto-attack stop too); a step that
+  asks you to do something lets you move. It works in town too (no light there). Tabbing out to the pause menu hides
+  the tutorial and brings it back as it was.
+- Tutorials have a **Back** button; going back reopens the window that step was on, and a step gone back to is read,
+  not redone. Two-skill tutorials are one per skill now (Tripline, Bank Shot, Earthsplitter, Flail Swing, Pickpocket,
+  Shadow Swap).
+- Drink for me is a box at the top of the Use tab in your Inventory (it was in Settings).
+- Collection foes with a great health pool (the Berserker's Challenger beasts), Rares and elites show a boss's bar
+  while you fight them, in bars for the big ones.
+
+**Berserker**
+- No life steal: Rend (W) leaves an Open Wound, and blows on a wound have a chance to mend 4% of your health (35% of
+  blows under Crimson Oath, 20% without). Whirlwind (A) drags wounded enemies in a little each beat (it pulled them all
+  at once). Earthsplitter (R) makes you 15% faster (it slowed you). Flail Swing (S) says "press again to throw".
+- Crimson Fiend's Hellcleave is three blows, each wider, each its own swing (it was one huge cleave every press).
+- Hero skill animations no longer carry the body off its ground ring.
+
+**Bulwark**: Shield Toss's mark is "Staggered". Rebound (Q's Awakening) comes back over the same ground in front of
+her (it went behind). Whirlwind winds up at full pace.
+
+**Samurai**: Quiet Sheath is on F (Sheathed Cut is gone). Z is new: **Hundred Moons**, every minute: you vanish while
+crescents cross everything within 9 m eight times, then it is stunned and your wounds open. Waiting Blade leaves the
+Afterimage now. The duel collection clears the ground round you while you stand before the master, and its clock no
+longer stops for good during a world event. Severance (the Samurai's skill pair) is gone: Quiet Sheath is his pair.
+
+**Sharpshooter**: Bank Shot finds the rebound round a rock or tree for you when the enemy by your cursor is blocked.
+Steady Breath comes every 12 seconds (30) and its empower goes to the next skill you press that is not Ricochet or your
+roll, as its text says (it went to Ricochet), and that skill always crits. Skyfall lands sooner, pins its bullseye and
+breaks into a rain of six arrows. Long Draw lets you walk at three quarters pace (it was under half).
+
+**Looks**: a small eye over your name in the brush (shut while hidden, open and amber once you are spotted), and the
+hero drawn faint and cool-tinted. New loot chests (KayKit, CC0). Combo orbs are cut gems of light with the combo's
+number over them. A wild wyrm's arrival: its shadow grows where it will land and its wingbeats blow dust out (no more
+circling oval).
+
+**Sounds**: every hit is a recorded impact (Kenney, CC0), each class its own (steel, an arrow into wood, a blade,
+glass for magic), heavy takes for crits; the white-noise "brush" is gone. New class-pick accents, a brighter level-up
+and Divine Providence's own sound.
+
+**Maps**: roads drawn as roads, the ways to the next region as signposts, and a note on a region's page while its
+town is still to be found.
+
 ### Test Realm: what to try stays on screen (2.15.3)
 
 - Going in from a Test Realm entry, its note (what to try) stays at the top left while you play, under the bar. The ×

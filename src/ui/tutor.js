@@ -12,7 +12,13 @@
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /**
- * env: { seen(id) -> bool, markSeen(id), skipSeen() -> bool, paused() -> bool (a loading screen, say: wait) }.
+ * env: { seen(id) -> bool, markSeen(id), skipSeen() -> bool, paused() -> bool (a loading screen, say: wait),
+ * where() -> the page now (the window and tab open), goTo(page) (opens it again) }.
+ *
+ * (2.15.4) Ko Ko: "tutorials should have a way to return to previous step so players can read again. each tutorial
+ * should have a fixed page to prevent bugs (e.g returning to previous step should take players to the previous page if
+ * relevant)". Each step keeps the page it was first shown on (or its own `page`); Back goes to the step before and
+ * opens that step's page again. A step gone back to is read, not redone: it has Next, whatever it asked the first time.
  * Steps: { target: selector string, or () => Element|null; title, text (HTML); until: () => bool (the step is done);
  * click: true (done when the target is clicked); next: true (a Next button); pad: px around the target;
  * (2.6.3) text may be a function; lost: { target, text } (the target gone: how to get it back); each(): called a few
@@ -26,7 +32,7 @@ export function createTutor(env) {
       <div class="tu-top"><span class="tu-n"></span><button type="button" class="tu-skip">Skip tutorial</button></div>
       <p class="tu-guard">In a tutorial: enemies leave you be</p>
       <h4 class="tu-title"></h4><div class="tu-text"></div>
-      <div class="tu-foot"><button type="button" class="tu-next primary">Next</button></div></div>`;
+      <div class="tu-foot"><button type="button" class="tu-back ghost">Back</button><button type="button" class="tu-next primary">Next</button></div></div>`;
   document.body.appendChild(root);
   const hole = root.querySelector('.tu-hole'), card = root.querySelector('.tu-card');
   let run = null; // { id, steps, i, done }
@@ -46,8 +52,14 @@ export function createTutor(env) {
     if (el.disabled || (el.closest && el.closest('[disabled], .shut, .locked'))) return null;
     return el;
   }
-  function show(i) {
+  function show(i, back = false) {
     const S = run.steps[i];
+    run.pages = run.pages || [];
+    run.top = Math.max(run.top ?? 0, i);
+    const pg = run.pages[i] || (S.page ? env.where && env.where(S.page) : null);
+    if ((back || run.pages[i]) && pg && env.goTo) env.goTo(pg); // shown before (gone back to, or on again after Back): the page it was on
+    else if (S.page && env.goTo) env.goTo(env.where ? env.where(S.page) : S.page);
+    if (!run.pages[i] && env.where) run.pages[i] = env.where(S.page);
     run.i = i;
     run.el = null;
     run.seen = false;
@@ -56,10 +68,13 @@ export function createTutor(env) {
     root.querySelector('.tu-title').textContent = S.title || '';
     run.text = null; setText(S);
     const nx = root.querySelector('.tu-next');
-    nx.textContent = i === run.steps.length - 1 && !S.until && !S.click ? 'Got it' : 'Next';
-    nx.classList.toggle('hidden', !S.next && !(!S.until && !S.click));
+    const reread = i < run.top; // gone back to: read again, nothing to redo
+    nx.textContent = i === run.steps.length - 1 && (reread || (!S.until && !S.click)) ? 'Got it' : 'Next';
+    nx.classList.toggle('hidden', !reread && !S.next && !(!S.until && !S.click));
+    root.querySelector('.tu-back').classList.toggle('hidden', i === 0);
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     if (S.before) S.before();
+    if (env.onStep) env.onStep(run.id, S, reread); // (2.15.4) read, or do: Divine Providence holds you still only to read
   }
   // (2.6.3) a step's text can be worked out as it plays (`text: () => html`: where to go, from where you are now), and a
   // step whose lit thing is gone (its window closed: Ko Ko, "the tutorial highlights still have a lot of bugs ... if the
@@ -117,13 +132,14 @@ export function createTutor(env) {
     show(run.i + 1);
   }
   root.querySelector('.tu-next').addEventListener('click', advance);
+  root.querySelector('.tu-back').addEventListener('click', () => { if (run && run.i > 0) show(run.i - 1, true); });
   root.querySelector('.tu-skip').addEventListener('click', () => finish(true));
   // a click on the lit thing ends a click step (after the click has done its work)
   document.addEventListener('click', (e) => {
     if (!run) return;
     const S = run.steps[run.i];
     const at = run.i; // (once: a step done by its click and by its `until` together moves on one step, not two)
-    if (S.click && run.el && run.el.contains(e.target)) setTimeout(() => { if (run && run.i === at) advance(); }, 0);
+    if (S.click && run.i >= (run.top ?? 0) && run.el && run.el.contains(e.target)) setTimeout(() => { if (run && run.i === at) advance(); }, 0);
   }, true);
 
   function place() {
@@ -165,8 +181,9 @@ export function createTutor(env) {
     if (paused) return;
     const S = run.steps[run.i];
     if (S.quitIf && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
-    if (S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
-    if (S.until && S.until()) return advance();
+    const reread = run.i < (run.top ?? 0);
+    if (!reread && S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
+    if (!reread && S.until && S.until()) return advance();
     if (S.each && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
     place();
   }

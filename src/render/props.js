@@ -13,7 +13,7 @@ export const PROPS = {
   // (1.71) the last things the game still drew in code (Ko Ko, 10 December 2026: "remove all the drawn objects remaining")
   tpcircle: { url: 'models/t_tpcircle.glb', turn: 0 }, mine: { url: 'models/t_mine.glb', turn: 0 }, wheat: { url: 'models/t_wheat.glb', turn: 0 },
   scarecrow: { url: 'models/t_scarecrow.glb', turn: 0 }, waystone: { url: 'models/t_waystone.glb', turn: 0 }, bridge: { url: 'models/t_bridge.glb', turn: 0 },
-  chest: { url: 'models/t_chest.glb', turn: 0 }, beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
+  chest: { url: 'models/kk_chest.glb', turn: 0, merge: true }, // (2.15.4) Ko Ko: "chests look a little deformed": KayKit's (CC0; ASSETS.md) in place of the generated one (archived) beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
   banner: { url: 'models/t_banner.glb', turn: 0 },
   hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
   // (1.71.7) from Quaternius's Fantasy Props MegaKit (CC0, ASSETS.md), each made one mesh on one atlas by tools/assets/compose.py
@@ -61,6 +61,18 @@ export const PROPS = {
 };
 
 import { trackLoad } from './loadstats.js'; // (1.106) the loading screen waits for it
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+/** (1.71.7) Packed positions and normals (small whole numbers scaled by the node) as plain numbers. */
+function unpack(geometry) {
+  for (const k of ['position', 'normal']) {
+    const a = geometry.attributes[k];
+    if (!a || a.array instanceof Float32Array) continue;
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+    geometry.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  return geometry;
+}
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
@@ -77,9 +89,18 @@ export function loadProp(name) {
         (gltf) => {
           gltf.scene.updateMatrixWorld(true);
           let mesh = null;
-          gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+          const all = [];
+          gltf.scene.traverse((o) => { if (o.isMesh) { all.push(o); if (!mesh) mesh = o; } });
           if (!mesh) return null;
-          const geometry = mesh.geometry.clone();
+          let geometry = mesh.geometry.clone();
+          // (2.15.4) a model in parts (a chest and its lid) made one: each part moved into place, then joined
+          if (P.merge && all.length > 1) {
+            const parts = all.map((o) => { const g = unpack(o.geometry.clone()); g.applyMatrix4(o.matrixWorld); return g; });
+            const keys = Object.keys(parts[0].attributes);
+            for (const g of parts) for (const k of Object.keys(g.attributes)) if (!keys.includes(k)) g.deleteAttribute(k);
+            geometry = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))) || geometry;
+            mesh = { geometry, material: mesh.material, matrixWorld: new THREE.Matrix4() };
+          }
           // (1.71.7) a packed model's positions and normals can be stored as small whole numbers scaled by its node
           // (quantised, -1..1); moved into place as they are, anything beyond 1 m from the middle was clipped to it, and
           // a model taller than 2 m came out in spikes. Unpack them to plain numbers first.

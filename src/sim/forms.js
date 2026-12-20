@@ -67,8 +67,13 @@ export const FORMS = {
     kit: {
       // (1.65) Ko Ko, of the crescent: "Just weird to have it on his q". The cleave no longer throws one; what the crescent
       // dealt to whatever stood in the cleave (60% of it, again) is in the cleave itself now, so a boss takes what it took.
-      q: { key: 'Q', name: 'Hellcleave', type: 'arc', icon: 'hellcleave', fx: 'hellcleave', unlock: 1, cd: 3.5, range: 6.5, angle: 2.8, dmg: ad(3.36, 38.4, 11.2),
-        desc: 'A heavy cleave of hellfire 6 m wide in front of you. Feeds a Whirlwind that is spinning, as Bloodletter does.', feeds: true },
+      // (2.15.4) Ko Ko: "his crimson form has too big range, make it chain every x attacks with that size rather than every
+      // attack with different animations for each chain (q1 a little bigger than base form -> q2 bigger -> q3 biggest)".
+      // Three blows, Q after Q: only the third reaches the old 6.5 m. The three together deal what three old cleaves did.
+      q: { key: 'Q', name: 'Hellcleave', type: 'combo', icon: 'hellcleave', unlock: 1, cd: 3.5, step: 0.3, reset: 2, feeds: true,
+        steps: [{ range: 4.6, angle: 2.3, fx: 'hellcleave1', mult: 0.8 }, { range: 5.6, angle: 2.6, fx: 'hellcleave2', mult: 1 }, { range: 6.8, angle: 2.9, fx: 'hellcleave3', mult: 1.3 }],
+        dmg: ad(3.36, 38.4, 11.2),
+        desc: 'Three cleaves of hellfire, Q after Q, each wider than the last: a rising cut (4.6 m), a backhand (5.6 m, harder), then an overhead blow that splits the ground (6.8 m, harder still). Each feeds a Whirlwind that is spinning, as Bloodletter does.' },
       w: { key: 'W', name: 'Inferno', type: 'spin', icon: 'inferno', fx2: 'inferno', unlock: 2, cd: 8, radius: 5.6, duration: 4, tick: 0.5, tickMult: 0.25, interrupt: true, crescents: true, dmg: ad(1.2, 16, 5),
         desc: 'A Whirlwind of fire, 5.6 m, for 4 seconds, that you can run with; every beat throws a red crescent at the nearest enemy.' },
       e: { key: 'E', name: 'Demon Leap', type: 'leap', icon: 'demon_leap', fx2: 'demonleap', unlock: 3, cd: 6, range: 9, radius: 4.5, duration: 0.42, stun: 0.6, dmg: ad(2.2, 28, 8),
@@ -1256,6 +1261,7 @@ export const formMethods = {
       }
       case 'combo': {
         const n = p.combo && p.combo.slot === slot ? p.combo.n : 0;
+        if (def.feeds && !this.recasting) this.feedSpin(def); // (2.15.4) Hellcleave, each blow
         const st = def.steps[n];
         let a = c.a;
         if (def.autoAim) {

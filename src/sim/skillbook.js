@@ -57,17 +57,22 @@ export const BOOK = {
       rule: 'The wall: everything the shove strikes must look at you for 3 seconds.',
       desc: 'Set your shield the way you aim for up to 2.4 seconds. Every shot that reaches it is stopped, for you and everyone behind you, and so is every blow at you from that side; whatever reaches you from elsewhere is 40% less while it is up. Press again (or wait) and you shove with all of it: everything in front of you, 7.5 m deep, is struck and thrown back, a quarter harder for each thing the shield stopped (up to eight).' }),
   },
+  // (2.15.4) Ko Ko: "z skill is also way too long cd for samurai for what it does. can replace the f skill with the z skill
+  // as it isn't great, then please make another skill worthy of the 60 second cooldown for z. i think skill pair
+  // severance is lacking luster anyways, i think the quiet sheath is already a good enough skill pair". Quiet Sheath is
+  // on F now (Sheathed Cut is gone), and Z is Hundred Moons, a minute's wait for a storm of cuts.
   samurai: {
     b1: sig('b1', 'anchor', { name: 'Waiting Blade', icon: 'paired_crescents', cd: 9, range: 12,
-      rule: 'Iaijutsu: a cut to the blade that finds someone readies Iai Slash at once.',
+      rule: 'Iaijutsu: a cut to the blade that finds someone readies Iai Slash at once. Afterimage: a still image of you stays where the cut to the blade began for 5 seconds; your next skill that strikes is cut again by the image, from where it stands, through everything between, for half as much.',
       desc: 'Throw your short blade into the ground up to 12 m away: a small cut where it lands. For 4 seconds, press again: you are at the blade in one cut, everything between struck in full, and the ground round the blade bursts.' }),
-    b2: sig('b2', 'sheathe', { name: 'Sheathed Cut', icon: 'thread_the_needle', cd: 12, range: 8,
-      rule: 'Iaijutsu: when the wound opens, Iai Slash is ready again at once. Afterimage: a still image of you stays where the cut began for 5 seconds; your next skill that strikes is cut again by the image, from where it stands, through everything between, for half as much.',
-      desc: 'Cut through everything in a line 8 m long and stop beyond them. Three quarters of a second later, as the blade goes home, the wound opens: that is where the damage is.' }),
-    b3: sig('b3', 'wounds', { name: 'Quiet Sheath', icon: 'falling_petals', cd: 20, range: 0, radius: 20,
+    b2: sig('b2', 'wounds', { name: 'Quiet Sheath', icon: 'falling_petals', cd: 12, range: 0, radius: 20,
       rule: 'Iaijutsu: if any wound opens, Iai Slash is ready again at once.',
       desc: 'Once you know this, every cut of yours leaves an Open Wound on what it strikes (up to five on one enemy, lasting 8 seconds). Wounds do nothing by themselves. Press, and half a second later the blade is home: every wound within 20 m opens at once, and an enemy carrying five is stunned for 1.2 seconds. With no wounded enemy within 20 m it does not cast. The lower a foe\'s health (not a boss\'s), the deeper its wounds open: up to 2.5 times at the last sliver.' }),
+    b3: sig('b3', 'moons', { name: 'Hundred Moons', icon: 'thread_the_needle', cd: 60, range: 0, radius: 9,
+      rule: 'Iaijutsu: as the blade goes home Iai Slash is ready again, and every Open Wound in reach opens with it.',
+      desc: 'Vanish into the cut: for 1.2 seconds nothing can touch you while crescents of steel cross everything within 9 m eight times over. The last cut sheathes the blade: everything still standing is stunned for 1 second (a boss staggers), and every wound of yours in reach opens at once. With no enemy within 9 m it does not cast.' }),
   },
+
   // ---- the Archer's paths
   sharpshooter: {
     b1: sig('b1', 'hound', { name: 'Circling Wyrm', icon: 'split_arrow', cd: 10, range: 16,
@@ -75,7 +80,7 @@ export const BOOK = {
       desc: 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike. Press again and it dives: it bursts on what it circles (harder for every Wyrmmark there, and for the bites it had left), strikes everything within 3.5 m for half that, pins its mark (slowed 60%) and gives back 40% of the wait.' }),
     b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
       rule: 'Steady Breath: breathe first and the arrow lands at once and crits (the breath is spent).',
-      desc: 'Loose an arrow into the sky. A second later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double.' }),
+      desc: 'Loose an arrow into the sky. A moment later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double and is pinned for 0.8 seconds. Then it breaks into a rain of six arrows round it, each striking what is under it for a third as much.' }),
     b3: sig('b3', 'draw', { name: 'Long Draw', icon: 'dragons_tooth', cd: 20, range: 26,
       rule: 'Wyrmmarks: 12% harder for each one on what it strikes, and it leaves them there.',
       desc: 'Draw the bow and hold it on your cursor: while it is drawn you loose a quick arrow at it five times a second (through three enemies), and you can walk, slowly. Over 2 seconds its reach grows from 10 m to 26 m. Press again to loose the great shot, through everything on the line, up to more than three times as hard (at the full draw, a sure crit); left drawn, it goes by itself after 3.5 seconds. The bow throws you back as it looses, 1.5 m to 6 m by the draw: aim behind you and it carries you forward.' }),

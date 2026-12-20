@@ -645,7 +645,7 @@ function start(hot = {}) {
     settings.autoPot = b.dataset.autopot === 'on'; settings.autoPotAsked = true; storeSettings(settings);
     const ap = $('auto-pot'); if (ap) ap.checked = settings.autoPot;
     sfx.ui();
-    if (settings.autoPot) hud.feedText('Drink for me is on (Settings, Gameplay).');
+    if (settings.autoPot) hud.feedText('Drink for me is on (Inventory, Use tab).');
   });
   function autoPotFrame(now) {
     if (!settings.autoPot && !settings.autoPotAsked && !tutSeenSet().has('autopot') && now >= autoPotAt && mode === 'play' && world && world.mode === 'explore' && !world.trial && world.player && !world.player.dead && world.player.stats && world.player.level >= 8 && world.player.hp < world.player.stats.maxHp * 0.4 && !tutor.active) {
@@ -807,14 +807,14 @@ function start(hot = {}) {
   // (2.15.0) Divine Providence: a tutorial (not a replay, not one that walks you itself) starting out in the world
   // lights the ground, strikes the enemies near you from it, and holds you still (and safe) while you read (sim
   // World.providence). It ends with the tutorial (or when it is held, waiting on its window).
-  let provTimer = null, provId = null;
+  let provTimer = null, provId = null, provHoldNow = true;
   function provStart(id, r) {
-    if (!world || !world.player || world.mode !== 'explore' || (world.map && world.map.safe) || r.replay || (TUTORIALS[id] && TUTORIALS[id].guard)) return;
+    if (!world || !world.player || world.mode !== 'explore' || r.replay || (TUTORIALS[id] && TUTORIALS[id].guard)) return; // (2.15.4) in town too: held still to read (no light there)
     if ((world.player.tut || []).includes(id)) return;
     provId = id;
     world.command({ type: 'providence', id });
     clearInterval(provTimer);
-    provTimer = setInterval(() => { if (world && tutor.active === provId) world.command({ type: 'providence', id: provId }); else provStop(); }, 20000);
+    provTimer = setInterval(() => { if (world && tutor.active === provId) world.command({ type: 'providence', id: provId, hold: provHoldNow }); else provStop(); }, 20000);
   }
   function provStop() {
     clearInterval(provTimer); provTimer = null;
@@ -846,10 +846,23 @@ function start(hot = {}) {
   const tutor = createTutor({
     onStart: (id, r) => { provStart(id, r); document.body.classList.add('tut-on'); }, // (2.15.0) and the hints and toasts hush while it plays
     onStop: () => { provStop(); document.body.classList.remove('tut-on'); },
+    onStep: (id, S, reread) => { provHoldNow = reread || !(S.until || S.click); if (provId === id && world) world.command({ type: 'providence', id, hold: provHoldNow }); }, // (2.15.4)
     seen: (id) => tutSeenSet().has(id),
     markSeen: (id) => { tutMark([id]); if (world && world.player && !(world.player.tut || []).includes(id)) world.command({ type: 'tutSeen', id }); },
     skipSeen: () => settings.tutSkipSeen !== false,
-    paused: () => loading.open || MENU_SCREENS.has(mode) || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
+    // (2.15.4) a step's page: the window open (and its open tab), to go back to with Back. `page` given: that window
+    where: (page) => {
+      const m = page || mode;
+      const win = document.querySelector(`[data-mode="${m}"]:not(.hidden)`) || document.getElementById(m);
+      const tab = win && win.querySelector('[role="tab"][aria-selected="true"], .tab.on, .tab.active');
+      return { mode: m, tab: tab && tab.id ? '#' + tab.id : tab && tab.dataset && Object.keys(tab.dataset).length ? `[data-${Object.keys(tab.dataset)[0].replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${tab.dataset[Object.keys(tab.dataset)[0]]}"]` : null };
+    },
+    goTo: (pg) => {
+      if (!pg || !pg.mode) return;
+      if (pg.mode !== mode && !MENU_SCREENS.has(pg.mode) && pg.mode !== 'pause') setMode(pg.mode);
+      if (pg.tab) setTimeout(() => { const t = document.querySelector(pg.tab); if (t && !t.disabled && t.getAttribute('aria-selected') !== 'true') t.click(); }, 0);
+    },
+    paused: () => loading.open || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
   const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition' }; // (2.6.2) and the Expedition's
@@ -862,6 +875,7 @@ function start(hot = {}) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
+    if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
     const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
@@ -2590,13 +2604,16 @@ function start(hot = {}) {
       const st = {};
       for (const id of Object.keys(R.maps)) st[id] = atlasState(id, qm);
       const shown = (id) => st[id] && !st[id].hidden;
-      const lines = L.inside.filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => `<line class="${st[a].seen && st[b].seen ? '' : 'dim'}" x1="${R.maps[a][0]}" y1="${R.maps[a][1]}" x2="${R.maps[b][0]}" y2="${R.maps[b][1]}"/>`).join('');
+      // (2.15.4) Ko Ko: "take reference to maplestory maps. for example there is no road so it looks weird": each way between
+      // two maps is drawn as a road (a dark verge, a pale track, stones along it), not a dashed line
+      const road = (cls, x1, y1, x2, y2) => ['verge', 'track', 'stones'].map((k) => `<line class="rd ${k} ${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`).join('');
+      const lines = L.inside.filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => road(st[a].seen && st[b].seen ? '' : 'dim', R.maps[a][0], R.maps[a][1], R.maps[b][0], R.maps[b][1])).join('');
       // the ways out: from the map they leave by, toward the next region's side of the page
       const exits = L.out.filter((o) => shown(o.from)).map((o) => {
         const [x, y] = R.maps[o.from], [ex, ey] = (R.exits && R.exits[o.region]) || [REGIONS[o.region].at[0] >= R.at[0] ? 95 : 5, y];
         return { o, x, y, ex, ey };
       });
-      const exitLines = exits.map((e) => `<line class="out" x1="${e.x}" y1="${e.y}" x2="${e.ex}" y2="${e.ey}"/>`).join('');
+      const exitLines = exits.map((e) => road('out', e.x, e.y, e.ex, e.ey)).join('');
       const exitBtns = exits.map((e) => `<button type="button" class="at-exit ${e.ex > 85 ? 'east' : e.ex < 15 ? 'west' : ''}" data-rg="${e.o.region}" style="${pct([e.ex, e.ey])}" title="The road goes on to ${esc(REGIONS[e.o.region].name)}">${e.ex < 15 ? '‹ ' : ''}${esc(REGIONS[e.o.region].name)}${e.ex < 15 ? '' : ' ›'}</button>`).join('');
       const dots = Object.keys(R.maps).filter(shown).map((id) => {
         const S = st[id], n = crowd[id] || 0;
@@ -2604,7 +2621,11 @@ function start(hot = {}) {
         const lvText = !S.seen ? '' : S.lv ? (S.lv[0] === S.lv[1] ? `Lv ${S.lv[0]}` : `Lv ${S.lv[0]} to ${S.lv[1]}`) : '';
         return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can ? 'false' : 'true'}" style="${pct(R.maps[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : ''}</button>`;
       }).join('');
-      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>`
+      // (2.15.4) Ko Ko: "let players know that they need to travel to the region town first before they can tp to a specific
+      // mob map": said on the page itself, not only in a map's tip
+      const town = regionTown(Object.keys(R.maps)[0]), townFound = !town || town === 'town' || world.mapKnown(town);
+      const townNote = !townFound ? `<div class="atlas-town-note">⌂ Walk into <b>${esc(MAPS[town].name)}</b> once: from then on the Waygate takes you to any map of ${esc(R.name)}.</div>` : '';
+      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>${townNote}`
         + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/${R.art}.webp"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${exitLines}</svg>${dots}${exitBtns}</div>`
         + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="at-n">2</i>Players there</span></div>`
         + atlasLog(rid);
@@ -10795,6 +10816,11 @@ function start(hot = {}) {
       case 'leyMark': // (1.57) the Ley Lance's mark, laid
         renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });
         break;
+      case 'woundHeal': // (2.15.4) an Open Wound mended the Berserker: a green number over him, a soft wet chime
+        if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) break;
+        hud.float(renderer, ev.hx, 3.2, ev.hz, `+${ev.amount}`, 'heal');
+        sfx.note('bells', 72, { vol: 0.16, dur: 0.3 });
+        break;
       case 'pair': // (2.15.2) a skill pair (sim/pairs.js): its name over the enemy, a heavy sound; its blow after, a lighter one
         if (ev.ally) { if (!ev.again) sfx.ping(); break; }
         if (!ev.again) { hud.float(renderer, ev.x, 3.6, ev.z, ev.name, 'chain big pair'); sfx.hit(true); sfx.note('bells', 67, { vol: 0.25, dur: 0.5 }); renderer.shake = Math.max(renderer.shake || 0, 0.45); }
@@ -10815,12 +10841,16 @@ function start(hot = {}) {
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
         break;
       case 'sig': // (1.36) a signature skill's moments, heard
-        if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach('archerkit'); }); // (2.7.1)
-        if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'fissure') || (ev.k === 'grab' && ev.sig === 'flail')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('warriorkit'); }); // (2.9.0) (after the carve, not over it)
+        if (!ev.ally && ev.sig === 'moons') { if (ev.k === 'cast') sfx.note('bells', 84, { vol: 0.2, dur: 0.5 }); else if (ev.k === 'cut') sfx.hit(false); else if (ev.k === 'burst') { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } } // (2.15.4) Hundred Moons
+        // (2.15.4) Ko Ko: "berserker's s skill is hard to understand from just using it": seized, the hero is told what
+        // next in big words over his head (no tooltip needed)
+        if (!ev.ally && ev.sig === 'flail' && ev.k === 'grab' && world && world.player && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, world.player.x, 4, world.player.z, `Swinging it! ${slotKey(ev.slot) || 'S'} again: throw it where you aim`, 'chain pairmark');
+        if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach(ev.sig === 'bank' ? 'bankshot' : 'tripline'); }); // (2.7.1)
+        if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'fissure') || (ev.k === 'grab' && ev.sig === 'flail')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach(ev.sig === 'flail' ? 'flailswing' : 'earthsplitter'); }); // (2.9.0) (after the carve, not over it)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
-        if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach('roguekit'); }); // (2.10.0)
+        if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach(ev.sig === 'swap' ? 'shadowswap' : 'pickpocket'); }); // (2.10.0)
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         if (ev.k === 'shot' && ev.sig === 'draw') sfx.whoosh(1.9, ev.ally ? 0.06 : 0.12, 0); // (2.15.0) Long Draw's quick arrows
         if (ev.k === 'burst' && ev.sig === 'hound') { sfx.impact(); sfx.hit(true); } // (2.15.0) the wyrm's dive
@@ -12629,7 +12659,7 @@ function start(hot = {}) {
         if (!ev.ally) hud.feedText(`Last Rites: ${ev.n + 1} in a row.`);
         break;
       case 'providence': // (2.15.0) a tutorial's light (drawn by the renderer): its sound, the screen lit, its name
-        sfx.levelUp();
+        if (sfx.providence) sfx.providence(); else sfx.levelUp(); // (2.15.4) its own sound
         { const fl = $('lvl-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
         hud.banner('Divine Providence', 'Read in peace: nothing reaches you, and you stand still until the tutorial ends.');
         break;
@@ -13541,6 +13571,7 @@ function start(hot = {}) {
     expLogFrame(performance.now()); // (2.14.0) EXP gained, as a line in the corner
     stepFrame(performance.now()); // (2.14.0) the hero's own footsteps
     autoPotFrame(performance.now()); // (2.14.14) Drink for me
+    if (world) sfx.heroCls = world.cls; // (2.15.4) each class's own hit sounds
     if (autoWalk && autoWalk.last && !guideWalkOn() && autoWalk.endAt && world && world.player && Math.hypot(world.player.x - autoWalk.endAt.x, world.player.z - autoWalk.endAt.z) < autoWalk.endAt.r + 1.5) stopAutoWalk('You are there.');
     autoWalkFrame(performance.now()); // (2.14.6) Walk there
     if (guideWalkOn()) {
@@ -13589,6 +13620,8 @@ function start(hot = {}) {
         if (!autoAugment()) setMode('augment');
       } else if (freeze > 0) {
         freeze -= dt;
+      } else if (loading.open && world.mode === 'explore') {
+        acc = 0; // (2.15.4) Ko Ko: "before the player can see the map ... auto attack still goes off and kills mob in the background". The world waits behind the loading screen
       } else {
         // The simulation always advances in fixed steps, whatever the frame rate.
         acc += dt;

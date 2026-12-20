@@ -58,7 +58,7 @@ export const CLASS_SKILLS = {
     x: {
       name: 'Earthsplitter', type: 'sig', sig: 'fissure', icon: 'rising_cut', unlock: 10, cd: 5, range: 4.6, rankOf: 'e',
       dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
-      desc: 'Drive your blade into the ground (everything within 4 m of you is struck for half) and walk with it (a little slower), carving a fissure behind you for up to 2.2 seconds; what the crack passes beside is snared in the broken ground. Press again, or let the time run out, and the whole fissure erupts at once: everything on it is struck and thrown off its feet. You draw the shape: through a pack, round one. Standing still, it bursts round you.',
+      desc: 'Drive your blade into the ground (everything within 4 m of you is struck for half) and run with it (15% faster), carving a fissure behind you for up to 2.2 seconds; what the crack passes beside is snared in the broken ground. Press again, or let the time run out, and the whole fissure erupts at once: everything on it is struck and thrown off its feet. You draw the shape: through a pack, round one. Standing still, it bursts round you.',
     },
     c: {
       name: 'Flail Swing', type: 'sig', sig: 'flail', icon: 'groundbreaker', unlock: 18, cd: 12, range: 4, rankOf: 'w',
@@ -170,7 +170,7 @@ const line = (base, o) => {
 /** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
 export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.4 }; // (1.72.2) Ko Ko: "the assassin's skills which has little damage and range": 1.8 to 2.4 each, and reach (11 m to 14, 3.4 m to 4.4): 9.32M to 9.83M on the bench, Requiem as it was // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
 export const SPEC_CLASS_SKILLS = {
-  berserker: { z: line(W.z, { name: 'Rend', range: 5.5, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 5.5 m long and wide. Quick to come back.' }) },
+  berserker: { z: line(W.z, { name: 'Rend', range: 5.5, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 5.5 m long and wide. Quick to come back. It leaves an Open Wound for 6 seconds: your blows on it have a chance to mend you.' }) },
   bulwark: { z: line(W.z, { name: 'Shield Bash', range: 8, width: 3.4, shove: 0.4, castFx: 'z_bash', dmg: (s, lvl) => 1.1 * s.ad + 10 + 4 * lvl, desc: 'Drive your shield through everything 8 m in front of you, wide as a door, and shove it back. Quick to come back.' }) }, // (1.74.17) Ko Ko: "extremely low range, make it more powerful or just extend its range": both (4.5 m and 0.85 AD before)
   samurai: { z: line(W.z, { name: 'Flash Draw', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }) },
   sharpshooter: { z: line(A.z, { name: 'Piercing Shot', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },

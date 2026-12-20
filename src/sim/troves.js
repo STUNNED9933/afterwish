@@ -435,7 +435,7 @@ export const troveMethods = {
     if (on && on.pid !== pid && this.heroes && !this.heroes.some((h) => h.pid === on.pid)) this.troveEnd('left');
     else if (on && on.pid === pid) {
       if (!this.map || on.map !== this.map.id || !p || p.spec !== on.spec || this.trial) return void this.troveEnd(p && p.spec !== on.spec ? 'switched' : 'left');
-      if (!this.troveBusy()) on.t -= Math.max(0, this.time - (on.last ?? this.time)); // (world time: the hero's own steps can be slowed); (1.101) its clock stops in a crowd
+      if (!this.troveBusy() || (on.kind === 'draw' && on.phase !== 'wait')) on.t -= Math.max(0, this.time - (on.last ?? this.time)); // (world time: the hero's own steps can be slowed); (1.101) its clock stops in a crowd; (2.15.4) not a duel begun (it clears its own ground)
       on.last = this.time;
       this['trove_' + on.kind + 'Tick'](on, p, dt);
       if (this.troveOn === on && on.t <= 0) this.troveEnd('time');
@@ -615,6 +615,7 @@ export const troveMethods = {
     const { e, ref } = F;
     e.name = I.foe; e.troveSize = WAYS.edge.size;
     e.maxHp = e.hp = Math.round((ref ? e.def.hp * ref.per : e.maxHp) * WAYS.edge.hp[I.rarity]);
+    e.bigBar = Math.max(1, Math.round(WAYS.edge.hp[I.rarity] / 7)); // (2.15.4) Ko Ko: a much larger health pool shows a boss's bar (in bars, so each blow is seen)
     if (ref) e.dmgMult = ref.dmgMult * 1.3;
     e.aggro = true;
     Object.assign(on, { eid: e.id, x: at.x, z: at.z, t: WAYS.edge.secs });
@@ -644,7 +645,12 @@ export const troveMethods = {
     if (!e || e.dead) return void (this.troveOn === on && this.troveEnd('gone'));
     e.state = 'recover'; e.t = 1e9; e.facing = dAtan2(p.z - e.z, p.x - e.x);
     const d = dHypot(p.x - e.x, p.z - e.z);
-    if (on.phase === 'ready' && this.troveBusy()) on.cue = Math.max(on.cue, this.time + W.wait[0]); // (1.101) no "Now" in a crowd: the master waits for it to pass
+    // (2.15.4) Ko Ko: "its so hard to wait for the samurai to be ready ... as there will always be enemies nearby. Maybe
+    // remove the distractions". (It also waited on any world event, for good: the clock stood at 3:00.) Standing before
+    // the master, the ground is cleared: what is near is thrown back and leaves you be, and nothing reaches you, until
+    // the duel is won or lost. The cue no longer waits on a crowd.
+    // (only for one who has stopped to face the master: someone still fighting, passing by, is left to their fight)
+    if ((on.phase === 'ready' || on.phase === 'now') && this.time - (p.lastHitT ?? -1e9) > 1.2) this.troveDuelCalm(p, e);
     if (on.phase === 'wait' && d <= W.reach) {
       on.phase = 'ready'; on.cue = this.time + W.wait[0] + this.rng() * (W.wait[1] - W.wait[0]);
       if (on.left == null) on.left = W.secs * (on.ease || 1); // (1.101) the whole meeting's clock, kept across every try
@@ -662,6 +668,16 @@ export const troveMethods = {
       if (on.left <= 1) { on.phase = 'done'; return void this.troveEnd('late'); }
       on.phase = 'ready'; on.t = on.left; on.cue = this.time + W.wait[0] + this.rng() * (W.wait[1] - W.wait[0]);
       this.emit('trove', { what: 'step', kind: 'draw', phase: 'late', x: e.x, z: e.z });
+    }
+  },
+  /** (2.15.4) A duel's quiet: everything but the master and bosses thrown clear of you and calm, and you untouchable. */
+  troveDuelCalm(p, master) {
+    p.tutorT = Math.max(p.tutorT || 0, 0.5); // (the guided tutorials' own: nothing reaches you, nothing notices you)
+    for (const o of this.enemies) {
+      if (o === master || o.dead || o.ally || (o.def && o.def.boss)) continue;
+      const d = dHypot(o.x - p.x, o.z - p.z);
+      if (o.aggro) { o.aggro = false; o.returning = true; }
+      if (d < 9) { const k = (9 - d) * 3 / Math.max(0.5, d); o.kx = (o.x - p.x) * k; o.kz = (o.z - p.z) * k; }
     }
   },
   trove_galeStart(on, I) {

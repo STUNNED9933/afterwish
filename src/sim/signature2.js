@@ -47,6 +47,9 @@ export const SIG2 = {
   backdraft: { delay: 0.45, radius: 4.2, per: 0.35, max: 6, grow: 0.1, burns: 2, seek: 40 },
   // Frostbinder, Deep Freeze: a block of ice round one enemy. It keeps half of what strikes it and her skills glance off it.
   freeze: { base: 1.4, per: 0.4, max: 3.4, boss: 0.5, store: 0.5, storeCap: 0.2, again: 8, radius: 4.4, echo: 0.5, seek: 9, gap: 0.15 },
+  // (2.15.4) Samurai, Hundred Moons (Z, a minute's wait): `cuts` crossings of everything within `radius` over `dur`
+  // seconds while nothing reaches him, each `share` of the skill; the last stuns `stun` and opens every wound.
+  moons: { radius: 9, dur: 1.2, cuts: 8, share: 0.22, stun: 1 }, // (share: the Z slot's damage is scaled to its minute; eight of these about what Quiet Sheath opened there)
   // Ley Mage, Second Circle: a small circle, and a line of ley between it and the first (or herself).
   circle2: { r: 3, lasts: 8, every: 0.5, width: 1.6, share: 0.16 },
 };
@@ -79,6 +82,15 @@ export const sig2Methods = {
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'wounds', slot, dmg, pid });
         say('cast', { delay: S.delay });
         break;
+      case 'moons': {
+        if (!this.sigRingFoes(p.x, p.z, S.radius).length) { p.cd[slot] = 0.3; this.emit('noTarget', { slot, x: p.x, z: p.z }); break; }
+        p.sigMoonsT = S.dur; // nothing reaches him (World.incomingFor) while the moons cross
+        p.moveTarget = null; p.dash = null;
+        p.castLock = S.dur;
+        for (let i = 0; i < S.cuts; i++) this.delayed.push({ t: ((i + 1) * S.dur) / S.cuts, kind: 'sig', sig: 'moons', slot, dmg, pid, i, x: r2(p.x), z: r2(p.z), last: i === S.cuts - 1 });
+        say('cast', { radius: S.radius, dur: S.dur, cuts: S.cuts });
+        break;
+      }
       case 'draw':
         p.sigDraw = { slot, dmg, a, t: 0, next: 0, sx: p.x, sz: p.z };
         p.sigRe = { slot, until: this.time + S.max + S.hold + 0.2, two: 'draw' }; // (2.15.0) Z again, any time while it is drawn
@@ -322,6 +334,18 @@ export const sig2Methods = {
 
   sigDelayed2(d) {
     const p = this.player;
+    if (d.sig === 'moons') {
+      const S = SIG2.moons, foes = this.sigRingFoes(d.x, d.z, S.radius);
+      for (const e of foes) this.hitEnemy(e, d.dmg * S.share, { source: d.slot });
+      this.emit('sig', { k: d.last ? 'burst' : 'cut', slot: d.slot, sig: 'moons', x: d.x, z: d.z, radius: S.radius, i: d.i, n: foes.length, dir: r2((d.i * 2.39996) % (Math.PI * 2)) });
+      if (d.last) {
+        for (const e of foes) if (!e.dead && !e.def.dummy) { if (e.def.boss) { if (this.staggerBoss) this.staggerBoss(e, 0.3); } else this.stun(e, S.stun); }
+        p.sigMoonsT = 0;
+        if (this.enemies.some((e) => !e.dead && e.woundT > 0 && e.woundN > 0 && e.woundPid === d.pid)) this.delayed.push({ t: 0.01, kind: 'sig', sig: 'wounds', slot: d.slot, dmg: d.dmg * 0.6, pid: d.pid });
+        this.sigIai();
+      }
+      return;
+    }
     if (d.sig === 'wounds') {
       const S = SIG2.wounds, pts = [];
       let most = 0;

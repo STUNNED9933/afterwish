@@ -115,7 +115,7 @@ export const SKILL_SHORT = {
   "Dawn's Weight": 'Passive: blocked damage is stored in your shield; your next skill releases it.',
   // ---- Samurai book
   'Waiting Blade': 'Throw your blade into the ground, then press again to dash to it in one cut.',
-  'Sheathed Cut': 'Cut through a line; the wounds open a moment later for the damage.',
+  'Hundred Moons': 'Vanish: crescents cross everything near you eight times, then stun it and open your wounds.',
   'Quiet Sheath': 'Your cuts leave wounds; press to open them all at once.',
   'Stillness': 'Passive: crits on an enemy with five wounds hit much harder.',
   'Flowing Water': 'Passive: three different skills in a row and the third strikes again.',

@@ -171,6 +171,21 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   ok(bankPath([{ x: 5, z: 0, r: 1, soft: true }, { x: 7, z: 0, r: 1, kind: 'npc' }], 0, 0, 0, 0, 12, 3).length === 1, 'never off soft things or people');
   ok(bankPath([{ shape: 'box', x: 3, z: 0, hw: 0.5, hd: 9, rot: 0 }, { shape: 'box', x: -3, z: 0, hw: 0.5, hd: 9, rot: 0 }], 0, 0, 0, 0, 100, BANK.bounces).length === BANK.bounces + 1, `between two walls, ${BANK.bounces} rebounds and no more`);
   ok(rayHit([], 0, 0, 0, 1, 0, 10) === null, 'nothing in the way: no hit');
+  // (2.15.4) Ko Ko: "auto calculate ricochet to hit enemy": a rock between her and the enemy by the cursor, and a wall to
+  // the side: the angle round is found for her (the arrow comes off the wall into it)
+  {
+    const { bankAuto } = await import('../src/sim/archerkit.js');
+    const obs = [{ x: 5, z: 0, r: 1.4 }, { shape: 'box', x: 5, z: 6, hw: 6, hd: 0.5, rot: 0 }];
+    const foe = { x: 10, z: 0, radius: 0.6 };
+    const A = bankAuto(obs, 0, 0, 0, 0, 30, 3, [foe], 10, 0);
+    const path = bankPath(obs, 0, 0, 0, A.dir, 30, 3);
+    const segD = (x, z, g) => { const dx = g.x1 - g.x0, dz = g.z1 - g.z0, L = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - g.x0) * dx + (z - g.z0) * dz) / L)); return Math.hypot(x - g.x0 - dx * t, z - g.z0 - dz * t); };
+    ok(A.auto && A.target === foe && path.some((g) => g.n >= 1 && segD(foe.x, foe.z, g) <= BANK.width / 2 + foe.radius), 'Bank Shot: blocked, it finds the rebound into the enemy by the cursor', JSON.stringify(A.dir));
+    const B = bankAuto([], 0, 0, 0, 0.3, 30, 3, [foe], 10, 0);
+    ok(!B.auto && B.dir === 0.3, 'nothing in the way: as she aims it');
+    const C = bankAuto(obs, 0, 0, 0, 1, 30, 3, [foe], 30, 30);
+    ok(!C.auto && C.dir === 1 && !C.target, 'no enemy by the cursor: as she aims it');
+  }
 }
 {
   const { TRIP } = await import('../src/sim/archerkit.js');
@@ -327,7 +342,9 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     w.command({ type: 'move', x: p.x + 6, z: p.z }); const x0 = p.x; steps(w, 60);
     ok(p.fissure && p.fissure.pts.length >= 4, 'walking, it carves a fissure behind you', p.fissure && p.fissure.pts.length);
     ok(on.slowT > 0 && on.slow >= FISSURE.snare && !(off.slowT > 0 && off.slow >= FISSURE.snare), 'what the crack passes beside is snared, and only that');
-    ok(p.x - x0 < ms * 1.0 * (1 - FISSURE.slow) + 0.3, 'and you walk slower while you carve', `${(p.x - x0).toFixed(2)} in 1 s at ${ms}`);
+    // (2.15.4) the rule changed (Ko Ko: "if anything it should give movement speed"): faster while you carve
+    { const x1 = p.x, z1 = p.z; w.command({ type: 'move', x: p.x + 20, z: p.z }); steps(w, 12); const v = Math.hypot(p.x - x1, p.z - z1) / 0.2; w.command({ type: 'move', x: x1, z: z1 }); steps(w, 14);
+      ok(p.x - x0 >= 5.9 && v > ms * (1 + FISSURE.haste) * 0.95, 'and you run faster while you carve', `${v.toFixed(2)} m/s at ${ms}`); }
     const before = [on.hp, off.hp];
     w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
     ok(!p.fissure && on.hp < before[0] && on.stunT > 0 && off.hp === before[1], 'press again: the fissure erupts along its whole length, and only there');

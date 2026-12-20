@@ -24,7 +24,7 @@ function setup(spec, spots, seed = 5) {
 { // all twelve are in the book, one for each subclass, and no book skill is only a shape any more
   const kinds = new Set(), shapes = [];
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) { if (B[k].type !== 'sig') shapes.push(`${spec} ${B[k].name}`); if (SIG2[B[k].sig]) kinds.add(B[k].sig); }
-  ok(kinds.size === 12, 'twelve new signature skills, one for each subclass', [...kinds].join(' '));
+  ok(kinds.size === 13, 'twelve new signature skills, one for each subclass (2.15.4: and the Samurai\'s Hundred Moons, a thirteenth)', [...kinds].join(' '));
   ok(shapes.length === 0, 'no skill of the book is only a shape', shapes.join(', '));
 }
 { // Berserker: Blood Frenzy (Battle Trance until 1.69)
@@ -51,15 +51,15 @@ function setup(spec, spots, seed = 5) {
 }
 { // Samurai: Quiet Sheath
   const A = setup('samurai', [[3, 0]]); A.run(1.1); A.cast('q', 3, 0); A.run(0.5); A.cast('w', 3, 0); A.run(0.6);
-  const n = A.foes[0].woundN || 0, t0 = A.took(A.foes[0]); A.p.cd.q = 9; A.cast('b3', 0, 0); A.run(0.7);
+  const n = A.foes[0].woundN || 0, t0 = A.took(A.foes[0]); A.p.cd.q = 9; A.cast('b2', 0, 0); A.run(0.7); // (2.15.4) Quiet Sheath is on F (b2) now
   ok(n >= 2 && A.took(A.foes[0]) > t0 && !(A.foes[0].woundN > 0) && A.p.cd.q === 0, 'his cuts leave Open Wounds; the sheath opens them all at once and readies Iai Slash', `${n} wounds`);
   const B = setup('berserker', [[3, 0]]); B.cast('q', 3, 0); B.run(0.5);
   ok(!(B.foes[0].woundN > 0), 'only a Samurai who knows the skill leaves wounds');
   // (1.74.26) Ko Ko: "z skill should also not cast if there are no nearby enemies to hit (no enemies with any stacks of wound)"
   const C = setup('samurai', [[3, 0]]); C.run(1.1);
   const evs = []; const em = C.w.emit.bind(C.w); C.w.emit = (t, d) => { evs.push(t + ':' + ((d && d.k) || (d && d.why) || '')); return em(t, d); };
-  C.cast('b3', 0, 0); C.run(0.1);
-  ok(evs.includes('noTarget:wounds') && !evs.includes('sig:cast') && !(C.p.cd.b3 > 0.5) && !C.w.delayed.some((d) => d.sig === 'wounds'), 'with no wounded enemy in reach, Quiet Sheath does not cast (and the cooldown is not spent)', evs.join(' '));
+  C.cast('b2', 0, 0); C.run(0.1); // (2.15.4) on F now
+  ok(evs.includes('noTarget:wounds') && !evs.includes('sig:cast') && !(C.p.cd.b2 > 0.5) && !C.w.delayed.some((d) => d.sig === 'wounds'), 'with no wounded enemy in reach, Quiet Sheath does not cast (and the cooldown is not spent)', evs.join(' '));
   C.foes[0].woundN = 1; C.foes[0].woundT = 8; C.foes[0].woundPid = C.w.cur.pid; C.run(0.4);
   C.cast('b3', 0, 0); C.run(0.1);
   ok(evs.includes('sig:cast') && C.p.cd.b3 > 5, 'one wound of his in reach is enough');
@@ -67,7 +67,7 @@ function setup(spec, spots, seed = 5) {
 { // (1.74.22) Quiet Sheath: the lower a non-boss's health, the deeper its wounds open
   const A = setup('samurai', [[3, 0], [-3, 0, HP * 0.2]]);
   for (const e of A.foes) { e.woundN = 3; e.woundT = 8; e.woundPid = A.w.cur.pid; }
-  const h0 = A.foes.map((e) => e.hp); A.cast('b3', 0, 0); A.run(0.7);
+  const h0 = A.foes.map((e) => e.hp); A.cast('b2', 0, 0); A.run(0.7); // (2.15.4) on F now
   const full = h0[0] - A.foes[0].hp, low = h0[1] - A.foes[1].hp;
   ok(full > 0 && low > full * 2, 'Quiet Sheath: the same three wounds open far deeper on a foe at a fifth of its health', `${Math.round(full)} vs ${Math.round(low)}`);
   const B = setup('samurai', [[3, 0], [-3, 0, HP * 0.2]]);

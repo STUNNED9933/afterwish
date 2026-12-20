@@ -235,17 +235,28 @@ export class Sfx {
     this.tone(2640, 0.09, { type: 'triangle', vol: 0.035, delay: 0.475 });
   }
   hit(crit, school) {
-    // (2.14.0) a crit lands with a recorded thump under the synth's snap (CC0, rubberduck): weight you can hear
-    if (crit) this.clip(`hit_thud${1 + Math.floor(Math.random() * 3)}`, { vol: 0.32, rate: 0.9 + Math.random() * 0.2 });
-    else if (school !== 'magic' && this.ctx && this.ctx.currentTime - (this.bodyAt ?? -1) > 0.05) {
-      // (2.14.24) and every other blow a short recorded knock, pitched a little each time and never more than one
-      // in 50 ms (a crowd struck at once is one knock): the synth's snap alone was a tick, the same for every hit
-      this.bodyAt = this.ctx.currentTime;
-      this.clip(`hit_body${1 + Math.floor(Math.random() * 3)}`, { vol: 0.2, rate: 0.78 + Math.random() * 0.3 });
+    // (2.15.4) Ko Ko: "Hit sounds could be more satisfying. now it just sounds like a broom brush ... More unique hit sounds
+    // also would be good ... Please use free online sounds". The brush was a burst of white noise under every blow: gone.
+    // Every blow is a recorded impact now (Kenney's Impact Sounds, CC0), two layered: a body (the punch of it) and the
+    // class's own material (a warrior's steel, an archer's arrow into wood, a rogue's blade, a mage's glassy ring), five
+    // takes of each, pitched a little each time. A crit is the heavy takes, lower, with a plate under it. Never more than
+    // one blow in 45 ms (a crowd struck at once is one sound, a little louder).
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    if (!crit && now - (this.bodyAt ?? -1) < 0.045) return;
+    this.bodyAt = now;
+    const pick = (name, n) => `${name}${1 + Math.floor(Math.random() * n)}`, r = () => 0.92 + Math.random() * 0.16;
+    const cls = school === 'magic' ? 'mage' : this.heroCls || 'warrior';
+    const MAT = { warrior: ['k_metal_medium', 3], archer: ['k_wood_light', 5], rogue: ['k_metal_light', 5], mage: ['k_glass_light', 5] }[cls] || ['k_metal_medium', 3];
+    if (crit) {
+      this.clip(pick('k_punch_heavy', 5), { vol: 0.5, rate: 0.85 * r() });
+      this.clip(cls === 'mage' ? pick('k_bell_heavy', 5) : pick('k_plate_heavy', 5), { vol: cls === 'mage' ? 0.16 : 0.22, rate: 0.9 * r() });
+      this.clip(pick(MAT[0], MAT[1]), { vol: 0.22, rate: 0.85 * r() });
+      this.tone(110, 0.14, { type: 'sine', vol: 0.22, slide: -50 }); // the weight under it
+    } else {
+      this.clip(cls === 'mage' ? pick('k_soft_heavy', 5) : pick('k_punch_medium', 5), { vol: 0.32, rate: r() });
+      this.clip(pick(MAT[0], MAT[1]), { vol: cls === 'archer' ? 0.28 : 0.18, rate: 1.05 * r() });
     }
-    this.noise(0.09, { vol: 0.3, freq: 1800 });
-    this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.3, slide: -70 });
-    if (crit) this.tone(880, 0.12, { type: 'square', vol: 0.06 });
+    if (!this.clipReady('k_punch_medium1')) this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.25, slide: -70 }); // (until the recordings are in)
   }
   hurt() {
     // (2.14.29) a blow taken lands with a recorded thump too, low (one every 120 ms at most)
@@ -737,6 +748,11 @@ export class Sfx {
     // (15 Dec, later) Ko Ko: "the jingle sounds too high pitched, which can sound painful": an octave lower, on the harp
     // and a soft celesta (no glockenspiel, no high bells), the horns warm underneath
     const run = [60, 64, 67, 72], ta = [67, 71, 74], da = [60, 64, 67, 72];
+    // (2.15.4) Ko Ko: "level up sound ... still not as good as it could be": a bright recorded chime first (Kenney's
+    // Interface Sounds, CC0) and a bell to crown the held chord, under the same fanfare, louder and fuller
+    this.clip('ui_maximize_006', { vol: 0.45 });
+    this.clip('ui_glass_006', { vol: 0.35, delay: 0.52 });
+    this.clip('k_bell_heavy1', { vol: 0.14, delay: 0.52, rate: 1.5 });
     if (this.note('harp', 60, { vol: 0.4, wet: 0.25 })) {
       run.slice(1).forEach((m, i) => this.note('harp', m, { delay: (i + 1) * 0.07, vol: 0.4, wet: 0.25 }));
       run.forEach((m, i) => this.note('celesta', m, { delay: i * 0.07, vol: 0.12, wet: 0.3 }));
@@ -1018,6 +1034,26 @@ export class Sfx {
     this.tone(1200, 0.2, { type: 'triangle', vol: 0.22 });
     this.tone(1800, 0.3, { type: 'sine', vol: 0.14, delay: 0.08 });
   }
+  /**
+   * (2.15.4) Divine Providence. Ko Ko: "level up sound and divine providence still not as good as it could be". It was the
+   * level-up's fanfare borrowed. Its own: a deep bell struck, a choir-like swell (stacked soft horns and celesta on a
+   * held major chord, rising), glass ringing out as the light strikes, a low thud for what it smote.
+   */
+  providence() {
+    if (!this.ctx) return;
+    this.clip('k_bell_heavy3', { vol: 0.4, rate: 0.6 });
+    this.clip('ui_glass_002', { vol: 0.35, delay: 0.18 });
+    this.clip('k_punch_heavy4', { vol: 0.35, rate: 0.6, delay: 0.12 });
+    const chord = [55, 59, 62, 67];
+    if (this.note('horn', 43, { vol: 0.3, dur: 2, wet: 0.6 })) {
+      chord.forEach((m, i) => this.note('horn', m - 12, { delay: 0.05 + i * 0.04, dur: 2.2, vol: 0.18, wet: 0.6 }));
+      chord.forEach((m, i) => this.note('celesta', m + 12, { delay: 0.25 + i * 0.09, dur: 1.6, vol: 0.12, wet: 0.7 }));
+      this.note('bells', 79, { delay: 0.5, dur: 2.5, vol: 0.1, wet: 0.8 });
+    } else {
+      const f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      chord.forEach((m, i) => this.tone(f(m), 1.6, { type: 'sine', vol: 0.08, delay: 0.05 + i * 0.05, wet: 0.6 }));
+    }
+  }
   ui() {
     if (this.clip('metalClick', { vol: 0.22, rate: 1.25 })) return; // (1.36.1) recorded: a small latch; (2.4.1) half as loud (it was sharp beside the music)
     // (1.12.10) a button: a soft wooden tap under a little bell, warmer than the old beep
@@ -1034,6 +1070,12 @@ export class Sfx {
   }
   /** (1.12.10) A class picked: its own sound. Steel on steel, a bowstring, two blades, a chime. */
   classPick(cls) {
+    // (2.15.4) Ko Ko: "Class selection sound also needs to be improved": each class's recorded moment below, now with a
+    // weighty accent of its own material (Kenney's Impact Sounds, CC0) and a soft chord of choosing under it
+    const ACC = { warrior: ['k_plate_heavy2', 0.5, 0.18], archer: ['k_wood_medium2', 0.45, 0.42], rogue: ['k_metal_light3', 0.4, 0.2], mage: ['k_bell_heavy2', 0.25, 0.3] }[cls];
+    if (ACC) this.clip(ACC[0], { vol: ACC[1], delay: ACC[2], rate: cls === 'mage' ? 1.2 : 0.9 });
+    this.clip('ui_confirmation_002', { vol: 0.3, delay: 0.05 });
+
     // (1.36.1) recorded now (assets/sfx, Kenney's RPG Audio, CC0): a blade drawn, a bow bent and an arrow home, two
     // knives, a book opened and its pages. Ko Ko, 9 December 2026: "the sound effects of selecting a class also should be
     // different ... currently too blocky". The made-up tones below stay only for a browser that has not loaded them yet.

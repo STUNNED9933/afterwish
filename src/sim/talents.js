@@ -50,7 +50,7 @@ export const SPECS = {
       r: {
         key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 3, toggleCd: 3, toggle: true, radius: 4.5, duration: 6, hpTo: 0.4,
         dmg: (s, lvl) => 1.4 * s.ad + 25 + 7 * lvl,
-        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your basic attacks heal you for two fifths of what they deal (your abilities three tenths of that), at most 7% of your health a second, so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Bloodletter reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
+        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%. You live by the wounds you open: every blow on an enemy your Rend has opened (its Open Wound) has a 35% chance to mend 4% of your health (20% without the Oath), Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Bloodletter reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
       },
     },
     talents: [
@@ -73,8 +73,8 @@ export const SPECS = {
     kit: {
       // (1.16) the Bulwark's Cleave reaches nearly twice as far; Whirlwind is wound up while held
       q: Object.assign({}, ABILITIES.q, { type: 'cone', range: 9, angle: 2.3, desc: 'Slash in a huge cone toward your cursor (9 m).' }),
-      w: Object.assign({}, ABILITIES.w, { type: 'nova', hold: true, slow: 0.35, charge: { maxT: 1.2, r1: 2.2, mult: 1.6 },
-        desc: 'Hold W to wind up (you walk slowly), let go to spin: everything around you is hit. Fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. In the Aegis it is fully wound the moment you press it.' }),
+      w: Object.assign({}, ABILITIES.w, { type: 'nova', hold: true, slow: 0, charge: { maxT: 1.2, r1: 2.2, mult: 1.6 }, // (2.15.4) wound up at full pace (Ko Ko: no slowing yourself without a good reason)
+        desc: 'Hold W to wind up (you can walk as you do), let go to spin: everything around you is hit. Fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. In the Aegis it is fully wound the moment you press it.' }),
       r: {
         key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'bastion', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
         dmg: (s, lvl) => 1.4 * s.ad + 30 + 8 * lvl,
@@ -111,7 +111,7 @@ export const SPECS = {
         // blow where she aims and a Wyrmmark on everything round it, for Deadeye, Long Draw and the wyrm's dive to spend.
         key: 'W', name: 'Steady Breath', type: 'focus', icon: 'barrage', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
         dmg: (s, lvl) => 0.9 * s.ad + 20 + 6 * lvl,
-        desc: 'Slow your breathing and loose a spotting flare where you aim (up to 18 m): it strikes everything within 5 m and leaves a Wyrmmark on each. Your next ability within 6 seconds deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye.',
+        desc: 'Slow your breathing and loose a spotting flare where you aim (up to 18 m): it strikes everything within 5 m and leaves a Wyrmmark on each. The next skill you press within 6 seconds (not Ricochet or your roll) deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye, Long Draw or Skyfall.',
       },
       r: {
         key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', unlock: 6, cd: 18, range: 44, width: 1.3, channel: 0.5, channelSlow: 0.6, // (0.51) drawn, slowed (0.52: half a second)

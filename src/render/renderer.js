@@ -2421,58 +2421,82 @@ export class Renderer {
    * drawn see-through (every material of the model, put back as it was when you step out) and a closed eye floats over
    * the head, so you know at a glance that enemies cannot see you. Fades in and out over a fifth of a second.
    */
-  hiddenLook(h, on, x, y, z, dt) {
+  hiddenLook(h, on, x, y, z, dt, spotted = false) {
+    // (2.15.4) Ko Ko: "the eye icon is too big, could be something more subtle like mobile legends brushes (eyes closed
+    // icon is fine, and eyes open when player is spotted). Hard to tell that the player is translucent, was thinking it
+    // could be more obvious like in league". A small eye over the name: closed while hidden, open (amber) when the brush
+    // has given you away; hidden, the hero is drawn faint and cool-tinted, over the leaves.
     const k0 = this.hidK || 0, k = (this.hidK = Math.max(0, Math.min(1, k0 + (on ? dt : -dt) * 5)));
-    if (k === 0 && k0 === 0) return;
-    const a = 1 - 0.55 * k;
-    h.group.traverse((o) => {
-      if (!o.isMesh || !o.material) return;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (!m.userData.hidKeep) m.userData.hidKeep = { t: m.transparent, o: m.opacity, d: m.depthWrite, dt: m.depthTest, ro: o.renderOrder };
-        const K = m.userData.hidKeep;
-        if (k === 0) { m.transparent = K.t; m.opacity = K.o; m.depthWrite = K.d; m.depthTest = K.dt; o.renderOrder = K.ro || 0; delete m.userData.hidKeep; }
-        else { m.transparent = true; m.opacity = K.o * a; m.depthWrite = K.d && k < 0.5; m.depthTest = K.dt && k < 0.5; o.renderOrder = k < 0.5 ? K.ro || 0 : 900; } // seen through the leaves, as a ghost
-        m.needsUpdate = m.needsUpdate || k === 0 || k0 === 0;
-      }
-    });
-    if (!this.hidEye) {
-      const c = document.createElement('canvas'); c.width = c.height = 128;
-      const x2 = c.getContext('2d');
-      x2.lineCap = 'round'; x2.lineJoin = 'round';
-      x2.fillStyle = 'rgba(10, 14, 24, 0.82)'; x2.beginPath(); x2.arc(64, 64, 58, 0, Math.PI * 2); x2.fill();
-      x2.strokeStyle = 'rgba(160, 230, 140, 0.9)'; x2.lineWidth = 5; x2.beginPath(); x2.arc(64, 64, 55, 0, Math.PI * 2); x2.stroke();
-      x2.strokeStyle = '#ffffff'; x2.lineWidth = 12;
-      x2.beginPath(); x2.moveTo(22, 54); x2.quadraticCurveTo(64, 96, 106, 54); x2.stroke(); // a closed lid
-      x2.lineWidth = 9; for (const [x0, x1, y0] of [[36, 28, 68], [54, 51, 76], [74, 77, 76], [92, 100, 68]]) { x2.beginPath(); x2.moveTo(x0, y0); x2.lineTo(x1, y0 + 16); x2.stroke(); } // lashes
-      const tex = new THREE.CanvasTexture(c);
-      this.hidEye = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-      this.hidEye.renderOrder = 999;
-      this.hidEye.scale.set(1.5, 1.5, 1);
-      this.scene.add(this.hidEye);
+    if (k > 0 || k0 > 0) {
+      const a = 1 - 0.68 * k;
+      h.group.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (!m.userData.hidKeep) m.userData.hidKeep = { t: m.transparent, o: m.opacity, d: m.depthWrite, dt: m.depthTest, ro: o.renderOrder, e: m.emissive ? m.emissive.getHex() : null };
+          const K = m.userData.hidKeep;
+          if (k === 0) { m.transparent = K.t; m.opacity = K.o; m.depthWrite = K.d; m.depthTest = K.dt; o.renderOrder = K.ro || 0; if (m.emissive && K.e != null) m.emissive.setHex(K.e); delete m.userData.hidKeep; }
+          else {
+            m.transparent = true; m.opacity = K.o * a; m.depthWrite = K.d && k < 0.5; m.depthTest = K.dt && k < 0.5; o.renderOrder = k < 0.5 ? K.ro || 0 : 900; // seen through the leaves, as a ghost
+            if (m.emissive && K.e != null) m.emissive.setRGB(0.05 * k, 0.16 * k, 0.22 * k); // a cool tint: plainly not as you were
+          }
+          m.needsUpdate = m.needsUpdate || k === 0 || k0 === 0;
+        }
+      });
     }
-    this.hidEye.visible = k > 0.02;
-    this.hidEye.material.opacity = k;
-    this.hidEye.position.set(x, y + 5.1 + Math.sin(this.time * 2.5) * 0.08, z); // (above the name)
+    const show = on || spotted;
+    if (!this.hidEyes) {
+      const draw = (open) => {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const g = c.getContext('2d');
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.fillStyle = 'rgba(8, 12, 20, 0.7)'; g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = open ? '#ffb24a' : '#d8f4ff'; g.fillStyle = g.strokeStyle; g.lineWidth = 5;
+        if (open) { g.beginPath(); g.moveTo(10, 32); g.quadraticCurveTo(32, 12, 54, 32); g.quadraticCurveTo(32, 52, 10, 32); g.stroke(); g.beginPath(); g.arc(32, 32, 7, 0, Math.PI * 2); g.fill(); }
+        else { g.beginPath(); g.moveTo(11, 28); g.quadraticCurveTo(32, 48, 53, 28); g.stroke(); g.lineWidth = 4; for (const [x0, x1, y0] of [[19, 15, 36], [32, 32, 40], [45, 49, 36]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0 + 8); g.stroke(); } }
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
+        sp.renderOrder = 999; sp.scale.set(0.62, 0.62, 1); sp.visible = false; this.scene.add(sp);
+        return sp;
+      };
+      this.hidEyes = { shut: draw(false), open: draw(true) };
+    }
+    const E = this.hidEyes, by = y + 4.35 + Math.sin(this.time * 2.5) * 0.04;
+    E.shut.visible = on; E.open.visible = !on && spotted;
+    for (const sp of [E.shut, E.open]) if (sp.visible) { sp.position.set(x, by, z); sp.material.opacity = on ? Math.max(0.3, k) : 1; }
+    if (!show) { E.shut.visible = E.open.visible = false; }
   }
+
 
   /**
    * (2.15.2) A kill streak's EXP orb: a glowing ball of its tier's colour, a halo and a slow ring under it, bobbing
    * where the 50th kill fell until the hero walks over it (it flies in) or its time runs out (it fades).
    */
   orbDrop(ev) {
+    // (2.15.4) Ko Ko: "Combo orbs (x50 combo etc) could look much better". A cut gem of light (a faceted heart in a clear
+    // glowing shell) that turns, two motes circling it, a soft column under it and the combo it was paid for over it
     const col = ORB_COLOURS[ev.tier] || ORB_COLOURS.blue;
     this.orbs = this.orbs || new Map();
     const g = new THREE.Group();
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), new THREE.MeshBasicMaterial({ color: col.core }));
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.8, 18, 14), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.95;
-    g.add(core, halo, ring);
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshStandardMaterial({ color: col.core, emissive: col.glow, emissiveIntensity: 1.4, metalness: 0.2, roughness: 0.15, flatShading: true }));
+    const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.56, 1), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, wireframe: false }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.95, 18, 14), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.78, 40), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -1.0;
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.5, 2.2, 14, 1, true), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    column.position.y = -0.1;
+    const motes = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    g.add(core, shell, halo, ring, column, ...motes);
+    if (ev.n) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+      const x2 = c.getContext('2d'); x2.font = 'bold 40px system-ui, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
+      x2.lineWidth = 6; x2.strokeStyle = 'rgba(0,0,0,0.8)'; x2.strokeText(`${ev.n}`, 64, 34); x2.fillStyle = '#ffffff'; x2.fillText(`${ev.n}`, 64, 34);
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      label.scale.set(1.1, 0.55, 1); label.position.y = 1.05; g.add(label);
+    }
     g.position.set(ev.x, 1.1, ev.z);
     this.scene.add(g);
-    this.orbs.set(ev.id, { g, core, halo, ring, t: 0, col, x: ev.x, z: ev.z });
-    this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: col.glow, from: 0.3, to: 2.2, dur: 0.45, opacity: 0.9 });
-    this.burst(ev.x, 1.2, ev.z, { count: 26, color: col.glow, speed: 4, up: 7, gravity: 6, life: 0.7 });
+    this.orbs.set(ev.id, { g, core, halo: shell, ring, motes, column, t: 0, col, x: ev.x, z: ev.z });
+    this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: col.glow, from: 0.3, to: 2.6, dur: 0.5, opacity: 0.9 });
+    this.burst(ev.x, 1.2, ev.z, { count: 30, color: col.glow, speed: 4.5, up: 7, gravity: 6, life: 0.8 });
   }
   orbEnd(id, got) {
     const o = this.orbs && this.orbs.get(id);
@@ -2495,6 +2519,8 @@ export class Renderer {
       if (o.fade != null) { o.fade += dt; const a = Math.max(0, 1 - o.fade / 0.6); o.halo.material.opacity = 0.32 * a; o.ring.material.opacity = 0.55 * a; o.g.scale.setScalar(Math.max(0.01, a)); if (a <= 0) { this.scene.remove(o.g); this.orbs.delete(id); } continue; }
       m.y = 1.1 + Math.sin(o.t * 3) * 0.18;
       o.halo.scale.setScalar(1 + Math.sin(o.t * 5) * 0.12);
+      if (o.core) { o.core.rotation.y += dt * 2.2; o.core.rotation.x = Math.sin(o.t * 1.3) * 0.4; }
+      if (o.motes) o.motes.forEach((q, k) => { const a = o.t * 3.4 + k * Math.PI; q.position.set(Math.cos(a) * 0.8, Math.sin(o.t * 2 + k) * 0.25, Math.sin(a) * 0.8); });
       o.ring.rotation.z += dt * 1.5;
       o.ring.position.y = -0.95 - Math.sin(o.t * 3) * 0.18;
       if (Math.random() < dt * 6) this.burst(m.x, m.y, m.z, { count: 1, color: o.col.glow, speed: 0.6, up: 1.5, gravity: 0, life: 0.6 });
@@ -3085,8 +3111,19 @@ export class Renderer {
     if (O.t > O.secs + 0.6) return this.wyrmOmenEnd();
     O.ring.scale.setScalar(land + (1 - k) * 9); O.ring.material.opacity = 0.35 + 0.6 * k;
     O.spot.scale.setScalar(land); O.spot.material.opacity = 0.08 + 0.22 * k * (0.7 + 0.3 * Math.sin(O.t * (6 + 10 * k)));
-    const a = O.t * (1.6 + 3.2 * k), rr = 7.5 * (1 - k) + 0.6, sz = 1.2 + 2.6 * k;
-    O.shade.position.set(Math.cos(a) * rr, 0.02, Math.sin(a) * rr); O.shade.rotation.y = -a; O.shade.scale.set(sz * 1.9, 1, sz * 0.8); O.shade.material.opacity = 0.2 + 0.35 * k;
+    // (2.15.4) Ko Ko: "spinning drawn oval before landing is weird, could be better before the dragon descends". No
+    // circling oval: its shadow grows where it will land as it comes straight down, and its wingbeats (faster as it
+    // nears) blow rings of dust out across the ground and shake the air
+    const sz = 0.6 + 3.6 * k * k;
+    O.shade.position.set(0, 0.02, 0); O.shade.rotation.y = 0; O.shade.scale.set(sz, 1, sz); O.shade.material.opacity = 0.1 + 0.45 * k;
+    O.beat = (O.beat ?? 0.6) - dt;
+    if (O.beat <= 0 && O.t < O.secs) {
+      O.beat = 0.85 - 0.5 * k;
+      const yy = heightAt(O.x, O.z);
+      this.vfx.ring({ x: O.x, z: O.z, r0: 1.2 + 2 * k, r1: 6 + 4 * k, color: 0xd8d0c0, dur: 0.55, thick: 0.08 });
+      this.vfx.emit({ x: O.x, y: yy + 0.3, z: O.z, n: Math.round(8 + 14 * k), frame: VF.SMOKE, color: 0xb8ac98, color2: 0x6a6050, size: 0.8, size1: 1.8, life: 0.8, speed: 6 + 5 * k, up: 0.4, spread: 1.5 });
+      this.shake = Math.max(this.shake || 0, 0.08 + 0.22 * k);
+    }
     if ((O.ember -= dt) <= 0) { O.ember = 0.09 - 0.05 * k; const b = Math.random() * Math.PI * 2, d = Math.random() * land; this.vfx.emit({ x: O.x + Math.cos(b) * d, y: heightAt(O.x, O.z) + 7 + Math.random() * 3, z: O.z + Math.sin(b) * d, n: 1, always: true, frame: 8, color: 0xffffff, color2: O.color, size: 0.22, life: 1.1, up: -6.5, speed: 0.3 }); }
   }
   /** (1.65) It lands: the ground rings out. */
@@ -5334,6 +5371,10 @@ export class Renderer {
         this.shake = Math.max(this.shake || 0, ev.killed ? 0.45 : 0.25);
         break;
       }
+      case 'woundHeal': // (2.15.4) blood drawn from the Open Wound back into the Berserker
+        this.burst(ev.x, 1.2, ev.z, { count: 10, color: 0xff3040, speed: 2, up: 3, gravity: 4, life: 0.5 });
+        this.burst(ev.hx, 1.4, ev.hz, { count: 14, color: 0x7aff8a, speed: 1.5, up: 2.5, gravity: 0, life: 0.6 });
+        break;
       case 'pair': // (2.15.2) a skill pair goes off: its kit's chain light, big, in its own colour; its blow after, smaller
         this.chainFx(Object.assign({}, ev, { big: !ev.again, radius: ev.radius || (ev.again ? 2.4 : 2.8) }));
         if (!ev.again) this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: ev.colour, from: 0.4, to: 3.2, dur: 0.4, opacity: 0.95 });
@@ -6243,7 +6284,7 @@ export class Renderer {
     if (sera) y += this.seraphHover(h, !!p.moving && !p.dash && !p.leap, dt); // (0.93) the Seraph hovers and glides
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
-    this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt); // (2.15.2) hidden in the brush: see-through, an eye over you
+    this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt, !p.hidden && !p.dead && p.revealT > 0 && !!(world.brushAt && world.brushAt(p.x, p.z))); // (2.15.2) hidden in the brush: see-through, an eye over you; (2.15.4) open when spotted
     // (1.19) a full set of Eternal gear: an Eternal trail at the hero's feet (no longer a whole new model)
     // (1.21) your rank's trail, worn (or tried on), comes before the Eternal's
     const trTried = this.tried('rankTrail'); // (a rank's id: any trail can be tried on, as other looks can)
@@ -8219,7 +8260,7 @@ export class Renderer {
         band.position.y = 0.31;
         base.castShadow = lid.castShadow = true;
         group.add(base, lid, band);
-        // (1.71) a chest of our own (models/t_chest.glb), tinted and lit by how good it is
+        // (1.71) a chest (models/kk_chest.glb since 2.15.4, KayKit's), tinted and lit by how good it is
         this.placeProp('chest', group, { w: 1.2, tint: c.tier === 'wooden' ? null : look[0], tintBy: c.tier === 'radiant' ? 0.6 : 0.45, glow: look[2] * 0.6, glowColor: look[0], hide: [base, lid, band], alive: () => this.chestViews.get(c.id) === vNew && !!group.parent });
         if (c.tier !== 'wooden') {
           const color = new THREE.Color(look[0]);

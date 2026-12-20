@@ -52,7 +52,7 @@ export const TUTORIALS = {
     about: 'Potions that drink themselves when health or mana runs low.',
     steps: ({ settings }) => [
       { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Your potions', text: `Health was low just now. Your potions sit here: ${kbd('1')} for health, ${kbd('2')} for mana.`, next: true },
-      { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Drink for me', text: () => (settings && settings().autoPot ? 'On. A potion is drunk for you under 40% health or 25% mana. Settings (Gameplay) turns it off again.' : 'Turn on <b>Drink for me</b> and a potion is drunk for you under 40% health or 25% mana. You can change it any time in Settings (Gameplay).<div class="tu-act"><button type="button" class="primary" data-autopot="on">Turn it on</button><button type="button" data-autopot="off">Not now</button></div>'), until: () => !!(settings && settings().autoPotAsked) },
+      { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Drink for me', text: () => (settings && settings().autoPot ? 'On. A potion is drunk for you under 40% health or 25% mana. The box at the top of the Use tab in your Inventory turns it off again.' : 'Turn on <b>Drink for me</b> and a potion is drunk for you under 40% health or 25% mana. You can change it any time at the top of the Use tab in your Inventory.<div class="tu-act"><button type="button" class="primary" data-autopot="on">Turn it on</button><button type="button" data-autopot="off">Not now</button></div>'), until: () => !!(settings && settings().autoPotAsked) },
     ],
   },
   cubes: {
@@ -331,26 +331,6 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'A string of three', text: 'Q is three presses in a rhythm: press it again within 2.5 seconds to go on. The third is a <b>finisher</b>, much harder (the pips on the key turn gold when it is next), and then Q has its full wait. Your dash cuts any step short.', next: true },
     ],
   },
-  archerkit: {
-    name: 'Tripline and Bank Shot',
-    about: "The Archer's rope and the arrow that rebounds.",
-    where: 'the skill bar',
-    soft: true,
-    steps: () => [
-      { target: '.slot[data-slot="x"]', title: 'Tripline', text: 'The arrow trails a rope. While it holds, the rope trips any enemy it sweeps through: run round a pack to catch them all. Press it again to snap it back: an enemy on the arrow is yanked to you, an arrow in the ground pulls you to it.', next: true },
-      { target: '.slot[data-slot="c"]', title: 'Bank Shot', text: 'This arrow rebounds off trees, rocks and walls, a third harder after each. Hold the key to see the path it will take, and find the angle that brings it back through them.', next: true },
-    ],
-  },
-  warriorkit: { // (2.9.0) sim/warriorkit.js
-    name: 'Earthsplitter and Flail Swing',
-    about: "The Warrior's fissure and his swing.",
-    where: 'the skill bar',
-    soft: true,
-    steps: () => [
-      { target: '.slot[data-slot="x"]', title: 'Earthsplitter', text: 'The blade goes into the ground (striking what is close) and you walk with it, carving a fissure that snares what it passes. Press it again and the whole fissure erupts: walk it through a pack, or round one.', next: true },
-      { target: '.slot[data-slot="c"]', title: 'Flail Swing', text: 'Seize an enemy and swing it round you: whatever it strikes is knocked away. Press it again to throw it where you aim, through whatever is in its way.', next: true },
-    ],
-  },
   magekit: { // (2.11.0) sim/magekit.js
     name: 'Threefold Sigil',
     about: "The Mage's triangle of sigils.",
@@ -360,13 +340,63 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Threefold Sigil', text: 'You have set your first sigil where you aimed. Aim and press again for the second (a line between them strikes what crosses it), and again for the third: the triangle closes, and everything inside erupts. Draw it round a pack to close it in.', next: true },
     ],
   },
-  roguekit: { // (2.10.0) sim/roguekit.js
-    name: 'Pickpocket and Shadow Swap',
-    about: "The Rogue's lifted blow and her dagger.",
+  tripline: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was archerkit)
+    name: 'Tripline',
+    about: "The Archer's rope.",
     where: 'the skill bar',
     soft: true,
+    was: 'archerkit', // seen already as part of the old one: not again
+    steps: () => [
+      { target: '.slot[data-slot="x"]', title: 'Tripline', text: 'The arrow trails a rope. While it holds, the rope trips any enemy it sweeps through: run round a pack to catch them all. Press it again to snap it back: an enemy on the arrow is yanked to you, an arrow in the ground pulls you to it.', next: true },
+    ],
+  },
+  bankshot: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was archerkit)
+    name: 'Bank Shot',
+    about: "The arrow that rebounds.",
+    where: 'the skill bar',
+    soft: true,
+    was: 'archerkit', // seen already as part of the old one: not again
+    steps: () => [
+      { target: '.slot[data-slot="c"]', title: 'Bank Shot', text: 'This arrow rebounds off trees, rocks and walls, a third harder after each. Hold the key to see the path it will take, and find the angle that brings it back through them.', next: true },
+    ],
+  },
+  earthsplitter: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
+    name: 'Earthsplitter',
+    about: "The Warrior's fissure.",
+    where: 'the skill bar',
+    soft: true,
+    was: 'warriorkit', // seen already as part of the old one: not again
+    steps: () => [
+      { target: '.slot[data-slot="x"]', title: 'Earthsplitter', text: 'The blade goes into the ground (striking what is close) and you walk with it, carving a fissure that snares what it passes. Press it again and the whole fissure erupts: walk it through a pack, or round one.', next: true },
+    ],
+  },
+  flailswing: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
+    name: 'Flail Swing',
+    about: "Seize an enemy and swing it.",
+    where: 'the skill bar',
+    soft: true,
+    was: 'warriorkit', // seen already as part of the old one: not again
+    steps: () => [
+      { target: '.slot[data-slot="c"]', title: 'Flail Swing', text: 'Seize an enemy and swing it round you: whatever it strikes is knocked away. Press it again to throw it where you aim, through whatever is in its way.', next: true },
+    ],
+  },
+  pickpocket: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was roguekit)
+    name: 'Pickpocket',
+    about: "Steal a blow from behind.",
+    where: 'the skill bar',
+    soft: true,
+    was: 'roguekit', // seen already as part of the old one: not again
     steps: () => [
       { target: '.slot[data-slot="x"]', title: 'Pickpocket', text: 'Slip past an enemy and come up behind it. Do it while it winds up an attack (its aim ring turns gold) and you steal the blow: it comes to nothing, and pressing again throws it at anyone, harder than you could hit.', next: true },
+    ],
+  },
+  shadowswap: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was roguekit)
+    name: 'Shadow Swap',
+    about: "Trade places with your dagger.",
+    where: 'the skill bar',
+    soft: true,
+    was: 'roguekit', // seen already as part of the old one: not again
+    steps: () => [
       { target: '.slot[data-slot="c"]', title: 'Shadow Swap', text: 'Throw a dagger. Press again to trade places with it: with an enemy, it ends up where you stood, turned away from you, so your next blow is from behind.', next: true },
     ],
   },

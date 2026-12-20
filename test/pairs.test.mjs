@@ -37,7 +37,8 @@ for (const spec of Object.keys(PAIRS)) {
     cast(w, P.to[0], a);
     const fired = ev.find((e) => e.t === 'pair' && !e.again && e.id === a.id);
     ok(fired && fired.name === P.name, `${spec}: ${P.to[1]} on it is ${P.name}`, JSON.stringify(ev.map((e) => e.t + ':' + (e.name || e.mark))));
-    ok(!(a.pairT > 0) || ev.filter((e) => e.t === 'pairMark' && e.id === a.id).length >= 2, `${spec}: and the mark is spent (a lingering ${P.from[1]} may lay it again)`);
+    if (P.keep) ok(a.pairT > 0, `${spec}: the wound stays open (2.15.4: every beat drags it a little, Ko Ko)`);
+    else ok(!(a.pairT > 0) || ev.filter((e) => e.t === 'pairMark' && e.id === a.id).length >= 2, `${spec}: and the mark is spent (a lingering ${P.from[1]} may lay it again)`);
     if (P.stun) ok(a.stunT > 0 || a.state === 'stunned' || P.push, `${spec}: it is held`);
     if (P.burst || P.leap) ok(ev.some((e) => e.t === 'pair' && e.again && e.n >= 1), `${spec}: the ${P.burst ? 'burst' : 'leap'} reaches the others`, JSON.stringify(ev.filter((e) => e.again)));
     if (P.echo) ok(ev.some((e) => e.t === 'pair' && e.again), `${spec}: it is struck again`);

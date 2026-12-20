@@ -47,8 +47,9 @@ const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock
 { // Afterimage
   const w = make('samurai'), p = w.player, x0 = p.x, z0 = p.z;
   const far = foe(w, 14, 0), mid = foe(w, 9, 0);
-  cast(w, 'b2', p.x + 8, p.z); const e1 = run(w, 0.1);
-  ok(p.afterimage && Math.hypot(p.afterimage.x - x0, p.afterimage.z - z0) < 0.01 && e1.some((x) => x.type === 'afterimage' && !x.gone), 'Sheathed Cut leaves a still image where the cut began');
+  // (2.15.4) Sheathed Cut is gone: the cut to Waiting Blade's blade leaves the image now
+  cast(w, 'b1', p.x + 6, p.z - 3); run(w, 0.2); w.command({ type: 'cast', slot: 'b1', x: p.x + 6, z: p.z - 3 }); const e1 = run(w, 0.1);
+  ok(p.afterimage && Math.hypot(p.afterimage.x - x0, p.afterimage.z - z0) < 0.01 && e1.some((x) => x.type === 'afterimage' && !x.gone), 'the cut to the Waiting Blade leaves a still image where it began');
   run(w, 1.2);
   ok(!!p.afterimage, 'its own wound opening does not spend the image');
   const hm = mid.hp, hf = far.hp; w.hitEnemy(far, 1000, { source: 'q', canCrit: false }); const e2 = run(w, 0.05); const first = hf - far.hp;

@@ -27,7 +27,7 @@ w.command({ type: 'practice', do: 'noCd', on: true }); p.cd.q = 0; p.castLock = 
 w.command({ type: 'cast', slot: 'q', x: p.x + 3, z: p.z }); run(w, 0.5);
 ok(Object.values(p.cd).every((v) => v === 0), 'no cooldowns: every skill is ready again at once');
 w.command({ type: 'practice', do: 'spec', id: 'samurai' }); run(w, 0.1);
-ok(p.spec === 'samurai' && w.kit.b3 && w.kit.b3.name === 'Quiet Sheath', 'any subclass of the class at a click, free', p.spec);
+ok(p.spec === 'samurai' && w.kit.b2 && w.kit.b2.name === 'Quiet Sheath', 'any subclass of the class at a click, free', p.spec); // (2.15.4) Quiet Sheath is on F (b2) now
 w.command({ type: 'practice', do: 'job', on: true }); run(w, 0.1);
 ok(!JOBS.samurai || (p.job && p.job.samurai && w.mods.job === 'samurai'), 'its job advancement on at a click');
 w.command({ type: 'practice', do: 'form' }); run(w, 0.1);

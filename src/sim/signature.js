@@ -57,7 +57,9 @@ export const SIG = {
   wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
   lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it
-  skyfall: { delay: 1.0, radius: 4, eye: 1.3, eyeMult: 2 }, // an arrow from the sky: double in the bullseye
+  // (2.15.4) Ko Ko: "Skyfall could improve": it lands sooner, pins what is in its bullseye, and breaks into a rain of `rain`
+  // arrows round it (`ring` m out, each `rainR` wide, `rainShare` of the blow), falling one after another
+  skyfall: { delay: 0.8, radius: 4, eye: 1.3, eyeMult: 2, pin: 0.8, rain: 6, ring: 3.2, rainR: 1.7, rainShare: 0.35, rainGap: 0.07 },
   // (1.36.3) the second wave
   brand: { radius: 3.6, close: 0.4, lasts: 6, first: 0.45, slow: 0.4, slowDur: 2.5, burst: 3.2, burstShare: 0.9, freeze: 1.2 }, // a mark; your next hit on it shatters it
   plough: { width: 7, speed: 11, start: 1.5, depth: 1.2, touch: 0.45, end: 0.75, endDepth: 3.2, freeze: 1.5 }, // a wall that slides and carries what is before it
@@ -311,7 +313,7 @@ export const sigMethods = {
         break;
       case 'skyfall': {
         // (1.42) under Steady Breath the arrow is already falling: it lands at once, and it crits (the breath is spent)
-        const breath = p.spec === 'sharpshooter' && p.empowerT > 0 && p.empowerCrit;
+        const breath = p.spec === 'sharpshooter' && ((p.empowerT > 0 && p.empowerCrit) || (p.breathCrit && p.breathCrit.slot === slot && this.time < p.breathCrit.until)); // (2.15.4) the breath now spent on it as it was cast
         if (breath) { p.empowerT = 0; p.empowerCrit = false; }
         const wait = breath ? BIND.breathDelay : S.delay;
         this.delayed.push({ t: wait, kind: 'sig', sig: 'skyfall', slot, x: ax, z: az, a, dmg, pid: this.cur.pid, crit: breath });
@@ -504,6 +506,7 @@ export const sigMethods = {
       const to = this.clampToArena(A.x, A.z, p.radius);
       p.x = p.px = to.x; p.z = p.pz = to.z; p.facing = a; p.moveTarget = null; p.dash = null;
       if (seen.size) this.sigIai(); // (1.42) a cut that found someone readies Iai Slash
+      if (p.spec === 'samurai') this.imageLeave(p, sx, sz, slot); // (2.15.4) Afterimage: where the cut to the blade began (Sheathed Cut, which left it, is gone)
       this.emit('sig', { k: 'strike', slot, sig: 'anchor', x: sx, z: sz, tx: to.x, tz: to.z, dir: a, radius: S.burst });
       return true;
     }
@@ -602,8 +605,21 @@ export const sigMethods = {
       if (d.sig === 'sheathe' && n > 0) this.sigIai(); // (1.42) the blade home and a wound opened: Iai Slash is ready again
       this.emit('sig', { k: 'after', slot: d.slot, sig: d.sig, x: d.sx, z: d.sz, tx: d.ex, tz: d.ez, dir: d.a, n });
     } else if (d.sig === 'skyfall') {
-      for (const e of this.sigRingFoes(d.x, d.z, S.radius)) this.hitEnemy(e, d.dmg * (dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius ? S.eyeMult : 1), { source: d.slot, ...(d.crit ? { forceCrit: true } : {}) });
+      if (d.rain != null) { // one of the rain's arrows
+        for (const e of this.sigRingFoes(d.x, d.z, S.rainR)) this.hitEnemy(e, d.dmg * S.rainShare, { source: d.slot });
+        this.emit('sig', { k: 'rain', slot: d.slot, sig: 'skyfall', x: d.x, z: d.z, radius: S.rainR });
+        return;
+      }
+      for (const e of this.sigRingFoes(d.x, d.z, S.radius)) {
+        const eye = dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius;
+        this.hitEnemy(e, d.dmg * (eye ? S.eyeMult : 1), { source: d.slot, ...(d.crit ? { forceCrit: true } : {}) });
+        if (eye && !e.dead && !e.def.boss && !e.def.dummy) this.stun(e, S.pin); // pinned where it stood
+      }
       this.emit('sig', { k: 'land', slot: d.slot, sig: 'skyfall', x: d.x, z: d.z, radius: S.radius, eye: S.eye });
+      for (let i = 0; i < S.rain; i++) {
+        const t = d.a + (i * Math.PI * 2) / S.rain;
+        this.delayed.push({ t: 0.12 + i * S.rainGap, kind: 'sig', sig: 'skyfall', slot: d.slot, x: Math.round((d.x + dCos(t) * S.ring) * 100) / 100, z: Math.round((d.z + dSin(t) * S.ring) * 100) / 100, dmg: d.dmg, pid: d.pid, rain: i });
+      }
     } else if (d.sig === 'brand') {
       if (d.close) {
         // rime on everything in the circle; the next hit on each (World.sigStruck) shatters it

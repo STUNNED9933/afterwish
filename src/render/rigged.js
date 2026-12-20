@@ -764,6 +764,15 @@ function prepare(spec, gltf) {
       recentre(clips[name], spec.rootBones, scene, spec.recentreMin ?? 0.15, h);
     }
   } else for (const name of spec.recentre || [spec.run]) if (clips[name]) recentre(clips[name], spec.rootBones, scene, spec.recentreMin ?? 0.15, h);
+  // (2.15.4) Ko Ko: "berserker's q displaces the model from the hitbox (the circle ring), which it should never do". A hero's
+  // skill and attack clips (Bloodletter's spinning step into the overhead cut, and the like) carried the hips away across
+  // the ground; the game moves the hero itself. Every one of them is held over its own ground ring now.
+  if (spec.hand && spec.moves) {
+    const pinned = new Set();
+    for (const k in spec.moves) { const c = spec.moves[k] && spec.moves[k].clip; if (c && clips[c] && !pinned.has(c)) { pinned.add(c); pinRoot(clips[c], spec.rootBones, scene); } }
+    const at = spec.attack && spec.attack.clip;
+    if (at && clips[at] && !pinned.has(at)) pinRoot(clips[at], spec.rootBones, scene);
+  }
   (spec.attacks || []).forEach((a, i) => {
     if (clips[a.clip]) clips[`__attack${i}`] = THREE.AnimationUtils.subclip(clips[a.clip], a.clip, Math.round(a.from * 30), Math.round(a.to * 30), 30);
   });
@@ -923,6 +932,25 @@ function stripDrift(clip, rootBones) {
  * hips back over the rest pose's spot, across the ground only (the bob and a lower stance stay),
  * when they are more than minFrac of the model's height away from it.
  */
+/** (2.15.4) Hold a clip's root over its rest place: the hips may rise, fall and turn, never travel across the ground. */
+function pinRoot(clip, rootBones, scene) {
+  scene.updateMatrixWorld(true);
+  for (const t of clip.tracks) {
+    const [bone, prop] = t.name.split('.');
+    if (prop !== 'position' || !rootBones.includes(bone)) continue;
+    const node = scene.getObjectByName(bone);
+    if (!node) continue;
+    const pm = node.parent.matrixWorld, pmInv = pm.clone().invert();
+    const rest = node.position.clone().applyMatrix4(pm);
+    const v = t.values, n = v.length / 3, p = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      p.fromArray(v, i * 3).applyMatrix4(pm);
+      p.x = rest.x; p.z = rest.z;
+      p.applyMatrix4(pmInv).toArray(v, i * 3);
+    }
+  }
+}
+
 function recentre(clip, rootBones, scene, minFrac = 0.15, height = 1) {
   scene.updateMatrixWorld(true);
   for (const t of clip.tracks) {

@@ -79,8 +79,9 @@ function setup(spec, spots) {
   ok(B.foes[0].tauntT > 0, "Dawn's Call: and what the call gathers");
 }
 { // Samurai: Iai ready again
-  const A = setup('samurai', [[4, 0]]); A.cast('b2', 8, 0); A.run(0.3); A.p.cd.q = 5; A.run(0.7);
-  ok(A.p.cd.q === 0, 'Sheathed Cut: the blade home and a wound opened, Iai Slash is ready again', String(A.p.cd.q));
+  // (2.15.4) Sheathed Cut is gone (Ko Ko): Hundred Moons, the blade home, readies Iai Slash
+  const A = setup('samurai', [[4, 0]]); A.cast('b3', 4, 0); A.run(0.3); A.p.cd.q = 5; A.run(1.2);
+  ok(A.p.cd.q === 0, 'Hundred Moons: the blade home, Iai Slash is ready again', String(A.p.cd.q));
 }
 { // Windrunner: the Gale
   const A = setup('windrunner', [[4, 0], [6, 0.5]]); const g0 = A.p.gale || 0; A.cast('b2', 10, 0); A.run(2.2);

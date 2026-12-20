@@ -8,7 +8,7 @@
 // This only shows the shot. The cast itself is the ordinary one, sent on release, so the server and the
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
-import { bankPath, rayHit, bankObstacles, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
+import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FISSURE, FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
 import { SIGIL, inTriangle, triArea } from '../sim/magekit.js'; // (2.11.0)
@@ -547,7 +547,9 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     }
     case 'bank': {
       const ev = (id) => !!(world.evoOn && world.evoOn(slot, id));
-      const path = bankPath(bankObstacles(world, ev('armour')), world.radius, hx, hz, dir, range, BANK.bounces), cols = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a];
+      const obs = bankObstacles(world, ev('armour')), A = bankAuto(obs, world.radius, hx, hz, dir, range, BANK.bounces, foes, gx, gz); // (2.15.4) round what is in the way, worked out for you
+      const path = bankPath(obs, world.radius, hx, hz, A.dir, range, BANK.bounces), cols = [0xfff2d0, 0xffe08a, 0xffc04a, 0xff9a3a];
+      if (A.auto && A.target) ring(A.target.x, A.target.z, (A.target.radius || 0.6) + 0.7, 0.9, 0xffe08a);
       if (ev('splinter')) for (const g of path) if (g.wall && !g.edge && g.foe == null) ring(g.x1, g.z1, EVO_ARCHER.splinter, 0.6, 0xffe08a); // (2.8.0) where it will splinter
       { const L = path[path.length - 1]; if (ev('home') && L) band(L.x1, L.z1, Math.atan2(hz - L.z1, hx - L.x1), Math.hypot(hx - L.x1, hz - L.z1), BANK.width, 0.25, 0xfff2d0); } // (2.8.0) and its way home
       for (const g of path) {

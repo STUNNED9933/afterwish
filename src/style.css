@@ -4791,7 +4791,8 @@ body.is-down #world-ui { filter: grayscale(1); }
 #tutor .tu-title:empty { display: none; }
 #tutor .tu-text { font-size: 15px; line-height: 1.45; color: #d6dceb; }
 #tutor .tu-text kbd { font-size: 12px; }
-#tutor .tu-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+#tutor .tu-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+#tutor .tu-back { height: 34px; padding: 0 14px; font-size: 14px; margin-right: auto; } /* (2.15.4) Back to the step before */
 #tutor .tu-foot .hidden { display: none; }
 #tutor .tu-next { height: 34px; padding: 0 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { #tutor .tu-hole::after, #tutor .tu-card.pop { animation: none; } }
@@ -5347,3 +5348,22 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #realm-note header button:hover { color: #fff; }
 #realm-note p { margin: 0; }
 #realm-bar .rl-note-btn.hidden { display: none; }
+
+/* (2.15.4) Drink for me, at the top of the Use tab */
+.use-autopot { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); cursor: pointer; font-size: 13px; }
+.use-autopot input { width: 16px; height: 16px; accent-color: #e05a5a; }
+.use-autopot span { color: var(--muted); font-size: 12px; }
+
+/* (2.15.4) roads on the map, as MapleStory's: a dark verge, a pale track, and stones along it */
+.atlas-stage line.rd { stroke-dasharray: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.atlas-stage line.rd.verge { stroke: rgba(40, 26, 12, 0.8); stroke-width: 13px; }
+.atlas-stage line.rd.track { stroke: #e6d3a2; stroke-width: 8px; }
+.atlas-stage line.rd.stones { stroke: #c98a3a; stroke-width: 4px; stroke-dasharray: 0.1 13; }
+.atlas-stage line.rd.dim.track { stroke: rgba(230, 211, 162, 0.45); }
+.atlas-stage line.rd.dim.stones { stroke: rgba(201, 138, 58, 0.4); }
+.atlas-stage line.rd.out.track { stroke: #bfd8ee; }
+.atlas-stage line.rd.out.stones { stroke: #6a9ccc; }
+/* the way on to the next region: a signpost, big enough to read */
+.at-exit { padding: 6px 14px; border-radius: 6px; border: 2px solid #6a4a24; background: linear-gradient(#8a5f2e, #5e3d18); color: #fff3d6; font: 700 14px var(--body); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 2px #000; }
+.at-exit:hover, .at-exit:focus-visible { background: linear-gradient(#a8743a, #74501f); color: #fff; }
+.atlas-town-note { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: rgba(120, 190, 255, 0.12); border: 1px solid rgba(120, 190, 255, 0.4); color: #dcecff; font-size: 13.5px; }

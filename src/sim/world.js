@@ -1914,7 +1914,7 @@ export class World {
       }
       if (c.type === 'trove') { this.troveCommand(c); continue; } // (1.74) track a collection's thing, or stop
       if (c.type === 'opening') { openingGrant(this, c.name, cleanPetName); continue; } // (1.73) what the opening gave, given here (sim/opening.js)
-      if (c.type === 'providence') { this.providence(c.id, c.on !== false); continue; } // (2.15.0) a tutorial's start: light, and stillness
+      if (c.type === 'providence') { this.providence(c.id, c.on !== false, c.hold !== false); continue; } // (2.15.0) a tutorial's start: light, and stillness; (2.15.4) `hold` false: a step that asks you to act
       if (c.type === 'tutorGuard') { this.tutorGuard(!!c.on); continue; } // (2.4.2) a guided tutorial's protection (only for a quest that asks for one)
       if (c.type === 'tutSeen') { // (2.4) a guided tutorial seen (finished or skipped): kept with the hero, for the account
         const id = typeof c.id === 'string' && /^[a-z0-9]{1,24}$/.test(c.id) ? c.id : null;
@@ -3960,13 +3960,18 @@ export class World {
     let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1) * tempo;
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
-    if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && def.type !== 'focus' && dmg > 0 && SLOT4.has(slot)) { // (2.15.0) the breath's own flare never spends a breath
+    // (2.15.4) Steady Breath's empower (empowerCrit) goes to the next skill she presses that is not Q, her dash or the breath:
+    // it was the next of Q, A and T only, so with Q held it went to a Ricochet at once and the text ("your next ability")
+    // was not what happened (Ko Ko: "sharpshooter's 'a' skill description seems wrong")
+    const breathTo = p.empowerCrit && p.spec === 'sharpshooter' ? !['q', 'e', 'w'].includes(slot) : SLOT4.has(slot);
+    if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && def.type !== 'focus' && dmg > 0 && breathTo) { // (2.15.0) the breath's own flare never spends a breath
       // Nightstep (and Steady Breath): the next ability hits harder.
       // (1.35.1) the next of your kit's own four: a class skill, a skill of the book or a mastery (which casts itself)
       // neither takes the bonus nor uses it up. Measured: a Flying Dagger thrown after Ambush spent the +120% meant
       // for Requiem, and pressing the new skills cost an Assassin 59% of her damage (level 100, Immortals +10).
       dmg *= p.empowerMult;
       empCrit = !!p.empowerCrit;
+      if (empCrit) p.breathCrit = { slot, until: this.time + 3 }; // (2.15.4)
       p.empowerT = 0;
       p.empowerCrit = false;
       this.emit('empowered', { slot, x: p.x, z: p.z });
@@ -5257,6 +5262,7 @@ export class World {
       if (p.sticker && this.time >= p.sticker.until) p.sticker = null;
     }
     if (this.player.limitT > 0) return this.stepLimit(dt); // (1.8) Dimension Step: nothing else, until it lands
+    if (this.player.provLock) { if (this.player.tutorT > 0) this.provHold(this.player); else { this.player.provLock = false; this.provRelease(this.player); } } // (2.15.4) Divine Providence: still, and not fighting
     this.stepForm(dt); // (1.14) forms, held skills, the shadow sequences
     if (this.player.echoQ && this.player.echoQ.length) {
       // (1.10) Echo threads: hits coming again, softer
@@ -5344,6 +5350,7 @@ export class World {
     if (p.heldParryAt && this.time >= p.heldParryAt) { p.heldParryAt = 0; this.tryParry(); }
     if (p.sceneT > 0) p.sceneT = Math.max(0, p.sceneT - dt); // (14 Dec) a story scene's time
     if (p.tutorT > 0) p.tutorT = Math.max(0, p.tutorT - dt); // (2.4.2) a guided tutorial's
+    if (p.sigMoonsT > 0) p.sigMoonsT = Math.max(0, p.sigMoonsT - dt); // (2.15.4) Hundred Moons
     // (2.4.2) the hidden status: in the brush, and not seen striking from it a moment ago
     if (p.revealT > 0) p.revealT = Math.max(0, p.revealT - dt);
     const hid = this.mode === 'explore' && !p.dead && !(p.revealT > 0) && !!this.brushAt(p.x, p.z);
@@ -5770,7 +5777,7 @@ export class World {
     }
 
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 - FISSURE.slow : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.45 : 1) /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -5903,7 +5910,7 @@ export class World {
 
   hitPlayer(rawDamage, opts = {}) {
     if (this.player.limitT > 0) return 'none'; // (1.8) between moments
-    if (this.player.sceneT > 0 || this.player.tutorT > 0) return 'none'; // (14 Dec) in a story scene: nothing reaches you; (2.4.2) nor in a guided tutorial
+    if (this.player.sceneT > 0 || this.player.tutorT > 0 || this.player.sigMoonsT > 0) return 'none'; // (14 Dec) in a story scene: nothing reaches you; (2.4.2) nor in a guided tutorial; (2.15.4) nor inside Hundred Moons
     if (this.mods.pot && this.mods.pot.doom > 0 && (opts.parryable === false || opts.doom)) rawDamage *= Math.max(0.2, 1 - this.mods.pot.doom / 100); // (1.17) a Potential: what cannot be parried hits softer
     if (opts.willHit && !this.willHit) {
       // (0.69) a friend's held Will strike, landing now: still not softened by the guard
@@ -8839,14 +8846,14 @@ export class World {
    * (PROV_FROZEN commands are dropped) for PROVIDENCE.max seconds, asked again while the tutorial plays, PROVIDENCE.total
    * at most for one tutorial. `on` false: it ends (the tutorial did).
    */
-  providence(id, on = true) {
+  providence(id, on = true, hold = true) {
     const p = this.player;
-    if (!on) { if (p.provLock) { p.provLock = false; p.tutorT = 0; } return; }
+    if (!on) { if (p.provLock || p.provFree) { p.provLock = false; p.provFree = false; p.tutorT = 0; this.provRelease(p); } return; }
     if (typeof id !== 'string' || !/^[a-z0-9]{1,24}$/.test(id) || (p.tut || []).includes(id) || p.dead) return;
     p.provUsed = p.provUsed || {};
     const used = p.provUsed[id] || 0;
     if (used >= PROVIDENCE.total) return;
-    if (!used) {
+    if (!used && !(this.map && this.map.safe)) { // (2.15.4) in town: no light, no strike; held still all the same
       if (this.bossFightNear()) return; // the page waits on a boss fight; a sent one is refused
       const struck = [];
       for (const e of this.enemies) {
@@ -8868,8 +8875,23 @@ export class World {
     const t = Math.min(PROVIDENCE.max, PROVIDENCE.total - used);
     p.provUsed[id] = used + t - Math.min(t, p.tutorT || 0);
     p.tutorT = Math.max(p.tutorT || 0, t);
-    p.provLock = true;
-    p.targetId = null;
+    p.provLock = !!hold; // (2.15.4) a step to read: held still; a step that asks you to do something: free to, still safe
+    p.provFree = !hold;
+    if (hold) this.provHold(p);
+    else this.provRelease(p);
+  }
+  /**
+   * (2.15.4) Ko Ko: "during divine providence the player still walks around and attack even while still reading ...
+   * Please remove all distractions". Dropping new commands was not enough: a walk already set, an attack already
+   * aimed and auto-attack's own choosing carried on. Held: all of it stops (auto-attack put back as it was after).
+   */
+  provHold(p) {
+    if (!p.provKeep) p.provKeep = { auto: !!p.autoAcquire };
+    this.breakWindup();
+    p.moveTarget = null; p.targetId = null; p.autoAcquire = false; p.attackMove = null;
+  }
+  provRelease(p) {
+    if (p.provKeep) { p.autoAcquire = p.provKeep.auto; p.provKeep = null; }
   }
 
   /** (2.15.0) Is a boss fight on: a boss alive within 40 m, or this a boss's own room? */
@@ -16386,6 +16408,7 @@ export class World {
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
     let gearM = 1; // (gear rework) what Damage %, Boss Damage % and Ignore Defence added: a mortal's blow on the Tide leaves it out
     const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0) + (p.critBuffT > 0 ? p.critBuffPct || 0 : 0) + (p.diceT > 0 ? p.diceCrit || 0 : 0); // (1.31) Swift Step, Loaded Dice
+    if (p.breathCrit && opts.source === p.breathCrit.slot && !opts.dot && this.time < p.breathCrit.until) opts.forceCrit = true; // (2.15.4) the skill Steady Breath empowered: every blow of it a crit, as its text says
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
       const cm = this.critMultiplier(opts.critBonus || 0);
       dmg *= cm;
@@ -16695,8 +16718,21 @@ export class World {
       // (1.104) There is no lifesteal any more. Under an Oath (Crimson or Blood) you drain a set share of what you deal
       // (what the old floors gave: half of a basic attack, a third of that from an ability), up to 49% health; the Blood
       // Pact alone, a fifth. Everyone else mends by chance, from the skills named in sim/mend.js.
-      if (this.oathLeech(p)) {
-        const pact = !this.frenzyActive(p) && !(p.oathOn || p.oathT > 0); // (1.16.13) the Blood Pact alone
+      // (2.15.4) Ko Ko: "berserker should not have any life steal just like how we removed life steal. rather give him a
+      // small chance to heal from hitting enemies marked with w for a percentage of his hp ... so players have to actively
+      // try to heal rather than just ignore their hp bar". The Crimson Oath drains nothing now: a blow on an enemy his
+      // Rend has opened (its Open Wound, sim/pairs.js) has a chance (more under the Oath) to mend a share of his health.
+      if (p.spec === 'berserker' && e.pairT > 0 && e.pairPid === (this.cur ? this.cur.pid : 0) && dmg > 0 && !(p.woundAt > this.time - OATH.wound.gap)) {
+        const W = OATH.wound, on = p.oathOn || p.oathT > 0;
+        if (this.rng() < (on ? W.chanceOath : W.chance)) {
+          p.woundAt = this.time;
+          const heal = Math.min(p.stats.maxHp * W.heal, Math.max(0, p.stats.maxHp * (on ? OATH.hpCap : 1) - p.hp));
+          if (heal > 0) { this.healPlayer(heal, false); this.emit('woundHeal', { x: e.x, z: e.z, hx: p.x, hz: p.z, amount: Math.round(heal) }); }
+        }
+      }
+      const crimson = this.oathLeech(p) && (this.frenzyActive(p) || p.oathOn || p.oathT > 0);
+      if (this.oathLeech(p) && !crimson) {
+        const pact = true; // (1.16.13) the Blood Pact alone (lent to the other classes) still drains
         let share = pact ? BLOOD_PACT.drain : OATH.drain;
         if (!opts.basic) share *= OATH.abilityShare;
         // (2.15.0) a second's worth at most: the budget fills at OATH.perSec of his health a second, holding one second's

@@ -290,9 +290,13 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   ok(w.troveOn && w.troveOn.id === I.id && came.length === 1 && !st.owed, 'the Breach over: it begins, with its warning');
   // one already begun: its clock stops in a crowd
   const on = w.troveOn, t0 = on.t;
+  // (2.15.4) a duel the hero stands in clears its own ground and its clock runs (Ko Ko: the clock stood at 3:00 for good):
+  // the clock stops in a crowd only while the hero is away from the master
+  p.x += 60; on.phase = 'wait'; const tw = on.t;
   w.happening = { kind: 'meteor', state: 'falling', ids: [], x: 0, z: 0, r: 10, t: 99 };
   tick(3);
-  ok(Math.abs(on.t - t0) < 0.05 && w.troveOn === on, 'a meteor falls during a meeting: its clock stops');
+  ok(Math.abs(on.t - tw) < 0.05 && w.troveOn === on, 'a meteor falls during a meeting (the hero away from the master): its clock stops');
+  p.x -= 60;
   w.happening = null;
   tick(2);
   ok(on.t < t0 - 1.5, 'and runs again when the crowd is gone');

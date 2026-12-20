@@ -165,6 +165,22 @@ export function skillFx(r, ev, world, an, fx) {
       shake(0.22);
       return true;
     }
+    case 'hellcleave1':
+    case 'hellcleave2':
+    case 'hellcleave3': {
+      // (2.15.4) Hellcleave's three blows, each its own swing and wider than the last: a rising cut, a backhand, an
+      // overhead blow that splits the ground (Ko Ko: "different animations for each chain")
+      const k = fx === 'hellcleave1' ? 0 : fx === 'hellcleave2' ? 1 : 2;
+      swing(0.2, ['rendCut', 'riposteCut', 'heavyCut'][k]);
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xff7a2a, color2: 0x8a1000, dur: 0.3 + k * 0.04, width: 0.45 + k * 0.15, flip: k === 1 });
+      V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.7, y: 1, z: z + Math.sin(ev.dir) * ev.range * 0.7, n: 10 + k * 8, frame: F.FLAME, color: 0xffa040, color2: 0x400000, size: 0.6 + k * 0.2, size1: 0.1, life: 0.45, speed: 4 + k * 2, dir: ev.dir, cone: 1, up: 2 });
+      if (k === 2) {
+        V.impact({ x: x + Math.cos(ev.dir) * ev.range * 0.55, z: z + Math.sin(ev.dir) * ev.range * 0.55, radius: 2.6, color: 0xff5a1a, color2: 0x5a0008, kind: 'crack' });
+        V.decal({ x: x + Math.cos(ev.dir) * ev.range * 0.5, z: z + Math.sin(ev.dir) * ev.range * 0.5, kind: 'scorch', size: ev.range * 0.9, color: 0x401008, dur: 2.5, alpha: 0.6, additive: false });
+      }
+      shake(0.2 + k * 0.12);
+      return true;
+    }
     case 'bloodletter':
     case 'hellcleave': {
       swing(0.2, fx === 'bloodletter' ? 'heavyCut' : 'cone'); // (1.79) Bloodletter: UAL2's overhead cut driven down

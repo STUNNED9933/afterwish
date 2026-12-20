@@ -21,9 +21,12 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 export const MARK = 6;
 
 export const PAIRS = {
-  berserker: { from: ['z', 'Rend'], to: ['w', 'Whirlwind'], name: 'Tear Open', mark: 'Open Wound', colour: 0xff3b30, more: 0.6, pull: true, heal: 0.02, text: 'Rend leaves an Open Wound; Whirlwind tears each one open (60% harder), drags it in to you and heals you 2% of your health for each.' },
-  bulwark: { from: ['b1', 'Shield Toss'], to: ['z', 'Shield Bash'], name: 'Ram', mark: 'Dented', colour: 0x7fb8ff, more: 0.5, stun: 1.4, push: 5, ram: 0.9, text: 'Shield Toss dents what it strikes; Shield Bash on a dented enemy throws it 5 m (50% harder, stunned 1.4 s), and whatever it is thrown into is stunned too.' },
-  samurai: { from: ['z', 'Flash Draw'], to: ['b2', 'Sheathed Cut'], name: 'Severance', mark: 'Drawn Line', colour: 0xe8f0ff, more: 0.4, crit: true, echo: { share: 0.6, delay: 0.45 }, text: 'Flash Draw leaves a line on what it cuts; Sheathed Cut on it is a sure crit, 40% harder, and the line opens again a moment later for 60% more.' },
+  // (2.15.4) Ko Ko: "berserker's a skill pull is too strong on cast, make it multiple small pulls from start to end". The
+  // wound is not spent: every beat of the spin on it is harder and drags it a little nearer (`keep`, `drag` metres a beat)
+  berserker: { from: ['z', 'Rend'], to: ['w', 'Whirlwind'], name: 'Tear Open', mark: 'Open Wound', colour: 0xff3b30, more: 0.3, keep: true, drag: 0.7, text: 'Rend leaves an Open Wound; every beat of Whirlwind on it is 30% harder and drags it a little nearer, so a wounded pack is gathered as you spin. Your blows on a wound may mend you.' },
+  bulwark: { from: ['b1', 'Shield Toss'], to: ['z', 'Shield Bash'], name: 'Ram', mark: 'Staggered', colour: 0x7fb8ff, more: 0.5, stun: 1.4, push: 5, ram: 0.9, text: 'Shield Toss staggers what it strikes; Shield Bash on a staggered enemy throws it 5 m (50% harder, stunned 1.4 s), and whatever it is thrown into is stunned too.' },
+  // (2.15.4) the Samurai's pair is Quiet Sheath and the wounds every cut leaves (Ko Ko: "i think the quiet sheath is already a
+  // good enough skill pair which pairs with the marks"); Severance is gone
   sharpshooter: { from: ['x', 'Tripline'], to: ['z', 'Piercing Shot'], name: 'Pinned', mark: 'Tripped', colour: 0xffd24a, more: 0.6, stun: 1.5, refund: ['z', 0.5], text: 'Tripline trips what crosses it; Piercing Shot through a tripped enemy pins it to the ground (1.5 s, 60% harder) and comes back half its cooldown.' },
   windrunner: { from: ['b2', 'Crosswind'], to: ['z', 'Gale Arrow'], name: 'Updraft', mark: 'Buffeted', colour: 0x8ff0e0, more: 0.4, launch: 1.1, leap: { share: 0.5, most: 2, reach: 6 }, text: 'Crosswind buffets what it strikes; Gale Arrow on a buffeted enemy throws it up into the air (40% harder) and the gust carries on to the two nearest.' },
   grovekeeper: { from: ['z', 'Thorn Lash'], to: ['b1', 'Heartwood'], name: 'Overgrowth', mark: 'Thorned', colour: 0x7ad65a, more: 0.5, stun: 1.6, burst: { share: 0.5, radius: 3.5 }, text: 'Thorn Lash leaves thorns; Heartwood roots a thorned enemy fast (1.6 s, 50% harder) and the thorns burst into everything within 3.5 m.' },
@@ -66,6 +69,14 @@ export const pairMethods = {
     const pid = this.cur ? this.cur.pid : 0;
     if (opts.pairGo) {
       opts.pairGo = false;
+      if (P.keep) { // (2.15.4) the Berserker's: every beat, a little
+        if (!e.dead && !unliftable(e) && P.drag) {
+          const dd = Math.max(0.01, dist(e.x, e.z, p.x, p.z)), go = Math.min(P.drag, Math.max(0, dd - (e.radius + 1)));
+          e.x -= ((e.x - p.x) / dd) * go; e.z -= ((e.z - p.z) / dd) * go;
+        }
+        if (!(e.pairShown > this.time - 2.5)) { e.pairShown = this.time; this.emit('pair', { spec, name: P.name, id: e.id, x: e.x, z: e.z, colour: P.colour, soft: true }); }
+        return;
+      }
       e.pairT = 0;
       const boss = unliftable(e);
       if (!e.dead && !boss) {

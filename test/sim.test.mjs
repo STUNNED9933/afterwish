@@ -1218,8 +1218,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // (2.15.0) two fifths, and an ability three tenths of that (it was a half, and a third), within a second's budget
     // (OATH.perSec of his health): the budget is filled before each so the shares are what is measured
     const drain = (opts) => { p.stats.maxHp = 1e7; p.hp = 1; p.oathBudget = 1e9; p.oathBudgetAt = w.time; const was = e.hp; w.hitEnemy(e, 1000, Object.assign({ canCrit: false }, opts)); return [p.hp - 1, was - e.hp]; }; // [healed, dealt]
-    { const [h, d] = drain({ basic: true }); check('an Oath (1.104): a basic attack drains two fifths of what it deals (2.15.0)', Math.abs(h - d * 0.4) <= 1, `${h} of ${d}`); }
-    { const [h, d] = drain({ source: 'e' }); check('an Oath (1.104): an ability three tenths of that (2.15.0)', Math.abs(h - d * 0.4 * 0.3) <= 1, `${h} of ${d}`); }
+    // (2.15.4) the rule changed (Ko Ko: "berserker should not have any life steal"): the Crimson Oath drains nothing; a blow
+    // on an enemy his Rend opened may mend him (OATH.wound), tried below
+    { const [h, d] = drain({ basic: true }); check('an Oath (2.15.4): a basic attack drains nothing now', h === 0 && d > 0, `${h} of ${d}`); }
+    { const [h, d] = drain({ source: 'e' }); check('an Oath (2.15.4): nor an ability', h === 0 && d > 0, `${h} of ${d}`); }
+    {
+      p.spec = 'berserker'; e.pairT = 5; e.pairPid = w.cur ? w.cur.pid : 0;
+      let mended = 0, tries = 0;
+      for (let i = 0; i < 60; i++) { p.stats.maxHp = 1000; p.hp = 100; p.woundAt = -1e9; w.hitEnemy(e, 1000, { canCrit: false, basic: true }); tries++; if (p.hp > 100) mended++; }
+      check('an Oath (2.15.4): a blow on an Open Wound sometimes mends him (about a third of the time)', mended > 8 && mended < 35, `${mended} of ${tries}`);
+      p.hp = 100; p.woundAt = -1e9; let one = 0; for (let i = 0; i < 40 && !one; i++) { p.woundAt = -1e9; const h0 = p.hp; w.hitEnemy(e, 1000, { canCrit: false, basic: true }); one = p.hp - h0; }
+      check('...by 4% of his health', Math.abs(one - 40) < 1, String(one));
+      e.pairT = 0; p.hp = 100; let none = 0; for (let i = 0; i < 40; i++) { p.woundAt = -1e9; const h0 = p.hp; w.hitEnemy(e, 1000, { canCrit: false, basic: true }); none += p.hp - h0; }
+      check('...and never from an enemy with no wound', none === 0, String(none));
+    }
     { p.hp = 1; p.oathBudget = 0; p.oathBudgetAt = w.time; w.hitEnemy(e, 1e6, { canCrit: false, basic: true }); check('an Oath (2.15.0): nothing more in the same instant once a second\'s worth is spent', Math.round(p.hp - 1) === 0, String(p.hp - 1)); }
     check('an Oath (1.104): damage over time does not heal', heal({ dot: true }) === 0);
   }
@@ -5183,7 +5195,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const once = p.hp;
   // (2.15.0) at most 7% of his health a second (OATH.perSec): the blows are given time between them, as a fight does
   for (let i = 0; i < 20; i++) { for (let k = 0; k < 30; k++) { p.hp = Math.max(p.hp, 1); w.step(CONFIG.TICK); } w.hitEnemy(foe, 5000, { basic: true }); }
-  check('...you live by hitting: lifesteal 25 times over, uncapped', once > 1 + 2000 * 0.25 * 0.4, `${once}`);
+  // (2.15.4) no drain any more (Ko Ko): he lives by the wounds his Rend opens, a chance each blow
+  foe.pairT = 99; foe.pairPid = w.cur ? w.cur.pid : 0;
+  for (let i = 0; i < 60; i++) { for (let k = 0; k < 30; k++) { p.hp = Math.max(p.hp, 1); w.step(CONFIG.TICK); } foe.pairT = 99; w.hitEnemy(foe, 5000, { basic: true }); }
+  check('...he lives by hitting: an Open Wound mends him (2.15.4, was lifesteal)', p.hp > 1 + p.stats.maxHp * 0.1, `${once} -> ${p.hp}`);
   const top = p.hp;
   p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
   check('...but never above 49%', Math.abs(top - p.stats.maxHp * 0.49) < 1 && p.hp <= p.stats.maxHp * 0.49 + 1e-6, `${top / p.stats.maxHp}`);

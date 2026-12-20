@@ -31,6 +31,23 @@ ok(Math.abs(p.x - x0) > 1, 'then the hero walks');
 p.tut = [...(p.tut || []), 'gear'];
 w.command({ type: 'providence', id: 'gear' }); w.step(CONFIG.TICK);
 ok(!p.provLock, 'not for a tutorial already seen (a replay)');
+{ // (2.15.4) a walk already set and auto-attack already choosing stop too (Ko Ko: "still walks around and attack");
+  // a step that asks you to act (hold: false) frees you, still safe
+  const v = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: { v: 2, level: 12 } });
+  v.loadMap('greenwood', 'town'); v.step(CONFIG.TICK);
+  const q = v.player;
+  v.command({ type: 'move', x: q.x + 30, z: q.z }); v.step(CONFIG.TICK);
+  q.autoAcquire = true;
+  v.command({ type: 'providence', id: 'combo' }); v.step(CONFIG.TICK);
+  const x1 = q.x; run(v, 1);
+  ok(Math.abs(q.x - x1) < 0.01 && !q.autoAcquire && !q.moveTarget, 'a walk set before, and auto-attack, stop while it holds', `${q.x - x1}`);
+  v.command({ type: 'providence', id: 'combo', hold: false }); v.step(CONFIG.TICK);
+  ok(!q.provLock && q.tutorT > 0 && q.autoAcquire, 'a step to act: free to move, still safe, auto-attack back as it was');
+  v.command({ type: 'move', x: q.x + 10, z: q.z }); run(v, 1);
+  ok(Math.abs(q.x - x1) > 1, 'and the hero walks');
+  v.command({ type: 'providence', on: false }); v.step(CONFIG.TICK);
+  ok(!(q.tutorT > 0) && !q.provFree, 'it ends with the tutorial');
+}
 // near a boss: refused
 const b = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 12 } });
 b.loadMap('greenwood', 'town');

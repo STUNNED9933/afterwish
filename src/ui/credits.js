@@ -37,6 +37,8 @@ export const CREDITS = [
   { title: 'Sound', items: [
     { name: 'Fluid R3 GM soundfont', by: 'Frank Wen', what: 'The instruments behind the game\'s music and effects, rendered to notes by gleitz/midi-js-soundfonts', licence: 'CC BY 3.0', link: 'https://github.com/gleitz/midi-js-soundfonts' },
     { name: 'RPG Audio', by: 'Kenney', what: 'Button and class-choice sounds, footsteps', licence: 'CC0', link: 'https://kenney.nl' },
+    { name: 'Impact Sounds', by: 'Kenney', what: 'Every hit, each class its own', licence: 'CC0', link: 'https://kenney.nl/assets/impact-sounds' },
+    { name: 'Interface Sounds', by: 'Kenney', what: 'The level-up chime, Divine Providence, choosing a class', licence: 'CC0', link: 'https://kenney.nl/assets/interface-sounds' },
     { name: 'RPG Sound Pack', by: 'artisticdude', what: 'Monster death cries, sword swooshes, coins', licence: 'CC0', link: 'https://opengameart.org/content/rpg-sound-pack' },
     { name: '75 CC0 breaking, falling and hit sounds', by: 'rubberduck', what: 'Stone and glass deaths, crit thumps, slams', licence: 'CC0', link: 'https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx' },
     { name: 'Forest Ambience', by: 'TinyWorlds', what: 'Birds and leaves in the woods', licence: 'CC0', link: 'https://opengameart.org/content/forest-ambience' },
@@ -47,6 +49,7 @@ export const CREDITS = [
   ] },
   { title: 'Models and animation', items: [
     { name: 'KayKit Medieval Hexagon Pack', by: 'Kay Lousberg', what: 'Houses, halls, castle walls and town props', licence: 'CC0', link: 'https://kaylousberg.com' },
+    { name: 'KayKit Dungeon Remastered', by: 'Kay Lousberg', what: 'The loot chests', licence: 'CC0', link: 'https://kaylousberg.com' },
     { name: 'Kite Shield 1 (Medieval Weapons/Shields)', by: 'Lucian Pavel', what: 'The shield the Bulwark throws (Shield Toss)', licence: 'CC0', link: 'https://opengameart.org/node/81753' },
     { name: 'Katana', by: 'Clint Bellanger', what: "The Samurai's katana and its saya", licence: 'CC0', link: 'https://opengameart.org/content/katana' },
     { name: 'Stylized Nature MegaKit', by: 'Quaternius', what: 'Trees, rocks and plants', licence: 'CC0', link: 'https://quaternius.com/packs/stylizednaturemegakit.html' },

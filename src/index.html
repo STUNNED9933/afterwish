@@ -310,6 +310,8 @@ window.awPickArt();
       <div id="bag"></div>
       <div id="bag-more" class="bag-more"></div>
       <div id="usebag" class="hidden">
+        <!-- (2.15.4) Ko Ko: "auto drink for me checkbox should be in the use tab in inventory rather than settings" -->
+        <label class="use-autopot" title="Drinks a health potion when health falls under 40%, and a mana potion under 25% of mana, from the potions here"><input type="checkbox" id="auto-pot"> <b>Drink for me</b> <span>health under 40%, mana under 25%</span></label>
         <div id="use-slots" class="use-slots"></div>
         <div id="use-more" class="bag-more"></div>
         <p class="inv-help" id="use-help"></p>
@@ -950,11 +952,6 @@ window.awPickArt();
       <label class="setting-label" for="tut-skip-seen">Skip tutorials I've seen</label>
       <input type="checkbox" id="tut-skip-seen" checked>
       <span class="setting-desc">A tutorial you have finished or skipped on any of your characters is not shown again. Turn this off to see them again. <button type="button" id="btn-tut-reset" class="link-btn">Forget which I've seen</button></span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="auto-pot">Drink for me</label>
-      <input type="checkbox" id="auto-pot">
-      <span class="setting-desc">Drink a health potion when health falls under 40%, and a mana potion under 25% of mana, as a MapleStory pet does. Out in the world, from your own potions.</span>
     </div>
     <div class="setting row">
       <label class="setting-label" for="quest-trail">Guiding line</label>

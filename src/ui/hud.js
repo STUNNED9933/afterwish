@@ -1479,7 +1479,11 @@ export class Hud {
     }
 
     // Boss bar
-    const boss = world.enemies.find((e) => e.def.boss && !e.dead) || world.enemies.find((e) => e.wyrmId && !e.dead) || world.enemies.find((e) => e.def.dummy && !e.dead && e.meter); // (1.15) the training dummy, while you hit it; (1.65) a wild wyrm is a boss's size and has a boss's bar
+    // (2.15.4) Ko Ko: "enemies with much larger hp pool or important rare spawns should have a boss fight hp bar to make small
+    // drops in hp look more significant": a collection's foe with a great health pool, a Rare or an elite, near and fought
+    const P0 = world.player, nearFought = (e) => !e.dead && (e.aggro || e.hp < e.maxHp) && Math.hypot(e.x - P0.x, e.z - P0.z) < 26;
+    const boss = world.enemies.find((e) => e.def.boss && !e.dead) || world.enemies.find((e) => e.wyrmId && !e.dead) || world.enemies.find((e) => e.def.dummy && !e.dead && e.meter)
+      || world.enemies.find((e) => e.bigBar && nearFought(e)) || world.enemies.find((e) => (e.rare || e.elite) && !e.ally && nearFought(e)); // (1.15) the training dummy, while you hit it; (1.65) a wild wyrm is a boss's size and has a boss's bar
     $('boss-box').classList.toggle('hidden', !boss);
     $('boss-box').classList.toggle('nightmare', !!(boss && boss.nightmare)); // (1.9)
     if (boss) {
@@ -1496,7 +1500,7 @@ export class Hud {
         $('boss-phase').textContent = fin ? ['', 'Phase one', 'Phase two · stars fall', 'Phase three · it pulls you in'][phase] : '';
       }
       // (0.71) a Granted in Caelum: a hundred bars, counting down (x100 ... x1)
-      const bars = boss.bars || boss.hpBars || (boss.def.granted && world.map && CAELUM.maps[world.map.id] ? CAELUM.bossBars : 0); // (1.9.29) Nightmare's hundred too
+      const bars = boss.bars || boss.hpBars || boss.bigBar || (boss.def.granted && world.map && CAELUM.maps[world.map.id] ? CAELUM.bossBars : 0); // (1.9.29) Nightmare's hundred too; (2.15.4) a collection's great foe
       let frac = Math.max(0, boss.hp / boss.maxHp);
       const box = $('boss-box');
       if (bars > 1) {
@@ -1531,14 +1535,14 @@ export class Hud {
           if (on) { $('boss-clock-t').textContent = txt; c.classList.toggle('low', left <= 300); c.classList.toggle('last', left <= 60); c.setAttribute('aria-label', `${Math.floor(left / 60)} minutes ${left % 60} seconds left`); }
         }
       }
-      const pk = boss.posture + ':' + boss.state;
+      const pk = boss.id + ':' + boss.posture + ':' + boss.state; // (2.15.4) and which one (a Rare's bar after a boss's)
       if (pk !== this.lastPosture) {
         this.lastPosture = pk;
         let html = '';
         for (let i = 0; i < (boss.def.dummy ? 0 : Math.min(12, boss.def.poise || 0)); i++) html += `<i class="${i < boss.posture || boss.state === 'stunned' ? 'on' : ''}"></i>`; // (1.16.2) none on the dummy, and never more than fit
         $('boss-posture').innerHTML = html;
         const wy = boss.wyrmId && WYRM_BY_ID[boss.wyrmId];
-        const bname = wy ? `Wild ${wy.name} · ${WYRM_RARITY[wy.rarity]} wyrm` : boss.remnant ? remnantName(boss.def) : boss.def.name; // a Remnant (0.29)
+        const bname = wy ? `Wild ${wy.name} · ${WYRM_RARITY[wy.rarity]} wyrm` : boss.remnant ? remnantName(boss.def) : boss.name || (boss.rare ? `Rare ${boss.def.name}` : boss.elite ? `Elite ${boss.def.name}` : boss.def.name); // a Remnant (0.29); (2.15.4) a collection foe's own name, a Rare's or an elite's
         $('boss-name').textContent = boss.state === 'stunned' ? (wy ? `${bname} · spent: catch it now` : `${bname} — guard broken`) : bname;
       }
     }

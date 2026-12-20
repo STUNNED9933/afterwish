@@ -97,6 +97,35 @@ export function bankPath(obstacles, R, x, z, dir, len, bounces) {
   return out;
 }
 
+/**
+ * (2.15.4) Ko Ko: "sharpshooter's bank shot is hard to aim to rebound consistently, maybe if obstacles are blocking between
+ * player and target on cursor, the ricochet indicator could change automatically". The enemy nearest the cursor (within
+ * `pick` m of it): if the way to it is blocked by a tree, rock or wall, the angle is found for you: of every way round
+ * (`tries` of them), the one whose rebounds pass through it, fewest rebounds first, then nearest where you pointed.
+ * Returns the direction to loose (the cursor's own if nothing is blocked, or nothing round finds it), and the target.
+ */
+export const BANK_AUTO = { pick: 5, tries: 120 };
+export function bankAuto(obstacles, R, x, z, dir, len, bounces, foes, gx, gz) {
+  let t = null, best = BANK_AUTO.pick;
+  for (const e of foes) { const d = dHypot(e.x - gx, e.z - gz) - (e.radius || 0.6); if (d < best) { best = d; t = e; } }
+  if (!t) return { dir, target: null, auto: false };
+  const tr = (t.radius || 0.6) + BANK.width / 2;
+  const reaches = (path) => { for (const g of path) if (segDist(t.x, t.z, g.x0, g.z0, g.x1, g.z1) <= tr) return g.n + 1; return 0; };
+  const toT = dAtan2(t.z - z, t.x - x), dT = dHypot(t.x - x, t.z - z);
+  const h = rayHit(obstacles, R, x, z, dCos(toT), dSin(toT), Math.max(0.1, dT - (t.radius || 0.6)));
+  if (!h) return { dir, target: t, auto: false }; // the way is clear: as you aim it
+  if (reaches(bankPath(obstacles, R, x, z, dir, len, bounces))) return { dir, target: t, auto: false }; // already finds it
+  let pick = null, pn = 99, pd = 9;
+  for (let i = 0; i < BANK_AUTO.tries; i++) {
+    const a = (i / BANK_AUTO.tries) * Math.PI * 2;
+    const n = reaches(bankPath(obstacles, R, x, z, a, len, bounces));
+    if (!n || n === 1) continue; // straight there is blocked: a way round only
+    let da = Math.abs(a - dir) % (Math.PI * 2); if (da > Math.PI) da = Math.PI * 2 - da;
+    if (n < pn || (n === pn && da < pd)) { pick = a; pn = n; pd = da; }
+  }
+  return pick == null ? { dir, target: t, auto: false } : { dir: pick, target: t, auto: true };
+}
+
 // (2.13.4) Arrow Storm's cage: a ring of arrows round the storm; what was inside when it opened is kept in
 export const CAGE = { share: 0.12, trip: 0.8, edge: 0.4 };
 
@@ -278,8 +307,10 @@ export const archerKitMethods = {
 
   // ---- Bank Shot
   castBankShot(slot, def, x, z, a, dmg, range, say) {
-    const p = this.player, on = (id) => this.evoOn && this.evoOn(slot, id);
-    const path = bankPath(bankObstacles(this, on('armour')), this.radius, p.x, p.z, a, range || BANK.range, BANK.bounces);
+    const p = this.player, on = (id) => this.evoOn && this.evoOn(slot, id), obs = bankObstacles(this, on('armour'));
+    a = bankAuto(obs, this.radius, p.x, p.z, a, range || BANK.range, BANK.bounces, this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.ally), x, z).dir; // (2.15.4) round what is in the way, for you
+    p.facing = a;
+    const path = bankPath(obs, this.radius, p.x, p.z, a, range || BANK.range, BANK.bounces);
     const struck = new Map();
     const strike = (seg, mult) => {
       for (const e of this.enemies) {

@@ -236,7 +236,8 @@ export const REACTIONS = {
     },
   },
   samurai: {
-    primer: 'Open Wounds', primerSlot: 'b3', when: 'an enemy with 3 or more Open Wounds', primed: (w, e, pid) => (e.woundT > 0 && e.woundN >= 3 && e.woundPid === pid ? e : null),
+    // (2.15.4) Quiet Sheath is on F (b2) now
+    primer: 'Open Wounds', primerSlot: 'b2', when: 'an enemy with 3 or more Open Wounds', primed: (w, e, pid) => (e.woundT > 0 && e.woundN >= 3 && e.woundPid === pid ? e : null),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       e: { name: 'Passing Wind', share: 0.35, leap: { most: 2, reach: 6 }, wounds: 1, text: 'the step passes on through the wounds: up to 2 other enemies within 6 m take 35% of the hit and an Open Wound.', then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.woundN = Math.min(5, (o.woundN || 0) + rx.wounds); o.woundT = 8; o.woundPid = d.pid; } } },
@@ -247,7 +248,8 @@ export const REACTIONS = {
       w: { name: 'Moonshadow', share: 0.45, radius: 4.5, spare: true, slow: [0.4, 2], text: 'the crescent throws its shadow: every other enemy within 4.5 m takes 45% of the hit, a wound, and is slowed by 40% for 2 seconds.' },
       z: { name: 'Needle', wounds: 2, text: 'the point finds the wound: 2 more Open Wounds on it at once. Five, and Quiet Sheath stuns it.',
         then: (w, { e, rx, d }) => { if (e && !e.dead) { e.woundN = Math.min(5, (e.woundN || 0) + rx.wounds); e.woundT = 8; e.woundPid = d.pid; } } },
-      b2: { name: 'Second Opening', share: 0.5, radius: 3.5, spare: true, hold: 0.6, text: 'the wound opens twice: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 3.5 m takes 50% of the hit.' },
+      // (2.15.4) Sheathed Cut is gone from F: Second Opening is Hundred Moons' (Z) now, a crossing that finds a wound
+      b3: { name: 'Second Opening', share: 0.5, radius: 3.5, spare: true, hold: 0.6, text: 'the wound opens twice: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 3.5 m takes 50% of the hit.' },
       r: { name: 'Falling Leaves', share: 0.7, radius: 7, spare: true, wounds: 2, big: true, text: 'every wound answers the sword: every other enemy within 7 m takes 70% of the hit and 2 more Open Wounds. The biggest of them.',
         then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.woundN = Math.min(5, (o.woundN || 0) + rx.wounds); o.woundT = 8; o.woundPid = d.pid; } } },
     },

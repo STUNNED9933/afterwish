@@ -730,6 +730,53 @@ export function buildMotes(theme, count) {
   return { points, update };
 }
 
+// --- Butterflies (2.14.13) -----------------------------------------------------------
+/**
+ * Ko Ko: "more places for immersion". Butterflies over the day's woods and meadows: two little wings each (one
+ * instanced mesh of quads), flapping, wandering in loops round a spot of their own, kept in a box round the camera as
+ * the motes are. Returns { mesh, update } or null where there are none.
+ */
+export const FLUTTER = { forest: 24, meadow: 30, amber: 20, terrace: 16, glade: 24, town: 12 };
+export function buildButterflies(theme, quality = 'high') {
+  const n = Math.round((FLUTTER[theme] || 0) * (quality === 'lowest' ? 0.6 : quality === 'low' ? 0.8 : 1));
+  if (!n) return null;
+  const rnd = makeRnd(theme.length * 17 + 3);
+  const cols = [0xfff1a8, 0xffb86b, 0xa8d8ff, 0xf3a8ff, 0xffffff, 0xc8ff9a];
+  const wing = new THREE.PlaneGeometry(0.5, 0.38);
+  wing.translate(0.25, 0, 0); // hinged at the body (big enough to see from the camera's height)
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false, vertexColors: false });
+  const mesh = new THREE.InstancedMesh(wing, mat, n * 2);
+  mesh.frustumCulled = false;
+  const b = [];
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    b.push({ hx: (rnd() - 0.5) * 50, hz: (rnd() - 0.5) * 40, r: 1 + rnd() * 2.5, sp: 0.5 + rnd() * 0.6, ph: rnd() * 100, flap: 9 + rnd() * 5, h: 0.8 + rnd() * 1.6 });
+    c.set(cols[Math.floor(rnd() * cols.length)]);
+    mesh.setColorAt(i * 2, c); mesh.setColorAt(i * 2 + 1, c);
+  }
+  const d = new THREE.Object3D();
+  const update = (dt, cx, cz, t) => {
+    for (let i = 0; i < n; i++) {
+      const o = b[i];
+      if (o.hx - cx > 25) o.hx -= 50; else if (o.hx - cx < -25) o.hx += 50;
+      if (o.hz - cz > 20) o.hz -= 40; else if (o.hz - cz < -20) o.hz += 40;
+      const a = t * o.sp + o.ph;
+      const x = o.hx + Math.cos(a) * o.r + Math.sin(a * 2.3) * 0.4, z = o.hz + Math.sin(a * 1.3) * o.r, y = o.h + Math.sin(t * 2.1 + o.ph) * 0.25;
+      const head = Math.atan2(Math.cos(a * 1.3) * 1.3, -Math.sin(a)) ;
+      const f = Math.sin(t * o.flap + o.ph) * 1.1;
+      for (let k = 0; k < 2; k++) {
+        d.position.set(x, y, z);
+        d.rotation.set(0, head + (k ? Math.PI : 0), 0);
+        d.rotateX(-Math.PI / 2 + (k ? -f : f) * 0.6);
+        d.updateMatrix();
+        mesh.setMatrixAt(i * 2 + k, d.matrix);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return { mesh, update };
+}
+
 // --- Rain --------------------------------------------------------------------------
 /** Slanting rain around the camera (Stormspire, 0.41). Returns { lines, update }. */
 export function buildRain(count) {

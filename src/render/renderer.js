@@ -39,7 +39,7 @@ export function rankTrailLook(R) {
 }
 import { NPCS } from '../sim/story.js';
 import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE } from './biomes.js';
-import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, addRim } from './environment.js';
+import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
@@ -1616,6 +1616,8 @@ export class Renderer {
     // Drifting motes: pollen, embers, snow, spores.
     this.motes = buildMotes(look, Q.motes);
     g.add(this.motes.points);
+    this.flutter = buildButterflies(look, this.quality); // (2.14.13) butterflies over the day's woods and meadows
+    if (this.flutter) g.add(this.flutter.mesh);
     // (1.9.4) snow over the towns while the Frostlight Festival is on
     this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
     if (this.festSnow) g.add(this.festSnow.points);
@@ -7991,6 +7993,7 @@ export class Renderer {
     this.lightPool.update(this.lastDt || 0.016, this.camTarget); // (1.53) the nearest glows, through the fixed lights
     this.windClock.value = this.time;
     if (this.motes && this.exploreGroup && this.exploreGroup.visible) this.motes.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);
+    if (this.flutter && this.exploreGroup && this.exploreGroup.visible) this.flutter.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time); // (2.14.13)
     if (this.festSnow && this.exploreGroup && this.exploreGroup.visible) this.festSnow.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);
     if (this.rain && this.exploreGroup && this.exploreGroup.visible) this.rain.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z);
     if (this.lightning && this.exploreGroup && this.exploreGroup.visible && this.mood) {

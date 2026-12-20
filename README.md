@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Butterflies (2.14.13)
+
+- **Butterflies** over the day's woods, meadows and towns, flapping and wandering in loops (fewer on the lowest
+  graphics setting).
+- The Test Realm's bar fits on one line again with its new button.
+
 ### The end of a Boss Hall road (2.14.12)
 
 - **Finishing a boss's road says so**: a banner names the boss now waiting in the Boss Hall.

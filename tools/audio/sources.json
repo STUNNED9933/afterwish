@@ -444,6 +444,26 @@
       "licence": "CC0",
       "credit": "Wind by IgnasD, CC0",
       "bitrate": "64k"
+    },
+    {
+      "id": "oga-rain-ylmir",
+      "kind": "zip",
+      "url": "https://opengameart.org/sites/default/files/Rain%20MP3.zip",
+      "page": "https://opengameart.org/content/rain-loopable",
+      "by": "Ylmir (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "Rain (loopable) by Ylmir, CC0",
+      "bitrate": "64k"
+    },
+    {
+      "id": "oga-rain-gutter",
+      "kind": "mp3",
+      "url": "https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3",
+      "page": "https://opengameart.org/node/4018",
+      "by": "Ogrebane (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "Rain in the Gutter Loop by Ogrebane, CC0",
+      "bitrate": "64k"
     }
   ]
 }

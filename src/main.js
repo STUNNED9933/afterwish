@@ -1146,6 +1146,7 @@ function start(hot = {}) {
   const AMBIENCE = { forest: 'forest', meadow: 'forest', amber: 'forest', swamp: 'forest', veil: 'forest',
     town: 'forest', fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave',
     coast: 'sea', mirror: 'sea', gilded: 'sea',
+    storm: 'rain', // (2.14.22) the storm maps' rain heard as well as seen
     terrace: 'wind', bone: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
   /** Pick the music for where the player is right now. */
   function tune() {

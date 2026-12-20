@@ -42,6 +42,7 @@ export const CREDITS = [
     { name: 'Forest Ambience', by: 'TinyWorlds', what: 'Birds and leaves in the woods', licence: 'CC0', link: 'https://opengameart.org/content/forest-ambience' },
     { name: 'Beach Ocean Waves', by: 'jasinski (submitted by qubodup)', what: 'The sea on the coasts and lakes', licence: 'CC0', link: 'https://opengameart.org/node/11174' },
     { name: 'Wind', by: 'IgnasD', what: 'Wind on the heights, the ice and the sands', licence: 'CC0', link: 'https://opengameart.org/content/wind' },
+    { name: 'Rain (loopable)', by: 'Ylmir', what: 'The rain on the storm maps', licence: 'CC0', link: 'https://opengameart.org/content/rain-loopable' },
     { name: 'Loopable Dungeon Ambience', by: 'JaggedStone', what: 'Wind and drips underground', licence: 'CC0', link: 'https://opengameart.org/content/loopable-dungeon-ambience' },
   ] },
   { title: 'Models and animation', items: [

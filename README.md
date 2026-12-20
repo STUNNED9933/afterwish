@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Rain you can hear (2.14.22)
+
+- **The storm maps** (the Stormspire Cliffs, Thunderhead Shelf, the Drowned Stair and the others with rain) now have
+  the sound of rain under the music: Rain (loopable) by Ylmir, CC0, credited on the Credits page.
+
 ### Whirlwind draws them in (2.14.21)
 
 - **The Berserker's Whirlwind** (and the Crimson Fiend's Inferno) pulls in what stands within 3 m of its edge, 0.9 m a

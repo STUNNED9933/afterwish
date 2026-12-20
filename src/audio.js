@@ -4,7 +4,7 @@ import { Sampler } from './music/samples.js';
 import { guardOf, resetGuard, guardPoisoned } from './audio-guard.js';
 
 import { VOICE_SETS as VOICE_N } from './deathvoice.js'; // (2.14.0) how many takes each cry has
-const AMB_VOL = { forest: 0.26, cave: 0.32, sea: 0.3, wind: 0.24 }; // (2.14.15) each bed's level under the music
+const AMB_VOL = { forest: 0.26, cave: 0.32, sea: 0.3, wind: 0.24, rain: 0.28 }; // (2.14.15) each bed's level under the music
 
 export class Sfx {
   constructor() {

@@ -113,6 +113,9 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
   The Berserker's spin caught 1.4 enemies a beat. With the pull: 34 (17/26/30 became 34/29/40). At 62 (the Hollow):
   40, with the Samurai and Bulwark at 44.
 
+### 2.14.22
+- **Rain on the storm maps** (eight of them had rain falling and no sound of it): a CC0 loop by Ylmir.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

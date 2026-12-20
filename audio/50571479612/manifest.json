@@ -1,0 +1,7 @@
+[
+{"id":"oga-waves1","from":"https://opengameart.org/sites/default/files/wave_01_cc0-18363__jasinski__alkaibeach.flac","sha256":"fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c","files":[{"file":"oga-waves1.mp3","seconds":4.000000}]}
+,
+{"id":"oga-waves2","from":"https://opengameart.org/sites/default/files/wave_02_cc0-18363__jasinski__alkaibeach.flac","sha256":"53b5c28c0edc36f049e77e65f2cf8a86135103328c44c1507c416e6469d18096","files":[{"file":"oga-waves2.mp3","seconds":2.500000}]}
+,
+{"id":"oga-wind","from":"https://opengameart.org/sites/default/files/wind.zip","sha256":"8f6185f6eb836a5c35c492e8dabd276e507ba3e4dca0e7d551d04c689d0c0d63","files":[{"file":"Wind.mp3","seconds":6.636168},{"file":"Wind2.mp3","seconds":6.655329},{"file":"Wind3.mp3","seconds":1.708322}]}
+]

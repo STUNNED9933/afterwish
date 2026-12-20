@@ -5233,6 +5233,23 @@ export class Renderer {
         this.shake = Math.max(this.shake || 0, ev.killed ? 0.45 : 0.25);
         break;
       }
+      case 'providence': { // (2.15.0) Divine Providence: a column of white-gold light, a wave to its edge, and each one struck lit up and gone
+        const x = ev.x, z = ev.z, R = ev.r || 11, V = this.vfx;
+        this.flash(this.ringGeo(), { x, z, color: 0xffffff, from: 0.4, to: R, dur: 0.5, opacity: 1 });
+        this.flash(this.ringGeo(), { x, z, color: 0xffe9a8, from: 0.2, to: R * 0.75, dur: 0.8, opacity: 0.8 });
+        this.burst(x, 1.4, z, { count: 70, color: 0xfff6d8, speed: 2.5, up: 26, gravity: 3, life: 1.4 });
+        this.burst(x, 0.3, z, { count: 90, color: 0xffe6a0, speed: R * 1.3, up: 5, gravity: 5, life: 0.8 });
+        if (V) {
+          V.disc({ x, z, y: 0.09, r0: 0.5, r1: R, color: 0xfff0c0, dur: 0.7, alpha: 0.6 });
+          V.ring({ x, z, r0: 0.3, r1: R, color: 0xffffff, dur: 0.4, thick: 0.25 });
+        }
+        for (const s of ev.struck || []) { // a bolt of light on each
+          this.flash(this.ringGeo(), { x: s.x, z: s.z, color: 0xffffff, from: 1.6, to: 0.2, dur: 0.45, opacity: 1 });
+          this.burst(s.x, 0.4, s.z, { count: 16, color: 0xfff4c8, speed: 1.5, up: 18, gravity: 2, life: 0.7 });
+        }
+        this.shake = Math.max(this.shake || 0, 0.25);
+        break;
+      }
       case 'heal':
         this.burst(ev.x, 0.5, ev.z, { count: 8, color: 0x7dffa8, speed: 1.5, up: 5, gravity: 2, life: 0.7 });
         break;

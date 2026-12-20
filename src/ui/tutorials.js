@@ -13,6 +13,15 @@ const kbd = (k) => `<kbd>${k}</kbd>`;
 const onScreen = (sel) => { const el = document.querySelector(sel); if (!el || el.closest('.hidden')) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
 
 export const TUTORIALS = {
+  /** (2.15.0) Drink for me: off by default; the first time health runs low, this offers it. Ko Ko: "drink for me can be off by default, with a tutorial to on". */
+  autopot: {
+    name: 'Drink for me',
+    about: 'Potions that drink themselves when health or mana runs low.',
+    steps: ({ settings }) => [
+      { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Your potions', text: `Health was low just now. Your potions sit here: ${kbd('1')} for health, ${kbd('2')} for mana.`, next: true },
+      { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Drink for me', text: () => (settings && settings().autoPot ? 'On. A potion is drunk for you under 40% health or 25% mana. Settings (Gameplay) turns it off again.' : 'Turn on <b>Drink for me</b> and a potion is drunk for you under 40% health or 25% mana. You can change it any time in Settings (Gameplay).<div class="tu-act"><button type="button" class="primary" data-autopot="on">Turn it on</button><button type="button" data-autopot="off">Not now</button></div>'), until: () => !!(settings && settings().autoPotAsked) },
+    ],
+  },
   cubes: {
     about: 'Cubes give gear Potential: bonus lines you can roll again.',
     where: 'Inventory → Potential', // (2.6.3) a window's tour: it plays when that window is next opened
@@ -243,7 +252,8 @@ export const TUTORIALS = {
       return [
         { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Skill points', text: `Your job brings <b>skill points</b>: each one levels a skill up. Open the <b>Skills</b> window (${kbd('L')}).`, until: () => mode() === 'talents' },
         { target: () => (skillsOpen() ? null : document.querySelector('#talents-views [data-view="skills"]')), title: 'Your skills', text: 'The <b>Skills</b> page: a tab for each job, every skill with its level.', until: skillsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
-        { target: () => document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled])') || document.querySelector('#talents .ms-auto'), title: 'Level a skill', text: 'Press <b>+</b> to spend a point on a skill, or <b>Auto Assign</b> at the bottom to spend them all where they help most. Point at a skill for what it does and its damage (hold <kbd>Shift</kbd> for the sums).', until: () => pts() < p0, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
+        // (2.15.0) on a tab with no points (a locked 2nd Job, say) Auto Assign cannot be pressed: the tab that has them is lit first
+        { target: () => document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled])') || document.querySelector('#talents .ms-auto:not([disabled])') || (document.querySelector('#talents .sk-tab:not(.shut) .sk-badge') || { closest: () => null }).closest('.sk-tab'), title: 'Level a skill', text: () => (document.querySelector('#talents .sk-row:not(.locked) .sk-plus:not([disabled]), #talents .ms-auto:not([disabled])') || !document.querySelector('#talents .sk-tab:not(.shut) .sk-badge') ? 'Press <b>+</b> to spend a point on a skill, or <b>Auto Assign</b> at the bottom to spend them all where they help most. Point at a skill for what it does and its damage (hold <kbd>Shift</kbd> for the sums).' : 'This tab has no points to spend. Open the lit job tab: its points wait there.'), until: () => pts() < p0, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
         { target: null, title: 'More with every level', text: 'Every level brings more points, until each skill of the job is at its top. A new job opens a new tab.', next: true },
       ];
     },

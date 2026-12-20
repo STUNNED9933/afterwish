@@ -12,6 +12,19 @@ import { expToNext } from '../sim/defs.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** { id, name, added, cls, spec?, level, has: [slot, name] (what the hero must have), look (what to look for) } */
+/** (2.15.0) Ko Ko tried every entry up to this version (20 Dec); later ones show as new until marked tried. */
+export const REALM_TRIED = '2.14.30';
+const verNum = (v) => String(v).split('.').reduce((a, n) => a * 1000 + (Number(n) || 0), 0);
+const TRIED_KEY = 'afterwish.realmTried';
+/** The entries tried: up to REALM_TRIED, and any marked in this browser. */
+export function realmTried() {
+  let marked = [];
+  try { marked = JSON.parse(localStorage.getItem(TRIED_KEY) || '[]'); } catch { marked = []; }
+  return new Set([...TRY_NEW.filter((t) => verNum(t.added) <= verNum(REALM_TRIED)).map((t) => t.id), ...(Array.isArray(marked) ? marked : [])]);
+}
+export function markRealmTried(id) {
+  try { const m = new Set(JSON.parse(localStorage.getItem(TRIED_KEY) || '[]')); m.add(id); localStorage.setItem(TRIED_KEY, JSON.stringify([...m])); } catch { /* storage refused: the list stays as it was */ }
+}
 export const TRY_NEW = [
   { id: 'whirl', name: 'Whirlwind draws them in', added: '2.14.21', cls: 'warrior', spec: 'berserker', level: 40, has: ['w', 'Whirlwind'], look: 'Spin (W) near a pack: everything within 3 m of the spin\'s edge is drawn in a step a beat, so a pack gathers into it. Feed it with Q. Listen too: every hit now lands with a recorded knock, and a sweep, a spin and a dash each have a swoosh of their own (2.14.24, 2.14.25).' },
   { id: 'deepside', name: 'Things to do in the Deep', added: '2.14.2', cls: 'mage', level: 170, has: ['q', null], look: "Haven's people have new things to ask (Bram, Ines, Lark, Wren): a hunt with a twist and a piece of writing to find in each Depth. Are they worth the walk down?" },
@@ -37,7 +50,15 @@ export function realmSetupHtml(pick, kept) {
     ${kept ? `<section class="rl-kept"><h3>Your test hero</h3><p>${esc(CLASSES[kept.cls] ? CLASSES[kept.cls].name : kept.cls)}${kept.spec && SPECS[kept.spec] ? ', ' + esc(SPECS[kept.spec].name) : ''}, level ${kept.level}. ${kept.played ? `Played ${fmtTime(kept.played)} in the realm.` : ''}</p>
       <button type="button" class="primary" data-rl="continue">Continue with this hero</button></section>` : ''}
     <section><h3>Try what's new</h3><p class="rl-note">Each sets up a hero of the level a player meets it at.</p>
-      <ul class="rl-new">${TRY_NEW.map((t) => `<li><button type="button" data-try="${t.id}"><b>${esc(t.name)}</b><small>${esc(CLASSES[t.cls].name)}, level ${t.level} &middot; ${esc(t.added)}</small></button><p>${esc(t.look)}</p></li>`).join('')}</ul></section>
+      ${(() => {
+        // (2.15.0) Ko Ko: "the test relm could use headers to decide what is new and what i have already tested". New
+        // first; what he has tried (everything up to REALM_TRIED, and any he marks) folded away below.
+        const tried = realmTried();
+        const row = (t, isNew) => `<li><button type="button" data-try="${t.id}"><b>${esc(t.name)}</b><small>${esc(CLASSES[t.cls].name)}, level ${t.level} &middot; ${esc(t.added)}</small></button><p>${esc(t.look)}</p>${isNew ? `<button type="button" class="link-btn rl-mark" data-tried="${t.id}">Mark as tried</button>` : ''}</li>`;
+        const fresh = TRY_NEW.filter((t) => !tried.has(t.id)), old = TRY_NEW.filter((t) => tried.has(t.id));
+        return `<h4 class="rl-head">New: not tried yet (${fresh.length})</h4>${fresh.length ? `<ul class="rl-new">${fresh.map((t) => row(t, true)).join('')}</ul>` : '<p class="rl-note">Nothing new since you last tried.</p>'}
+      ${old.length ? `<details class="rl-old"><summary>Tried already (${old.length})</summary><ul class="rl-new">${old.map((t) => row(t, false)).join('')}</ul></details>` : ''}`;
+      })()}</section>
     <section><h3>Or make your own</h3>
       <div class="pr-row" role="group" aria-label="Class">${CLASS_IDS.map((c) => `<button type="button" data-rcls="${c}" class="${c === pick.cls ? 'on' : ''}">${esc(CLASSES[c].name)}</button>`).join('')}</div>
       <div class="rl-grid">

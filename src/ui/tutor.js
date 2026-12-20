@@ -40,6 +40,10 @@ export function createTutor(env) {
     if (r.width < 2 || r.height < 2) return null;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none') return null;
+    // (2.15.0) never light a button that cannot be pressed (Auto Assign on a job tab with no points, a locked tab):
+    // the step's `lost` (or its own target function) says what to do first. Ko Ko: "make sure every button they
+    // recommend to click is clickable"
+    if (el.disabled || (el.closest && el.closest('[disabled], .shut, .locked'))) return null;
     return el;
   }
   function show(i) {
@@ -72,9 +76,41 @@ export function createTutor(env) {
     env.markSeen(id);
     run = null;
     root.classList.add('hidden');
+    if (env.onStop) env.onStop(id);
     if (onEnd) onEnd(skipped);
+    next();
+  }
+  /** The next to play: a held one whose window is open again first, else the queue. */
+  function next() {
+    if (run) return;
     if (queue.length) { const q = queue.shift(); start(q.id, q.steps, q.opts); }
   }
+  // (2.15.0) A tutorial whose window was closed (or its tab changed) is held, not ended: Ko Ko, "make it persistent until
+  // the player chooses to skip tutorial". It waits on a small card ("open Inventory, Potential to carry on", Skip), and
+  // carries on from the same step when its window is back. Others may play meanwhile.
+  const held = [];
+  const chip = document.createElement('div');
+  chip.id = 'tutor-held';
+  chip.className = 'hidden';
+  document.body.appendChild(chip);
+  function hold() {
+    const r = run;
+    run = null;
+    root.classList.add('hidden');
+    if (env.onStop) env.onStop(r.id);
+    if (!held.some((h) => h.id === r.id)) held.push(r);
+    drawHeld();
+    next();
+  }
+  function drawHeld() {
+    chip.classList.toggle('hidden', !held.length);
+    chip.innerHTML = held.map((h) => `<div class="th-row"><span><b>${esc(h.name || 'Tutorial')}</b> waits: ${esc(h.where ? `open ${h.where} to carry on` : 'open its window again to carry on')}</span><button type="button" class="link-btn" data-th-skip="${esc(h.id)}">Skip tutorial</button></div>`).join('');
+  }
+  chip.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-th-skip]'); if (!b) return;
+    const i = held.findIndex((h) => h.id === b.dataset.thSkip);
+    if (i >= 0) { const h = held.splice(i, 1)[0]; env.markSeen(h.id); if (h.onEnd) h.onEnd(true); drawHeld(); }
+  });
   function advance() {
     if (!run) return;
     if (run.i + 1 >= run.steps.length) return finish(false);
@@ -118,12 +154,17 @@ export function createTutor(env) {
   }
   function frame() {
     requestAnimationFrame(frame);
+    if (!run && held.length && !(env.paused && env.paused())) {
+      // a held tutorial's window is open again: on from the same step
+      const i = held.findIndex((h) => { const S = h.steps[h.i]; return !(S.quitIf && S.quitIf()) && (!S.target || find(S.target)); });
+      if (i >= 0) { run = held.splice(i, 1)[0]; drawHeld(); root.classList.remove('hidden'); if (env.onStart) env.onStart(run.id, run); show(run.i); }
+    }
     if (!run) return;
     const paused = env.paused && env.paused();
     root.classList.toggle('hidden', !!paused);
     if (paused) return;
     const S = run.steps[run.i];
-    if (S.quitIf && run.everSeen && S.quitIf()) return finish(true);
+    if (S.quitIf && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
     if (S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (S.until && S.until()) return advance();
     if (S.each && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
@@ -132,8 +173,9 @@ export function createTutor(env) {
   requestAnimationFrame(frame);
 
   function start(id, steps, opts = {}) {
-    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft };
+    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft, where: opts.where, replay: !!opts.force };
     root.classList.remove('hidden');
+    if (env.onStart) env.onStart(id, run);
     show(0);
   }
   return {
@@ -146,6 +188,7 @@ export function createTutor(env) {
       // (2.6.3) a system's own tutorial, started by its quest (or a job advancement), ends a first-minutes lesson still
       // playing (soft): the lesson has said its part, and the system is in front of the player now
       if (run && opts.preempt && run.soft && run.id !== id) finish(false);
+      if (held.some((h) => h.id === id)) return true; // (2.15.0) already waiting on its window
       if (run) { if (run.id !== id && !queue.some((q) => q.id === id)) queue.push({ id, steps, opts }); return true; }
       start(id, steps, opts);
       return true;
@@ -153,7 +196,8 @@ export function createTutor(env) {
     get active() { return run ? run.id : null; },
     get step() { return run ? run.i : -1; },
     /** End the one playing (as if skipped), and any waiting. */
-    cancel() { queue.length = 0; if (run) finish(true); },
+    cancel() { queue.length = 0; held.length = 0; drawHeld(); if (run) finish(true); },
+    get held() { return held.map((h) => h.id); },
     skip() { if (run) finish(true); },
   };
 }

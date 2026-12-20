@@ -164,6 +164,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Tutorials that wait for you, quests you can do (2.15.0)
+
+- **Divine Providence.** When a tutorial starts out in the world, a light strikes the monsters near you away and
+  holds you still and safe until it ends, so you can read. In a boss fight a tutorial waits instead, with a Start
+  button for when you are ready.
+- **Tutorials no longer vanish.** Close their window or change its tab and a tutorial waits on a small card ("open
+  Inventory, Potential, to carry on") until you go back or press Skip. Hints and toasts hush while one plays.
+- **No tutorial points at a button you cannot press**: the skill points tutorial lights the job tab that has points
+  first. Every tutorial is on the Tutorials page, now also from the Guide (H).
+- **Drink for me** stays off by default; the first time your health runs low (from level 8), a tutorial offers it.
+- **Quests only when you can go there.** A quest whose map is still sealed (Stalkers in the Choir and the Glass
+  Choir) is not offered until it opens; one already taken says which story quest opens its map.
+- **Outgrown errands** (side quests 12 levels under you that lead nowhere and pay only experience and gold) lose
+  their "!" and the guide's line; in talk they come last, faded.
+- **Follow in the Guide** walks you there at once, says so ("Auto-walking to ... Esc stops it") the whole way, and
+  opens the talk on arrival.
+- **Test Realm**: what you have tried is folded away under "Tried already"; new entries come first, each with
+  "Mark as tried". The old Echo Ring test is gone.
+
 ### The title's news brought up to date (2.14.30)
 
 - The title screen's "Happening now" names the day's later additions too: the hits, swings and parries, the

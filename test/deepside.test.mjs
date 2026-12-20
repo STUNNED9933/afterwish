@@ -35,6 +35,8 @@ ok(Object.keys(DEEP_SIGNS).every((id) => SIGNS[id] && SIGNS[id].text.length > 60
   p.quests.deep3 = { s: 'active', n: 0 };
   ok(!w.questOpen('ds_roots'), 'the Undergrowth\'s hunt waits until the Drowned Court is done');
   p.quests.deep3 = { s: 'done', n: 1 };
+  ok(!w.questOpen('ds_roots'), '(2.15.0) ...and while the Undergrowth is still sealed, not then either');
+  p.rebirth = p.rebirth || { act3: {} }; p.rebirth.deepMax = 8; // (2.15.0) what finishing "The First City" does (claimQuest): the Depth opens
   ok(w.questOpen('ds_roots') && w.questOpen('ds_roots_read'), '...and opens after it');
   w.command({ type: 'acceptQuest', id: 'ds_roots_read' }); run(w, 0.1);
   w.command({ type: 'readSign', id: 'ds_roots_s' }); run(w, 0.1);

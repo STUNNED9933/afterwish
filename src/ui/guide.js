@@ -211,6 +211,10 @@ export function notReadyWhy(world, questId) {
     if (p.level < need.level) return `Recommended level ${need.level + 3} (you are ${p.level})`;
     return `Recommended Combat Power ${need.cp.toLocaleString()} (you have ${Math.round(bossCp(world, questId)).toLocaleString()})`;
   }
+  // (2.15.0) sealed by the story: say which quest opens it (it said "Needs 180 Ember" for a Depth still sealed)
+  const shut = wants.map((w) => w.map).find((m) => m && world.mapReachable && !world.mapReachable(m));
+  const opener = shut && world.mapOpener && world.mapOpener(shut);
+  if (opener && QUESTS[opener] && world.questState(opener) !== 'done') return `${MAPS[shut].name} opens with "${QUESTS[opener].name}" (the story)`;
   const C = wants.map((w) => CAELUM.maps[w.map]).find(Boolean);
   if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
   const D = wants.map((w) => MAPS[w.map] && MAPS[w.map].deep && DEEP.depths[MAPS[w.map].deep]).find(Boolean);
@@ -376,6 +380,7 @@ export function idlePick(world, skip = []) {
     const st = qs[id];
     const have = !!st && st.s === 'active';
     if (!have && !world.questOpen(id)) continue;
+    if (!have && world.questOutgrown && world.questOutgrown(id)) continue; // (2.15.0) not an outgrown errand
     if ((q.level || 1) > p.level + 2) continue;
     const wants = questWants(world, id);
     if (!wants || !wants.length || notReadyWhy(world, id)) continue;

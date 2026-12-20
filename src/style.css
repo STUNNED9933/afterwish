@@ -5286,3 +5286,23 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 #notes ul { margin: 6px 0 18px; padding-left: 20px; line-height: 1.5; }
 #notes li { margin: 4px 0; color: #dfe4ee; }
 #btn-title-notes.fresh::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: #ffcf4a; vertical-align: middle; }
+
+/* (2.15.0) an outgrown errand in talk: offered, but faded */
+#talk .quest.outgrown { opacity: 0.62; }
+#talk .quest.outgrown:hover, #talk .quest.outgrown:focus-within { opacity: 1; }
+
+/* (2.15.0) Test Realm: new and tried */
+.rl-head { margin: 10px 0 4px; font-size: 13px; color: var(--gold, #e8c97a); }
+.rl-old summary { cursor: pointer; margin: 10px 0 4px; font-size: 13px; opacity: 0.8; }
+.rl-mark { font-size: 12px; margin-top: 2px; }
+
+/* (2.15.0) A tutorial waiting on its window, and one waiting out a boss fight */
+#tutor-held, #tut-bosshold { position: fixed; left: 50%; transform: translateX(-50%); bottom: 220px; z-index: 60; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+#tut-bosshold { bottom: 270px; }
+#tutor-held.hidden, #tut-bosshold.hidden { display: none; }
+#tutor-held .th-row, #tut-bosshold .tb-row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 10px; background: rgba(18, 22, 40, 0.94); border: 1px solid rgba(232, 201, 122, 0.55); color: #e9e6dc; font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); }
+#tutor-held b, #tut-bosshold b { color: #f0d488; }
+#tutor .tu-act { display: flex; gap: 8px; margin-top: 10px; }
+.card-head .head-btns { display: flex; gap: 8px; }
+/* (2.15.0) while a tutorial plays: no hint or passing toast over it (Ko Ko: "too much distractions when the tutorials pop up") */
+body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidden; }

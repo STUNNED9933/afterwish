@@ -114,7 +114,7 @@ import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surp
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
-import { TRY_NEW, realmSetupHtml, realmPowerHtml } from './ui/realm.js';
+import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
 import { hallMute } from './hall.js';
 // (1.74.23) While the Practice Yard is open nothing is written: not the hero's save, not the account.
 let practiceOn = false;
@@ -581,16 +581,25 @@ function start(hot = {}) {
     if (walkEl.textContent !== txt) walkEl.textContent = txt;
     walkEl.title = autoWalk ? 'Stop the walk (Esc does too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
   }
-  function startAutoWalk() { if (!trailNow) return; autoWalk = { at: performance.now(), next: 0 }; autoWalkFrame(performance.now()); walkBtn(); }
+  function startAutoWalk() {
+    if (!trailNow) return;
+    // (2.15.0) the whole walk says so, between legs and maps too (Ko Ko: "letting players know they are auto pathing,
+    // which is cancelled upon clicking esc [tip included on how to cancel]")
+    const q = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')];
+    autoWalk = { at: performance.now(), next: 0, label: q ? `"${q.name}"` : 'where the guide leads' };
+    autoWalkFrame(performance.now()); walkBtn();
+  }
   function stopAutoWalk(why) {
     if (!autoWalk) return;
     autoWalk = null;
+    guideBanner(null);
     if (guideWalk && guideWalk.auto) { guideWalk = null; pendingTalk = null; guideBanner(null); if (world) world.command({ type: 'stop' }); }
     if (why) hud.feedText(why);
     walkBtn();
   }
   function autoWalkFrame(now) {
     if (!autoWalk) return;
+    if (!guideWalkOn() && mode === 'play') guideBanner(autoWalk.label); // (2.15.0) between legs, the banner stays
     if (now - autoWalk.at > 120000) return stopAutoWalk('The walk stopped: it was taking too long.');
     if (mode === 'travel' && autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; setMode('play'); applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // (on a Waygate or a waystone: on to where it goes)
     if (mode === 'talk') return stopAutoWalk(); // arrived, and talking
@@ -628,7 +637,19 @@ function start(hot = {}) {
   // (2.14.14) Drink for me (Settings): a potion under 40% health, a mana potion under 25% mana, as a MapleStory pet
   // drinks them; sent as the 1 and 2 keys send them, so the world's own rules (cooldowns, what is carried) apply.
   let autoPotAt = 0, autoPotRest = 0;
+  // (2.15.0) the Drink for me tutorial's buttons (in its card), and when it comes: the first time health runs under 40%
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-autopot]'); if (!b) return;
+    settings.autoPot = b.dataset.autopot === 'on'; settings.autoPotAsked = true; storeSettings(settings);
+    const ap = $('auto-pot'); if (ap) ap.checked = settings.autoPot;
+    sfx.ui();
+    if (settings.autoPot) hud.feedText('Drink for me is on (Settings, Gameplay).');
+  });
   function autoPotFrame(now) {
+    if (!settings.autoPot && !settings.autoPotAsked && !tutSeenSet().has('autopot') && now >= autoPotAt && mode === 'play' && world && world.mode === 'explore' && !world.trial && world.player && !world.player.dead && world.player.stats && world.player.level >= 8 && world.player.hp < world.player.stats.maxHp * 0.4 && !tutor.active) {
+      autoPotAt = now + 1000;
+      teach('autopot');
+    }
     if (!settings.autoPot || now < autoPotAt || now < autoPotRest || mode !== 'play' || sceneOn || !world || world.mode !== 'explore' || world.trial) return;
     autoPotAt = now + 250;
     const p = world.player;
@@ -648,7 +669,7 @@ function start(hot = {}) {
   function guideBanner(name) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
     if (!guideEl) { guideEl = document.createElement('div'); guideEl.id = 'guide-walk'; guideEl.className = 'hidden'; document.body.appendChild(guideEl); }
-    const text = `Walking you to ${name || 'them'}… <span class="k">Esc</span> to walk yourself`;
+    const text = `Auto-walking to ${name || 'them'}… <span class="k">Esc</span> stops it`;
     if (guideEl.dataset.t !== text) { guideEl.innerHTML = text; guideEl.dataset.t = text; }
     guideEl.classList.remove('hidden');
   }
@@ -781,7 +802,48 @@ function start(hot = {}) {
     if (all.size !== n && realmOn) realmKeep({ tutSeen: [...all].slice(-64) });
     else if (all.size !== n) { settings.tutSeen = [...all].slice(-64); storeSettings(settings); }
   }
+  // (2.15.0) Divine Providence: a tutorial (not a replay, not one that walks you itself) starting out in the world
+  // lights the ground, strikes the enemies near you from it, and holds you still (and safe) while you read (sim
+  // World.providence). It ends with the tutorial (or when it is held, waiting on its window).
+  let provTimer = null, provId = null;
+  function provStart(id, r) {
+    if (!world || !world.player || world.mode !== 'explore' || (world.map && world.map.safe) || r.replay || (TUTORIALS[id] && TUTORIALS[id].guard)) return;
+    if ((world.player.tut || []).includes(id)) return;
+    provId = id;
+    world.command({ type: 'providence', id });
+    clearInterval(provTimer);
+    provTimer = setInterval(() => { if (world && tutor.active === provId) world.command({ type: 'providence', id: provId }); else provStop(); }, 20000);
+  }
+  function provStop() {
+    clearInterval(provTimer); provTimer = null;
+    if (provId && world) world.command({ type: 'providence', on: false });
+    provId = null;
+  }
+  /** (2.15.0) A tutorial that came during a boss fight: a card to start it when the player chooses. */
+  const bossHeld = [];
+  function holdForBoss(id) {
+    if (!bossHeld.includes(id)) bossHeld.push(id);
+    let el = $('tut-bosshold');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'tut-bosshold'; document.body.appendChild(el);
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const tid = b.dataset.tstart || b.dataset.tlater;
+        const i = bossHeld.indexOf(tid); if (i >= 0) bossHeld.splice(i, 1);
+        if (b.dataset.tstart) later(50, () => teach(tid, false, true)); // the player chose: now, boss or no
+        drawBossHeld();
+      });
+    }
+    drawBossHeld();
+  }
+  function drawBossHeld() {
+    const el = $('tut-bosshold'); if (!el) return;
+    el.classList.toggle('hidden', !bossHeld.length);
+    el.innerHTML = bossHeld.filter((id) => TUTORIALS[id]).map((id) => `<div class="tb-row"><span>Tutorial ready: <b>${esc(TUTORIALS[id].name)}</b>. It waits for you.</span><button type="button" class="primary" data-tstart="${id}">Start</button></div>`).join('');
+  }
   const tutor = createTutor({
+    onStart: (id, r) => { provStart(id, r); document.body.classList.add('tut-on'); }, // (2.15.0) and the hints and toasts hush while it plays
+    onStop: () => { provStop(); document.body.classList.remove('tut-on'); },
     seen: (id) => tutSeenSet().has(id),
     markSeen: (id) => { tutMark([id]); if (world && world.player && !(world.player.tut || []).includes(id)) world.command({ type: 'tutSeen', id }); },
     skipSeen: () => settings.tutSkipSeen !== false,
@@ -794,15 +856,17 @@ function start(hot = {}) {
   // last tutorial ended keeps the first minutes' lessons apart (lessonTick)
   const tutReplay = new Set();
   let lastTutEnd = 0;
-  function teach(id, force = false) {
+  function teach(id, force = false, now = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
-    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
-    const played = tutor.play(id, steps, { name: T.name, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
+    // (2.15.0) Ko Ko: "If in a boss fight, the tutorial can be on hold until the player chooses to start"
+    if (!force && !now && world.bossFightNear && world.bossFightNear() && !tutor.active) { holdForBoss(id); return true; }
+    const played = tutor.play(id, steps, { name: T.name, where: T.where, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
     if (played && T.guard) {
       const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };
       ask();
@@ -815,7 +879,9 @@ function start(hot = {}) {
    * (2.6.3) The Tutorials page. Ko Ko: "Players should have a page to revisit all the tutorial mechanics (also should have
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition', 'cashshop'];
+  // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition', 'cashshop'];
+  for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   function openTutorials() {
     const seen = tutSeenSet();
     const box = miniPop('tut-pop', 'Tutorials', (body) => {
@@ -4725,7 +4791,7 @@ function start(hot = {}) {
     let keyNo = 0;
     // (1.11.5) a reward waiting first, then the main story, then side stories, then the repeatable ones (in the
     // order they were written within each): a new act's quest no longer sits under every older side story
-    const rank = (id) => (world.questState(id) === 'ready' ? 0 : QUESTS[id].cat === 'main' ? 1 : QUESTS[id].repeat ? 3 : 2);
+    const rank = (id) => (world.questState(id) === 'ready' ? 0 : QUESTS[id].cat === 'main' ? 1 : QUESTS[id].repeat ? 3 : !world.questState(id) && world.questOutgrown(id) ? 4 : 2); // (2.15.0) outgrown errands last
     const ordered = QUEST_IDS.map((id, i) => [id, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     for (const id of ordered) {
       const q = QUESTS[id];
@@ -4740,7 +4806,8 @@ function start(hot = {}) {
       }
       shown++;
       const el = document.createElement('div');
-      el.className = 'quest' + (st === 'ready' ? ' ready' : '');
+      const outgrown = !st && world.questOutgrown(id); // (2.15.0) offered still, but last and marked: little in it for you now
+      el.className = 'quest' + (st === 'ready' ? ' ready' : '') + (outgrown ? ' outgrown' : '');
       const need = world.questNeed(q);
       // (1.74.29) Ko Ko: "other people's word should register glimmers retroactively in the count": it always did once
       // taken; now the offer says so too (glimmers already read count from the start)
@@ -4750,7 +4817,7 @@ function start(hot = {}) {
       void prog; // (1.104) the counts are the steps' own
       const offerSteps = questSteps(world, id, q, world.player.quests[id] || null);
       if (pre > 0 && offerSteps[0]) Object.assign(offerSteps[0], { n: pre, note: 'the ones you have read already count' });
-      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
+      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}${outgrown ? ' · outgrown: little in it for you now' : ''}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       if (st === 'ready') {
@@ -5549,7 +5616,16 @@ function start(hot = {}) {
     for (const b of root.querySelectorAll('[data-go]')) b.addEventListener('click', () => { const to = b.dataset.go; setMode('play'); if (!world.map || world.map.id !== to) applyNow({ type: 'travel', to }); });
     // (2.6.3) Follow on a quest not taken yet led nowhere (the tracker forgets a follow it has no row for, and the trail
     // stayed on the story): it now leads to whoever gives it, and once taken, on along the quest's own way
-    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => { const id = b.dataset.followQ; if (world.player.quests[id]) { questSeek = null; questPins.follow('q:' + id); } else questSeek = id; hud.trackHtml = null; setMode('play'); trailFrame(performance.now(), true); });
+    // (2.15.0) Ko Ko: "clicking follow on the guide should open the npc dialog and auto path to location needed": Follow
+    // starts Walk there at once (it opens the talk with whoever gives the quest, or walks the quest's way)
+    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => { const id = b.dataset.followQ; if (world.player.quests[id]) { questSeek = null; questPins.follow('q:' + id); } else questSeek = id; hud.trackHtml = null; setMode('play'); trailFrame(performance.now(), true); later(120, () => {
+      if (mode !== 'play' || world.mode !== 'explore' || autoWalk) return;
+      if (trailNow) { startAutoWalk(); return; }
+      // already beside whoever gives it: straight into the talk
+      const giver = !world.player.quests[id] && QUESTS[id] && world.questTaker(QUESTS[id].giver);
+      const o = giver && world.interactables().find((x) => x.id === giver);
+      if (o && Math.hypot(o.x - world.player.x, o.z - world.player.z) < 8) { talkTo = giver; talkNote = ''; setMode('talk'); }
+    }); });
     void p;
   }
 
@@ -9118,6 +9194,7 @@ function start(hot = {}) {
   $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play' || mode === 'talk') { setMode('expedition'); sfx.ui(); } }); // (2.6.1); (2.6.2) from a talk too (the guide starts there)
   $('btn-exped-close').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); });
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
+  $('btn-guide-tuts').addEventListener('click', () => { if (mode === 'guide') setMode('play'); openTutorials(); }); // (2.15.0) every tutorial, from the Guide too
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
   // (1.9.4) the Frostlight Festival window
   $('btn-festival').addEventListener('click', () => setMode(mode === 'festival' ? 'play' : 'festival'));
@@ -9551,6 +9628,7 @@ function start(hot = {}) {
       const b = e.target.closest('button'); if (!b) return;
       const read = () => { realmPick.level = Math.max(1, Math.min(CONFIG.MAX_LEVEL, Math.floor(Number($('realm-level').value)) || 1)); realmPick.spec = $('realm-spec').value || null; realmPick.gear = $('realm-gear').value; realmPick.story = $('realm-story').checked; };
       if (b.dataset.rcls) { read(); realmPick.cls = b.dataset.rcls; realmPick.spec = null; draw(); }
+      else if (b.dataset.tried) { markRealmTried(b.dataset.tried); draw(); } // (2.15.0)
       else if (b.dataset.try) {
         const t = TRY_NEW.find((x) => x.id === b.dataset.try); if (!t) return;
         realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: 'typical', story: true }, t);
@@ -12470,6 +12548,11 @@ function start(hot = {}) {
         break;
       case 'renamed': // (15 Dec) the Name Change Token used (on a copy played alone; online the server's answer says it)
         if ((ev.pid ?? 0) === (net ? net.pid : 0) && !net) { renameMsg = ''; hud.banner(ev.name, 'Your name is in the rolls'); if (mode === 'talk') renderTalk(); persist(); }
+        break;
+      case 'providence': // (2.15.0) a tutorial's light (drawn by the renderer): its sound, the screen lit, its name
+        sfx.levelUp();
+        { const fl = $('lvl-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
+        hud.banner('Divine Providence', 'Read in peace: nothing reaches you, and you stand still until the tutorial ends.');
         break;
       case 'levelBurst': // (15 Dec) the level-up burst: drawn by the renderer; here, its thump
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) {

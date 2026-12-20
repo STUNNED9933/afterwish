@@ -361,6 +361,9 @@ export const SUB_SKILL_SLOTS = ['b1', 'b2', 'b3', 'en1', 'en2'];
 /** (14 Dec) Story scenes: how far around the hero foes are cleared, and the longest one lasts (seconds). */
 export /** (2.4.2) A guided tutorial's protection: seconds a time, and in all for each quest that asks for one. */
 const GUARD = { max: 40, total: 240 };
+/** (2.15.0) Divine Providence (World.providence): the reach of its light, seconds a time, seconds in all for one tutorial. */
+const PROVIDENCE = { r: 11, max: 30, total: 300 };
+const PROV_FROZEN = new Set(['move', 'attackMove', 'attack', 'cast', 'castUp', 'swing', 'dodge', 'parry', 'snowball']);
 const SCENE = { clear: 18, max: 120 };
 const FOLLOWED = { z: 'q', x: 'e', c: 'w', b1: 'q', b2: 'w', b3: 'r', en1: 'r', en2: 'r' };
 /** Skill points a hero of this level has been given by its levels (one a level from 2: the Class tab's 28). */
@@ -441,6 +444,11 @@ export function inLevelBurst(dx, dz, pad = 0) {
   const f = (B.south - Math.max(-B.north, Math.min(B.south, dz))) / (B.south + B.north); // 0 at the bottom edge, 1 at the top
   return Math.abs(dx) <= B.sideS + (B.sideN - B.sideS) * f + pad;
 }
+
+/** (2.15.0) Outgrown side quests (World.questOutgrown): this many levels under the hero, leading nowhere, paying only. */
+const OUTGROWN_BY = 12;
+const QUEST_CONTENT_REWARDS = new Set(['slot', 'skill', 'glow', 'unique', 'keepsake', 'wishkin', 'job', 'job1', 'job2', 'job3', 'ember']);
+const QUEST_LEADS = new Set(Object.values(QUESTS).map((q) => q.after).filter(Boolean));
 
 export class World {
   /**
@@ -1682,6 +1690,7 @@ export class World {
         p.idleDooms = 0;
       }
       if (this.trial && TRIAL_LOCKED.has(c.type)) continue; // the week fixes gear and build
+      if (p.provLock && p.tutorT > 0 && PROV_FROZEN.has(c.type)) continue; // (2.15.0) Divine Providence: still while you read
       // Inventory commands work even while dead or between waves.
       if (ETERNAL_LOCKED.has(c.type) && p.equipped[c.slot] && p.equipped[c.slot].eternal) continue; // (0.71) an Eternal grows only by Feeding
       if (c.type === 'wakeTown') { if (p.dead && this.mode === 'explore') this.respawnT = Math.min(this.respawnT, 0); } // (level 200) the knocked-out screen's Return
@@ -1901,6 +1910,7 @@ export class World {
       }
       if (c.type === 'trove') { this.troveCommand(c); continue; } // (1.74) track a collection's thing, or stop
       if (c.type === 'opening') { openingGrant(this, c.name, cleanPetName); continue; } // (1.73) what the opening gave, given here (sim/opening.js)
+      if (c.type === 'providence') { this.providence(c.id, c.on !== false); continue; } // (2.15.0) a tutorial's start: light, and stillness
       if (c.type === 'tutorGuard') { this.tutorGuard(!!c.on); continue; } // (2.4.2) a guided tutorial's protection (only for a quest that asks for one)
       if (c.type === 'tutSeen') { // (2.4) a guided tutorial seen (finished or skipped): kept with the hero, for the account
         const id = typeof c.id === 'string' && /^[a-z0-9]{1,24}$/.test(c.id) ? c.id : null;
@@ -6273,6 +6283,41 @@ export class World {
   }
 
   /** (1.13.8) Does one of this hero's active quests need them on this map (so the Waygate takes them, found or not)? */
+  /**
+   * (2.15.0) The maps a quest's goal sends the hero to (its map, its signs' maps, the people it asks you to find).
+   * Ko Ko: "Should give quests only when players can access the map right away from the guide".
+   */
+  questGoalMaps(q) {
+    const g = (q && q.goal) || {}, out = [];
+    if (g.map) out.push(g.map);
+    if (g.reach) out.push(g.reach);
+    if (g.sign && SIGNS[g.sign]) out.push(SIGNS[g.sign].map);
+    if (g.signs) for (const sg of g.signs) if (SIGNS[sg]) out.push(SIGNS[sg].map);
+    if (g.find) for (const who of g.find) if (NPCS[who] && NPCS[who].where) out.push(NPCS[who].where);
+    return out.filter((m) => m && MAPS[m]);
+  }
+
+  /** (2.15.0) Can this hero go to this map now (a portal or the Waygate would let them in)? The same gates as portalShut and the Waygate. */
+  mapReachable(id, p = this.player) {
+    const M = MAPS[id];
+    if (!M) return true;
+    if (M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return false;
+    if (M.fromTier && !this.northOpen(p)) return false;
+    if ((id === KEEP.map || id === 'verge') && !this.keepOpen()) return false;
+    for (const d in DEEP.depths) if (DEEP.depths[d].map === id) return this.depthOpen(p, Number(d));
+    if (CAELUM.maps[id] && !this.caelumOpen(id, p)) return false;
+    return true;
+  }
+
+  /** (2.15.0) The quest that opens a map the hero cannot go to yet (a story quest), or null. */
+  mapOpener(id) {
+    const M = MAPS[id];
+    if (!M) return null;
+    if (M.unlock && QUESTS[M.unlock]) return M.unlock;
+    for (const d in DEEP.depths) if (DEEP.depths[d].map === id) { for (const qid in QUESTS) if (QUESTS[qid].deep === Number(d)) return qid; }
+    return null;
+  }
+
   questWantsMap(id, p = this.player) {
     for (const qid in p.quests || {}) {
       const st = p.quests[qid], q = QUESTS[qid];
@@ -8038,6 +8083,9 @@ export class World {
       if (!this.actThreeReady(p) || p.level < q.level) return false;
     }
     if (q.minLevel && this.player.level < q.minLevel) return false; // (1.28) not a level early (Bram's anvil)
+    // (2.15.0) never a quest whose map the hero cannot go to yet (Stalkers in the Choir was offered while the Glass
+    // Choir was still sealed). The story's own quests are exempt: they are what opens the way.
+    if (!['main', 'job', 'special'].includes(q.cat) && this.questGoalMaps(q).some((m) => !this.mapReachable(m) && MAPS[m].unlock !== id)) return false;
     // (1.74.29) Ko Ko: "too many quests at low level, might become overwhelming". The first levels' side quests are
     // offered a level before their own, not four: at level 1 only Wren's road, then one more thing at a time. Wren's
     // story, and everything from level 11 up, keeps the four levels' lead.
@@ -8415,6 +8463,19 @@ export class World {
   }
 
   /**
+   * (2.15.0) A side quest the hero has outgrown: 12 levels or more under them, leading to no other quest, and paying
+   * only experience, gold and things (no inventory row, skill, glow, keepsake, companion or job). Ko Ko: "categorize
+   * quests for players so that they do not see useless quests ... (can keep things like fishing even if they are
+   * overleveled as it unlocks more content)". Not offered with a '!' or by the guide; still in the Journal, apart.
+   */
+  questOutgrown(id) {
+    const q = QUESTS[id];
+    if (!q || q.cat !== 'side' || (q.level || 1) + OUTGROWN_BY > this.player.level) return false;
+    if (QUEST_LEADS.has(id)) return false;
+    return !Object.keys(q.reward || {}).some((k) => QUEST_CONTENT_REWARDS.has(k));
+  }
+
+  /**
    * The marker over a person's head: 'ready' (a quest to hand in, shown as a book),
    * 'available' (a quest to take, '!'), 'progress' (one of theirs you are still on, '?'),
    * or '' for nothing. The most useful one wins.
@@ -8433,7 +8494,7 @@ export class World {
       if (QUESTS[id].giver !== as) continue;
       const st = this.questState(id);
       if (st === 'ready') return 'ready';
-      if (this.questOpen(id)) mark = 'available';
+      if (this.questOpen(id) && !this.questOutgrown(id)) mark = 'available'; // (2.15.0) not for an outgrown errand
       else if (st === 'active' && !mark) mark = 'progress';
     }
     return mark;
@@ -8709,6 +8770,56 @@ export class World {
     p.tutorT = t;
     const me = this.cur ? this.cur.pid : null;
     for (const e of this.enemies) if (e.aggro && !e.def.boss && (e.targetPid == null || e.targetPid === me)) e.aggro = false; // those already on to you lose interest
+  }
+
+  /**
+   * (2.15.0) Divine Providence. Ko Ko: "Tutorials can start right away if not in a boss fight, but have a flash of light
+   * similar to leveling that smites all nearby enemies and keep enemies away so that the player can stop attacking and
+   * read the tutorial (player should not be able to move also so they can focus on tutorial)". Once for each tutorial
+   * the hero has not seen yet (p.tut; replays from the Tutorials page don't call it), never near a boss: every enemy
+   * within PROVIDENCE.r that is not a boss, a Storied enemy or an elite is struck from the world (no reward: it comes
+   * back from its camp later), the rest are thrown back; then nothing reaches the hero and the hero stands still
+   * (PROV_FROZEN commands are dropped) for PROVIDENCE.max seconds, asked again while the tutorial plays, PROVIDENCE.total
+   * at most for one tutorial. `on` false: it ends (the tutorial did).
+   */
+  providence(id, on = true) {
+    const p = this.player;
+    if (!on) { if (p.provLock) { p.provLock = false; p.tutorT = 0; } return; }
+    if (typeof id !== 'string' || !/^[a-z0-9]{1,24}$/.test(id) || (p.tut || []).includes(id) || p.dead) return;
+    p.provUsed = p.provUsed || {};
+    const used = p.provUsed[id] || 0;
+    if (used >= PROVIDENCE.total) return;
+    if (!used) {
+      if (this.bossFightNear()) return; // the page waits on a boss fight; a sent one is refused
+      const struck = [];
+      for (const e of this.enemies) {
+        if (e.dead || e.ally || e.def.dummy || e.remnant || dist(e.x, e.z, p.x, p.z) > PROVIDENCE.r) continue;
+        if (e.def.boss || e.rare || e.elite) {
+          const d = Math.max(0.5, dist(e.x, e.z, p.x, p.z));
+          e.kx = ((e.x - p.x) / d) * 26; e.kz = ((e.z - p.z) / d) * 26; e.aggro = false;
+          continue;
+        }
+        struck.push({ x: e.x, z: e.z });
+        e.dead = true; e.hp = 0;
+        this.removeTelegraph(e);
+        for (const camp of this.camps) for (const slot of camp.slots) if (slot.id === e.id) { slot.id = null; slot.timer = slot.respawn; }
+      }
+      if (struck.length) this.enemies = this.enemies.filter((e) => !e.dead);
+      for (const e of this.enemies) if (e.aggro && !e.def.boss) e.aggro = false;
+      this.emit('providence', { x: p.x, z: p.z, r: PROVIDENCE.r, struck: struck.slice(0, 24) });
+    }
+    const t = Math.min(PROVIDENCE.max, PROVIDENCE.total - used);
+    p.provUsed[id] = used + t - Math.min(t, p.tutorT || 0);
+    p.tutorT = Math.max(p.tutorT || 0, t);
+    p.provLock = true;
+    p.targetId = null;
+  }
+
+  /** (2.15.0) Is a boss fight on: a boss alive within 40 m, or this a boss's own room? */
+  bossFightNear() {
+    const p = this.player;
+    if (this.map && MAPS[this.map.id] && MAPS[this.map.id].hall) return true;
+    return this.enemies.some((e) => !e.dead && e.def.boss && !e.ally && dist(e.x, e.z, p.x, p.z) < 40);
   }
 
   scene(on) {

@@ -58,6 +58,7 @@ export const CREDITS = [
   ] },
   { title: 'Textures', items: [
     { name: 'Tileable Dirt Textures', by: 'Cethiel', what: 'The training yard\'s floor in the Wishkeep', licence: 'CC0', link: 'https://opengameart.org/content/tileable-dirt-textures' },
+    { name: 'Particle Pack', by: 'Kenney', what: 'The summoning circles when a collection find arrives', licence: 'CC0', link: 'https://kenney.nl/assets/particle-pack' },
   ] },
   { title: 'Made with', items: [
     { name: 'three.js', what: 'The 3D engine', licence: 'MIT', link: 'https://threejs.org' },

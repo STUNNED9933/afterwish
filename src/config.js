@@ -322,6 +322,10 @@ export const CONFIG = {
   // their EXP for each past the second (third +10%, fourth +20%...), up to `cap`. `on: false` turns it off.
   SPIN_PULL: { reach: 3, step: 0.9 }, // (2.14.21) Whirlwind draws in what stands within 3 m of its edge, 0.9 m a beat
   MULTI_KILL: { on: true, window: 0.35, per: 0.1, cap: 0.5 },
+  // (2.15.2) Ko Ko: "make monsters drop exp orbs at every 50x monster kill streak with changing orb as the streak go higher
+  // (very very similar to maple exp orbs)". A kill within `window` seconds of the last keeps the streak; every `every`th
+  // drops an orb worth `worth` kills' EXP (that kill's), a richer one as the streak climbs; it waits `lasts` seconds.
+  COMBO: { on: true, window: 10, every: 50, lasts: 25, reach: 1.6, tiers: [{ at: 0, id: 'blue', worth: 5 }, { at: 300, id: 'violet', worth: 8 }, { at: 800, id: 'red', worth: 12 }, { at: 2000, id: 'gold', worth: 18 }] },
   // (2.14.19) dmg, rest: the lead's two strike for 70% and wait half as long again between blows: a player who never parries was knocked out on the Fen and the Ridge
   // with packs (warrior 1, rogue 3 in three minutes each) and never without; three at once is the point, not a wall
   PACK: { n: 3, spread: 2.4, hp: 0.75, exp: 0.45, loot: 0.5, dmg: 0.7, rest: 1.5, respawn: 14, maxLevel: 180, same: 0.5, gentle: 20 },

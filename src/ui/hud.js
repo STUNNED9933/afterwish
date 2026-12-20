@@ -39,6 +39,7 @@ import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY, JOB1 } from '../sim/classskills.js'; // (1.32) the class skills
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
+import { PAIRS, pairRole } from '../sim/pairs.js'; // (2.15.2)
 import { traitsHtml } from './traits.js'; // (1.104)
 import { REACTIONS } from '../sim/chains.js'; // (1.55)
 import { followOf, followInto, FOLLOW } from '../sim/follows.js'; // (1.72) follow-ups
@@ -663,6 +664,8 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // detailed damage calculation)" and "seperate the chain effect in the description". Short: what it does, in a
   // sentence. Its chain reaction always, in its own block. Shift: every word, the chain route, and the sums.
   html += detail ? fullDesc(a.desc + chainNote) : `<div>${shortDesc(a)}</div>`;
+  { const role = pairRole(world.player.spec, slot, world.kit), P = role && PAIRS[world.player.spec]; // (2.15.2) its skill pair
+    if (P) { const other = world.kit[(role === 'from' ? P.to : P.from)[0]]; html += `<div class="tt-chain big"><b>Skill pair · ${P.name}</b>${role === 'from' ? `Marks what it strikes (${P.mark}, 6 s) for ${other ? other.name : P.to[1]}. ` : `On an enemy marked by ${other ? other.name : P.from[1]}: `}${P.text}</div>`; } }
   { const RX = REACTIONS[world.player.spec], rx = RX && RX.by[slot];
     if (rx) html += `<div class="tt-chain${rx.big ? ' big' : ''}"><b>Chain reaction · ${rx.name}</b>On ${RX.when}: ${rx.text}</div>`;
     else if (RX && (RX.primerSlot === slot || (RX.mark && RX.mark.slots && RX.mark.slots.includes(slot)))) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }

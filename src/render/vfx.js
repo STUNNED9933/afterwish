@@ -595,6 +595,9 @@ function dragonHead(color, scale) {
 }
 
 // ------------------------------------------------------------------------------------------------ Vfx
+/** (2.15.2) The drawn decal that stands in for a painted-only one until its picture has loaded. */
+const DECAL_STAND = { twirl: 'sigil', twirl2: 'sigil', stars5: 'rune', stars8: 'rune', starring: 'sun', halo: 'sigil', flare: 'sigil' };
+
 export class Vfx {
   constructor(scene, camera) {
     // (1.14.2) every effect mesh lives under one group, so a map change can sweep them all away
@@ -624,7 +627,9 @@ export class Vfx {
     this.painted = {};
     if (typeof document === 'undefined' || (typeof location !== 'undefined' && location.protocol === 'file:')) return;
     const L = new THREE.TextureLoader();
-    const DECALS = { rune: 'fx_rune_a', sun: 'fx_rune_b', sigil: 'fx_sigil', crack: 'fx_crack', frost: 'fx_frost', scorch: 'fx_scorch', ink: 'fx_ink' };
+    const DECALS = { rune: 'fx_rune_a', sun: 'fx_rune_b', sigil: 'fx_sigil', crack: 'fx_crack', frost: 'fx_frost', scorch: 'fx_scorch', ink: 'fx_ink',
+      // (2.15.2) Kenney's Particle Pack (CC0, ASSETS.md): the summoning circles of a collection's arrival (trovefx.js troveArrive)
+      twirl: 'fx_twirl_a', twirl2: 'fx_twirl_b', stars5: 'fx_stars5', stars8: 'fx_stars8', starring: 'fx_starring', halo: 'fx_halo', flare: 'fx_flare' };
     for (const [kind, file] of Object.entries(DECALS)) {
       L.load(`fx/${file}.webp`, (t) => { t.anisotropy = 4; this.painted[kind] = t; }, undefined, () => {});
     }
@@ -906,6 +911,7 @@ export class Vfx {
   /** A picture on the ground that grows in, holds, and fades (rune circles, scorch, frost, ink). */
   decal({ x, z, kind = 'rune', size = 3, color = 0xffffff, dur = 1, fadeIn = 0.12, spin = 0, swirl = 0, alpha = 0.9, additive = true, follow = null, grow = 1 }) {
     const painted = this.painted && this.painted[kind];
+    if (!painted && DECAL_STAND[kind]) kind = DECAL_STAND[kind]; // (2.15.2) a painted-only kind, not come yet: a drawn one stands in
     if (kind === 'sun' && !painted) kind = 'rune'; // (the drawn stand-in)
     if (painted && kind === 'crack') {
       // the painted cracks glow from inside: lit, and lighter
@@ -1197,6 +1203,39 @@ export class Vfx {
         const px = x + Math.cos(a) * r * (0.4 + hgt / 7), pz = z + Math.sin(a) * r * (0.4 + hgt / 7);
         this.emit({ x: px, y: base + hgt, z: pz, n: 1, frame: Math.random() < 0.15 ? F.LEAF : F.WISP, color, size: Math.random() < 0.15 ? 0.3 : 0.6, life: 0.7, stretch: 1.5, swirl: 9, pull: 1.2, cx: x, cz: z, vx: -Math.sin(a) * 9, vz: Math.cos(a) * 9, up: 1.5, always: true });
       }
+      return t < dur;
+    } });
+  }
+
+  /**
+   * (2.15.2) The Crimson Fiend's Inferno. Ko Ko: "better VFX for the Berserker's Inferno". It was one orange ring as it
+   * began. Now a whirl of fire that goes where you go: a burning ring on the ground at its edge, flame tongues streaming
+   * round and up it (leaning with the spin), embers flung off, and a dark-red heart at your feet. `follow` gives the
+   * centre each frame; it fades out over its last half second.
+   */
+  firestorm({ x, z, radius = 5.6, dur = 4, follow = null }) {
+    const at = () => (follow && follow()) || { x, z };
+    const q = Math.max(0.35, this.quality);
+    this.decal({ x, z, kind: 'rune', size: radius * 2.15, color: 0xff4a1a, dur, spin: 3.2, alpha: 0.55, follow });
+    this.decal({ x, z, kind: 'scorch', size: radius * 1.2, color: 0x5a0a04, dur, spin: -1.5, alpha: 0.5, additive: false, follow });
+    let t = 0, spin = 0;
+    this.items.push({ update: (dt) => {
+      t += dt; spin += dt * 7;
+      const c = at(), base = this.h(c.x, c.z), fade = Math.min(1, (dur - t) / 0.5);
+      // the edge: flame tongues standing round the rim, turning
+      const nRim = Math.round(5 * q * fade);
+      for (let i = 0; i < nRim; i++) {
+        const a = spin + (i / Math.max(1, nRim)) * Math.PI * 2 + Math.random() * 0.4, r = radius * (0.88 + Math.random() * 0.14);
+        this.emit({ x: c.x + Math.cos(a) * r, y: base + 0.3, z: c.z + Math.sin(a) * r, n: 1, frame: F.FLAME, color: 0xffc050, color2: 0xff2a08, size: 1.1, size1: 0.25, life: 0.45, speed: 0.3, up: 4.5 + Math.random() * 2, stretch: 1.4 });
+      }
+      // the whirl: wisps of fire streaming round and up, pulled in as they rise
+      const nW = Math.round(9 * q * fade);
+      for (let i = 0; i < nW; i++) {
+        const a = Math.random() * Math.PI * 2, hgt = Math.random() * 3.2, r = radius * (0.3 + Math.random() * 0.65) * (1 - hgt / 9);
+        this.emit({ x: c.x + Math.cos(a) * r, y: base + 0.4 + hgt, z: c.z + Math.sin(a) * r, n: 1, frame: Math.random() < 0.6 ? F.FLAME : F.WISP, color: Math.random() < 0.5 ? 0xff7a2a : 0xffd27a, color2: 0x8a0a04, size: 0.7, size1: 0.15, life: 0.5, stretch: 1.8, swirl: 11, pull: 1.4, cx: c.x, cz: c.z, vx: -Math.sin(a) * 9, vz: Math.cos(a) * 9, up: 1.5 });
+      }
+      // embers flung off the rim
+      if (Math.random() < 0.6 * q * fade) { const a = Math.random() * Math.PI * 2; this.emit({ x: c.x + Math.cos(a) * radius, y: base + 1, z: c.z + Math.sin(a) * radius, n: 2, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.18, life: 0.9, speed: 5, up: 4, grav: 6 }); }
       return t < dur;
     } });
   }

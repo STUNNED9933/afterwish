@@ -111,6 +111,7 @@ import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, 
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
+import { pairMethods } from './pairs.js'; // (2.15.2) skill pairs: one skill marks, another does something new to it
 import { openingGrant } from './opening.js'; // (1.73) the opening
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
@@ -475,6 +476,7 @@ export class World {
     this.enemies = [];
     this.projectiles = [];
     this.loot = [];
+    this.orbs = []; // (2.15.2) EXP orbs
     this.chests = []; // treasure chests out in the world (explore maps)
     this.chestRefill = []; // ticks at which an opened chest comes back
     this.chestMaps = {}; // map id -> { chests, refill }: kept while you are away, for this session
@@ -2188,7 +2190,7 @@ export class World {
             else this.emit('mapLocked', { name: MAPS[c.to].name, lack: { level: MAPS[c.to].farOpen } });
           }
           else if (this.mode === 'explore' && MAPS[c.to] && !this.wayReaches(c.to, c.friend === true)) this.emit('wayTowns', { name: MAPS[c.to].name, town: MAPS[townOf(c.to)].name, known: this.mapKnown(townOf(c.to)) || townOf(c.to) === 'town' });
-          else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || MAPS[c.to].fromTier)) this.goMap(c.to, MAPS[c.to].portals[0].to);
+          else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || MAPS[c.to].fromTier || this.wayField(c.to))) this.goMap(c.to, MAPS[c.to].portals[0].to); // (2.15.2) or a hunting map of a region whose town you have found
           break;
         case 'setDepth':
           // The Deep (0.54): choose a Depth (0: back to the world above), in Haven, by the party's leader
@@ -4991,6 +4993,7 @@ export class World {
       if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
+      if (d.kind === 'pair') { this.pairDelayed(d); continue; } // (2.15.2)
       if (this.landKit3(d)) continue; // (1.31)
       if (d.kind === 'recast' && this.kit[d.slot] && this.kit[d.slot].type === 'dash') {
         // (0.81.4) a shade never hops you a second time: it feeds the hop's gift instead (Skirmish Step:
@@ -9049,9 +9052,21 @@ export class World {
    * they step off and back on (1.74.13). armed and timer name this world's fields for it. True when the moment is full.
    */
   standOn(p, armed, timer, dt) {
-    if (p.dash && p.dash.slot === 'recoil') { this[armed] = false; this[timer] = 0; return false; }
+    if (p.dash && p.dash.slot === 'recoil') { this[armed] = false; this[timer] = 0; this[armed + 'Recoil'] = 0; return false; } // (2.15.2) counted back up while standing (rearmed)
     this[timer] = this.portalBusy(p) ? 0 : (this[timer] || 0) + dt;
     return this[timer] >= CONFIG.PORTAL_TIME;
+  }
+
+  /**
+   * (2.15.2) A recoil that slid you onto a portal disarmed it until you stepped off and on (1.74.13). A hero who then
+   * simply stood there waiting (the journey bot did, at the Fen's portal, for forty seconds) was never taken. Standing
+   * still and idle on it for a second and a half now arms it again; a portal shut by the story stays shut (its own rule).
+   */
+  rearmed(p, armed, dt) {
+    const k = armed + 'Recoil';
+    if (this[k] == null) return;
+    this[k] = this.portalBusy(p) || p.moving ? 0 : this[k] + dt;
+    if (this[k] >= 1.5) { this[armed] = true; this[k] = null; }
   }
 
   respec() {
@@ -9156,7 +9171,20 @@ export class World {
    */
   wayReaches(to, friend = false) {
     if (!CONFIG.WAY_TOWNS || friend) return true;
-    return isTown(to);
+    return isTown(to) || this.wayField(to);
+  }
+  /**
+   * (2.15.2) Ko Ko, 20 Dec 2026: "All mob maps unlocked, but teleport only once the region's town is visited." The
+   * Waygate and the waystones reach every hunting map of a region whose town this hero has walked into (Haven's own
+   * from the start), walked there before or not. Not a boss's room or a Hall, nor anywhere past a story gate
+   * (mapReachable): those keep their own ways in.
+   */
+  wayField(to, p = this.player) {
+    const M = MAPS[to];
+    if (!M || M.safe || M.lairOf || M.bossOnly || M.hall || M.lacuna || M.delve || CAELUM.maps[to] || to === KEEP.map || to === 'verge') return false;
+    if (!this.mapReachable(to, p)) return false;
+    const t = townOf(to);
+    return t === 'town' || this.mapKnown(t);
   }
   /** (1.89) Has this hero opened what lies past The Unmade (Asterfell, the Wilds, the Breaches)? Once it has fallen. */
   northOpen(p = this.player) {
@@ -10643,6 +10671,7 @@ export class World {
     if (e.iceT > 0) e.iceT -= dt;
     if (e.brandT > 0) e.brandT -= dt; // (1.36.3) a Rime Brand, a Chain Shot's chain
     if (e.linkT > 0) e.linkT -= dt;
+    if (e.pairT > 0) e.pairT -= dt; // (2.15.2) a skill pair's mark
     if (e.markT > 0) {
       e.markT -= dt;
       if (e.markT <= 0) {
@@ -14227,6 +14256,41 @@ export class World {
     this.emit('multiKill', { n: p.mkN, exp: Math.round(p.mkExp), x: e.x, z: e.z });
   }
 
+  /**
+   * (2.15.2) The kill streak (CONFIG.COMBO): each kill within its window of the last counts on; every `every`th drops an
+   * EXP orb by the one that fell, of the streak's tier, for this hero alone. Bosses, the Weekly Echo and the arena don't.
+   */
+  comboKill(e, exp) {
+    const C = CONFIG.COMBO, p = this.player;
+    if (!C.on || this.mode !== 'explore' || this.trial || e.def.boss || !(exp > 0)) return;
+    if (!(p.comboT >= this.time - C.window)) p.comboN = 0;
+    p.comboT = this.time;
+    p.comboN = (p.comboN || 0) + 1;
+    p.comboBest = Math.max(p.comboBest || 0, p.comboN);
+    let tier = C.tiers[0];
+    for (const t of C.tiers) if (p.comboN >= t.at) tier = t;
+    if (p.comboN % C.every === 0) {
+      const o = { id: this.nextId++, x: e.x, z: e.z, tier: tier.id, exp: exp * tier.worth, t: C.lasts, owner: this.cur ? this.cur.pid : 0 };
+      this.orbs.push(o);
+      this.emit('orbDrop', { id: o.id, x: o.x, z: o.z, tier: o.tier, n: p.comboN });
+    }
+    this.emit('combo', { n: p.comboN, window: C.window, every: C.every });
+  }
+  /** (2.15.2) This hero's EXP orbs: walked over (or fetched by the companion), or gone when their time is up. */
+  stepOrbs(dt) {
+    const p = this.player, C = CONFIG.COMBO;
+    if (p.provLock && p.tutorT > 0 && p.comboN) p.comboT = this.time; // a tutorial being read: the streak waits
+    if (!this.orbs.length) return;
+    const reach = Math.max(C.reach, companionOf(p) ? fetchRange(p) : 0);
+    for (const o of this.orbs) {
+      if (o.owner !== (this.cur ? this.cur.pid : 0) || o.gone) continue;
+      o.t -= dt;
+      if (!p.dead && dist(o.x, o.z, p.x, p.z) < reach) { o.gone = true; this.gainExp(o.exp); this.emit('orbGot', { id: o.id, tier: o.tier, exp: Math.round(o.exp), x: o.x, z: o.z }); }
+      else if (o.t <= 0) { o.gone = true; this.emit('orbGone', { id: o.id }); }
+    }
+    this.orbs = this.orbs.filter((o) => !o.gone);
+  }
+
   /** (2.14.0) Whether this hero has walked the road to a Boss Hall boss (hallquests.js), or beaten it already. */
   hallPreOpen(id) {
     const p = this.player, last = hallPreLast(id);
@@ -16277,6 +16341,7 @@ export class World {
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
     if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four
     if (p.fus && base > 0) dmg *= this.followBefore(e, opts); // (1.72) a follow-up's twist
+    if (e.pairT > 0 && base > 0) dmg *= this.pairBefore(e, opts); // (2.15.2) a skill pair's second skill on its mark
     if (e.airT > 0 && base > 0) { dmg *= this.juggleHit(e, opts); if (this.airThud) this.airThuds(opts.source || 'q', dmg); } // (2.13.0) in the air: harder, kept up; a heavy blow slams it down
     if (!opts.limit && (p.surgeFill ?? 1) < 1 && base > 0 && this.happening && this.surgeOn(p)) {
       // (1.21.3) in an event, the surge (V) fills with your damage: one foe's whole health of it (one bar of a foe of many) fills it
@@ -16581,6 +16646,7 @@ export class World {
     if (dmg > 0 && (e.iceT > 0 || p.sigWoundsOn)) this.sigStruck2(e, dmg, opts); // (1.43) a block of ice keeps half; a Samurai's cut leaves an Open Wound
     if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
     if (dmg > 0 && p.fus) this.followStruck(e, dmg, opts); // (1.72) what a follow-up's twist does to what it strikes
+    if (dmg > 0 && opts.source && p.spec) this.pairStruck(e, dmg, opts); // (2.15.2) a skill pair: the mark, or what is done to it
     if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (dmg > 0 && this.mods.pRule) this.passiveStruck(e, dmg, opts); // (1.58)
     if (dmg > 0 && this.mods.pr) this.prStruck(e, dmg, opts); // (1.62)
@@ -16947,6 +17013,7 @@ export class World {
     const killExp = e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1);
     this.gainExp(killExp);
     this.multiKill(e, killExp); // (2.14.6) MapleStory's Multi Kill
+    this.comboKill(e, killExp); // (2.15.2) the kill streak, and its EXP orbs
     this.dropLoot(e, fall);
     if (e.def.boss && this.mode === 'explore' && !e.riftGuardian && this.worldTier() >= 2 && !this.trial) {
       // A streak: tier bosses beaten without being knocked out in between drop more.
@@ -17690,6 +17757,7 @@ inTown() {
     this.enemies = [];
     this.projectiles = [];
     this.loot = [];
+    this.orbs = []; // (2.15.2) EXP orbs
     this.telegraphs = [];
     this.zones = [];
     this.shadows = [];
@@ -17841,6 +17909,7 @@ inTown() {
     this.enemies = [];
     this.projectiles = [];
     this.loot = [];
+    this.orbs = []; // (2.15.2) EXP orbs
     this.telegraphs = [];
     this.zones = [];
     this.shadows = [];
@@ -18481,9 +18550,10 @@ inTown() {
     if (!on) {
       this.portalArmed = true;
       this.portalT = 0;
+      this.portalArmedRecoil = null;
     } else if (this.portalArmed) {
       if (this.standOn(p, 'portalArmed', 'portalT', dt) && !this.portalShut(on.to)) this.goMap(this.homeOf(on.to), this.map.id); // (1.74.12) only while you stand there
-    }
+    } else this.rearmed(p, 'portalArmed', dt); // (2.15.2)
   }
 
   /**
@@ -18604,8 +18674,10 @@ inTown() {
       }
       this.collide(dt);
       this.stepProjectiles(dt, edt);
+      if (this.enemies.some((e) => e.pairRam)) this.pairRams(); // (2.15.2) Ram: what a thrown enemy flies into
       this.enemies = this.enemies.filter((e) => !e.dead);
       this.stepLoot(dt);
+      this.stepOrbs(dt); // (2.15.2)
       if (this.mode === 'explore') {
         this.stepChests();
         this.stepExplore(dt);
@@ -18643,9 +18715,10 @@ inTown() {
     this.use(lead);
     each(() => this.collide(dt));
     this.stepProjectiles(dt, edt);
+    if (this.enemies.some((e) => e.pairRam)) this.pairRams(); // (2.15.2)
     this.use(lead);
     this.enemies = this.enemies.filter((e) => !e.dead);
-    each(() => this.stepLoot(dt));
+    each(() => { this.stepLoot(dt); this.stepOrbs(dt); }); // (2.15.2) and EXP orbs
     if (this.mode === 'explore') {
       this.stepChests();
       this.scaleBossesForParty(); // (0.61)
@@ -18799,7 +18872,9 @@ inTown() {
       if (!on) {
         this.portalArmed = true;
         this.portalT = 0;
-      } else if (this.portalArmed) {
+        this.portalArmedRecoil = null;
+      } else if (!this.portalArmed) this.rearmed(p, 'portalArmed', dt); // (2.15.2)
+      else if (this.portalArmed) {
         if (this.standOn(p, 'portalArmed', 'portalT', dt) && !this.portalShut(on.to)) { // (1.74.12) only while you stand there
           // One hero takes the portal and the whole party goes with them (on the server, just them).
           this.goMap(this.homeOf(on.to), this.map.id);
@@ -18849,6 +18924,7 @@ Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
+Object.assign(World.prototype, pairMethods); // (2.15.2) sim/pairs.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js

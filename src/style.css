@@ -689,7 +689,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--steel); 
 .defeat-stats dt { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .defeat-stats dd { font: italic 600 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 
-#minimap { position: fixed; right: 16px; top: 16px; width: 150px; height: 150px; pointer-events: none; }
+#minimap { position: fixed; right: 16px; top: 16px; width: 190px; height: 190px; pointer-events: auto; cursor: pointer; } /* (2.15.2) bigger (was 150), and a click opens the map */
 .ghost { color: var(--bone); }
 .title-actions .ghost { padding: 12px 20px; font-size: 16px; }
 
@@ -805,7 +805,7 @@ canvas.hover-talk { cursor: pointer; }
   position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 6; padding: 7px 16px; pointer-events: none;
   background: rgba(10, 13, 22, 0.88); border: 1px solid var(--gold); border-radius: 4px; font: 600 16px var(--body); color: var(--bone); white-space: nowrap;
 }
-#quest-track { position: fixed; right: 16px; top: 176px; width: 250px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; z-index: 4; max-height: calc(100vh - 176px - 190px); overflow: hidden; } /* (0.80.1) never over the buttons below it; (1.12.6) whole rows only, then a "more" line, no fade */
+#quest-track { position: fixed; right: 16px; top: 216px; width: 250px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; z-index: 4; max-height: calc(100vh - 216px - 190px); overflow: hidden; } /* (0.80.1) never over the buttons below it; (1.12.6) whole rows only, then a "more" line, no fade */
 .qt { padding: 5px 9px; background: rgba(10, 13, 22, 0.72); border-left: 3px solid var(--gold); border-radius: 2px; }
 .qt b { display: block; font: 600 14px var(--body); color: var(--bone); }
 .qt span, .qt.more { font-size: 13px; color: var(--muted); }
@@ -1034,7 +1034,7 @@ body:not([data-mode="play"]) #rift-home, body:not([data-mode="play"]) #ring-bank
 /* (1.31.5) why a join failed: a box you cannot miss, not small print */
 #mp-msg.bad { color: #ffd9d2; background: rgba(255, 90, 70, 0.16); border: 1px solid rgba(255, 138, 122, 0.65); border-radius: 4px; padding: 9px 12px; font-size: 15px; font-weight: 600; }
 #room-badge {
-  position: fixed; right: 16px; top: 176px; z-index: 5; width: 210px; box-sizing: border-box; padding: 5px 10px; cursor: pointer;
+  position: fixed; right: 16px; top: 216px; z-index: 5; width: 210px; box-sizing: border-box; padding: 5px 10px; cursor: pointer;
   background: rgba(10, 13, 22, 0.82); border: 1px solid #7fd0ff; border-radius: 4px; font: 500 14px var(--body); color: var(--bone);
 }
 #room-badge b { letter-spacing: 0.18em; color: #7fd0ff; }
@@ -3127,7 +3127,7 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #title #class-art.pinned .class-art-cap span { -webkit-line-clamp: 9; padding: 8px 14px 10px; border-radius: 8px; background: rgba(7, 8, 13, 0.72); max-width: 52ch; }
 
 /* (1.37) the guide's switch: under the map, above the quests; says where the line leads, and a click turns it off */
-#guide-switch { position: fixed; right: 16px; top: 150px; width: 250px; min-height: 22px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(7, 8, 13, 0.62); color: #cfd5e2; font: 500 12px var(--body); cursor: pointer; pointer-events: auto; text-align: left; }
+#guide-switch { position: fixed; right: 16px; top: 190px; width: 250px; min-height: 22px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(7, 8, 13, 0.62); color: #cfd5e2; font: 500 12px var(--body); cursor: pointer; pointer-events: auto; text-align: left; }
 #guide-switch span { color: var(--gold); font-weight: 600; flex: none; }
 #guide-switch b { font-weight: 500; color: #eef1f6; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #guide-switch i { flex: none; margin-left: auto; width: 26px; height: 13px; border-radius: 7px; background: #3a4660; position: relative; transition: background 0.15s; }
@@ -3137,7 +3137,7 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #guide-switch[aria-pressed="false"] span { color: #aeb6c6; font-weight: 500; }
 #guide-switch:hover { background: rgba(7, 8, 13, 0.85); }
 #guide-switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-body.in-room #guide-switch { top: 188px; }
+body.in-room #guide-switch { top: 228px; }
 body.shoulder-on #guide-switch { opacity: 0.2; }
 body:not([data-mode="play"]) #guide-switch { display: none; }
 
@@ -5306,3 +5306,32 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .card-head .head-btns { display: flex; gap: 8px; }
 /* (2.15.0) while a tutorial plays: no hint or passing toast over it (Ko Ko: "too much distractions when the tutorials pop up") */
 body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidden; }
+
+/* (2.15.2) the kill streak's counter (MapleStory's combo count) and the bar to its next EXP orb */
+#combo-count { position: fixed; left: 18px; top: 30%; z-index: 31; pointer-events: none; opacity: 0; text-align: left;
+  font-family: inherit; color: #fff; text-shadow: 0 2px 4px #000, 0 0 10px rgba(74, 168, 255, 0.7); transition: opacity 0.4s; }
+#combo-count.on { opacity: 1; transition: opacity 0.08s; }
+#combo-count .cc-word { display: block; font-size: 13px; color: #9fd4ff; letter-spacing: 1px; }
+#combo-count b { display: block; font-size: 34px; line-height: 1; font-weight: 700; color: #e8f6ff; }
+#combo-count.big b { color: #ffd0f0; text-shadow: 0 2px 4px #000, 0 0 12px rgba(200, 90, 255, 0.85); }
+#combo-count.pop b { animation: combo-pop 0.18s ease-out; }
+#combo-count i { display: block; width: 92px; height: 5px; margin: 5px 0 0 0; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
+#combo-count s { display: block; height: 100%; background: linear-gradient(90deg, #4aa8ff, #c8e8ff); text-decoration: none; transition: width 0.12s; }
+@keyframes combo-pop { from { transform: scale(1.25); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #combo-count.pop b { animation: none; } }
+/* (2.15.2) a skill pair: its name bigger than any chain, white-hot; the mark it needs, small and plain */
+.float.chain.big.pair { font-size: 32px; color: #ffffff; text-shadow: 0 0 18px rgba(255, 255, 255, 0.85), 0 0 30px rgba(255, 200, 90, 0.7), 0 2px 4px #000; }
+.float.chain.pairmark { font-size: 15px; font-style: normal; color: #f2f2f2; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 1px 2px #000; }
+
+/* (2.15.2) Ko Ko: the world map, the Waygate's map "not just too small, players may find it hard to use". The card
+   grows to most of the screen when it shows the atlas, and everything on it is drawn larger. */
+.travel-card:has(.atlas) { width: min(1180px, 96vw, calc((100vh - 300px) * 1.62 + 48px)); }
+.atlas-stage .at-pip { scale: 1.35; }
+.atlas-stage .at-label { top: 19px; }
+.atlas-stage .at-label b { font-size: 14px; }
+.atlas-stage .at-label small { font-size: 12px; }
+.atlas-stage .at-region .at-med { width: 84px; }
+.atlas-stage .at-region b { font-size: 15px; }
+.atlas-stage .at-region small { font-size: 12.5px; }
+.atlas-bar .at-zoom { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.at-dot.no-way > .at-pip { opacity: 0.6; }

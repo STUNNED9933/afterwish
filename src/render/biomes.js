@@ -15,6 +15,22 @@ export { lookOf, LACUNA_LOOK } from '../sim/landwater.js';
 // species: [builder name, options, weight]
 const S = (name, opts = {}, w = 1) => ({ name, opts, w });
 
+/**
+ * (2.15.2) Ko Ko: "brush variants by theme (no green brush in Warden's Keep), still obviously hideable". The brush keeps
+ * its shape everywhere (a mound of bushes, chest high, so it always reads as a place to hide); in a land with no bush of
+ * its own its leaves take the land's colours: dead bramble in the Keep, snow-laden in the cold, charred by the fire.
+ * [dark, light].
+ */
+const BRUSH_LEAVES = {
+  swamp: ['#26341e', '#5e6e34'], ash: ['#2a2622', '#7a6650'], keep: ['#3a2a1a', '#b08a4a'], frost: ['#5a7088', '#eef6ff'],
+  desert: ['#6a5430', '#d0b068'], fungal: ['#3a2450', '#a070d0'], storm: ['#2a323c', '#70808e'], volcano: ['#1a1210', '#b0481c'],
+  astral: ['#24245a', '#8a8cff'], glass: ['#2e5262', '#a8e4f4'], deepash: ['#1e1a18', '#6a5a4c'], drowned: ['#143636', '#4a9480'],
+  rootdeep: ['#2a1e12', '#7a5a32'], choir: ['#4a3a5e', '#d0b8ea'], seam: ['#3a2814', '#b8823a'], pale: ['#7a7a72', '#e4e0d4'],
+  caelum: ['#98a8c4', '#f6f2ff'], quiet: ['#34343c', '#8c8c9a'], dawnglade: ['#5a4424', '#ecbc5c'], bluehour: ['#16264a', '#4c70b0'],
+  regrowth: ['#26522a', '#8ccc54'], wintercamp: ['#566676', '#e4f0fa'], aurora: ['#143e44', '#5ee4c4'], velvet: ['#3a1428', '#b03c72'],
+  sunkenlib: ['#22383a', '#6c9282'], sepia: ['#4a3822', '#b08e5a'], loosen: ['#38382a', '#8e8e58'], radiance: ['#8a7834', '#fff2a4'],
+};
+
 // The regions of the Shattered Wilds: pieces of four lands, broken apart and pushed together.
 export const SHARDS = ['verdant', 'frozen', 'sands', 'ember'];
 
@@ -354,7 +370,8 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
     if (o.kind !== 'brush') return;
     const L = listsAt(o.x, o.z);
     const own = [...(L.decor || []), ...((L.edge && L.edge.species) || [])].find((sp) => sp.name === 'bush');
-    const sp = own || S('bush', { leaves: ['#4a4a24', '#9a9048'], seed: 7 });
+    const leaves = BRUSH_LEAVES[look]; // (2.15.2) a land with no bush of its own: one in its own colours (it was always olive)
+    const sp = own || S('bush', { leaves: leaves || ['#4a4a24', '#9a9048'], seed: 7 + (i % 3) });
     const br = makeRnd(i * 7919 + 17);
     const N = Math.round(o.r * o.r * 2.6);
     for (let k = 0; k < N; k++) {

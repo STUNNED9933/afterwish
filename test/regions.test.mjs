@@ -91,8 +91,12 @@ for (const id of web) {
   ok(w.map.id === 'thistledown' && w.player.visited.includes('thistledown'), 'a hero walks from the Trail into the Meadow, and the Waygate remembers it');
   const back = w.map.portals.find((x) => x.to === 'greenwood');
   ok(Math.hypot(w.player.x - back.x, w.player.z - back.z) < 12, '...arriving by the portal that leads back');
+  // (2.15.2) the rule changed: Ko Ko, "All mob maps unlocked, but teleport only once the region's town is visited". A map
+  // of a region whose town is not found is still out of reach; one of Haven's own region now goes, found or not
+  w.command({ type: 'travel', to: 'cinderhollow' }); w.step(CONFIG.TICK);
+  ok(w.map.id === 'thistledown', 'the Waygate does not go to a map of a region whose town is not found yet');
   w.command({ type: 'travel', to: 'oldgrowth' }); w.step(CONFIG.TICK);
-  ok(w.map.id === 'thistledown', 'the Waygate does not go to a map not yet found');
+  ok(w.map.id === 'oldgrowth', "it does go to any map of a region whose town is found (Haven's), walked there or not", `on ${w.map.id}`);
   w.command({ type: 'travel', to: 'greenwood' }); w.step(CONFIG.TICK);
   ok(w.map.id === 'greenwood', '...and does to one that is');
 }

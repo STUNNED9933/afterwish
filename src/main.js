@@ -115,6 +115,7 @@ import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, cle
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
+import { troveArrive } from './render/spawnfx.js'; // (2.15.2) collection arrivals
 import { hallMute } from './hall.js';
 // (1.74.23) While the Practice Yard is open nothing is written: not the hero's save, not the account.
 let practiceOn = false;
@@ -634,6 +635,7 @@ function start(hot = {}) {
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
+  let comboT = 0; // (2.15.2) the kill streak's counter, hidden when the streak lapses
   // (2.14.14) Drink for me (Settings): a potion under 40% health, a mana potion under 25% mana, as a MapleStory pet
   // drinks them; sent as the 1 and 2 keys send them, so the world's own rules (cooldowns, what is carried) apply.
   let autoPotAt = 0, autoPotRest = 0;
@@ -880,7 +882,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   function openTutorials() {
     const seen = tutSeenSet();
@@ -2413,7 +2415,7 @@ function start(hot = {}) {
       document.querySelectorAll('.travel-card > .tier-block').forEach((x) => x.remove());
       for (const id of ['travel-here', 'travel-deep', 'travel-guide-slot', 'travel-list']) { const el = $(id); if (el) el.innerHTML = ''; }
       $('travel-eyebrow').textContent = MAPS[world.map.id] ? MAPS[world.map.id].name : 'Map';
-      $('travel-desc').textContent = 'Each dot is a map, joined as their portals join them. Point at one for its enemies and their levels. ◆ marks a map one of your quests needs you on. To travel, use a Waygate or a waystone.';
+      $('travel-desc').textContent = 'Each dot is a map, joined as their portals join them. Point at one for its enemies and their levels. ◆ marks a map one of your quests needs you on. Click a region to look closer; right-click to zoom out. To travel, use a Waygate or a waystone: they reach every map of a region whose town you have found.';
       renderAtlas($('travel-list'), questMapsNow());
       mapBadges(document.querySelector('.travel-card') || document);
       return;
@@ -2473,8 +2475,15 @@ function start(hot = {}) {
         why = from ? `Not found yet. Walk there from ${MAPS[from].name}: then the Waygate reaches it.` : 'Not found yet. Walk into it once, and the Waygate reaches it.';
       }
     } else {
-      known = can = knows(id);
-      if (!known) {
+      // (2.15.2) Ko Ko: "All mob maps unlocked, but teleport only once the region's town is visited": every hunting map
+      // shows (its name and levels); the Waygate takes you to any in a region whose town you have walked into
+      const field = !!(world.wayField && world.wayField(id));
+      known = can = knows(id) || field;
+      if (!known && world.wayField && !m.lairOf && !m.bossOnly && world.mapReachable(id)) {
+        const tn = regionTown(id);
+        known = true; // shown: name, levels, what lives there
+        why = `Find ${MAPS[tn].name} first (walk into it once): then the Waygate takes you to every map of its region.`;
+      } else if (!known) {
         const from = (m.portals || []).map((g) => g.to).find((to) => MAPS[to] && !MAPS[to].lairOf && knows(to));
         why = from ? `Not found yet. Walk there from ${MAPS[from].name}.` : 'Not found yet. It is reached on foot, through the portals.';
       }
@@ -2595,7 +2604,7 @@ function start(hot = {}) {
         const lvText = !S.seen ? '' : S.lv ? (S.lv[0] === S.lv[1] ? `Lv ${S.lv[0]}` : `Lv ${S.lv[0]} to ${S.lv[1]}`) : '';
         return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can ? 'false' : 'true'}" style="${pct(R.maps[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : ''}</button>`;
       }).join('');
-      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span></div>`
+      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>`
         + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/${R.art}.webp"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${exitLines}</svg>${dots}${exitBtns}</div>`
         + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="at-n">2</i>Players there</span></div>`
         + atlasLog(rid);
@@ -2614,6 +2623,15 @@ function start(hot = {}) {
       applyNow({ type: 'travel', to: d.dataset.at });
     });
     const tipFor = (e) => { const t = e.target.closest('.at-dot, .at-region'); const h = t && tips.get(t.dataset.at || t.dataset.rg || (t.dataset.tab && 'tab:' + t.dataset.tab) || (t.dataset.page && 'page')); if (h) tooltip.show(h, t.querySelector('.at-pip, .at-med') || t); };
+    // (2.15.2) Ko Ko: "add right click on the map to zoom out etc just like maple": a region's map out to Votum (or the
+    // Far Lands' page back to the road); on Votum itself, right-click closes the look-only map
+    box.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      tooltip.hide();
+      if (atlasRegion) { atlasFar = !!(REGIONS[atlasRegion] && REGIONS[atlasRegion].far); atlasRegion = null; sfx.ui(); return renderTravel(); }
+      if (atlasFar) { atlasFar = false; sfx.ui(); return renderTravel(); }
+      if (travelLook) { setMode('play'); sfx.ui(); }
+    });
     box.addEventListener('mouseover', tipFor);
     box.addEventListener('focusin', tipFor);
     box.addEventListener('mouseout', (e) => { if (e.target.closest('.at-dot, .at-region')) tooltip.hide(); });
@@ -9236,6 +9254,7 @@ function start(hot = {}) {
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
   $('btn-map').addEventListener('click', () => actions.toggleMap()); // (1.102)
+  $('minimap').addEventListener('click', () => actions.toggleMap()); // (2.15.2) the minimap opens the map
   $('btn-feedback').addEventListener('click', () => openFeedback()); // (1.86) the playtest's Feedback button
   $('btn-emotes').addEventListener('click', () => { if (mode === 'play') toggleEmoteWheel(); }); // (1.13.8)
   { // (1.13.8) the Immortal-scrap check, on or off
@@ -10543,6 +10562,30 @@ function start(hot = {}) {
         if (ev.n >= 3) sfx.note('bells', 72 + Math.min(12, (ev.n - 3) * 2), { vol: 0.22, dur: 0.5 }); // a step up the scale each one more
         break;
       }
+      case 'combo': { // (2.15.2) the kill streak: its count, and how near the next orb is; gone when the streak lapses
+        if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) break;
+        if (ev.n < 5) break;
+        let el = $('combo-count');
+        if (!el) { el = document.createElement('div'); el.id = 'combo-count'; el.innerHTML = '<span class="cc-word">Combo</span><b></b><i><s></s></i>'; document.body.appendChild(el); }
+        el.querySelector('b').textContent = ev.n;
+        el.querySelector('s').style.width = `${((ev.n % ev.every) / ev.every) * 100}%`;
+        el.classList.toggle('big', ev.n >= 300);
+        el.classList.add('on'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+        clearTimeout(comboT); comboT = setTimeout(() => el.classList.remove('on'), ev.window * 1000);
+        break;
+      }
+      case 'orbDrop': // (2.15.2) an EXP orb: a rising chime (higher for a richer one)
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        if (!tutSeenSet().has('combo') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('combo'); }); // the first one: what it is
+        sfx.note('bells', { blue: 79, violet: 83, red: 86, gold: 91 }[ev.tier] || 79, { vol: 0.3, dur: 0.9, wet: 0.4 });
+        hud.feedText(`Combo ${ev.n}: an EXP orb fell. Walk over it.`);
+        break;
+      case 'orbGot':
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        sfx.note('bells', { blue: 84, violet: 88, red: 91, gold: 96 }[ev.tier] || 84, { vol: 0.32, dur: 0.6 }); sfx.coins();
+        break;
+      case 'orbGone':
+        break;
       case 'undying':
         sfx.levelUp();
         hud.screenFlash(0.4);
@@ -10659,7 +10702,7 @@ function start(hot = {}) {
         const W = troveWords(ev, world), col = ev.rarity != null ? parseInt(TROVE_COLOR[ev.rarity].slice(1), 16) : 0xffd98a;
         if (ev.what === 'coming') {
           if (W.rare) hud.rare(W.banner[0], W.banner[1], 'trove'); else hud.banner(W.banner[0], W.banner[1]);
-          if (ev.x != null) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col });
+          if (ev.x != null && !troveArrive(renderer.vfx, { spec: ev.spec, x: ev.x, z: ev.z, secs: 3, color: col }, (k) => { renderer.shake = Math.max(renderer.shake || 0, k); })) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col }); // (2.15.2) each subclass's own arrival (render/spawnfx.js)
           sfx.breath(); sfx.ping();
           // (1.74.17) and what to do, as the wyrm's catch is told (Ko Ko: "doesn't say what to do ... no tip like the dragon catching").
           // (1.102) The steps under the map's name say it now, one at a time (trovePrompt): the long tip at the bottom said
@@ -10736,6 +10779,17 @@ function start(hot = {}) {
         break;
       case 'leyMark': // (1.57) the Ley Lance's mark, laid
         renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });
+        break;
+      case 'pair': // (2.15.2) a skill pair (sim/pairs.js): its name over the enemy, a heavy sound; its blow after, a lighter one
+        if (ev.ally) { if (!ev.again) sfx.ping(); break; }
+        if (!ev.again) { hud.float(renderer, ev.x, 3.6, ev.z, ev.name, 'chain big pair'); sfx.hit(true); sfx.note('bells', 67, { vol: 0.25, dur: 0.5 }); renderer.shake = Math.max(renderer.shake || 0, 0.45); }
+        else sfx.hit(false);
+        break;
+      case 'pairMark':
+        if (ev.ally) break;
+        hud.float(renderer, ev.x, 2.6, ev.z, ev.mark, 'chain pairmark');
+        sfx.note('bells', 76, { vol: 0.14, dur: 0.25 });
+        if (!tutSeenSet().has('pairs') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(500, () => { if (mode === 'play') teach('pairs'); });
         break;
       case 'chain': // (1.55) a chain reaction: its name over the enemy, its light, its sound
         if (!ev.again) hud.float(renderer, ev.x, ev.big ? 3.4 : 2.9, ev.z, ev.name, 'chain' + (ev.big ? ' big' : '') + (ev.follow ? ' follow' : '')); // (1.72) a follow-up's name in blue (once: not again for its blow)
@@ -12443,7 +12497,7 @@ function start(hot = {}) {
       case 'hidden': // (2.4.2) into the brush, or out of it (or seen striking from it)
         if (!ev.ally) {
           sfx.noise(0.32, { vol: 0.07, freq: 2600, type: 'bandpass', slide: -900, q: 1.2 }); // a rustle of leaves
-          if (ev.on) hintOnce('brush', 'Hidden in the brush: enemies cannot see you, and those after you lose your trail. Read and level your skills (L) in peace. Strike from it and they see you again.', 9);
+          if (ev.on && !tutSeenSet().has('brush') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(500, () => { if (mode === 'play' && world && world.player && world.player.hidden) teach('brush'); }); // (2.15.2) a tutorial now (was a hint once)
         }
         break;
       case 'linkFull': // (14 Dec) Link Skills
@@ -13610,6 +13664,7 @@ function start(hot = {}) {
   // Handy in the browser console while developing: game.world.player etc.
   renderer.onPerfectCue = (stage = 1) => { const f = 1568 * Math.pow(1.19, stage - 1); sfx.tone(f, 0.2, { type: 'triangle', vol: 0.12 }); sfx.tone(f * 1.5, 0.24, { type: 'sine', vol: 0.08, delay: 0.03 }); if (stage >= 5) sfx.tone(f * 2, 0.4, { type: 'sine', vol: 0.08, delay: 0.06 }); }; // (1.16.19) each Wyrmshot stage reached: a chime, higher each stage (let go now: Perfect)
   window.game = {
+    arrive: (spec, x, z) => troveArrive(renderer.vfx, { spec, x, z, secs: 3 }, (k) => { renderer.shake = Math.max(renderer.shake || 0, k); }), // (2.15.2) for the look checks
     get hud() {
       return hud; // (1.74.30) for the layout checks
     },

@@ -83,6 +83,7 @@ installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
 import { festivalOn } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
+import { PAIRS, PAIR_SPECS } from '../sim/pairs.js'; // (2.15.2) skill pairs: their marks' colours
 
 const R = CONFIG.ARENA_RADIUS;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -404,6 +405,9 @@ const GUIDE_ICONS = {
   gate: GI('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M9 21v-8a3 3 0 0 1 6 0v8"/>'), // an arch
   go: GI('<path d="M6 21V4"/><path d="M6 4h11l-3 4 3 4H6"/>'), // a flag
 };
+/** (2.15.2) The EXP orbs' colours by the streak's tier (as MapleStory's: blue, then violet, red and gold). */
+const ORB_COLOURS = { blue: { core: 0x7cc4ff, glow: 0x2f8cff }, violet: { core: 0xc89cff, glow: 0x9a4cff }, red: { core: 0xff8a7a, glow: 0xff3a2a }, gold: { core: 0xffe07a, glow: 0xffb020 } };
+
 export class Renderer {
   constructor(canvas) {
     loadKit().then((ok) => { if (ok) this.refreshBiome(); }); // (1.64) the nature kit, fetched as the page opens
@@ -660,6 +664,7 @@ export class Renderer {
    * map.obstacles, the same list the simulation uses to stop you walking through it.
    */
   setMap(map) {
+    this.clearOrbs(); // (2.15.2) a new map: no orbs from the last
     if (this.vfx) { this.vfx.reset(); this.holdMark = this.holdRing = this.windRing = null; } // (1.14.2) no effect follows you to the next map
     this.villageCtx = null; // (0.91) the day's life of the keep (benches, who is where)
     this.heroLife = new Map();
@@ -2410,6 +2415,95 @@ export class Renderer {
     }
     for (const c of this.coins) if (c.done) this.scene.remove(c.m);
     this.coins = this.coins.filter((c) => !c.done);
+  }
+  /**
+   * (2.15.2) Ko Ko: "a hidden indicator: translucent hero or an icon over the model". Hidden in the brush, the hero is
+   * drawn see-through (every material of the model, put back as it was when you step out) and a closed eye floats over
+   * the head, so you know at a glance that enemies cannot see you. Fades in and out over a fifth of a second.
+   */
+  hiddenLook(h, on, x, y, z, dt) {
+    const k0 = this.hidK || 0, k = (this.hidK = Math.max(0, Math.min(1, k0 + (on ? dt : -dt) * 5)));
+    if (k === 0 && k0 === 0) return;
+    const a = 1 - 0.55 * k;
+    h.group.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m.userData.hidKeep) m.userData.hidKeep = { t: m.transparent, o: m.opacity, d: m.depthWrite, dt: m.depthTest, ro: o.renderOrder };
+        const K = m.userData.hidKeep;
+        if (k === 0) { m.transparent = K.t; m.opacity = K.o; m.depthWrite = K.d; m.depthTest = K.dt; o.renderOrder = K.ro || 0; delete m.userData.hidKeep; }
+        else { m.transparent = true; m.opacity = K.o * a; m.depthWrite = K.d && k < 0.5; m.depthTest = K.dt && k < 0.5; o.renderOrder = k < 0.5 ? K.ro || 0 : 900; } // seen through the leaves, as a ghost
+        m.needsUpdate = m.needsUpdate || k === 0 || k0 === 0;
+      }
+    });
+    if (!this.hidEye) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x2 = c.getContext('2d');
+      x2.lineCap = 'round'; x2.lineJoin = 'round';
+      x2.fillStyle = 'rgba(10, 14, 24, 0.82)'; x2.beginPath(); x2.arc(64, 64, 58, 0, Math.PI * 2); x2.fill();
+      x2.strokeStyle = 'rgba(160, 230, 140, 0.9)'; x2.lineWidth = 5; x2.beginPath(); x2.arc(64, 64, 55, 0, Math.PI * 2); x2.stroke();
+      x2.strokeStyle = '#ffffff'; x2.lineWidth = 12;
+      x2.beginPath(); x2.moveTo(22, 54); x2.quadraticCurveTo(64, 96, 106, 54); x2.stroke(); // a closed lid
+      x2.lineWidth = 9; for (const [x0, x1, y0] of [[36, 28, 68], [54, 51, 76], [74, 77, 76], [92, 100, 68]]) { x2.beginPath(); x2.moveTo(x0, y0); x2.lineTo(x1, y0 + 16); x2.stroke(); } // lashes
+      const tex = new THREE.CanvasTexture(c);
+      this.hidEye = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+      this.hidEye.renderOrder = 999;
+      this.hidEye.scale.set(1.5, 1.5, 1);
+      this.scene.add(this.hidEye);
+    }
+    this.hidEye.visible = k > 0.02;
+    this.hidEye.material.opacity = k;
+    this.hidEye.position.set(x, y + 5.1 + Math.sin(this.time * 2.5) * 0.08, z); // (above the name)
+  }
+
+  /**
+   * (2.15.2) A kill streak's EXP orb: a glowing ball of its tier's colour, a halo and a slow ring under it, bobbing
+   * where the 50th kill fell until the hero walks over it (it flies in) or its time runs out (it fades).
+   */
+  orbDrop(ev) {
+    const col = ORB_COLOURS[ev.tier] || ORB_COLOURS.blue;
+    this.orbs = this.orbs || new Map();
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), new THREE.MeshBasicMaterial({ color: col.core }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.8, 18, 14), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color: col.glow, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.95;
+    g.add(core, halo, ring);
+    g.position.set(ev.x, 1.1, ev.z);
+    this.scene.add(g);
+    this.orbs.set(ev.id, { g, core, halo, ring, t: 0, col, x: ev.x, z: ev.z });
+    this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: col.glow, from: 0.3, to: 2.2, dur: 0.45, opacity: 0.9 });
+    this.burst(ev.x, 1.2, ev.z, { count: 26, color: col.glow, speed: 4, up: 7, gravity: 6, life: 0.7 });
+  }
+  orbEnd(id, got) {
+    const o = this.orbs && this.orbs.get(id);
+    if (!o) return;
+    if (got) o.fly = 0; else o.fade = 0;
+  }
+  stepOrbs(dt, world) {
+    if (!this.orbs || !this.orbs.size) return;
+    const p = world && world.player;
+    for (const [id, o] of this.orbs) {
+      o.t += dt;
+      const m = o.g.position;
+      if (o.fly != null && p) {
+        o.fly += dt;
+        const dx = p.x - m.x, dy = 1.3 - m.y, dz = p.z - m.z, d = Math.hypot(dx, dy, dz), k = Math.min(1, ((8 + o.fly * 40) * dt) / Math.max(d, 0.01));
+        m.x += dx * k; m.y += dy * k; m.z += dz * k;
+        if (d < 0.4 || o.fly > 1.5) { this.burst(p.x, 1.3, p.z, { count: 22, color: o.col.glow, speed: 3, up: 4, gravity: 0, life: 0.5 }); this.scene.remove(o.g); this.orbs.delete(id); }
+        continue;
+      }
+      if (o.fade != null) { o.fade += dt; const a = Math.max(0, 1 - o.fade / 0.6); o.halo.material.opacity = 0.32 * a; o.ring.material.opacity = 0.55 * a; o.g.scale.setScalar(Math.max(0.01, a)); if (a <= 0) { this.scene.remove(o.g); this.orbs.delete(id); } continue; }
+      m.y = 1.1 + Math.sin(o.t * 3) * 0.18;
+      o.halo.scale.setScalar(1 + Math.sin(o.t * 5) * 0.12);
+      o.ring.rotation.z += dt * 1.5;
+      o.ring.position.y = -0.95 - Math.sin(o.t * 3) * 0.18;
+      if (Math.random() < dt * 6) this.burst(m.x, m.y, m.z, { count: 1, color: o.col.glow, speed: 0.6, up: 1.5, gravity: 0, life: 0.6 });
+    }
+  }
+  clearOrbs() {
+    if (!this.orbs) return;
+    for (const o of this.orbs.values()) this.scene.remove(o.g);
+    this.orbs.clear();
   }
   updateParticles(dt) {
     const d = this.pDummy;
@@ -5240,6 +5334,14 @@ export class Renderer {
         this.shake = Math.max(this.shake || 0, ev.killed ? 0.45 : 0.25);
         break;
       }
+      case 'pair': // (2.15.2) a skill pair goes off: its kit's chain light, big, in its own colour; its blow after, smaller
+        this.chainFx(Object.assign({}, ev, { big: !ev.again, radius: ev.radius || (ev.again ? 2.4 : 2.8) }));
+        if (!ev.again) this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: ev.colour, from: 0.4, to: 3.2, dur: 0.4, opacity: 0.95 });
+        break;
+      case 'pairMark': { const P = PAIRS[ev.spec]; if (P) this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: P.colour, from: 2.4, to: 0.8, dur: 0.3, opacity: 0.8 }); break; }
+      case 'orbDrop': if (ev.hero === undefined || ev.hero === (this.mePid ?? 0)) this.orbDrop(ev); break; // (2.15.2) EXP orbs: the streak's own
+      case 'orbGot': this.orbEnd(ev.id, true); break;
+      case 'orbGone': this.orbEnd(ev.id, false); break;
       case 'providence': { // (2.15.0) Divine Providence: a column of white-gold light, a wave to its edge, and each one struck lit up and gone
         const x = ev.x, z = ev.z, R = ev.r || 11, V = this.vfx;
         this.flash(this.ringGeo(), { x, z, color: 0xffffff, from: 0.4, to: R, dur: 0.5, opacity: 1 });
@@ -6141,6 +6243,7 @@ export class Renderer {
     if (sera) y += this.seraphHover(h, !!p.moving && !p.dash && !p.leap, dt); // (0.93) the Seraph hovers and glides
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
+    this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt); // (2.15.2) hidden in the brush: see-through, an eye over you
     // (1.19) a full set of Eternal gear: an Eternal trail at the hero's feet (no longer a whole new model)
     // (1.21) your rank's trail, worn (or tried on), comes before the Eternal's
     const trTried = this.tried('rankTrail'); // (a rank's id: any trail can be tried on, as other looks can)
@@ -6515,6 +6618,20 @@ export class Renderer {
         v.markRing.rotation.y = this.time * 4;
         v.markRing.scale.setScalar((e.radius + 0.6) * (0.55 + 0.5 * Math.min(1, e.markT / 3)));
       } else if (v.markRing) v.markRing.visible = false;
+      // (2.15.2) a skill pair's mark (sim/pairs.js): a ring of the subclass's colour, ticking round, that thins as it runs out
+      if (e.pairT > 0 && !e.dead) {
+        const P = PAIRS[PAIR_SPECS[e.pairK]];
+        if (!v.pairRing) {
+          v.pairRing = new THREE.Mesh(this.sectorGeo(6.0, 0.72), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+          v.pairRing.position.y = 0.1;
+          group.add(v.pairRing);
+        }
+        if (P) v.pairRing.material.color.setHex(P.colour);
+        v.pairRing.visible = true;
+        v.pairRing.rotation.y = -this.time * 3;
+        v.pairRing.material.opacity = 0.45 + 0.45 * Math.min(1, e.pairT / 2) * (0.75 + 0.25 * Math.sin(this.time * 10));
+        v.pairRing.scale.setScalar(e.radius + 0.9);
+      } else if (v.pairRing) v.pairRing.visible = false;
     }
     this.wyrmOmenStep(dt); // (1.65)
     this.poolsStep(world, dt); // (1.66)
@@ -6549,6 +6666,7 @@ export class Renderer {
         this.setEmissive(v.model.mats, 1.4, 1.35, 1.2); // (2.14.0) a white flash as it goes (was 0.6)
         if (v.model.parts.stars) v.model.parts.stars.visible = false;
         if (v.markRing) v.markRing.visible = false;
+        if (v.pairRing) v.pairRing.visible = false; // (2.15.2)
         this.corpses.push(v);
       }
     }
@@ -6644,7 +6762,7 @@ export class Renderer {
   upgradeCreature(v, spec) {
     if (!spec) return;
     // (0.56.2) its hand-built body stays hidden while the model loads (the aura and marks stay)
-    const keep = (ch) => ch === v.aura || ch === v.markRing || ch === v.veil || ch === v.loot || ch === v.judge; // (0.84) the shroud and the stolen Faith stay too
+    const keep = (ch) => ch === v.aura || ch === v.markRing || ch === v.pairRing || ch === v.veil || ch === v.loot || ch === v.judge; // (0.84) the shroud and the stolen Faith stay too
     hideWhileLoading(v.model.group.children.filter((ch) => !keep(ch)), loadCreature(spec), () => !!v.model.group.parent && !v.rig);
     loadCreature(spec).then((tpl) => {
       if (!tpl || v.deathT !== undefined || !v.model.group.parent) return;
@@ -7836,6 +7954,7 @@ export class Renderer {
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)
     this.updateParticles(dt);
     this.stepCoins(dt, world); // (2.14.9)
+    this.stepOrbs(dt, world); // (2.15.2)
     this.updateFlashes(dt);
     if (this.vfx) { formAura(this, world, dt); this.vfx.update(dt * (this.fxSlow || 1)); } // (1.14) (fxSlow: slowed to look at, in tests)
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {

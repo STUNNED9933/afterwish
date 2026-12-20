@@ -7,12 +7,45 @@
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
 import { MAX_PLUS } from '../sim/items.js';
 import { NPCS } from '../sim/story.js';
+import { PAIRS } from '../sim/pairs.js';
+import { slotKey } from './skillkeys.js';
 
 const kbd = (k) => `<kbd>${k}</kbd>`;
 /** (2.6.3) Whether a window (or a part of one) is on screen now. */
 const onScreen = (sel) => { const el = document.querySelector(sel); if (!el || el.closest('.hidden')) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
 
 export const TUTORIALS = {
+  /** (2.15.2) The brush: played the first time you step into it. Ko Ko: "a brush tutorial". */
+  brush: {
+    name: 'Hiding in the brush',
+    about: 'Thickets out on the roads hide you from enemies until you strike.',
+    steps: () => [
+      { title: 'Hidden', text: 'You are inside a thicket of brush. While you are hidden you are drawn see-through, with a closed eye over your head. Enemies do not notice you, and those already after you lose your trail.', next: true },
+      { title: 'Strike from it', text: 'Attacking from the brush gives you away for a moment, so the first blow is yours. Bosses are not fooled. A quiet place to read your skills (L) or catch your breath.', next: true },
+    ],
+  },
+  /** (2.15.2) Skill pairs (sim/pairs.js): played the first time a pair's first skill marks an enemy. */
+  pairs: {
+    name: 'Skill pairs',
+    about: 'Each subclass has two skills that work together: one marks, the other does something new to what is marked.',
+    steps: ({ world }) => {
+      const w = world && world(), P = w && PAIRS[w.player.spec];
+      const key = (slot) => (w && w.kit[slot] ? `${w.kit[slot].name} (${kbd(slotKey(slot) || slot.toUpperCase())})` : slot);
+      return P ? [
+        { title: `${P.mark}`, text: `${key(P.from[0])} just marked an enemy: the ring round it in your colour lasts 6 seconds.`, next: true },
+        { title: P.name, text: `Hit a marked enemy with ${key(P.to[0])}: ${P.text}`, next: true },
+      ] : [{ title: 'Skill pairs', text: 'Each subclass has two skills that work together. A ring round an enemy means it is marked.', next: true }];
+    },
+  },
+  /** (2.15.2) The kill streak and its EXP orbs: played the first time an orb falls. */
+  combo: {
+    name: 'Combo and EXP orbs',
+    about: 'Keep killing without a long pause and every 50th kill drops an EXP orb.',
+    steps: () => [
+      { target: '#combo-count', title: 'Your combo', text: 'Each kill within 10 seconds of the last adds to your combo. The bar fills toward the next 50.', next: true },
+      { title: 'EXP orbs', text: 'Every 50th kill drops an EXP orb: blue at first, then violet from 300, red from 800 and gold from 2000, each worth more. Walk over it within 25 seconds to collect it. Your combo waits while you read this.', next: true },
+    ],
+  },
   /** (2.15.0) Drink for me: off by default; the first time health runs low, this offers it. Ko Ko: "drink for me can be off by default, with a tutorial to on". */
   autopot: {
     name: 'Drink for me',

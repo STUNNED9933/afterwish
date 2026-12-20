@@ -164,6 +164,67 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Each collection arrives its own way; Inferno burns (2.15.2)
+
+- **A collection find arrives in its subclass's own style**: a summoning circle in its colours, its theme gathering
+  in it (embers, petals, snow, smoke, falling starglass, gold glints...) and its own burst as it comes (cracked ground,
+  a dome of light, two cuts, ice, a sigil...). It was the same closing ring for everyone. The circles are Kenney's
+  Particle Pack (CC0). The Sharpshooter's wyrms keep their own landing.
+- **The Crimson Fiend's Inferno** is a whirl of fire that runs with you: a burning ring at its edge, flames streaming
+  round and up, embers flung off. It was one ring as it began.
+- **docs/design/class-animations.md** lists every animation and effect a new class needs, its collection's arrival
+  included.
+
+### Maps: bigger, right-click to zoom out, every hunting map shown (2.15.2)
+
+- **The world map (M) and the Waygate's map** fill most of the screen now, with bigger dots, names and medallions.
+- **Right-click on the map zooms out**: from a region to Votum (or from the Far Lands back to the road); on Votum it
+  closes the map.
+- **Every hunting map is shown**, with its name and levels, found or not.
+- **The Waygate and the waystones reach every hunting map of a region whose town you have walked into**, walked to
+  before or not. Story gates, boss rooms, the Deep and Caelum keep their own ways in.
+- **The minimap** is bigger (190 px, was 150) and a click on it opens the map.
+
+### The brush, and a portal fix (2.15.2)
+
+- **Hidden in the brush**, you are drawn see-through and in front of the leaves, with a closed eye over your head.
+- **Brush in each land's colours**: lands without a bush of their own had an olive one everywhere; each now has its
+  own (straw-dry in Warden's Keep, snow-laden in the cold, charred by the volcano). Same mound shape, so it still
+  reads as a place to hide.
+- **A brush tutorial** plays the first time you step in (it was a one-line hint).
+- **Portals**: a recoil that slid you onto a portal disarmed it until you stepped off; standing still on it now arms
+  it again after a second and a half (the journey bot stood on the Fen's portal for good).
+
+### Skill pairs: one per subclass (2.15.2)
+
+One skill marks what it strikes (a ring in the subclass's colour for 6 seconds); another does something new to a
+marked enemy and spends the mark. Bosses take the damage but are never stunned, thrown or lifted. Each skill's
+tooltip names its pair; a short tutorial plays the first time a mark is laid; each has a Test Realm entry.
+
+| Subclass | First | Then | What happens |
+|---|---|---|---|
+| Berserker | Rend (W) | Whirlwind (A) | **Tear Open**: Rend leaves an Open Wound; Whirlwind tears each one open (60% harder), drags it in to you and heals you 2% of your health for each. |
+| Bulwark | Shield Toss (D) | Shield Bash (W) | **Ram**: Shield Toss dents what it strikes; Shield Bash on a dented enemy throws it 5 m (50% harder, stunned 1.4 s), and whatever it is thrown into is stunned too. |
+| Samurai | Flash Draw (W) | Sheathed Cut (F) | **Severance**: Flash Draw leaves a line on what it cuts; Sheathed Cut on it is a sure crit, 40% harder, and the line opens again a moment later for 60% more. |
+| Sharpshooter | Tripline (R) | Piercing Shot (W) | **Pinned**: Tripline trips what crosses it; Piercing Shot through a tripped enemy pins it to the ground (1.5 s, 60% harder) and comes back half its cooldown. |
+| Windrunner | Crosswind (F) | Gale Arrow (W) | **Updraft**: Crosswind buffets what it strikes; Gale Arrow on a buffeted enemy throws it up into the air (40% harder) and the gust carries on to the two nearest. |
+| Grovekeeper | Thorn Lash (W) | Heartwood (D) | **Overgrowth**: Thorn Lash leaves thorns; Heartwood roots a thorned enemy fast (1.6 s, 50% harder) and the thorns burst into everything within 3.5 m. |
+| Assassin | Black Needle (W) | Death's Cross (Z) | **Venom Bloom**: Black Needle envenoms; Death's Cross on an envenomed enemy is 80% harder and the venom bursts into everything within 3 m. |
+| Shadowdancer | Hanging Blades (D) | Twin Fangs (W) | **Cut the Cord**: Hanging Blades leaves a blade over what it strikes; Twin Fangs cuts the cord: it falls a moment later for 70% more, and they are slowed by half for 2 s. |
+| Corsair | Boarding Hook (D) | Quick Draw (W) | **Point Blank**: Boarding Hook hooks what it catches; Quick Draw on a hooked enemy fires point blank (60% harder), blows it 3 m back, stuns it 0.8 s and comes back half the hook's cooldown. |
+| Pyromancer | Ember Lance (W) | Backdraft (F) | **Flashover**: Ember Lance kindles what it strikes; Backdraft on a kindled enemy explodes: 80% of the blow to everything within 4 m. |
+| Frostbinder | Rime Lance (W) | Deep Freeze (D) | **Flash Freeze**: Rime Lance chills; Deep Freeze on a chilled enemy freezes it solid at once (1.8 s, 50% harder) and shards fly into everything within 3 m. |
+| Leymage | Ley Tether (F) | Ley Lance (W) | **Ley Arc**: Ley Tether ties what it strikes; Ley Lance on a tethered enemy arcs on to the three nearest (60% each) and gives back half its mana. |
+
+### Combo and EXP orbs (2.15.2)
+
+- Each kill within 10 seconds of the last adds to your **combo**, counted at the right of the screen with a bar
+  to the next 50. Bosses don't count, and the combo waits while a tutorial is read.
+- Every 50th kill drops an **EXP orb** where it fell, worth that kill's EXP five times over. It turns violet from
+  300 (8 times), red from 800 (12 times) and gold from 2000 (18 times). Walk over it (or let your companion fetch
+  it) within 25 seconds; it flies into you.
+- A short tutorial plays the first time an orb falls. Test Realm: "Combo and EXP orbs".
+
 ### Skills reworked: aim, Long Draw, Last Rites, Crimson Oath, the Sharpshooter (2.15.1)
 
 - **Skills you place aim by hand by default**: Tripline, Bank Shot, Wyrm Snare, Seedfall, Sunwall, Mirror Ice,

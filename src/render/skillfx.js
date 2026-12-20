@@ -1027,7 +1027,12 @@ export function skillEvent(r, ev, world) {
       } else if (ev.fx === 'waltz') {
         V.every(ev.dur, 0.05, (i) => { const p = r.hero.group.position; V.arc({ x: p.x, z: p.z, dir: i * 1.7, range: 2.6, angle: Math.PI * 1.4, color: 0xeaffff, color2: 0x5ab8ff, dur: 0.25, width: 0.4, glowParts: false }); V.emit({ x: p.x, y: 1, z: p.z, n: 4, frame: F.PETAL, color: 0xf0fbff, size: 0.2, life: 0.8, speed: 4, up: 1, spin: 6 }); });
       } else if (ev.fx === 'inferno') {
-        V.ring({ x: ev.x, z: ev.z, r0: 1, r1: ev.radius || 5.5, color: 0xff7a2a, dur: 0.4 });
+        // (2.15.2) a whirl of fire that runs with you (vfx.js firestorm), on a ring that bursts out as it lights
+        V.ring({ x: ev.x, z: ev.z, r0: 1, r1: ev.radius || 5.5, color: 0xff7a2a, dur: 0.4, thick: 0.16 });
+        V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: (ev.radius || 5.5) * 0.6, color: 0xffe0a0, dur: 0.3, thick: 0.08 });
+        V.emit({ x: ev.x, y: 0.6, z: ev.z, n: 22, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.2, size1: 0.2, life: 0.55, speed: 6, up: 3 });
+        V.firestorm({ x: ev.x, z: ev.z, radius: ev.radius || 5.6, dur: ev.dur || 4, follow: ev.ally ? null : () => r.hero && r.hero.group.position });
+        r.shake = Math.max(r.shake, 0.3);
       } else if (ev.fx === 'demonleap' || ev.fx === 'phoenixdive') {
         const fire = ev.fx === 'phoenixdive';
         V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 20, frame: F.FLAME, color: fire ? 0xffc040 : 0xff4a2a, color2: fire ? 0xff2a08 : 0x400000, size: 0.9, size1: 0.2, life: 0.6, up: 4, speed: 3 });

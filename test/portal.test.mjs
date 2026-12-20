@@ -37,6 +37,12 @@ const into = (w) => { const g = w.map.portals.find((o) => o.to === 'town') || w.
   q.dash = null; run(v, CONFIG.PORTAL_TIME + 0.3);
   ok(v.map.id !== f2, 'a dash you aimed yourself into a portal still takes you once you stand', `still on ${v.map.id}`);
 }
+{ // (2.15.2) slid in by a recoil and then simply standing there, idle: after a second and a half it arms again and takes you
+  const w = make(), from = w.map.id, p = w.player; into(w);
+  run(w, 0.3, () => { p.dash = { t: 0, dur: 9, sx: p.x, sz: p.z, ex: p.x, ez: p.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 }; });
+  p.dash = null; run(w, 1.5 + CONFIG.PORTAL_TIME + 0.4);
+  ok(w.map.id !== from, 'left standing still on it after a recoil, it takes you after a moment (the journey bot stood there forever)', `still on ${w.map.id}`);
+}
 { // (1.74.14) a waystone's window: the same rule
   const w = make(), p = w.player, st = (w.map.waystones || [])[0];
   if (!st) ok(false, 'greenwood has a waystone to test with');

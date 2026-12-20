@@ -17597,11 +17597,19 @@ inTown() {
     const roster = MAPS[map.id] && MAPS[map.id].roster ? Object.entries(MAPS[map.id].roster).filter(([t, n]) => n > 0 && ENEMIES[t] && !ENEMIES[t].boss) : [];
     const rosterN = roster.reduce((s, [, n]) => s + n, 0);
     const frac = (i, k) => (((Math.imul(i + 1, 73856093) ^ Math.imul(k + 7, 19349663)) >>> 0) % 1000) / 1000;
+    // (2.14.23) on the first maps (below level PK.gentle) a pack's two are never of a kind that cannot be parried (the
+    // Fen's Stalkers charge and pounce): a new player who has not learnt to dodge yet was knocked out every two minutes
+    // there (a Rogue in common gear, never parrying or dodging), and never without packs. The lead stays what it was.
+    const gentle = (MAPS[map.id] ? MAPS[map.id].level : map.level) < PK.gentle;
+    const hard = (t) => !!(ENEMIES[t] && ENEMIES[t].attacks && ENEMIES[t].attacks.length && ENEMIES[t].attacks.every((a) => a.parryable === false));
+    const soft = roster.filter(([t]) => !hard(t));
+    const tame = (t, i, k) => (gentle && hard(t) && soft.length ? soft[Math.floor(frac(i, k + 29) * soft.length)][0] : t);
     const memberType = (def, i, k) => {
-      if (k === 0 || !rosterN || !roster.some(([t]) => t === def.type) || frac(i, k) < PK.same) return def.type;
+      if (k === 0) return def.type;
+      if (!rosterN || !roster.some(([t]) => t === def.type) || frac(i, k) < PK.same) return tame(def.type, i, k);
       let r = frac(i, k + 11) * rosterN;
-      for (const [t, n] of roster) { if ((r -= n) < 0) return t; }
-      return def.type;
+      for (const [t, n] of roster) { if ((r -= n) < 0) return tame(t, i, k); }
+      return tame(def.type, i, k);
     };
     const packSlots = (def, i) => Array.from({ length: PK.n }, (_, k) => {
       const a = k === 0 ? 0 : ((k - 1) / Math.max(1, PK.n - 1)) * Math.PI * 2 + (def.x * 0.37 + def.z * 0.11), d = k === 0 ? 0 : PK.spread;

@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gentler packs on the first maps (2.14.23)
+
+- **Below level 20** (the Greenwood, the Fen, the Ridge's start), a pack's two followers are never a kind whose every
+  blow is unparryable, such as the Fen's Stalkers with their charge and pounce; the leader stays as it was. A new
+  Rogue who never parries or dodges, in common gear, was knocked out four times in nine minutes at the Fen; now three,
+  and kills 28 to 38 a minute.
+
 ### Rain you can hear (2.14.22)
 
 - **The storm maps** (the Stormspire Cliffs, Thunderhead Shelf, the Drowned Stair and the others with rain) now have

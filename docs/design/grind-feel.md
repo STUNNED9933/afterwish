@@ -116,6 +116,12 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 ### 2.14.22
 - **Rain on the storm maps** (eight of them had rain falling and no sound of it): a CC0 loop by Ylmir.
 
+### 2.14.23
+- **Below level 20 a pack's two are never all-unparryable kinds** (the Fen's Stalkers). A Rogue in common gear who
+  never parries or dodges, three seeds of three minutes at the Fen (10): downs 4 to 3, kills 28 to 38 a minute. What
+  still hurts him there, in health bars over nine minutes: a Stalker leader's charge 2.8, Spitters' bolts 3.8, Grunts'
+  swipes 1.8, a Stalker leader's pounce 1.1. A Warrior the same way: no downs at the Fen or the Ridge.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

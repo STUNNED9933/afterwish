@@ -139,6 +139,9 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - **A Storied enemy's arrival is an event**: a horn and the gold banner (it was a click and a feed line). A Rare is
   worth about seventy kills' EXP and good gear; a grinder should hear it come.
 
+### 2.14.28
+- Recorded layers under thrown blades (Kenney's knife slices, CC0) and shots (a quick high swoosh).
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

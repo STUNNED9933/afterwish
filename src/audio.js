@@ -75,7 +75,7 @@ export class Sfx {
         for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
         for (let k = 1; k <= 3; k++) { this.clipReady(`hit_thud${k}`); this.clipReady(`hit_body${k}`); }
         for (const k of [0, 2, 4, 5, 7, 9]) this.clipReady(`step${k}`); // (2.14.0) the hero's footsteps
-        for (const k of ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3', 'slam_rock']) this.clipReady(k); // (2.14.3)
+        for (const k of ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3', 'slam_rock', 'knifeSlice', 'knifeSlice2']) this.clipReady(k); // (2.14.3); (2.14.27) the kunai's slice
         for (const k of ['coin_coin', 'coin_coin2', 'coin_coin3']) this.clipReady(k); // (2.14.9)
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
@@ -492,6 +492,9 @@ export class Sfx {
       case 'line':
       case 'kunai':
       case 'ricochet': // a shot that pierces: a hard crack and a zip down the line
+        // (2.14.27) recorded under it: a thrown blade's slice (Kenney, CC0) for a kunai, a quick high swoosh for a shot
+        if (fx === 'kunai') this.clip(Math.random() < 0.5 ? 'knifeSlice' : 'knifeSlice2', { vol: 0.22, rate: 1.1 + Math.random() * 0.2 });
+        else this.whoosh(1.7, 0.16, 0);
         this.noise(0.05, { vol: 0.4, freq: 4500, type: 'highpass' });
         this.tone(1900, 0.22, { type: 'sawtooth', vol: 0.07, slide: -1500 });
         this.noise(0.3, { vol: 0.2, freq: 2500, type: 'bandpass', slide: -1800, q: 1.4, wet: w });

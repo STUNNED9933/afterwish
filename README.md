@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A Storied enemy arrives (2.14.27)
+
+- **When a Storied enemy (a Rare) appears**, a low horn sounds and a gold banner names it, as MapleStory's elite
+  monsters do. It was a click and a line in the feed. Settings can send it back to the feed ("A Storied enemy
+  appearing", under the gold banner choices).
+
 ### Try the Whirlwind (2.14.26)
 
 - **Test Realm:** a new entry sets up a level 40 Berserker to try Whirlwind's pull, the hit knocks and the swooshes.

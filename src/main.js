@@ -10094,7 +10094,7 @@ function start(hot = {}) {
     }
     { // (1.65) which finds get the gold banner
       const box = $('rare-kinds');
-      const KINDS = [['chest', 'Radiant chests with only fragments inside'], ['immortal', 'Immortal gear'], ['wish', 'Wishstruck gear'], ['essence', 'Eternity Essence and Eternal forging'], ['wyrm', 'Wild wyrms: coming, and caught'], ['wyrmAgain', 'Wyrms you already fly, calmed'], ['fish', 'A new fish in the journal, and the two rarest'], ['earned', 'Stickers, weapon glows and keepsakes']];
+      const KINDS = [['chest', 'Radiant chests with only fragments inside'], ['immortal', 'Immortal gear'], ['wish', 'Wishstruck gear'], ['essence', 'Eternity Essence and Eternal forging'], ['wyrm', 'Wild wyrms: coming, and caught'], ['wyrmAgain', 'Wyrms you already fly, calmed'], ['fish', 'A new fish in the journal, and the two rarest'], ['earned', 'Stickers, weapon glows and keepsakes'], ['storied', 'A Storied enemy appearing']];
       settings.rareOff = settings.rareOff && typeof settings.rareOff === 'object' ? settings.rareOff : {};
       hud.rareOff = settings.rareOff;
       if (box) {
@@ -11348,8 +11348,10 @@ function start(hot = {}) {
       }
       // --- Exploration surprises (0.29) ---------------------------------------------
       case 'rareSpawn':
-        sfx.ui();
-        hud.feedText(`A Storied enemy roams ${ev.map}: ${ev.name}.`);
+        // (2.14.27) as MapleStory's elite: a horn and a gold banner, not a click and a line in the feed (Settings can
+        // send it back to the feed: "A Storied enemy appearing")
+        sfx.storied();
+        hud.rare(ev.name, `A Storied enemy roams ${ev.map}: a gold name, and a gold dot on your minimap.`, 'storied');
         hintOnce('rare', 'A Storied enemy: a gold name, tougher than any elite, and worth it: good gear, Wishdust for enchanting, and sometimes a set piece. Look for the gold dot on the minimap.', 9);
         break;
       case 'partyEchoes':

@@ -134,6 +134,11 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - **Recorded swooshes under sweeping, spinning and dashing skills** (the three CC0 takes the basic swing uses,
   pitched per kind). A Warrior's half-minute in the Greenwood went from 14 recorded swooshes to 34.
 
+### 2.14.26 and 2.14.27
+- A Test Realm entry for the Whirlwind, the knocks and the swooshes.
+- **A Storied enemy's arrival is an event**: a horn and the gold banner (it was a click and a feed line). A Rare is
+  worth about seventy kills' EXP and good gear; a grinder should hear it come.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

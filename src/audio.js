@@ -210,6 +210,13 @@ export class Sfx {
     this.tone(1870 * up, 0.22, { type: 'sine', vol: 0.035, delay: 0.15, wet: 0.45 }); // a glint
   }
 
+  /** (2.14.27) A Storied enemy has come: a low horn over a drum, once. */
+  storied() {
+    if (!this.ctx) return;
+    const a = this.note('horn', 45, { vol: 0.34, dur: 1.4, wet: 0.45 }), b = this.note('horn', 52, { vol: 0.26, dur: 1.2, delay: 0.18, wet: 0.45 });
+    if (!this.note('taiko', 33, { vol: 0.45 })) this.tone(70, 0.6, { type: 'sine', vol: 0.35, slide: -20 });
+    if (!a || !b) { this.tone(110, 1.1, { type: 'sawtooth', vol: 0.08, attack: 0.12, wet: 0.4 }); this.tone(165, 0.9, { type: 'sawtooth', vol: 0.06, attack: 0.12, delay: 0.18, wet: 0.4 }); }
+  }
   /** (2.14.25) One of the three recorded swooshes at a pitch (rate) and level; false if not loaded yet. */
   whoosh(rate, vol, wet = 0, delay = 0) {
     const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];

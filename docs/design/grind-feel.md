@@ -78,6 +78,25 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - **Multi Kill**, as MapleStory's: three or more felled within 0.35 s pay +10% for the third, +20% the fourth and so on
   (up to +50%), with a count over the fight and a chime that climbs. `CONFIG.MULTI_KILL.on` turns it off.
 
+### 2.14.7 to 2.14.13
+- **Struck monsters cry out** (the first moment of their kind's voice, higher and quieter, throttled).
+- **A kill's gold flies to the hero** as coins, with a clink (own kills only, online).
+- **Birdsong in towns**, **butterflies** over the day's maps.
+- **Walk there** pointed out once; it stops if the way goes round in a circle; in a town with nothing to follow,
+  the line leads to the training map for the hero's level (it sent a level 170 hero to the level 1 Greenwood).
+- **The end of a Boss Hall road** is announced, and the giver has a last word at the boss's door.
+- Fixed: Wren's first scene timed its walk by the clock (on a slow machine her lines began five metres off);
+  four browser checks brought back up to date.
+
+## Measured, not changed
+- **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
+  133 to 167 ms. Not where the "something missing" was.
+- **Mana**: no class ran short farming at 40 (92 to 100% on average).
+- **Server cost**: a map's step went from 0.15 to 0.35 ms with packs (54 to 66 enemies). Copies only run with a
+  player in them.
+- **Drawing**: on the test machine's software renderer a frame took 15% longer with packs (triangles 230k to 371k,
+  draw calls 62 to 75). Worth a look on a slow laptop.
+
 ## After (2.14.0, same bot, same seeds)
 
 | | Kills a minute at 15 | at 40 | Levels in 3 min at 40 |

@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Drink for me (2.14.14)
+
+- **Drink for me** (Settings, off until you turn it on): a health potion when health falls under 40% and a mana
+  potion under 25% of mana, as a MapleStory pet drinks them, from your own potions and by the keys' own cooldowns.
+  It rests a while when there is nothing left to drink.
+
 ### Butterflies (2.14.13)
 
 - **Butterflies** over the day's woods, meadows and towns, flapping and wandering in loops (fewer on the lowest

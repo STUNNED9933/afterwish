@@ -625,6 +625,17 @@ function start(hot = {}) {
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
+  // (2.14.14) Drink for me (Settings): a potion under 40% health, a mana potion under 25% mana, as a MapleStory pet
+  // drinks them; sent as the 1 and 2 keys send them, so the world's own rules (cooldowns, what is carried) apply.
+  let autoPotAt = 0, autoPotRest = 0;
+  function autoPotFrame(now) {
+    if (!settings.autoPot || now < autoPotAt || now < autoPotRest || mode !== 'play' || sceneOn || !world || world.mode !== 'explore' || world.trial) return;
+    autoPotAt = now + 250;
+    const p = world.player;
+    if (!p || p.dead || !p.stats) return;
+    if (p.hp < p.stats.maxHp * 0.4 && !(p.potionCd > 0)) applyNow({ type: 'potion' });
+    else if ((p.stats.maxMp || 0) > 0 && (p.mp || 0) < p.stats.maxMp * 0.25 && !(p.manaCd > 0)) applyNow({ type: 'manaPotion' });
+  }
   const HALL_WORD = { // (2.14.11) said as a Boss Hall boss's room opens, the first time after its road
     lantern: 'Tell her the ships are all in. She\'ll believe it from you.',
     grindstone: 'Don\'t stand in front of the wheel. I mean it.',
@@ -10071,6 +10082,8 @@ function start(hot = {}) {
       ts.addEventListener('change', () => { settings.tutSkipSeen = ts.checked; storeSettings(settings); });
       $('btn-tut-reset').addEventListener('click', () => { settings.tutSeen = []; storeSettings(settings); hud.feedText('Every tutorial will be shown again.'); });
     }
+    const ap = $('auto-pot'); // (2.14.14) Drink for me
+    if (ap) { ap.checked = !!settings.autoPot; ap.addEventListener('change', () => { settings.autoPot = ap.checked; storeSettings(settings); }); }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
       qtr.checked = settings.questTrail !== false;
@@ -12626,6 +12639,7 @@ function start(hot = {}) {
         hintOnce('manashield', 'Your Mana Shield: half of every blow is paid from your mana while you have any, never more than a tenth of it in one blow. The Passives beside your skill bar show what it is worth.', 10);
         break;
       case 'noPotion':
+        if (settings.autoPot) autoPotRest = performance.now() + 15000; // (2.14.14) none to drink: Drink for me rests a while
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.denied && sfx.denied();
         hud.hint(ev.kind === 'mp' ? 'You carry no mana potions. A provisioner in any town sells them.' : 'You carry no health potions. A provisioner in any town sells them.', 5);
@@ -13335,6 +13349,7 @@ function start(hot = {}) {
     troveFrame(performance.now()); // (1.74) the collection button and prompt
     expLogFrame(performance.now()); // (2.14.0) EXP gained, as a line in the corner
     stepFrame(performance.now()); // (2.14.0) the hero's own footsteps
+    autoPotFrame(performance.now()); // (2.14.14) Drink for me
     if (autoWalk && autoWalk.last && !guideWalkOn() && autoWalk.endAt && world && world.player && Math.hypot(world.player.x - autoWalk.endAt.x, world.player.z - autoWalk.endAt.z) < autoWalk.endAt.r + 1.5) stopAutoWalk('You are there.');
     autoWalkFrame(performance.now()); // (2.14.6) Walk there
     if (guideWalkOn()) {

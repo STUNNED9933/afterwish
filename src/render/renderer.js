@@ -6987,9 +6987,16 @@ export class Renderer {
         v = { group, gem, ring };
         if ((l.item.rarity >= 6 || l.item.struck) && !l.item.set) this.lootRelic(v, l.item.rarity >= 7); // (0.95) Immortal (and Eternal): a look of their own; (1.32) and a Wishstruck piece, whatever it is
         this.lootModel(v, l.item, color); // (1.68) the thing itself, not a gem: a blade, a helm, a cuirass, boots, a ring
+        v.born = (l.age || 0) < 0.3 ? this.time : -9; // (2.14.0) a fresh drop pops up out of the fallen and lands (one already lying there does not)
         this.lootViews.set(l.id, v);
       }
       v.group.position.set(l.x, 0, l.z);
+      if (this.time - v.born < 0.5) {
+        // (2.14.0) the pop: up and down in half a second, two small bounces, a turn as it flies
+        const t = (this.time - v.born) / 0.5;
+        v.group.position.y = t < 0.7 ? Math.sin((t / 0.7) * Math.PI) * 1.6 : Math.sin(((t - 0.7) / 0.3) * Math.PI) * 0.25;
+        v.group.rotation.y = (1 - t) * 6;
+      } else if (v.born > -9 && v.group.rotation.y) { v.group.rotation.y = 0; }
       v.gem.position.y = 0.7 + Math.sin(this.time * 3 + l.id) * 0.15;
       v.gem.rotation.y = this.time * 2;
       if (v.model) { v.model.position.y = v.modelY + Math.sin(this.time * 2.2 + l.id) * 0.1; v.model.rotation.y = v.face ? Math.atan2(this.camera.position.x - l.x, this.camera.position.z - l.z) + Math.sin(this.time * 1.4 + l.id) * 0.3 : this.time * 1.3 + l.id; }

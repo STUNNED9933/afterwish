@@ -40,6 +40,7 @@ import { CONFIG } from '../config.js';
 import { JOBS, TRIAL } from './jobs.js'; // (1.24)
 import { farStory, farBossLoot } from './farlands.js'; // (level 200) the Far Lands' people, quests and writing
 import { hallStory } from './hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
+import { deepSideStory } from './deepside.js'; // (2.14.2) the Deep's side quests
 
 export const NPCS = {
   wren: {
@@ -2214,6 +2215,10 @@ for (const [spec, j] of Object.entries(JOBS)) {
   const H = hallStory();
   Object.assign(QUESTS, H.quests); Object.assign(SIGNS, H.signs);
 }
+{ // (2.14.2) side quests in the Deep and on the Sky Road (deepside.js)
+  const D = deepSideStory();
+  Object.assign(QUESTS, D.quests); Object.assign(SIGNS, D.signs);
+}
 for (const id in QUESTS) QUESTS[id].id = id;
 
 /**
@@ -2250,6 +2255,7 @@ export function questCat(q) {
   if (q.special) return 'special'; // (1.20)
   if (FEATURE.has(q.id)) return 'feature';
   if (q.hallPre) return 'feature'; // (2.14.0) the road to a Boss Hall boss: it opens the fight
+  if (q.deepSide) return 'side'; // (2.14.2) the Deep's side quests (Wren's too: not the main story)
   if (q.giver === 'wren' || q.act3 || q.ch2 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main'; // (1.7) and Chapter 2's
   if (q.side) return 'story';
   if (q.id === 'scarf') return 'story';

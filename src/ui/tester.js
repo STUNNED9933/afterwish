@@ -81,7 +81,10 @@ export const heroTools = {
     let s = (Date.now() & 0xffff) + 7;
     const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     for (const slot of SLOTS) {
-      const it = rollItem(rng, p.level, { minRarity: rarity, weights: RARITIES.map((_, i) => (i === rarity ? 1 : 0)), slot, cls: w.cls });
+      // (2.14.1) a piece's rarity is read from its flames, and about one roll in forty comes out a step under: rolled again
+      // (the deploy's tests failed on it now and then)
+      let it = null;
+      for (let k = 0; k < 30 && !(it && it.rarity === rarity); k++) it = rollItem(rng, p.level, { minRarity: rarity, weights: RARITIES.map((_, i) => (i === rarity ? 1 : 0)), slot, cls: w.cls });
       p.equipped[slot] = it;
     }
     w.recalcStats();

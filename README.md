@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Things to do in the Deep (2.14.2)
+
+- **Twelve side quests from 158 to 185**, where there was one quest a Depth: Haven's people each want something from
+  the bottom of the mountain. Bram wants to know who taught the Ashwalkers to swing like smiths; Ines wants any name
+  the Drowned Court's glass still holds; Lark wants to know what the Undergrowth's spores are for; Tomas would like to
+  hear the Glass Choir once; Wren asks after the one Unnamed that kept its name. A hunt with a twist and a piece of
+  writing to find, a Depth at a time, opening as the main story gets there; two more on the Sky Road.
+- **Drops pop**: a fresh drop flies up out of the fallen, turning, and bounces where it lands.
+
 ### Footsteps and EXP as you earn it (2.14.1)
 
 - **Your hero's footsteps**, quietly, at a walk or a run (Kenney's RPG Audio, CC0).

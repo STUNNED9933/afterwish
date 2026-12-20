@@ -188,11 +188,9 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 Enemies within 10 m went from 0.1 to 0.8 to 1.2 to 2.1; time with no enemy near from 44 to 91% to 19 to 57%.
 
 ## Still open
-- The Rogue at 40 clears fastest by far (88 a minute; its blows kill in one). The Warrior is slowest (33 to the others'
-  44). Tried: Cleave giving back 1.5 s when it catches three (more Q casts, 17 to 43 in two minutes, but fewer kills:
-  29.9 to 33.3 a minute over four seeds), so taken out. On one target (the game's boss bench, an average player, level 40 in Rares) the Warrior's three are 7.9k to 9.4k,
-  the middle of the twelve about 8.7k, the Assassin 13.1k (see Measured, not changed). The farm bot walks a melee hero
-  into range late; part of the Warrior's farming gap is the bot's.
+- **The Assassin at 40 to 60 is the outlier**: about 87 kills a minute farming (the middle of the twelve 41) and 13.1k
+  on one target (the middle about 8.7k). Not lowered (raise the weak, don't lower others); Ko Ko's call. The slowest
+  farmer, the Berserker, was raised in 2.14.21 (24 to 34); the Sharpshooter (37) is next lowest.
 - A spammable main attack (MapleStory's way) is the biggest open question about the skills' feel. Try it in the Test
   Realm ("Q free") and decide. Measured (the farm bot pressing every other skill first and Q last, three minutes):
 

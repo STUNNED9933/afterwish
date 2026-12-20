@@ -95,12 +95,26 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
   pounces and charges, which cannot be parried). With a quarter of the skill (0.25) there are no downs, packs or not,
   and kills a minute are 2.4 times. At zero skill it still happens; that is a player who stands in every red circle.
 
+### 2.14.20
+- **Portals and the Waygate have a sound** (a slow rush and a chime).
+- Bodies far off the screen pose every third frame (the time saved up). Frame on the software renderer with packs:
+  275 ms against 243 without (it was 15% over; now 13%).
+- Checked online (a local server, test door code): Walk there opens the giver's talk, and after the quest is
+  taken it is "You are there" in Haven (The Road Out's goal is the Greenwood's first monsters; its portal is the line).
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.
 - **Mana**: no class ran short farming at 40 (92 to 100% on average).
 - **Server cost**: a map's step went from 0.15 to 0.35 ms with packs (54 to 66 enemies). Copies only run with a
   player in them.
+- **Single-target damage at 40**: my quick dummy script (6 Dec numbers above, Sharpshooter 2.8k) never pressed E or
+  R, and on a dummy of a billion health the Assassin's Culling Edge (a share of the foe's health) read as 34 million
+  a second. Both were the script's. The game's own boss bench (`AVG=1 MID=1 LEVEL=40 RARITY=2 node test/bench-dps.mjs`)
+  gives 7.1k (Windrunner) to 13.1k (Assassin); the middle is about 8.7k. At 60: 17k (Grovekeeper) to 29k (Assassin,
+  Frostbinder 28k). At 20 (no subclass yet) the Mage deals 1.75k and the other three 1.2 to 1.35k. The fitted
+  levels are 75 and up (test/power-fit.mjs); below 75 EARLY_POWER lifts the weakest. Left for Ko Ko: the Assassin at
+  40 to 60 is the outlier on single targets as well as on packs.
 - **Drawing**: on the test machine's software renderer a frame took 15% longer with packs (triangles 230k to 371k,
   draw calls 62 to 75). Worth a look on a slow laptop.
 

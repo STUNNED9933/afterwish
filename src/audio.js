@@ -73,7 +73,7 @@ export class Sfx {
         this.applyVolume();
         this.sampler = new Sampler(this.ctx); // (1.2)
         for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
-        for (let k = 1; k <= 3; k++) { this.clipReady(`hit_thud${k}`); this.clipReady(`hit_body${k}`); }
+        for (let k = 1; k <= 3; k++) { this.clipReady(`hit_thud${k}`); this.clipReady(`hit_body${k}`); } this.clipReady('parry_clang1'); this.clipReady('parry_clang2');
         for (const k of [0, 2, 4, 5, 7, 9]) this.clipReady(`step${k}`); // (2.14.0) the hero's footsteps
         for (const k of ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3', 'slam_rock', 'knifeSlice', 'knifeSlice2']) this.clipReady(k); // (2.14.3); (2.14.27) the kunai's slice
         for (const k of ['coin_coin', 'coin_coin2', 'coin_coin3']) this.clipReady(k); // (2.14.9)
@@ -248,6 +248,8 @@ export class Sfx {
     if (crit) this.tone(880, 0.12, { type: 'square', vol: 0.06 });
   }
   hurt() {
+    // (2.14.29) a blow taken lands with a recorded thump too, low (one every 120 ms at most)
+    if (this.ctx && this.ctx.currentTime - (this.hurtThudAt ?? -1) > 0.12) { this.hurtThudAt = this.ctx.currentTime; this.clip(`hit_thud${1 + Math.floor(Math.random() * 3)}`, { vol: 0.26, rate: 0.72 + Math.random() * 0.1 }); }
     this.tone(200, 0.22, { type: 'sawtooth', vol: 0.22, slide: -120 });
     this.noise(0.12, { vol: 0.25, freq: 700 });
   }
@@ -255,7 +257,9 @@ export class Sfx {
     this.noise(0.06, { vol: 0.08, freq: 3000, type: 'highpass' });
   }
   parry(perfect) {
-    // A bright metallic ring. The perfect version adds a rising shimmer.
+    // A bright metallic ring. The perfect version adds a rising shimmer. (2.14.29) Under it, a recorded clang of metal
+    // on metal (CC0, rubberduck): the parry is the game's own move, and it rang like a bell with nothing struck.
+    this.clip(Math.random() < 0.5 ? 'parry_clang1' : 'parry_clang2', { vol: perfect ? 0.42 : 0.32, rate: (perfect ? 1.08 : 0.96) + Math.random() * 0.08 });
     this.noise(0.05, { vol: 0.35, freq: 5000, type: 'highpass' });
     this.tone(1560, 0.35, { type: 'triangle', vol: 0.3 });
     this.tone(2340, 0.28, { type: 'sine', vol: 0.2 });

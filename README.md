@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A parry that clangs (2.14.29)
+
+- **A parry** now has a recorded clang of metal on metal under its ring (brighter for a perfect one).
+- **A blow the hero takes** lands with a low recorded thump.
+
 ### Knives and arrows you can hear (2.14.28)
 
 - **Thrown blades** (the Rogue's kunai) have a recorded slice under their sound, and **shots** (arrows, lines and

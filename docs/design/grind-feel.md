@@ -142,6 +142,10 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 ### 2.14.28
 - Recorded layers under thrown blades (Kenney's knife slices, CC0) and shots (a quick high swoosh).
 
+### 2.14.29
+- **The parry clangs** (two CC0 metal hits from rubberduck's set under the synth's ring) and **a blow taken thumps**
+  (the crit thumps, pitched down). The parry is the game's own move; it rang like a bell with nothing struck.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

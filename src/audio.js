@@ -4,6 +4,7 @@ import { Sampler } from './music/samples.js';
 import { guardOf, resetGuard, guardPoisoned } from './audio-guard.js';
 
 import { VOICE_SETS as VOICE_N } from './deathvoice.js'; // (2.14.0) how many takes each cry has
+const AMB_VOL = { forest: 0.26, cave: 0.32, sea: 0.3, wind: 0.24 }; // (2.14.15) each bed's level under the music
 
 export class Sfx {
   constructor() {
@@ -633,7 +634,7 @@ export class Sfx {
    */
   ambience(kind, level = 1) {
     if (!this.ctx) return;
-    if (kind && kind === this.ambKind && this.amb && level !== this.ambLevel) { this.ambLevel = level; try { this.amb.gain.gain.setTargetAtTime((kind === 'cave' ? 0.32 : 0.26) * level, this.ctx.currentTime, 0.8); } catch { /* gone */ } return; }
+    if (kind && kind === this.ambKind && this.amb && level !== this.ambLevel) { this.ambLevel = level; try { this.amb.gain.gain.setTargetAtTime((AMB_VOL[kind] || 0.26) * level, this.ctx.currentTime, 0.8); } catch { /* gone */ } return; }
     if (kind === (this.ambKind ?? null)) return;
     this.ambLevel = level;
     const name = kind ? `amb_${kind}` : null;
@@ -648,7 +649,7 @@ export class Sfx {
       src.buffer = this.clips.get(name).buf;
       src.loop = true;
       gain.gain.value = 0;
-      gain.gain.setTargetAtTime((kind === 'cave' ? 0.32 : 0.26) * level, now, 0.8);
+      gain.gain.setTargetAtTime((AMB_VOL[kind] || 0.26) * level, now, 0.8);
       src.connect(gain).connect(this.master);
       src.start(now, Math.random() * Math.max(0, src.buffer.duration - 1));
       this.amb = { src, gain };

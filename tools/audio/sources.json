@@ -414,6 +414,36 @@
       "licence": "CC0",
       "credit": "Loopable Dungeon Ambience by JaggedStone, CC0",
       "bitrate": "64k"
+    },
+    {
+      "id": "oga-waves1",
+      "kind": "mp3",
+      "url": "https://opengameart.org/sites/default/files/wave_01_cc0-18363__jasinski__alkaibeach.flac",
+      "page": "https://opengameart.org/node/11174",
+      "by": "jasinski (freesound), submitted by qubodup",
+      "licence": "CC0",
+      "credit": "Beach Ocean Waves by jasinski, CC0",
+      "bitrate": "64k"
+    },
+    {
+      "id": "oga-waves2",
+      "kind": "mp3",
+      "url": "https://opengameart.org/sites/default/files/wave_02_cc0-18363__jasinski__alkaibeach.flac",
+      "page": "https://opengameart.org/node/11174",
+      "by": "jasinski (freesound), submitted by qubodup",
+      "licence": "CC0",
+      "credit": "Beach Ocean Waves by jasinski, CC0",
+      "bitrate": "64k"
+    },
+    {
+      "id": "oga-wind",
+      "kind": "zip",
+      "url": "https://opengameart.org/sites/default/files/wind.zip",
+      "page": "https://opengameart.org/content/wind",
+      "by": "IgnasD (OpenGameArt)",
+      "licence": "CC0",
+      "credit": "Wind by IgnasD, CC0",
+      "bitrate": "64k"
     }
   ]
 }

@@ -40,6 +40,8 @@ export const CREDITS = [
     { name: 'RPG Sound Pack', by: 'artisticdude', what: 'Monster death cries, sword swooshes, coins', licence: 'CC0', link: 'https://opengameart.org/content/rpg-sound-pack' },
     { name: '75 CC0 breaking, falling and hit sounds', by: 'rubberduck', what: 'Stone and glass deaths, crit thumps, slams', licence: 'CC0', link: 'https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx' },
     { name: 'Forest Ambience', by: 'TinyWorlds', what: 'Birds and leaves in the woods', licence: 'CC0', link: 'https://opengameart.org/content/forest-ambience' },
+    { name: 'Beach Ocean Waves', by: 'jasinski (submitted by qubodup)', what: 'The sea on the coasts and lakes', licence: 'CC0', link: 'https://opengameart.org/node/11174' },
+    { name: 'Wind', by: 'IgnasD', what: 'Wind on the heights, the ice and the sands', licence: 'CC0', link: 'https://opengameart.org/content/wind' },
     { name: 'Loopable Dungeon Ambience', by: 'JaggedStone', what: 'Wind and drips underground', licence: 'CC0', link: 'https://opengameart.org/content/loopable-dungeon-ambience' },
   ] },
   { title: 'Models and animation', items: [

@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The sea and the wind (2.14.15)
+
+- **The sea** breaks under the music on the coasts, the lakes and the flooded ruins; **the wind** blows on the
+  heights, the ice, the sands, the ash and the sky (CC0: jasinski's waves, IgnasD's wind, laid into loops).
+
 ### Drink for me (2.14.14)
 
 - **Drink for me** (Settings, off until you turn it on): a health potion when health falls under 40% and a mana

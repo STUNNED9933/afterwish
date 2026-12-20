@@ -1142,8 +1142,11 @@ function start(hot = {}) {
   }
 
   // (2.14.0) which bed of sound each kind of place has (assets/sfx/amb_*.mp3, CC0: TinyWorlds, JaggedStone)
-  const AMBIENCE = { forest: 'forest', meadow: 'forest', amber: 'forest', terrace: 'forest', swamp: 'forest', veil: 'forest', bone: 'forest', coast: 'forest',
-    town: 'forest', fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave', mirror: 'cave' };
+  // (2.14.15) and the sea on the coasts and lakes, wind on the heights, the ice and the sands (CC0: jasinski, IgnasD)
+  const AMBIENCE = { forest: 'forest', meadow: 'forest', amber: 'forest', swamp: 'forest', veil: 'forest',
+    town: 'forest', fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave',
+    coast: 'sea', mirror: 'sea', gilded: 'sea',
+    terrace: 'wind', bone: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
   /** Pick the music for where the player is right now. */
   function tune() {
     // (2.5.3) Ko Ko: "music starts changing even though the loading has not completed": the song playing stays until the

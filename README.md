@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Test Realm: what to try stays on screen (2.15.3)
+
+- Going in from a Test Realm entry, its note (what to try) stays at the top left while you play, under the bar. The ×
+  hides it; **What to try** on the bar brings it back. Continuing a kept test hero shows its entry's note again.
+
 ### Each collection arrives its own way; Inferno burns (2.15.2)
 
 - **A collection find arrives in its subclass's own style**: a summoning circle in its colours, its theme gathering

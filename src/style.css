@@ -5335,3 +5335,15 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 .atlas-stage .at-region small { font-size: 12.5px; }
 .atlas-bar .at-zoom { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .at-dot.no-way > .at-pip { opacity: 0.6; }
+
+/* (2.15.3) the Test Realm entry being tried: its note under the bar, while you play */
+#realm-note { position: fixed; top: 56px; left: 12px; z-index: 29; width: min(380px, 40vw); /* (left: the boss's bar takes the top centre) */
+  padding: 8px 12px 10px; border-radius: 8px; border: 1px solid rgba(159, 224, 176, 0.45); background: rgba(16, 26, 20, 0.88);
+  color: #e6efe8; font-size: 13.5px; line-height: 1.45; pointer-events: auto; }
+#realm-note.hidden { display: none; }
+#realm-note header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+#realm-note header b { color: #9fe0b0; flex: 1; }
+#realm-note header button { font: inherit; font-size: 16px; line-height: 1; padding: 0 6px; border: 0; background: none; color: #b8c8bc; cursor: pointer; }
+#realm-note header button:hover { color: #fff; }
+#realm-note p { margin: 0; }
+#realm-bar .rl-note-btn.hidden { display: none; }

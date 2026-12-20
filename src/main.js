@@ -9638,6 +9638,7 @@ function start(hot = {}) {
   // as it was on the way out, whichever way that is (setMode, any menu screen).
   let realmPick = { cls: settings.cls || 'warrior', spec: null, level: 15, gear: 'typical', story: true };
   let realmSnap = null, realmRun = null, realmButton = false;
+  let realmTryNow = null, realmNoteShut = false; // (2.15.3) the entry being tried: its note stays on screen while you play
   realmMeta = () => (realmRun ? { played: realmRun.played, levels: realmRun.levels.slice(-200) } : {});
   function openRealm() {
     const el = $('realm'); if (!el) return;
@@ -9686,6 +9687,8 @@ function start(hot = {}) {
     realmRun = { at: 0, played: (meta && meta.played) || 0, lvPlayed: (meta && meta.played) || 0, real: 0, lvReal: 0, mixed: false, levels: ((meta && meta.levels) || []).slice() };
     startExplore(true);
     realmRun.at = world.time;
+    realmTryNow = tryIt || (meta && meta.made && meta.made.try ? TRY_NEW.find((x) => x.id === meta.made.try) || null : null);
+    realmNoteShut = false;
     drawRealmBar();
     hud.banner('The Test Realm', tryIt ? tryIt.look : 'A test hero, kept apart from yours. The bar at the top has the EXP rate, levels, gear and the power panel (F7).');
   }
@@ -9697,6 +9700,7 @@ function start(hot = {}) {
     hallMute(false);
     $('realm-bar').classList.add('hidden');
     $('realm-power').classList.add('hidden');
+    $('realm-note').classList.add('hidden'); realmTryNow = null; // (2.15.3)
     if (realmSnap) {
       const a = JSON.parse(realmSnap.account);
       for (const k of Object.keys(account)) delete account[k];
@@ -9735,6 +9739,15 @@ function start(hot = {}) {
     const bar = $('realm-bar'); if (!bar) return;
     const on = realmOn && world && world.realm;
     bar.classList.toggle('hidden', !on);
+    // (2.15.3) Ko Ko: "keep the comments from test realm visible even after going into the game. Makes it easier to
+    // rmb what to test going in." The entry's note sits under the bar until hidden; "What to try" brings it back.
+    const note = $('realm-note'), T = on && realmTryNow;
+    note.classList.toggle('hidden', !T || realmNoteShut);
+    bar.querySelector('[data-rb="note"]').classList.toggle('hidden', !T || !realmNoteShut);
+    if (T && note.dataset.id !== T.id) {
+      note.dataset.id = T.id;
+      note.innerHTML = `<header><b>${esc(T.name)}</b><button type="button" data-rb="noteShut" class="ghost" aria-label="Hide the note" title="Hide (the bar's What to try brings it back)">&times;</button></header><p>${esc(T.look)}</p>`;
+    }
     if (!on) return;
     for (const b of bar.querySelectorAll('[data-rb="exp"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.exp);
     for (const b of bar.querySelectorAll('[data-rb="cd"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.cd);
@@ -9759,6 +9772,7 @@ function start(hot = {}) {
     else if (d.rb === 'cd') applyNow({ type: 'realm', do: 'cd', n: Number(d.n) });
     else if (d.rb === 'heal') applyNow({ type: 'realm', do: 'heal' });
     else if (d.rb === 'clearLog') applyNow({ type: 'realm', do: 'clearLog' });
+    else if (d.rb === 'note' || d.rb === 'noteShut') { realmNoteShut = d.rb === 'noteShut'; drawRealmBar(); } // (2.15.3)
     else if (d.rb === 'gear') {
       const p = world.player;
       let sd = (Date.now() & 0xffff) + 11;
@@ -9771,6 +9785,7 @@ function start(hot = {}) {
   }
   $('realm-bar').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
   $('realm-power').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
+  $('realm-note').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); }); // (2.15.3)
   $('realm-power-close').addEventListener('click', () => toggleRealmPower(false));
   $('realm-close').addEventListener('click', () => $('realm').classList.add('hidden'));
   $('btn-title-realm').addEventListener('click', () => openRealm());

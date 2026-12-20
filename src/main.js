@@ -12921,6 +12921,7 @@ function start(hot = {}) {
         if (ev.id !== 'town') hud.feedText(`Discovered ${ev.name}. The Waygate in Haven can take you back here.`);
         break;
       case 'mapChange':
+        if (ev.from) sfx.portal(); // (2.14.20) the way through, heard
         { // (2.14.11) into a Boss Hall room for the first time after its road: a last word from whoever sent you
           const hid = ev.id && ev.id.startsWith('bh_') ? ev.id.slice(3) : null, C = hid && HALL_PRE[hid];
           const seen = settings.hallWord || [];

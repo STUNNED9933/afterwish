@@ -6296,9 +6296,18 @@ export class Renderer {
       const { group, parts, mats } = v.model;
       if (e.wyrmId) { const GD = this.guardDragons && this.guardDragons.get('wild' + e.id); group.visible = !(GD && GD.wyrm); }
       if (v.tSwing > 0) v.tSwing -= dt;
-      if (v.rig) {
+      // (2.14.20) far from the camera (well off the screen) a body's animation is stepped every third frame with the
+      // time saved up: with packs there are three times the bodies, and the ones out of sight need not pose every frame
+      let rigDt = dt;
+      if (v.rig && !e.def.boss && this.camTarget) {
+        const far = Math.abs(e.x - this.camTarget.x) > 30 || Math.abs(e.z - this.camTarget.z) > 24;
+        v.rigSave = (v.rigSave || 0) + dt;
+        if (far && (v.rigSkip = ((v.rigSkip || 0) + 1) % 3) !== 0) rigDt = -1;
+        else { rigDt = v.rigSave; v.rigSave = 0; }
+      }
+      if (v.rig && rigDt >= 0) {
         // a rigged body (0.44): its own clips for the wind-up, the walk, the stagger
-        v.rig.update(dt, {
+        v.rig.update(rigDt, {
           moving: e.moving || e.state === 'charge',
           speed: e.def.speed * (e.state === 'charge' ? 2.5 : 1),
           stunned: e.state === 'stunned',

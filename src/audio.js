@@ -671,6 +671,15 @@ export class Sfx {
     const k = 1 + Math.floor(Math.random() * VOICE_N[voice.set]);
     this.clip(`die_${voice.set}${k}`, { vol: 0.16, rate: voice.rate * (1.18 + Math.random() * 0.1), dur: 0.16 });
   }
+  /** (2.14.20) Through a portal or the Waygate: a slow rush and a bright chime, as MapleStory's portal sound. */
+  portal() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (now - (this.portalAt ?? -9) < 1.5) return;
+    this.portalAt = now;
+    if (!this.clip('whoosh_swing', { vol: 0.3, rate: 0.45, wet: 0.3 })) this.noise(0.5, { vol: 0.12, freq: 500, type: 'bandpass', slide: 1600, q: 0.8 });
+    if (!this.note('bells', 84, { delay: 0.08, dur: 0.9, vol: 0.14, wet: 0.5 })) this.tone(1320, 0.4, { type: 'sine', vol: 0.05, delay: 0.08 });
+  }
   /** (2.14.9) A kill's coins reaching the hero (CC0, artisticdude): a light clink, at most every 120 ms. */
   coins() {
     if (!this.ctx) return;

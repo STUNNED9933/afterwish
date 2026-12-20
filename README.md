@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Portals you can hear (2.14.20)
+
+- **Going through a portal or the Waygate** has its sound: a slow rush and a bright chime.
+- Bodies far off the screen pose every third frame (with the time saved up), as there are three times as many now.
+
 ### A pack's two strike softer (2.14.19)
 
 - **The two beside a pack's lead strike for 70% and rest longer between blows** (the lead strikes in full). Measured

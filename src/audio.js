@@ -631,8 +631,11 @@ export class Sfx {
    * (2.14.0) A bed of sound for the place (amb_<kind>.mp3), looped quietly under the music; null: none. A change fades
    * one out over two seconds as the next fades in. It rides the master volume like everything else.
    */
-  ambience(kind) {
-    if (!this.ctx || kind === (this.ambKind ?? null)) return;
+  ambience(kind, level = 1) {
+    if (!this.ctx) return;
+    if (kind && kind === this.ambKind && this.amb && level !== this.ambLevel) { this.ambLevel = level; try { this.amb.gain.gain.setTargetAtTime((kind === 'cave' ? 0.32 : 0.26) * level, this.ctx.currentTime, 0.8); } catch { /* gone */ } return; }
+    if (kind === (this.ambKind ?? null)) return;
+    this.ambLevel = level;
     const name = kind ? `amb_${kind}` : null;
     if (name && !this.clipReady(name)) return; // (asked again twice a second: it starts once it has loaded)
     this.ambKind = kind;
@@ -645,7 +648,7 @@ export class Sfx {
       src.buffer = this.clips.get(name).buf;
       src.loop = true;
       gain.gain.value = 0;
-      gain.gain.setTargetAtTime(kind === 'cave' ? 0.32 : 0.26, now, 0.8);
+      gain.gain.setTargetAtTime((kind === 'cave' ? 0.32 : 0.26) * level, now, 0.8);
       src.connect(gain).connect(this.master);
       src.start(now, Math.random() * Math.max(0, src.buffer.duration - 1));
       this.amb = { src, gain };

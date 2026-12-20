@@ -572,6 +572,10 @@ function start(hot = {}) {
       const sw = $('guide-switch'); (sw && sw.parentNode ? sw.parentNode : document.body).insertBefore(walkEl, sw ? sw.nextSibling : null);
     }
     walkEl.classList.toggle('hidden', !show && !autoWalk);
+    if (show && !settings.walkTold && !tutor.active && !sceneOn && !opening.active && world.player.level >= 2) { // (once, for the account's browser)
+      settings.walkTold = true; storeSettings(settings);
+      hud.hint('Walk there, beside the guide line, walks it for you: through portals and the Waygate to where your quest wants you. Esc stops it.', 9);
+    }
     { const sw = $('guide-switch'), r = sw && !sw.classList.contains('hidden') ? sw.getBoundingClientRect() : null; if (r && r.width) { const top = Math.round(r.top) + 'px', right = Math.round(innerWidth - r.left + 6) + 'px'; if (walkEl.style.top !== top) walkEl.style.top = top; if (walkEl.style.right !== right) walkEl.style.right = right; } } // beside the guide's line
     const txt = autoWalk ? 'Stop walking' : 'Walk there';
     if (walkEl.textContent !== txt) walkEl.textContent = txt;
@@ -1120,7 +1124,7 @@ function start(hot = {}) {
 
   // (2.14.0) which bed of sound each kind of place has (assets/sfx/amb_*.mp3, CC0: TinyWorlds, JaggedStone)
   const AMBIENCE = { forest: 'forest', meadow: 'forest', amber: 'forest', terrace: 'forest', swamp: 'forest', veil: 'forest', bone: 'forest', coast: 'forest',
-    fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave', mirror: 'cave' };
+    town: 'forest', fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave', mirror: 'cave' };
   /** Pick the music for where the player is right now. */
   function tune() {
     // (2.5.3) Ko Ko: "music starts changing even though the loading has not completed": the song playing stays until the
@@ -1140,7 +1144,7 @@ function start(hot = {}) {
     else if (world.wave.phase === 'active' && world.wave.n % CONFIG.BOSS_EVERY === 0) { id = BOSS_SONG[BOSSES[(world.wave.n / CONFIG.BOSS_EVERY - 1) % BOSSES.length]]; fight = true; } // each boss brings its own theme
     else id = world.ring ? 'ring' : 'arena'; // (0.72) the Echo Ring has its own
     // (2.14.0) under the music, the place itself: birds and leaves in the woods, wind and drips underground
-    sfx.ambience(MENU_SCREENS.has(mode) || mode === 'defeat' || world.mode !== 'explore' || fight ? null : AMBIENCE[world.map.theme] || null);
+    sfx.ambience(MENU_SCREENS.has(mode) || mode === 'defeat' || world.mode !== 'explore' || fight ? null : AMBIENCE[world.map.theme] || null, world.map && world.map.theme === 'town' ? 0.55 : 1); // (2.14.10) a town's birds, softer
     if (playRecorded(id, fight)) return music.play(null); // (1.37) the recording plays; the sampled tune rests
     music.play(id === 'title' ? 'haven' : id);
   }

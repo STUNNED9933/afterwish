@@ -130,9 +130,25 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
   refuses; the coins (2.14.9) and hurt cries (2.14.7) were silent. Found by logging every clip in a browser fight.
   test/sfxclip.test.mjs now plays one on a stand-in context that throws as a browser does.
 
+### 2.14.25
+- **Recorded swooshes under sweeping, spinning and dashing skills** (the three CC0 takes the basic swing uses,
+  pitched per kind). A Warrior's half-minute in the Greenwood went from 14 recorded swooshes to 34.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.
+- **Waiting on cooldowns**: the share of time with an enemy within 10 m and Q, W, R, Z, X and C all cooling down
+  (three minutes' farming, 2.14.24):
+
+  | | 15 | 40 | 75 |
+  |---|---|---|---|
+  | Warrior | 31% | 1% | 0% |
+  | Archer | 21% | 52% | 29% |
+  | Rogue | 28% | 0% | 0% |
+  | Mage | 28% | 51% | 38% |
+
+  At 40 an Archer or a Mage spends half the fight with nothing to press but the basic attack. This is the strongest
+  number behind a spammable main attack (Still open).
 - **Mana**: no class ran short farming at 40 (92 to 100% on average).
 - **Server cost**: a map's step went from 0.15 to 0.35 ms with packs (54 to 66 enemies). Copies only run with a
   player in them.

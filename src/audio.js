@@ -210,6 +210,11 @@ export class Sfx {
     this.tone(1870 * up, 0.22, { type: 'sine', vol: 0.035, delay: 0.15, wet: 0.45 }); // a glint
   }
 
+  /** (2.14.25) One of the three recorded swooshes at a pitch (rate) and level; false if not loaded yet. */
+  whoosh(rate, vol, wet = 0, delay = 0) {
+    const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];
+    return this.clip(k, { vol, rate: rate * (0.94 + Math.random() * 0.12), wet, delay });
+  }
   swing() {
     // (2.14.3) a recorded swoosh (CC0, artisticdude's RPG Sound Pack) with the synth's sweep under it, quieter
     const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];
@@ -453,20 +458,24 @@ export class Sfx {
       this.noise(0.7, { vol: 0.3, freq: 500, slide: -380, wet: 0.5 });
     };
     switch (fx) {
-      case 'cone': // a heavy blade sweeping wide: air, and the ring of steel
-        this.noise(0.24, { vol: 0.34, freq: 450, type: 'bandpass', slide: 2600, q: 1.1, wet: w });
+      case 'cone': { // a heavy blade sweeping wide: air, and the ring of steel
+        const rec = this.whoosh(0.82, big ? 0.34 : 0.26, w); // (2.14.25) a recorded sweep under it
+        this.noise(0.24, { vol: rec ? 0.18 : 0.34, freq: 450, type: 'bandpass', slide: 2600, q: 1.1, wet: w });
         this.tone(330, 0.22, { type: 'triangle', vol: 0.1, slide: -140 });
         this.tone(1250, 0.3, { type: 'sine', vol: 0.05, delay: 0.05 });
         break;
+      }
       case 'nova': // a burst all round: a thump and a ring of air thrown out
         this.tone(110, 0.35, { type: 'sine', vol: 0.4, slide: -60 });
         this.noise(0.4, { vol: 0.32, freq: 300, type: 'bandpass', slide: 2000, q: 0.8, wet: w });
         break;
       case 'spin':
-        for (let i = 0; i < 3; i++) this.noise(0.16, { vol: 0.2, freq: 600, type: 'bandpass', slide: 2200, q: 1.2, delay: i * 0.12 });
+        this.whoosh(0.7, 0.24, w); this.whoosh(0.78, 0.18, w, 0.22); // (2.14.25) two turns heard
+        for (let i = 0; i < 3; i++) this.noise(0.16, { vol: 0.12, freq: 600, type: 'bandpass', slide: 2200, q: 1.2, delay: i * 0.12 });
         break;
       case 'dash': // a rush of air
-        this.noise(0.26, { vol: 0.3, freq: 3600, type: 'bandpass', slide: -3000, q: 1.2 });
+        this.whoosh(1.25, 0.2, 0); // (2.14.25)
+        this.noise(0.26, { vol: 0.24, freq: 3600, type: 'bandpass', slide: -3000, q: 1.2 });
         this.tone(500, 0.18, { type: 'sine', vol: 0.06, slide: -300 });
         break;
       case 'leap': // up: a rising whoosh (the landing has its own boom)

@@ -592,6 +592,14 @@ function start(hot = {}) {
     if (mode === 'talk') return stopAutoWalk(); // arrived, and talking
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
     if (world.player.dead) return stopAutoWalk();
+    if (autoWalk.map !== world.map.id) {
+      // a new map: one already walked through on this walk means the way goes round in a circle (the line's next step
+      // from there leads back): stop rather than walk it for ever
+      autoWalk.seen = autoWalk.seen || [];
+      if (autoWalk.map && autoWalk.seen.includes(world.map.id)) return stopAutoWalk('The walk stopped: the way led back where it came from. Follow the line yourself from here.');
+      if (autoWalk.map) autoWalk.seen.push(autoWalk.map);
+      autoWalk.map = world.map.id;
+    }
     if (now < autoWalk.next || guideWalkOn()) return; // a leg under way
     if (autoWalk.portal) {
       // standing in a portal: it takes a moment to carry you (and Haven's town portals the same)

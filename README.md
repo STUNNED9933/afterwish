@@ -164,14 +164,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The line in town leads where you should train (2.14.8)
+
+- **In a town with nothing to follow**, the guide's line (and Walk there) leads to the map that suits the hero's level
+  (a level 170 hero in Haven was sent "On to Greenwood Trail", level 1, the only portal).
+- **Walk there stops if the way goes round in a circle** (a map it already walked through on this walk), and says so.
+- **The Glass Choir's two quests are Wren's** (they were Tomas's, who comes home once and then is gone: the line led
+  to Haven for them, and from Haven, finding nobody, away again).
+
 ### Monsters flinch out loud; Wren's walk on a slow machine (2.14.7)
 
 - **Struck monsters cry out** too, as MapleStory's do: the first moment of their kind's voice, higher and quieter, each
   at most every 0.6 s and one at a time across the field.
 - Fixed: Wren's first scene in Haven, on a slow machine, started her lines with the hero still five metres off (the
   walk was timed by the clock, not the world). It waits for the hero now.
-- Fixed four browser checks that had drifted from the game (the skill keys' letters, a story line over a window, a
-  shot still playing out, a slow first frame); the full browser set passes again.
+- Fixed three browser checks that had drifted from the game (the skill keys' letters, a story line over a window, a
+  shot still playing out) and made a fourth wait for its scene. (test/ring-online.py still checks the Echo Ring,
+  removed in 2.3.1: it can go when you agree.)
 
 ### Multi Kill (2.14.6)
 
@@ -210,8 +219,8 @@ also keeps its own beat instead of the frame that noticed it.
 
 - **Twelve side quests from 158 to 185**, where there was one quest a Depth: Haven's people each want something from
   the bottom of the mountain. Bram wants to know who taught the Ashwalkers to swing like smiths; Ines wants any name
-  the Drowned Court's glass still holds; Lark wants to know what the Undergrowth's spores are for; Tomas would like to
-  hear the Glass Choir once; Wren asks after the one Unnamed that kept its name. A hunt with a twist and a piece of
+  the Drowned Court's glass still holds; Lark wants to know what the Undergrowth's spores are for; Wren would like to
+  hear the Glass Choir once, and asks after the one Unnamed that kept its name. A hunt with a twist and a piece of
   writing to find, a Depth at a time, opening as the main story gets there; two more on the Sky Road.
 - **Drops pop**: a fresh drop flies up out of the fallen, turning, and bounces where it lands.
 

@@ -37,13 +37,13 @@ export const DEEP_SIDE = {
     done: "Still corked? Still red? I'll tell her. She'll say \"well, she always did seal them proper\" and then go and stand in the back for a bit.\n\nShe said to give you this if it was there. And this, if it wasn't. It was, so you get both.",
     reward: { exp: 0.2, gold: 12000 } }),
   // ---- The Glass Choir (Depth IX, level 172)
-  ds_choir: Q({ giver: 'tomas', level: 170, after: 'deep4', name: 'Stalkers in the Choir', goal: { kill: 12, enemy: 'stalker', map: 'deep9' }, twist: { kind: 'streak', k: 3, gap: 8 },
-    offer: "The bookseller went down to write the Choir's songs. Got four lines before summat with too many teeth went for his notebook. He came back white as a sheet and very pleased with himself.\n\nStalkers. They hunt anyone who stops to listen. I'd like to go and listen, once. Twelve of them, quick, three on each other's heels, before they can circle.",
-    done: "Then I'll go down. Not far. Just to the first pane.\n\nNineteen years I couldn't remember anything. I'd like to hear what everyone else remembered. Here. Not much, but it's honest.",
+  ds_choir: Q({ giver: 'wren', level: 170, after: 'deep4', name: 'Stalkers in the Choir', goal: { kill: 12, enemy: 'stalker', map: 'deep9' }, twist: { kind: 'streak', k: 3, gap: 8 },
+    offer: "Aldo went down to write the Choir's songs, the daft old thing. Four lines in, summat with too many teeth went for his notebook. He came back white as a sheet and very pleased with himself.\n\nStalkers. They hunt anyone who stops to listen. I'd like to go and listen, once, before my knees give out. Twelve of them, quick, three on each other's heels, before they can circle.",
+    done: "Then I'll go down. Not far. Just to the first pane, with Aldo holding my arm and pretending he isn't.\n\nSo many folk I've buried, love. I'd like to hear them once more. Here. Not much, but it's honest.",
     reward: { exp: 0.3, gold: 17000, item: 6, dust: 16 } }),
-  ds_choir_read: Q({ giver: 'tomas', level: 171, after: 'ds_choir', name: 'The Fifth Line', goal: { sign: 'ds_choir_s' },
+  ds_choir_read: Q({ giver: 'wren', level: 171, after: 'ds_choir', name: 'The Fifth Line', goal: { sign: 'ds_choir_s' },
     offer: "Aldo's four lines. The fifth is cut into a pane of the Choir itself, at the far end, and neither of us got that far.\n\nRead it, would you? Out loud, to the glass. They say it sings back.",
-    done: "\"...so nobody walking down alone would think the dark was empty.\"\n\nThat's it, then. That's the whole song. The rest is just the tune. I'll tell the bookseller. He'll cry, and say he isn't.",
+    done: "\"...so nobody walking down alone would think the dark was empty.\"\n\nThat's it, then. That's the whole song. The rest is just the tune. I'll tell Aldo. He'll cry, and say he isn't.",
     reward: { exp: 0.2, gold: 12000 } }),
   // ---- The Quiet (Depth X, level 176)
   ds_quiet: Q({ giver: 'wren', level: 174, after: 'deep5', name: 'The One Who Kept a Name', goal: { kill: 10, enemy: 'unnamed', map: 'deep10' }, twist: { kind: 'leader', name: 'The One Who Kept a Name', affix: 'shielded' },

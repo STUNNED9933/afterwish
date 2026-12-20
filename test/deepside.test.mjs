@@ -15,7 +15,7 @@ const ids = Object.keys(DEEP_SIDE);
 ok(ids.length === 12, 'twelve quests from 158 to 185', ids.length);
 for (const id of ids) {
   const q = QUESTS[id];
-  ok(q && NPCS[q.giver] && !NPCS[q.giver].map && QUESTS[q.after] && questCat(q) === 'side' && q.offer.length > 120 && q.done.length > 60, `${id}: from ${q && q.giver} in Haven, after ${q && q.after}, a side quest, written out`);
+  ok(q && NPCS[q.giver] && !NPCS[q.giver].map && !NPCS[q.giver].onlyAfter /* (always in Haven: Tomas comes home once) */ && QUESTS[q.after] && questCat(q) === 'side' && q.offer.length > 120 && q.done.length > 60, `${id}: from ${q && q.giver} in Haven, after ${q && q.after}, a side quest, written out`);
   const g = q.goal;
   if (g.kill) {
     ok(ENEMIES[g.enemy] && !ENEMIES[g.enemy].boss && MAPS[g.map].roster[g.enemy] && Math.abs(MAPS[g.map].level - q.level) <= 12 && q.twist, `${id}: ${g.kill} ${g.enemy} on ${g.map}, near its level, with a twist`);

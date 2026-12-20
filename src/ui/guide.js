@@ -440,6 +440,13 @@ export function guideFallback(world) {
     }
     if (best) return { x: best.x, z: best.z, r: 7, fight: true };
   }
+  // (2.14.7) in a town, the way on is the way to where this hero should be training: a level 170 hero in Haven was sent
+  // "On to Greenwood Trail" (the only portal), level 1, by the line and by Walk there
+  if (M.safe) {
+    const tm = trainMap(world);
+    const t = tm && tm !== M.id ? guideTo(world, [{ map: tm }]) : null;
+    if (t) return { ...t, onward: MAPS[tm].name };
+  }
   const ports = (M.portals || []).filter((g) => g.to && mapReady(world, g.to)).sort((a, b) => (MAPS[b.to].level || 0) - (MAPS[a.to].level || 0) || near2(p, a) - near2(p, b));
   const up = ports.find((g) => (MAPS[g.to].level || 0) <= (p.level || 1) + 2 && !MAPS[g.to].safe) || ports[0];
   if (up) return { x: up.x, z: up.z, r: up.r || 2, portal: up.to, onward: MAPS[up.to].name };

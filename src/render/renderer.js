@@ -2367,6 +2367,48 @@ export class Renderer {
     }
   }
 
+  /**
+   * (2.14.9) A kill's gold, drawn: a few coins pop up out of it, hang, then fly to the hero and are gone, as MapleStory's
+   * mesos are picked up (the gold itself was always added at once; now you see it come). Two to six by the amount.
+   */
+  coinsFrom(x, z, gold, world) {
+    if (this.quality === 'lowest' && (this.coins || []).length > 24) return;
+    if (!this.coinGeo) {
+      this.coinGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.04, 12);
+      this.coinMat = new THREE.MeshBasicMaterial({ color: 0xffcf4a });
+    }
+    this.coins = this.coins || [];
+    const n = Math.max(2, Math.min(6, 1 + Math.round(Math.log10(Math.max(1, gold)) * 1.2)));
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(this.coinGeo, this.coinMat);
+      const a = Math.random() * Math.PI * 2, sp = 1.2 + Math.random() * 1.8;
+      m.position.set(x, 1, z);
+      this.scene.add(m);
+      this.coins.push({ m, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 4 + Math.random() * 2, t: 0, wait: 0.38 + i * 0.05, world });
+    }
+  }
+  stepCoins(dt, world) {
+    if (!this.coins || !this.coins.length) return;
+    const p = world && world.player;
+    for (const c of this.coins) {
+      c.t += dt;
+      const m = c.m.position;
+      c.m.rotation.x += dt * 9; c.m.rotation.z += dt * 5;
+      if (c.t < c.wait || !p) {
+        c.vy -= 16 * dt; m.x += c.vx * dt; m.z += c.vz * dt; m.y = Math.max(0.25, m.y + c.vy * dt);
+        if (m.y <= 0.25) { c.vy = Math.abs(c.vy) * 0.35; c.vx *= 0.6; c.vz *= 0.6; }
+        continue;
+      }
+      // home on the hero, faster and faster
+      const tx = p.x, ty = 1.3, tz = p.z, dx = tx - m.x, dy = ty - m.y, dz = tz - m.z, d = Math.hypot(dx, dy, dz);
+      const sp = 6 + (c.t - c.wait) * 30;
+      if (d < 0.35 || c.t > 2.5) { c.done = true; continue; }
+      const k = Math.min(1, (sp * dt) / d);
+      m.x += dx * k; m.y += dy * k; m.z += dz * k;
+    }
+    for (const c of this.coins) if (c.done) this.scene.remove(c.m);
+    this.coins = this.coins.filter((c) => !c.done);
+  }
   updateParticles(dt) {
     const d = this.pDummy;
     const c = this.pColor;
@@ -5055,6 +5097,7 @@ export class Renderer {
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xb44aff, from: 0.3, to: 1.9, dur: 1.0, opacity: 0.9 });
         break;
       case 'death':
+        if (ev.gold > 0 && !ev.ally && !ev.boss) this.coinsFrom(ev.x, ev.z, ev.gold, world); // (2.14.9) its gold flies to you
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
         if (ev.boss) this.shake = 0.8;
         break;
@@ -6481,8 +6524,9 @@ export class Renderer {
         c.throwT -= dt;
         c.model.group.position.x += c.throwX * step; c.model.group.position.z += c.throwZ * step;
         c.hop = Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55;
-        if (c.deathT < 0.12) this.setEmissive(c.model.mats, 1.4 - c.deathT * 6, 1.35 - c.deathT * 6, 1.2 - c.deathT * 6);
-      } else c.hop = 0;
+        const fl = Math.max(0.25, 1.4 - (0.32 - Math.max(0, c.throwT)) * 3.6); // (the flash fades over the throw)
+        this.setEmissive(c.model.mats, fl, fl * 0.96, fl * 0.86);
+      } else { c.hop = 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.25, 0.24, 0.22); } }
       if (c.rig) {
         // a rigged body falls the way it should, then sinks away
         c.rig.update(dt, { dead: true });
@@ -7756,6 +7800,7 @@ export class Renderer {
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)
     this.updateParticles(dt);
+    this.stepCoins(dt, world); // (2.14.9)
     this.updateFlashes(dt);
     if (this.vfx) { formAura(this, world, dt); this.vfx.update(dt * (this.fxSlow || 1)); } // (1.14) (fxSlow: slowed to look at, in tests)
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {

@@ -37,7 +37,7 @@ export const CREDITS = [
   { title: 'Sound', items: [
     { name: 'Fluid R3 GM soundfont', by: 'Frank Wen', what: 'The instruments behind the game\'s music and effects, rendered to notes by gleitz/midi-js-soundfonts', licence: 'CC BY 3.0', link: 'https://github.com/gleitz/midi-js-soundfonts' },
     { name: 'RPG Audio', by: 'Kenney', what: 'Button and class-choice sounds, footsteps', licence: 'CC0', link: 'https://kenney.nl' },
-    { name: 'RPG Sound Pack', by: 'artisticdude', what: 'Monster death cries, sword swooshes', licence: 'CC0', link: 'https://opengameart.org/content/rpg-sound-pack' },
+    { name: 'RPG Sound Pack', by: 'artisticdude', what: 'Monster death cries, sword swooshes, coins', licence: 'CC0', link: 'https://opengameart.org/content/rpg-sound-pack' },
     { name: '75 CC0 breaking, falling and hit sounds', by: 'rubberduck', what: 'Stone and glass deaths, crit thumps, slams', licence: 'CC0', link: 'https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx' },
     { name: 'Forest Ambience', by: 'TinyWorlds', what: 'Birds and leaves in the woods', licence: 'CC0', link: 'https://opengameart.org/content/forest-ambience' },
     { name: 'Loopable Dungeon Ambience', by: 'JaggedStone', what: 'Wind and drips underground', licence: 'CC0', link: 'https://opengameart.org/content/loopable-dungeon-ambience' },

@@ -10741,6 +10741,7 @@ function start(hot = {}) {
         break;
       case 'death':
         sfx.death(ev.boss, deathVoice(ev.enemyType, ENEMIES[ev.enemyType]), Math.hypot(ev.x - world.player.x, ev.z - world.player.z)); // (2.14.0) each kind its own cry
+        if (ev.gold > 0 && !ev.ally && !ev.boss) later(620, () => sfx.coins()); // (2.14.9) its coins reach you
         if (comboN >= 3 && performance.now() < comboUntil && settings.showCombo !== false) comboHit(true); // (1.14) a kill in the combo
         // Ex Voto: a death close to your hero is one you helped with (in the Echo Ring, all of them).
         if (world.mode === 'arena' || Casebook.near(world.player, ev.x, ev.z, Casebook.RANGES.kill)) caseNote('kill', ev.enemyType, { remnant: ev.remnant, old: ev.old });

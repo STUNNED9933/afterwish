@@ -16608,7 +16608,7 @@ export class World {
     }
     if (m.timekeeper) for (const k in p.cd) this.cdShave(k, 0.5 * this.pot('timekeeper'));
     if (m.undying && dist(e.x, e.z, p.x, p.z) <= 8 + e.radius) this.addSurge(0.04 * this.pot('undying'), 10, 6); // Crown of the Undying (0.61.5)
-    this.emit('death', { id: e.id, enemyType: e.type, x: e.x, z: e.z, boss: !!e.def.boss, elite: !!e.elite, remnant: e.remnant ? 1 : undefined, old: e.oldCls || undefined });
+    this.emit('death', { id: e.id, enemyType: e.type, x: e.x, z: e.z, boss: !!e.def.boss, elite: !!e.elite, remnant: e.remnant ? 1 : undefined, old: e.oldCls || undefined, gold: e.goldValue > 0 ? Math.round(e.goldValue) : undefined }); // (2.14.9) gold: the coins drawn flying to the hero
     if (e.def.boss) this.bossLine(e, 'death', true);
     if (e.def.asker) this.clearWishes();
     if (e.def.shatter) {

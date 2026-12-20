@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gold you can see coming (2.14.9)
+
+- **A kill's gold flies to you**: a few coins pop up out of the fallen, hang a moment, and fly into your hero with a
+  light clink (CC0, artisticdude), as MapleStory's mesos are picked up. The gold was always added at once; now you
+  see it come.
+- The killing blow's white flash now fades over the throw (the fallen stayed pale while they sank).
+
 ### The line in town leads where you should train (2.14.8)
 
 - **In a town with nothing to follow**, the guide's line (and Walk there) leads to the map that suits the hero's level

@@ -161,6 +161,8 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 
   At 40 an Archer or a Mage spends half the fight with nothing to press but the basic attack. This is the strongest
   number behind a spammable main attack (Still open).
+- **Multi Kill, how often** (2.14.30, three minutes): Warrior 5.7 / 2.7 a minute at 15 / 40, Archer 1.3 / 11.3,
+  Rogue 10 / 14 (six or seven at a time), Mage 4 / 1.7. Often enough to be part of the rhythm, rare enough to notice.
 - **Mana**: no class ran short farming at 40 (92 to 100% on average).
 - **Server cost**: a map's step went from 0.15 to 0.35 ms with packs (54 to 66 enemies). Copies only run with a
   player in them.

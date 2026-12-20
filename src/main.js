@@ -9505,7 +9505,7 @@ function start(hot = {}) {
     realmRun.lvPlayed = realmRun.played; realmRun.lvReal = realmRun.real; realmRun.mixed = false;
   }
   function realmSaw(ev) {
-    if (ev.what === 'cd') { realmKeep({ cd: ev.n }); hud.feedText(ev.n === 1 ? 'Cooldowns as a player has them.' : ev.n === 0 ? 'No cooldowns: the power panel is not a player\'s numbers now.' : 'Short cooldowns (a quarter): the power panel is not a player\'s numbers now.'); }
+    if (ev.what === 'cd') { realmKeep({ cd: ev.n }); hud.feedText(ev.n === 1 ? 'Cooldowns as a player has them.' : ev.n === 0 ? 'No cooldowns: the power panel is not a player\'s numbers now.' : ev.n === -1 ? 'Q never waits now (mana is still paid): your main attack as a MapleStory mobbing skill. Try a pack with it.' : 'Short cooldowns (a quarter): the power panel is not a player\'s numbers now.'); }
     else if (ev.what === 'exp') { realmKeep({ exp: ev.n }); hud.feedText(ev.n === 1 ? 'EXP as a player earns it.' : `EXP ×${ev.n}: the power panel still shows what a player at ×1 would take.`); }
     else if (ev.what === 'level') hud.feedText(`Level ${ev.level}.`);
     else if (ev.what === 'heal') hud.feedText('Full again.');

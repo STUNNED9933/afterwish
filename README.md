@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Mixed packs; try a spammable Q (2.14.4)
+
+- **Packs are mixed** now and then, as a MapleStory map's crowd is: each of a lead's two is its own kind half the time,
+  else another of the map's kinds by its share (a Spitter behind two Husks, a Rime Caller among wolves). The same map
+  is always laid out the same way.
+- **The Test Realm's "Q free"** (Cooldowns): Q never waits (mana still paid) and the rest do, so a MapleStory-style
+  main mobbing attack can be felt before deciding on it for real.
+
 ### Swords that swoosh; every guided walk holds the keys (2.14.3)
 
 - **Swings and slams sound like it**: a recorded swoosh under each swing and the ground answering a slam (CC0,

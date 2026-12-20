@@ -18,7 +18,9 @@ export const REALM = {
   rates: [1, 2, 5, 10], // the EXP rates on offer (1: as a player earns it)
   // (2.12.2) Ko Ko: "can you allow option to have little cooldown in test realm". How fast cooldowns run: 1 as for a
   // player, 4 (short: a quarter of the wait), 0 (none: ready at once)
-  cds: [1, 4, 0],
+  // (2.14.3) -1: the main attack (Q) never waits and the rest do, as a MapleStory hero's mobbing skill (mana still paid):
+  // to feel what a spammable main attack would be like before deciding on it
+  cds: [1, 4, 0, -1],
   window: 120, // seconds the panel's "now" figures are taken over
   keep: 600, // seconds of notes kept (older ones are only in the totals)
 };
@@ -57,6 +59,7 @@ export const realmMethods = {
   realmStep(dt) {
     const R = this.realm, p = this.player;
     if (!R || !p || R.cd === 1) return;
+    if (R.cd === -1) { if (p.cd.q > 0.35) p.cd.q = 0.35; return; } // (2.14.3) Q at a swing's pace, no more
     for (const k of Object.keys(p.cd)) if (p.cd[k] > 0) p.cd[k] = R.cd === 0 ? 0 : Math.max(0, p.cd[k] - dt * (R.cd - 1));
   },
   /** A note for the panel (from emit and gainExp). */

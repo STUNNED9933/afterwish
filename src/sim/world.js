@@ -17558,11 +17558,23 @@ inTown() {
     // bring a boss back early (campDown is kept in the save, so reloading does not either).
     // (2.14.0) an ordinary spot on a levelling map is a pack (CONFIG.PACK): three round it, the first its lead
     const PK = CONFIG.PACK, packHere = this.mode === 'explore' && !this.trial && !map.safe && map.id !== 'rift' && (MAPS[map.id] ? (MAPS[map.id].level || 0) <= PK.maxLevel : false);
-    const packSlots = (def) => Array.from({ length: PK.n }, (_, k) => {
+    // (2.14.3) a pack is mixed now and then, as a MapleStory map's crowd is: each of the lead's two is the lead's kind half
+    // the time, else one of the map's kinds by its share of the map (a Spitter behind two Husks). Decided by the spot
+    // and the place in the pack, so the same map is always the same.
+    const roster = MAPS[map.id] && MAPS[map.id].roster ? Object.entries(MAPS[map.id].roster).filter(([t, n]) => n > 0 && ENEMIES[t] && !ENEMIES[t].boss) : [];
+    const rosterN = roster.reduce((s, [, n]) => s + n, 0);
+    const frac = (i, k) => (((Math.imul(i + 1, 73856093) ^ Math.imul(k + 7, 19349663)) >>> 0) % 1000) / 1000;
+    const memberType = (def, i, k) => {
+      if (k === 0 || !rosterN || !roster.some(([t]) => t === def.type) || frac(i, k) < PK.same) return def.type;
+      let r = frac(i, k + 11) * rosterN;
+      for (const [t, n] of roster) { if ((r -= n) < 0) return t; }
+      return def.type;
+    };
+    const packSlots = (def, i) => Array.from({ length: PK.n }, (_, k) => {
       const a = k === 0 ? 0 : ((k - 1) / Math.max(1, PK.n - 1)) * Math.PI * 2 + (def.x * 0.37 + def.z * 0.11), d = k === 0 ? 0 : PK.spread;
-      return { type: def.type, id: null, timer: 0, respawn: PK.respawn, pack: true, lead: k === 0, dx: Math.round(dCos(a) * d * 100) / 100, dz: Math.round(dSin(a) * d * 100) / 100 };
+      return { type: memberType(def, i, k), id: null, timer: 0, respawn: PK.respawn, pack: true, lead: k === 0, dx: Math.round(dCos(a) * d * 100) / 100, dz: Math.round(dSin(a) * d * 100) / 100 };
     });
-    this.camps = map.spawns.map((def, i) => ({ def, key: `${map.id}:${i}`, slots: packHere && def.pack && !def.elite && !def.door ? packSlots(def) : [{ type: def.type, id: null, timer: 0, respawn: def.respawn || CONFIG.RESPAWN_TIME }] }));
+    this.camps = map.spawns.map((def, i) => ({ def, key: `${map.id}:${i}`, slots: packHere && def.pack && !def.elite && !def.door ? packSlots(def, i) : [{ type: def.type, id: null, timer: 0, respawn: def.respawn || CONFIG.RESPAWN_TIME }] }));
     for (const camp of this.camps) {
       const left = (this.campDown[camp.key] || 0) - this.ticks;
       for (const slot of camp.slots) {

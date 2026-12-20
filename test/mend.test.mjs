@@ -113,7 +113,8 @@ ok(AUGMENTS.h_leech && !/lifesteal/i.test(AUGMENTS.h_leech.desc) && AUGMENTS.h_l
 }
 
 // ---- an Oath drains a set share
-ok(OATH.drain === 0.5 && OATH.abilityShare === 0.33 && BLOOD_PACT.drain === 0.2 && !('leech' in OATH) && !('leechFloor' in BLOOD_PACT), 'an Oath drains half of a basic attack (a third of that from an ability); the Blood Pact a fifth');
+// (2.15.0) two fifths (three tenths of that from an ability), at most 7% of health a second (Ko Ko: "crimson oath too strong, esp the survivability")
+ok(OATH.drain === 0.4 && OATH.abilityShare === 0.3 && OATH.perSec === 0.07 && BLOOD_PACT.drain === 0.2 && !('leech' in OATH) && !('leechFloor' in BLOOD_PACT), 'an Oath drains two fifths of a basic attack (three tenths of that from an ability, 7% of health a second at most); the Blood Pact a fifth');
 ok(CONFIG.ENEMY_DMG === 1.2 && CONFIG.POTION_COOLDOWN_BOSS === 15 && !('LIFESTEAL_CAP' in CONFIG), 'enemies hit 1.2 times (it was 1.5), a boss fight\'s potion wait is 15 s (it was 30), and the lifesteal settings are gone');
 
 console.log(`mend: ${pass} passed, ${fail} failed`);

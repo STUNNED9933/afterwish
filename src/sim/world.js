@@ -107,7 +107,7 @@ import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) si
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
 import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
-import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
+import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp, SWAP_SLOTS } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -946,6 +946,7 @@ export class World {
       talents: migrateTalents(save?.talents), // talent id -> rank
       sk: Object.assign({}, (save && save.sk) || {}), // (skills rework) the tree's actives: entry id -> level (sim/skilltree.js)
       treeV: (save && save.treeV) || 0,
+      swapV: (save && save.swapV) || 0, // (2.15.0) the subclass's Z, X and C carried over once (swapStart)
       treeRefund: save && save.treeRefund === 'jobs' ? 'jobs' : !!(save && save.treeRefund), // (the page says so once: kept until it has)
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
       talentBuilds: migrateBuilds(save?.talentBuilds),
@@ -1213,6 +1214,7 @@ export class World {
   /** Rebuild the modifier set from this run's augments and equipped Immortal effects. */
   recalcMods() {
     this.treeStart(); // (skills rework) a hero whose class came onto the skill tree: its points given back, once
+    this.swapStart(); // (2.15.0) a subclass's own skills on the class's keys, learnt already for a hero who had them
     if (this.player && this.player.treeAutoV2) { delete this.player.treeAutoV2; this.treeAuto(); this.recalcStats(); } // (14 Dec) points given back by job: spent again at once, each job its own
     const m = defaultMods();
     if (this.player.possess) {
@@ -1523,7 +1525,7 @@ export class World {
       tech: p.tech && Object.keys(p.tech).length ? p.tech : undefined, // (1.78)
       spec: p.spec,
       talents: p.talents,
-      sk: p.sk, treeV: p.treeV, treeRefund: p.treeRefund === 'jobs' ? 'jobs' : !!p.treeRefund, // (skills rework)
+      sk: p.sk, treeV: p.treeV, swapV: p.swapV || 0 /* (2.15.0) */, treeRefund: p.treeRefund === 'jobs' ? 'jobs' : !!p.treeRefund, // (skills rework)
       talentBuilds: p.talentBuilds,
       tomes: p.tomes,
       ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
@@ -2037,6 +2039,8 @@ export class World {
         case 'aim':
           // (1.14) where a held skill points now (Dragonfire, Line of Fire)
           if (p.hold && Number.isFinite(c.x) && Number.isFinite(c.z)) { p.hold.aim = { x: c.x, z: c.z }; p.hold.lastAim = p.hold.t; }
+          // (2.15.0) and Long Draw follows the cursor while it is drawn
+          if (p.sigDraw && Number.isFinite(c.x) && Number.isFinite(c.z) && dist(c.x, c.z, p.x, p.z) > 0.3) p.sigDraw.a = dAtan2(c.z - p.z, c.x - p.x);
           break;
         case 'castUp':
           if (p.hold && (!c.slot || c.slot === p.hold.slot)) {
@@ -3395,6 +3399,8 @@ export class World {
     // Shadowstrike (Assassin): double damage on an enemy already below 30% health.
     const execute = def.execute > 0 && !target.def.boss && !target.def.dummy && target.hp < target.maxHp * (def.execute + (m.qExecute || 0)); // (Nightfang: 40%)
     if (execute) bonus *= 2;
+    const R = def.rites; // (2.15.0) Last Rites: harder for each share of health the enemy has lost
+    if (R && !target.def.dummy) bonus *= 1 + (target.def.boss ? R.bossMissing : R.missing) * Math.max(0, 1 - target.hp / target.maxHp);
     if (m[slot + 'Bleed'] > 0) {
       target.bleedT = 3;
       target.bleedDps = (p.stats.ad * m[slot + 'Bleed']) / 3;
@@ -3440,6 +3446,23 @@ export class World {
       if (target.def.boss) this.addPosture(target, 1, false);
       else this.stun(target, m[slot + 'Stun']);
     }
+    if (R && target.dead && (p.ritesN || 0) < R.chain && !p.dead) {
+      // (2.15.0) a kill carries the hero on by herself: the next enemy within R.reach of the one that fell, leapt to
+      let next = null, nd = R.reach;
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn' || e.ally || e === target) continue;
+        const d = dist(e.x, e.z, target.x, target.z) - e.radius;
+        if (d < nd) { nd = d; next = e; }
+      }
+      if (next) {
+        p.ritesN = (p.ritesN || 0) + 1;
+        const ta = dAtan2(next.z - p.z, next.x - p.x), stand = next.radius + p.radius + 0.4;
+        const end = this.clampToArena(next.x - dCos(ta) * stand, next.z - dSin(ta) * stand, p.radius);
+        p.dash = { t: 0, dur: 0.16, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, width: 0, strike: { id: next.id, dmg: dmg * R.fade } };
+        this.emit('cast', { slot, fx: 'dash', x: p.x, z: p.z, dir: ta, ex: end.x, ez: end.z });
+        this.emit('ritesChain', { n: p.ritesN, x: target.x, z: target.z });
+      } else p.ritesN = 0;
+    } else if (R) p.ritesN = 0;
     if (target.dead && def.refundOnKill) {
       // (2.14.0) a full refund chains at most three times in a row (with packs, Last Rites was pressed 300 times in three
       // minutes: an ultimate on a loop); the fourth kill gives back what the skill did before (60%)
@@ -3935,7 +3958,7 @@ export class World {
     let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1) * tempo;
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
-    if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && dmg > 0 && SLOT4.has(slot)) {
+    if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && def.type !== 'focus' && dmg > 0 && SLOT4.has(slot)) { // (2.15.0) the breath's own flare never spends a breath
       // Nightstep (and Steady Breath): the next ability hits harder.
       // (1.35.1) the next of your kit's own four: a class skill, a skill of the book or a mastery (which casts itself)
       // neither takes the bonus nor uses it up. Measured: a Flying Dagger thrown after Ambush spent the +120% meant
@@ -4102,6 +4125,7 @@ export class World {
         p.facing = a;
         p.castLock = 0.16;
         const lineHit = def.spark ? new Set() : null; let lineFirst = null, lineFirstAt = 1e9; // (2.13.3) Spark Lance: what it struck, and the first
+        let launchAt = 1e9, launchId = null; // (2.15.0) a Warrior's line throws the first it meets into the air
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
           const rx = e.x - p.x;
@@ -4117,7 +4141,9 @@ export class World {
           this.hitEnemy(e, dmg * (def.far ? 1 + (def.far * Math.max(0, along)) / range : 1), { source: slot, forceCrit: slot === 'q' && m.qCrit }); // Bullseye Loop; (0.70) Javelin: further, harder
           if (lineHit) { lineHit.add(e.id); if (along < lineFirstAt) { lineFirstAt = along; lineFirst = { x: e.x, z: e.z }; } }
           if (def.shove && !e.dead && !e.def.boss && !e.def.dummy) { e.kx = cos * def.shove * 9; e.kz = sin * def.shove * 9; } // (1.53) blown back along the line (knockback slows at 9/s)
+          if (def.launch && !e.dead && !unliftable(e) && along < launchAt) { launchAt = along; launchId = e.id; }
         }
+        if (launchId != null) { const le = this.enemyById(launchId); if (le && !le.dead) this.launch(le, def.launch); } // (2.15.0) the first it met, thrown up
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width });
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
         if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
@@ -4352,6 +4378,7 @@ export class World {
         break;
       }
       case 'strike': {
+        if (def.rites) p.ritesN = 0; // (2.15.0) a fresh Last Rites: its chain from the start
         p.targetId = target.id;
         p.moveTarget = null;
         p.autoAcquire = true;
@@ -4464,6 +4491,19 @@ export class World {
         p.swingCount = Math.ceil((p.swingCount + 1) / m.critEvery) * m.critEvery - 1; // the next basic is Steady Aim's
         if (m.focusRcd > 0 && p.cd.r > 0) this.cdShave('r', m.focusRcd); // One Shot
         p.castLock = 0.1;
+        if (def.flare) {
+          // (2.15.0) the spotting flare: a blow round where she aims, and a Wyrmmark on each (not empowered by the breath itself)
+          const c = aimPoint();
+          let n = 0;
+          for (const e of this.enemies) {
+            if (e.dead || e.state === 'spawn' || e.ally || dist(e.x, e.z, c.x, c.z) > def.flare.radius + e.radius) continue;
+            this.hitEnemy(e, dmg, { source: slot });
+            if (!e.dead && this.addWyrmmark) this.addWyrmmark(e, def.flare.marks);
+            n++;
+          }
+          p.facing = dAtan2(c.z - p.z, c.x - p.x);
+          this.emit('cast', { slot, fx: 'flare', x: p.x, z: p.z, tx: c.x, tz: c.z, radius: def.flare.radius, n });
+        }
         this.emit('cast', { slot, fx: 'focus', x: p.x, z: p.z });
         this.emit('buff', { name: 'Steady Breath', x: p.x, z: p.z });
         break;
@@ -5727,7 +5767,7 @@ export class World {
     }
 
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 - FISSURE.slow : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 - FISSURE.slow : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.45 : 1) /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -8689,6 +8729,20 @@ export class World {
    * Once, for a hero whose class came onto the tree: every point given back (Ko Ko chose it), the first skills at level 1.
    * Old levels and talents go; the subclass is kept.
    */
+  /**
+   * (2.15.0) Once, for a hero who chose a subclass before its own Z, X and C skills were on the skill page (sim/skilltree.js
+   * SWAP_SLOTS): they had them from the advancement, so they are learnt at level 1 (the tab has the points for them: its
+   * points follow what it costs to fill). Never takes a skill away from anyone.
+   */
+  swapStart() {
+    const p = this.player;
+    if (!p || p.swapV || this.trial || globalThis.__afterwishLegacySkills) return;
+    p.swapV = 1;
+    if (!p.spec || p.treeRefund || p.treeAutoV2) return; // (points given back just now: they are spent again from nothing)
+    const tree = this.tree() || [];
+    for (const t of tree) if (t.src === 'spec' && t.kind === 'active' && SWAP_SLOTS.includes(t.slot) && !(this.treeLevel(t) > 0)) { p.sk = p.sk || {}; p.sk[t.id] = 1; }
+  }
+
   treeStart() {
     const p = this.player;
     if (!p || p.treeV === TREE_V || this.trial || globalThis.__afterwishLegacySkills || !treeFor(this.cls, null)) return;
@@ -16579,8 +16633,12 @@ export class World {
         const pact = !this.frenzyActive(p) && !(p.oathOn || p.oathT > 0); // (1.16.13) the Blood Pact alone
         let share = pact ? BLOOD_PACT.drain : OATH.drain;
         if (!opts.basic) share *= OATH.abilityShare;
-        const heal = Math.min(dmg * share, Math.max(0, p.stats.maxHp * OATH.hpCap - p.hp));
-        if (heal > 0) this.healPlayer(heal, false);
+        // (2.15.0) a second's worth at most: the budget fills at OATH.perSec of his health a second, holding one second's
+        const rate = p.stats.maxHp * (OATH.perSec || 1);
+        p.oathBudget = Math.min(rate, (p.oathBudget ?? rate) + Math.max(0, this.time - (p.oathBudgetAt ?? this.time)) * rate);
+        p.oathBudgetAt = this.time;
+        const heal = Math.min(dmg * share, Math.max(0, p.stats.maxHp * OATH.hpCap - p.hp), p.oathBudget);
+        if (heal > 0) { p.oathBudget -= heal; this.healPlayer(heal, false); }
       }
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }

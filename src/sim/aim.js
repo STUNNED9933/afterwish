@@ -71,6 +71,17 @@ export const FREE_AIM = new Set([
   'lifegift',
 ]);
 
+/**
+ * (2.15.0) Skills aimed by hand unless the player ticks them on in Settings: where they go is the point of them, not
+ * which enemy is nearest. Ko Ko: "skills like trip line should be not auto target on default as players want to
+ * position the skill ... same for bank shot, please check every skill to decide". Traps and walls set down (Tripline,
+ * Wyrm Snare, Seedfall, Sunwall, Mirror Ice, Turning Wind, Tailwind Road), a shot played off the walls (Bank Shot),
+ * a kick sent somewhere (Send Off), and moves of your own (Crimson Rush, Hundred Blossoms, Shadow Swap, Eclipse Gate).
+ * By the skill's name without its rank (Ricochet III is Ricochet).
+ */
+export const HAND_AIM = new Set(['Tripline', 'Bank Shot', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Road', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
+export const handAimByDefault = (def) => !!def && HAND_AIM.has(String(def.name || '').replace(/ [IVX]+$/, ''));
+
 /** Does this skill aim itself? */
 export function aimsItself(def) {
   if (!def || def.aim === 'free' || !(def.range > 0)) return false;

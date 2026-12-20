@@ -4519,6 +4519,13 @@ export class Renderer {
             this.burst(ev.tx, 1.2, ev.tz, { count: 36, color: 0xffd890, speed: 12, up: 4, life: 0.55 });
           }
           this.shake = Math.max(this.shake, 0.5);
+        } else if (fx === 'flare') {
+          // (2.15.0) Steady Breath's spotting flare: a streak up and over, a white star bursting, gold rings where it lights
+          const d = Math.hypot(ev.tx - ev.x, ev.tz - ev.z), a = Math.atan2(ev.tz - ev.z, ev.tx - ev.x);
+          for (let i = 1; i <= 6; i++) { const f = i / 6; this.burst(ev.x + Math.cos(a) * d * f, 1.4 + Math.sin(f * Math.PI) * 2.2, ev.z + Math.sin(a) * d * f, { count: 3, color: 0xfff6d8, speed: 0.6, up: 0.3, gravity: 0, life: 0.25 + f * 0.15 }); }
+          this.flash(this.ringGeo(), { x: ev.tx, z: ev.tz, y: 0.15, color: 0xffffff, from: 0.4, to: ev.radius, dur: 0.4, opacity: 0.9 });
+          this.flash(this.discGeo(), { x: ev.tx, z: ev.tz, color: 0xffe2a0, from: ev.radius * 0.4, to: ev.radius, dur: 0.6, opacity: 0.35 });
+          this.burst(ev.tx, 2.4, ev.tz, { count: 40, color: 0xffeebb, speed: 6, up: 3, gravity: 4, life: 0.8 });
         } else if (fx === 'focus') {
           // Steady Breath (0.42): a slow gold ring closing in, and motes drawn into the hero.
           this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xffe2a0, from: 3.2, to: 0.6, dur: 0.6, opacity: 0.8 });

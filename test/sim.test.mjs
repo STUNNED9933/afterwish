@@ -1215,9 +1215,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('no lifesteal (1.104): a basic attack heals nothing', heal({ basic: true }) === 0, String(heal({ basic: true })));
     check('no lifesteal (1.104): nor an ability without a mend', heal({ source: 'e' }) === 0, String(heal({ source: 'e' })));
     p.oathOn = true; p.frenzyOn = true; w.frenzyActive = () => true; w.oathLeech = () => true;
-    const drain = (opts) => { p.hp = 1; const was = e.hp; w.hitEnemy(e, 1000, Object.assign({ canCrit: false }, opts)); return [p.hp - 1, was - e.hp]; }; // [healed, dealt]
-    { const [h, d] = drain({ basic: true }); check('an Oath (1.104): a basic attack drains half of what it deals', Math.abs(h - d * 0.5) <= 1, `${h} of ${d}`); }
-    { const [h, d] = drain({ source: 'e' }); check('an Oath (1.104): an ability a third of that', Math.abs(h - d * 0.5 * 0.33) <= 1, `${h} of ${d}`); }
+    // (2.15.0) two fifths, and an ability three tenths of that (it was a half, and a third), within a second's budget
+    // (OATH.perSec of his health): the budget is filled before each so the shares are what is measured
+    const drain = (opts) => { p.stats.maxHp = 1e7; p.hp = 1; p.oathBudget = 1e9; p.oathBudgetAt = w.time; const was = e.hp; w.hitEnemy(e, 1000, Object.assign({ canCrit: false }, opts)); return [p.hp - 1, was - e.hp]; }; // [healed, dealt]
+    { const [h, d] = drain({ basic: true }); check('an Oath (1.104): a basic attack drains two fifths of what it deals (2.15.0)', Math.abs(h - d * 0.4) <= 1, `${h} of ${d}`); }
+    { const [h, d] = drain({ source: 'e' }); check('an Oath (1.104): an ability three tenths of that (2.15.0)', Math.abs(h - d * 0.4 * 0.3) <= 1, `${h} of ${d}`); }
+    { p.hp = 1; p.oathBudget = 0; p.oathBudgetAt = w.time; w.hitEnemy(e, 1e6, { canCrit: false, basic: true }); check('an Oath (2.15.0): nothing more in the same instant once a second\'s worth is spent', Math.round(p.hp - 1) === 0, String(p.hp - 1)); }
     check('an Oath (1.104): damage over time does not heal', heal({ dot: true }) === 0);
   }
   // Frozen Orb
@@ -2029,8 +2032,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     p.stats.as = as0;
     check('Deadeye: its damage grows with attack speed', Math.abs(fast / plain - 2) < 0.05, `${plain} -> ${fast}`);
     // Steady Breath, then Deadeye: 60% more
-    run(w, 0.4); p.cd.w = 0; cast(w, 'w', 0, 0);
-    check('Steady Breath: a buff, no damage, and the next basic attack is a Steady Aim crit', p.empowerT > 0 && p.empowerCrit && (p.swingCount + 1) % w.mods.critEvery === 0);
+    // (2.15.0) the breath's spotting flare (a blow, and a Wyrmmark that can wake the dragon form) loosed away from the
+    // enemy, by hand: this check is the breath's 60% alone
+    run(w, 0.4); p.cd.w = 0; p.tempoUntil = 0; p.sigLink = null; w.command({ type: 'cast', slot: 'w', x: 0, z: -15, free: true }); w.runCommands();
+    check('Steady Breath: a buff, and the next basic attack is a Steady Aim crit', p.empowerT > 0 && p.empowerCrit && (p.swingCount + 1) % w.mods.critEvery === 0);
     run(w, 0.2); p.cd.r = 0; w.events.length = 0; cast(w, 'r', 40, 0); run(w, 1.05);
     check('Steady Breath: the next ability deals 60% more', Math.abs(hits()[0] / plain - 1.6) < 0.05 && !(p.empowerT > 0), `${plain} -> ${hits()[0]}`);
     // Deadeye pierces up to 3 times (0.51): less each, Marked, Pinned, Splinter
@@ -5173,10 +5178,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Crimson Oath (0.71.5): no healing by waiting (1 health stays 1)', p.hp < 2);
   const foe = w.enemies.find((o) => !o.dead && o.state !== 'spawn');
   foe.hp = foe.maxHp = 1e9;
+  p.oathBudget = undefined; // (2.15.0) a fresh second's worth (OATH.perSec)
   w.hitEnemy(foe, 2000, { basic: true });
   const once = p.hp;
-  for (let i = 0; i < 20; i++) w.hitEnemy(foe, 5000, { basic: true });
-  check('...you live by hitting: lifesteal 25 times over, uncapped', once > 1 + 2000 * 0.25 * 0.5, `${once}`);
+  // (2.15.0) at most 7% of his health a second (OATH.perSec): the blows are given time between them, as a fight does
+  for (let i = 0; i < 20; i++) { for (let k = 0; k < 30; k++) { p.hp = Math.max(p.hp, 1); w.step(CONFIG.TICK); } w.hitEnemy(foe, 5000, { basic: true }); }
+  check('...you live by hitting: lifesteal 25 times over, uncapped', once > 1 + 2000 * 0.25 * 0.4, `${once}`);
   const top = p.hp;
   p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
   check('...but never above 49%', Math.abs(top - p.stats.maxHp * 0.49) < 1 && p.hp <= p.stats.maxHp * 0.49 + 1e-6, `${top / p.stats.maxHp}`);

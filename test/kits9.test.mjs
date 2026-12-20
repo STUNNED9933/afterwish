@@ -40,8 +40,9 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
 }
 {
   const { w, p, live } = hero('rogue'); const a = live[0]; a.x = p.x + 5; a.z = p.z; a.hp = 1; a.maxHp = 1e9;
+  // (2.15.0) a kill leaps her on by herself to the next (sim test/lastrites.test.mjs); its wait is no longer given back
   p.cd.r = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); steps(w, 40);
-  ok(a.dead && p.cd.r === 0, 'Last Rites: a kill readies it again at once', `${a.dead} ${p.cd.r}`);
+  ok(a.dead && p.cd.r > 0, 'Last Rites: a kill, and the wait runs (the chain is its reward now)', `${a.dead} ${p.cd.r}`);
 }
 // the Rogue's job upgrades
 {

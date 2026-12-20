@@ -50,7 +50,7 @@ export const SPECS = {
       r: {
         key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 3, toggleCd: 3, toggle: true, radius: 4.5, duration: 6, hpTo: 0.4,
         dmg: (s, lvl) => 1.4 * s.ad + 25 + 7 * lvl,
-        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your basic attacks heal you for half of what they deal (your abilities a third of that), so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Bloodletter reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
+        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your basic attacks heal you for two fifths of what they deal (your abilities three tenths of that), at most 7% of your health a second, so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Bloodletter reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
       },
     },
     talents: [
@@ -107,9 +107,11 @@ export const SPECS = {
         desc: 'Loose an arrow at the enemy nearest your cursor (up to 11 m). It glances off to the next enemy within 11 m of the last one, and the next, hitting up to 4 different enemies for full damage. Enough to clear a road.',
       },
       w: {
-        key: 'W', name: 'Steady Breath', type: 'focus', icon: 'barrage', unlock: 2, cd: 12, time: 6, mult: 1.6,
-        dmg: () => 0,
-        desc: 'Slow your breathing. Your next ability within 6 seconds deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye.',
+        // (2.15.0) Ko Ko: "sharpshooter a and d skills are too basic now". The breath looses a spotting flare too: a
+        // blow where she aims and a Wyrmmark on everything round it, for Deadeye, Long Draw and the wyrm's dive to spend.
+        key: 'W', name: 'Steady Breath', type: 'focus', icon: 'barrage', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
+        dmg: (s, lvl) => 0.9 * s.ad + 20 + 6 * lvl,
+        desc: 'Slow your breathing and loose a spotting flare where you aim (up to 18 m): it strikes everything within 5 m and leaves a Wyrmmark on each. Your next ability within 6 seconds deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye.',
       },
       r: {
         key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', unlock: 6, cd: 18, range: 44, width: 1.3, channel: 0.5, channelSlow: 0.6, // (0.51) drawn, slowed (0.52: half a second)

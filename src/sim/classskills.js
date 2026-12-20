@@ -148,7 +148,25 @@ const WHIRL = {
   dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
   desc: 'Spin once with both blades out: everything within 3.4 m of you is cut.',
 };
-const line = (base, o) => ({ ...base, type: 'line', ...o });
+// (2.15.0) Ko Ko: "the basic characters have much better skills now ... the standard for the subclasses have gone up as
+// much so that players will not feel bad to give up the base class". A subclass's own skill on Z keeps what the class's
+// did (Lunge's throw into the air, Snap Shot's sure crit on an enemy that cannot move, Flying Dagger's mark) and adds
+// its own, and strikes SWAP_UP times as hard as the class's (unless it has numbers of its own). Learnt with a point on
+// the 2nd Job's tab (sim/skilltree.js SWAP_SLOTS); until then the class's stays.
+export const SWAP_UP = 1.3;
+const KEEPS = {
+  launch: 'The first enemy it strikes is thrown into the air (a boss or a heavy enemy is only struck).',
+  opportunist: 'On an enemy that cannot move (tripped, stunned, pinned or in the air) it is a sure critical hit.',
+  daggerMark: 'Each enemy it strikes is marked for 4 seconds: your next Q on one is a sure critical hit.',
+};
+const line = (base, o) => {
+  const d = { ...base, type: 'line', ...o };
+  if (!o.dmg && typeof base.dmg === 'function') d.dmg = (s, lvl) => SWAP_UP * base.dmg(s, lvl);
+  if (base.carry && base.carry.air) d.launch = base.carry.air; // a Warrior's thrust still throws what it meets
+  const keep = ['launch', 'opportunist', 'daggerMark'].filter((k) => d[k]).map((k) => KEEPS[k]);
+  if (keep.length && d.desc) d.desc = `${d.desc.replace(/ Quick to come back\.$/, '')} ${keep.join(' ')} Quick to come back.`;
+  return d;
+};
 /** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
 export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.4 }; // (1.72.2) Ko Ko: "the assassin's skills which has little damage and range": 1.8 to 2.4 each, and reach (11 m to 14, 3.4 m to 4.4): 9.32M to 9.83M on the bench, Requiem as it was // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
 export const SPEC_CLASS_SKILLS = {

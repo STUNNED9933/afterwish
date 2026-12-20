@@ -20,7 +20,8 @@ const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
 // ---- points: three a level from 10 to 149, as MapleStory's
 // (14 Dec, 20:06: each job's points its own, as MapleStory's)
 ok(tabPointsAt('j1', 9) === 0 && tabPointsAt('j1', 10) === 6 && tabPointsAt('j1', 29) === 120 && tabPointsAt('j1', 60) === 120, 'the 1st Job\'s points: none before 10, six a level to 29, and no more', `${tabPointsAt('j1', 10)} ${tabPointsAt('j1', 29)}`);
-ok(tabPointsAt('j2', 29) === 0 && tabPointsAt('j2', 30) === 10 && tabPointsAt('j2', 59) === 126 && tabPointsAt('j3', 99) === 80 && tabPointsAt('j4', 135) === 72 && tabPointsAt('j4', 200) === 72, 'the 2nd, 3rd and 4th Jobs\' own: each from its own levels');
+// (2.15.0) the 2nd Job's bonus 6 to 9: the subclass's own Z, X and C are learnt on its tab now (one point each)
+ok(tabPointsAt('j2', 29) === 0 && tabPointsAt('j2', 30) === 13 && tabPointsAt('j2', 59) === 129 && tabPointsAt('j3', 99) === 80 && tabPointsAt('j4', 135) === 72 && tabPointsAt('j4', 200) === 72, 'the 2nd, 3rd and 4th Jobs\' own: each from its own levels');
 ok(TABS.map(([, , lv]) => lv).join() === '10,30,60,100,200', 'tabs: a job at 10, 30, 60, 100 and 200');
 
 // ---- every tree: names its own, every skill on a key the hero has, every passive with words; never all of it by 140

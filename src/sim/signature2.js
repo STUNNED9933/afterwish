@@ -27,7 +27,12 @@ export const SIG2 = {
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
   wounds: { max: 5, lasts: 8, delay: 0.5, share: 0.3, reach: 20, stun: 1.2, missing: 1.5 }, // (1.74.22) missing: how much more the opening wound takes for the health a non-boss has lost (at none left, 1 + missing)
   // Sharpshooter, Long Draw: the longer she holds the bow drawn, the further and harder. A step looses it.
-  draw: { max: 2, range0: 10, range1: 26, mult0: 0.5, mult1: 2.4, width: 1.2, mark: 0.12, drift: 0.5, recoil0: 1.5, recoil1: 6 },
+  // (2.15.0) Ko Ko: "long draw should fire rapidly as it is a long cool down, as the current visual indicators show rather
+  // than only doing dmg on the final shot, it should also follow the cursor rather than shooting fixed direction. it
+  // should also only be cancelled by clicking z again." While drawn she looses a quick arrow every `every` s down the
+  // line she points (each `rapid` of the damage, and growing with the draw), walking slowly; Z again looses the great
+  // shot (mult0 to mult1). Held past max + hold, the full shot goes by itself.
+  draw: { max: 2, hold: 1.5, range0: 10, range1: 26, mult0: 0.5, mult1: 1.8, width: 1.2, mark: 0.12, recoil0: 1.5, recoil1: 6, every: 0.18, rapid0: 0.1, rapid1: 0.2, rapidW: 0.6 },
   // Windrunner, Slipstream: his next roll leaves a current behind; a roll begun in the current is free.
   stream: { armed: 6, lasts: 4, width: 2.6, gale: 20, shots: 3, share: 0.5, seek: 14 },
   // Grovekeeper, Uproot: every spirit leaps to where she aims and roots again.
@@ -76,7 +81,7 @@ export const sig2Methods = {
         break;
       case 'draw':
         p.sigDraw = { slot, dmg, a, t: 0, next: 0, sx: p.x, sz: p.z };
-        p.sigRe = { slot, until: this.time + S.max + 0.2, two: 'draw' };
+        p.sigRe = { slot, until: this.time + S.max + S.hold + 0.2, two: 'draw' }; // (2.15.0) Z again, any time while it is drawn
         p.moveTarget = null;
         p.castLock = 0.1;
         say('cast', { max: S.max });
@@ -421,7 +426,21 @@ export const sig2Methods = {
       const S = SIG2.draw;
       D.t += dt; D.next -= dt;
       if (D.next <= 0) { D.next += 0.2; const k = Math.min(1, D.t / S.max); this.emit('sig', { k: 'hold', slot: D.slot, sig: 'draw', x: p.x, z: p.z, dir: D.a, len: S.range0 + (S.range1 - S.range0) * k, full: k >= 1, w: S.width }); }
-      if (D.t >= S.max + 0.6 || dist(p.x, p.z, D.sx, D.sz) > S.drift || p.dash) this.sigLoose(); // held full a moment too long, or she stepped: it flies
+      // (2.15.0) quick arrows while it is drawn, down the line she points now
+      D.shot = (D.shot ?? S.every) - dt;
+      if (D.shot <= 0) {
+        D.shot += S.every;
+        const k = Math.min(1, D.t / S.max), len = S.range0 + (S.range1 - S.range0) * k, mult = S.rapid0 + (S.rapid1 - S.rapid0) * k;
+        let n = 0;
+        for (const e of this.sigLaneFoes(p.x, p.z, D.a, len, S.rapidW)) {
+          const marks = e.wyrm && e.wyrm.pid === this.cur.pid && e.wyrm.t > this.time ? e.wyrm.n : 0;
+          this.hitEnemy(e, D.dmg * mult * (1 + S.mark * marks), { source: D.slot });
+          if (++n >= 3) break; // a quick arrow goes through three
+        }
+        p.facing = D.a;
+        this.emit('sig', { k: 'shot', slot: D.slot, sig: 'draw', x: p.x, z: p.z, dir: D.a, len, n });
+      }
+      if (D.t >= S.max + S.hold) this.sigLoose(); // held full a long while: the great shot goes by itself
     }
     if (p.sigStreamT > 0) p.sigStreamT -= dt;
     if (p.sigStream && (p.sigStream.t -= dt) <= 0) p.sigStream = null;

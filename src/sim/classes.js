@@ -99,9 +99,11 @@ export const CLASSES = {
       },
       r: {
         // (2.13.2) a kill readies it again at once: a chain of executions through a weakened pack
-        key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 40, range: 10, gap: true, behind: 0, refundOnKill: 1,
+        // (2.15.0) Ko Ko: "rogue's last rite ability is quite bad". An execution now: harder the more the enemy has lost,
+        // and a kill carries you on by itself to the next (up to four more), each leap a little lighter. 40 s became 28.
+        key: 'R', name: 'Last Rites', type: 'strike', icon: 'rites', unlock: 6, cd: 28, range: 10, gap: true, behind: 0, rites: { missing: 1, bossMissing: 0.5, chain: 4, reach: 9, fade: 0.8 },
         dmg: (s, lvl) => 3.6 * s.ad + 70 + 16 * lvl,
-        desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it. If it dies, Last Rites is ready again at once: leap to the next (three times in a row; a fourth kill gives back 60% of its wait).',
+        desc: 'Leap to the enemy nearest your cursor and give it the death the mountain denied it: harder the more health it has lost (up to twice as hard; a boss, half as much again). If it dies you leap on by yourself to the next enemy within 9 m, and on again for each kill: up to four more, each 80% as hard as the last.',
       },
     },
   },

@@ -24,6 +24,7 @@
 //   gate   its free level comes only with its tab's job (the 5th Job's skill, given at 200)
 import { CONFIG } from '../config.js';
 import { FIFTH } from './fifth.js';
+import { SPEC_CLASS_SKILLS } from './classskills.js'; // (2.15.0) a subclass's own skills on the class's keys (SWAP_SLOTS)
 
 export const TABS = [
   ['j1', '1st Job', 10],
@@ -41,7 +42,7 @@ export const TAB_LEVEL = Object.fromEntries(TABS.map(([id, , lv]) => [id, lv]));
  * 10 to 29, the 2nd 4 a level from 30 to 59 and 6 with the job, the 3rd 2 a level from 60 to 99, the 4th 2 a level from
  * 100 to 135. The 5th Job's skill comes with the job.
  */
-export const TAB_SP = { j1: { from: 10, to: 29, per: 6, bonus: 0 }, j2: { from: 30, to: 59, per: 4, bonus: 6 }, j3: { from: 60, to: 99, per: 2, bonus: 0 }, j4: { from: 100, to: 135, per: 2, bonus: 0 } };
+export const TAB_SP = { j1: { from: 10, to: 29, per: 6, bonus: 0 }, j2: { from: 30, to: 59, per: 4, bonus: 9 }, j3: { from: 60, to: 99, per: 2, bonus: 0 }, j4: { from: 100, to: 135, per: 2, bonus: 0 } };
 export const SP_FROM = 10, SP_TO = 135;
 /**
  * The points a job's tab has had by `level`. (2.5.1) With `cost` (what this hero's tab takes to fill, world.js tabCost),
@@ -130,6 +131,8 @@ const UPGRADE = {
     { over: { pierce: 3, mark: 0.1 }, more: 'It passes through two enemies, and each it strikes is Marked: 10% more from you and your friends for a while.' },
   ],
 };
+/** (2.15.0) The class keys a subclass may put a skill of its own on, learnt on the 2nd Job's tab. */
+export const SWAP_SLOTS = ['z', 'x', 'c'];
 function specTree(spec) {
   const S = SPEC_DEFS[spec];
   if (!S) return null;
@@ -145,6 +148,12 @@ function specTree(spec) {
     ...(own('w') ? [act('w', 'j2', 10)] : []),
     ...(own('e') ? [act('e', 'j2', 10)] : []),
     ...(own('r') ? [act('r', 'j2', 20)] : []), // (its own ultimate comes with it, as it always did: a form is what a subclass is)
+    // (2.15.0) Ko Ko: "the skills should only change when the relevant next job skill is upgraded (at least 1 skill point),
+    // not when job advanced just like maple". The subclass's own skills on the class's keys (Rend for Lunge, Whirl of
+    // Blades for Pickpocket) were swapped in at the advancement with no entry to learn them by: they are learnt here
+    // now, and the class's skill stays on the key until one point is in them (World.applyTree)
+    ...SWAP_SLOTS.filter((k) => { const o = SPEC_CLASS_SKILLS[spec] && SPEC_CLASS_SKILLS[spec][k]; return o && (!CLASS_ABILITIES[S.cls][k] || CLASS_ABILITIES[S.cls][k].name !== o.name); })
+      .map((k) => ({ id: `${spec}_${k}`, tab: 'j2', kind: 'active', slot: k, src: 'spec', max: 1, /* one point learns it, at its full strength (the table's j2 bonus grew by three for them) */ name: SPEC_CLASS_SKILLS[spec][k].name, icon: SPEC_CLASS_SKILLS[spec][k].icon || (CLASS_ABILITIES[S.cls][k] || {}).icon || '' })),
     act('b1', 'j2', 20), act('b2', 'j2', 20),
     { id: 'p1', tab: 'j2', kind: 'rule', max: 10 },
     ...tal('minor'),

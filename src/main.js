@@ -36,7 +36,7 @@ import { EXPEDITION, EXP_SHOP, fresh as expedFresh, collect as expedCollect, upg
 import { isTown as isTownMap } from './sim/maps.js'; // (2.5.3) the Auction House, in any town
 import { TAB_LEVEL as TAB_LEVEL_UI } from './sim/skilltree.js'; // (2.5.2) the Bookseller
 import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
-import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
+import { aimsItself, handAimByDefault } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
 import { nudge, clearNudge, nudgeShowing, nudgeFollow } from './ui/nudge.js'; // (2.6.9) glowing borders where to click
 import { Town } from './ui/town.js';
@@ -4169,7 +4169,10 @@ function start(hot = {}) {
   function handAimed(slot) {
     if (settings.autoAim === false) return true;
     const d = slot && world && world.kit ? world.kit[slot] : null;
-    return !!(d && settings.handAim && settings.handAim[d.name]);
+    if (!d) return false;
+    const H = settings.handAim || {};
+    if (H[d.name] === true || H[d.name] === false) return H[d.name]; // the player's own choice for it
+    return handAimByDefault(d); // (2.15.0) else what the skill is meant for (aim.js HAND_AIM)
   }
   /** (1.74.29) Settings: the hero's own skills that aim themselves, each with its own switch. */
   function renderAimSkills() {
@@ -4180,7 +4183,7 @@ function start(hot = {}) {
     const all = settings.autoAim !== false, H = settings.handAim || {};
     box.classList.toggle('off', !all);
     box.innerHTML = list.length ? `<p class="setting-desc">Each skill of your ${esc((CLASSES[world.cls] || {}).name || 'hero')}'s that aims itself. Untick one to aim it by hand.</p>`
-      + list.map((s) => `<label class="aim-skill"><input type="checkbox" data-aimskill="${esc(kit[s].name)}" ${all && !H[kit[s].name] ? 'checked' : ''} ${all ? '' : 'disabled'}><kbd>${esc(slotKey(s) || s.toUpperCase())}</kbd> ${esc(kit[s].name)}</label>`).join('') : '';
+      + list.map((s) => `<label class="aim-skill"><input type="checkbox" data-aimskill="${esc(kit[s].name)}" ${all && !(H[kit[s].name] ?? handAimByDefault(kit[s])) ? 'checked' : ''} ${all ? '' : 'disabled'}><kbd>${esc(slotKey(s) || s.toUpperCase())}</kbd> ${esc(kit[s].name)}</label>`).join('') : '';
   }
   /** (1.73) Where a skill cast at the cursor will really go (it aims itself unless that is turned off): for its preview. */
   function aimedAt(slot, g) {
@@ -10205,7 +10208,7 @@ function start(hot = {}) {
     const n = e.target && e.target.dataset && e.target.dataset.aimskill;
     if (!n) return;
     settings.handAim = Object.assign({}, settings.handAim);
-    if (e.target.checked) delete settings.handAim[n]; else settings.handAim[n] = true;
+    settings.handAim[n] = !e.target.checked; // (2.15.0) kept either way: a skill aimed by hand by default can be ticked on
     storeSettings(settings);
   });
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
@@ -10750,6 +10753,8 @@ function start(hot = {}) {
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach('roguekit'); }); // (2.10.0)
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
+        if (ev.k === 'shot' && ev.sig === 'draw') sfx.whoosh(1.9, ev.ally ? 0.06 : 0.12, 0); // (2.15.0) Long Draw's quick arrows
+        if (ev.k === 'burst' && ev.sig === 'hound') { sfx.impact(); sfx.hit(true); } // (2.15.0) the wyrm's dive
         if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally) sfx.sheathe(); // (1.74.24) the hiss and the click home
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
         else if (ev.k === 'wind') sfx.swing();
@@ -10830,6 +10835,7 @@ function start(hot = {}) {
           sfx.sniper(!!ev.echo); // (0.93: the shadow's copy quieter)
           if (!ev.echo) sfx.dragonScream(0.7, false); // (1.16.18) and the dragon in it screams
           if (!ev.echo) hud.screenFlash(0.25); // (0.81.3) the twin shadow's copy is quieter
+        } else if (ev.fx === 'flare') { sfx.whoosh(1.5, 0.18, 0.2); sfx.ping(); // (2.15.0)
         } else if (ev.fx === 'focus') sfx.breath();
         else if (ev.fire) sfx.fireBreath(); // (0.72)
         else if (ev.pull) sfx.pullIn();
@@ -12548,6 +12554,10 @@ function start(hot = {}) {
         break;
       case 'renamed': // (15 Dec) the Name Change Token used (on a copy played alone; online the server's answer says it)
         if ((ev.pid ?? 0) === (net ? net.pid : 0) && !net) { renameMsg = ''; hud.banner(ev.name, 'Your name is in the rolls'); if (mode === 'talk') renderTalk(); persist(); }
+        break;
+      case 'ritesChain': // (2.15.0) Last Rites carries on to the next: a toll, and the count
+        sfx.hit(true);
+        if (!ev.ally) hud.feedText(`Last Rites: ${ev.n + 1} in a row.`);
         break;
       case 'providence': // (2.15.0) a tutorial's light (drawn by the renderer): its sound, the screen lit, its name
         sfx.levelUp();

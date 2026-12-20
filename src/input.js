@@ -769,6 +769,12 @@ export class Input {
       if (k && !(w.tide && w.tide.state === 'on')) w.command({ type: 'keepTide', level: k.night || Math.min(NIGHT_MAX, (k.nightMax || 0) + 1) });
     }
     const world = this.getWorld();
+    if (world && world.player && world.player.sigDraw && now >= (this.drawAimAt || 0) && this.isPlaying()) {
+      // (2.15.0) Long Draw follows the cursor while it is drawn: where it points, 15 times a second
+      this.drawAimAt = now + 66;
+      const g = this.ground();
+      if (g) world.command({ type: 'aim', x: g.x, z: g.z });
+    }
     if (this.holdCast && now >= this.holdCast.next) {
       // (1.14) a held skill follows the mouse: where it points, 15 times a second
       this.holdCast.next = now + 66;

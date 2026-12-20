@@ -409,7 +409,8 @@ export function sigEvent(R, ev, S) {
       else if (k === 'after') { circ(ev.x, ev.z, 0.3, 2.2, { dur: 0.22 }); for (const [x, z, n] of ev.pts || []) { for (let i = 0; i < n; i++) { const t = 0.5 + i * 1.3; band(x - Math.cos(t) * 1.5, z - Math.sin(t) * 1.5, t, 3, 0.1, { y: 1.1, color: 0xffffff, dur: 0.3, opacity: 1 }); band(x - Math.cos(t) * 1.5, z - Math.sin(t) * 1.5, t, 3, 0.45, { y: 1.0, color: 0xff3a4a, dur: 0.4, opacity: 0.45 }); } puff(x, z, 6 + 5 * n, { color: 0xff3a4a, speed: 5, up: 4 }); if (n >= 5) circ(x, z, 0.3, 2.4, { dur: 0.35 }); } if ((ev.most || 0) >= 3) R.shake = Math.max(R.shake || 0, 0.1); }
       break;
     case 'draw':
-      if (k === 'hold') { band(ev.x, ev.z, ev.dir, ev.len, ev.w, { dur: 0.26, opacity: ev.full ? 0.3 : 0.16, color: ev.full ? 0xfff6d0 : c }); band(ev.x, ev.z, ev.dir, ev.len, 0.07, { dur: 0.26, opacity: 0.9, y: 0.14, color: ev.full ? 0xffffff : c }); if (ev.full) circ(ev.x, ev.z, 1.4, 0.5, { dur: 0.25, color: 0xffffff }); }
+      if (k === 'shot') { band(ev.x, ev.z, ev.dir, ev.len, 0.08, { y: 1.2, color: 0xffffff, dur: 0.12, opacity: 0.95 }); band(ev.x, ev.z, ev.dir, ev.len, 0.3, { y: 1.15, dur: 0.16, opacity: 0.35 }); } // (2.15.0) a quick arrow while drawn
+      else if (k === 'hold') { band(ev.x, ev.z, ev.dir, ev.len, ev.w, { dur: 0.26, opacity: ev.full ? 0.3 : 0.16, color: ev.full ? 0xfff6d0 : c }); band(ev.x, ev.z, ev.dir, ev.len, 0.07, { dur: 0.26, opacity: 0.9, y: 0.14, color: ev.full ? 0xffffff : c }); if (ev.full) circ(ev.x, ev.z, 1.4, 0.5, { dur: 0.25, color: 0xffffff }); }
       else if (k === 'strike') { band(ev.x, ev.z, ev.dir, ev.len, ev.w * (ev.full ? 1.6 : 1), { dur: 0.35, opacity: 0.6 }); band(ev.x, ev.z, ev.dir, ev.len, 0.2, { y: 1.2, color: 0xffffff, dur: 0.3, opacity: 1 }); const ex = ev.x + Math.cos(ev.dir) * ev.len, ez = ev.z + Math.sin(ev.dir) * ev.len; circ(ex, ez, 0.3, ev.full ? 3 : 1.6, { dur: 0.3 }); puff(ex, ez, ev.full ? 30 : 12, { speed: 7, up: 4 }); if (ev.full) R.shake = Math.max(R.shake || 0, 0.16); }
       break;
     case 'stream':
@@ -568,6 +569,12 @@ export function sigEvent(R, ev, S) {
     case 'hound':
       if (k === 'cast') { band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.18, { y: 1.3, color: 0xffe08a, dur: 0.3 }); circ(ev.tx, ev.tz, 0.4, S.hound.radius, { dur: 0.3 }); }
       else if (k === 'bite') puff(ev.x, ev.z, 5, { speed: 4, up: 2, life: 0.3 });
+      else if (k === 'burst') { // (2.15.0) the dive: a streak down from the sky, then gold fire round where it struck
+        band(ev.x - 3, ev.z - 3, Math.atan2(3, 3), 4.2, 0.3, { y: 2.4, color: 0xfff2c0, dur: 0.2, opacity: 0.95 });
+        circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.35, color: 0xffffff });
+        circ(ev.x, ev.z, 0.6, ev.radius * 0.8, { dur: 0.5, color: 0xffb040 });
+        puff(ev.x, ev.z, 22 + 4 * (ev.marks || 0), { speed: 7, up: 6, life: 0.6, color: 0xffd070 });
+      }
       break;
     case 'brand':
       if (k === 'mark') {

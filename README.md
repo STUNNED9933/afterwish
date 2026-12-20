@@ -164,6 +164,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skills reworked: aim, Long Draw, Last Rites, Crimson Oath, the Sharpshooter (2.15.1)
+
+- **Skills you place aim by hand by default**: Tripline, Bank Shot, Wyrm Snare, Seedfall, Sunwall, Mirror Ice,
+  Turning Wind, Tailwind Road, Send Off, Crimson Rush, Hundred Blossoms, Shadow Swap and Eclipse Gate. Settings,
+  "Aim skill-shots for me", lets you tick any of them back on.
+- **Long Draw** (Sharpshooter, Z): while drawn it looses quick arrows at your cursor, five a second, following it
+  as you turn; you can walk, slowly. Only Z again looses the great shot (or it goes by itself at 3.5 s).
+- **Steady Breath** (A) looses a spotting flare: a blow round where you aim and a Wyrmmark on each enemy there.
+  **Circling Wyrm** (D) pressed again dives: a burst on what it circles, a pin, and 40% of its wait back.
+- **Last Rites** (Rogue, T): harder the more health the enemy has lost, and a kill leaps you on by yourself to the
+  next enemy within 9 m, up to four more. Its wait is 28 s (was 40).
+- **Crimson Oath** heals less: two fifths of a basic attack's damage (was half), at most 7% of your health a second.
+  Ten levels over his head a Berserker mended 5.4 health bars a minute, now 3.4; on his own level he kills as fast.
+- **A subclass's own skill on Z, X or C waits for its point.** At the 2nd Job your class's skills stay on their
+  keys until you put a point into the subclass's (on the 2nd Job tab; one point learns it). Heroes who already have
+  them keep them. And those skills now keep what the class's did (Lunge's throw into the air, Snap Shot's sure crit,
+  Flying Dagger's mark) and strike 30% harder.
+- Test Realm: two new entries for the Sharpshooter and Last Rites.
+
 ### Tutorials that wait for you, quests you can do (2.15.0)
 
 - **Divine Providence.** When a tutorial starts out in the world, a light strikes the monsters near you away and

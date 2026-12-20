@@ -72,13 +72,13 @@ export const BOOK = {
   sharpshooter: {
     b1: sig('b1', 'hound', { name: 'Circling Wyrm', icon: 'split_arrow', cd: 10, range: 16,
       rule: 'Wyrmmarks: every third bite leaves one on the enemy it circles, for Deadeye to spend.',
-      desc: 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike.' }),
+      desc: 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike. Press again and it dives: it bursts on what it circles (harder for every Wyrmmark there, and for the bites it had left), strikes everything within 3.5 m for half that, pins its mark (slowed 60%) and gives back 40% of the wait.' }),
     b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
       rule: 'Steady Breath: breathe first and the arrow lands at once and crits (the breath is spent).',
       desc: 'Loose an arrow into the sky. A second later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double.' }),
     b3: sig('b3', 'draw', { name: 'Long Draw', icon: 'dragons_tooth', cd: 20, range: 26,
       rule: 'Wyrmmarks: 12% harder for each one on what it strikes, and it leaves them there.',
-      desc: 'Draw the bow and hold: for 2 seconds its reach grows from 10 m to 26 m and its damage to nearly five times over, through everything on the line. Press again to loose it; taking a step looses it too. Held to the full, it always crits. The bow throws you back as it looses, 1.5 m to 6 m by the draw: aim behind you and it carries you forward.' }),
+      desc: 'Draw the bow and hold it on your cursor: while it is drawn you loose a quick arrow at it five times a second (through three enemies), and you can walk, slowly. Over 2 seconds its reach grows from 10 m to 26 m. Press again to loose the great shot, through everything on the line, up to more than three times as hard (at the full draw, a sure crit); left drawn, it goes by itself after 3.5 seconds. The bow throws you back as it looses, 1.5 m to 6 m by the draw: aim behind you and it carries you forward.' }),
   },
   windrunner: {
     b1: sig('b1', 'stream', { name: 'Slipstream', icon: 'feather_fan', cd: 12, range: 0,

@@ -79,8 +79,9 @@ function setup(spec, spots, seed = 5) {
   const A = setup('sharpshooter', [[8, 0], [22, 0]]); A.cast('b3', 10, 0); A.run(0.3); A.again('b3', 10, 0); A.run(0.1);
   const B = setup('sharpshooter', [[8, 0], [22, 0]]); B.cast('b3', 10, 0); B.run(2.05); B.again('b3', 10, 0); B.run(0.1);
   ok(A.took(A.foes[0]) > 0 && A.took(A.foes[1]) === 0 && B.took(B.foes[1]) > 0 && B.took(B.foes[0]) > A.took(A.foes[0]) * 2.5, 'Long Draw: held, it reaches further (22 m only when drawn) and strikes harder', `${(B.took(B.foes[0]) / A.took(A.foes[0])).toFixed(1)}x`);
+  // (2.15.0) Ko Ko: "it should also only be cancelled by clicking z again": a step no longer looses it (she walks, slowly)
   const C = setup('sharpshooter', [[8, 0]]); C.cast('b3', 10, 0); C.run(0.5); C.w.command({ type: 'move', x: C.p.x, z: C.p.z + 6 }); C.run(0.6);
-  ok(!C.p.sigDraw && C.took(C.foes[0]) > 0, 'a step looses it');
+  ok(!!C.p.sigDraw && C.took(C.foes[0]) > 0, 'a step does not loose it (its quick arrows strike meanwhile)');
 }
 { // Windrunner: Slipstream
   const A = setup('windrunner', [[6, 0]]); A.cast('b1', 0, 0); A.run(0.1); A.cast('e', 5, 0); A.run(0.6);

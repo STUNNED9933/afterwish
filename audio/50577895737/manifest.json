@@ -1,0 +1,5 @@
+[
+{"id":"oga-rain-ylmir","from":"https://opengameart.org/sites/default/files/Rain%20MP3.zip","sha256":"89c275fda7759584b471985af370386eff25a87ee7babfccd4e9d0ac2210c6df","files":[{"file":"1.mp3","seconds":27.000000},{"file":"2.mp3","seconds":26.000000},{"file":"3.mp3","seconds":45.000000},{"file":"4.mp3","seconds":37.500000}]}
+,
+{"id":"oga-rain-gutter","from":"https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3","sha256":"216f57eebace492b1d56226c13a728582735de7282c5cca43059cd3c960f083e","files":[{"file":"oga-rain-gutter.mp3","seconds":61.596735}]}
+]

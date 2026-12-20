@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The end of a Boss Hall road (2.14.12)
+
+- **Finishing a boss's road says so**: a banner names the boss now waiting in the Boss Hall.
+- **A last word at the door**: the first time into its room after the road, whoever sent you says one line (Corra:
+  "Tell her the ships are all in. She'll believe it from you.").
+
 ### Your own coins only (2.14.11)
 
 - Online, a kill's coins fly only to the hero who made it (another player's gold was drawn flying to you too).

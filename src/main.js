@@ -625,6 +625,14 @@ function start(hot = {}) {
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
+  const HALL_WORD = { // (2.14.11) said as a Boss Hall boss's room opens, the first time after its road
+    lantern: 'Tell her the ships are all in. She\'ll believe it from you.',
+    grindstone: 'Don\'t stand in front of the wheel. I mean it.',
+    hollowmaw: 'I am singing the going-down song. Listen for it on the way back up.',
+    vaelmor: 'Tell him he is relieved. Say it like an order: it is the only kind he hears.',
+    sablewing: 'Keep the lantern lit. Whatever she says, keep it lit.',
+    hollowcrown: 'Do not bow. Whatever it does, do not bow.',
+  };
   let guideEl = null;
   function guideBanner(name) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
@@ -11089,6 +11097,10 @@ function start(hot = {}) {
         persist();
         break;
       case 'quest':
+        { // (2.14.11) a Boss Hall boss's road walked: the Hall says so, once, as a door opening
+          const hid = ev.what === 'claimed' && QUESTS[ev.id] && QUESTS[ev.id].hallPre;
+          if (hid && HALL_PRE[hid] && ev.id === HALL_PRE[hid].quests[HALL_PRE[hid].quests.length - 1].id) later(1400, () => { sfx.rankUp(); hud.banner(`${HALL_PRE[hid].boss} awaits`, 'The road is walked. The Boss Hall (from any town) takes you to the fight: Normal first, Hard once you have won.'); });
+        }
         // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
         if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
@@ -12870,6 +12882,14 @@ function start(hot = {}) {
         if (ev.id !== 'town') hud.feedText(`Discovered ${ev.name}. The Waygate in Haven can take you back here.`);
         break;
       case 'mapChange':
+        { // (2.14.11) into a Boss Hall room for the first time after its road: a last word from whoever sent you
+          const hid = ev.id && ev.id.startsWith('bh_') ? ev.id.slice(3) : null, C = hid && HALL_PRE[hid];
+          const seen = settings.hallWord || [];
+          if (C && HALL_WORD[hid] && !seen.includes(hid) && world.questState(C.quests[C.quests.length - 1].id) === 'done') {
+            settings.hallWord = [...seen, hid]; storeSettings(settings);
+            later(2200, () => { if (!world || !world.map || world.map.id !== ev.id) return; scenePassive = true; momentQ.push([C.giver, HALL_WORD[hid]]); if (!momentT) nextMoment(); });
+          }
+        }
         $('lair-pick').classList.add('hidden'); // (gear rework, stage 6) a door stone belongs to its room
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {

@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The title's news brought up to date (2.14.30)
+
+- The title screen's "Happening now" names the day's later additions too: the hits, swings and parries, the
+  Whirlwind's pull, the Storied enemy's horn and the rain.
+
 ### A parry that clangs (2.14.29)
 
 - **A parry** now has a recorded clang of metal on metal under its ring (brighter for a perfect one).

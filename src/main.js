@@ -1292,7 +1292,7 @@ function start(hot = {}) {
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
     items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
     heads.push('<li><b>New:</b> packs, monster cries, Walk there</li>'); // (2.14.17)
-    items.push(`<li><b>New (2.14):</b> monsters come in packs, and each kind cries out as it falls; gold flies to you; Multi Kill; a road of three quests before every Boss Hall boss; twelve side quests in the Deep; Walk there walks the guide line for you; the woods, caves, sea and wind sound like places. All of it: <b>What's new</b>, below.</li>`);
+    items.push(`<li><b>New (2.14):</b> monsters come in packs, and each kind cries out as it falls; gold flies to you; Multi Kill; a road of three quests before every Boss Hall boss; twelve side quests in the Deep; Walk there walks the guide line for you; hits, swings and parries sound like steel; Whirlwind draws a pack in; a Storied enemy arrives with a horn; the woods, caves, sea, wind and rain sound like places. All of it: <b>What's new</b>, below.</li>`);
     $('title-news').innerHTML = `<h3>Happening now</h3><ul>${heads.join('')}</ul><span class="tn-more">Read it all</span>`;
     $('title-newsbox-list').innerHTML = items.join('');
   }

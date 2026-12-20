@@ -24,6 +24,14 @@ export const TUTORIALS = {
       { title: 'Strike from it', text: 'Attacking from the brush gives you away for a moment, so the first blow is yours. Bosses are not fooled. A quiet place to read your skills (L) or catch your breath.', next: true },
     ],
   },
+  /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */
+  lunge: {
+    name: 'Q lunges in',
+    about: 'A melee Q pressed at an enemy a few metres out of reach lunges you in, and the Q goes off where you land.',
+    steps: () => [
+      { title: 'You lunged', text: 'Your Q was pressed at an enemy just out of reach, so you lunged in and struck. It works up to about 4 m past your Q\'s reach, never through walls. Press Q at the next enemy and keep moving through a pack.', next: true },
+    ],
+  },
   /** (2.15.2) Skill pairs (sim/pairs.js): played the first time a pair's first skill marks an enemy. */
   pairs: {
     name: 'Skill pairs',

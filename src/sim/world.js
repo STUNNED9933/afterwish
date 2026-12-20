@@ -164,6 +164,7 @@ import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Real
 import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
 import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skins
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
+import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -2032,9 +2033,11 @@ export class World {
           this.castHeld = !!c.hold; // (1.16) pressed and held from the keys (a charged skill winds up; a bot's cast goes at once)
           { // (1.73) a skill-shot aims itself: at the enemy nearest the cursor, else nearest you (sim/aim.js); `free`: by hand
             const [ax, az, aid] = c.free || this.job3RawAim(c.slot) ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z); // (1.74.38) Early Rise and Gale Step go where you point
+            if (c.slot === 'q' && this.qLungeStart(ax, az, aid)) { /* (2.15.5) lunging in: the Q goes off where it lands */ } else {
             this.aimedId = aid;
             this.castPaid = true; // (1.100) the player's own cast: it costs mana
             try { this.castAbility(c.slot, ax, az); } finally { this.aimedId = null; this.castPaid = false; }
+            }
           }
           this.castHeld = false;
           break;
@@ -5701,6 +5704,7 @@ export class World {
           const t = this.enemyById(ds.strike.id);
           if (t) this.strike(t, ds.slot, ds.strike.dmg);
         }
+        if (ds.thenQ) this.qLungeLand(ds.thenQ); // (2.15.5) a Q lunge has landed: the Q
       }
       return;
     }
@@ -18980,6 +18984,7 @@ Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
+Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, pairMethods); // (2.15.2) sim/pairs.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js

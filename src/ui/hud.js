@@ -1,4 +1,5 @@
 import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
+import { LUNGE } from '../sim/lunge.js'; // (2.15.5)
 import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
 import { upgradesFor, EVO_TIER_JOB } from '../sim/evolve.js'; // (2.12.3) job upgrades
 import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
@@ -758,6 +759,7 @@ export function borrowedTooltip(world, slot, detail = Tooltip.shift) {
     if (d > 0) html += `<div class="tt-dmg"><b>${Math.round(d)}</b> damage</div>`;
   }
   html += skillText(a, detail); // (1.71.2)
+  if (slot === 'q' && LUNGE.types.has(a.type) && world.basicRange() < 5 && (a.range || a.radius || 4) < LUNGE.longReach) html += `<div class="plus">Pressed at an enemy up to ${LUNGE.max} m beyond its reach: you lunge in first.</div>`; // (2.15.5) sim/lunge.js
   if (a.type === 'bloodoath') {
     const o = OATH[world.player.spec] || OATH.none;
     html += `<div class="tt-desc">${o.text}</div>`;

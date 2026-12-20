@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Q lunges in (2.15.6)
+
+- A melee Q pressed at an enemy up to 4 m beyond its reach lunges you in (a quick dash), and the Q goes off where you
+  land, at that enemy. Nothing is spent until the Q itself goes off; never through a rock or a wall. A Q that already
+  reaches 6 m or more (the Bulwark's cleave, the Assassin's Shadowstrike) and one that moves you already (Iai Slash)
+  are left as they are. The Q tooltip says so, and a one-step tutorial plays the first time you lunge.
+- Measured with the farm bot pressing from lunge range (2 minutes, 3 seeds, levels 40 / 75): the Berserker went from
+  39 / 53 kills a minute to 59 / 66.
+
 ### Free Q for everyone (2.15.5)
 
 - Q comes back in 0.35 s at most, for every hero everywhere (it was the Test Realm's "Q free"). Its tooltips say so.

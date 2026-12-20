@@ -10913,6 +10913,7 @@ function start(hot = {}) {
         sfx.swing();
         break;
       case 'cast':
+        if (ev.lunge && !ev.ally && !tutSeenSet().has('lunge') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('lunge'); }); // (2.15.5) the Q lunge, the first time
         if (ev.slot === 'dodge') {
           sfx.cast('e'); // (0.89) the incarnate god's roll (no slot on the bar)
           break;

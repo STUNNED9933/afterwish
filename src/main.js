@@ -4520,8 +4520,10 @@ function start(hot = {}) {
   function sceneTick(dt) {
     if (!sceneWait) return;
     const p = world.player;
-    if (!sceneWait.at) sceneWait.at = performance.now();
-    sceneWait.t = (performance.now() - sceneWait.at) / 1000; // (real time)
+    // (2.14.7) the world's time, not the clock's: on a slow machine (or a slow frame) the walk takes longer in real
+    // time, and the lines started with the hero still five metres off (test/scenes.py); the world's time is the walk's own
+    if (sceneWait.at == null) sceneWait.at = world.time;
+    sceneWait.t = world.time - sceneWait.at;
     const there = Math.hypot(p.x - sceneWait.x, p.z - sceneWait.z) <= 3.2;
     if (there || sceneWait.t > sceneWait.cap) { sceneWait = null; if (there) world.command({ type: 'stop' }); nextMoment(); }
   }
@@ -10410,6 +10412,7 @@ function start(hot = {}) {
         if (ev.who === 'enemy') {
           if (!ev.dot && !ev.ally && !ev.troop && settings.showCombo !== false) comboHit(false); // (1.14) the combo counter
           if (!ev.dot) sfx.hit(ev.crit);
+          if (!ev.dot && !ev.ally && !ev.troop) { const fe = world.enemies.find((x) => x.id === ev.id); if (fe && !fe.dead) sfx.hurtCry(ev.id, deathVoice(fe.type, fe.def)); } // (2.14.7) its own hurt sound
           // (1.23) a burn's tick: a fire number, bigger and hotter the fuller the burn (tiers 1 to 4, 'blaze' at the cap)
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
           // (2.12.4) your own hits in your damage skin (sim/dmgskins.js), stacked per enemy; a friend's in the default

@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Monsters flinch out loud; Wren's walk on a slow machine (2.14.7)
+
+- **Struck monsters cry out** too, as MapleStory's do: the first moment of their kind's voice, higher and quieter, each
+  at most every 0.6 s and one at a time across the field.
+- Fixed: Wren's first scene in Haven, on a slow machine, started her lines with the hero still five metres off (the
+  walk was timed by the clock, not the world). It waits for the hero now.
+- Fixed four browser checks that had drifted from the game (the skill keys' letters, a story line over a window, a
+  shot still playing out, a slow first frame); the full browser set passes again.
+
 ### Multi Kill (2.14.6)
 
 - **Multi Kill**, as MapleStory's: fell three or more within a moment of each other (one sweep through a pack) and

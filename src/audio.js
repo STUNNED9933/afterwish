@@ -29,13 +29,14 @@ export class Sfx {
     }
     return !!c.buf;
   }
-  clip(name, { vol = 0.6, rate = 1, delay = 0, wet = 0 } = {}) {
+  clip(name, { vol = 0.6, rate = 1, delay = 0, wet = 0, dur = 0 } = {}) {
     if (!this.clipReady(name) || !this.budget()) return false;
     try {
       const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
       src.buffer = this.clips.get(name).buf;
       src.playbackRate.value = rate;
       gain.gain.value = vol;
+      if (dur > 0) { const t = this.ctx.currentTime + delay; gain.gain.setValueAtTime(vol, t + dur * 0.6); gain.gain.linearRampToValueAtTime(0, t + dur); src.stop(t + dur + 0.02); } // (2.14.7) just the start of it
       src.connect(gain).connect(this.master);
       if (wet && this.verbIn) { const send = this.ctx.createGain(); send.gain.value = wet; gain.connect(send).connect(this.verbIn); }
       src.start(this.ctx.currentTime + delay);
@@ -648,6 +649,22 @@ export class Sfx {
       src.start(now, Math.random() * Math.max(0, src.buffer.duration - 1));
       this.amb = { src, gain };
     } catch { this.amb = null; }
+  }
+  /**
+   * (2.14.7) An enemy struck: the first moment of its kind's cry, higher and quieter (MapleStory's monsters each have a
+   * hurt sound as well as a death). Each enemy at most every 0.6 s, and one at a time across the field every 90 ms.
+   */
+  hurtCry(id, voice) {
+    if (!this.ctx || !voice || !VOICE_N[voice.set]) return;
+    const now = this.ctx.currentTime;
+    if (now - (this.hurtAt ?? -9) < 0.09 || now - (this.diedAt ?? -9) < 0.12) return;
+    this.hurtOf = this.hurtOf || new Map();
+    if (now - (this.hurtOf.get(id) ?? -9) < 0.6) return;
+    this.hurtOf.set(id, now);
+    if (this.hurtOf.size > 200) this.hurtOf.clear();
+    this.hurtAt = now;
+    const k = 1 + Math.floor(Math.random() * VOICE_N[voice.set]);
+    this.clip(`die_${voice.set}${k}`, { vol: 0.16, rate: voice.rate * (1.18 + Math.random() * 0.1), dur: 0.16 });
   }
   /** (1.2) A recorded note (music/samples.js), if it has loaded; false if not (the caller plays its synth). */
   note(inst, midi, { delay = 0, dur = 0.6, vol = 0.4, wet = 0.3 } = {}) {

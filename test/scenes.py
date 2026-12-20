@@ -42,7 +42,8 @@ with sync_playwright() as pw:
     # Wren's call, in Haven
     pg.evaluate("() => { const w = game.world; w.loadMap('town', 'yard'); const p = w.player; p.quests = {}; p.x = p.px = 6; p.z = p.pz = 6; game.scene.wrenCall(); }")
     settle(pg)
-    pg.wait_for_timeout(3600)
+    try: pg.wait_for_function("() => game.scene.on", timeout=15000)  # (2.14.7) a slow frame made a fixed 3.6 s too short now and then
+    except Exception: pass
     check(pg.evaluate("() => game.scene.on"), 'in Haven: someone calls out, and Wren\'s scene begins')
     pg.wait_for_function("() => document.getElementById('moment').classList.contains('on')", timeout=20000)
     near = pg.evaluate("() => { const w = game.world, p = w.player, o = w.map.obstacles.find((x) => x.kind === 'npc' && x.id === 'wren'); return Math.hypot(p.x - o.x, p.z - o.z); }")

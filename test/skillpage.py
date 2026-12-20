@@ -115,6 +115,10 @@ with sync_playwright() as pw:
     check(clock is not None and (clock.startswith('29:') or clock == '30:00'), 'a Boss Hall fight shows its thirty minutes running down', str(clock))
     shot(pg, '7-clock')
     pg.keyboard.press('l'); pg.wait_for_timeout(600)
+    for _ in range(4):  # (2.14.7) a test hero never met Wren: her greeting comes up over the window; skip it (Esc skips a scene first)
+        if not pg.evaluate("() => !!document.querySelector('#moment.on')"): break
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    if pg.evaluate("() => game.mode") != 'talents': pg.evaluate("() => game.panel('talents')"); pg.wait_for_timeout(600)
     # (14 Dec) Link Skills: a pop-up from the skill window, in Mastery's place; Esc closes the pop-up first, then the window
     pg.evaluate("() => { game.world.player.lives = { warrior: { prim: [], links: { berserker: 200 } } }; game.world.recalcStats(); }")
     pg.click('#talents .ms-links'); pg.wait_for_timeout(500)

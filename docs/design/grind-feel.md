@@ -199,5 +199,18 @@ Enemies within 10 m went from 0.1 to 0.8 to 1.2 to 2.1; time with no enemy near 
 
   About a tenth to a third faster, and the Archer at 40 twice (its Q there is Ricochet). If it goes in for real, Q's
   mana and damage would want looking at with it.
+
+  With Q at 60% of its damage as well (so that pressing it more is not simply more damage), same bot and seeds,
+  2.14.28, kills a minute at 15 / 40:
+
+  | | Q as now | Q never waits | Q never waits, 60% damage |
+  |---|---|---|---|
+  | Warrior | 62 / 34 | 71 / 39 | 66 / 39 |
+  | Archer | 58 / 73 | 79 / 96 | 65 / 83 |
+  | Rogue | 74 / 95 | 78 / 95 | 76 / 95 |
+  | Mage | 64 / 44 | 84 / 50 | 78 / 48 |
+
+  So a spammable Q at 60% still farms up to a fifth faster and leaves nothing to wait on; a boss fight would want
+  its own measure (test/bench-dps.mjs has no Q-free switch yet).
 - Co-op updates are about 2.1 KB each at world tier III with packs (was 1.5). Fine for now; trimming far enemies
   from a friend's updates would bring it back down.

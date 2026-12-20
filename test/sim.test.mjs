@@ -4253,7 +4253,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('...its wind-ups are quicker, never under 0.3 s', e.dur < atk.windup && e.dur >= Math.min(0.3, atk.windup) - 1e-9, `${atk.windup} -> ${e.dur}`);
     w.loadMap('deep10', 'town');
     const d = w.enemies.find((o) => !o.dead && !o.def.boss);
-    check('...faster again in the Deep, and paid for it', d && Math.abs(d.pace - TT[5].pace * DP.depths[10].pace) < 1e-9 && d.lootMult === DP.depths[10].loot);
+    check('...faster again in the Deep, and paid for it', d && Math.abs(d.pace - TT[5].pace * DP.depths[10].pace) < 1e-9 && Math.abs(d.lootMult - DP.depths[10].loot * (d.pack ? CONFIG.PACK.loot : 1)) < 1e-9); // (2.14.5) one of a pack drops its share
   }
   check('Primordials: a hoard each, with a chance at an Immortal', ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'].every((id, i, a) => BL[id] && BL[id].top[6] > 0 && (i === 0 || BL[id].top[6] > BL[a[i - 1]].top[6])));
   // the Ring

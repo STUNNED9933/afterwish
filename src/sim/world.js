@@ -7492,7 +7492,7 @@ export class World {
     if (extra) n += extra.ore;
     if (n > 0) this.giveOre(ore, n);
     // (2.4) now and then a piece of its area's gear (field gear: gearsources.js FIELD_GEAR)
-    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense();
+    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * (e.pack && !e.rare && !e.elite ? CONFIG.PACK.loot : 1); // (2.14.5) a pack's
     if (!this.practice && this.rng() < chance) {
       const tier = tierFor(Math.max(GEAR_TIERS[0], lv));
       const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, field: true });
@@ -9166,6 +9166,7 @@ export class World {
     }
     e.expValue *= exp;
     e.goldValue = Math.round(e.goldValue * exp * (e.bars ? CAELUM.bossLoot.gold : 1)); // (0.71.1) a Granted pays for its hundred bars
+    if (slot.pack) e.lootMult = (e.lootMult || 1) * CONFIG.PACK.loot; // (2.14.5) one of a pack drops less too, as it pays less EXP and gold
     if (e.elite && e.elite.includes('shielded')) e.shield = e.maxShield = Math.round(e.maxHp * 0.4);
     else if (e.def.shield) e.shield = e.maxShield = Math.round(e.maxHp * e.def.shield); // Court Guards (0.39)
     return e;

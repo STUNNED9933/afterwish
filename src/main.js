@@ -556,6 +556,62 @@ function start(hot = {}) {
     stepLast = k;
     sfx.clip(STEPS[k], { vol: 0.16, rate: 0.92 + Math.random() * 0.16 });
   }
+  // (2.14.6) Walk there: the guide line walked for you, leg by leg, as MapleStory's auto-path. Ko Ko: "guides/ tutorials
+  // that auto move players should not allow movement inputs temp and do almost everything for the player". Each leg is a
+  // guided walk (the keys wait; Esc takes over): to a portal and through it, to the Waygate or a waystone and on to where
+  // it goes, to someone (and the conversation opens), or to where a quest's work is. It stops there, when the hero is
+  // struck, after two minutes, or when the line has nowhere to go.
+  let trailNow = null, autoWalk = null, walkEl = null;
+  function walkBtn() {
+    const show = !!trailNow && mode === 'play' && !!world && world.mode === 'explore' && !world.trial && !(world.player && world.player.dead) && !(net && net.role === 'client' && !net.server); // (not a friend's hero in someone else's room: the host walks the map)
+    if (!walkEl) {
+      if (!show) return;
+      walkEl = document.createElement('button');
+      walkEl.id = 'walk-there'; walkEl.type = 'button';
+      walkEl.addEventListener('click', () => { walkEl.blur(); if (autoWalk) stopAutoWalk(); else startAutoWalk(); });
+      const sw = $('guide-switch'); (sw && sw.parentNode ? sw.parentNode : document.body).insertBefore(walkEl, sw ? sw.nextSibling : null);
+    }
+    walkEl.classList.toggle('hidden', !show && !autoWalk);
+    { const sw = $('guide-switch'), r = sw && !sw.classList.contains('hidden') ? sw.getBoundingClientRect() : null; if (r && r.width) { const top = Math.round(r.top) + 'px', right = Math.round(innerWidth - r.left + 6) + 'px'; if (walkEl.style.top !== top) walkEl.style.top = top; if (walkEl.style.right !== right) walkEl.style.right = right; } } // beside the guide's line
+    const txt = autoWalk ? 'Stop walking' : 'Walk there';
+    if (walkEl.textContent !== txt) walkEl.textContent = txt;
+    walkEl.title = autoWalk ? 'Stop the walk (Esc does too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
+  }
+  function startAutoWalk() { if (!trailNow) return; autoWalk = { at: performance.now(), next: 0 }; autoWalkFrame(performance.now()); walkBtn(); }
+  function stopAutoWalk(why) {
+    if (!autoWalk) return;
+    autoWalk = null;
+    if (guideWalk && guideWalk.auto) { guideWalk = null; pendingTalk = null; guideBanner(null); if (world) world.command({ type: 'stop' }); }
+    if (why) hud.feedText(why);
+    walkBtn();
+  }
+  function autoWalkFrame(now) {
+    if (!autoWalk) return;
+    if (now - autoWalk.at > 120000) return stopAutoWalk('The walk stopped: it was taking too long.');
+    if (mode === 'travel' && autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; setMode('play'); applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // (on a Waygate or a waystone: on to where it goes)
+    if (mode === 'talk') return stopAutoWalk(); // arrived, and talking
+    if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
+    if (world.player.dead) return stopAutoWalk();
+    if (now < autoWalk.next || guideWalkOn()) return; // a leg under way
+    if (autoWalk.portal) {
+      // standing in a portal: it takes a moment to carry you (and Haven's town portals the same)
+      if (!autoWalk.portal.arr) autoWalk.portal.arr = now;
+      if (world.map.id === autoWalk.portal.map && now - autoWalk.portal.arr < 8000) return;
+      autoWalk.portal = null;
+    }
+    if (autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // stood on it, no menu: go
+    const T = trailNow && trailNow.t;
+    if (!T) return stopAutoWalk(autoWalk.legs ? null : 'Nowhere to walk to from here.');
+    autoWalk.legs = (autoWalk.legs || 0) + 1;
+    autoWalk.next = now + 400;
+    if (T.npc) { const o = world.interactables().find((x) => x.id === T.npc); if (o) { startGuideWalk(o); guideWalk.auto = true; return; } }
+    const qn = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')], name = T.portal && MAPS[T.portal] ? MAPS[T.portal].name : T.gate ? 'the Waygate' : T.stone ? 'the waystone' : T.foe || T.fight ? 'the fight' : qn ? `"${qn.name}"` : 'the place';
+    if (T.gate || T.stone) autoWalk.to = T.gate || (T.stone === true ? 'town' : T.stone);
+    if (T.portal) autoWalk.portal = { map: world.map.id };
+    if (T.foe || T.fight || (!T.portal && !T.gate && !T.stone)) autoWalk.last = true; // the last leg: there is the end of it
+    startGuidePoint(T.x, T.z, name); guideWalk.auto = true;
+    if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
+  }
   let guideEl = null;
   function guideBanner(name) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
@@ -566,8 +622,9 @@ function start(hot = {}) {
   }
   // Esc during a guided walk hands the hero back (and closes nothing else)
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !guideWalk || !guideWalkOn()) return;
+    if (e.key !== 'Escape' || ((!guideWalk || !guideWalkOn()) && !autoWalk)) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if (autoWalk) { stopAutoWalk(); return; }
     guideWalk = null; pendingTalk = null; guideBanner(null);
     if (world) world.command({ type: 'stop' });
   }, true);
@@ -4152,6 +4209,8 @@ function start(hot = {}) {
       const colB = bt ? GUIDE_COL : null; // (2.6.6) one colour for every kind of target (it was gold, blue, purple or orange, unexplained)
       renderer.setBeacon(bt && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, icon, col: colB } : null);
     }
+    trailNow = !off && t && !there(t) ? { t, id } : null; // (2.14.6) for Walk there
+    walkBtn();
     if (there(t)) t = null;
     if (there(t2)) t2 = null;
     guideSwitch(off, id, t, fb);
@@ -10347,6 +10406,7 @@ function start(hot = {}) {
           const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
           if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
+          if (autoWalk && !ev.ally) stopAutoWalk('The walk stopped: you were struck.'); // (2.14.6)
           sfx.hurt();
           hud.float(renderer, ev.x, 2.6, ev.z, '-' + shortNum(ev.amount), 'hurt');
         }
@@ -13228,6 +13288,8 @@ function start(hot = {}) {
     troveFrame(performance.now()); // (1.74) the collection button and prompt
     expLogFrame(performance.now()); // (2.14.0) EXP gained, as a line in the corner
     stepFrame(performance.now()); // (2.14.0) the hero's own footsteps
+    if (autoWalk && autoWalk.last && !guideWalkOn() && autoWalk.endAt && world && world.player && Math.hypot(world.player.x - autoWalk.endAt.x, world.player.z - autoWalk.endAt.z) < autoWalk.endAt.r + 1.5) stopAutoWalk('You are there.');
+    autoWalkFrame(performance.now()); // (2.14.6) Walk there
     if (guideWalkOn()) {
       // (2.14.0) the guided walk: the banner says where to, and a hero that has stood still a second and a half (caught on
       // a corner, a pushed crowd) is sent on again, so it never just stops

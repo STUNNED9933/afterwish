@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Walk there; packs in the Far Lands and the Deep (2.14.5)
+
+- **Walk there**: a button beside the guide's line walks it for you, as MapleStory's auto-path: through portals, the
+  Waygate and waystones, map after map, to whoever the quest wants (the conversation opens) or to where its work is.
+  The keys wait while it walks (a banner says where to; Esc or the button stops it), and it stops if you are struck.
+- **The Far Lands and the Deep come in packs** too (levels 100 to 180). No more downs in the farm runs at 110, 130 and
+  150, and kills a minute two to three times what they were.
+- **Packs pay a fairer share**: each of three is worth 45% of a lone one's EXP and gold (was 60%) and drops half as
+  often, so a pack's minute pays about one and a half times a lone spot's (it was twice, and nearly two and a half
+  in the Far Lands, which ran the climb ahead of the story), while the kills a minute stay doubled.
+
 ### Mixed packs; try a spammable Q (2.14.4)
 
 - **Packs are mixed** now and then, as a MapleStory map's crowd is: each of a lead's two is its own kind half the time,

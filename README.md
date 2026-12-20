@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Swords that swoosh; every guided walk holds the keys (2.14.3)
+
+- **Swings and slams sound like it**: a recorded swoosh under each swing and the ground answering a slam (CC0,
+  artisticdude and rubberduck), with the old synth sounds quieter beneath.
+- **The fishing tutorial's walk to the water** now holds the keys the way the walks to people do (banner, Esc takes
+  over, sent on again if it sticks).
+- **The Test Realm** has tonight's three to try: packs and cries, the Boss Hall roads, and the Deep's side quests.
+
 ### Things to do in the Deep (2.14.2)
 
 - **Twelve side quests from 158 to 185**, where there was one quest a Depth: Haven's people each want something from

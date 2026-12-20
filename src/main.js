@@ -573,9 +573,18 @@ function start(hot = {}) {
   }, true);
   const guideWalkOn = () => {
     if (!guideWalk) return false;
-    if (!pendingTalk || pendingTalk.id !== guideWalk.id || mode !== 'play' || performance.now() - guideWalk.at > 25000) { guideWalk = null; guideBanner(null); return false; }
+    const P = world && world.player;
+    const over = guideWalk.point
+      ? !P || P.dead || Math.hypot(P.x - guideWalk.x, P.z - guideWalk.z) < 0.9 // (a walk to a place: there)
+      : !pendingTalk || pendingTalk.id !== guideWalk.id; // (a walk to someone: the conversation opened, or the walk was given up)
+    if (over || mode !== 'play' || performance.now() - guideWalk.at > 25000) { guideWalk = null; guideBanner(null); return false; }
     return true;
   };
+  /** (2.14.3) A tutorial's walk to a place (the fishing pool): the same hold on the keys, the same nudge if it sticks. */
+  function startGuidePoint(x, z, name) {
+    world.command({ type: 'move', x, z });
+    guideWalk = { point: true, x, z, name: name || 'the spot', at: performance.now(), lastX: world.player.x, lastZ: world.player.z, still: 0 };
+  }
   let frameNo = 0; // counts frames, to check what the mouse is over only every few
   let freeze = 0; // brief hit-stop after a parry
   // Multiplayer: null alone; { role: 'host' | 'client', room, pid, code, ... } in a room.
@@ -700,7 +709,7 @@ function start(hot = {}) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
-    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') world.command(c); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -13226,7 +13235,7 @@ function start(hot = {}) {
       const moved = Math.hypot(p.x - g.lastX, p.z - g.lastZ) > 0.15;
       g.lastX = p.x; g.lastZ = p.z;
       g.still = moved ? 0 : g.still + 1;
-      if (g.still > 90) { g.still = 0; const o = world.interactables().find((x) => x.id === g.id); if (o) { const keep = g; actions.walkToInteract(o); guideWalk = keep; } }
+      if (g.still > 90) { g.still = 0; if (g.point) world.command({ type: 'move', x: g.x, z: g.z }); else { const o = world.interactables().find((x) => x.id === g.id); if (o) { const keep = g; actions.walkToInteract(o); guideWalk = keep; } } }
       guideBanner(g.name);
     }
     if (pendingTalk) {

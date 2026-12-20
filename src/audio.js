@@ -72,6 +72,7 @@ export class Sfx {
         for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
         for (let k = 1; k <= 3; k++) this.clipReady(`hit_thud${k}`);
         for (const k of [0, 2, 4, 5, 7, 9]) this.clipReady(`step${k}`); // (2.14.0) the hero's footsteps
+        for (const k of ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3', 'slam_rock']) this.clipReady(k); // (2.14.3)
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);
@@ -206,7 +207,10 @@ export class Sfx {
   }
 
   swing() {
-    this.noise(0.14, { vol: 0.16, freq: 600, type: 'bandpass', slide: 2200, q: 1.2 });
+    // (2.14.3) a recorded swoosh (CC0, artisticdude's RPG Sound Pack) with the synth's sweep under it, quieter
+    const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];
+    const rec = this.clip(k, { vol: 0.2, rate: 0.9 + Math.random() * 0.25 });
+    this.noise(0.14, { vol: rec ? 0.08 : 0.16, freq: 600, type: 'bandpass', slide: 2200, q: 1.2 });
   }
   /** (1.74.24) Quiet Sheath: the blade drawn back through the hand (a soft hiss) and home with a click as the wounds open. */
   sheathe() {
@@ -591,6 +595,7 @@ export class Sfx {
     this.noise(0.6, { vol: 0.55, freq: 900, slide: -700, wet: 0.5 });
   }
   slam() {
+    this.clip('slam_rock', { vol: 0.28, rate: 0.85 + Math.random() * 0.2 }); // (2.14.3) the ground answering (CC0, rubberduck)
     this.tone(90, 0.35, { type: 'sine', vol: 0.4, slide: -45 });
     this.noise(0.25, { vol: 0.3, freq: 600, slide: -400 });
   }

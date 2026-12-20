@@ -178,7 +178,7 @@ export const TUTORIALS = {
         walked.add(w.map.id);
         const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
         const d = Math.hypot(me.x - q.x, me.z - q.z) || 1;
-        send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2) });
+        send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2), to: 'the water' });
       };
       return [
         { target: null, title: 'To the water', text: () => (pools().length ? 'You walk to the pool. No enemy will bother you while this tutorial plays. When you are close enough, the prompt at the bottom says <b>Fish here</b>.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several): this guide walks you to the bank once you are there.'), until: near, each: walk },

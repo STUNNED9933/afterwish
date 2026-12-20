@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Your own coins only (2.14.11)
+
+- Online, a kill's coins fly only to the hero who made it (another player's gold was drawn flying to you too).
+
 ### Birds in town; Walk there said once (2.14.10)
 
 - **Towns have birdsong** under their music, softer than the woods'.

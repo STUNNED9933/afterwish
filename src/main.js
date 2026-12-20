@@ -10745,7 +10745,7 @@ function start(hot = {}) {
         break;
       case 'death':
         sfx.death(ev.boss, deathVoice(ev.enemyType, ENEMIES[ev.enemyType]), Math.hypot(ev.x - world.player.x, ev.z - world.player.z)); // (2.14.0) each kind its own cry
-        if (ev.gold > 0 && !ev.ally && !ev.boss) later(620, () => sfx.coins()); // (2.14.9) its coins reach you
+        if (ev.gold > 0 && !ev.ally && !ev.boss && (ev.hero === undefined || ev.hero === (net ? net.pid : 0))) later(620, () => sfx.coins()); // (2.14.9) its coins reach you (your own kills: another's gold is theirs)
         if (comboN >= 3 && performance.now() < comboUntil && settings.showCombo !== false) comboHit(true); // (1.14) a kill in the combo
         // Ex Voto: a death close to your hero is one you helped with (in the Echo Ring, all of them).
         if (world.mode === 'arena' || Casebook.near(world.player, ev.x, ev.z, Casebook.RANGES.kill)) caseNote('kill', ev.enemyType, { remnant: ev.remnant, old: ev.old });
@@ -13016,6 +13016,7 @@ function start(hot = {}) {
     const events = world.events;
     world.events = [];
     const me = net ? net.pid : 0;
+    renderer.mePid = me; // (2.14.9) whose kills' coins fly to this hero
     for (const ev of events) {
       if (hitch.ev.length < 60) hitch.ev.push(ev.type); // (1.56) what happened this frame, for the hitch log
       if ((net || world.party) && ALLY_FX.has(ev.type) && (ev.hero ?? 0) !== me) {

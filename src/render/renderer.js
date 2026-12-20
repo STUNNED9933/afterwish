@@ -5097,7 +5097,7 @@ export class Renderer {
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xb44aff, from: 0.3, to: 1.9, dur: 1.0, opacity: 0.9 });
         break;
       case 'death':
-        if (ev.gold > 0 && !ev.ally && !ev.boss) this.coinsFrom(ev.x, ev.z, ev.gold, world); // (2.14.9) its gold flies to you
+        if (ev.gold > 0 && !ev.ally && !ev.boss && (ev.hero === undefined || ev.hero === (this.mePid ?? 0))) this.coinsFrom(ev.x, ev.z, ev.gold, world); // (2.14.9) its gold flies to you (your own kills)
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
         if (ev.boss) this.shake = 0.8;
         break;

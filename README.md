@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A pack's two strike softer (2.14.19)
+
+- **The two beside a pack's lead strike for 70% and rest longer between blows** (the lead strikes in full). Measured
+  with a hero who never parries or dodges: packs knocked a level 10 Rogue out at the Spitter Fen once or twice every
+  three minutes (mostly Stalkers' pounces, which cannot be parried). With even a little parrying and dodging there are
+  no knock-outs, and kills a minute are 2.4 times what they were without packs.
+
 ### Walk there through a crowd (2.14.18)
 
 - **Walk there keeps going past a graze**: with packs on every map a walk was stopped by the first blow on the way. It

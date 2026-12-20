@@ -9046,7 +9046,7 @@ export class World {
     if (slot.pack && (slot.dx || slot.dz)) at = Object.assign({}, at, { x: camp.def.x + slot.dx, z: camp.def.z + slot.dz }); // (2.14.0) its place in the pack
     const e = this.spawnEnemy(slot.type, at);
     let hp = 1, dmg = 1, exp = 1;
-    if (slot.pack) { hp *= CONFIG.PACK.hp; exp *= CONFIG.PACK.exp; e.pack = true; if (slot.lead) e.packLead = true; } // (2.14.0) one of a pack: a little lighter, worth a little less
+    if (slot.pack) { hp *= CONFIG.PACK.hp; exp *= CONFIG.PACK.exp; e.pack = true; if (slot.lead) e.packLead = true; else { dmg *= CONFIG.PACK.dmg; this.setPace(e, 1, CONFIG.PACK.rest, 1); } } // (2.14.0) one of a pack: a little lighter, worth a little less; (2.14.19) the lead's two strike softer and rest longer between blows
     if (rift) {
       const sc = riftScale(rift.tier);
       hp = sc.hp;

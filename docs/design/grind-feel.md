@@ -88,6 +88,13 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - Fixed: Wren's first scene timed its walk by the clock (on a slow machine her lines began five metres off);
   four browser checks brought back up to date.
 
+### 2.14.19
+- **A pack's two strike for 70% and rest half as long again between blows** (the lead in full). A player who never
+  parries or dodges (the farm bot with parry and dodge at 0) was knocked out at the Fen and the Ridge with packs and
+  never without (Rogue at 10: one or two downs in every three minutes, all five seeds; most of it from Stalkers'
+  pounces and charges, which cannot be parried). With a quarter of the skill (0.25) there are no downs, packs or not,
+  and kills a minute are 2.4 times. At zero skill it still happens; that is a player who stands in every red circle.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

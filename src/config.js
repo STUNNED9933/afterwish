@@ -318,6 +318,9 @@ export const CONFIG = {
   // (2.14.5) exp 0.6 -> 0.45 and loot 0.5: a pack paid about twice the EXP a minute of a lone spot (2.4 times in the Far
   // Lands), which ran the climb past the story; now about one and a half times, while the kills a minute stay doubled.
   // maxLevel 100 -> 180: the Far Lands and the Deep come in packs too (no more downs, measured at 110, 130 and 150).
+  // (2.14.6) Multi Kill (MapleStory's): felled within `window` seconds of each other, the third on pay `per` more of
+  // their EXP for each past the second (third +10%, fourth +20%...), up to `cap`. `on: false` turns it off.
+  MULTI_KILL: { on: true, window: 0.35, per: 0.1, cap: 0.5 },
   PACK: { n: 3, spread: 2.4, hp: 0.75, exp: 0.45, loot: 0.5, respawn: 14, maxLevel: 180, same: 0.5 },
   PORTAL_TIME: 0.9, // seconds you must stand in a portal before it takes you
   WANDER_RANGE: 4, // idle enemies drift this far from their spot

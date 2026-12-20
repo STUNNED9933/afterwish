@@ -612,6 +612,7 @@ function start(hot = {}) {
     startGuidePoint(T.x, T.z, name); guideWalk.auto = true;
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
+  let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
   let guideEl = null;
   function guideBanner(name) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
@@ -10391,6 +10392,15 @@ function start(hot = {}) {
       case 'lightning':
         sfx.lightning();
         break;
+      case 'multiKill': { // (2.14.6) MapleStory's Multi Kill: the count and its bonus, over the fight, one line a sweep
+        if (ev.ally) break; // (a friend's is theirs to see)
+        if (!mkEl) { mkEl = document.createElement('div'); mkEl.id = 'multi-kill'; document.body.appendChild(mkEl); }
+        mkEl.innerHTML = `<b>Multi Kill</b><i>×${ev.n}</i><small>+${shortNum(ev.exp)} EXP</small>`;
+        mkEl.classList.remove('on'); void mkEl.offsetWidth; mkEl.classList.add('on');
+        clearTimeout(mkT); mkT = setTimeout(() => mkEl.classList.remove('on'), 1600);
+        if (ev.n >= 3) sfx.note('bells', 72 + Math.min(12, (ev.n - 3) * 2), { vol: 0.22, dur: 0.5 }); // a step up the scale each one more
+        break;
+      }
       case 'undying':
         sfx.levelUp();
         hud.screenFlash(0.4);

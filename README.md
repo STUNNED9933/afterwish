@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Multi Kill (2.14.6)
+
+- **Multi Kill**, as MapleStory's: fell three or more within a moment of each other (one sweep through a pack) and
+  each past the second pays more EXP: +10% for the third, +20% the fourth, up to +50%. The count and the bonus show
+  over the fight, with a chime that climbs.
+
 ### Walk there; packs in the Far Lands and the Deep (2.14.5)
 
 - **Walk there**: a button beside the guide's line walks it for you, as MapleStory's auto-path: through portals, the

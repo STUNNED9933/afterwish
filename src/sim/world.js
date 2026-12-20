@@ -14032,6 +14032,23 @@ export class World {
     return !!Q && !Q.repeat && !Q.daily && !Q.weekly;
   }
   /** (level 200) The Boss Hall: go in to a boss, from a town. */
+  /**
+   * (2.14.6) Multi Kill, as MapleStory's: three or more felled within a moment of each other (one sweep through a pack)
+   * pay a bonus on each one past the second, more the more there are, and say so. Out in the world only, never a boss.
+   */
+  multiKill(e, exp) {
+    const M = CONFIG.MULTI_KILL, p = this.player;
+    if (!M.on || this.mode !== 'explore' || this.trial || e.def.boss || !(exp > 0)) return;
+    if (!(p.mkT >= this.time - M.window)) { p.mkN = 0; p.mkExp = 0; }
+    p.mkT = this.time;
+    p.mkN = (p.mkN || 0) + 1;
+    if (p.mkN < 3) return;
+    const bonus = exp * Math.min(M.cap, M.per * (p.mkN - 2));
+    this.gainExp(bonus);
+    p.mkExp = (p.mkExp || 0) + bonus;
+    this.emit('multiKill', { n: p.mkN, exp: Math.round(p.mkExp), x: e.x, z: e.z });
+  }
+
   /** (2.14.0) Whether this hero has walked the road to a Boss Hall boss (hallquests.js), or beaten it already. */
   hallPreOpen(id) {
     const p = this.player, last = hallPreLast(id);
@@ -16745,7 +16762,9 @@ export class World {
     }
     const band = levelBandMult((e.level || p.level) - p.level); // near your level pays most (0.49)
     if (band <= 4 && !e.def.boss) this.emit('farLevel', { gap: (e.level || p.level) - p.level });
-    this.gainExp(e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1));
+    const killExp = e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1);
+    this.gainExp(killExp);
+    this.multiKill(e, killExp); // (2.14.6) MapleStory's Multi Kill
     this.dropLoot(e, fall);
     if (e.def.boss && this.mode === 'explore' && !e.riftGuardian && this.worldTier() >= 2 && !this.trial) {
       // A streak: tier bosses beaten without being knocked out in between drop more.

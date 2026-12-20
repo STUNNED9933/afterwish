@@ -52,6 +52,32 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - **Footsteps** for the hero.
 - **EXP as you earn it**: a short line at the lower left for each kill's worth, as MapleStory's corner log.
 
+### 2.14.2
+- **Twelve side quests in the Deep and on the Sky Road** (sim/deepside.js), levels 158 to 185, where there was one
+  quest a Depth (14 quests across levels 160 to 189, where every other band has 11 to 15 a ten).
+- **Drops pop** out of the fallen and bounce.
+
+### 2.14.3
+- **Recorded swooshes and slams** under the synth's.
+- **The fishing tutorial's walk** holds the keys too.
+- **Test Realm entries** for the night's additions.
+
+### 2.14.4
+- **Mixed packs**: each of a lead's two is its own kind half the time, else one of the map's kinds by its share.
+- **The Test Realm's "Q free"**: Q never waits (mana still paid), to feel a MapleStory mobbing attack.
+
+### 2.14.5
+- **Walk there**: the guide's line walked for you, map to map (portals, the Waygate, waystones), ending in the
+  conversation or where the quest's work is. Measured in the browser: Haven to the Spitter Fen's glimmers in 54 s, the
+  Fen to Pip in Haven in 8 s, each leg holding the keys.
+- **Packs to level 180** (the Far Lands and the Deep). Farm runs at 110, 130 and 150: kills 2 to 3 times, no downs.
+- **A pack's pay**: 45% EXP and gold and half the drops for each of three (was 60% and full drops), so a pack's minute
+  pays about 1.5 times a lone spot's, not 2 to 2.4.
+
+### 2.14.6
+- **Multi Kill**, as MapleStory's: three or more felled within 0.35 s pay +10% for the third, +20% the fourth and so on
+  (up to +50%), with a count over the fight and a chime that climbs. `CONFIG.MULTI_KILL.on` turns it off.
+
 ## After (2.14.0, same bot, same seeds)
 
 | | Kills a minute at 15 | at 40 | Levels in 3 min at 40 |
@@ -64,7 +90,12 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 Enemies within 10 m went from 0.1 to 0.8 to 1.2 to 2.1; time with no enemy near from 44 to 91% to 19 to 57%.
 
 ## Still open
-- The Rogue at 40 clears fastest by far (88 a minute; its W kills in one hit). The Warrior is slowest. Raise the
-  Warrior (a pack tool), do not cut the Rogue.
+- The Rogue at 40 clears fastest by far (88 a minute; its blows kill in one). The Warrior is slowest (33 to the others'
+  44). Tried: Cleave giving back 1.5 s when it catches three (more Q casts, 17 to 43 in two minutes, but fewer kills:
+  29.9 to 33.3 a minute over four seeds), so taken out. Damage a second on one target at 40 (a 30 s dummy, every skill
+  as it comes back): Berserker 8.3k, Samurai 11.3k, Bulwark 13.2k, Sharpshooter 2.8k, Pyromancer 9.4k. The farm bot
+  walks a melee hero into range late; part of the gap is the bot's.
+- A spammable main attack (MapleStory's way) is the biggest open question about the skills' feel. Try it in the Test
+  Realm ("Q free") and decide.
 - Co-op updates are about 2.1 KB each at world tier III with packs (was 1.5). Fine for now; trimming far enemies
   from a friend's updates would bring it back down.

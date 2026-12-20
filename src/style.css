@@ -5269,3 +5269,11 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 #walk-there { position: fixed; z-index: 31; padding: 4px 12px; border-radius: 7px; border: 1px solid rgba(255, 214, 120, 0.6); background: rgba(24, 28, 44, 0.88); color: #ffe6a8; font-size: 13px; cursor: pointer; }
 #walk-there:hover { background: rgba(48, 44, 30, 0.95); }
 #walk-there.hidden { display: none; }
+
+/* (2.14.6) Multi Kill, as MapleStory's: the count over the fight */
+#multi-kill { position: fixed; left: 50%; top: 22%; transform: translateX(-50%) scale(0.9); z-index: 32; pointer-events: none; opacity: 0;
+  display: flex; align-items: baseline; gap: 8px; font-family: 'Lilita One', var(--body), sans-serif; text-shadow: 0 2px 0 #3a1a00, 0 0 10px rgba(0, 0, 0, 0.6); transition: opacity 0.4s, transform 0.4s; }
+#multi-kill.on { opacity: 1; transform: translateX(-50%) scale(1); transition: opacity 0.08s, transform 0.12s; }
+#multi-kill b { font-weight: 400; font-size: 26px; color: #ffd24a; letter-spacing: 0.5px; }
+#multi-kill i { font-style: normal; font-size: 34px; color: #fff3c4; }
+#multi-kill small { font-family: var(--body), sans-serif; font-size: 13px; color: #fff2b0; text-shadow: 0 1px 2px #000; }

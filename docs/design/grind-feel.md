@@ -102,6 +102,17 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - Checked online (a local server, test door code): Walk there opens the giver's talk, and after the quest is
   taken it is "You are there" in Haven (The Road Out's goal is the Greenwood's first monsters; its portal is the line).
 
+### 2.14.21
+- **Whirlwind draws enemies in** (3 m past its edge, 0.9 m a beat; never a boss). Farming at 40 (the Frostpass, Rare
+  gear, three seeds, three minutes), kills a minute by subclass before it:
+
+  | Berserker | Sharpshooter | Bulwark | Corsair | Shadowdancer | Samurai | Pyromancer | Windrunner | Grovekeeper | Frostbinder | Leymage | Assassin |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | 24 | 37 | 39 | 39 | 39 | 41 | 42 | 42 | 52 | 60 | 61 | 87 |
+
+  The Berserker's spin caught 1.4 enemies a beat. With the pull: 34 (17/26/30 became 34/29/40). At 62 (the Hollow):
+  40, with the Samurai and Bulwark at 44.
+
 ## Measured, not changed
 - **Responsiveness**: every class's skills land 17 to 83 ms after the press (one or two steps) and free the hero in
   133 to 167 ms. Not where the "something missing" was.

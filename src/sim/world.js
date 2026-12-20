@@ -5361,6 +5361,19 @@ export class World {
       if (sp.next <= 0) {
         const def = this.kit[sp.slot];
         const spinR = sp.radius * (sp.slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1); // (0.60.2) Crimson Reach, beat by beat
+        if (def && def.type === 'spin' && CONFIG.SPIN_PULL) {
+          // (2.14.21) the spin draws in what stands near its edge, a step a beat: a pack gathers into it, as a whirlwind
+          // should. Farming at 40 the Berserker killed 24 a minute where the middle of the twelve killed 41 (his spin
+          // caught 1.4 enemies a beat). Never a boss, a dummy or a wyrm; never closer than arm's length.
+          const SP = CONFIG.SPIN_PULL;
+          for (const o of this.enemies) {
+            if (o.dead || o.state === 'spawn' || o.def.boss || o.def.dummy || o.wyrmId) continue;
+            const d = dist(o.x, o.z, p.x, p.z), near = o.radius + p.radius + 0.6;
+            if (d > spinR + SP.reach + o.radius || d <= near) continue;
+            const step = Math.min(SP.step, d - near);
+            o.kx = ((p.x - o.x) / d) * step * 9; o.kz = ((p.z - o.z) / d) * step * 9; // (knockback slows at 9/s: speed = 9 x distance)
+          }
+        }
         const hits = this.novaHit(sp.slot, def, sp.dmg, spinR, sp.first, sp.first);
         this.battleRhythm(sp.slot, hits * sp.tick); // every beat gives Battle Rhythm for its share of the spin (four beats: half each)
         this.emit('spinTick', { x: p.x, z: p.z, radius: spinR, first: sp.first, fire: !!(def && def.fx2 === 'inferno') || undefined });

@@ -320,6 +320,7 @@ export const CONFIG = {
   // maxLevel 100 -> 180: the Far Lands and the Deep come in packs too (no more downs, measured at 110, 130 and 150).
   // (2.14.6) Multi Kill (MapleStory's): felled within `window` seconds of each other, the third on pay `per` more of
   // their EXP for each past the second (third +10%, fourth +20%...), up to `cap`. `on: false` turns it off.
+  SPIN_PULL: { reach: 3, step: 0.9 }, // (2.14.21) Whirlwind draws in what stands within 3 m of its edge, 0.9 m a beat
   MULTI_KILL: { on: true, window: 0.35, per: 0.1, cap: 0.5 },
   // (2.14.19) dmg, rest: the lead's two strike for 70% and wait half as long again between blows: a player who never parries was knocked out on the Fen and the Ridge
   // with packs (warrior 1, rogue 3 in three minutes each) and never without; three at once is the point, not a wall

@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Whirlwind draws them in (2.14.21)
+
+- **The Berserker's Whirlwind** (and the Crimson Fiend's Inferno) pulls in what stands within 3 m of its edge, 0.9 m a
+  beat, never closer than arm's length. Never a boss. Farming at 40 the Berserker killed 24 a minute where the middle of
+  the twelve subclasses killed 41; now 34. At 62, 40 to the other Warriors' 44.
+
 ### Portals you can hear (2.14.20)
 
 - **Going through a portal or the Waygate** has its sound: a slow rush and a bright chime.

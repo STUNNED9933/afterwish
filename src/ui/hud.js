@@ -1103,7 +1103,7 @@ export class Hud {
       $('level-badge').textContent = st.lvl;
     } else {
       $('xp-fill').style.transform = `scaleX(${maxed ? 1 : p.exp / need})`; // (level 200) the bar is the level's, to 200
-      $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}: the top` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP`;
+      $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}: the top` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP  (${need > 0 ? ((p.exp / need) * 100).toFixed(2) : '0.00'}%)`; // (2.14.16) and the share, as MapleStory's bar
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
       const burn = !!p.burning && p.level < CONFIG.BURNING.until; // (2.6.0) Burning: the badge glows, and says so
       $('level-badge').classList.toggle('burning', burn);

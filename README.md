@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The EXP bar's share; bosses sigh (2.14.16)
+
+- **The EXP bar shows its share** too, as MapleStory's does ("184 / 41,685 EXP (0.44%)").
+- **Bosses fall with a long sigh** (most of them are a wish given a shape), and the drowned court's people, pilgrims
+  and the Answered cry as ghosts do; the Spindle Knight as a knight.
+
 ### The sea and the wind (2.14.15)
 
 - **The sea** breaks under the music on the coasts, the lakes and the flooded ruins; **the wind** blows on the

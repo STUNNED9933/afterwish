@@ -115,6 +115,16 @@ Enemies within 10 m went from 0.1 to 0.8 to 1.2 to 2.1; time with no enemy near 
   as it comes back): Berserker 8.3k, Samurai 11.3k, Bulwark 13.2k, Sharpshooter 2.8k, Pyromancer 9.4k. The farm bot
   walks a melee hero into range late; part of the gap is the bot's.
 - A spammable main attack (MapleStory's way) is the biggest open question about the skills' feel. Try it in the Test
-  Realm ("Q free") and decide.
+  Realm ("Q free") and decide. Measured (the farm bot pressing every other skill first and Q last, three minutes):
+
+  | | Q as now | Q never waits |
+  |---|---|---|
+  | Warrior 15 / 40 | 62 / 25 kills a minute | 69 / 30 |
+  | Archer 15 / 40 | 62 / 49 | 70 / 99 |
+  | Rogue 15 / 40 | 67 / 95 | 75 / 95 |
+  | Mage 15 / 40 | 63 / 43 | 90 / 50 |
+
+  About a tenth to a third faster, and the Archer at 40 twice (its Q there is Ricochet). If it goes in for real, Q's
+  mana and damage would want looking at with it.
 - Co-op updates are about 2.1 KB each at world tier III with packs (was 1.5). Fine for now; trimming far enemies
   from a friend's updates would bring it back down.

@@ -16,13 +16,13 @@ const BY_KEY = {
   wishstar: ['pop', 1.2], wishling: ['pop', 1.35], wishmote: ['pop', 1.45], cloudwisp: ['pop', 1.1], eyelet: ['pop', 0.9],
   brute: ['big', 0.95], golem: ['stone', 0.8], colossus: ['stone', 0.75], gatebreaker: ['big', 0.85], cairn: ['stone', 0.85], stonesleeper: ['stone', 0.8],
   railgolem: ['stone', 0.9], vaultgolem: ['stone', 0.85], hourglass: ['glass', 0.8], glassbound: ['glass', 1], iceglass: ['glass', 1.15], trove_ice: ['glass', 1],
-  scarab: ['bug', 0.9], bonebeetle: ['bug', 0.8], sapwasp: ['bug', 1.2], orecrawler: ['bug', 0.75], reefclaw: ['bug', 0.85], coinback: ['bug', 0.8], spindle: ['bug', 0.8],
+  scarab: ['bug', 0.9], bonebeetle: ['bug', 0.8], sapwasp: ['bug', 1.2], orecrawler: ['bug', 0.75], reefclaw: ['bug', 0.85], coinback: ['bug', 0.8], spindle: ['big', 0.9],
   wyrm: ['beast', 0.7], stonelion: ['beast', 0.75], giltstag: ['beast', 1.05], strider: ['bug', 1], tunnelbat: ['beast', 1.5], gullwing: ['beast', 1.4], kitehawk: ['beast', 1.35], carrion: ['beast', 1.3], gloamwing: ['beast', 1.3],
   barkman: ['big', 0.8], thrall: ['big', 1.05], breachcaptain: ['big', 0.9], ashwalker: ['big', 0.9], slagborn: ['stone', 1], ambercutter: ['bug', 1.05],
 };
 const BY_WORD = [
   [/wolf|hound|hog|stag|lion|beast|claw|fang/, 'beast', 1],
-  [/wraith|shade|ghost|wisp|wight|mourn|echo|veil|hush|mist|remember|uncalled|stilled|unnamed|unwoven|light|heron|reed|tide|wife|cantor|thurifer|acolyte|caller|shaman/, 'shade', 1],
+  [/wraith|shade|ghost|wisp|wight|mourn|echo|veil|hush|mist|remember|uncalled|stilled|unnamed|unwoven|light|heron|reed|tide|wife|cantor|thurifer|acolyte|caller|shaman|courtier|clerk|pilgrim|\bking\b|answered/, 'shade', 1],
   [/slime|ooze|leech|spore|bloom|rot|bog/, 'slime', 1],
   [/golem|stone|colossus|sentinel|cairn|rock/, 'stone', 0.85],
   [/glass|ice|crystal/, 'glass', 1],
@@ -30,13 +30,13 @@ const BY_WORD = [
   [/knight|guard|captain|brute|giant|ogre|walker|man\b/, 'big', 1],
 ];
 
-/** The cry for an enemy of this type ({ set, rate }); boss: lower and slower. Anything unknown gets a beast's yelp. */
+/** The cry for an enemy of this type ({ set, rate }); boss: lower and slower. Anything unknown gets a beast's yelp (a boss, a sigh). */
 export function deathVoice(type, def) {
   let v = BY_KEY[type];
   if (!v) {
     const text = `${type} ${(def && def.name) || ''}`.toLowerCase();
     const hit = BY_WORD.find(([re]) => re.test(text));
-    v = hit ? [hit[1], hit[2]] : ['beast', 1];
+    v = hit ? [hit[1], hit[2]] : def && def.boss ? ['shade', 0.9] : ['beast', 1]; // (a boss is mostly a wish given a shape: its fall a long sigh)
   }
   let [set, rate] = v;
   if (def && def.boss) rate *= 0.75; // a boss's fall: deeper (and the old boss chord plays with it)

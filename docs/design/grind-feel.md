@@ -211,6 +211,19 @@ Enemies within 10 m went from 0.1 to 0.8 to 1.2 to 2.1; time with no enemy near 
   | Mage | 64 / 44 | 84 / 50 | 78 / 48 |
 
   So a spammable Q at 60% still farms up to a fifth faster and leaves nothing to wait on; a boss fight would want
-  its own measure (test/bench-dps.mjs has no Q-free switch yet).
+  its own measure. On the boss bench (an average player, level 40, Rare gear; `/tmp/work/benchq.mjs` caps Q's wait
+  around test/bench-dps.mjs), one target, damage a second:
+
+  | | Q as now | Q never waits | ... at 60% damage |
+  |---|---|---|---|
+  | Warrior / Archer / Rogue / Mage (no subclass) | 2855 / 3047 / 3109 / 4286 | 3173 / 3561 / 3981 / 4706 | 2807 / 3048 / 3009 / 4087 |
+  | Berserker / Bulwark / Samurai | 7930 / 8876 / 9438 | 9335 / 10045 / 9634 | 7998 / 8917 / 8311 |
+  | Sharpshooter / Windrunner / Grovekeeper | 8419 / 7055 / 7272 | 9078 / 7573 / 7072 | 8697 / 7140 / 5509 |
+  | Assassin / Shadowdancer / Corsair | 13128 / 11253 / 8676 | 26685 / 11445 / 9385 | 18837 / 9274 / 7345 |
+  | Pyromancer / Frostbinder / Leymage | 7516 / 10148 / 8995 | 8047 / 11022 / 9613 | 7781 / 10583 / 9125 |
+
+  At 60% most land where they were. Three would need their own number: the Assassin (her Q is Shadowstrike on a
+  5.4 s wait, never meant to be pressed freely: it doubles her), and the Grovekeeper and Corsair, whose Q is already
+  quick and would lose a fifth.
 - Co-op updates are about 2.1 KB each at world tier III with packs (was 1.5). Fine for now; trimming far enemies
   from a friend's updates would bring it back down.

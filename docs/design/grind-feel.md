@@ -108,7 +108,7 @@ did not kill showed nothing but a number; the maps had music and nothing else; E
 - **Mana**: no class ran short farming at 40 (92 to 100% on average).
 - **Server cost**: a map's step went from 0.15 to 0.35 ms with packs (54 to 66 enemies). Copies only run with a
   player in them.
-- **Single-target damage at 40**: my quick dummy script (6 Dec numbers above, Sharpshooter 2.8k) never pressed E or
+- **Single-target damage at 40**: my quick dummy script (the numbers under Still open first had the Sharpshooter at 2.8k) never pressed E or
   R, and on a dummy of a billion health the Assassin's Culling Edge (a share of the foe's health) read as 34 million
   a second. Both were the script's. The game's own boss bench (`AVG=1 MID=1 LEVEL=40 RARITY=2 node test/bench-dps.mjs`)
   gives 7.1k (Windrunner) to 13.1k (Assassin); the middle is about 8.7k. At 60: 17k (Grovekeeper) to 29k (Assassin,
@@ -132,9 +132,9 @@ Enemies within 10 m went from 0.1 to 0.8 to 1.2 to 2.1; time with no enemy near 
 ## Still open
 - The Rogue at 40 clears fastest by far (88 a minute; its blows kill in one). The Warrior is slowest (33 to the others'
   44). Tried: Cleave giving back 1.5 s when it catches three (more Q casts, 17 to 43 in two minutes, but fewer kills:
-  29.9 to 33.3 a minute over four seeds), so taken out. Damage a second on one target at 40 (a 30 s dummy, every skill
-  as it comes back): Berserker 8.3k, Samurai 11.3k, Bulwark 13.2k, Sharpshooter 2.8k, Pyromancer 9.4k. The farm bot
-  walks a melee hero into range late; part of the gap is the bot's.
+  29.9 to 33.3 a minute over four seeds), so taken out. On one target (the game's boss bench, an average player, level 40 in Rares) the Warrior's three are 7.9k to 9.4k,
+  the middle of the twelve about 8.7k, the Assassin 13.1k (see Measured, not changed). The farm bot walks a melee hero
+  into range late; part of the Warrior's farming gap is the bot's.
 - A spammable main attack (MapleStory's way) is the biggest open question about the skills' feel. Try it in the Test
   Realm ("Q free") and decide. Measured (the farm bot pressing every other skill first and Q last, three minutes):
 

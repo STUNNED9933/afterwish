@@ -3,7 +3,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { geared } from './balance.mjs';
-import { LIVES, BREAK, MECH, BOSS_MECH, MECH_AT, gradeOf, cleanBossBest, bountyFor, bossLevels, BOUNTY } from '../src/sim/bossing.js';
+import { LIVES, BREAK, MECH, BOSS_MECH, MECH_AT, gradeOf, cleanBossBest, bountyFor, bossLevels, BOUNTY, BOSS_DOOR } from '../src/sim/bossing.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) { pass++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const T = CONFIG.TICK;
@@ -112,6 +112,8 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
   const bossHp = b.hp;
   p.hp = 1; w.takeDamage(p.stats.maxHp * 3, b);
   ok(p.dead && p.bossLives === LIVES.n - 1 && p.bossRevive, `knocked out: a life spent (${LIVES.n - 1} left)`);
+  { const L = w.events.filter((v) => v.type === 'bossLife').pop() || evs.filter((v) => v.type === 'bossLife').pop();
+    ok(L && L.recap && L.recap.blows.length >= 1 && L.recap.blows.some((x) => x.who === b.def.name && x.dmg > 0 && x.pct >= 100), 'the knock-out says what knocked you out: who, how hard', JSON.stringify(L && L.recap)); }
   run(w, LIVES.revive + 0.3);
   ok(!p.dead && w.map.id === 'wardengate' && p.hp === p.stats.maxHp, 'up again in the room, whole, in a moment');
   ok(Math.abs(b.hp - bossHp) < b.maxHp * 0.05 && !b.dead, 'the boss keeps the health it lost');
@@ -151,6 +153,35 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
   const R = w.events.find((v) => v.type === 'bossResult');
   ok(R && R.bounty && R.bounty.shards === BOUNTY.shards && p.tickets >= t0 + BOUNTY.shards && p.bounty.day === day, 'its bounty paid (grade A or better)', JSON.stringify(R && R.bounty));
   ok(cleanBossBest && w.toSave().bounty.day === day, '...and kept, so once a day');
+}
+
+// ---- a boss's door, mid-fight: a fight by the door does not walk you out (the Mycelord fought by his, and a hero
+// waiting out a wind-up there was taken to the Hollow, alive, the boss at half: tools/bossttk.mjs found it)
+{
+  const w = hero(); const b = room(w, 'sickroom'); const p = w.player;
+  const g = w.map.portals[0];
+  b.atkCd = 99; b.x = b.px = g.x + 6; b.z = b.pz = g.z; b.state = 'idle';
+  p.x = p.px = g.x; p.z = p.pz = g.z;
+  run(w, CONFIG.PORTAL_TIME + 0.4);
+  ok(w.map.id !== 'sickroom', 'before the fight, the door takes you as any door does', w.map.id);
+  const w2 = hero(); const b2 = room(w2, 'sickroom'); const p2 = w2.player, g2 = w2.map.portals[0];
+  b2.atkCd = 99; b2.hp = Math.round(b2.maxHp * 0.6); b2.x = b2.px = g2.x + 6; b2.z = b2.pz = g2.z;
+  p2.x = p2.px = g2.x; p2.z = p2.pz = g2.z; p2.combatAt = -1e9;
+  run(w2, CONFIG.PORTAL_TIME + 0.6);
+  ok(w2.map.id === 'sickroom', `mid-fight, standing ${CONFIG.PORTAL_TIME + 0.6} s on the door keeps you in the room`);
+  run(w2, BOSS_DOOR);
+  ok(w2.map.id !== 'sickroom', `...${BOSS_DOOR} s of standing there still takes you out (leaving stays yours)`, w2.map.id);
+  const w3 = hero(); const b3 = room(w3, 'sickroom'); const p3 = w3.player, g3 = w3.map.portals[0];
+  b3.atkCd = 99; b3.hp = Math.round(b3.maxHp * 0.6); b3.x = b3.px = g3.x + 6; b3.z = b3.pz = g3.z;
+  p3.x = p3.px = g3.x; p3.z = p3.pz = g3.z;
+  for (let i = 0; i < 8; i++) { p3.combatAt = w3.time; run(w3, 1); }
+  ok(w3.map.id === 'sickroom', 'struck or struck at in the last 3 s, the door waits however long you stand');
+  ok(w3.clearOfDoors(g3.x + 20, g3.z) && !w3.clearOfDoors(g3.x + 2, g3.z), 'wards and the circle of light are kept clear of doors');
+  const w4 = hero(); const b4 = room(w4, 'sickroom'); const g4 = w4.map.portals[0];
+  b4.x = b4.px = g4.x + 3; b4.z = b4.pz = g4.z; // (the Mycelord right by his door)
+  w4.mechStart(b4, BOSS_MECH.boss2);
+  const wards = b4.mech.ids.map((id) => w4.enemyById(id)).filter(Boolean);
+  ok(wards.length === MECH.ward.n && wards.every((x) => Math.hypot(x.x - g4.x, x.z - g4.z) > 8), 'his wards, raised by the door, stand clear of it', wards.map((x) => Math.hypot(x.x - g4.x, x.z - g4.z).toFixed(1)).join(' '));
 }
 console.log(`bossing: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

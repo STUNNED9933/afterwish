@@ -21,6 +21,8 @@ import { BOSS_LINES } from './story.js';
 import { dCos, dSin, dHypot } from './dmath.js';
 
 export const LIVES = { n: 5, revive: 3 };
+/** (2.16.0) Seconds of standing on a boss room's door, mid-fight, before it takes you (elsewhere CONFIG.PORTAL_TIME). */
+export const BOSS_DOOR = 3;
 export const BREAK = { fill: 0.08, grow: 1.25, growMax: 2.5, parry: 0.12, perfect: 0.2, dur: 6, taken: 1.3 };
 export const MECH = {
   ward: { n: 3, hp: 0.03, taken: 0.25, ring: 8.5 },
@@ -241,15 +243,23 @@ export const bossingMethods = {
     return p.bossFight;
   },
 
+  /** Whether a spot is clear of the room's doors (a hero sent there must not walk out of the fight). */
+  clearOfDoors(x, z, r = 8) {
+    const P = (this.map && this.map.portals) || [];
+    return P.every((g) => !Number.isFinite(g.x) || dHypot(g.x - x, g.z - z) > r);
+  },
   // ---- the signature mechanics
   mechStart(e, M) {
     const C = MECH[M.kind];
     this.removeTelegraph(e);
     if (M.kind === 'ward') {
       const ids = [];
+      // (each ward turned round the boss until it stands clear of the doors: chasing one by a door walked heroes out of
+      // the room mid-fight)
       for (let i = 0; i < C.n; i++) {
-        const a = (i / C.n) * Math.PI * 2 + 0.5;
-        const c = this.clampToArena(e.x + dCos(a) * C.ring, e.z + dSin(a) * C.ring, 1);
+        const a0 = (i / C.n) * Math.PI * 2 + 0.5;
+        let c = this.clampToArena(e.x + dCos(a0) * C.ring, e.z + dSin(a0) * C.ring, 2);
+        for (let k = 1; k < 12 && !this.clearOfDoors(c.x, c.z); k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.3; c = this.clampToArena(e.x + dCos(a) * C.ring, e.z + dSin(a) * C.ring, 2); }
         const w = this.spawnEnemy('boss_ward', { level: e.level, x: c.x, z: c.z });
         if (!w) continue;
         w.x = w.px = c.x; w.z = w.pz = c.z;
@@ -261,8 +271,9 @@ export const bossingMethods = {
     } else if (M.kind === 'haven') {
       // one circle of light, away from the boss (larger for a party)
       const heroes = this.heroes.filter((h) => !h.player.dead).length || 1;
-      const a = this.rng() * Math.PI * 2, d = C.near + this.rng() * (C.far - C.near);
-      const c = this.clampToArena(e.x + dCos(a) * d, e.z + dSin(a) * d, C.safe + 1);
+      let a = this.rng() * Math.PI * 2, d = C.near + this.rng() * (C.far - C.near);
+      let c = this.clampToArena(e.x + dCos(a) * d, e.z + dSin(a) * d, C.safe + 1);
+      for (let k = 0; k < 12 && !this.clearOfDoors(c.x, c.z, C.safe + 4); k++) { a += 0.52; c = this.clampToArena(e.x + dCos(a) * d, e.z + dSin(a) * d, C.safe + 1); } // (never by a door: the light is where a hero runs)
       const safe = C.safe + C.perHero * (heroes - 1);
       const tele = { id: this.nextId++, kind: 'ring', x: c.x, z: c.z, dir: 0, radius: 60, inner: safe, t: 0, dur: C.warn, parryable: false, mech: true };
       this.telegraphs.push(tele);
@@ -308,7 +319,7 @@ export const bossingMethods = {
       for (const h of this.heroes) this.as(h, () => {
         const p = this.player;
         if (p.dead || dHypot(p.x - e.x, p.z - e.z) > 60) return;
-        this.takeDamage(p.stats.maxHp * MECH.channel.hurt, e, false);
+        this.mechBlow = `${S.name}, not stopped`; try { this.takeDamage(p.stats.maxHp * MECH.channel.hurt, e, false); } finally { this.mechBlow = null; }
       });
       e.dmgMult = (e.dmgMult || 1) * MECH.channel.bolder;
       this.emit('mechEnd', { id: e.id, kind: S.kind, ok: false, name: S.name, x: e.x, z: e.z });
@@ -320,7 +331,7 @@ export const bossingMethods = {
       const p = this.player;
       if (p.dead || dHypot(p.x - S.x, p.z - S.z) <= S.safe + p.radius * 0.5) return;
       hurt++;
-      this.takeDamage(p.stats.maxHp * MECH.haven.hurt, e, false);
+      this.mechBlow = `${S.name}, outside the light`; try { this.takeDamage(p.stats.maxHp * MECH.haven.hurt, e, false); } finally { this.mechBlow = null; }
     });
     this.emit('mechEnd', { id: e.id, kind: 'haven', ok: !hurt, name: S.name, x: S.x, z: S.z });
   },
@@ -334,7 +345,7 @@ export const bossingMethods = {
     if (p.bossFight) p.bossFight.downs++;
     p.gFell = true; // (the Gauntlet's Momentum)
     p.bossLives = Math.max(0, (p.bossLives || 0) - 1);
-    this.emit('bossLife', { left: p.bossLives, of: LIVES.n });
+    this.emit('bossLife', { left: p.bossLives, of: LIVES.n, recap: this.bossRecap(p) });
     if (p.bossLives <= 0) return false;
     p.bossRevive = true;
     return true;
@@ -386,11 +397,25 @@ export const bossingMethods = {
   /** The day (UTC) the bounty is for (as the Boss Hall reads its day). */
   bountyDay() { return this.bountyDayNow != null ? this.bountyDayNow : Math.floor(Date.now() / 86400000); },
   /** A blow taken by the hero, for the fight's record. */
-  bossHitTaken(p, dmg) {
-    const F = p.bossFight;
+  bossHitTaken(p, dmg, src = null) {
+    const boss = src && src.def ? (src.def.boss ? src : src.summoner != null ? this.enemyById(src.summoner) : null) : null;
+    const F = boss && boss.def && boss.def.boss && (!p.bossFight || p.bossFight.id !== boss.id) && !(p.bossFight && this.time - p.bossFight.at < 1) ? this.bossFightOf(p, boss) : p.bossFight; // (struck first, before striking: the fight starts there too)
     if (!F || !(dmg > 0)) return;
     F.hits++;
     if (dmg >= p.stats.maxHp * HEAVY) F.heavy++;
+    // (2.16.0) the last blows taken, for the knock-out's line: who, what it looked like (as a player saw it), how hard
+    const e = src && src.def ? src : null, A = e && e.atk;
+    const who = e ? (e.def.boss ? e.def.name : e.summoner != null ? `${(this.enemyById(e.summoner) || e).def.name}'s ${e.def.name}` : e.def.name) : '';
+    const look = this.mechBlow ? this.mechBlow : A ? `${A.parryable ? 'a parryable' : 'a red'} ${A.shape === 'circle' ? 'circle' : A.shape === 'cone' ? 'cone' : A.shape === 'line' ? 'line' : A.shape === 'ring' ? 'ring' : A.shape === 'shot' ? 'shot' : 'blow'}` : '';
+    (F.last = F.last || []).push({ t: this.time, who, look, red: !this.mechBlow && !!(A && !A.parryable), mech: !!this.mechBlow, dmg: Math.round(dmg), pct: Math.round((100 * dmg) / Math.max(1, p.stats.maxHp)) });
+    if (F.last.length > 4) F.last.shift();
+  },
+  /** (2.16.0) What knocked a hero out: the blows of the last 5 seconds, and a word on reading them. */
+  bossRecap(p) {
+    const L = ((p.bossFight && p.bossFight.last) || []).filter((x) => this.time - x.t <= 5);
+    if (!L.length) return null;
+    const reds = L.filter((x) => x.red).length;
+    return { blows: L.map(({ who, look, dmg, pct }) => ({ who, look, dmg, pct })), tip: L.some((x) => x.mech) ? 'mech' : reds * 2 >= L.length && reds ? 'red' : L.some((x) => x.look.startsWith('a parryable')) ? 'parry' : '' };
   },
 };
 

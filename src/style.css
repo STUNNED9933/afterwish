@@ -5447,3 +5447,11 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #boss-result .br-parts .g-done { color: #e8e2c8; }
 #boss-result .br-parts .g-fell { color: #ff8f7a; }
 #boss-result .br-parts .g-left { opacity: 0.45; }
+
+/* (2.16.0) a knock-out in a boss's room: what hit you */
+#ko-recap { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 58; min-width: 300px; max-width: 90vw; padding: 10px 14px; border-radius: 10px; background: rgba(14, 10, 20, 0.88); border: 1px solid rgba(255, 120, 100, 0.45); color: #f2e9e6; font-size: 13px; pointer-events: none; }
+#ko-recap.hidden { display: none; }
+#ko-recap .kr-head { font-weight: 700; color: #ff9d8a; margin-bottom: 4px; }
+#ko-recap .kr-row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.5; }
+#ko-recap .kr-row b { font-weight: 600; color: #ffd0c4; }
+#ko-recap .kr-tip { margin-top: 6px; color: #e8dcb4; }

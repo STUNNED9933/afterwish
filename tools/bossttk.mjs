@@ -36,12 +36,12 @@ export function fight(spec, mapId, opts = {}) {
   const M = MAPS[mapId], cls = ALL[spec].cls;
   const lv = Math.min(200, opts.level || bossLevel(mapId) || M.level); // the boss's own level (the Warden is 40, in a room off a level-30 map)
   const R = gearFor(lv);
-  const save = geared(cls, lv, R.rarity);
-  for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
+  const save = opts.save || geared(cls, lv, R.rarity); // (opts.save: a hero of one's own, e.g. the Test Realm's)
+  if (!opts.save) for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
   const w = new World({ seed: opts.seed || 11, mode: 'explore', cls, save });
   w.step(T);
   w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
-  if (R.job) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
+  if (R.job && !opts.save) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
   w.loadMap(mapId, 'town');
   for (let i = 0; i < 30; i++) w.step(T);
   const b = w.enemies.find((e) => e.def.boss && !e.dead && e.type === M.boss) || w.enemies.find((e) => e.def.boss && !e.dead);
@@ -78,7 +78,7 @@ function measureBoss(id) {
   const out = [];
   for (const spec of pickSpecs) for (const seed of (process.env.SEEDS || '11,23').split(',').map(Number)) { const r = fight(spec, id, { seed }); if (r) out.push(r); }
   // a fight not won counts as twice the limit (it is far too long)
-  return { secs: medianOf(out.map((r) => (r.dead ? r.secs : MAX * 2))), downs: out.reduce((a, r) => a + r.downs, 0) / Math.max(1, out.length), n: out.length };
+  return { secs: medianOf(out.map((r) => (r.dead ? r.secs : MAX * 2))), downs: out.reduce((a, r) => a + r.downs, 0) / Math.max(1, out.length), n: out.length, lost: out.filter((r) => !r.dead).length };
 }
 function writeTune() {
   const file = new URL('../src/sim/bossing.js', import.meta.url).pathname, src = fs.readFileSync(file, 'utf8');
@@ -90,11 +90,11 @@ function writeTune() {
 // floor's length (G_TUNE in sim/gauntlet.js)
 export function gfight(spec, type, lv, seed = 11) {
   const cls = ALL[spec].cls, R = gearFor(lv);
-  const save = geared(cls, lv, R.rarity);
-  for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
+  const save = opts.save || geared(cls, lv, R.rarity); // (opts.save: a hero of one's own, e.g. the Test Realm's)
+  if (!opts.save) for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
   const w = new World({ seed, mode: 'explore', cls, save });
   w.step(T); w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
-  if (R.job) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
+  if (R.job && !opts.save) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
   w.loadMap('gauntlet', 'town'); w.step(T);
   w.gRun = { plan: { week: 0, floors: [type], mods: [] }, floor: 0, at: w.time, next: 0, phase: 'rest', bossId: null, floorAt: 0, until: w.time + 3600, splits: [] };
   w.gauntletFloor();
@@ -133,6 +133,15 @@ if (process.argv[1] && process.argv[1].endsWith('bossttk.mjs') && process.argv.i
     fs.writeFileSync(file, src.slice(0, a) + '// @g-tune (tools/bossttk.mjs --gauntlet rewrites from here to the end marker): type -> [health, damage]\nexport const G_TUNE = {\n' + Object.entries(G_TUNE).map(([k, v]) => `  ${k}: [${v.map((x) => Number(x.toFixed(3))).join(', ')}],`).join('\n') + '\n};\n' + src.slice(b));
     if (worst < Math.log(1.15)) break;
   }
+} else if (process.argv[1] && process.argv[1].endsWith('bossttk.mjs') && process.argv.includes('--check')) {
+  // (2.16.0) one measuring pass, nothing rewritten: each fitted boss against its target
+  let off = 0;
+  for (const [id, M] of rooms.filter(([id, M]) => BOSS_GROUP[M.boss] && (!want || want.includes(id) || want.includes(M.boss)))) {
+    const tgt = BOSS_TARGET[BOSS_GROUP[M.boss]], r = measureBoss(id), k = r.secs / tgt;
+    if (k > 1.25 || k < 0.8) off++;
+    console.log(`${M.boss.padEnd(16)} ${r.secs.toFixed(0).padStart(4)} s of ${tgt} (${k > 1.25 || k < 0.8 ? 'OFF' : 'ok '}), downs ${r.downs.toFixed(1)}, not won ${r.lost} of ${r.n}`);
+  }
+  console.log(`${off} off by more than 25%`);
 } else if (process.argv[1] && process.argv[1].endsWith('bossttk.mjs') && process.argv.includes('--fit')) {
   // fit each boss's health (and damage, when an average hero falls too often) to its group's target
   const ids = rooms.filter(([id, M]) => BOSS_GROUP[M.boss] && (!want || want.includes(id) || want.includes(M.boss)));

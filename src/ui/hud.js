@@ -1654,6 +1654,17 @@ export class Hud {
     this.brT = setTimeout(() => el.classList.add('hidden'), 14000);
   }
 
+  /** (2.16.0) A knock-out in a boss's room: the blows of its last seconds, and a word on reading them. */
+  koRecap(R) {
+    const el = $('ko-recap');
+    if (!el || !R || !R.blows || !R.blows.length) return;
+    const tips = { red: 'Red wind-ups cannot be parried: roll out of them (Space).', parry: 'A parryable wind-up: parry it as it lands, and it fills the Break.', mech: 'Its mechanic: read the line under its health as it starts.' };
+    el.innerHTML = `<div class="kr-head">What knocked you out</div>${R.blows.map((b) => `<div class="kr-row"><span>${escT(b.who || 'A blow')}${b.look ? `: ${escT(b.look)}` : ''}</span><b>${b.dmg.toLocaleString()} (${b.pct}%)</b></div>`).join('')}${tips[R.tip] ? `<div class="kr-tip">${tips[R.tip]}</div>` : ''}`;
+    el.classList.remove('hidden');
+    clearTimeout(this.krT);
+    this.krT = setTimeout(() => el.classList.add('hidden'), 7000);
+  }
+
   /** (2.16.0) The Echo Gauntlet's end card: floors cleared, each boss's time, the boons taken (on the boss result card). */
   gauntletResult(ev) {
     const el = $('boss-result');

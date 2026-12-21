@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A boss's door holds mid-fight, and what knocked you out (2.16.1)
+
+- **Fixed: walking out of a boss fight by accident.** A boss that fought by its room's door (the Mycelord did) could
+  take a hero out of the room, alive, the boss at half: standing on the door for 0.9 s while waiting out a wind-up was
+  enough. In a boss's room with its boss hurt, the door now waits while you are in the fight (struck or struck at in
+  the last 3 s) and asks 3 s of standing otherwise. Before the fight, doors work as before.
+- A boss's wards and its circle of light are placed clear of the doors.
+- **What knocked you out**: falling in a boss's room shows its last blows for a few seconds: who, what it looked like
+  (a red circle, a parryable cone, its mechanic), how hard, and a word on reading it next time (roll out of red ones;
+  parry a parryable one; read the line under its health).
+- Every boss's fight length measured again after the fix (`node tools/bossttk.mjs --check`): all within their
+  targets.
+
 ### Bossing 2.0, the Echo Gauntlet, and every subclass evened (2.16.0)
 
 - **Every boss with a room of its own** (the road, the Far Lands, the Deep, the Boss Hall):

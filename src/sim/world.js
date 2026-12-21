@@ -165,7 +165,7 @@ import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real 
 import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skins
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
-import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE } from './bossing.js';
+import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
@@ -6803,7 +6803,7 @@ export class World {
     }
     if (p.gBoons && p.gBoons.length && this.map && this.map.id === 'gauntlet' && dmg > 0) dmg = this.gauntletTaken(p, dmg); // (2.16.0) Iron Skin, Steady
     p.hp -= dmg;
-    if (p.bossFight && dmg > 0) this.bossHitTaken(p, dmg); // (2.16.0) for the fight's result
+    if (dmg > 0 && (p.bossFight || (src && src.def && (src.def.boss || src.summoner != null)))) this.bossHitTaken(p, dmg, src); // (2.16.0) for the fight's result (and the knock-out's line)
     if (this.mode === 'arena' && dmg + warded > 0) this.wave.hurt = true; // no Flawless bonus this floor
     if (src && src.elite && !src.dead) {
       if (src.elite.includes('vampiric')) src.hp = Math.min(src.maxHp, src.hp + src.maxHp * 0.04);
@@ -9106,7 +9106,12 @@ export class World {
    * comes to them), and a cast there sent them to the last map in the middle of it. The portal's moment counts only
    * while you stand: not while sliding, casting or swinging. Walking in to get away still takes you, as before.
    */
+  /** (2.16.0) A boss's room with its boss alive and already hurt: the fight is on, and its door asks a longer stand. */
+  bossDoorHeld() {
+    return !!(this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.enemies.some((e) => e.def.boss && !e.dead && e.hp < e.maxHp));
+  }
   portalBusy(p) {
+    if (p && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.time - (p.combatAt ?? -1e9) < 3 && this.enemies.some((e) => e.def.boss && !e.dead)) return true; // (2.16.0) a boss's room: mid-fight (struck or struck at in the last 3 s), its door waits. Fighting a boss that stood by the door, heroes waiting out a wind-up were taken out of the fight (tools/bossttk.mjs found it)
     return !!(p && (p.dash || p.casting || (p.castLock || 0) > 0 || (p.atkWind || 0) > 0));
   }
 
@@ -9118,7 +9123,7 @@ export class World {
   standOn(p, armed, timer, dt) {
     if (p.dash && p.dash.slot === 'recoil') { this[armed] = false; this[timer] = 0; this[armed + 'Recoil'] = 0; return false; } // (2.15.2) counted back up while standing (rearmed)
     this[timer] = this.portalBusy(p) ? 0 : (this[timer] || 0) + dt;
-    return this[timer] >= CONFIG.PORTAL_TIME;
+    return this[timer] >= (armed === 'portalArmed' && this.bossDoorHeld() ? BOSS_DOOR : CONFIG.PORTAL_TIME); // (2.16.0) a boss's door, mid-fight: longer
   }
 
   /**

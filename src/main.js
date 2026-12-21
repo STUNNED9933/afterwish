@@ -11585,6 +11585,7 @@ function start(hot = {}) {
         break;
       case 'bossLife':
         hud.feedText(ev.left > 0 ? `Knocked out: ${ev.left} of ${ev.of} lives left. Up again in a moment.` : 'No lives left: the try is over.');
+        if (ev.recap) hud.koRecap(ev.recap); // (2.16.0) what knocked you out, and how to read it next time
         break;
       case 'bossRise':
         sfx.heal();

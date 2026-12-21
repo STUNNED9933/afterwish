@@ -76,6 +76,11 @@ the middle, and a weekly gauntlet in place of the arena.
   bosses: the Mycelord 150-200 s against 120, the Unmade 5-6.5 min for the Windrunner against 2. If players really
   have the realm's gear, `node tools/bossttk.mjs --fit` can be fitted on it instead (an hour's run).
 
+- **Survival is not evened.** Whole Gauntlet runs at depth 5, level 100: the Bulwark, Berserker and the mages clear
+  all six; the Assassin and Shadowdancer fall on floor 1 or 2 (out of lives), the Samurai, Sharpshooter and Corsair on
+  floor 3. The ledger evens damage only. If every class should be able to go as deep, survival needs a look too
+  (more health or defence for the melee rogues, or the Gauntlet's damage scaled less with depth).
+
 ## The damage audit
 
 `node tools/dmgaudit.mjs` (and `test/dmgaudit.test.mjs` in `npm test`) plays every subclass against a real boss at

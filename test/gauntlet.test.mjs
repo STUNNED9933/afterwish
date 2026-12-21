@@ -120,5 +120,20 @@ const run = (w, secs) => { for (let i = 0; i < secs * 60; i++) { w.step(T); evs.
   ok(p.gauntlet.best.depth === 4 && p.gauntlet.depth === 4, 'kept as the best: depth 4');
   ok(w.toSave().gauntlet.open === 5 && cleanGauntlet(w.toSave().gauntlet).open === 5, 'saved');
 }
+
+// ---- (2.16.6) between floors the door is shut: a boss that fell by it left heroes there reading the boons, and the
+// door took them out of the run
+{
+  const w = hero(), p = w.player;
+  w.command({ type: 'gauntlet', do: 'enter' }); run(w, GAUNTLET.rest + 1);
+  const R = w.gRun, b = w.enemyById(R.bossId), g = w.map.portals[0];
+  b.x = b.px = g.x - 3; b.z = b.pz = g.z; b.hp = 1; w.hitEnemy(b, 1e9, { raw: true }); run(w, 0.2);
+  ok(R.phase === 'pick', 'a floor cleared: the boons');
+  p.x = p.px = g.x; p.z = p.pz = g.z; p.moveTarget = null; p.targetId = null;
+  run(w, 5);
+  ok(w.map.id === 'gauntlet' && p.gEnter, 'standing on the door while choosing a boon keeps you in the run', w.map.id);
+  R.phase = 'done'; p.gEnter = null; run(w, CONFIG.PORTAL_TIME + 0.5);
+  ok(w.map.id !== 'gauntlet', 'once the run is over, the door takes you home (also: a swing whose target died stops, or a hero on a door was never still)', w.map.id);
+}
 console.log(`gauntlet: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

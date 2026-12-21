@@ -587,7 +587,7 @@ export class World {
   /** The acting hero leaves for map `to` (from `from`); `extra` carries a rift or delve to start. */
   goMap(to, from, extra = null) {
     if (to === 'gauntlet' && !(this.map && this.map.id === 'gauntlet')) this.gRun = null; // (2.16.0) into the Gauntlet: a run of its own (left on the world, the last one was taken up again offline)
-    if (this.map && this.map.id === 'gauntlet' && to !== 'gauntlet' && this.player && this.player.gEnter) this.gauntletRecord(false, 'left'); // (2.16.0) leaving the Echo Gauntlet ends your run there
+    if (this.map && this.map.id === 'gauntlet' && to !== 'gauntlet' && this.player && this.player.gEnter) this.gauntletRecord(false, this.player.dead && !(this.player.bossLives > 0) ? 'lives' : 'left'); /* (2.16.6) out of lives, carried home: not "left" */ // (2.16.0) leaving the Echo Gauntlet ends your run there
     if (this.travelHook) {
       this.travelHook(this.cur, to, from, extra);
       this.portalArmed = false;
@@ -5795,6 +5795,7 @@ export class World {
       }
     }
 
+    if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
     const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
@@ -9108,6 +9109,11 @@ export class World {
    * while you stand: not while sliding, casting or swinging. Walking in to get away still takes you, as before.
    */
   /** (2.16.0) A boss's room with its boss alive and already hurt: the fight is on, and its door asks a longer stand. */
+  /** (2.16.6) The Echo Gauntlet between floors (the boons, the rest): its door shut. A floor's boss that fell by the
+   * door left its heroes there, reading the three boons, and the door took them out of the run. */
+  gDoorShut() {
+    return !!(this.map && this.map.id === 'gauntlet' && this.gRun && (this.gRun.phase === 'pick' || this.gRun.phase === 'rest'));
+  }
   bossDoorHeld() {
     return !!(this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.enemies.some((e) => e.def.boss && !e.dead && e.hp < e.maxHp));
   }
@@ -9123,7 +9129,7 @@ export class World {
    */
   standOn(p, armed, timer, dt) {
     if (p.dash && p.dash.slot === 'recoil') { this[armed] = false; this[timer] = 0; this[armed + 'Recoil'] = 0; return false; } // (2.15.2) counted back up while standing (rearmed)
-    this[timer] = this.portalBusy(p) ? 0 : (this[timer] || 0) + dt;
+    this[timer] = this.portalBusy(p) || (armed === 'portalArmed' && this.gDoorShut()) ? 0 : (this[timer] || 0) + dt;
     return this[timer] >= (armed === 'portalArmed' && this.bossDoorHeld() ? BOSS_DOOR : CONFIG.PORTAL_TIME); // (2.16.0) a boss's door, mid-fight: longer
   }
 

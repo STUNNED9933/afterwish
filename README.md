@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Gauntlet's door between floors (2.16.6)
+
+- **Fixed: the Gauntlet's door ended runs by accident.** A floor's boss that fell by the door left its heroes there,
+  reading the three boons, and after 0.9 s of standing the door took them home: run over. Between floors (the boons,
+  the rest) the door is shut now; during a floor it asks 3 s, as a boss's room does. Measured with whole runs of
+  every subclass: before, 2 of 24 deep runs ended that way; now none.
+- Fixed: a swing whose target died before it landed never finished, and a hero "still swinging" was never still enough
+  for a door to take them (they had to step off and on).
+- A run that ended out of lives while being carried home was called "left the run": it says out of lives now.
+- Measured, whole Gauntlet runs as the average player (all six floors, boons, lives): depth 1 is cleared by every
+  subclass (11 min at level 100, 6 at 170); depth 5 by 7 of 12 at level 100; depth 10 by 3 of 12 at level 170.
+
 ### Merging an account that is in the game (2.16.5)
 
 - Fixed: merging two accounts while one of them was in the game. The game saves its hero as it signs it out, but the

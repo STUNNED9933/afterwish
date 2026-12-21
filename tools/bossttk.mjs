@@ -38,7 +38,7 @@ export function fight(spec, mapId, opts = {}) {
   const R = gearFor(lv);
   const save = opts.save || geared(cls, lv, R.rarity); // (opts.save: a hero of one's own, e.g. the Test Realm's)
   if (!opts.save) for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
-  const w = new World({ seed: opts.seed || 11, mode: 'explore', cls, save });
+  const w = new World({ seed: opts.seed || 11, mode: 'explore', cls, save, castTimes: opts.castTimes ?? process.env.CAST === '1' }); // (CAST=1: with cast times, as the game plays)
   w.step(T);
   w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
   if (R.job && !opts.save) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
@@ -90,11 +90,11 @@ function writeTune() {
 // floor's length (G_TUNE in sim/gauntlet.js)
 export function gfight(spec, type, lv, seed = 11) {
   const cls = ALL[spec].cls, R = gearFor(lv);
-  const save = opts.save || geared(cls, lv, R.rarity); // (opts.save: a hero of one's own, e.g. the Test Realm's)
-  if (!opts.save) for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
+  const save = geared(cls, lv, R.rarity);
+  for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
   const w = new World({ seed, mode: 'explore', cls, save });
   w.step(T); w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
-  if (R.job && !opts.save) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
+  if (R.job) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
   w.loadMap('gauntlet', 'town'); w.step(T);
   w.gRun = { plan: { week: 0, floors: [type], mods: [] }, floor: 0, at: w.time, next: 0, phase: 'rest', bossId: null, floorAt: 0, until: w.time + 3600, splits: [] };
   w.gauntletFloor();

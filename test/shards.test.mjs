@@ -814,5 +814,40 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   check('...and its boss takes the difficulty', H.w.enemies.some((e) => !e.dead && e.def.hall === 'lantern' && e.hallDiff === 'normal'));
 }
 
+// (2.16.3) Two friends in a party run the Echo Gauntlet together on the server: one copy, both in it, the boss scaled
+// for two, a boon offered to each after a floor (each their own choice), both records kept when it ends
+{
+  const box = new Map();
+  const sv = new ServerWorld({ send: (c, m) => box.get(c).push(m), close: () => {}, passcode: 'stun', name: 'Party G', seed: 13 });
+  const mk = () => { const c = {}; box.set(c, []); return c; };
+  const a1 = mk(), a2 = mk();
+  sv.message(a1, { t: 'hello', v: NET_VERSION, pass: 'stun', name: 'Una', cls: 'warrior', save: geared('warrior', 90, 4), gold: 100, tickets: 3 });
+  sv.message(a2, { t: 'hello', v: NET_VERSION, pass: 'stun', name: 'Duo', cls: 'mage', save: geared('mage', 90, 4), gold: 100, tickets: 3 });
+  const pidOf = (c) => box.get(c).find((m) => m.t === 'welcome').pid;
+  const me = (c) => { const pl = sv.players.get(pidOf(c)), w = pl.copy.world, h = w.heroByPid(pl.pid); return { pl, w, p: h === w.cur ? w.player : h.player }; };
+  run2(sv, 20);
+  sv.message(a1, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(a2) } });
+  sv.message(a2, { t: 'cmd', cmd: { type: 'partyAccept', pid: pidOf(a1) } });
+  run2(sv, 5);
+  sv.message(a1, { t: 'cmd', cmd: { type: 'gauntlet', do: 'enter' } });
+  run2(sv, 30);
+  sv.message(a2, { t: 'cmd', cmd: { type: 'gauntlet', do: 'enter' } });
+  run2(sv, 600);
+  const U = me(a1), D = me(a2);
+  check('Gauntlet in a party: both in one copy of the Gauntlet', U.w.map.id === 'gauntlet' && U.pl.copy === D.pl.copy, `${U.pl.copy.key} ${D.pl.copy.key}`);
+  const b = U.w.enemyById(U.w.gRun && U.w.gRun.bossId);
+  check('...its boss scaled for two', b && b.partyN === 2, b && b.partyN);
+  b.hp = 1; U.w.hitEnemy(b, 1e9, { raw: true }); run2(sv, 10);
+  const offers = [U, D].map((x) => x.w.as(x.w.heroByPid(x.pl.pid), (p) => p.gOffer));
+  check('...a floor cleared: a boon offered to each of them', offers.every((o) => Array.isArray(o) && o.length === 3), JSON.stringify(offers));
+  sv.message(a2, { t: 'cmd', cmd: { type: 'gauntlet', do: 'boon', id: offers[1][1] } });
+  run2(sv, 3);
+  const boonsD = D.w.as(D.w.heroByPid(D.pl.pid), (p) => p.gBoons.slice()), boonsU = U.w.as(U.w.heroByPid(U.pl.pid), (p) => (p.gBoons || []).slice());
+  check('...each takes their own', boonsD.length === 1 && boonsD[0] === offers[1][1] && boonsU.length === 0, `${boonsD} / ${boonsU}`);
+  U.w.gRun.until = U.w.time; run2(sv, 3);
+  const recs = [U, D].map((x) => x.w.as(x.w.heroByPid(x.pl.pid), (p) => p.gauntlet && p.gauntlet.floors));
+  check('...out of time: both records kept (a floor each)', recs.every((f) => f === 1), JSON.stringify(recs));
+}
+
 console.log(`${pass} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

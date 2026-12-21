@@ -48,7 +48,7 @@ export const G_TUNE = {
   far_oldwant: [92.822, 1],
   cinder: [62.451, 1],
   undertow: [59.778, 1],
-  rootmother: [58.816, 1],
+  rootmother: [46, 1], // (2.16.4: set by hand after the door fix: 115 s, now about 75)
   choir: [56.178, 1],
   stillness: [52.015, 1],
   bh_lantern: [12.687, 1],

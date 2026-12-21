@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every boss room checked (2.16.4)
+
+- **A check of every boss room** (`test/bossrooms.test.mjs`, in `npm test`): each of the twelve subclasses against
+  each of the 23 bosses with a fitted fight, as the average player. Each fight must end with the boss down or the
+  hero's lives spent, never stuck at the time limit and never with the hero walked out alive (it catches the door bug
+  fixed in 2.16.1). Over three seeds: about 98% won, the rest out of lives, nothing stuck.
+- **Two friends in the Gauntlet, online**: a server check of a party's run (one copy, the boss scaled for two, a boon
+  for each, both records kept).
+- The Rootmother's Gauntlet floor ran 115 s after the door fix (the target is 75): her health there set to match.
+  Every other Gauntlet boss measured again: within its target.
+- `tools/bossttk.mjs`: `--check` (one measuring pass) and `CAST=1` (with cast times, as the game plays: about the
+  same lengths). Its Gauntlet fit could not run after 2.16.2: fixed.
+
 ### Test Realm: Echo Depth (2.16.3)
 
 - **Try what's new: Echo Depth.** A level-120 Frostbinder who has cleared depth 4 goes straight into this week's

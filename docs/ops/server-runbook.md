@@ -147,6 +147,19 @@ updates itself; the game reconnects by itself (the same way it survives a server
    48 hours before step 3. Check it has gone: `https://dns.google/resolve?name=stunnedgames.net&type=DS` should
    show no `Answer`. (Once everything below works, DNSSEC can be turned on again from Cloudflare: DNS → Settings →
    DNSSEC, which gives a new record to paste into Squarespace.) Nothing changes for players while it is off.
+   **Done 22 December 2026, 06:52 Singapore time:** DNSSEC switched off in Squarespace (it says up to 48 hours).
+   The records Squarespace held that day, to check Cloudflare's scan against in step 2:
+
+   | Type | Name | Value | Keep? |
+   |---|---|---|---|
+   | A | `play` | 45.77.41.185 | yes: the game server (proxied in step 6) |
+   | CNAME | `afterwish` | stunned9933.github.io | yes: the website, DNS only |
+   | MX | `@` | smtp.google.com (priority 1) | yes: email, never proxied |
+   | TXT | `@` | `v=spf1 include:_spf.google.com ~all` | yes: email |
+   | TXT | `google._domainkey` | the long `v=DKIM1; k=rsa; p=...` key | yes: email; copy it exactly from Squarespace |
+   | A ×4, CNAME `www`, HTTPS `@` | Squarespace's own defaults (its parking page at the bare domain) | optional: only the parking page |
+   | CNAME | `_domainconnect` | _domainconnect.domains.squarespace.com | no: Squarespace's own |
+
 1. **Cloudflare account**: you have one (the Weekly Echo boards run on it); keep its bill paid, or those stop.
    Add a site: `stunnedgames.net`, Free plan.
 2. **Check the records it found.** Cloudflare scans your current DNS. Compare with Squarespace's DNS page and add

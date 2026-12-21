@@ -9,6 +9,7 @@ export const FESTIVAL = {
   start: Date.UTC(2026, 11, 1), // 1 December
   end: Date.UTC(2027, 0, 6), // to the end of 5 January
   stall: 7 * 86400000, // the stall stays open this long after
+  from: 10, // (2.17.0) the level a hero joins in at (the First Job): its bar, jobs and button wait until then (it was 5 for the button and 1 for the bar)
 };
 /** Is the festival on? `force` (from the page, for tests) overrides the date. */
 export const festivalOn = (ms, force) => (force != null ? !!force : ms >= FESTIVAL.start && ms < FESTIVAL.end);

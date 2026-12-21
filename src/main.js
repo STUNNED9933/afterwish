@@ -4,7 +4,7 @@ import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) 
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
-import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
+import { gateLack, GATES, CAELUM_GATE_WAS } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanStash } from './sim/gearsources.js';
 import { GEAR_SETS } from './sim/gear.js'; // (gear rework, stage 4)
 import { LIB } from './sim/liberate.js'; // (gear rework, stage 7)
@@ -235,7 +235,7 @@ function start(hot = {}) {
     'Your skill bar fills row by row as you level: Q W E R, then A S D F, then Z X C V. A locked skill shows the level it opens at.', // (1.84)
     'Wishstruck: any enemy near your level may leave something far above what should fall there. It is rare. Keep fighting.', // (1.32)
     'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
-    'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
+    'Beat the Stillness at the bottom of the Deep and the crack on the Verge opens: Chapter 2, Lacuna.', // (2.17.0) it was all four Granted
   ]);
   const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
     loading.show(title);
@@ -2196,7 +2196,7 @@ function start(hot = {}) {
         <div class="deep-ember-n"><b>${res}</b><span>Resonance</span></div>
         <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (res / topRes) * 100)}%"></div>${marks}</div>
       </div>
-      ${needList(CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p), GATES.caelum, p)}<p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
+      ${needList(CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p), p.quests && p.quests.sky1 ? CAELUM_GATE_WAS : GATES.caelum, p)}<p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
     const qmC = questMapsNow(); // (1.13.8)
@@ -2235,18 +2235,34 @@ function start(hot = {}) {
   // (1.9.4) The Frostlight Festival: today's jobs, lanterns, and the stall
   const festForce = new URLSearchParams(location.search).get('fest') === '1' ? true : undefined;
   let festSeen = 0; // (1.9.20) seconds in play, so the festival's hint waits for the opening ones
+  const hudShown = { ready: false }; // (2.17.0) set once the bar has been laid out for this hero (nothing is "new" on arrival)
   function festivalButton() {
     // (2.6.3) the first minutes, not overwhelming: a button for what is not yours yet waits until it is. The Expedition's
     // from level 100 (or once its quest is taken), the Auction House's from level 10, the Festival's from level 5
     if (world && world.player) {
       const L = world.player.level || 1;
       let top = L;
+      // (2.17.0) the account's highest hero, for every button below (it was read only for the Expedition): what one hero
+      // has opened, a second hero of the same player is not made to wait for
       if (L < EXPEDITION.from) { try { top = Math.max(L, ...(net ? (onlineChars() || []).map((c) => c.level || 1) : expedLocalLevels())); } catch (e) { top = L; } } // (any hero of the account at 100 opens it for all)
+      const show = (id, from, why) => {
+        const el = $(id), was = el.classList.contains('hidden'), hide = top < from;
+        el.classList.toggle('hidden', hide);
+        // the first time a button appears in play, say so once and let it glow a while (a new thing, one at a time)
+        if (was && !hide && hudShown.ready && L === from && mode === 'play') { el.classList.add('hud-new'); later(12000, () => el.classList.remove('hud-new')); if (why) hud.feedText(why); }
+      };
       $('btn-exped').classList.toggle('hidden', top < EXPEDITION.from && !world.questState('expedition'));
-      $('btn-auction').classList.toggle('hidden', L < 10);
-      $('btn-cashshop').classList.toggle('hidden', L < 10); // (2.6.5) with the Auction House (the Cosmetics tab links to it before then)
+      // Ko Ko, 22 December 2026: "slowly building players' knowledge of the game and its progression systems". A new hero's
+      // bar: Inventory, Skills, Guide, Journal, Map, Help, Menu. Then one at a time: the bestiary at 5 (a few kinds met),
+      // emotes and the Cash Shop at the First Job (10: other people, and looks), the Auction House at the Second (30:
+      // something worth selling; it was 10).
+      show('btn-casebook', 5, 'New: Ex Voto (B), a page for every kind of enemy you have met.');
+      show('btn-emotes', 10, 'New: emotes and stickers (Shift+X).');
+      show('btn-cashshop', 10, null); // (2.6.5) looks, never power
+      show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players.');
+      hudShown.ready = true;
     }
-    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < 5);
+    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < FESTIVAL.from); // (2.17.0) from the First Job (it was 5)
     $('btn-festival').classList.toggle('hidden', !open);
     if (!open) return;
     const f = world.player.festival;
@@ -2826,10 +2842,10 @@ function start(hot = {}) {
     renderLacuna(list, qm); // (1.7) Chapter 2
   }
 
-  /** (1.7) Chapter 2: Lacuna's maps, once the crack has opened (all four Granted), on their own row of the Waygate. */
+  /** (1.7) Chapter 2: Lacuna's maps, once the crack has opened ((2.17.0) after the Deep), on their own row of the Waygate. */
   function renderLacuna(list, qm = questMapsNow()) {
     const p = world.player;
-    if (!world.caelumAll(p)) return;
+    if (!world.lacunaOpen(p)) return;
     const head = document.createElement('p');
     head.className = 'travel-sub';
     head.textContent = 'Lacuna · Chapter 2';
@@ -2896,26 +2912,26 @@ function start(hot = {}) {
   }
   function renderCrack() {
     const p = world.player;
-    const granted = world.caelumAll(p);
+    const granted = world.lacunaOpen(p); // (2.17.0) open once the Stillness has fallen to the account (it was all four Granted)
     $('talk-role').textContent = 'The Verge';
     $('talk-name').textContent = 'A crack in the air';
     $('talk-keys').classList.add('hidden');
     $('talk-quests').innerHTML = '';
     $('talk-line').textContent = granted
-      ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
-      : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side. The Granted, up in Caelum, would know what.';
+      ? 'Since the Deep went quiet, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
+      : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side.';
     if (!granted) {
       // (1.52) Ko Ko: "unlock conditions for locked maps should always be stated, even if the conditions are not met, with a
       // gray button to indicate the player can't click to enter the new map. (e.g the crack in the air)"
-      const fallen = CAELUM.ids.filter((id) => world.grantedBeaten(CAELUM.maps[id].boss, p)).length, lackL = gateLack(world, 'lacuna', p);
+      const lackL = gateLack(world, 'lacuna', p);
       $('talk-quests').innerHTML = `<div class="crack-go"><p>What is beyond it cannot be reached yet.</p>
-        <ul class="need-list short" aria-label="What opens the crack"><li class="unmet"><i aria-hidden="true">\u2715</i> Beat all four Granted of Caelum, with any hero of your account <small>(this hero: ${fallen} of ${CAELUM.ids.length})</small></li></ul>
+        <ul class="need-list short" aria-label="What opens the crack"><li class="unmet"><i aria-hidden="true">\u2715</i> Beat the Stillness at the bottom of the Deep, with any hero of your account</li></ul>
         ${needList(lackL, GATES.lacuna, p)}
         <button type="button" class="primary" disabled aria-disabled="true">The crack is shut</button></div>`;
       return;
     }
     const lack = gateLack(world, 'lacuna', p); // (1.47) Ko Ko: "If players do not meet requirement, say so at the start (make the button clearly not ready)"
-    if (lack) $('talk-line').textContent = 'Since the Granted fell, the crack has widened, and light comes through it. For the others of your account it stands open. It still pushes this hero gently back: not strong enough yet.';
+    if (lack) $('talk-line').textContent = 'Since the Deep went quiet, the crack has widened, and light comes through it. For the others of your account it stands open. It still pushes this hero gently back: not strong enough yet.';
     // (1.7) Chapter 2: the crack opens into Lacuna, in this game (the Tear Glade), for the whole party
     const box = $('talk-quests');
     box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, another world. Whoever goes through wakes in a glade with a fog where their memories should be. Their strength comes with them. Their name does not.</p>
@@ -4658,7 +4674,9 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage']); // (1.30) the masters; (1.31) one instructor a class
+  const PORTRAITS = new Set(['hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage',
+    // (2.17.0) the fifty-one who had no model until now (render/creatures.js), in their own colours
+    'merrow', 'aldo', 'registrar', 'gw_hobb', 'th_wenna', 'fn_mabry', 'rd_corwin', 'ch_hale', 'og_fennick', 'fr_tamsin', 'tn_ide', 'dn_rasha', 'gf_vell', 'ln_dorrit', 'sp_wynn', 'tt_brask', 'mw_ilka', 'gl_senna', 'ds_callum', 'bm_harl', 'bm_ysolde', 'bm_corra', 'bm_gannet', 'sw_alder', 'sw_tilde', 'sw_brock', 'sw_fern', 'bh_maud', 'bh_oswin', 'bh_nell', 'bh_cob', 'ls_greta', 'ls_peck', 'ls_wick', 'ls_hob', 'st_ilka', 'st_jory', 'st_vesna', 'st_tam', 'tn_marek', 'tn_sabine', 'tn_bastian', 'tn_pira', 'mc_ren', 'mc_suki', 'mc_daro', 'mc_yun', 'rc_kesh', 'rc_tor', 'rc_ama', 'rc_gall']); // (1.30) the masters; (1.31) one instructor a class
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
   // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
   const momentQ = [];
@@ -13946,7 +13964,7 @@ function start(hot = {}) {
     }
     shoulderFrame();
     trailFrame(now);
-    renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
+    renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.lacunaOpen && world.lacunaOpen()); // (1.5) (2.17.0) lacunaOpen
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
     renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame

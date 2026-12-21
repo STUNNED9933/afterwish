@@ -838,8 +838,7 @@ export const STORY_SO_FAR = [
   { after: 'unwish', title: 'After the wish', text: 'You gave it back. The Husks lay down in the night. And still the mountain had more to tell.' },
   { after: 'deep1', title: 'Under the mountain', text: 'It was never a fever. The court wanted the heir gone, and in Votum wanting is never only a thought. Someone fed that wanting on purpose. Under the mountain, six old things had grown out of everything Votum ever wanted: the Primordials. The star was one of them.' },
   { after: 'deep6q', title: 'Enough', text: "You went down past all six of them. None of them hated you. They are made of what Votum wanted, and each one offered you what you wanted most, and none of them was lying: to forget every death you remember, to hear your mother's voice as it was before the star, to have the childhood the wish took. The last one, the Stillness, offered the kindest thing: to lie down and never be woken in Haven again. You have died more often than anyone alive, and part of you meant yes. You told it: enough. You chose to keep waking, and to carry Ending yourself, so the mountain never has to break again. Your name holds still now." },
-  { after: 'sky1', title: 'The Granted', text: 'Long ago a few people drank from what grew under the mountain, and rose above it: the Granted. A queen they could not move was in their way, so they fed her court\'s greed until it reached your cradle. They live in Caelum, above the sky.' },
-  { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. On the Verge, past the keep, a crack in the air began to widen.' },
+  { after: 'lives', title: 'A crack in the air', text: 'The Choir sang every shape the wish kept of you, and Wren named what waits above the mountain: the Granted, who cannot be told no. Not yet, she said. On the Verge, past the keep, a crack in the air had begun to widen the night the Deep went quiet.' }, // (2.17.0) Lacuna before Caelum
   { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be and most of your strength gone. Four adventurers, the Iron Hounds, found you.' },
   { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you, and your own name is still lost in the fog. Until it comes back, the Iron Hounds have taken it on themselves to show you around Lacuna and help you get your strength back: Rowan drills you, Ilse patches you up, Juni knows every road, and Sorrel asks questions.' },
   { after: 'l_telling', title: 'Three, and no colour', text: "In Lacuna everyone's magic is read once, by the Guild's Telling Glass, and what it says is law for life: your trade, your rank, your place. It has never been wrong and it had never broken. Yours read three, a farmhand's number, and the sand took no colour at all. Then every grain turned black and turned toward you, held the shape of a door for a breath, and the glass split from foot to lip. Corve wrote down 'three' and told the Guild it was the frost. If the glass can be wrong, every rank in Solenne can be argued with; if it was right, you are something it has no sand for. Either way, people have started asking about you." },
@@ -850,7 +849,9 @@ export const STORY_SO_FAR = [
   { after: "l3_clockless", title: "The Seam", text: "The door behind the throne would not shut while part of you was on the other side, so the Hounds went through together. Behind it is the Seam: Votum's last day, held still moment by moment. People stopped mid-step, fire caught mid-flicker. Its keeper, the Clockless, let every held moment go at once on its tick, until you stopped it." }, // (1.11.5)
   { after: "l3_maelis", title: "The last moment", text: "The thread Maelis took was your Step, and with it she could stop time. You took it back, and she is held now, at the edge of the last moment. Beyond her stands the woman in white and gold, holding that moment from ending. Not with the wish: you gave that back long ago. With her own two hands. She is still waiting." }, // (1.11.5)
   { after: "l4_first", title: "The Loosening", text: "With your thread back, the last moment began, very slowly, to move. Ash falls in the Seam now. From behind the woman in white and gold, things have started to come through: small ones first, then Orison, the first to arrive whole. She is still holding." }, // (Act IV)
-  { after: "l4_letgo", title: "Letting go", text: "Maelis, held at the edge, began a warning she never finished: behind the wall is not a god but a question. Something pushed through, and the woman in white and gold opened light for you to fight it by. Afterwards she looked at you, and said your name. You told her she could let go. When the light came back she was gone, and nobody saw where. Maelis's footprints lead to where she stood, and stop. The door has closed. In the archive, a page has appeared that Thessaly will not read aloud. That is where the story stands." }, // (Act IV)
+  { after: "l4_letgo", title: "Letting go", text: "Maelis, held at the edge, began a warning she never finished: behind the wall is not a god but a question. Something pushed through, and the woman in white and gold opened light for you to fight it by. Afterwards she looked at you, and said your name. You told her she could let go. When the light came back she was gone, and nobody saw where. Maelis's footprints lead to where she stood, and stop. The door has closed. In the archive, a page has appeared that Thessaly will not read aloud." }, // (Act IV)
+  { after: 'sky1', title: 'The Granted', text: 'A question is pushing at the wall behind where she stood, and something will answer it. Long ago a few people drank from what grew under the mountain, and rose above it: the Granted. A queen they could not move was in their way, so they fed her court\'s greed until it reached your cradle. They live in Caelum, above the sky, and the one at the top has never said no to anything that reached it.' }, // (2.17.0) after Lacuna
+  { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. Whatever is asking, behind the wall, there is nobody left above to say yes to it. That is where the story stands.' },
 ];
 
 /**
@@ -1532,14 +1533,18 @@ export const QUESTS = {
   lives: {
     giver: 'wren', level: 100, act3: true, after: 'deep6q', name: 'The Other Lives', goal: { reach: 'deep9' },
     offer: "There's summat you haven't been told, because it made no sense till you came back from the bottom.\n\nThe Choir sings every voice the star ever took. Every one. Yours too. \"All your yous,\" it said to you. Lives before this one, I thought. It's not. It means every shape the wish kept of you. The one with the sword. The one with the bow. The one in the shadows, and the one who calls the fire down.\n\nGo back to the Glass Choir. Don't fight. Just listen.",
-    done: "So you heard them. Four of you, and each one learned summat the others never had to.\n\nHere's what it means, as near as an old nurse can follow it: whenever one of you beats one of the old powers at the bottom of the Deep, all of you remember it. Beat the Cinder with a bow, and the one with the sword learns from it too.\n\nOne rule, and it matters: it only counts if you could stand in that fight yourself, with enough Ember of your own. Being carried by someone stronger teaches you nowt.\n\nThere are others on the mountain now: the ones whose wishes the star granted completely. Not husks. Summat more. To face them, you'll need what every one of you has learned.",
+    done: "So you heard them. Four of you, and each one learned summat the others never had to.\n\nHere's what it means, as near as an old nurse can follow it: whenever one of you beats one of the old powers at the bottom of the Deep, all of you remember it. Beat the Cinder with a bow, and the one with the sword learns from it too.\n\nOne rule, and it matters: it only counts if you could stand in that fight yourself, with enough Ember of your own. Being carried by someone stronger teaches you nowt.\n\nThere are others above the mountain: the ones whose wishes were granted completely. Not husks. Summat more. To face them you'll need what every one of you has learned, and a good deal you haven't learned yet. Not today, love. There's a nearer thing wants looking at first.",
     reward: { exp: 0, gold: 20000, keys: 4, tickets: 6 },
   },
   // Caelum (0.64, docs/design/mastery.md): the Granted, above the Starwell. The Sky Road opens on the
-  // Waygate when sky1 is taken; the rest are walked to, map by map. Each map asks for an Animus.
+  // Waygate when sky1 is taken; the rest are walked to, map by map. Each map asks for Resonance.
+  // (2.17.0) Ko Ko, 22 December 2026: "perhaps lacuna can come before caelum and the story can work around it". The
+  // sky is the end of the climb now, after Lacuna (it followed The Other Lives, at 181). What Lacuna leaves open (Maelis:
+  // behind the wall is "not a god but a question"; Sorrel's page: "who answers it first?") is why you go up: the one at
+  // the top has answered everything that ever reached it, and never once said no.
   sky1: {
-    giver: 'wren', level: 100, act3: true, after: 'lives', name: 'The Sky Road', goal: { kill: 1, boss: 'ianitor' },
-    offer: "Look up. No, past the clouds.\n\nLong before Maren, a few folk found the place where all this land's wanting pooled, under the mountain, and they drank from it. They rose. The Granted. They don't hunger. They've everything they ever asked for, and it's made them into summat that can't be told no.\n\nAnd you should know the rest. A queen they couldn't move stood in their way. Tobin saw their guests in white at every council door. They fed the court's wanting till it reached your cradle.\n\nThe Waygate will take you to the Sky Road. A warning: up there, the Granted can simply decide you stop moving. The only thing that stands against them is Animus: what your other lives have learned, from every old power you've beaten at the bottom of the Deep. Without enough of it, their will holds you still.",
+    giver: 'wren', level: 100, act3: true, after: 'l4_letgo', name: 'The Sky Road', goal: { kill: 1, boss: 'ianitor' },
+    offer: "Sit. You've a look about you. She let go, then. Good. Good.\n\nNow tell me the other bit again. Behind the wall, not a god. A question. And your clever friend's page: who answers it first.\n\nThat one's easy, love, and you'll not like it. Look up. No, past the clouds.\n\nLong before Maren, a few folk found the place where all this land's wanting pooled, under the mountain, and they drank from it. They rose. The Granted. They've everything they ever asked for, and it's made them into summat that can't be told no. A queen they couldn't move stood in their way. Tobin saw their guests in white at every council door. They fed the court's wanting till it reached your cradle.\n\nAnd the one at the top of them has answered every asking that ever reached it. Never once said no. If that question of yours gets up there before you do, it'll have its yes.\n\nThe Waygate will take you to the Sky Road. A warning: up there, the Granted can simply decide you stop moving. What stands against them is Resonance: what your Sigils hold, from every old power you've faced at the bottom of the Deep. Without enough of it, their will holds you still.",
     done: "You came back down. Good. The Granted don't do that.\n\nThe road goes on past the door. Old stories say there's a court up there where every question gets answered.",
     reward: { exp: 0, gold: 25000, keys: 4, tickets: 6, dust: 20 },
   },
@@ -1558,14 +1563,15 @@ export const QUESTS = {
   sky4: {
     giver: 'wren', level: 100, act3: true, after: 'sky3', name: 'Let It Be Done', goal: { kill: 1, boss: 'fiat' },
     offer: "Fiat. \"Let it be done.\" It answered the Queen. It answered the star. It's answered every wish that ever reached it, and never once said no.\n\nYou'll have to say it for it.",
-    done: "You told it no.\n\nWhat happens to a wish nobody grants? Couldn't say. Happen it just stays a wish. Happen that's all it was ever meant to be.",
+    done: "You told it no.\n\nSo whatever's asking, behind that wall of yours, there's nobody left up there to say yes to it. Only you. And you've had some practice.\n\nWhat happens to a wish nobody grants? Couldn't say. Happen it just stays a wish. Happen that's all it was ever meant to be.",
     reward: { exp: 0, gold: 50000, item: 6, keys: 8, tickets: 10, dust: 40 },
   },
-  // (1.7) The way into Chapter 2: once the last of the Granted has fallen, Wren sends you to the crack on the Verge
+  // (1.7) The way into Chapter 2. (2.17.0) After The Other Lives (it followed the last of the Granted): the Granted are
+  // named and put off ("not today"), and the crack on the Verge, open since the Stillness went quiet, is the nearer thing.
   crack: {
-    giver: 'wren', level: 100, act3: true, after: 'sky4', name: 'The Crack in the Air', goal: { reach: 'glade' },
-    offer: "You told it no, and summat answered.\n\nThe crack out on the Verge, past your keep. Been humming since the day you came down from the sky, and this morning it was wide enough to walk through. There's sunlight on the other side, child. Not ours. And a market, by the sound of it.\n\nWhat's through there, nobody can say. It's been waiting for you, though. Everything's always been waiting for you.\n\nGo and look. Then come back and tell me. You always come back.",
-    done: "You came back. Course you did.\n\nAnother world. Another town, and folk who took you in without knowing what you are. Tell them thank you, from an old woman who did the same once.\n\nGo on. They'll be wondering where you've got to.",
+    giver: 'wren', level: 100, act3: true, after: 'lives', name: 'The Crack in the Air', goal: { reach: 'glade' },
+    offer: "Not the sky. You'd go up there today if nobody stopped you, and they'd hold you still on the first step and that'd be that. It'll keep. They've sat up there longer than there's been a Haven.\n\nThis won't keep. The crack out on the Verge, past your keep. Been humming since the night the Deep went quiet, and this morning it was wide enough to walk through. There's sunlight on the other side, child. Not ours. And a market, by the sound of it.\n\nWhat's through there, nobody can say. It's been waiting for you, though. Everything's always been waiting for you.\n\nGo and look. Then come back and tell me. You always come back.",
+    done: "You came back. Course you did.\n\nAnother world. Another town, and folk who took you in without knowing what you are. Tell them thank you, from an old woman who did the same once.\n\nGo on. They'll be wondering where you've got to. The sky can wait till you've your feet under you over there.",
     reward: { exp: 0, gold: 50000, item: 6, keys: 6, tickets: 8, dust: 40 },
   },
   // (0.57.6) A first look at the Deep, in the first life: you cannot touch what lives there, and learn why.
@@ -1590,7 +1596,7 @@ export const QUESTS = {
   },
 
   // --- Chapter 2: Lacuna (1.7, docs/design/chapter-2-topdown.md) ---------------------------------------
-  // Through the crack on the Verge once all four Granted have fallen. ch2: shown as Chapter 2 in the journal.
+  // Through the crack on the Verge ((2.17.0) open after the Deep; it was once all four Granted had fallen). ch2: shown as Chapter 2 in the journal.
   l_wake: {
     giver: 'rowan', level: 100, ch2: true, name: 'Waking Up', goal: { kill: 4, enemy: 'ashwolf', map: 'glade' }, twist: {"kind": "leader", "name": "Greymuzzle", "affix": "swift"},
     offer: "Easy. Easy! We're not wolves.\n\nRowan. We're the Iron Hounds. That's Ilse, Juni, and Sorrel. Heard the howling from the road.\n\nThere's grey in their fur. Ash. Wolves don't roll in ash. Help us put them down, if you can stand, and then we'll talk.\n\nWatch the big one with the grey muzzle. He's the one keeping them at it.",
@@ -2441,4 +2447,15 @@ export function questOpensAt(q) {
   if (q.act3) return Math.max(q.level || 0, q.minLevel || 0);
   const lead = q.giver !== 'wren' && q.level <= 10 ? 1 : CONFIG.QUEST_LEAD;
   return Math.max((q.level || 0) - lead, q.minLevel || 0);
+}
+
+// (2.17.0) Lacuna and the Deep are on the climb to 200 (levels200.js): their quests pay EXP as every quest below them
+// does. They paid none: Lacuna was all level 200, and the Deep's were written when 100 was the top. A boss's quest pays
+// 0.4 of a level's share and any other 0.2 (times CONFIG.QUEST_EXP): about six and a half of Lacuna's twenty-four levels,
+// the share the road's quests are of the first hundred (pace.test.mjs: 28 in 100).
+for (const [id, q] of Object.entries(QUESTS)) {
+  if (!q.reward || q.reward.exp) continue;
+  const lacuna = q.ch2 || /^l\d?_/.test(id), deep = /^deep\d/.test(id) || id === 'lives' || id === 'crack';
+  if (!lacuna && !deep) continue;
+  q.reward.exp = q.goal && q.goal.boss ? 0.4 : 0.2;
 }

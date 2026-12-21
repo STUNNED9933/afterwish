@@ -4,8 +4,8 @@
 // for all unlockable maps."
 //
 // The rule: the account's progress shows a hero the door; the hero's own strength takes them through it.
-//   Lacuna (the crack, and the Waygate to its maps): level 100, and half the Combat Power its first boss asks for.
-//   Caelum (from below, by the stair or the Waygate): level 100, and half the Combat Power its first Granted asks for.
+//   Lacuna (the crack, and the Waygate to its maps): its first map's level (176), and half the Combat Power its first boss asks for.
+//   Caelum (from below, by the stair or the Waygate): two below its maps (198), and half the Combat Power its first Granted asks for.
 // (The Deep already asks each hero for their own tier and Ember. The Wishkeep and the Verge are the account's home
 // and its crossroads, with nothing in them that fights unasked: every hero may stand there.)
 import { CONFIG } from '../config.js';
@@ -20,7 +20,9 @@ export const GATES = {
   // (1.52) Ko Ko: "Caelum unlock conditions need to add combat power and level requirements (it is even harder than
   // the deep's final boss)": level 100 and half the Combat Power its first Granted asks for, for every hero going up
   // from below (one already in Caelum may move about it).
-  caelum: { level: LEVELS_200.skyroad, cp: round(BOSS_CP.sky1 * 0.5) },
+  // (2.17.0) Caelum is the end of the climb (its maps are level 200): it opens two levels below them, as every place
+  // on the climb does, so the last levels can be made up there (it was 180)
+  caelum: { level: LEVELS_200.skyroad - 2, cp: round(BOSS_CP.sky1 * 0.5) },
 };
 
 /** Its Combat Power as the HUD shows it (0 if it cannot be worked out). */
@@ -28,9 +30,17 @@ export function heroPower(world) {
   try { return steadyRatings(world).cp || 0; } catch { return 0; }
 }
 
+/**
+ * (2.17.0) Nobody loses a door. A hero who took The Sky Road while Caelum stood at 180 goes up by the gate as it was
+ * then (level 180, half of what its first Granted asked: 800,000), not the new one (198). What is up there is level
+ * 200 now, so they will want Lacuna's levels first; the way stays theirs.
+ */
+export const CAELUM_GATE_WAS = { level: 180, cp: 800000 };
+const gateFor = (key, p) => (key === 'caelum' && p && p.quests && p.quests.sky1 ? CAELUM_GATE_WAS : GATES[key]);
+
 /** What this hero still lacks for a gate: null (through), or { level, cp, have } to tell them. */
 export function gateLack(world, key, p = world.player) {
-  const G = GATES[key];
+  const G = gateFor(key, p);
   if (!G || world.trial) return null;
   const have = G.cp > 0 ? heroPower(world) : 0;
   if (p.level >= G.level && have >= G.cp) return null;

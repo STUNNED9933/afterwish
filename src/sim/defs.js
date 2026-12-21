@@ -881,7 +881,7 @@ Object.assign(ENEMIES, {
   clerk: LIKE('grunt', { name: 'Drowned Clerk', look: { scale: 1.05, colors: [0x2a4a50, 0x8ad8d0] }, hp: 120, exp: 20, drop: 0.3 }),
 });
 ENEMIES.unwoven.attacks = ENEMIES.unwoven.attacks.map(THREAD);
-ENEMIES.unwoven.shatter = { r: 2.8, mult: 1.6, thread: true }; // comes apart into thread a moment after it falls
+ENEMIES.unwoven.shatter = { r: 2.8, mult: 1.0, thread: true }; // comes apart into thread a moment after it falls ((2.17.0) mult was 1.6: five in eight of the Pale Keep are Unwoven, in packs, and a hero levels there for three levels now: the farming bot fell 13 times in 8 runs to the bursts alone)
 ENEMIES.courtier.attacks = ENEMIES.courtier.attacks.map(THREAD);
 ENEMIES.spindle.attacks = ENEMIES.spindle.attacks.map(THREAD);
 ENEMIES.inkwraith.attacks = [{ name: 'ink', shape: 'shot', trigger: 12, windup: 0.7, recover: 1.0, dmg: 13, parryable: true, lockAt: 0.08, speed: 15, count: 3, spread: 0.35, fx: 'ink' }];

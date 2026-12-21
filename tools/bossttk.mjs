@@ -61,6 +61,9 @@ export function fight(spec, mapId, opts = {}) {
     const S = b.mech;
     // into the light, as a player would (a moment late)
     if (S && S.kind === 'haven' && S.t > 0.8 && Math.hypot(S.x - p.x, S.z - p.z) > S.safe * 0.6) { if (t % 10 === 0) w.command({ type: 'move', x: S.x, z: S.z }); w.step(T); w.events.length = 0; continue; }
+    // (2.17.0) Her light (the Weight: world.js checkLights): its shield breaks when a hero has stood in the pool for two
+    // seconds. Walk into it, as a player would; before, the bot never did, and the fight stopped at 75% for good
+    if (b.lightShield && Math.hypot(b.lightShield.x - p.x, b.lightShield.z - p.z) > b.lightShield.r * 0.5) { if (t % 10 === 0) w.command({ type: 'move', x: b.lightShield.x, z: b.lightShield.z }); w.step(T); w.events.length = 0; continue; }
     let target = b;
     if (S && S.kind === 'ward') { const ward = S.ids.map((id) => w.enemyById(id)).find((x) => x && !x.dead); if (ward) target = ward; }
     // the boss's wind-ups: a parry one time in two, a roll out of a red one one time in two

@@ -60,7 +60,7 @@ for (const z of PRIZES) if (z.kind === 'title') TITLES.push({ id: 'shop_' + z.re
 import { MILESTONES } from './milestones.js';
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, ALL_FAR_PRIZE } from './regionlog.js';
 import { REGIONS } from './regions.js';
-const MILESTONE_TITLE = { roadworn: 'Roadworn', fartravelled: 'Far-Travelled', hundredfold: 'Hundredfold' };
+const MILESTONE_TITLE = { roadworn: 'Roadworn', fartravelled: 'Far-Travelled', hundredfold: 'Hundredfold', twohundredfold: 'Twice Hundredfold' }; // (2.17.0) level 200's
 for (const M of MILESTONES) if (M.title) TITLES.push({ id: M.title, name: MILESTONE_TITLE[M.title], how: `Reach level ${M.level}: the ${M.job}`, ok: (p) => (p.milestones || []).includes(M.level) });
 for (const rid in REGION_PRIZE) TITLES.push({ id: REGION_PRIZE[rid].title, name: REGION_PRIZE[rid].name, how: `Finish the region log of ${REGIONS[rid].name} (on the region's map)`, ok: (p) => (p.regionsDone || []).includes(rid) });
 TITLES.push({ id: ALL_REGIONS_PRIZE.title, name: ALL_REGIONS_PRIZE.name, how: 'Finish the region log of all seven regions of the mountain road', ok: (p) => (p.regionsDone || []).includes('votum') });

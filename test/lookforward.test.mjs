@@ -23,10 +23,11 @@ const run = (w, n = 1) => { const evs = []; for (let i = 0; i < n; i++) { w.step
 const levelTo = (w, L) => { const p = w.player; while (p.level < L) w.gainExp(expToNext(p.level) * 1.01); const evs = w.events.slice(); w.events.length = 0; return evs; };
 
 // ---- the table
-ok(MILESTONES.length === 10 && MILESTONES.every((M, i) => M.level === (i + 1) * 10) && MILESTONES.every((M) => MILESTONE_AT[M.level] === M), 'a milestone at every tenth level, 10 to 100');
+// (2.17.0) and on to 200: the second hundred levels had none (Ko Ko, 22 December 2026: "can you fix the progression?")
+ok(MILESTONES.length === 20 && MILESTONES.every((M, i) => M.level === (i + 1) * 10) && MILESTONES.every((M) => MILESTONE_AT[M.level] === M), 'a milestone at every tenth level, 10 to 200');
 ok(MILESTONES.every((M) => M.rarity >= 4 && M.rarity <= 6 && M.sand > 0 && M.gold > 0) && MILESTONES.every((M, i) => !i || (M.sand > MILESTONES[i - 1].sand && M.gold > MILESTONES[i - 1].gold)), 'each gives gear of a set rarity, Sand and gold, more each time');
-ok([30, 60, 100].every((L) => MILESTONE_AT[L].rarity === 6 && MILESTONE_AT[L].title && MILESTONE_AT[L].job) && MILESTONE_AT[10].job === 'First Job' && MILESTONES.filter((M) => M.title).length === 3, 'the Second, Third and Fourth Job levels give an Immortal and a title');
-ok(MILESTONE_AT[50].ward === 1 && MILESTONE_AT[100].ward === 1 && MILESTONES.filter((M) => M.ward).length === 2, 'an Anvil Ward at 50 and at 100');
+ok([30, 60, 100, 200].every((L) => MILESTONE_AT[L].rarity === 6 && MILESTONE_AT[L].title && MILESTONE_AT[L].job) && MILESTONE_AT[10].job === 'First Job' && MILESTONES.filter((M) => M.title).length === 4, 'the Second, Third, Fourth and (2.17.0) Fifth Job levels give an Immortal and a title');
+ok([50, 100, 150, 200].every((L) => MILESTONE_AT[L].ward === 1) && MILESTONES.filter((M) => M.ward).length === 4, 'an Anvil Ward at 50 and at 100, and (2.17.0) at 150 and 200');
 ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold, a Bag Expansion Token and a title/.test(milestoneSays(MILESTONE_AT[30])) && /a Mythic piece.*2 Recasting Sand and 600 gold/.test(milestoneSays(MILESTONE_AT[10])), 'what one gives, in a sentence', milestoneSays(MILESTONE_AT[30]));
 
 // ---- a new hero
@@ -178,7 +179,7 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold, a Bag
   const w = new World({ seed: 4, mode: 'explore', cls: 'archer', save: { v: 2, level: 45, milestones: [10, 20, 30, 40], visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost'] } });
   run(w, 4);
   const G = goalsFor(w), ms = G.find((g) => g.id === 'milestone'), logs = G.filter((g) => g.group === 'explore' && g.id.startsWith('log_')), eld = G.find((g) => g.id === 'elders');
-  ok(ms && ms.group === 'grow' && ms.have === 4 && ms.need === 10 && /Level 50: an Ancient piece.*Anvil Ward \(you are 45\)/.test(ms.next), 'Level milestones: four of ten, and the next one said', ms && ms.next);
+  ok(ms && ms.group === 'grow' && ms.have === 4 && ms.need === 20 /* (2.17.0) twenty: on to 200 */ && /Level 50: an Ancient piece.*Anvil Ward \(you are 45\)/.test(ms.next), 'Level milestones: four of twenty, and the next one said', ms && ms.next);
   ok(logs.length === 7 && logs.map((g) => g.id).join() === REGION_IDS.map((r) => 'log_' + r).join(), 'a log for each region');
   ok(eld && eld.group === 'explore' && eld.have === 0 && eld.need === 6 && eld.open && /The Heartwood, at the far end of The Old Growth \(level 38\).*Came Back Stronger/.test(eld.next), '(1.97) the elders: none of six, and the first one said', eld && eld.next);
   const fr = logs.find((g) => g.id === 'log_frostfall'), far = logs.find((g) => g.id === 'log_starfall');
@@ -186,6 +187,21 @@ ok(/an Immortal piece for your weakest slot, 6 Recasting Sand, 1,800 gold, a Bag
   ok(!far.open && /Levels 80 to 99/.test(far.next), 'the Starfall is listed, greyed, until the hero is near its levels', far.next);
   w.player.regionsDone = ['frostfall'];
   ok(goalsFor(w).find((g) => g.id === 'log_frostfall').done, 'a paid log is done');
+}
+
+// ---- (2.17.0) milestones added after a hero passed them (110 to 200): their Sand, gold and Wards once, no gear
+{
+  const sv = { v: 2, level: 152, cls: 'warrior', milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], gold: 0 };
+  const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: sv }), p = w.player;
+  const sand0 = (p.misc && p.misc.sand) || 0, gold0 = p.gold, bag0 = p.bag.length;
+  const evs = run(w, 70);
+  const back = evs.find((e) => e.type === 'milestoneBack');
+  const owed = MILESTONES.filter((M) => M.level > 100 && M.level <= 152);
+  ok(back && back.n === 5 && [110, 120, 130, 140, 150].every((L) => p.milestones.includes(L)) && !p.milestones.includes(160), 'a level 152 hero with the first ten is paid for 110 to 150, once', JSON.stringify(back || null));
+  ok(p.misc.sand - sand0 === owed.reduce((a, M) => a + M.sand, 0) && p.gold - gold0 === owed.reduce((a, M) => a + M.gold, 0) && p.bag.length === bag0, 'their Sand and gold, and no gear');
+  ok(!run(w, 70).some((e) => e.type === 'milestoneBack') && nextMilestone(p).level === 160, 'not twice; the next is 160');
+  levelTo(w, 160);
+  ok(p.milestones.includes(160), 'and the level 160 one comes with the level');
 }
 
 console.log(`look forward: ${pass} passed, ${fail} failed`);

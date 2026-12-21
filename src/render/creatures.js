@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RIGGED, loadRigged, loadWeapon } from './rigged.js';
 import { addRim } from './environment.js';
+import { reHue } from './rehue.js'; // (2.17.0) a recycled body's cloth in another colour
 
 /**
  * Which model each enemy type uses (types that share a body share a model). height: metres
@@ -195,12 +196,70 @@ export const PEOPLE = {
   sg_nilo: { model: 'n_sg_nilo', height: 1.76 },
   wb_corrin: { model: 'n_wb_corrin', height: 1.84 },
   wb_tam: { model: 'n_wb_tam', height: 1.78 },
+  // (2.17.0) Ko Ko, 22 December 2026: "many models are missing. esp for the extra towns. i wonder if you can make these
+  // models without tripo or recycle unused models". The fifty-one people who had none (three in Haven, sixteen out on
+  // the roads, the four of each Far Lands town) stood as hand-built figures. Each now wears a body the game already
+  // has: the towns' people and the villagers, and thirteen retired ones back from assets/models/archive (r_*: the first
+  // adult heroes as travellers, three old masters, the keep's two scholars, three early subclass bodies, the hooded
+  // agent). vary washes the body toward the colour its look names; hue turns its cloth (render/rehue.js), so a body
+  // met twice is not the same person twice. Chosen and checked on a sheet of all fifty-one (tools: /tmp/work/npc).
+  merrow: { model: 'r_elder_pyromancer', height: 1.5, vary: 0x7a3a4a, varyK: 0.2 },
+  aldo: { model: 'r_scholar_m', height: 1.8, vary: 0x2a3a5a, varyK: 0.3, hue: -0.108, sat: 0.8 },
+  registrar: { model: 'r_scholar_f', height: 1.64, vary: 0x2f4a6a, varyK: 0.3, hue: -0.118, sat: 0.8 },
+  gw_hobb: { model: 'v_elder_m', height: 1.72, vary: 0x4a5a3a, varyK: 0.3, hue: -0.347, sat: 0.8 },
+  th_wenna: { model: 'v_farmer_f', height: 1.64, vary: 0xc8a040, varyK: 0.3 },
+  fn_mabry: { model: 'n_wb_marlo', height: 1.88, vary: 0x5a6a4a, varyK: 0.3, hue: -0.347, sat: 0.8 },
+  rd_corwin: { model: 'n_wb_tam', height: 1.64, vary: 0x3a3430, varyK: 0.3 },
+  ch_hale: { model: 'n_sg_sefa', height: 1.68, vary: 0xd8d0c0, varyK: 0.25, hue: 0.375, sat: 0.8 },
+  og_fennick: { model: 'r_traveller_warrior', height: 1.94, vary: 0x3a5030, varyK: 0.3, hue: -0.205, sat: 0.8 },
+  fr_tamsin: { model: 'r_traveller_archer', height: 1.72, vary: 0x7a3a2a, varyK: 0.3, hue: -0.147, sat: 0.8 },
+  tn_ide: { model: 'v_elder_f', height: 1.56, vary: 0x3a4a5a, varyK: 0.3 },
+  dn_rasha: { model: 'r_traveller_rogue', height: 1.8, vary: 0xd8b070, varyK: 0.3 },
+  gf_vell: { model: 'n_cw_marta', height: 1.66, vary: 0x5a3a5a, varyK: 0.3 },
+  ln_dorrit: { model: 'n_wb_corrin', height: 1.76, vary: 0x2a2a3a, varyK: 0.3 },
+  sp_wynn: { model: 'n_hs_arne', height: 1.82, vary: 0x4a5a7a, varyK: 0.3 },
+  tt_brask: { model: 'r_elder_berserker', height: 1.92, vary: 0x3a3a4a, varyK: 0.3 },
+  mw_ilka: { model: 'n_lr_mirren', height: 1.8, vary: 0x5a4a40, varyK: 0.3, hue: 0.3, sat: 0.8 },
+  gl_senna: { model: 'n_la_ilse', height: 1.66, vary: 0x4a5a5a, varyK: 0.3 },
+  ds_callum: { model: 'n_sg_tavi', height: 1.8, vary: 0x2a4a5a, varyK: 0.3 },
+  bm_harl: { model: 'r_wayfarer_corsair', height: 1.86, vary: 0x2a3a4a, varyK: 0.3, hue: 0.431, sat: 0.8 },
+  bm_ysolde: { model: 'v_elder_f', height: 1.58, vary: 0x3a3a4a, varyK: 0.3 },
+  bm_corra: { model: 'n_lark', height: 1.64, vary: 0x6a5a3a, varyK: 0.3, hue: -0.042, sat: 0.8 },
+  bm_gannet: { model: 'n_merchant', height: 1.8, vary: 0x4a3a2a, varyK: 0.25 },
+  sw_alder: { model: 'n_cw_odo', height: 1.82, vary: 0x6a4a2a, varyK: 0.3 },
+  sw_tilde: { model: 'n_sg_dalia', height: 1.72, vary: 0x3a2a4a, varyK: 0.3 },
+  sw_brock: { model: 'n_tomas', height: 1.94, vary: 0x2a4a2a, varyK: 0.3, hue: 0.069, sat: 0.8 },
+  sw_fern: { model: 'v_farmer_f', height: 1.66, vary: 0x5a6a3a, varyK: 0.3, hue: 0.069, sat: 0.8 },
+  bh_maud: { model: 'r_elder_pyromancer', height: 1.48, vary: 0x3a3a4a, varyK: 0.3 },
+  bh_oswin: { model: 'n_lr_pell', height: 1.72, vary: 0x4a4a3a, varyK: 0.3 },
+  bh_nell: { model: 'r_wayfarer_grovekeeper', height: 1.68, vary: 0x5a3a3a, varyK: 0.3, hue: -0.236, sat: 0.8 },
+  bh_cob: { model: 'n_lr_osk', height: 1.86, vary: 0x3a4a3a, varyK: 0.3, hue: -0.264, sat: 0.5 },
+  ls_greta: { model: 'n_wb_brisa', height: 1.84, vary: 0x4a3a2a, varyK: 0.3 },
+  ls_peck: { model: 'v_elder_m', height: 1.66, vary: 0x3a3a3a, varyK: 0.3, hue: 0.403, sat: 0.8 },
+  ls_wick: { model: 'v_miner_m', height: 1.78, vary: 0x2a2a3a, varyK: 0.3 },
+  ls_hob: { model: 'v_farmer_m', height: 1.92, vary: 0x4a3a2a, varyK: 0.3 },
+  st_ilka: { model: 'r_traveller_mage', height: 1.7, vary: 0x2a3a5a, varyK: 0.2 },
+  st_jory: { model: 'n_wb_marlo', height: 1.84, vary: 0x3a4a3a, varyK: 0.3, hue: -0.264, sat: 0.7 },
+  st_vesna: { model: 'n_cw_hesta', height: 1.7, vary: 0x5a3a5a, varyK: 0.3 },
+  st_tam: { model: 'n_la_corin', height: 1.76, vary: 0x3a3a4a, varyK: 0.3 },
+  tn_marek: { model: 'r_elder_assassin', height: 1.86, vary: 0x5a4a2a, varyK: 0.3, hue: 0.319, sat: 0.8 },
+  tn_sabine: { model: 'n_sg_sefa', height: 1.66, vary: 0x6a2a3a, varyK: 0.3, hue: 0.333, sat: 0.8 },
+  tn_bastian: { model: 'n_sg_nilo', height: 1.82, vary: 0x2a4a5a, varyK: 0.3 },
+  tn_pira: { model: 'n_la_wend', height: 1.72, vary: 0x4a3a2a, varyK: 0.3 },
+  mc_ren: { model: 'r_scholar_m', height: 1.74, vary: 0x8a2a1a, varyK: 0.3, hue: 0.302, sat: 0.8 },
+  mc_suki: { model: 'n_hs_sunna', height: 1.66, vary: 0xd84a2a, varyK: 0.2 },
+  mc_daro: { model: 'n_wb_corrin', height: 1.86, vary: 0xd8c8a0, varyK: 0.3 },
+  mc_yun: { model: 'n_hs_tove', height: 1.68, vary: 0x3a6a3a, varyK: 0.3, hue: -0.208, sat: 0.7 },
+  rc_kesh: { model: 'v_elder_f', height: 1.62, vary: 0x8a5a2a, varyK: 0.3 },
+  rc_tor: { model: 'r_wayfarer_samurai', height: 1.88, vary: 0x5a3a2a, varyK: 0.3, hue: 0.431, sat: 0.8 },
+  rc_ama: { model: 'r_hooded_agent', height: 1.7, vary: 0xe8dcc0, varyK: 0.3 },
+  rc_gall: { model: 'n_sg_tavi', height: 1.82, vary: 0x6a4a2a, varyK: 0.3 },
 };
 
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
 Object.assign(CREATURES, FAR_CREATURES); // (level 200) the Far Lands' people (farlook.js)
-export const SHIPPED = new Set(['b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
+export const SHIPPED = new Set(['r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));
@@ -294,6 +353,7 @@ export function makeCreature(tpl, spec) {
     if (spec.tint) o.material.color.lerp(new THREE.Color(spec.tint), 0.45);
     if (spec.dark) o.material.color.multiplyScalar(spec.dark); // (0.54) darkened in the Deep
     if (spec.vary) o.material.color.lerp(new THREE.Color(spec.vary), spec.varyK || 0.15); // (0.88) a villager's own colours
+    if (spec.hue) reHue(o.material, spec.hue, spec.sat ?? 1); // (2.17.0) its cloth in another colour (render/rehue.js)
     if (spec.glow) o.material.userData.glow = spec.glow; // a light of its own (the Asker)
     o.material.userData.cue = 0.4; // flashes and warnings, softer on a painted body than on a flat one
     mats.push(o.material);

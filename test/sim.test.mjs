@@ -4162,7 +4162,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     built.every((m, i) => m.road.length > 20 && m.spawns.filter((sp) => sp.elite).length >= MP[CL.ids[i]].camps && m.sidePaths.length >= 4 && m.chestSpots.length >= 4 && m.obstacles.filter((o) => o.kind === 'sign').length === 3 && m.spawns[0].type === CL.maps[CL.ids[i]].boss && Math.hypot(m.spawns[0].x, m.spawns[0].z) > m.radius * 0.6),
     built.map((m) => `${m.spawns.length}/${m.chestSpots.length}`).join(' '));
   check('...asks more Animus each map, up to the most Mastery gives', CL.ids.map((id) => CL.maps[id].animus).join() === '0.25,0.5,0.75,1' && short(0.25, 0.25) === false && short(0.2, 0.25) === true);
-  check('...the quests run from The Other Lives to Let It Be Done, one keeper each', ['sky1', 'sky2', 'sky3', 'sky4'].every((id, i) => Q[id].act3 && Q[id].after === (i ? `sky${i}` : 'lives') && Q[id].goal.boss === CL.maps[CL.ids[i]].boss) && CL.ids.every((id) => BL[CL.maps[id].boss]));
+  check('...the quests run from The Sky Road (after Lacuna, 2.17.0) to Let It Be Done, one keeper each', ['sky1', 'sky2', 'sky3', 'sky4'].every((id, i) => Q[id].act3 && Q[id].after === (i ? `sky${i}` : 'l4_letgo' /* (2.17.0) Lacuna comes before Caelum now: The Sky Road follows Letting Go (it followed The Other Lives) */) && Q[id].goal.boss === CL.maps[CL.ids[i]].boss) && CL.ids.every((id) => BL[CL.maps[id].boss]));
 
   const hero = (animus, seed = 50) => {
     const w = new World({ seed, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 4), { talents: {} }) });
@@ -4251,7 +4251,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.step(CONFIG.TICK);
     check('Travel: the Sky Road stays shut until The Sky Road is taken', w.map.id === 'town' && w.events.some((e) => e.type === 'mapLocked'));
     w.player.quests.sky1 = { s: 'active' };
-    { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; w.player.level = GATES.caelum.level; w.recalcStats(); } // (1.52; level 200: its gate level) Caelum asks every hero for a level and Combat Power (test/gates.test.mjs)
+    { const { GATES, CAELUM_GATE_WAS } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; CAELUM_GATE_WAS.cp = 0; /* (2.17.0) a hero who has The Sky Road goes by the gate as it was (gates.js): its Combat Power is waived here too */ w.player.level = GATES.caelum.level; w.recalcStats(); } // (1.52; level 200: its gate level) Caelum asks every hero for a level and Combat Power (test/gates.test.mjs)
     w.command({ type: 'travel', to: 'answers' });
     w.step(CONFIG.TICK);
     check('...then the next maps open only once walked to', w.map.id === 'town');
@@ -4956,7 +4956,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true, `${(e.hp / e.maxHp).toFixed(4)} ${e.dead}`);
     e.bars = 0;
   }
-  check('Caelum (level 200): its strength is its level now (180 to 199), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 180 && MAPS.zenith.level === 195);
+  // (2.17.0) Caelum is the end of the climb: all four maps at 200 (they were 180, 185, 190, 195), each a little stronger than the last (levels200.js CAELUM_STEP)
+  check('Caelum (level 200): its strength is its level now (all four at 200), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 200 && MAPS.zenith.level === 200);
 }
 
 // --- 0.70.1: the road opens for the whole account once the Cinder has fallen ---------------------
@@ -7081,7 +7082,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   const { geared } = await import('./balance.mjs');
   const { CAELUM } = await import('../src/sim/endgame.js');
-  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 6) });
+  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 176, 6) }); // (2.17.0) Lacuna's side stories sit at its levels now (174 and up): the hero was 100
   const p = w.player;
   p.bossKills = Object.assign({}, p.bossKills);
   for (const id of CAELUM.ids) p.bossKills[CAELUM.maps[id].boss] = 1;
@@ -7099,12 +7100,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'findNpc', id: 'elsie' }); w.step(CONFIG.TICK);
   check('...and with Elsie found too, it is ready to hand in', w.questState('l_lost') === 'ready');
   w.command({ type: 'findNpc', id: 'elsie' }); w.step(CONFIG.TICK);
-  check('...from too far away, nobody is found', (() => { const w2 = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 6) }); for (const id of ['l_wake', 'l_sprout', 'l_asking']) w2.player.quests[id] = { s: 'done', n: 1 }; w2.player.bossKills = p.bossKills; w2.acceptQuest('l_lost'); w2.loadMap('cairnfold', 'sunmere'); w2.player.x = 0; w2.player.z = 0; w2.command({ type: 'findNpc', id: 'tam' }); w2.step(CONFIG.TICK); return w2.player.quests.l_lost.n === 0; })());
+  check('...from too far away, nobody is found', (() => { const w2 = new World({ seed: 5, mode: 'explore', save: geared('warrior', 176, 6) /* (2.17.0) at Lacuna's level */ }); for (const id of ['l_wake', 'l_sprout', 'l_asking']) w2.player.quests[id] = { s: 'done', n: 1 }; w2.player.bossKills = p.bossKills; w2.acceptQuest('l_lost'); w2.loadMap('cairnfold', 'sunmere'); w2.player.x = 0; w2.player.z = 0; w2.command({ type: 'findNpc', id: 'tam' }); w2.step(CONFIG.TICK); return w2.player.quests.l_lost.n === 0; })());
 }
 // (1.7) the journal's story so far: every part opens on a quest that exists, in story order
 {
   const { STORY_SO_FAR, QUESTS } = await import('../src/sim/story.js');
-  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the end of Act III (1.11.5)', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l4_letgo' && STORY_SO_FAR.filter((s) => /where the story stands/.test(s.text)).length === 1 && /where the story stands/.test(STORY_SO_FAR[STORY_SO_FAR.length - 1].text), STORY_SO_FAR.length + ' parts');
+  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the top of the sky (2.17.0)', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'sky4' /* (2.17.0) the sky is the end now: Lacuna comes before Caelum (it ended on l4_letgo) */ && STORY_SO_FAR.filter((s) => /where the story stands/.test(s.text)).length === 1 && /where the story stands/.test(STORY_SO_FAR[STORY_SO_FAR.length - 1].text), STORY_SO_FAR.length + ' parts');
 }
 // (1.8) skill indicators: by default only the skills you aim show one; a spin or a skill you switch on casts at once
 {
@@ -8954,14 +8955,22 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const sv = geared('warrior', 100, 6);
     let k = 0.31;
     for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(() => 0.7, 100, slot, 'warrior'); it.level = 30; it.plus = 10; /* (level 200) Caelum asks a full Eternal set now, made at the anvil */ fillSlots(it, () => (k = (k * 9301 + 0.4927) % 1)); sv.equipped[slot] = it; }
-    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { level: 178 /* (level 200) Caelum is 180 to 200, and from 180 Animus comes with level: short of it only before */, spec: 'berserker', visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) }); // (level 200) a subclass: its Eternal power counts
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { level: 198 /* (2.17.0) Caelum is the end of the climb: its quests and its gate at 198 (it was 178, two under the Sky Road's 180) */, sigV: 1 /* a hero made since the Sigils: no head start of Resonance from its level */, spec: 'berserker', visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) }); // (level 200) a subclass: its Eternal power counts
     w.player.animus = 0;
     check('Quest trail (1.26.1): short of a Caelum map\'s Animus, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 25% Animus/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
-    w.player.animus = 0.3;
+    // (2.17.0) by its Sigils, as the game counts it (Resonance 310: 29%), not by the field alone: the guide works the
+    // hero's power out afresh after a second, which set a hand-written Animus back to the Sigils' (none) whenever this
+    // test ran slowly
+    w.player.sig = { caelum: { lv: 20, xp: 0 }, deep6: { lv: 7, xp: 0 } }; w.recalcStats();
     check('...with it, by the Waygate', (guideTarget(w, 'sky1') || {}).gate === 'skyroad' && notReadyWhy(w, 'sky1') === null);
     check('...and not on to the Hall of Wants (75%) until ready for it', guideTarget(w, 'sky3') === null);
-    w.player.animus = 0.8; w.player.level = 190; // (level 200) and at the Hall of Wants' level
-    check('...then on, map by map', (guideTarget(w, 'sky3') || {}).gate === 'skyroad');
+    w.player.sig = { caelum: { lv: 20, xp: 0 }, deep6: { lv: 19, xp: 0 } }; w.player.level = 200; w.recalcStats(); // (level 200) Resonance 430 (79%), and at the Hall of Wants' level ((2.17.0) 200: it was 190)
+    { // (2.17.0) the Hall's Granted asks 3.4M at level 200 now (it asked 2.4M at 190): this check is about the way there,
+      // so what the boss asks is set aside while it runs (test/reorder.test.mjs and gates.test.mjs check the asks)
+      const { BOSS_CP: CPT } = await import('../src/sim/bosscp.js'); const was = CPT.sky3; CPT.sky3 = 1;
+      check('...then on, map by map', (guideTarget(w, 'sky3') || {}).gate === 'skyroad', notReadyWhy(w, 'sky3'));
+      CPT.sky3 = was;
+    }
   }
   {
     // (1.26.2) nor to a boss the hero hasn't the Combat Power (or the level) to beat in good time

@@ -1,15 +1,24 @@
-// (level 200) Where everything past The Unmade sits on the climb from 100 to 200. Ko Ko, 14 December 2026: Lacuna is to
-// be content for level 200 and up, and Votum widened first, "no fixed 1 route to reach level 200, but once they hit the
-// arcane river the main stories start to become almost the same". So:
+// (level 200) Where everything past The Unmade sits on the climb from 100 to 200.
+//
+// (2.17.0) Ko Ko, 22 December 2026: "having more content before caelum would be good, pushing back the unlock
+// conditions. perhaps lacuna can come before caelum and the story can work around it." So Lacuna is the last stretch of
+// the climb and Caelum is what waits at its end:
 //
 //   100 to 160      the Far Lands (farlands.js): eight regions, two or three for each twenty levels, any of them
 //   The Deep        Depths VI to X at 160, 164, 168, 172, 176 (each Primordial in its room, four above its Depth)
-//   Caelum          the Sky Road 180, the Court of Answers 185, the Hall of Wants 190, the Zenith 195
-//   Lacuna          200 and up: every map at 200, its acts asking more and more strength (ACT_POWER), not more level
+//   Lacuna          Act I 176 to 183, Act II 183 to 189, Act III 189 to 194, Act IV 195 to 200: its people as strong as
+//                   their level, for the gear a hero has by then (no Eternals asked: it was all 200, its acts asking
+//                   up to 5.5 times the strength of a hero at 200, behind Caelum's Eternal gear)
+//   Caelum          the endgame: all four maps at 200, each a little stronger than the last (CAELUM_STEP), every
+//                   Granted within reach of Immortal +10 (it was 180, 185, 190, 195: four maps for the slowest twenty
+//                   levels of the climb, while Lacuna's eight sat behind them)
 //   The Boss Hall   (sim/bosshall.js) daily 100, 125, 150, 175; weekly 160, 190
 //
-// The Deep and Caelum are the Arcane River's place: every hero's story meets there. A quest that sends a hero to one
-// of these places opens two levels below it. Ember (the Deep's own measure) and Animus (Caelum's) follow the level.
+// Before (14 December): "Lacuna is to be content for level 200 and up", after Caelum. The Far Lands widened the road to
+// 160 as he asked then, "no fixed 1 route to reach level 200, but once they hit the arcane river the main stories start
+// to become almost the same": that is the Deep, and now Lacuna after it.
+// A quest that sends a hero to one of these places opens two levels below it. Resonance (sigils.js) is what the Deep
+// and Caelum ask.
 import { MAPS } from './maps.js';
 import { QUESTS } from './story.js';
 import { DEEP, CAELUM } from './endgame.js';
@@ -20,23 +29,38 @@ import { FAR_IDS, farLevels } from './farlands.js';
 
 export const LEVELS_200 = {
   deep6: 160, deep7: 164, deep8: 168, deep9: 172, deep10: 176,
-  skyroad: 180, answers: 185, wants: 190, zenith: 195,
-  glade: 200, sunmere: 200, brightwater: 200, cairnfold: 200, watchtower: 200, tear: 200,
-  palekeep: 200, archive: 200, throne: 200, ashden: 200,
-  seam: 200, lastmoment: 200, ashcourt: 200,
-  loosening: 200, holding: 200, brokencircle: 200,
+  // Lacuna, Act I
+  glade: 176, sunmere: 176, brightwater: 177, cairnfold: 179, tear: 180, watchtower: 181,
+  // Act II (and the first unwritten contract)
+  palekeep: 183, ashden: 184, archive: 186, throne: 188,
+  // Act III
+  seam: 189, ashcourt: 190, lastmoment: 193,
+  // Act IV
+  loosening: 195, holding: 199, brokencircle: 199,
+  // Caelum, at the top
+  skyroad: 200, answers: 200, wants: 200, zenith: 200,
   // and the Far Lands' (below), and each boss room at its map's level
 };
 for (const rid of FAR_IDS) for (const m of farLevels(rid)) LEVELS_200[m.id] = m.level;
-/** Lacuna's acts: all level 200, each asking more of a hero's strength than the last (its people and its bosses). */
+/** Lacuna's acts (the journal, the Loom's drops): which act a map belongs to. */
 export const LACUNA_ACT = {
   glade: 1, sunmere: 1, brightwater: 1, cairnfold: 1, watchtower: 1, tear: 1,
   palekeep: 2, archive: 2, throne: 2, ashden: 2,
   seam: 3, lastmoment: 3, ashcourt: 3,
   loosening: 4, holding: 4, brokencircle: 4,
 };
-/** By act: enemies' health and damage on top of Lacuna's own, and what its bosses ask (times the hero expected at 200). */
-export const ACT_POWER = { hp: [1, 1.8, 3, 5], dmg: [1, 1.3, 1.7, 2.2], ask: [1, 1.8, 3.2, 5.5] };
+/** How far each Lacuna hunting map's people rise above its level (to the next map's, so there is always a fight at
+ *  the hero's level while the next quest waits). */
+export const LACUNA_SPAN = { glade: 2, brightwater: 2, cairnfold: 2, watchtower: 2, palekeep: 3, archive: 3, seam: 5, loosening: 5 };
+/** (2.17.0) An act asks nothing on top of its level now (it was health 1, 1.8, 3, 5; damage 1, 1.3, 1.7, 2.2; and a
+ *  boss's ask 1, 1.8, 3.2, 5.5 times the hero at 200: Eternals by Act IV). Kept as a table so a tool can still read it. */
+export const ACT_POWER = { hp: [1, 1, 1, 1], dmg: [1, 1, 1, 1], ask: [1, 1, 1, 1] };
+/** (2.17.0) Caelum's four maps are all level 200: each one's people a little stronger than the last (health, damage),
+ *  and what its Granted asks (times 0.6 of the hero expected at 200). The Sky Road is a hero fresh from Lacuna's. */
+export const CAELUM_STEP = { skyroad: { hp: 0.85, dmg: 0.9, ask: 1 }, answers: { hp: 1, dmg: 1, ask: 1.1 }, wants: { hp: 1.2, dmg: 1.1, ask: 1.25 }, zenith: { hp: 1.45, dmg: 1.2, ask: 1.4 } };
+/** (2.17.0) Where Caelum stood before (180 to 195), for the one thing that still reads it: the Sigils' head start for a
+ *  hero from before them (sigils.js sigilHeadStart), so nobody converted now gets less than they would have then. */
+export const CAELUM_WAS = { skyroad: 180, zenith: 195 };
 /** Ember a hero has from their level: the Deep's need met on arrival (VI 15 at 160 ... X 155 at 176). */
 export const EMBER_BY_LEVEL = { from: 160, base: 15, per: 8.75 };
 
@@ -45,14 +69,16 @@ for (const [id, lv] of Object.entries(LEVELS_200)) {
   if (!M) continue;
   M.level = lv;
   // each map spans the levels up to the next one's, so the hero always has enemies at their level while the next
-  // quest waits (the story bot trained ten levels at a Depth spanning three); Lacuna is all 200
-  if (!M.bossOnly && !M.safe) M.levelSpan = M.lacuna || M.power || LACUNA_ACT[id] ? 0 : 4;
+  // quest waits (the story bot trained ten levels at a Depth spanning three); Lacuna's by LACUNA_SPAN; Caelum is all 200
+  if (!M.bossOnly && !M.safe) M.levelSpan = LACUNA_SPAN[id] != null ? LACUNA_SPAN[id] : CAELUM.maps[id] || LACUNA_ACT[id] ? 0 : 4;
+  // (2.17.0) Thessaly's unwritten contracts opened by Beyond level (50, 75, 100): now by their room's level
+  if (M.beyond) M.beyond = Math.max(0, lv - 100);
 }
 // a boss's room is at its map's level, as every lair is (its boss four above the map's level)
 for (const id of Object.keys(MAPS)) {
   const M = MAPS[id], P = M.lairOf && LEVELS_200[M.lairOf] != null && MAPS[M.lairOf];
   if (!P) continue;
-  const top = LACUNA_ACT[M.lairOf] ? 0 : 3;
+  const top = 3; // (2.17.0) Lacuna's too (they were at the map's level while every map there was 200)
   M.level = P.level; M.levelSpan = top; LEVELS_200[id] = P.level;
   if (LACUNA_ACT[M.lairOf]) LACUNA_ACT[id] = LACUNA_ACT[M.lairOf];
 }
@@ -73,9 +99,22 @@ for (const q of Object.values(QUESTS)) {
   }
 }
 
-// the Deep's first step (the sealed door under Haven) opens with the Deep; every Lacuna quest is for a level-200 hero
+// the Deep's first step (the sealed door under Haven) opens with the Deep
 if (QUESTS.deep1) QUESTS.deep1.level = Math.max(QUESTS.deep1.level || 1, LEVELS_200.deep6 - 2);
-for (const q of Object.values(QUESTS)) if (q.ch2) q.level = Math.max(q.level || 1, 198);
+// (2.17.0) Caelum's quests open with its gate, two below its maps (gates.js): the last stretch to 200 is made up there
+for (const id of ['sky1', 'sky2', 'sky3', 'sky4']) if (QUESTS[id]) QUESTS[id].level = LEVELS_200.skyroad - 2;
+// (2.17.0) a Lacuna quest is never below the way in (talks, errands in Sunmere and side stories have no place of their
+// own to take a level from); one that follows another is never below it, so the journal's order is the story's
+const inLacuna = (id, q) => !!q && (q.ch2 || /^l\d?_/.test(id)); // its story, and its side stories (Tam and Elsie, the Silver Sash, Thessaly's contracts...)
+for (const [id, q] of Object.entries(QUESTS)) if (inLacuna(id, q)) q.level = Math.max(q.level || 1, LEVELS_200.glade - 2);
+for (let pass = 0; pass < 40; pass++) {
+  let moved = false;
+  for (const [id, q] of Object.entries(QUESTS)) {
+    const a = inLacuna(id, q) && q.after && QUESTS[q.after];
+    if (a && inLacuna(q.after, a) && (q.level || 1) < (a.level || 1)) { q.level = a.level; moved = true; }
+  }
+  if (!moved) break;
+}
 
 /**
  * Each area's enemies against the level they are now at: their level does the climbing, so a Depth or a Caelum map no
@@ -90,7 +129,9 @@ export const AREA_TUNE = {
   // 60 to 145 minutes a level. Softer now (deep dmg was 3.5 to 5; caelum hp and dmg were 5), and the bar follows (PACE_FIT).
   deep: { hp: [2.4, 2.4, 2.4, 2.4, 2.4], dmg: [2.8, 3.0, 3.2, 3.4, 3.6], exp: 2 }, // Depths VI to X (160 to 180)
   caelum: { hp: 3.4, dmg: 3.2, exp: 0.9 }, // 180 to 200
-  lacuna: { hp: 1.6, dmg: 15, exp: 5 },
+  // (2.17.0) Lacuna is the climb from 176 to 200 now, for heroes in the gear of those levels: its people hit a fifth
+  // softer (dmg was 15: the farming bot fell in every run in the glade, against none to three in eight in the Deep and Caelum)
+  lacuna: { hp: 1.6, dmg: 12, exp: 5 },
   // the Far Lands, 100 to 160: their people's damage and pay rise with their level (the hero's gear climbs fast there:
   // Immortals and upgrades); at a map's level L, times (1 + (L - 100) * rise)
   far: { hp: 1.2, hpRise: 0.05, dmg: 2.2, dmgRise: 0.07, exp: 2.1, expRise: 0.03 }, // (2.6.0) exp was 1.7: the wall at 100
@@ -115,8 +156,9 @@ export function climbExp(level) {
   // scale: elites, its level within the map), so the rise is taken twice
   return (CLIMB.kills100 / CLIMB.target100) * need / worth / (rise * rise); // bend 2
 }
-/** Animus (Caelum's ask) a hero has from their level: a quarter at the Sky Road (180) up to all of it at the Zenith (195). */
-export const animusByLevel = (level) => (level >= LEVELS_200.skyroad ? Math.min(1, 0.25 + (0.75 * (level - LEVELS_200.skyroad)) / (LEVELS_200.zenith - LEVELS_200.skyroad)) : 0);
+/** Animus (Caelum's ask) a hero had from their level before the Sigils: a quarter at the Sky Road's old level (180) up
+ *  to all of it at the Zenith's (195). Only the Sigils' head start reads it (CAELUM_WAS). */
+export const animusByLevel = (level) => (level >= CAELUM_WAS.skyroad ? Math.min(1, 0.25 + (0.75 * (level - CAELUM_WAS.skyroad)) / (CAELUM_WAS.zenith - CAELUM_WAS.skyroad)) : 0);
 /** Is this a map placed on the climb (its enemies at its own level, not tier V's 100)? */
 export const placed = (id) => LEVELS_200[id] != null;
 /** An area's own pay on top (Lacuna's people are worth less each than the Deep's). */
@@ -127,6 +169,7 @@ export function climbPower(id) {
   if (!M) return { hp: 1, dmg: 1 };
   if (M.far && M.bossOnly) return { hp: 1, dmg: 1 }; // a Far Lands boss's room: the boss is set by its own numbers (BOSS_DMG.far, its hp)
   if (M.far) { const F = AREA_TUNE.far, k = M.level - 100; return { hp: F.hp * (1 + k * F.hpRise), dmg: F.dmg * (1 + k * F.dmgRise) }; }
+  if (CAELUM_STEP[id]) return { hp: CAELUM_STEP[id].hp, dmg: CAELUM_STEP[id].dmg }; // (2.17.0)
   const a = LACUNA_ACT[id];
   return a ? { hp: ACT_POWER.hp[a - 1], dmg: ACT_POWER.dmg[a - 1] } : { hp: 1, dmg: 1 };
 }
@@ -151,7 +194,7 @@ export const heroCp = (level) => HERO_CP_100 * dExp((HERO_CP_LN * (Math.max(100,
  *  200 times its act's ask (Immortal +10 for Act I, Eternals by Act IV). The boss table is fitted to it (bossfit). */
 export function climbAsk(mapId, level) {
   const a = LACUNA_ACT[mapId];
-  return 0.6 * heroCp(level) * (a ? ACT_POWER.ask[a - 1] : 1);
+  return 0.6 * heroCp(level) * (CAELUM_STEP[mapId] ? CAELUM_STEP[mapId].ask : a ? ACT_POWER.ask[a - 1] : 1);
 }
 /**
  * Each placed boss's health on top of its level and area (fitted by tools: test/boss-cp.mjs then /tmp/work/bossfit.mjs):
@@ -160,7 +203,7 @@ export function climbAsk(mapId, level) {
 // (gear rework) times (1 - D x 0.9) / (1 - D) for the boss's Defence D: the expected hero now brings 10% Ignore Defence
 // (a set's four pieces), which the old one didn't, so each boss keeps the length of fight it had for that hero (1.07 on
 // the Far Lands, 1.3 to 1.9 in the Deep, Caelum and Lacuna, where Defence is highest). Was: {"cinder":5.9,"undertow":5.7,"rootmother":5.7,"choir":7.1,"stillness":7.2,"ianitor":0.083,"arbiter":0.09,"desiderium":0.1,"fiat":0.097,"vesper":31,"cairnlord":45,"circlekeeper":26,"ashmother":31,"ondra":39,"lookback":46,"seneschal":28,"regent":20,"clockless":38,"threadbearer":25,"orison":48,"weight":34,"far_lampcalls":32,"far_heartwood":28,"far_namecaller":35,"far_stareater":34,"far_otherself":42,"far_aurel":36,"far_stairwarden":45,"far_oldwant":42}
-export const BOSS_FIT = {"cinder":7.8,"undertow":7.7,"rootmother":7.9,"choir":10,"stillness":11,"ianitor":0.93,"arbiter":0.83,"desiderium":0.5,"fiat":0.45,"vesper":59,"cairnlord":85,"circlekeeper":49,"ashmother":59,"ondra":74,"lookback":87,"seneschal":53,"regent":38,"clockless":72,"threadbearer":47,"orison":91,"weight":65,"far_lampcalls":34,"far_heartwood":30,"far_namecaller":37,"far_stareater":37,"far_otherself":46,"far_aurel":39,"far_stairwarden":50,"far_oldwant":47};
+export const BOSS_FIT = {"cinder":7.8,"undertow":7.7,"rootmother":7.9,"choir":10,"stillness":11,"ianitor":0.515,"arbiter":0.392,"desiderium":0.32,"fiat":0.27,"vesper":56.4,"cairnlord":31.8,"circlekeeper":28.9,"ashmother":22.1,"ondra":21.8,"lookback":12.7,"seneschal":12.4,"regent":16.1,"clockless":14.7,"threadbearer":12.2,"orison":10.7,"weight":8.66,"far_lampcalls":34,"far_heartwood":30,"far_namecaller":37,"far_stareater":37,"far_otherself":46,"far_aurel":39,"far_stairwarden":50,"far_oldwant":47};
 // (2.16.8) the four Granted: refitted for an average level-200 hero in Immortal +10 (their blows at CAELUM.grantedDmg):
 // the Sky Road about 90 s, the Court 2 min, the Hall 1.5, the Zenith 2 to 3 (tools: /tmp/work/probe/cfit.mjs, cdet9.mjs)
 

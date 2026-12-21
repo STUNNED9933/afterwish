@@ -164,6 +164,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The climb in a new order, a model for everyone, a calmer start (2.17.0)
+
+- **Lacuna comes before Caelum.** Lacuna (Chapter 2) is the climb from 176 to 200 now: Act I 176 to 183, Act II to 189,
+  Act III to 194, Act IV to 200, its people and bosses as strong as their level, for the gear a hero has by then. It
+  was all level 200 and asked for Eternal gear by Act IV. Caelum is the endgame: all four maps at level 200, the Granted
+  within reach of Immortal +10 (56 fights won of 64 by an average player's bot with no Eternal piece).
+- **The story follows.** After the Deep, Wren names the Granted and puts them off, and sends you through the crack. You
+  come back from Lacuna with a question nobody has answered, and climb the sky last. The crack opens once the Stillness
+  has fallen (it was all four Granted); the Sky Road asks level 198 (it was 180).
+- **Nobody loses anything.** Quests done stay done. A hero who already had The Sky Road keeps the gate it had. What is
+  up there is level 200 now, so a hero under 198 will want Lacuna's levels first.
+- **Quests past level 100 pay.** A quest's EXP was measured against level 99's bar however high you were, so one at 150
+  paid a sixth of its share. It is measured at your level now. Lacuna's and the Deep's story quests, which paid none,
+  pay too.
+- **Milestones to 200.** A gift at every tenth level from 110 to 200 (they stopped at 100): Ancient gear for your
+  weakest slot, an Immortal at 150 and from 180, Recasting Sand, gold, an Anvil Ward at 150 and 200, a title at 200. A
+  hero already past some of them is given their Sand, gold and Wards once.
+- **Everyone has a model.** Fifty-one people stood as hand-built figures: three in Haven, sixteen out on the roads and
+  the four of each Far Lands town. Each now wears a body the game already had (the towns' people, the villagers, and
+  thirteen retired models back from the archive), in colours of their own, with a portrait in the talk panel. No new
+  models were bought or downloaded.
+- **A calmer start.** No Wishthief, travelling merchant, named Rare or world event on the first two maps (they begin at
+  the Fen, level 10). The festival starts for a hero at level 10. The HUD's buttons arrive one at a time: Ex Voto at 5,
+  emotes and the Cash Shop at 10, the Auction House at 30, each said once. Kindled gear waits until the opening is over.
+- The Unwoven's burst is gentler, and Lacuna's people hit a fifth softer than they did at 200.
+
 ### Boss phases, Kindled gear, Slip and Find your main (2.16.8)
 
 - **Boss health bars, one a phase.** A boss with phases (the Unmade: three; a boss with a mechanic: two) shows one bar

@@ -257,7 +257,7 @@ export const CAELUM = {
   // (2.16.8) Ko Ko: "caelum bosses are end game but they need to be able to be beaten before eternity gear". An average
   // level-200 hero in Immortal +10 fell to the Granted in under a minute and a half (they won only by bursting them down
   // in seconds): their blows at this share, their health set for 1.5 to 3 minute fights (levels200.js BOSS_FIT).
-  grantedDmg: 0.35,
+  grantedDmg: 0.3, // (2.17.0) 0.35 while they stood at 184 to 199: all four are level 201 now, a level over the hero at the cap, and hit that much harder
   // (0.71.1) ...and paid for it: 20x the gold, twice the hoard, a better best piece, a sure Immortal, 3x keys and shards
   bossLoot: { gold: 20, items: 2, top: [0, 0, 0, 0, 10, 50, 40], immortal: 1, keys: 3 },
   quest: 'sky1', // Wren's first Caelum quest opens the Sky Road on the Waygate

@@ -27,7 +27,29 @@ export const MILESTONES = [
   { level: 80, rarity: 5, sand: 16, gold: 4800 },
   { level: 90, rarity: 5, sand: 18, gold: 5400 },
   { level: 100, rarity: 6, sand: 20, gold: 6000, ward: 1, job: 'Fourth Job', title: 'hundredfold', token: 1 },
+  // (2.17.0) and on to 200. Ko Ko, 22 December 2026: "can you fix the progression?" The second hundred levels are the
+  // long half of the climb and had nothing at their tens: a hero past 100 had "Every one." on the Goals page for a
+  // hundred levels. Ancient for the weakest slot while the Far Lands and the Deep are the road (an Immortal at 150, half
+  // way), Immortals from 180 where Lacuna asks for them, and the 5th Job's at 200 with a title.
+  { level: 110, rarity: 5, sand: 22, gold: 7000 },
+  { level: 120, rarity: 5, sand: 24, gold: 8000 },
+  { level: 130, rarity: 5, sand: 26, gold: 9000 },
+  { level: 140, rarity: 5, sand: 28, gold: 10000 },
+  { level: 150, rarity: 6, sand: 30, gold: 12000, ward: 1 },
+  { level: 160, rarity: 5, sand: 32, gold: 13000 },
+  { level: 170, rarity: 5, sand: 34, gold: 14000 },
+  { level: 180, rarity: 6, sand: 36, gold: 16000 },
+  { level: 190, rarity: 6, sand: 38, gold: 18000 },
+  { level: 200, rarity: 6, sand: 40, gold: 25000, ward: 1, job: 'Fifth Job', title: 'twohundredfold' },
 ];
+/** (2.17.0) The milestones past 100 that a hero's level is past but that it has not had (they were added after it
+ *  passed them): owed their Sand, gold and Wards, not the gear, as milestonesOwed gives a hero from before milestones.
+ *  Only the new ones: the first ten keep the rule they had. */
+export const MILESTONES_NEW_FROM = 110;
+export function milestonesMissed(p) {
+  const had = (p && p.milestones) || [], past = MILESTONES.filter((M) => M.level >= MILESTONES_NEW_FROM && M.level <= ((p && p.level) || 1) && !had.includes(M.level));
+  return { had: past.map((M) => M.level), sand: past.reduce((s, M) => s + M.sand, 0), gold: past.reduce((s, M) => s + M.gold, 0), ward: past.reduce((s, M) => s + (M.ward || 0), 0), token: past.reduce((s, M) => s + (M.token || 0), 0) };
+}
 export const MILESTONE_AT = {};
 for (const M of MILESTONES) MILESTONE_AT[M.level] = M;
 

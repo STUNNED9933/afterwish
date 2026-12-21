@@ -231,7 +231,7 @@ export function gateTo(world, id) {
   if (m && m.farOpen) return p.level >= m.farOpen; // (level 200) a Far Lands town, by the Waygate at its level
   // (level 200) Lacuna by the Waygate's Lacuna tab (the crack): the Tear Glade, or a map of it already walked, once the
   // four Granted have fallen and the hero has Lacuna's level and Combat Power (world.js travel)
-  if (m && m.lacuna && !m.lairOf) return !!(world.caelumAll && world.caelumAll(p) && !gateLack(world, 'lacuna', p) && (id === 'glade' || (p.visited || []).includes(id)));
+  if (m && m.lacuna && !m.lairOf) return !!(world.lacunaOpen && world.lacunaOpen(p) && !gateLack(world, 'lacuna', p) && (id === 'glade' || (p.visited || []).includes(id))); // (2.17.0) lacunaOpen
   if (m && CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p)); // (1.26.1) Caelum: by its own rule (the first map once The Sky Road is taken)
   if (CONFIG.WAY_TOWNS && !isTown(id)) return false; // (1.92) the Waygate reaches towns only: the rest is walked
   return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep && !m.lairOf)); // (1.38) not into a boss's room: that is through its door

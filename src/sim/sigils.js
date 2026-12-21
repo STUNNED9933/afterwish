@@ -9,7 +9,7 @@
 //
 // Only data and pure helpers; the World keeps them (p.sig, p.sigDay), grows them (sigilKill) and reads them.
 import { DEEP, DEPTH_IDS, CAELUM } from './endgame.js';
-import { LEVELS_200, animusByLevel } from './levels200.js';
+import { LEVELS_200, animusByLevel, CAELUM_WAS } from './levels200.js';
 
 export const SIGIL_MAX = 20;
 /** Resonance a sigil of this level gives (MapleStory's: 10 for each level and 20 more), 0 if none. */
@@ -78,7 +78,7 @@ export function sigilHeadStart(level) {
   let want = 0;
   const reached = [];
   for (const d of DEPTH_IDS) if (L >= LEVELS_200[DEEP.depths[d].map]) { reached.push(`deep${d}`); want = Math.max(want, DEPTH_RES[d]); }
-  if (L >= LEVELS_200.skyroad) { reached.push('caelum'); want = Math.max(want, caelumNeed(animusByLevel(L))); }
+  if (L >= CAELUM_WAS.skyroad) { reached.push('caelum'); want = Math.max(want, caelumNeed(animusByLevel(L))); } // (2.17.0) by where Caelum stood then: nobody gets less
   const out = {};
   if (!reached.length) return out;
   let lv = 1;

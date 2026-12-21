@@ -81,7 +81,7 @@ import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialT
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
-import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
+import { calm, EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
 import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './appearance.js';
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
@@ -146,7 +146,7 @@ function migrateBuilds(saved) {
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven, unLifesteal, unLifestealImprint } from './items.js';
 const unLifestealAll = (store) => { for (const k in store) unLifesteal(store[k]); return store; }; // (1.104)
-import { MILESTONE_AT, milestonesOwed } from './milestones.js'; // (1.93)
+import { MILESTONE_AT, milestonesOwed, milestonesMissed } from './milestones.js'; // (1.93)
 import { FIELD_BOSSES, fieldOn, fieldLevel, fieldWait, fieldKind, ELDER_IDS, ELDER_TITLE, eldersBeaten } from './fieldboss.js'; // (1.95); (1.97) elders
 import { USE, HP_IDS, MP_IDS, BAG, BAG_PLUS_MAX, OLD_TOKEN, EVENT_GOODS, USE_START, USE_WELCOME, USE_DROP, USE_CHEST, potionPrice, useSlots, useCount, useRoom, useAdd, useTake, cleanUse, sizeFor, slotKind, useRestores, migrateUse } from './consumables.js';
 import { MANA, maxMana, manaCostOf, hasManaShield, shieldSoak } from './mana.js'; // (1.100) mana: every skill costs it; the mages' shield // (1.94)
@@ -157,7 +157,7 @@ import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale,
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
-import { festivalOn, stallOpen, FEST_BAR, festInRange, festLeft, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
+import { FESTIVAL, festivalOn, stallOpen, FEST_BAR, festInRange, festLeft, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
@@ -2184,12 +2184,12 @@ export class World {
             if (!this.keepOpen()) this.emit('keepLocked', {});
             else this.goMap('verge', null);
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].lacuna) {
-            // (1.7) Chapter 2: Lacuna, through the crack once the account has beaten all four Granted; after that
+            // (1.7) Chapter 2: Lacuna, through the crack once it is open (lacunaOpen: (2.17.0) after the Deep); after that
             // by the Waygate to anywhere you have been (the Tear once The Telling Glass is done)
             const lead = this.travelHook ? p : this.heroes[0].player;
             const M = MAPS[c.to];
             const lack = !MAPS[this.map.id].lacuna ? gateLack(this, 'lacuna', p) : null; // (1.45) this hero's own strength (one already inside may move about)
-            if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
+            if (!this.lacunaOpen(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.deep6q.name }); // (2.17.0) it was all four Granted
             else if (lack) this.emit('mapLocked', { name: 'Lacuna', lack });
             else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
             else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.ENDGAME_LEVEL + M.beyond }); // (1.8)
@@ -5256,7 +5256,7 @@ export class World {
   }
 
   stepPlayer(dt) {
-    if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm) this.kindleGear(); // (2.16.8)
+    if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm && !this.openingLock && !(this.map && (this.map.opening || this.map.tutorial))) this.kindleGear(); // (2.16.8) (2.17.0) not during the opening or on a tutorial map: one thing at a time
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
@@ -6377,6 +6377,19 @@ export class World {
     // eternalFirsts (the Granted a hero has beaten once, kept through every rebirth since 0.73) counts too.
     if (CAELUM.ids.every((id) => this.grantedBeaten(CAELUM.maps[id].boss, p))) return true;
     return !!(p.lives && Object.values(p.lives).some((l) => l && l.caelum));
+  }
+  /**
+   * (2.17.0) Is the crack on the Verge open (the way into Lacuna)? Ko Ko, 22 December 2026: "perhaps lacuna can come
+   * before caelum and the story can work around it." It opened once all four Granted had fallen; now once any class of
+   * the account has beaten the Stillness at the bottom of the Deep (what opens the Verge itself), or this hero has
+   * Wren's quest to go and look. An account whose Granted have all fallen keeps it, as before: nobody loses the door.
+   * The hero's own level and strength still take them through it (gates.js).
+   */
+  lacunaOpen(p = this.player) {
+    if (!p) return false;
+    if (this.caelumAll(p)) return true;
+    if (p.quests && (p.quests.crack || p.quests.l_wake)) return true;
+    return !this.trial && masteryFor(p.lives, this.cls, p.rebirth).mastered.length >= 1; // (as keepOpen: the Quiet beaten by any class)
   }
   /** (1.3.2) May this hero go to this Caelum map: the quest taken and the map reached, or the account's Caelum open? */
   caelumOpen(id, p = this.player) {
@@ -7794,6 +7807,7 @@ export class World {
   festivalEvent(kind, ctx = {}) {
     const p = this.player;
     if (this.trial || !p.festival || !this.festivalNow() || (kind !== 'cheer' && this.mode !== 'explore')) return;
+    if ((p.level || 1) < FESTIVAL.from) return; // (2.17.0) an event starts for a hero at the First Job: before it, there is enough to learn
     const f = p.festival;
     const day = dayIndex(Date.now());
     if (f.day !== day) {
@@ -7985,7 +7999,7 @@ export class World {
     const C = CAELUM.maps.zenith;
     const ng = this.mode === 'explore' && !this.trial ? this.ngLevel() : 0;
     const M = MAPS.zenith;
-    return ENEMIES.fiat.hp * enemyScale(M.level + (M.levelSpan || 0) + 1).hp * (1 + 0.33 * ng) * C.hp * CAELUM.hard.hp * CAELUM.tone * CAELUM.bossHp * (BOSS_FIT.fiat || 1); // (level 200) the Zenith's Granted as it is: at its level, no tier V on top (levels200.js) now
+    return ENEMIES.fiat.hp * enemyScale(M.level + (M.levelSpan || 0) + 1).hp * (1 + 0.33 * ng) * C.hp * CAELUM.hard.hp * CAELUM.tone * CAELUM.bossHp * climbPower('zenith').hp /* (2.17.0) the Zenith's own step (levels200.js CAELUM_STEP) */ * (BOSS_FIT.fiat || 1); // (level 200) the Zenith's Granted as it is: at its level, no tier V on top (levels200.js) now
   }
   /** (1.9.29) Nightmare is fought alone: with someone else arriving, its bosses withdraw (they come back as tier V). */
   nightmareAlone() {
@@ -8404,7 +8418,9 @@ export class World {
     const r = (q.tiers && q.tiers[this.questTier(id)]) || q.reward || {};
     const scale = 1 + 0.12 * (q.level - 1);
     return {
-      exp: r.exp ? Math.round(expToNext(Math.min(Math.max(q.level, Math.min(this.player.level, q.level + CONFIG.QUEST_EXP_LATE)), CONFIG.ENDGAME_LEVEL - 1)) * r.exp * CONFIG.QUEST_EXP) : 0,
+      // (2.17.0) measured at the level it is done at, all the way up (it stopped at level 99's bar, from when 100 was the
+      // top: a quest at 150 paid a sixth of its share and one at 190 a sixteenth, so past 100 the story moved nobody's bar)
+      exp: r.exp ? Math.round(expToNext(Math.min(Math.max(q.level, Math.min(this.player.level, q.level + CONFIG.QUEST_EXP_LATE)), CONFIG.MAX_LEVEL - 1)) * r.exp * CONFIG.QUEST_EXP) : 0,
       gold: r.gold ? Math.round((r.gold * scale) / 5) * 5 : 0,
       scrap: r.scrap ? Math.round(r.scrap * scale) : 0,
       keys: r.keys || 0, tickets: r.tickets || 0, skill: r.skill || 0, fragments: r.fragments || 0, dust: r.dust || 0,
@@ -9407,7 +9423,7 @@ export class World {
       // Exploration surprises (0.29): now and then a named Rare; a boss you know well may come back as its Remnant.
       if (!e.def.boss && (!slot.pack || slot.lead) && !this.enemies.some((o) => o.rare && !o.dead)) {
         const r = this.streamRng('rare', this.surpriseN++);
-        if (r() < RARE.chance * (this.map.wilds ? WILDS.storied : 1)) this.makeRare(e, r, Math.max(RARE.affixes, tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.affixes : 0));
+        if (r() < RARE.chance * (this.map.wilds ? WILDS.storied : 1) && !calm('rare', this.map)) this.makeRare(e, r, Math.max(RARE.affixes, tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.affixes : 0));
       } else if (e.def.boss && BOSS_LOOT[e.type] && (this.heroes[0].player.bossKills[e.type] || 0) >= REMNANT.after) {
         const r = this.streamRng('remnant', this.surpriseN++);
         if (r() < REMNANT.chance) this.makeRemnant(e);
@@ -9525,6 +9541,7 @@ export class World {
   /** The Wishthief: hides on a map; bolts when someone comes near or hits it, and gets away in the end. */
   spawnThief() {
     if (this.map && MAPS[this.map.id] && MAPS[this.map.id].lairOf) return null; // (1.38) a boss's room has the boss in it and nothing else
+    if (calm('thief', this.map)) return null; // (2.17.0) not on a new hero's first maps (surprises.js CALM)
     if (this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length) return null;
     if (this.enemies.some((o) => o.def.thief && !o.dead)) return null;
     const r = this.streamRng('thief', this.surpriseN++);
@@ -10026,6 +10043,7 @@ export class World {
     // (1.74.30) Ko Ko: "World event spawned during my tutorial, which could be very confusing": none in the opening (Bram's yard is
     // made unsafe for the lessons) or on any tutorial map, or while the yard's gate is held shut
     if (this.map.opening || this.map.tutorial || (MAPS[this.map.id] && MAPS[this.map.id].tutorial) || this.openingLock) return null;
+    if (kind !== 'breach' && calm('event', this.map)) return null; // (2.17.0) a new hero's first maps: the fight, and nothing falling out of the sky
     const rng = this.streamRng('event', this.surpriseN++);
     if (kind === 'breach' && !this.breachHere()) return null;
     const c = kind === 'breach' ? this.spotAway(rng, 12, 20) : this.spotAway(rng, 18, 28);
@@ -10494,6 +10512,7 @@ export class World {
   /** The travelling merchant: arrives on a map now and then and stays a few minutes. */
   spawnMerchant() {
     if (this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length) return null;
+    if (calm('merchant', this.map)) return null; // (2.17.0)
     const rng = this.streamRng('merchant', this.surpriseN++);
     const c = this.spotAway(rng, 9, 14);
     if (!c) return null;
@@ -14303,6 +14322,17 @@ export class World {
       }
     }
     if (this.ticks % 30) return; // (no timer kept on the hero: a field that changed every step would ride every snapshot)
+    { // (2.17.0) milestones added after this hero passed their levels (110 to 200): made good once, as for a hero from before
+      const O = milestonesMissed(p);
+      if (O.had.length) {
+        p.milestones.push(...O.had);
+        this.giveMisc('sand', O.sand);
+        if (O.ward) this.giveMisc('ward', O.ward);
+        if (O.token) this.giveUse('token', O.token, true);
+        p.gold += O.gold;
+        this.emit('milestoneBack', { n: O.had.length, sand: O.sand, gold: O.gold, ward: O.ward, token: O.token });
+      }
+    }
     if (!Array.isArray(p.regionsDone)) p.regionsDone = [];
     for (const rid in REGION_PRIZE) {
       if (p.regionsDone.includes(rid) || !regionDone(p, rid)) continue;

@@ -8,6 +8,20 @@
 //                  Remnant: tougher, with one new attack, and a set piece guaranteed.
 // The numbers live here; the rules are in sim/world.js.
 
+/**
+ * (2.17.0) A calm start. Ko Ko, 22 December 2026: "make it more simple and easy to play, slowly building players'
+ * knowledge of the game and its progression systems and giving them ample experience using them." A new hero's first
+ * two minutes on the Greenwood Trail held a travelling merchant, a Wishthief, a named Rare and a festival job, on top
+ * of the first fights, the first level-ups and the first quest (the journey bot's log: merchant at 29 s, thief at
+ * 40 s, festival job at 68 s, Rare at 80 s). None of them is explained there. Each surprise now waits for maps of a
+ * level where its first meeting has room: nothing but the fight on the first two maps (levels 1 and 5), the thief and
+ * the Rares from the Fen (10), the merchant and world events from level 10 too. By the map's level, not the hero's:
+ * a map is shared by everyone on it.
+ */
+export const CALM = { rare: 10, thief: 10, merchant: 10, event: 10 };
+/** Is this map too early for that kind of surprise? */
+export const calm = (kind, map) => !!map && !map.wilds && (map.level || 0) < (CALM[kind] || 0);
+
 export const RARE = {
   chance: 1 / 60, // per camp spawn (never a boss, never in a rift), at most one Rare on a map
   hp: 5, // times a normal enemy's health (an elite is 2.6)

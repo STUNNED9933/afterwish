@@ -149,6 +149,17 @@ export const BOSS_TUNE = {
   bh_sablewing: [127.597, 1],
   bh_vaelmor: [29.688, 1],
   bh_hollowcrown: [11.454, 1],
+  cairnlord: [1, 0.8], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  circlekeeper: [1, 0.64], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  ashmother: [1, 0.8], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  seneschal: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  regent: [1, 0.538], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  ondra: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  clockless: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  threadbearer: [1, 0.384], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  orison: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  weight: [1, 0.23], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  lookback: [1, 0.48], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
 };
 // @boss-tune-end
 

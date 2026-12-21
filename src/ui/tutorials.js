@@ -42,7 +42,8 @@ export const TUTORIALS = {
     steps: () => [
       { title: "This week's six", text: 'The stones call up six bosses, the same for everyone this week, at your own level. Each fights as in its own room: its Break, its signature, its second phase.', target: '.g-floors', next: true },
       { title: 'The modifiers', text: 'Two of them on every floor, for everyone this week. Plan for them.', target: '.g-mods', next: true },
-      { title: 'Boons and lives', text: 'After each floor, take one boon of three: for this run only. Five lives for the whole run, thirty minutes. Floors pay starglass shards; your best this week goes on the board, by subclass.', next: true },
+      { title: 'Boons and lives', text: 'After each floor, take one boon of three: for this run only (the door stays shut while you choose). Five lives for the whole run, thirty minutes. Floors pay starglass shards; your best this week goes on the board, by subclass.', next: true },
+      { title: 'Deeper', text: 'Clear all six and the next depth opens: tougher bosses, more shards, and from depth 3 another modifier. Choose your depth here. The board ranks the deepest first.', next: true }, // (2.16.2) Echo Depth
     ],
   },
   /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */

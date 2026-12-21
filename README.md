@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Gauntlet's tutorial (2.16.7)
+
+- Its guide now tells of Echo Depth (choosing a depth, what opens it) and that the door stays shut while you choose a
+  boon.
+
 ### The Gauntlet's door between floors (2.16.6)
 
 - **Fixed: the Gauntlet's door ended runs by accident.** A floor's boss that fell by the door left its heroes there,

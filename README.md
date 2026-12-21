@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The owner's account, and the Cloudflare lock from the repository (2.18.3)
+
+- The owner's account id is set (`server-settings.env`), so `/reports`, `/mute`, `/ban` and `/stats` work for Ko Ko.
+- `CLOUDFLARE_LOCK=play.stunnedgames.net` in the same file makes each update lock the web ports to Cloudflare's
+  addresses, with the lock script's own checks: no signing in to the server for that step either. It waits up to half
+  a minute for the game to answer again before deciding the lock worked.
+
 ### No passcode anywhere on a public server, and a switch the owner can flip from GitHub (2.18.2)
 
 Ko Ko, 22 December 2026: "it's weird that the random players will need the server password to play, can we fix this".

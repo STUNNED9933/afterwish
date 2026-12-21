@@ -36,6 +36,15 @@ if [ -f /opt/afterwish/game-server/deploy/apply-settings.sh ]; then
   bash /opt/afterwish/game-server/deploy/apply-settings.sh || echo "The repository's settings could not be applied; the server keeps its own."
 fi
 systemctl restart afterwish
+# (2.18.3) the Cloudflare firewall lock, if the repository's settings ask for it (server-settings.env CLOUDFLARE_LOCK).
+# The lock script checks everything itself and undoes itself on failure; whatever it says, the update has succeeded.
+LOCK="$(grep -E '^CLOUDFLARE_LOCK=' /opt/afterwish/game-server/deploy/server-settings.env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '\r' | sed 's/[[:space:]]*$//' || true)"
+if [[ "$LOCK" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; then
+  sleep 8 # (the game is starting again)
+  bash /opt/afterwish/game-server/deploy/cloudflare-lock.sh "$LOCK" || echo "The Cloudflare lock was not applied (see above); the web ports are as they were."
+elif [ "$LOCK" = "off" ]; then
+  bash /opt/afterwish/game-server/deploy/cloudflare-lock.sh unlock --undo || true
+fi
 echo "Updated to $(git -C /opt/afterwish log -1 --format=%h) and restarted."
 }
 main "$@"

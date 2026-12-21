@@ -58,7 +58,8 @@ undo() {
 if [ "$MODE" = "--undo" ]; then undo; exit 0; fi
 
 say "Checking $DOMAIN"
-if through_cloudflare; then echo "   answers through Cloudflare: yes"; else
+cf=0; for _ in 1 2 3 4 5; do if through_cloudflare; then cf=1; break; fi; sleep 3; done # (a game just restarted may take a moment)
+if [ "$cf" = 1 ]; then echo "   answers through Cloudflare: yes"; else
   echo "   answers through Cloudflare: NO"
   echo "   The name does not go through Cloudflare yet (no cf-ray header). Finish section 4c of the runbook first:"
   echo "   the play record must be proxied (orange cloud). Nothing was changed."
@@ -83,8 +84,9 @@ while read -r cidr; do ufw allow proto tcp from "$cidr" to any port 80,443 comme
 close_all
 set_env BEHIND_CLOUDFLARE 1
 systemctl restart afterwish
-sleep 4
-if health_ok && through_cloudflare; then
+# the game takes a few seconds to start: up to half a minute for it to answer through Cloudflare
+up=0; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 3; if health_ok && through_cloudflare; then up=1; break; fi; done
+if [ "$up" = 1 ]; then
   say "Locked. $DOMAIN answers through Cloudflare, and this server no longer answers the web directly."
   echo "   Check from your own computer that this now FAILS (it should hang, then time out):"
   echo "     curl -m 8 -k https://$(hostname -I 2>/dev/null | cut -d" " -f1)/health"

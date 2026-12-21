@@ -221,14 +221,16 @@ the server: it does not update, and a game that is not updated does not break it
 | The festival | Frostlight to 5 January, then **Lantern Nights**: the first ten days of every month from February (festival.js `NIGHTS`) |
 | Chat | filtered, with the automatic mute for reported players (4d) |
 | The certificate | Caddy renews it |
-| Backups | Vultr's own daily backups of the whole server (the plan in section 7). `backup.sh` only runs before an update, so during a break Vultr's are the ones that count: **keep them switched on** |
+| Backups | Two, with two different companies: Vultr's own daily backups of the whole server (the plan in section 7: **keep them switched on**), and the daily copy to the studio's Google Drive (4f). `backup.sh` itself only runs before an update |
 | The feedback folder | capped (4b) |
 
 **Keep the passcode on.** A public server needs someone reading reports and appeals; with nobody there, keep it to
 people you would hand the passcode to.
 
 **Once a month, five minutes** (a phone is enough for the first three):
-1. Open `https://play.stunnedgames.net/health`. It should load, with `"ok":true`.
+1. Open `https://play.stunnedgames.net/health`. It should load, with `"ok":true`. Once 4f is set up it also shows
+   `"offsite":{"ok":true,"hours":...}`: `hours` should be under 30. Over that, or `"ok":false`, the daily copy has
+   stopped (most often the Google sign-in was removed): run `offsite-setup.sh` again.
 2. Vultr: the bill was paid, backups still on. GitHub and Vultr 2FA still work.
 3. GitHub → Actions: the nightly "Playtest" run. GitHub switches scheduled runs off after 60 days with no commits
    and emails you; that is harmless (it is a check, not the game). Turn it back on when you return.
@@ -239,6 +241,55 @@ whole server is gone, Vultr → the server → Backups → restore the newest; t
 
 **When you come back:** `git pull`, `npm ci`, `npm test` before anything else. Tests that read the date were run on
 a clock set to March 2027 before the break (2.18.0), so a red test then is a real change, not the calendar.
+
+## 4f. The daily copy to Google Drive (2.18.1)
+
+Every copy of the players' data used to live with Vultr (the disk, and Vultr's backups of it). Since 2.18.1 a
+fresh copy also goes to the studio's Google Drive every day at 03:23 Singapore time: folder **Afterwish backups**,
+files `afterwish-<date>-daily.tar.gz`, kept 90 days and never fewer than the newest 30. Accounts and heroes only
+(no feedback uploads); a few hundred kilobytes each.
+
+**Set it up, once** (about ten minutes; the game's setup page has the same steps with buttons):
+
+1. *A Google client of your own.* rclone's shared one stopped working in 2026, so Google needs to see a client
+   that is yours. Signed in as the **studio** account (the Workspace one, so the app can be "Internal": no review,
+   and its sign-in does not run out after a week as a test app's does):
+   - https://console.cloud.google.com → project picker → **New project**, name `Afterwish backups`, organisation
+     `stunnedgames.net`. Use a new project, not the one the game's sign-in uses: that one has to stay "External"
+     for players.
+   - **APIs & Services → Library** → search *Google Drive API* → **Enable**.
+   - **Google Auth Platform → Get started**: app name `Afterwish backups`, your support email, audience
+     **Internal**, your contact email, agree, Create.
+   - **Clients → Create client** → type **Desktop app** → Create. Leave the box with the **Client ID** and
+     **Client secret** open.
+2. *On your own computer*, open a terminal to the server this way (the extra part lets Google's sign-in page open
+   in your browser):
+   ```
+   ssh -L 53682:localhost:53682 root@play.stunnedgames.net
+   ```
+3. *In that terminal:*
+   ```
+   bash /opt/afterwish/game-server/deploy/offsite-setup.sh
+   ```
+   Paste the client ID, then the secret (it does not show as you paste). Open the link it prints, sign in as the
+   studio account, **Allow**. It sends the first copy, sets the daily run, and says Done.
+
+The secret is typed on the server and stays in root's rclone file there (`rclone config file` says where). It
+never goes in the repo, a chat or an issue. The access asked for is `drive.file`: rclone can see only the files it
+put in Drive itself, nothing else of yours.
+
+| To... | Do (on the server, as root) |
+|---|---|
+| see what is in Drive | `bash /opt/afterwish/game-server/deploy/offsite.sh --check`, or `offsite` on `/health` |
+| send a copy now | `bash /opt/afterwish/game-server/deploy/offsite.sh` |
+| read its log | `tail -30 /var/log/afterwish-offsite.log` |
+| stop it | `rm /etc/cron.d/afterwish-offsite` |
+| bring a copy back | download it from Drive, `scp` it to the server, then the steps at the top of `backup.sh` |
+
+**When the Workspace plan ends** (the contract runs to 28 November 2027, set not to renew): the Drive goes with
+it, and the copies in it. Before then, either keep Workspace, or point the copy somewhere else: any place rclone
+can write works (`OFFSITE_REMOTE="name:folder"` in the cron line, after `rclone config` for that place). `/health`
+will show the copy failing if this is forgotten.
 
 ## 4a. Sign-in and online characters (0.57)
 
@@ -340,8 +391,7 @@ Or have the server copy new files to a folder in your Google Drive, so they open
 else sees them). You do the sign-in yourself, once; the key it stores stays on the server:
 
 ```
-apt install rclone
-rclone config            # new remote, name it "drive", type "drive", scope "drive.file"; follow the sign-in link
+bash /opt/afterwish/game-server/deploy/offsite-setup.sh    # connects Drive (section 4f has the steps); skip if 4f is done
 rclone copy /var/lib/afterwish/feedback-files drive:"Afterwish feedback"     # try it once
 ( crontab -l 2>/dev/null; echo '*/10 * * * * rclone copy --max-age 2d /var/lib/afterwish/feedback-files drive:"Afterwish feedback" >/dev/null 2>&1' ) | crontab -
 ```

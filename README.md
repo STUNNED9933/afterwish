@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A second home for the players' data, and a contact address (2.18.1)
+
+Ko Ko, 22 December 2026: "i like the idea of redundant data bases to add a layer of protection for users' data".
+
+- **A daily copy to Google Drive.** Every copy of the players' data lived with one company (the server's disk, and
+  that company's backups of it). A fresh copy of the accounts and heroes now also goes to the studio's Google Drive
+  every day, kept 90 days and never fewer than the newest 30. Each upload is checked in Drive's own listing before
+  anything old is removed, so a server that stops sending never empties its archive. One command sets it up
+  (`game-server/deploy/offsite-setup.sh`; the runbook's 4f has the steps); the sign-in is the owner's and stays on
+  the server.
+- **`/health` shows it**: `"offsite":{"ok":true,"hours":7,"copies":31}`, hours since the last good copy, so it can be
+  checked from a phone.
+- **The Rules and Privacy pages have a contact address**, and the Privacy page says the daily copy exists.
+- The runbook's older note on copying feedback pictures to Drive is corrected (rclone's shared Google client stopped
+  working in 2026; the setup script asks for your own).
+
 ### Ready to open, built to run by itself, and no boss that falls in seconds (2.18.0)
 
 Ko Ko, 22 December 2026: "do whatever you think will bring the most fun but also not eat content too quickly", "can

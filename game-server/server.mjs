@@ -40,6 +40,19 @@ import { LandRoom } from '../src/lacuna/room.js'; // (0.99.12) Lacuna's test lan
 import { linkFrom } from '../src/lacuna/sim.js';
 
 const PORT = Number(process.env.PORT) || 8787;
+// (2.18.1) What the daily off-site copy last reported (game-server/deploy/offsite.sh writes offsite.json beside the
+// accounts): shown on /health so the owner can see from a phone that copies still leave this server. Absent until the
+// copy is set up. Read at most once a minute.
+let offsiteAt = 0, offsiteSeen;
+function offsiteState() {
+  if (Date.now() - offsiteAt < 60000) return offsiteSeen;
+  offsiteAt = Date.now();
+  try {
+    const o = JSON.parse(fs.readFileSync(path.join(STATE_DIR, 'offsite.json'), 'utf8'));
+    offsiteSeen = { ok: o.ok === true, hours: o.lastOk > 0 ? Math.round((Date.now() - o.lastOk) / 36e5) : null, copies: Number(o.copies) || 0 };
+  } catch { offsiteSeen = undefined; }
+  return offsiteSeen;
+}
 const PASSCODE = process.env.AFTERWISH_PASSCODE || '';
 // (2.18.0) AFTERWISH_PUBLIC=1: open to everyone who signs in, no passcode asked (only with accounts required: a
 // suspension has to mean something). AFTERWISH_ADMINS: the account ids that may moderate from the chat, comma-separated
@@ -155,8 +168,9 @@ const httpServer = http.createServer(async (req, res) => {
   if (api && (await api(req, res, ipOf(req)))) return;
   if (uploads && (await uploads.handle(req, res))) return; // (1.103) POST /feedback/file
   if (req.url === '/health') {
+    const off = offsiteState(); // (2.18.1) the daily off-site copy (deploy/offsite.sh): hours since the last good one
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started, offsite: off })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
     return;
   }
   res.writeHead(404);

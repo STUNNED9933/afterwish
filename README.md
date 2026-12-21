@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Open to everyone (2.18.4)
+
+Ko Ko, 22 December 2026: "it's weird that the random players will need the server password to play", and, asked when:
+"you can open it if you think its ready".
+
+- **The server world no longer asks for a passcode.** Anyone who signs in with Steam, Google or Discord can play
+  (`AFTERWISH_PUBLIC=1` in `game-server/deploy/server-settings.env`; `0` there closes it again).
+- Why now: everything the game itself needs is in place (the chat filter, Mute and Report with the automatic mute, the
+  owner's commands, suspensions that delete nothing, the Rules and Privacy pages, backups). What is not: Cloudflare in
+  front of the server, which is under way (DNSSEC was turned off today; the nameservers move once that has spread).
+  Until then the risk is the server being knocked offline for a while, not anyone's heroes.
+
 ### The owner's account, and the Cloudflare lock from the repository (2.18.3)
 
 - The owner's account id is set (`server-settings.env`), so `/reports`, `/mute`, `/ban` and `/stats` work for Ko Ko.

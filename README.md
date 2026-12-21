@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Merging an account that is in the game (2.16.5)
+
+- Fixed: merging two accounts while one of them was in the game. The game saves its hero as it signs it out, but the
+  merge had already decided which heroes to bring over, so a hero saved only then (one made in that session) stayed on
+  the merged-from account's kept file instead of coming over. The merge now decides after the sign-out. A check covers
+  it.
+
 ### Every boss room checked (2.16.4)
 
 - **A check of every boss room** (`test/bossrooms.test.mjs`, in `npm test`): each of the twelve subclasses against

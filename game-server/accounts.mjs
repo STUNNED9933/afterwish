@@ -205,10 +205,14 @@ export class AccountStore {
    * further one is used and the other kept aside on the account. Both are signed out first (their live heroes saved).
    */
   mergeInto(intoId, fromId) {
-    const plan = this.mergePlan(intoId, fromId);
+    let plan = this.mergePlan(intoId, fromId);
     if (!plan.ok) return plan;
     const A = this.accounts[intoId], B = this.accounts[fromId];
     this.signOut(A.id); this.signOut(B.id);
+    // (2.16.5) planned again now: signing out saved any hero still in the game (one made there since would have been
+    // left out of the merge, kept only in the merged-from file)
+    plan = this.mergePlan(intoId, fromId);
+    if (!plan.ok) return plan;
     const mine = this.charsOf(A.id), theirs = this.charsOf(B.id);
     // the heroes' file of the merged-from account: kept, out of the way (never read as an account's again)
     const back = path.join(this.dir, 'chars', 'merged');

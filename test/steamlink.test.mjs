@@ -143,6 +143,14 @@ try {
     const P = store.signIn('discord', 'd-many', 'P'), Q = store.signIn('steam', '76561198000000099', 'Q');
     for (let i = 0; i < 13; i++) { store.putChar(P.id, 'warrior~' + (i + 2), { cls: 'warrior', name: 'Pa' + i }); store.putChar(Q.id, 'archer~' + (i + 2), { cls: 'archer', name: 'Qa' + i }); }
     ok(!store.mergePlan(P.id, Q.id).ok, 'more heroes together than an account holds: refused before anything moves');
+    // edge (2.16.5): a hero still in the game when the merge happens (made there, saved only as it signs out) is merged too
+    const L1 = store.signIn('google', 'g-live', 'Liv'), L2 = store.signIn('steam', '76561198000000111', 'Liv2');
+    store.putChar(L1.id, 'warrior', { cls: 'warrior', name: 'LivWar' }); store.putChar(L2.id, 'archer', { cls: 'archer', name: 'LivArc' });
+    const live = (id) => { if (id === L2.id) store.putChar(L2.id, 'mage', { cls: 'mage', name: 'LivMage' }); }; // (as the game server saves a hero on sign-out)
+    store.onSignOut.add(live);
+    const lm = store.mergeInto(L1.id, L2.id);
+    store.onSignOut.delete(live);
+    ok(lm.ok && store.charsOf(L1.id).mage && store.charsOf(L1.id).mage.name === 'LivMage' && store.charsOf(L1.id).archer, 'a hero saved only as the game signs it out is merged too', JSON.stringify(Object.keys(store.charsOf(L1.id))));
   }
   const r2 = store.linkSteamInto(old.id, S1);
   ok(!r2.ok && store.accounts[old.id].steam === S2, 'an account keeps the one Steam account it has');

@@ -68,6 +68,14 @@ export function fight(spec, mapId, opts = {}) {
       const key = b.id + ':' + Math.round((w.time - b.t) * 10), rem = b.dur - b.t;
       if (rem < 0.2 && !seen.has(key)) { seen.add(key); if (w._avg && w._avg.rnd() < 0.5) { if (b.atk.parryable && b.atk.shape !== 'shot') w.command({ type: 'parry' }); else if (!(p.cd.e > 0)) w.command({ type: 'cast', slot: 'e', x: p.x - (b.x - p.x), z: p.z - (b.z - p.z) }); } }
     }
+    // (2.16.8) a doom mark under the hero: out of it, three times in four (an average player; it hits for a share of
+    // health whatever the boss's damage, so a bot standing in every one fell in any long endgame fight)
+    { const f = (w.falls || []).find((x) => x.doom && x.t >= 0 && x.t < x.dur && x.x != null && !seen.has('f' + x.tele?.id) && Math.hypot(x.x - p.x, x.z - p.z) < x.r + 0.6);
+      if (f) { seen.add('f' + f.tele?.id); if (!w._avg || w._avg.rnd() < 0.75) { const a = Math.atan2(p.z - f.z, p.x - f.x) || 0; w.command({ type: 'move', x: f.x + Math.cos(a) * (f.r + 2.5), z: f.z + Math.sin(a) * (f.r + 2.5) }); for (let i = 0; i < 40 && !b.dead; i++) { w.step(T); w.events.length = 0; t++; } continue; } } }
+    // (2.16.8) stuck (the boss unhurt for 6 s, the hero alive and near): step round it, as a player would. Two
+    // pathfinders could stand 3 m apart either side of a pillar for minutes, and the fight read as lost
+    if (b.hp < (b._lastHp ?? Infinity) - 1) { b._lastHp = b.hp; b._hurtAt = t; }
+    if (t - (b._hurtAt ?? 0) > 360 && t % 120 === 0) { const a = (t / 120) * 2.1; w.command({ type: 'move', x: b.x + Math.cos(a) * 5, z: b.z + Math.sin(a) * 5 }); w.step(T); w.events.length = 0; continue; }
     if (t % 10 === 0) avgBot(w, target, Math.hypot(target.x - p.x, target.z - p.z) - target.radius, ranged);
     w.step(T); w.events.length = 0;
   }

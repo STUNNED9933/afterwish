@@ -103,7 +103,7 @@ export const CLASS_SKILLS = {
     c: {
       name: 'Shadow Swap', type: 'sig', sig: 'swap', icon: 'twin_fangs', unlock: 18, cd: 8, range: 11, rankOf: 'w',
       dmg: (s, lvl) => 1.7 * s.ad + 28 + 8 * lvl,
-      desc: 'Throw a dagger: it sticks in the first enemy it meets, or in what stops it, or the ground at 11 m. For 4 seconds, press again to trade places with it: with an enemy, you stand where it stood and it stands where you stood, turned away from you and dazed, so your next blow is from behind; with the dagger in the ground, you are there. A boss is too heavy to move: you step to its back.',
+      desc: 'Throw a dagger: it sticks in the first enemy it meets, or in what stops it, or the ground at 11 m. For 4 seconds, press again to trade places with it: with an enemy, you stand where it stood and it stands where you stood, turned away from you and dazed, so your next blow is from behind; with the dagger in the ground, you are there. A boss is too heavy to move: you step to its back. Slip (Assassin): for 0.45 s as you swap, no blow reaches you.',
     },
   },
   mage: {

@@ -44,8 +44,10 @@ export class AuctionStore {
     if (goods.kind === 'gear') {
       if (!goods.item || typeof goods.item !== 'object') return 'Choose something to sell.';
       if (goods.item.eternal) return 'Eternal pieces cannot be sold.';
+      if (goods.item.kindled) return 'Kindled gear is lent by the Burning: it cannot be sold.'; // (2.16.8)
     } else if (goods.kind === 'cube') {
       if (!goods.key || !(goods.n >= 1)) return 'Choose how many to sell.';
+      if (goods.key === 'eternalFragment' || goods.key === 'eternalEssence') return 'Bound to its hero: it cannot be sold.'; // (2.16.8)
     } else return 'That cannot be sold here.';
     if (!(price >= C.minPrice && price <= C.maxPrice)) return `A price from ${C.minPrice.toLocaleString()} to ${C.maxPrice.toLocaleString()} gold.`;
     if (!C.hours.includes(hours)) return 'Choose how long it stays up.';

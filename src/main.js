@@ -116,6 +116,7 @@ import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surp
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
+import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
 import { troveArrive } from './render/spawnfx.js'; // (2.15.2) collection arrivals
 import { hallMute } from './hall.js';
@@ -6292,20 +6293,8 @@ function start(hot = {}) {
   // halves. Damage is against one strong enemy (a boss), Area against crowds, Control is slowing, holding, pulling and
   // shielding others; more Difficulty stars, more to master.
   const RATING_KEYS = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['ctl', 'Control'], ['diff', 'Difficulty']];
-  const SPEC_RATINGS = {
-    berserker: { dmg: 4.5, area: 4.5, def: 3, mob: 3, ctl: 2, diff: 3.5 },
-    bulwark: { dmg: 2.5, area: 4, def: 5, mob: 2.5, ctl: 5, diff: 2.5 },
-    samurai: { dmg: 4.5, area: 3, def: 2.5, mob: 4.5, ctl: 2, diff: 4 },
-    sharpshooter: { dmg: 5, area: 2, def: 2, mob: 2.5, ctl: 1.5, diff: 3.5 },
-    windrunner: { dmg: 4, area: 3, def: 2.5, mob: 5, ctl: 3, diff: 4 },
-    grovekeeper: { dmg: 4, area: 3, def: 3.5, mob: 3, ctl: 2.5, diff: 2 },
-    assassin: { dmg: 5, area: 2, def: 2, mob: 4, ctl: 2.5, diff: 4.5 },
-    shadowdancer: { dmg: 4.5, area: 2, def: 2.5, mob: 4.5, ctl: 1.5, diff: 5 },
-    corsair: { dmg: 4, area: 3, def: 3, mob: 3.5, ctl: 2.5, diff: 3 },
-    pyromancer: { dmg: 3.5, area: 5, def: 2, mob: 3, ctl: 2, diff: 3 },
-    frostbinder: { dmg: 3.5, area: 4.5, def: 3, mob: 3, ctl: 5, diff: 3 },
-    leymage: { dmg: 4.5, area: 4, def: 2.5, mob: 3, ctl: 2, diff: 3.5 },
-  };
+  const SPEC_RATINGS = MAIN_RATINGS; // (2.16.8) moved to ui/findmain.js (Find your main uses them too)
+
   let specFull = false; // (1.74.29) the details shown on every card
   /** (1.74.29) a long trait, a part to a line: it is written "... . Red Tempo: ... . Crimson Reach: ..." */
   const traitParts = (t) => String(t).split(/\.\s+(?=[A-Z][A-Za-z'’ -]{2,28}:\s)/).map((x, i, a) => `<p>${x}${i < a.length - 1 ? '.' : ''}</p>`).join('');
@@ -6314,6 +6303,60 @@ function start(hot = {}) {
    * (14 Dec) The three paths, chosen at the class's instructor (their talk panel's button opens this): the cards that were
    * on the skills page, in a pop-up of their own. Two steps, as before: pick a path, then Confirm.
    */
+  /**
+   * (2.16.8) Find your main. Ko Ko: "make sure every class feels unique to match player wants, so players can find a main
+   * that is suited for them". Four questions, then the path that fits and the runner-up, each with its ratings, a button
+   * to make that class (on the title page) and one to try it at level 60 in the Test Realm (ui/findmain.js).
+   */
+  let mainAns = [];
+  function openFindMain() {
+    mainAns = [];
+    const box = miniPop('main-pop', 'Find your main', (b) => fillFindMain(b));
+    if (!box.dataset.wired) {
+      box.dataset.wired = '1';
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('button'); if (!b || !box.contains(b)) return;
+        const body = box.querySelector('.mp-body');
+        if (b.dataset.fa !== undefined) { mainAns.push(Number(b.dataset.fa)); sfx.ui(); fillFindMain(body); }
+        else if (b.dataset.fback !== undefined) { mainAns.pop(); sfx.ui(); fillFindMain(body); }
+        else if (b.dataset.fagain !== undefined) { mainAns = []; sfx.ui(); fillFindMain(body); }
+        else if (b.dataset.fmake) {
+          const id = b.dataset.fmake;
+          box.classList.add('hidden');
+          makePick = id; sfx.classPick ? sfx.classPick(SPECS[id].cls) : sfx.ui(); renderCharMake();
+        } else if (b.dataset.ftry) {
+          const id = b.dataset.ftry;
+          box.classList.add('hidden');
+          realmMake({ cls: SPECS[id].cls, spec: id, level: 60, gear: 'typical', story: true });
+        }
+      });
+    }
+  }
+  function fillFindMain(b) {
+    const N = MAIN_QUESTIONS.length, qi = mainAns.length;
+    if (qi < N) {
+      const Q = MAIN_QUESTIONS[qi];
+      b.innerHTML = `<div class="fm"><div class="fm-dots" aria-label="Question ${qi + 1} of ${N}">${MAIN_QUESTIONS.map((_, i) => `<i class="${i < qi ? 'done' : i === qi ? 'now' : ''}"></i>`).join('')}</div>
+        <h4 class="fm-q">${esc(Q.q)}</h4>
+        <div class="fm-ans">${Q.a.map((a, i) => `<button type="button" data-fa="${i}">${esc(a.t)}</button>`).join('')}</div>
+        ${qi ? '<button type="button" class="ghost tiny fm-back" data-fback>Back</button>' : '<p class="setting-desc">There are no wrong answers, and every class can be played by anyone. This only points you to a start.</p>'}</div>`;
+      return;
+    }
+    const title = mode === 'charmake'; // (on the creation page: the match can be chosen there and then)
+    const card = (id, label) => {
+      const sp = SPECS[id], R = SPEC_RATINGS[id], c = CLASSES[sp.cls];
+      const facts = RATING_KEYS.map(([k, l]) => `<div class="sr-row"><span>${l}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${l} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('');
+      return `<div class="fm-card${label ? '' : ' runner'}" style="--sc:${SPEC_ACCENT[id] || '#ffd870'}">
+        <div class="fm-art"><img src="portraits/class/${id}.webp" alt="" draggable="false"></div>
+        <div class="fm-info"><small>${label ? 'Your match' : 'Also worth a try'}</small><h4>${esc(sp.name)} <span>a ${esc(c.name)}'s path</span></h4>
+        <p>${esc(SPEC_SHORT[id] || sp.blurb || '')}</p><div class="spec-rates">${facts}</div>
+        <div class="fm-go">${title ? `<button type="button" class="${label ? 'primary' : 'ghost'}" data-fmake="${id}">Choose ${esc(sp.name)}</button>` : ''}<button type="button" class="${title || !label ? 'ghost' : 'primary'}" data-ftry="${id}">Try it at level 60</button></div></div></div>`;
+    };
+    const [m, r] = findMain(mainAns);
+    b.innerHTML = `<div class="fm fm-done">${card(m, true)}${card(r, false)}
+      <p class="setting-desc">Trying one makes a test hero in the Test Realm; your own heroes are not touched.</p>
+      <button type="button" class="ghost tiny" data-fagain>Start over</button></div>`;
+  }
   function openSpecPick() {
     const box = miniPop('spec-pop', 'Choose your path', (b) => fillSpecPick(b));
     if (!box.dataset.wired) {
@@ -8949,8 +8992,9 @@ function start(hot = {}) {
     const root = $('charmake');
     renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
-      burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}).` : ''; })(), // (2.6.0)
+      burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}), in Kindled gear that keeps up with it.` : ''; })(), // (2.6.0) (2.16.8) and the Kindled set
       onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
+      onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)
       onCustomize: (cls, job, form) => {
         closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {
           makeAppearance = value;
@@ -11586,8 +11630,23 @@ function start(hot = {}) {
         hud.bossSay(ev.name, ev.text, 4.5);
         break;
       case 'bossPhase2':
-        hud.banner(`${ev.name}: the second phase`, 'It hits harder now');
+        if (ev.skipped > 0) { hud.phaseSkipped(ev.id, ev.phase - ev.skipped, ev.phase); hud.banner('Phase skipped!', `${ev.name} never got to change`); hud.screenFlash(0.4); }
+        else hud.banner(`${ev.name}: the second phase`, 'It hits harder now');
         sfx.wave(true);
+        break;
+      case 'kindled': // (2.16.8) a Burning hero's Kindled gear (sim/kindled.js)
+        if (ev.first) {
+          hud.banner('Kindled gear', 'The Burning lends you a set that keeps up with your level');
+          if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('kindled')) later(1500, () => { if (mode === 'play') teach('kindled'); });
+        } else if (ev.warn) hud.feedText(`Your Kindled gear fades at level ${ev.warn}: wear what you have found by then`);
+        else hud.feedText('Your Kindled gear grows with you');
+        break;
+      case 'kindledFade':
+        hud.banner('The Burning is over', 'Your Kindled gear has faded: the best of your bag is on in its place');
+        break;
+      case 'bossShift': // (2.16.8) under 20% of its bar: it stops to change
+        hud.feedText(`${ev.name} is changing: hit it hard now`);
+        sfx.cast('r');
         break;
       case 'bossLife':
         hud.feedText(ev.left > 0 ? `Knocked out: ${ev.left} of ${ev.of} lives left. Up again in a moment.` : 'No lives left: the try is over.');
@@ -11668,7 +11727,7 @@ function start(hot = {}) {
         // does not speak is told instead: no name, no quotation marks)
         const be = world.enemyById(ev.id);
         if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.2, be.z, ev.text, 'word speech');
-        hud.bossSay(ev.told ? null : ev.name, ev.text, ev.key === 'death' || ev.key === 'intro' ? 6.5 : 4.5);
+        hud.bossSay(ev.told ? null : ev.name, ev.text, ev.key === 'death' || ev.key === 'intro' ? 6.5 : 4.5, /^(phase|shift)\d/.test(ev.key)); // (2.16.8) a phase change's dialog
         if (ev.key === 'intro') sfx.wave(false);
         break;
       }
@@ -11707,7 +11766,8 @@ function start(hot = {}) {
         playMoment('l_vesper:surge', null, true); // (14 Dec) mid-fight: said, nothing held
         break;
       case 'bossPhase':
-        hud.banner(ev.phase === 2 ? `${ev.name} unravels` : `${ev.name} collapses inward`, ev.phase === 2 ? 'Stars begin to fall: keep moving' : 'It drags you in before it bursts: dash away');
+        if (ev.skipped > 0) hud.phaseSkipped(ev.id, ev.phase - ev.skipped, ev.phase); // (2.16.8) burst through while it changed
+        hud.banner((ev.skipped > 0 ? 'Phase skipped! ' : '') + (ev.phase === 2 ? `${ev.name} unravels` : `${ev.name} collapses inward`), ev.phase === 2 ? 'Stars begin to fall: keep moving' : 'It drags you in before it bursts: dash away');
         hud.screenFlash(0.5);
         sfx.wave(true);
         break;

@@ -3,6 +3,7 @@
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { QSTR_STEPS } from '../src/sim/qstring.js'; // (2.7.0)
 import { World } from '../src/sim/world.js';
+import { PHASES } from '../src/sim/bossing.js'; // (2.16.8)
 import { BOSS_TUNE } from '../src/sim/bossing.js'; // (2.16.0)
 import { Q_FREE } from '../src/sim/rotation.js'; // (2.16.0)
 const REAL_DEFENCE = World.prototype.enemyDefence; // (gear rework) for the balance checks that need it
@@ -2408,8 +2409,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     for (let i = 0; i < 200 && b.state === 'windup'; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
     check('bosses: a leap lands where you stood when it locked on', dist2(b, p) < 4);
     const f = w.spawnEnemy('boss3', { x: -10, z: 0, level: 30 });
-    w.hitEnemy(f, f.maxHp * 0.4, { canCrit: false, raw: true });
-    check('the final boss: phase two at two thirds health', f.phase === 2 && w.events.some((e) => e.type === 'bossPhase' && e.phase === 2));
+    w.hitEnemy(f, f.maxHp * 0.3, { canCrit: false, raw: true });
+    // (2.16.8) phase bars: under 20% of its first bar it stops to change; phase two when the change is done (sim/bossing.js)
+    check('the final boss: under 20% of its first bar, it changes', f.shiftT > 0 && f.shiftTo === 2 && (f.phase || 1) === 1);
+    w.events.length = 0;
+    for (let i = 0; i < (PHASES.dur + 0.2) / CONFIG.TICK; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
+    check('the final boss: phase two once the change is done', f.phase === 2 && w.events.some((e) => e.type === 'bossPhase' && e.phase === 2));
     f.state = 'chase';
     w.startWindup(f, f.def.attackByName.starfall, false);
     for (let i = 0; i < 300 && !w.events.some((e) => e.type === 'starImpact'); i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
@@ -3058,6 +3063,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const { w, p, e } = mk('boss');
       e.hp = e.maxHp * 0.5;
       e.mechDone = 9; // (2.16.0) its signature mechanic (sim/bossing.js) is checked in test/bossing.test.mjs: not here
+      e.pb = 2; e.ph = 2; // (2.16.8) in its second phase already: under 60% of its first bar it would stop to change instead
       fire(w, e, 'muster');
       const men = w.enemies.filter((o) => o.summoner === e.id && !o.dead);
       check('Warden muster: below 60% he calls two of his men', men.length === 2 && men.every((o) => o.type === 'oathshade'));

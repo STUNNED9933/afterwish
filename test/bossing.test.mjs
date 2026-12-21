@@ -3,7 +3,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { geared } from './balance.mjs';
-import { LIVES, BREAK, MECH, BOSS_MECH, MECH_AT, gradeOf, cleanBossBest, bountyFor, bossLevels, BOUNTY, BOSS_DOOR } from '../src/sim/bossing.js';
+import { LIVES, BREAK, MECH, BOSS_MECH, MECH_AT, gradeOf, cleanBossBest, bountyFor, bossLevels, BOUNTY, BOSS_DOOR, PHASES, phasesOf, barOf } from '../src/sim/bossing.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) { pass++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const T = CONFIG.TICK;
@@ -65,7 +65,7 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
     ok(!b.mech && b.brokenT > 0 && evs.concat(w.events).some((v) => v.type === 'mechEnd' && v.ok), 'hurt enough in time: interrupted and Broken');
     // the second time, not stopped: the blow lands on everyone
     w.events.length = 0; run(w, BREAK.dur + 0.5);
-    b.hp = b.maxHp * (MECH_AT[1] + 0.01); p.hp = p.stats.maxHp;
+    b.ph = 2; b.pb = 2; b.hp = b.maxHp * (MECH_AT[1] + 0.01); /* (2.16.8) in its second phase already: a jump past its first bar would start the change instead */ p.hp = p.stats.maxHp;
     w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
     ok(b.mech && b.mech.kind === 'channel', `again at ${MECH_AT[1] * 100}%`);
     const hp = p.hp; run(w, MECH.channel.dur + 0.2);
@@ -76,7 +76,7 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
     const hp = p.hp; run(w, MECH.haven.warn + 0.3);
     ok(!b.mech && p.hp < hp - p.stats.maxHp * 0.3, 'outside the light: the blow lands', `${hp} -> ${p.hp}`);
     run(w, 1);
-    b.hp = b.maxHp * (MECH_AT[1] + 0.01); p.hp = p.stats.maxHp;
+    b.ph = 2; b.pb = 2; b.hp = b.maxHp * (MECH_AT[1] + 0.01); /* (2.16.8) in its second phase already: a jump past its first bar would start the change instead */ p.hp = p.stats.maxHp;
     w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
     const S2 = b.mech;
     ok(S2 && S2.kind === 'haven', 'the light comes again');
@@ -101,8 +101,33 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
 {
   const w = hero(); const b = room(w, 'wardengate'); evs.length = 0;
   const m = b.dmgMult || 1;
-  b.hp = b.maxHp * 0.51; w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
-  ok(b.p2 && (b.dmgMult || 1) > m && w.events.some((v) => v.type === 'bossPhase2'), 'at half health, the second phase: it hits harder');
+  // (2.16.8) phase bars: a bar a phase; under 20% of its bar the boss stops to change; the next phase only when it's done
+  ok(phasesOf(b) === 2, 'a Bossing 2.0 boss has two bars');
+  b.hp = b.maxHp * 0.62; w.hitEnemy(b, b.maxHp * 0.01, { source: 'q', raw: true });
+  ok(!(b.shiftT > 0) && !b.p2, 'its first bar at 22%: fighting on');
+  w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+  ok(b.shiftT > 0 && b.shiftTo === 2 && !b.p2 && w.events.some((v) => v.type === 'bossShift'), 'under 20% of its bar: it stops to change, not yet in its second phase');
+  ok(w.events.some((v) => v.type === 'bossLine' && v.key === 'phase2'), '...saying its piece');
+  evs.length = 0; run(w, 2);
+  ok(b.shiftT > 0 && !evs.some((v) => v.type === 'windup' && v.id === b.id) && evs.some((v) => v.type === 'bossLine' && v.key === 'shift2'), '...it holds while it changes (no attack), and speaks again halfway');
+  const h0 = b.hp; w.hitEnemy(b, b.maxHp * 0.03, { source: 'q', raw: true });
+  ok(b.hp < h0, '...and takes every blow while it changes');
+  evs.length = 0; run(w, PHASES.dur);
+  ok(b.p2 && b.ph === 2 && (b.dmgMult || 1) > m && evs.some((v) => v.type === 'bossPhase2' && v.skipped === 0), 'the change done: its second phase (it hits harder)');
+  ok(barOf(b.hp, b.maxHp, 2) === 2, '...its second bar');
+}
+// ---- skipping a phase: burst through the next bar while it changes (the final boss, three bars)
+{
+  const w = hero(); const b = room(w, 'cradle');
+  ok(b.def.final && phasesOf(b) === 3, 'the Unmade: three bars');
+  b.hp = b.maxHp * (2 / 3 + 0.05); w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+  ok(b.shiftT > 0 && b.shiftTo === 2, 'its first bar under 20%: the change to phase two');
+  w.hitEnemy(b, b.maxHp * 0.4, { source: 'q', raw: true }); // (an endgame burst: through all of phase two's bar)
+  ok(b.shiftT > 0 && barOf(b.hp, b.maxHp, 3) === 3, '...burst into its third bar while it still changes');
+  evs.length = 0; run(w, PHASES.dur + 0.2);
+  ok(b.phase === 3 && b.ph === 3 && evs.some((v) => v.type === 'bossPhase' && v.phase === 3 && v.skipped === 1), 'the change done: phase two skipped, straight to three', JSON.stringify(evs.filter((v) => v.type === 'bossPhase')));
+}
+{
 }
 // ---- lives: falling in a boss's room
 {

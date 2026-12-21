@@ -46,6 +46,15 @@ export const TUTORIALS = {
       { title: 'Deeper', text: 'Clear all six and the next depth opens: tougher bosses, more shards, and from depth 3 another modifier. Choose your depth here. The board ranks the deepest first.', next: true }, // (2.16.2) Echo Depth
     ],
   },
+  /** (2.16.8) Kindled gear: a Burning hero's lent set (sim/kindled.js). */
+  kindled: {
+    name: 'Kindled gear',
+    about: 'A hero made in a Burning window wears a Kindled set that is forged again at each level, until level 150.',
+    steps: () => [
+      { title: 'Kindled gear', text: 'You were made in a Burning window, so you level three times as fast. Your gear would fall behind, so the Burning lends you a Kindled set: forged again at your level each time you level up.', next: true },
+      { title: 'Lent, not yours', text: 'It cannot be traded, stored or sold, and it fades at level 150 when the Burning ends. Keep what you find: by then your own gear takes over.', target: '#btn-gear', next: true },
+    ],
+  },
   /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */
   lunge: {
     name: 'Q lunges in',

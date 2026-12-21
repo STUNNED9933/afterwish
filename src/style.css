@@ -5461,3 +5461,83 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 .g-depth { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(200, 190, 255, 0.35); background: rgba(40, 34, 70, 0.6); color: #ddd6ff; font: inherit; font-size: 12px; cursor: pointer; }
 .g-depth.on { background: rgba(120, 100, 220, 0.75); border-color: rgba(220, 210, 255, 0.8); color: #fff; }
 .g-depth:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
+
+/* ---------- (2.16.8) the boss bar: satisfying to watch; a bar a phase; the change between them ---------- */
+#boss-ghost { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#fff2c4, #ffcf6a); opacity: 0.85; }
+#boss-bar .fill { transition: transform 0.09s linear; z-index: 1; }
+#boss-bar .boss-ticks { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.45) calc(10% - 1px) 10%); }
+#boss-bar::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 55%); }
+#boss-bar.hit { animation: boss-hit 0.16s ease-out; }
+#boss-bar.hit .fill { filter: brightness(1.9) saturate(1.2); }
+@keyframes boss-hit { 0% { transform: translate(0, 0); } 30% { transform: translate(-2px, 1px); } 60% { transform: translate(2px, -1px); } 100% { transform: none; } }
+#boss-pct { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 3; font: 700 11px var(--body); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+#boss-shiftmark { position: absolute; left: 20%; top: -3px; bottom: -3px; width: 2px; z-index: 3; background: #fff; box-shadow: 0 0 6px #ffe3a0; }
+#boss-shiftmark.hidden { display: none; }
+#boss-pbars { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
+#boss-pbars.hidden { display: none; }
+#boss-pbars i { position: relative; width: 88px; height: 8px; border-radius: 3px; background: rgba(8, 10, 16, 0.85); border: 1px solid rgba(0, 0, 0, 0.9); overflow: hidden; }
+#boss-pbars i b { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #c93232, #ff7a4a); }
+#boss-pbars i.full b { transform: none; }
+#boss-pbars i.gone b { transform: scaleX(0); }
+#boss-pbars i.skip { border-color: #ffd24a; box-shadow: 0 0 6px rgba(255, 210, 74, 0.7); }
+#boss-pbars i.skip b { transform: scaleX(0); }
+#boss-pbars i.skip::after { content: 'skipped'; position: absolute; inset: -1px; display: grid; place-items: center; font: 700 7px var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: #ffd24a; }
+#boss-pbars i.now { box-shadow: 0 0 6px rgba(255, 140, 90, 0.6); }
+#boss-box[data-ph="2"] #boss-fill, #boss-pbars i:nth-child(2) b { background: linear-gradient(90deg, #6a2aa8, #c9a2ff); }
+#boss-box[data-ph="3"] #boss-fill, #boss-pbars i:nth-child(3) b { background: linear-gradient(90deg, #a8102a, #ff4f7a); }
+#boss-shift { margin-top: 6px; text-align: center; font: 600 12px var(--body); color: #ffe9b8; text-shadow: 0 1px 3px #000; }
+#boss-shift.hidden { display: none; }
+#boss-shift .bs-bar { height: 4px; margin: 4px auto 0; width: 70%; border-radius: 2px; background: rgba(0, 0, 0, 0.6); overflow: hidden; }
+#boss-shift-fill { height: 100%; transform-origin: left; background: linear-gradient(90deg, #ffe3a0, #fff); }
+#boss-box.shifting #boss-bar { box-shadow: 0 0 14px rgba(255, 227, 160, 0.8); animation: boss-shiftglow 0.8s ease-in-out infinite alternate; }
+@keyframes boss-shiftglow { from { box-shadow: 0 0 6px rgba(255, 227, 160, 0.5); } to { box-shadow: 0 0 18px rgba(255, 227, 160, 0.95); } }
+/* the change: the screen's edges darken (over the world, under the HUD), its dialog low and large */
+#boss-vignette { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.78) 100%); }
+body.boss-shift #boss-vignette { opacity: 1; }
+#boss-say.dialog { top: auto; bottom: 12vh; max-width: min(820px, 86vw); padding: 12px 26px 14px; background: rgba(5, 6, 10, 0.88); border: 1px solid rgba(255, 227, 160, 0.35); z-index: 6; }
+#boss-say.dialog span { font-size: clamp(20px, 3vh, 26px); }
+#boss-say.dialog b { display: block; margin-bottom: 2px; }
+@media (prefers-reduced-motion: reduce) { #boss-bar.hit, #boss-box.shifting #boss-bar { animation: none; } #boss-vignette { transition: none; } }
+
+/* (2.16.8) Find your main (ui/findmain.js): four questions, then the path that fits and the runner-up */
+#main-pop .mp-card { width: min(560px, calc(100vw - 32px)); }
+#main-pop .fm-dots { display: flex; gap: 6px; margin: 2px 0 12px; }
+#main-pop .fm-dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); transition: background 0.25s; }
+#main-pop .fm-dots i.done { background: #c9a55a; }
+#main-pop .fm-dots i.now { background: #ffd870; box-shadow: 0 0 8px rgba(255, 216, 112, 0.6); }
+#main-pop .fm-q { margin: 0 0 12px; font: 600 21px/1.25 var(--display, inherit); color: #f3ead6; }
+#main-pop .fm-ans { display: grid; gap: 8px; }
+#main-pop .fm-ans button { text-align: left; padding: 12px 14px; font-size: 15.5px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: #ece4d2; transition: transform 0.12s, border-color 0.12s, background 0.12s; animation: fmIn 0.22s ease-out both; }
+#main-pop .fm-ans button:nth-child(2) { animation-delay: 0.04s; }
+#main-pop .fm-ans button:nth-child(3) { animation-delay: 0.08s; }
+#main-pop .fm-ans button:nth-child(4) { animation-delay: 0.12s; }
+#main-pop .fm-ans button:hover, #main-pop .fm-ans button:focus-visible { transform: translateX(4px); border-color: #ffd870; background: rgba(255, 216, 112, 0.09); }
+#main-pop .fm-back { margin-top: 10px; }
+#main-pop .fm-done { display: grid; gap: 12px; }
+#main-pop .fm-card { display: grid; grid-template-columns: 132px 1fr; gap: 14px; padding: 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--sc) 55%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--sc) 12%, #1b212d) 0, #1b212d 70%); box-shadow: 0 0 24px color-mix(in srgb, var(--sc) 20%, transparent); animation: fmReveal 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+#main-pop .fm-card.runner { grid-template-columns: 84px 1fr; opacity: 0.92; box-shadow: none; border-color: color-mix(in srgb, var(--sc) 30%, transparent); animation-delay: 0.15s; }
+#main-pop .fm-art { border-radius: 6px; overflow: hidden; aspect-ratio: 2 / 3; background: #0d1018; }
+#main-pop .fm-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
+#main-pop .fm-info small { color: color-mix(in srgb, var(--sc) 70%, #cfc8b8); font-size: 12.5px; }
+#main-pop .fm-info h4 { margin: 2px 0 6px; font-size: 22px; color: #fff4dc; text-shadow: 0 0 14px color-mix(in srgb, var(--sc) 45%, transparent); }
+#main-pop .fm-card.runner h4 { font-size: 17px; }
+#main-pop .fm-info h4 span { font-size: 13px; font-weight: 400; color: var(--muted); text-shadow: none; }
+#main-pop .fm-info p { margin: 0 0 8px; font-size: 14px; color: #ddd5c3; }
+#main-pop .fm-card.runner .spec-rates { display: none; }
+#main-pop .spec-rates { display: grid; gap: 4px; margin-bottom: 10px; }
+#main-pop .sr-row { display: grid; grid-template-columns: 74px 1fr 26px; align-items: center; gap: 8px; font-size: 12.5px; color: #d9d2c2; }
+#main-pop .sr-row b { text-align: right; font-size: 12px; color: color-mix(in srgb, var(--sc) 55%, #cfc8b8); }
+#main-pop .sr-stars { font-style: normal; font-size: 0; height: 6px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--sc) calc(var(--v) / 5 * 100%), rgba(255, 255, 255, 0.1) 0);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 3px), transparent calc(20% - 3px) 20%);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 3px), transparent calc(20% - 3px) 20%); }
+#main-pop .fm-go { display: flex; gap: 8px; flex-wrap: wrap; }
+#main-pop .fm-go button { padding: 8px 12px; font-size: 14px; text-transform: none; }
+@keyframes fmIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fmReveal { from { opacity: 0; transform: scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { #main-pop .fm-ans button, #main-pop .fm-card { animation: none; } }
+@media (max-width: 520px) { #main-pop .fm-card { grid-template-columns: 84px 1fr; } }
+/* (2.16.8) Find your main, at the end of the subclass strip on the creation page */
+.cm-find { align-self: center; margin-left: 4px; padding: 8px 12px; border-radius: 8px; font: 600 13.5px var(--body); color: #ffe7a8; background: rgba(255, 216, 112, 0.08); border: 1px dashed rgba(255, 216, 112, 0.55); white-space: nowrap; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+.cm-find:hover, .cm-find:focus-visible { background: rgba(255, 216, 112, 0.18); transform: translateY(-2px); }
+#main-pop .fm-done > [data-fagain] { justify-self: start; width: auto; padding: 6px 12px; }

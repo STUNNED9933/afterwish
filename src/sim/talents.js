@@ -189,7 +189,7 @@ export const SPECS = {
         key: 'E', name: 'Ambush', type: 'dash', icon: 'ambush', unlock: 3, cd: 16, range: 9, minRange: 2, duration: 0.16, width: 0, ambush: true,
         empower: { mult: 2.2, time: 3 },
         dmg: () => 0,
-        desc: 'Blink behind the enemy nearest your cursor (or toward your cursor, with no one there), facing its back. The next ability you use within 3 seconds deals 120% more.',
+        desc: 'Blink behind the enemy nearest your cursor (or toward your cursor, with no one there), facing its back. The next ability you use within 3 seconds deals 120% more. Slip (Assassin): for 0.45 s as you blink, no blow reaches you.',
       },
       r: {
         key: 'R', name: 'Requiem', type: 'requiem', icon: 'requiem', unlock: 6, cd: 40, range: 10, strikes: 5, gap: 0.24, sink: 0.35,

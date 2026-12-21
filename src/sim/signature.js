@@ -231,6 +231,7 @@ export const sigMethods = {
         break;
       case 'phantom':
       case 'sheathe': {
+        if (def.sig === 'phantom' && p.spec === 'assassin') p.evadeT = Math.max(p.evadeT || 0, 0.45); // (2.16.8) There and Back: Slip (world.js SLIP)
         // a dash through them; then your phantom makes the same run (stunning), or the wound opens as the blade is put away
         const end = this.clampToArena(p.x + cos * S.dash, p.z + sin * S.dash, p.radius);
         const ids = this.sigLaneFoes(p.x, p.z, a, dist(end.x, end.z, p.x, p.z), S.width).map((e) => e.id);

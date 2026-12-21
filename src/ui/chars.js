@@ -135,11 +135,12 @@ export function renderMake(root, opts) {
       ${opts.burning ? `<p class="cm-burn">${esc(opts.burning)}</p>` : ''}
       <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Choose ' + esc(S.name) + ' →'}</button>
     </article>
-    <nav class="cm-strip" aria-label="Subclasses">${strip}</nav>
+    <nav class="cm-strip" aria-label="Subclasses">${strip}${opts.onFind ? '<button type="button" class="cm-find">Not sure? Find your main</button>' : ''}</nav>
     <button type="button" class="ghost cm-back">Back</button>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
   for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
+  const find = root.querySelector('.cm-find'); if (find) find.addEventListener('click', () => opts.onFind()); // (2.16.8) Find your main
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
   root.querySelector('.cm-make').addEventListener('click', () => opts.onCustomize(S.cls, S.name, form));
   // (15 Dec) every character's name its own: the server says whether a name is free (as it is typed, and again on

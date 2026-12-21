@@ -92,12 +92,15 @@ export const ENL_SKILLS = {
       short: 'A 30 m lance of dragonfire; Wyrmmarked enemies on it erupt.' }),
   },
   windrunner: {
-    en1: X({ kind: 'road', move: 'line', name: 'Tailwind Road', icon: 'gale_hop', range: 14,
-      desc: 'Lay a road of wind 14 m long along your aim, for 6 seconds: the gust that lays it strikes what stands on it, and enemies on it are Windswept. Standing on it, every basic attack you land looses another arrow at the enemy nearest it (60%), and the Gale fills twice as fast.',
-      short: 'A road of wind: on it every arrow looses another, and the Gale fills twice as fast.' }),
+    // (2.16.8) Ko Ko: "the windrunner's little wind path from one of his skills do not feel good in my opinion, and it goes
+    // against his theme of constantly moving". Tailwind Road laid a fixed road and paid you to stand on it; the Trail is
+    // the road you run: a gust carries you, and for 8 seconds the wind follows you, its bonus only while you keep moving.
+    en1: X({ kind: 'road', move: 'line', name: 'Tailwind Trail', icon: 'gale_hop', range: 6,
+      desc: 'A gust carries you 6 m along your aim, striking and Windsweeping everything you pass. For 8 seconds the wind follows you: the path you have run in the last second is a trail of wind, and enemies on it are Windswept. While you keep moving, every basic attack you land looses another arrow at the enemy nearest it (60%), and the Gale fills twice as fast. Stand still and the wind drops.',
+      short: 'Run with the wind: while you move, every arrow looses another, and the Gale fills twice as fast.' }),
     en2: C({ kind: 'storm', k: 0.75, move: 'barrage', name: 'Eye of Heaven', icon: 'storm', range: 12, radius: 5,
       desc: 'A storm sits where you aim for 5 seconds (5 m), striking an enemy in it three times a second; every second it draws Windswept enemies within 8 m toward its eye (bosses are not moved).',
-      withX: 'Over Tailwind Road: the storm is half as wide again and strikes half as often again.',
+      withX: 'Over Tailwind Trail (cast where you have run): the storm is half as wide again and strikes half as often again.',
       short: 'A storm that strikes three times a second and draws Windswept enemies in.' }),
   },
   grovekeeper: {
@@ -352,11 +355,14 @@ export const enlightMethods = {
         break;
       }
       // ---------------------------------------------------------------- Windrunner
-      case 'road': {
-        const L = range, ex = p.x + dCos(a) * L, ez = p.z + dSin(a) * L, end = this.clampToArena(ex, ez, 0.5);
-        const R = this.enlZone('road', { sx: p.x, sz: p.z, ex: end.x, ez: end.z, w: 3, until: this.time + 6, next: 0.5 });
-        for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, p.x, p.z, end.x, end.z) <= 1.5 + e.radius) { this.hitEnemy(e, dmg * 0.4, { source: slot }); this.enlPrime(e, spec); } // the gust that lays it
-        this.enlFx('road', { id: R.id, x: p.x, z: p.z, ex: end.x, ez: end.z, w: 3, secs: 6 });
+      case 'road': { // (2.16.8) Tailwind Trail: a gust carries you, then the wind follows you (stepEnl keeps the trail on your path)
+        const L = range, end = this.clampToArena(p.x + dCos(a) * L, p.z + dSin(a) * L, p.radius);
+        for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, p.x, p.z, end.x, end.z) <= 1.5 + e.radius) { this.hitEnemy(e, dmg * 0.4, { source: slot }); this.enlPrime(e, spec); }
+        const sx = p.x, sz = p.z;
+        p.dash = { t: 0, dur: 0.22, sx, sz, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, width: 0 };
+        p.facing = a;
+        const R = this.enlZone('road', { sx, sz, ex: end.x, ez: end.z, w: 3, until: this.time + 8, next: 0.5, trail: true, run: 1 });
+        this.enlFx('road', { id: R.id, x: sx, z: sz, ex: end.x, ez: end.z, w: 3, secs: 8, trail: true });
         break;
       }
       case 'storm': {
@@ -592,7 +598,7 @@ export const enlightMethods = {
       }
     }
     if (p.spec === 'corsair' && src === 'q') for (const K of this.enlMine('keg')) if (dist(K.x, K.z, e.x, e.z) <= 3.5) this.enlKegBlow(K);
-    if (opts.basic && !opts.job && this.enlMine('road').some((R) => segDist(p.x, p.z, R.sx, R.sz, R.ex, R.ez) <= R.w / 2 + 0.5)) {
+    if (opts.basic && !opts.job && this.enlMine('road').some((R) => (R.trail ? R.run >= 1.5 : segDist(p.x, p.z, R.sx, R.sz, R.ex, R.ez) <= R.w / 2 + 0.5))) { // (2.16.8) the Trail: while she runs
       const o = this.job3Near(e.x, e.z, 10, e)[0];
       if (o) { this.hitEnemy(o, dmg * 0.6, { source: 'basic', enl: true, raw: true, canCrit: false }); this.enlFx('roadArrow', { x: e.x, z: e.z, ex: o.x, ez: o.z }); }
       if (p.spec === 'windrunner' && (p.gale || 0) < 150) p.gale = Math.min(150, (p.gale || 0) + 1);
@@ -664,6 +670,14 @@ export const enlightMethods = {
           this.enlFx('snareShut', { x: z.x, z: z.z, id: e.id });
         }
       } else if (z.kind === 'road') {
+        if (z.trail) { // (2.16.8) the trail: the path its Windrunner ran in the last 1.2 s; `run`: how far (it is "on" while she moves)
+          const h = this.heroByPid(z.pid) || (!this.party ? this.cur : null), hp = h && h.player;
+          if (hp && hp.trail && hp.trail.length) {
+            const back = hp.trail.find((q) => q.t >= this.time - 1.2) || hp.trail[0];
+            z.sx = back.x; z.sz = back.z; z.ex = hp.x; z.ez = hp.z;
+            z.run = dHypot(hp.x - back.x, hp.z - back.z);
+          }
+        }
         if (z.next <= 0) { z.next = 0.5; for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, z.sx, z.sz, z.ex, z.ez) <= z.w / 2 + e.radius) this.enlPrime(e, 'windrunner'); }
       } else if (z.kind === 'storm') {
         if (z.next <= 0) {

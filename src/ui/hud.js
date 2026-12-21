@@ -125,7 +125,7 @@ import { FORMS, FORM, FINALE } from '../sim/forms.js'; // (1.14)
 import { QUESTS, NPCS, SIGNS, questOpensAt } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS, waygateName, mapTier } from '../sim/maps.js';
-import { LIVES } from '../sim/bossing.js'; // (2.16.0) lives in a boss's room
+import { LIVES, PHASES, barOf } from '../sim/bossing.js'; // (2.16.0) lives in a boss's room; (2.16.8) phase bars
 import { BOONS } from '../sim/gauntlet.js'; // (2.16.0)
 import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
@@ -1490,6 +1490,7 @@ export class Hud {
     const boss = world.enemies.find((e) => e.def.boss && !e.dead) || world.enemies.find((e) => e.wyrmId && !e.dead) || world.enemies.find((e) => e.def.dummy && !e.dead && e.meter)
       || world.enemies.find((e) => e.bigBar && nearFought(e)) || world.enemies.find((e) => (e.rare || e.elite) && !e.ally && nearFought(e)); // (1.15) the training dummy, while you hit it; (1.65) a wild wyrm is a boss's size and has a boss's bar
     $('boss-box').classList.toggle('hidden', !boss);
+    if (!boss) document.body.classList.remove('boss-shift'); // (2.16.8)
     $('boss-box').classList.toggle('nightmare', !!(boss && boss.nightmare)); // (1.9)
     if (boss) {
       const fin = !!boss.def.final;
@@ -1529,6 +1530,51 @@ export class Hud {
         const msg = sc.one ? `Your Ember is too low for this Depth (${boss.ember} asked): every blow lands as 1` : '';
         if (msg !== this.lastEmberMsg) { this.lastEmberMsg = msg; $('boss-phase').textContent = msg; }
       } else if (this.lastEmberMsg) { this.lastEmberMsg = ''; $('boss-phase').textContent = ''; }
+      // (2.16.8) phase bars: a bar a phase (sim/bossing.js); the bar in play is the one drawn, its phases as pills under it
+      const pb = bars > 1 ? 1 : boss.pb || 1;
+      let ph = 1;
+      if (pb > 1) {
+        ph = Math.max(1, Math.min(pb, boss.ph || barOf(boss.hp, boss.maxHp, pb)));
+        const per = boss.maxHp / pb, lo = (pb - ph) * per;
+        frac = Math.max(0, Math.min(1, (boss.hp - lo) / per));
+        const sk = `${boss.id}:${pb}:${ph}`;
+        if (sk !== this.lastPh) {
+          this.lastPh = sk;
+          let h = '';
+          for (let i = 1; i <= pb; i++) h += `<i class="${i < ph ? (this.skipped && this.skipped.has(`${boss.id}:${i}`) ? 'skip' : 'gone') : i === ph ? 'now' : 'full'}"><b></b></i>`;
+          $('boss-pbars').innerHTML = h;
+          box.dataset.ph = String(ph);
+        }
+        const nowPill = $('boss-pbars').querySelector('i.now b');
+        if (nowPill) nowPill.style.transform = `scaleX(${frac})`;
+      } else if (this.lastPh) { this.lastPh = ''; delete box.dataset.ph; }
+      $('boss-pbars').classList.toggle('hidden', pb < 2);
+      $('boss-shiftmark').classList.toggle('hidden', !(pb > 1 && ph < pb));
+      const shifting = boss.shiftT > 0;
+      box.classList.toggle('shifting', shifting);
+      document.body.classList.toggle('boss-shift', shifting);
+      $('boss-shift').classList.toggle('hidden', !shifting);
+      if (shifting) {
+        $('boss-shift-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - boss.shiftT / PHASES.dur))})`;
+        const tx = `Changing to phase ${boss.shiftTo}: break its next bar before it's done and that phase is skipped`;
+        if (tx !== this.lastShiftTx) { this.lastShiftTx = tx; $('boss-shift-t').textContent = tx; }
+      }
+      // (2.16.8) satisfying to watch: a chunk of what you just took trails behind the fill and drains after it; a big
+      // blow flashes the bar; how much is left, in numbers
+      const gk = `${boss.id}:${bars > 1 ? this.lastBars : ph}`, now = performance.now();
+      const G = this.ghost && this.ghost.k === gk ? this.ghost : (this.ghost = { k: gk, v: frac, at: now, last: frac });
+      if (frac < G.last - 0.012) {
+        const bar = $('boss-bar');
+        bar.classList.remove('hit'); void bar.offsetWidth; bar.classList.add('hit');
+        clearTimeout(this.hitT); this.hitT = setTimeout(() => bar.classList.remove('hit'), 160);
+      }
+      if (frac < G.last) G.at = now; // (it waits while the blows keep coming)
+      if (frac > G.v) G.v = frac;
+      else if (now - G.at > 420) G.v = Math.max(frac, G.v - Math.max(0.004, (G.v - frac) * 0.12));
+      G.last = frac;
+      $('boss-ghost').style.transform = `scaleX(${G.v})`;
+      const pct = `${Math.max(0, Math.ceil(frac * 100 - 1e-9))}%`;
+      if (pct !== this.lastPct) { this.lastPct = pct; $('boss-pct').textContent = pct; }
       $('boss-fill').style.transform = `scaleX(${frac})`;
       { // (skills rework) a Boss Hall fight's thirty minutes, running down (sim/bosshall.js BOSS_TIME)
         const run = world.player.hallRun, M = world.map && MAPS[world.map.id], on = !!(run && run.until > 0 && M && M.hall === run.id);
@@ -1663,6 +1709,13 @@ export class Hud {
     el.classList.remove('hidden');
     clearTimeout(this.krT);
     this.krT = setTimeout(() => el.classList.add('hidden'), 7000);
+  }
+
+  /** (2.16.8) A phase burst through while its boss changed: its pill shows it skipped. */
+  phaseSkipped(id, from, to) {
+    if (!this.skipped) this.skipped = new Set();
+    for (let i = from; i < to; i++) this.skipped.add(`${id}:${i}`);
+    this.lastPh = '';
   }
 
   /** (2.16.0) The Echo Gauntlet's end card: floors cleared, each boss's time, the boons taken (on the boss result card). */
@@ -2321,10 +2374,17 @@ export class Hud {
    * (1.37) What a boss says, under the top of the screen where its health is: who, and the line, for a few seconds.
    * `name` null: it is told, not spoken (the boss does not talk).
    */
-  bossSay(name, text, secs = 4.5) {
+  bossSay(name, text, secs = 4.5, dialog = false) {
     const el = document.getElementById('boss-say');
     if (!el) return this.hint(name ? `${name}: "${text}"` : text, secs);
     el.innerHTML = name ? `<b>${escT(name)}</b><span>\u201c${escT(text)}\u201d</span>` : `<span class="told">${escT(text)}</span>`;
+    el.classList.toggle('dialog', !!dialog); // (2.16.8) between phases: larger, low on the screen, the letters coming in
+    clearInterval(this.typeT);
+    if (dialog && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const sp = el.querySelector('span'), full = sp ? sp.textContent : '';
+      let i = 0;
+      if (sp) { sp.textContent = ''; this.typeT = setInterval(() => { i += 2; sp.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this.typeT); }, 30); }
+    }
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); popFresh(el); // (1.73)
     clearTimeout(this.bossSayT);
     this.bossSayT = setTimeout(() => el.classList.remove('show'), secs * 1000);

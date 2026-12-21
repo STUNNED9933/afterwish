@@ -46,12 +46,13 @@ export const rogueKitMethods = {
     p.moveTarget = null;
     if (!t) { say('cast', { tx: end.x, tz: end.z }); return; }
     const winding = t.state === 'windup' && t.atk;
+    const atk = winding || null; // (2.16.8) kept from before the hit: a hit that starts a boss's phase change clears its blow
     this.hitEnemy(t, dmg, { source: slot });
     if (winding && !t.dead) {
       // its blow, lifted: a red (unparryable) or heavy one is worth more
-      const red = t.atk.parryable === false;
+      const red = atk.parryable === false;
       if (!t.def.boss) { this.stun(t, PICK.stagger); this.emit('stagger', { x: t.x, z: t.z, id: t.id }); }
-      p.stolen = { slot, until: this.time + PICK.holdFor, dmg: dmg * (red ? PICK.red : PICK.blow), name: t.atk.name || 'its blow', red };
+      p.stolen = { slot, until: this.time + PICK.holdFor, dmg: dmg * (red ? PICK.red : PICK.blow), name: atk.name || 'its blow', red };
       p.sigRe = { slot, until: this.time + PICK.holdFor, stolen: true };
       say('steal', { tx: t.x, tz: t.z, id: t.id, red, name: p.stolen.name });
     } else say('cast', { tx: end.x, tz: end.z, id: t.id });
@@ -120,6 +121,7 @@ export const rogueKitMethods = {
     if (!D) return false;
     p.dagger = null;
     const e = D.eid != null ? this.enemyById(D.eid) : null, fx = p.x, fz = p.z;
+    if (p.spec === 'assassin') p.evadeT = Math.max(p.evadeT || 0, 0.45); // (2.16.8) the swap: Slip (world.js SLIP)
     let tx = D.x, tz = D.z;
     if (e && !e.dead && !heavy(e)) {
       // you stand where it stood; it stands where you stood, turned away from you, dazed: its back is yours

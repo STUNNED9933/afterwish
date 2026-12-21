@@ -114,7 +114,7 @@ export const BOOK = {
       desc: 'Throw a knife, 14 m, at the first enemy on its line: whatever that enemy was doing is cut short (1 second; a boss keeps its feet).' }),
     b2: sig('b2', 'phantom', { name: 'There and Back', icon: 'there_and_back', cd: 12, range: 7,
       rule: 'Openings: everything the phantom passes is Exposed for 4 seconds.',
-      desc: 'Dash 7 m through everything in your way. A moment later your phantom runs from where you began to wherever you are by then: everything between is cut again and stunned for 1 second. Step aside after the dash and it sweeps a new line.' }),
+      desc: 'Dash 7 m through everything in your way. A moment later your phantom runs from where you began to wherever you are by then: everything between is cut again and stunned for 1 second. Step aside after the dash and it sweeps a new line. Slip (Assassin): for 0.45 s as you blink, no blow reaches you.' }),
     b3: sig('b3', 'xmark', { name: "Death's Cross", icon: 'black_blossom', cd: 20, range: 9,
       rule: 'Openings: an Exposed enemy dies to it from 35% of its health.',
       desc: 'Mark the ground with an X (two cuts, 9 m long) that falls after half a second. An enemy below a quarter of its health dies to it (a boss takes half as much again). If it kills, it is ready again at once.' }),

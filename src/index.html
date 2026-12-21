@@ -143,6 +143,7 @@ window.AW_ART = [{"id": "boss_unmade", "kind": "dark", "title": "The Unmade", "l
 window.awPickArt();
 </script>
 <canvas id="game"></canvas>
+<div id="boss-vignette" aria-hidden="true"></div>
 <div id="slowtint" aria-hidden="true"></div>
 <div id="world-ui" aria-hidden="true"></div>
 <div id="vignette" aria-hidden="true"></div>
@@ -159,7 +160,9 @@ window.awPickArt();
   <div id="boss-box" class="hidden">
     <div id="boss-title"></div>
     <div id="boss-head"><span id="boss-name">The Warden</span><span id="boss-bars" title="Health bars left"></span><span id="boss-lives" class="hidden" title="Lives left in this boss's room: falling costs one, and you are back on your feet in a moment"></span><span id="boss-posture" title="Parry its attacks to break its guard"></span></div>
-    <div class="bar boss"><div id="boss-fill" class="fill"></div><i class="phase-mark" style="left:33.3%"></i><i class="phase-mark" style="left:66.6%"></i></div>
+    <div class="bar boss" id="boss-bar"><div id="boss-ghost"></div><div id="boss-fill" class="fill"></div><div class="boss-ticks"></div><i id="boss-shiftmark" class="hidden" title="Under this, it changes to its next phase"></i><span id="boss-pct"></span></div>
+    <div id="boss-pbars" class="hidden" aria-label="Phases"></div>
+    <div id="boss-shift" class="hidden" role="status" aria-live="polite"><span id="boss-shift-t">Changing</span><div class="bs-bar"><div id="boss-shift-fill"></div></div></div>
     <div id="boss-break" class="hidden" title="Break: your blows fill it, a parry far more. Full, the boss is Broken: down for a few seconds and taking 30% more"><span class="bk-label">Break</span><div class="bk-bar"><div id="boss-break-fill"></div></div></div>
     <div id="boss-mech" class="hidden" role="status" aria-live="polite"><b id="boss-mech-name"></b><span id="boss-mech-do"></span><div class="bm-bar"><div id="boss-mech-fill"></div></div></div>
     <div id="boss-phase"></div>

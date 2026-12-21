@@ -164,6 +164,37 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Boss phases, Kindled gear, Slip and Find your main (2.16.8)
+
+- **Boss health bars, one a phase.** A boss with phases (the Unmade: three; a boss with a mechanic: two) shows one bar
+  a phase, with pills for the phases. When a bar falls under 20% the boss stops for 4 s to change, says a line, and the
+  next bar starts. Break that 20% before the change ends and the phase is skipped ("Phase skipped!", in gold). The bar
+  is nicer to watch: a pale chunk trails each hit and then drains away, a mark shows 20%, the bar shakes when hit and
+  shows its percentage, and the screen's edges darken during a change. Between phases, the boss's line is typed out
+  as dialogue.
+- **Kindled gear (Burning).** A hero made in a Burning window wears a Kindled set (weapon, helm, chest, boots, ring),
+  forged again at its level each time it levels: Rare, then Epic from 30, Mythic from 60, Ancient from 100, at +5 from
+  20 and +7 from 100. It can't be traded, stored or auctioned, and scraps for nothing. It fades at level 150 when the
+  Burning ends, and the best of the bag goes on in its place (a warning comes 10 levels ahead). There's a short,
+  skippable guide.
+- **The gear players have, measured.** A simulated playtest (the journey bot playing a new hero by the quest tracker,
+  to level 98) wore gear 10 to 25 levels behind its own: Epic to Ancient from about 60, at +5 from about 20. At 98
+  that was about 8% under what the balance expects, and above it at 60. The Test Realm's "Like a player" gear now
+  matches it (it was about 40% short).
+- **Assassins: Slip.** For 0.45 s after a dash, Phantom or Shadow Swap, blows and missiles pass through them. Measured
+  on the Gauntlet at level 100: floors cleared went from 1 in 6 to 2 to 5 in 6.
+- **The Caelum's Granted can be beaten without Eternal gear.** Their hits are a third as hard, and their health was
+  set again from fights at level 200 in Immortal +10: 19 of 24 won, in 30 s to 3 minutes.
+- **Eternal Fragments and Essence are bound to their hero.** They can't be traded, sold, stored or passed to another
+  hero, even one of your own (they never could be; the Auction now refuses them by name, and it's in their
+  description).
+- **The Windrunner's Tailwind Trail** (was Tailwind Road): a 6 m gust-dash that hits along its path, then a trail of
+  wind follows him for 8 s. Keep moving and his hits are stronger. It no longer leaves a fixed strip of ground.
+- **Find your main.** On the creation page, "Not sure? Find your main": four plain questions, then the path that fits
+  and a runner-up, with their ratings, a button to choose it and one to try it at level 60 in the Test Realm. Every
+  path is someone's match, and how close you like to fight always counts most.
+- Boss rooms on open maps keep their door shut while a hurt boss is near, as closed rooms do.
+
 ### The Gauntlet's tutorial (2.16.7)
 
 - Its guide now tells of Echo Depth (choosing a depth, what opens it) and that the door stays shut while you choose a

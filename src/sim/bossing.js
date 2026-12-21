@@ -30,6 +30,23 @@ export const MECH = {
   channel: { dur: 6, need: 0.04, hurt: 0.55, bolder: 1.12, ring: 5.5 },
 };
 export const PHASE2 = { at: 0.5, dmg: 1.1 };
+/**
+ * (2.16.8) Phase bars. Ko Ko: "for mobs with phases (like the unmade), the hp bars should be separate, with an animation
+ * when their hp drops below 20% and only then start the next phase. Endgame players who can burst fast enough before the
+ * animation is complete will have a chance to skip the phases. Also a dialog between the phases."
+ * A boss with phases splits its health into one bar a phase (the Unmade three, a Bossing 2.0 boss two). When the bar in
+ * play falls under `at` (20%) of itself, the boss stops to change (`dur` s): it says its piece, takes every blow (none
+ * of them wasted: what passes the bar's end runs into the next) and does nothing else. When the change is done it
+ * enters the phase whose bar its health is in, on that bar (what was left of the old one goes): burst through the next
+ * bar while it changes and that phase never comes.
+ */
+export const PHASES = { at: 0.2, dur: 4, line2: 1.8 };
+/** How many phases (bars) a boss has: the final boss three, the bosses built on Bossing 2.0 two, the rest one. */
+export const phasesOf = (e) => (e.def.final ? 3 : BOSS_MECH[e.type] ? 2 : 1);
+/** The bar (1-based) a health of `hp` out of `max` is in, of `n`. */
+export const barOf = (hp, max, n) => Math.max(1, Math.min(n, n - Math.ceil((n * Math.max(0, hp)) / max - 1e-9) + 1));
+/** How full the bar in play is (0 to 1). */
+export const barFrac = (hp, max, n) => { const per = max / n, k = barOf(hp, max, n); return Math.max(0, Math.min(1, (hp - (n - k) * per) / per)); };
 /** Grades, by how cleanly a fight went (lives used, heavy blows taken): never by gear or time. */
 export const GRADES = [
   { g: 'S', downs: 0, heavy: 2 },
@@ -117,7 +134,7 @@ export const BOSS_TUNE = {
   undertow: [8.284, 0.64],
   rootmother: [5.115, 0.512],
   choir: [5.614, 0.512],
-  stillness: [3.353, 0.262],
+  stillness: [3.9, 0.262], // (2.16.8 by hand: phase bars shortened it, 139 s of 180)
   far_lampcalls: [8.822, 1],
   far_heartwood: [7.451, 1],
   far_namecaller: [9.043, 1],
@@ -185,7 +202,7 @@ export const bossingMethods = {
     if (F) { const k = opts.dot ? 'over time' : opts.basic ? 'basic' : opts.source || 'other'; F.by[k] = (F.by[k] || 0) + dmg; F.dealt += dmg; }
     if (e.hp <= 0) return; // (falling: nothing more starts)
     // the Break (not while Broken, nor behind wards: those are their own way in)
-    if (!(e.brokenT > 0) && !(e.mech && e.mech.kind === 'ward')) this.bossBreakAdd(e, ((e.brkFast || 1) * (p.gBoons && p.gBoons.includes('crusher') ? 1.4 : 1) * dmg) / (e.maxHp * BREAK.fill * (e.brkNeed || 1)));
+    if (!(e.brokenT > 0) && !(e.shiftT > 0) && !(e.mech && e.mech.kind === 'ward')) this.bossBreakAdd(e, ((e.brkFast || 1) * (p.gBoons && p.gBoons.includes('crusher') ? 1.4 : 1) * dmg) / (e.maxHp * BREAK.fill * (e.brkNeed || 1)));
     // gathering itself: this much breaks it
     if (e.mech && e.mech.kind === 'channel') {
       e.mech.got += dmg;
@@ -194,18 +211,54 @@ export const bossingMethods = {
     // the second phase, and the signature mechanic at its marks
     const share = e.hp / e.maxHp;
     if (e.frenzy && !e.frenzied && share < 0.3) { e.frenzied = true; e.dmgMult = (e.dmgMult || 1) * 1.3; this.emit('enrage', { id: e.id }); } // (the Gauntlet's Frenzied)
-    if (!e.p2 && share <= PHASE2.at && !e.def.final && BOSS_MECH[e.type]) { // (the bosses built on Bossing 2.0: the others keep their own phases)
-      e.p2 = true;
-      e.dmgMult = (e.dmgMult || 1) * PHASE2.dmg;
-      this.emit('bossPhase2', { id: e.id, name: e.def.name, x: e.x, z: e.z });
-      if (!(BOSS_LINES[e.type] && BOSS_LINES[e.type].half)) this.bossLine(e, 'phase2', true); // (a boss with its own line near half says that one)
-    }
+    this.phaseCheck(e); // (2.16.8) phase bars: under 20% of the bar in play, the boss stops to change
     const M = BOSS_MECH[e.type];
-    if (M && !e.mech && !e.lairHold && !(e.brokenT > 0)) {
+    if (M && !e.mech && !e.lairHold && !(e.brokenT > 0) && !(e.shiftT > 0)) {
       e.mechDone = e.mechDone || 0;
       const marks = e.mechMarks || MECH_AT; // (the Gauntlet's Thrice-told: three)
       if (e.mechDone < marks.length && share <= marks[e.mechDone]) { e.mechDone++; this.mechStart(e, M); }
     }
+  },
+
+  /** (2.16.8) The bar in play under 20% of itself (and a bar after it): the boss stops to change. */
+  phaseCheck(e) {
+    const n = e.pb || (e.pb = phasesOf(e));
+    if (n < 2 || e.shiftT > 0 || e.hp <= 0 || e.lairHold) return;
+    const ph = e.ph || (e.ph = 1);
+    if (ph >= n) return;
+    if (barOf(e.hp, e.maxHp, n) > ph || barFrac(e.hp, e.maxHp, n) < PHASES.at) this.shiftStart(e, ph + 1);
+  },
+  shiftStart(e, to) {
+    if (e.mech) this.mechEnd(e, true, true); // (its mechanic gives way to the change)
+    e.shiftT = PHASES.dur; e.shiftTo = to; e.shiftLine = false;
+    e.state = 'idle'; e.atk = null; e.moving = false;
+    this.emit('bossShift', { id: e.id, name: e.def.name, to, of: e.pb, dur: PHASES.dur, x: e.x, z: e.z });
+    this.bossLine(e, 'phase' + to, true); // the dialog: its line as it turns...
+  },
+  /** Each step of a change: the boss holds; halfway it speaks again; at the end, the phase its health is in. */
+  stepShift(e, dt) {
+    if (!(e.shiftT > 0)) return false;
+    if (e.dead) { e.shiftT = 0; return false; }
+    e.shiftT -= dt;
+    if (!e.shiftLine && e.shiftT <= PHASES.dur - PHASES.line2) { e.shiftLine = true; this.bossLine(e, 'shift' + e.shiftTo, true); } // ...and its second
+    if (e.shiftT > 0) return true;
+    e.shiftT = 0;
+    const n = e.pb, at = barOf(e.hp, e.maxHp, n);
+    const now = Math.max(e.shiftTo, at);
+    e.ph = now;
+    const top = (e.maxHp * (n - now + 1)) / n; // the new phase on a bar of its own: what was left of the last one is gone
+    if (e.hp > top) e.hp = top;
+    const skipped = now - e.shiftTo; // phases burst through while it changed
+    this.phaseEnter(e, now, skipped);
+    if (now < n && barFrac(e.hp, e.maxHp, n) < PHASES.at) this.shiftStart(e, now + 1); // its new bar is already under 20%: on to the next
+    else { e.state = 'chase'; e.aggro = true; }
+    return false;
+  },
+  /** A boss enters phase `ph` (the phase's own rules: the final boss's new attacks; a Bossing 2.0 boss hits harder). */
+  phaseEnter(e, ph, skipped = 0) {
+    if (e.def.final) { e.phase = ph; e.rainCd = 0; e.collapseCd = 2; }
+    else if (ph >= 2 && !e.p2) { e.p2 = true; e.dmgMult = (e.dmgMult || 1) * PHASE2.dmg; }
+    this.emit(e.def.final ? 'bossPhase' : 'bossPhase2', { id: e.id, name: e.def.name, phase: ph, of: e.pb, skipped, x: e.x, z: e.z });
   },
 
   /** Fill a boss's Break gauge by `k` (1 is the whole of it). */
@@ -424,6 +477,33 @@ for (const [type, M] of Object.entries(BOSS_MECH)) {
   const L = BOSS_LINES[type] || (BOSS_LINES[type] = {});
   if (!L.phase2) L.phase2 = M.say;
 }
+/** (2.16.8) The second line of each phase change's dialog, spoken halfway through it (the first is its phase line). */
+export const SHIFT_LINES = {
+  boss: { shift2: 'Recount. From the beginning. Slowly.' },
+  boss2: { shift2: 'Hold still. This will only take the rest of you.' },
+  boss3: { shift2: 'Sleep. The stars will sing you down.', shift3: 'Come closer. Closer. Into my arms.' },
+  herald: { shift2: 'The reading continues! The second scroll!' },
+  far_lampcalls: { shift2: 'The dark is coming. Only I am bright.' },
+  far_heartwood: { shift2: 'Every ring of me remembers an axe.' },
+  far_namecaller: { shift2: 'Two syllables left. Then you belong to me.' },
+  far_stareater: { shift2: 'Hungry. Still so hungry.' },
+  far_otherself: { shift2: 'Which of us is the reflection now?' },
+  far_aurel: { shift2: 'Everything I touch is mine. Let me touch you.' },
+  far_stairwarden: { shift2: 'The stairs go down as well, climber.' },
+  far_oldwant: { shift2: 'Small wants grow. Watch them grow.' },
+  cinder: { shift2: 'The fire is only now awake.' },
+  undertow: { shift2: 'The water forgets all names. Even thine.' },
+  rootmother: { shift2: 'Hush, little ones. Mother is still here.' },
+  choir: { shift2: 'The second verse is always the loudest.' },
+  stillness: { shift2: 'Now. Not a single sound.' },
+  bh_lantern: { shift2: 'A ship in the dark! Light them all!' },
+  bh_grindstone: { shift2: 'Faster. The grain will not wait.' },
+  bh_hollowmaw: { shift2: 'The water is cold. You will get used to it.' },
+  bh_sablewing: { shift2: 'Wings over the last light. Watch it gutter.' },
+  bh_vaelmor: { shift2: 'The wall stands! The wall always stands!' },
+  bh_hollowcrown: { shift2: 'Kneel. Your king is not finished.' },
+};
+for (const [type, X] of Object.entries(SHIFT_LINES)) Object.assign(BOSS_LINES[type] || (BOSS_LINES[type] = {}), X);
 
 /**
  * (2.16.0) What a boss run keeps when the server moves a hero to another copy of the world (src/net/shards.js carry):

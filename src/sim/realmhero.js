@@ -35,6 +35,15 @@ export function storyChain() {
 export const seenDrops = (level) => Math.max(3, Math.min(20, 3 + Math.floor(level / 5)));
 
 /** One slot's gear for a hero of this level, by the realm's gear choice. */
+/** (2.16.8) The gear a player of a level wears, by band: rarity range, levels behind, enhancement (see realmGear). */
+export const TYPICAL = [
+  { to: 20, rar: [1, 2], lag: [0, 6], plus: 0 },
+  { to: 40, rar: [2, 4], lag: [5, 12], plus: 5 },
+  { to: 60, rar: [2, 5], lag: [5, 15], plus: 5 },
+  { to: 100, rar: [3, 5], lag: [10, 25], plus: 5 },
+  { to: 150, rar: [4, 5], lag: [5, 15], plus: 5 },
+  { to: 999, rar: [5, 6], lag: [5, 15], plus: 7 },
+];
 export function realmGear(rng, cls, level, slot, gear = 'typical') {
   if (gear === 'fit') {
     // (2.16.0) the gear the balance is fitted on (sim/ledger.js LEDGER_RUNGS: the subclasses evened, the bosses' lengths
@@ -46,13 +55,18 @@ export function realmGear(rng, cls, level, slot, gear = 'typical') {
     return it;
   }
   if (gear === 'typical') {
-    let best = null;
-    for (let i = 0, n = seenDrops(level); i < n; i++) {
-      const il = Math.max(1, level - Math.floor(rng() * 7)); // dropped somewhere in the last few levels
-      const it = rollItem(rng, il, { slot, cls });
-      if (!best || itemScore(it) > itemScore(best)) best = it;
-    }
-    return best;
+    // (2.16.8) "Like a player", from a simulated playtest (the journey bot, a new hero to level 98 as the tracker leads:
+    // tools /tmp/work/gearsim): what it wore was a little behind its level (10 to 25 levels), of higher rarity than the
+    // drops alone (Mythic and Ancient from about 60) and at +5 from about 20. The best of the drops seen (as before) gave
+    // about 60% of that hero's attack at 98: too little. Past 100 it follows the balance's own rungs, nudged down.
+    const T = TYPICAL.find((t) => level < t.to) || TYPICAL[TYPICAL.length - 1];
+    const rar = T.rar[0] + Math.floor(rng() * (T.rar[1] - T.rar[0] + 1));
+    const il = Math.max(1, level - T.lag[0] - Math.floor(rng() * (T.lag[1] - T.lag[0] + 1)));
+    const w = RARITIES.map((_, i) => (i === rar ? 1 : 0));
+    let it = rollItem(rng, il, { minRarity: rar, weights: w, slot, cls });
+    if (it && it.ilvl < level - 20) it = rollItem(rng, level, { minRarity: rar, weights: w, slot, cls }); // (item levels come in tiers: a lag of a few levels can drop a whole tier; never over 20 behind)
+    if (it && T.plus) it.plus = T.plus; // (no stars: the simulated players had none)
+    return it;
   }
   const r = gear === 'base' ? 1 : Math.max(0, Math.min(RARITIES.length - 1, Math.floor(Number(gear)) || 0));
   return rollItem(rng, level, { minRarity: r, weights: RARITIES.map((_, i) => (i === r ? 1 : 0)), slot, cls });

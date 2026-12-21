@@ -254,6 +254,10 @@ export const CAELUM = {
   toneDmg: 1 / 25, // and its blows a twenty-fifth: an Eternal hero has about a twenty-fifth of the health it had
   bossHp: 50, // (0.71) the Granted themselves: a hundred bars (they let Eternal gear fall); (0.74) halved, 50 times the health
   bossBars: 100,
+  // (2.16.8) Ko Ko: "caelum bosses are end game but they need to be able to be beaten before eternity gear". An average
+  // level-200 hero in Immortal +10 fell to the Granted in under a minute and a half (they won only by bursting them down
+  // in seconds): their blows at this share, their health set for 1.5 to 3 minute fights (levels200.js BOSS_FIT).
+  grantedDmg: 0.35,
   // (0.71.1) ...and paid for it: 20x the gold, twice the hoard, a better best piece, a sure Immortal, 3x keys and shards
   bossLoot: { gold: 20, items: 2, top: [0, 0, 0, 0, 10, 50, 40], immortal: 1, keys: 3 },
   quest: 'sky1', // Wren's first Caelum quest opens the Sky Road on the Waygate

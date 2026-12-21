@@ -56,8 +56,12 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(b && w.enemies.length === 1 && said.length === 1 && said[0].key === 'intro' && said[0].text === BOSS_LINES.boss.intro && said[0].name === 'The Warden' && said[0].boss === 'boss' && !said[0].told, 'walk into its room and it greets you, once (1.38: the Warden is alone in the Barred Gate)', JSON.stringify(said.map((s) => s.key)));
   p.x = b.x - 5; w.hitEnemy(b, 1, { source: 'q' });
   // (2.16.0) longer: its signature (6 s held still) and a Break or two (6 s down) can come first now (sim/bossing.js)
-  for (let i = 0; i < 240 && !said.some((s) => s.key === 'half'); i++) { b.hp = b.maxHp * 0.5; run(15); }
-  ok(said.some((s) => s.key === 'half'), '...and speaks again below 60% of its health', said.map((s) => s.key).join(','));
+  // (2.16.8) a boss with phases has a bar a phase (sim/bossing.js PHASES): under 60% the Warden's first bar is under 20%
+  // and it changes phase, with a line ('phase2') and another between ('shift2'); its old 'half' line, said when it next
+  // swings, may not come before then. Either is it speaking again.
+  const again = (s) => s.key === 'half' || s.key === 'phase2';
+  for (let i = 0; i < 240 && !said.some(again); i++) { b.hp = b.maxHp * 0.5; run(15); }
+  ok(said.some(again), '...and speaks again below 60% of its health', said.map((s) => s.key).join(','));
 }
 { // (1.38) boss rooms: the guide leads to the door, then to the boss; out again by the door
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 38, visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'wardengate'] } }), p = w.player;

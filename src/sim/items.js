@@ -601,7 +601,7 @@ export function setCounts(equipped) {
 export const MISC = {
   glass: { name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent, to spend again (on the Wishborne panel, T).', color: '#c9a6ff' },
   fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Gather 250 and craft an Immortal of your choice of slot (gear screen, from level 70).', color: '#ffd24a' },
-  eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Forge an Eternal piece (20) and raise its level (the Eternal tab).', color: '#ff3d4f' }, // (level 200)
+  eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Forge an Eternal piece (20) and raise its level (the Eternal tab). Bound to this hero: it cannot be traded, sold, stored or passed to another hero, even one of your own.', color: '#ff3d4f', bound: true }, // (level 200); (2.16.8) Ko Ko: "not tradable not even between characters of same account"
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)
@@ -930,6 +930,7 @@ export const KEPT_RATE = 0.75;
 
 /** Scrap you get for breaking an item down. */
 export function scrapValue(item) {
+  if (item && item.kindled) return 0; // (2.16.8) Kindled gear: lent by the Burning, worth nothing scrapped
   return Math.round((3 + item.ilvl) * SCRAP_BY_RARITY[item.rarity] * (1 + 0.25 * (item.plus || 0)) * KEPT_RATE);
 }
 

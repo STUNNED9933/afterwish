@@ -291,7 +291,19 @@ export function enlFx(r, ev) {
     case 'lance': V.dragon({ x, z, tx: ev.ex, tz: ev.ez, scale: ev.thin ? 0.5 : 0.8, color: 0xffe08a, color2: 0xff6a10 }); return true;
     case 'erupt': burst(V, x, z, ev.r || 3, { c1: 0xffe08a, c2: 0xff3a08, frame: F.FLAME, n: 22, up: 4 }); return true;
     // ---- Windrunner
-    case 'road': lane(V, { x, z, ex: ev.ex, ez: ev.ez, w: ev.w || 3, secs: ev.secs || 6 }, { frame: F.FEATHER, c1: 0xe8fff6, c2: 0x6affc8, size: 0.5, up: 0.3, rate: 30, y: 0.4 }); return true;
+    case 'road':
+      if (ev.trail) { // (2.16.8) Tailwind Trail: the gust that carries her, then feathers streaming off her heels while she runs
+        V.wake({ x0: x, z0: z, x1: ev.ex, z1: ev.ez, style: 'rend', dur: 0.35, width: 1.4 });
+        let lx = null, lz = null;
+        lasting(r, ev.id, ev.secs || 8, () => {
+          const h = hero(); if (!h) return;
+          const moved = lx == null ? 0 : Math.hypot(h.x - lx, h.z - lz); lx = h.x; lz = h.z;
+          if (moved < 0.02 || Math.random() > 0.9 * (V.quality || 1)) return;
+          for (let i = 0; i < 2; i++) V.emit({ x: h.x + rnd(0.7), y: 0.5 + Math.random() * 0.6, z: h.z + rnd(0.7), n: 1, frame: F.FEATHER, color: 0xe8fff6, color2: 0x6affc8, size: 0.5, size1: 0.15, life: 1.1, up: 0.25, always: true });
+        });
+        return true;
+      }
+      lane(V, { x, z, ex: ev.ex, ez: ev.ez, w: ev.w || 3, secs: ev.secs || 6 }, { frame: F.FEATHER, c1: 0xe8fff6, c2: 0x6affc8, size: 0.5, up: 0.3, rate: 30, y: 0.4 }); return true;
     case 'roadArrow': fly(V, x, z, ev.ex, ev.ez, { frame: F.FEATHER, c1: 0xe8fff6, c2: 0x6affc8, T: 0.12, arc: 0.5, n: 1, burst: 4 }); return true;
     case 'storm': V.cyclone({ x, z, radius: ev.r || 5, dur: ev.secs || 5 }); return true;
     case 'stormBolt': V.emit({ x, y: 5, z, n: 1, frame: F.GLOW, color: 0xc8ffff, size: 2.4, life: 0.12, always: true }); V.emit({ x, y: 1, z, n: 10, frame: F.SPARK, color: 0xffffff, color2: 0x6affc8, size: 0.3, life: 0.3, speed: 6 }); return true;

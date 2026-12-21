@@ -5219,6 +5219,19 @@ export class Renderer {
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: ev.ok ? 0xffd24a : 0xff3a3a, from: 2, to: ev.ok ? 10 : 22, dur: 0.7, opacity: 1 });
         if (!ev.ok) this.shake = Math.max(this.shake, 1.1);
         break;
+      case 'bossShift': { // (2.16.8) a boss stops to change: a ring gathers in, a column of light, the ground shakes
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.4, color: 0xffe3a0, from: 14, to: 2, dur: 1.2, opacity: 0.9 });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.6, color: 0xffffff, from: 9, to: 1, dur: 2.2, opacity: 0.6 });
+        this.burst(ev.x, 1.5, ev.z, { count: 50, color: 0xffe3a0, speed: 4, up: 9, gravity: -2, life: 2.4 });
+        this.shake = Math.max(this.shake, 0.35);
+        this.hitStop = Math.max(this.hitStop || 0, 0.12);
+        break;
+      }
+      case 'bossPhase2':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: ev.skipped > 0 ? 0xffd24a : 0xff7a4a, from: 1, to: 16, dur: 0.8, opacity: 1 });
+        this.burst(ev.x, 2.5, ev.z, { count: ev.skipped > 0 ? 90 : 50, color: ev.skipped > 0 ? 0xffe9a8 : 0xffb08a, speed: 12, up: 6, gravity: 0, life: 0.9 });
+        this.shake = Math.max(this.shake, ev.skipped > 0 ? 0.8 : 0.5);
+        break;
       case 'bossPhase':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0x7ff5e1, from: 1, to: 16, dur: 0.8, opacity: 1 });
         this.burst(ev.x, 2.5, ev.z, { count: 60, color: 0xbff2ff, speed: 12, up: 6, gravity: 0, life: 0.9 });

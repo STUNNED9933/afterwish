@@ -166,6 +166,7 @@ import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skin
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
+import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
@@ -453,6 +454,9 @@ export function inLevelBurst(dx, dz, pad = 0) {
 const OUTGROWN_BY = 12;
 const QUEST_CONTENT_REWARDS = new Set(['slot', 'skill', 'glow', 'unique', 'keepsake', 'wishkin', 'job', 'job1', 'job2', 'job3', 'ember']);
 const QUEST_LEADS = new Set(Object.values(QUESTS).map((q) => q.after).filter(Boolean));
+
+/** (2.16.8) The Assassin's Slip: seconds untouchable after a blink (Ambush, There and Back, Shadow Swap's swap). */
+export const SLIP = 0.45;
 
 export class World {
   /**
@@ -1056,6 +1060,7 @@ export class World {
       books: Object.fromEntries(Object.entries(save?.books || {}).filter(([k, v]) => v && typeof k === 'string' && k.length < 60).map(([k]) => [k, 1])), // (2.5.2) Mastery Books read
       job: Object.assign(Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])), save && save.spec && JOBS[save.spec] && (save.level || 0) >= JOB_LEVEL ? { [save.spec]: 1 } : {}), // (2.5.0) at 200 it comes with the 5th Job
       burning: save && typeof save.burning === 'string' ? save.burning.slice(0, 40) : undefined, // (2.6.0) made in a Burning window: three levels a level, to CONFIG.BURNING.until
+      kindledGiven: !!(save && save.kindledGiven), // (2.16.8) the Kindled set has been given (sim/kindled.js)
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
@@ -1625,6 +1630,7 @@ export class World {
       glow: p.glow,
       thieves: p.thieves,
       misc: p.misc,
+      kindledGiven: p.kindledGiven || undefined, // (2.16.8)
       job1: !!p.job1, // (1.91)
       job2: !!p.job2, // (1.98)
       job3: !!p.job3,
@@ -4086,6 +4092,7 @@ export class World {
       }
       case 'dash': {
         p.facing = a;
+        if (p.spec === 'assassin') p.evadeT = Math.max(p.evadeT || 0, SLIP); // (2.16.8) Ambush: Slip
         if (m[slot + 'Blast'] > 0) {
           // Rift: a blast where the hero was standing.
           for (const e of this.enemies) {
@@ -5249,6 +5256,7 @@ export class World {
   }
 
   stepPlayer(dt) {
+    if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm) this.kindleGear(); // (2.16.8)
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
@@ -5305,6 +5313,7 @@ export class World {
       const me = this.player;
       if (me.dodgeCd > 0) me.dodgeCd = Math.max(0, me.dodgeCd - dt);
       if (me.dodgeT > 0) me.dodgeT -= dt;
+      if (me.evadeT > 0) me.evadeT -= dt; // (2.16.8) the Assassin's Slip
       if (me.freeSwing && (me.freeSwing.t -= dt) <= 0) {
         const fs = me.freeSwing;
         me.freeSwing = null;
@@ -5990,6 +5999,13 @@ export class World {
     const m = this.mods;
     if (p.dead) return 'none';
     if (p.arriveT > 0) { if (proj) proj.dead = true; return 'dodged'; } // (1.45) just arrived: nothing reaches them yet
+    if (p.evadeT > 0) {
+      // (2.16.8) Slip (the Assassin): a blink's moment untouchable. Ko Ko: "assassins should have defensive tools like
+      // i-frames/dodge frame to help survivability"
+      if (proj) proj.dead = true;
+      this.emit('dodge', { x: p.x, z: p.z, shadow: true, slip: true });
+      return 'dodged';
+    }
     if (p.hideT > 0) {
       // (1.14) melted into the shadow (Requiem, the Verdict, Death's Stride): nothing reaches you
       if (proj) proj.dead = true;
@@ -7499,6 +7515,7 @@ export class World {
       if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
       if (p.ap) { p.ap.free += AP_PER_LEVEL; if (p.apAuto) this.apAutoPlace(p); else this.emit('apPoints', { free: p.ap.free, x: p.x, z: p.z }); } // (level 200) 5 AP a level
     }
+    if (p.burning && p.level !== levelWas) this.kindleGear(); // (2.16.8) the Kindled set keeps up (sim/kindled.js)
     if (p.level > levelWas) this.levelBurst(); // (15 Dec) once, however many levels at once
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
     if ((levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) || (levelWas < JOB1.level && p.level >= JOB1.level)) this.townPeople(); // (1.31.5) your instructor, by the well; (1.91) from the First Job's level
@@ -7721,7 +7738,7 @@ export class World {
   /** (gear rework, stage 4) The account's storage, in a town: a piece from the bag into it, or back. */
   stashPut(index) {
     const p = this.player, it = p.bag[index | 0];
-    if (this.trial || !it || it.locked || !this.inTown(p)) return;
+    if (this.trial || !it || it.locked || it.kindled || !this.inTown(p)) return; // (2.16.8) Kindled gear is its hero's
     p.stash = cleanStash(p.stash);
     if (p.stash.items.length >= STASH_SIZE) return this.emit('stashFull', {});
     p.bag.splice(index | 0, 1);
@@ -9115,10 +9132,12 @@ export class World {
     return !!(this.map && this.map.id === 'gauntlet' && this.gRun && (this.gRun.phase === 'pick' || this.gRun.phase === 'rest'));
   }
   bossDoorHeld() {
-    return !!(this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.enemies.some((e) => e.def.boss && !e.dead && e.hp < e.maxHp));
+    const M = this.map && MAPS[this.map.id], p = this.player;
+    // (2.16.8) and on an open map, a boss in the fight near the hero (Caelum's Granted fight by its doors: the same trap)
+    return !!(M && this.enemies.some((e) => e.def.boss && !e.dead && e.hp < e.maxHp && (M.bossOnly || (p && dist(e.x, e.z, p.x, p.z) < 30))));
   }
   portalBusy(p) {
-    if (p && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.time - (p.combatAt ?? -1e9) < 3 && this.enemies.some((e) => e.def.boss && !e.dead)) return true; // (2.16.0) a boss's room: mid-fight (struck or struck at in the last 3 s), its door waits. Fighting a boss that stood by the door, heroes waiting out a wind-up were taken out of the fight (tools/bossttk.mjs found it)
+    if (p && this.map && MAPS[this.map.id] && this.time - (p.combatAt ?? -1e9) < 3 && this.enemies.some((e) => e.def.boss && !e.dead && (MAPS[this.map.id].bossOnly || (e.hp < e.maxHp && dist(e.x, e.z, p.x, p.z) < 30)))) return true; // (2.16.0) a boss's room: mid-fight (struck or struck at in the last 3 s), its door waits. Fighting a boss that stood by the door, heroes waiting out a wind-up were taken out of the fight (tools/bossttk.mjs found it)
     return !!(p && (p.dash || p.casting || (p.castLock || 0) > 0 || (p.atkWind || 0) > 0));
   }
 
@@ -9368,6 +9387,7 @@ export class World {
       if (e.def.boss && e.def.granted) {
         hp *= CAELUM.bossHp; // (0.71) a hundred lives deep
         e.bars = CAELUM.bossBars;
+        dmg *= CAELUM.grantedDmg; // (2.16.8) beatable before Eternal gear
       }
       dmg *= C.dmg * CAELUM.hard.dmg; dmg *= CAELUM.toneDmg; // (level 200)
       exp *= C.exp;
@@ -14806,7 +14826,7 @@ export class World {
     const t = this.tradeFor(me);
     if (!t || !t.open) return;
     const p = this.player;
-    const list = Array.isArray(ids) ? [...new Set(ids)].filter((id) => p.bag.some((it) => it.id === id && !it.gift && !it.locked)).slice(0, 8) : []; // (0.58) not a gift
+    const list = Array.isArray(ids) ? [...new Set(ids)].filter((id) => p.bag.some((it) => it.id === id && !it.gift && !it.locked && !it.kindled)).slice(0, 8) : []; // (0.58) not a gift
     t.items[me] = list;
     t.gold[me] = Math.max(0, Math.min(p.gold, Math.floor(Number(gold) || 0)));
     t.ok[t.a] = t.ok[t.b] = false;
@@ -16853,17 +16873,7 @@ export class World {
       });
       this.emit('lacunaSurge', { x: p.x, z: p.z, cx, cz });
     }
-    if (e.def.final && e.hp > 0) {
-      // The final boss fights in three phases: new attacks at two thirds and one third health.
-      const phase = e.hp < e.maxHp / 3 ? 3 : e.hp < (2 * e.maxHp) / 3 ? 2 : 1;
-      if (phase > (e.phase || 1)) {
-        e.phase = phase;
-        e.rainCd = 0;
-        e.collapseCd = 2;
-        this.emit('bossPhase', { id: e.id, phase, name: e.def.name, x: e.x, z: e.z });
-        this.bossLine(e, 'phase' + phase, true);
-      }
-    }
+    // (2.16.8) the final boss's three phases: phase bars now (sim/bossing.js phaseCheck, from bossStruck)
     if (e.def.boss && !e.enraged && e.hp > 0 && e.hp < e.maxHp * 0.4) {
       e.enraged = true;
       this.emit('enrage', { id: e.id });
@@ -17157,6 +17167,7 @@ export class World {
         // (2.16.0) Broken wears off; a signature mechanic that holds the boss still (sim/bossing.js)
         if (e.brokenT > 0) e.brokenT = Math.max(0, e.brokenT - dt);
         if (e.mech && this.stepMech(e, dt)) { this.tickStatuses(e, dt); continue; }
+        if (e.shiftT > 0 && this.stepShift(e, dt)) { this.tickStatuses(e, dt); continue; } // (2.16.8) changing phase: it holds
       }
       if (e.def.dummy) {
         this.stepDummy(e, dt); // (1.15) the training dummy
@@ -19035,6 +19046,7 @@ Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, pairMethods); // (2.15.2) sim/pairs.js

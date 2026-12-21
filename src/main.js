@@ -9836,7 +9836,7 @@ function start(hot = {}) {
     Object.assign(account, JSON.parse(JSON.stringify(was)));
     account.casebook = Casebook.freshBook(account.casebook); // (as the account is made ready at the start)
     if (!Array.isArray(account.signs)) account.signs = [];
-    save = Object.assign({}, hero, { testHero: true, realm: true });
+    save = Object.assign({}, hero, { testHero: true, realm: true }, (tryIt && tryIt.savePatch) || {}); // (2.16.2) an entry may start a hero further along (Echo Depth: depths open)
     realmRun = { at: 0, played: (meta && meta.played) || 0, lvPlayed: (meta && meta.played) || 0, real: 0, lvReal: 0, mixed: false, levels: ((meta && meta.levels) || []).slice() };
     startExplore(true);
     realmRun.at = world.time;

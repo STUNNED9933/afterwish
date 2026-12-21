@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Test Realm: Echo Depth (2.16.3)
+
+- **Try what's new: Echo Depth.** A level-120 Frostbinder who has cleared depth 4 goes straight into this week's
+  Gauntlet at depth 5 (three modifiers, bosses 60% tougher). Walk out to see the depth picker at the Echo Ring.
+
 ### Echo Depth (2.16.2)
 
 - **The Echo Gauntlet goes deeper.** Clearing all six opens the next depth, down to 10, and you pick which to enter in

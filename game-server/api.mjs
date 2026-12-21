@@ -46,6 +46,16 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
   const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport }); // (1.86) and whether the one-time import is open here
   const getKeys = googleKeys(fetchFn);
   const pending = new Pending(now);
+  // (2.15.7) a merge offered (adding a Google or Discord sign-in that has an account of its own): the player's yes, once
+  const offers = new Pending(now);
+  const offerMerge = (me, provider, pid, r) => {
+    const other = store.byProvider(provider, pid);
+    if (!other || other.id === me.id) return send409(r.reason);
+    const plan = store.mergePlan(me.id, other.id);
+    if (!plan.ok) return { status: 409, body: { error: plan.reason } };
+    return { status: 409, body: { error: `That ${provider === 'google' ? 'Google' : 'Discord'} account has an Afterwish account of its own. Merge the two to bring everything together.`, merge: plan, offer: offers.add({ into: me.id, from: other.id }) } };
+  };
+  const send409 = (reason) => ({ status: 409, body: { error: reason } });
   // (2.6.8) Steam is the main way to sign in: on wherever the server has an https address, unless turned off
   // (STEAM_OPENID=off). Its OpenID needs no key or app id.
   const steam = cfg.steamOpenId !== false ? steamAuth(cfg.publicUrl, fetchFn, now) : null;
@@ -125,7 +135,7 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         // (2.6.8) bring a Google or Discord account to Steam: from a new Steam ID (fresh) or a Steam account with no heroes
         let pid = null;
         if (body.fresh) { const f = steam.takeFresh(body.fresh, origin); if (f) pid = f.pid; }
-        else if (me && me.steam && !me.google && !me.discord && !Object.keys(store.charsOf(me.id) || {}).length) pid = me.steam;
+        else if (me && me.steam && !me.google && !me.discord) pid = me.steam; // (2.15.7) heroes or not: with heroes, the website offers to merge the two accounts
         if (!pid) return send(400, { error: 'Sign in with Steam first.' });
         const { code, secret } = links.begin(pid);
         return send(200, { code, secret, url: `${site}?link=${code}` });
@@ -134,15 +144,17 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
       if (p === '/auth/link/open') return send(200, { open: links.open(body.code) });
       if (p === '/auth/link/claim') {
         if (!me) return send(401, { error: 'Sign in with the Google or Discord account you played on first.' });
-        const r = links.claim(body.code, me.id, store);
-        return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
+        const r = links.claim(body.code, me.id, store, body.merge === true);
+        if (r.needsMerge) return send(409, { error: r.reason, merge: r.plan }); // (2.15.7) the website shows what a merge does and asks
+        return r.ok ? send(200, { account: sum(me), ...(r.merged ? { merged: { heroes: r.merged.heroes.length, clash: r.merged.clash, keep: r.merged.keep, bothKeeps: r.merged.bothKeeps } } : {}) }) : send(409, { error: r.reason });
       }
       if (p === '/auth/google') {
         const who = await verifyGoogle(body.credential, cfg.googleId, getKeys, now());
         if (body.mode === 'link') {
           if (!me || store.bySession(token[1]) !== me) return send(401, { error: 'Sign in first, then add Google.' });
           const r = store.link(me.id, 'google', who.sub);
-          return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
+          if (!r.ok) { const o = offerMerge(me, 'google', who.sub, r); return send(o.status, o.body); }
+          return send(200, { account: sum(me) });
         }
         const a = store.signIn('google', who.sub, who.name);
         return send(200, { session: store.newSession(a.id), account: sum(a) });
@@ -158,7 +170,16 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         const t = pending.take(String(body.ticket || ''));
         if (!me || !t || t.kind !== 'link' || t.account !== me.id) return send(400, { error: 'That did not work. Try adding Discord again.' });
         const r = store.link(me.id, 'discord', t.pid);
-        return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
+        if (!r.ok) { const o = offerMerge(me, 'discord', t.pid, r); return send(o.status, o.body); }
+        return send(200, { account: sum(me) });
+      }
+      if (p === '/account/merge') {
+        // (2.15.7) the yes to a merge offered above (only by the account it was offered to)
+        const o = offers.take(String(body.offer || ''));
+        if (!me || !o || o.into !== me.id) return send(400, { error: 'That offer has run out. Add the sign-in again.' });
+        const r = store.mergeInto(o.into, o.from);
+        if (!r.ok) return send(409, { error: r.reason });
+        return send(200, { account: sum(store.accounts[o.into]), session: store.newSession(o.into, 'merge'), merged: { heroes: r.heroes.length, clash: r.clash, keep: r.keep, bothKeeps: r.bothKeeps } });
       }
       if (p === '/auth/logout') {
         if (token) store.endSession(token[1]);

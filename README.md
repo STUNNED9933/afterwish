@@ -164,6 +164,58 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bossing 2.0, the Echo Gauntlet, and every subclass evened (2.16.0)
+
+- **Every boss with a room of its own** (the road, the Far Lands, the Deep, the Boss Hall):
+  - **Five lives a try.** A fall costs one: up again by the door in 3 s, the boss keeping what it lost. Hearts by its
+    name show how many are left.
+  - **The Break.** A bar under its health that your blows fill, a parry far more. Full: Broken for 6 s, down and taking
+    30% more. Each Break needs a little more. Gold shards and a ring show it.
+  - **A signature mechanic**, at 75% and 35% health, named and explained under its health as it happens: **wards** to
+    break (it takes a quarter while one stands; all broken, it is Broken), a **circle of light** to reach before the dark
+    lands (60% of your health outside it), or a **great blow** it gathers for 6 s (hurt it enough and it is Broken;
+    otherwise 55% of everyone's health, and it hits harder after).
+  - **A second phase** at half health: its own line, 10% more damage.
+  - **A title card** as its room opens, and **a result** when it falls: time, first clear or new best, lives used,
+    Breaks, parries, heavy blows taken, your skills' shares, and a grade S to D for how cleanly you fought (never gear).
+  - **Your records** in the Boss Hall window: best time and grade on every boss. Titles: Untouched (an S), Flawless
+    (S on 10 bosses).
+- **Boss fight lengths, measured and set.** Measured with an average player of the boss's level in the gear such a
+  player usually has, bosses ran from under a second (the Boss Hall's dailies, the Herald) to over ten minutes. Each is
+  set now (`BOSS_TUNE`, fitted by `node tools/bossttk.mjs --fit`): the road's 2 minutes, the Far Lands' 2.5, the
+  Deep's 3, the Boss Hall's dailies 2.5 and weeklies 6 (MapleStory's lengths, as the Boss Hall's notes asked).
+- **The Echo Gauntlet** replaces the Echo Ring's waves (the Ring's stones in Haven): six bosses a week, the same for
+  everyone, one after another at your own level, each a little tougher; two of the week's modifiers on all of them;
+  after each floor, one boon of three for the run; five lives for the run, thirty minutes; starglass shards by the
+  floor; your best this week on the server's board by subclass. Title: Echo-Breaker (all six).
+- **Every subclass evened** (`src/sim/ledger.js`, `node tools/ledger.mjs`, `docs/ledger.md`): measured on the boss bench
+  as an average player at levels 30, 60, 100, 150 and 200, the subclasses ran from a third to three times the middle
+  (the Assassin far above, the Grovekeeper and Corsair well below). One factor per subclass per level now brings each to
+  the middle; `test/ledger.test.mjs` fails the day a change tips one out of its band. Nobody's skills changed shape.
+- **The Berserker's Bloodletter** costs its health a press shared over how often Q comes back (with Q free he bled out
+  on his own Q: 11% of his health a second).
+- **Accounts**: a Steam account with heroes of its own can now be merged with a Google or Discord account that has
+  heroes too (and the other way): the website shows what will happen, every hero is kept (a second hero of a subclass
+  you already have gets a slot of its own), gold, tokens, prizes, dragons and storage are added together, two
+  Wishkeeps keep the further one (the other kept safe), and nothing is deleted (the merged-from account is set aside).
+- **The day's Boss Bounty**: one boss a day for your level band, named in the Boss Hall window and on its title card.
+  Beat it with grade A or better for 3 starglass shards and gold, once a day.
+- **The Gauntlet's end card**: floors cleared, each boss and its time, the boons you took, shards and your bests.
+- **Fixed: Boss Hall runs online.** The server moves a hero to a fresh copy of the world for a boss's room, and the
+  run (which boss, which difficulty, the thirty minutes) did not go with them: online, a Boss Hall fight had no time
+  limit, no difficulty and paid nothing. It goes with them now, the clock counted on the new copy; so do an Echo
+  Gauntlet run and your lives. A server check covers both.
+- **The damage audit** (`node tools/dmgaudit.mjs`, `docs/damage-audit.md`, part of `npm test`): every blow each
+  subclass lands on a real boss at four levels, checked: a number above zero, under half the boss's health, not far
+  past its skill's usual blow, no one skill over 90% of the damage. A planted 40x blow is caught. All twelve pass.
+- **Test Realm**: Bossing 2.0 at the Warden, the Mycelord and the Unmade; the Echo Gauntlet; Q lunges in.
+
+### One Google account, one Steam account (2.15.7)
+
+- A Google (or Discord) sign-in and a Steam account, once on the same Afterwish account, are paired for good: removing
+  one and adding a different one later is refused, on either side, with a message saying so. Pairs already on
+  accounts are recorded when the server starts. Nothing else about signing in changes.
+
 ### Q lunges in (2.15.6)
 
 - A melee Q pressed at an enemy up to 4 m beyond its reach lunges you in (a quick dash), and the Q goes off where you

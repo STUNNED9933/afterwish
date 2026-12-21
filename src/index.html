@@ -158,14 +158,20 @@ window.awPickArt();
   <div id="event-box" class="hidden"><span id="event-text"></span></div>
   <div id="boss-box" class="hidden">
     <div id="boss-title"></div>
-    <div id="boss-head"><span id="boss-name">The Warden</span><span id="boss-bars" title="Health bars left"></span><span id="boss-posture" title="Parry its attacks to break its guard"></span></div>
+    <div id="boss-head"><span id="boss-name">The Warden</span><span id="boss-bars" title="Health bars left"></span><span id="boss-lives" class="hidden" title="Lives left in this boss's room: falling costs one, and you are back on your feet in a moment"></span><span id="boss-posture" title="Parry its attacks to break its guard"></span></div>
     <div class="bar boss"><div id="boss-fill" class="fill"></div><i class="phase-mark" style="left:33.3%"></i><i class="phase-mark" style="left:66.6%"></i></div>
+    <div id="boss-break" class="hidden" title="Break: your blows fill it, a parry far more. Full, the boss is Broken: down for a few seconds and taking 30% more"><span class="bk-label">Break</span><div class="bk-bar"><div id="boss-break-fill"></div></div></div>
+    <div id="boss-mech" class="hidden" role="status" aria-live="polite"><b id="boss-mech-name"></b><span id="boss-mech-do"></span><div class="bm-bar"><div id="boss-mech-fill"></div></div></div>
     <div id="boss-phase"></div>
     <div id="boss-might" class="hidden" title=""></div>
     <div id="boss-clock" class="hidden" role="timer" title="A Boss Hall fight has thirty minutes"><span class="bc-label">Time left</span><b id="boss-clock-t">30:00</b></div>
   </div>
   <!-- (1.9.34) who has done how much to the boss -->
   <div id="boss-say" class="hidden" role="status" aria-live="polite"></div>
+  <!-- (2.16.0) the Echo Gauntlet: a boon after each floor -->
+  <div id="g-boons" class="hidden" role="dialog" aria-label="Choose a boon"><div class="gb-head" id="gb-head">Choose a boon</div><div class="gb-cards" id="gb-cards"></div><div class="gb-foot" id="gb-foot"></div></div>
+  <!-- (2.16.0) a boss fallen: how the fight went -->
+  <div id="boss-result" class="hidden" role="dialog" aria-label="Boss result"><div class="br-grade" id="br-grade">S</div><div class="br-body"><div class="br-name" id="br-name"></div><div class="br-time" id="br-time"></div><div class="br-stats" id="br-stats"></div><div class="br-parts" id="br-parts"></div></div><button type="button" class="br-close" id="br-close" aria-label="Close">Close</button></div>
   <div id="boss-meter" class="hidden"><div class="bm-head">Damage to the boss</div><ol id="boss-meter-rows"></ol><div id="boss-meter-now"></div></div>
 </header>
 
@@ -1104,6 +1110,7 @@ window.awPickArt();
         <button type="button" id="btn-link-steam" class="acct-steam hidden">Link Steam for shared characters</button>
         <button type="button" id="btn-bring-heroes" class="ghost hidden">Bring heroes from a Google or Discord account</button>
         <button type="button" id="btn-claim-link" class="primary hidden">Link this account to Steam</button>
+        <button type="button" id="btn-merge-offer" class="primary hidden">Merge the two accounts</button>
         <div class="acct-row" id="acct-link"></div>
         <div id="acct-import" class="acct-import hidden">
           <p class="setting-desc" id="acct-import-desc"></p>

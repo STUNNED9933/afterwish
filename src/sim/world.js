@@ -165,6 +165,8 @@ import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real 
 import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skins
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
+import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE } from './bossing.js';
+import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -584,6 +586,7 @@ export class World {
   // -------------------------------------------------------------------------
   /** The acting hero leaves for map `to` (from `from`); `extra` carries a rift or delve to start. */
   goMap(to, from, extra = null) {
+    if (this.map && this.map.id === 'gauntlet' && to !== 'gauntlet' && this.player && this.player.gEnter) this.gauntletRecord(false, 'left'); // (2.16.0) leaving the Echo Gauntlet ends your run there
     if (this.travelHook) {
       this.travelHook(this.cur, to, from, extra);
       this.portalArmed = false;
@@ -1043,6 +1046,9 @@ export class World {
       apAuto: save?.apV === 2 && save?.apAuto === true, // (14 Dec, 20:06) Auto Assign is a button now (MapleStory's): levels leave their AP to place; the flag stays for bots
       hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
       hall: cleanHall(save?.hall), // (level 200) the Boss Hall: today's and this week's clears, and what has fallen on which difficulty
+      bossBest: cleanBossBest(save?.bossBest), // (2.16.0) each boss's best on this hero: { 'type[:diff]': { t, g, n } }
+      bounty: save && save.bounty && typeof save.bounty === 'object' ? { day: Math.floor(Number(save.bounty.day) || 0), boss: String(save.bounty.boss || '').slice(0, 32) } : null, // (2.16.0)
+      gauntlet: save && save.gauntlet ? cleanGauntlet(save.gauntlet) : null, // (2.16.0) the Echo Gauntlet
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
@@ -1600,6 +1606,9 @@ export class World {
       hyperResets: p.hyperResets || 0,
       ap: Object.assign({}, p.ap), apAuto: p.apAuto, apV: 2, // (level 200); (14 Dec) apV 2: Auto Assign a button
       hall: JSON.parse(JSON.stringify(p.hall || {})), // (level 200)
+      bossBest: p.bossBest ? JSON.parse(JSON.stringify(p.bossBest)) : undefined, // (2.16.0) best time and grade a boss
+      bounty: p.bounty ? { day: p.bounty.day | 0, boss: String(p.bounty.boss || '').slice(0, 32) } : undefined, // (2.16.0) the day's Boss Bounty, taken
+      gauntlet: p.gauntlet ? cleanGauntlet(p.gauntlet) : undefined, // (2.16.0) the Echo Gauntlet: this week's best and the best ever
       rebirth: p.rebirth,
       acctRebirths: p.acctRebirths,
       endings: p.endings,
@@ -1698,7 +1707,7 @@ export class World {
       if (p.provLock && p.tutorT > 0 && PROV_FROZEN.has(c.type)) continue; // (2.15.0) Divine Providence: still while you read
       // Inventory commands work even while dead or between waves.
       if (ETERNAL_LOCKED.has(c.type) && p.equipped[c.slot] && p.equipped[c.slot].eternal) continue; // (0.71) an Eternal grows only by Feeding
-      if (c.type === 'wakeTown') { if (p.dead && this.mode === 'explore') this.respawnT = Math.min(this.respawnT, 0); } // (level 200) the knocked-out screen's Return
+      if (c.type === 'wakeTown') { if (p.dead && this.mode === 'explore') { this.respawnT = Math.min(this.respawnT, 0); p.bossRevive = false; } } // (level 200) the knocked-out screen's Return; (2.16.0) a life not taken
       else if (c.type === 'equip') this.equip(c.index);
       else if (c.type === 'unequip') this.unequip(c.slot); // (1.102)
       else if (c.type === 'wearEternal') this.wearEternal(c.slot);
@@ -2149,6 +2158,7 @@ export class World {
         case 'scene': this.scene(!!c.on); break; // (14 Dec) a story scene: the foes near cleared away, and nothing reaches you until it ends
         case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
+        case 'gauntlet': if (c.do === 'enter') this.enterGauntlet(); else if (c.do === 'boon') this.gauntletBoon(String(c.id || '')); break; // (2.16.0) the Echo Gauntlet
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
           if (MAPS[c.to] && MAPS[c.to].lairOf) break; // (1.38) a boss's room is walked into, through its door: no Waygate goes there
@@ -3952,7 +3962,10 @@ export class World {
     if (slot === 'q' && m.bloodQcd && p.bloodied) p.cd.q *= 0.5; // Bloodreaver
     if (m.bloodCost > 0 && !this.recasting && (slot === 'q' || slot === 'w')) {
       // Blood Rage: Cleave and Whirlwind are paid for in health, but never below 10%.
-      const cost = Math.min(p.stats.maxHp * m.bloodCost, Math.max(0, p.hp - p.stats.maxHp * 0.1));
+      // (2.16.0) with Q free (Q_FREE), Q's price is shared over its presses: the health a second it cost when Q waited its
+      // full cooldown (4% a press, pressed every 0.35 s, was 11% of his health a second: he bled out on his own Q)
+      const share = slot === 'q' ? Math.min(1, Q_FREE / Math.max(Q_FREE, this.abilityCooldown('q'))) : 1;
+      const cost = Math.min(p.stats.maxHp * m.bloodCost * share, Math.max(0, p.hp - p.stats.maxHp * 0.1));
       if (cost >= 1) {
         p.hp -= cost;
         this.emit('bloodCost', { x: p.x, z: p.z, amount: Math.round(cost) });
@@ -6117,6 +6130,7 @@ export class World {
             this.emit('shieldBreak', { id: src.id, x: src.x, z: src.z });
           }
           this.addPosture(src, (perfect ? 2 : 1) + this.postureMore(), perfect); // (1.78) a guard breaks one parry sooner
+          if (src.def.boss && !src.dead) this.bossParried(src, perfect); // (2.16.0) and fills its Break
           if (m.riposte > 0 && !src.dead) this.hitEnemy(src, p.stats.ad * m.riposte, { source: 'riposte', canCrit: false });
         }
         this.twistParry(proj ? this.enemies.find((o) => o.id === proj.srcId) : src); // (1.80) a quest's parry twist
@@ -6787,7 +6801,9 @@ export class World {
       dmg -= soak;
       this.emit('manaShield', { amount: Math.round(soak), left: Math.round(p.mp), x: p.x, z: p.z });
     }
+    if (p.gBoons && p.gBoons.length && this.map && this.map.id === 'gauntlet' && dmg > 0) dmg = this.gauntletTaken(p, dmg); // (2.16.0) Iron Skin, Steady
     p.hp -= dmg;
+    if (p.bossFight && dmg > 0) this.bossHitTaken(p, dmg); // (2.16.0) for the fight's result
     if (this.mode === 'arena' && dmg + warded > 0) this.wave.hurt = true; // no Flawless bonus this floor
     if (src && src.elite && !src.dead) {
       if (src.elite.includes('vampiric')) src.hp = Math.min(src.maxHp, src.hp + src.maxHp * 0.04);
@@ -6815,6 +6831,7 @@ export class World {
       if (this.mode === 'explore') {
         // Out in the wilds you are only knocked out: you wake up in town (in a party, at the map's entrance).
         this.respawnT = CONFIG.EXPLORE_RESPAWN_DELAY; // (level 200) a minute: a friend standing by can raise you (CONFIG.REVIVE), or Return
+        if (this.bossDown(p)) this.respawnT = LIVES.revive; // (2.16.0) in a boss's room with a life left: up again in a moment
         p.reviveT = 0;
         this.emit('playerDown', { x: p.x, z: p.z, foe: this.fellTo(p, src) });
         if (p.streak > 0 && this.worldTier() !== NIGHTMARE_TIER) {
@@ -9372,6 +9389,7 @@ export class World {
       const cap = this.roadBossCap(e.level) * (e.remnant ? CONFIG.ROAD_BOSS_CAP.remnant : 1);
       if (e.maxHp > cap) e.maxHp = e.hp = Math.round(cap);
     }
+    if (e.def.boss && BOSS_TUNE[e.type] && this.mode === 'explore' && !this.trial) { e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * BOSS_TUNE[e.type][0])); dmg *= BOSS_TUNE[e.type][1]; } // (2.16.0) the last word: fitted to how long it should take (sim/bossing.js BOSS_TARGET)
     e.dmgMult *= dmg;
     if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
     if (!e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial && !LM) {
@@ -16652,6 +16670,7 @@ export class World {
       if (!this.cur.nmToldAt || this.time - this.cur.nmToldAt > 8) { this.cur.nmToldAt = this.time; this.emit('nmSolo', { name: e.def.name }); }
       return;
     }
+    if (e.def.boss && !opts.raw) dmg *= this.bossTaken(e); // (2.16.0) Broken: more; behind its wards: far less
     {
       const real = Math.min(dmg, Math.max(0, e.hp));
       const pat = this.mods.patterns || {};
@@ -16689,6 +16708,7 @@ export class World {
     if (e.wyrmId) dmg = this.wyrmGuard(e, dmg); // (1.61) a wild wyrm never falls: at a tenth it is spent
     if (e.trove) dmg = this.troveGuard(e, dmg, opts); // (1.74) a herald's shield, the ice, a duel; a mark's clock starts
     e.hp -= dmg;
+    if (e.def.boss && dmg > 0) this.bossStruck(e, dmg, opts); // (2.16.0) the Break, its mechanic and phase, the fight's record
     { const kd = dmg > 0 && opts.source && !opts.dot && !opts.sigEcho && this.kit ? this.kit[opts.source] : null; // (1.51) a class skill in the subclass's element feeds its rule
       if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }
     if (dmg > 0 && (e.iceT > 0 || p.sigWoundsOn)) this.sigStruck2(e, dmg, opts); // (1.43) a block of ice keeps half; a Samurai's cut leaves an Open Wound
@@ -16850,6 +16870,13 @@ export class World {
     if (source && p && TROVES[p.spec]) this.troveKill(e); // (1.74) sign, a seed, a map piece, or a meeting by chance
     e.hp = 0;
     e.dead = true;
+    if (e.def.boss && !e.def.dummy) {
+      // (2.16.0) its mechanic ends with it, its wards fall, and everyone who fought it gets their result
+      if (e.mech) this.mechEnd(e, true, true);
+      if (e.gauntlet) this.gauntletCleared(e); // (2.16.0) a floor of the Echo Gauntlet
+      for (const w of this.enemies) if (w.def.ward && w.summoner === e.id && !w.dead) { w.hp = 0; w.dead = true; this.emit('death', { id: w.id, enemyType: w.type, x: w.x, z: w.z, boss: false, elite: false }); }
+      this.bossResult(e);
+    }
     if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)
     if (m.pRule === 'grovekeeper' && source && p && !p.dead) this.bloomKill(e); // (1.59)
     if (m.pr && source && p && !p.dead) this.prKill(e); // (1.62)
@@ -17114,6 +17141,11 @@ export class World {
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.gazeT > 0) { e.gazeT -= dt; if (e.gazeT <= 0) e.gazeN = 0; } // (1.16.4) Dragon's Gaze
       if (e.lairHold) { this.tickStatuses(e, dt); continue; } // (gear rework, stage 6) a boss waiting for the door stone's choice
+      if (e.def.boss) {
+        // (2.16.0) Broken wears off; a signature mechanic that holds the boss still (sim/bossing.js)
+        if (e.brokenT > 0) e.brokenT = Math.max(0, e.brokenT - dt);
+        if (e.mech && this.stepMech(e, dt)) { this.tickStatuses(e, dt); continue; }
+      }
       if (e.def.dummy) {
         this.stepDummy(e, dt); // (1.15) the training dummy
         this.tickStatuses(e, dt); // (1.16.22) burns burn on it and Hoarfrost wears off, as on anything (it never falls)
@@ -18392,7 +18424,8 @@ inTown() {
       const nb = e.bars || e.hpBars || 0; // (1.9.29) a Nightmare boss's hundred bars too
       const per = nb > 1 ? e.maxHp / nb : 0;
       const top = per ? Math.min(e.maxHp, Math.ceil(e.hp / per - 1e-9) * per) : e.maxHp;
-      if (e.hp < top) e.hp = Math.min(top, e.hp + e.maxHp * (per ? 0.3 / nb : 0.3) * dt);
+      const livesOn = boss && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.heroes.some((h) => h.player && h.player.bossRevive); // (2.16.0) a hero spending a life: it keeps what it has lost
+      if (e.hp < top && !livesOn) e.hp = Math.min(top, e.hp + e.maxHp * (per ? 0.3 / nb : 0.3) * dt);
       if (dh < 3) {
         e.returning = false;
       } else {
@@ -18547,8 +18580,10 @@ inTown() {
     const p = this.player;
     if (p.dead) {
       this.respawnT -= dt;
+      if (this.respawnT <= 0 && p.bossRevive && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly) { this.bossRise(p); return; } // (2.16.0) a life spent: up in the boss's room
       if (this.respawnT <= 0) {
         p.dead = false;
+        p.bossRevive = false;
         // wake up in town: (1.13.8) Sunmere, if you fell in Lacuna; (1.92) the town of the region you fell in
         this.goMap(this.map && MAPS[this.map.id] && MAPS[this.map.id].lacuna && MAPS.sunmere ? 'sunmere' : this.mode === 'explore' && this.map ? townOf(this.map.id) : MAPS_START, null);
         p.hp = p.stats.maxHp;
@@ -18684,6 +18719,7 @@ inTown() {
   step(dt) {
     this.runCommands();
     if (this.map && MAPS[this.map.id] && MAPS[this.map.id].hall) this.hallTick(); // (level 200) the Boss Hall: its boss at the difficulty chosen
+    if (this.map && this.map.id === 'gauntlet') this.gauntletTick(dt); // (2.16.0) the Echo Gauntlet (sim/gauntlet.js)
     else if (this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.mode === 'explore' && !this.trial) this.lairTick(); // (gear rework, stage 6) Normal or Hard
     // (0.61.2) an enemy's wind-up warning goes with it, however it went (killed mid-charge, despawned)
     if (this.telegraphs.length && this.telegraphs.some((t) => t.foe)) {
@@ -18892,6 +18928,7 @@ inTown() {
           this.emit('revived', { by: this.heroes.indexOf(by), x: p.x, z: p.z });
           continue;
         }
+        if (this.respawnT <= 0 && p.bossRevive && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
         if (this.respawnT <= 0 && !teamDown(h)) {
           // Back on your feet at the map's entrance, next to the way you came in.
           p.dead = false;
@@ -18985,6 +19022,8 @@ Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
+Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, pairMethods); // (2.15.2) sim/pairs.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js

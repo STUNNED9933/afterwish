@@ -1,4 +1,5 @@
 import { dExp, dLog2 } from './dmath.js'; // (level 200) bookPower's blend
+import { ledgerFactor } from './ledger.js'; // (2.15.7) the last word: every subclass evened at each rung
 // Class power (0.51): the last step of balancing, one damage multiplier per base class and one per
 // subclass (a subclass's stacks on its class's). It scales everything the hero deals: abilities, basic
 // attacks, burns, bleeds and procs. Tuned on the boss bench (late game: level 100, Immortals +10 with 5
@@ -127,7 +128,7 @@ export function bookPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   // (gear rework) haste is gone, so the top of the road is one rung (late), whatever the gear
   const top = v('late');
   const road = level <= 75 ? mix(v('early'), v('mid'), (level - 40) / 35) : mix(v('mid'), top, (level - 75) / 25);
-  return road * (1 + (v('eternal') - 1) * Math.min(1, Math.max(0, eterShare)));
+  return road * (1 + (v('eternal') - 1) * Math.min(1, Math.max(0, eterShare))) * ledgerFactor(spec, level);
 }
 export const BOOK_SOURCES = new Set(['z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2']); // (1.75) and the X and C of Enlightenment
 
@@ -143,7 +144,7 @@ export function classPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   const a = one(POWER.mid, cls, spec) * ns, b = one(POWER.late, cls, spec) * ns;
   const e = spec && eterShare > 0 ? 1 + ((ETERNAL_POWER[spec] || 1) - 1) * Math.min(1, eterShare) : 1;
   const sh = shareFactor(spec, haste); // (1.32)
-  return (a + (b - a) * k) * e * sh * earlyFactor(spec, level);
+  return (a + (b - a) * k) * e * sh * earlyFactor(spec, level) * ledgerFactor(spec, level);
 }
 /** (1.14) How far into the Eternal endgame a hero is: their worn Eternal pieces' levels (up to 30 each) over 150. */
 export function eternalShare(equipped) {

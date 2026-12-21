@@ -85,6 +85,8 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
+import { GAUNTLET, weekPlan, G_MODS, BOONS } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
+import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
 import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
 import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost, HYPER_FROM } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
@@ -3778,6 +3780,23 @@ function start(hot = {}) {
    * (level 200) The Boss Hall (sim/bosshall.js): the daily and weekly bosses, what each pays, what is left today and
    * this week, and a way in (from a town). K, or the button in the Waygate's list.
    */
+  /**
+   * (2.16.0) Your records: every boss with a room of its own, your best time and grade on this hero (S for a clean
+   * fight: no falls, hardly a heavy blow). Something to chase on bosses you can already beat.
+   */
+  function bossRecordsHtml(p) {
+    const best = p.bossBest || {}, mm = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+    const types = Object.keys(BOSS_MECH);
+    const sN = types.filter((t) => Object.entries(best).some(([k, v]) => k.split(':')[0] === t && v.g === 'S')).length;
+    const cells = types.map((t) => {
+      const mine = Object.entries(best).filter(([k]) => k.split(':')[0] === t).map(([, v]) => v);
+      const top = mine.sort((a, b) => 'SABCD'.indexOf(a.g) - 'SABCD'.indexOf(b.g) || a.t - b.t)[0];
+      return `<li class="${top ? 'g-' + top.g : 'none'}"><b>${top ? esc(top.g) : '·'}</b><span>${esc(ENEMIES[t] ? ENEMIES[t].name : t)}</span><em>${top ? `${mm(top.t)} · ${mine.reduce((a, v) => a + (v.n || 1), 0)}×` : 'not yet'}</em></li>`;
+    }).join('');
+    const day = Math.floor(Date.now() / 86400000), bt = bountyFor(day, p.level, bossLevels()), done = p.bounty && p.bounty.day === day;
+    const bountyLine = bt ? `<p class="setting-desc bounty-line"><b>Today's Boss Bounty:</b> ${esc(ENEMIES[bt].name)} · beat it with grade A or better for ${BOSS_BOUNTY.shards} starglass shards and gold${done ? ' · <i>done today</i>' : ''}</p>` : '';
+    return `<h4 class="rec-h">Your records <small>(${sN} of ${types.length} at grade S)</small></h4>${bountyLine}<ul class="boss-recs">${cells}</ul>`;
+  }
   function showBossHall() {
     let box = $('boss-hall');
     if (!box) {
@@ -3820,6 +3839,7 @@ function start(hot = {}) {
     box.innerHTML = `<div class="rt-card"><h3>The Boss Hall</h3><p class="setting-desc">Daily bosses can be cleared once a day (resets in ${hm(untilDay)}), weekly ones once a week (resets in ${hm(untilWeek)}), on Normal or Hard. Hard opens once you have beaten Normal. Only daily bosses give Immortals and Immortal Fragments; only weekly ones give Eternal Fragments.${inTown ? '' : ' <b>Go in from a town.</b>'}</p>
       <table><thead><tr><th>Daily</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'daily').map(row).join('')}</tbody>
       <thead><tr><th>Weekly</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'weekly').map(row).join('')}</tbody></table>
+      ${bossRecordsHtml(p)}
       <button type="button" class="ghost" data-act="close">Close</button></div>`;
     box.classList.remove('hidden');
   }
@@ -3843,6 +3863,61 @@ function start(hot = {}) {
     box.innerHTML = `<div class="rt-card"><h3>Ranks</h3><p class="setting-desc">Your rank is your account's best on the Nightmare Board: the best score any of your heroes has made against one Nightmare boss (${fmtEss(BOARD_SCORE)} points for each Eternity Essence it paid), on a server world. It only rises. Your rank on the class you play is shown beside it when it is lower.</p><table><thead><tr><th>Rank</th><th>Points from one boss</th><th>Brings</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="ghost" data-act="close">Close</button></div>`;
     box.classList.remove('hidden');
   }
+  /**
+   * (2.16.0) The Echo Ring's stones now call up the Echo Gauntlet (sim/gauntlet.js): this week's six bosses and two
+   * modifiers, your best, the server's board for the week by subclass, and the way in.
+   */
+  function renderGauntlet() {
+    const p = world.player;
+    $('talk-role').textContent = 'On the west side of Haven';
+    $('talk-name').textContent = 'The Echo Gauntlet';
+    $('talk-keys').classList.add('hidden');
+    const list = $('talk-quests');
+    list.innerHTML = '';
+    $('talk-line').textContent = talkNote || 'The stones remember every boss that ever fell on this mountain. Each week they choose six, and anyone who presses a hand to the glass meets the same six, one after another.';
+    const wk = hallWeek(Date.now()), plan = weekPlan(wk);
+    const ends = Math.max(0, hallWeekEnds(Date.now()) - Date.now());
+    const kind = { ward: 'wards', haven: 'light', channel: 'channel' };
+    const g = p.gauntlet || {};
+    const mine = g.week === wk && g.floors ? `${g.floors} of ${GAUNTLET.floors} floors in ${Math.floor(g.secs / 60)}:${String(g.secs % 60).padStart(2, '0')}` : 'no run yet';
+    const box = document.createElement('div');
+    box.className = 'quest g-panel';
+    const board = (net && net.roster && net.roster.gauntlet) || null;
+    const rowOf = (r) => `<li><b>${esc(r.name)}</b> <span>${esc(SPECS[r.spec] ? SPECS[r.spec].name : r.spec)}</span> <em>${r.floors}/${GAUNTLET.floors} · ${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}</em></li>`;
+    box.innerHTML = `<div class="g-week"><b>Week ${wk}</b> · changes in ${Math.floor(ends / 86400000)}d ${Math.floor((ends % 86400000) / 3600000)}h</div>
+      <ol class="g-floors">${plan.floors.map((t, i) => `<li><span class="g-n">${i + 1}</span> ${esc(ENEMIES[t].name)} <small>(${kind[BOSS_MECH[t].kind]})</small></li>`).join('')}</ol>
+      <div class="g-mods">${plan.mods.map((m) => `<div><b>${esc(G_MODS[m].name)}</b> ${esc(G_MODS[m].desc)}</div>`).join('')}</div>
+      <p class="setting-desc">At your own level, each a little tougher than the last. Five lives for the run, thirty minutes. After each floor, take one of three boons (this run only). Pays starglass shards by the floor; your best this week goes on the board, by subclass.</p>
+      <p class="setting-desc"><b>Your best this week:</b> ${esc(mine)}${g.best && g.best.floors ? ` · best ever ${g.best.floors}/${GAUNTLET.floors}` : ''}</p>
+      ${board && board.top && board.top.length ? `<h4 class="breach-board-h">This week's board</h4><ol class="breach-board">${board.top.map(rowOf).join('')}</ol>` : '<p class="setting-desc">The board for this week is empty so far.</p>'}`;
+    list.appendChild(box);
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'primary';
+    const low = p.level < GAUNTLET.minLevel;
+    go.textContent = low ? `From level ${GAUNTLET.minLevel}` : 'Enter the Gauntlet';
+    go.disabled = low;
+    if (low) go.title = `The Gauntlet opens at level ${GAUNTLET.minLevel}`;
+    go.addEventListener('click', () => { applyNow({ type: 'gauntlet', do: 'enter' }); if (mode === 'talk') setMode('play'); });
+    list.appendChild(go);
+    if (CONFIG.SYSTEM_TUTORIALS && !tutSeenSet().has('gauntlet')) later(300, () => teach('gauntlet'));
+  }
+  /** (2.16.0) The Gauntlet's boons after a floor: three cards (click, or 1 2 3). */
+  function showBoons(ev) {
+    const box = $('g-boons');
+    $('gb-head').textContent = `Floor ${ev.floor} of ${ev.of} cleared: choose a boon`;
+    $('gb-cards').innerHTML = ev.choices.map((id, i) => `<button type="button" class="gb-card" data-boon="${id}"><kbd>${i + 1}</kbd><b>${esc(BOONS[id].name)}</b><span>${esc(BOONS[id].desc)}</span></button>`).join('');
+    $('gb-foot').textContent = ev.next ? `Next: ${ev.next}. For this run only.` : 'For this run only.';
+    box.classList.remove('hidden');
+    boonChoices = ev.choices.slice();
+  }
+  let boonChoices = null;
+  $('g-boons').addEventListener('click', (e) => { const b = e.target.closest('[data-boon]'); if (b) { applyNow({ type: 'gauntlet', do: 'boon', id: b.dataset.boon }); boonChoices = null; } });
+  window.addEventListener('keydown', (e) => {
+    if ($('g-boons').classList.contains('hidden') || !boonChoices) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= boonChoices.length) { e.preventDefault(); e.stopPropagation(); applyNow({ type: 'gauntlet', do: 'boon', id: boonChoices[n - 1] }); boonChoices = null; }
+  }, true);
   function renderRingStones() {
     const p = world.player;
     $('talk-role').textContent = 'On the west side of Haven';
@@ -4783,7 +4858,7 @@ function start(hot = {}) {
     if (talkTo === 'bounties') return renderBounties();
     if (talkTo === 'altar') return renderAltar();
     if (talkTo === 'delve') return renderDelve();
-    if (talkTo === 'ringstones') return renderRingStones();
+    if (talkTo === 'ringstones') return renderGauntlet(); // (2.16.0) the Echo Gauntlet, in place of the Ring's waves (renderRingStones kept)
     if (talkTo === 'nightmares') return renderNightmareBoard(); // (1.9.35)
     if (talkTo === 'tomashusk') return renderTomasHusk();
     if (talkTo === 'crack') return renderCrack(); // (1.0) the Verge
@@ -6337,6 +6412,9 @@ function start(hot = {}) {
   // (gear rework, stage 6) the door stone's two buttons; Esc puts the card away (the boss still waits: walk up to it for Normal)
   for (const b of document.querySelectorAll('#lair-pick button')) b.addEventListener('click', () => { applyNow({ type: 'lairPick', diff: b.dataset.diff }); $('lair-pick').classList.add('hidden'); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lair-pick').classList.contains('hidden')) $('lair-pick').classList.add('hidden'); });
+  // (2.16.0) the boss result card: Close, or Esc
+  $('br-close').addEventListener('click', () => $('boss-result').classList.add('hidden'));
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('boss-result').classList.contains('hidden')) { $('boss-result').classList.add('hidden'); e.stopPropagation(); e.preventDefault(); } }, true);
   /** (skills rework) the skill page's commands: run one (null: only a tab changed) and draw the window again */
   function skillSend(cmd) {
     if (cmd) applyNow(cmd);
@@ -7320,7 +7398,8 @@ function start(hot = {}) {
     $('acct-fresh').classList.toggle('hidden', inn || !acct.fresh);
     $('acct-code').classList.toggle('hidden', !acct.code);
     $('acct-linkweb').classList.toggle('hidden', !acct.linkCode);
-    $('btn-bring-heroes').classList.toggle('hidden', !(inn && acct.info.steam && !acct.info.google && !acct.info.discord && !Object.keys(acct.info.chars || {}).length && !acct.code));
+    $('btn-bring-heroes').classList.toggle('hidden', !(inn && acct.info.steam && !acct.info.google && !acct.info.discord && !acct.code)); // (2.15.7) with heroes too: the website offers to merge
+    $('btn-bring-heroes').textContent = Object.keys(acct.info?.chars || {}).length ? 'Merge with a Google or Discord account' : 'Bring heroes from a Google or Discord account';
     $('btn-claim-link').classList.toggle('hidden', !(inn && acct.linkCode));
     $('btn-link-steam').classList.toggle('hidden', !inn || !acct.cfg.steam);
     $('btn-link-steam').textContent = acct.info?.steam ? 'Unlink Steam' : 'Link Steam for shared characters';
@@ -7398,9 +7477,36 @@ function start(hot = {}) {
       if (mode === 'login' && acct.linkCode) { await claimLink(); return; } // (2.6.8) here to bring this account to Steam
       if (mode === 'login' && $('acct').parentElement === $('login-acct') && document.body.contains($('login-box')) && !$('title').classList.contains('hidden')) doLogin(); // (2.3.1) from the login page: straight on
     } catch (err) {
-      acctMsg(err.message, false);
+      if (!offerMerge(err)) acctMsg(err.message, false);
     }
   }
+  /**
+   * (2.15.7) Adding a Google or Discord sign-in that has an Afterwish account of its own: the server offers to merge the
+   * two. Say what a merge does; the Merge button says yes (once). True when an offer is shown.
+   */
+  function offerMerge(err) {
+    const P = err && err.data && err.data.merge, offer = err && err.data && err.data.offer;
+    if (!P || !offer) return false;
+    acct.mergeOffer = offer;
+    const names = P.heroes.length ? P.heroes.map((h) => `${h.name} (Lv ${h.level})`).join(', ') : 'no heroes';
+    acctMsg(`${err.message} It has ${names}. Every hero is kept${P.clash ? ' (a second hero of a subclass you already have gets a slot of its own)' : ''}; gold, tokens, prizes, dragons and storage are added together${P.bothKeeps ? '; of two Wishkeeps the further one is used and the other kept safe' : ''}. Nothing is deleted.`, false);
+    $('btn-merge-offer').classList.remove('hidden');
+    return true;
+  }
+  $('btn-merge-offer').addEventListener('click', async () => {
+    const offer = acct.mergeOffer;
+    acct.mergeOffer = null;
+    $('btn-merge-offer').classList.add('hidden');
+    if (!offer) return;
+    try {
+      const r = await Online.call(acct.base, '/account/merge', { method: 'POST', body: { offer } });
+      if (r.session) Online.setSession(acct.base, r.session);
+      acct.info = r.account;
+      renderAccount();
+      const M = r.merged || {};
+      acctMsg(`Merged: ${M.heroes || 0} hero${M.heroes === 1 ? '' : 'es'} joined this account${M.clash ? ` (${M.clash} in a slot of its own)` : ''}. You sign in with either now.`, true);
+    } catch (err) { acctMsg(err.message, false); }
+  });
   async function steamSignIn(mode) {
     const base = acct.base;
     try {
@@ -7424,7 +7530,7 @@ function start(hot = {}) {
     try {
       const d = await Online.providerPopup(acct.base, mode, 'discord');
       if (d.session) Online.setSession(acct.base, d.session);
-      if (d.ticket) await Online.call(acct.base, '/auth/discord/link', { method: 'POST', body: { ticket: d.ticket } });
+      if (d.ticket) { try { await Online.call(acct.base, '/auth/discord/link', { method: 'POST', body: { ticket: d.ticket } }); } catch (err) { if (offerMerge(err)) return; throw err; } } // (2.15.7)
       acctMsg(mode === 'link' ? 'Discord added: you can sign in with either now.' : 'Signed in with Discord.', true);
       await refreshAccount();
       if (mode !== 'link' && acct.linkCode) { await claimLink(); return; } // (2.6.8)
@@ -7494,14 +7600,34 @@ function start(hot = {}) {
     }
   }
   async function claimLink() {
+    const merge = !!acct.mergeAsk; // (2.15.7) the second press, once the player has read what a merge does
     try {
-      const r = await Online.call(acct.base, '/auth/link/claim', { method: 'POST', body: { code: acct.linkCode } });
-      acct.linkCode = null;
+      const r = await Online.call(acct.base, '/auth/link/claim', { method: 'POST', body: { code: acct.linkCode, ...(merge ? { merge: true } : {}) } });
+      acct.linkCode = null; acct.mergeAsk = null;
+      $('btn-claim-link').textContent = 'Link this account to Steam';
       if (r.account) acct.info = r.account;
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* fine */ }
       renderAccount();
-      acctMsg('Done: this account now signs in with Steam too. Go back to the Afterwish app; it carries on by itself.', true);
-    } catch (err) { acctMsg(err.message, false); renderAccount(); }
+      if (r.merged) {
+        const M = r.merged;
+        acctMsg(`Merged: ${M.heroes} hero${M.heroes === 1 ? '' : 'es'} from Steam joined this account${M.clash ? ` (${M.clash} on a subclass you already had, in a slot of its own)` : ''}.${M.bothKeeps ? ' Both had a Wishkeep: the further one is yours now, the other is kept safe.' : ''} Go back to the Afterwish app; it carries on by itself.`, true);
+      } else acctMsg('Done: this account now signs in with Steam too. Go back to the Afterwish app; it carries on by itself.', true);
+    } catch (err) {
+      // (2.15.7) Ko Ko: "take care of all the edge cases ... if player made an account with steam already but then wants
+      // to merge with his google account which also has data": the Steam account has heroes of its own, so the two can
+      // be merged. Say exactly what happens, then a second press merges.
+      const P = err.data && err.data.merge;
+      if (P && !merge) {
+        acct.mergeAsk = true;
+        const names = P.heroes.map((h) => `${h.name} (Lv ${h.level})`).join(', ');
+        acctMsg(`Your Steam account has heroes of its own: ${names}. Merge the two accounts? Every hero is kept${P.clash ? ` (a second hero of a subclass you already have gets a slot of its own)` : ''}; gold, tokens, prizes, dragons and storage are added together${P.over ? ` (${P.over} stored pieces that do not fit wait and come in as you make room)` : ''}${P.bothKeeps ? '; of two Wishkeeps the further one is used and the other kept safe' : ''}. Nothing is deleted. Press Merge the two accounts to go ahead.`, false);
+        $('btn-claim-link').textContent = 'Merge the two accounts';
+        renderAccount();
+        return;
+      }
+      acct.mergeAsk = null; $('btn-claim-link').textContent = 'Link this account to Steam';
+      acctMsg(err.message, false); renderAccount();
+    }
   }
   /**
    * (0.57.1) Play alone: your online character on the server world, in a Haven of your own, so a
@@ -9709,6 +9835,8 @@ function start(hot = {}) {
     startExplore(true);
     realmRun.at = world.time;
     realmTryNow = tryIt || (meta && meta.made && meta.made.try ? TRY_NEW.find((x) => x.id === meta.made.try) || null : null);
+    if (tryIt && tryIt.map && MAPS[tryIt.map]) world.goMap(tryIt.map, null); // (2.16.0) an entry that starts somewhere (a boss's room)
+    if (tryIt && tryIt.cmd) later(600, () => applyNow(tryIt.cmd)); // (2.16.0) an entry that starts by doing something (into the Gauntlet)
     realmNoteShut = false;
     drawRealmBar();
     hud.banner('The Test Realm', tryIt ? tryIt.look : 'A test hero, kept apart from yours. The bar at the top has the EXP rate, levels, gear and the power panel (F7).');
@@ -11431,6 +11559,68 @@ function start(hot = {}) {
       case 'bossReward':
         hud.feedText('Warden key and a skill shard earned');
         break;
+      // (2.16.0) Bossing 2.0 (sim/bossing.js)
+      case 'bossBreak': {
+        const be = world.enemyById(ev.id);
+        if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.6, be.z, ev.n > 1 ? `Broken ×${ev.n}!` : 'Broken!', 'word perfect');
+        hud.screenFlash(0.35);
+        sfx.stagger(); sfx.impact();
+        if (ev.n === 1 && !(settings.tipsSeen || []).includes('bossBreak')) { hud.hint('Broken! For a few seconds it is down and takes 30% more. Spend your strongest skills now.', 6); (settings.tipsSeen = settings.tipsSeen || []).push('bossBreak'); storeSettings(settings); }
+        break;
+      }
+      case 'mechStart':
+        hud.banner(ev.name, ev.kind === 'channel' ? 'It gathers itself: hurt it before it finishes' : ev.kind === 'haven' ? 'Get into the circle of light' : 'Break its wards: it takes far less while one stands');
+        sfx.wave(true);
+        break;
+      case 'mechEnd':
+        if (ev.ok) { if (ev.kind === 'haven') sfx.parry(true); else sfx.impact(); hud.feedText(ev.kind === 'haven' ? `${ev.name}: it passed over you.` : `${ev.name}: broken through!`); }
+        else { sfx.slam(); hud.screenFlash(0.6); hud.feedText(ev.kind === 'haven' ? `${ev.name}: caught outside the light.` : `${ev.name}: it landed.`); }
+        break;
+      case 'bossSay':
+        hud.bossSay(ev.name, ev.text, 4.5);
+        break;
+      case 'bossPhase2':
+        hud.banner(`${ev.name}: the second phase`, 'It hits harder now');
+        sfx.wave(true);
+        break;
+      case 'bossLife':
+        hud.feedText(ev.left > 0 ? `Knocked out: ${ev.left} of ${ev.of} lives left. Up again in a moment.` : 'No lives left: the try is over.');
+        break;
+      case 'bossRise':
+        sfx.heal();
+        hud.float(renderer, ev.x, 3.2, ev.z, ev.left === 1 ? 'Last life!' : `${ev.left} lives left`, 'word warn');
+        break;
+      // (2.16.0) the Echo Gauntlet (sim/gauntlet.js)
+      case 'gStart':
+        hud.banner(`The Echo Gauntlet: week ${ev.week}`, `${ev.mods.join(' · ')} · first: ${ev.floors[0]}`);
+        sfx.wave(true);
+        break;
+      case 'gFloor':
+        hud.banner(`Floor ${ev.n} of ${ev.of}: ${ev.name}`, ev.mods.join(' · '));
+        sfx.wave(true);
+        break;
+      case 'gOffer':
+        showBoons(ev);
+        break;
+      case 'gBoon':
+        $('g-boons').classList.add('hidden');
+        hud.feedText(`Boon: ${ev.name}.`);
+        sfx.ui();
+        break;
+      case 'gEnd': {
+        $('g-boons').classList.add('hidden');
+        hud.gauntletResult(ev); // (2.16.0) the end card
+        if (ev.won) sfx.levelUp(); else sfx.coins();
+        break;
+      }
+      case 'gRefused':
+        hud.hint(ev.why === 'level' ? `The Gauntlet opens at level ${ev.level}.` : 'Enter the Gauntlet from Haven (the Echo Ring, on the west side).', 5);
+        break;
+      case 'bossResult':
+        hud.bossResult(ev, (k) => (k === 'basic' ? 'Basic attacks' : k === 'over time' ? 'Over time' : (world.kit && world.kit[k] && world.kit[k].name) || k));
+        if (ev.grade === 'S') sfx.levelUp(); else sfx.coins();
+        if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('bossing')) later(1200, () => { if (mode === 'play') teach('bossing'); });
+        break;
       case 'enrage':
         hud.banner('Enraged', `${world.enemies.find((e) => e.id === ev.id)?.def.name || 'The boss'} attacks faster`);
         break;
@@ -13118,6 +13308,12 @@ function start(hot = {}) {
         break;
       case 'mapChange':
         if (ev.from) sfx.portal(); // (2.14.20) the way through, heard
+        // (2.16.0) into a boss's own room: its name and title, large, as the fight is about to begin
+        if (ev.id && MAPS[ev.id] && MAPS[ev.id].bossOnly && !MAPS[ev.id].gauntlet) later(1400, () => {
+          if (!world || !world.map || world.map.id !== ev.id) return;
+          const b = world.enemies.find((e) => e.def.boss && !e.dead);
+          if (b) hud.bossCard(b.def.name, b.def.title || '', world.player.bossBest && world.player.bossBest[b.type], bountyFor(Math.floor(Date.now() / 86400000), world.player.level, bossLevels()) === b.type && !(world.player.bounty && world.player.bounty.day === Math.floor(Date.now() / 86400000)));
+        });
         { // (2.14.11) into a Boss Hall room for the first time after its road: a last word from whoever sent you
           const hid = ev.id && ev.id.startsWith('bh_') ? ev.id.slice(3) : null, C = hid && HALL_PRE[hid];
           const seen = settings.hallWord || [];

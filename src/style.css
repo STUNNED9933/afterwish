@@ -5367,3 +5367,83 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 .at-exit { padding: 6px 14px; border-radius: 6px; border: 2px solid #6a4a24; background: linear-gradient(#8a5f2e, #5e3d18); color: #fff3d6; font: 700 14px var(--body); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 2px #000; }
 .at-exit:hover, .at-exit:focus-visible { background: linear-gradient(#a8743a, #74501f); color: #fff; }
 .atlas-town-note { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: rgba(120, 190, 255, 0.12); border: 1px solid rgba(120, 190, 255, 0.4); color: #dcecff; font-size: 13.5px; }
+
+/* (2.16.0) Bossing 2.0: the Break gauge, lives, the signature mechanic's call, the result card */
+#boss-lives { display: inline-flex; gap: 3px; margin-left: 10px; font-size: 13px; color: #ff8a9a; letter-spacing: 1px; text-shadow: 0 1px 2px #000; }
+#boss-lives i { font-style: normal; }
+#boss-lives i.gone { color: rgba(255, 255, 255, 0.22); }
+#boss-break { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+#boss-break .bk-label { font-size: 11px; color: #d8e6ff; opacity: 0.85; min-width: 38px; }
+#boss-break .bk-bar { flex: 1; height: 6px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(160, 190, 255, 0.45); border-radius: 3px; overflow: hidden; }
+#boss-break-fill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #5a8cff, #c8e0ff); transition: transform 0.15s linear; }
+#boss-break.broken .bk-bar { border-color: #ffd24a; box-shadow: 0 0 12px rgba(255, 210, 74, 0.7); }
+#boss-break.broken #boss-break-fill { background: linear-gradient(90deg, #ffb020, #fff2b0); animation: boss-pulse 0.5s ease-in-out infinite; }
+#boss-break.broken .bk-label { color: #ffd24a; font-weight: 700; }
+#boss-mech { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(20, 10, 30, 0.72); border: 1px solid rgba(255, 210, 120, 0.55); text-align: center; color: #fff3d6; font-size: 14px; }
+#boss-mech b { display: block; font-size: 16px; color: #ffd27a; }
+#boss-mech .bm-bar { height: 5px; margin-top: 5px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
+#boss-mech-fill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: #ffd27a; }
+#boss-mech.haven { border-color: rgba(200, 230, 255, 0.7); }
+#boss-mech.haven b { color: #e6f4ff; }
+#boss-mech.ward b { color: #ffe9a8; }
+#boss-result { position: fixed; left: 50%; top: 26%; transform: translateX(-50%); z-index: 60; display: flex; gap: 16px; align-items: center; padding: 16px 22px; min-width: 380px; max-width: 92vw; border-radius: 14px; background: linear-gradient(160deg, rgba(24, 20, 40, 0.95), rgba(10, 10, 18, 0.95)); border: 1px solid rgba(255, 210, 122, 0.5); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); color: #eef; pointer-events: auto; }
+#boss-result.hidden { display: none; }
+#boss-result .br-grade { font-size: 64px; font-weight: 800; line-height: 1; width: 72px; text-align: center; color: #ffd24a; text-shadow: 0 0 22px rgba(255, 210, 74, 0.6); }
+#boss-result[data-g="A"] .br-grade { color: #9fe0ff; text-shadow: 0 0 18px rgba(159, 224, 255, 0.5); }
+#boss-result[data-g="B"] .br-grade { color: #b6f2a0; text-shadow: none; }
+#boss-result[data-g="C"] .br-grade, #boss-result[data-g="D"] .br-grade { color: #c8c8d0; text-shadow: none; }
+#boss-result .br-name { font-size: 18px; font-weight: 700; }
+#boss-result .br-time { font-size: 14px; color: #ffe9b0; margin: 2px 0 6px; }
+#boss-result .br-time .nb { color: #7ff5a8; font-weight: 700; margin-left: 6px; }
+#boss-result .br-stats { font-size: 12px; color: #c8d0e0; }
+#boss-result .br-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#boss-result .br-parts span { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
+#boss-result .br-close { align-self: flex-start; background: none; border: 1px solid rgba(255, 255, 255, 0.25); color: #ddd; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+
+/* (2.16.0) the Echo Gauntlet */
+.g-panel .g-week { font-size: 13px; color: #ffe9b0; margin-bottom: 6px; }
+.g-panel .g-floors { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.g-panel .g-floors li { font-size: 13px; }
+.g-panel .g-n { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: rgba(255, 210, 122, 0.25); margin-right: 4px; font-size: 11px; }
+.g-panel .g-floors small { opacity: 0.7; }
+.g-panel .g-mods { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; font-size: 12px; color: #ffcfa8; }
+#g-boons { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 61; padding: 14px 18px; border-radius: 14px; background: rgba(14, 12, 24, 0.94); border: 1px solid rgba(255, 210, 122, 0.55); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); color: #eef; text-align: center; pointer-events: auto; max-width: 94vw; }
+#g-boons.hidden { display: none; }
+#g-boons .gb-head { font-size: 16px; font-weight: 700; color: #ffd27a; margin-bottom: 10px; }
+#g-boons .gb-cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#g-boons button.gb-card { width: 190px; min-height: 110px; padding: 10px; border-radius: 10px; background: linear-gradient(160deg, rgba(60, 46, 90, 0.9), rgba(26, 20, 40, 0.9)); border: 1px solid rgba(255, 255, 255, 0.18); color: #eef; cursor: pointer; text-align: left; }
+#g-boons button.gb-card:hover, #g-boons button.gb-card:focus-visible { border-color: #ffd27a; box-shadow: 0 0 14px rgba(255, 210, 122, 0.35); outline: none; }
+#g-boons .gb-card b { display: block; font-size: 15px; color: #ffe2a0; margin-bottom: 4px; }
+#g-boons .gb-card kbd { float: right; font-size: 11px; opacity: 0.7; }
+#g-boons .gb-card span { font-size: 12px; color: #d4d8ea; }
+#g-boons .gb-foot { margin-top: 8px; font-size: 12px; color: #b8bfd6; }
+
+/* (2.16.0) a boss's room opens: its name and title */
+#boss-card { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); z-index: 55; text-align: center; pointer-events: none; opacity: 0; }
+#boss-card.show { animation: boss-card 3.6s ease forwards; }
+#boss-card .bc-title { font-size: 16px; letter-spacing: 0.04em; color: #e8d7b0; text-shadow: 0 2px 6px #000; }
+#boss-card .bc-name { font-family: 'Lilita One', system-ui, sans-serif; font-size: clamp(34px, 5vw, 56px); color: #fff3d6; text-shadow: 0 0 24px rgba(255, 190, 90, 0.55), 0 3px 8px #000; }
+#boss-card .bc-best { margin-top: 4px; font-size: 13px; color: #9fe0ff; text-shadow: 0 2px 4px #000; }
+@keyframes boss-card { 0% { opacity: 0; transform: translate(-50%, -44%); } 12% { opacity: 1; transform: translate(-50%, -50%); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -52%); } }
+@media (prefers-reduced-motion: reduce) { #boss-card.show { animation: none; opacity: 1; } }
+
+/* (2.16.0) the Boss Hall's records */
+.rec-h { margin: 12px 0 6px; }
+.rec-h small { font-weight: 400; opacity: 0.75; }
+.boss-recs { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 10px; max-height: 220px; overflow: auto; }
+.boss-recs li { display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; font-size: 12px; }
+.boss-recs li b { grid-row: span 2; font-size: 18px; text-align: center; color: #888; }
+.boss-recs li.g-S b { color: #ffd24a; } .boss-recs li.g-A b { color: #9fe0ff; } .boss-recs li.g-B b { color: #b6f2a0; }
+.boss-recs li em { font-style: normal; opacity: 0.7; font-size: 11px; }
+.boss-recs li.none span { opacity: 0.6; }
+
+#g-hud { position: fixed; left: 12px; top: 96px; z-index: 30; text-align: left; padding: 4px 12px; border-radius: 8px; background: rgba(14, 12, 24, 0.7); border: 1px solid rgba(255, 210, 122, 0.4); color: #f3ead2; font-size: 13px; pointer-events: none; }
+#g-hud.hidden { display: none; }
+#g-hud small { color: #cfd6ea; }
+#boss-card .bc-bounty { margin-top: 4px; font-size: 13px; color: #ffd24a; text-shadow: 0 2px 4px #000; }
+.bounty-line { color: #ffe2a0; }
+
+/* (2.16.0) the Echo Gauntlet's end card: each floor, cleared or not */
+#boss-result .br-parts .g-done { color: #e8e2c8; }
+#boss-result .br-parts .g-fell { color: #ff8f7a; }
+#boss-result .br-parts .g-left { opacity: 0.45; }

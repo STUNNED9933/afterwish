@@ -17,11 +17,13 @@ import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
 import { useAdd, useCount } from '../src/sim/consumables.js';
 import { gearLook, shownAppearance } from '../src/sim/appearance.js';
-import { NAME_RX, spacelessName, nameKey, isClassName } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
+import { NAME_RX, spacelessName, nameKey, isClassName, CHAR_SLOTS_MAX } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
+import { STASH_SIZE } from '../src/sim/gearsources.js'; // (2.15.7) a merge's storage
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
 export const PROVIDERS = ['google', 'discord', 'steam'];
+const WEB = ['google', 'discord']; // (2.15.7) the sign-ins paired one to one with a Steam ID
 const SESSION_DAYS = 120;
 const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const newId = () => crypto.randomBytes(9).toString('base64url'); // 12 characters
@@ -68,11 +70,19 @@ export class AccountStore {
     }
     this.index = new Map(); // 'google:<sub>' -> account id
     for (const a of Object.values(this.accounts)) for (const p of PROVIDERS) if (a[p]) this.index.set(`${p}:${a[p]}`, a.id);
+    // (2.15.7) Ko Ko, 21 Dec 2026: "make sure players can only link 1 google account to 1 steam account". A Google (or
+    // Discord) sign-in and a Steam ID, once on the same account, are paired for good: removing one and adding another
+    // later is refused, on either side. 'google:<sub>' -> Steam ID, 'steam:<id>|google' -> Google sub (and the same for
+    // Discord). Pairs that already exist on accounts are recorded at start.
+    this.bonds = data.bonds && typeof data.bonds === 'object' ? data.bonds : {};
+    let bonded = 0;
+    for (const a of Object.values(this.accounts)) if (a.steam && !a.retired) for (const w of WEB) if (a[w] && this.bond(w, a[w], a.steam)) bonded++;
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
     this.names = null; // (15 Dec) every character's name (nameIndex), built when first needed
     this.dirty = new Set(); // 'accounts' and/or account ids whose characters changed
     this.timer = null;
     if (this.seasonTurned) this.dirty.add('accounts'); // (level 200) the new season, written at the next save
+    if (bonded) this.dirty.add('accounts'); // (2.15.7) pairs found on accounts, written at the next save
     // (1.13.8) one-off corrections, each applied once (and only where the record matches exactly what was reported)
     for (const a of Object.values(this.accounts)) {
       for (const F of SCORE_FIXES) {
@@ -114,10 +124,132 @@ export class AccountStore {
     const other = this.byProvider(provider, pid);
     if (other && other.id !== a.id) return { ok: false, reason: `That ${cap(provider)} account already signs in to a different Afterwish account.` };
     if (a[provider] && a[provider] !== String(pid)) return { ok: false, reason: `This account already has a ${cap(provider)} sign-in. Remove it first.` };
+    const clash = this.bondClash(a, provider, pid);
+    if (clash) return { ok: false, reason: clash };
     a[provider] = String(pid);
     this.index.set(`${provider}:${pid}`, a.id);
+    if (a.steam) for (const w of WEB) if (a[w]) this.bond(w, a[w], a.steam);
     this.touch('accounts');
     return { ok: true };
+  }
+
+  /** (2.15.7) Record that a Google/Discord sign-in and a Steam ID are paired. True when it is new. */
+  bond(web, wid, steamId) {
+    const k1 = `${web}:${wid}`, k2 = `steam:${steamId}|${web}`;
+    if (this.bonds[k1] === String(steamId) && this.bonds[k2] === String(wid)) return false;
+    if (this.bonds[k1] || this.bonds[k2]) return false; // an older pair stands (never overwritten)
+    this.bonds[k1] = String(steamId); this.bonds[k2] = String(wid);
+    return true;
+  }
+
+  /** (2.15.7) Why adding `provider` `pid` to account `a` would break a pair, or '' when it would not. */
+  bondClash(a, provider, pid) {
+    pid = String(pid);
+    if (provider === 'steam') {
+      for (const w of WEB) {
+        const was = this.bonds[`steam:${pid}|${w}`];
+        if (was && (!a[w] || a[w] !== was)) return `That Steam account is already paired with a different ${cap(w)} account. Each Steam account pairs with one ${cap(w)} account only.`;
+        const mine = a[w] && this.bonds[`${w}:${a[w]}`];
+        if (mine && mine !== pid) return `Your ${cap(w)} account is already paired with a different Steam account. Each ${cap(w)} account pairs with one Steam account only.`;
+      }
+    } else if (WEB.includes(provider)) {
+      const was = this.bonds[`${provider}:${pid}`];
+      if (was && was !== a.steam) return `That ${cap(provider)} account is already paired with a different Steam account. Each ${cap(provider)} account pairs with one Steam account only.`;
+      const mine = a.steam && this.bonds[`steam:${a.steam}|${provider}`];
+      if (mine && mine !== pid) return `This Steam account is already paired with a different ${cap(provider)} account. Each Steam account pairs with one ${cap(provider)} account only.`;
+    }
+    return '';
+  }
+
+  /**
+   * (2.15.7) Ko Ko, 21 Dec 2026: "take care of all the edge cases when handling players accounts (e.g if player made an
+   * account with steam already but then wants to merge with his google account which also has data)". What merging
+   * account `fromId` into `intoId` would do, or why it cannot: { ok, heroes: [{ key, name, to }], clash, keep, lacuna,
+   * stash } or { ok: false, reason }. The player has proved they hold both (signed in to one, a code from the other).
+   */
+  mergePlan(intoId, fromId) {
+    const A = this.accounts[intoId], B = this.accounts[fromId];
+    if (!A || !B || A.retired || B.retired) return { ok: false, reason: 'Not signed in.' };
+    if (A.id === B.id) return { ok: false, reason: 'That is this account already.' };
+    for (const p of PROVIDERS) if (A[p] && B[p] && A[p] !== B[p]) return { ok: false, reason: `Both accounts have their own ${cap(p)} sign-in. Remove one of them first (Account, on the title screen), then try again.` };
+    // the pairs (one Google, one Steam) hold for what the merged account would have
+    const merged = { ...A }; for (const p of PROVIDERS) if (!A[p] && B[p]) merged[p] = B[p];
+    if (merged.steam) for (const w of WEB) if (merged[w]) {
+      const a = this.bonds[`${w}:${merged[w]}`], b = this.bonds[`steam:${merged.steam}|${w}`];
+      if ((a && a !== merged.steam) || (b && b !== merged[w])) return { ok: false, reason: `That ${cap(w)} account is already paired with a different Steam account. Each pairs with one only.` };
+    }
+    const mine = this.charsOf(A.id), theirs = this.charsOf(B.id);
+    const n = Object.keys(mine).length + Object.keys(theirs).length;
+    if (n > CHAR_SLOTS_MAX) return { ok: false, reason: `Together the accounts have ${n} heroes, more than the ${CHAR_SLOTS_MAX} an account can hold. Delete some first.` };
+    const taken = new Set(Object.keys(mine)), heroes = [];
+    const pathOf = (k, c) => String((c && (c.path || c.spec)) || k.split('~')[0]);
+    const mineP = new Set(Object.entries(mine).map(([k, c]) => pathOf(k, c)));
+    let clash = 0;
+    for (const [k, c] of Object.entries(theirs)) {
+      // (Ko Ko chose: keep both) a hero on a path this account has already goes to a slot of its own (path~2, ~3...)
+      let to = k;
+      if (taken.has(to) || mineP.has(pathOf(k, c))) { const base = k.split('~')[0]; let i = 2; while (taken.has(`${base}~${i}`) && i < 99) i++; to = `${base}~${i}`; clash++; }
+      taken.add(to);
+      heroes.push({ key: k, to, name: (c && c.name) || k, level: (c && c.level) || 1 });
+    }
+    const keep = A.keep && B.keep ? (keepWorth(B.keep) > keepWorth(A.keep) ? 'theirs' : 'yours') : B.keep ? 'theirs' : A.keep ? 'yours' : null;
+    const lacuna = A.lacuna && B.lacuna ? ((B.lacuna.xp || 0) > (A.lacuna.xp || 0) ? 'theirs' : 'yours') : null;
+    const stash = ((A.stash && A.stash.items) || []).length + ((B.stash && B.stash.items) || []).length;
+    return { ok: true, heroes, clash, keep, bothKeeps: !!(A.keep && B.keep), lacuna, stash, over: Math.max(0, stash - STASH_SIZE) };
+  }
+
+  /**
+   * (2.15.7) Merge account `fromId` into `intoId`: every hero, the wallet, the Wishing Shop (tokens, prizes, dragons,
+   * collections), storage, records and boards, and its ways to sign in. Nothing is deleted: the merged-from account is
+   * set aside (`retired`, its heroes' file kept under chars/merged/), and of two Wishkeeps (or two Lacuna records) the
+   * further one is used and the other kept aside on the account. Both are signed out first (their live heroes saved).
+   */
+  mergeInto(intoId, fromId) {
+    const plan = this.mergePlan(intoId, fromId);
+    if (!plan.ok) return plan;
+    const A = this.accounts[intoId], B = this.accounts[fromId];
+    this.signOut(A.id); this.signOut(B.id);
+    const mine = this.charsOf(A.id), theirs = this.charsOf(B.id);
+    // the heroes' file of the merged-from account: kept, out of the way (never read as an account's again)
+    const back = path.join(this.dir, 'chars', 'merged');
+    fs.mkdirSync(back, { recursive: true, mode: 0o700 });
+    write(path.join(back, `${B.id}.json`), theirs);
+    const idx = this.nameIndex();
+    for (const h of plan.heroes) {
+      const c = theirs[h.key];
+      mine[h.to] = h.to === h.key ? c : { ...c, key: h.to };
+      if (c && typeof c.name === 'string') idx.set(nameKey(spacelessName(c.name)), `${A.id}:${h.to}`);
+    }
+    // the wallet: added (rebirths: the most)
+    const wa = A.wallet || {}, wb = B.wallet || {};
+    A.wallet = { gold: (wa.gold || 0) + (wb.gold || 0), tickets: (wa.tickets || 0) + (wb.tickets || 0), rebirths: Math.max(wa.rebirths || 0, wb.rebirths || 0) };
+    // the Wishing Shop: tokens and pulls added, prizes, dragons and collections together (the best of each)
+    if (B.shop) A.shop = mergeShop(A.shop, B.shop);
+    // storage: both; what does not fit waits (stashMore) and comes in as room is made (stashOf)
+    const items = [...((A.stash && A.stash.items) || []), ...((B.stash && B.stash.items) || [])];
+    A.stash = { ...(A.stash || {}), items: items.slice(0, STASH_SIZE) };
+    if (items.length > STASH_SIZE) A.stashMore = [...(A.stashMore || []), ...items.slice(STASH_SIZE)];
+    if (B.stashMore) A.stashMore = [...(A.stashMore || []), ...B.stashMore];
+    // one Wishkeep and one Lacuna per account: the further one, the other kept aside
+    if (plan.keep === 'theirs') { if (A.keep) A.keepAside = A.keep; A.keep = B.keep; } else if (B.keep) A.keepAside = B.keep;
+    if (plan.lacuna === 'theirs') { A.lacunaAside = A.lacuna; A.lacuna = B.lacuna; } else if (B.lacuna && !A.lacuna) A.lacuna = B.lacuna; else if (B.lacuna) A.lacunaAside = B.lacuna;
+    // records and boards: the best of each
+    const wk = (B.weekly || {}), wa2 = (A.weekly || {});
+    if (B.weekly) A.weekly = { claimed: [...new Set([...(wa2.claimed || []), ...(wk.claimed || [])])].slice(-60), titles: [...new Set([...(wa2.titles || []), ...(wk.titles || [])])].slice(0, 60) };
+    for (const [cls, r] of Object.entries(B.nmBoard || {})) { A.nmBoard = A.nmBoard || {}; if (!A.nmBoard[cls] || (r && r.ess > A.nmBoard[cls].ess)) A.nmBoard[cls] = r; }
+    if ((B.breachBest || 0) > (A.breachBest || 0)) { A.breachBest = B.breachBest; A.breachCls = B.breachCls; A.breachAt = B.breachAt; }
+    if (B.breachWeek > (A.breachWeek || 0) || (B.breachWeek === A.breachWeek && (B.breachWeekBest || 0) > (A.breachWeekBest || 0))) { A.breachWeek = B.breachWeek; A.breachWeekBest = B.breachWeekBest; A.breachWeekCls = B.breachWeekCls; A.breachWeekAt = B.breachWeekAt; }
+    if (!A.board && B.board) A.board = B.board;
+    A.imported = Math.max(A.imported || 0, B.imported || 0);
+    if (B.fixes) A.fixes = [...new Set([...(A.fixes || []), ...B.fixes])];
+    // the ways to sign in move over; the pairs are recorded
+    for (const p of PROVIDERS) if (B[p]) { this.index.delete(`${p}:${B[p]}`); if (!A[p]) { A[p] = B[p]; this.index.set(`${p}:${A[p]}`, A.id); } delete B[p]; }
+    if (A.steam) for (const w of WEB) if (A[w]) this.bond(w, A[w], A.steam);
+    B.retired = { into: A.id, at: this.now(), merged: plan.heroes.map((h) => h.key) };
+    this.chars.delete(B.id); this.dirty.delete(B.id);
+    try { fs.renameSync(path.join(this.dir, 'chars', `${B.id}.json`), path.join(back, `${B.id}.json`)); } catch { /* it had no file: kept above */ }
+    this.touch(A.id); this.touch('accounts'); this.flush();
+    return { ok: true, heroes: plan.heroes, clash: plan.clash, keep: plan.keep, bothKeeps: plan.bothKeeps };
   }
 
   /**
@@ -131,10 +263,13 @@ export class AccountStore {
     pid = String(pid);
     if (a.steam === pid) return { ok: true };
     if (a.steam) return { ok: false, reason: 'This account already has a different Steam account. Remove it first (Account, on the title screen).' };
+    const clash = this.bondClash(a, 'steam', pid); // (2.15.7) checked before anything is set aside
+    if (clash) return { ok: false, reason: clash };
     const other = this.byProvider('steam', pid);
     if (other && other.id !== a.id) {
       const heroes = Object.keys(this.charsOf(other.id) || {}).length;
-      if (heroes || other.google || other.discord) return { ok: false, reason: `That Steam account already has ${heroes ? (heroes > 1 ? 'heroes of its own' : 'a hero of its own') : 'another sign-in'}. Nothing was changed.` };
+      // (2.15.7) a Steam account with heroes (or another sign-in) of its own is merged in, with the player's yes (link.mjs)
+      if (heroes || other.google || other.discord) return { ok: false, merge: other.id, reason: `That Steam account has ${heroes ? (heroes > 1 ? `${heroes} heroes of its own` : 'a hero of its own') : 'another sign-in'}. Merge the two accounts to bring everything together.` };
       this.signOut(other.id);
       this.index.delete(`steam:${pid}`);
       delete other.steam;
@@ -281,12 +416,33 @@ export class AccountStore {
       a.breachWeekAt = this.now();
       this.touch('accounts');
     }
+    // (2.16.0) the Echo Gauntlet: this week's best by subclass, for the week's board
+    const G = save.gauntlet;
+    if (G && G.week > 0 && G.floors > 0) {
+      const spec = String(save.path || save.spec || cls).split('~')[0].slice(0, 16);
+      const gw = a.gWeek === G.week ? a.gBest || {} : {};
+      const was = gw[spec];
+      if (!was || G.floors > was.floors || (G.floors === was.floors && G.secs < was.secs)) {
+        gw[spec] = { floors: Math.min(6, G.floors | 0), secs: Math.max(1, G.secs | 0), name: typeof save.name === 'string' ? save.name.slice(0, 12) : '', at: this.now() };
+        a.gWeek = G.week; a.gBest = gw;
+        this.touch('accounts');
+      }
+    }
     if (best > (a.breachBest || 0)) {
       a.breachBest = best;
       a.breachCls = String(cls);
       a.breachAt = this.now();
       this.touch('accounts');
     }
+  }
+  /** (2.16.0) The Echo Gauntlet's board for week `week`: the best runs (floors, then time), each with its subclass. */
+  gauntletTop(week, n = 10) {
+    const rows = [];
+    for (const a of Object.values(this.accounts)) if (a.gWeek === week && a.gBest) for (const [spec, r] of Object.entries(a.gBest)) rows.push({ name: r.name || a.heroName || a.name, spec, floors: r.floors, secs: r.secs, at: r.at || 0 });
+    rows.sort((x, y) => y.floors - x.floors || x.secs - y.secs || x.at - y.at);
+    const top = rows.slice(0, n), bySpec = {};
+    for (const r of rows) if (!bySpec[r.spec]) bySpec[r.spec] = r; // each subclass's best
+    return { top: top.map(({ at, ...r }) => r), bySpec: Object.fromEntries(Object.entries(bySpec).map(([k, { at, ...r }]) => [k, r])) };
   }
   /** (1.9.17) This week's board: the highest Breaches sealed in week `week` (first there ranks higher). */
   breachWeekTop(week, n = 10) {
@@ -410,6 +566,12 @@ export class AccountStore {
   /** (gear rework, stage 4) The account's storage: pieces any of its heroes can put in and take out. */
   stashOf(accountId) {
     const a = this.accounts[accountId];
+    // (2.15.7) pieces from a merge that did not fit come in as room is made
+    if (a && a.stashMore && a.stashMore.length) {
+      const items = (a.stash && a.stash.items) || [];
+      const room = Math.max(0, STASH_SIZE - items.length);
+      if (room) { a.stash = { ...(a.stash || {}), items: [...items, ...a.stashMore.slice(0, room)] }; a.stashMore = a.stashMore.slice(room); if (!a.stashMore.length) delete a.stashMore; this.touch('accounts'); }
+    }
     return (a && a.stash) || null;
   }
   setStash(accountId, stash) {
@@ -522,7 +684,7 @@ export class AccountStore {
     clearTimeout(this.timer);
     this.timer = null;
     for (const what of this.dirty) {
-      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots, botsV: BOTS_VERSION, boardV: this.boardSeason });
+      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots, botsV: BOTS_VERSION, boardV: this.boardSeason, bonds: this.bonds });
       else if (this.chars.has(what)) write(path.join(this.dir, 'chars', `${what}.json`), this.chars.get(what));
     }
     this.dirty.clear();
@@ -535,3 +697,33 @@ function write(file, data) {
   fs.renameSync(tmp, file);
 }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** (2.15.7) How far a Wishkeep has come (the further of two is kept when accounts merge). */
+const keepWorth = (k) => (k ? (Number(k.tier) || 1) * 1e6 + (Number(k.answered) || 0) * 10 + (Number(k.faith) || 0) / 1e6 : 0);
+/** (2.15.7) Two accounts' Wishing Shop records as one: tokens and pulls added, prizes, dragons and collections together. */
+function mergeShop(a, b) {
+  if (!a) return JSON.parse(JSON.stringify(b));
+  const out = JSON.parse(JSON.stringify(a));
+  out.tokens = (a.tokens || 0) + (b.tokens || 0);
+  out.pulls = (a.pulls || 0) + (b.pulls || 0);
+  out.pity = Math.max(a.pity || 0, b.pity || 0);
+  out.owned = [...new Set([...(a.owned || []), ...(b.owned || [])])];
+  if (b.wyrms) {
+    const W = out.wyrms || {}, V = b.wyrms, lv = { ...(V.lv || {}) };
+    for (const [id, n] of Object.entries(W.lv || {})) lv[id] = Math.max(n, lv[id] || 0);
+    W.caught = [...new Set([...(W.caught || []), ...(V.caught || [])])];
+    W.lv = lv;
+    W.food = (W.food || 0) + (V.food || 0);
+    out.wyrms = W;
+  }
+  if (b.troves) {
+    const T = out.troves || {};
+    for (const [spec, v] of Object.entries(b.troves)) {
+      const t = T[spec] || (T[spec] = { got: {}, track: null, sign: 0 });
+      t.got = t.got || {};
+      for (const [id, n] of Object.entries((v && v.got) || {})) t.got[id] = (t.got[id] || 0) + n;
+      if (!t.track && v.track) t.track = v.track;
+    }
+    out.troves = T;
+  }
+  return out;
+}

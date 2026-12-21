@@ -1,0 +1,428 @@
+// (2.16.0) Bossing 2.0. Ko Ko, 21 December 2026: "one area i recommend to upgrade among many is the bossing experience.
+// When i come back i would like the game to feel as though there is a totally new experience." He chose five lives a
+// try (as MapleStory's death count). docs/design/bossing-2.md has the why.
+//
+// Every boss that has a room of its own (and every boss anywhere, for the Break) now has:
+// - Lives (LIVES): falling in a boss's room costs a life and you are back on your feet in a few seconds, by the way in;
+//   the boss keeps the health it has lost. With none left, the try is over as before.
+// - The Break (BREAK): a gauge under its health that your blows fill (a parry far more). Full, the boss is Broken:
+//   down for a few seconds and taking more from everything. Each Break needs a little more than the last. The fight
+//   gets a rhythm: build, break, burst.
+// - A signature mechanic (BOSS_MECH), twice a fight (at its health marks): one of three kinds, each read in a second
+//     ward:    it raises wards round the room and takes far less while any stands; break them all and it is Broken
+//     haven:   it holds still and darkens the room; one circle of light is safe, outside it a heavy blow lands
+//     channel: it gathers itself for a great blow; hurt it enough before it finishes and it is Broken, or the blow lands
+// - A second phase at half health (PHASE2): its own line, and it hits a little harder.
+// - A result when it falls (bossResult): the time, lives used, Breaks, parries, blows taken, your skills' shares and a
+//   grade for how cleanly it went (never for gear), and your best time against it on this hero.
+import { ENEMIES } from './defs.js';
+import { MAPS } from './maps.js';
+import { BOSS_LINES } from './story.js';
+import { dCos, dSin, dHypot } from './dmath.js';
+
+export const LIVES = { n: 5, revive: 3 };
+export const BREAK = { fill: 0.08, grow: 1.25, growMax: 2.5, parry: 0.12, perfect: 0.2, dur: 6, taken: 1.3 };
+export const MECH = {
+  ward: { n: 3, hp: 0.03, taken: 0.25, ring: 8.5 },
+  haven: { warn: 5.5, safe: 3.4, perHero: 0.8, hurt: 0.6, near: 7, far: 13 },
+  channel: { dur: 6, need: 0.04, hurt: 0.55, bolder: 1.12, ring: 5.5 },
+};
+export const PHASE2 = { at: 0.5, dmg: 1.1 };
+/** Grades, by how cleanly a fight went (lives used, heavy blows taken): never by gear or time. */
+export const GRADES = [
+  { g: 'S', downs: 0, heavy: 2 },
+  { g: 'A', downs: 0, heavy: 6 },
+  { g: 'B', downs: 1, heavy: 99 },
+  { g: 'C', downs: 3, heavy: 99 },
+  { g: 'D', downs: 99, heavy: 99 },
+];
+export const HEAVY = 0.15; // a blow of this much of your health or more is a heavy one
+
+/**
+ * Each boss's signature (kind, the health marks it comes at, and what it says). The road's, the Far Lands', the
+ * Deep's and the Boss Hall's; the Caelum and Chapter 2 bosses keep the mechanics they were built with (they have the
+ * lives, the Break and the result too).
+ */
+export const BOSS_MECH = {
+  boss: { kind: 'channel', name: 'The Last Count', say: 'Every soul through this gate is counted. Every one.' },
+  boss2: { kind: 'ward', name: 'The Seedbeds', say: 'Grow, my patients. Grow and keep me well.' },
+  boss3: { kind: 'haven', name: 'Lullaby Dark', say: 'Hush now. Only the cradle is safe.' },
+  herald: { kind: 'channel', name: 'The Proclamation', say: 'Hear ye! Hear ye! Kneel for the reading!' },
+  far_lampcalls: { kind: 'haven', name: 'The Lamp Goes Out', say: 'Come to the light. Only to the light.' },
+  far_heartwood: { kind: 'ward', name: 'Saplings', say: 'My roots go deeper than your blade.' },
+  far_namecaller: { kind: 'channel', name: 'Your True Name', say: 'I know your name. I only need to finish saying it.' },
+  far_stareater: { kind: 'haven', name: 'Swallowed Sky', say: 'One star left. Stand under it, if you can.' },
+  far_otherself: { kind: 'ward', name: 'Other Lives', say: 'Look. All the ones you could have been.' },
+  far_aurel: { kind: 'channel', name: 'Midas Hour', say: 'Hold still. Gold does not hurt for long.' },
+  far_stairwarden: { kind: 'channel', name: 'The Last Step', say: 'One more step and you are mine.' },
+  far_oldwant: { kind: 'ward', name: 'Little Wants', say: 'Feed them. They are only small wants.' },
+  cinder: { kind: 'haven', name: 'Ashfall', say: 'Everything burns. Find the one cold place.' },
+  undertow: { kind: 'haven', name: 'High Water', say: 'The tide is coming in. There is one dry stone.' },
+  rootmother: { kind: 'ward', name: 'Nursery', say: 'My children will keep me.' },
+  choir: { kind: 'channel', name: 'Crescendo', say: 'Sing with us. Louder. LOUDER.' },
+  stillness: { kind: 'channel', name: 'Held Breath', say: 'Do not move. Do not breathe.' },
+  bh_lantern: { kind: 'ward', name: 'The Harbour Lamps', say: 'Light the lamps. Every lamp, for every ship.' },
+  bh_grindstone: { kind: 'channel', name: 'The Mill Turns', say: 'Feed the mill. Feed it.' },
+  bh_hollowmaw: { kind: 'haven', name: 'Rising Mire', say: 'The mire is rising. One stone stays dry.' },
+  bh_sablewing: { kind: 'haven', name: 'The Last Candle', say: 'Out, out, every light but one.' },
+  bh_vaelmor: { kind: 'channel', name: 'The Last Watch', say: 'To arms! Hold the wall! HOLD IT!' },
+  bh_hollowcrown: { kind: 'ward', name: 'Loyal Subjects', say: 'Guards! Your king commands it!' },
+};
+export const MECH_AT = [0.75, 0.35];
+/**
+ * The day's Boss Bounty: one boss a day for each hero (among those with a room it is ready for: no more than a few
+ * levels above it), the same for everyone at that level. Beaten with grade A or better, it pays: starglass shards and
+ * gold (as much as a day's dailies give a hero of that level). A reason to go back to a boss you can already beat, and
+ * to beat it well.
+ */
+export const BOUNTY = { shards: 3, gold: 400, grades: 'SA', ahead: 5 };
+/** Today's bounty boss for a hero of `level` on day `day`: one of the Bossing 2.0 bosses at or below their level. */
+export function bountyFor(day, level, levels) {
+  const ok = Object.keys(BOSS_MECH).filter((t) => (levels[t] || 999) <= level + BOUNTY.ahead).sort();
+  if (!ok.length) return null;
+  let s = (day * 2654435761 + Math.floor(level / 20) * 97) >>> 0;
+  s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+  return ok[s % ok.length];
+}
+/** Each Bossing 2.0 boss's level, as its room's (the Boss Hall's are added once bosshall.js has run: bossLevels()). */
+export const BOSS_LEVELS = {};
+export function bossLevels() {
+  for (const m of Object.values(MAPS)) if (m.bossOnly && m.boss && BOSS_MECH[m.boss] && !(BOSS_LEVELS[m.boss] <= m.level)) BOSS_LEVELS[m.boss] = m.level;
+  return BOSS_LEVELS;
+}
+
+/**
+ * How long a boss should take an average player of its level in the gear such a player usually has (seconds), by kind:
+ * MapleStory's, as Ko Ko set them ("a daily boss on Normal in two or three minutes"; a weekly one about six). Measured
+ * (tools/bossttk.mjs, four subclasses, the ledger's gear) the bosses ran from a second to never: a boss now takes
+ * BOSS_TUNE's health and damage, fitted to these (node tools/bossttk.mjs --fit). The Caelum and Chapter 2 bosses are
+ * left as they are (built for Eternal gear).
+ */
+export const BOSS_TARGET = { road: 120, far: 150, deep: 180, daily: 150, weekly: 360 };
+export const BOSS_GROUP = {
+  boss: 'road', boss2: 'road', boss3: 'road', herald: 'road',
+  far_lampcalls: 'far', far_heartwood: 'far', far_namecaller: 'far', far_stareater: 'far', far_otherself: 'far', far_aurel: 'far', far_stairwarden: 'far', far_oldwant: 'far',
+  cinder: 'deep', undertow: 'deep', rootmother: 'deep', choir: 'deep', stillness: 'deep',
+  bh_lantern: 'daily', bh_grindstone: 'daily', bh_hollowmaw: 'daily', bh_sablewing: 'daily', bh_vaelmor: 'weekly', bh_hollowcrown: 'weekly',
+};
+// @boss-tune (tools/bossttk.mjs --fit rewrites from here to the end marker): type -> [health, damage]
+export const BOSS_TUNE = {
+  boss: [3.021, 0.968],
+  boss2: [3.377, 1],
+  boss3: [12.279, 1],
+  herald: [131.796, 1],
+  cinder: [9.9, 0.328],
+  undertow: [8.284, 0.64],
+  rootmother: [5.115, 0.512],
+  choir: [5.614, 0.512],
+  stillness: [3.353, 0.262],
+  far_lampcalls: [8.822, 1],
+  far_heartwood: [7.451, 1],
+  far_namecaller: [9.043, 1],
+  far_stareater: [5.34, 1],
+  far_otherself: [4.366, 1],
+  far_aurel: [5.508, 1],
+  far_stairwarden: [5.408, 1],
+  far_oldwant: [4.454, 1],
+  bh_lantern: [34.729, 1],
+  bh_grindstone: [45.71, 1],
+  bh_hollowmaw: [81.209, 1],
+  bh_sablewing: [127.597, 1],
+  bh_vaelmor: [29.688, 1],
+  bh_hollowcrown: [11.454, 1],
+};
+// @boss-tune-end
+
+// The ward: still, no attacks of its own (a summon), its health set when raised
+ENEMIES.boss_ward = {
+  name: 'Ward', model: 'spitter', look: { scale: 1.05, colors: [0xffe9a8, 0x7a5a20] },
+  hp: 1000, speed: 0, radius: 0.9, height: 2.6, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'static', still: true, summon: true, atkCd: [99, 99], ward: true, type: 'boss_ward',
+  attacks: [{ name: 'none', shape: 'arc', trigger: -1, range: 0, angle: 0, windup: 1, recover: 1, dmg: 0, parryable: true, lockAt: 0 }],
+};
+ENEMIES.boss_ward.attackByName = { none: ENEMIES.boss_ward.attacks[0] };
+ENEMIES.boss_ward.chainOnly = new Set();
+
+/** Whether a map is a boss's own room (lives count there). */
+export const bossRoom = (mapId) => !!(MAPS[mapId] && MAPS[mapId].bossOnly);
+
+/** (2.16.0) A save's best-per-boss record, cleaned. */
+export function cleanBossBest(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw).slice(0, 200)) {
+    if (!/^[a-z0-9_]{1,32}(:[a-z]{1,8})?$/.test(k) || !v || typeof v !== 'object') continue;
+    const t = Number(v.t);
+    if (!(t > 0)) continue;
+    out[k] = { t: Math.round(t * 10) / 10, g: 'SABCD'.includes(String(v.g)) && String(v.g).length === 1 ? String(v.g) : 'D', n: Math.max(1, Math.min(1e6, Math.floor(Number(v.n) || 1))) };
+  }
+  return out;
+}
+
+/** The grade of a fight: { downs, heavy } -> 'S' to 'D'. */
+export function gradeOf(downs, heavy) {
+  for (const G of GRADES) if (downs <= G.downs && heavy <= G.heavy) return G.g;
+  return 'D';
+}
+
+export const bossingMethods = {
+  /** A boss takes this much of a blow (Broken: more; behind its wards: far less). */
+  bossTaken(e) {
+    let k = 1;
+    if (e.brokenT > 0) k *= BREAK.taken;
+    if (e.mech && e.mech.kind === 'ward' && e.mech.ids.some((id) => { const w = this.enemyById(id); return w && !w.dead; })) k *= MECH.ward.taken;
+    if (e.gauntlet) k *= this.gauntletDealt(e); // (the Echo Gauntlet's modifiers and the striker's boons: sim/gauntlet.js)
+    return k;
+  },
+
+  /** After a blow has landed on a boss: the Break, the mechanic, its phase, and the fight's record. */
+  bossStruck(e, dmg, opts) {
+    if (e.dead || !(dmg > 0)) return;
+    const p = this.player;
+    // the fight's record, per hero (bossResult)
+    const F = this.bossFightOf(p, e);
+    if (F) { const k = opts.dot ? 'over time' : opts.basic ? 'basic' : opts.source || 'other'; F.by[k] = (F.by[k] || 0) + dmg; F.dealt += dmg; }
+    if (e.hp <= 0) return; // (falling: nothing more starts)
+    // the Break (not while Broken, nor behind wards: those are their own way in)
+    if (!(e.brokenT > 0) && !(e.mech && e.mech.kind === 'ward')) this.bossBreakAdd(e, ((e.brkFast || 1) * (p.gBoons && p.gBoons.includes('crusher') ? 1.4 : 1) * dmg) / (e.maxHp * BREAK.fill * (e.brkNeed || 1)));
+    // gathering itself: this much breaks it
+    if (e.mech && e.mech.kind === 'channel') {
+      e.mech.got += dmg;
+      if (e.mech.got >= e.mech.need) this.mechEnd(e, true);
+    }
+    // the second phase, and the signature mechanic at its marks
+    const share = e.hp / e.maxHp;
+    if (e.frenzy && !e.frenzied && share < 0.3) { e.frenzied = true; e.dmgMult = (e.dmgMult || 1) * 1.3; this.emit('enrage', { id: e.id }); } // (the Gauntlet's Frenzied)
+    if (!e.p2 && share <= PHASE2.at && !e.def.final && BOSS_MECH[e.type]) { // (the bosses built on Bossing 2.0: the others keep their own phases)
+      e.p2 = true;
+      e.dmgMult = (e.dmgMult || 1) * PHASE2.dmg;
+      this.emit('bossPhase2', { id: e.id, name: e.def.name, x: e.x, z: e.z });
+      if (!(BOSS_LINES[e.type] && BOSS_LINES[e.type].half)) this.bossLine(e, 'phase2', true); // (a boss with its own line near half says that one)
+    }
+    const M = BOSS_MECH[e.type];
+    if (M && !e.mech && !e.lairHold && !(e.brokenT > 0)) {
+      e.mechDone = e.mechDone || 0;
+      const marks = e.mechMarks || MECH_AT; // (the Gauntlet's Thrice-told: three)
+      if (e.mechDone < marks.length && share <= marks[e.mechDone]) { e.mechDone++; this.mechStart(e, M); }
+    }
+  },
+
+  /** Fill a boss's Break gauge by `k` (1 is the whole of it). */
+  bossBreakAdd(e, k) {
+    if (e.dead || !e.def.boss || e.def.dummy || e.brokenT > 0 || e.lairHold) return;
+    e.brk = Math.min(1, (e.brk || 0) + k);
+    if (e.brk >= 1) this.bossBreak(e);
+  },
+  bossBreak(e) {
+    e.brk = 0;
+    e.brkN = (e.brkN || 0) + 1;
+    e.brkNeed = Math.min(BREAK.growMax, (e.brkNeed || 1) * BREAK.grow);
+    const longer = e.gauntlet && this.heroes.some((h) => h.player && h.player.gBoons && h.player.gBoons.includes('breaker')) ? 2 : 0; // (Long Break)
+    e.brokenT = BREAK.dur + longer;
+    this.stun(e, BREAK.dur + longer);
+    for (const h of this.heroes) { const F = h.player && h.player.bossFight; if (F && F.id === e.id) F.breaks++; }
+    if (e.gauntlet) for (const h of this.heroes) { const P = h.player; if (P && !P.dead && P.gBoons && P.gBoons.includes('rally')) P.hp = Math.min(P.stats.maxHp, P.hp + P.stats.maxHp * 0.2); } // (Rally)
+    this.emit('bossBreak', { id: e.id, x: e.x, z: e.z, n: e.brkN, dur: BREAK.dur });
+  },
+
+  /** A parry on a boss fills its Break too. */
+  bossParried(e, perfect) {
+    if (!e.def.boss) return;
+    const F = this.bossFightOf(this.player, e), p = this.player;
+    if (F) F.parries++;
+    const rip = e.gauntlet && p.gBoons && p.gBoons.includes('riposte'); // (Riposte)
+    if (rip) p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.04);
+    this.bossBreakAdd(e, (perfect ? BREAK.perfect : BREAK.parry) * (rip ? 2 : 1) * (e.brkFast || 1));
+  },
+
+  /** The record of this hero's fight with this boss (made at the first blow in its room, or anywhere for a boss). */
+  bossFightOf(p, e) {
+    if (!p || !e.def.boss || e.def.dummy) return null;
+    if (!p.bossFight || p.bossFight.id !== e.id) p.bossFight = { id: e.id, type: e.type, at: this.time, by: {}, dealt: 0, heavy: 0, hits: 0, downs: 0, parries: 0, breaks: 0, map: this.map ? this.map.id : null, diff: e.hallDiff || e.lairDiff || 'normal' };
+    return p.bossFight;
+  },
+
+  // ---- the signature mechanics
+  mechStart(e, M) {
+    const C = MECH[M.kind];
+    this.removeTelegraph(e);
+    if (M.kind === 'ward') {
+      const ids = [];
+      for (let i = 0; i < C.n; i++) {
+        const a = (i / C.n) * Math.PI * 2 + 0.5;
+        const c = this.clampToArena(e.x + dCos(a) * C.ring, e.z + dSin(a) * C.ring, 1);
+        const w = this.spawnEnemy('boss_ward', { level: e.level, x: c.x, z: c.z });
+        if (!w) continue;
+        w.x = w.px = c.x; w.z = w.pz = c.z;
+        w.maxHp = w.hp = Math.max(1, Math.round(e.maxHp * C.hp));
+        w.exp = w.expValue = w.goldValue = 0; w.noLoot = true; w.summoner = e.id; w.state = 'idle';
+        ids.push(w.id);
+      }
+      e.mech = { kind: 'ward', name: M.name, t: 0, ids };
+    } else if (M.kind === 'haven') {
+      // one circle of light, away from the boss (larger for a party)
+      const heroes = this.heroes.filter((h) => !h.player.dead).length || 1;
+      const a = this.rng() * Math.PI * 2, d = C.near + this.rng() * (C.far - C.near);
+      const c = this.clampToArena(e.x + dCos(a) * d, e.z + dSin(a) * d, C.safe + 1);
+      const safe = C.safe + C.perHero * (heroes - 1);
+      const tele = { id: this.nextId++, kind: 'ring', x: c.x, z: c.z, dir: 0, radius: 60, inner: safe, t: 0, dur: C.warn, parryable: false, mech: true };
+      this.telegraphs.push(tele);
+      e.mech = { kind: 'haven', name: M.name, t: 0, dur: C.warn, x: c.x, z: c.z, safe, tele };
+    } else {
+      const tele = { id: this.nextId++, kind: 'ring', x: e.x, z: e.z, dir: 0, radius: C.ring, inner: C.ring - 0.8, t: 0, dur: C.dur, parryable: false, mech: true };
+      this.telegraphs.push(tele);
+      e.mech = { kind: 'channel', name: M.name, t: 0, dur: C.dur, got: 0, need: e.maxHp * C.need, tele };
+    }
+    e.state = e.mech.kind === 'ward' ? e.state : 'idle';
+    this.emit('mechStart', { id: e.id, kind: M.kind, name: M.name, x: e.x, z: e.z, ...(e.mech.kind === 'haven' ? { sx: e.mech.x, sz: e.mech.z, safe: e.mech.safe } : {}), dur: e.mech.dur || 0 });
+    if (M.say) this.emit('bossSay', { id: e.id, name: e.def.name, text: M.say });
+  },
+
+  /** A step of a boss's mechanic. True while it holds the boss (no attacks of its own). */
+  stepMech(e, dt) {
+    const S = e.mech;
+    if (!S) return false;
+    if (e.dead) { this.mechEnd(e, true, true); return false; }
+    S.t += dt;
+    if (S.tele) S.tele.t = S.t;
+    e.mk = { k: S.kind, p: S.kind === 'channel' ? Math.min(1, S.got / S.need) : S.kind === 'ward' ? S.ids.filter((id) => { const w = this.enemyById(id); return w && !w.dead; }).length : 0, t: S.dur ? Math.max(0, S.dur - S.t) : 0, n: S.name };
+    if (S.kind === 'ward') {
+      if (!S.ids.some((id) => { const w = this.enemyById(id); return w && !w.dead; })) this.mechEnd(e, true);
+      return false;
+    }
+    e.moving = false;
+    if (S.t >= S.dur) this.mechEnd(e, false);
+    return !!e.mech;
+  },
+
+  /** A mechanic over: `ok` (broken through, or its light reached) or not (the blow lands). */
+  mechEnd(e, ok, quiet = false) {
+    const S = e.mech;
+    if (!S) return;
+    e.mech = null; e.mk = null;
+    if (e.state === 'idle') { e.state = 'chase'; e.aggro = true; } // (back to the fight: held still, it was left idle and never came out)
+    if (S.tele) this.telegraphs = this.telegraphs.filter((t) => t !== S.tele);
+    if (quiet) return;
+    if (S.kind === 'ward' || S.kind === 'channel') {
+      if (ok) { this.bossBreak(e); this.emit('mechEnd', { id: e.id, kind: S.kind, ok: true, name: S.name, x: e.x, z: e.z }); return; }
+      // the great blow: everyone in the room
+      for (const h of this.heroes) this.as(h, () => {
+        const p = this.player;
+        if (p.dead || dHypot(p.x - e.x, p.z - e.z) > 60) return;
+        this.takeDamage(p.stats.maxHp * MECH.channel.hurt, e, false);
+      });
+      e.dmgMult = (e.dmgMult || 1) * MECH.channel.bolder;
+      this.emit('mechEnd', { id: e.id, kind: S.kind, ok: false, name: S.name, x: e.x, z: e.z });
+      return;
+    }
+    // the haven: outside the light, the blow lands
+    let hurt = 0;
+    for (const h of this.heroes) this.as(h, () => {
+      const p = this.player;
+      if (p.dead || dHypot(p.x - S.x, p.z - S.z) <= S.safe + p.radius * 0.5) return;
+      hurt++;
+      this.takeDamage(p.stats.maxHp * MECH.haven.hurt, e, false);
+    });
+    this.emit('mechEnd', { id: e.id, kind: 'haven', ok: !hurt, name: S.name, x: S.x, z: S.z });
+  },
+
+  // ---- lives
+  /** A hero knocked out in a boss's room with a life left: back up in a moment, by the way in. True if so. */
+  bossDown(p) {
+    if (!this.map || !bossRoom(this.map.id)) return false;
+    if (!this.enemies.some((e) => e.def.boss && !e.dead) && !(this.gRun && this.gRun.phase !== 'done')) return false; // (no fight going on: home, as ever)
+    if (p.livesMap !== this.map.id) { p.livesMap = this.map.id; p.bossLives = LIVES.n; }
+    if (p.bossFight) p.bossFight.downs++;
+    p.gFell = true; // (the Gauntlet's Momentum)
+    p.bossLives = Math.max(0, (p.bossLives || 0) - 1);
+    this.emit('bossLife', { left: p.bossLives, of: LIVES.n });
+    if (p.bossLives <= 0) return false;
+    p.bossRevive = true;
+    return true;
+  },
+  /** Up again in the boss's room (the way in), whole. */
+  bossRise(p) {
+    p.bossRevive = false;
+    p.dead = false;
+    p.hp = p.stats.maxHp;
+    const g = this.map.portals && this.map.portals[0];
+    const k = g ? 1 - 5.5 / Math.max(6, dHypot(g.x, g.z)) : 0;
+    p.x = p.px = g ? g.x * k : 0;
+    p.z = p.pz = g ? g.z * k : 0;
+    p.moveTarget = null; p.targetId = null;
+    if (this.pushOut) this.pushOut(p, p.radius);
+    p.arriveT = 1.5; p.arriveAt = this.time;
+    this.emit('bossRise', { x: p.x, z: p.z, left: p.bossLives });
+  },
+
+  /** A boss has fallen: each hero who fought it gets their result (and their best on this hero). */
+  bossResult(e) {
+    if (e.gauntlet) { for (const h of this.heroes) if (h.player && h.player.bossFight && h.player.bossFight.id === e.id) h.player.bossFight = null; return; } // (the Gauntlet has its own end)
+    for (const h of this.heroes) this.as(h, () => {
+      const p = this.player, F = p.bossFight;
+      if (!F || F.id !== e.id) return;
+      p.bossFight = null;
+      const secs = Math.max(1, this.time - F.at);
+      const grade = gradeOf(F.downs, F.heavy);
+      const best = p.bossBest || (p.bossBest = {});
+      const key = e.type + (F.diff && F.diff !== 'normal' ? ':' + F.diff : '');
+      const was = best[key];
+      const nb = !was || secs < was.t;
+      const gradeBetter = !was || 'SABCD'.indexOf(grade) < 'SABCD'.indexOf(was.g || 'D');
+      best[key] = { t: nb ? Math.round(secs * 10) / 10 : was.t, g: gradeBetter ? grade : was.g, n: ((was && was.n) || 0) + 1 };
+      const parts = Object.entries(F.by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => [k, Math.round((100 * v) / Math.max(1, F.dealt))]);
+      // the day's Boss Bounty: this boss, grade A or better, once a day
+      let bounty = null;
+      const day = this.bountyDay();
+      if (bountyFor(day, p.level, bossLevels()) === e.type && !(p.bounty && p.bounty.day === day) && BOUNTY.grades.includes(grade)) {
+        const gold = Math.round(BOUNTY.gold * Math.max(1, e.level || 1));
+        p.bounty = { day, boss: e.type };
+        p.tickets = (p.tickets || 0) + BOUNTY.shards;
+        p.gold = (p.gold || 0) + gold;
+        bounty = { shards: BOUNTY.shards, gold };
+      }
+      this.emit('bossResult', { id: e.id, boss: e.type, name: e.def.name, secs: Math.round(secs * 10) / 10, grade, downs: F.downs, lives: LIVES.n, heavy: F.heavy, hits: F.hits, parries: F.parries, breaks: F.breaks, parts, best: best[key].t, newBest: nb && !!was, first: !was, diff: F.diff, room: bossRoom(F.map), bounty });
+    });
+  },
+  /** The day (UTC) the bounty is for (as the Boss Hall reads its day). */
+  bountyDay() { return this.bountyDayNow != null ? this.bountyDayNow : Math.floor(Date.now() / 86400000); },
+  /** A blow taken by the hero, for the fight's record. */
+  bossHitTaken(p, dmg) {
+    const F = p.bossFight;
+    if (!F || !(dmg > 0)) return;
+    F.hits++;
+    if (dmg >= p.stats.maxHp * HEAVY) F.heavy++;
+  },
+};
+
+// what they say as the second phase begins (bosses with lines of their own for it keep theirs)
+for (const [type, M] of Object.entries(BOSS_MECH)) {
+  const L = BOSS_LINES[type] || (BOSS_LINES[type] = {});
+  if (!L.phase2) L.phase2 = M.say;
+}
+
+/**
+ * (2.16.0) What a boss run keeps when the server moves a hero to another copy of the world (src/net/shards.js carry):
+ * a Boss Hall run, an Echo Gauntlet run and the lives left in a boss's room. Each copy keeps its own clock, so the
+ * Boss Hall's time limit goes over as the time left. Before this a hero who went into a Boss Hall online arrived with
+ * no run: no time limit, no difficulty and no pay.
+ */
+export function runOf(p, now) {
+  const r = {};
+  if (p.hallRun) r.hallRun = Object.assign({}, p.hallRun, { left: p.hallRun.until > 0 ? Math.max(1, p.hallRun.until - now) : 0 });
+  for (const k of ['hallFrom', 'gEnter', 'gBoons', 'gMomentum', 'bossLives', 'livesMap']) if (p[k] != null) r[k] = p[k];
+  return r;
+}
+/** Put a carried run back on a hero arriving in another copy (whose clock reads `now`). */
+export function runOn(p, r, now) {
+  if (!r || typeof r !== 'object') return;
+  if (r.hallRun && typeof r.hallRun.id === 'string') {
+    const { left, ...run } = r.hallRun;
+    p.hallRun = Object.assign(run, { until: left > 0 ? now + left : 0 });
+  }
+  if (typeof r.hallFrom === 'string') p.hallFrom = r.hallFrom;
+  if (r.gEnter && typeof r.gEnter === 'object') p.gEnter = { week: Number(r.gEnter.week) || 0, from: String(r.gEnter.from || 'town') };
+  if (Array.isArray(r.gBoons)) p.gBoons = r.gBoons.filter((b) => typeof b === 'string').slice(0, 12);
+  if (Number.isFinite(r.gMomentum)) p.gMomentum = r.gMomentum;
+  if (Number.isFinite(r.bossLives)) p.bossLives = Math.max(0, Math.min(LIVES.n + 6, r.bossLives));
+  if (typeof r.livesMap === 'string') p.livesMap = r.livesMap;
+}

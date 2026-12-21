@@ -21,7 +21,7 @@ const sides = web.filter((id) => MAPS[id].side), dangers = web.filter((id) => MA
 ok(sides.length === 7 && dangers.length === 6, 'seven side maps and six danger maps', `${sides.length} / ${dangers.length}`);
 
 // regions hold the whole road to 100, each map once
-const road = Object.keys(MAPS).filter((id) => { const m = MAPS[id]; return !m.hall /* (level 200) the Boss Hall's rooms: from any town */ && !m.deep && !m.lacuna && !m.caelum && !m.wishkeep && !m.verge && !m.tutorial && !Object.values(MAPS).some((p) => p.deep && p.lair === id) && !(m.lairOf && (MAPS[m.lairOf].deep || MAPS[m.lairOf].lacuna)) && !['skyroad', 'answers', 'wants', 'zenith'].includes(id); });
+const road = Object.keys(MAPS).filter((id) => { const m = MAPS[id]; return !m.hall /* (level 200) the Boss Hall's rooms: from any town */ && !m.gauntlet /* (2.16.0) the Echo Gauntlet: from Haven's Ring */ && !m.deep && !m.lacuna && !m.caelum && !m.wishkeep && !m.verge && !m.tutorial && !Object.values(MAPS).some((p) => p.deep && p.lair === id) && !(m.lairOf && (MAPS[m.lairOf].deep || MAPS[m.lairOf].lacuna)) && !['skyroad', 'answers', 'wants', 'zenith'].includes(id); });
 ok(road.every((id) => regionOf(id)), 'every map of the road, its bosses\' rooms and what opens later is in a region', road.filter((id) => !regionOf(id)).join());
 const all = REGION_IDS.flatMap((r) => Object.keys(REGIONS[r].maps));
 ok(all.every((id) => MAPS[id]) && new Set(all).size === all.length, 'a region names only real maps, each in one region');

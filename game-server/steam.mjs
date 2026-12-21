@@ -67,8 +67,10 @@ export function steamAuth(publicUrl, fetchFn, now) {
     if (!t || t.origin !== origin || body.state !== t.state) fail();
     if (t.account) {
       if (t.account !== me?.id) fail();
-      const result = store.link(me.id,'steam',t.pid);
-      if (!result.ok) throw Error(result.reason);
+      // (2.15.7) a Steam ID with an account of its own: empty, it is set aside (linkSteamInto); with heroes, merging is done
+      // from the app (where the player is signed in to it), so say how
+      const result = store.linkSteamInto(me.id,t.pid);
+      if (!result.ok) throw Error(result.merge ? 'That Steam account has an Afterwish account of its own. To merge the two, open the Afterwish app, sign in with Steam, and press Merge with a Google or Discord account.' : result.reason);
       return { linked:true };
     }
     const account = store.byProvider('steam',t.pid);

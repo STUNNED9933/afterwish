@@ -120,6 +120,7 @@ export async function call(base, path, { method = 'GET', body = null, auth = tru
   if (!res.ok) {
     const e = new Error(data.error || 'That did not work.');
     e.status = res.status;
+    e.data = data; // (2.15.7) what else the server said (a merge's plan)
     throw e;
   }
   return data;

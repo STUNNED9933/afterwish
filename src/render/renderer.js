@@ -5194,6 +5194,31 @@ export class Renderer {
         this.burst(ev.x, 0.4, ev.z, { count: 30, color: 0xb8a68a, speed: 8, up: 4, life: 0.6 });
         this.shake = Math.max(this.shake, 0.45);
         break;
+      // (2.16.0) Bossing 2.0: a Break shatters its guard (gold shards, a ring breaking outward); a mechanic's start and end
+      case 'bossFall':
+        // (2.16.0) the last blow on a boss: the world holds its breath a moment longer than any hit (on screen only)
+        if (!this.calmHits) this.hitStop = Math.max(this.hitStop || 0, 0.55);
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.6, color: 0xfff2c0, from: 1, to: 18, dur: 1.1, opacity: 1 });
+        this.burst(ev.x, 3, ev.z, { count: 120, color: 0xffe08a, speed: 14, up: 9, gravity: 9, life: 1.6 });
+        this.shake = Math.max(this.shake, 1.0);
+        break;
+      case 'bossBreak':
+        this.hitPause(0.12, true);
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.6, color: 0xffd24a, from: 1.5, to: 9, dur: 0.6, opacity: 1 });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.4, color: 0xfff2b0, from: 0.5, to: 5, dur: 0.45, opacity: 0.9 });
+        this.burst(ev.x, 3, ev.z, { count: 70, color: 0xffd24a, speed: 11, up: 7, gravity: 14, life: 1.0 });
+        this.burst(ev.x, 2, ev.z, { count: 30, color: 0xffffff, speed: 7, up: 5, gravity: 10, life: 0.7 });
+        this.shake = Math.max(this.shake, 0.7);
+        break;
+      case 'mechStart':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: ev.kind === 'haven' ? 0xbfe2ff : ev.kind === 'ward' ? 0xffe9a8 : 0xff8a5a, from: 1, to: 12, dur: 0.9, opacity: 0.9 });
+        if (ev.kind === 'haven') this.burst(ev.sx, 2.5, ev.sz, { count: 50, color: 0xe6f4ff, speed: 3, up: 8, gravity: -2, life: 1.6 });
+        this.shake = Math.max(this.shake, 0.4);
+        break;
+      case 'mechEnd':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: ev.ok ? 0xffd24a : 0xff3a3a, from: 2, to: ev.ok ? 10 : 22, dur: 0.7, opacity: 1 });
+        if (!ev.ok) this.shake = Math.max(this.shake, 1.1);
+        break;
       case 'bossPhase':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0x7ff5e1, from: 1, to: 16, dur: 0.8, opacity: 1 });
         this.burst(ev.x, 2.5, ev.z, { count: 60, color: 0xbff2ff, speed: 12, up: 6, gravity: 0, life: 0.9 });

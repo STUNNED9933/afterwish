@@ -55,7 +55,8 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   p.hp = p.stats.maxHp = 1e9;
   ok(b && w.enemies.length === 1 && said.length === 1 && said[0].key === 'intro' && said[0].text === BOSS_LINES.boss.intro && said[0].name === 'The Warden' && said[0].boss === 'boss' && !said[0].told, 'walk into its room and it greets you, once (1.38: the Warden is alone in the Barred Gate)', JSON.stringify(said.map((s) => s.key)));
   p.x = b.x - 5; w.hitEnemy(b, 1, { source: 'q' });
-  for (let i = 0; i < 80 && !said.some((s) => s.key === 'half'); i++) { b.hp = b.maxHp * 0.5; run(15); }
+  // (2.16.0) longer: its signature (6 s held still) and a Break or two (6 s down) can come first now (sim/bossing.js)
+  for (let i = 0; i < 240 && !said.some((s) => s.key === 'half'); i++) { b.hp = b.maxHp * 0.5; run(15); }
   ok(said.some((s) => s.key === 'half'), '...and speaks again below 60% of its health', said.map((s) => s.key).join(','));
 }
 { // (1.38) boss rooms: the guide leads to the door, then to the boss; out again by the door

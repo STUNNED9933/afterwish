@@ -30,6 +30,7 @@ import { rollItem as rollAuctionItem, SLOTS as ITEM_SLOTS } from '../sim/items.j
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
 import { cleanShop } from '../sim/shop.js'; // (1.46)
 import { levelOf as lacunaLevelOf } from '../lacuna/levels.js';
+import { runOf, runOn } from '../sim/bossing.js'; // (2.16.0)
 
 // (0.55.2) on the server each hero is their own: they may also be reborn and Unwish, as in single player
 const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
@@ -710,6 +711,11 @@ export class ServerWorld {
         if (hello.potions != null) p.potions = hello.potions;
       });
     }
+    if (hello.run) {
+      // (2.16.0) a Boss Hall or Echo Gauntlet run goes with the hero (sim/bossing.js runOf)
+      const h = copy.world.heroByPid(pl.pid);
+      copy.world.as(h, (p) => runOn(p, hello.run, copy.world.time));
+    }
     if (hello.on) {
       // (1.8.5) a toggle you left on is still on when you arrive (if you still have it)
       const h = copy.world.heroByPid(pl.pid);
@@ -736,7 +742,7 @@ export class ServerWorld {
   carry(copy, pid) {
     const w = copy.world;
     const h = w.heroByPid(pid);
-    return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, shop: p.shop, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions,
+    return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, shop: p.shop, run: runOf(p, w.time) /* (2.16.0) a Boss Hall or Gauntlet run */, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions,
       on: { frenzy: !p.dead && !!p.frenzyOn, oath: !p.dead && !!p.oathOn, limit: p.limit || 0, gale: p.gale || 0 } })); // (1.8.5) toggles left on stay on, and Dimension Step's gauge stays full; (1.16.19) and the Windrunner's Gale
   }
 
@@ -1077,6 +1083,7 @@ export class ServerWorld {
       try {
         this.breachTopList = this.accounts.breachTop(10);
         this.breachWeekList = this.accounts.breachWeekTop ? this.accounts.breachWeekTop(huntWeek(Date.now()), 10) : []; // (1.9.17)
+        this.gauntletList = this.accounts.gauntletTop ? this.accounts.gauntletTop(huntWeek(Date.now()), 10) : null; // (2.16.0) the Echo Gauntlet's week
       } catch {
         this.breachTopList = [];
       }
@@ -1124,7 +1131,7 @@ export class ServerWorld {
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
       const meNow = players.find((x) => x.pid === o.pid);
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, gauntlet: this.gauntletList || null, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 

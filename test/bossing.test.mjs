@@ -1,0 +1,156 @@
+// (2.16.0) Bossing 2.0 (sim/bossing.js): lives in a boss's room, the Break, the signature mechanics, the second phase
+// and the result. node test/bossing.test.mjs
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { geared } from './balance.mjs';
+import { LIVES, BREAK, MECH, BOSS_MECH, MECH_AT, gradeOf, cleanBossBest, bountyFor, bossLevels, BOUNTY } from '../src/sim/bossing.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) { pass++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const T = CONFIG.TICK;
+function hero(spec = 'bulwark', cls = 'warrior', lv = 60, rarity = 3) {
+  const w = new World({ seed: 7, mode: 'explore', cls, save: geared(cls, lv, rarity) });
+  w.step(T);
+  w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
+  return w;
+}
+function room(w, map) {
+  w.loadMap(map, 'town');
+  for (let i = 0; i < 60; i++) w.step(T);
+  const b = w.enemies.find((e) => e.def.boss && !e.dead);
+  if (b && b.lairHold) w.lairPick('normal');
+  w.player.autoAttack = false; w.player.targetId = null; // (the hero only does what the test does)
+  w.events.length = 0;
+  return b;
+}
+const evs = [];
+const run = (w, secs) => { for (let i = 0; i < secs * 60; i++) { w.step(T); evs.push(...w.events); w.events.length = 0; } };
+
+// ---- the Break: blows fill it, a full gauge Breaks the boss, more damage while Broken
+{
+  const w = hero(); const b = room(w, 'sickroom'); const p = w.player;
+  ok(b && b.type === 'boss2', 'the Mycelord waits in his room');
+  b.atkCd = 99; const hp0 = b.hp;
+  w.hitEnemy(b, b.maxHp * BREAK.fill * 0.5 / (w.bossTaken(b) || 1), { source: 'q', raw: true });
+  ok(b.brk > 0.4 && b.brk < 0.6, 'half a Break of damage fills half the gauge', b.brk);
+  w.hitEnemy(b, b.maxHp * BREAK.fill * 0.6, { source: 'q', raw: true });
+  ok(b.brokenT > 0 && b.state === 'stunned' && b.brkN === 1, 'a full gauge Breaks it (down, stunned)', `${b.brokenT} ${b.state}`);
+  ok(w.bossTaken(b) === BREAK.taken, `Broken, it takes ${BREAK.taken} times as much`);
+  ok(b.brkNeed > 1, 'the next Break needs more', b.brkNeed);
+  run(w, BREAK.dur + 0.5);
+  ok(!(b.brokenT > 0), 'Broken wears off');
+  const before = b.brk || 0;
+  w.bossParried(b, true);
+  ok(b.brk - before >= BREAK.perfect / b.brkNeed - 1e-9 || b.brk - before >= BREAK.perfect - 1e-9, 'a perfect parry fills a good share', b.brk - before);
+}
+// ---- the signature mechanics, at their marks
+for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cradle', 'haven']]) {
+  const w = hero('bulwark', 'warrior', 90, 4); const b = room(w, map); const p = w.player;
+  if (!b) { ok(false, map + ': no boss'); continue; }
+  ok(BOSS_MECH[b.type] && BOSS_MECH[b.type].kind === kind, `${b.def.name}'s signature is a ${kind}`);
+  evs.length = 0;
+  b.hp = b.maxHp * (MECH_AT[0] + 0.01);
+  w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+  ok(b.mech && b.mech.kind === kind && evs.concat(w.events).some((v) => v.type === 'mechStart' && v.kind === kind), `${kind}: it starts at ${MECH_AT[0] * 100}% health`);
+  w.events.length = 0;
+  if (kind === 'ward') {
+    const wards = b.mech.ids.map((id) => w.enemyById(id));
+    ok(wards.length === MECH.ward.n && wards.every((x) => x && x.def.ward), `${MECH.ward.n} wards stand`);
+    ok(Math.abs(w.bossTaken(b) - MECH.ward.taken) < 1e-9, 'behind them it takes far less');
+    for (const x of wards) w.hitEnemy(x, x.maxHp * 2, { source: 'q', raw: true });
+    run(w, 0.2);
+    ok(!b.mech && b.brokenT > 0, 'all broken: it is Broken');
+  } else if (kind === 'channel') {
+    ok(b.mech.need > 0 && b.state !== 'windup', 'it gathers itself, attacking nothing');
+    w.hitEnemy(b, b.mech.need * 1.05, { source: 'q', raw: true });
+    ok(!b.mech && b.brokenT > 0 && evs.concat(w.events).some((v) => v.type === 'mechEnd' && v.ok), 'hurt enough in time: interrupted and Broken');
+    // the second time, not stopped: the blow lands on everyone
+    w.events.length = 0; run(w, BREAK.dur + 0.5);
+    b.hp = b.maxHp * (MECH_AT[1] + 0.01); p.hp = p.stats.maxHp;
+    w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+    ok(b.mech && b.mech.kind === 'channel', `again at ${MECH_AT[1] * 100}%`);
+    const hp = p.hp; run(w, MECH.channel.dur + 0.2);
+    ok(!b.mech && p.hp < hp - p.stats.maxHp * 0.3, 'not stopped: the great blow lands', `${hp} -> ${p.hp}`);
+  } else {
+    const S = b.mech;
+    p.x = p.px = S.x + 20 > 25 ? S.x - S.safe - 4 : S.x + S.safe + 4; p.z = p.pz = S.z;
+    const hp = p.hp; run(w, MECH.haven.warn + 0.3);
+    ok(!b.mech && p.hp < hp - p.stats.maxHp * 0.3, 'outside the light: the blow lands', `${hp} -> ${p.hp}`);
+    run(w, 1);
+    b.hp = b.maxHp * (MECH_AT[1] + 0.01); p.hp = p.stats.maxHp;
+    w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+    const S2 = b.mech;
+    ok(S2 && S2.kind === 'haven', 'the light comes again');
+    p.x = p.px = S2.x; p.z = p.pz = S2.z; p.moveTarget = null;
+    evs.length = 0;
+    for (let i = 0; i < (MECH.haven.warn + 0.3) * 60; i++) { p.x = p.px = S2.x; p.z = p.pz = S2.z; w.step(T); evs.push(...w.events); w.events.length = 0; }
+    ok(!b.mech && evs.some((v) => v.type === 'mechEnd' && v.kind === 'haven' && v.ok), 'standing in the light: safe (its blow passes over)');
+  }
+}
+// ---- after its mechanic, it fights on (2.16.0: it was left idle, never attacking again)
+{
+  const w = hero('bulwark', 'warrior', 40, 2); const b = room(w, 'wardengate'); const p = w.player;
+  p.hp = p.stats.maxHp = 1e9;
+  b.hp = b.maxHp * 0.76; w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+  ok(b.mech && b.mech.kind === 'channel', 'its signature starts');
+  run(w, MECH.channel.dur + 0.5);
+  ok(!b.mech, '...and ends');
+  evs.length = 0; run(w, 12);
+  ok(evs.some((v) => v.type === 'windup' && v.id === b.id), 'after it, the boss attacks again', b.state);
+}
+// ---- the second phase
+{
+  const w = hero(); const b = room(w, 'wardengate'); evs.length = 0;
+  const m = b.dmgMult || 1;
+  b.hp = b.maxHp * 0.51; w.hitEnemy(b, b.maxHp * 0.02, { source: 'q', raw: true });
+  ok(b.p2 && (b.dmgMult || 1) > m && w.events.some((v) => v.type === 'bossPhase2'), 'at half health, the second phase: it hits harder');
+}
+// ---- lives: falling in a boss's room
+{
+  const w = hero(); const b = room(w, 'wardengate'); const p = w.player;
+  b.atkCd = 99;
+  w.hitEnemy(b, 10, { source: 'q', raw: true });
+  const bossHp = b.hp;
+  p.hp = 1; w.takeDamage(p.stats.maxHp * 3, b);
+  ok(p.dead && p.bossLives === LIVES.n - 1 && p.bossRevive, `knocked out: a life spent (${LIVES.n - 1} left)`);
+  run(w, LIVES.revive + 0.3);
+  ok(!p.dead && w.map.id === 'wardengate' && p.hp === p.stats.maxHp, 'up again in the room, whole, in a moment');
+  ok(Math.abs(b.hp - bossHp) < b.maxHp * 0.05 && !b.dead, 'the boss keeps the health it lost');
+  for (let i = 0; i < LIVES.n - 1; i++) { p.hp = 1; w.takeDamage(p.stats.maxHp * 3, b); if (i < LIVES.n - 2) run(w, LIVES.revive + 0.3); }
+  ok(p.dead && p.bossLives === 0 && !p.bossRevive, 'the last life gone: no rising here');
+  run(w, CONFIG.EXPLORE_RESPAWN_DELAY + 1);
+  ok(!p.dead && w.map.id !== 'wardengate', '...back to town, as before');
+}
+// ---- the result, the grade and the best
+{
+  const w = hero(); const b = room(w, 'wardengate'); const p = w.player;
+  w.hitEnemy(b, b.maxHp * 0.3, { source: 'q', raw: true });
+  w.hitEnemy(b, b.maxHp * 0.2, { source: 'w', raw: true });
+  run(w, 2);
+  evs.length = 0;
+  w.hitEnemy(b, b.maxHp * 2, { source: 'q', raw: true });
+  const R = w.events.find((v) => v.type === 'bossResult');
+  ok(R && R.first && R.grade === 'S' && R.parts.length >= 2 && R.parts[0][0] === 'q', 'a fall: the result (first time, a clean S, Q the largest share)', JSON.stringify(R));
+  ok(p.bossBest.boss && p.bossBest.boss.t > 0 && p.bossBest.boss.g === 'S', 'its best kept on the hero');
+  const s = w.toSave();
+  ok(cleanBossBest(s.bossBest).boss.t === p.bossBest.boss.t, 'saved, and read back');
+  ok(gradeOf(0, 1) === 'S' && gradeOf(0, 5) === 'A' && gradeOf(1, 10) === 'B' && gradeOf(3, 0) === 'C' && gradeOf(4, 0) === 'D', 'grades: by how cleanly, never by gear or time');
+}
+// ---- the day's Boss Bounty
+{
+  const L = bossLevels();
+  ok(L.boss && L.bh_lantern === 100, 'every Bossing 2.0 boss has its level');
+  const a = bountyFor(500, 60, L), b = bountyFor(500, 60, L), c = new Set(Array.from({ length: 30 }, (_, d) => bountyFor(d, 120, L)));
+  ok(a && a === b && L[a] <= 60 + BOUNTY.ahead, 'a bounty the hero is ready for, the same for everyone that day');
+  ok(c.size >= 5, 'over a month, many different bosses', c.size);
+  ok(bountyFor(5, 10, L) === null, 'none before any boss is in reach');
+  // beaten well: paid once that day
+  const w = hero('bulwark', 'warrior', 45, 2); const day = [...Array(400).keys()].find((d) => bountyFor(d, 45, L) === 'boss');
+  w.bountyDayNow = day;
+  const bb = room(w, 'wardengate'), p = w.player, t0 = p.tickets;
+  w.hitEnemy(bb, bb.maxHp * 2, { source: 'q', raw: true });
+  const R = w.events.find((v) => v.type === 'bossResult');
+  ok(R && R.bounty && R.bounty.shards === BOUNTY.shards && p.tickets >= t0 + BOUNTY.shards && p.bounty.day === day, 'its bounty paid (grade A or better)', JSON.stringify(R && R.bounty));
+  ok(cleanBossBest && w.toSave().bounty.day === day, '...and kept, so once a day');
+}
+console.log(`bossing: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

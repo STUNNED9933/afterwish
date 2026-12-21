@@ -4,6 +4,7 @@ import { PASSIVE_MAX } from '../src/sim/chains.js';
 import { World, masteryAutoKind, masterySwitchKind } from '../src/sim/world.js';
 import './helpers/jobs.mjs'; // (1.91) heroes built here have taken the First Job
 import { FRIEND_CMDS } from '../src/net/cmds.js';
+import { ledgerFactor } from '../src/sim/ledger.js'; // (2.16.0)
 import { CONFIG } from '../src/config.js';
 import { BOOK, BOOK_SLOTS, PASSIVE_SLOTS, PASSIVE_LEVELS } from '../src/sim/skillbook.js';
 import { SPECS } from '../src/sim/talents.js';
@@ -79,16 +80,17 @@ for (const spec of Object.keys(SPECS)) {
   // (1.35.1) the class skills and the book take a power of their own (BOOK_POWER), not the kit's
   const { bookPower, classPower, BOOK_POWER, BOOK_HASTE } = await import('../src/sim/balance.js');
   ok(bookPower('warrior', null, 15) === classPower('warrior', null, 15, 0, 0), 'before a subclass: the class\'s own power, as it was');
-  ok(bookPower('rogue', 'corsair', 30) === BOOK_POWER.early.corsair && bookPower('rogue', 'corsair', 75, 0, 500) === BOOK_POWER.mid.corsair, 'up to level 75 the rung is the level\'s');
-  ok(Math.abs(bookPower('rogue', 'corsair', 100, 0, 0) - BOOK_POWER.late.corsair) < 1e-9 && Math.abs(bookPower('rogue', 'corsair', 100, 0, 5000) - BOOK_POWER.late.corsair) < 1e-9, 'past it, the top rung (gear rework: haste is gone, it no longer moves it)');
-  ok(Math.abs(bookPower('rogue', 'corsair', 100, 1, 5000) - BOOK_POWER.late.corsair * BOOK_POWER.eternal.corsair) < 1e-9, 'and the Eternals worn multiply it');
+  ok(Math.abs(bookPower('rogue', 'corsair', 30) - BOOK_POWER.early.corsair * ledgerFactor('corsair', 30)) < 1e-9 && Math.abs(bookPower('rogue', 'corsair', 75, 0, 500) - BOOK_POWER.mid.corsair * ledgerFactor('corsair', 75)) < 1e-9, 'up to level 75 the rung is the level\'s (times the ledger, 2.16.0)');
+  // (2.16.0) and the ledger's factor on top (sim/ledger.js: every subclass evened, the last multiplier)
+  ok(Math.abs(bookPower('rogue', 'corsair', 100, 0, 0) - BOOK_POWER.late.corsair * ledgerFactor('corsair', 100)) < 1e-9 && Math.abs(bookPower('rogue', 'corsair', 100, 0, 5000) - BOOK_POWER.late.corsair * ledgerFactor('corsair', 100)) < 1e-9, 'past it, the top rung (gear rework: haste is gone, it no longer moves it)');
+  ok(Math.abs(bookPower('rogue', 'corsair', 100, 1, 5000) - BOOK_POWER.late.corsair * BOOK_POWER.eternal.corsair * ledgerFactor('corsair', 100)) < 1e-9, 'and the Eternals worn multiply it');
   let smooth = true;
   for (const sp of Object.keys(BOOK_POWER.mid)) for (const lv of [76, 90, 100]) for (let h = 150; h < 1300; h += 7) { const a = bookPower('x', sp, lv, 0, h), b = bookPower('x', sp, lv, 0, h + 7), c = bookPower('x', sp, lv + (lv < 100 ? 1 : 0), 0, h); if (!(a > 0) || Math.abs(b - a) / a > 0.1 || Math.abs(c - a) / a > 0.6) smooth = false; }
   ok(smooth, 'no jump anywhere along the haste or the levels (a few points of haste never change it by a tenth; a level, by six tenths at the very most: a level 76 hero in the top gear, which nobody is)');
   const w = hero('warrior', 'samurai', 75), e = dummy(w, 3), p = w.player;
   const hit = (source) => { const h0 = e.hp; w.hitEnemy(e, 1000, { source, canCrit: false }); return h0 - e.hp; };
   const q = hit('q'), z = hit('z');
-  ok(Math.abs(z / q - BOOK_POWER.mid.samurai / classPower('warrior', 'samurai', 75, 0, p.stats.hasteSteady ?? p.stats.haste)) < 0.02, 'a hit from Z is scaled by the book\'s power, one from Q by the kit\'s', `${z} / ${q}`);
+  ok(Math.abs(z / q - (BOOK_POWER.mid.samurai * ledgerFactor('samurai', 75)) / classPower('warrior', 'samurai', 75, 0, p.stats.hasteSteady ?? p.stats.haste)) < 0.02, 'a hit from Z is scaled by the book\'s power, one from Q by the kit\'s', `${z} / ${q}`);
 }
 {
   // (1.35.2) the Sharpshooter's dragon guard bites back: the blow is taken whole, and whoever struck is bitten and marked

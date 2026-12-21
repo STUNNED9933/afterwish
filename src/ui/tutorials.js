@@ -24,6 +24,27 @@ export const TUTORIALS = {
       { title: 'Strike from it', text: 'Attacking from the brush gives you away for a moment, so the first blow is yours. Bosses are not fooled. A quiet place to read your skills (L) or catch your breath.', next: true },
     ],
   },
+  /** (2.16.0) Bossing 2.0 (sim/bossing.js): played after the first boss that falls under it (its result on screen). */
+  bossing: {
+    name: 'Boss fights',
+    about: 'Lives, the Break, signature mechanics, the second phase and the result.',
+    steps: () => [
+      { title: 'How that went', text: 'Every boss you beat gives a result: the time, your best, and a grade for how cleanly you fought (falls and heavy blows, never your gear).', target: '#boss-result', next: true },
+      { title: 'Five lives', text: "In a boss's own room you have five lives. A fall costs one and you are up again by the door in a moment; the boss keeps what it lost.", next: true },
+      { title: 'The Break', text: 'The bar under a boss\'s health fills as you hit it, and far faster when you parry. Full, the boss is Broken: down for a few seconds and taking 30% more. Save your strongest skills for it.', next: true },
+      { title: 'Its signature', text: 'Twice a fight each boss does its own thing: wards to break, a circle of light to reach, or a great blow you stop by hurting it in time. The bar under its name says what to do.', next: true },
+    ],
+  },
+  /** (2.16.0) The Echo Gauntlet (sim/gauntlet.js): played the first time its panel opens at the Echo Ring. */
+  gauntlet: {
+    name: 'The Echo Gauntlet',
+    about: 'Six bosses a week, the same for everyone, one after another; a boon between floors; a board by subclass.',
+    steps: () => [
+      { title: "This week's six", text: 'The stones call up six bosses, the same for everyone this week, at your own level. Each fights as in its own room: its Break, its signature, its second phase.', target: '.g-floors', next: true },
+      { title: 'The modifiers', text: 'Two of them on every floor, for everyone this week. Plan for them.', target: '.g-mods', next: true },
+      { title: 'Boons and lives', text: 'After each floor, take one boon of three: for this run only. Five lives for the whole run, thirty minutes. Floors pay starglass shards; your best this week goes on the board, by subclass.', next: true },
+    ],
+  },
   /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */
   lunge: {
     name: 'Q lunges in',

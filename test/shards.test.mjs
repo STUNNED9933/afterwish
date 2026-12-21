@@ -788,5 +788,31 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   check('Channels: a party member in another channel is not pulled across', on(p2).copy.key.endsWith('#3') && on(p2).copy !== on(p1).copy, on(p2).copy.key);
 }
 
+// (2.16.0) A boss run goes with its hero to the next copy of the world: before this, a hero who went into a Boss Hall
+// online arrived with no run (no time limit, no difficulty, no pay), and an Echo Gauntlet run never started.
+{
+  const box = new Map();
+  const sv = new ServerWorld({ send: (c, m) => box.get(c).push(m), close: () => {}, passcode: 'stun', name: 'Runs', seed: 11 });
+  const mk = () => { const c = {}; box.set(c, []); return c; };
+  const g = mk(), hh = mk();
+  sv.message(g, { t: 'hello', v: NET_VERSION, pass: 'stun', name: 'Gee', cls: 'rogue', save: geared('rogue', 90, 4), gold: 100, tickets: 3 });
+  sv.message(hh, { t: 'hello', v: NET_VERSION, pass: 'stun', name: 'Aitch', cls: 'mage', save: geared('mage', 130, 4), gold: 100, tickets: 3 });
+  const pidOf = (c) => box.get(c).find((m) => m.t === 'welcome').pid;
+  const me = (c) => { const pl = sv.players.get(pidOf(c)), w = pl.copy.world, h = w.heroByPid(pl.pid); return { w, p: h === w.cur ? w.player : h.player }; };
+  run2(sv, 30);
+  const lives0 = me(g).p.lives;
+  sv.message(g, { t: 'cmd', cmd: { type: 'gauntlet', do: 'enter' } });
+  run2(sv, 600);
+  const G = me(g);
+  check('Echo Gauntlet online: the run goes with the hero and its first floor starts', G.w.map.id === 'gauntlet' && G.p.gEnter && G.w.gRun && G.w.enemies.some((e) => !e.dead && e.gauntlet), `${G.w.map.id} ${!!G.p.gEnter} ${!!G.w.gRun}`);
+  check('...with five boss lives, kept apart from Mastery (p.lives: the account\'s other heroes)', G.p.bossLives === 5 && G.p.lives === lives0);
+  me(hh).p.bossKills = Object.assign(me(hh).p.bossKills || {}, { bh_lantern: 1 });
+  sv.message(hh, { t: 'cmd', cmd: { type: 'bossHall', id: 'lantern', diff: 'normal' } });
+  run2(sv, 120);
+  const H = me(hh);
+  check('Boss Hall online: the run goes with the hero, its thirty minutes counted on the new copy\'s clock', H.w.map.id === 'bh_lantern' && H.p.hallRun && H.p.hallRun.id === 'lantern' && H.p.hallRun.until - H.w.time > 1700 && H.p.hallRun.until - H.w.time <= 1800, JSON.stringify(H.p.hallRun));
+  check('...and its boss takes the difficulty', H.w.enemies.some((e) => !e.dead && e.def.hall === 'lantern' && e.hallDiff === 'normal'));
+}
+
 console.log(`${pass} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

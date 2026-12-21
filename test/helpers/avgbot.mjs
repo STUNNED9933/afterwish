@@ -1,0 +1,72 @@
+// (2.16.0) The bench's average player (test/bench-dps.mjs AVG=1), for fights that are not the bench's: the boss's
+// fight lengths (tools/bossttk.mjs) are measured with the same habits the subclasses are evened on. A copy of the
+// bench's own (kept the same: change both, or neither).
+import { JOB3 } from '../../src/sim/jobs3.js';
+import { rotHold } from '../../src/sim/rotation.js';
+const AVG = true;
+const rotWait = (w, k) => rotHold(w, k);
+function avgState(w, ranged) {
+  if (!w._avg) {
+    let seed = 12345 + (w.botSeed || 0) * 7919; // (a fight's own: set w.botSeed)
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    w._avg = { rnd, ready: {}, ranged, stage: 0, release: 0 };
+  }
+  return w._avg;
+}
+// (skills rework) a kit on the 2-minute rotation (sim/rotation.js) is played as it is meant to be: the burst (C) first, and
+// the finisher (R) kept for the burst's last 15 seconds, so the rotation ends on it
+export function avgBot(w, near, nd, ranged) {
+  const p = w.player;
+  if (AVG) {
+    const A = avgState(w, ranged);
+    // dodging: every 8 seconds, a moment spent moving instead of fighting (1.2 s melee, 0.7 s ranged)
+    const ph = w.time % 8, off = ranged ? 0.7 : 1.2;
+    if (ph < off) { if (!A.dodging) { A.dodging = true; w.command({ type: 'stop' }); if (p.hold) w.command({ type: 'castUp', slot: p.hold.slot }); } return; }
+    A.dodging = false;
+  }
+  if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
+  const ok = (k) => {
+    if (!AVG) return true;
+    // the reaction: a skill that has just come back is pressed a moment later
+    const A = w._avg;
+    if (p.cd[k] > 0) { A.ready[k] = null; return false; }
+    if (A.ready[k] == null) A.ready[k] = w.time + Math.min(1, -Math.log(1 - A.rnd() * 0.999) * 0.3);
+    return w.time >= A.ready[k];
+  };
+  const aimAt = (k) => {
+    // one aimed skill in five goes wide (an auto-aimed one still finds its mark, as it would)
+    if (AVG && w._avg.rnd() < 0.2) { const a = Math.atan2(near.z - p.z, near.x - p.x) + Math.PI / 2; return { x: near.x + Math.cos(a) * 6, z: near.z + Math.sin(a) * 6 }; }
+    return { x: near.x, z: near.z };
+  };
+  // (1.74.36) a form's R is its finale and ends the form: a player keeps it for the form's last moment (or lets it go
+  // off by itself when the form runs out)
+  const finaleWait = (k) => k === 'r' && p.form && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2;
+  const castK = (k, hold = false) => { if (finaleWait(k)) return; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
+  if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
+  // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
+  // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)
+  if (p.form && w.kit.r && w.kit.r.type === 'wyrmshot' && near) {
+    const C = w.kit.r.charge, step = C.step || C.maxT;
+    if (p.hold && p.hold.slot === 'r') {
+      if (p.hold.t >= (AVG ? w._avg.release : C.maxT + 0.05)) w.command({ type: 'castUp', slot: 'r' });
+      else w.command({ type: 'aim', x: near.x, z: near.z });
+    } else if (ok('r')) {
+      if (AVG) {
+        const A = w._avg, stage = 2 + Math.floor(A.rnd() * 4);
+        const g = (A.rnd() + A.rnd() + A.rnd() - 1.5) * 0.3; // (about normal, spread 0.15)
+        A.release = Math.max(0.2, stage * step + 0.1 + g);
+      }
+      castK('r', true);
+    }
+    for (const k of ['q', 'w']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k)) { castK(k); break; }
+    // (2.16.0) only Q and W in Dragonsight (91% of her fight) is right: the whole bar there breaks the Wyrmshot chain that
+    // keeps it up, and her fight runs 2.5 times as long (146 s to 377 s on the Undertow, tools/dmgaudit.mjs)
+    return;
+  }
+  if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
+  // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
+  // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
+  const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
+  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
+}

@@ -30,15 +30,23 @@ export function linkCodes(now = () => Date.now()) {
     },
     /** Whether a code is waiting (for the website's prompt): nothing about whose it is. */
     open(code) { const c = codes.get(String(code || '').toUpperCase()); return !!(c && c.exp >= now() && !c.claimed); },
-    claim(code, accountId, store) {
+    claim(code, accountId, store, merge = false) {
       const key = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       const c = codes.get(key);
       if (!c || c.exp < now()) return { ok: false, reason: 'That code has run out. Start again from the Afterwish app.' };
       if (c.claimed) return c.claimed === accountId ? { ok: true } : { ok: false, reason: 'That code was already used.' };
-      const r = store.linkSteamInto(accountId, c.pid);
+      let r = store.linkSteamInto(accountId, c.pid);
+      // (2.15.7) a Steam account with heroes of its own: merged into this one, once the player has seen what will happen
+      if (!r.ok && r.merge) {
+        const plan = store.mergePlan(accountId, r.merge);
+        if (!plan.ok) { c.error = plan.reason; return plan; }
+        if (!merge) return { ok: false, needsMerge: true, plan, reason: r.reason };
+        r = store.mergeInto(accountId, r.merge);
+        if (r.ok) r.merged = true;
+      }
       if (!r.ok) { c.error = r.reason; return r; }
       c.claimed = accountId;
-      return { ok: true };
+      return r.merged ? { ok: true, merged: r } : { ok: true };
     },
     /** The app's question: done yet? Only with the secret, and the session once only. */
     poll(code, secret, store) {

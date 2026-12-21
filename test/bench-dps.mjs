@@ -57,7 +57,7 @@ const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
   // (gear rework) PLUS=n: the mid hero's gear at +n (and stars half that); past 100 with Hyper Stats spent, as the climb expects
   const midSave = () => { const s = geared(cls, MID_LV, MID_RARITY); const P = Number(process.env.PLUS) || 0; if (P) for (const k in s.equipped) { s.equipped[k].plus = P; s.equipped[k].stars = Math.round(P / 2); } if (MID_LV > 100) s.hyper = HB(MID_LV); s.tierMax = 5; s.worldTier = 5; return s; };
-  const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? midSave() : ETER ? eternalSave(cls) : lateSave(cls) });
+  const w = new World({ seed: 3 + (RUN + (Number(process.env.SEED0) || 0)) * 101, mode: 'explore', cls, save: MID ? midSave() : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   if (!w.tree()) for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   if (w.tree() && !spec) { w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); } // (skills rework) on the skill page by job: auto-assign, as a hero who pressed it every level
@@ -85,7 +85,7 @@ const AVG = process.env.AVG === '1';
 const FIGHT = Math.max(30, Number(process.env.SECS) || 60);
 function avgState(w, ranged) {
   if (!w._avg) {
-    let seed = 12345 + RUN * 7919;
+    let seed = 12345 + (RUN + (Number(process.env.SEED0) || 0)) * 7919; // (2.15.7) SEED0=n: other fights than the first ones (tools/ledger.mjs checks a fit on fights it was not fitted on)
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
     w._avg = { rnd, ready: {}, ranged, stage: 0, release: 0 };
   }
@@ -139,6 +139,8 @@ function bot(w, near, nd, ranged) {
       castK('r', true);
     }
     for (const k of ['q', 'w']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k)) { castK(k); break; }
+    // (2.16.0) only Q and W in Dragonsight (91% of her fight) is right: the whole bar there breaks the Wyrmshot chain that
+    // keeps it up, and her fight runs 2.5 times as long (146 s to 377 s on the Undertow, tools/dmgaudit.mjs)
     return;
   }
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;

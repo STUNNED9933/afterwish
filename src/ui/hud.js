@@ -125,6 +125,8 @@ import { FORMS, FORM, FINALE } from '../sim/forms.js'; // (1.14)
 import { QUESTS, NPCS, SIGNS, questOpensAt } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS, waygateName, mapTier } from '../sim/maps.js';
+import { LIVES } from '../sim/bossing.js'; // (2.16.0) lives in a boss's room
+import { BOONS } from '../sim/gauntlet.js'; // (2.16.0)
 import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
@@ -1550,6 +1552,8 @@ export class Hud {
       }
     }
 
+    this.updateBossing(world, boss); // (2.16.0)
+    this.updateGauntlet(world); // (2.16.0)
     this.updateBossMeter(world, boss);
     this.updateEnemyBars(world, renderer);
     this.updateAllies(world, renderer);
@@ -1568,6 +1572,102 @@ export class Hud {
       const lift = up ? Math.round(window.innerHeight - hn.getBoundingClientRect().top + 8) : 0;
       if (tp._lift !== lift) { tp._lift = lift; tp.style.bottom = lift ? Math.max(lift, 236) + 'px' : ''; }
     }
+  }
+
+  /**
+   * (2.16.0) Bossing 2.0 in the boss's frame (sim/bossing.js): the Break gauge (Broken: it glows), the lives left in a
+   * boss's room, and a signature mechanic as it happens (what it is, what to do, how far along).
+   */
+  updateBossing(world, boss) {
+    const real = boss && boss.def.boss && !boss.def.dummy;
+    const brk = real ? (boss.brokenT > 0 ? 'B' : Math.round((boss.brk || 0) * 40)) : null;
+    if (brk !== this.lastBrk) {
+      this.lastBrk = brk;
+      $('boss-break').classList.toggle('hidden', brk == null);
+      if (brk != null) {
+        $('boss-break').classList.toggle('broken', brk === 'B');
+        $('boss-break-fill').style.transform = `scaleX(${brk === 'B' ? 1 : brk / 40})`;
+        $('boss-break').querySelector('.bk-label').textContent = brk === 'B' ? 'Broken!' : 'Break';
+      }
+    }
+    const P = world.player, M = world.map && MAPS[world.map.id];
+    const lives = real && M && M.bossOnly ? (P.livesMap === world.map.id ? P.bossLives : LIVES.n) : null;
+    if (lives !== this.lastLives) {
+      this.lastLives = lives;
+      $('boss-lives').classList.toggle('hidden', lives == null);
+      if (lives != null) { let h = ''; for (let i = 0; i < LIVES.n; i++) h += `<i class="${i < lives ? '' : 'gone'}">♥</i>`; $('boss-lives').innerHTML = h; $('boss-lives').setAttribute('aria-label', `${lives} of ${LIVES.n} lives left`); }
+    }
+    const mk = real && boss.mk ? boss.mk : null;
+    const mkey = mk ? `${mk.k}:${mk.n}:${Math.round((mk.p || 0) * 20)}:${Math.ceil(mk.t || 0)}` : '';
+    if (mkey !== this.lastMech) {
+      this.lastMech = mkey;
+      const el = $('boss-mech');
+      el.classList.toggle('hidden', !mk);
+      if (mk) {
+        el.className = mk.k;
+        $('boss-mech-name').textContent = mk.n || '';
+        const t = mk.t > 0 ? ` (${Math.ceil(mk.t)} s)` : '';
+        $('boss-mech-do').textContent = mk.k === 'channel' ? `Hurt it before it finishes, or the blow lands on everyone${t}` : mk.k === 'haven' ? `Get into the circle of light${t}` : `Break its ${mk.p} ward${mk.p === 1 ? '' : 's'}: it takes far less while one stands`;
+        $('boss-mech-fill').style.transform = `scaleX(${mk.k === 'channel' ? mk.p || 0 : mk.k === 'haven' ? Math.max(0, 1 - (mk.t || 0) / 5.5) : 0})`;
+      }
+    }
+  }
+
+  /** (2.16.0) A boss's name and title as its room opens (and your best against it, if any), a few seconds. */
+  bossCard(name, title, best, bounty = false) {
+    let el = document.getElementById('boss-card');
+    if (!el) { el = document.createElement('div'); el.id = 'boss-card'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    el.innerHTML = `<div class="bc-title">${escT(title)}</div><div class="bc-name">${escT(name)}</div>${best ? `<div class="bc-best">Your best ${mm(best.t)} · grade ${escT(best.g)}</div>` : ''}${bounty ? '<div class="bc-bounty">Today\'s Boss Bounty: grade A or better pays</div>' : ''}`;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this.bossCardT);
+    this.bossCardT = setTimeout(() => el.classList.remove('show'), 3600);
+  }
+
+  /** (2.16.0) In the Echo Gauntlet: the floor, the run's clock, the boons held (top left, small). */
+  updateGauntlet(world) {
+    const P = world.player, G = world.map && world.map.id === 'gauntlet' ? P.gHud : null;
+    const key = G ? `${G.f}:${G.of}:${G.left}:${G.ph}:${G.next}:${(P.gBoons || []).join(',')}` : '';
+    if (key === this.lastG) return;
+    this.lastG = key;
+    let el = document.getElementById('g-hud');
+    if (!el) { el = document.createElement('div'); el.id = 'g-hud'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.classList.toggle('hidden', !G);
+    if (!G) return;
+    const mm = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    const boons = (P.gBoons || []).map((b) => (BOONS[b] ? BOONS[b].name : b));
+    el.innerHTML = `<b>Echo Gauntlet</b> · Floor ${Math.max(1, G.f)} of ${G.of} · ${mm(G.left)} left${G.ph === 'rest' && G.next ? ` · next in ${G.next} s` : G.ph === 'pick' ? ' · choose a boon' : ''}${boons.length ? `<br><small>Boons: ${boons.map(escT).join(', ')}</small>` : ''}`;
+  }
+
+  /** (2.16.0) A boss fallen: the result card (its grade, the time and the best, how it went, your skills' shares). */
+  bossResult(ev, nameOf) {
+    const el = $('boss-result');
+    el.dataset.g = ev.grade;
+    $('br-grade').textContent = ev.grade;
+    $('br-name').textContent = `${ev.name}${ev.diff && ev.diff !== 'normal' ? ` (${ev.diff[0].toUpperCase() + ev.diff.slice(1)})` : ''}`;
+    const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    $('br-time').innerHTML = `${mm(ev.secs)}${ev.first ? '<span class="nb">first clear</span>' : ev.newBest ? '<span class="nb">new best</span>' : ` <span style="opacity:.7">(best ${mm(ev.best)})</span>`}`;
+    $('br-stats').textContent = `${ev.room ? `Lives used ${ev.downs} of ${ev.lives} · ` : ''}Breaks ${ev.breaks} · Parries ${ev.parries} · Heavy blows taken ${ev.heavy}${ev.bounty ? ` · Boss Bounty: ${ev.bounty.shards} shards, ${ev.bounty.gold.toLocaleString()} gold` : ''}`;
+    $('br-parts').innerHTML = ev.parts.map(([k, v]) => `<span>${escT(nameOf(k))} ${v}%</span>`).join('');
+    el.classList.remove('hidden');
+    clearTimeout(this.brT);
+    this.brT = setTimeout(() => el.classList.add('hidden'), 14000);
+  }
+
+  /** (2.16.0) The Echo Gauntlet's end card: floors cleared, each boss's time, the boons taken (on the boss result card). */
+  gauntletResult(ev) {
+    const el = $('boss-result');
+    const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    el.dataset.g = ev.won ? 'S' : ev.floors >= 4 ? 'A' : ev.floors >= 2 ? 'B' : 'C';
+    $('br-grade').textContent = `${ev.floors}/${ev.of}`;
+    $('br-name').textContent = ev.won ? 'The Echo Gauntlet: all six' : `The Echo Gauntlet${ev.why === 'time' ? ': out of time' : ev.why === 'lives' ? ': out of lives' : ev.why === 'left' ? ': left the run' : ''}`;
+    $('br-time').innerHTML = `${mm(ev.secs)}${ev.best ? '<span class="nb">best ever</span>' : ev.weekBest ? '<span class="nb">best this week</span>' : ''}`;
+    $('br-stats').textContent = `${ev.shards ? `${ev.shards} starglass shard${ev.shards === 1 ? '' : 's'}` : 'No shards: clear a floor for some'}${ev.boons && ev.boons.length ? ` · Boons: ${ev.boons.join(', ')}` : ''}`;
+    const bosses = ev.bosses || [];
+    $('br-parts').innerHTML = bosses.map((n, i) => `<span class="${i < ev.splits.length ? 'g-done' : i === ev.splits.length && !ev.won ? 'g-fell' : 'g-left'}">${i + 1}. ${escT(n)}${i < ev.splits.length ? ` ${mm(ev.splits[i])}` : ''}</span>`).join('');
+    el.classList.remove('hidden');
+    clearTimeout(this.brT);
+    this.brT = setTimeout(() => el.classList.add('hidden'), 20000);
   }
 
   /**

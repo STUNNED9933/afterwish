@@ -140,7 +140,15 @@ With the switch on, the passcode step disappears from the game's online window a
 Free plan. WebSockets work on it with nothing to configure. Cloudflare ends a connection now and then when it
 updates itself; the game reconnects by itself (the same way it survives a server update).
 
-1. **Make a Cloudflare account** (cloudflare.com), with 2FA. Add a site: `stunnedgames.net`, Free plan.
+0. **Turn DNSSEC off first, and wait a day.** Checked on 22 December 2026: the domain has DNSSEC on (a `DS`
+   record at the registry, which Squarespace sets by default). If the nameservers change while that record still
+   points at Squarespace's keys, every careful resolver treats the whole domain as forged: the website, the email
+   and the game all stop. So: Squarespace → Domains → stunnedgames.net → DNS → DNSSEC → **off**, then wait 24 to
+   48 hours before step 3. Check it has gone: `https://dns.google/resolve?name=stunnedgames.net&type=DS` should
+   show no `Answer`. (Once everything below works, DNSSEC can be turned on again from Cloudflare: DNS → Settings →
+   DNSSEC, which gives a new record to paste into Squarespace.) Nothing changes for players while it is off.
+1. **Cloudflare account**: you have one (the Weekly Echo boards run on it); keep its bill paid, or those stop.
+   Add a site: `stunnedgames.net`, Free plan.
 2. **Check the records it found.** Cloudflare scans your current DNS. Compare with Squarespace's DNS page and add
    anything missing before going on. The ones that matter:
    - every `MX` record and the `TXT` records (SPF, any `google-site-verification`, DKIM `google._domainkey`): this

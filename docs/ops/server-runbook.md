@@ -108,17 +108,24 @@ in this order. Until step 5, keep a passcode on every server.
 | | What | Where | State |
 |---|---|---|---|
 | 1 | A public contact address on the Rules and Privacy pages | `src/pages/site.json` (`contact`), then a release | **yours** |
-| 2 | Your account as the owner | `/etc/afterwish.env`: `AFTERWISH_ADMINS=<your id>` | **yours** (4d) |
+| 2 | Your account as the owner | `game-server/deploy/server-settings.env` in the repo: `AFTERWISH_ADMINS=<your id>` (or the same line in `/etc/afterwish.env`) | **yours** (4d) |
 | 3 | DDoS protection: DNS on Cloudflare, `play` proxied | Cloudflare and Squarespace | **yours** (4c) |
 | 4 | The firewall locked to Cloudflare | one command on the server | **yours** (4c) |
-| 5 | The switch | `/etc/afterwish.env`: `AFTERWISH_PUBLIC=1`, restart | **yours** |
+| 5 | The switch | `server-settings.env` in the repo: `AFTERWISH_PUBLIC=1` (the next update applies it), or the same line in `/etc/afterwish.env` and a restart | **yours** |
 | | Accounts and saves on the server; the one-time import closed | | done (4a, 4b) |
 | | Chat filter, name rule, mute, report with an automatic mute, suspend, remove | | done (4d) |
 | | Rules page, Privacy page, linked from the title screen and the online window | | done |
 | | Who comes back (the number a soft launch is judged by) | `/stats` in the chat | done (4d) |
 
 Why the order: the server's address is already public (section 7), so without step 4 an attacker can skip
-Cloudflare; and step 5 before step 4 would open the door before the wall is up. `AFTERWISH_PUBLIC=1` is ignored
+Cloudflare. Steps 3 and 4 protect against one thing: the server being knocked offline by a flood. They are not what
+keeps players' data safe (the server alone decides saves, and there are two sets of backups), so opening before
+them risks downtime, not heroes. Steps 1 and 2 should come first either way.
+
+**`server-settings.env` (2.18.2).** Three settings can be changed from GitHub, with no signing in to the server:
+edit `game-server/deploy/server-settings.env`, commit, and the update that follows writes them into
+`/etc/afterwish.env` and restarts. Nothing secret goes in that file. `AFTERWISH_PUBLIC=0` closes the server again
+(the passcode in `/etc/afterwish.env` is asked for as before). `AFTERWISH_PUBLIC=1` is ignored
 unless sign-in is required (the default once Google or Discord is set): a suspension has to mean something.
 
 With the switch on, the passcode step disappears from the game's online window and `/health` shows

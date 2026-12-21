@@ -6663,7 +6663,15 @@ function start(hot = {}) {
   function showPassStep(on) {
     for (const id of ['js-pass', 'mp-pass-desc']) $(id).classList.toggle('pub-hide', !on);
     const row = $('mp-pass').closest('.transfer-row'); if (row) row.classList.toggle('pub-hide', !on);
+    $('login-pass-row').classList.toggle('pub-hide', !on); // (2.18.2) and on the Log in card
   }
+  // (2.18.2) Ko Ko, 22 December 2026: "it's weird that the random players will need the server password to play".
+  // 2.18.0's switch took the passcode off the online window, but the Log in card on the title screen, Play online, and
+  // coming back after an update still stopped anyone without one. Every such check asks this now: a passcode saved, or
+  // a server that asks for none. The server's own answer is fetched as the page starts.
+  const serverNow = () => settings.serverUrl || DEFAULT_SERVER;
+  const passOrPublic = (url = serverNow()) => !!(settings.serverPass || '').trim() || publicSeen.get(url) === true;
+  isPublic(serverNow()).then((pub) => { if (pub) showPassStep(false); });
   async function joinServer() {
     const url = $('mp-server').value.trim() || DEFAULT_SERVER;
     const pass = ($('mp-pass').value || settings.serverPass || '').trim();
@@ -7311,9 +7319,9 @@ function start(hot = {}) {
     if (!rj || !(Date.now() - rj.at < 10 * 60 * 1000)) return;
     setTimeout(async () => {
       openMp();
-      if (!settings.serverPass) return mpMsg('Type the server world\'s passcode once, then join again.', false);
+      if (!settings.serverPass && !(await isPublic(rj.url))) return mpMsg('Type the server world\'s passcode once, then join again.', false);
       mpMsg('Rejoining the server world...');
-      const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), rj.url, null, $('btn-server'), { pass: settings.serverPass, ...(rj.alone ? { alone: true } : {}), ...(settings.channel ? { channel: settings.channel } : {}) });
+      const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), rj.url, null, $('btn-server'), { pass: settings.serverPass || '', ...(rj.alone ? { alone: true } : {}), ...(settings.channel ? { channel: settings.channel } : {}) });
       rejoining = false;
       const tries = rj.tries + 1;
       if (!ok && tries < 8 && /different versions|did not answer|Could not reach|closed the connection/.test($('mp-msg').textContent)) {
@@ -7755,7 +7763,7 @@ function start(hot = {}) {
   // (15 Dec) Play online, signed in: the character select first (a passcode not yet given: that step first)
   function playOnline(alone) {
     $('mp-more').open = false;
-    if (!(settings.serverPass || '').trim()) return openMp({ toChars: true, lead: 'One step before your characters: the passcode. Ask whoever invited you; an invite link fills it in.' });
+    if (!passOrPublic()) return openMp({ toChars: true, lead: 'One step before your characters: the passcode. Ask whoever invited you; an invite link fills it in.' });
     onlineGo = () => goOnline(alone);
     openChars('online');
   }
@@ -9075,6 +9083,7 @@ function start(hot = {}) {
   function loginView() {
     if ($('acct').parentElement !== $('login-acct')) { $('login-acct').appendChild($('acct')); $('acct-msg').textContent = ''; } // the sign-in, here while on this page (old notes, like "Signed out.", left behind)
     const saved = !!(settings.serverPass || '').trim();
+    $('login-pass-row').classList.toggle('pub-hide', publicSeen.get(serverNow()) === true); // (2.18.2) a server open to everyone asks for none
     $('login-pass-row').classList.toggle('saved', saved);
     $('login-pass-desc').innerHTML = saved ? 'Saved on this computer. <button type="button" class="link-btn" id="btn-login-pass-change">Change it</button>' : 'Ask whoever invited you. An invite link fills it in.';
     if (saved) $('btn-login-pass-change').addEventListener('click', () => { $('login-pass-row').classList.remove('saved'); $('login-pass').focus(); });
@@ -9086,14 +9095,14 @@ function start(hot = {}) {
     box.classList.toggle('signed-in', !!who);
     box.classList.toggle('needs-sign', !!cfg && !who);
     $('login-h').textContent = who ? 'Welcome back' : 'Log in';
-    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : LIVE_SITE ? 'Connect to Afterwish to sign in and play.' : 'Type the passcode to play.';
+    $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : LIVE_SITE ? 'Connect to Afterwish to sign in and play.' : publicSeen.get(serverNow()) === true ? 'Log in to play.' : 'Type the passcode to play.';
     $('btn-login').textContent = who ? 'Play' : 'Log in';
   }
   async function doLogin() {
     const typed = $('login-pass').value.trim();
     $('login-pass').value = '';
     if (typed) { settings.serverPass = typed; storeSettings(settings); }
-    if (!(settings.serverPass || '').trim()) { loginView(); loginMsg('Type the passcode: ask whoever invited you.'); $('login-pass').focus(); return; }
+    if (!(settings.serverPass || '').trim() && !(await isPublic(serverNow()))) { loginView(); loginMsg('Type the passcode: ask whoever invited you.'); $('login-pass').focus(); return; } // (2.18.2) unless the server asks for none
     if (!acct.cfg) await refreshAccount();
     if (LIVE_SITE && !acct.cfg) { loginMsg('Cannot reach the account server. Check your connection and try again.'); return; }
     if (acct.cfg && !acct.info) { loginMsg('Sign in to your Afterwish account first.'); return; }
@@ -14108,7 +14117,7 @@ function start(hot = {}) {
       const b = via === 'online' && !$('title-in').classList.contains('hidden') ? $('btn-online') : !$('title-in').classList.contains('hidden') ? $('btn-explore-offline') : $('btn-explore');
       if (b && !b.disabled && mode === 'title') {
         // (15 Dec) the hero who left, straight in (the buttons open the character select now)
-        if (b === $('btn-online') && (settings.serverPass || '').trim()) goOnline(false); else if (b === $('btn-online')) b.click(); else startExplore();
+        if (b === $('btn-online') && passOrPublic()) goOnline(false); else if (b === $('btn-online')) b.click(); else startExplore();
         // once the hero is in the world (online, that takes a moment): on to the Verge, where the crack is
         let waits = 0;
         const arrive = () => {

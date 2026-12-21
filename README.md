@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No passcode anywhere on a public server, and a switch the owner can flip from GitHub (2.18.2)
+
+Ko Ko, 22 December 2026: "it's weird that the random players will need the server password to play, can we fix this".
+
+- **The Log in card no longer asks for a passcode when the server is open to everyone.** 2.18.0's switch took the
+  passcode off the online window only: the title screen's Log in card, Play online, and coming back after an update
+  still stopped anyone without one. All of them now ask the server first.
+- **Opening the server is one line in the repository.** `game-server/deploy/server-settings.env` holds three settings
+  with nothing secret in them (public or not, the owner's account id, the player limit); the next update of the
+  server writes them into its own settings and restarts. No signing in to the server. Only those three names are
+  ever written, each only with a value of the right shape. It ships empty: nothing changes until the owner says so.
+
 ### A second home for the players' data, and a contact address (2.18.1)
 
 Ko Ko, 22 December 2026: "i like the idea of redundant data bases to add a layer of protection for users' data".

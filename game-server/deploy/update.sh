@@ -30,6 +30,11 @@ if [[ "$BOARDS" =~ ^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]*)?$ ]] && [ -f /etc/
     printf 'TRIAL_API_URL=%s\n' "$BOARDS" >> /etc/afterwish.env
   fi
 fi
+# (2.18.2) the owner's settings kept in the repository (server-settings.env): public or not, the owner's account,
+# the player limit. Never fatal: a bad value is skipped and said.
+if [ -f /opt/afterwish/game-server/deploy/apply-settings.sh ]; then
+  bash /opt/afterwish/game-server/deploy/apply-settings.sh || echo "The repository's settings could not be applied; the server keeps its own."
+fi
 systemctl restart afterwish
 echo "Updated to $(git -C /opt/afterwish log -1 --format=%h) and restarted."
 }

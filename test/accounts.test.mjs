@@ -269,6 +269,20 @@ function idToken(claims, key = privateKey) {
   check('Breach leaderboard (1.9.9): highest first, the first to a level ahead of the next, never lowered', top.length === 3 && top[0].name === 'Bo' && top[0].best === 20 && top[1].name === 'Ana' && top[1].best === 12 && top[2].name === 'Cy' && top[1].cls === 'mage');
 }
 
+// (2.16.0) the Echo Gauntlet's weekly board: by subclass, deeper first (Echo Depth), then floors, then time
+{
+  let t = 6e12;
+  const st = new AccountStore(tmp(), { now: () => t++ });
+  const a = st.signIn('google', 'g-g1', 'Ana'), b = st.signIn('google', 'g-g2', 'Bo'), c = st.signIn('discord', 'd-g3', 'Cy');
+  st.putChar(a.id, 'warrior', { level: 90, path: 'berserker', name: 'Ana', gauntlet: { week: 7, floors: 6, secs: 700 } });
+  st.putChar(b.id, 'mage', { level: 90, path: 'pyromancer', name: 'Bo', gauntlet: { week: 7, depth: 3, floors: 2, secs: 600 } });
+  st.putChar(c.id, 'rogue', { level: 90, path: 'assassin', name: 'Cy', gauntlet: { week: 7, floors: 6, secs: 650 } });
+  st.putChar(a.id, 'warrior', { level: 90, path: 'berserker', name: 'Ana', gauntlet: { week: 7, floors: 3, secs: 300 } }); // a worse run later never lowers it
+  const G = st.gauntletTop(7, 10);
+  check('Gauntlet board (2.16.0): deeper first, then floors, then time; a worse run never lowers one', G.top.length === 3 && G.top[0].name === 'Bo' && G.top[0].depth === 3 && G.top[1].name === 'Cy' && G.top[2].name === 'Ana' && G.top[2].floors === 6, JSON.stringify(G.top));
+  check('...each subclass\'s best, and another week\'s board is its own', G.bySpec.berserker.floors === 6 && st.gauntletTop(8, 10).top.length === 0);
+}
+
 // (1.9.15) Fellowship online: the account's other characters, never what the browser claims
 {
   const store = new AccountStore(tmp());

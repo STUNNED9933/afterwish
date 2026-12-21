@@ -85,7 +85,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
-import { GAUNTLET, weekPlan, G_MODS, BOONS } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
+import { GAUNTLET, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
 import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
@@ -3867,6 +3867,7 @@ function start(hot = {}) {
    * (2.16.0) The Echo Ring's stones now call up the Echo Gauntlet (sim/gauntlet.js): this week's six bosses and two
    * modifiers, your best, the server's board for the week by subclass, and the way in.
    */
+  let gDepthPick = 0; // (Echo Depth) the depth chosen in the window
   function renderGauntlet() {
     const p = world.player;
     $('talk-role').textContent = 'On the west side of Haven';
@@ -3878,27 +3879,32 @@ function start(hot = {}) {
     const wk = hallWeek(Date.now()), plan = weekPlan(wk);
     const ends = Math.max(0, hallWeekEnds(Date.now()) - Date.now());
     const kind = { ward: 'wards', haven: 'light', channel: 'channel' };
-    const g = p.gauntlet || {};
-    const mine = g.week === wk && g.floors ? `${g.floors} of ${GAUNTLET.floors} floors in ${Math.floor(g.secs / 60)}:${String(g.secs % 60).padStart(2, '0')}` : 'no run yet';
+    const g = cleanGauntlet(p.gauntlet), open = g.open; // (Echo Depth)
+    if (!(gDepthPick >= 1 && gDepthPick <= open)) gDepthPick = open;
+    const mine = g.week === wk && g.floors ? `${g.depth > 1 ? `depth ${g.depth}, ` : ''}${g.floors} of ${GAUNTLET.floors} floors in ${Math.floor(g.secs / 60)}:${String(g.secs % 60).padStart(2, '0')}` : 'no run yet';
+    const mods = depthMods(plan, gDepthPick);
     const box = document.createElement('div');
     box.className = 'quest g-panel';
     const board = (net && net.roster && net.roster.gauntlet) || null;
-    const rowOf = (r) => `<li><b>${esc(r.name)}</b> <span>${esc(SPECS[r.spec] ? SPECS[r.spec].name : r.spec)}</span> <em>${r.floors}/${GAUNTLET.floors} · ${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}</em></li>`;
+    const rowOf = (r) => `<li><b>${esc(r.name)}</b> <span>${esc(SPECS[r.spec] ? SPECS[r.spec].name : r.spec)}</span> <em>${(r.depth || 1) > 1 ? `depth ${r.depth} · ` : ''}${r.floors}/${GAUNTLET.floors} · ${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}</em></li>`;
     box.innerHTML = `<div class="g-week"><b>Week ${wk}</b> · changes in ${Math.floor(ends / 86400000)}d ${Math.floor((ends % 86400000) / 3600000)}h</div>
       <ol class="g-floors">${plan.floors.map((t, i) => `<li><span class="g-n">${i + 1}</span> ${esc(ENEMIES[t].name)} <small>(${kind[BOSS_MECH[t].kind]})</small></li>`).join('')}</ol>
-      <div class="g-mods">${plan.mods.map((m) => `<div><b>${esc(G_MODS[m].name)}</b> ${esc(G_MODS[m].desc)}</div>`).join('')}</div>
+      ${open > 1 ? `<div class="g-depths" role="group" aria-label="Echo Depth">${Array.from({ length: open }, (_, i) => i + 1).map((d) => `<button type="button" class="g-depth${d === gDepthPick ? ' on' : ''}" data-depth="${d}" aria-pressed="${d === gDepthPick}">Depth ${d}</button>`).join('')}</div>
+      <p class="setting-desc">Depth ${gDepthPick}: bosses ${Math.round(100 * DEPTH.hp * (gDepthPick - 1))}% tougher and ${Math.round(100 * DEPTH.dmg * (gDepthPick - 1))}% fiercer, shards ${Math.round(100 * DEPTH.shards * (gDepthPick - 1))}% more${gDepthPick >= DEPTH.modsAt[0] ? `, ${mods.length} modifiers` : ''}. Clear all six to open the next.</p>` : ''}
+      <div class="g-mods">${mods.map((m) => `<div><b>${esc(G_MODS[m].name)}</b> ${esc(G_MODS[m].desc)}</div>`).join('')}</div>
       <p class="setting-desc">At your own level, each a little tougher than the last. Five lives for the run, thirty minutes. After each floor, take one of three boons (this run only). Pays starglass shards by the floor; your best this week goes on the board, by subclass.</p>
-      <p class="setting-desc"><b>Your best this week:</b> ${esc(mine)}${g.best && g.best.floors ? ` · best ever ${g.best.floors}/${GAUNTLET.floors}` : ''}</p>
+      <p class="setting-desc"><b>Your best this week:</b> ${esc(mine)}${g.best && g.best.floors ? ` · best ever ${g.best.depth > 1 ? `depth ${g.best.depth}, ` : ''}${g.best.floors}/${GAUNTLET.floors}` : ''}${open < DEPTH.max ? ` · clear all six at depth ${open} to open depth ${open + 1}` : ''}</p>
       ${board && board.top && board.top.length ? `<h4 class="breach-board-h">This week's board</h4><ol class="breach-board">${board.top.map(rowOf).join('')}</ol>` : '<p class="setting-desc">The board for this week is empty so far.</p>'}`;
     list.appendChild(box);
+    for (const b of box.querySelectorAll('.g-depth')) b.addEventListener('click', () => { gDepthPick = Number(b.dataset.depth) || 1; renderGauntlet(); });
     const go = document.createElement('button');
     go.type = 'button';
     go.className = 'primary';
     const low = p.level < GAUNTLET.minLevel;
-    go.textContent = low ? `From level ${GAUNTLET.minLevel}` : 'Enter the Gauntlet';
+    go.textContent = low ? `From level ${GAUNTLET.minLevel}` : open > 1 ? `Enter at depth ${gDepthPick}` : 'Enter the Gauntlet';
     go.disabled = low;
     if (low) go.title = `The Gauntlet opens at level ${GAUNTLET.minLevel}`;
-    go.addEventListener('click', () => { applyNow({ type: 'gauntlet', do: 'enter' }); if (mode === 'talk') setMode('play'); });
+    go.addEventListener('click', () => { applyNow({ type: 'gauntlet', do: 'enter', depth: gDepthPick }); if (mode === 'talk') setMode('play'); });
     list.appendChild(go);
     if (CONFIG.SYSTEM_TUTORIALS && !tutSeenSet().has('gauntlet')) later(300, () => teach('gauntlet'));
   }
@@ -9801,7 +9807,7 @@ function start(hot = {}) {
       else if (b.dataset.tried) { markRealmTried(b.dataset.tried); draw(); } // (2.15.0)
       else if (b.dataset.try) {
         const t = TRY_NEW.find((x) => x.id === b.dataset.try); if (!t) return;
-        realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: 'typical', story: true }, t);
+        realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: t.gear || 'typical', story: true }, t);
       } else if (b.dataset.rl === 'make') { read(); realmMake(realmPick); }
       else if (b.dataset.rl === 'continue') { const kept = realmLoad(); if (kept && kept.save) enterRealm(kept.save, kept); }
     };
@@ -9947,7 +9953,7 @@ function start(hot = {}) {
     const go = () => {
       if (mode !== 'title' || loading.open) { if (n++ < 150) setTimeout(go, 200); return; }
       const t = want && TRY_NEW.find((x) => x.id === want);
-      if (t) realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: 'typical', story: true }, t);
+      if (t) realmMake({ cls: t.cls, spec: t.spec || null, level: t.level, gear: t.gear || 'typical', story: true }, t);
       else openRealm();
     };
     setTimeout(go, 300);

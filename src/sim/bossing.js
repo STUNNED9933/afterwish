@@ -445,7 +445,7 @@ export function runOn(p, r, now) {
     p.hallRun = Object.assign(run, { until: left > 0 ? now + left : 0 });
   }
   if (typeof r.hallFrom === 'string') p.hallFrom = r.hallFrom;
-  if (r.gEnter && typeof r.gEnter === 'object') p.gEnter = { week: Number(r.gEnter.week) || 0, from: String(r.gEnter.from || 'town') };
+  if (r.gEnter && typeof r.gEnter === 'object') p.gEnter = { week: Number(r.gEnter.week) || 0, from: String(r.gEnter.from || 'town'), depth: Math.max(1, Math.min(10, Math.floor(Number(r.gEnter.depth)) || 1)) };
   if (Array.isArray(r.gBoons)) p.gBoons = r.gBoons.filter((b) => typeof b === 'string').slice(0, 12);
   if (Number.isFinite(r.gMomentum)) p.gMomentum = r.gMomentum;
   if (Number.isFinite(r.bossLives)) p.bossLives = Math.max(0, Math.min(LIVES.n + 6, r.bossLives));

@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { geared } from './balance.mjs';
-import { GAUNTLET, weekPlan, BOONS, G_MODS, cleanGauntlet, gBetter } from '../src/sim/gauntlet.js';
+import { GAUNTLET, weekPlan, BOONS, G_MODS, cleanGauntlet, gBetter, DEPTH, depthMods } from '../src/sim/gauntlet.js';
 import { BOSS_MECH, LIVES } from '../src/sim/bossing.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) { pass++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -88,6 +88,37 @@ const run = (w, secs) => { for (let i = 0; i < secs * 60; i++) { w.step(T); evs.
   const w = hero(20), p = w.player; evs.length = 0;
   w.command({ type: 'gauntlet', do: 'enter' }); run(w, 0.2);
   ok(w.map.id !== 'gauntlet' && evs.some((v) => v.type === 'gRefused' && v.why === 'level'), `below level ${GAUNTLET.minLevel}: refused, and told why`);
+}
+
+// ---- Echo Depth: all six opens the next; deeper is tougher, pays more, ranks first
+{
+  ok(cleanGauntlet({}).open === 1 && cleanGauntlet(null).open === 1, 'a new hero: depth 1 only');
+  ok(cleanGauntlet({ best: { floors: 6, secs: 900, week: 99 } }).open === 2, 'a save from before depths that cleared all six: depth 2 is open');
+  ok(cleanGauntlet({ open: 99 }).open === DEPTH.max && cleanGauntlet({ open: -3 }).open === 1, 'the open depth is kept within 1 to 10');
+  const P = weekPlan(100);
+  ok(depthMods(P, 1).length === 2 && depthMods(P, 3).length === 3 && depthMods(P, 9).length === 5 && depthMods(P, 9).slice(0, 2).join() === P.mods.join() && new Set(depthMods(P, 9)).size === 5, 'more modifiers at depths 3, 6 and 9, the week\'s two first');
+  ok(JSON.stringify(depthMods(P, 6)) === JSON.stringify(depthMods(weekPlan(100), 6)), '...the same for everyone that week');
+  ok(gBetter({ depth: 3, floors: 2, secs: 900 }, { depth: 2, floors: 6, secs: 300 }) && !gBetter({ depth: 1, floors: 6, secs: 100 }, { depth: 2, floors: 1, secs: 900 }), 'deeper ranks first, then floors, then time');
+  const w = hero(), p = w.player;
+  w.command({ type: 'gauntlet', do: 'enter', depth: 4 }); run(w, 0.5);
+  ok(p.gEnter && p.gEnter.depth === 1, 'a depth not yet open is not entered (the deepest open instead)');
+  w.goMap('town', null); run(w, 0.3);
+  p.gauntlet = { open: 4, best: { depth: 3, floors: 6, secs: 800, week: 99 } };
+  w.command({ type: 'gauntlet', do: 'enter', depth: 4 }); run(w, GAUNTLET.rest + 1);
+  const R = w.gRun, b = w.enemyById(R && R.bossId);
+  ok(R && R.depth === 4 && R.mods.length === 3 && b, 'depth 4: entered, three modifiers', JSON.stringify(R && { d: R.depth, m: R.mods }));
+  const w1 = hero(), p1 = w1.player; w1.command({ type: 'gauntlet', do: 'enter' }); run(w1, GAUNTLET.rest + 1);
+  const b1 = w1.enemyById(w1.gRun.bossId);
+  ok(b && b1 && Math.abs(b.maxHp / b1.maxHp - (1 + DEPTH.hp * 3)) < 0.02, `its boss has ${Math.round(DEPTH.hp * 300)}% more health than at depth 1`, (b && b1 && b.maxHp / b1.maxHp).toFixed(3));
+  ok(p.gHud && p.gHud.d === 4, 'the run\'s panel says the depth');
+  // all six at depth 4: depth 5 opens, shards a quarter more a depth
+  R.floor = GAUNTLET.floors; const t0 = p.tickets || 0;
+  w.gauntletEnd(true); evs.length = 0;
+  ok(cleanGauntlet(p.gauntlet).open === 5, 'all six at depth 4: depth 5 opens');
+  const base = GAUNTLET.shards.reduce((a, c) => a + c, 0);
+  ok((p.tickets || 0) - t0 === Math.round(base * (1 + DEPTH.shards * 3)), 'shards paid at depth 4: three quarters more', `${(p.tickets || 0) - t0} of base ${base}`);
+  ok(p.gauntlet.best.depth === 4 && p.gauntlet.depth === 4, 'kept as the best: depth 4');
+  ok(w.toSave().gauntlet.open === 5 && cleanGauntlet(w.toSave().gauntlet).open === 5, 'saved');
 }
 console.log(`gauntlet: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

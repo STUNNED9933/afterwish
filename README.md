@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Echo Depth (2.16.2)
+
+- **The Echo Gauntlet goes deeper.** Clearing all six opens the next depth, down to 10, and you pick which to enter in
+  the Gauntlet's window. Each depth below the first: bosses 15% tougher and 8% fiercer, shards a quarter more; at
+  depths 3, 6 and 9 another modifier joins the week's two (the same for everyone that week). The weekly board ranks
+  depth first, then floors, then time. A hero who already cleared all six has depth 2 open. Title: Deep Echo (all six
+  at depth 5 or deeper).
+- Fixed: offline, walking into the Gauntlet again after leaving it took up the old run (its floor, its boss). Each
+  entry is a run of its own.
+- **Test Realm gear: "As the balance is fitted"**, a full set at the gear the balance assumes for that level (Rare at
+  60, Epic +5 at 100, Legendary +5 at 150). The Bossing 2.0 and Gauntlet entries use it, so they show the fights as
+  fitted. With the realm's "like a player" gear (random drops, no enhancement) the same bosses take 1.3 to 3 times as
+  long: which is closer to real players is Ko Ko's call (docs/design/bossing-2.md).
+
 ### A boss's door holds mid-fight, and what knocked you out (2.16.1)
 
 - **Fixed: walking out of a boss fight by accident.** A boss that fought by its room's door (the Mycelord did) could

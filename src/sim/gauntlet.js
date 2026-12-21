@@ -17,6 +17,20 @@ import { BOSS_MECH, BOSS_TUNE, BOSS_TARGET, BOSS_GROUP, LIVES, BREAK } from './b
 import { huntWeek } from './breach.js';
 
 export const GAUNTLET = { floors: 6, floorSecs: 75, ramp: 0.12, rest: 6, pickTime: 25, minLevel: 30, time: 30 * 60, shards: [1, 1, 2, 2, 3, 4] };
+/**
+ * (2.16.0) Echo Depth: all six cleared opens the next depth (to 10). Each depth below the first: bosses with 15% more
+ * health and 8% more bite, shards a quarter more; at depths 3, 6 and 9 another of the modifiers joins the week's two.
+ * The board ranks depth first. (A reason to come back to the same six after clearing them, as a harder map tier is.)
+ */
+export const DEPTH = { max: 10, hp: 0.15, dmg: 0.08, shards: 0.25, modsAt: [3, 6, 9] };
+/** The run's modifiers at a depth: the week's two, and one more at each of DEPTH.modsAt reached (the same for everyone). */
+export function depthMods(plan, depth) {
+  const extra = DEPTH.modsAt.filter((d) => depth >= d).length;
+  if (!extra) return plan.mods.slice();
+  const r = stream(plan.week * 31 + 7), left = G_MOD_IDS.filter((m) => !plan.mods.includes(m)), out = plan.mods.slice();
+  for (let i = 0; i < extra && left.length; i++) out.push(left.splice(Math.floor(r() * left.length), 1)[0]);
+  return out;
+}
 export const G_POOL = Object.keys(BOSS_MECH);
 // @g-tune (tools/bossttk.mjs --gauntlet rewrites from here to the end marker): type -> [health, damage]
 export const G_TUNE = {
@@ -90,15 +104,18 @@ export function weekPlan(week) {
   while (pick.length < 2) pick.push(mods.splice(Math.floor(r() * mods.length), 1)[0]);
   return { week, floors, mods: pick };
 }
-/** A hero's record: { week, floors, secs, best: { floors, secs, week } }. */
+/** A hero's record: { week, depth, floors, secs, runs, open, best: { depth, floors, secs, week } }. `open`: the deepest
+ * depth they may enter ((2.16.0) a save from before depths that cleared all six opens the second). */
 export function cleanGauntlet(raw) {
   const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
-  const out = { week: n(raw && raw.week, 1e6), floors: n(raw && raw.floors, GAUNTLET.floors), secs: n(raw && raw.secs, GAUNTLET.time), runs: n(raw && raw.runs, 1e6) };
-  if (raw && raw.best && typeof raw.best === 'object') out.best = { floors: n(raw.best.floors, GAUNTLET.floors), secs: n(raw.best.secs, GAUNTLET.time), week: n(raw.best.week, 1e6) };
+  const out = { week: n(raw && raw.week, 1e6), depth: Math.max(1, n(raw && raw.depth, DEPTH.max)), floors: n(raw && raw.floors, GAUNTLET.floors), secs: n(raw && raw.secs, GAUNTLET.time), runs: n(raw && raw.runs, 1e6) };
+  if (raw && raw.best && typeof raw.best === 'object') out.best = { depth: Math.max(1, n(raw.best.depth, DEPTH.max)), floors: n(raw.best.floors, GAUNTLET.floors), secs: n(raw.best.secs, GAUNTLET.time), week: n(raw.best.week, 1e6) };
+  const won = out.best && out.best.floors >= GAUNTLET.floors ? Math.min(DEPTH.max, out.best.depth + 1) : 1;
+  out.open = Math.max(1, Math.min(DEPTH.max, Math.max(n(raw && raw.open, DEPTH.max), won)));
   return out;
 }
-/** Better of two scores: more floors, then less time. */
-export const gBetter = (a, b) => !b || a.floors > b.floors || (a.floors === b.floors && a.secs < b.secs);
+/** Better of two scores: deeper, then more floors, then less time. */
+export const gBetter = (a, b) => !b || (a.depth || 1) > (b.depth || 1) || ((a.depth || 1) === (b.depth || 1) && (a.floors > b.floors || (a.floors === b.floors && a.secs < b.secs)));
 
 // the Ring's room: round, nothing in it but the week's echoes
 MAPS.gauntlet = {
@@ -109,12 +126,13 @@ MAPS.gauntlet = {
 
 export const gauntletMethods = {
   /** Into the Gauntlet (from the Echo Ring in Haven). */
-  enterGauntlet() {
+  enterGauntlet(depth = 0) {
     const p = this.player;
     if (this.mode !== 'explore' || this.trial) return;
     if (!this.map || !(this.map.safe || this.inTown(p))) return this.emit('gRefused', { why: 'town' });
     if (p.level < GAUNTLET.minLevel) return this.emit('gRefused', { why: 'level', level: GAUNTLET.minLevel });
-    p.gEnter = { week: this.gWeek(), from: this.map.id };
+    const open = cleanGauntlet(p.gauntlet).open;
+    p.gEnter = { week: this.gWeek(), from: this.map.id, depth: Math.max(1, Math.min(open, Math.floor(Number(depth)) || open)) }; // (2.16.0) the deepest open, or one chosen above it
     p.gBoons = [];
     p.gMomentum = 0;
     p.livesMap = 'gauntlet'; p.bossLives = LIVES.n; // five for the whole run
@@ -131,13 +149,13 @@ export const gauntletMethods = {
     if (!this.gRun) {
       const h0 = this.heroes.find((h) => h.player && h.player.gEnter);
       if (!h0) return;
-      const plan = weekPlan(h0.player.gEnter.week);
-      this.gRun = { plan, floor: 0, at: this.time, next: this.time + GAUNTLET.rest, phase: 'rest', bossId: null, floorAt: 0, until: this.time + GAUNTLET.time, splits: [] };
-      this.emit('gStart', { week: plan.week, floors: plan.floors.map((t) => ENEMIES[t].name), mods: plan.mods.map((m) => G_MODS[m].name), secs: GAUNTLET.rest });
+      const plan = weekPlan(h0.player.gEnter.week), depth = Math.max(1, Math.min(DEPTH.max, h0.player.gEnter.depth || 1));
+      this.gRun = { plan, depth, mods: depthMods(plan, depth), floor: 0, at: this.time, next: this.time + GAUNTLET.rest, phase: 'rest', bossId: null, floorAt: 0, until: this.time + GAUNTLET.time, splits: [] };
+      this.emit('gStart', { week: plan.week, depth, floors: plan.floors.map((t) => ENEMIES[t].name), mods: this.gRun.mods.map((m) => G_MODS[m].name), secs: GAUNTLET.rest });
     }
     const R = this.gRun;
     // what each hero's screen shows (the floor, the clock, the phase): on the hero, so it reaches the page online too
-    for (const h of this.heroes) if (h.player) h.player.gHud = R.phase === 'done' ? null : { f: R.floor + (R.phase === 'fight' ? 1 : 0), of: GAUNTLET.floors, left: Math.max(0, Math.round(R.until - this.time)), ph: R.phase, next: R.phase === 'rest' ? Math.max(0, Math.ceil(R.next - this.time)) : 0 };
+    for (const h of this.heroes) if (h.player) h.player.gHud = R.phase === 'done' ? null : { d: R.depth || 1, f: R.floor + (R.phase === 'fight' ? 1 : 0), of: GAUNTLET.floors, left: Math.max(0, Math.round(R.until - this.time)), ph: R.phase, next: R.phase === 'rest' ? Math.max(0, Math.ceil(R.next - this.time)) : 0 };
     if (R.phase === 'done') return;
     if (this.time >= R.until) return this.gauntletEnd(false, 'time');
     if (!here.length) return this.gauntletEnd(false, 'lives');
@@ -162,11 +180,12 @@ export const gauntletMethods = {
     // its health: fitted so an average hero of that level in the usual gear takes a floor's length on the first floor
     // (G_TUNE, by tools/bossttk.mjs --gauntlet), each floor after a little more; its damage as in its own room
     const G = G_TUNE[type] || [1, 1];
-    e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * G[0] * (1 + GAUNTLET.ramp * R.floor)));
-    e.dmgMult = (e.dmgMult || 1) * G[1];
+    const D = (R.depth || 1) - 1; // (Echo Depth)
+    e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * G[0] * (1 + GAUNTLET.ramp * R.floor) * (1 + DEPTH.hp * D)));
+    e.dmgMult = (e.dmgMult || 1) * G[1] * (1 + DEPTH.dmg * D);
     e.gauntlet = true; e.exp = e.expValue = e.goldValue = 0; e.noLoot = true; e.aggro = true; e.state = 'chase';
     e.home = { x: 0, z: 0 };
-    const mods = R.plan.mods;
+    const mods = R.mods || R.plan.mods;
     if (mods.includes('swift')) this.setPace(e, 1.2, 1.2, 1);
     if (mods.includes('brittle')) { e.dmgMult = (e.dmgMult || 1) * 1.25; e.brkFast = 1.5; }
     if (mods.includes('stoneskin')) e.stoneskin = true;
@@ -174,7 +193,7 @@ export const gauntletMethods = {
     if (mods.includes('warded')) e.mechMarks = [0.9, 0.6, 0.3];
     R.phase = 'fight'; R.bossId = e.id; R.floorAt = this.time;
     for (const h of this.heroes) if (h.player) h.player.gFell = false;
-    this.emit('gFloor', { n: R.floor + 1, of: GAUNTLET.floors, id: e.id, name: e.def.name, kind: BOSS_MECH[type] ? BOSS_MECH[type].kind : null, mods: mods.map((m) => G_MODS[m].name) });
+    this.emit('gFloor', { n: R.floor + 1, of: GAUNTLET.floors, depth: R.depth || 1, id: e.id, name: e.def.name, kind: BOSS_MECH[type] ? BOSS_MECH[type].kind : null, mods: mods.map((m) => G_MODS[m].name) });
   },
 
   /** A floor's boss has fallen. */
@@ -228,18 +247,20 @@ export const gauntletMethods = {
     const secs = Math.round(this.time - R.at);
     {
       const g = (p.gauntlet = cleanGauntlet(p.gauntlet));
-      const score = { floors: R.floor, secs, week: R.plan.week };
-      const thisWeek = g.week === R.plan.week ? { floors: g.floors, secs: g.secs } : null;
+      const depth = R.depth || 1, score = { depth, floors: R.floor, secs, week: R.plan.week };
+      const thisWeek = g.week === R.plan.week ? { depth: g.depth, floors: g.floors, secs: g.secs } : null;
       const nb = gBetter(score, thisWeek);
-      if (nb) { g.week = R.plan.week; g.floors = score.floors; g.secs = score.secs; }
+      if (nb) { g.week = R.plan.week; g.depth = depth; g.floors = score.floors; g.secs = score.secs; }
+      const opened = won && depth >= g.open && depth < DEPTH.max ? depth + 1 : 0; // (Echo Depth) all six: the next opens
+      if (opened) g.open = opened;
       g.runs++;
       const allTime = gBetter(score, g.best);
       if (allTime) g.best = score;
-      const shards = GAUNTLET.shards.slice(0, R.floor).reduce((a, b) => a + b, 0);
+      const shards = Math.round(GAUNTLET.shards.slice(0, R.floor).reduce((a, b) => a + b, 0) * (1 + DEPTH.shards * (depth - 1)));
       if (shards) { p.tickets = (p.tickets || 0) + shards; }
       const boons = (p.gBoons || []).map((b) => (BOONS[b] ? BOONS[b].name : b)), bosses = R.plan.floors.map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)); // (2.16.0) for the end card
       p.gEnter = null; p.gBoons = []; p.gOffer = null;
-      this.emit('gEnd', { won, why, floors: R.floor, of: GAUNTLET.floors, secs, splits: R.splits.slice(), bosses, boons, weekBest: nb, best: allTime, shards, week: R.plan.week });
+      this.emit('gEnd', { won, why, depth, opened, floors: R.floor, of: GAUNTLET.floors, secs, splits: R.splits.slice(), bosses, boons, weekBest: nb, best: allTime, shards, week: R.plan.week });
     }
   },
 

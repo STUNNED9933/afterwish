@@ -586,6 +586,7 @@ export class World {
   // -------------------------------------------------------------------------
   /** The acting hero leaves for map `to` (from `from`); `extra` carries a rift or delve to start. */
   goMap(to, from, extra = null) {
+    if (to === 'gauntlet' && !(this.map && this.map.id === 'gauntlet')) this.gRun = null; // (2.16.0) into the Gauntlet: a run of its own (left on the world, the last one was taken up again offline)
     if (this.map && this.map.id === 'gauntlet' && to !== 'gauntlet' && this.player && this.player.gEnter) this.gauntletRecord(false, 'left'); // (2.16.0) leaving the Echo Gauntlet ends your run there
     if (this.travelHook) {
       this.travelHook(this.cur, to, from, extra);
@@ -2158,7 +2159,7 @@ export class World {
         case 'scene': this.scene(!!c.on); break; // (14 Dec) a story scene: the foes near cleared away, and nothing reaches you until it ends
         case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
-        case 'gauntlet': if (c.do === 'enter') this.enterGauntlet(); else if (c.do === 'boon') this.gauntletBoon(String(c.id || '')); break; // (2.16.0) the Echo Gauntlet
+        case 'gauntlet': if (c.do === 'enter') this.enterGauntlet(Number(c.depth) || 0); else if (c.do === 'boon') this.gauntletBoon(String(c.id || '')); break; // (2.16.0) the Echo Gauntlet
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
           if (MAPS[c.to] && MAPS[c.to].lairOf) break; // (1.38) a boss's room is walked into, through its door: no Waygate goes there

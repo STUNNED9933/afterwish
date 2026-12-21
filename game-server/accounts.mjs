@@ -422,8 +422,9 @@ export class AccountStore {
       const spec = String(save.path || save.spec || cls).split('~')[0].slice(0, 16);
       const gw = a.gWeek === G.week ? a.gBest || {} : {};
       const was = gw[spec];
-      if (!was || G.floors > was.floors || (G.floors === was.floors && G.secs < was.secs)) {
-        gw[spec] = { floors: Math.min(6, G.floors | 0), secs: Math.max(1, G.secs | 0), name: typeof save.name === 'string' ? save.name.slice(0, 12) : '', at: this.now() };
+      const depth = Math.max(1, Math.min(10, G.depth | 0 || 1)), wd = (was && was.depth) || 1; // (Echo Depth: deeper ranks first)
+      if (!was || depth > wd || (depth === wd && (G.floors > was.floors || (G.floors === was.floors && G.secs < was.secs)))) {
+        gw[spec] = { depth, floors: Math.min(6, G.floors | 0), secs: Math.max(1, G.secs | 0), name: typeof save.name === 'string' ? save.name.slice(0, 12) : '', at: this.now() };
         a.gWeek = G.week; a.gBest = gw;
         this.touch('accounts');
       }
@@ -435,11 +436,11 @@ export class AccountStore {
       this.touch('accounts');
     }
   }
-  /** (2.16.0) The Echo Gauntlet's board for week `week`: the best runs (floors, then time), each with its subclass. */
+  /** (2.16.0) The Echo Gauntlet's board for week `week`: the best runs (depth, floors, then time), each with its subclass. */
   gauntletTop(week, n = 10) {
     const rows = [];
-    for (const a of Object.values(this.accounts)) if (a.gWeek === week && a.gBest) for (const [spec, r] of Object.entries(a.gBest)) rows.push({ name: r.name || a.heroName || a.name, spec, floors: r.floors, secs: r.secs, at: r.at || 0 });
-    rows.sort((x, y) => y.floors - x.floors || x.secs - y.secs || x.at - y.at);
+    for (const a of Object.values(this.accounts)) if (a.gWeek === week && a.gBest) for (const [spec, r] of Object.entries(a.gBest)) rows.push({ name: r.name || a.heroName || a.name, spec, depth: r.depth || 1, floors: r.floors, secs: r.secs, at: r.at || 0 });
+    rows.sort((x, y) => y.depth - x.depth || y.floors - x.floors || x.secs - y.secs || x.at - y.at);
     const top = rows.slice(0, n), bySpec = {};
     for (const r of rows) if (!bySpec[r.spec]) bySpec[r.spec] = r; // each subclass's best
     return { top: top.map(({ at, ...r }) => r), bySpec: Object.fromEntries(Object.entries(bySpec).map(([k, { at, ...r }]) => [k, r])) };

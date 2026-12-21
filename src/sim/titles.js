@@ -27,6 +27,7 @@ export const TITLES = [
   { id: 'untouched', name: 'Untouched', how: 'Beat a boss in its own room with grade S (no falls, hardly a heavy blow)', ok: (p) => sGrades(p) >= 1 }, // (2.16.0)
   { id: 'flawless', name: 'Flawless', how: 'Grade S on 10 different bosses', ok: (p) => sGrades(p) >= 10 }, // (2.16.0)
   { id: 'echobreaker', name: 'Echo-Breaker', how: 'Clear all six floors of an Echo Gauntlet', ok: (p) => gBest(p) >= 6 }, // (2.16.0)
+  { id: 'echodeep', name: 'Deep Echo', how: 'Clear all six floors of an Echo Gauntlet at depth 5 or deeper', ok: (p) => gBest(p) >= 6 && ((p.gauntlet && p.gauntlet.best && p.gauntlet.best.depth) || 1) >= 5 }, // (2.16.0) Echo Depth
   { id: 'playtester', name: 'Playtester', how: 'Play in the first playtest (and help shape the game)', ok: (p) => !!p.tester }, // (1.86) Ko Ko: testers keep their progress, and a title
   { id: 'wishstruck', name: 'Wishstruck', how: 'Find a Wishstruck piece (the long shot on any kill near your level)', ok: (p) => (p.struck || 0) >= 1 }, // (1.32)
   { id: 'starfavoured', name: 'Star-Favoured', how: 'Find five Wishstruck pieces', ok: (p) => (p.struck || 0) >= 5 }, // (1.32)

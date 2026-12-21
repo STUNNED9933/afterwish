@@ -1627,7 +1627,7 @@ export class Hud {
   /** (2.16.0) In the Echo Gauntlet: the floor, the run's clock, the boons held (top left, small). */
   updateGauntlet(world) {
     const P = world.player, G = world.map && world.map.id === 'gauntlet' ? P.gHud : null;
-    const key = G ? `${G.f}:${G.of}:${G.left}:${G.ph}:${G.next}:${(P.gBoons || []).join(',')}` : '';
+    const key = G ? `${G.d}:${G.f}:${G.of}:${G.left}:${G.ph}:${G.next}:${(P.gBoons || []).join(',')}` : '';
     if (key === this.lastG) return;
     this.lastG = key;
     let el = document.getElementById('g-hud');
@@ -1636,7 +1636,7 @@ export class Hud {
     if (!G) return;
     const mm = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     const boons = (P.gBoons || []).map((b) => (BOONS[b] ? BOONS[b].name : b));
-    el.innerHTML = `<b>Echo Gauntlet</b> · Floor ${Math.max(1, G.f)} of ${G.of} · ${mm(G.left)} left${G.ph === 'rest' && G.next ? ` · next in ${G.next} s` : G.ph === 'pick' ? ' · choose a boon' : ''}${boons.length ? `<br><small>Boons: ${boons.map(escT).join(', ')}</small>` : ''}`;
+    el.innerHTML = `<b>Echo Gauntlet</b>${G.d > 1 ? ` · Depth ${G.d}` : ''} · Floor ${Math.max(1, G.f)} of ${G.of} · ${mm(G.left)} left${G.ph === 'rest' && G.next ? ` · next in ${G.next} s` : G.ph === 'pick' ? ' · choose a boon' : ''}${boons.length ? `<br><small>Boons: ${boons.map(escT).join(', ')}</small>` : ''}`;
   }
 
   /** (2.16.0) A boss fallen: the result card (its grade, the time and the best, how it went, your skills' shares). */
@@ -1671,9 +1671,9 @@ export class Hud {
     const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
     el.dataset.g = ev.won ? 'S' : ev.floors >= 4 ? 'A' : ev.floors >= 2 ? 'B' : 'C';
     $('br-grade').textContent = `${ev.floors}/${ev.of}`;
-    $('br-name').textContent = ev.won ? 'The Echo Gauntlet: all six' : `The Echo Gauntlet${ev.why === 'time' ? ': out of time' : ev.why === 'lives' ? ': out of lives' : ev.why === 'left' ? ': left the run' : ''}`;
+    $('br-name').textContent = (ev.depth > 1 ? `Depth ${ev.depth}: ` : '') + (ev.won ? 'The Echo Gauntlet: all six' : `The Echo Gauntlet${ev.why === 'time' ? ': out of time' : ev.why === 'lives' ? ': out of lives' : ev.why === 'left' ? ': left the run' : ''}`);
     $('br-time').innerHTML = `${mm(ev.secs)}${ev.best ? '<span class="nb">best ever</span>' : ev.weekBest ? '<span class="nb">best this week</span>' : ''}`;
-    $('br-stats').textContent = `${ev.shards ? `${ev.shards} starglass shard${ev.shards === 1 ? '' : 's'}` : 'No shards: clear a floor for some'}${ev.boons && ev.boons.length ? ` · Boons: ${ev.boons.join(', ')}` : ''}`;
+    $('br-stats').textContent = `${ev.shards ? `${ev.shards} starglass shard${ev.shards === 1 ? '' : 's'}` : 'No shards: clear a floor for some'}${ev.boons && ev.boons.length ? ` · Boons: ${ev.boons.join(', ')}` : ''}${ev.opened ? ` · Depth ${ev.opened} is open` : ''}`;
     const bosses = ev.bosses || [];
     $('br-parts').innerHTML = bosses.map((n, i) => `<span class="${i < ev.splits.length ? 'g-done' : i === ev.splits.length && !ev.won ? 'g-fell' : 'g-left'}">${i + 1}. ${escT(n)}${i < ev.splits.length ? ` ${mm(ev.splits[i])}` : ''}</span>`).join('');
     el.classList.remove('hidden');

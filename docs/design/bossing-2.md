@@ -44,10 +44,18 @@ the middle, and a weekly gauntlet in place of the arena.
    run; a weekly board by subclass (`accounts.gauntletTop`, sent with the roster). Floors fitted to 75 s for an average
    player (`G_TUNE`, `node tools/bossttk.mjs --gauntlet`).
 
+10. **Echo Depth** (2.16.2): all six cleared opens the next depth (to 10). Each depth: bosses +15% health, +8% damage,
+    shards +25%; a third, fourth and fifth modifier at depths 3, 6 and 9. The board ranks depth first. Small steps on
+    purpose (P2): depth 10 is 2.35 times the health and 1.72 times the damage of depth 1.
+
 ## Found on the way
 
 - A boss held still by its mechanic was left `idle` afterwards and never attacked again (caught by the guide test's
   half-health line). Fixed (`mechEnd`), with a check; the fight lengths were fitted again after it.
+- A boss that fought by its door (the Mycelord) could take a hero out of the room mid-fight: 0.9 s of standing on the
+  door while waiting out a wind-up. The door now waits mid-fight (2.16.1); the fit had counted such fights as lost.
+- Online, a Boss Hall run (and a Gauntlet run, and boss lives) did not go with the hero to the room's copy of the world.
+- Offline, walking into the Gauntlet again took up the old run.
 - With Q free, the Berserker's Bloodletter cost 4% of his health a press, about 11% a second: shared over the presses.
 
 ## Not done (Ko Ko's call)
@@ -61,6 +69,12 @@ the middle, and a weekly gauntlet in place of the arena.
   time. Ideas, yours to pick: let her other skills renew Dragonsight too; or make them free to use while drawing; or
   give Dragonsight a fixed length and a cooldown, so her bar has its moment between. Her Sky Lance (C) is also a big
   single shot: 15-37% of a level-100 boss's health a hit, landing about half the time for an average player.
+
+- **Which gear do real players have?** The bosses' lengths (and the ledger) assume a full set of one rarity per level
+  band (Rare at 60, Epic +5 at 100, Legendary +5 at 150, Mythic +10 at 200: sim/ledger.js LEDGER_RUNGS). The Test
+  Realm's "like a player" hero (the best of the drops seen, no enhancement) takes 1.3 to 3 times as long on the same
+  bosses: the Mycelord 150-200 s against 120, the Unmade 5-6.5 min for the Windrunner against 2. If players really
+  have the realm's gear, `node tools/bossttk.mjs --fit` can be fitted on it instead (an hour's run).
 
 ## The damage audit
 

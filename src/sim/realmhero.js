@@ -17,6 +17,7 @@ import { rollItem, RARITIES, SLOTS, itemScore } from './items.js';
 import { USE } from './consumables.js';
 import { QUESTS } from './story.js';
 import { expToNext } from './defs.js';
+import { LEDGER_RUNGS } from './ledger.js'; // (2.16.0) the 'fit' gear
 
 /** The main story's quests, in the order a player meets them (each after the one it follows; the roots by level). */
 export function storyChain() {
@@ -35,6 +36,15 @@ export const seenDrops = (level) => Math.max(3, Math.min(20, 3 + Math.floor(leve
 
 /** One slot's gear for a hero of this level, by the realm's gear choice. */
 export function realmGear(rng, cls, level, slot, gear = 'typical') {
+  if (gear === 'fit') {
+    // (2.16.0) the gear the balance is fitted on (sim/ledger.js LEDGER_RUNGS: the subclasses evened, the bosses' lengths
+    // set): a full set of the rung's rarity at its enhancement
+    let R = LEDGER_RUNGS[0];
+    for (const x of LEDGER_RUNGS) if (level >= x.level - 5) R = x;
+    const it = rollItem(rng, level, { minRarity: R.rarity, weights: RARITIES.map((_, i) => (i === R.rarity ? 1 : 0)), slot, cls });
+    if (it && R.plus) { it.plus = R.plus; it.stars = Math.round(R.plus / 2); }
+    return it;
+  }
   if (gear === 'typical') {
     let best = null;
     for (let i = 0, n = seenDrops(level); i < n; i++) {

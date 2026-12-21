@@ -5455,3 +5455,9 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #ko-recap .kr-row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.5; }
 #ko-recap .kr-row b { font-weight: 600; color: #ffd0c4; }
 #ko-recap .kr-tip { margin-top: 6px; color: #e8dcb4; }
+
+/* (2.16.0) Echo Depth: the depth picker in the Gauntlet's window */
+.g-depths { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.g-depth { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(200, 190, 255, 0.35); background: rgba(40, 34, 70, 0.6); color: #ddd6ff; font: inherit; font-size: 12px; cursor: pointer; }
+.g-depth.on { background: rgba(120, 100, 220, 0.75); border-color: rgba(220, 210, 255, 0.8); color: #fff; }
+.g-depth:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }

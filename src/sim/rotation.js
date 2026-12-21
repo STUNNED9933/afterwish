@@ -61,13 +61,14 @@ const SLOT_ROLE = {
 };
 const BURST_ROLE = `The burst, every 2 minutes: for ${BURST.dur} seconds every skill of yours deals ${Math.round(BURST.more * 100)}% more.`;
 /** A kit on the cycle. eff: the old paces; keep: its own main loop; r: 'form' | 'finisher' | null (T as it was). */
-function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0, cd = {}, mods = null }) {
+function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0, cd = {}, mods = null, part = {} }) {
   const out = {};
   for (const [k, old] of Object.entries(eff)) {
     if (keep.includes(k)) { out[k] = { keep: true, role: 'Your main attack: as often as it comes back.' }; continue; }
     if (k === 'r' && !r) continue;
     const c = cd[k] ?? SLOT_CD[k];
     out[k] = { cd: c, mul: c / old, role: k === 'en2' ? BURST_ROLE : k === 'r' ? (r === 'form' ? 'Every 2 minutes: open your burst with it. It lasts 30 seconds.' : 'The finisher, every 2 minutes: end the burst on it.') : c !== SLOT_CD[k] && /^Every /.test(SLOT_ROLE[k] || '') ? `Every ${c} seconds.` : SLOT_ROLE[k] }; // (2.15.4) its own pace, said as it is
+    if (part[k]) out[k].mul *= part[k]; // (2.17.1) a skill's own share of the kit, where the pace alone gave it too much (the Sharpshooter's Sky Lance)
     if (k === 'en2') out[k].burstBuff = { ...BURST };
     if (k === 'r') { out[k].opener = r === 'form'; if (r === 'form') out[k].mul = 1; }
   }
@@ -78,15 +79,29 @@ const SPEC_CYCLES = {
   berserker: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 2.6, b1: 3.2, b2: 5, b3: 6.4, en1: 5, en2: 7.9 }, keep: ['q', 'w'], scale: 0.59 }),
   bulwark: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'finisher', scale: 1.388 }),
   // (2.15.4) Ko Ko: "sharpshooter's 'a' skill ... has too long cooldown": Steady Breath every 12 seconds (it was 30), its flare as much lighter
-  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 0.832, cd: { w: 12 } }),
+  // (2.17.1) Ko Ko, 9 December: bosses "must not die to one hit or within seconds"; 22 December: "do whatever you think
+  // will bring the most fun but also not eat content too quickly". Sky Lance came back once in two minutes and carried
+  // 62% of everything she dealt in three (measured: 41M of 67M in one cast, two seconds into the fight), so a boss
+  // sized for two minutes of anyone else fell to her opening blow (Lacuna's twelve: ten of them in 2 to 8 seconds).
+  // The Lance keeps two fifths of what the pace gave it (`part`), and the ledger is fitted again, so the rest of her kit
+  // carries what the Lance gave up. Tried and measured on Lacuna's twelve (her fight against the middle of six classes):
+  // 0.12 and 0.25 left her half again to twice as slow as the middle (her arrows are interrupted by dodging, which the
+  // Lance had been hiding); at 0.4, with the 5th Job evened (fifth.js), she is a little quicker than the middle (56 to
+  // 247 s where the middle is 99 to 206 s), no fight of hers is under 50 seconds, and the Lance is still her hardest hit.
+  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 0.832, cd: { w: 12 }, part: { en2: 0.4 } }),
   windrunner: cycle({ eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524 }),
   assassin: cycle({ eff: { q: 5.4, e: 3.4, z: 1.1, x: 1.8, c: 2.9, w: 7.2, b1: 3.2, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 21.7 }, keep: ['q'], r: 'finisher', scale: 1.34 }),
   pyromancer: cycle({ eff: { q: 1.1, e: 1.5, z: 1.1, x: 2, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.756 }),
-  frostbinder: cycle({ eff: { q: 1, e: 1.7, z: 1.1, x: 2, c: 4.3, w: 2, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 25.7 }, keep: ['q'], r: 'form', formTime: 15, scale: 1.065 }),
+  // (2.18.0) Absolute Cold, as the Sharpshooter's Sky Lance above: one cast was 38% of the first Granted's health (it
+  // lands on a boss already Broken, in her own burst, with six Hoarfrost on it), and with the 5th Job beside it each of
+  // the four fell in four to seven seconds. It keeps two fifths of what the pace gave it; the ledger is fitted again.
+  frostbinder: cycle({ eff: { q: 1, e: 1.7, z: 1.1, x: 2, c: 4.3, w: 2, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 25.7 }, keep: ['q'], r: 'form', formTime: 15, scale: 1.065, part: { en2: 0.4 } }),
   samurai: cycle({ eff: { q: 1, e: 1.5, z: 1.1, x: 1.8, c: 4.3, w: 2.1, b1: 3.2, b2: 4.3, b3: 7.2, en1: 4.3, en2: 7.9, r: 28.6 }, keep: ['q', 'w'], r: 'form', formTime: 18, scale: 1.203 }),
   grovekeeper: cycle({ eff: { q: 1, e: 1.7, z: 1, x: 2, c: 3.6, w: 3.3, b1: 5, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.842 }),
   leymage: cycle({ eff: { q: 1, e: 1.1, z: 1.1, x: 2, c: 4.3, w: 5.4, b1: 4.3, b2: 5, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 1.036 }),
-  corsair: cycle({ eff: { q: 1, e: 1.3, z: 1.1, x: 1.8, c: 2.9, w: 3.8, b1: 3.2, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.462 }),
+  // (2.18.0) the Corsair's burst skill too: its three blows were 57% of the first Granted's health, and two of Lacuna's
+  // bosses fell in four and eight seconds. A third of what the pace gave it; the ledger is fitted again.
+  corsair: cycle({ eff: { q: 1, e: 1.3, z: 1.1, x: 1.8, c: 2.9, w: 3.8, b1: 3.2, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.462, part: { en2: 0.33 } }),
 };
 if (!(typeof process !== 'undefined' && process.env && process.env.NOCYCLE)) Object.assign(ROTATION, SPEC_CYCLES); // (NOCYCLE=1: the kits as they were, to compare on the bench)
 export const ROTATION_SPECS = Object.keys(ROTATION);

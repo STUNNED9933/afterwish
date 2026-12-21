@@ -79,7 +79,7 @@ import { TUTORIALS } from './ui/tutorials.js'; // (2.4) and what each one shows
 import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
 import { SIGILS, SIGIL_IDS, SIGIL_DAILY, SIGIL_MAX, sigilForce, sigilNext, sigilStat, resonance, caelumNeed, DEPTH_RES } from './sim/sigils.js'; // (14 Dec) Sigils
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
-import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen } from './sim/festival.js';
+import { FESTIVAL, FEST_DAILY, FEST_SHOP, FEST_BAR, festLeft, festivalOn, stallOpen, festivalAt, NIGHTS } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
@@ -1370,8 +1370,9 @@ function start(hot = {}) {
     // (Ko Ko: "happening now ... text is cut off (keep shorter or have a dedicated pop-up)").
     const items = [], heads = [];
     if (festivalOn(now, festForce)) {
-      heads.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}</li>`);
-      items.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
+      const FA = festivalAt(now); // (2.18.0) the run of the moment: Frostlight, then Lantern Nights each month
+      heads.push(`<li class="fest"><b>${FA.name}</b> until ${dateOf(FA.end - 1)}</li>`);
+      items.push(`<li class="fest"><b>${FA.name}</b> until ${dateOf(FA.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
     }
     heads.push(`<li><b>Nightmare hunts</b> change ${dateOf(huntEnds(now))}</li>`);
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
@@ -2234,6 +2235,7 @@ function start(hot = {}) {
 
   // (1.9.4) The Frostlight Festival: today's jobs, lanterns, and the stall
   const festForce = new URLSearchParams(location.search).get('fest') === '1' ? true : undefined;
+  const NIGHTS_FIRST = NIGHTS.first;
   let festSeen = 0; // (1.9.20) seconds in play, so the festival's hint waits for the opening ones
   const hudShown = { ready: false }; // (2.17.0) set once the bar has been laid out for this hero (nothing is "new" on arrival)
   function festivalButton() {
@@ -2274,15 +2276,19 @@ function start(hot = {}) {
     if (mode === 'play') festSeen++;
     // (1.9.23) the keys nobody guesses, told once, after the opening minute
     if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press Shift+X for emotes and stickers, and M for the map. The Help button (or ?) lists every key.', 9);
-    if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Beat enemies near your level, and bosses, to fill the festival's bar: each time it fills it pays lanterns. The blue Festival button (by Menu) has the bar, today's jobs and the stall.", 10);
+    if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_' + festivalAt(Date.now()).id, "The festival is on! Beat enemies near your level, and bosses, to fill the festival's bar: each time it fills it pays lanterns. The blue Festival button (by Menu) has the bar, today's jobs and the stall.", 10);
   }
   function renderFestival() {
     const p = world.player, f = p.festival;
     const on = festivalOn(Date.now(), festForce);
     const day = dayIndex(Date.now());
     const lanterns = (p.misc && p.misc.lantern) || 0;
-    const ends = new Date(FESTIVAL.end - 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-    const stallEnds = new Date(FESTIVAL.end + FESTIVAL.stall - 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const FA = festivalAt(Date.now()); // (2.18.0) the run of the moment
+    const ends = new Date(FA.end - 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const stallEnds = new Date(FA.end + FA.stall - 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const nextRun = (() => { const d = new Date(Math.max(Date.now(), FA.end)); const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); return new Date(Math.max(t, NIGHTS_FIRST)).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); })();
+    const fNow = festForce == null && f.eid !== FA.id ? { ...f, bought: {} } : f; // (a record from an earlier run: its limits are not this run's)
+    { const h = document.querySelector('#festival .card-head h2'); if (h) h.textContent = FA.name; }
     const jobs = FEST_DAILY.map((d) => {
       const n = f.day === day ? f.prog[d.id] || 0 : 0;
       const done = f.day === day && f.paid.includes(d.id);
@@ -2290,7 +2296,7 @@ function start(hot = {}) {
     }).join('');
     const shop = FEST_SHOP.map((S) => {
       const owned = S.once && f.owned.includes(S.id);
-      const left = festLeft(f, S.id), out = S.limit && left <= 0; // (1.99) so many a hero, an event
+      const left = festLeft(fNow, S.id), out = S.limit && left <= 0; // (1.99) so many a hero, an event
       return `<button type="button" class="fest-buy${owned || out ? ' owned' : ''}" data-fbuy="${S.id}" ${owned || out || lanterns < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${owned ? 'Yours' : out ? `All ${S.limit} bought` : `${S.cost} lanterns${S.limit ? ` · ${left} of ${S.limit} left` : ''}`}</em></button>`;
     }).join('');
     // (1.99) the bar: enemies near your level, and bosses, fill it; each fill pays, up to a cap a day
@@ -2299,8 +2305,8 @@ function start(hot = {}) {
       + `<p class="fest-bar-note"><b>${barPaid}</b> of ${FEST_BAR.cap} lanterns from the bar today. An enemy within ${FEST_BAR.range} levels of you fills it by ${FEST_BAR.kill} (an elite ${FEST_BAR.elite}, a Storied one ${FEST_BAR.storied}); a boss by ${FEST_BAR.boss}, and the first time you beat each boss in a day, by ${FEST_BAR.daily}. Each time it fills: ${FEST_BAR.pay} lanterns.</p>`;
     $('festival-body').innerHTML = `
       <p class="setting-desc">${on
-        ? `Haven has hung its lights and the snow's come in. Until ${ends}, beating enemies near your own level, and bosses, fills the festival's bar, and each time it fills it pays <b>Frostlight Lanterns</b>. A few small jobs each day pay more. Spend them at the stall below.`
-        : `The festival's over for this year, but the stall stays open until ${stallEnds}, so spend what you have left.`}</p>
+        ? `Haven has hung its lights${FA.snow ? " and the snow's come in" : ' again'}. Until ${ends}, beating enemies near your own level, and bosses, fills the festival's bar, and each time it fills it pays <b>Frostlight Lanterns</b>. A few small jobs each day pay more. Spend them at the stall below.`
+        : `The lights are down for now, but the stall stays open until ${stallEnds}, so spend what you have left. Lanterns you keep carry over: the lights go up again on ${nextRun}.`}</p>
       <div class="fest-purse"><b>${lanterns}</b> Frostlight Lanterns</div>
       ${on ? `<h3 class="fest-h">The bar <span>fills as you fight; empties each day</span></h3>${bar}` : ''}
       ${on ? `<h3 class="fest-h">Today's jobs <span>(new ones every day at ${new Date(Date.UTC(2026, 0, 1)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time)</span></h3><div class="fest-jobs">${jobs}</div>` : ''}
@@ -6647,18 +6653,30 @@ function start(hot = {}) {
     }
     return typeof __GAME_SERVER__ !== 'undefined' && __GAME_SERVER__ ? __GAME_SERVER__ : 'wss://play.stunnedgames.net';
   })();
+  // (2.18.0) A public server world asks for no passcode (its /health says `public`): asked once per address and kept
+  // for the visit, so every way in (Join Haven, Play alone, straight from the character page) agrees.
+  const publicSeen = new Map();
+  async function isPublic(url) {
+    if (!publicSeen.has(url)) { const h = await serverHealth(url, 2500); if (!h) return false; publicSeen.set(url, !!h.public); }
+    return publicSeen.get(url);
+  }
+  function showPassStep(on) {
+    for (const id of ['js-pass', 'mp-pass-desc']) $(id).classList.toggle('pub-hide', !on);
+    const row = $('mp-pass').closest('.transfer-row'); if (row) row.classList.toggle('pub-hide', !on);
+  }
   async function joinServer() {
     const url = $('mp-server').value.trim() || DEFAULT_SERVER;
     const pass = ($('mp-pass').value || settings.serverPass || '').trim();
     $('mp-pass').value = ''; // (1.5.15) never left filled in (Chrome's save-password offer)
-    if (!pass) {
+    const pub = !pass && (await isPublic(url)); // (2.18.0)
+    if (!pass && !pub) {
       mpMsg('Type the passcode: ask whoever invited you.', false);
       $('mp-pass').focus();
       return;
     }
     if (mpToChars && acct.cfg && !acct.info) { mpMsg('Sign in first: your characters are kept with your account.', false); return; }
     settings.serverUrl = url === DEFAULT_SERVER ? undefined : url;
-    settings.serverPass = pass;
+    if (pass) settings.serverPass = pass;
     storeSettings(settings);
     if (mpToChars) { mpToChars = false; onlineGo = () => goOnline(false, url); return openChars('online'); } // (15 Dec) the characters next
     mpMsg('Joining the server world...');
@@ -6948,6 +6966,7 @@ function start(hot = {}) {
         done();
       }
     } else if (msg.t === 'chat') {
+      if (msg.from && mutedNames.has(msg.from)) return; // (2.18.0) someone you muted (the player list): you do not see them
       chatLine(msg.from ? `${msg.from}: ${msg.text}` : msg.text, !msg.from);
     } else if (msg.t === 'announce') {
       // (0.73.1) for the whole server: an Eternal found
@@ -7347,6 +7366,7 @@ function start(hot = {}) {
       for (const s of list) serverHealth(s.url).then((h) => {
         const o = [...pick.options].find((x) => x.value === s.url);
         if (o) o.textContent = `${s.name}${s.region ? ' · ' + s.region : ''} · ${h ? (h.open ? `${h.players} of ${h.max} online` : 'closed') : 'not answering'}`;
+        if (h) { publicSeen.set(s.url, !!h.public); if (pick.value === s.url || list.length === 1) showPassStep(!h.public); } // (2.18.0) no passcode step for a public server
       });
     };
   }
@@ -7702,13 +7722,12 @@ function start(hot = {}) {
    */
   async function playAlone(url, button) {
     const pass = ($('mp-pass').value || settings.serverPass || '').trim();
-    if (!pass) {
+    if (!pass && !(await isPublic(url))) { // (2.18.0) a public server asks for none
       openMp();
       mpMsg('Type the server world\'s passcode once (ask whoever runs it), then Play alone.', false);
       return;
     }
-    settings.serverPass = pass;
-    storeSettings(settings);
+    if (pass) { settings.serverPass = pass; storeSettings(settings); }
     if (mode !== 'mp') openMp();
     mpMsg('Going online...');
     const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, button, { pass, alone: true });
@@ -7726,7 +7745,7 @@ function start(hot = {}) {
       ? `Bram's yard was yours alone. Haven, past the gate, is the town every player shares, so this is where you go online. ${need}, then <b>Join Haven</b>: ${kin ? `your hero and ${esc(kin)} come` : 'your hero comes'} with you.`
       : `Your character is ready. ${need}, then <b>Join Haven</b>.`;
     const pass = (settings.serverPass || '').trim();
-    if (!pass) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; }
+    if (!pass && !(await isPublic(url))) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; } // (2.18.0) a public server asks for none
     if (afterOpening) hud.banner('Into Haven', 'Joining everyone else in Haven...');
     const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}), ...(channel ? { channel } : {}) });
     if (!ok && mode !== 'mp') { const said = $('mp-msg').textContent; openMp({ lead: why }); mpMsg(said, false); }
@@ -7817,6 +7836,9 @@ function start(hot = {}) {
   chatBox.autocomplete = 'off';
   chatBox.className = 'hidden';
   document.body.appendChild(chatBox);
+  // (2.18.0) Players you have muted: by name, kept on this computer. Only you stop seeing them; Report is what tells the owner.
+  const mutedNames = new Set((() => { try { return JSON.parse(localStorage.getItem('afterwish-muted') || '[]').slice(0, 200).map(String); } catch { return []; } })());
+  const storeMuted = () => { try { localStorage.setItem('afterwish-muted', JSON.stringify([...mutedNames].slice(-200))); } catch { /* private window */ } };
   function chatLine(text, note = false) {
     const el = document.createElement('div');
     el.className = 'chat-line' + (note ? ' note' : '');
@@ -7984,6 +8006,15 @@ function start(hot = {}) {
         const act = b.dataset.act;
         if (act === 'wave') {
           world.command({ type: 'emote', id: 'wave' });
+        } else if (act === 'mute') { // (2.18.0) stop seeing what they say (this computer only); again to hear them
+          const nm = box.dataset.name;
+          if (mutedNames.has(nm)) { mutedNames.delete(nm); hud.feedText(`You can see what ${nm} says again.`); } else { mutedNames.add(nm); hud.feedText(`Muted ${nm}: you will not see what they say. (Their card again to undo.)`); }
+          storeMuted();
+        } else if (act === 'report') { // (2.18.0) what for? (the card stays open with the four reasons)
+          box.querySelector('.hc-btns').innerHTML = '<span class="hc-why">Report for:</span>' + [['abuse', 'Abusive chat'], ['spam', 'Spam'], ['cheating', 'Cheating'], ['name', 'Their name']].map(([k, t]) => `<button type="button" data-act="reportWhy" data-why="${k}" class="ghost">${t}</button>`).join('') + '<button type="button" data-act="close" class="ghost">Cancel</button>';
+          return;
+        } else if (act === 'reportWhy' && net && net.server) {
+          net.room.send({ t: 'cmd', cmd: { type: 'report', pid, why: b.dataset.why } });
         } else if (net && net.server && ['partyInvite', 'partyAsk', 'inspect', 'joinMember'].includes(act)) {
           net.room.send({ t: 'cmd', cmd: { type: act, pid } });
           if (act === 'partyInvite' || act === 'partyAsk') {
@@ -8004,11 +8035,16 @@ function start(hot = {}) {
       else if (!mate && row && row.party && row.party !== myParty) btns.push(`<button type="button" data-act="partyAsk" class="primary"${recently ? ' disabled title="Asked: waiting for their answer"' : ' title="They are in a party: ask its leader to let you in"'}>Ask to join</button>`);
       else if (!mate && !full) btns.push(`<button type="button" data-act="partyInvite" class="primary"${recently ? ' disabled title="Invited: waiting for their answer"' : ''}>${myParty ? 'Invite to party' : 'Invite to a party'}</button>`);
       btns.push('<button type="button" data-act="inspect" class="ghost" title="Their gear, combat power and talents">Inspect</button>');
+      // (2.18.0) for a server open to everyone: stop seeing someone, and tell the owner
+      btns.push(`<button type="button" data-act="mute" class="ghost hc-quiet" title="${mutedNames.has(info.name) ? 'See what they say again' : 'Stop seeing what they say in chat (only for you)'}">${mutedNames.has(info.name) ? 'Unmute' : 'Mute'}</button>`);
+      if (net.online) btns.push('<button type="button" data-act="report" class="ghost hc-quiet" title="Tell the server\'s owner: abusive chat, spam, cheating, or an offensive name">Report</button>');
     }
     box.dataset.pid = String(ally.pid);
     box.dataset.name = info.name || '';
     box.innerHTML = `<b class="hc-name">${esc(info.name || '')}</b>${row && row.title ? ` <span class="title-tag">${esc(row.title)}</span>` : ''}<div class="hc-sub">${esc(clsName)}${info.level ? ` · level ${esc(String(info.level))}` : ''}${where ? ` · ${esc(where)}` : ''}</div><div class="hc-btns">${btns.join('')}</div>`;
     box.classList.remove('hidden');
+    // (2.18.0) the first card opened on a server world: what it is for, and Mute and Report (ui/tutorials.js neighbours)
+    if (net && net.server && !net.alone && !echo && CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('neighbours')) later(300, () => { if (mode === 'play') teach('neighbours'); });
     const w = box.offsetWidth || 220, h = box.offsetHeight || 90;
     box.style.left = `${Math.round(Math.max(8, Math.min(innerWidth - w - 8, cx + 14)))}px`;
     box.style.top = `${Math.round(Math.max(8, Math.min(innerHeight - h - 8, cy - h / 2)))}px`;

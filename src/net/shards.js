@@ -90,6 +90,17 @@ function keepLife(v) {
 }
 
 const clean = (text, n) => String(text || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
+import { maskText, nameOk } from './modtext.js'; // (2.18.0) the chat filter and the name rule
+/**
+ * (2.18.0) Moderation, for a server open to everyone (game-server/accounts.mjs keeps it on the account).
+ *   reports   how many different accounts' reports in a day mute someone, and for how long (hours): nobody has to be
+ *             awake for a chat to be made quiet; the owner reviews it after (/reports)
+ *   reportGap seconds between one player's reports; reportDay: reports a day from one player
+ *   repeat    the same line this many times within `repeatSecs` is dropped (flooding)
+ *   strikes   filtered lines within an hour that mute for `strikeMute` minutes
+ */
+export const MODERATION = { reports: 3, reportMute: 24, reportGap: 30, reportDay: 10, repeat: 3, repeatSecs: 30, strikes: 5, strikeMute: 10, keep: 20 };
+export const REPORT_WHYS = ['abuse', 'spam', 'cheating', 'name'];
 
 /** (0.59) The map a copy is on ('ring' for an Echo Ring run, which has no map). */
 const mapOf = (w) => (w ? (w.mode === 'arena' ? 'ring' : w.map ? w.map.id : '') : '');
@@ -101,7 +112,7 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
+  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, admins = [], open = false, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
     this.channels = Math.max(1, Math.min(20, Math.floor(channels) || CHANNELS.count)); // (2.3)
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
@@ -120,6 +131,10 @@ export class ServerWorld {
     this.auction = auction || new AuctionStore(); // (2.5.3) kept in a file by game-server/server.mjs; in memory otherwise
     this.expeditions = expeditions || { data: {}, changed() {} }; // (2.6.1) each account's camp: { data: { acct: state }, changed() }
     this.requireAccount = !!(accounts && requireAccount);
+    // (2.18.0) open: no passcode asked (a public server: only with accounts required, so a ban means something).
+    // admins: the account ids that may moderate from the chat (/mute, /ban ...: modCommand).
+    this.open = !!(open && this.requireAccount);
+    this.admins = new Set((admins || []).map(String).filter(Boolean));
     this.maxPlayers = Math.max(1, Math.floor(maxPlayers) || SERVER_LIMITS.players);
     this.havenMax = Math.max(2, Math.floor(havenMax) || SERVER_LIMITS.haven);
     this.seed = seed >>> 0;
@@ -282,14 +297,21 @@ export class ServerWorld {
       this.close(conn, reason);
     };
     if (hello.v !== NET_VERSION) return say('You and the server are on different versions of the game. Reload the page (Ctrl+F5) and try again.');
-    if (!this.passcode) return say('The server world is not open yet (its owner has not set a passcode).');
-    if (String(hello.pass || '') !== this.passcode) return say('Wrong passcode.');
+    if (!this.open) { // (2.18.0) a public server asks for no passcode (constructor: `open`)
+      if (!this.passcode) return say('The server world is not open yet (its owner has not set a passcode).');
+      if (String(hello.pass || '') !== this.passcode) return say('Wrong passcode.');
+    }
     let acct = null;
     if (this.accounts && hello.session) {
       acct = this.accounts.bySession(String(hello.session));
       if (!acct) return say('Your sign-in has run out. Sign in again (Play online, on the title screen).');
       // A resumed WebSocket can replace a stale transport with the same token.
     } else if (this.requireAccount) return say('Sign in with Google or Discord to play in this server world (Play online, on the title screen). Your characters come with you once.');
+    if (acct && this.accounts.modOf) { // (2.18.0) a suspended account: told until when and why, and nothing of it is touched
+      const M = this.accounts.modOf(acct.id);
+      if (M.banned) return say(`This account is suspended until ${new Date(M.banned).toISOString().slice(0, 16).replace('T', ' ')} UTC${M.why ? ` (${M.why})` : ''}. Your heroes are kept. If you think this is a mistake, write to the address on the Rules page.`);
+    }
+    if (hello.made && !nameOk(hello.made.name)) return say('That name is not allowed. Choose another.'); // (2.18.0) the name rule (net/modtext.js)
     const previous = acct && [...this.players.values()].find(o=>o.accountId===acct.id);
     if (!previous && this.players.size >= this.maxPlayers) return say(`This server is full (${this.maxPlayers} players). Try again later, or another server.`);
     // (2.3) the channel chosen (none: the old way); a full one is refused, so another can be picked
@@ -303,6 +325,7 @@ export class ServerWorld {
     if (previous) this.signOut(acct.id);
     const pid = this.nextPid++;
     let name = clean(hello.name, 16) || 'Player';
+    if (!nameOk(name)) name = 'Player'; // (2.18.0) the name shown over a hero and in chat keeps the name rule too
     const taken = new Set([...this.players.values()].map((p) => p.name));
     for (let i = 2; taken.has(name); i++) name = `${clean(hello.name, 13) || 'Player'} ${i}`;
     const pl = { pid, conn, name, memo: {}, pending: [], copy: null, party: null, invites: new Set(), seen: 0, rtt: 0, chatAt: -1e9, savedKey: '', alone: !!hello.alone, channel };
@@ -327,6 +350,7 @@ export class ServerWorld {
     if (acct) {
       // (0.57) an online character: everything from the account, nothing from the browser
       pl.accountId = acct.id;
+      if (this.accounts.seen) this.accounts.seen(acct.id); // (2.18.0) the days an account plays on (who comes back: /stats)
       if (this.accounts.setHeroName) { this.accounts.setHeroName(acct.id, name); this.nmTopAt = 0; this.breachTopAt = 0; } // (1.9.41) the boards show your name in Haven
       save = this.accounts.getChar(acct.id, charKey);
       // (15 Dec) a character made on the creation page, the first time it comes: level 1, its path and its fixed name
@@ -769,6 +793,8 @@ export class ServerWorld {
     switch (cmd.type) {
       case 'chat':
         return this.chat(pl, cmd.text);
+      case 'report': // (2.18.0)
+        return this.report(pl, Number(cmd.pid), String(cmd.why || ''));
       case 'partyInvite':
         return this.partyInvite(pl, Number(cmd.pid));
       case 'inspect':
@@ -838,7 +864,100 @@ export class ServerWorld {
     const t = clean(text, SERVER_LIMITS.chatLen);
     if (!t || this.ticks - pl.chatAt < SERVER_LIMITS.chatGap / CONFIG.TICK) return;
     pl.chatAt = this.ticks;
-    for (const o of this.players.values()) if (!o.alone) this.send(o.conn, { t: 'chat', from: pl.name, pid: pl.pid, text: t });
+    const say = (line) => this.send(pl.conn, { t: 'chat', text: line });
+    if (t[0] === '/') return this.modCommand(pl, t.slice(1)); // (2.18.0) a command, never shown to anyone else
+    // (2.18.0) muted: told so, and until when
+    const M = pl.accountId && this.accounts && this.accounts.modOf ? this.accounts.modOf(pl.accountId) : null;
+    const until = Math.max((M && M.muted) || 0, pl.mutedUntil || 0);
+    if (until > Date.now()) return say(`You are muted for another ${Math.max(1, Math.ceil((until - Date.now()) / 60000))} minutes${M && M.muted && M.why ? ` (${M.why})` : ''}. You can still play.`);
+    // the same line over and over: dropped
+    const now = Date.now(), R = (pl.said = (pl.said || []).filter((x) => now - x.at < MODERATION.repeatSecs * 1000));
+    if (R.filter((x) => x.t === t.toLowerCase()).length >= MODERATION.repeat - 1) return say('You already said that.');
+    R.push({ t: t.toLowerCase(), at: now });
+    const F = maskText(t);
+    if (F.hits) {
+      // a filtered line counts; enough of them in an hour and the chat is closed to them for a few minutes
+      const S = (pl.strikes = (pl.strikes || []).filter((x) => now - x < 36e5));
+      S.push(now);
+      if (S.length >= MODERATION.strikes) { pl.mutedUntil = now + MODERATION.strikeMute * 60000; pl.strikes = []; say(`Muted for ${MODERATION.strikeMute} minutes: keep the chat friendly (the Rules page says how).`); }
+    }
+    (pl.lines = pl.lines || []).push(F.text);
+    if (pl.lines.length > MODERATION.keep) pl.lines.shift();
+    for (const o of this.players.values()) if (!o.alone) this.send(o.conn, { t: 'chat', from: pl.name, pid: pl.pid, text: F.text });
+  }
+
+  /**
+   * (2.18.0) A report of another player (the player list's Report): kept with what they last said (reports.jsonl), and
+   * when three different accounts report the same one within a day they are muted for a day, at once, with nobody
+   * awake. The owner reads them with /reports and lifts or extends it.
+   */
+  report(pl, pid, why) {
+    const say = (line) => this.send(pl.conn, { t: 'chat', text: line });
+    const o = this.players.get(pid), now = Date.now();
+    if (!o || o === pl) return;
+    if (!pl.accountId || !o.accountId || !this.accounts || !this.accounts.addReport) return say('Reports need both of you signed in.');
+    if (!REPORT_WHYS.includes(why)) why = 'abuse';
+    const D = (pl.reported = (pl.reported || []).filter((x) => now - x < 864e5));
+    if (D.length >= MODERATION.reportDay) return say('That is enough reports for one day. Thank you.');
+    if (D.length && now - D[D.length - 1] < MODERATION.reportGap * 1000) return say('One report at a time: wait a moment.');
+    D.push(now);
+    const n = this.accounts.addReport(pl.accountId, o.accountId, why, why === 'name' ? [o.name] : o.lines || []);
+    say(`Reported ${o.name}. Thank you: it is kept for the owner to read. You can also mute them (the player list).`);
+    if (n >= MODERATION.reports && !this.accounts.modOf(o.accountId).muted && !this.admins.has(String(o.accountId))) {
+      this.accounts.setMod(o.accountId, 'mute', now + MODERATION.reportMute * 36e5, 'reported by several players', 'auto');
+      this.send(o.conn, { t: 'chat', text: `Several players have reported you: you are muted for ${MODERATION.reportMute} hours. You can still play.` });
+    }
+  }
+
+  /**
+   * (2.18.0) Chat commands. Anyone: /myid (your account's id, to give the owner). The owner's accounts (AFTERWISH_ADMINS):
+   *   /mute <name> [hours] [why]   /unmute <name>   /ban <name> [days] [why]   /unban <name>   /kick <name>
+   *   /reports [n]   /stats   /say <text>
+   * <name>: a hero online now (as it is written; quotes for one with a space), or #<account id> for anyone.
+   */
+  modCommand(pl, line) {
+    const say = (text) => this.send(pl.conn, { t: 'chat', text });
+    const m = line.match(/^(\w+)\s*(.*)$/);
+    if (!m) return;
+    const cmd = m[1].toLowerCase(); let rest = m[2].trim();
+    if (cmd === 'myid') return say(pl.accountId ? `Your account id: ${pl.accountId}` : 'You are not signed in.');
+    if (!pl.accountId || !this.admins.has(String(pl.accountId))) return say('There is no such command.');
+    const A = this.accounts;
+    const target = () => {
+      let who = '';
+      const q = rest.match(/^"([^"]+)"\s*(.*)$/) || rest.match(/^(\S+)\s*(.*)$/);
+      if (!q) return null;
+      who = q[1]; rest = q[2];
+      if (who[0] === '#') return A.accounts[who.slice(1)] ? { id: who.slice(1), name: who, pl: [...this.players.values()].find((o) => String(o.accountId) === who.slice(1)) || null } : null;
+      const o = [...this.players.values()].find((x) => x.name.toLowerCase() === who.toLowerCase());
+      return o && o.accountId ? { id: o.accountId, name: o.name, pl: o } : null;
+    };
+    const num = (d) => { const q = rest.match(/^(\d+(?:\.\d+)?)\s*(.*)$/); if (!q) return d; rest = q[2]; return Number(q[1]); };
+    if (cmd === 'reports') {
+      const L = A.reportsTail(Math.min(20, Number(rest) || 8));
+      if (!L.length) return say('No reports.');
+      for (const r of L) say(`${r.at.slice(5, 16).replace('T', ' ')} ${r.name} (#${r.against}) for ${r.why}: ${(r.lines || []).slice(-3).join(' / ') || '(nothing said)'}`);
+      return;
+    }
+    if (cmd === 'stats') {
+      const S = A.retention(), f = (x) => (x.share == null ? 'no one old enough yet' : `${x.share}% (${x.back} of ${x.of})`);
+      return say(`Accounts ${S.accounts}; played today ${S.today}, this week ${S.week}; online now ${this.players.size}. Came back after a day: ${f(S.d1)}; a week: ${f(S.d7)}; a month: ${f(S.d30)}.`);
+    }
+    if (cmd === 'say') { if (rest) this.chatAll(`[Afterwish] ${clean(rest, SERVER_LIMITS.chatLen)}`); return; }
+    if (!['mute', 'unmute', 'ban', 'unban', 'kick'].includes(cmd)) return say('Commands: /mute /unmute /ban /unban /kick /reports /stats /say /myid');
+    const T = target();
+    if (!T) return say('Nobody by that name is online (use #<account id> for someone who is not).');
+    if (cmd === 'kick') { if (T.pl) { this.send(T.pl.conn, { t: 'chat', text: 'You have been removed from the server by its owner.' }); this.leave(T.pl.conn, true); this.close(T.pl.conn, 'Removed by the owner.'); } return say(`${T.name}: removed (they may join again).`); }
+    if (cmd === 'mute') { const h = num(24); A.setMod(T.id, 'mute', Date.now() + h * 36e5, rest, pl.accountId); if (T.pl) this.send(T.pl.conn, { t: 'chat', text: `You are muted for ${h} hours${rest ? ` (${rest})` : ''}. You can still play.` }); return say(`${T.name}: muted for ${h} hours.`); }
+    if (cmd === 'unmute') { A.setMod(T.id, 'mute', 0, '', pl.accountId); if (T.pl) T.pl.mutedUntil = 0; return say(`${T.name}: no longer muted.`); }
+    if (cmd === 'ban') {
+      if (this.admins.has(String(T.id))) return say('That is an owner account.');
+      const d = num(7);
+      A.setMod(T.id, 'ban', Date.now() + d * 864e5, rest, pl.accountId);
+      if (T.pl) { this.send(T.pl.conn, { t: 'reject', reason: `This account is suspended for ${d} days${rest ? ` (${rest})` : ''}. Your heroes are kept.` }); this.leave(T.pl.conn, true); this.close(T.pl.conn, 'Suspended.'); }
+      return say(`${T.name}: suspended for ${d} days. Nothing of theirs is deleted.`);
+    }
+    if (cmd === 'unban') { A.setMod(T.id, 'ban', 0, '', pl.accountId); return say(`${T.name}: the suspension is lifted.`); }
   }
 
   chatAll(text) {

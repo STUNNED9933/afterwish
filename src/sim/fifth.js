@@ -35,8 +35,14 @@ export const FIFTH = {
  */
 export const FIFTH_SHARE = {
   // (14 December 2026: about 8% of a six-minute fight's damage each, level 200, Immortal +10, an average player)
-  berserker: 2.54, bulwark: 0.73, sharpshooter: 4.83, windrunner: 2.66, assassin: 2.91, shadowdancer: 4.64,
-  pyromancer: 2.54, frostbinder: 6.17, samurai: 1.86, grovekeeper: 5.45, leymage: 1.97, corsair: 12.16,
+  // (2.18.0) set again, to the same share for all twelve: 14.0% of two minutes on the ledger's bench (level 200,
+  // Immortal +10, an average player). The kits had moved under the old numbers: it had become 37% of a Sharpshooter's
+  // two minutes, 25% of a Frostbinder's and 22% of a Corsair's, and 4% of a Windrunner's and 6% of an Assassin's. With
+  // their burst beside it, the Frostbinder and the Corsair ended each of the Granted in four to seven seconds. And as
+  // the ledger's level-200 factor counts the 5th Job, a subclass with a large one was weak from 151 to 199, before it
+  // has the skill (the Sharpshooter on Lacuna's bosses), and one with a small one strong.
+  berserker: 2.62, bulwark: 0.52, sharpshooter: 1.35, windrunner: 9.92, assassin: 7.50, shadowdancer: 3.32,
+  pyromancer: 3.53, frostbinder: 3.04, samurai: 2.25, grovekeeper: 9.06, leymage: 2.19, corsair: 6.88,
 };
 
 /** The kit entry for a subclass's 5th Job skill (slot `fifth`, on 3). */

@@ -81,7 +81,7 @@ installTerrain();
   };
 }
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
-import { festivalOn } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
+import { festivalOn, festivalAt } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
 import { PAIRS, PAIR_SPECS } from '../sim/pairs.js'; // (2.15.2) skill pairs: their marks' colours
 
@@ -1624,7 +1624,7 @@ export class Renderer {
     this.flutter = buildButterflies(look, this.quality); // (2.14.13) butterflies over the day's woods and meadows
     if (this.flutter) g.add(this.flutter.mesh);
     // (1.9.4) snow over the towns while the Frostlight Festival is on
-    this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
+    this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) && (this.festForce != null || festivalAt(Date.now()).snow) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
     if (this.festSnow) g.add(this.festSnow.points);
     // Weather (0.41): rain and lightning over Stormspire.
     this.rain = look === 'storm' ? buildRain(Math.round(Q.motes * 2.5)) : null;

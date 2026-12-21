@@ -11,9 +11,26 @@ export const FESTIVAL = {
   stall: 7 * 86400000, // the stall stays open this long after
   from: 10, // (2.17.0) the level a hero joins in at (the First Job): its bar, jobs and button wait until then (it was 5 for the button and 1 for the bar)
 };
+/**
+ * (2.18.0) Lantern Nights: the festival comes back by the calendar, with nobody having to release it. Ko Ko, 22 December
+ * 2026: "this game is only fun to grind if it is live service but i plan to going on a hiatus ... i will be stopping
+ * development mostly". Frostlight was one window, after which nothing would have happened until the next release; and
+ * the stall's limits were written for several events ("a hero's bags are meant to take several events to fill out").
+ * So from February 2027 the lights go up again for the first ten days of every month (UTC), and the stall stays four
+ * days more. The same bar, jobs, lanterns and stall; each run is an event of its own, so the stall's limits start again
+ * (keepsakes bought once stay bought, lanterns left over are kept). Snow falls only in winter's runs.
+ *   days   how long a run lasts        stall   how long the stall stays after        first   the first run's first day
+ */
+export const NIGHTS = { name: 'Lantern Nights', days: 10, stall: 4 * 86400000, first: Date.UTC(2027, 1, 1) };
+/** The event of the moment (on, or the next to come): { id, name, start, end, stall, snow }. */
+export function festivalAt(ms) {
+  if (ms < NIGHTS.first) return { id: FESTIVAL.id, name: FESTIVAL.name, start: FESTIVAL.start, end: FESTIVAL.end, stall: FESTIVAL.stall, snow: true };
+  const d = new Date(ms), y = d.getUTCFullYear(), m = d.getUTCMonth(), start = Date.UTC(y, m, 1);
+  return { id: `nights-${y}-${String(m + 1).padStart(2, '0')}`, name: NIGHTS.name, start, end: start + NIGHTS.days * 86400000, stall: NIGHTS.stall, snow: m === 11 || m <= 1 };
+}
 /** Is the festival on? `force` (from the page, for tests) overrides the date. */
-export const festivalOn = (ms, force) => (force != null ? !!force : ms >= FESTIVAL.start && ms < FESTIVAL.end);
-export const stallOpen = (ms, force) => (force != null ? !!force : ms >= FESTIVAL.start && ms < FESTIVAL.end + FESTIVAL.stall);
+export const festivalOn = (ms, force) => { if (force != null) return !!force; const F = festivalAt(ms); return ms >= F.start && ms < F.end; };
+export const stallOpen = (ms, force) => { if (force != null) return !!force; const F = festivalAt(ms); return ms >= F.start && ms < F.end + F.stall; };
 
 /**
  * (1.99) How lanterns are earned, as MapleStory's event coins are: a bar that fills as you beat enemies near your own
@@ -65,13 +82,14 @@ export const FEST_SHOP_BY_ID = Object.fromEntries(FEST_SHOP.map((s) => [s.id, s]
 /** How many more of a thing with a limit this hero may buy in this event (Infinity: no limit). */
 export const festLeft = (f, id) => { const S = FEST_SHOP_BY_ID[id]; return !S || !S.limit ? Infinity : Math.max(0, S.limit - ((f && f.bought && f.bought[id]) || 0)); };
 
-export function cleanFestival(o) {
+export function cleanFestival(o, ms = FESTIVAL.start) { // (`ms`: the moment, given by the world; no clock is read here)
   const f = o && typeof o === 'object' ? o : {};
   const prog = {};
   for (const d of FEST_DAILY) prog[d.id] = Math.max(0, Math.floor(Number(f.prog && f.prog[d.id]) || 0));
   // (1.99) what has been bought of the things with a limit, in this event (another event starts the counts again)
   const bought = {};
-  if (f.eid === FESTIVAL.id && f.bought && typeof f.bought === 'object') {
+  const eid = festivalAt(ms).id; // (2.18.0) the event of the moment: another run's counts are not this one's
+  if (f.eid === eid && f.bought && typeof f.bought === 'object') {
     for (const id in f.bought) { const S = FEST_SHOP_BY_ID[id], n = Math.floor(Number(f.bought[id]) || 0); if (S && S.limit && n > 0) bought[id] = Math.min(S.limit, n); }
   }
   return {
@@ -83,7 +101,7 @@ export function cleanFestival(o) {
     bar: Math.max(0, Math.min(FEST_BAR.need - 1, Math.floor(Number(f.bar) || 0))),
     barPaid: Math.max(0, Math.min(FEST_BAR.cap, Math.floor(Number(f.barPaid) || 0))),
     bossDay: Array.isArray(f.bossDay) ? f.bossDay.filter((x) => typeof x === 'string').slice(0, 64) : [],
-    eid: FESTIVAL.id,
+    eid,
     bought,
   };
 }

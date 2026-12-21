@@ -37,7 +37,7 @@ import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, level
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
 import { BOSS_HALL, DIFFS, PAY, BOSS_TIME, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
-import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix, climbPower } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
+import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix, climbPower, ZENITH_UNIT } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
  * December 2026: "Maybe we should make immortal gear only dropped by daily bosses rather than letting players farm
@@ -157,7 +157,7 @@ import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale,
 import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
-import { FESTIVAL, festivalOn, stallOpen, FEST_BAR, festInRange, festLeft, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
+import { FESTIVAL, festivalOn, stallOpen, festivalAt, FEST_BAR, festInRange, festLeft, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
@@ -1024,7 +1024,7 @@ export class World {
       nightmare: false, // (1.9.25) Nightmare is World Tier VI now; this says whether it's the one chosen (set below and by setTier)
       nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
       hunts: cleanHunts(save?.hunts), // (1.9.3) this week's Nightmare hunts done
-      festival: cleanFestival(save?.festival), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
+      festival: cleanFestival(save?.festival, Date.now()), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
       pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
       appearance: appearanceOf(save?.appearance),
@@ -7803,12 +7803,19 @@ export class World {
     return festivalOn(Date.now(), this.festForce);
   }
 
+  /** (2.18.0) A new run of the festival since this hero's record was last touched: the stall's limits start again. */
+  festRun(f) {
+    const eid = festivalAt(Date.now()).id;
+    if (this.festForce == null && f.eid !== eid) { f.eid = eid; f.bought = {}; }
+  }
+
   /** Lanterns for what the acting hero just did, and today's jobs. */
   festivalEvent(kind, ctx = {}) {
     const p = this.player;
     if (this.trial || !p.festival || !this.festivalNow() || (kind !== 'cheer' && this.mode !== 'explore')) return;
     if ((p.level || 1) < FESTIVAL.from) return; // (2.17.0) an event starts for a hero at the First Job: before it, there is enough to learn
     const f = p.festival;
+    this.festRun(f);
     const day = dayIndex(Date.now());
     if (f.day !== day) {
       f.day = day;
@@ -7864,6 +7871,7 @@ export class World {
     const S = FEST_SHOP_BY_ID[id];
     if (!S || !stallOpen(Date.now(), this.festForce)) return;
     const f = p.festival;
+    this.festRun(f);
     if (S.once && f.owned.includes(id)) return;
     if (S.limit && festLeft(f, id) <= 0) return this.emit('festLimit', { id, name: S.name, limit: S.limit }); // (1.99) so many a hero, an event
     if (S.kind === 'use' && useRoom(p, S.use) < S.n) return this.emit('useFull', { id: S.use });
@@ -7996,10 +8004,9 @@ export class World {
   }
   /** (1.9.29) The health of the Zenith's Granted (Fiat) for this hero, as it would spawn there on tier V. */
   zenithHp() {
-    const C = CAELUM.maps.zenith;
     const ng = this.mode === 'explore' && !this.trial ? this.ngLevel() : 0;
-    const M = MAPS.zenith;
-    return ENEMIES.fiat.hp * enemyScale(M.level + (M.levelSpan || 0) + 1).hp * (1 + 0.33 * ng) * C.hp * CAELUM.hard.hp * CAELUM.tone * CAELUM.bossHp * climbPower('zenith').hp /* (2.17.0) the Zenith's own step (levels200.js CAELUM_STEP) */ * (BOSS_FIT.fiat || 1); // (level 200) the Zenith's Granted as it is: at its level, no tier V on top (levels200.js) now
+    // (2.17.1) a fixed measure (levels200.js ZENITH_UNIT): it was Fiat as it spawns, and moved whenever Fiat was refitted
+    return ENEMIES.fiat.hp * enemyScale(ZENITH_UNIT.level).hp * (1 + 0.33 * ng) * ZENITH_UNIT.area * CAELUM.bossHp * ZENITH_UNIT.fit;
   }
   /** (1.9.29) Nightmare is fought alone: with someone else arriving, its bosses withdraw (they come back as tier V). */
   nightmareAlone() {

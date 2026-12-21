@@ -5546,3 +5546,12 @@ body.boss-shift #boss-vignette { opacity: 1; }
 .hud-btn.hud-new { animation: hudNew 1.6s ease-in-out infinite; border-color: #ffd870; }
 @keyframes hudNew { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 216, 112, 0); } 50% { box-shadow: 0 0 14px 3px rgba(255, 216, 112, 0.55); } }
 @media (prefers-reduced-motion: reduce) { .hud-btn.hud-new { animation: none; box-shadow: 0 0 10px 2px rgba(255, 216, 112, 0.5); } }
+
+/* (2.18.0) The player card's quiet pair (Mute, Report), and the passcode step hidden for a public server */
+#hero-card .hc-btns .hc-quiet { opacity: 0.75; font-size: 12px; }
+#hero-card .hc-btns .hc-quiet:hover { opacity: 1; }
+#hero-card .hc-why { flex-basis: 100%; font-size: 12px; color: var(--muted, #b9b3a6); }
+.pub-hide { display: none !important; }
+.legal-links { margin: 10px 0 0; font-size: 12px; opacity: 0.8; }
+.legal-links a { color: inherit; }
+a.link-btn { text-decoration: none; display: inline-block; }

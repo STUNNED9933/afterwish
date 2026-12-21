@@ -9,7 +9,7 @@ import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening 
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { USE, BAG, BAG_PLUS_MAX, EVENT_GOODS, OLD_TOKEN, useSlots, useCount } from '../src/sim/consumables.js';
-import { FESTIVAL, FEST_BAR, FEST_DAILY, FEST_SHOP, FEST_SHOP_BY_ID, festInRange, festLeft, cleanFestival } from '../src/sim/festival.js';
+import { FESTIVAL, FEST_BAR, FEST_DAILY, FEST_SHOP, FEST_SHOP_BY_ID, festInRange, festLeft, cleanFestival, festivalAt, festivalOn, stallOpen, NIGHTS } from '../src/sim/festival.js';
 import { MILESTONES, MILESTONE_AT, milestonesOwed, milestoneSays } from '../src/sim/milestones.js';
 import { sandFor } from '../src/sim/items.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
@@ -167,9 +167,40 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   w.festForce = false;
   for (let i = 0; i < 20; i++) kill(46);
   ok(f.bar === 1, 'not once the festival is over');
-  const c = cleanFestival({ bar: 5000, barPaid: 5000, bossDay: ['boss', 7, null], bought: { token: 500, sand: -2, nonsense: 4, glass: 9 }, eid: FESTIVAL.id });
+  const c = cleanFestival({ bar: 5000, barPaid: 5000, bossDay: ['boss', 7, null], bought: { token: 500, sand: -2, nonsense: 4, glass: 9 }, eid: FESTIVAL.id }, Date.UTC(2026, 11, 22)); // (2.18.0) on a day of Frostlight: by the calendar the event of the moment changes (Lantern Nights), and this check must not
   ok(c.bar === 99 && c.barPaid === 100 && c.bossDay.join() === 'boss' && JSON.stringify(c.bought) === '{"token":10}', 'a saved festival is made safe');
   ok(JSON.stringify(cleanFestival({ bought: { token: 4 }, eid: 'another-event' }).bought) === '{}', 'what was bought in another event does not count against this one');
+}
+
+// ---- (2.18.0) Lantern Nights: the festival comes back by the calendar (festival.js festivalAt)
+{
+  const D = (y, m, d, h = 12) => Date.UTC(y, m, d, h);
+  ok(festivalAt(D(2026, 11, 22)).id === 'frostlight' && festivalOn(D(2026, 11, 22)) && festivalOn(D(2027, 0, 5)) && !festivalOn(D(2027, 0, 6)), 'Frostlight is as it was: on until the end of 5 January');
+  ok(stallOpen(D(2027, 0, 12)) && !stallOpen(D(2027, 0, 13)) && !festivalOn(D(2027, 0, 20)) && !stallOpen(D(2027, 0, 31)), 'its stall a week more, then nothing for the rest of January');
+  const feb = festivalAt(D(2027, 1, 3));
+  ok(feb.id === 'nights-2027-02' && feb.name === NIGHTS.name && festivalOn(D(2027, 1, 1, 0)) && festivalOn(D(2027, 1, 10, 23)) && !festivalOn(D(2027, 1, 11, 0)), 'from February the lights go up for the first ten days of each month');
+  ok(stallOpen(D(2027, 1, 14, 23)) && !stallOpen(D(2027, 1, 15, 0)), 'and the stall stays four days more');
+  ok(festivalAt(D(2027, 2, 2)).id === 'nights-2027-03' && festivalAt(D(2027, 2, 2)).id !== feb.id && festivalAt(D(2028, 0, 4)).id === 'nights-2028-01', 'each month is an event of its own, year after year');
+  ok(festivalAt(D(2027, 1, 3)).snow && !festivalAt(D(2027, 4, 3)).snow && festivalAt(D(2027, 11, 3)).snow, 'snow only in winter\'s runs');
+  const kept = cleanFestival({ bought: { token: 10 }, owned: ['pet'], eid: 'nights-2027-02' }, D(2027, 1, 5));
+  const next = cleanFestival({ bought: { token: 10 }, owned: ['pet'], eid: 'nights-2027-02' }, D(2027, 2, 5));
+  ok(kept.bought.token === 10 && JSON.stringify(next.bought) === '{}' && next.owned.join() === 'pet' && next.eid === 'nights-2027-03', 'the next month: the limits start again, a keepsake bought once stays bought');
+  // a hero playing across the turn of a run: the counts start again without a reload
+  const w = hero(46), p = w.player, realNow = Date.now;
+  try {
+    Date.now = () => D(2027, 1, 5);
+    p.festival = cleanFestival({}, D(2027, 1, 5)); p.misc.lantern = 2000;
+    run(w, 0.1);
+    for (let i = 0; i < 10; i++) w.command({ type: 'festBuy', id: 'token' });
+    run(w, 0.1);
+    ok(festLeft(p.festival, 'token') === 0 && p.festival.eid === 'nights-2027-02', 'February: ten bought, bought out');
+    Date.now = () => D(2027, 1, 20);
+    w.command({ type: 'festBuy', id: 'sand' }); run(w, 0.1);
+    ok(p.misc.lantern === 2000 - 300, 'between runs the stall is shut, and the lanterns are kept');
+    Date.now = () => D(2027, 2, 2);
+    w.command({ type: 'festBuy', id: 'token' }); run(w, 0.1);
+    ok(festLeft(p.festival, 'token') === 9 && p.festival.eid === 'nights-2027-03' && p.misc.lantern === 2000 - 330, 'March: the stall sells again, to its limit, with what was kept');
+  } finally { Date.now = realNow; }
 }
 
 // ---- the festival's shop: limits a hero, an event

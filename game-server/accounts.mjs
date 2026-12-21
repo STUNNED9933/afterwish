@@ -27,6 +27,7 @@ const WEB = ['google', 'discord']; // (2.15.7) the sign-ins paired one to one wi
 const SESSION_DAYS = 120;
 const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const newId = () => crypto.randomBytes(9).toString('base64url'); // 12 characters
+import { nameOk } from '../src/net/modtext.js'; // (2.18.0)
 const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Player';
 
 /**
@@ -378,6 +379,7 @@ export class AccountStore {
     name = String(name || '').trim().replace(/\s+/g, ' ');
     if (!NAME_RX.test(name)) return { ok: false, reason: 'A name is 2 to 12 letters or digits, with _ between if you like (no spaces).' };
     if (isClassName(name)) return { ok: false, reason: `"${name}" can't be used as a name. Choose another.` };
+    if (!nameOk(name)) return { ok: false, reason: 'That name is not allowed. Choose another.' }; // (2.18.0) the name rule (src/net/modtext.js)
     const who = this.nameIndex().get(nameKey(name));
     if (who && who !== `${accountId}:${key}`) return { ok: false, reason: `The name "${name}" is already taken. Choose another.` };
     return { ok: true, name };
@@ -678,6 +680,73 @@ export class AccountStore {
     // (15 Dec) by character: what the select screen shows (its class, its subclass or path, its fixed name, its stats)
     for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null, weapon: c.equipped && c.equipped.weapon ? { rarity: c.equipped.weapon.rarity | 0, ...(c.equipped.weapon.effect === 'edric' ? { effect: 'edric' } : {}) } : null, appearance: shownAppearance(c), gear: gearLook(c.equipped), plain: !!c.plain, outfit: !c.plain && c.outfit === 'u' ? 'u' : null, tut: Array.isArray(c.tut) ? c.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [] }; } // (2.3) weapon, outfit: its model on the select screen; (2.4) tut: guided tutorials it has seen (the account's, together)
     return { name: a.name, google: !!a.google, discord: !!a.discord, steam: !!a.steam, imported: a.imported || 0, wallet: a.wallet, chars };
+  }
+
+  // --------------------------------------------------------------- moderation (2.18.0)
+  // Ko Ko, 22 December 2026: "can you fix all the publishing issues for me automatically?" Before a server is open to
+  // everyone it needs a way to quieten or remove someone (docs/ops/server-runbook.md, section 4). Kept on the account
+  // (`mod`: { mute, ban: times they end, why }), so it follows every hero and every way of signing in. Nothing is ever
+  // deleted by it: a suspended account's heroes are as they were when it ends. Reports are appended to reports.jsonl.
+  modOf(accountId) {
+    const a = this.accounts[accountId], m = (a && a.mod) || {}, now = this.now();
+    return { muted: m.mute > now ? m.mute : 0, banned: m.ban > now ? m.ban : 0, why: m.why || '' };
+  }
+  /** Mute (chat only) or ban (cannot join) an account until `until` (a time; 0 lifts it). */
+  setMod(accountId, what, until, why = '', by = '') {
+    const a = this.accounts[accountId];
+    if (!a || !['mute', 'ban'].includes(what)) return false;
+    a.mod = a.mod || {};
+    a.mod[what] = Math.max(0, Number(until) || 0);
+    if (why) a.mod.why = String(why).slice(0, 120);
+    (a.mod.log = a.mod.log || []).push({ what, until: a.mod[what], by: String(by).slice(0, 40), at: this.now() });
+    if (a.mod.log.length > 20) a.mod.log.splice(0, a.mod.log.length - 20);
+    this.touch('accounts');
+    return true;
+  }
+  /**
+   * A report of one account by another. Returns how many different accounts have reported it in the last day (the
+   * server mutes at three: shards.js). One report an hour from the same account against the same one counts.
+   */
+  addReport(fromId, againstId, why, lines = []) {
+    const a = this.accounts[againstId], now = this.now();
+    if (!a || !this.accounts[fromId] || fromId === againstId) return 0;
+    a.mod = a.mod || {};
+    const R = (a.mod.reports = (a.mod.reports || []).filter((r) => now - r.at < 864e5));
+    if (!R.some((r) => r.by === fromId && now - r.at < 36e5)) {
+      R.push({ by: fromId, at: now });
+      try { fs.appendFileSync(path.join(this.dir, 'reports.jsonl'), JSON.stringify({ at: new Date(now).toISOString(), by: fromId, against: againstId, name: a.heroName || a.name, why: String(why || '').slice(0, 40), lines: lines.slice(-10).map((l) => String(l).slice(0, 160)) }) + '\n', { mode: 0o600 }); } catch { /* a full disk must not stop the game */ }
+      this.touch('accounts');
+    }
+    return new Set(R.map((r) => r.by)).size;
+  }
+  /** The last `n` reports, newest first (for the owner: /reports). */
+  reportsTail(n = 10) {
+    try { return fs.readFileSync(path.join(this.dir, 'reports.jsonl'), 'utf8').trim().split('\n').filter(Boolean).slice(-n).reverse().map((l) => JSON.parse(l)); } catch { return []; }
+  }
+  /**
+   * (2.18.0) Who comes back. Each account keeps the days it was seen on (the last sixty); from them, of the accounts
+   * made at least `d` days ago, the share seen again on day `d` or later. The number a soft launch is judged by.
+   */
+  seen(accountId) {
+    const a = this.accounts[accountId], day = Math.floor(this.now() / 864e5);
+    if (!a) return;
+    if (!Array.isArray(a.days)) a.days = [];
+    if (a.days[a.days.length - 1] === day) return;
+    a.days.push(day);
+    if (a.days.length > 60) a.days.shift();
+    this.touch('accounts');
+  }
+  retention() {
+    const day = Math.floor(this.now() / 864e5), out = { accounts: 0, today: 0, week: 0 };
+    const A = Object.values(this.accounts).filter((a) => !a.retired);
+    out.accounts = A.length;
+    for (const a of A) { const D = a.days || []; if (D.includes(day)) out.today++; if (D.some((x) => day - x < 7)) out.week++; }
+    for (const d of [1, 7, 30]) {
+      const old = A.filter((a) => a.created && day - Math.floor(a.created / 864e5) >= d && Array.isArray(a.days) && a.days.length);
+      const back = old.filter((a) => { const born = Math.floor(a.created / 864e5); return a.days.some((x) => x - born >= d); });
+      out['d' + d] = { of: old.length, back: back.length, share: old.length ? Math.round((back.length / old.length) * 100) : null };
+    }
+    return out;
   }
 
   // --------------------------------------------------------------- writing

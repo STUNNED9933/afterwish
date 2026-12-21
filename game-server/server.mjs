@@ -41,6 +41,11 @@ import { linkFrom } from '../src/lacuna/sim.js';
 
 const PORT = Number(process.env.PORT) || 8787;
 const PASSCODE = process.env.AFTERWISH_PASSCODE || '';
+// (2.18.0) AFTERWISH_PUBLIC=1: open to everyone who signs in, no passcode asked (only with accounts required: a
+// suspension has to mean something). AFTERWISH_ADMINS: the account ids that may moderate from the chat, comma-separated
+// (type /myid in the chat to read yours). docs/ops/server-runbook.md, section 4, says what to do before turning it on.
+const PUBLIC = process.env.AFTERWISH_PUBLIC === '1';
+const ADMINS = (process.env.AFTERWISH_ADMINS || '').split(',').map((x) => x.trim()).filter(Boolean);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://afterwish.stunnedgames.net,http://localhost,http://127.0.0.1,null').split(',').map((s) => s.trim()).concat('afterwish://local'); // (2.6.8) and always the desktop app
 const PER_IP = 4; // connections from one address
 const HELLO_WITHIN = 10000; // ms to say hello before being dropped
@@ -84,6 +89,8 @@ const world = new ServerWorld({
   name: process.env.WORLD_NAME || 'Haven',
   channels: Number(process.env.CHANNELS) || undefined, // (2.3) how many channels (4 unless set)
   passcode: PASSCODE,
+  open: PUBLIC, // (2.18.0)
+  admins: ADMINS,
   maxPlayers: Number(process.env.MAX_PLAYERS) || SERVER_LIMITS.players,
   havenMax: Number(process.env.HAVEN_MAX) || SERVER_LIMITS.haven,
   playtest: process.env.PLAYTEST !== 'off', // (1.86)
@@ -134,7 +141,11 @@ accounts?.onSignOut.add(id => {
 });
 
 const perIp = new Map();
-const ipOf = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// (2.18.0) Whose address a request has. `cf-connecting-ip` is only believed when the server is behind Cloudflare with
+// its firewall locked to Cloudflare's addresses (BEHIND_CLOUDFLARE=1, set by deploy/cloudflare-lock.sh): before that,
+// anyone could send the header themselves and walk past the per-address limits. Otherwise: what Caddy saw.
+const BEHIND_CF = process.env.BEHIND_CLOUDFLARE === '1';
+const ipOf = (req) => String((BEHIND_CF && req.headers['cf-connecting-ip']) || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const originOk = (origin) => !origin || ORIGINS.some((o) => origin === o || (o.startsWith('http://localhost') && origin.startsWith('http://localhost:')) || (o.startsWith('http://127.0.0.1') && origin.startsWith('http://127.0.0.1:')));
 
 // How the world is doing, for a quick look in a browser (no player details).
@@ -145,7 +156,7 @@ const httpServer = http.createServer(async (req, res) => {
   if (uploads && (await uploads.handle(req, res))) return; // (1.103) POST /feedback/file
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
     return;
   }
   res.writeHead(404);
@@ -301,4 +312,4 @@ const stop = () => {
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
 
-httpServer.listen(PORT, () => console.log(`Afterwish server world on port ${PORT}${PASSCODE ? '' : ' (closed: set AFTERWISH_PASSCODE)'}`));
+httpServer.listen(PORT, () => console.log(`Afterwish server world on port ${PORT}${world.open ? ' (PUBLIC: anyone signed in may join)' : PASSCODE ? '' : ' (closed: set AFTERWISH_PASSCODE)'}${PUBLIC && !world.open ? ' (AFTERWISH_PUBLIC ignored: accounts are not required)' : ''}; ${ADMINS.length} owner account(s)`));

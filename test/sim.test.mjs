@@ -7493,7 +7493,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const z = mk(5);
     z.loadMap('zenith', 'town');
     const fiat = z.enemies.find((e) => e.type === 'fiat');
-    check('Nightmare (1.9.29): the Zenith\'s Granted, worked out, is the one that spawns there', fiat && Math.abs(fiat.maxHp - z.zenithHp()) / fiat.maxHp < 0.001, fiat && `${fiat.maxHp} vs ${Math.round(z.zenithHp())}`);
+    // (2.17.1) the measure is fixed now (levels200.js ZENITH_UNIT: Fiat as it stood up to 2.16.7), so refitting Fiat no
+    // longer changes what an Essence costs or what a record on the Board is worth. It was checked against Fiat as it spawns.
+    const { ZENITH_UNIT } = await import('../src/sim/levels200.js');
+    const { ENEMIES: EN, enemyScale: ES } = await import('../src/sim/defs.js');
+    check('Nightmare (1.9.29; 2.17.1): its measure is the Zenith\'s Granted as it stood at 2.16.7, whatever Fiat is now', fiat && Math.abs(z.zenithHp() - EN.fiat.hp * ES(200).hp * 3.4 * 50 * 0.18) / z.zenithHp() < 0.001 && ZENITH_UNIT.fit === 0.18, fiat && `${fiat.maxHp} vs ${Math.round(z.zenithHp())}`);
     const ev = zenithEssencePerKill();
     check('Nightmare (1.9.29): one Zenith kill is worth under an Essence on average (its Eternal drop and Immortals)', ev > 0.4 && ev < 1.5, ev.toFixed(3));
   }

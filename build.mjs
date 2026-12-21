@@ -123,6 +123,23 @@ function copyIcons() {
   }, null, 2));
 }
 
+/**
+ * (2.18.0) The Rules and Privacy pages (src/pages): plain pages next to the game, for a server open to everyone. The
+ * studio's public contact address comes from src/pages/site.json; while it is empty the pages point to Send feedback.
+ */
+function writePages() {
+  if (!existsSync('src/pages/site.json')) return;
+  const site = JSON.parse(readFileSync('src/pages/site.json', 'utf8'));
+  const css = readFileSync('src/pages/page.css', 'utf8');
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const mail = /^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i.test(site.contact || '') ? esc(site.contact) : '';
+  const how = mail ? `Write to <a href="mailto:${mail}">${mail}</a>.` : 'Use <b>Send feedback</b> in the game (top left while you play online),.';
+  mkdirSync('dist', { recursive: true });
+  for (const f of ['rules.html', 'privacy.html']) {
+    writeFileSync(`dist/${f}`, readFileSync(`src/pages/${f}`, 'utf8').replace('/*__PAGE_CSS__*/', () => css).replaceAll('__STUDIO__', esc(site.studio || 'STUNNED Games')).replace('__CONTACT_APPEAL__', how).replace('__CONTACT_PRIVACY__', how));
+  }
+}
+
 function writeHtml() {
   const css = readFileSync('src/style.css', 'utf8');
   const version = JSON.parse(readFileSync('package.json', 'utf8')).version; // the title screen always shows the real version
@@ -178,6 +195,7 @@ copyModels();
 copyIcons();
 copyVoice();
 copyPortraits();
+writePages(); // (2.18.0)
 copyArt();
 copyNature();
 copyFish();

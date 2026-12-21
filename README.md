@@ -164,6 +164,65 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ready to open, built to run by itself, and no boss that falls in seconds (2.18.0)
+
+Ko Ko, 22 December 2026: "do whatever you think will bring the most fun but also not eat content too quickly", "can
+you fix all the publishing issues for me automatically?", and then: "this game is only fun to grind if it is live
+service but i plan to going on a hiatus until i finish my 2nd sem in uni ... i will be stopping development mostly".
+So this release does three things: everything a public server needs that lives in the code, a game that keeps
+turning with nobody releasing it, and the last bosses that could be ended in one opening.
+
+**The game runs by itself**
+- **Lantern Nights.** The festival comes back by the calendar: the first ten days of every month from February 2027,
+  its stall four days more. The same bar, jobs, lanterns and stall; each month is an event of its own, so the stall's
+  limits start again, keepsakes bought once stay bought, and lanterns left over are kept. Frostlight ends on 5 January
+  as planned. (Without this, nothing would have happened after it until the next release; and the stall's Bag
+  Expansion Tokens were always meant to take several events.) Snow falls only in winter's runs.
+- The runbook has a page for a break from development (`docs/ops/server-runbook.md`, 4e): what turns by itself, the
+  five-minute check once a month, what to do if the server goes down.
+- The whole test suite was run a second time with the clock set to 12 March 2027, so a check that passes today only
+  because of the date is found now and not during the break.
+
+**Ready to open to everyone (the switch stays off)**
+- **Chat filter**, on the server: listed words are starred out, links removed, the same line a third time in half a
+  minute dropped. Five filtered lines in an hour close the chat to that player for ten minutes. Hero names and the
+  name shown in Haven keep the same list.
+- **Mute and Report** on every player's card (click a player). Mute hides them for you. Report tells the owner, with
+  the last lines that player said; three different accounts reporting the same one within a day mute it for a day, at
+  once. A short guide plays the first time you open a card.
+- **The owner's commands**, typed in chat: `/reports`, `/mute`, `/unmute`, `/kick`, `/ban`, `/unban`, `/stats`, `/say`
+  (and `/myid` for anyone). A suspension deletes nothing, and says so to the player with the date it ends.
+- **`/stats`**: how many accounts came back after a day, a week and a month. The number a soft launch is judged by.
+- **Rules** and **What we keep about you** pages, linked from the title screen and the online window.
+- **`AFTERWISH_PUBLIC=1`**: no passcode asked (only when sign-in is required). Off until the owner sets it.
+- **Cloudflare:** `game-server/deploy/cloudflare-lock.sh` locks the web ports to Cloudflare's addresses after the DNS
+  move, checks itself, and undoes itself if the game stops answering. Before, the server believed a visitor-address
+  header anyone could send; it is believed now only once that lock is on.
+- **itch.io:** the page's text, a cover, three screenshots and the steps are in `docs/publish/`; "Upload to itch.io"
+  on the Actions tab builds the Windows app and uploads it (only when run by hand, and only once the owner has added
+  the key).
+- What is left needs the owner's own accounts: the runbook's section 4 lists the five steps in order.
+
+**No boss falls in seconds**
+- **The Sharpshooter's Sky Lance** was 62% of everything she dealt in three minutes, in one cast two seconds into a
+  fight: ten of Lacuna's twelve bosses fell to her in 2 to 8 seconds. It keeps two fifths of that; her kit deals the
+  same in all (the ledger is fitted again), with the rest in her arrows and her dragon. On Lacuna's bosses she now
+  takes 56 to 247 seconds where the middle of six subclasses takes 99 to 206.
+- **The Frostbinder's Absolute Cold** and **the Corsair's burst skill** the same way: one cast was 38% and 57% of the
+  first Granted's health. The Frostbinder ended each of the four Granted in 4 to 7 seconds; now about 40 in most
+  fights. The Corsair's 4 and 8 seconds on two of Lacuna's bosses are 66 and 80.
+- **The 5th Job is the same share of every subclass's fight**: about 14% of two minutes. The kits had moved under the old
+  numbers, so it was 37% of a Sharpshooter's two minutes and 4% of a Windrunner's. Windrunner, Assassin, Grovekeeper,
+  Samurai, Pyromancer and Leymage gain; Sharpshooter, Frostbinder, Corsair, Bulwark and Shadowdancer give some back,
+  and get it in the rest of their kit.
+- **Nightmare Essence** is measured against a fixed yardstick again (it had moved with the Zenith's new strength in
+  2.17.0, which would have changed what a Board record means).
+- Not changed, and why: **early levels are not slowed.** A bot reaches level 98 in just under two hours, but quests
+  carry 54% of those levels, so asking more EXP a level would only add grinding between quests.
+- Still open: one Frostbinder fight in four against the first and third Granted still ends in 5 seconds, the Corsair
+  can still end the third in 7, the Bulwark ends four of Lacuna's bosses in 30, and the Samurai takes about twice as
+  long as the middle everywhere.
+
 ### The climb in a new order, a model for everyone, a calmer start (2.17.0)
 
 - **Lacuna comes before Caelum.** Lacuna (Chapter 2) is the climb from 176 to 200 now: Act I 176 to 183, Act II to 189,

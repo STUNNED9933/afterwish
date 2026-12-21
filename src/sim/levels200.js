@@ -159,6 +159,14 @@ export function climbExp(level) {
 /** Animus (Caelum's ask) a hero had from their level before the Sigils: a quarter at the Sky Road's old level (180) up
  *  to all of it at the Zenith's (195). Only the Sigils' head start reads it (CAELUM_WAS). */
 export const animusByLevel = (level) => (level >= CAELUM_WAS.skyroad ? Math.min(1, 0.25 + (0.75 * (level - CAELUM_WAS.skyroad)) / (CAELUM_WAS.zenith - CAELUM_WAS.skyroad)) : 0);
+/**
+ * (2.17.1) The measure Nightmare's Eternal Essence and its Board are counted in: the health of the Zenith's Granted as
+ * it stood up to 2.16.7 (level 200, Caelum's 3.4, fitted 0.18). It followed Fiat itself, and Fiat was refitted twice
+ * (2.16.8: 2.5 times the health, so it could be fought without Eternal gear; 2.17.0: level 201 and the Zenith's step),
+ * which quietly made every Essence cost 2.2 times the damage and every old record on the Board worth more than a new
+ * one. A measure does not move when the boss it was named for does.
+ */
+export const ZENITH_UNIT = { level: 200, area: 3.4, fit: 0.18 };
 /** Is this a map placed on the climb (its enemies at its own level, not tier V's 100)? */
 export const placed = (id) => LEVELS_200[id] != null;
 /** An area's own pay on top (Lacuna's people are worth less each than the Deep's). */

@@ -100,21 +100,145 @@ Pick a short id and name first, e.g. `sg2` / "Haven 2" / `play2.stunnedgames.net
    cloud) and set SSL/TLS to Full (strict). WebSockets pass through.
 9. **Write it down:** add the server to section 7 below.
 
-## 4. Before a server is public (no passcode)
+## 4. Opening a server to everyone (no passcode)
 
-Not built yet; do these first (each is a code change, ask Claude):
-- **Accounts and saves on the server:** done in 0.57 (section 4a). Close the one-time import before
-  going public (or make public servers start everyone fresh).
-- **Moderation:** kick, ban (by account), mute, a report button, and a chat filter.
-- **A public mode switch** (`AFTERWISH_PUBLIC=1`) that allows no passcode, only once the above exist.
-- **DDoS protection (not done yet, required before going public):** move stunnedgames.net's DNS to
-  Cloudflare (copy the Google Workspace MX and TXT records, and the `afterwish` record, before switching
-  the nameservers in Squarespace), proxy only `play` with SSL/TLS Full (strict), then lock the server's
-  firewall so ports 80 and 443 only accept Cloudflare's addresses (SSH stays open). The firewall step
-  matters: the server's address is already public, so without it attackers can skip Cloudflare.
-- A short privacy note (what sign-in stores: a Google or Discord id and a display name) and rules page.
+Everything the game itself needs is built (2.18.0). What is left needs your own accounts, so it is yours to do,
+in this order. Until step 5, keep a passcode on every server.
 
-Until then, keep a passcode on every server.
+| | What | Where | State |
+|---|---|---|---|
+| 1 | A public contact address on the Rules and Privacy pages | `src/pages/site.json` (`contact`), then a release | **yours** |
+| 2 | Your account as the owner | `/etc/afterwish.env`: `AFTERWISH_ADMINS=<your id>` | **yours** (4d) |
+| 3 | DDoS protection: DNS on Cloudflare, `play` proxied | Cloudflare and Squarespace | **yours** (4c) |
+| 4 | The firewall locked to Cloudflare | one command on the server | **yours** (4c) |
+| 5 | The switch | `/etc/afterwish.env`: `AFTERWISH_PUBLIC=1`, restart | **yours** |
+| | Accounts and saves on the server; the one-time import closed | | done (4a, 4b) |
+| | Chat filter, name rule, mute, report with an automatic mute, suspend, remove | | done (4d) |
+| | Rules page, Privacy page, linked from the title screen and the online window | | done |
+| | Who comes back (the number a soft launch is judged by) | `/stats` in the chat | done (4d) |
+
+Why the order: the server's address is already public (section 7), so without step 4 an attacker can skip
+Cloudflare; and step 5 before step 4 would open the door before the wall is up. `AFTERWISH_PUBLIC=1` is ignored
+unless sign-in is required (the default once Google or Discord is set): a suspension has to mean something.
+
+With the switch on, the passcode step disappears from the game's online window and `/health` shows
+`"public":true`. To close again: remove the line and restart. A passcode in the file is then asked for as before.
+
+**Raise the limits when you open.** `MAX_PLAYERS` is 24 unless the file says otherwise. This server (1 vCPU,
+1 GB) has only been measured with a few players at once: raise it in steps (40, then 60), and watch `/health`
+`stepMs` and `worstMs` (section 2) each time before going further.
+
+## 4c. Cloudflare in front of the game server (DDoS protection)
+
+Free plan. WebSockets work on it with nothing to configure. Cloudflare ends a connection now and then when it
+updates itself; the game reconnects by itself (the same way it survives a server update).
+
+1. **Make a Cloudflare account** (cloudflare.com), with 2FA. Add a site: `stunnedgames.net`, Free plan.
+2. **Check the records it found.** Cloudflare scans your current DNS. Compare with Squarespace's DNS page and add
+   anything missing before going on. The ones that matter:
+   - every `MX` record and the `TXT` records (SPF, any `google-site-verification`, DKIM `google._domainkey`): this
+     is your Google Workspace email. **Set none of these to proxied.** If these are wrong, email stops.
+   - `afterwish` (the website: it points at GitHub Pages): **DNS only** (grey cloud). GitHub Pages needs it unproxied
+     to keep its own certificate.
+   - `play` (`A` to the server's IP, section 7): **DNS only for now.**
+3. **Switch the nameservers.** Cloudflare shows two names. In Squarespace: Domains → stunnedgames.net → DNS →
+   Domain Nameservers → use custom nameservers → paste both. Cloudflare emails you when it is active (minutes
+   to a few hours). Nothing changes for players yet: every record still points where it did.
+4. **Check email and the website still work.** Send yourself a mail from outside; open
+   `https://afterwish.stunnedgames.net`.
+5. **SSL/TLS → Overview → Full (strict).** The server already has a real certificate (Caddy's), so strict works.
+   Do this before the next step: with "Flexible" the game would loop on redirects.
+6. **Proxy `play`:** DNS → the `play` record → turn the cloud orange. Wait a minute, then open
+   `https://play.stunnedgames.net/health`: it should load as before.
+7. **Lock the firewall**, on the server:
+   ```
+   bash /opt/afterwish/game-server/deploy/cloudflare-lock.sh play.stunnedgames.net --check
+   bash /opt/afterwish/game-server/deploy/cloudflare-lock.sh play.stunnedgames.net
+   ```
+   The first only looks. The second allows ports 80 and 443 from Cloudflare's addresses only (SSH is not
+   touched), sets `BEHIND_CLOUDFLARE=1` so the per-address limits see the real visitor, restarts the game and
+   checks it still answers; if it does not, it undoes itself. It refuses to run while `play` is not proxied,
+   and when the server's own certificate has under 15 days left. `--undo` opens the ports to everyone again.
+8. **Play a few minutes** from the website. Then, from your own computer, `curl -m 8 -k https://<server IP>/health`
+   should now time out.
+
+Afterwards:
+- **The certificate.** Caddy renews its certificate through Cloudflare by itself. Once a month, run the script
+  with `--check`: it prints the days left. Under 30 means a renewal failed (`journalctl -u caddy | tail -40`);
+  the quickest fix is to turn `play` grey for ten minutes, `systemctl reload caddy`, and turn it orange again.
+- **Under attack:** Cloudflare → Security → turn on "Under Attack Mode" for a while. Do not add a rule that shows
+  a challenge page on `play`: the game's connection is not a browser page and cannot answer one.
+- **A new server** (section 3): add its record proxied, and run the lock script on it.
+- Re-run the lock script every month or two: it refreshes Cloudflare's address list.
+
+## 4d. Moderation (2.18.0)
+
+**Become the owner.** In the game, type `/myid` in the chat: it shows your account's id (only to you). On the
+server, add `AFTERWISH_ADMINS=<that id>` to `/etc/afterwish.env` (several: comma between) and restart. Ids are
+not secret, but only put your own there.
+
+**What happens with nobody awake:**
+- Chat is filtered on the server: listed words are starred, links removed, the same line a third time in half a
+  minute is dropped. Five filtered lines in an hour close the chat to that player for ten minutes.
+- A hero's name and the name shown in Haven keep the same word list; a refused name asks for another.
+- Any player can **Mute** another (their card: click the player). It hides them for that player only.
+- Any signed-in player can **Report** another, with a reason. Three different accounts reporting the same one
+  within a day mute it for 24 hours, at once.
+
+**What you do** (in the game's chat; nobody else sees these lines):
+
+| Type | It does |
+|---|---|
+| `/reports` | the last 8 reports: who, for what, and their last lines |
+| `/mute Name 24 reason` | no chat for 24 hours (they can still play) |
+| `/unmute Name` | lifts a mute, the automatic one too |
+| `/kick Name` | removes them now; they can join again |
+| `/ban Name 7 reason` | suspended for 7 days: cannot join, told until when and why |
+| `/unban #id` | lifts a suspension |
+| `/stats` | accounts, played today and this week, and the share that came back after 1, 7 and 30 days |
+| `/say text` | a line to everyone, as the game |
+
+`Name` is a hero online now (quotes if it has a space). For someone offline use `#` and their account id, which
+every report shows. A suspension deletes nothing: the account and its heroes are untouched and the player is told
+so. The owner's own accounts cannot be suspended or auto-muted. Everything done is kept on the account
+(`mod.log` in `accounts.json`); reports are in `/var/lib/afterwish/reports.jsonl`, one line each.
+
+**Changing the word list:** `src/net/modtext.js` (kept in rot13 so the file does not read as what it filters);
+ask Claude, it ships with the next release.
+
+**Deleting an account on request** (the Privacy page promises this): there is no command, on purpose. Stop the
+server, remove the account's entry from `accounts.json` and its `chars/<id>.json`, start it again. Take a backup
+first (`deploy/backup.sh`).
+
+## 4e. Leaving the game to run by itself
+
+Written 22 December 2026, for a break from development until about May 2027. With no releases, nothing changes on
+the server: it does not update, and a game that is not updated does not break itself. What keeps turning without you:
+
+| | How |
+|---|---|
+| The Weekly Echo, the Echo Gauntlet, Nightmare hunts, daily missions and bosses | by the date, as always |
+| The festival | Frostlight to 5 January, then **Lantern Nights**: the first ten days of every month from February (festival.js `NIGHTS`) |
+| Chat | filtered, with the automatic mute for reported players (4d) |
+| The certificate | Caddy renews it |
+| Backups | Vultr's own daily backups of the whole server (the plan in section 7). `backup.sh` only runs before an update, so during a break Vultr's are the ones that count: **keep them switched on** |
+| The feedback folder | capped (4b) |
+
+**Keep the passcode on.** A public server needs someone reading reports and appeals; with nobody there, keep it to
+people you would hand the passcode to.
+
+**Once a month, five minutes** (a phone is enough for the first three):
+1. Open `https://play.stunnedgames.net/health`. It should load, with `"ok":true`.
+2. Vultr: the bill was paid, backups still on. GitHub and Vultr 2FA still work.
+3. GitHub → Actions: the nightly "Playtest" run. GitHub switches scheduled runs off after 60 days with no commits
+   and emails you; that is harmless (it is a check, not the game). Turn it back on when you return.
+4. If you can sign in to the server: `df -h /` (under 80% used) and `journalctl -u afterwish --since "-7d" | grep -ci error`.
+
+**If it goes down while you are away:** `systemctl restart afterwish` fixes nearly everything (section 5). If the
+whole server is gone, Vultr → the server → Backups → restore the newest; the address stays the same.
+
+**When you come back:** `git pull`, `npm ci`, `npm test` before anything else. Tests that read the date were run on
+a clock set to March 2027 before the break (2.18.0), so a red test then is a real change, not the calendar.
 
 ## 4a. Sign-in and online characters (0.57)
 

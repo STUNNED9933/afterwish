@@ -1,0 +1,68 @@
+# (2.18.0) Uploads the Windows desktop app to itch.io. Never runs by itself: only from the "Run workflow" button on the
+# Actions tab, because putting the game in front of the public is the owner's decision each time.
+#
+# One-time setup, by the owner (docs/publish/itch.md has every step):
+#   1. Make the project page on itch.io.
+#   2. Settings > Secrets and variables > Actions > Variables: ITCH_TARGET = <your itch user>/<project> (e.g. stunnedgames/afterwish)
+#   3. Settings > Secrets and variables > Actions > Secrets:   BUTLER_API_KEY = an API key from itch.io > Settings > API keys
+#      (a secret: paste it only into that box, never into a file, a chat or an issue)
+name: Upload to itch.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "itch.io channel (windows: the public download; windows-beta: a separate upload to try first)"
+        required: true
+        default: windows-beta
+        type: choice
+        options: [windows-beta, windows]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+      HAS_KEY: ${{ secrets.BUTLER_API_KEY != '' }}
+    steps:
+      - name: Check the setup is done
+        run: |
+          if [ -z "$ITCH_TARGET" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Not set up yet: add the ITCH_TARGET variable and the BUTLER_API_KEY secret (docs/publish/itch.md)."
+            exit 1
+          fi
+          case "$ITCH_TARGET" in */*) ;; *) echo "::error::ITCH_TARGET must look like user/project"; exit 1;; esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - run: npm test # the rules must still pass before anything is uploaded
+      - run: npm run build
+        env:
+          TRIAL_API_URL: ${{ vars.TRIAL_API_URL }}
+      - run: npm run desktop:build
+      - name: Read the version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Get butler (itch.io's uploader)
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" version
+      - name: Upload
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          "$RUNNER_TEMP/butler/butler" push out/desktop/Afterwish "$ITCH_TARGET:${{ inputs.channel }}" --userversion "${{ steps.v.outputs.version }}"
+          "$RUNNER_TEMP/butler/butler" status "$ITCH_TARGET:${{ inputs.channel }}"

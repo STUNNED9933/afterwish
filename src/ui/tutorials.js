@@ -46,6 +46,15 @@ export const TUTORIALS = {
       { title: 'Deeper', text: 'Clear all six and the next depth opens: tougher bosses, more shards, and from depth 3 another modifier. Choose your depth here. The board ranks the deepest first.', next: true }, // (2.16.2) Echo Depth
     ],
   },
+  /** (2.18.0) Other players: played the first time you open another player's card on a server world. */
+  neighbours: {
+    name: 'Other players',
+    about: 'Haven is shared. Click a player for their card: wave, party, inspect, and Mute or Report if you need them.',
+    steps: () => [
+      { title: 'Other players', text: 'Haven is shared with everyone online. Click any player to open their card: wave, invite them to a party, or look at their gear.', target: '#hero-card', next: true },
+      { title: 'Mute and Report', text: '<b>Mute</b> hides what they say, for you only. <b>Report</b> tells the owner about abuse, spam, cheating or an offensive name. The rules are on the title screen.', target: '#hero-card', next: true },
+    ],
+  },
   /** (2.16.8) Kindled gear: a Burning hero's lent set (sim/kindled.js). */
   kindled: {
     name: 'Kindled gear',

@@ -1673,7 +1673,7 @@ export class Hud {
   /** (2.16.0) In the Echo Gauntlet: the floor, the run's clock, the boons held (top left, small). */
   updateGauntlet(world) {
     const P = world.player, G = world.map && world.map.id === 'gauntlet' ? P.gHud : null;
-    const key = G ? `${G.d}:${G.f}:${G.of}:${G.left}:${G.ph}:${G.next}:${(P.gBoons || []).join(',')}` : '';
+    const key = G ? `${G.d}:${G.f}:${G.of}:${G.left}:${G.ph}:${G.next}:${G.wb}:${(P.gBoons || []).join(',')}` : '';
     if (key === this.lastG) return;
     this.lastG = key;
     let el = document.getElementById('g-hud');
@@ -1682,6 +1682,8 @@ export class Hud {
     if (!G) return;
     const mm = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     const boons = (P.gBoons || []).map((b) => (BOONS[b] ? BOONS[b].name : b));
+    // (2.20.0) a strike at the World Boss: the clock and the points so far
+    if (G.wb != null) { el.innerHTML = `<b>World Boss</b> · ${mm(G.left)} left${G.ph === 'rest' && G.next ? ` · it stands up in ${G.next} s` : ''}<br><small><b class="g-wb">${G.wb.toLocaleString('en-US')}</b> points this strike (100 for every bar you break)</small>`; return; }
     el.innerHTML = `<b>Echo Gauntlet</b>${G.d > 1 ? ` · Depth ${G.d}` : ''} · Floor ${Math.max(1, G.f)} of ${G.of} · ${mm(G.left)} left${G.ph === 'rest' && G.next ? ` · next in ${G.next} s` : G.ph === 'pick' ? ' · choose a boon' : ''}${boons.length ? `<br><small>Boons: ${boons.map(escT).join(', ')}</small>` : ''}`;
   }
 

@@ -164,6 +164,48 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The World Boss, Rankings, a wiki and a website, and a Gauntlet that can be won below level 100 (2.20.0)
+
+Ko Ko, 22 December 2026, before a night's work: "players also want hireachy, so a ranking leaderboard feels necessary
+and being able to inspect other players' power", "could also have guides and set up wiki", "can you also set up a
+dedicated page? also https://stunnedgames.net/ is empty", "i like the maple's version of gear better overall anyways
+including the way potential lines are dispalyed", "i am a little worried about not being able to accommodate many
+players in our servers".
+
+- **Rankings.** A new window (the Rankings button): every hero on the server world by Level or by Combat Power, for
+  everyone or one class, twenty to a page, with your own place and a button to jump to it. A hero who is online has an
+  Inspect button on its row. A hero is listed when the server world saves it; a suspended account is not listed. The
+  first 50 are also on the website. A short lesson plays the first time (skippable).
+- **A website beside the game**, written from the game's own data at every build, so it cannot go out of date:
+  the game's own page (`/about/`), the studio's page (`/studio/`), the Rankings (`/rankings/`) and a **wiki**
+  (`/wiki/`): Start here, all 12 subclasses with every skill and its icon, how boss fights work, the 15 regions, gear,
+  and every system in one line. The story's own bosses are not named, and later bosses sit behind a fold. The title
+  screen and Help link to it.
+- **Gear tooltips, laid out as MapleStory's are** (the layout only; names, numbers and art are ours): stars in a row on
+  top, the Potential's grade under the name, each stat as `INT : +64 (14 +36 +14)` (the piece itself, then its flames,
+  then its upgrades, each in its own colour), and the Potential's three lines in a block of their own, which the
+  tooltip did not show at all before.
+- **The bottom bar fits a narrower window.** At 1280 wide its buttons ran off the right edge and the level badge off
+  the left. It now shrinks by itself below 1380 wide, and follows the window as it is resized.
+- **A server out of time lets nobody new in.** When the average step runs past 9 ms of its 16.7 (with at least 8
+  players on), newcomers are told the server is busy and to try again in a minute; everyone inside keeps their frame
+  rate, and a player reconnecting is always let back. `/health` says `busy` while it lasts (`BUSY_MS`, `BUSY_MIN`).
+- **The World Boss** (at the Echo Ring in Haven, from level 30). Ko Ko chose it from a list of what to add ("Weekly
+  world boss"). Each week the Ring remembers one boss greater than it ever was, the same for everyone. It is never
+  beaten in one fight: a **strike** is two and a half minutes at your own level with five lives, and every bar you
+  break is 100 points, whatever your level (a bar is fitted to what a hero of each level can do, so level 40 and level
+  200 count alike). Three strikes a day count. Your week's points open three chests of your own (300, 900 and 1,800:
+  starglass shards and prisms). On the server world everyone's points fill **one pool**; its goal is 1,200 for each
+  player who has struck, so two friends can fell it and so can two hundred. When it is full, everyone who gave at
+  least 100 points takes the felled chest. Playing alone, the pool is your own. Nothing is sold and nothing is a
+  chance box. A lesson plays the first time (skippable).
+- **The Echo Gauntlet can be won below level 100.** It opens at level 30, but its bosses' health had only ever been
+  fitted at levels 100 and 170. Measured tonight with the bench's average player: at levels 30 to 80 the median floor
+  was **not won in ten minutes**. Below 100 a floor's health is now its own (`G_LOW` in `sim/gauntlet.js`, fitted by
+  `tools/glow.mjs`): the median floor takes 90 to 100 seconds at every level from 30 to 90, and none of the measured
+  fights is lost. At level 100 and above nothing is changed.
+- For checks and filming only (never on the live site): `game.realmMake` makes a Test Realm hero on any map.
+
 ### Stats that mean what they say: Auto Assign, the Corsair, and a scroll to start over (2.19.0)
 
 Ko Ko, 22 December 2026, on finding that Auto Assign was not the best build: "maple also auto assigns to main stat, it

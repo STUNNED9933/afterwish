@@ -99,7 +99,7 @@ function writeTune() {
 }
 // (2.16.0) the Echo Gauntlet's first floor: each boss of its pool, at the hero's own level (two levels), fitted to its
 // floor's length (G_TUNE in sim/gauntlet.js)
-export function gfight(spec, type, lv, seed = 11) {
+export function gfight(spec, type, lv, seed = 11, even = false) { // (`even`: the World Boss's bar, tools/glow.mjs)
   const cls = ALL[spec].cls, R = gearFor(lv);
   const save = geared(cls, lv, R.rarity);
   for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
@@ -107,7 +107,7 @@ export function gfight(spec, type, lv, seed = 11) {
   w.step(T); w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
   if (R.job) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
   w.loadMap('gauntlet', 'town'); w.step(T);
-  w.gRun = { plan: { week: 0, floors: [type], mods: [] }, floor: 0, at: w.time, next: 0, phase: 'rest', bossId: null, floorAt: 0, until: w.time + 3600, splits: [] };
+  w.gRun = { even, plan: { week: 0, floors: [type], mods: [] }, floor: 0, at: w.time, next: 0, phase: 'rest', bossId: null, floorAt: 0, until: w.time + 3600, splits: [] };
   w.gauntletFloor();
   const b = w.enemies.find((e) => e.gauntlet && !e.dead), p = w.player;
   p.x = p.px = b.x - 7; p.z = p.pz = b.z;

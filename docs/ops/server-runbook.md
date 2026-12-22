@@ -60,6 +60,28 @@ most 8 per copy (a party is 4).
 - When a server is full, players see "This server is full" and pick another from the list. More
   players than that: add a server (section 3).
 
+### When the server is out of time (2.20.0)
+
+A full server says so ("This server is full"). A server that is not full but is running out of time per step now
+protects the players already inside: while the average step is past **9 ms** of its 16.7 (and at least 8 players are
+on), nobody new is let in. They are told "This server is busy right now. Try again in a minute". A player who
+reconnects is always let back. `/health` shows `"busy": true` while it lasts.
+
+- `BUSY_MS` (in `/etc/afterwish.env`): the step time past which the door shuts. Default 9. `0` turns it off.
+- `BUSY_MIN`: only with at least this many players on. Default 8.
+
+If `/health` says `busy` often at your busiest hour, the server is too small for its `MAX_PLAYERS`: lower it, or
+move to a faster plan (the stepping uses one core, so a faster core helps and more cores do not).
+
+### What the server keeps for everyone to see (2.20.0)
+
+- **Rankings**: each hero's name, class, level and Combat Power, as the world last saved them (kept on the account
+  in `accounts.json` under `ladder`). In the game (the Rankings button), and the first 50 at
+  `https://<server>/ladder?by=level` or `?by=cp` for the website. A suspended account is not listed.
+- **The World Boss's pool**: each hero's points for the week (on the account under `wb`), summed for the Echo Ring's
+  window. Its goal is 1,200 points for each player who has struck that week. Nothing to run or reset: the week
+  changes by itself, as the Gauntlet's does.
+
 ## 3. Adding a server (about 20 minutes)
 
 Pick a short id and name first, e.g. `sg2` / "Haven 2" / `play2.stunnedgames.net`.

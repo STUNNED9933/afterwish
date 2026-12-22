@@ -5,13 +5,14 @@ import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
 import { renderPotentials } from './potentials.js'; // (1.17)
-import { canPotential, CUBE_IDS, cubeCount } from '../sim/potentials.js';
+import { canPotential, CUBE_IDS, cubeCount, POT_GRADES, POT_LINES } from '../sim/potentials.js';
 import { flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts, GEAR_TIERS, GEAR_SETS, GEAR_SLOTS, tierFor, tierOfOld, setEffect, STARTER_TIER, RARITY_PLAIN_MAX, FIELD_RARITY_MAX } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
 import { renderCosmetics } from './cosmetics.js';
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 import { renderForge } from './forge.js'; // (gear rework, stage 8)
 import { LIB, LIB_SKILLS } from '../sim/liberate.js'; // (stage 7)
 import { stepCost } from '../sim/loom.js';
+import { MAX_STARS as TT_MAX_STARS } from '../sim/items.js'; // (2.20.0) the tooltip's row of stars
 import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, sandCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
 import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
@@ -118,6 +119,32 @@ export function chaseHtml(p) {
 
 const $ = (id) => document.getElementById(id);
 
+/**
+ * (2.20.0) Ko Ko, 22 December 2026 (with a MapleStory dagger's tooltip): "i like the maple's version of gear better
+ * overall anyways including the way potential lines are dispalyed". A piece of the game's own gear reads as that
+ * tooltip does: its stars in a row on top, the name, the Potential's grade under it, each stat as "STR : +75 (60 +15)"
+ * (what the piece has by itself, then what its flames and its upgrades add, each in its own colour), and the
+ * Potential's lines in a block of their own. The layout and the numbers are ours; nothing of MapleStory's is copied.
+ */
+export function statLineHtml(item, k, total, flame) {
+  const S = STATS[k] || { label: k }, pct = S.pct ? '%' : '';
+  const base = (itemStats(Object.assign({}, item, { plus: 0, stars: 0, flames: [] }))[k]) || 0;
+  const fl = flame && flame.v ? flame.v : 0, up = Math.max(0, total - base - fl);
+  const parts = fl || up ? ` <span class="ms-parts">(${base}${pct}${fl ? ` <i class="ms-flame" style="color:${FLAME_COLORS[flame.t]}" title="From its flames (tier ${flame.t})">+${fl}${pct}</i>` : ''}${up ? ` <i class="ms-up" title="From its upgrades (+${item.plus || 0}${item.stars ? `, ${item.stars} star${item.stars > 1 ? 's' : ''}` : ''})">+${up}${pct}</i>` : ''})</span>` : '';
+  if (!base && fl && !up) return `<span class="ms-k">${S.label}</span> <span class="ms-c">:</span> <b class="ms-v" style="color:${FLAME_COLORS[flame.t]}" title="All of it from its flames (tier ${flame.t})">+${total}${pct}</b>`; // (a line its flames alone give)
+  return `<span class="ms-k">${S.label}</span> <span class="ms-c">:</span> <b class="ms-v">${total > 0 ? '+' : ''}${total}${pct}</b>${parts}`;
+}
+export function starRowHtml(item) {
+  const n = Math.max(0, Math.min(TT_MAX_STARS, item.stars || 0));
+  return `<div class="ms-stars" title="${n} of ${TT_MAX_STARS} stars (the anvil)">${'★'.repeat(n)}<i>${'★'.repeat(TT_MAX_STARS - n)}</i></div>`;
+}
+export function potBlockHtml(item) {
+  if (!canPotential(item)) return '';
+  const pot = item.pot, G = pot ? POT_GRADES[pot.g] : null;
+  if (!pot || !G || !Array.isArray(pot.l) || !pot.l.length) return '<div class="tt-pot none"><div class="tt-pot-h"><span class="pot-badge">?</span>Potential</div><div class="x-detail">None yet. A prism gives it three lines (Inventory, the Potential tab).</div></div>';
+  return `<div class="tt-pot" style="--pc:${G.color}"><div class="tt-pot-h"><span class="pot-badge">${G.name[0]}</span>Potential <span class="pot-grade">${G.name}</span></div>${pot.l.map(([id, v]) => `<div class="pot-l">${POT_LINES[id] ? POT_LINES[id].text(v) : id}</div>`).join('')}</div>`;
+}
+
 /** Tooltip for an item. `compareTo` adds the "if you equip this" section. */
 export function itemTooltip(item, compareTo) {
   const rarity = RARITIES[item.rarity];
@@ -130,7 +157,8 @@ export function itemTooltip(item, compareTo) {
   const meta = v5
     ? `${item.starter ? 'Starter' : `Level ${pieceTier(item)}`} ${itemTypeName(item).toLowerCase()}${item.boss ? ' &middot; a boss\'s' : ''} &middot; gear score ${Math.round(itemScore(item, gearClassNow(), gearSpecNow()))}`
     : `${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item, gearClassNow(), gearSpecNow()))}`;
-  let html = `<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${itemName(item)}</div><div class="tt-meta">${meta}</div>${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
+  const potG = v5 && item.pot && POT_GRADES[item.pot.g] ? POT_GRADES[item.pot.g] : null;
+  let html = `${v5 && !item.starter ? starRowHtml(item) : ''}<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${v5 && !item.starter ? String(itemName(item)).replace(/\s*★+/g, '') : itemName(item)}</div>${potG ? `<div class="tt-grade" style="color:${potG.color}">(${potG.name} item)</div>` : ''}<div class="tt-meta">${meta}</div>${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
   if (verdict) html += `<div class="tt-verdict ${verdict.cls}">${verdict.text}</div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
   const fl = item.rv === 5 ? flameParts(item) : {}; // (14 Dec) flames: their part of each stat, as a "+" in its tier's colour
@@ -138,13 +166,15 @@ export function itemTooltip(item, compareTo) {
     const ench = item.enchantKey === k ? ' <span class="tt-ench" title="Reforged: only this line can be reforged again">✦</span>' : '';
     const F = fl[k] && fl[k].v ? fl[k] : null;
     const plus = F ? ` <span class="it-flame" style="color:${FLAME_COLORS[F.t]}" title="Flames: +${F.v} (tier ${F.t})">(+${F.v})</span>` : '';
-    html += `<div class="tt-stat${i === 0 ? ' main' : ''}${item.eternal ? ' et' : ''}${item.eternal && lineTier(item, k) === 7 ? ' et-top' : ''}">${rollPip(item, k)}${formatStat(k, stats[k])}${plus}${ench}</div>`;
+    if (v5) html += `<div class="tt-stat ms${i === 0 ? ' main' : ''}">${statLineHtml(item, k, stats[k], F)}${ench}</div>`; // (2.20.0) "STR : +75 (60 +15)"
+    else html += `<div class="tt-stat${i === 0 ? ' main' : ''}${item.eternal ? ' et' : ''}${item.eternal && lineTier(item, k) === 7 ? ' et-top' : ''}">${rollPip(item, k)}${formatStat(k, stats[k])}${plus}${ench}</div>`;
   });
   if (item.eternal) {
     // (0.75) every stat, at ten times a made Immortal's; the speeds have a ceiling
     const cap = CONFIG.ETERNAL_GEAR_CAP;
     html += `<div class="tt-as x-detail">At least ten times a made Immortal's every line. Gear limits with Eternal on: Attack Speed +${cap.as}%, Move Speed +${cap.ms}%, Haste ${cap.haste}, Crit ${cap.crit}%.</div>`;
   }
+  if (v5) html += potBlockHtml(item); // (2.20.0) the Potential's lines, in a block of their own
   if (v5) html += pieceSetHtml(item); // (2.6.8) the level's set
   if (item.set && SETS[item.set]) {
     // A set piece (0.29): its set's bonuses, lit when enough pieces are worn.

@@ -435,6 +435,13 @@ export class AccountStore {
         this.touch('accounts');
       }
     }
+    // (2.20.0) the World Boss: this hero's points for its week, into the server's pool (sim/worldboss.js)
+    const WB = save.worldBoss;
+    if (WB && WB.week > 0 && WB.pts > 0) {
+      const wb = a.wb && a.wb.week === WB.week ? a.wb : { week: WB.week | 0, pts: {} };
+      const v = Math.max(0, Math.min(1e7, Math.floor(Number(WB.pts) || 0)));
+      if (wb !== a.wb || wb.pts[cls] !== v) { wb.pts[cls] = v; a.wb = wb; this.wbAt = 0; this.touch('accounts'); }
+    }
     if (best > (a.breachBest || 0)) {
       a.breachBest = best;
       a.breachCls = String(cls);
@@ -458,6 +465,68 @@ export class AccountStore {
       .sort((x, y) => y.breachWeekBest - x.breachWeekBest || (x.breachWeekAt || 0) - (y.breachWeekAt || 0))
       .slice(0, n)
       .map((a) => ({ name: a.heroName || a.name, best: a.breachWeekBest, cls: a.breachWeekCls || '' }));
+  }
+  /**
+   * (2.20.0) The Rankings. Ko Ko, 22 December 2026: "players also want hireachy, so a ranking leaderboard feels
+   * necessary and being able to inspect other players' power". Each hero's level and Combat Power as the server world
+   * last saw them (shards.js sendSave), kept on its account. A hero is listed under its own name; nothing else of the
+   * account is. A banned account is not listed.
+   */
+  ladderNote(accountId, key, row) {
+    const a = this.accounts[accountId];
+    if (!a || !row || !key) return;
+    const level = Math.max(1, Math.min(9999, Math.floor(Number(row.level) || 1))), cp = Math.max(0, Math.floor(Number(row.cp) || 0));
+    const L = a.ladder || (a.ladder = {}), was = L[key];
+    const name = typeof row.name === 'string' ? row.name.slice(0, 16) : '';
+    if (was && was.level === level && was.name === name && was.spec === (row.spec || '') && Math.abs((was.cp || 0) - cp) <= (was.cp || 0) * 0.01) return; // (nothing worth a write)
+    L[key] = { name, cls: String(row.cls || '').slice(0, 16), spec: String(row.spec || '').slice(0, 16), level, cp: cp || (was && was.cp) || 0, at: was && was.level === level ? was.at : this.now() };
+    this.ladderAt = 0;
+    this.touch('accounts');
+  }
+  /** Every listed hero, best first. by: 'level' (first to reach it ranks higher) or 'cp'. cls: '' for everyone, or a class id. */
+  ladderRows(by = 'level', cls = '') {
+    const k = `${by}:${cls}`, now = this.now();
+    if (this.ladderMemo && this.ladderMemo[k] && this.ladderAt && now - this.ladderAt < 30000) return this.ladderMemo[k];
+    if (!this.ladderAt || now - this.ladderAt >= 30000) { this.ladderMemo = {}; this.ladderAt = now; }
+    const rows = [];
+    for (const [id, a] of Object.entries(this.accounts)) {
+      if (!a.ladder) continue;
+      if (a.retired || (a.mod && a.mod.ban > now)) continue;
+      for (const [key, r] of Object.entries(a.ladder)) if (r && r.name && (!cls || r.cls === cls)) rows.push({ id, key, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp || 0, at: r.at || 0 });
+    }
+    rows.sort(by === 'cp' ? (x, y) => y.cp - x.cp || y.level - x.level || x.at - y.at : (x, y) => y.level - x.level || x.at - y.at || y.cp - x.cp);
+    return (this.ladderMemo[k] = rows);
+  }
+  /** A page of the Rankings (page 0 with `accountId`: the page that account's best hero is on), with where the account stands. */
+  ladderPage(by = 'level', cls = '', page = -1, accountId = null, per = 20) {
+    by = by === 'cp' ? 'cp' : 'level';
+    const rows = this.ladderRows(by, cls), mine = accountId ? rows.findIndex((r) => r.id === accountId) : -1;
+    const pages = Math.max(1, Math.ceil(rows.length / per));
+    const pg = Math.max(0, Math.min(pages - 1, page >= 0 ? Math.floor(page) : mine >= 0 ? Math.floor(mine / per) : 0));
+    return {
+      by, cls, page: pg, pages, total: rows.length, me: mine >= 0 ? { place: mine + 1, name: rows[mine].name } : null,
+      rows: rows.slice(pg * per, pg * per + per).map((r, i) => ({ place: pg * per + i + 1, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp, me: r.id === accountId })),
+    };
+  }
+  /**
+   * (2.20.0) The World Boss's pool for week `week`: every hero's points, the players who struck, and the goal (`per`
+   * for each of them, so it can be felled by two friends or by two hundred). The ten who gave most, by hero name.
+   */
+  worldPool(week, per = 1200, n = 10) {
+    const now = this.now();
+    if (this.wbMemo && this.wbMemo.week === week && this.wbAt && now - this.wbAt < 30000) return this.wbMemo;
+    let total = 0, heroes = 0;
+    const rows = [];
+    for (const a of Object.values(this.accounts)) {
+      if (a.retired || !a.wb || a.wb.week !== week) continue;
+      const mine = Object.values(a.wb.pts || {}).reduce((x, y) => x + (Number(y) || 0), 0);
+      if (!(mine > 0)) continue;
+      total += mine; heroes++;
+      if (!(a.mod && a.mod.ban > now)) rows.push({ name: a.heroName || a.name, pts: mine });
+    }
+    rows.sort((x, y) => y.pts - x.pts);
+    this.wbAt = now;
+    return (this.wbMemo = { week, total, heroes, goal: Math.max(1, heroes) * per, top: rows.slice(0, n) });
   }
   /** (1.9.9) The accounts that have sealed the highest Breaches (first to get there ranks higher). */
   breachTop(n = 10) {

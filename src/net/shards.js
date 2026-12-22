@@ -10,6 +10,7 @@
 import { cleanStash } from '../sim/gearsources.js'; // (gear rework, stage 4)
 import { primordialsOf, emberOf, NM_CHAMPIONS, NIGHTMARE_TIER } from '../sim/endgame.js';
 import { steadyRatings } from '../power.js';
+import { WORLD } from '../sim/worldboss.js'; // (2.20.0) the World Boss's pool
 import { World } from '../sim/world.js';
 import { CLASSES } from '../sim/classes.js';
 import { CONFIG } from '../config.js';
@@ -112,7 +113,7 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, admins = [], open = false, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
+  constructor({ send, close = () => {}, congested = () => false, busy = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, admins = [], open = false, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
     this.channels = Math.max(1, Math.min(20, Math.floor(channels) || CHANNELS.count)); // (2.3)
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
@@ -123,7 +124,7 @@ export class ServerWorld {
     this.onFiles = typeof onFiles === 'function' ? onFiles : null; // (key, ids) => the ids that are really theirs
     this.trialApi = String(trialApi || '').replace(/\/+$/, ''); // (0.60) the Weekly Echo boards, for their rewards and titles
     this.fetcher = fetcher || (typeof fetch === 'function' ? fetch : null);
-    Object.assign(this, { send, close, congested, passcode: String(passcode || ''), name });
+    Object.assign(this, { send, close, congested, busy, passcode: String(passcode || ''), name }); // (2.20.0) busy(): the server is out of time per step
     // (0.57) Online characters: with an account store, a signed-in hero's save and wallet come from the
     // store and go back to it; the browser's own copy is never trusted. requireAccount: no other way in.
     this.accounts = accounts;
@@ -178,6 +179,12 @@ export class ServerWorld {
       const c = msg.cls.slice(0, 16);
       const list = (this.nmAll && this.nmAll[c]) || this.accounts.nmTops(1e6)[c] || [];
       this.send(conn, { t: 'boardPage', ...this.accounts.nmPage(msg.cls.slice(0, 16), Number(msg.page) || 0, pl.accountId, list) });
+    }
+    else if (msg.t === 'ladder') {
+      // (2.20.0) a page of the Rankings (page -1: the page this player is on)
+      if (!this.accounts || !this.accounts.ladderPage) return;
+      const cls = typeof msg.cls === 'string' ? msg.cls.slice(0, 16) : '';
+      this.send(conn, { t: 'ladder', ...this.accounts.ladderPage(msg.by === 'cp' ? 'cp' : 'level', cls, Number.isFinite(Number(msg.page)) ? Number(msg.page) : -1, pl.accountId) });
     }
     else if (msg.t === 'ping') {
       pl.rtt = Number(msg.rtt) || 0;
@@ -314,6 +321,10 @@ export class ServerWorld {
     if (hello.made && !nameOk(hello.made.name)) return say('That name is not allowed. Choose another.'); // (2.18.0) the name rule (net/modtext.js)
     const previous = acct && [...this.players.values()].find(o=>o.accountId===acct.id);
     if (!previous && this.players.size >= this.maxPlayers) return say(`This server is full (${this.maxPlayers} players). Try again later, or another server.`);
+    // (2.20.0) Ko Ko, 22 December 2026: "i am a little worried about not being able to accommodate many players in our
+    // servers". A server that is running out of time per step lets nobody new in until it has room again: the players
+    // already inside keep their frame rate, and the newcomer is told why (server.mjs says when: BUSY_MS)
+    if (!previous && this.busy()) return say('This server is busy right now. Try again in a minute, or another server.');
     // (2.3) the channel chosen (none: the old way); a full one is refused, so another can be picked
     const channel = !hello.alone && Number.isInteger(hello.channel) && hello.channel >= 1 && hello.channel <= this.channels ? hello.channel : 0;
     if (channel && previous?.channel !== channel && this.channelLoads()[channel - 1] >= this.havenMax) return say(`Channel ${channel} is full. Choose another channel.`);
@@ -688,6 +699,7 @@ export class ServerWorld {
     if (!copy) {
       const ring = extra && extra.ring; // (0.59) an Echo Ring run: the arena, with this hero's spoils
       const w = new World({ castTimes: true, mode: ring ? 'arena' : 'explore', save: hello.save, cls: hello.cls, name: hello.name, parryPreset: hello.parry, signs: hello.signs, seed: (this.seed + this.copies.size * 7919 + this.ticks) >>> 0, ...(ring ? { startWave: ring.startWave, focus: ring.focus } : {}) });
+      if (this.wbPool) w.wbShared = { week: this.wbPool.week, total: this.wbPool.total, goal: this.wbPool.goal, heroes: this.wbPool.heroes }; // (2.20.0) the World Boss's pool, from its first step
       w.cur.pid = pl.pid;
       w.cur.name = hello.name;
       const p = w.player;
@@ -1203,6 +1215,10 @@ export class ServerWorld {
         this.breachTopList = this.accounts.breachTop(10);
         this.breachWeekList = this.accounts.breachWeekTop ? this.accounts.breachWeekTop(huntWeek(Date.now()), 10) : []; // (1.9.17)
         this.gauntletList = this.accounts.gauntletTop ? this.accounts.gauntletTop(huntWeek(Date.now()), 10) : null; // (2.16.0) the Echo Gauntlet's week
+        // (2.20.0) the World Boss's pool: on the roster for the Ring's window, and on every copy of the world so a hero's
+        // claim of the felled chest is judged against everyone's points (sim/worldboss.js wbClaim reads world.wbShared)
+        this.wbPool = this.accounts.worldPool ? this.accounts.worldPool(huntWeek(Date.now()), WORLD.goalPer) : null;
+        if (this.wbPool) for (const c of this.copies.values()) c.world.wbShared = { week: this.wbPool.week, total: this.wbPool.total, goal: this.wbPool.goal, heroes: this.wbPool.heroes };
       } catch {
         this.breachTopList = [];
       }
@@ -1250,7 +1266,7 @@ export class ServerWorld {
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
       const meNow = players.find((x) => x.pid === o.pid);
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, gauntlet: this.gauntletList || null, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, gauntlet: this.gauntletList || null, wb: this.wbPool || null, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 
@@ -1584,6 +1600,12 @@ export class ServerWorld {
     if (pl.accountId && this.accounts) {
       // (0.57) kept on the server: this is the copy that counts
       this.accounts.putChar(pl.accountId, keyOk(out.save.key) ? out.save.key : out.save.cls, out.save); // (15 Dec) under its character's key
+      // (2.20.0) the Rankings: this hero's level and Combat Power as the world sees them now (the power at most once a minute)
+      if (this.accounts.ladderNote) {
+        if (!pl.cpAt || this.ticks - pl.cpAt > 3600 || pl.cpFor !== out.save.key) { pl.cpAt = this.ticks; pl.cpFor = out.save.key; try { pl.cpNow = w.as(h, () => steadyRatings(w).cp) || 0; } catch { pl.cpNow = pl.cpNow || 0; } }
+        const at = w.as(h, (p) => ({ spec: p.spec || '', level: (p.level || 1) + (p.level >= 100 ? p.beyond || 0 : 0) }));
+        this.accounts.ladderNote(pl.accountId, keyOk(out.save.key) ? out.save.key : out.save.cls, { name: pl.name, cls: out.save.cls, spec: at.spec, level: at.level, cp: pl.cpNow });
+      }
       this.accounts.setWallet(pl.accountId, { gold: out.gold, tickets: out.tickets, rebirths: pl.acctRebirths });
       if (out.keep && this.accounts.setKeep) this.accounts.setKeep(pl.accountId, out.keep); // (0.80)
       if (out.shop && this.accounts.setShop) this.accounts.setShop(pl.accountId, out.shop); // (1.46)

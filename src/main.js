@@ -86,6 +86,7 @@ import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
 import { GAUNTLET, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
+import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
 import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
@@ -147,6 +148,7 @@ import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
+import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
 // (2.3) the live site has no offline play (Ko Ko: "Remove offline"); a copy of the game anywhere else keeps it, for testing
 // Only the local development harness may start a standalone simulation.
@@ -3906,6 +3908,37 @@ function start(hot = {}) {
     if (!(gDepthPick >= 1 && gDepthPick <= open)) gDepthPick = open;
     const mine = g.week === wk && g.floors ? `${g.depth > 1 ? `depth ${g.depth}, ` : ''}${g.floors} of ${GAUNTLET.floors} floors in ${Math.floor(g.secs / 60)}:${String(g.secs % 60).padStart(2, '0')}` : 'no run yet';
     const mods = depthMods(plan, gDepthPick);
+    { // (2.20.0) the World Boss: one boss a week, everyone's points in one pool (sim/worldboss.js)
+      const rec = wbNow(p.worldBoss, dayOf(Date.now()), wk), shared = (net && net.roster && net.roster.wb) || null, pool = worldPool(shared, rec);
+      const tier = worldTier(rec.pts), left = Math.max(0, WORLD.strikes - rec.used), lowW = p.level < WORLD.minLevel;
+      const pct = Math.min(100, Math.round((pool.total / pool.goal) * 100)), felled = pool.total >= pool.goal;
+      const kindW = { ward: 'It raises wards: break them first.', haven: 'It marks one safe circle: stand in it.', channel: 'It channels a great blow: hit it hard to break the cast.' }[worldBossKind(wk)] || '';
+      const n = (v) => v.toLocaleString('en-US');
+      const wb = document.createElement('div');
+      wb.className = 'quest wb-panel';
+      wb.id = 'wb-panel';
+      wb.innerHTML = `<div class="wb-head"><b>World Boss</b><span>this week</span></div>
+        <div class="wb-name">${esc(worldBossName(wk))}</div>
+        <div class="wb-bar${felled ? ' done' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="The server's pool"><i style="width:${pct}%"></i><span>${felled ? 'Felled this week' : `${n(pool.total)} of ${n(pool.goal)} points`}</span></div>
+        <p class="setting-desc">${shared ? `Everyone on the server world wears it down together: ${pool.heroes} player${pool.heroes === 1 ? ' has' : 's have'} struck this week.` : 'On the server world everyone wears it down together. Here, the pool is your own.'} ${esc(kindW)}</p>
+        <div class="wb-mine"><div><b>${n(rec.pts)}</b><small>your points this week</small></div><div><b>${left} of ${WORLD.strikes}</b><small>strikes left today</small></div><div><b>${rec.best ? n(rec.best) : '–'}</b><small>your best strike</small></div></div>
+        <ol class="wb-tiers">${WORLD.tiers.map((t, i) => `<li class="${rec.pts >= t ? (rec.claimed > i ? 'taken' : 'open') : ''}"><b>${n(t)}</b><span>${WORLD.pay[i].shards} shards${WORLD.pay[i].prism ? ', a Dull Prism' : ''}${WORLD.pay[i].glass ? `, a ${p.level >= 100 ? 'Wishglass' : 'second Dull Prism'}` : ''}</span><em>${rec.claimed > i ? 'taken' : rec.pts >= t ? 'open' : ''}</em></li>`).join('')}
+          <li class="${felled && rec.pts >= WORLD.minShare ? (rec.felled ? 'taken' : 'open') : ''}"><b>Felled</b><span>${WORLD.felled.shards} shards, ${WORLD.felled.prism} Dull Prisms, for everyone who gave ${WORLD.minShare} points</span><em>${rec.felled ? 'taken' : felled && rec.pts >= WORLD.minShare ? 'open' : ''}</em></li></ol>
+        <p class="setting-desc">A strike is ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} at your own level, with five lives. Every bar you break is 100 points, whatever your level.</p>
+        <div class="wb-acts"></div>`;
+      list.appendChild(wb);
+      const acts = wb.querySelector('.wb-acts');
+      const strike = document.createElement('button');
+      strike.type = 'button'; strike.className = 'primary'; strike.id = 'wb-strike';
+      strike.textContent = lowW ? `From level ${WORLD.minLevel}` : left ? `Strike the World Boss (${left} left today)` : 'No strikes left today';
+      strike.disabled = lowW || !left;
+      strike.addEventListener('click', () => { applyNow({ type: 'worldBoss', do: 'enter' }); if (mode === 'talk') setMode('play'); });
+      acts.appendChild(strike);
+      if (tier > rec.claimed) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = tier - rec.claimed > 1 ? `Open ${tier - rec.claimed} chests` : 'Open your chest'; b.addEventListener('click', () => applyNow({ type: 'worldBoss', do: 'claim', what: 'tier' })); acts.appendChild(b); }
+      if (felled && !rec.felled && rec.pts >= WORLD.minShare) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = 'Take the felled chest'; b.addEventListener('click', () => applyNow({ type: 'worldBoss', do: 'claim', what: 'felled' })); acts.appendChild(b); }
+      if (shared && shared.top && shared.top.length) wb.insertAdjacentHTML('beforeend', `<h4 class="breach-board-h">Most given this week</h4><ol class="breach-board">${shared.top.map((r) => `<li><b>${esc(r.name)}</b> <em>${n(r.pts)} points</em></li>`).join('')}</ol>`);
+      if (CONFIG.SYSTEM_TUTORIALS && tutSeenSet().has('gauntlet') && !tutSeenSet().has('worldboss')) later(300, () => teach('worldboss'));
+    }
     const box = document.createElement('div');
     box.className = 'quest g-panel';
     const board = (net && net.roster && net.roster.gauntlet) || null;
@@ -6983,6 +7016,8 @@ function start(hot = {}) {
       sfx.eternal();
     } else if (msg.t === 'inspect') {
       showInspect(msg); // (0.62)
+    } else if (msg.t === 'ladder') {
+      rankings.got(msg); // (2.20.0) a page of the Rankings
     } else if (msg.t === 'boardPage') {
       net.boardPage = msg; // (level 200) a page of the Nightmare Board, shown if the board is open
       if ($('talk-name').textContent === 'The Nightmare Board') renderNightmareBoard();
@@ -8435,6 +8470,7 @@ function start(hot = {}) {
     if (!open) return; // (1.11.2) built each time it opens: what it says follows the story (the Loom)
     const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
     el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="tiny" id="help-tuts" title="Play any tutorial again">Tutorials</button><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
+      <p class="hp-sizes setting-desc">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>, written from the game itself.</p>
       <p class="hp-sizes setting-desc">Text or buttons too small? <b>Esc</b> → Settings → Display: <b>Interface size</b> and <b>Text size</b>.</p>
       <div class="hp-cols"><div>
         <div class="hp-head">Moving and fighting</div>
@@ -8510,6 +8546,7 @@ function start(hot = {}) {
     if (escs.length) { escs[escs.length - 1].classList.add('hidden'); return true; }
     if (open('emote-wheel')) return toggleEmoteWheel(false), true; // (1.9)
     if (open('help-panel')) return toggleHelp(false), true; // (1.9.23)
+    if (open('rank-panel')) return rankings.toggle(false), true; // (2.20.0)
     if (open('inspect-panel')) {
       $('inspect-panel').classList.add('hidden');
       tooltip.hide();
@@ -9513,6 +9550,14 @@ function start(hot = {}) {
   $('btn-journal').addEventListener('click', () => actions.toggleJournal());
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
+  // (2.20.0) the Rankings: every hero on the server world by level or Combat Power; an online hero can be inspected from its row
+  const rankings = makeRankings({
+    el: $('rank-panel'), esc, classes: CLASSES, specs: SPECS,
+    online: () => !!(net && net.server && net.room), send: (m) => net.room.send(m),
+    pidOf: (name) => { const pl = net && net.roster ? (net.roster.players || []).find((x) => x.name === name && x.pid !== net.pid) : null; return pl ? pl.pid : null; },
+    inspect: (pid) => { if (net && net.room) net.room.send({ t: 'cmd', cmd: { type: 'inspect', pid } }); },
+  });
+  $('btn-ranks').addEventListener('click', () => { rankings.toggle(); if (rankings.open) teach('rankings'); });
   $('btn-map').addEventListener('click', () => actions.toggleMap()); // (1.102)
   $('minimap').addEventListener('click', () => actions.toggleMap()); // (2.15.2) the minimap opens the map
   $('btn-feedback').addEventListener('click', () => openFeedback()); // (1.86) the playtest's Feedback button
@@ -10530,12 +10575,16 @@ function start(hot = {}) {
     const ui = SIZES.includes(+settings.uiSize) ? +settings.uiSize : 1, tx = SIZES.includes(+settings.textSize) ? +settings.textSize : 1;
     // larger only as far as the window has room for it (on a narrow window the bar would squeeze the health bar away)
     const room = Math.max(1, Math.min(window.innerWidth / 1300, window.innerHeight / 720));
-    document.documentElement.style.setProperty('--ui-k', String(ui > 1 ? Math.min(ui, room) : ui));
+    // (2.20.0) and smaller by itself on a window narrower than the bar: at 1280 wide the buttons on the right ran off
+    // the edge ("Cash S", "Guide" cut in half) and the level badge off the left. The bar is 1366 wide at size 1
+    const fit = Math.max(0.7, Math.min(1, window.innerWidth / 1380));
+    document.documentElement.style.setProperty('--ui-k', String(ui > 1 ? Math.min(ui, room) : +(ui * fit).toFixed(3)));
     document.documentElement.style.setProperty('--text-k', String(tx));
     $('ui-size').value = String(ui); $('text-size').value = String(tx);
     if (hud && hud.sizeLimitBar) hud.sizeLimitBar();
   };
   applySizes();
+  window.addEventListener('resize', applySizes); // (2.20.0) the bar follows the window
   window.addEventListener('resize', applySizes);
   for (const [id, key] of [['ui-size', 'uiSize'], ['text-size', 'textSize']]) $(id).addEventListener('change', (e) => { settings[key] = +e.target.value; storeSettings(settings); applySizes(); });
   const applyDetail = () => {
@@ -11729,11 +11778,13 @@ function start(hot = {}) {
         break;
       // (2.16.0) the Echo Gauntlet (sim/gauntlet.js)
       case 'gStart':
-        hud.banner(`The Echo Gauntlet: week ${ev.week}`, `${ev.mods.join(' · ')} · first: ${ev.floors[0]}`);
+        if (ev.world) hud.banner('World Boss', `${ev.floors[0]}, the Great Echo, stands up in ${ev.secs} seconds`); // (2.20.0)
+        else hud.banner(`The Echo Gauntlet: week ${ev.week}`, `${ev.mods.join(' · ')} · first: ${ev.floors[0]}`);
         sfx.wave(true);
         break;
       case 'gFloor':
-        hud.banner(`Floor ${ev.n} of ${ev.of}: ${ev.name}`, ev.mods.join(' · '));
+        if (ev.world) hud.banner(`${ev.name}, the Great Echo`, `Break as many bars as you can in ${Math.floor(ev.secs / 60)}:${String(ev.secs % 60).padStart(2, '0')}. It does not fall in one strike.`); // (2.20.0)
+        else hud.banner(`Floor ${ev.n} of ${ev.of}: ${ev.name}`, ev.mods.join(' · '));
         sfx.wave(true);
         break;
       case 'gOffer':
@@ -11750,7 +11801,22 @@ function start(hot = {}) {
         if (ev.won) sfx.levelUp(); else sfx.coins();
         break;
       }
+      case 'wbEnd': { // (2.20.0) a strike at the World Boss is over
+        const tierName = ['', 'first', 'second', 'third'][ev.tier] || '';
+        hud.banner(`World Boss: +${ev.pts.toLocaleString('en-US')} points`, `${ev.bars.toFixed(1)} bars broken${ev.best ? ' · your best strike this week' : ''} · ${ev.total.toLocaleString('en-US')} this week${ev.opened ? ` · your ${tierName} chest is open` : ev.next ? ` · next chest at ${ev.next.toLocaleString('en-US')}` : ''}`);
+        hud.feedText(ev.left ? `${ev.left} strike${ev.left > 1 ? 's' : ''} left today. Chests are at the Echo Ring in Haven.` : 'No strikes left today. Chests are at the Echo Ring in Haven.');
+        if (ev.opened) sfx.levelUp(); else sfx.coins();
+        break;
+      }
+      case 'wbClaimed': {
+        const parts = [ev.shards ? `${ev.shards} starglass shard${ev.shards > 1 ? 's' : ''}` : '', ev.prism ? `${ev.prism} Dull Prism${ev.prism > 1 ? 's' : ''}` : '', ev.glass ? `${ev.glass} ${ev.glassIs}` : ''].filter(Boolean);
+        hud.banner(ev.what === 'felled' ? 'The World Boss has fallen' : 'World Boss chest', parts.join(' · '));
+        sfx.levelUp();
+        if (mode === 'talk' && $('talk-name').textContent === 'The Echo Gauntlet') renderGauntlet();
+        break;
+      }
       case 'gRefused':
+        if (ev.why === 'strikes') { hud.hint(`All ${ev.n} of today's strikes at the World Boss are used. They come back tomorrow.`, 5); break; } // (2.20.0)
         hud.hint(ev.why === 'level' ? `The Gauntlet opens at level ${ev.level}.` : 'Enter the Gauntlet from Haven (the Echo Ring, on the west side).', 5);
         break;
       case 'bossResult':
@@ -14051,6 +14117,7 @@ function start(hot = {}) {
     get hud() {
       return hud; // (1.74.30) for the layout checks
     },
+    get rankings() { return rankings; }, // (2.20.0) for the layout checks
     get world() {
       return world;
     },
@@ -14085,6 +14152,9 @@ function start(hot = {}) {
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
+    // (2.20.0) for filming and checks, never on the live site: a Test Realm hero of any class, subclass, level and gear,
+    // set down on a map ({ cls, spec, level, gear: 'typical' | 'fit', story }, { map, cmd })
+    realmMake: (pick, at) => { if (!LIVE_SITE) realmMake(pick, at ? { id: 'film', name: 'Filming', look: '', has: ['q', null], map: at.map, cmd: at.cmd } : null); },
     charMake: (sp, name) => makeChar(sp, name), // (2.3) for tests: a character made, as the creation page makes one
     openMp: () => openMp(), // (2.3) for tests: the online window itself (the server's own checks join through it)
     get tutor() { return { active: tutor.active, step: tutor.step }; }, // (2.4) for tests: the guide playing, and its step

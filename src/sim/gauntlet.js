@@ -59,6 +59,29 @@ export const G_TUNE = {
   bh_hollowcrown: [2.543, 1],
 };
 // @g-tune-end
+/**
+ * (2.20.0) Below level 100 a floor's health is its own. The Gauntlet opens at level 30, but its bosses' health was
+ * fitted only at levels 100 and 170 (above); a boss from far up the road, made at level 40, kept so much of its
+ * health that an average hero could not finish one floor in ten minutes (measured, 22 December 2026: at levels 30 to
+ * 80 the median floor was not won at all). So below 100 a boss has the health it has at level 100 (`hp100`), times
+ * what a hero of that level can do against what one of level 100 can (`curve`, fitted by tools/glow.mjs so the
+ * median floor is GAUNTLET.floorSecs at every level). At 100 and above nothing changes.
+ */
+// @g-low (tools/glow.mjs rewrites from here to the end marker)
+export const G_LOW = { hp100: { boss: 102973298, boss2: 86000428, boss3: 101112849, herald: 103517668, far_lampcalls: 95037766, far_heartwood: 88783413, far_namecaller: 108128040, far_stareater: 102859224, far_otherself: 89713399, far_aurel: 104837546, far_stairwarden: 103954206, far_oldwant: 87821122, cinder: 98477296, undertow: 100546476, rootmother: 87043408, choir: 100396996, stillness: 109361381, bh_lantern: 84024301, bh_grindstone: 104035021, bh_hollowmaw: 105414700, bh_sablewing: 94835660, bh_vaelmor: 99474698, bh_hollowcrown: 84690945 }, curve: [[30, 0.004917], [40, 0.006654], [50, 0.01374], [60, 0.02571], [70, 0.05229], [80, 0.07834], [90, 0.1653], [100, 1]], even: [[30, 0.004917], [40, 0.006654], [50, 0.01374], [60, 0.02571], [70, 0.05229], [80, 0.07834], [90, 0.1653], [100, 0.5477], [130, 0.7127], [170, 2.123], [200, 8.37]] };
+// @g-low-end
+/**
+ * A floor's health for a hero below level 100 (null at 100 and above, or for a boss not in the table).
+ * `even`: the World Boss's bar (sim/worldboss.js), which is fitted at every level from 30 to 200 (`G_LOW.even`) so
+ * that a bar is the same share of a strike for a hero of any level: the Gauntlet itself is not changed above 100.
+ */
+export function gLowHp(type, lv, even = false) {
+  const base = G_LOW.hp100[type], C = even ? G_LOW.even : G_LOW.curve;
+  if ((!even && !(lv < 100)) || !base || !C || !C.length) return null;
+  let k = C[0][1];
+  for (let i = 0; i < C.length - 1; i++) if (lv >= C[i][0]) { const [a, ka] = C[i], [b, kb] = C[i + 1]; k = ka + (kb - ka) * Math.min(1, (lv - a) / (b - a)); } // (a straight line between the fitted levels: no browser-rounded maths in the sim)
+  return Math.max(1, Math.round(base * k));
+}
 /** The week's modifiers: two a week, on every floor. */
 export const G_MODS = {
   swift: { name: 'Swift', desc: 'The bosses attack a fifth faster.' },
@@ -149,13 +172,19 @@ export const gauntletMethods = {
     if (!this.gRun) {
       const h0 = this.heroes.find((h) => h.player && h.player.gEnter);
       if (!h0) return;
+      // (2.20.0) a strike at the World Boss (sim/worldboss.js): the same room, one boss, the clock its own
+      if (h0.player.gEnter.world) {
+        this.gRun = this.wbRun(h0.player.gEnter.week);
+        this.emit('gStart', { world: true, week: this.gRun.plan.week, depth: 1, floors: this.gRun.plan.floors.map((t) => ENEMIES[t].name), mods: [], secs: GAUNTLET.rest });
+        return;
+      }
       const plan = weekPlan(h0.player.gEnter.week), depth = Math.max(1, Math.min(DEPTH.max, h0.player.gEnter.depth || 1));
       this.gRun = { plan, depth, mods: depthMods(plan, depth), floor: 0, at: this.time, next: this.time + GAUNTLET.rest, phase: 'rest', bossId: null, floorAt: 0, until: this.time + GAUNTLET.time, splits: [] };
       this.emit('gStart', { week: plan.week, depth, floors: plan.floors.map((t) => ENEMIES[t].name), mods: this.gRun.mods.map((m) => G_MODS[m].name), secs: GAUNTLET.rest });
     }
     const R = this.gRun;
     // what each hero's screen shows (the floor, the clock, the phase): on the hero, so it reaches the page online too
-    for (const h of this.heroes) if (h.player) h.player.gHud = R.phase === 'done' ? null : { d: R.depth || 1, f: R.floor + (R.phase === 'fight' ? 1 : 0), of: GAUNTLET.floors, left: Math.max(0, Math.round(R.until - this.time)), ph: R.phase, next: R.phase === 'rest' ? Math.max(0, Math.ceil(R.next - this.time)) : 0 };
+    for (const h of this.heroes) if (h.player) h.player.gHud = R.phase === 'done' ? null : { d: R.depth || 1, f: R.floor + (R.phase === 'fight' ? 1 : 0), of: R.world ? 1 : GAUNTLET.floors, wb: R.world ? this.as(h, () => this.wbPoints()) : undefined, left: Math.max(0, Math.round(R.until - this.time)), ph: R.phase, next: R.phase === 'rest' ? Math.max(0, Math.ceil(R.next - this.time)) : 0 };
     if (R.phase === 'done') return;
     if (this.time >= R.until) return this.gauntletEnd(false, 'time');
     if (!here.length) return this.gauntletEnd(false, 'lives');
@@ -181,8 +210,12 @@ export const gauntletMethods = {
     // (G_TUNE, by tools/bossttk.mjs --gauntlet), each floor after a little more; its damage as in its own room
     const G = G_TUNE[type] || [1, 1];
     const D = (R.depth || 1) - 1; // (Echo Depth)
-    e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * G[0] * (1 + GAUNTLET.ramp * R.floor) * (1 + DEPTH.hp * D)));
-    e.dmgMult = (e.dmgMult || 1) * G[1] * (1 + DEPTH.dmg * D);
+    if (R.world) this.wbSize(e, type); // (2.20.0) the World Boss: a floor's health many times over
+    else {
+      const low = gLowHp(type, lv, !!R.even); // (2.20.0) below level 100: its own health (G_LOW); `even`: the World Boss's bar, measured (tools/glow.mjs)
+      e.maxHp = e.hp = Math.max(1, Math.round((low != null ? low : e.maxHp * G[0]) * (1 + GAUNTLET.ramp * R.floor) * (1 + DEPTH.hp * D)));
+      e.dmgMult = (e.dmgMult || 1) * G[1] * (1 + DEPTH.dmg * D);
+    }
     e.gauntlet = true; e.exp = e.expValue = e.goldValue = 0; e.noLoot = true; e.aggro = true; e.state = 'chase';
     e.home = { x: 0, z: 0 };
     const mods = R.mods || R.plan.mods;
@@ -193,13 +226,14 @@ export const gauntletMethods = {
     if (mods.includes('warded')) e.mechMarks = [0.9, 0.6, 0.3];
     R.phase = 'fight'; R.bossId = e.id; R.floorAt = this.time;
     for (const h of this.heroes) if (h.player) h.player.gFell = false;
-    this.emit('gFloor', { n: R.floor + 1, of: GAUNTLET.floors, depth: R.depth || 1, id: e.id, name: e.def.name, kind: BOSS_MECH[type] ? BOSS_MECH[type].kind : null, mods: mods.map((m) => G_MODS[m].name) });
+    this.emit('gFloor', { world: R.world || undefined, secs: R.world ? Math.round(R.until - this.time) : undefined, n: R.floor + 1, of: R.world ? 1 : GAUNTLET.floors, depth: R.depth || 1, id: e.id, name: e.def.name, kind: BOSS_MECH[type] ? BOSS_MECH[type].kind : null, mods: mods.map((m) => G_MODS[m].name) });
   },
 
   /** A floor's boss has fallen. */
   gauntletCleared(e) {
     const R = this.gRun;
     if (!R || R.bossId !== e.id) return;
+    if (R.world) { R.dealt = Object.assign({}, e.dmgBy || {}); return this.gauntletEnd(true); } // (2.20.0) every bar of the World Boss, in one strike (a party's work)
     R.splits.push(Math.round((this.time - R.floorAt) * 10) / 10);
     R.floor++;
     for (const h of this.heroes) this.as(h, () => {
@@ -236,6 +270,7 @@ export const gauntletMethods = {
     const R = this.gRun;
     if (!R || R.phase === 'done') return;
     R.phase = 'done';
+    if (R.world && !R.dealt) { const b = this.enemies.find((e) => e.id === R.bossId); R.dealt = Object.assign({}, (b && b.dmgBy) || {}); } // (2.20.0) what each hero took off it, kept past its going
     for (const e of this.enemies) if (e.gauntlet && !e.dead) { e.dead = true; e.hp = 0; if (e.mech) this.mechEnd(e, true, true); this.emit('death', { id: e.id, enemyType: e.type, x: e.x, z: e.z, boss: false, elite: false }); }
     for (const h of this.heroes) this.as(h, () => this.gauntletRecord(won, why));
   },
@@ -243,6 +278,7 @@ export const gauntletMethods = {
   gauntletRecord(won, why = '') {
     const R = this.gRun, p = this.player;
     if (!p.gEnter) return;
+    if (p.gEnter.world || (R && R.world)) return this.wbRecord(won, why); // (2.20.0) a strike at the World Boss
     if (!R) { p.gEnter = null; p.gBoons = []; p.gOffer = null; return; }
     const secs = Math.round(this.time - R.at);
     {

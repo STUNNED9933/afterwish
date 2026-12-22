@@ -167,6 +167,7 @@ import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and 
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
+import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
@@ -1063,6 +1064,7 @@ export class World {
       bossBest: cleanBossBest(save?.bossBest), // (2.16.0) each boss's best on this hero: { 'type[:diff]': { t, g, n } }
       bounty: save && save.bounty && typeof save.bounty === 'object' ? { day: Math.floor(Number(save.bounty.day) || 0), boss: String(save.bounty.boss || '').slice(0, 32) } : null, // (2.16.0)
       gauntlet: save && save.gauntlet ? cleanGauntlet(save.gauntlet) : null, // (2.16.0) the Echo Gauntlet
+      worldBoss: save && save.worldBoss ? cleanWorldBoss(save.worldBoss) : null, // (2.20.0) the World Boss: this week's points, strikes and chests
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
@@ -1627,6 +1629,7 @@ export class World {
       bossBest: p.bossBest ? JSON.parse(JSON.stringify(p.bossBest)) : undefined, // (2.16.0) best time and grade a boss
       bounty: p.bounty ? { day: p.bounty.day | 0, boss: String(p.bounty.boss || '').slice(0, 32) } : undefined, // (2.16.0) the day's Boss Bounty, taken
       gauntlet: p.gauntlet ? cleanGauntlet(p.gauntlet) : undefined, // (2.16.0) the Echo Gauntlet: this week's best and the best ever
+      worldBoss: p.worldBoss ? cleanWorldBoss(p.worldBoss) : undefined, // (2.20.0) the World Boss
       rebirth: p.rebirth,
       acctRebirths: p.acctRebirths,
       endings: p.endings,
@@ -2177,6 +2180,7 @@ export class World {
         case 'scene': this.scene(!!c.on); break; // (14 Dec) a story scene: the foes near cleared away, and nothing reaches you until it ends
         case 'changeSpec': this.changeSpec(String(c.id || '')); break; // (14 Dec) with a Job Change Token
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
+        case 'worldBoss': if (c.do === 'enter') this.enterWorldBoss(); else if (c.do === 'claim') this.wbClaim(String(c.what || '')); break; // (2.20.0) the World Boss
         case 'gauntlet': if (c.do === 'enter') this.enterGauntlet(Number(c.depth) || 0); else if (c.do === 'boon') this.gauntletBoon(String(c.id || '')); break; // (2.16.0) the Echo Gauntlet
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
@@ -19107,6 +19111,7 @@ Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
+Object.assign(World.prototype, worldBossMethods); // (2.20.0) sim/worldboss.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, pairMethods); // (2.15.2) sim/pairs.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js

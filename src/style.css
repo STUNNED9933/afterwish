@@ -1990,6 +1990,24 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #emote-wheel .ew-emote kbd { font-size: 10px; padding: 0 4px; margin-right: 2px; opacity: 0.7; }
 
 /* (1.9.23) Help: every key */
+/* (2.20.0) the Rankings */
+#rank-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 31; width: min(720px, 94vw); max-height: calc(100vh - 60px); overflow: auto; padding: 14px 18px 14px; background: rgba(14, 16, 26, 0.96); border: 1px solid rgba(242, 200, 96, 0.45); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.55); }
+#rank-panel .rk-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+#rank-panel .rk-top b { font-size: 18px; }
+#rank-panel .segmented { margin-bottom: 8px; }
+#rank-panel .rk-body { min-height: 300px; }
+.rk-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.rk-table th { text-align: left; font-weight: 400; color: var(--muted, #9aa0b4); padding: 4px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.rk-table td { padding: 6px 8px 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.rk-table .rk-n { text-align: right; font-variant-numeric: tabular-nums; }
+.rk-table .rk-key { color: var(--gold, #e2b45a); font-weight: 700; }
+.rk-table .rk-place { width: 2.4em; color: var(--muted, #9aa0b4); font-variant-numeric: tabular-nums; }
+.rk-table .rk-top1 .rk-place { color: #ffd24a; font-weight: 700; }
+.rk-table .rk-top2 .rk-place { color: #d5dbe6; font-weight: 700; }
+.rk-table .rk-top3 .rk-place { color: #d99a62; font-weight: 700; }
+.rk-table .rk-me td { background: rgba(226, 180, 90, 0.12); }
+.rk-you { font-size: 12px; color: var(--gold, #e2b45a); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; margin-left: 4px; }
+.rk-foot { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 4px; font-size: 14px; color: var(--muted, #9aa0b4); }
 #help-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 31; width: min(760px, 94vw); max-height: calc(100vh - 60px); overflow: auto;
   background: rgba(14, 16, 26, 0.96); border: 1px solid rgba(242, 200, 96, 0.45); border-radius: 14px; padding: 12px 16px 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.55); font-size: 13px; }
 #help-panel .hp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -5096,6 +5114,23 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .fl-stars { color: var(--fc); letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
 .fl-stars i { font-style: normal; color: rgba(255, 255, 255, 0.16); }
 .fl-stars.small { font-size: 11px; letter-spacing: 0; }
+/* (2.20.0) a piece's tooltip, laid out as Ko Ko asked: stars on top, "STR : +75 (60 +15)", the Potential in its own block */
+.ms-stars { text-align: center; color: #ffd24a; font-size: 14px; letter-spacing: 2px; margin: -2px 0 4px; text-shadow: 0 0 6px rgba(255, 210, 74, 0.5); }
+.ms-stars i { font-style: normal; color: rgba(255, 255, 255, 0.16); text-shadow: none; }
+.tt-grade { font-size: 12px; font-weight: 600; margin-top: 1px; }
+.tt-stat.ms { display: block; font-variant-numeric: tabular-nums; }
+.tt-stat.ms .ms-k { color: #e9e2cf; }
+.tt-stat.ms .ms-c { color: var(--muted); }
+.tt-stat.ms .ms-v { color: #fff; font-weight: 700; }
+.tt-stat.ms .ms-parts { color: var(--muted); font-size: 12px; }
+.tt-stat.ms .ms-parts i { font-style: normal; font-weight: 600; }
+.tt-stat.ms .ms-up { color: #8fd3ff; }
+.tt-pot { margin-top: 7px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--pc, #6b7386) 55%, transparent); font-size: 13px; }
+.tt-pot-h { display: flex; align-items: center; gap: 6px; color: var(--pc, #9aa2b6); font-weight: 700; margin-bottom: 2px; }
+.tt-pot .pot-badge { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 4px; background: var(--pc, #6b7386); color: #10131d; font-size: 12px; font-weight: 800; }
+.tt-pot .pot-grade { font-weight: 400; opacity: 0.85; }
+.tt-pot .pot-l { color: #f2eee2; padding-left: 23px; }
+.tt-pot.none { color: var(--muted); }
 .tt-flames { margin-top: 3px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
 .tt-flames span:last-child { color: #e9e2cf; }
 .tt-verdict { margin: 6px 0 2px; padding: 4px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
@@ -5401,6 +5436,24 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #boss-result .br-close { align-self: flex-start; background: none; border: 1px solid rgba(255, 255, 255, 0.25); color: #ddd; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
 
 /* (2.16.0) the Echo Gauntlet */
+/* (2.20.0) the World Boss, on top of the Echo Ring's window */
+.wb-panel { border-color: rgba(255, 122, 92, 0.55); background: linear-gradient(180deg, rgba(120, 40, 30, 0.22), rgba(20, 22, 36, 0.4)); }
+.wb-head { display: flex; justify-content: space-between; font-size: 13px; color: #ffb09c; }
+.wb-name { font: italic 600 24px/1.15 var(--display); color: #ffe9b0; margin: 2px 0 8px; }
+.wb-bar { position: relative; height: 24px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 122, 92, 0.5); overflow: hidden; }
+.wb-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #b8402e, #ff8a5c); }
+.wb-bar.done i { background: linear-gradient(90deg, #c79a3a, #ffd24a); }
+.wb-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px #000; }
+.wb-mine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; text-align: center; }
+.wb-mine b { display: block; font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }
+.wb-mine small { color: var(--muted); font-size: 12px; }
+.wb-tiers { list-style: none; margin: 0 0 6px; padding: 0; font-size: 13px; }
+.wb-tiers li { display: grid; grid-template-columns: 4.6em 1fr auto; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: var(--muted); }
+.wb-tiers li b { color: #e9e2cf; font-variant-numeric: tabular-nums; }
+.wb-tiers li.open { color: #ffe9b0; } .wb-tiers li.open em { color: #6fe08a; font-style: normal; font-weight: 700; }
+.wb-tiers li.taken { opacity: 0.6; } .wb-tiers li em { font-style: normal; }
+.wb-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#g-hud .g-wb { color: #ffd24a; font-size: 15px; }
 .g-panel .g-week { font-size: 13px; color: #ffe9b0; margin-bottom: 6px; }
 .g-panel .g-floors { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
 .g-panel .g-floors li { font-size: 13px; }

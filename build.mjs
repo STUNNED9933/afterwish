@@ -196,6 +196,8 @@ copyIcons();
 copyVoice();
 copyPortraits();
 writePages(); // (2.18.0)
+// (2.20.0) the game's own page, the studio's page and the wiki, written from the game's data (tools/site.mjs)
+{ const { writeSite } = await import('./tools/site.mjs'); const r = writeSite({ version: JSON.parse(readFileSync('package.json', 'utf8')).version }); console.log(`site: ${r.pages} pages`); }
 copyArt();
 copyNature();
 copyFish();

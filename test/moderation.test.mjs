@@ -18,11 +18,11 @@ const realNow = Date.now;
 let clock = 1.7e12;
 Date.now = () => clock; // the server world reads the wall clock for mutes and gaps: stepped by hand here
 
-function setup({ open = false, admins = [], passcode = 'stun', requireAccount = true } = {}) {
+function setup({ open = false, admins = [], passcode = 'stun', requireAccount = true, busy = undefined } = {}) {
   const dir = tmp();
   const store = new AccountStore(dir, { now: () => clock, bots: false });
   const inbox = new Map(), closed = new Map();
-  const sw = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: (c, why) => closed.set(c, why), passcode, name: 'Test', seed: 7, accounts: store, requireAccount, open, admins });
+  const sw = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: (c, why) => closed.set(c, why), passcode, name: 'Test', seed: 7, accounts: store, ...(busy ? { busy } : {}), requireAccount, open, admins });
   let n = 0;
   const join = (name, { pass = passcode, session = true, made = null } = {}) => {
     const c = { id: ++n };
@@ -36,6 +36,28 @@ function setup({ open = false, admins = [], passcode = 'stun', requireAccount = 
   const say = (who, text) => { clock += 2000; for (let i = 0; i < 80; i++) sw.step ? sw.step() : sw.tick(); sw.message(who.c, { t: 'cmd', cmd: { type: 'chat', text } }); };
   const heard = (who, from = null) => who.box.filter((m) => m.t === 'chat' && (from ? m.from === from : !m.from)).map((m) => m.text);
   return { dir, store, sw, join, say, heard, closed };
+}
+
+// ------------------------------------------------------------------ (2.20.0) a server out of time lets nobody new in
+{
+  let busy = false;
+  const S = setup({ busy: () => busy });
+  const a = S.join('Ann');
+  check('a server with time to spare lets a player in', !!a.pid, a.reject);
+  busy = true;
+  const b = S.join('Bo');
+  check('a busy server lets nobody new in, and says why', !b.pid && /busy right now/.test(b.reject || ''), b.reject);
+  // (a reconnect uses the session it already has: a new sign-in elsewhere ends the old one first, and is a newcomer)
+  const tok = S.store.newSession(S.store.signIn('google', 'g-Cy', 'Cy').id), box = [];
+  const c2 = { id: 902 }; let back = null;
+  const send0 = S.sw.send; S.sw.send = (c, m) => { if (c === c2) { if (m.t === 'welcome' || m.t === 'reject') back = m; } else if (c.id !== 901) send0(c, m); };
+  busy = false;
+  S.sw.message({ id: 901, box }, { t: 'hello', v: NET_VERSION, name: 'Cy', cls: 'warrior', pass: 'stun', session: tok });
+  busy = true;
+  S.sw.message(c2, { t: 'hello', v: NET_VERSION, name: 'Cy', cls: 'warrior', pass: 'stun', session: tok });
+  check('but a player already inside can come back (a reconnect)', !!back && back.t === 'welcome', JSON.stringify(back));
+  busy = false;
+  check('and the door opens again when it has room', !!S.join('Bo').pid);
 }
 
 // ------------------------------------------------------------------ the filter, on the server

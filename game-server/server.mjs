@@ -8,6 +8,8 @@
 //   ALLOWED_ORIGINS     pages allowed to connect (default: the game's site and localhost)
 //   WORLD_NAME          shown to players (default "Haven")
 //   MAX_PLAYERS         players on this server at once (default 24; see docs/ops/server-runbook.md)
+//   BUSY_MS             the average step time (ms) past which nobody new is let in (default 9; 0: never)
+//   BUSY_MIN            and only with at least this many players on (default 8)
 //   HAVEN_MAX           players in one copy of Haven before another opens (default 16)
 // Accounts and online characters (0.57; see docs/ops/server-runbook.md, "Sign-in"):
 //   GOOGLE_CLIENT_ID    the Google sign-in client id (public). With it (or Discord), accounts are on.
@@ -117,6 +119,7 @@ const world = new ServerWorld({
     setTimeout(() => ws.readyState === WebSocket.OPEN && ws.close(4000, String(reason).slice(0, 100)), 300);
   },
   congested: (ws) => ws.bufferedAmount > BACKLOG,
+  busy: () => isBusy(), // (2.20.0) out of time per step: nobody new until there is room
 });
 
 // (0.99.12) Lacuna's test land: one shared land, its own WebSocket address (/lacuna), the same passcode
@@ -163,6 +166,10 @@ const originOk = (origin) => !origin || ORIGINS.some((o) => origin === o || (o.s
 
 // How the world is doing, for a quick look in a browser (no player details).
 const stats = { stepMs: 0, worst: 0, started: Date.now() };
+// (2.20.0) Busy: the average step past BUSY_MS (default 9 of the 16.7 ms a step has), with at least BUSY_MIN players on
+// (default 8: a hiccup on a quiet server must not shut the door). 0 turns it off.
+const BUSY_MS = process.env.BUSY_MS === '0' ? 0 : Number(process.env.BUSY_MS) || 9, BUSY_MIN = Number(process.env.BUSY_MIN) || 8;
+function isBusy() { return BUSY_MS > 0 && world.size >= BUSY_MIN && stats.stepMs > BUSY_MS; }
 let api = null; // (made below, once originOk exists)
 const httpServer = http.createServer(async (req, res) => {
   if (api && (await api(req, res, ipOf(req)))) return;
@@ -170,7 +177,16 @@ const httpServer = http.createServer(async (req, res) => {
   if (req.url === '/health') {
     const off = offsiteState(); // (2.18.1) the daily off-site copy (deploy/offsite.sh): hours since the last good one
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started, offsite: off })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), busy: isBusy() || undefined, upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started, offsite: off })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    return;
+  }
+  // (2.20.0) the Rankings, for the website: the first 50 heroes by level or Combat Power. Hero names, classes, levels
+  // and power only, as any player in the world sees them; read at most twice a minute however often it is asked
+  if (req.method === 'GET' && req.url && req.url.startsWith('/ladder') && accounts && accounts.ladderPage) {
+    const q = new URL(req.url, 'http://x').searchParams, by = q.get('by') === 'cp' ? 'cp' : 'level', cls = /^[a-z]{0,16}$/.test(q.get('cls') || '') ? q.get('cls') || '' : '';
+    const pg = accounts.ladderPage(by, cls, 0, null, 50);
+    res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=30' });
+    res.end(JSON.stringify({ world: world.name, by, cls, total: pg.total, rows: pg.rows.map(({ me, ...r }) => r) }));
     return;
   }
   res.writeHead(404);

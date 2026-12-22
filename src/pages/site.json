@@ -1,5 +1,14 @@
 {
   "studio": "STUNNED Games",
   "contact": "support@stunnedgames.net",
-  "contactNote": "The studio's public address (an alias of the studio mailbox, so the sign-in address stays private). Shown on the Rules and Privacy pages. Empty: the pages point to Send feedback in the game instead."
+  "contactNote": "The studio's public address (an alias of the studio mailbox, so the sign-in address stays private). Shown on the Rules and Privacy pages. Empty: the pages point to Send feedback in the game instead.",
+  "url": "https://afterwish.stunnedgames.net",
+  "social": {
+    "youtube": "https://www.youtube.com/@stunnedgames",
+    "instagram": "https://www.instagram.com/stunnedgames/"
+  },
+  "socialNote": "The studio's public pages, shown in every page's footer: { \"youtube\": \"https://...\", \"instagram\": \"https://...\" }.",
+  "films": [],
+  "filmsNote": "Trailers on the game's page, first one on top: { \"title\": \"...\", \"youtube\": \"<video id>\" }.",
+  "server": "https://play.stunnedgames.net"
 }

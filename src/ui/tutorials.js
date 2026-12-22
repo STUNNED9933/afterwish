@@ -55,6 +55,25 @@ export const TUTORIALS = {
       { title: 'Mute and Report', text: '<b>Mute</b> hides what they say, for you only. <b>Report</b> tells the owner about abuse, spam, cheating or an offensive name. The rules are on the title screen.', target: '#hero-card', next: true },
     ],
   },
+  /** (2.20.0) the World Boss (sim/worldboss.js): at the Echo Ring, once the Gauntlet's own lesson has been seen. */
+  worldboss: {
+    name: 'The World Boss',
+    about: 'One boss a week that every player wears down together. Three strikes a day; every bar you break is 100 points.',
+    steps: () => [
+      { title: 'The World Boss', text: 'One boss a week, far too strong for anyone alone. Everyone\'s points go into this one bar. When it is full, the boss is felled for the week.', target: '#wb-panel .wb-bar', next: true },
+      { title: 'A strike', text: 'A strike lasts two and a half minutes at <b>your own level</b>. Every bar you break is 100 points, whether you are level 30 or 200. Three strikes a day count.', target: '#wb-strike', next: true },
+      { title: 'Chests', text: 'Your week\'s points open three chests of your own, and a fourth for everyone who helped when the boss is felled. Open them here.', target: '#wb-panel .wb-tiers', next: true },
+    ],
+  },
+  /** (2.20.0) the Rankings (ui/rankings.js): played the first time the window opens. */
+  rankings: {
+    name: 'Rankings',
+    about: 'Every hero on the server world, by level or by Combat Power. Inspect anyone who is online.',
+    steps: () => [
+      { title: 'Rankings', text: 'Every hero on the server world, best first. Switch between <b>Level</b> and <b>Combat Power</b>, or pick one class.', target: '#rank-panel', next: true },
+      { title: 'Find yourself, inspect others', text: '<b>Show me</b> jumps to your own place. A hero who is online has an <b>Inspect</b> button: their gear, skills and power.', target: '#rank-panel', next: true },
+    ],
+  },
   /** (2.16.8) Kindled gear: a Burning hero's lent set (sim/kindled.js). */
   kindled: {
     name: 'Kindled gear',

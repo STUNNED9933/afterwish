@@ -6663,7 +6663,15 @@ export class Renderer {
       }
 
       // Colour cues: white flash = parry now, red = cannot be parried.
-      if (e.hitFlash > 0) this.setEmissive(mats, 0.8, 0.8, 0.8);
+      // (2.21.1) The white of a blow landing no longer covers them. It used to win over everything for 0.12 s after
+      // every hit, so an enemy struck five times a second stayed solid white: a boss under a full party was a white
+      // shape whose wind-up colours never showed (seen filming the Spirit Realm's heart). Now a wind-up or a parry
+      // cue always shows; one blow is a short white flash as before; and under steady blows the white comes as a
+      // quick blink three times a second, with the enemy's own colours (burning, frozen, bleeding) between blinks.
+      const struck = e.hitFlash > 0;
+      v.whiteT = struck ? Math.min(1, (v.whiteT || 0) + dt) : 0;
+      const telling = e.state === 'windup' || e.cue;
+      if (struck && !telling && (v.whiteT < 0.1 || (this.time * 3 + e.id * 0.37) % 1 < 0.2)) this.setEmissive(mats, 0.8, 0.8, 0.8);
       else if (e.state === 'windup' && !e.atk.parryable) {
         const pulse = 0.35 + 0.25 * Math.sin(this.time * 22);
         this.setEmissive(mats, pulse * 1.6, 0.02, 0.05);

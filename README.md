@@ -164,6 +164,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A third trailer with the Spirit Realm in it, and a struck boss you can still read (2.21.1)
+
+Ko Ko, 23 December 2026, of the second trailer: "the video UI looks a little bland. i keep seeing the same gold color
+fonts which can be boring", pointing at a trailer he liked better.
+
+- **The trailer on the game's page** (`/about/`) is cut again, 47 seconds on 'Fate and Fortune'. Each class now comes
+  in on its own card: its painting, and its name in heavy slanted capitals in the class's own colour (ice blue, ember
+  orange, blood red and so on), where every caption used to be the same gold serif. Eight classes each end a field
+  with one cast, filmed again on this version so the hit flashes, the falling enemies and the new Multi Kill badge
+  are in it. The Spirit Realm has the middle: a hall with its clock running, the heart of the blade, and a clear
+  that comes up Grade S. Then two bosses, the boards, and the four heroes at their campfire to close.
+- **A boss under steady blows no longer turns into a white shape.** The white flash of a blow landing used to win
+  over every other colour for an eighth of a second after each hit, so anything struck five times a second stayed
+  solid white, and its wind-up colours (red for "cannot be parried", the bright flash for "parry now") never showed
+  on its body while a party was on it. Found filming the realm's heart. Now a wind-up or a parry cue always shows
+  through; one blow is the same short flash as before; and under steady blows the white is a quick blink three
+  times a second, with the enemy's own colours (burning, frozen, bleeding) between blinks. Drawn only: nothing about
+  the fight itself changed.
+
 ### The Spirit Realm, new boards, and every skill's effects looked at again (2.21.0)
 
 Ko Ko, 22 and 23 December 2026: "i like the idea of a cursed sword that pulls players to another dimension (call it

@@ -46,10 +46,12 @@ export function worldBossOf(week) {
   return G_POOL[Math.floor(r() * G_POOL.length)] || G_POOL[0];
 }
 export const worldBossName = (week) => `${ENEMIES[worldBossOf(week)].name}, the Great Echo`;
-/** A hero's record: { week, pts, best, day, used, claimed, felled }. `claimed`: how many of its own chests are taken. */
+/** A hero's record: { week, pts, best, day, used, claimed, felled, chests, fells }. `claimed`: how many of its own chests are taken. */
 export function cleanWorldBoss(raw) {
   const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
-  return { week: n(raw && raw.week, 1e6), pts: n(raw && raw.pts, 1e7), best: n(raw && raw.best, 1e6), day: n(raw && raw.day, 1e7), used: n(raw && raw.used, 99), claimed: n(raw && raw.claimed, WORLD.tiers.length), felled: !!(raw && raw.felled) };
+  // (2.20.3) `chests` and `fells`: chests of its own opened and felled chests taken, in all the weeks there have been
+  // (for the titles, sim/titles.js); a new week leaves them as they are
+  return { week: n(raw && raw.week, 1e6), pts: n(raw && raw.pts, 1e7), best: n(raw && raw.best, 1e6), day: n(raw && raw.day, 1e7), used: n(raw && raw.used, 99), claimed: n(raw && raw.claimed, WORLD.tiers.length), felled: !!(raw && raw.felled), chests: n(raw && raw.chests, 1e6), fells: n(raw && raw.fells, 1e6) };
 }
 /** The record as it stands in week `week` on day `day`: a new week starts everything over, a new day the strikes. */
 export function wbNow(raw, day, week) {
@@ -141,6 +143,7 @@ export const worldBossMethods = {
       if (rec.claimed >= tier) return;
       const got = { shards: 0, prism: 0, glass: 0 };
       for (let i = rec.claimed; i < tier; i++) { give(WORLD.pay[i]); for (const k in WORLD.pay[i]) got[k] += WORLD.pay[i][k]; }
+      rec.chests += tier - rec.claimed;
       rec.claimed = tier;
       this.emit('wbClaimed', { what, tier, ...got, glassIs: p.level >= 100 ? 'Wishglass' : 'Dull Prism' });
     } else if (what === 'felled') {
@@ -148,6 +151,7 @@ export const worldBossMethods = {
       if (rec.felled || pool.total < pool.goal || rec.pts < WORLD.minShare) return;
       give(WORLD.felled);
       rec.felled = true;
+      rec.fells++;
       this.emit('wbClaimed', { what, tier: 0, shards: WORLD.felled.shards, prism: WORLD.felled.prism, glass: 0, glassIs: '' });
     }
   },

@@ -26,7 +26,8 @@ const T = CONFIG.TICK;
   check('a new day gives the strikes back, and keeps the week', d.used === 0 && d.pts === 400 && d.claimed === 1);
   const w = wbNow(r, 47, 6);
   check('a new week starts it over', w.pts === 0 && w.best === 0 && w.claimed === 0 && !w.felled && w.used === 0);
-  check('rubbish in a save is a clean record', JSON.stringify(cleanWorldBoss({ week: 'x', pts: -4, used: 1e9, claimed: 77, felled: 'yes' })) === JSON.stringify({ week: 0, pts: 0, best: 0, day: 0, used: 99, claimed: WORLD.tiers.length, felled: true }));
+  check('but what was ever opened is kept through it (2.20.3)', wbNow({ week: 5, pts: 400, chests: 7, fells: 2 }, 47, 6).chests === 7 && wbNow({ week: 5, chests: 7, fells: 2 }, 47, 6).fells === 2);
+  check('rubbish in a save is a clean record', JSON.stringify(cleanWorldBoss({ week: 'x', pts: -4, used: 1e9, claimed: 77, felled: 'yes' })) === JSON.stringify({ week: 0, pts: 0, best: 0, day: 0, used: 99, claimed: WORLD.tiers.length, felled: true, chests: 0, fells: 0 })); // (2.20.3) the record has two counts more (chests, fells)
   check('and no record at all is one too', cleanWorldBoss(undefined).pts === 0);
   check('points open the chests in order', worldTier(0) === 0 && worldTier(WORLD.tiers[0]) === 1 && worldTier(WORLD.tiers[2] + 5) === 3);
   check('alone, the pool is the hero\'s own', worldPool(null, { week: 5, pts: 700 }).total === 700 && worldPool(null, { week: 5, pts: 700 }).goal === WORLD.goalPer);
@@ -149,11 +150,18 @@ function strike(w, { leaveAt = 0 } = {}) {
   const got = claim('tier');
   check('points past the second mark open two chests at once', !!got && got.tier === 2 && (p.tickets || 0) - t0 === WORLD.pay[0].shards + WORLD.pay[1].shards && cubes() - c0 === WORLD.pay[1].prism && p.worldBoss.claimed === 2, JSON.stringify(got));
   check('a chest is taken once', !claim('tier') && (p.tickets || 0) - t0 === WORLD.pay[0].shards + WORLD.pay[1].shards);
+  check('the chests opened are counted, for the titles (2.20.3)', p.worldBoss.chests === 2 && p.worldBoss.fells === 0);
   check('alone, the boss is not felled until the hero\'s own points fill the pool', !claim('felled') && !p.worldBoss.felled);
   p.worldBoss.pts = WORLD.goalPer + 5;
   const t1 = p.tickets || 0;
   const f = claim('felled');
   check('and then its chest is theirs, once', !!f && f.what === 'felled' && (p.tickets || 0) - t1 === WORLD.felled.shards && p.worldBoss.felled && !claim('felled'));
+  {
+    const { TITLES } = await import('../src/sim/titles.js');
+    const T = (id) => TITLES.find((x) => x.id === id);
+    check('a felled chest taken earns its title, and ten chests another (2.20.3)', p.worldBoss.fells === 1 && T('worldshand').ok(p) && !T('worldbreaker').ok(p) && T('worldbreaker').ok({ worldBoss: { chests: 10 } }));
+    check('bosses beaten in rooms of their own are counted once each, whatever the difficulty', !T('bosshunter').ok({ bossBest: { boss: { t: 9, g: 'A', n: 1 }, 'bh_lantern:normal': {}, 'bh_lantern:hard': {} } }) && T('bosshunter').ok({ bossBest: Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['b' + i, {}])) }) && !T('trophyhall').ok({}));
+  }
   // on a server world the pool is everyone's
   const w2 = hero('berserker', 60), q = w2.player;
   const claim2 = (what) => { w2.events.length = 0; w2.command({ type: 'worldBoss', do: 'claim', what }); w2.step(T); return w2.events.find((e) => e.type === 'wbClaimed'); };

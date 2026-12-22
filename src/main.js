@@ -5758,14 +5758,33 @@ function start(hot = {}) {
     }
   }
   /** (1.9.10) Everything there is to collect, what this hero has, and how to get the rest. */
+  /**
+   * (2.20.3) Boss trophies: every boss with a room of its own, with the hero's best grade and time on it (bossBest).
+   * Ko Ko chose "Collections" from the list of what to add; the grades were kept since 2.16.0 but shown only on a
+   * boss's own card, one at a time. A boss not yet beaten is not named (no spoilers): it is a "???" until it falls.
+   */
+  function bossTrophies(p) {
+    const best = p.bossBest || {}, mm = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+    const order = 'SABCD';
+    const rooms = Object.values(MAPS).filter((m) => m.bossOnly && m.boss && ENEMIES[m.boss] && !m.gauntlet);
+    const seen = new Set(), out = [];
+    for (const m of rooms.sort((a, b) => (a.level || 0) - (b.level || 0))) {
+      if (seen.has(m.boss)) continue;
+      seen.add(m.boss);
+      const mine = Object.entries(best).filter(([k]) => k.split(':')[0] === m.boss).map(([, v]) => v).sort((a, b) => order.indexOf(a.g) - order.indexOf(b.g) || a.t - b.t)[0];
+      out.push(mine ? { name: `${ENEMIES[m.boss].name} · ${mine.g}`, how: '', own: true, yours: `Best grade ${mine.g} in ${mm(mine.t)}${mine.n > 1 ? ` · beaten ${mine.n} times` : ''}` } : { name: '???', how: 'A boss not beaten yet', own: false });
+    }
+    return out;
+  }
   function renderCollection() {
     const p = world.player;
     const sec = (title, list) => {
       const got = list.filter((x) => x.own).length;
-      return `<h4 class="coll-h">${title} <span>${got} of ${list.length}</span></h4><div class="coll-grid">${list.map((x) => `<div class="coll-item${x.own ? ' own' : ''}"><b>${esc(x.name)}</b><span>${x.own ? 'Yours' : esc(x.how)}</span></div>`).join('')}</div>`;
+      return `<h4 class="coll-h">${title} <span>${got} of ${list.length}</span></h4><div class="coll-grid">${list.map((x) => `<div class="coll-item${x.own ? ' own' : ''}"><b>${esc(x.name)}</b><span>${x.own ? esc(x.yours || 'Yours') : esc(x.how)}</span></div>`).join('')}</div>`;
     };
     const stickerHow = (S) => S.free ? 'Everyone has it' : S.boss ? `Beat ${ENEMIES[S.boss] ? ENEMIES[S.boss].name : S.boss} on Nightmare` : S.breach ? `Seal a level ${S.breach} Breach` : S.festival ? 'The Frostlight Festival stall' : '';
     $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (Shift+X); glows on the gear screen.</p>'
+      + sec('Boss trophies', bossTrophies(p)) // (2.20.3)
       + sec('Wishkin shapes', COMPANIONS.filter((C) => stickerShown(C, !!p.wishkin && C.ok(p))).map((C) => ({ name: C.name, how: p.wishkin ? C.how : `${C.how} (meet the Wishkin first: Pip's Special Quest)`, own: !!p.wishkin && C.ok(p) }))) // (1.20)
       + sec('Titles', titlesShown(p).map((T) => ({ name: T.name, how: T.how, own: T.ok(p) })))
       + sec('Weapon glows', Object.entries(GLOWS).map(([id, G]) => ({ name: G.name, how: G.how, own: (p.glows || []).includes(id) })))

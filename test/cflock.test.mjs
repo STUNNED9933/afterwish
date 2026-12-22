@@ -42,7 +42,9 @@ reset();
 let r = run('', { CF: '0' });
 check('a name that does not go through Cloudflare yet: refused, nothing changed', r.status === 1 && /Nothing was changed/.test(r.stdout) && untouched(), r.stdout + r.stderr);
 r = run('', { CERT_DAYS: '5' });
-check('a certificate about to run out: refused, nothing changed', r.status === 1 && /5 days left/.test(r.stdout) && untouched());
+// (2.20.3) "5 days" is counted in whole days from this second: when the clock ticks between the certificate being
+// made and the script reading the time it says 4, and the check failed about once in a hundred runs on a busy machine
+check('a certificate about to run out: refused, nothing changed', r.status === 1 && /[45] days left/.test(r.stdout) && untouched(), r.stdout);
 r = run('', { LISTS: 'bad' });
 check("Cloudflare's lists unreadable: refused, nothing changed", r.status === 1 && untouched(), r.stdout);
 r = run('--check');

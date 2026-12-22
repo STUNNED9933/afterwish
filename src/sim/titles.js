@@ -23,7 +23,14 @@ export const titlesShown = (p) => TITLES.filter((T) => !nmGone(T) || T.ok(p));
 // (2.16.0) Bossing 2.0's grades (bossBest: the best grade on each boss, as type[:diff]) and the Echo Gauntlet's runs
 const sGrades = (p) => new Set(Object.entries(p.bossBest || {}).filter(([, v]) => v && v.g === 'S').map(([k]) => k.split(':')[0])).size;
 const gBest = (p) => (p.gauntlet && p.gauntlet.best && p.gauntlet.best.floors) || 0;
+// (2.20.3) the bosses beaten in rooms of their own (bossBest's keys, whatever the difficulty), and the World Boss's chests
+const bossesBeaten = (p) => new Set(Object.keys(p.bossBest || {}).map((k) => k.split(':')[0])).size;
+const wbChests = (p) => (p.worldBoss && p.worldBoss.chests) || 0, wbFells = (p) => (p.worldBoss && p.worldBoss.fells) || 0;
 export const TITLES = [
+  { id: 'bosshunter', name: 'Boss Hunter', how: 'Beat 10 different bosses in rooms of their own', ok: (p) => bossesBeaten(p) >= 10 }, // (2.20.3)
+  { id: 'trophyhall', name: 'Keeper of Trophies', how: 'Beat 25 different bosses in rooms of their own', ok: (p) => bossesBeaten(p) >= 25 }, // (2.20.3)
+  { id: 'worldshand', name: 'A Hand in It', how: 'Take the chest of a felled World Boss', ok: (p) => wbFells(p) >= 1 }, // (2.20.3)
+  { id: 'worldbreaker', name: 'Worldbreaker', how: 'Open 10 chests of your own from the World Boss', ok: (p) => wbChests(p) >= 10 }, // (2.20.3)
   { id: 'untouched', name: 'Untouched', how: 'Beat a boss in its own room with grade S (no falls, hardly a heavy blow)', ok: (p) => sGrades(p) >= 1 }, // (2.16.0)
   { id: 'flawless', name: 'Flawless', how: 'Grade S on 10 different bosses', ok: (p) => sGrades(p) >= 10 }, // (2.16.0)
   { id: 'echobreaker', name: 'Echo-Breaker', how: 'Clear all six floors of an Echo Gauntlet', ok: (p) => gBest(p) >= 6 }, // (2.16.0)

@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Boss trophies, and titles for the World Boss (2.20.3)
+
+Ko Ko chose "Collections" from the list of what to add. The game already kept every hero's best grade and time on
+each boss (since 2.16.0), but showed them one at a time, on the boss's own card.
+
+- **Boss trophies** (Journal, the Collection tab): all 36 bosses with rooms of their own in one grid, each with your
+  best grade and time and how often you have beaten it. A boss not beaten yet is a "???": none is named ahead.
+- **Four titles:** Boss Hunter (10 different bosses) and Keeper of Trophies (25); A Hand in It (take the chest of a
+  felled World Boss) and Worldbreaker (open 10 World Boss chests of your own). The World Boss's record keeps two
+  counts for them, through every week; a save from 2.20.0 loads with both at nothing.
+- A test for the World Boss's pool on the server (the sum over accounts, the roster, every copy of the world, and
+  the felled chest judged by it), which had none.
+
 ### The real server, measured; and updates that slow down before the world does (2.20.2)
 
 Ko Ko, 22 December 2026: "i am a little worried about not being able to accommodate many players in our servers

@@ -8,7 +8,24 @@
     "instagram": "https://www.instagram.com/stunnedgames/"
   },
   "socialNote": "The studio's public pages, shown in every page's footer: { \"youtube\": \"https://...\", \"instagram\": \"https://...\" }.",
-  "films": [],
-  "filmsNote": "Trailers on the game's page, first one on top: { \"title\": \"...\", \"youtube\": \"<video id>\" }.",
-  "server": "https://play.stunnedgames.net"
+  "films": [
+    {
+      "title": "Gameplay trailer",
+      "file": "media/trailer.mp4",
+      "poster": "media/trailer.jpg"
+    },
+    {
+      "title": "Boss fights",
+      "file": "media/bosses.mp4",
+      "poster": "media/bosses.jpg"
+    },
+    {
+      "title": "12 subclasses",
+      "file": "media/classes.mp4",
+      "poster": "media/classes.jpg"
+    }
+  ],
+  "filmsNote": "Trailers on the game's page, first one on top: { \"title\": \"...\", \"youtube\": \"<video id>\" } once it is on YouTube, or { \"title\", \"file\": \"media/x.mp4\", \"poster\": \"media/x.jpg\" } for a file in assets/media.",
+  "server": "https://play.stunnedgames.net",
+  "filmsCredit": "Music in the trailers: 'Monomyth - The Fury', 'Rites of Passage' and 'Fate and Fortune' by Scott Buckley, released under CC-BY 4.0. www.scottbuckley.com.au"
 }

@@ -41,6 +41,14 @@ The goal: nobody loses frames, on the server or on their own computer.
 | 16 | 13 | 30 | ~2.4 ms | ~530 KB/s |
 | 24 | 17 | 20 | ~2.9 ms (worst ~15 ms) | ~670 KB/s |
 
+**Measured again in 2.20.1 (22 December 2026), on a slower 2-core test machine:** the game had grown since the table
+above, and a step with 24 simulated players took 20.5 ms, more than the 16.7 it has. Two wasteful things were taken
+out (README, 2.20.1), and the same measurement gives **7.0 ms at 8 players, 9.1 ms at 24 and 15.3 ms at 40**. What
+the real server does is not known until it is measured there: set `MEASURE=1` in
+`game-server/deploy/server-settings.env` and read the next update's log (three lines, `avgMs` is the one that
+counts). Under about 9 ms at the number of players you want is comfortable; the server shuts its door to newcomers
+by itself above that (below).
+
 Updates per second drop as more join (60 up to 8 players, 30 up to 16, then 20), which keeps the
 server's work nearly flat. A 1 vCPU / 1 GB server holds **24** comfortably.
 
@@ -220,6 +228,15 @@ Afterwards:
   a challenge page on `play`: the game's connection is not a browser page and cannot answer one.
 - **A new server** (section 3): add its record proxied, and run the lock script on it.
 - Re-run the lock script every month or two: it refreshes Cloudflare's address list.
+
+### The studio's own address (stunnedgames.net) (2.20.0)
+
+`https://stunnedgames.net/` shows nothing yet. The studio's page is built with the game's site, at
+`https://afterwish.stunnedgames.net/studio/`. To put it on the bare address, once the domain is on Cloudflare (above):
+Rules → Redirect Rules → Create: when the hostname equals `stunnedgames.net` (and another for `www.stunnedgames.net`),
+redirect to `https://afterwish.stunnedgames.net/studio/` (301). Both hostnames need a DNS record for the rule to see
+them: `A @ 192.0.2.1` and `CNAME www stunnedgames.net`, both **proxied** (the orange cloud); the address is never
+reached, the rule answers first. Until then nothing needs doing: every page of the site links to the studio's page.
 
 ## 4d. Moderation (2.18.0)
 

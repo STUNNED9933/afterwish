@@ -1376,10 +1376,11 @@ function start(hot = {}) {
       heads.push(`<li class="fest"><b>${FA.name}</b> until ${dateOf(FA.end - 1)}</li>`);
       items.push(`<li class="fest"><b>${FA.name}</b> until ${dateOf(FA.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
     }
+    heads.push(`<li><b>World Boss:</b> ${esc(worldBossName(hallWeek(now)).replace(', the Great Echo', ''))}</li>`); // (2.20.1) short: these are never cut off
     heads.push(`<li><b>Nightmare hunts</b> change ${dateOf(huntEnds(now))}</li>`);
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
     items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
-    heads.push('<li><b>New:</b> packs, monster cries, Walk there</li>'); // (2.14.17)
+    heads.push('<li><b>New:</b> the World Boss, Rankings, a wiki</li>'); // (2.14.17); (2.20.1) it still named what was new in 2.14
     items.push(`<li><b>New (2.14):</b> monsters come in packs, and each kind cries out as it falls; gold flies to you; Multi Kill; a road of three quests before every Boss Hall boss; twelve side quests in the Deep; Walk there walks the guide line for you; hits, swings and parries sound like steel; Whirlwind draws a pack in; a Storied enemy arrives with a horn; the woods, caves, sea, wind and rain sound like places. All of it: <b>What's new</b>, below.</li>`);
     $('title-news').innerHTML = `<h3>Happening now</h3><ul>${heads.join('')}</ul><span class="tn-more">Read it all</span>`;
     $('title-newsbox-list').innerHTML = items.join('');
@@ -5793,7 +5794,17 @@ function start(hot = {}) {
     const maps = g.maps.length ? g.maps.map((m) => `<div class="gd-row"><b>${esc(m.name)}</b><span>level ${m.level}${m.here ? ' · you are here' : ''}</span>${m.here ? '' : goBtn(m.go)}</div>`).join('') : '<p class="setting-desc">None open yet.</p>';
     const bosses = g.bosses.length ? g.bosses.map((b) => `<div class="gd-row"><b>${esc(b.name)}</b><span>level ${b.level} · ${b.beaten ? 'beaten: again for its loot' : 'not beaten yet: its first win pays most'} · ${esc(b.doorName)}</span>${goBtn(b.go)}</div>`).join('') : '<p class="setting-desc">None near your level yet.</p>';
     const quests = g.quests.length ? g.quests.map((q) => `<div class="gd-row"><b>${q.main ? 'Story: ' : ''}${esc(q.name)}</b><span>level ${q.level} · ${q.ready ? 'ready to hand in' : q.have ? 'in hand' : `from ${esc(q.giver || 'its giver')}`}${q.blocked ? ' · not ready yet' : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(q.id)}">Follow</button></div>`).join('') : '<p class="setting-desc">None for your level: level on the maps above.</p>';
-    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">Quests for your level</h3>${quests}`;
+    // (2.20.1) This week: what the whole server shares (the World Boss, the Gauntlet) and where you stand, one row each
+    const wkN = hallWeek(Date.now()), wbR = wbNow(p.worldBoss, dayOf(Date.now()), wkN), gR = cleanGauntlet(p.gauntlet);
+    const ringBtn = `<button type="button" class="gd-go" data-ring>${world.map && world.map.id === 'town' ? 'Open' : 'Go'}</button>`;
+    const week = (p.level >= WORLD.minLevel
+      ? `<div class="gd-row"><b>World Boss: ${esc(worldBossName(wkN))}</b><span>${Math.max(0, WORLD.strikes - wbR.used)} of ${WORLD.strikes} strikes left today · ${wbR.pts.toLocaleString('en-US')} points this week</span>${ringBtn}</div>
+         <div class="gd-row"><b>The Echo Gauntlet</b><span>six bosses, the same for everyone · ${gR.week === wkN && gR.floors ? `your best this week: ${gR.floors} of ${GAUNTLET.floors}` : 'no run yet this week'}</span>${ringBtn}</div>`
+      : `<p class="setting-desc">The World Boss and the Echo Gauntlet open at level ${WORLD.minLevel}, at the Echo Ring in Haven.</p>`)
+      + `<div class="gd-row"><b>Rankings</b><span>every hero on the server, by level and Combat Power</span><button type="button" class="gd-go" data-ranks>Open</button></div>`;
+    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">This week</h3>${week}<h3 class="gd-h">Quests for your level</h3>${quests}<p class="setting-desc gd-wiki">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>.</p>`;
+    for (const b of root.querySelectorAll('[data-ring]')) b.addEventListener('click', () => { if (world.map && world.map.id === 'town') { talkTo = 'ringstones'; talkNote = ''; setMode('talk'); } else { setMode('play'); applyNow({ type: 'travel', to: 'town' }); hud.hint('The Echo Ring is on the west side of Haven.', 6); } });
+    for (const b of root.querySelectorAll('[data-ranks]')) b.addEventListener('click', () => { setMode('play'); rankings.toggle(true); });
     for (const b of root.querySelectorAll('[data-go]')) b.addEventListener('click', () => { const to = b.dataset.go; setMode('play'); if (!world.map || world.map.id !== to) applyNow({ type: 'travel', to }); });
     // (2.6.3) Follow on a quest not taken yet led nowhere (the tracker forgets a follow it has no row for, and the trail
     // stayed on the story): it now leads to whoever gives it, and once taken, on along the quest's own way

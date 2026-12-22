@@ -46,5 +46,14 @@ elif [ "$LOCK" = "off" ]; then
   bash /opt/afterwish/game-server/deploy/cloudflare-lock.sh unlock --undo || true
 fi
 echo "Updated to $(git -C /opt/afterwish log -1 --format=%h) and restarted."
+# (2.20.1) The server measures itself, if the repository's settings ask (server-settings.env MEASURE=1): how long one
+# step of the world takes on THIS machine with 8, 24 and 40 simulated players (tools/perf/serverbench.mjs). It runs
+# beside the game at the lowest priority for about a minute, changes nothing, and its lines are in the update's log.
+# A step has 16.7 ms: an average under about 9 leaves room (docs/ops/server-runbook.md, section 2).
+if grep -qE '^MEASURE=1[[:space:]]*$' /opt/afterwish/game-server/deploy/server-settings.env 2>/dev/null; then
+  echo "Measuring this server (about a minute; nothing is changed):"
+  (cd /opt/afterwish && SECS=20 timeout 240 nice -n 19 node tools/perf/serverbench.mjs 8 24 40 2>&1 | tail -n 4) || echo "The measurement did not finish (the update itself has succeeded)."
+fi
+
 }
 main "$@"

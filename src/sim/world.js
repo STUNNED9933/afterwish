@@ -18312,9 +18312,29 @@ inTown() {
     return dAtan2(dz, dx);
   }
 
+  /**
+   * (2.20.1) What the solid things of this map are, as one number: it changes when any of them is added, removed,
+   * moved, resized or made soft (or the keep's people go indoors). Worked out once a step, and again at once if the
+   * list itself is another or of another length. pushOut uses it to remember "this body, standing here, touched
+   * nothing": asked again with nothing changed, the answer is the same, and the walk through every tree and rock is
+   * skipped. Most enemies on a map stand still most of the time, and this walk was a quarter of the server's step
+   * (tools/perf/serverbench.mjs, profiled 22 December 2026). The answers are the same as before.
+   */
+  solidsMark(indoors) {
+    const O = this.obstacles;
+    if (this._solidTick === this.ticks && this._solidList === O && this._solidN === O.length && this._solidIn === indoors) return this._solidMark;
+    let m = O.length * 17.3 + (indoors ? 0.71 : 0);
+    for (let i = 0; i < O.length; i++) { const ob = O[i]; m += (i + 1) * (ob.x * 1.0001 + ob.z * 2.0003 + (ob.r || 0) * 3.0007 + (ob.hw || 0) * 5.0011 + (ob.hd || 0) * 7.0013 + (ob.rot || 0) * 11.0017 + (ob.soft ? 13.9 : 0) + (ob.shape === 'box' ? 0.37 : 0) + (ob.kind === 'npc' ? 0.53 : 0)); }
+    this._solidTick = this.ticks; this._solidList = O; this._solidN = O.length; this._solidIn = indoors;
+    return (this._solidMark = m);
+  }
+
   pushOut(o, rad) {
     let pushed = false;
     const indoors = !!(this.tide && this.tide.state === 'on' && this.map && this.map.id === KEEP.map); // (0.99.4) the keep's people shelter in the night: gone, not in the way
+    // (2.20.1) standing where it stood when it last touched nothing, with nothing solid changed: nothing to do
+    const mark = this.solidsMark(indoors), seen = this._clear || (this._clear = new WeakMap()), was = seen.get(o);
+    if (was && was.m === mark && was.x === o.x && was.z === o.z && was.r === rad) return false;
     for (const ob of this.obstacles) {
       if (ob.soft || (indoors && ob.kind === 'npc')) continue; // (0.58.1) story people and things: seen by some, in nobody's way
       const dx = o.x - ob.x;
@@ -18366,6 +18386,8 @@ inTown() {
         pushed = true;
       }
     }
+    if (!pushed) { if (was) { was.m = mark; was.x = o.x; was.z = o.z; was.r = rad; } else seen.set(o, { m: mark, x: o.x, z: o.z, r: rad }); }
+    else if (was) was.m = NaN; // (it was moved: nothing is known of where it stands now)
     return pushed;
   }
 

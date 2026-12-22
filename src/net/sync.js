@@ -68,9 +68,11 @@ function keepStatueOf(world) {
   const s = owner && owner.player && owner.player.keep && owner.player.keep.statue;
   return s ? { lvl: s.lvl, rest: Math.round(s.rest) } : undefined;
 }
+let HEAVY_SET_ = null;
 function lightPlayer(p) {
+  const HEAVY_SET = HEAVY_SET_ || (HEAVY_SET_ = new Set(HEAVY)); // (2.20.1) asked for every field of every hero, every update
   const out = {};
-  for (const k in p) if (!HEAVY.includes(k) && !LOCAL.has(k)) out[k] = p[k];
+  for (const k in p) if (!HEAVY_SET.has(k) && !LOCAL.has(k)) out[k] = p[k];
   return out;
 }
 function heavyPlayer(p) {
@@ -79,6 +81,18 @@ function heavyPlayer(p) {
   return out;
 }
 
+/**
+ * (2.20.1) Would these two values be sent as the same text? What `JSON.stringify(a) === JSON.stringify(b)` answers,
+ * without making the text for plain numbers, words and blanks (nearly every field, every update).
+ */
+const sentForm = (v) => (typeof v === 'number' && !Number.isFinite(v) ? null : v);
+function sameSent(a, b) {
+  a = sentForm(a); b = sentForm(b);
+  if (a === b) return true;
+  if (typeof a === 'object' && typeof b === 'object' && a !== null && b !== null) return JSON.stringify(a) === JSON.stringify(b);
+  if (a === undefined || b === undefined || typeof a === 'function' || typeof b === 'function' || typeof a === 'symbol' || typeof b === 'symbol') return JSON.stringify(a) === JSON.stringify(b);
+  return false;
+}
 /** Enemies this friend has not been told about yet (or whose fixed details changed): [id, ...ENEMY_FIXED]. */
 function fixedEnemies(world, memo) {
   const was = memo.fixed || new Map();
@@ -86,9 +100,11 @@ function fixedEnemies(world, memo) {
   const out = [];
   for (const e of world.enemies) {
     const row = [e.id, ...ENEMY_FIXED.map((k) => e[k] ?? null)];
-    const str = JSON.stringify(row);
-    now.set(e.id, str);
-    if (was.get(e.id) !== str) out.push(row);
+    now.set(e.id, row);
+    const old = was.get(e.id); // (2.20.1) field by field, not the whole row as text every update
+    let same = !!old && old.length === row.length;
+    for (let i = 0; same && i < row.length; i++) if (!sameSent(row[i], old[i])) same = false;
+    if (!same) out.push(row);
   }
   memo.fixed = now;
   return out.length ? out : undefined;
@@ -102,13 +118,19 @@ function fixedEnemies(world, memo) {
 function enemyRows(world, memo) {
   const was = memo.rows || new Map();
   const now = new Map();
+  // (2.20.1) the same rows as before, made without copying the whole enemy or turning every field to text twice an
+  // update: this was a fifth of the server's whole step (tools/perf/serverbench.mjs, profiled 22 December 2026)
+  const N = ENEMY_KEYS.length;
   const out = world.enemies.map((e) => {
-    const row = pack({ ...e, atkName: e.atk ? e.atk.name : 0 }, ENEMY_KEYS).map((v) => (v === undefined ? null : v));
+    const row = new Array(N);
+    for (let i = 0; i < N; i++) { const k = ENEMY_KEYS[i], v = k === 'atkName' ? (e.atk ? e.atk.name : 0) : e[k]; row[i] = typeof v === 'number' ? Math.round(v * 100) / 100 : v; }
+    while (row.length && (row[row.length - 1] === null || row[row.length - 1] === undefined)) row.pop();
+    for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = null;
     now.set(e.id, row);
     const old = was.get(e.id);
     if (!old) return row;
     const d = [];
-    for (let i = 1; i < row.length; i++) if (JSON.stringify(row[i]) !== JSON.stringify(old[i])) d.push(i, row[i]);
+    for (let i = 1; i < row.length; i++) if (!sameSent(row[i], old[i])) d.push(i, row[i]);
     return d.length ? { i: e.id, d } : e.id;
   });
   memo.rows = now;
@@ -121,7 +143,10 @@ function changedOnly(me, memo) {
   const now = {};
   const out = {};
   for (const k in me) {
-    const str = JSON.stringify(me[k] ?? null);
+    // (2.20.1) a plain value is remembered as itself; only lists and records are turned to text to compare them
+    let v = me[k] ?? null;
+    if (typeof v === 'number' && !Number.isFinite(v)) v = null;
+    const str = typeof v === 'object' && v !== null ? '\u0000' + JSON.stringify(v) : typeof v === 'function' || typeof v === 'symbol' ? undefined : v;
     now[k] = str;
     if (was[k] !== str) out[k] = me[k] ?? null;
   }

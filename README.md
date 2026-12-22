@@ -164,6 +164,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A server that holds twice as many, trailers on the game's page, and "This week" in the Guide (2.20.1)
+
+Ko Ko, 22 December 2026: "i am a little worried about not being able to accommodate many players in our servers
+currently", and "I think this game could use a trailer video, to build hype for the game".
+
+- **The server's step takes less than half the time, and does exactly what it did.** Measured with simulated players
+  (`tools/perf/serverbench.mjs`, the same machine before and after): 8 players 13.0 ms a step to **7.0**, 24 players
+  20.5 to **9.1**, 40 players 25.1 to **15.3** (a step has 16.7 ms). Two things were wasteful: every update, each
+  enemy was copied whole and every one of its fields turned to text twice to see whether it had changed (now plain
+  values are compared as they are); and every enemy on a map was checked against every tree and rock on every step,
+  moving or not (a body that has not moved, with nothing solid changed, is now skipped). Checked two ways: 10,800
+  updates from four fights were the same text, byte for byte, as the old code's; and eight fights of 150 seconds
+  each, run in the old and the new simulation side by side, had every body in the same place on all 72,000 steps.
+  The runbook's older figures (2.9 ms at 24 players) were measured in 1.86; the game has grown since.
+- **The server can measure itself.** `MEASURE=1` in `game-server/deploy/server-settings.env`: after the next update
+  the server runs the same measurement on its own machine for about a minute (lowest priority; nothing is changed)
+  and prints the step times in the update's log, so `MAX_PLAYERS` can be set from the real machine, not a guess.
+- **Trailers.** Filmed from the game itself, frame by frame on a stepped clock, and cut on the music's bars: a
+  gameplay trailer (65 s), a boss reel and a class reel are on the game's page (`/about/`), with a 30-second teaser
+  and a vertical one for phones beside them for YouTube and Instagram. Music by Scott Buckley (CC-BY 4.0), credited
+  on the page and in `ASSETS.md`.
+- **The Guide (H) has "This week":** the World Boss (strikes left today, your points), the Echo Gauntlet (your best
+  this week) and the Rankings, one row each with a button, and a link to the wiki at the foot.
+- The title screen's "Happening now" names the week's World Boss, and its "New" line no longer names what was new in
+  2.14.
+
 ### The World Boss, Rankings, a wiki and a website, and a Gauntlet that can be won below level 100 (2.20.0)
 
 Ko Ko, 22 December 2026, before a night's work: "players also want hireachy, so a ranking leaderboard feels necessary

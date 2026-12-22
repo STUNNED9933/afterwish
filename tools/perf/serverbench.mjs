@@ -50,4 +50,5 @@ function bench(n, secs = 60) {
 }
 
 const sizes = process.argv.slice(2).map(Number).filter((x) => x > 0);
-for (const n of sizes.length ? sizes : [24, 40, 56]) console.log(JSON.stringify(bench(n)));
+// (2.20.1) SECS: seconds of game time for each size (60; the server's own measurement after an update uses 20)
+for (const n of sizes.length ? sizes : [24, 40, 56]) console.log(JSON.stringify(bench(n, Number(process.env.SECS) || 60)));

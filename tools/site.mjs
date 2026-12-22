@@ -184,7 +184,7 @@ export function writeSite({ out = 'dist', version = '' } = {}) {
   const films = (site.films || []).filter((f) => f && (f.youtube || f.file));
   const filmBox = (f) => f.youtube
     ? `<div class="film"><iframe src="https://www.youtube-nocookie.com/embed/${esc(f.youtube)}" title="${esc(f.title)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
-    : `<div class="film"><video controls preload="none" poster="../${esc(f.poster || 'share.jpg')}" src="${esc(f.file)}"></video></div>`;
+    : `<div class="film"><video controls preload="none" playsinline poster="../${esc(f.poster || 'share.jpg')}" src="../${esc(f.file)}"></video></div>`;
 
   // ---- the game's own page
   const subNames = D.specs.map((s) => s.name);
@@ -201,7 +201,7 @@ ${films.length ? `<h2>${esc(films[0].title)}</h2>\n${filmBox(films[0])}` : ''}
 <div class="pair">
   <div><h2>Every hit is yours to answer</h2>
   <p>Enemies show what is coming before it lands. Parry at the last moment and the boss staggers. Miss, and you learn the timing for next time. A boss fight gives you ${LIVES.n} lives and a grade from D to S at the end.</p></div>
-  <img src="../art/boss_unmade.webp" alt="A hero facing the Unmade, a boss far larger than they are" loading="lazy">
+  <img src="../art/boss_unmade.webp" alt="The Unmade, one of the bosses, in a ruined hall" loading="lazy">
 </div>
 <div class="pair">
   <img src="../art/heroes_four.webp" alt="Four heroes of different classes standing together" loading="lazy">
@@ -219,6 +219,7 @@ ${films.length ? `<h2>${esc(films[0].title)}</h2>\n${filmBox(films[0])}` : ''}
 <div class="lands">${D.regions.slice(0, 6).map((r) => `<div class="land"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div><h3>${esc(r.name)}</h3><p>${r.band ? `Levels ${r.band[0]} to ${r.band[1]}` : ''}</p></div></div>`).join('')}</div>
 <p><a href="../wiki/world.html">All ${D.regions.length} regions</a></p>
 ${films.length > 1 ? `<h2>More to watch</h2>\n${films.slice(1).map((f) => `<h3>${esc(f.title)}</h3>\n${filmBox(f)}`).join('\n')}` : ''}
+${films.length && site.filmsCredit ? `<p class="soft">All footage is real gameplay. ${esc(site.filmsCredit)}</p>` : ''}
 ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).map((n) => `<li>${esc(n.title || n.name || '')}${n.version ? ` <span class="soft">(${esc(n.version)})</span>` : ''}</li>`).join('')}</ul>` : ''}
 <h2>Start in a minute</h2>
 <p>No download and no payment. Open the game, sign in so your hero is saved, and pick a class. It runs in Chrome, Edge and Firefox on a computer with a keyboard and mouse.</p>

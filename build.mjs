@@ -62,6 +62,13 @@ function copyArt() {
   for (const f of readdirSync('assets/art')) if (f.endsWith('.webp')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 
+/** (2.20.1) The trailers and their still pictures for the game's own page: assets/media/*, at media/ (src/pages/site.json `films`). */
+function copyMedia() {
+  if (!existsSync('assets/media')) return;
+  mkdirSync('dist/media', { recursive: true });
+  for (const f of readdirSync('assets/media')) if (/\.(mp4|jpg)$/.test(f)) copyFileSync(`assets/media/${f}`, `dist/media/${f}`);
+}
+
 /** (1.15) The skills' painted icons: assets/icons/*.webp (tools/art, icons.json), at icons/. */
 function copySkillIcons() {
   if (!existsSync('assets/icons')) return;
@@ -199,6 +206,7 @@ writePages(); // (2.18.0)
 // (2.20.0) the game's own page, the studio's page and the wiki, written from the game's data (tools/site.mjs)
 { const { writeSite } = await import('./tools/site.mjs'); const r = writeSite({ version: JSON.parse(readFileSync('package.json', 'utf8')).version }); console.log(`site: ${r.pages} pages`); }
 copyArt();
+copyMedia(); // (2.20.1)
 copyNature();
 copyFish();
 copyStickers();

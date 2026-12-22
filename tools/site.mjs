@@ -25,6 +25,8 @@ import { WORLD } from '../src/sim/worldboss.js';
 import { TUTORIALS } from '../src/ui/tutorials.js';
 import { SPEC_RATINGS } from '../src/ui/findmain.js';
 import { FIFTH } from '../src/sim/fifth.js';
+import { SPIRIT, SPIRIT_ROOMS, spiritPay } from '../src/sim/spirit.js'; // (2.21.0)
+import { BOSS_HALL } from '../src/sim/bosshall.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const HIDDEN_ROOMS = new Set(['starwell', 'tear', 'lastmoment', 'holding', 'throne']); // the story's own turns
@@ -197,7 +199,7 @@ footer span { margin-right: auto; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pic img, .strip img, .who-card, .cta, .bar .play { transition: none; } }
 `;
 
-const ART = { about: 'heroes_four', wiki: 'land_greenwood_hr', start: 'land_haven_frost_hr', classes: 'hounds', bosses: 'boss_warden', world: 'land_skyroad', gear: 'npc_bram', systems: 'npc_magistra', rankings: 'land_zenith', studio: 'land_sunmere_hr', close: 'land_haven_frost_hr' };
+const ART = { about: 'heroes_four', wiki: 'land_greenwood_hr', start: 'land_haven_frost_hr', classes: 'hounds', bosses: 'boss_warden', world: 'land_skyroad', gear: 'npc_bram', systems: 'npc_magistra', rankings: 'land_zenith', spirit: 'dark_tear', studio: 'land_sunmere_hr', close: 'land_haven_frost_hr' };
 const banner = ({ art, title, lede = '', tag = '', pos = '', tall = false, more = '', up = '../' }) => `<header class="banner${tall ? ' tall' : ''}" style="--art: url('${up}art/${art}.webp')${pos ? `; --pos: ${pos}` : ''}"><div>
   ${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<h1>${esc(title)}</h1>
   ${lede ? `<p class="lede">${lede}</p>` : ''}${more}
@@ -330,15 +332,16 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   const clsNames = Object.fromEntries(D.classes.map((c) => [c.id, c.name])), specNames = Object.fromEntries(D.specs.map((s) => [s.id, s.name]));
   put('rankings/index.html', page({
     site, depth: 1, current: 'rankings', title: 'Rankings | Afterwish',
-    desc: 'The highest heroes in Afterwish, by level and by Combat Power.',
+    desc: 'Where every hero in Afterwish stands: Combat Power, Spirit Realm depth, boss clears and level.',
     top: banner({ art: ART.rankings, pos: '40%', title: 'Rankings', lede: 'The first 50 heroes on the server world. Play online and your hero is listed as soon as it is saved.' }),
-    body: `<p id="rk-pick" role="group" aria-label="Order by"><button type="button" class="cta quiet" data-by="level" aria-pressed="true">By level</button><button type="button" class="cta quiet" data-by="cp" aria-pressed="false">By Combat Power</button></p>
+    body: `<p id="rk-pick" role="group" aria-label="Order by"><button type="button" class="cta quiet" data-by="cp" aria-pressed="true">Combat Power</button><button type="button" class="cta quiet" data-by="realm" aria-pressed="false">Spirit Realm</button><button type="button" class="cta quiet" data-by="boss" aria-pressed="false">Boss clears</button><button type="button" class="cta quiet" data-by="level" aria-pressed="false">Level</button></p>
 <div id="rk-out" aria-live="polite"><p class="soft">Reading the Rankings…</p></div>
 <noscript><p>The Rankings need JavaScript, or open them inside the game.</p></noscript>
 <style>#rk-pick .cta { margin-top: 0; padding: 0.5rem 1.1rem; font-size: 1.02rem; cursor: pointer; font-family: inherit; } #rk-pick [aria-pressed="true"] { background: linear-gradient(#ffd067, #ea8d2c); color: #2b1a02; } #rk-out { max-width: 62rem; } #rk-out tr.top td { font-size: 1.12rem; } #rk-out tr.top td:first-child { color: var(--gold); font-weight: 700; }</style>
 <script>
 (() => {
-  const SERVER = ${JSON.stringify(/^https:\/\//.test(site.server || '') ? site.server : '')}, CLS = ${JSON.stringify(clsNames)}, SPEC = ${JSON.stringify(specNames)};
+  const SERVER = ${JSON.stringify(/^https:\/\//.test(site.server || '') ? site.server : '')}, CLS = ${JSON.stringify(clsNames)}, SPEC = ${JSON.stringify(specNames)}, BOSS = ${JSON.stringify(Object.fromEntries(Object.keys(BOSS_HALL).map((id) => [id, BOSS_HALL[id].name])))};
+  const clock = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   const out = document.getElementById('rk-out'), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const big = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(n));
   async function load(by) {
@@ -347,17 +350,19 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
     try {
       const r = await fetch(SERVER + '/ladder?by=' + by), j = await r.json();
       if (!j.rows || !j.rows.length) { out.innerHTML = '<p>Nobody is listed yet. <a href="../">Be the first.</a></p>'; return; }
-      out.innerHTML = '<div class="tbl"><table><tr><th>#</th><th>Hero</th><th>Class</th><th>Level</th><th>Combat Power</th></tr>' + j.rows.map((x) => '<tr' + (x.place <= 3 ? ' class="top"' : '') + '><td class="n">' + x.place + '</td><td><b>' + esc(x.name) + '</b></td><td>' + esc(SPEC[x.spec] || CLS[x.cls] || '') + '</td><td class="n">' + x.level + '</td><td class="n">' + (x.cp ? big(x.cp) : '–') + '</td></tr>').join('') + '</table></div>';
+      const extraH = by === 'realm' ? '<th>Depth</th><th>Best time</th>' : by === 'boss' ? '<th>Strongest boss beaten</th><th>Best time</th>' : '';
+      const extra = (x) => (by === 'realm' ? '<td class="n">' + (x.realm ? x.realm[0] : '–') + '</td><td class="n">' + (x.realm && x.realm[1] > 0 ? clock(x.realm[1]) : '–') + '</td>' : by === 'boss' ? '<td>' + (x.boss ? esc((BOSS[x.boss[2]] || x.boss[2]) + (x.boss[3] ? ' (Hard)' : '')) : '–') + '</td><td class="n">' + (x.boss ? clock(x.boss[1]) : '–') + '</td>' : '');
+      out.innerHTML = '<div class="tbl"><table><tr><th>#</th><th>Hero</th><th>Class</th>' + extraH + '<th>Level</th><th>Combat Power</th></tr>' + j.rows.map((x) => '<tr' + (x.place <= 3 ? ' class="top"' : '') + '><td class="n">' + x.place + '</td><td><b>' + esc(x.name) + '</b></td><td>' + esc(SPEC[x.spec] || CLS[x.cls] || '') + '</td>' + extra(x) + '<td class="n">' + x.level + '</td><td class="n">' + (x.cp ? big(x.cp) : '–') + '</td></tr>').join('') + '</table></div>';
     } catch (e) { out.innerHTML = '<p>The server world could not be reached just now. The Rankings are also inside the game.</p>'; }
   }
   document.getElementById('rk-pick').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) load(b.dataset.by); });
-  load('level');
+  load('cp');
 })();
 </script>`,
   }));
 
   // ---- the wiki
-  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['bosses.html', 'Bosses'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
+  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['bosses.html', 'Bosses'], ['spirit.html', 'Spirit Realm'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
   const sideNav = (path) => `<nav class="side" aria-label="Wiki">${SECTIONS.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>${href === 'classes.html' && (path === 'classes.html' || D.specs.some((s) => `${s.id}.html` === path)) ? twelve.map((s) => `<a class="sub" href="${s.id}.html"${`${s.id}.html` === path ? ' aria-current="page"' : ''}>${esc(s.name)}</a>`).join('') : ''}`).join('')}</nav>`;
   const wiki = (path, title, desc, top, body) => put(`wiki/${path}`, page({ site, depth: 1, current: 'wiki', title: `${title} | Afterwish wiki`, desc, top, side: sideNav(path), body }));
   const tile = (href, art, title, line) => `<a class="pic" href="${href}"><img src="../art/${art}.webp" alt="" loading="lazy"><div><h3>${title}</h3><p>${line}</p></div></a>`;
@@ -367,6 +372,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   ${tile('start.html', ART.start, 'Start here', 'Your first hour in six steps.')}
   ${tile('classes.html', ART.classes, 'Classes', `${D.classes.length} classes, ${D.specs.length} subclasses, every skill.`)}
   ${tile('bosses.html', ART.bosses, 'Bosses', 'Lives, grades, and what each boss does.')}
+  ${tile('spirit.html', ART.spirit, 'Spirit Realm', 'Five timed halls, depths and grades.')}
   ${tile('world.html', ART.world, 'World', `${D.regions.length} regions and their levels.`)}
   ${tile('gear.html', ART.gear, 'Gear', 'Sets, rarities, potential and how to upgrade.')}
   ${tile('systems.html', ART.systems, 'Systems', `${D.systems.length} systems, one line each.`)}
@@ -428,6 +434,23 @@ ${table(['Boss', 'Region', 'Where'], D.fields.map((f) => `<tr><td><b>${esc(f.nam
 <details><summary>Later bosses (names are spoilers)</summary>
 ${table(['Boss', 'Level', 'Room'], later.map((r) => `<tr><td>${esc(r.boss)}</td><td class="n">${r.level}</td><td>${esc(r.room)}</td></tr>`))}
 </details>`);
+  // (2.21.0) the Spirit Realm (sim/spirit.js): every number below is read from the game's own rules
+  const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  wiki('spirit.html', 'The Spirit Realm', 'The Sleeping Blade and the Spirit Realm in Afterwish: five timed halls, depths, grades and what they pay.',
+    banner({ art: ART.spirit, pos: '40%', title: 'The Spirit Realm', lede: `Five halls, ${mmss(SPIRIT.time)} on the clock, from level ${SPIRIT.minLevel}. Alone or with your party.` }),
+    `<h2>How a run works</h2>
+<ul class="cards">
+  <li><b>The Sleeping Blade.</b> Every hero carries it from level ${SPIRIT.minLevel} (Elder Wren hands it over). It takes no gear slot. Open it with the <b>Blade</b> button and draw it in a town or out on the road, when you are not in a fight.</li>
+  <li><b>Five halls.</b> ${SPIRIT_ROOMS.map((r) => esc(r.name)).join(', ')}. Three halls of packs, a hall with three elite keepers, then one boss. The enemies are your own level.</li>
+  <li><b>The clock.</b> You have ${mmss(SPIRIT.time)} for all five. If it runs out, the run is lost.</li>
+  <li><b>Lives.</b> ${SPIRIT.lives} for the run. A fall costs a few seconds; the last one ends it. Leaving through the tear also ends it.</li>
+  <li><b>Your party.</b> Whoever is in your party and beside you goes in with you. Each of you is paid.</li>
+</ul>
+<h2>Depths</h2>
+<p>There are ${SPIRIT.maxTier} depths. Each is ${SPIRIT.hp} times as tough as the one before and hits ${Math.round((SPIRIT.dmg - 1) * 100)}% harder. Clearing your deepest open depth opens more: one for a clear, ${SPIRIT.opens.A} for an A, ${SPIRIT.opens.S} for an S. Your best time at every depth is kept, and the <a href="../rankings/">Rankings</a> list every hero by depth, then time.</p>
+<h2>Grades and pay</h2>
+${table(['Grade', 'Finish within', 'Recasting Sand at depth 1', 'at depth 5', 'at depth 10'], SPIRIT.grades.map(([g, k]) => `<tr><td><b>${g}</b></td><td class="n">${mmss(SPIRIT.time * k)}</td><td class="n">${spiritPay(1, g).sand}</td><td class="n">${spiritPay(5, g).sand}${spiritPay(5, g).starfire ? ` and ${spiritPay(5, g).starfire} Starfire` : ''}</td><td class="n">${spiritPay(10, g).sand}${spiritPay(10, g).starfire ? ` and ${spiritPay(10, g).starfire} Starfire` : ''}</td></tr>`))}
+<p>A chest stands where the boss fell, and the first clear of each depth gives an Anvil Ward. The first ${SPIRIT.daily} clears a day pay in full; after that a clear pays a third and still counts for your best times. The realm's enemies give a third of the usual experience: the fields are still where you level.</p>`);
   wiki('world.html', 'World', `The ${D.regions.length} regions of Afterwish and the levels of each.`,
     banner({ art: ART.world, pos: '45%', title: 'World', lede: `${D.regions.length} regions. Each has a town, roads to level on, and a gear set of its own.` }),
     `<div class="pics tallish">${D.regions.map((r) => `<div class="pic"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div>${r.band ? `<span class="lv">Levels ${r.band[0]} to ${r.band[1]}</span>` : ''}<h3>${esc(r.name)}</h3><p>${esc(r.land)}</p><p class="soft">${esc(r.maps.filter((m) => !m.boss).map((m) => m.name).join(', '))}</p></div></div>`).join('\n')}</div>`);
@@ -447,7 +470,7 @@ ${table(['Prism', 'Comes from'], Object.values(CUBES).map((c) => `<tr><td><span 
   wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.',
     banner({ art: ART.systems, pos: '30%', title: 'Systems', lede: 'Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).' }),
     table(['System', 'What it is'], D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`)));
-  return { pages: 7 + D.specs.length + 3, data: D };
+  return { pages: 8 + D.specs.length + 3, data: D }; // (2.21.0) and the Spirit Realm's page
 }
 
 if (process.argv[1] && process.argv[1].endsWith('site.mjs')) {

@@ -343,6 +343,7 @@ function goalWords(q) {
   if (g.job) return "Take your First Job: see your instructor by the well in Haven, and pass their test"; // (1.91)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.expedition) return 'Open the Expedition (the HUD button) and collect its Seals'; // (2.6.2)
+  if (g.spirit) return 'Draw the Sleeping Blade (the Blade button) and clear the Spirit Realm once'; // (2.21.0)
   if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
   if (g.gather) return `Bring ${g.gather} ${g.item || 'of them'}${g.gather > 1 && g.item && !/s$/.test(g.item) ? 's' : ''}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
@@ -1467,6 +1468,13 @@ export class Hud {
     }
     if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Rune of Plenty: twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
+    // (2.21.0) a Spirit Realm run: its clock, in the line everyone in the run reads (and red in its last minute)
+    const realmRun = world.mode === 'explore' && world.delve && world.delve.realm && world.map && world.map.id === 'delve' ? world.delve : null;
+    if (realmRun) {
+      const left = Math.max(0, Math.ceil((realmRun.limit || 300) - (realmRun.clock || 0)));
+      et = realmRun.state === 'done' ? ((realmRun.clock || 0) < (realmRun.limit || 300) ? 'The Spirit Realm · cleared. The tear leads back.' : 'The Spirit Realm · the blade sleeps. The tear leads back.') : `The Spirit Realm · depth ${realmRun.tier} · hall ${Math.min(realmRun.rooms, realmRun.room + 1)} of ${realmRun.rooms} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      warnEv = realmRun.state !== 'done' && left <= 60;
+    }
     if (et !== this.lastEvText) {
       this.lastEvText = et;
       $('event-text').textContent = et;
@@ -1476,7 +1484,12 @@ export class Hud {
 
     // Echo Rift progress (0.26)
     const r = world.mode === 'explore' && world.map && world.map.id === 'rift' ? world.rift : null;
-    $('rift-box').classList.toggle('hidden', !r);
+    $('rift-box').classList.toggle('hidden', !r && !realmRun);
+    if (realmRun) { // (2.21.0) the same bar, emptying with the clock
+      $('rift-fill').style.transform = `scaleX(${realmRun.state === 'done' ? 0 : Math.max(0, 1 - (realmRun.clock || 0) / Math.max(1, realmRun.limit || 300))})`;
+      $('rift-box').classList.toggle('guardian', false);
+      $('rift-box').classList.toggle('late', realmRun.state !== 'done' && (realmRun.limit || 300) - (realmRun.clock || 0) <= 60);
+    }
     if (r) {
       $('rift-fill').style.transform = `scaleX(${r.state === 'guardian' || r.state === 'done' ? 1 : Math.min(1, r.progress / Math.max(1, r.need))})`;
       $('rift-box').classList.toggle('guardian', r.state === 'guardian');

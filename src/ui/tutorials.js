@@ -265,6 +265,23 @@ export const TUTORIALS = {
       ];
     },
   },
+  /**
+   * (2.21.0) The Spirit Realm (sim/spirit.js). Started by Elder Wren's "The Sleeping Blade" (level 30): the button, the
+   * depths, what a clear pays, and drawing the blade. Skippable, and remembered, as every guide is.
+   */
+  spirit: {
+    about: 'The Sleeping Blade: five timed halls, and what they pay.',
+    name: 'The Spirit Realm',
+    steps: () => {
+      const open = () => !!document.querySelector('#talk:not(.hidden) .sp-depth');
+      return [
+        { target: () => (open() ? null : document.getElementById('btn-spirit')), title: 'The Sleeping Blade', text: 'You carry it beside your own weapon from now on. Open it here: the <b>Blade</b> button.', click: true, until: open },
+        { target: () => document.getElementById('talk-line'), title: 'Five halls, five minutes', text: 'Drawing it pulls you (and your party) into the Spirit Realm: three halls of packs, the keepers, then its heart, at your own level. A clock runs the whole time, and you have three lives.', next: true, lost: { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' } },
+        { target: () => document.querySelector('#talk .sp-depth'), title: 'Depths', text: 'Each depth is half again as tough as the one before. Clear one to open the next: an <b>A</b> opens two, an <b>S</b> three, so you reach the depth that suits your strength in a few runs. Your best time at each is kept.', next: true, lost: { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' } },
+        { target: () => document.querySelector('#talk .sp-depth button'), title: 'Draw it', text: 'It pays what makes gear better: Recasting Sand, Starfire deeper down, an Anvil Ward the first time a depth falls. Three clears a day at full pay. Draw it when you are out of a fight, in town or on the road.', next: true, lost: { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' } },
+      ];
+    },
+  },
   fishing: {
     about: 'Fishing: casting, hooking, and what fish are worth.',
     name: 'Fishing',

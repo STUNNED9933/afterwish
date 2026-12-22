@@ -5339,13 +5339,58 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 #walk-there:hover { background: rgba(48, 44, 30, 0.95); }
 #walk-there.hidden { display: none; }
 
-/* (2.14.6) Multi Kill, as MapleStory's: the count over the fight */
-#multi-kill { position: fixed; left: 50%; top: 22%; transform: translateX(-50%) scale(0.9); z-index: 32; pointer-events: none; opacity: 0;
-  display: flex; align-items: baseline; gap: 8px; font-family: 'Lilita One', var(--body), sans-serif; text-shadow: 0 2px 0 #3a1a00, 0 0 10px rgba(0, 0, 0, 0.6); transition: opacity 0.4s, transform 0.4s; }
-#multi-kill.on { opacity: 1; transform: translateX(-50%) scale(1); transition: opacity 0.08s, transform 0.12s; }
-#multi-kill b { font-weight: 400; font-size: 26px; color: #ffd24a; letter-spacing: 0.5px; }
-#multi-kill i { font-style: normal; font-size: 34px; color: #fff3c4; }
-#multi-kill small { font-family: var(--body), sans-serif; font-size: 13px; color: #fff2b0; text-shadow: 0 1px 2px #000; }
+/* (2.14.6) Multi Kill: the count over the fight.
+   (2.21.0) Ko Ko, 23 December 2026: "the multi kill and other text pop ups are not very good. looks too plain. please make
+   sure any text has a nice style and maybe even some icons". A badge of our own: the words on a slanted dark band with
+   crossed blades, the count large, outlined and filled with light over a slowly turning burst of rays, the bonus in a
+   pill with an orb. --mk is its colour, which climbs with the count (main.js: gold, amber, crimson, violet). */
+#multi-kill { --mk: #ffd24a; --mk2: #c9781a; --pop: 'Lilita One', 'Bangers', 'Arial Black', Impact, var(--body), sans-serif;
+  position: fixed; left: 50%; top: 17%; transform: translateX(-50%) scale(0.7); z-index: 32; pointer-events: none; opacity: 0;
+  display: grid; justify-items: center; font-family: var(--pop); transition: opacity 0.35s, transform 0.35s; }
+#multi-kill.mk-t2 { --mk: #ffa23a; --mk2: #c2500e; }
+#multi-kill.mk-t3 { --mk: #ff5a5a; --mk2: #a8142c; }
+#multi-kill.mk-t4 { --mk: #c79bff; --mk2: #5a2ac8; }
+#multi-kill.on { opacity: 1; transform: translateX(-50%) scale(1); transition: opacity 0.06s, transform 0.16s cubic-bezier(0.2, 1.7, 0.4, 1); }
+#multi-kill .mk-rays { position: absolute; left: 50%; top: 56%; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%; opacity: 0.5;
+  background: repeating-conic-gradient(from 0deg, var(--mk) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 0 22%, transparent 100%); mask: radial-gradient(closest-side, #000 0 22%, transparent 100%); }
+#multi-kill.on .mk-rays { animation: mkRays 9s linear infinite; }
+#multi-kill .mk-band { position: relative; display: flex; align-items: center; gap: 9px; padding: 3px 30px 4px 24px; }
+#multi-kill .mk-band::before { content: ''; position: absolute; inset: 0; transform: skewX(-16deg); border-top: 2px solid var(--mk); border-bottom: 2px solid var(--mk2);
+  background: linear-gradient(90deg, rgba(10, 8, 18, 0.2), rgba(10, 8, 18, 0.92) 16% 84%, rgba(10, 8, 18, 0.2)); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+#multi-kill .mk-ico { position: relative; width: 26px; height: 26px; fill: var(--mk); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.7)); }
+/* outlined letters, filled with light: the element's own text is the dark outline, and a copy of it (data-t) lies on top as the fill */
+#multi-kill b, #multi-kill i { position: relative; display: block; font-weight: 400; font-style: normal; white-space: nowrap; color: #1a0f06; -webkit-text-stroke: 7px #1a0f06; text-shadow: 0 4px 0 #1a0f06, 0 7px 14px rgba(0, 0, 0, 0.6); }
+#multi-kill b::after, #multi-kill i::after { content: attr(data-t); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0 transparent; text-shadow: none;
+  background: linear-gradient(180deg, #ffffff 18%, var(--mk) 62%, var(--mk2) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#multi-kill b { font-size: 30px; letter-spacing: 1.5px; text-transform: uppercase; line-height: 1.15; }
+#multi-kill i { font-size: 78px; line-height: 0.95; margin-top: 2px; letter-spacing: 1px; }
+#multi-kill i { -webkit-text-stroke: 11px #1a0f06; text-shadow: 0 6px 0 #1a0f06, 0 10px 22px rgba(0, 0, 0, 0.6); }
+#multi-kill.on i { animation: mkCount 0.3s cubic-bezier(0.2, 1.9, 0.4, 1); }
+#multi-kill small { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 2px 12px 3px 8px; border-radius: 999px; background: rgba(10, 8, 18, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
+  font: 800 14px var(--body), sans-serif; letter-spacing: 0.04em; color: #e9ffd0; text-shadow: 0 1px 2px #000; }
+#multi-kill small em { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #9dff6a 45%, #2f9a1e 100%); box-shadow: 0 0 8px #7dff5a; }
+@keyframes mkRays { to { transform: rotate(360deg); } }
+@keyframes mkCount { 0% { transform: scale(1.7) rotate(-5deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #multi-kill.on .mk-rays, #multi-kill.on i { animation: none; } }
+
+/* (2.21.0) The words that pop over a fight (Parry, Perfect, Stunned ...): thick comic lettering with a dark outline, a
+   little tilted, where a thin italic serif was. A line of speech stays the serif (it is a voice, not a shout). */
+.float.word:not(.speech) { font: 400 28px 'Bangers', 'Lilita One', 'Arial Black', Impact, var(--body), sans-serif; font-style: normal; letter-spacing: 0.07em;
+  text-shadow: 2px 0 0 #1a0f06, -2px 0 0 #1a0f06, 0 2px 0 #1a0f06, 0 -2px 0 #1a0f06, 1.5px 1.5px 0 #1a0f06, -1.5px 1.5px 0 #1a0f06, 1.5px -1.5px 0 #1a0f06, -1.5px -1.5px 0 #1a0f06, 0 4px 0 rgba(26, 15, 6, 0.9), 0 6px 10px rgba(0, 0, 0, 0.55); }
+.float.word:not(.speech) > span { transform: rotate(-4deg); }
+.float.word.perfect { font-size: 40px; color: #fff6c8; }
+.float.word.stun { font-size: 26px; }
+.float.word.warn { font-size: 24px; }
+.float.word.mark { font-size: 26px; }
+.float.word.blood { font-size: 28px; }
+
+/* (2.21.0) A banner's second line sits between two fine rules with a diamond at each inner end */
+#banner-sub::before, #banner-sub::after { content: ''; display: inline-block; vertical-align: middle; width: clamp(26px, 6vw, 70px); height: 9px; margin: 0 14px; opacity: 0.85;
+  background: linear-gradient(90deg, transparent, var(--gold)) left center / calc(100% - 12px) 1px no-repeat, linear-gradient(45deg, transparent 35%, var(--gold) 35% 65%, transparent 65%) right center / 9px 9px no-repeat; }
+#banner-sub::after { transform: scaleX(-1); }
+#banner-sub:empty::before, #banner-sub:empty::after { display: none; }
+#banner.rare #banner-sub::before, #banner.rare #banner-sub::after { display: none; }
 
 /* (2.14.17) What's new: the credits page's look, scrolling, newest first */
 #notes { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 120%, #2a2340 0%, #07070c 70%); overflow-y: auto; }
@@ -5380,9 +5425,12 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #combo-count { position: fixed; left: 18px; top: 30%; z-index: 31; pointer-events: none; opacity: 0; text-align: left;
   font-family: inherit; color: #fff; text-shadow: 0 2px 4px #000, 0 0 10px rgba(74, 168, 255, 0.7); transition: opacity 0.4s; }
 #combo-count.on { opacity: 1; transition: opacity 0.08s; }
-#combo-count .cc-word { display: block; font-size: 13px; color: #9fd4ff; letter-spacing: 1px; }
-#combo-count b { display: block; font-size: 34px; line-height: 1; font-weight: 700; color: #e8f6ff; }
-#combo-count.big b { color: #ffd0f0; text-shadow: 0 2px 4px #000, 0 0 12px rgba(200, 90, 255, 0.85); }
+#combo-count .cc-word { display: flex; align-items: center; gap: 4px; font: 400 15px 'Lilita One', 'Bangers', 'Arial Black', var(--body), sans-serif; text-transform: uppercase; color: #9fd4ff; letter-spacing: 1.5px; text-shadow: 0 2px 0 #06101c, 0 0 8px rgba(0, 0, 0, 0.7); } /* (2.21.0) with its flame, in the pop-up lettering */
+#combo-count .cc-word svg { width: 16px; height: 16px; fill: #6ac0ff; filter: drop-shadow(0 1px 0 #06101c); }
+#combo-count b { position: relative; display: inline-block; font: 400 44px/1 'Lilita One', 'Bangers', 'Arial Black', var(--body), sans-serif; color: #06101c; -webkit-text-stroke: 7px #06101c; text-shadow: 0 4px 0 #06101c, 0 6px 12px rgba(0, 0, 0, 0.6); }
+#combo-count b::after { content: attr(data-t); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0 transparent; text-shadow: none; background: linear-gradient(180deg, #ffffff 20%, #8fd0ff 65%, #2f7fd8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#combo-count.big b::after { background-image: linear-gradient(180deg, #ffffff 20%, #ffb0f0 60%, #a83ad8 100%); }
+#combo-count.big .cc-word { color: #ffc0f4; } #combo-count.big .cc-word svg { fill: #ff8ae8; }
 #combo-count.pop b { animation: combo-pop 0.18s ease-out; }
 #combo-count i { display: block; width: 92px; height: 5px; margin: 5px 0 0 0; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
 #combo-count s { display: block; height: 100%; background: linear-gradient(90deg, #4aa8ff, #c8e8ff); text-decoration: none; transition: width 0.12s; }

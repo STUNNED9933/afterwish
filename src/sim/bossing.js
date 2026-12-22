@@ -403,8 +403,11 @@ export const bossingMethods = {
   // ---- lives
   /** A hero knocked out in a boss's room with a life left: back up in a moment, by the way in. True if so. */
   bossDown(p) {
-    if (!this.map || !bossRoom(this.map.id)) return false;
-    if (!this.enemies.some((e) => e.def.boss && !e.dead) && !(this.gRun && this.gRun.phase !== 'done')) return false; // (no fight going on: home, as ever)
+    const realm = !!(this.delve && this.delve.realm && this.delve.state !== 'done'); // (2.21.0) a Spirit Realm run: its own lives, for the whole run (sim/spirit.js)
+    if (!realm) {
+      if (!this.map || !bossRoom(this.map.id)) return false;
+      if (!this.enemies.some((e) => e.def.boss && !e.dead) && !(this.gRun && this.gRun.phase !== 'done')) return false; // (no fight going on: home, as ever)
+    }
     if (p.livesMap !== this.map.id) { p.livesMap = this.map.id; p.bossLives = LIVES.n; }
     if (p.bossFight) p.bossFight.downs++;
     p.gFell = true; // (the Gauntlet's Momentum)
@@ -431,7 +434,7 @@ export const bossingMethods = {
 
   /** A boss has fallen: each hero who fought it gets their result (and their best on this hero). */
   bossResult(e) {
-    if (e.gauntlet) { for (const h of this.heroes) if (h.player && h.player.bossFight && h.player.bossFight.id === e.id) h.player.bossFight = null; return; } // (the Gauntlet has its own end)
+    if (e.gauntlet || e.realmBoss) { for (const h of this.heroes) if (h.player && h.player.bossFight && h.player.bossFight.id === e.id) h.player.bossFight = null; return; } // (the Gauntlet has its own end; (2.21.0) so has the Spirit Realm: its heart is a share of a boss, so its fall is no best time against that boss and no bounty)
     for (const h of this.heroes) this.as(h, () => {
       const p = this.player, F = p.bossFight;
       if (!F || F.id !== e.id) return;

@@ -164,6 +164,58 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Spirit Realm, new boards, and every skill's effects looked at again (2.21.0)
+
+Ko Ko, 22 and 23 December 2026: "i like the idea of a cursed sword that pulls players to another dimension (call it
+something like spirit realm or so) ... dungeons [finished] within a time limit for rewards ... a fun and simple gameplay
+loop that players could enjoy and also get to feel their strength"; "the boards should measure how strong players are
+compared to everyone else"; of the trailer, "there is no hit effects and the mobs seem to just die from nothing"; of a
+frame from it, "these are some of the effects i am not a big fan off"; "perhaps you can look at all the skill effects
+again to make sure they are satisfying to look at".
+
+- **The Sleeping Blade and the Spirit Realm** (`sim/spirit.js`). From level 30 every hero carries the Sleeping Blade (the
+  **Blade** button; Elder Wren's quest "The Sleeping Blade" hands it over and starts its guide, which can be skipped).
+  Drawn in a town or on the road, out of a fight, it takes the hero and the party members beside them into five halls
+  at their own level: three of packs, one with three elite keepers, one boss. Five minutes for all of it, on a clock
+  everyone in the run sees, and three lives each. Twenty depths, each half again as tough; a clear opens one more, an A
+  two, an S three. It pays Recasting Sand, Starfire from depth 4, an Anvil Ward the first time a depth falls and a
+  chest; full pay for the first three clears a day, a third after. Its enemies give a third of the field's experience,
+  so the fields are still where a hero levels. Nothing is sold for it and nothing in it is chance bought with money.
+  On the server a run is a delve's copy with a clock (the palace stair's own machinery), so parties and copies work as
+  they did. Old saves load: the record is a new field with defaults.
+- **Rankings: four boards**, Combat Power first: Combat Power, Spirit Realm (deepest depth, then fastest clear of it),
+  Boss clears (the strongest Boss Hall boss beaten, by its level, a Hard clear above the Normal one of the same boss,
+  then the fastest time) and Level. In the game and on the website.
+- **Hits are seen.** Every blow flashes where it lands, in the blow's colour, and an enemy's end is a burst of light and
+  dust. A pack struck together shows the first blows of each moment in full and the rest as a spark or two, so a crowd
+  never goes white.
+- **The 5th Job skills strike every enemy visibly**, each subclass its own way (a meteor on each for Sunfall, ice out of
+  the ground for Long Winter, arrows out of the sky, a line cut through each, roots, a cannon shell ...), rippling out
+  from the hero, after a great circle, a column of light and a wave across the field.
+- **The pieces most skills share were redrawn**, which changes nearly every kit at once: the ground ring is a thin
+  shockwave that fades (it was a wide flat hoop with a hard edge); the cone's flat wedge is a soft fan of light; the
+  disc of light has no rim; large glows are fainter the larger they are; a skill that hits ten enemies standing together
+  draws one ring, one pool and one ground picture where it asked for ten (or a hundred).
+- **Ice.** The dark blue clumps of spikes are gone. A frost skill opens the painted frost flower on the ground, throws
+  shards, and stands a few tall pale crystals in a crown that shatter when they go. The Glacier and Mirror Ice walls and
+  Deep Freeze use the same pale, lit ice; a frozen enemy is itself turned pale blue with a low crown at its feet, where
+  six spires buried it. The rime ring, the cinders' and the fans' patches are painted marks, where flat rings were.
+- **Marks and zones are quieter.** The mark a skill pair leaves on each enemy, an Assassin's mark and the kin ring are
+  thin arcs (they were bands a quarter of their radius wide, on every enemy of a pack); the Ley Circle is the painted
+  sigil turning under her, where a tinted plate with a drawn hexagon lay; a dome is light on glass with a faint rim; a
+  cast's own circle under the caster is a little fainter.
+- **Pop-up text has a style of its own** (Ko Ko, 23 December: "the multi kill and other text pop ups are not very good.
+  looks too plain. please make sure any text has a nice style and maybe even some icons"). Multi Kill is a badge: the
+  words on a slanted band with crossed blades, the count large, outlined and filled with light over a turning burst of
+  rays, the bonus in a pill with an orb; its colour climbs with the count (gold, amber from 6, crimson from 12, violet
+  from 24). The combo chip has its flame and the same lettering. The words over a fight (Parry, Perfect, Stunned ...)
+  are thick outlined lettering, a little tilted. A banner's second line sits between two fine rules with diamonds.
+- A wiki page for the Spirit Realm, written from the game's own numbers.
+
+Checked: `test/spirit.test.mjs` (the record, who may draw it, a whole run, the day's pay, the clock, lives, leaving, and
+a party of two on the server world); the boards in `test/ladder.test.mjs`; every skill of all twelve paths cast into a
+packed crowd and looked at on a sheet (the tool is described in `docs/ops/effects-sheet.md`).
+
 ### A new gameplay trailer: fields gathered and ended in one cast (2.20.5)
 
 Ko Ko, 22 December 2026, of the first trailer: "the video is not good enough. I want you to show off the fun parts of

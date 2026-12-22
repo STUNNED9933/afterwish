@@ -186,7 +186,7 @@ const httpServer = http.createServer(async (req, res) => {
   // (2.20.0) the Rankings, for the website: the first 50 heroes by level or Combat Power. Hero names, classes, levels
   // and power only, as any player in the world sees them; read at most twice a minute however often it is asked
   if (req.method === 'GET' && req.url && req.url.startsWith('/ladder') && accounts && accounts.ladderPage) {
-    const q = new URL(req.url, 'http://x').searchParams, by = q.get('by') === 'cp' ? 'cp' : 'level', cls = /^[a-z]{0,16}$/.test(q.get('cls') || '') ? q.get('cls') || '' : '';
+    const q = new URL(req.url, 'http://x').searchParams, by = ['cp', 'realm', 'boss'].includes(q.get('by')) ? q.get('by') : 'level', cls = /^[a-z]{0,16}$/.test(q.get('cls') || '') ? q.get('cls') || '' : '';
     const pg = accounts.ladderPage(by, cls, 0, null, 50);
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=30' });
     res.end(JSON.stringify({ world: world.name, by, cls, total: pg.total, rows: pg.rows.map(({ me, ...r }) => r) }));

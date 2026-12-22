@@ -51,6 +51,25 @@ export const BOSS_HALL = {
     blurb: 'The crown of a kingdom that wanted a king so badly it went on ruling without one.' },
 };
 export const BOSS_HALL_IDS = Object.keys(BOSS_HALL);
+/**
+ * (2.21.0) The strongest Boss Hall boss a hero has beaten, for the Rankings (Ko Ko, 23 December 2026: "fastest clear
+ * time for strongest bosses"): from the hero's best-per-boss record (bossing.js: 'type' or 'type:hard' -> { t }).
+ * { id, hard, secs, rank } or null. rank: by the boss's level; of one boss, its Hard clear above its Normal one.
+ */
+export function bossTop(best) {
+  let top = null;
+  if (!best || typeof best !== 'object') return null;
+  for (const id of Object.keys(BOSS_HALL)) {
+    const B = BOSS_HALL[id];
+    for (const hard of [false, true]) {
+      const r = best[hard ? B.type + ':hard' : B.type], secs = r && Number(r.t);
+      if (!(secs > 0)) continue;
+      const rank = B.level * 4 + (hard ? 2 : 0) + (B.kind === 'weekly' ? 1 : 0);
+      if (!top || rank > top.rank || (rank === top.rank && secs < top.secs)) top = { id, hard, secs: Math.round(secs * 10) / 10, rank };
+    }
+  }
+  return top;
+}
 export const DAILY_IDS = BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'daily');
 export const WEEKLY_IDS = BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'weekly');
 

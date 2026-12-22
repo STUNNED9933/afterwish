@@ -86,6 +86,7 @@ import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
 import { GAUNTLET, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
+import { SPIRIT, cleanSpirit, spiritPay, spiritGrade } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
@@ -870,7 +871,7 @@ function start(hot = {}) {
     paused: () => loading.open || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
-  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition' }; // (2.6.2) and the Expedition's
+  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition', sleepingblade: 'spirit' /* (2.21.0) */ }; // (2.6.2) and the Expedition's
   /** Play tutorial `id` (ui/tutorials.js), if not seen (or `force`). */
   // (2.6.3) the Tutorials page's Replay: a window's tour plays the next time its window opens (tutReplay); the time the
   // last tutorial ended keeps the first minutes' lessons apart (lessonTick)
@@ -901,7 +902,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'expedition', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   function openTutorials() {
     const seen = tutSeenSet();
@@ -2265,6 +2266,7 @@ function start(hot = {}) {
       show('btn-emotes', 10, 'New: emotes and stickers (Shift+X).');
       show('btn-cashshop', 10, null); // (2.6.5) looks, never power
       show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players.');
+      show('btn-spirit', SPIRIT.minLevel, 'New: the Sleeping Blade (the Blade button). Draw it to enter the Spirit Realm.'); // (2.21.0)
       hudShown.ready = true;
     }
     const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < FESTIVAL.from); // (2.17.0) from the First Job (it was 5)
@@ -3694,6 +3696,40 @@ function start(hot = {}) {
   }
 
   /** The palace stair (0.46): go down into an Asterfell delve, at any strength up to one past the hardest cleared (1.89). */
+  // (2.21.0) The Sleeping Blade's window: the depths this hero has opened, the best time at each, what a clear pays
+  // today, and the button that draws it (sim/spirit.js). Ko Ko, 22 December 2026: "dungeons to be a fun and simple
+  // gameplay loop that players could enjoy and also get to feel their strength".
+  function renderSpirit() {
+    const p = world.player, rec = cleanSpirit(p.spirit);
+    let why = null;
+    try { why = world.spiritWhy(p); } catch (e) { why = null; } // (online this world is the server's picture: the server world has the last word either way)
+    const today = rec.day === Math.floor(Date.now() / 86400000) ? rec.runs : 0, left = Math.max(0, SPIRIT.daily - today);
+    $('talk-role').textContent = 'A sword nobody forged';
+    $('talk-name').textContent = 'The Sleeping Blade';
+    $('talk-keys').classList.add('hidden');
+    const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    $('talk-line').textContent = talkNote || `Draw it and it pulls you, and your party, into the Spirit Realm: five halls of everything the blade has ever cut, at your own level. Three halls of packs, the keepers, then its heart. You have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster you finish, the better it pays (Recasting Sand, Starfire from depth 4, an Anvil Ward the first time a depth falls) and the more depths open.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
+    const list = $('talk-quests');
+    list.innerHTML = '';
+    const leader = !net || net.role === 'host' || !!net.server;
+    const from = Math.max(1, rec.open - 5);
+    for (let t = rec.open; t >= from; t--) {
+      const best = rec.best[t], pay = spiritPay(t, 'A');
+      const el = document.createElement('div');
+      el.className = 'quest sp-depth';
+      el.dataset.depth = String(t);
+      el.innerHTML = `<h4>Depth ${t}<small>${best ? `best ${clock(best)} · ${spiritGrade(best)}` : t === rec.open && t > rec.top ? 'not cleared yet' : 'cleared'}</small></h4><div class="goal">${t === 1 ? 'As strong as the road you are on' : `${Math.round(Math.pow(SPIRIT.hp, t - 1) * 10) / 10} times the health of depth 1`} · an A pays ${pay.sand} Recasting Sand${pay.starfire ? ` and ${pay.starfire} Starfire` : ''}${rec.top >= t ? '' : ' · an Anvil Ward the first time'}</div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = !leader ? 'The party leader draws it' : 'Draw the blade';
+      btn.disabled = !leader || !!why;
+      btn.addEventListener('click', () => { setMode('play'); applyNow({ type: 'spirit', do: 'enter', tier: t }); });
+      el.appendChild(btn);
+      list.appendChild(el);
+    }
+    if (from > 1) { const more = document.createElement('p'); more.className = 'setting-desc'; more.textContent = `Depths 1 to ${from - 1} are behind you.`; list.appendChild(more); }
+  }
   function renderDelve() {
     const p = world.player;
     $('talk-role').textContent = 'Asterfell, under the palace';
@@ -4923,6 +4959,7 @@ function start(hot = {}) {
     if (talkTo === 'bounties') return renderBounties();
     if (talkTo === 'altar') return renderAltar();
     if (talkTo === 'delve') return renderDelve();
+    if (talkTo === 'sleepingblade') return renderSpirit(); // (2.21.0) the Spirit Realm
     if (talkTo === 'ringstones') return renderGauntlet(); // (2.16.0) the Echo Gauntlet, in place of the Ring's waves (renderRingStones kept)
     if (talkTo === 'nightmares') return renderNightmareBoard(); // (1.9.35)
     if (talkTo === 'tomashusk') return renderTomasHusk();
@@ -9543,6 +9580,7 @@ function start(hot = {}) {
   });
   $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play' || mode === 'talk') { setMode('expedition'); sfx.ui(); } }); // (2.6.1); (2.6.2) from a talk too (the guide starts there)
   $('btn-exped-close').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); });
+  $('btn-spirit').addEventListener('click', () => { if (mode === 'talk' && talkTo === 'sleepingblade') setMode('play'); else if (mode === 'play' || mode === 'talk') { talkTo = 'sleepingblade'; talkNote = ''; setMode('talk'); sfx.ui(); } }); // (2.21.0) the Sleeping Blade's window
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   $('btn-guide-tuts').addEventListener('click', () => { if (mode === 'guide') setMode('play'); openTutorials(); }); // (2.15.0) every tutorial, from the Guide too
   document.addEventListener('guide-open', () => { if (mode === 'play') { setMode('guide'); sfx.ui(); } });
@@ -9584,7 +9622,7 @@ function start(hot = {}) {
   $('btn-help').addEventListener('click', () => toggleHelp());
   // (2.20.0) the Rankings: every hero on the server world by level or Combat Power; an online hero can be inspected from its row
   const rankings = makeRankings({
-    el: $('rank-panel'), esc, classes: CLASSES, specs: SPECS,
+    el: $('rank-panel'), esc, classes: CLASSES, specs: SPECS, bosses: Object.fromEntries(BOSS_HALL_IDS.map((id) => [id, BOSS_HALL[id].name])), // (2.21.0) the Boss clears board names its bosses
     online: () => !!(net && net.server && net.room), send: (m) => net.room.send(m),
     pidOf: (name) => { const pl = net && net.roster ? (net.roster.players || []).find((x) => x.name === name && x.pid !== net.pid) : null; return pl ? pl.pid : null; },
     inspect: (pid) => { if (net && net.room) net.room.send({ t: 'cmd', cmd: { type: 'inspect', pid } }); },
@@ -10914,7 +10952,13 @@ function start(hot = {}) {
       case 'multiKill': { // (2.14.6) MapleStory's Multi Kill: the count and its bonus, over the fight, one line a sweep
         if (ev.ally) break; // (a friend's is theirs to see)
         if (!mkEl) { mkEl = document.createElement('div'); mkEl.id = 'multi-kill'; document.body.appendChild(mkEl); }
-        mkEl.innerHTML = `<b>Multi Kill</b><i>×${ev.n}</i><small>+${shortNum(ev.exp)} EXP</small>`;
+        // (2.21.0) Ko Ko, 23 December 2026: "the multi kill and other text pop ups are not very good. looks too plain.
+        // please make sure any text has a nice style and maybe even some icons". A badge of our own: the words on a
+        // slanted band with crossed blades, the count large and outlined over a turning burst of rays, the bonus in a
+        // pill with an orb; and its colour climbs with the count (gold, amber from 6, crimson from 12, violet from 24).
+        const mkTier = ev.n >= 24 ? 4 : ev.n >= 12 ? 3 : ev.n >= 6 ? 2 : 1;
+        mkEl.className = 'mk-t' + mkTier;
+        mkEl.innerHTML = `<span class="mk-rays" aria-hidden="true"></span><span class="mk-band"><svg class="mk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l3 .6 9.2 9.2-2.4 2.4L3.6 6 3 3zm18 0l-.6 3-9.2 9.2-2.4-2.4L18 3.600 21 3zM6.200 14.400l3.400 3.400-1.500 1.500-1.300-.4-1.800 1.800-1.700-1.700 1.800-1.800-.4-1.300 1.500-1.500zm11.600 0l1.500 1.500-.4 1.300 1.800 1.800-1.700 1.700-1.800-1.800-1.300.4-1.500-1.500 3.400-3.400z"/></svg><b data-t="Multi Kill">Multi Kill</b></span><i data-t="×${ev.n}">×${ev.n}</i><small><em aria-hidden="true"></em>+${shortNum(ev.exp)} EXP</small>`;
         mkEl.classList.remove('on'); void mkEl.offsetWidth; mkEl.classList.add('on');
         clearTimeout(mkT); mkT = setTimeout(() => mkEl.classList.remove('on'), 1600);
         if (ev.n >= 3) sfx.note('bells', 72 + Math.min(12, (ev.n - 3) * 2), { vol: 0.22, dur: 0.5 }); // a step up the scale each one more
@@ -10924,8 +10968,8 @@ function start(hot = {}) {
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) break;
         if (ev.n < 5) break;
         let el = $('combo-count');
-        if (!el) { el = document.createElement('div'); el.id = 'combo-count'; el.innerHTML = '<span class="cc-word">Combo</span><b></b><i><s></s></i>'; document.body.appendChild(el); }
-        el.querySelector('b').textContent = ev.n;
+        if (!el) { el = document.createElement('div'); el.id = 'combo-count'; el.innerHTML = '<span class="cc-word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.200-1 4.800-2.600 6.600C8.300 10.400 7 12.200 7 14.800 7 18.200 9.400 21 12.300 21c3.200 0 5.700-2.600 5.700-6.100 0-2.300-1-3.800-2-5.100-.3 1.300-.9 2.200-1.900 2.800.5-3.400-.3-7.400-1.600-10.600z"/></svg>Combo</span><b></b><i><s></s></i>'; document.body.appendChild(el); } // (2.21.0) with its flame
+        el.querySelector('b').textContent = ev.n; el.querySelector('b').dataset.t = ev.n;
         el.querySelector('s').style.width = `${((ev.n % ev.every) / ev.every) * 100}%`;
         el.classList.toggle('big', ev.n >= 300);
         el.classList.add('on'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
@@ -11868,6 +11912,24 @@ function start(hot = {}) {
         world.map.obstacles = world.obstacles = world.obstacles.filter((o) => o.id !== ev.id);
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
+        break;
+      case 'spiritRoom': // (2.21.0) the Spirit Realm (sim/spirit.js)
+        hud.banner(`${ev.name} · hall ${ev.n} of ${ev.of}`, ev.line);
+        sfx.wave(ev.n === ev.of);
+        break;
+      case 'spiritClear':
+        hud.hint('The hall falls quiet. The next one opens...', 2);
+        break;
+      case 'spiritEnd':
+        if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break; // (a clear: each hero's own result; a loss is everyone's)
+        if (ev.won) {
+          const t = `${Math.floor(ev.secs / 60)}:${String(Math.floor(ev.secs % 60)).padStart(2, '0')}`;
+          hud.banner(`Grade ${ev.grade} · depth ${ev.tier} in ${t}`, `${ev.sand} Recasting Sand${ev.starfire ? `, ${ev.starfire} Starfire` : ''}${ev.ward ? ', an Anvil Ward' : ''}, and a chest.${ev.best && !ev.first ? ' Your best time here.' : ''}${ev.first ? ` Depth ${ev.open} is open.` : ''}${ev.full ? '' : ' (A third: today\'s full-pay clears are done.)'} The tear leads back.`);
+          sfx.levelUp();
+          hud.screenFlash(0.5);
+        } else {
+          hud.banner(ev.left ? 'You left the Spirit Realm' : 'The blade sleeps', ev.left ? 'The run is lost. Draw it again when you are ready.' : `Out of time in hall ${ev.room} of ${ev.of}. The tear leads back: draw it again when you are ready.`);
+        }
         break;
       case 'delveRoom':
         hud.banner(`${ev.name} · room ${ev.n} of ${ev.of}`, ev.line);

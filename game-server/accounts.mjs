@@ -478,8 +478,16 @@ export class AccountStore {
     const level = Math.max(1, Math.min(9999, Math.floor(Number(row.level) || 1))), cp = Math.max(0, Math.floor(Number(row.cp) || 0));
     const L = a.ladder || (a.ladder = {}), was = L[key];
     const name = typeof row.name === 'string' ? row.name.slice(0, 16) : '';
-    if (was && was.level === level && was.name === name && was.spec === (row.spec || '') && Math.abs((was.cp || 0) - cp) <= (was.cp || 0) * 0.01) return; // (nothing worth a write)
+    // (2.21.0) the other boards: the deepest Spirit Realm depth cleared [depth, seconds], the strongest Boss Hall boss
+    // beaten [rank, seconds, id, hard]. Kept when a later note has none (a save from before them, or a field missing).
+    const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+    const realm = Array.isArray(row.realm) && row.realm[0] >= 1 ? [Math.floor(num(row.realm[0], 1, 99)), Math.round(num(row.realm[1], 0, 3600) * 10) / 10] : (was && was.realm) || undefined;
+    const boss = Array.isArray(row.boss) && row.boss[0] >= 1 && /^[a-z0-9_]{1,24}$/.test(String(row.boss[2] || '')) ? [Math.floor(num(row.boss[0], 1, 9999)), Math.round(num(row.boss[1], 0.1, 7200) * 10) / 10, String(row.boss[2]), row.boss[3] ? 1 : 0] : (was && was.boss) || undefined;
+    const same = (x, y) => JSON.stringify(x || null) === JSON.stringify(y || null);
+    if (was && was.level === level && was.name === name && was.spec === (row.spec || '') && Math.abs((was.cp || 0) - cp) <= (was.cp || 0) * 0.01 && same(was.realm, realm) && same(was.boss, boss)) return; // (nothing worth a write)
     L[key] = { name, cls: String(row.cls || '').slice(0, 16), spec: String(row.spec || '').slice(0, 16), level, cp: cp || (was && was.cp) || 0, at: was && was.level === level ? was.at : this.now() };
+    if (realm) { L[key].realm = realm; L[key].realmAt = was && same(was.realm, realm) ? was.realmAt || this.now() : this.now(); }
+    if (boss) { L[key].boss = boss; L[key].bossAt = was && same(was.boss, boss) ? was.bossAt || this.now() : this.now(); }
     this.ladderAt = 0;
     this.touch('accounts');
   }
@@ -492,20 +500,25 @@ export class AccountStore {
     for (const [id, a] of Object.entries(this.accounts)) {
       if (!a.ladder) continue;
       if (a.retired || (a.mod && a.mod.ban > now)) continue;
-      for (const [key, r] of Object.entries(a.ladder)) if (r && r.name && (!cls || r.cls === cls)) rows.push({ id, key, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp || 0, at: r.at || 0 });
+      for (const [key, r] of Object.entries(a.ladder)) if (r && r.name && (!cls || r.cls === cls) && (by !== 'realm' || r.realm) && (by !== 'boss' || r.boss)) rows.push({ id, key, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp || 0, at: r.at || 0, realm: r.realm || null, boss: r.boss || null, realmAt: r.realmAt || 0, bossAt: r.bossAt || 0 });
     }
-    rows.sort(by === 'cp' ? (x, y) => y.cp - x.cp || y.level - x.level || x.at - y.at : (x, y) => y.level - x.level || x.at - y.at || y.cp - x.cp);
+    // (2.21.0) 'realm': the deepest depth, then the fastest there, then who got there first. 'boss': the strongest boss
+    // beaten, then the fastest, then who did it first. (A time of 0 is a depth cleared before times were kept: last.)
+    const secs = (v) => (v > 0 ? v : 1e9);
+    rows.sort(by === 'realm' ? (x, y) => y.realm[0] - x.realm[0] || secs(x.realm[1]) - secs(y.realm[1]) || x.realmAt - y.realmAt
+      : by === 'boss' ? (x, y) => y.boss[0] - x.boss[0] || secs(x.boss[1]) - secs(y.boss[1]) || x.bossAt - y.bossAt
+      : by === 'cp' ? (x, y) => y.cp - x.cp || y.level - x.level || x.at - y.at : (x, y) => y.level - x.level || x.at - y.at || y.cp - x.cp);
     return (this.ladderMemo[k] = rows);
   }
   /** A page of the Rankings (page 0 with `accountId`: the page that account's best hero is on), with where the account stands. */
   ladderPage(by = 'level', cls = '', page = -1, accountId = null, per = 20) {
-    by = by === 'cp' ? 'cp' : 'level';
+    by = ['cp', 'realm', 'boss'].includes(by) ? by : 'level';
     const rows = this.ladderRows(by, cls), mine = accountId ? rows.findIndex((r) => r.id === accountId) : -1;
     const pages = Math.max(1, Math.ceil(rows.length / per));
     const pg = Math.max(0, Math.min(pages - 1, page >= 0 ? Math.floor(page) : mine >= 0 ? Math.floor(mine / per) : 0));
     return {
       by, cls, page: pg, pages, total: rows.length, me: mine >= 0 ? { place: mine + 1, name: rows[mine].name } : null,
-      rows: rows.slice(pg * per, pg * per + per).map((r, i) => ({ place: pg * per + i + 1, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp, me: r.id === accountId })),
+      rows: rows.slice(pg * per, pg * per + per).map((r, i) => ({ place: pg * per + i + 1, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp, realm: r.realm || undefined, boss: r.boss || undefined, me: r.id === accountId })),
     };
   }
   /**

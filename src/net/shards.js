@@ -15,6 +15,7 @@ import { World } from '../sim/world.js';
 import { CLASSES } from '../sim/classes.js';
 import { CONFIG } from '../config.js';
 import { MAPS, sharedRoad, TOWN_IDS } from '../sim/maps.js';
+import { bossTop } from '../sim/bosshall.js'; // (2.21.0) the Rankings: the strongest boss a hero has beaten
 import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
@@ -188,7 +189,7 @@ export class ServerWorld {
       // (2.20.0) a page of the Rankings (page -1: the page this player is on)
       if (!this.accounts || !this.accounts.ladderPage) return;
       const cls = typeof msg.cls === 'string' ? msg.cls.slice(0, 16) : '';
-      this.send(conn, { t: 'ladder', ...this.accounts.ladderPage(msg.by === 'cp' ? 'cp' : 'level', cls, Number.isFinite(Number(msg.page)) ? Number(msg.page) : -1, pl.accountId) });
+      this.send(conn, { t: 'ladder', ...this.accounts.ladderPage(['cp', 'realm', 'boss'].includes(msg.by) ? msg.by : 'level', cls, Number.isFinite(Number(msg.page)) ? Number(msg.page) : -1, pl.accountId) });
     }
     else if (msg.t === 'ping') {
       pl.rtt = Number(msg.rtt) || 0;
@@ -1617,7 +1618,10 @@ export class ServerWorld {
       if (this.accounts.ladderNote) {
         if (!pl.cpAt || this.ticks - pl.cpAt > 3600 || pl.cpFor !== out.save.key) { pl.cpAt = this.ticks; pl.cpFor = out.save.key; try { pl.cpNow = w.as(h, () => steadyRatings(w).cp) || 0; } catch { pl.cpNow = pl.cpNow || 0; } }
         const at = w.as(h, (p) => ({ spec: p.spec || '', level: (p.level || 1) + (p.level >= 100 ? p.beyond || 0 : 0) }));
-        this.accounts.ladderNote(pl.accountId, keyOk(out.save.key) ? out.save.key : out.save.cls, { name: pl.name, cls: out.save.cls, spec: at.spec, level: at.level, cp: pl.cpNow });
+        // (2.21.0) and what the other boards rank by: the deepest Spirit Realm depth cleared (and its best time), the
+        // strongest Boss Hall boss beaten (and its best time)
+        const sp = out.save.spirit, top = sp && sp.top > 0 ? sp.top : 0, bt = bossTop(out.save.bossBest);
+        this.accounts.ladderNote(pl.accountId, keyOk(out.save.key) ? out.save.key : out.save.cls, { name: pl.name, cls: out.save.cls, spec: at.spec, level: at.level, cp: pl.cpNow, realm: top ? [top, (sp.best && sp.best[top]) || 0] : null, boss: bt ? [bt.rank, bt.secs, bt.id, bt.hard ? 1 : 0] : null });
       }
       this.accounts.setWallet(pl.accountId, { gold: out.gold, tickets: out.tickets, rebirths: pl.acctRebirths });
       if (out.keep && this.accounts.setKeep) this.accounts.setKeep(pl.accountId, out.keep); // (0.80)

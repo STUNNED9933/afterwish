@@ -1184,6 +1184,15 @@ export const QUESTS = {
     done: "So that's who you're going to be. Suits you. Daft, that it makes me want to cry a bit.\n\nGo on. Show us what it can do.",
     reward: { exp: 0.6, gold: 150, item: 2 },
   },
+  // (2.21.0) The Spirit Realm (sim/spirit.js). Ko Ko, 22 December 2026: "a cursed sword that pulls players to another
+  // dimension ... dungeons [finished] within a time limit for rewards". Wren hands the Sleeping Blade over at level 30;
+  // taking this starts the guide through its window (ui/tutorials.js 'spirit'). One clear at any depth.
+  sleepingblade: {
+    giver: 'wren', level: 30, minLevel: 30, name: 'The Sleeping Blade', goal: { spirit: 1 },
+    offer: "There's a thing I've kept under the floor since before you could walk. A sword. Nobody made it, far as I can tell. It was just there one morning, down the well, fast asleep.\n\nIt's yours now, and don't thank me. Draw it and it takes you somewhere else: halls full of everything it ever cut, all still on their feet. It only stays awake five minutes. Clear the halls before it nods off, and it pays you for the trouble.\n\nGo on. Once. Then come and tell me what you saw.",
+    done: "You came back, then. I did wonder.\n\nKeep it by you. It goes deeper every time you finish it, and what's down there is worth the having. Only mind the clock, love. It doesn't wait for anybody.",
+    reward: { exp: 0.3, gold: 300 },
+  },
   // (1.92) The towns' quests: one from each of a town's three people. A job on the region's road (with its twist),
   // a look at its side map, and its danger map (a quest for much later, at the danger map's own level).
   cw_kilns: {
@@ -2244,7 +2253,7 @@ export const QUEST_CATS = {
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
 };
-const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows', 'anvil']); // (1.28) The Anvil opens a feature
+const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
 /** (1.91) What each instructor says while the First Job's test is still to do. */
 export const JOB1_WAITING = {
   warrior: "A dozen, on the Greenwood Trail, with what you have. I will know if you borrowed courage from somewhere. Go.",

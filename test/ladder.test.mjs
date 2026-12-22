@@ -131,6 +131,36 @@ Date.now = () => clock;
   check('a hero who gave their share takes the felled chest when the server\'s pool is full', got.felled && got.shards === WORLD.felled.shards, JSON.stringify(got));
 }
 
+// ------------------------------------------------------------------ (2.21.0) the other boards: Spirit Realm, boss clears
+{
+  const { bossTop, BOSS_HALL } = await import('../src/sim/bosshall.js');
+  const store = new AccountStore(tmp(), { now: () => clock, bots: false });
+  const A = ['Ann', 'Bo', 'Cy', 'Di'].map((n) => store.signIn('google', 'h-' + n, n));
+  const note = (i, key, row) => { clock += 1000; store.ladderNote(A[i].id, key, row); clock += 31000; };
+  note(0, 'warrior', { name: 'Ann', cls: 'warrior', spec: 'berserker', level: 120, cp: 50000, realm: [4, 210.5], boss: [400, 300, 'lantern', 1] });
+  note(1, 'mage', { name: 'Bo', cls: 'mage', spec: 'pyromancer', level: 150, cp: 40000, realm: [6, 280], boss: [200, 90, 'lantern', 0] });
+  note(2, 'mage', { name: 'Cy', cls: 'mage', spec: 'frostbinder', level: 120, cp: 90000, realm: [6, 190.2] });
+  note(3, 'rogue', { name: 'Di', cls: 'rogue', spec: '', level: 20, cp: 300 });
+  const rl = store.ladderPage('realm', '', 0);
+  check('Spirit Realm: the deepest first, and at one depth the fastest', rl.rows.map((r) => r.name).join() === 'Cy,Bo,Ann' && rl.rows[0].realm[0] === 6 && rl.rows[0].realm[1] === 190.2, rl.rows.map((r) => r.name).join());
+  check('a hero who has cleared nothing there is not on it', rl.total === 3);
+  const bs = store.ladderPage('boss', '', 0);
+  check('Boss clears: the higher rank first', bs.rows.map((r) => r.name).join() === 'Ann,Bo' && bs.rows[0].boss[2] === 'lantern' && bs.rows[0].boss[3] === 1, bs.rows.map((r) => r.name).join());
+  note(1, 'mage', { name: 'Bo', cls: 'mage', spec: 'pyromancer', level: 150, cp: 40000, realm: [6, 150], boss: [400, 250, 'lantern', 1] });
+  check('a better time moves a hero up, on both', store.ladderPage('realm', '', 0).rows[0].name === 'Bo' && store.ladderPage('boss', '', 0).rows[0].name === 'Bo');
+  note(1, 'mage', { name: 'Bo', cls: 'mage', spec: 'pyromancer', level: 151, cp: 40000 });
+  check('a note without them (an older save) keeps what was known', store.ladderPage('realm', '', 0).rows[0].name === 'Bo' && store.ladderPage('realm', '', 0).rows[0].realm[1] === 150);
+  note(3, 'rogue', { name: 'Di', cls: 'rogue', spec: '', level: 20, cp: 300, realm: ['x', -5], boss: [50, 10, '<b>', 1] });
+  check('nonsense is not listed', store.ladderPage('realm', '', 0).total === 3 && store.ladderPage('boss', '', 0).total === 2);
+  check('the level and Combat Power boards are as they were', store.ladderPage('cp', '', 0).rows[0].name === 'Cy' && store.ladderPage('level', '', 0).rows[0].name === 'Bo' && store.ladderPage('nonsense', '', 0).by === 'level');
+  const hc = BOSS_HALL.hollowcrown.type, la = BOSS_HALL.lantern.type;
+  const t = bossTop({ [la]: { t: 60, g: 'S', n: 3 }, [la + ':hard']: { t: 200, g: 'A', n: 1 }, [hc]: { t: 400, g: 'B', n: 1 }, boss2: { t: 5, g: 'S', n: 9 } });
+  check('the strongest boss a hero has beaten: the highest boss', t && t.id === 'hollowcrown' && !t.hard && t.secs === 400, JSON.stringify(t));
+  const t2 = bossTop({ [la]: { t: 60 }, [la + ':hard']: { t: 200 } });
+  check('of one boss, its Hard clear above its Normal one', t2.id === 'lantern' && t2.hard && t2.secs === 200);
+  check('with only Normal clears, the highest boss', bossTop({ [la]: { t: 60 }, [hc]: { t: 400 } }).id === 'hollowcrown' && bossTop({}) === null && bossTop(null) === null);
+}
+
 Date.now = realNow;
 console.log(`${pass} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

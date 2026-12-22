@@ -7,7 +7,8 @@
 // the keyboard and mouse already produce). Nothing here touches the screen.
 
 import { ENEMIES, OLD_SELVES } from '../sim/defs.js';
-import { buildRiftMap, buildDelveRoom } from '../sim/maps.js';
+import { buildRiftMap, buildDelveRoom, buildSpiritRoom } from '../sim/maps.js';
+import { SPIRIT_ROOMS } from '../sim/spirit.js'; // (2.21.0)
 
 import { SIM_VERSION } from '../sim/version.js';
 import { CONFIG } from '../config.js';
@@ -285,7 +286,7 @@ export function makeSnapshot(world, pid, memo) {
         builds: (world.keepBuilds || []).map((b) => ({ id: b.id, x: b.x, z: b.z, r: b.r, hp: Math.round(b.hp), max: b.max, wardT: b.wardT > 0 ? r2(b.wardT) : undefined })),
         statue: keepStatueOf(world), // (0.92) the keeper's Seraph, for the plinth
       } : undefined,
-      delve: world.delve ? { tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state } : null,
+      delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.realm ? { realm: true, from: world.delve.from, lvl: world.delve.lvl, clock: r2(world.delve.clock), limit: world.delve.limit } : null) : null, // (2.21.0) a Spirit Realm run: its clock, and what its halls are built from
       rift: world.rift ? { tier: world.rift.tier, theme: world.rift.theme, seed: world.rift.seed, progress: world.rift.progress, need: world.rift.need, timeLeft: r2(world.rift.timeLeft), state: world.rift.state, won: world.rift.won } : null,
     };
     // The heavy parts one by one, so picking up an item resends the bag and nothing else.
@@ -360,7 +361,7 @@ export function applySnapshot(world, snap, alpha = 1) {
     }
     if (snap.map === 'delve' && snap.delve) {
       // A delve room (0.46): built from its place in the route and the delve's seed, as on the host.
-      const m = buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room);
+      const m = snap.delve.realm ? buildSpiritRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room, snap.delve.from, snap.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[snap.delve.route[snap.delve.room]].name) : buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room); // (2.21.0) a hall of the Spirit Realm
       world.map = m;
       world.radius = m.radius;
       world.obstacles = m.obstacles;

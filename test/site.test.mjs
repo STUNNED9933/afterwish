@@ -36,6 +36,7 @@ const road = ['boss', 'boss2', 'boss3'].map((b) => ENEMIES[b].name);
 const named = (n) => new RegExp(`<td>(<b>)?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(</b>)?</td>`);
 check('the story\'s own bosses are not listed', hidden.every((n) => !named(n).test(html['wiki/bosses.html'])), hidden.filter((n) => named(n).test(html['wiki/bosses.html'])).join());
 check('the road\'s bosses are, with what each one does', road.every((n) => html['wiki/bosses.html'].includes(`<b>${n}</b>`)));
+check('(2.21.0) the Spirit Realm has its page, from the game\'s own numbers, and the Rankings its boards', /Sleeping Blade/.test(html['wiki/spirit.html'] || '') && /5:00/.test(html['wiki/spirit.html']) && /The Threshold/.test(html['wiki/spirit.html']) && /data-by="realm"/.test(html['rankings/index.html']) && /data-by="boss"/.test(html['rankings/index.html']));
 check('later bosses sit behind a fold', /<details><summary>Later bosses/.test(html['wiki/bosses.html']));
 check('the Rankings page asks the server world, and says so when it cannot', /\/ladder\?by=/.test(html['rankings/index.html']) && /could not be reached/.test(html['rankings/index.html']));
 check('nothing is escaped twice or left raw', Object.values(html).every((h) => !/&amp;(amp|lt|gt|quot);/.test(h)));

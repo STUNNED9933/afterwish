@@ -5,6 +5,7 @@ import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 import { loadProp } from './props.js'; // (1.74.5)
+import { skillIce } from './vfx.js'; // (2.21.0) the ice a skill makes
 
 // (1.74.5) Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects".
 // What a signature skill throws or puts down was built of flat, unlit shapes (a cylinder for a shield, boxes for blades,
@@ -12,12 +13,13 @@ import { loadProp } from './props.js'; // (1.74.5)
 // come. Where it is fire, wind or light, it sheds the effect system's painted particles as it goes.
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 HIDDEN.userData.shared = true;
-function modelIn(m, name, size, { rot = [0, 0, 0], at = [0, 0, 0], hide = [], tint = null, self = true, order = 'ZYX' } = {}) {
+function modelIn(m, name, size, { rot = [0, 0, 0], at = [0, 0, 0], hide = [], tint = null, self = true, order = 'ZYX', ice = false } = {}) {
   const piv = new THREE.Group(); piv.position.set(...at); piv.rotation.set(rot[0], rot[1], rot[2], order); m.add(piv);
   loadProp(name).then((P) => {
     if (!P) { console.warn('sigfx model missing', name); return; }
     let mt = P.material;
     if (tint != null) { mt = mt.clone(); mt.color = new THREE.Color(tint); }
+    if (ice) mt = skillIce(P); // (2.21.0) a skill's ice: pale and lit from inside (render/vfx.js)
     const mesh = new THREE.Mesh(P.geometry, mt), k = size / Math.max(P.size.x, P.size.y, P.size.z);
     mesh.scale.setScalar(k); mesh.position.set(0, (-P.size.y * k) / 2, 0); mesh.castShadow = true;
     piv.add(mesh);
@@ -25,6 +27,22 @@ function modelIn(m, name, size, { rot = [0, 0, 0], at = [0, 0, 0], hide = [], ti
     for (const h of hide) h.visible = false;
   }).catch((e) => console.warn('sigfx model', name, e && e.message));
   return piv;
+}
+// (2.21.0) What a thing waiting on the ground reaches (a cinder, an ice patch, a ley patch): Ko Ko, 23 December 2026, of a
+// frame with ten of them: "these are some of the effects i am not a big fan off". Each was a flat bright ring; a fan of
+// ten patches, ten hoops. Now the painted picture of its element lies there, faint (frost, glowing cracks, a rune), with
+// a hair-thin line at its edge; until the picture has come, only the line.
+function reachMark(R, kind, col, radius) {
+  const g = new THREE.Group(), tex = R.vfx && R.vfx.painted && R.vfx.painted[kind];
+  const line = new THREE.Mesh(geo(R, 'reachline', () => new THREE.RingGeometry(0.975, 1, 48).rotateX(-Math.PI / 2)), mat(R, col, 0.28));
+  g.add(line);
+  if (tex) {
+    const key = 'reachMat:' + kind + ':' + col;
+    if (!R[key]) { R[key] = new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); R[key].userData.shared = true; }
+    g.add(new THREE.Mesh(geo(R, 'reachplane', () => new THREE.PlaneGeometry(2.05, 2.05).rotateX(-Math.PI / 2)), R[key]));
+  }
+  g.scale.setScalar(radius); g.position.y = -0.2;
+  return g;
 }
 // The first load of a model takes a moment (fetch, unpack, decode its picture), and a thrown shield is gone in less;
 // so the few models these skills use are fetched shortly after the game opens, before anyone casts one.
@@ -103,7 +121,7 @@ export function sigShotView(R, pr) {
       m.add(s);
     }
     const shards = m.children.filter((c) => c.geometry && c.geometry.type === 'ConeGeometry');
-    for (const c of shards) modelIn(m, 'icespire', c.scale.y * 1.05, { at: [c.position.x, c.scale.y * 0.5, c.position.z], rot: [c.rotation.z, c.rotation.y, 0], hide: shards, self: false });
+    for (const c of shards) modelIn(m, 'icespire', c.scale.y * 1.05, { at: [c.position.x, c.scale.y * 0.5, c.position.z], rot: [c.rotation.z, c.rotation.y, 0], hide: shards, self: false, ice: true });
     const face = new THREE.Mesh(geo(R, 'gface', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)), mat(R, 0xcfeaff, 0.2));
     face.position.x = 0.45; face.scale.set(1, 2.4, W);
     m.add(face); shards.push(face); // (1.74.5) the flat pane goes too once the spires stand
@@ -137,9 +155,7 @@ export function sigShotView(R, pr) {
   } else if (fx === 'ember') {
     // a cinder waiting on the ground: a hot coal and the ring it watches
     m = new THREE.Mesh(geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)), mat(R, 0xffb04a, 1));
-    const ring = new THREE.Mesh(geo(R, 'coalring', () => new THREE.RingGeometry(0.9, 1, 32).rotateX(-Math.PI / 2)), mat(R, 0xff7a2a, 0.75));
-    ring.scale.setScalar(pr.radius || 1.4); ring.position.y = -0.2;
-    m.add(ring);
+    m.add(reachMark(R, 'crack', 0xff8a3a, pr.radius || 1.4)); // (2.21.0) glowing cracks, where a flat ring was
   } else if (fx === 'wyrm') {
     // a small golden wyrm flying a tight circle: a ring on the ground under it, and its body a curl with a head
     m = new THREE.Mesh(geo(R, 'wyrmring', () => new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2)), mat(R, 0xffd25a, 0.55));
@@ -158,8 +174,7 @@ export function sigShotView(R, pr) {
     const col = pr.el === 'ice' ? 0xbfe8ff : 0xb48cff;
     m = new THREE.Mesh(geo(R, 'patchshard', () => new THREE.OctahedronGeometry(0.24, 0)), mat(R, pr.el === 'ice' ? 0xffffff : 0xe6d6ff, 1));
     modelIn(m, 'crystal', 0.6, { tint: pr.el === 'ice' ? 0xcfefff : 0xc8a8ff });
-    const ring = new THREE.Mesh(geo(R, 'coalring', () => new THREE.RingGeometry(0.9, 1, 32).rotateX(-Math.PI / 2)), mat(R, col, 0.75));
-    ring.scale.setScalar(pr.radius || 1.4); ring.position.y = -0.2; m.add(ring);
+    m.add(reachMark(R, pr.el === 'ice' ? 'frost' : 'rune', pr.el === 'ice' ? 0x7cc4f0 : col, pr.radius || 1.4)); // (2.21.0) frost or a rune, where a flat ring was
   } else if (fx === 'knife') { // (1.43) Hush
     m = new THREE.Mesh(geo(R, 'knife', () => new THREE.BoxGeometry(0.95, 0.03, 0.13)), mat(R, 0xf2f0ff, 1, false));
     const glow = new THREE.Mesh(geo(R, 'knifeglow', () => new THREE.PlaneGeometry(2.2, 0.34).rotateX(-Math.PI / 2).translate(-0.7, 0, 0)), mat(R, 0x9a7cff, 0.5));
@@ -315,26 +330,32 @@ export function sigMarks(R, world) {
       } else if (k === 'wound') { // (1.43) an Open Wound: a thin white cut hanging over the enemy, one for each
         m = new THREE.Mesh(geo(R, 'woundcut', () => new THREE.PlaneGeometry(0.62, 0.07)), mat(R, 0xffffff, 0.95));
         m.add(new THREE.Mesh(geo(R, 'woundglow', () => new THREE.PlaneGeometry(0.8, 0.2)), mat(R, 0xff5a6a, 0.4)));
-      } else if (k === 'ice') { // (1.43) Deep Freeze: the block
-        m = new THREE.Mesh(geo(R, 'iceblock', () => new THREE.BoxGeometry(1, 1.25, 1).translate(0, 0.62, 0)), mat(R, 0xbfe8ff, 0.42, false));
-        const edge = new THREE.Mesh(geo(R, 'iceedge', () => new THREE.BoxGeometry(1.04, 1.29, 1.04).translate(0, 0.62, 0)), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.55 }));
-        m.add(edge);
-        // (1.74.11) "no more drawn models": the ice is the frost woods' ice spires, clear enough to see who is in it,
-        // closing round the enemy from six sides; the drawn box and its wire edges only until they have come
-        const box = m;
+      } else if (k === 'ice') { // (1.43) Deep Freeze: held in ice
+        // (2.21.0) Ko Ko, 23 December 2026: "i didn't like some hit effects like the ice effect on enemies, could be
+        // better". Six ice spires as tall as the enemy leaned in over it, so a frozen pack was a row of blue crystal
+        // heaps with nobody visible inside. Now the enemy itself is the frozen thing (the renderer turns it pale blue
+        // while it is held): round its feet a low crown of thin shards (the frost woods' own ice, a third the height,
+        // leaning out), the painted frost sigil turning slowly under it, and a little snow lifting off it.
+        m = new THREE.Group();
+        const frost = R.vfx && R.vfx.painted && R.vfx.painted.frost;
+        if (frost) {
+          if (!R.iceFloorMat) { R.iceFloorMat = new THREE.MeshBasicMaterial({ map: frost, color: 0xd8f2ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); R.iceFloorMat.userData.shared = true; }
+          const floor = new THREE.Mesh(geo(R, 'icefloor', () => new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2).translate(0, 0.04, 0)), R.iceFloorMat);
+          floor.userData.turn = true; m.add(floor);
+        }
+        const crown = m;
         loadProp('icespire').then((P) => {
           if (!P) return;
-          if (!R.iceShellMat) { R.iceShellMat = P.material.clone(); R.iceShellMat.transparent = true; R.iceShellMat.opacity = 0.72; R.iceShellMat.depthWrite = false; R.iceShellMat.userData.shared = true; }
-          const k = 1.2 / Math.max(0.01, P.size.y);
-          for (let i = 0; i < 6; i++) {
-            const a = (i / 6) * Math.PI * 2 + 0.3, piv = new THREE.Group(), s = new THREE.Mesh(P.geometry, R.iceShellMat);
-            s.scale.setScalar(k * (0.85 + ((i * 7) % 4) * 0.08));
-            piv.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42);
-            piv.rotation.order = 'YXZ'; piv.rotation.set(0.32, Math.PI / 2 - a + Math.PI, 0); // leaning in over the one held
-            piv.add(s); box.add(piv);
+          R.iceShellMat = skillIce(P);
+          const k = 1 / Math.max(0.01, P.size.y);
+          for (let i = 0; i < 7; i++) {
+            const a = (i / 7) * Math.PI * 2 + 0.3, piv = new THREE.Group(), s = new THREE.Mesh(P.geometry, R.iceShellMat);
+            const tall = 0.3 + ((i * 5) % 4) * 0.07; // (a third of the old spire, each a little different)
+            s.scale.set(k * 0.42, k * tall, k * 0.42);
+            piv.position.set(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
+            piv.rotation.order = 'YXZ'; piv.rotation.set(-0.42, Math.PI / 2 - a + Math.PI, 0); // leaning out from the one held
+            piv.add(s); crown.add(piv);
           }
-          edge.visible = false;
-          box.material = HIDDEN; // (its children, the spires, still draw)
         });
       } else {
         m = new THREE.Mesh(geo(R, 'linkbar2', () => new THREE.CylinderGeometry(0.045, 0.045, 1, 10).rotateZ(Math.PI / 2).translate(0.5, 0, 0)), lit(0xc8ccd6, 0.85)); // (1.74.12) Chain Shot's chain: lit steel, as the shot is, not a flat grey box
@@ -351,7 +372,11 @@ export function sigMarks(R, world) {
     const q = foePos(R, world, e.id) || e;
     if (e.brandT > 0) { const m = take('flake'); m.position.set(q.x, 0.1, q.z); m.rotation.y = R.time * 1.6; m.scale.setScalar((e.radius || 0.6) + 0.55 + 0.08 * Math.sin(R.time * 6)); }
     if (e.woundN > 0) for (let i = 0; i < Math.min(5, e.woundN); i++) { const m = take('wound'); m.position.set(q.x + (i - (e.woundN - 1) / 2) * 0.34, 2.3 + (e.radius || 0.6) * 0.9, q.z); m.rotation.set(0, R.camera ? Math.atan2(R.camera.position.x - q.x, R.camera.position.z - q.z) : 0, 0.9); }
-    if (e.iceT > 0) { const m = take('ice'), w = ((e.radius || 0.6) * 2 + 0.5); m.position.set(q.x, 0, q.z); m.scale.set(w, w * 0.95, w); m.rotation.y = 0.4; }
+    if (e.iceT > 0) {
+      const m = take('ice'), w = ((e.radius || 0.6) * 2 + 0.5); m.position.set(q.x, 0, q.z); m.scale.set(w, w * 0.95, w); m.rotation.y = 0.4;
+      for (const c of m.children) if (c.userData.turn) c.rotation.y = R.time * 0.5;
+      if (R.vfx && Math.random() < 0.1) R.vfx.emit({ x: q.x, y: 0.5 + Math.random() * 1.2, z: q.z, n: 1, frame: 4 /* F.SNOW */, color: 0xffffff, color2: 0x9fdcff, size: 0.26, life: 0.9, speed: 0.5, up: 1.4, spread: (e.radius || 0.6) + 0.2 }); // (2.21.0) snow lifting off it
+    }
     if (e.linkT > 0) { const g = groups.get(e.linkG) || []; g.push({ id: e.id, x: q.x, z: q.z }); groups.set(e.linkG, g); }
   }
   for (const g of groups.values()) {
@@ -745,7 +770,7 @@ export function sigAim(R, a, y = 0.09) {
   const pulse = 0.88 + 0.12 * Math.sin(R.time * 7);
   for (const p of a.parts || []) {
     const m = take(p.k);
-    const own = p.c == null || p.c === 0x8fd8ff ? null : p.c, op = Math.min(1, (p.o ?? 0.5) * 1.6) * (p.k === 'disc' || (p.k === 'band' && (p.w || 1) > 0.3) ? pulse : 1);
+    const own = p.c == null || p.c === 0x8fd8ff ? null : p.c, op = Math.min(1, (p.o ?? 0.5) * 1.6) * (p.k === 'disc' || (p.k === 'band' && (p.w || 1) > 0.3) ? pulse : 1) * (p.k === 'disc' ? 0.6 : 1); // (2.21.0) a cast's own circle a little quieter: under the caster it read as a white plate
     if (m.material.uniforms) {
       if (m.userData.c !== own) { m.userData.c = own; aimColour([m.material], false, own); }
       m.material.uniforms.uOp.value = op; m.material.uniforms.uT.value = R.time;

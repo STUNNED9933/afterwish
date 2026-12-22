@@ -60,7 +60,7 @@ import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companion
 import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's stance, shown on it
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
-import { Vfx, F as VF } from './vfx.js'; // (1.14) real skill effects
+import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
@@ -1652,7 +1652,7 @@ export class Renderer {
    * at (x, y, z), turned by `rot`; `tint` lerps its colour; `hide` are the drawn parts it replaces (hidden once it is in).
    * `alive()` false: the place was rebuilt meanwhile, nothing is added. Resolves with the mesh (or null).
    */
-  placeProp(name, parent, { x = 0, y = 0, z = 0, rot = 0, h = 0, w = 0, tint = null, tintBy = 0.5, glow = 0, glowColor = null, hide = [], alive = () => !!parent.parent } = {}) {
+  placeProp(name, parent, { x = 0, y = 0, z = 0, rot = 0, h = 0, w = 0, tint = null, tintBy = 0.5, glow = 0, glowColor = null, hide = [], ice = false, alive = () => !!parent.parent } = {}) {
     return loadProp(name).then((P) => {
       if (!P || !alive()) return null;
       const sc = h ? h / Math.max(0.01, P.size.y) : w ? w / Math.max(0.01, P.size.x, P.size.z) : 1;
@@ -1662,6 +1662,7 @@ export class Renderer {
         if (tint != null) mat.color = (mat.color || new THREE.Color(1, 1, 1)).clone().lerp(new THREE.Color(tint), tintBy);
         if (glow && mat.emissive) { mat.emissive.set(glowColor != null ? glowColor : 0xffffff); mat.emissiveIntensity = glow; if (mat.map && !mat.emissiveMap) mat.emissiveMap = mat.map; }
       }
+      if (ice) mat = skillIce(P); // (2.21.0) a skill's ice: pale and lit from inside (render/vfx.js)
       const m = new THREE.Mesh(P.geometry, mat);
       m.scale.setScalar(sc); m.position.set(x, y, z); m.rotation.y = rot;
       m.castShadow = true; m.receiveShadow = true;
@@ -2592,7 +2593,9 @@ export class Renderer {
   }
   sectorGeo(angle, inner = 0) {
     const a = Math.round(angle * 100) / 100;
-    return this.geo(`sector:${a}:${inner}`, () => new THREE.RingGeometry(inner > 0 ? inner : 0.0001, 1, 40, inner > 0 ? 6 : 16, -a / 2, a).rotateX(-Math.PI / 2));
+    const g = this.geo(`sector:${a}:${inner}`, () => new THREE.RingGeometry(inner > 0 ? inner : 0.0001, 1, 40, inner > 0 ? 6 : 16, -a / 2, a).rotateX(-Math.PI / 2));
+    g.userData.sector = { angle: a, inner }; // (2.21.0) so a flash of it can be the effect system's fan of light
+    return g;
   }
   rectGeo() {
     // Unit rectangle starting at the origin and extending along +X.
@@ -2608,7 +2611,20 @@ export class Renderer {
       try {
         const c = new THREE.Color(color).multiplyScalar(Math.min(1.4, 0.55 + opacity * 0.75));
         if (geometry === this._ringGeoRef) this.vfx.ring({ x, z, y: Math.max(0.1, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.15), thick: 0.1 });
-        else this.vfx.disc({ x, z, y: Math.max(0.08, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.1), alpha: Math.min(1, 0.35 + opacity) });
+        else this.vfx.disc({ x, z, y: Math.max(0.08, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.1), alpha: Math.min(1, 0.35 + opacity) * (dur > 1 ? 0.4 : 0.8) }); // (2.21.0) quieter, and a pool that stays a while much quieter: it is ground, not a lamp
+        return null;
+      } catch { /* fall through to the drawn one */ }
+    }
+    // (2.21.0) Ko Ko, 23 December 2026, of a frame from the trailer: "these are some of the effects i am not a big fan off".
+    // The wedge was the last flat shape: a cone skill's reach and a cleave's landing, an evenly lit slice with a hard
+    // white edge. It is the effect system's fan of light now (a bright front, soft sides, thinning toward the caster). A
+    // thin outer band (the old "its edge") is the fan's own front already, so it is not drawn a second time.
+    if (additive && sx === 1 && sz === 1 && geometry.userData && geometry.userData.sector && this.vfx && this.quality !== 'lowest') {
+      try {
+        const S = geometry.userData.sector;
+        if (S.inner >= 0.9) return null;
+        const c = new THREE.Color(color).multiplyScalar(Math.min(1.3, 0.5 + opacity * 0.7));
+        this.vfx.fan({ x, z, y: Math.max(0.1, Math.min(y, 0.3)), dir, angle: S.angle, inner: S.inner, r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.1), alpha: Math.min(0.95, 0.4 + opacity * 0.55) });
         return null;
       } catch { /* fall through to the drawn one */ }
     }
@@ -4747,7 +4763,7 @@ export class Renderer {
       case 'frostShatter':
         // Hoarfrost Shatter: a ring of ice and a spray of shards.
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.3, color: 0xbff2ff, from: 0.6, to: ev.radius, dur: 0.35, opacity: 0.95 });
-        this.flash(this.discGeo(), { x: ev.x, z: ev.z, color: 0x9fe6ff, from: 0.3, to: 1.6, dur: 0.25, opacity: 0.6 });
+        // (2.21.0) no disc of light under each one: ten enemies shattering together were ten white balls
         this.burst(ev.x, 1.3, ev.z, { count: 26, color: 0xe6fbff, speed: 10, up: 5, life: 0.5, size: 1.2 });
         this.shake = Math.max(this.shake, 0.15);
         break;
@@ -5127,14 +5143,35 @@ export class Renderer {
       case 'damage':
         if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) this.hitPause(ev.heavy ? 0.075 : ev.crit ? 0.05 : 0.032, !!(ev.heavy || ev.crit)); // (2.7.0) every blow of yours has weight
         if (ev.who === 'enemy') {
-          this.burst(ev.x, 1.1, ev.z, { count: ev.crit ? 12 : 6, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
+          // (2.21.0) a pack struck together: the first blows of each moment throw their sparks and flash; the rest a spark
+          // or two (a Whirlwind through ten enemies was several hundred pale sparks a second: a white cloud over the fight)
+          const hitNow = this.time, hitLog = this.hitLog || (this.hitLog = []);
+          while (hitLog.length && hitNow - hitLog[0] > 0.12) hitLog.shift();
+          const hitRoom = hitLog.length < 2;
+          this.burst(ev.x, 1.1, ev.z, { count: hitRoom && !ev.dot ? (ev.crit ? 12 : 6) : 2, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
+          // (2.21.0) Ko Ko, 23 December 2026: "there is no hit effects and the mobs seem to just die from nothing". The six
+          // small sparks above cannot be seen from the game's camera: a blow now flashes where it lands (white into the
+          // blow's own colour: warm for steel, pale blue for a spell), with a star turning in it and sparks thrown off a
+          // skill's. Not for damage over time (a burn ticking is not a blow).
+          if (!ev.dot && this.vfx) {
+            // (a pack struck together: the first few blows of each moment flash; the rest keep their sparks. Ten stars
+            // on ten enemies at once was one white blot.)
+            if (hitRoom) {
+              hitLog.push(hitNow);
+              const hc = ev.school === 'magic' ? 0x9cc4ff : ev.school === 'true' ? 0xfff2d8 : 0xffc890, k = ev.crit || ev.heavy ? 1.3 : ev.basic ? 0.75 : 1;
+              this.vfx.emit({ x: ev.x, y: 1.15, z: ev.z, n: 1, frame: VF.GLOW, color: hc, size: 0.9 * k, size1: 1.5 * k, life: 0.1, alpha: 0.5, always: true });
+              this.vfx.emit({ x: ev.x, y: 1.15, z: ev.z, n: 1, frame: VF.STAR, color: hc, size: 0.8 * k, size1: 0.25, life: 0.14, spin: 7, alpha: 0.85, always: true });
+              if (!ev.basic) this.vfx.emit({ x: ev.x, y: 1.1, z: ev.z, n: ev.crit ? 8 : 5, frame: VF.SPARK, color: 0xffffff, color2: hc, size: 0.3, life: 0.3, speed: 8, up: 3, stretch: 2.6, drag: 4 });
+            }
+          }
           if (!ev.dot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.burst(ev.x, 1.2, ev.z, { count: ev.crit ? 7 : 4, color: 0xffe9a8, speed: 2.2, up: 5, gravity: 0.6, life: 0.55, size: 0.45 }); // (1.33) the Eternal's gold in every hit
           if (ev.crit && !ev.dot) {
             // (0.72) a crit lands: a quick white ring where it hit. (0.72.1) Not on a boss: in a long
             // fight the rings and shakes piled up over its own warnings.
             const tgt = world.enemies.find((e) => e.id === ev.id);
             if (!(tgt && tgt.def.boss)) {
-              this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 1.1, color: 0xfff2c8, from: 0.3, to: 1.4, dur: 0.14, opacity: 0.75 });
+              // (2.21.0) the ring is gone: at level 200 most blows are crits, and a pack struck together wore a hoop
+              // each. The blow's own flash above is larger for a crit; the shake stays.
               this.shake = Math.max(this.shake, 0.15);
             }
           }
@@ -5277,6 +5314,12 @@ export class Renderer {
       case 'death':
         if (ev.gold > 0 && !ev.ally && !ev.boss && (ev.hero === undefined || ev.hero === (this.mePid ?? 0))) this.coinsFrom(ev.x, ev.z, ev.gold, world); // (2.14.9) its gold flies to you (your own kills)
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
+        // (2.21.0) an enemy's end is seen: a burst of light where it stood and its dust, not only the body going down
+        if (!ev.boss && this.vfx) {
+          this.vfx.emit({ x: ev.x, y: 0.9, z: ev.z, n: 1, frame: VF.GLOW, color: 0xffcf98, size: 1.2, size1: 2, life: 0.13, alpha: 0.5 });
+          this.vfx.emit({ x: ev.x, y: 0.8, z: ev.z, n: 6, frame: VF.STAR, color: 0xfff0d0, color2: 0xffb060, size: 0.34, life: 0.5, speed: 6, up: 5, drag: 3, grav: 6 });
+          this.vfx.emit({ x: ev.x, y: 0.5, z: ev.z, n: 5, frame: VF.SMOKE, smoke: true, color: 0x9a8f88, alpha: 0.45, size: 0.9, size1: 2, life: 0.7, speed: 1.6, up: 1.2, drag: 2 });
+        }
         if (ev.boss) this.shake = 0.8;
         break;
       // (1.9.9) Unbound Breaches: what pours out, the Captain coming through, the tear sealed shut
@@ -6629,7 +6672,7 @@ export class Renderer {
         const k = e.t / e.dur;
         this.setEmissive(mats, 0.25 * k, 0.2 * k, 0.08 * k);
       } else if (e.vulnT > 0) this.setEmissive(mats, 0.2, 0.03, 0.28); // Sunder: purple
-      else if (e.state === 'stunned' && e.frostLock > 0.3) this.setEmissive(mats, 0.35, 0.6, 0.8); // frozen solid
+      else if (e.iceT > 0 || (e.state === 'stunned' && e.frostLock > 0.3)) this.setEmissive(mats, 0.38, 0.66, 0.92); // frozen solid; (2.21.0) and held in Deep Freeze's ice: the enemy itself is what is frozen
       else if (e.burnT > 0) {
         const k = Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)); // (0.56.3) hotter as the burn piles up
         this.setEmissive(mats, 0.38 + 0.35 * k + 0.08 * Math.sin(this.time * 14), 0.13 + 0.12 * k, 0.0); // burning: orange flicker
@@ -6646,6 +6689,7 @@ export class Renderer {
       else if (e.bleedT > 0) this.setEmissive(mats, 0.28, 0.02, 0.04); // bleeding: dark red
       else if (e.slowT > 0 || world.slowT > 0) this.setEmissive(mats, 0.03, 0.12, 0.26); // slowed: cold blue
       else if (e.enraged) this.setEmissive(mats, 0.22, 0.03, 0.02);
+      else if (world.map && world.map.realm) this.setEmissive(mats, 0.05, 0.13 + 0.03 * Math.sin(this.time * 2 + e.id), 0.24); // (2.21.0) in the Spirit Realm: what the blade has cut, lit a faint cold blue from inside
       else this.setEmissive(mats, 0, 0, 0);
 
       if (v.blazeRing && (v.blazeOn -= dt) <= 0) v.blazeRing.visible = false; // (1.23) the burn's ring, gone with the burn
@@ -6678,7 +6722,7 @@ export class Renderer {
       // (1.83) held by a Guarding Wishkin: a rose ring, turning, under it
       if (e.kinOn != null && !e.dead) {
         if (!v.kinRing) {
-          v.kinRing = new THREE.Mesh(this.sectorGeo(4.4, 0.84), new THREE.MeshBasicMaterial({ color: 0xff9ad0, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
+          v.kinRing = new THREE.Mesh(this.sectorGeo(4.4, 0.92), new THREE.MeshBasicMaterial({ color: 0xff9ad0, transparent: true, opacity: 0.65, depthWrite: false, side: THREE.DoubleSide }));
           v.kinRing.position.y = 0.07;
           group.add(v.kinRing);
         }
@@ -6689,7 +6733,7 @@ export class Renderer {
       // Second Death (on Last Rites): a broken purple ring that closes in until it goes off.
       if (e.markT > 0) {
         if (!v.markRing) {
-          v.markRing = new THREE.Mesh(this.sectorGeo(5.2, 0.8), new THREE.MeshBasicMaterial({ color: 0xb07cff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+          v.markRing = new THREE.Mesh(this.sectorGeo(5.2, 0.92), new THREE.MeshBasicMaterial({ color: 0xb07cff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
           v.markRing.position.y = 0.08;
           group.add(v.markRing);
         }
@@ -6701,14 +6745,14 @@ export class Renderer {
       if (e.pairT > 0 && !e.dead) {
         const P = PAIRS[PAIR_SPECS[e.pairK]];
         if (!v.pairRing) {
-          v.pairRing = new THREE.Mesh(this.sectorGeo(6.0, 0.72), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+          v.pairRing = new THREE.Mesh(this.sectorGeo(6.0, 0.93) /* (2.21.0) a thin arc: it was a band a quarter of its radius wide, bright on every enemy of a pack (Ko Ko: "not a big fan") */, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
           v.pairRing.position.y = 0.1;
           group.add(v.pairRing);
         }
         if (P) v.pairRing.material.color.setHex(P.colour);
         v.pairRing.visible = true;
         v.pairRing.rotation.y = -this.time * 3;
-        v.pairRing.material.opacity = 0.45 + 0.45 * Math.min(1, e.pairT / 2) * (0.75 + 0.25 * Math.sin(this.time * 10));
+        v.pairRing.material.opacity = 0.22 + 0.33 * Math.min(1, e.pairT / 2) * (0.75 + 0.25 * Math.sin(this.time * 10));
         v.pairRing.scale.setScalar(e.radius + 0.9);
       } else if (v.pairRing) v.pairRing.visible = false;
     }
@@ -8342,7 +8386,7 @@ export class Renderer {
           group.add(b);
           // (1.74.8) "no more drawn models": Mirror Ice is a row of the frost woods' ice spires, as the Glacier is; each
           // drawn slab of ice only until its spire has come
-          this.placeProp('icespire', group, { x: b.position.x, h: h * 1.3, rot: i * 1.7, alive: () => !!group.parent, hide: [b] });
+          this.placeProp('icespire', group, { x: b.position.x, h: h * 1.3, rot: i * 1.7, ice: true, alive: () => !!group.parent, hide: [b] });
         }
         group.position.set(wl.x, 0, wl.z);
         group.rotation.y = -wl.rot;
@@ -8492,24 +8536,20 @@ export class Renderer {
     // rings, reused from a small pool
     while (this.rimeViews.length < rings.length) {
       const grp = new THREE.Group();
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), ringMat);
+      // (2.21.0) Ko Ko, 23 December 2026: "these are some of the effects i am not a big fan off". The rime ring was a
+      // flat bright band with a tinted disc inside and twelve drawn splinters turning on it; with a Shadow or ten out,
+      // ten thick white hoops. It is rime now: the painted frost flower lying under the hero (and each Shadow), faint
+      // and slowly turning, with a hair-thin line where its reach ends.
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.975, 1, 64), ringMat);
       ring.rotation.x = -Math.PI / 2;
-      const discMat = new THREE.MeshBasicMaterial({ color: 0x6ac8ff, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 48), discMat);
+      const frostTex = this.vfx && this.vfx.painted && this.vfx.painted.frost;
+      const discMat = new THREE.MeshBasicMaterial({ color: 0x6ab8f0, map: frostTex || null, transparent: true, opacity: frostTex ? 0.34 : 0.08, depthWrite: false, side: THREE.DoubleSide, blending: frostTex ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const disc = new THREE.Mesh(frostTex ? new THREE.PlaneGeometry(2.1, 2.1) : new THREE.CircleGeometry(1, 48), discMat);
       disc.rotation.x = -Math.PI / 2;
       disc.position.y = -0.01;
       grp.add(ring, disc);
-      const shards = new THREE.Group();
-      const shardMat = new THREE.MeshBasicMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0.85, depthWrite: false });
-      for (let i = 0; i < 12; i++) {
-        const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), shardMat);
-        const a = (i / 12) * Math.PI * 2;
-        sh.position.set(Math.cos(a), 0.25 + (i % 2) * 0.25, Math.sin(a));
-        sh.scale.set(0.7, 2.6, 0.7);
-        shards.add(sh);
-      }
-      grp.add(shards);
+      const shards = disc; // (what turns)
       grp.userData = { ringMat, discMat, shards };
       this.scene.add(grp);
       this.rimeViews.push(grp);
@@ -8521,9 +8561,8 @@ export class Renderer {
       if (grp.parent !== this.scene) this.scene.add(grp);
       grp.position.set(r.x, 0.06, r.z);
       grp.scale.set(r.r, 1, r.r);
-      grp.userData.shards.rotation.y = this.time * 0.8;
-      grp.userData.shards.children.forEach((c) => c.scale.set(0.7 / r.r, 2.6, 0.7)); // (the group is stretched flat; the shards are not)
-      grp.userData.ringMat.opacity = 0.55 + 0.25 * Math.sin(this.time * 6 + i);
+      grp.userData.shards.rotation.z = this.time * 0.25;
+      grp.userData.ringMat.opacity = 0.24 + 0.08 * Math.sin(this.time * 3 + i);
     });
   }
 
@@ -8667,10 +8706,20 @@ export class Renderer {
     if (!this.leyRing) {
       const mat = new THREE.MeshBasicMaterial({ color: 0xa890ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
       this.leyRing = new THREE.Group();
-      const outer = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64).rotateX(-Math.PI / 2), mat);
-      const inner = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.63, 6).rotateX(-Math.PI / 2), mat);
-      const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a50ff, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }));
-      this.leyRing.add(outer, inner, fill);
+      const outer = new THREE.Mesh(new THREE.RingGeometry(0.975, 1, 64).rotateX(-Math.PI / 2), mat);
+      // (2.21.0) Ko Ko, 23 December 2026: "these are some of the effects i am not a big fan off" (flat see-through plates).
+      // The circle was a tinted disc with a drawn hexagon in it: a grey plate on the grass. It is the painted sigil now,
+      // faint and slowly turning, inside the same thin ring; the drawn shapes stand in only until the picture has come.
+      const sig = this.vfx && this.vfx.painted && (this.vfx.painted.sigil || this.vfx.painted.rune);
+      if (sig) {
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sig, color: 0x9a80ff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+        this.leyRing.add(outer, pic);
+        this.leyPic = pic.material;
+      } else {
+        const inner = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.63, 6).rotateX(-Math.PI / 2), mat);
+        const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a50ff, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending }));
+        this.leyRing.add(outer, inner, fill);
+      }
       this.leyRing.renderOrder = 2;
       this.scene.add(this.leyRing);
       this.leyMat = mat;
@@ -8680,6 +8729,7 @@ export class Renderer {
     this.leyRing.scale.setScalar(L.r);
     this.leyRing.rotation.y = this.time * 0.3;
     this.leyMat.opacity = (world.player.inLey ? 0.65 : 0.4) * Math.min(1, L.t / 1.5) + 0.05 * Math.sin(this.time * 3);
+    if (this.leyPic) this.leyPic.opacity = (world.player.inLey ? 0.42 : 0.24) * Math.min(1, L.t / 1.5); // (brighter while she stands in it)
   }
 
   /** A friend's animation state (0.41.1): their swings and skills, fed by their events. */

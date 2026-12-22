@@ -18,6 +18,20 @@ import { loadProp } from './props.js'; // (1.74.5) the ice spire, for iceSpikes
 let SPIRE; // (1.74.5) fetched a moment after the game opens, so the first frost skill already has it
 const getSpire = () => { if (SPIRE === undefined) { SPIRE = null; loadProp('icespire').then((P) => { SPIRE = P || false; }); } return SPIRE; };
 if (typeof window !== 'undefined' && typeof document !== 'undefined') setTimeout(getSpire, 2500);
+// (2.21.0) The ice a skill makes: the spire's own painted ice, lit from inside and a little clear, pale blue where the
+// woods' ice is near navy (Ko Ko, 23 December 2026: "i didn't like ... the ice effect"). One material, shared by every
+// frost skill (the bursts here, the Glacier and Mirror Ice walls, Deep Freeze's crown); the woods keep their own.
+let ICE_MAT = null;
+export function skillIce(P) {
+  if (!ICE_MAT && P && P.material) {
+    ICE_MAT = P.material.clone();
+    if (ICE_MAT.color) ICE_MAT.color.set(0xe6f6ff);
+    if (ICE_MAT.emissive) { ICE_MAT.emissive.set(0x86d6ff); ICE_MAT.emissiveIntensity = 0.8; if (ICE_MAT.map) ICE_MAT.emissiveMap = ICE_MAT.map; }
+    ICE_MAT.transparent = true; ICE_MAT.opacity = 0.9;
+    ICE_MAT.userData.shared = true;
+  }
+  return ICE_MAT || (P && P.material);
+}
 
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -314,6 +328,10 @@ void main() {
   vec3 c = mix(uCol2, uCol, core);
   gl_FragColor = vec4(c * a, 1.0);
 }`;
+// (2.21.0) Ko Ko, 23 December 2026, of a frame from the trailer: "these are some of the effects i am not a big fan off".
+// The ring was a wide, evenly lit band cut off hard at its outer edge, with a faint fill inside: a flat translucent hoop
+// lying on the ground. It is a shockwave now: one thin bright front, light trailing off behind it toward the centre, a
+// soft outer edge, nothing inside; and it fades faster as it spreads. (uThick is how far the light trails, as before.)
 const RING_FS = `
 uniform float uT; uniform vec3 uCol; uniform float uSeed; uniform float uThick;
 varying vec2 vUv;
@@ -322,11 +340,35 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   float ang = atan(p.y, p.x + 1e-4);
-  float band = 1.0 - smoothstep(0.0, uThick, abs(r - 0.92));
-  float n = noise(vec2(ang * 6.0 + uSeed, r * 5.0 - uT * 4.0));
-  float inner = smoothstep(0.2, 0.9, r) * 0.18;
-  float a = (band * (0.55 + 0.7 * n) + inner * n) * (1.0 - uT);
-  if (r > 1.0) a = 0.0;
+  float edge = 0.93;
+  float d = edge - r; // behind the front: > 0
+  float w = clamp(uThick * 0.3, 0.012, 0.035);
+  float front = 1.0 - smoothstep(0.0, w, abs(d));
+  float n = noise(vec2(ang * 7.0 + uSeed, r * 5.0 - uT * 4.0));
+  float trail = d > 0.0 ? exp(-d / max(0.03, uThick * 1.25)) * (0.35 + 0.65 * n) : 0.0;
+  float outer = 1.0 - smoothstep(edge, 0.995, r);
+  float fade = (1.0 - uT) * (1.0 - uT * 0.55);
+  float a = (front * 0.7 + trail * 0.36) * outer * fade;
+  gl_FragColor = vec4(uCol * a, 1.0);
+}`;
+// (2.21.0) a fan of light on the ground (a cone skill, a cleave landing): where a flat pale wedge with a hard white edge
+// was drawn (Ko Ko, 23 December 2026, of one: "not a big fan"). A bright front along its arc, light thinning back toward
+// the caster, both straight sides soft, mottled so it is never one even colour.
+const FAN_FS = `
+uniform float uT; uniform vec3 uCol; uniform float uSeed; uniform float uA; uniform float uHalf; uniform float uInner;
+varying vec2 vUv;
+${NOISE}
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+  float side = 1.0 - smoothstep(max(0.02, uHalf - 0.16), uHalf, abs(ang));
+  float n = noise(vec2(ang * 6.0 + uSeed, r * 5.0 - uT * 5.0));
+  float edge = 0.93, d = edge - r;
+  float front = 1.0 - smoothstep(0.0, 0.035, abs(d));
+  float body = d > 0.0 ? smoothstep(uInner, uInner + 0.3, r) * (0.06 + 0.5 * exp(-d / 0.3)) * (0.45 + 0.55 * n) : 0.0;
+  float outer = 1.0 - smoothstep(edge, 0.995, r);
+  float a = (front * 0.75 + body) * side * outer * uA * (1.0 - uT) * (1.0 - uT * 0.4);
   gl_FragColor = vec4(uCol * a, 1.0);
 }`;
 // (1.69) a disc of light on the ground: a soft, mottled body with a brighter rim, where a flat-coloured disc was drawn
@@ -340,10 +382,10 @@ void main() {
   float ang = atan(p.y, p.x + 1e-4);
   float n = noise(vec2(ang * 4.0 + uSeed, r * 4.0 - uT * 2.0));
   float n2 = noise(p * 3.2 + uSeed);
-  float body = smoothstep(1.0, 0.5, r) * (0.4 + 0.6 * n2);
-  float rim = (1.0 - smoothstep(0.0, 0.13, abs(r - 0.9))) * (0.5 + 0.7 * n);
-  float a = (body + rim * 0.7) * uA * (1.0 - uT);
-  if (r > 1.0) a = 0.0;
+  // (2.21.0) no bright rim and no hard edge: light pooled on the ground, densest in the middle, gone by the edge
+  float body = smoothstep(1.0, 0.15, r) * (0.45 + 0.55 * n2);
+  float rim = (1.0 - smoothstep(0.0, 0.22, abs(r - 0.72))) * (0.4 + 0.6 * n) * 0.25;
+  float a = (body + rim) * smoothstep(1.0, 0.86, r) * uA * (1.0 - uT);
   gl_FragColor = vec4(uCol * a, 1.0);
 }`;
 const DECAL_FS = `
@@ -677,10 +719,13 @@ export class Vfx {
       vx += o.vx || 0; vz += o.vz || 0;
       const spread = o.spread || 0;
       const s = (o.size || 0.4) * (0.7 + Math.random() * 0.6);
+      // (2.21.0) a large glow is light on the scene, not a white plate over it: the larger it is, the fainter (a glow of
+      // 2.4 m or less is as it was; one of 10 m is a third as bright). Ko Ko, 23 December 2026: "not a big fan".
+      const top = Math.max(o.size || 0.4, o.size1 || 0), big = (o.frame || 0) === F.GLOW && top > 2.4 ? Math.pow(2.4 / top, 0.75) : 1;
       sys.add({
         x: o.x + rnd(spread), y: (o.y == null ? 1 : o.y) + rnd(o.spreadY == null ? spread * 0.3 : o.spreadY), z: o.z + rnd(spread),
         vx, vy, vz, t: 0, life: (o.life || 0.5) * (0.7 + Math.random() * 0.6), drag: o.drag || 0, grav: o.grav || 0,
-        r, g, b, r2, g2, b2, a: o.alpha == null ? 1 : o.alpha, s0: s, s1: o.size1 == null ? s * 0.2 : o.size1 * (s / (o.size || 0.4)),
+        r, g, b, r2, g2, b2, a: (o.alpha == null ? 1 : o.alpha) * big, s0: s, s1: o.size1 == null ? s * 0.2 : o.size1 * (s / (o.size || 0.4)),
         stretch: o.stretch || 0, frame: o.frame || 0, rot: Math.random() * Math.PI * 2, vr: o.spin == null ? rnd(2) : rnd(o.spin),
         fadePow: o.fadePow || 1.6, fadeIn: o.fadeIn || 0, swirl: o.swirl || 0, pull: o.pull || 0, cx: o.cx || 0, cz: o.cz || 0,
       });
@@ -863,6 +908,7 @@ export class Vfx {
   }
   /** A shockwave running out from a point. */
   ring({ x, z, y = 0.12, r0 = 0.3, r1 = 4, color = 0xffffff, dur = 0.45, thick = 0.08, flat = true }) {
+    if (this.crowded('ring', x, z, Math.max(r0, r1))) return;
     const mat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uThick: { value: thick } },
       vertexShader: ARC_VS, fragmentShader: RING_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -885,8 +931,56 @@ export class Vfx {
       return false;
     } });
   }
+  /** (2.21.0) A fan of light on the ground, opening from r0 to r1 along `dir` as it fades (`angle`: its whole width). */
+  fan({ x, z, y = 0.1, dir = 0, angle = 1.2, inner = 0, r0 = 1, r1 = 3, color = 0xffffff, dur = 0.3, alpha = 0.8 }) {
+    if (this.crowded('fan', x, z, Math.max(r0, r1))) return;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha }, uHalf: { value: Math.min(Math.PI, angle / 2) }, uInner: { value: Math.max(0, Math.min(0.9, inner)) } },
+      vertexShader: ARC_VS, fragmentShader: FAN_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(this.planeGeo, mat);
+    mesh.position.set(x, this.h(x, z) + y, z);
+    mesh.rotation.y = -dir;
+    mesh.renderOrder = 9;
+    this.scene.add(mesh);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt;
+      const k = Math.min(1, t / dur);
+      mesh.scale.setScalar(lerp(r0, r1, easeOut(k)));
+      mat.uniforms.uT.value = k;
+      if (k < 1) return true;
+      this.scene.remove(mesh);
+      mat.dispose();
+      return false;
+    } });
+  }
+  /**
+   * (2.21.0) The crowd rule. A skill that strikes ten enemies standing together asked for ten rings, ten discs and ten
+   * (or a hundred) ground pictures of the same size on nearly the same spot in the same instant: from the game's camera
+   * a knot of overlapping hoops and a white blot where the effect should be (Ko Ko, 23 December 2026, of such a frame:
+   * "these are some of the effects i am not a big fan off"). One is enough: a second of the same kind and much the same
+   * size, landing within a fraction of its width of one drawn a moment ago, is not drawn. Apart, or later, it is.
+   */
+  crowded(kind, x, z, r) {
+    const L = this.recent || (this.recent = []), now = this.time;
+    while (L.length && now - L[0].t > 0.3) L.shift();
+    // a ring lives about a third of a second: a skill that strikes a pack several times a second would keep ten of them
+    // on screen for as long as it lasts, so for rings the moment is as long as a ring and the reach a whole radius
+    const hold = kind === 'ring' ? 0.3 : 0.16, reach = kind === 'ring' ? 0.95 : 0.62;
+    for (const o of L) {
+      if (o.kind !== kind || now - o.t > hold) continue;
+      const big = Math.max(o.r, r);
+      if (Math.abs(o.r - r) <= big * 0.4 && Math.hypot(o.x - x, o.z - z) < Math.max(1.5, big * reach)) return true;
+    }
+    L.push({ kind, x, z, r, t: now });
+    if (L.length > 160) L.shift();
+    return false;
+  }
   /** (1.69) A soft disc of light on the ground, growing from r0 to r1 as it fades. */
   disc({ x, z, y = 0.1, r0 = 1, r1 = 1, color = 0xffffff, dur = 0.4, alpha = 0.6 }) {
+    if (this.crowded('disc', x, z, Math.max(r0, r1))) return;
     const mat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha } },
       vertexShader: ARC_VS, fragmentShader: DISC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -910,6 +1004,7 @@ export class Vfx {
   }
   /** A picture on the ground that grows in, holds, and fades (rune circles, scorch, frost, ink). */
   decal({ x, z, kind = 'rune', size = 3, color = 0xffffff, dur = 1, fadeIn = 0.12, spin = 0, swirl = 0, alpha = 0.9, additive = true, follow = null, grow = 1 }) {
+    if (!follow && this.crowded('decal:' + kind, x, z, size * 0.5)) return { mesh: null, end: () => {}, update: () => false };
     const painted = this.painted && this.painted[kind];
     if (!painted && DECAL_STAND[kind]) kind = DECAL_STAND[kind]; // (2.15.2) a painted-only kind, not come yet: a drawn one stands in
     if (kind === 'sun' && !painted) kind = 'rune'; // (the drawn stand-in)
@@ -1247,7 +1342,7 @@ export class Vfx {
       vertexShader: `varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
         ${NOISE}
-        void main() { float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.5); float hex = step(0.92, fract(vUv.x * 40.0)) + step(0.92, fract(vUv.y * 20.0 - uT * 0.5));
+        void main() { float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 3.4) * 0.34; float hex = (step(0.94, fract(vUv.x * 40.0)) + step(0.94, fract(vUv.y * 20.0 - uT * 0.5))) * 0.6; // (2.21.0) a fainter rim and finer lines: it was a bright soap bubble over the whole fight
           float n = noise(vUv * 30.0 + uT); float a = (f * 0.9 + hex * 0.12 * n) * uA; gl_FragColor = vec4(uCol * a, 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -1310,40 +1405,58 @@ export class Vfx {
     if (dust) this.emit({ x, y: y + 0.4, z, n: 10, frame: F.SMOKE, smoke: true, color: 0x6a5a4a, alpha: 0.5, size: 1.4, size1: 3, life: 1.2, speed: radius * 0.8, up: 0.8, drag: 2 });
     this.emit({ x, y: y + 1, z, n: 1, frame: F.GLOW, color: 0xffffff, size: radius * 1.6, size1: radius * 2.4, life: 0.2, always: true });
   }
-  /** Spikes of ice bursting out of the ground round a point (or along a line: to). */
+  /** Ice bursting out of the ground round a point (or along a line: to). */
   iceSpikes({ x, z, radius = 3, n = 9, to = null, dur = 1.2 }) {
-    if (!this.spikeGeo) { this.spikeGeo = new THREE.ConeGeometry(0.28, 1.6, 5).translate(0, 0.8, 0); this.spikeMat = new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x3aa0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85, roughness: 0.1, metalness: 0.2 }); }
-    // (1.74.5) Ko Ko: "many of the subclasses skill still have drawn effects". The spikes were five-sided cones, the same
-    // in every frost skill; they are the game's ice spire now (t_icespire, the frost woods' own ice), sized as the cone
-    // was and still rising and sinking the same way. The cone stays only for the moment before the model has come.
-    const sp = getSpire(), k0 = sp ? 1.5 / sp.size.y : 1;
-    const mesh = new THREE.InstancedMesh(sp ? sp.geometry : this.spikeGeo, sp ? sp.material : this.spikeMat.clone(), n);
-    mesh.castShadow = !!sp;
-    const d = new THREE.Object3D(), spots = [];
-    for (let i = 0; i < n; i++) {
-      let px, pz;
-      if (to) { const k = (i + 0.5) / n; px = lerp(x, to.x, k) + rnd(0.6); pz = lerp(z, to.z, k) + rnd(0.6); } else { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * radius; px = x + Math.cos(a) * r; pz = z + Math.sin(a) * r; }
-      spots.push({ px, pz, py: this.h(px, pz), s: 0.6 + Math.random() * 0.9, rx: rnd(0.4), ry: Math.random() * 6.28, rz: rnd(0.4), delay: to ? (i / n) * 0.2 : Math.random() * 0.1 });
+    // (2.21.0) Ko Ko, 23 December 2026, of a frame from the trailer: "these are some of the effects i am not a big fan
+    // off" and "i didn't like ... the ice effect". Every frost skill threw up a scatter of the frost woods' ice spires,
+    // each a dark blue clump of many thin spikes, tilted at random: from the game's camera, a patch of blue thistles that
+    // sank back into the ground. Now it is one thing happening: the painted frost flower snaps open on the ground, a
+    // flash of cold light, shards thrown outward, and a few tall, pale, glowing crystals standing in a crown (leaning out
+    // from the middle; along the line for a lance), which break into shards when they go instead of sinking.
+    const sp = getSpire();
+    if (sp) this.iceMat = skillIce(sp);
+    if (!this.spikeGeo) { this.spikeGeo = new THREE.ConeGeometry(0.28, 1.6, 5).translate(0, 0.8, 0); this.spikeMat = new THREE.MeshStandardMaterial({ color: 0xeaf8ff, emissive: 0x7fd4ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.88, roughness: 0.1, flatShading: true }); } // (only until the model has come)
+    const y0 = this.h(x, z), spots = [];
+    if (to) {
+      const L = Math.hypot(to.x - x, to.z - z) || 1, m = Math.max(3, Math.min(9, Math.round(L / 1.5))), dir = Math.atan2(to.z - z, to.x - x);
+      for (let i = 0; i < m; i++) { const k = (i + 0.5) / m, side = i % 2 ? 1 : -1; spots.push({ px: lerp(x, to.x, k) - Math.sin(dir) * side * 0.35, pz: lerp(z, to.z, k) + Math.cos(dir) * side * 0.35, lean: dir + side * 1.1, tilt: 0.34, s: 0.85 + (i % 3) * 0.2, delay: k * 0.22 }); }
+      for (let i = 0; i < 3; i++) { const k = (i + 0.5) / 3, px = lerp(x, to.x, k), pz = lerp(z, to.z, k); this.later(k * 0.2, () => this.decal({ x: px, z: pz, kind: 'frost', size: Math.max(2.4, Math.min(5, L * 0.42)), color: 0x7cc4f0, dur: dur + 0.5, fadeIn: 0.07, spin: 0.25, alpha: 0.65, grow: 1.12 })); }
+    } else {
+      const m = Math.max(4, Math.min(8, Math.round(3 + radius * 0.7)));
+      for (let i = 0; i < m; i++) { const a = (i / m) * Math.PI * 2 + rnd(0.2), r = radius * (0.5 + (i % 2) * 0.16); spots.push({ px: x + Math.cos(a) * r, pz: z + Math.sin(a) * r, lean: a, tilt: 0.36, s: (0.75 + (i % 3) * 0.2) * Math.min(1.9, 0.75 + radius * 0.16), delay: 0.03 + (i % 2) * 0.05 }); }
+      if (radius >= 2.2) spots.push({ px: x, pz: z, lean: 0, tilt: 0, s: Math.min(2.4, 0.9 + radius * 0.2), delay: 0 }); // the tall one in the middle
+      // (the flower is frost on the ground, not a sheet of light: blue, part clear, no larger than the skill's own reach)
+      this.decal({ x, z, kind: 'frost', size: Math.min(13, radius * 2.1), color: 0x7cc4f0, dur: dur + 0.6, fadeIn: 0.07, spin: 0.22, alpha: radius > 5 ? 0.5 : 0.7, grow: 1.12 });
+      this.ring({ x, z, r0: radius * 0.3, r1: radius * 1.2, color: 0x9fdcff, dur: 0.34, thick: 0.1 });
+      this.emit({ x, y: y0 + 0.7, z, n: 1, frame: F.GLOW, color: 0xbfe6ff, color2: 0x4fb4ff, size: Math.min(4, radius * 0.8), size1: Math.min(6, radius * 1.2), life: 0.16, alpha: 0.7, always: true });
+      this.emit({ x, y: y0 + 0.5, z, n: Math.round(10 + radius * 5), frame: F.SHARD, color: 0xffffff, color2: 0x9fdcff, size: 0.34, life: 0.6, speed: radius * 3.4, up: 5, grav: 13, stretch: 2.2, drag: 1.5 });
+      this.emit({ x, y: y0 + 0.4, z, n: Math.round(6 + radius * 2), frame: F.SNOW, color: 0xffffff, color2: 0xbfe8ff, size: 0.4, life: 1, speed: radius * 1.2, up: 3, drag: 2.2, spread: radius * 0.5 });
     }
+    const mesh = new THREE.InstancedMesh(sp ? sp.geometry : this.spikeGeo, sp ? this.iceMat : this.spikeMat, spots.length);
+    const k0 = sp ? 1.5 / sp.size.y : 1, d = new THREE.Object3D();
+    d.rotation.order = 'YXZ';
+    for (const s of spots) { s.py = this.h(s.px, s.pz); }
     this.scene.add(mesh);
     let t = 0;
+    const back = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }; // up past its height and back: it lands
     this.items.push({ update: (dt) => {
       t += dt;
       spots.forEach((s, i) => {
-        const k = Math.max(0, Math.min(1, (t - s.delay) / 0.12));
-        const fall = Math.max(0, (t - dur + 0.3) / 0.3);
-        d.position.set(s.px, s.py - fall * 1.6 * s.s, s.pz);
-        d.rotation.set(s.rx, s.ry, s.rz);
-        d.scale.set(s.s * k0, s.s * k0 * easeOut(k), s.s * k0);
+        const k = Math.max(0, Math.min(1, (t - s.delay) / 0.16));
+        const gone = t > dur - 0.12 + s.delay * 0.3;
+        const h = gone ? Math.max(0, 1 - (t - (dur - 0.12 + s.delay * 0.3)) / 0.09) : back(k);
+        d.position.set(s.px, s.py - 0.15, s.pz);
+        d.rotation.set(0, Math.PI / 2 - s.lean, -s.tilt); // (leaning along `lean`)
+        d.scale.set(s.s * k0 * 0.62 * (gone ? h : 1), s.s * k0 * 1.5 * (k > 0 ? h : 0), s.s * k0 * 0.62 * (gone ? h : 1)); // (taller and slimmer than the woods' own: a crystal, not a clump)
         d.updateMatrix();
         mesh.setMatrixAt(i, d.matrix);
-        if (k > 0 && !s.done) { s.done = true; this.emit({ x: s.px, y: s.py + 0.5, z: s.pz, n: 4, frame: F.SHARD, color: 0xe8f8ff, size: 0.22, life: 0.5, speed: 3, up: 3, grav: 10 }); }
+        if (k > 0 && !s.up) { s.up = true; this.emit({ x: s.px, y: s.py + 0.4, z: s.pz, n: 3, frame: F.STAR, color: 0xffffff, color2: 0x9fdcff, size: 0.5, size1: 0.1, life: 0.35, speed: 1.5, up: 4, spin: 5, always: true }); }
+        if (gone && !s.broke) { s.broke = true; this.emit({ x: s.px, y: s.py + s.s * 0.9, z: s.pz, n: 7, frame: F.SHARD, color: 0xffffff, color2: 0x9fdcff, size: 0.3, life: 0.5, speed: 4, up: 3, grav: 12, stretch: 1.8 }); this.emit({ x: s.px, y: s.py + s.s * 0.8, z: s.pz, n: 1, frame: F.GLOW, color: 0xcfeeff, color2: 0x5fc0ff, size: 1.3, size1: 2, life: 0.14 }); }
       });
       mesh.instanceMatrix.needsUpdate = true;
-      if (t < dur) return true;
+      if (t < dur + 0.25) return true;
       this.scene.remove(mesh);
-      if (!sp) mesh.material.dispose(); // (the spire's own material is shared: it stays)
-      mesh.dispose();
+      mesh.dispose(); // (both materials are shared: they stay)
       return false;
     } });
   }

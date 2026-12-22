@@ -3,6 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { F } from './vfx.js';
+import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
 import { job3Fx, enlFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
 
@@ -898,23 +899,37 @@ export function skillEvent(r, ev, world) {
     case 'enlFx':
       enlFx(r, ev); // (1.75) the X and C of Enlightenment (render/job3fx.js)
       return true;
-    case 'fifthCall': {
-      // (skills rework) the 5th Job called: a great ring and a rune under the hero, in the subclass's colour
-      const at = casterAt(r, ev), c = ev.color || 0xffd24a;
-      V.decal({ x: at.x, z: at.z, kind: 'rune', size: 7, color: c, dur: 1.4, spin: 1.2, grow: 1.3 });
-      V.ring({ x: at.x, z: at.z, r0: 0.5, r1: 9, color: c, dur: 0.6, thick: 0.14 });
-      V.emit({ x: at.x, y: 1.4, z: at.z, n: 26, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.4, life: 0.6, speed: 9, up: 5, stretch: 2.5, drag: 3, always: true });
-      return true;
-    }
-    case 'fifthWave': {
-      // a wave of it: a strike on every enemy on the map, wherever it stands
-      const c = ev.color || 0xffd24a;
-      for (const [x, z] of ev.pts || []) {
-        V.emit({ x, y: 1.2, z, n: 10, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.35, life: 0.35, speed: 8, up: 3, stretch: 3, drag: 4 });
-        V.ring({ x, z, r0: 0.3, r1: 2.2, color: c, dur: 0.3 });
+    case 'spiritRoom': { // (2.21.0) the Spirit Realm: a hall opens round the heroes (the tear they came by, closing)
+      const p = world && world.player;
+      if (p) {
+        V.decal({ x: p.x, z: p.z, kind: 'starring', size: 6, color: 0x8fe8ff, dur: 1.2, spin: -1.6, alpha: 0.6 });
+        V.ring({ x: p.x, z: p.z, r0: 9, r1: 0.6, color: 0x8fe8ff, dur: 0.5, thick: 0.1 });
+        V.emit({ x: p.x, y: 0.4, z: p.z, n: 18, frame: F.WISP, color: 0xdff8ff, color2: 0x5fb8ff, size: 0.5, life: 0.9, speed: 2.5, up: 3.5, drag: 1.5, spread: 1.2 });
       }
-      return true;
+      return false;
     }
+    case 'spiritClear': { // the hall falls quiet: its light goes up
+      const p = world && world.player;
+      if (p) V.emit({ x: p.x, y: 0.3, z: p.z, n: 26, frame: F.WISP, color: 0xdff8ff, color2: 0x5fb8ff, size: 0.5, life: 1.2, speed: 1.2, up: 5, drag: 1, spread: 7 });
+      return false;
+    }
+    case 'spiritEnd': {
+      const p = world && world.player;
+      if (p && ev.won) {
+        V.decal({ x: p.x, z: p.z, kind: 'sun', size: 9, color: 0xffe066, dur: 1.6, spin: 0.8, alpha: 0.7 });
+        V.ring({ x: p.x, z: p.z, r0: 0.6, r1: 14, color: 0xffe066, dur: 0.7, thick: 0.1 });
+        V.emit({ x: p.x, y: 1.2, z: p.z, n: 40, frame: F.STAR, color: 0xffffff, color2: 0xffe066, size: 0.4, life: 1.1, speed: 8, up: 8, drag: 2, grav: 6 });
+      }
+      return false;
+    }
+    case 'fifthCall':
+      // (skills rework) the 5th Job called; (2.21.0) a great circle, a column of light and a wave across the whole field
+      fifthCall(r, V, ev, casterAt(r, ev)); // (render/fifthfx.js)
+      return true;
+    case 'fifthWave':
+      // a wave of it: every enemy on the map struck, each subclass its own way, rippling out from the hero (2.21.0)
+      fifthWave(r, V, ev, rootParts);
+      return true;
     case 'awFx':
       awFx(r, ev); // (1.76) Skill Awakenings (render/job3fx.js)
       return true;

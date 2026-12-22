@@ -19,8 +19,18 @@ export const AP_STATS = ['str', 'dex', 'int', 'luk'];
 export const AP_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK' };
 export const AP_PER_LEVEL = 5;
 export const AP_START = 4;
-/** What Auto-assign gives the secondary stat each level (the main gets the rest). */
-export const AUTO_SECONDARY = 1;
+/**
+ * What Auto-assign gives the secondary stat each level (the main gets the rest).
+ * (2.19.0) None. Ko Ko, 22 December 2026: "maple also auto assigns to main stat, it should be the only correct way".
+ * It was one a level, which made Auto-assign about 9% weaker at level 100 than putting everything in the main stat
+ * by hand (the stat value is four times the main and once the secondary): the button players are told to trust was
+ * the wrong build. A hero's own AP is now measured against this, so an Auto-assigned hero is exactly as strong as one
+ * was before; gear's stats and the Sigils' keep the measure they were sized against (`gearRef`), so they are worth
+ * what they were.
+ */
+export const AUTO_SECONDARY = 0;
+/** (before 2.19.0) one a level to the secondary: what `gearRef` and the conversion of old saves are built on. */
+const OLD_AUTO_SECONDARY = 1;
 /** A full reset of AP, in gold: by level (MapleStory sells AP Reset Scrolls; here the trainer does it). */
 export const apResetCost = (level) => Math.round(2000 + 60 * level * level);
 
@@ -28,7 +38,11 @@ export const apResetCost = (level) => Math.round(2000 + 60 * level * level);
 export const JOB_STATS = {
   berserker: ['str', 'dex'], bulwark: ['str', 'dex'], samurai: ['str', 'dex'],
   sharpshooter: ['dex', 'str'], windrunner: ['dex', 'str'], grovekeeper: ['dex', 'str'],
-  assassin: ['luk', 'dex'], shadowdancer: ['luk', 'dex'], corsair: ['dex', 'str'],
+  // (2.19.0) the Corsair is LUK and DEX, as the other two rogues. Ko Ko, 22 December 2026: "gear should work like maple
+  // in terms of stat. a set should be equal strength of all classes." It was DEX and STR (MapleStory's pirate), but it
+  // wears rogue gear, whose stats are LUK and DEX: the LUK did nothing for it and it found no STR anywhere, so its
+  // gear's stats were worth 0.54 where every other subclass's were worth 0.89 (level 100, typical gear).
+  assassin: ['luk', 'dex'], shadowdancer: ['luk', 'dex'], corsair: ['luk', 'dex'],
   pyromancer: ['int', 'luk'], frostbinder: ['int', 'luk'], leymage: ['int', 'luk'],
 };
 /** Before a subclass: the class's own. */
@@ -48,6 +62,44 @@ export function autoStats(level, cls, spec) {
   out[sec] += s;
   out[main] += n - s;
   return out;
+}
+
+/**
+ * (2.19.0) What gear's stat lines (and the Sigils' stat) are measured against: the stat value Auto-assign made at a
+ * level before 2.19.0 (4 a level to the main stat, 1 to the secondary), the same for every class. Kept as it was, so a
+ * piece of gear is worth to a hero exactly what it was when Auto-assign changed.
+ */
+export const gearRef = (level) => { const n = Math.max(0, (level | 0) - 1); return 4 * (AP_START + (AP_PER_LEVEL - OLD_AUTO_SECONDARY) * n) + (AP_START + OLD_AUTO_SECONDARY * n); };
+/** Gear's (or the Sigils') stats as a share of a hero's power: their stat value against `gearRef`. */
+export function gearFactor(stats, level, cls, spec) {
+  return statValue(stats, cls, spec) / gearRef(level);
+}
+
+/**
+ * (2.19.0) A save from before Auto-assign changed, brought over once (`apV` 3 in the save). Returns { ap, how }:
+ *   'auto'     the AP stood as the old Auto-assign left it (the secondary one a level, nothing in the other two): the
+ *              secondary's points go to the main stat, which is what the button does now. No one loses by it.
+ *   'corsair'  a Corsair, whose stats are LUK and DEX now: every point placed goes to LUK.
+ *   'hand'     placed by hand some other way: left exactly as it is (the hero gets an AP Reset Scroll to redo it).
+ * `was`: the main and secondary stat the hero had before (a Corsair's were DEX and STR).
+ */
+export function convertAp(ap, level, cls, spec) {
+  const was = spec === 'corsair' ? ['dex', 'str'] : mainStats(cls, spec), [main, sec] = was, now = mainStats(cls, spec);
+  const out = { ...ap };
+  const placed = AP_STATS.reduce((n, k) => n + (ap[k] - AP_START), 0);
+  if (spec === 'corsair') {
+    for (const k of AP_STATS) out[k] = AP_START;
+    out[now[0]] += placed;
+    return { ap: out, how: 'corsair' };
+  }
+  const others = AP_STATS.filter((k) => k !== main && k !== sec).every((k) => ap[k] === AP_START);
+  const inSec = ap[sec] - AP_START;
+  // the old button filled the secondary to one a level, then the main: a fifth of what is placed, when last pressed
+  if (others && inSec > 0 && inSec * AP_PER_LEVEL === placed * OLD_AUTO_SECONDARY) {
+    out[main] += inSec; out[sec] = AP_START;
+    return { ap: out, how: 'auto' };
+  }
+  return { ap: out, how: inSec > 0 || !others ? 'hand' : 'auto' };
 }
 
 /** MapleStory's stat value: 4 x main + secondary (stats as they stand, AP and gear together). */

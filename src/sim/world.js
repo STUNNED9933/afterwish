@@ -70,7 +70,7 @@ export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && de
 treeData(CLASSES, SPECS); // (skills rework) the skill trees are built from the classes' and subclasses' kits
 export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
-import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
+import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp, gearFactor, convertAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR } from './gearsources.js'; // (gear rework, stage 4)
@@ -1047,8 +1047,17 @@ export class World {
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
       hyper: cleanHyper(save?.hyper, save?.level || 1), // (level 200) Hyper Stats: { stat: level }
-      ap: cleanAp(save?.ap, save?.level || 1, save?.cls || this.cls, save?.spec || null), // (level 200) STR DEX INT LUK and AP not yet placed (sim/apstats.js)
-      apAuto: save?.apV === 2 && save?.apAuto === true, // (14 Dec, 20:06) Auto Assign is a button now (MapleStory's): levels leave their AP to place; the flag stays for bots
+      // (level 200) STR DEX INT LUK and AP not yet placed (sim/apstats.js). (2.19.0) a save from before Auto-assign changed
+      // is brought over once (convertAp); how it went is kept in apNote until the hero has been told and given the scroll
+      ap: (() => {
+        const a = cleanAp(save?.ap, save?.level || 1, save?.cls || this.cls, save?.spec || null);
+        if (!save || !save.ap || save.apV >= 3) return a;
+        const c = convertAp(a, save.level || 1, save.cls || this.cls, save.spec || null);
+        this._apHow = c.how;
+        return c.ap;
+      })(),
+      apNote: this._apHow || (typeof save?.apNote === 'string' ? save.apNote : null),
+      apAuto: save?.apV >= 2 && save?.apAuto === true, // (14 Dec, 20:06) Auto Assign is a button now (MapleStory's): levels leave their AP to place; the flag stays for bots
       hyperResets: Math.max(0, Math.floor(Number(save?.hyperResets) || 0)),
       hall: cleanHall(save?.hall), // (level 200) the Boss Hall: today's and this week's clears, and what has fallen on which difficulty
       bossBest: cleanBossBest(save?.bossBest), // (2.16.0) each boss's best on this hero: { 'type[:diff]': { t, g, n } }
@@ -1460,19 +1469,22 @@ export class World {
     // (level 200) MapleStory's stats: AP and gear's stat lines; the hero's power moves with the stat value (sim/apstats.js)
     {
       const st = {};
-      const own = {}, worn = {};
+      const own = {}, worn = {}, sigs = {};
       const sigMain = mainStats(this.cls, p.spec)[0], sigAdd = this.trial ? 0 : sigilsStat(p.sig); // (14 Dec) Sigils: a little main stat
       for (const k of AP_STATS) {
         const pct = 1 + (m[k + 'Pct'] || 0) + (g.allPct || 0) / 100; // (gear rework) flames' All Stats %
-        own[k] = ((p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) + (k === sigMain ? sigAdd : 0)) * pct; // (14 Dec) + the Sigils' main stat
+        own[k] = (p.ap && !this.trial ? p.ap[k] : autoStats(p.level, this.cls, p.spec)[k]) * pct;
+        sigs[k] = (k === sigMain ? sigAdd : 0) * pct; // (14 Dec) + the Sigils' main stat
         worn[k] = ((g[k] || 0) + (g.allStat || 0)) * pct; // (gear rework) set effects' All Stats
-        st[k] = own[k] + worn[k];
+        st[k] = own[k] + sigs[k] + worn[k];
       }
       Object.assign(p.stats, st);
       // (gear rework) your own AP against what Auto-assign makes at your level, and your gear's stats against what it
       // makes at the level a piece's stats were sized for (100 at most): a level gained past 100 never makes the stats on
       // your gear count for less (MapleStory: a level adds its AP; it takes nothing away)
-      p.stats.statFactor = statFactor(own, p.level, this.cls, p.spec) + statFactor(worn, Math.min(p.level, 100), this.cls, p.spec);
+      // (2.19.0) your own AP against what Auto-assign makes now (everything in the main stat); the Sigils' stat and
+      // gear's against the measure they were sized for (apstats.js gearRef), so both are worth what they were
+      p.stats.statFactor = statFactor(own, p.level, this.cls, p.spec) + gearFactor(sigs, p.level, this.cls, p.spec) + gearFactor(worn, Math.min(p.level, 100), this.cls, p.spec);
       p.stats.ad = Math.max(1, Math.round(p.stats.ad * p.stats.statFactor));
     }
     // (1.48) speed and crit past a point count for less (config.js: CRIT_SOFT, MS_SOFT); `critRaw`, `msRaw`: as on paper
@@ -1610,7 +1622,7 @@ export class World {
       testHero: p.testHero || undefined, // (1.105) touched by the tester's tools (ui/tester.js): never taken online
       hyper: Object.assign({}, p.hyper || {}), // (level 200)
       hyperResets: p.hyperResets || 0,
-      ap: Object.assign({}, p.ap), apAuto: p.apAuto, apV: 2, // (level 200); (14 Dec) apV 2: Auto Assign a button
+      ap: Object.assign({}, p.ap), apAuto: p.apAuto, apV: 3, apNote: p.apNote || undefined, // (level 200); (14 Dec) apV 2: Auto Assign a button; (2.19.0) apV 3: Auto-assign is all main stat (apstats.js convertAp)
       hall: JSON.parse(JSON.stringify(p.hall || {})), // (level 200)
       bossBest: p.bossBest ? JSON.parse(JSON.stringify(p.bossBest)) : undefined, // (2.16.0) best time and grade a boss
       bounty: p.bounty ? { day: p.bounty.day | 0, boss: String(p.bounty.boss || '').slice(0, 32) } : undefined, // (2.16.0) the day's Boss Bounty, taken
@@ -14329,6 +14341,13 @@ export class World {
       }
     }
     if (this.ticks % 30) return; // (no timer kept on the hero: a field that changed every step would ride every snapshot)
+    if (p.apNote) { // (2.19.0) a hero from before Auto-assign changed: told once, with an AP Reset Scroll to place its points again
+      const how = p.apNote;
+      p.apNote = null;
+      this.giveMisc('apScroll', 1);
+      this.recalcStats();
+      this.emit('apRefit', { how, scroll: 1 });
+    }
     { // (2.17.0) milestones added after this hero passed their levels (110 to 200): made good once, as for a hero from before
       const O = milestonesMissed(p);
       if (O.had.length) {
@@ -14614,7 +14633,7 @@ export class World {
     return Math.min(DEFENCE.cap, d);
   }
 
-  /** (level 200) Auto-assign: the free AP into the secondary stat (one a level, as MapleStory's) and the main. */
+  /** (level 200) Auto-assign: the free AP into the main stat ((2.19.0) all of it: apstats.js AUTO_SECONDARY). */
   apAutoPlace(p = this.player) {
     if (!p.ap || !(p.ap.free > 0)) return;
     const [main, sec] = mainStats(this.cls, p.spec), want = autoStats(p.level, this.cls, p.spec);
@@ -14643,12 +14662,15 @@ export class World {
   apReset() {
     const p = this.player;
     if (!p.ap || this.trial) return;
-    const cost = apResetCost(p.level);
-    if (p.gold < cost) { this.emit('apShort', { cost }); return; }
-    p.gold -= cost;
+    // (2.19.0) an AP Reset Scroll in the pouch is used before any gold (one for every hero from before Auto-assign
+    // changed; one a run from the festival's stall)
+    const scroll = (p.misc.apScroll || 0) > 0;
+    const cost = scroll ? 0 : apResetCost(p.level);
+    if (!scroll && p.gold < cost) { this.emit('apShort', { cost }); return; }
+    if (scroll) p.misc.apScroll--; else p.gold -= cost;
     p.ap = { str: AP_START, dex: AP_START, int: AP_START, luk: AP_START, free: apAt(p.level) };
     this.recalcStats();
-    this.emit('apReset', { cost, free: p.ap.free });
+    this.emit('apReset', { cost, scroll, free: p.ap.free });
   }
 
   /** An Unwishing Glass: (level 200) every Hyper Stat point spent comes back to spend again, for no gold. */

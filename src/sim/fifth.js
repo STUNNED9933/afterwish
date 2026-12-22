@@ -41,8 +41,8 @@ export const FIFTH_SHARE = {
   // their burst beside it, the Frostbinder and the Corsair ended each of the Granted in four to seven seconds. And as
   // the ledger's level-200 factor counts the 5th Job, a subclass with a large one was weak from 151 to 199, before it
   // has the skill (the Sharpshooter on Lacuna's bosses), and one with a small one strong.
-  berserker: 2.62, bulwark: 0.52, sharpshooter: 1.35, windrunner: 9.92, assassin: 7.50, shadowdancer: 3.32,
-  pyromancer: 3.53, frostbinder: 3.04, samurai: 2.25, grovekeeper: 9.06, leymage: 2.19, corsair: 6.88,
+  berserker: 2.62, bulwark: 0.52, sharpshooter: 1.35, windrunner: 9.91, assassin: 7.39, shadowdancer: 3.35,
+  pyromancer: 3.53, frostbinder: 2.72, samurai: 2.24, grovekeeper: 9.04, leymage: 2.18, corsair: 6.33,
 };
 
 /** The kit entry for a subclass's 5th Job skill (slot `fifth`, on 3). */

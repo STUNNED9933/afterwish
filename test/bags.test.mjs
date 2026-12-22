@@ -208,7 +208,7 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   const T = FEST_SHOP_BY_ID.token;
   ok(T && T.limit === 10 && T.kind === 'use' && T.use === 'token' && T.n === 1 && T.cost === 30, 'the stall has the Bag Expansion Token: ten a hero in one event, 30 lanterns');
   const limited = FEST_SHOP.filter((S) => S.limit);
-  ok(limited.map((S) => S.id).join() === 'token,sand,ward,herb' && T.cost < FEST_SHOP_BY_ID.sand.cost && T.cost < FEST_SHOP_BY_ID.ward.cost, 'four things have a limit, and the token is cheaper than the Sand and the Ward beside it');
+  ok(limited.map((S) => S.id).join() === 'token,sand,ward,apscroll,herb' /* (2.19.0) and the AP Reset Scroll, one a run */ && T.cost < FEST_SHOP_BY_ID.sand.cost && T.cost < FEST_SHOP_BY_ID.ward.cost, 'five things have a limit, and the token is cheaper than the Sand and the Ward beside it');
   ok(T.limit * 1 < BAG_PLUS_MAX / BAG.per && T.limit < 26, 'one event cannot fill even the gear tab: several are needed');
   const s = hero(46), r = s.player;
   s.festForce = true; r.misc.lantern = 2000;

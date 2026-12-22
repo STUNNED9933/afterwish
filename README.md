@@ -164,6 +164,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Stats that mean what they say: Auto Assign, the Corsair, and a scroll to start over (2.19.0)
+
+Ko Ko, 22 December 2026, on finding that Auto Assign was not the best build: "maple also auto assigns to main stat, it
+should be the only correct way. my account may have already invested points inefficiently, so could add some ways to
+refund the points (maybe limited event item)"; and "gear should work like maple in terms of stat. a set should be
+equal strength of all classes."
+
+- **Auto Assign puts every point in your main stat.** It gave one point a level to the secondary, which made the
+  button about 9% weaker at level 100 than placing everything in the main stat by hand (the main stat counts four
+  times, the secondary once). Nothing placed by hand beats the button now. Your secondary stat comes from gear.
+- **Heroes from before are brought over once, and lose nothing.** A build the old button made has its secondary
+  points moved to the main stat as it loads, and is exactly as strong as before. A build placed by hand is left
+  exactly as it is. Either way the hero is told once and finds an **AP Reset Scroll** in the pouch.
+- **AP Reset Scroll:** every Ability Point back to place again, for no gold (Reset AP uses a scroll before it asks
+  for gold). One for every hero from before; one a run from the festival's stall, 60 lanterns.
+- **The Corsair is LUK and DEX, like the other rogues.** It was DEX and STR while wearing rogue gear, whose stats are
+  LUK and DEX: the LUK did nothing for it and it found no STR anywhere, so its gear's stats were worth 0.54 where
+  everyone else's were worth 0.89 (level 100). A set is now worth the same to all twelve subclasses. A Corsair's
+  points move to LUK as it loads. Its attack rises by about a quarter and the ledger takes the same off its skills,
+  so it deals what it did; what changes is that every gear upgrade now gives it as much as it gives anyone.
+- For the other eleven subclasses an auto-assigned hero's attack is unchanged to the last digit (measured at levels
+  30, 100 and 200): gear's stats and the Sigils' keep the measure they were sized against.
+- A hero who had already put everything in the main stat by hand was about 9% above the line the game is balanced
+  on, and is now on it: the one case that is weaker than yesterday.
+
 ### Open to everyone (2.18.4)
 
 Ko Ko, 22 December 2026: "it's weird that the random players will need the server password to play", and, asked when:

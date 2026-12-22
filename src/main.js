@@ -6014,15 +6014,15 @@ function start(hot = {}) {
     }).join('');
     const hyperOpen = p.level > HYPER_FROM;
     const hyFree = hyperOpen ? hyperFree(p.level, p.hyper) : 0;
-    const cost = apResetCost(p.level);
+    const cost = apResetCost(p.level), scrolls = (p.misc && p.misc.apScroll) || 0; // (2.19.0) an AP Reset Scroll is used before gold
     panel.innerHTML = `<div class="st-win">
       <div class="st-top"><h3>Ability Points</h3><span class="st-ap">AP <b>${p.ap.free}</b></span></div>
-      <p class="st-help">Your main stat (${AP_NAMES[main]}) counts four times toward damage, your secondary (${AP_NAMES[sec]}) once. The other two do nothing for you.</p>
+      <p class="st-help">Your main stat (${AP_NAMES[main]}) counts four times toward damage, your secondary (${AP_NAMES[sec]}) once: put your AP in ${AP_NAMES[main]} (Auto Assign does). ${AP_NAMES[sec]} comes from gear. The other two do nothing for you.</p>
       <div class="st-rows">${rows}</div>
       <div class="st-foot">
-        <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free AP: your secondary stat what it needs, the rest into your main">Auto Assign</button>
+        <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free AP into your main stat">Auto Assign</button>
         ${hyperOpen ? `<button type="button" class="st-hyper" title="Hyper Stats: points from every level past ${HYPER_FROM}">Hyper Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
-        <button type="button" class="st-reset ghost tiny" ${(p.gold || 0) < cost ? 'disabled' : ''}>Reset AP · ${cost.toLocaleString()} gold</button>
+        <button type="button" class="st-reset ghost tiny" ${scrolls > 0 || (p.gold || 0) >= cost ? '' : 'disabled'}>${scrolls > 0 ? `Reset AP · scroll (${scrolls})` : `Reset AP · ${cost.toLocaleString()} gold`}</button>
       </div>
     </div>`;
     // (14 Dec) Sigils: one for each Depth and one for Caelum, found by walking in, grown by each area's daily mission
@@ -6044,7 +6044,7 @@ function start(hot = {}) {
     panel.querySelector('.st-auto').addEventListener('click', () => { applyNow({ type: 'apAuto' }); renderTalents(); });
     const hy = panel.querySelector('.st-hyper');
     if (hy) hy.addEventListener('click', () => { sfx.ui(); openHyper(); });
-    panel.querySelector('.st-reset').addEventListener('click', () => confirmModal({ title: 'Reset your AP?', html: `<p>Every AP comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
+    panel.querySelector('.st-reset').addEventListener('click', () => confirmModal({ title: 'Reset your AP?', html: scrolls > 0 ? `<p>Every AP comes back to place again. This uses one <b>AP Reset Scroll</b> (you have ${scrolls}); no gold.</p>` : `<p>Every AP comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
   }
 
   /**
@@ -11418,9 +11418,17 @@ function start(hot = {}) {
       case 'apPoints': // (level 200) AP to place (Auto-assign is off)
         if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have AP to place: open Skills (L) and put it into your stats, or turn on Auto-assign.', 8); }
         break;
+      case 'apRefit': // (2.19.0) a hero from before Auto Assign changed (sim/apstats.js convertAp)
+        if (!ev.ally) {
+          sfx.upgrade();
+          hud.banner('Ability Points', ev.how === 'corsair' ? 'A Corsair\'s stats are LUK and DEX now: your points moved to LUK' : ev.how === 'auto' ? 'Auto Assign puts every point in your main stat now: yours moved over' : 'Auto Assign puts every point in your main stat now');
+          hud.feedText(`Ability Points: ${ev.how === 'hand' ? 'your points are as you placed them. ' : ''}An AP Reset Scroll is in your pouch (Skills, Character: Reset AP) if you want to place them again.`);
+          if (mode === 'talents') renderTalents();
+        }
+        break;
       case 'apPlaced': case 'apReset': case 'apShort':
         if (ev.type === 'apShort' && !ev.ally) hud.hint(`An AP reset costs ${ev.cost.toLocaleString()} gold.`, 4);
-        if (ev.type === 'apReset' && !ev.ally) { sfx.upgrade(); hud.banner('AP reset', `${ev.free.toLocaleString()} AP to place again`); }
+        if (ev.type === 'apReset' && !ev.ally) { sfx.upgrade(); hud.banner('AP reset', `${ev.free.toLocaleString()} AP to place again${ev.scroll ? ' (a scroll used)' : ''}`); }
         talentBadge();
         if (mode === 'talents') renderTalents();
         break;

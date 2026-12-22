@@ -91,6 +91,46 @@ Date.now = () => clock;
   check('odd asks are answered plainly', a.box.filter((m) => m.t === 'ladder').pop().by === 'level');
 }
 
+// ------------------------------------------------------------------ (2.20.0) the World Boss's pool, on the server
+{
+  const { WORLD } = await import('../src/sim/worldboss.js');
+  const { huntWeek } = await import('../src/sim/breach.js');
+  const store = new AccountStore(tmp(), { now: () => clock, bots: false });
+  const A = ['Ann', 'Bo', 'Cy'].map((n) => store.signIn('google', 'g-' + n, n));
+  const wk = 2900;
+  const put = (i, key, pts, week = wk) => { store.putChar(A[i].id, key, { cls: key, level: 60, name: ['Ann', 'Bo', 'Cy'][i], worldBoss: { week, pts, best: pts, day: 1, used: 1, claimed: 0, felled: false } }); clock += 31000; };
+  check('nobody has struck: an empty pool, with one player\'s goal', store.worldPool(wk, WORLD.goalPer).total === 0 && store.worldPool(wk, WORLD.goalPer).goal === WORLD.goalPer);
+  put(0, 'warrior', 500); put(0, 'mage', 300); put(1, 'rogue', 900);
+  let P = store.worldPool(wk, WORLD.goalPer);
+  check('every hero\'s points are in the pool, and the goal grows with the players who struck (not their heroes)', P.total === 1700 && P.heroes === 2 && P.goal === 2 * WORLD.goalPer, JSON.stringify(P));
+  check('the board lists who gave most, by name, and nothing of the account', P.top.length === 2 && P.top[0].pts === 900 && P.top[1].pts === 800 && P.top.every((r) => Object.keys(r).join() === 'name,pts'));
+  put(0, 'warrior', 650);
+  P = store.worldPool(wk, WORLD.goalPer);
+  check('a hero\'s newer total replaces its older one (it is not added twice)', P.total === 1850, String(P.total));
+  put(2, 'archer', 400, wk + 1);
+  check('another week\'s points are another week\'s pool', store.worldPool(wk, WORLD.goalPer).total === 1850 && store.worldPool(wk + 1, WORLD.goalPer).total === 400 && store.worldPool(wk + 1, WORLD.goalPer).heroes === 1);
+  put(0, 'warrior', 100, wk + 1);
+  check('a new week starts an account over', store.worldPool(wk + 1, WORLD.goalPer).total === 500 && store.worldPool(wk, WORLD.goalPer).total === 900);
+  check('rubbish in a save adds nothing', (store.putChar(A[2].id, 'mage', { cls: 'mage', worldBoss: { week: wk + 1, pts: 'lots' } }), clock += 31000, store.worldPool(wk + 1, WORLD.goalPer).total === 500));
+  // in the server world: the roster carries the pool, every copy of the world is told it, and a claim is judged by it
+  clock = Date.UTC(2027, 0, 5, 12); // (a day the game's weeks are counted from: the test's own clock starts before them)
+  const week = huntWeek(clock);
+  check('the week is a real one', week > 0, String(week));
+  const inbox = new Map();
+  const sw = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Test', seed: 7, accounts: store, requireAccount: true });
+  const c = { id: 77 }; inbox.set(c, []);
+  const me = store.signIn('google', 'g-Dee', 'Dee');
+  store.putChar(A[1].id, 'rogue', { cls: 'rogue', level: 60, name: 'Bo', worldBoss: { week, pts: 5000, best: 900, day: 1, used: 3, claimed: 0, felled: false } });
+  sw.message(c, { t: 'hello', v: NET_VERSION, name: 'Dee', cls: 'warrior', pass: 'stun', session: store.newSession(me.id) });
+  for (let i = 0; i < 1300; i++) { clock += 17; sw.step ? sw.step() : sw.tick(); }
+  const roster = inbox.get(c).filter((m) => m.t === 'roster').pop();
+  check('the roster carries this week\'s pool', !!roster && !!roster.wb && roster.wb.week === week && roster.wb.total === 5000 && roster.wb.goal === WORLD.goalPer && roster.wb.top[0].name === 'Bo', JSON.stringify(roster && roster.wb));
+  const pl = [...sw.players.values()][0], w = pl.copy.world;
+  check('and every copy of the world is told it', !!w.wbShared && w.wbShared.total === 5000 && w.wbShared.goal === WORLD.goalPer);
+  const got = w.as(w.heroByPid(pl.pid), (p) => { p.worldBoss = { week, pts: WORLD.minShare, best: 100, day: Math.floor(clock / 86400000), used: 1, claimed: 0, felled: false }; w.gWeekNow = week; const t0 = p.tickets || 0; w.wbClaim('felled'); return { felled: p.worldBoss.felled, shards: (p.tickets || 0) - t0 }; });
+  check('a hero who gave their share takes the felled chest when the server\'s pool is full', got.felled && got.shards === WORLD.felled.shards, JSON.stringify(got));
+}
+
 Date.now = realNow;
 console.log(`${pass} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

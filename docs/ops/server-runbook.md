@@ -230,9 +230,19 @@ updates itself; the game reconnects by itself (the same way it survives a server
    - `afterwish` (the website: it points at GitHub Pages): **DNS only** (grey cloud). GitHub Pages needs it unproxied
      to keep its own certificate.
    - `play` (`A` to the server's IP, section 7): **DNS only for now.**
+   **Done 22 December 2026, about 18:30:** `stunnedgames.net` added to the Cloudflare account on the Free plan. The scan
+   found ten records and missed the website's: `afterwish` → `stunned9933.github.io` was added by hand (DNS only).
+   `play` is DNS only for now.
 3. **Switch the nameservers.** Cloudflare shows two names. In Squarespace: Domains → stunnedgames.net → DNS →
    Domain Nameservers → use custom nameservers → paste both. Cloudflare emails you when it is active (minutes
    to a few hours). Nothing changes for players yet: every record still points where it did.
+   **Done 22 December 2026, 18:56:** the nameservers are `lynn.ns.cloudflare.com` and `meera.ns.cloudflare.com`;
+   Cloudflare showed the domain active within half an hour. The website, the server, the mail record, SPF and DKIM
+   all answer from Cloudflare (checked through dns.google).
+   **Wait two days before steps 6 and 7** (so not before the evening of 24 December): resolvers keep the old
+   nameservers for up to 48 hours, and a player whose computer still asks Squarespace's is sent straight to the
+   server; the lock would shut them out. Do 6 and 7 together: with `play` proxied but the lock not yet run, the
+   server would see Cloudflare's addresses instead of each visitor's.
 4. **Check email and the website still work.** Send yourself a mail from outside; open
    `https://afterwish.stunnedgames.net`.
 5. **SSL/TLS → Overview → Full (strict).** The server already has a real certificate (Caddy's), so strict works.
@@ -265,7 +275,7 @@ Afterwards:
 `https://stunnedgames.net/` shows nothing yet. The studio's page is built with the game's site, at
 `https://afterwish.stunnedgames.net/studio/`. To put it on the bare address, once the domain is on Cloudflare (above):
 Rules → Redirect Rules → Create: when the hostname equals `stunnedgames.net` (and another for `www.stunnedgames.net`),
-redirect to `https://afterwish.stunnedgames.net/studio/` (301). Both hostnames need a DNS record for the rule to see
+redirect to `https://afterwish.stunnedgames.net/studio/` (301). **Done 22 December 2026:** one rule, "Studio homepage", for both names (302, so a real studio site can take the address later without browsers remembering the old answer); the bare domain's records are Squarespace's four parking addresses and `www`, proxied. Both hostnames need a DNS record for the rule to see
 them: `A @ 192.0.2.1` and `CNAME www stunnedgames.net`, both **proxied** (the orange cloud); the address is never
 reached, the rule answers first. Until then nothing needs doing: every page of the site links to the studio's page.
 

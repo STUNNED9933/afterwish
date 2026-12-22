@@ -122,22 +122,48 @@ export function renderSelect(root, chars, opts) {
 export function renderMake(root, opts) {
   const pick = SPECS[opts.pick] ? opts.pick : SPEC_ORDER.find((s) => !opts.taken.has(s)) || SPEC_ORDER[0];
   const S = SPECS[pick], R = opts.ratings[pick], acc = opts.accents[pick] || '#e0b040', taken = opts.taken.has(pick);
-  const bars = R ? [['dmg', 'Damage'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']].map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}"></i></div>`).join('') : '';
-  const strip = CLASS_ORDER.map((c) => `<div class="cm-group"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.taken.has(s) ? '<em>Made</em>' : ''}</button>`).join('')}</div>`).join('');
-  root.innerHTML = `<div class="ch-bg cm-bg" aria-hidden="true" style="--sc:${acc}"></div>
+  // (2.20.4) Ko Ko, 22 December 2026: "the character creation UI could look much better rather than it is currently"
+  // (with MapleStory's class pages beside it). The painting fills the right of the page and melts into it (it was a
+  // hard-edged rectangle), the card says what the path is in a ribbon, a name, five ratings as pips and its first three
+  // skills, the twelve stand along the whole foot of the page, and everything is sized from the window (on a wide
+  // monitor the page was a small card in a corner). The left and right keys step through the twelve.
+  const RATES = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']];
+  const bars = R ? RATES.filter(([k]) => R[k] != null).map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}" role="img" aria-label="${R[k]} of 5"></i></div>`).join('') : '';
+  const kit = S.kit ? ['q', 'w', 'r'].map((k) => S.kit[k]).filter((a) => a && a.name && a.icon) : [];
+  const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="icons/${esc(a.icon)}.webp" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
+  const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.taken.has(s) ? '<em>Made</em>' : ''}</button>`).join('')}</div>`).join('');
+  root.style.setProperty('--sc', acc);
+  root.innerHTML = `<div class="ch-bg cm-bg" aria-hidden="true"></div>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
-    <article class="cm-card" style="--sc:${acc}">
-      <small class="cm-cls">01 / 03   ·   ${esc(CLASSES[S.cls].name)}</small>
+    <header class="cm-head">
+      <button type="button" class="cm-back">${icon('M20 12H4m7-7-7 7 7 7')}Back</button>
+      <h1>Create a character</h1>
+      <ol class="cm-steps" aria-label="Three steps"><li class="on" aria-current="step">Path</li><li>Look</li><li>Name</li></ol>
+      ${opts.onFind ? '<button type="button" class="cm-find">Not sure? Find your main</button>' : ''}
+    </header>
+    <article class="cm-card">
+      <span class="cm-cls">${esc(CLASSES[S.cls].name)}</span>
       <h2>${esc(S.name)}</h2>
+      <p class="cm-role">${esc(CLASSES[S.cls].role || '')}</p>
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
       <div class="cm-rates">${bars}</div>
-      <p class="cm-note">Your path from the start: at level 30 your instructor's trial makes you a ${esc(S.name)}.</p>
-      ${opts.burning ? `<p class="cm-burn">${esc(opts.burning)}</p>` : ''}
-      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Choose ' + esc(S.name) + ' →'}</button>
+      ${skills}
+      <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you a ${esc(S.name)}.</p>
+      ${opts.burning ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}
+      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Choose ' + esc(S.name)}</button>
     </article>
-    <nav class="cm-strip" aria-label="Subclasses">${strip}${opts.onFind ? '<button type="button" class="cm-find">Not sure? Find your main</button>' : ''}</nav>
-    <button type="button" class="ghost cm-back">Back</button>
+    <nav class="cm-strip" aria-label="The twelve paths">${strip}</nav>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
+  // the keys: left and right step through the twelve (the one chosen keeps the focus, so they work at once)
+  const nav = root.querySelector('.cm-strip');
+  nav.addEventListener('keydown', (e) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    opts.onPick(SPEC_ORDER[(SPEC_ORDER.indexOf(pick) + d + SPEC_ORDER.length) % SPEC_ORDER.length]);
+  });
+  const at = document.activeElement;
+  if (!at || at === document.body || root.contains(at) || !at.isConnected) { const on = nav.querySelector('.cm-thumb.on'); if (on) on.focus({ preventScroll: true }); }
   for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
   const find = root.querySelector('.cm-find'); if (find) find.addEventListener('click', () => opts.onFind()); // (2.16.8) Find your main

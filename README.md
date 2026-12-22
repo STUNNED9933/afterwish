@@ -164,6 +164,33 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A new character creation page, the choosing sound fixed, and a website led by the game's paintings (2.20.4)
+
+Ko Ko, 22 December 2026: "can you please fix the sound for choosing during character selection. also the character
+creation UI could look much better rather than it is currently" (with MapleStory's class pages beside it), and "the
+website still looks pretty bad and bland" (the wiki's first page on a 2560-wide monitor).
+
+- **The choosing sound.** Measured as the game played it (`node tools/sound/pickmix.mjs`): each pick stacked four or
+  five recordings, the Mage's came out 7 dB quieter than the Rogue's, the Archer's and the Rogue's reached full
+  scale (about 30 dB over every other button), a second pick played over the first, the first pick of a visit fell
+  back to the old made-up tones while its recordings loaded, and the plain click could land on top. Now each class
+  has one recording of its own over one soft chord (a blade drawn; a bow bent and its arrow home; two knives; a page
+  and a bell), all four at one loudness with their peaks well under full scale, started at once; a new pick fades
+  the one before it out; and each of a class's three paths has its own pitch. `test/classpick.test.mjs` holds all
+  of it (the loudness part needs ffmpeg and skips without it).
+- **Character creation.** The path's painting fills the right of the page and melts into it (it was a hard-edged
+  rectangle); the card carries the class in a ribbon, the path's name, five ratings as pips (Area is new beside
+  Damage, Defence, Mobility and Difficulty) and its first three skills; the twelve stand along the whole foot of
+  the page under their classes; the three steps (Path, Look, Name) are marked at the top; the left and right keys
+  step through the twelve. Everything is sized from the window, so the page fills a 2560-wide monitor as it fills a
+  laptop (it was a 380-pixel card in a corner). Checked at 1280, 1366, 1920 and 2560 wide: every path's card fits.
+- **The website** (`/about/`, `/wiki/`, `/rankings/`, `/studio/`): every page opens on one of the game's paintings;
+  the type and the page's width follow the window; the wiki has its sections down the side; the classes are shown
+  by their portraits with their ratings, and each subclass page by its large painting; tables and skills sit in
+  panels; the lettering is the game's own (Cormorant Garamond and Barlow Semi Condensed). Same pages, same facts.
+- `stunnedgames.net` now runs on Cloudflare's nameservers (runbook 4c, steps 0 to 4 done on 22 December), and the
+  bare address sends visitors to the studio's page.
+
 ### Boss trophies, and titles for the World Boss (2.20.3)
 
 Ko Ko chose "Collections" from the list of what to add. The game already kept every hero's best grade and time on

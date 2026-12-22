@@ -6410,7 +6410,7 @@ function start(hot = {}) {
         else if (b.dataset.fmake) {
           const id = b.dataset.fmake;
           box.classList.add('hidden');
-          makePick = id; sfx.classPick ? sfx.classPick(SPECS[id].cls) : sfx.ui(); renderCharMake();
+          makePick = id; sfx.classPick(SPECS[id].cls, specNth(id)); renderCharMake();
         } else if (b.dataset.ftry) {
           const id = b.dataset.ftry;
           box.classList.add('hidden');
@@ -9116,13 +9116,15 @@ function start(hot = {}) {
     setMode('chars');
     return true;
   }
+  const specNth = (sp) => Math.max(0, Object.keys(SPECS).filter((k) => SPECS[k].cls === SPECS[sp].cls).indexOf(sp)); // (2.20.4) which of its class's three
   function renderCharMake() {
     const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
     const root = $('charmake');
     renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
-      burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now levels up ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until} (until ${B.to}), in Kindled gear that keeps up with it.` : ''; })(), // (2.6.0) (2.16.8) and the Kindled set
-      onPick: (sp) => { makePick = sp; sfx.classPick ? sfx.classPick(SPECS[sp].cls) : sfx.ui(); renderCharMake(); },
+      burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now gains ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}, in Kindled gear that keeps up. Ends ${B.to}.` : ''; })(), // (2.6.0) (2.16.8) and the Kindled set; (2.20.4) shorter
+      burnShort: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : ''; })(), // (2.20.4) one line on the card; the whole of it on hover
+      onPick: (sp) => { makePick = sp; sfx.classPick(SPECS[sp].cls, specNth(sp)); renderCharMake(); }, // (2.20.4) each path at its own pitch
       onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)
       onCustomize: (cls, job, form) => {
         closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {

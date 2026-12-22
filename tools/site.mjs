@@ -23,6 +23,8 @@ import { JOB_NAMES, JOB_LEVELS } from '../src/sim/classskills.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { WORLD } from '../src/sim/worldboss.js';
 import { TUTORIALS } from '../src/ui/tutorials.js';
+import { SPEC_RATINGS } from '../src/ui/findmain.js';
+import { FIFTH } from '../src/sim/fifth.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const HIDDEN_ROOMS = new Set(['starwell', 'tear', 'lastmoment', 'holding', 'throne']); // the story's own turns
@@ -45,7 +47,7 @@ export function kitOf(spec) {
 }
 
 export function siteData() {
-  const specs = Object.entries(SPECS).map(([id, s]) => ({ id, cls: s.cls, clsName: (CLASSES[s.cls] || {}).name || s.cls, name: s.name, blurb: s.blurb, perk: s.perk || null, kit: kitOf(id) }));
+  const specs = Object.entries(SPECS).map(([id, s]) => ({ id, rates: SPEC_RATINGS[id] || null, accent: FIFTH[id] ? '#' + FIFTH[id].color.toString(16).padStart(6, '0') : '#e9b955', role: (CLASSES[s.cls] || {}).role || '', cls: s.cls, clsName: (CLASSES[s.cls] || {}).name || s.cls, name: s.name, blurb: s.blurb, perk: s.perk || null, kit: kitOf(id) }));
   const classes = CLASS_IDS.map((id) => ({ id, name: CLASSES[id].name, role: CLASSES[id].role, blurb: CLASSES[id].blurb, specs: specs.filter((s) => s.cls === id).map((s) => s.id) })).filter((c) => c.specs.length);
   const rooms = Object.entries(MAPS).filter(([id, m]) => m.bossOnly && m.boss && ENEMIES[m.boss] && !HIDDEN_ROOMS.has(id))
     .map(([id, m]) => ({ id, room: m.name, boss: ENEMIES[m.boss].name, level: m.level + (m.levelSpan || 0) + 1, mech: (BOSS_MECH[m.boss] || {}).name || '', kind: (BOSS_MECH[m.boss] || {}).kind || '', road: ['boss', 'boss2', 'boss3'].includes(m.boss) }))
@@ -60,78 +62,149 @@ export function siteData() {
   return { specs, classes, rooms, fields, regions, sets, systems };
 }
 
+// (2.20.4) Ko Ko, 22 December 2026: "the website still looks pretty bad and bland" (the wiki's first page on a
+// 2560-wide monitor: a 640-pixel column of plain boxes in an empty dark page). Now every page opens on one of the
+// game's paintings, the type and the page's width follow the window, the wiki has its sections down the side, the
+// classes are shown by their portraits and ratings, and the lettering is the game's own (Cormorant Garamond and Barlow
+// Semi Condensed).
 const CSS = `
-:root { color-scheme: dark; --ink: #ece6d6; --soft: #a8a293; --night: #070a14; --deep: #0c1122; --panel: #121830; --line: #262d4a; --gold: #e2b45a; --ember: #e0673a; --frost: #8fc4e8; }
+:root { color-scheme: dark; --ink: #f0e8d6; --soft: #aab0c4; --night: #080b15; --deep: #0e1326; --panel: #141a32; --line: #2a3252; --gold: #e9b955; --ember: #e56a3c; --frost: #9cc9ea; --gut: clamp(1rem, 4vw, 3.5rem); --wide: 84rem; }
 * { box-sizing: border-box; }
-html { background: var(--night); scroll-behavior: smooth; }
-body { margin: 0; color: var(--ink); font: 17px/1.6 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; }
+html { font-size: clamp(16px, 11px + 0.42vw, 22px); background: var(--night); scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); font: 400 1.06rem/1.6 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif; background: radial-gradient(90rem 50rem at 85% -12rem, #1b2550 0%, transparent 62%), radial-gradient(70rem 40rem at -10% 55rem, #23172e 0%, transparent 60%), var(--night); background-repeat: no-repeat; }
 a { color: var(--gold); text-underline-offset: 3px; }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
 img { max-width: 100%; display: block; }
-.bar { display: flex; flex-wrap: wrap; gap: 0.2rem 1.5rem; align-items: baseline; padding: 0.9rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--line); background: rgba(7, 10, 20, 0.92); position: sticky; top: 0; z-index: 5; }
-.bar .name { font-style: italic; font-weight: 700; font-size: 1.7rem; line-height: 1; color: var(--gold); text-decoration: none; margin-right: auto; }
-.bar a { text-decoration: none; color: var(--ink); font-size: 1rem; }
-.bar a:hover, .bar a[aria-current] { color: var(--gold); }
-.bar .play { color: var(--night); background: var(--gold); padding: 0.3rem 0.95rem; border-radius: 3px; font-weight: 700; }
-.bar .play:hover { color: var(--night); background: #f1c873; }
-main { max-width: 68rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 4vw, 3rem) 5rem; }
-main.read { max-width: 46rem; }
-h1, h2, .bar .name { font-family: 'Cormorant Garamond', 'Palatino Linotype', Palatino, Georgia, serif; }
-h1 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.02; font-weight: 700; font-style: italic; margin: 0 0 0.6rem; color: var(--gold); letter-spacing: -0.01em; }
-h2 { font-size: 2rem; font-weight: 600; font-style: italic; margin: 3.2rem 0 0.7rem; color: var(--gold); }
-h3 { font-size: 1.15rem; margin: 1.8rem 0 0.3rem; font-weight: 700; }
-p { max-width: 66ch; margin: 0.6rem 0; }
-.lede { font-size: 1.22rem; max-width: 56ch; }
+h1, h2, .bar .name, .pic h3, .who-card h3 { font-family: 'Cormorant Garamond', 'Palatino Linotype', Palatino, Georgia, serif; font-style: italic; }
+h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1; font-weight: 700; margin: 0 0 0.5rem; color: #fff3d6; letter-spacing: -0.01em; text-shadow: 0 0.15rem 1.6rem rgba(0, 0, 0, 0.75); }
+h2 { font-size: 2.15rem; line-height: 1.1; font-weight: 700; margin: 3.4rem 0 0.8rem; color: var(--gold); }
+h3 { font-size: 1.2rem; margin: 1.8rem 0 0.3rem; font-weight: 600; }
+p { max-width: 68ch; margin: 0.6rem 0; }
+.lede { font-size: 1.28rem; line-height: 1.45; max-width: 52ch; color: #fbf5e6; }
 .soft { color: var(--soft); }
-.cta { display: inline-block; margin: 1.2rem 1rem 0 0; padding: 0.75rem 1.5rem; font-weight: 700; font-size: 1.1rem; border-radius: 3px; text-decoration: none; background: var(--gold); color: var(--night); }
-.cta:hover { background: #f1c873; }
-.cta.quiet { background: none; color: var(--gold); border: 1px solid var(--gold); }
-.cta.quiet:hover { background: rgba(226, 180, 90, 0.12); }
-.hero { position: relative; min-height: min(78vh, 44rem); display: flex; align-items: flex-end; background: var(--deep) center / cover no-repeat; }
-.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 10, 20, 0.05) 30%, rgba(7, 10, 20, 0.93) 88%, var(--night)); }
-.hero > div { position: relative; z-index: 1; width: 100%; max-width: 68rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 2.6rem; }
-.hero h1 { font-size: clamp(3rem, 9vw, 6.2rem); text-shadow: 0 3px 24px rgba(0, 0, 0, 0.7); }
-.film { margin: 2.4rem 0 0; aspect-ratio: 16 / 9; width: 100%; background: #000; border: 1px solid var(--line); }
-.film iframe, .film video { width: 100%; height: 100%; border: 0; display: block; }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 2.2rem 2.6rem; align-items: center; margin-top: 2.6rem; }
-.pair img { border: 1px solid var(--line); width: 100%; }
+.bar { display: flex; flex-wrap: wrap; gap: 0.2rem 1.7rem; align-items: center; padding: 0.7rem max(var(--gut), calc((100% - var(--wide)) / 2 + var(--gut))); border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(8, 11, 21, 0.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5; }
+.bar .name { font-weight: 700; font-size: 1.9rem; line-height: 1; color: var(--gold); text-decoration: none; margin-right: auto; }
+.bar a { text-decoration: none; color: var(--ink); font-weight: 500; font-size: 1.02rem; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
+.bar a:hover { color: var(--gold); }
+.bar a[aria-current] { color: var(--gold); border-color: var(--gold); }
+.bar .play, .cta { display: inline-block; font-weight: 700; border-radius: 0.5rem; text-decoration: none; color: #2b1a02; background: linear-gradient(#ffd067, #ea8d2c); border: 1px solid #c58a2a; box-shadow: 0 0.3rem 1.2rem rgba(234, 141, 44, 0.3); transition: filter 0.12s, transform 0.12s; }
+.bar .play { padding: 0.4rem 1.15rem; }
+.bar .play:hover, .cta:hover { color: #2b1a02; filter: brightness(1.08); transform: translateY(-1px); }
+.cta { margin: 1.2rem 0.9rem 0 0; padding: 0.8rem 1.7rem; font-size: 1.15rem; }
+.cta.quiet { background: rgba(8, 11, 21, 0.55); color: var(--gold); border: 1px solid var(--gold); box-shadow: none; }
+.cta.quiet:hover { background: rgba(233, 185, 85, 0.16); color: var(--gold); }
+main { max-width: var(--wide); margin: 0 auto; padding: 2.6rem var(--gut) 5rem; }
+main > :first-child { margin-top: 0; }
+/* every page opens on a painting */
+.banner { position: relative; min-height: clamp(16rem, 44vh, 30rem); display: flex; align-items: flex-end; overflow: hidden; background: var(--deep) var(--art) center var(--pos, 38%) / cover no-repeat; }
+.banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 11, 21, 0.62) 0%, rgba(8, 11, 21, 0.2) 42%, rgba(8, 11, 21, 0) 64%), linear-gradient(180deg, rgba(8, 11, 21, 0) 42%, rgba(8, 11, 21, 0.82) 86%, var(--night)); }
+.banner > div { position: relative; z-index: 1; width: 100%; max-width: var(--wide); margin: 0 auto; padding: 2rem var(--gut) 1.8rem; }
+.banner.tall { min-height: min(88vh, 54rem); }
+.banner.tall h1 { font-size: clamp(3.4rem, 9vw, 7.6rem); color: var(--gold); }
+.banner .tag { display: inline-block; margin-bottom: 0.7rem; padding: 0.2rem 0.75rem; border-radius: 2rem; background: rgba(8, 11, 21, 0.6); border: 1px solid var(--acc, var(--gold)); color: var(--acc, var(--gold)); font-weight: 600; font-size: 0.92rem; }
+.banner.who { min-height: clamp(20rem, 52vh, 34rem); background: radial-gradient(ellipse 50% 90% at 74% 50%, color-mix(in srgb, var(--acc) 34%, transparent), transparent 72%), linear-gradient(120deg, #0b0f1e, #151a30); }
+.banner.who::after { background: linear-gradient(90deg, rgba(8, 11, 21, 0.86) 0%, rgba(8, 11, 21, 0.25) 50%, rgba(8, 11, 21, 0) 72%), linear-gradient(180deg, rgba(8, 11, 21, 0) 55%, var(--night)); }
+.banner.who > img { position: absolute; right: max(4%, calc(50% - 38rem)); top: -6%; height: 135%; max-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+/* the wiki: its sections down the side */
+.wiki { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 3rem; max-width: var(--wide); margin: 0 auto; padding: 2.4rem var(--gut) 5rem; }
+.wiki main { max-width: none; margin: 0; padding: 0; }
+.side { position: sticky; top: 5.2rem; align-self: start; display: flex; flex-direction: column; font-size: 1rem; }
+.side a { padding: 0.42rem 0.9rem; border-left: 2px solid var(--line); color: var(--soft); text-decoration: none; font-weight: 500; }
+.side a:hover { color: var(--ink); border-color: var(--soft); }
+.side a[aria-current] { color: var(--gold); border-color: var(--gold); background: linear-gradient(90deg, rgba(233, 185, 85, 0.14), transparent); }
+.side a.sub { padding: 0.22rem 0.9rem 0.22rem 1.8rem; font-size: 0.92rem; font-weight: 400; }
+@media (max-width: 54rem) { .wiki { grid-template-columns: 1fr; gap: 1.4rem; } .side { position: static; flex-direction: row; flex-wrap: wrap; gap: 0.2rem; } .side a { border-left: 0; border-bottom: 2px solid var(--line); padding: 0.3rem 0.7rem; } .side a.sub { display: none; } }
+/* pictures that are links */
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.2rem; margin: 1.4rem 0; padding: 0; list-style: none; }
+.pic { position: relative; display: flex; align-items: flex-end; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.7rem; border: 1px solid var(--line); background: var(--deep); color: var(--ink); text-decoration: none; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 11, 21, 0) 34%, rgba(8, 11, 21, 0.93) 92%); }
+.pic div { position: relative; z-index: 1; padding: 1rem 1.15rem 1rem; }
+.pic h3 { margin: 0; font-size: 1.75rem; line-height: 1.05; font-weight: 700; color: #fff3d6; }
+.pic p { margin: 0.25rem 0 0; font-size: 0.98rem; line-height: 1.35; color: #d5d9e6; }
+.pic .lv { display: inline-block; margin-bottom: 0.35rem; padding: 0.05rem 0.6rem; border-radius: 2rem; background: rgba(8, 11, 21, 0.7); border: 1px solid rgba(233, 185, 85, 0.6); color: var(--gold); font-size: 0.85rem; font-weight: 600; }
+a.pic:hover, a.pic:focus-visible { border-color: var(--gold); }
+a.pic:hover img, a.pic:focus-visible img { transform: scale(1.05); }
+.pics.tallish .pic { aspect-ratio: 4 / 3; }
+/* the twelve, by their portraits */
+.heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem; margin: 1.2rem 0 0; }
+.who-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+.who-card:hover, .who-card:focus-visible { border-color: var(--acc); transform: translateY(-0.2rem); }
+.who-card .face { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--deep); }
+.who-card .face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+.who-card .face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, var(--panel)); }
+.who-card .in { padding: 0 1.1rem 1.1rem; margin-top: -2.2rem; position: relative; }
+.who-card h3 { margin: 0; font-size: 1.9rem; line-height: 1; font-weight: 700; color: #fff3d6; }
+.who-card .role { margin: 0.2rem 0 0.5rem; color: var(--acc); font-weight: 600; font-size: 0.92rem; }
+.who-card p { margin: 0 0 0.8rem; font-size: 0.97rem; line-height: 1.45; color: #d5d9e6; }
+.rates { display: grid; gap: 0.3rem; margin: 0; }
+.rates div { display: grid; grid-template-columns: 5.6rem 1fr; align-items: center; gap: 0.7rem; font-size: 0.86rem; font-weight: 500; color: var(--soft); }
+.rates i { height: 0.5rem; border-radius: 0.12rem; background: linear-gradient(90deg, var(--acc, var(--gold)) calc(var(--v) * 20%), rgba(255, 255, 255, 0.12) 0); -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(20% - 0.25rem), transparent 0 20%); mask-image: repeating-linear-gradient(90deg, #000 0 calc(20% - 0.25rem), transparent 0 20%); }
+.rates.big { max-width: 30rem; gap: 0.45rem; } .rates.big div { font-size: 1rem; grid-template-columns: 7rem 1fr; } .rates.big i { height: 0.65rem; }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8rem; margin: 1.2rem 0; }
+@media (max-width: 62rem) { .strip { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 34rem) { .strip { grid-template-columns: repeat(3, 1fr); } }
+.strip a { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 0.6rem; border: 1px solid var(--line); color: #fff; text-decoration: none; display: flex; align-items: flex-end; }
+.strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; transition: transform 0.4s ease; }
+.strip a::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 58%, rgba(8, 11, 21, 0.94)); }
+.strip b { position: relative; z-index: 1; width: 100%; padding: 0.5rem 0.4rem; text-align: center; font-weight: 600; font-size: 0.98rem; }
+.strip a:hover, .strip a:focus-visible { border-color: var(--acc); } .strip a:hover img { transform: scale(1.06); }
+/* words beside a picture */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem 3.4rem; align-items: center; margin-top: 4rem; }
+.pair img { width: 100%; border-radius: 0.7rem; border: 1px solid var(--line); box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.45); }
 .pair h2 { margin-top: 0; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1.2rem 0; padding: 0; list-style: none; }
-.tiles li { background: var(--panel); border: 1px solid var(--line); padding: 0.9rem 1rem 1rem; }
-.tiles li > a { font-size: 1.18rem; font-weight: 700; text-decoration: none; }
-.tiles li p { margin: 0.3rem 0 0; font-size: 0.95rem; color: var(--soft); }
-.tiles .of { font-size: 0.85rem; color: var(--frost); }
-.lands { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; margin: 1.2rem 0; }
-.land { background: var(--panel); border: 1px solid var(--line); }
-.land img { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
-.land div { padding: 0.7rem 0.9rem 0.9rem; }
-.land h3 { margin: 0; }
-.land p { margin: 0.25rem 0 0; font-size: 0.93rem; color: var(--soft); }
-table { border-collapse: collapse; width: 100%; margin: 0.8rem 0 1.4rem; font-size: 0.97rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px solid var(--line); }
-th { color: var(--soft); font-weight: 400; white-space: nowrap; }
+.film { margin: 1.4rem 0 0; aspect-ratio: 16 / 9; width: 100%; background: #000; border: 1px solid var(--line); border-radius: 0.7rem; overflow: hidden; box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.5); }
+.film iframe, .film video { width: 100%; height: 100%; border: 0; display: block; }
+.films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.6rem; }
+.films h3 { margin-top: 0.6rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: 1.2rem 0; padding: 0; list-style: none; }
+.cards li { padding: 1.1rem 1.2rem; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--gold); font-size: 1.05rem; }
+.rule { margin: 1.4rem 0; padding: 1.1rem 1.4rem; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--acc, var(--gold)); }
+.rule h2 { margin: 0 0 0.3rem; font-size: 1.7rem; } .rule p { max-width: 80ch; margin: 0; }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 1.4rem 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 1.1rem 1.2rem 1.1rem 4.1rem; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); }
+.steps li::before { content: counter(step); position: absolute; left: 1.1rem; top: 1rem; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #2b1a02; font-weight: 700; font-size: 1.15rem; }
+.steps h3 { margin: 0 0 0.2rem; } .steps p { margin: 0; font-size: 1rem; }
+.tbl { margin: 0.9rem 0 1.6rem; overflow-x: auto; border-radius: 0.7rem; border: 1px solid var(--line); background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.65rem 1rem; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.022); }
+th { color: var(--gold); font-weight: 600; white-space: nowrap; background: rgba(8, 11, 21, 0.5); }
 td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.skill { display: grid; grid-template-columns: 3rem 1fr; gap: 0.2rem 0.9rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
-.skill img { width: 3rem; height: 3rem; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); grid-row: span 2; }
-.skill .top { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; align-items: baseline; }
-.skill b { font-size: 1.08rem; }
-.skill .meta { font-size: 0.88rem; color: var(--soft); }
-.skill p { margin: 0; font-size: 0.97rem; grid-column: 2; }
-.skill .rule { color: var(--frost); }
-kbd { font: 0.82rem/1 ui-monospace, Menlo, Consolas, monospace; padding: 0.18rem 0.42rem; border: 1px solid var(--soft); border-radius: 4px; color: var(--ink); }
-.dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.45rem; vertical-align: baseline; }
-details { margin: 1.2rem 0; border: 1px solid var(--line); background: var(--panel); padding: 0.7rem 1rem; }
-summary { cursor: pointer; color: var(--gold); font-weight: 700; }
-.crumbs { font-size: 0.95rem; color: var(--soft); margin: 0 0 1.2rem; }
-.crumbs a { color: var(--soft); }
-.news li { margin: 0.35rem 0; }
-footer { border-top: 1px solid var(--line); padding: 1.6rem clamp(1rem, 4vw, 3rem) 3rem; color: var(--soft); font-size: 0.93rem; }
-footer div { max-width: 68rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; }
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0.9rem; margin: 1rem 0; }
+.skill { display: grid; grid-template-columns: 3.4rem 1fr; gap: 0.2rem 0.95rem; align-content: start; padding: 0.95rem 1.05rem; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); }
+.skill img { width: 3.4rem; height: 3.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--deep); grid-row: span 2; }
+.skill .top { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; align-items: baseline; }
+.skill b { font-size: 1.12rem; font-weight: 600; }
+.skill .meta { flex-basis: 100%; font-size: 0.88rem; color: var(--soft); }
+.skill p { margin: 0.25rem 0 0; font-size: 0.98rem; grid-column: 2; max-width: none; }
+.skill .why { color: var(--frost); }
+kbd { font: 600 0.82rem/1 ui-monospace, Menlo, Consolas, monospace; padding: 0.2rem 0.45rem; border: 1px solid var(--soft); border-bottom-width: 2px; border-radius: 0.3rem; color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+.dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.5rem; vertical-align: baseline; }
+details { margin: 1.2rem 0; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--panel); padding: 0.8rem 1.1rem; }
+details .tbl { border: 0; background: none; margin-bottom: 0; }
+summary { cursor: pointer; color: var(--gold); font-weight: 600; }
+.news { padding-left: 1.2rem; } .news li { margin: 0.35rem 0; }
+.close { position: relative; margin-top: 5rem; padding: clamp(3rem, 9vw, 7rem) var(--gut); text-align: center; background: var(--deep) var(--art) center 60% / cover no-repeat; }
+.close::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, var(--night), rgba(8, 11, 21, 0.55) 40%, rgba(8, 11, 21, 0.75)); }
+.close > * { position: relative; margin-left: auto; margin-right: auto; }
+.close h2 { margin-top: 0; font-size: clamp(2.2rem, 5vw, 3.6rem); color: #fff3d6; }
+.close .cta { margin-right: 0; }
+footer { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 1.8rem var(--gut) 3rem; color: var(--soft); font-size: 0.97rem; background: rgba(8, 11, 21, 0.6); }
+footer div { max-width: var(--wide); margin: 0 auto; display: flex; flex-wrap: wrap; gap: 0.4rem 1.7rem; align-items: baseline; }
 footer span { margin-right: auto; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pic img, .strip img, .who-card, .cta, .bar .play { transition: none; } }
 `;
 
-function page({ title, desc, path, depth, body, current, site, wide = true, image = 'share.jpg' }) {
+const ART = { about: 'heroes_four', wiki: 'land_greenwood_hr', start: 'land_haven_frost_hr', classes: 'hounds', bosses: 'boss_warden', world: 'land_skyroad', gear: 'npc_bram', systems: 'npc_magistra', rankings: 'land_zenith', studio: 'land_sunmere_hr', close: 'land_haven_frost_hr' };
+const banner = ({ art, title, lede = '', tag = '', pos = '', tall = false, more = '', up = '../' }) => `<header class="banner${tall ? ' tall' : ''}" style="--art: url('${up}art/${art}.webp')${pos ? `; --pos: ${pos}` : ''}"><div>
+  ${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<h1>${esc(title)}</h1>
+  ${lede ? `<p class="lede">${lede}</p>` : ''}${more}
+</div></header>`;
+const ratesOf = (s, big = false) => (s.rates ? `<div class="rates${big ? ' big' : ''}">${[['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']].map(([k, l]) => `<div><span>${l}</span><i style="--v:${s.rates[k]}" role="img" aria-label="${s.rates[k]} of 5"></i></div>`).join('')}</div>` : '');
+
+function page({ title, desc, path, depth, body, current, site, top = '', side = '', image = 'share.jpg' }) {
   const up = '../'.repeat(depth);
   const nav = [['about/', 'The game', 'about'], ['wiki/', 'Wiki', 'wiki'], ['rankings/', 'Rankings', 'rankings'], ['studio/', 'Studio', 'studio']];
   const social = Object.entries(site.social || {}).filter(([, u]) => /^https:\/\//.test(u)).map(([k, u]) => `<a href="${esc(u)}" rel="me noopener">${esc(k[0].toUpperCase() + k.slice(1))}</a>`).join('');
@@ -149,7 +222,8 @@ function page({ title, desc, path, depth, body, current, site, wide = true, imag
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@1,600;1,700&display=swap" rel="stylesheet">
 <style>${CSS}</style>
 </head>
 <body>
@@ -158,7 +232,8 @@ function page({ title, desc, path, depth, body, current, site, wide = true, imag
   ${nav.map(([href, label, id]) => `<a href="${up}${href}"${current === id ? ' aria-current="page"' : ''}>${label}</a>`).join('\n  ')}
   <a class="play" href="${up}">Play</a>
 </nav>
-${body.includes('<main') ? body : `<main${wide ? '' : ' class="read"'}>\n${body}\n</main>`}
+${top}
+${side ? `<div class="wiki">\n${side}\n<main>\n${body}\n</main>\n</div>` : body.includes('<main') ? body : `<main>\n${body}\n</main>`}
 <footer><div>
   <span>${esc(site.studio || 'STUNNED Games')}</span>
   <a href="${up}rules.html">Rules</a>
@@ -171,10 +246,11 @@ ${body.includes('<main') ? body : `<main${wide ? '' : ' class="read"'}>\n${body}
 }
 
 const skillRow = (s, up) => `<div class="skill">
-  <img src="${up}icons/${esc(s.icon)}.webp" alt="" loading="lazy" width="48" height="48">
+  <img src="${up}icons/${esc(s.icon)}.webp" alt="" loading="lazy" width="54" height="54">
   <div class="top"><b>${esc(s.name)}</b>${s.key ? ` <kbd>${esc(s.key)}</kbd>` : ''}<span class="meta">${esc(s.kind)}, from level ${s.unlock}${s.cd ? `, every ${s.cd} s` : ''}</span></div>
-  <p>${esc(s.desc)}</p>${s.rule ? `\n  <p class="rule">${esc(s.rule)}</p>` : ''}
+  <p>${esc(s.desc)}</p>${s.rule ? `\n  <p class="why">${esc(s.rule)}</p>` : ''}
 </div>`;
+const table = (head, rows) => `<div class="tbl"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>\n${rows.join('\n')}\n</table></div>`;
 
 export function writeSite({ out = 'dist', version = '' } = {}) {
   const site = existsSync('src/pages/site.json') ? JSON.parse(readFileSync('src/pages/site.json', 'utf8')) : {};
@@ -185,64 +261,62 @@ export function writeSite({ out = 'dist', version = '' } = {}) {
   const filmBox = (f) => f.youtube
     ? `<div class="film"><iframe src="https://www.youtube-nocookie.com/embed/${esc(f.youtube)}" title="${esc(f.title)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
     : `<div class="film"><video controls preload="none" playsinline poster="../${esc(f.poster || 'share.jpg')}" src="../${esc(f.file)}"></video></div>`;
+  const twelve = D.classes.flatMap((c) => c.specs.map((id) => D.specs.find((x) => x.id === id))); // by class: the Warrior's three, the Archer's ...
+  const whoCard = (s, href) => `<a class="who-card" href="${href}" style="--acc: ${esc(s.accent)}"><div class="face"><img src="../portraits/class/${esc(s.id)}.webp" alt="" loading="lazy"></div><div class="in"><h3>${esc(s.name)}</h3><div class="role">${esc(s.clsName)} · ${esc(s.role)}</div><p>${esc(s.blurb)}</p>${ratesOf(s)}</div></a>`;
+  const landPic = (r) => `<div class="pic"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div>${r.band ? `<span class="lv">Levels ${r.band[0]} to ${r.band[1]}</span>` : ''}<h3>${esc(r.name)}</h3></div></div>`;
 
   // ---- the game's own page
   const subNames = D.specs.map((s) => s.name);
   put('about/index.html', page({
     site, depth: 1, current: 'about', title: 'Afterwish: a free action MMO in your browser',
     desc: `Read the wind-up, parry the blow, break the boss. ${D.specs.length} subclasses, ${D.rooms.length + 5} bosses, one world shared with other players. Free, in your browser.`,
-    body: `<header class="hero" style="background-image: url('../art/boss_warden.webp')"><div>
-  <h1>Afterwish</h1>
-  <p class="lede">A free action MMO you play in your browser. Read the wind-up, parry the blow, break the boss.</p>
-  <a class="cta" href="../">Play now, free</a><a class="cta quiet" href="../wiki/">Read the wiki</a>
-</div></header>
-<main>
+    top: banner({ art: ART.about, tall: true, pos: '30%', title: 'Afterwish', lede: 'A free action MMO you play in your browser. Clear a field in one cast, parry the blow, break the boss.', more: `\n  <a class="cta" href="../">Play now, free</a><a class="cta quiet" href="../wiki/">Read the wiki</a>` }),
+    body: `<main>
 ${films.length ? `<h2>${esc(films[0].title)}</h2>\n${filmBox(films[0])}` : ''}
+<h2>${D.specs.length} ways to fight</h2>
+<p>${D.classes.length} classes, and each one splits three ways: ${esc(subNames.slice(0, 5).join(', '))} and ${subNames.length - 5} more. Each has a rule of its own that changes how you play it, not only bigger numbers.</p>
+<div class="strip">${twelve.map((s) => `<a href="../wiki/${s.id}.html" style="--acc: ${esc(s.accent)}"><img src="../portraits/class/${esc(s.id)}.webp" alt="" loading="lazy"><b>${esc(s.name)}</b></a>`).join('')}</div>
 <div class="pair">
   <div><h2>Every hit is yours to answer</h2>
-  <p>Enemies show what is coming before it lands. Parry at the last moment and the boss staggers. Miss, and you learn the timing for next time. A boss fight gives you ${LIVES.n} lives and a grade from D to S at the end.</p></div>
+  <p>Enemies show what is coming before it lands. Parry at the last moment and the boss staggers. Miss, and you learn the timing for next time. A boss fight gives you ${LIVES.n} lives and a grade from D to S at the end.</p>
+  <p><a href="../wiki/bosses.html">How boss fights work</a></p></div>
   <img src="../art/boss_unmade.webp" alt="The Unmade, one of the bosses, in a ruined hall" loading="lazy">
 </div>
 <div class="pair">
-  <img src="../art/heroes_four.webp" alt="Four heroes of different classes standing together" loading="lazy">
-  <div><h2>${D.specs.length} ways to fight</h2>
-  <p>${D.classes.length} classes, and at level 30 each one splits: ${esc(subNames.slice(0, 6).join(', '))} and ${subNames.length - 6} more. Each has its own rule that changes how you play it, not only bigger numbers.</p>
-  <p><a href="../wiki/classes.html">See every subclass and skill</a></p></div>
-</div>
-<div class="pair">
+  <img src="../art/hounds.webp" alt="Four adventurers around a tavern table with a map" loading="lazy">
   <div><h2>One world, other players in it</h2>
-  <p>Meet people in Haven, party up for bosses, trade at the auction, and see where you stand on the rankings. Your hero is saved on the server, and the game is the same for everyone: nothing that makes you stronger is sold.</p></div>
-  <img src="../art/land_haven_frost_hr.webp" alt="Haven, the town at the foot of the mountain, under snow" loading="lazy">
+  <p>Meet people in Haven, party up for bosses, trade at the auction, wear the week's World Boss down together, and see where you stand on the <a href="../rankings/">Rankings</a>. Your hero is saved on the server, and the game is the same for everyone: nothing that makes you stronger is sold.</p></div>
 </div>
 <h2>Where the road goes</h2>
 <p>Level 1 to 200 across ${D.regions.length} regions, each with its own town, enemies and gear set.</p>
-<div class="lands">${D.regions.slice(0, 6).map((r) => `<div class="land"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div><h3>${esc(r.name)}</h3><p>${r.band ? `Levels ${r.band[0]} to ${r.band[1]}` : ''}</p></div></div>`).join('')}</div>
+<div class="pics">${D.regions.slice(0, 6).map(landPic).join('')}</div>
 <p><a href="../wiki/world.html">All ${D.regions.length} regions</a></p>
-${films.length > 1 ? `<h2>More to watch</h2>\n${films.slice(1).map((f) => `<h3>${esc(f.title)}</h3>\n${filmBox(f)}`).join('\n')}` : ''}
+${films.length > 1 ? `<h2>More to watch</h2>\n<div class="films">${films.slice(1).map((f) => `<div>${filmBox(f)}<h3>${esc(f.title)}</h3></div>`).join('\n')}</div>` : ''}
 ${films.length && site.filmsCredit ? `<p class="soft">All footage is real gameplay. ${esc(site.filmsCredit)}</p>` : ''}
 ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).map((n) => `<li>${esc(n.title || n.name || '')}${n.version ? ` <span class="soft">(${esc(n.version)})</span>` : ''}</li>`).join('')}</ul>` : ''}
-<h2>Start in a minute</h2>
-<p>No download and no payment. Open the game, sign in so your hero is saved, and pick a class. It runs in Chrome, Edge and Firefox on a computer with a keyboard and mouse.</p>
-<a class="cta" href="../">Play now, free</a>
-<p class="soft">Afterwish is in early development: one developer, updated often. Version ${esc(version)}.</p>
-</main>`,
+</main>
+<section class="close" style="--art: url('../art/${ART.close}.webp')">
+  <h2>Start in a minute</h2>
+  <p>No download and no payment. Open the game, sign in so your hero is saved, and pick a path. It runs in Chrome, Edge and Firefox on a computer with a keyboard and mouse.</p>
+  <a class="cta" href="../">Play now, free</a>
+  <p class="soft">Afterwish is in early development: one developer, updated often. Version ${esc(version)}.</p>
+</section>`,
   }));
 
   // ---- the studio's page
   put('studio/index.html', page({
-    site, depth: 1, current: 'studio', wide: false, title: `${site.studio || 'STUNNED Games'}: games made to be played together`,
+    site, depth: 1, current: 'studio', title: `${site.studio || 'STUNNED Games'}: games made to be played together`,
     desc: 'A small independent studio. Our first game is Afterwish, a free action MMO in your browser.',
-    body: `<h1>${esc(site.studio || 'STUNNED Games')}</h1>
-<p class="lede">A small independent studio making games that are fair to the people who play them.</p>
-<h2>Our game</h2>
-<div class="pair" style="margin-top: 1rem">
-  <a href="../about/"><img src="../share.jpg" alt="Afterwish"></a>
-  <div><h3 style="margin-top: 0"><a href="../about/">Afterwish</a></h3>
-  <p>A free action MMO in your browser. Parry bosses, climb to level 200, and play in one world with everyone else.</p>
-  <a class="cta" href="../">Play</a></div>
+    top: banner({ art: ART.studio, pos: '45%', title: site.studio || 'STUNNED Games', lede: 'A small independent studio making games that are fair to the people who play them.' }),
+    body: `<h2>Our game</h2>
+<div class="pair" style="margin-top: 1.2rem">
+  <a href="../about/"><img src="../art/heroes_four.webp" alt="Afterwish: four heroes around a campfire"></a>
+  <div><h3 style="margin-top: 0; font-size: 1.6rem"><a href="../about/">Afterwish</a></h3>
+  <p>A free action MMO in your browser. Clear a field in one cast, parry bosses, climb to level 200, and play in one world with everyone else.</p>
+  <a class="cta" href="../">Play</a><a class="cta quiet" href="../about/">About the game</a></div>
 </div>
 <h2>What we promise</h2>
-<ul>
+<ul class="cards">
   <li>Nothing that makes you stronger is ever sold.</li>
   <li>No paid chance boxes.</li>
   <li>Your progress is backed up, and we do not wipe it.</li>
@@ -255,14 +329,13 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   // ---- the Rankings, read from the server world when the page opens
   const clsNames = Object.fromEntries(D.classes.map((c) => [c.id, c.name])), specNames = Object.fromEntries(D.specs.map((s) => [s.id, s.name]));
   put('rankings/index.html', page({
-    site, depth: 1, current: 'rankings', wide: false, title: 'Rankings | Afterwish',
+    site, depth: 1, current: 'rankings', title: 'Rankings | Afterwish',
     desc: 'The highest heroes in Afterwish, by level and by Combat Power.',
-    body: `<h1>Rankings</h1>
-<p class="lede">The first 50 heroes on the server world. Play online and your hero is listed as soon as it is saved.</p>
-<p id="rk-pick" role="group" aria-label="Order by"><button type="button" class="cta quiet" data-by="level" aria-pressed="true">By level</button><button type="button" class="cta quiet" data-by="cp" aria-pressed="false">By Combat Power</button></p>
+    top: banner({ art: ART.rankings, pos: '40%', title: 'Rankings', lede: 'The first 50 heroes on the server world. Play online and your hero is listed as soon as it is saved.' }),
+    body: `<p id="rk-pick" role="group" aria-label="Order by"><button type="button" class="cta quiet" data-by="level" aria-pressed="true">By level</button><button type="button" class="cta quiet" data-by="cp" aria-pressed="false">By Combat Power</button></p>
 <div id="rk-out" aria-live="polite"><p class="soft">Reading the Rankings…</p></div>
 <noscript><p>The Rankings need JavaScript, or open them inside the game.</p></noscript>
-<style>#rk-pick .cta { margin-top: 0.4rem; padding: 0.45rem 1rem; font-size: 1rem; cursor: pointer; font-family: inherit; } #rk-pick [aria-pressed="true"] { background: var(--gold); color: var(--night); } #rk-out tr.top td:first-child { color: var(--gold); font-weight: 700; }</style>
+<style>#rk-pick .cta { margin-top: 0; padding: 0.5rem 1.1rem; font-size: 1.02rem; cursor: pointer; font-family: inherit; } #rk-pick [aria-pressed="true"] { background: linear-gradient(#ffd067, #ea8d2c); color: #2b1a02; } #rk-out { max-width: 62rem; } #rk-out tr.top td { font-size: 1.12rem; } #rk-out tr.top td:first-child { color: var(--gold); font-weight: 700; }</style>
 <script>
 (() => {
   const SERVER = ${JSON.stringify(/^https:\/\//.test(site.server || '') ? site.server : '')}, CLS = ${JSON.stringify(clsNames)}, SPEC = ${JSON.stringify(specNames)};
@@ -274,7 +347,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
     try {
       const r = await fetch(SERVER + '/ladder?by=' + by), j = await r.json();
       if (!j.rows || !j.rows.length) { out.innerHTML = '<p>Nobody is listed yet. <a href="../">Be the first.</a></p>'; return; }
-      out.innerHTML = '<table><tr><th>#</th><th>Hero</th><th>Class</th><th>Level</th><th>Combat Power</th></tr>' + j.rows.map((x) => '<tr' + (x.place <= 3 ? ' class="top"' : '') + '><td class="n">' + x.place + '</td><td><b>' + esc(x.name) + '</b></td><td>' + esc(SPEC[x.spec] || CLS[x.cls] || '') + '</td><td class="n">' + x.level + '</td><td class="n">' + (x.cp ? big(x.cp) : '–') + '</td></tr>').join('') + '</table><p class="soft">' + j.total + ' heroes in all. Updated about every half minute.</p>';
+      out.innerHTML = '<div class="tbl"><table><tr><th>#</th><th>Hero</th><th>Class</th><th>Level</th><th>Combat Power</th></tr>' + j.rows.map((x) => '<tr' + (x.place <= 3 ? ' class="top"' : '') + '><td class="n">' + x.place + '</td><td><b>' + esc(x.name) + '</b></td><td>' + esc(SPEC[x.spec] || CLS[x.cls] || '') + '</td><td class="n">' + x.level + '</td><td class="n">' + (x.cp ? big(x.cp) : '–') + '</td></tr>').join('') + '</table></div>';
     } catch (e) { out.innerHTML = '<p>The server world could not be reached just now. The Rankings are also inside the game.</p>'; }
   }
   document.getElementById('rk-pick').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) load(b.dataset.by); });
@@ -284,47 +357,60 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   }));
 
   // ---- the wiki
-  const wikiNav = `<p class="crumbs"><a href="index.html">Wiki</a> · <a href="start.html">Start here</a> · <a href="classes.html">Classes</a> · <a href="bosses.html">Bosses</a> · <a href="world.html">World</a> · <a href="gear.html">Gear</a> · <a href="systems.html">Systems</a></p>`;
-  const wiki = (path, title, desc, body) => put(`wiki/${path}`, page({ site, depth: 1, current: 'wiki', wide: false, title: `${title} | Afterwish wiki`, desc, body: wikiNav + body }));
-  wiki('index.html', 'Afterwish wiki', 'Classes, skills, bosses, regions and gear, written from the game\'s own data.', `<h1>Afterwish wiki</h1>
-<p class="lede">Everything here is written from the game's own data each time the game updates, so it is never out of date. Version ${esc(version)}.</p>
-<ul class="tiles">
-  <li><a href="start.html">Start here</a><p>Your first hour in six steps.</p></li>
-  <li><a href="classes.html">Classes</a><p>${D.classes.length} classes, ${D.specs.length} subclasses, every skill.</p></li>
-  <li><a href="bosses.html">Bosses</a><p>Lives, grades, and what each boss does.</p></li>
-  <li><a href="world.html">World</a><p>${D.regions.length} regions and their levels.</p></li>
-  <li><a href="gear.html">Gear</a><p>Sets, rarities, potential and how to upgrade.</p></li>
-  <li><a href="systems.html">Systems</a><p>${D.systems.length} systems, one line each.</p></li>
-</ul>`);
-  wiki('start.html', 'Start here', 'Your first hour in Afterwish in six steps.', `<h1>Start here</h1>
-<p class="lede">Six things to know. The game teaches each one as you reach it, and every lesson can be skipped.</p>
-<h2>1. Move and fight</h2><p>Right-click to walk. Right-click an enemy to attack it. <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> are your skills, aimed at the cursor.</p>
-<h2>2. Parry</h2><p>Press <kbd>Space</kbd> just before a blow lands. The enemy staggers and you take nothing. A red wind-up cannot be parried: step out of it.</p>
-<h2>3. Follow the gold quest</h2><p>The quest list on the right always shows one next step. <b>Walk there</b> takes you to it.</p>
-<h2>4. Pick a subclass at level 30</h2><p>Your instructor in Haven offers two. You can try both in the Test Realm before choosing. <a href="classes.html">Compare them here.</a></p>
-<h2>5. Wear what drops</h2><p>Open the bag with <kbd>Tab</kbd>. A green arrow means better than what you wear. Your stat points place themselves into the right stat.</p>
-<h2>6. Fight the Warden</h2><p>The first boss waits near level 40. You have ${LIVES.n} lives. Read <a href="bosses.html">how boss fights work</a> first if you like.</p>
+  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['bosses.html', 'Bosses'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
+  const sideNav = (path) => `<nav class="side" aria-label="Wiki">${SECTIONS.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>${href === 'classes.html' && (path === 'classes.html' || D.specs.some((s) => `${s.id}.html` === path)) ? twelve.map((s) => `<a class="sub" href="${s.id}.html"${`${s.id}.html` === path ? ' aria-current="page"' : ''}>${esc(s.name)}</a>`).join('') : ''}`).join('')}</nav>`;
+  const wiki = (path, title, desc, top, body) => put(`wiki/${path}`, page({ site, depth: 1, current: 'wiki', title: `${title} | Afterwish wiki`, desc, top, side: sideNav(path), body }));
+  const tile = (href, art, title, line) => `<a class="pic" href="${href}"><img src="../art/${art}.webp" alt="" loading="lazy"><div><h3>${title}</h3><p>${line}</p></div></a>`;
+  wiki('index.html', 'Afterwish wiki', 'Classes, skills, bosses, regions and gear, written from the game\'s own data.',
+    banner({ art: ART.wiki, title: 'Afterwish wiki', lede: `Written from the game's own data each time the game updates, so it is never out of date. Version ${esc(version)}.` }),
+    `<div class="pics tallish">
+  ${tile('start.html', ART.start, 'Start here', 'Your first hour in six steps.')}
+  ${tile('classes.html', ART.classes, 'Classes', `${D.classes.length} classes, ${D.specs.length} subclasses, every skill.`)}
+  ${tile('bosses.html', ART.bosses, 'Bosses', 'Lives, grades, and what each boss does.')}
+  ${tile('world.html', ART.world, 'World', `${D.regions.length} regions and their levels.`)}
+  ${tile('gear.html', ART.gear, 'Gear', 'Sets, rarities, potential and how to upgrade.')}
+  ${tile('systems.html', ART.systems, 'Systems', `${D.systems.length} systems, one line each.`)}
+</div>
+<h2>The twelve paths</h2>
+<div class="strip">${twelve.map((s) => `<a href="${s.id}.html" style="--acc: ${esc(s.accent)}"><img src="../portraits/class/${esc(s.id)}.webp" alt="" loading="lazy"><b>${esc(s.name)}</b></a>`).join('')}</div>`);
+  wiki('start.html', 'Start here', 'Your first hour in Afterwish in six steps.',
+    banner({ art: ART.start, pos: '55%', title: 'Start here', lede: 'Six things to know. The game teaches each one as you reach it, and every lesson can be skipped.' }),
+    `<ol class="steps">
+<li><h3>Move and fight</h3><p>Right-click to walk. Right-click an enemy to attack it. <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> are your skills, aimed at the cursor.</p></li>
+<li><h3>Parry</h3><p>Press <kbd>Space</kbd> just before a blow lands. The enemy staggers and you take nothing. A red wind-up cannot be parried: step out of it.</p></li>
+<li><h3>Follow the gold quest</h3><p>The quest list on the right always shows one next step. <b>Walk there</b> takes you to it.</p></li>
+<li><h3>Your path at level 30</h3><p>You choose your subclass when you make your hero, and your instructor's trial at level 30 makes you one. <a href="classes.html">Compare the twelve.</a></p></li>
+<li><h3>Wear what drops</h3><p>Open the bag with <kbd>Tab</kbd>. A green arrow means better than what you wear. Your stat points place themselves into the right stat.</p></li>
+<li><h3>Fight the Warden</h3><p>The first boss waits near level 40. You have ${LIVES.n} lives. Read <a href="bosses.html">how boss fights work</a> first if you like.</p></li>
+</ol>
 <h2>Keys worth knowing</h2>
-<table><tr><th>Key</th><th>Opens</th></tr><tr><td><kbd>Tab</kbd></td><td>Bag and gear</td></tr><tr><td><kbd>L</kbd></td><td>Skills</td></tr><tr><td><kbd>J</kbd></td><td>Journal and quests</td></tr><tr><td><kbd>M</kbd></td><td>Map</td></tr><tr><td><kbd>H</kbd></td><td>Guide: where to level, what is next</td></tr><tr><td><kbd>Esc</kbd></td><td>Closes any window</td></tr></table>`);
-  wiki('classes.html', 'Classes', `All ${D.specs.length} subclasses of Afterwish and what makes each one different.`, `<h1>Classes</h1>
-<p class="lede">You pick a class at the start and a subclass at level ${JOB_LEVELS[1]}. Jobs come at levels ${JOB_LEVELS.join(', ')} and 200, each adding skills.</p>
-${D.classes.map((c) => `<h2>${esc(c.name)}</h2><p>${esc(c.blurb)}</p>
-<ul class="tiles">${c.specs.map((id) => { const s = D.specs.find((x) => x.id === id); return `<li><a href="${id}.html">${esc(s.name)}</a><p>${esc(s.blurb)}</p></li>`; }).join('')}</ul>`).join('\n')}`);
+${table(['Key', 'Opens'], [['Tab', 'Bag and gear'], ['L', 'Skills'], ['J', 'Journal and quests'], ['M', 'Map'], ['H', 'Guide: where to level, what is next'], ['Esc', 'Closes any window']].map(([k, w]) => `<tr><td><kbd>${k}</kbd></td><td>${w}</td></tr>`))}`);
+  wiki('classes.html', 'Classes', `All ${D.specs.length} subclasses of Afterwish and what makes each one different.`,
+    banner({ art: ART.classes, pos: '30%', title: 'Classes', lede: `${D.classes.length} classes, three paths each. You choose your path when you make your hero; jobs come at levels ${JOB_LEVELS.join(', ')} and 200, each adding skills.` }),
+    D.classes.map((c) => `<h2>${esc(c.name)}</h2><p>${esc(c.blurb)}</p>
+<div class="heroes">${c.specs.map((id) => whoCard(D.specs.find((x) => x.id === id), `${id}.html`)).join('')}</div>`).join('\n'));
   for (const s of D.specs) {
-    wiki(`${s.id}.html`, s.name, `${s.name}, a ${s.clsName} subclass in Afterwish: its rule and every skill.`, `<h1>${esc(s.name)}</h1>
-<p class="soft">${esc(s.clsName)} subclass</p>
-<p class="lede">${esc(s.blurb)}</p>
-${s.perk ? `<h2>Its rule: ${esc(s.perk.name)}</h2><p>${esc(s.perk.desc)}</p>` : ''}
+    wiki(`${s.id}.html`, s.name, `${s.name}, a ${s.clsName} subclass in Afterwish: its rule and every skill.`,
+      `<header class="banner who" style="--acc: ${esc(s.accent)}"><img src="../portraits/class/large/${esc(s.id)}.webp" alt=""><div>
+  <span class="tag">${esc(s.clsName)} · ${esc(s.role)}</span><h1>${esc(s.name)}</h1>
+  <p class="lede">${esc(s.blurb)}</p>
+</div></header>`,
+      `<div style="--acc: ${esc(s.accent)}">
+${ratesOf(s, true)}
+${s.perk ? `<div class="rule"><h2>Its rule: ${esc(s.perk.name)}</h2><p>${esc(s.perk.desc)}</p></div>` : ''}
 <h2>Skills, in the order you get them</h2>
+<div class="skills">
 ${s.kit.map((k) => skillRow(k, '../')).join('\n')}
-<p style="margin-top: 2rem"><a href="classes.html">All classes</a></p>`);
+</div>
+<p style="margin-top: 2rem"><a href="classes.html">All classes</a></p>
+</div>`);
   }
   const road = D.rooms.filter((r) => r.road), later = D.rooms.filter((r) => !r.road);
   const mechLine = { channel: 'Channels a great attack: hit it hard enough in time to break the cast.', ward: 'Raises wards: break them before you can hurt it again.', haven: 'Marks one safe circle: stand in it before the blast.' };
-  wiki('bosses.html', 'Bosses', 'How boss fights work in Afterwish: lives, the Break, grades, and each boss.', `<h1>Bosses</h1>
-<p class="lede">A boss has a room of its own. You get ${LIVES.n} lives for the fight, and a grade when it ends.</p>
-<h2>How a fight works</h2>
-<ul>
+  wiki('bosses.html', 'Bosses', 'How boss fights work in Afterwish: lives, the Break, grades, and each boss.',
+    banner({ art: ART.bosses, pos: '40%', title: 'Bosses', lede: `A boss has a room of its own. You get ${LIVES.n} lives for the fight, and a grade when it ends.` }),
+    `<h2>How a fight works</h2>
+<ul class="cards">
   <li><b>Wind-ups.</b> Every attack shows where it will land. Gold can be parried with <kbd>Space</kbd>. Red cannot: move.</li>
   <li><b>The Break.</b> Parries and heavy hits fill the bar under the boss's health. Fill it and the boss is stunned and takes more damage.</li>
   <li><b>Phases.</b> The health bar is marked where the fight changes. The boss tells you when it does.</li>
@@ -333,50 +419,34 @@ ${s.kit.map((k) => skillRow(k, '../')).join('\n')}
 </ul>
 <h2>The World Boss</h2>
 <p>One boss a week that every player wears down together, at the Echo Ring in Haven from level ${WORLD.minLevel}. A strike lasts ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} at your own level. Every bar you break is 100 points, whatever your level, and ${WORLD.strikes} strikes a day count.</p>
-<table><tr><th>Your points this week</th><th>Chest</th></tr>
-${WORLD.tiers.map((t, i) => `<tr><td class="n">${t.toLocaleString('en-US')}</td><td>${WORLD.pay[i].shards} starglass shards${WORLD.pay[i].prism ? ', a Dull Prism' : ''}${WORLD.pay[i].glass ? ', a Wishglass (a Dull Prism below level 100)' : ''}</td></tr>`).join('\n')}
-<tr><td>The pool is full</td><td>${WORLD.felled.shards} shards and ${WORLD.felled.prism} Dull Prisms, for everyone who gave ${WORLD.minShare} points</td></tr>
-</table>
+${table(['Your points this week', 'Chest'], [...WORLD.tiers.map((t, i) => `<tr><td class="n">${t.toLocaleString('en-US')}</td><td>${WORLD.pay[i].shards} starglass shards${WORLD.pay[i].prism ? ', a Dull Prism' : ''}${WORLD.pay[i].glass ? ', a Wishglass (a Dull Prism below level 100)' : ''}</td></tr>`), `<tr><td>The pool is full</td><td>${WORLD.felled.shards} shards and ${WORLD.felled.prism} Dull Prisms, for everyone who gave ${WORLD.minShare} points</td></tr>`])}
 <h2>The road's bosses</h2>
-<table><tr><th>Boss</th><th>Level</th><th>Room</th><th>Its mechanic</th></tr>
-${road.map((r) => `<tr><td><b>${esc(r.boss)}</b></td><td class="n">${r.level}</td><td>${esc(r.room)}</td><td>${r.mech ? `<b>${esc(r.mech)}.</b> ` : ''}${esc(mechLine[r.kind] || '')}</td></tr>`).join('\n')}
-</table>
+${table(['Boss', 'Level', 'Room', 'Its mechanic'], road.map((r) => `<tr><td><b>${esc(r.boss)}</b></td><td class="n">${r.level}</td><td>${esc(r.room)}</td><td>${r.mech ? `<b>${esc(r.mech)}.</b> ` : ''}${esc(mechLine[r.kind] || '')}</td></tr>`))}
 <h2>Field bosses</h2>
 <p>Great named enemies out on the side maps. Anyone on the map can join the fight.</p>
-<table><tr><th>Boss</th><th>Region</th><th>Where</th></tr>
-${D.fields.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.region)}</td><td>${esc(f.map)}</td></tr>`).join('\n')}
-</table>
+${table(['Boss', 'Region', 'Where'], D.fields.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.region)}</td><td>${esc(f.map)}</td></tr>`))}
 <details><summary>Later bosses (names are spoilers)</summary>
-<table><tr><th>Boss</th><th>Level</th><th>Room</th></tr>
-${later.map((r) => `<tr><td>${esc(r.boss)}</td><td class="n">${r.level}</td><td>${esc(r.room)}</td></tr>`).join('\n')}
-</table></details>`);
-  wiki('world.html', 'World', `The ${D.regions.length} regions of Afterwish and the levels of each.`, `<h1>World</h1>
-<p class="lede">${D.regions.length} regions. Each has a town, roads to level on, and a gear set of its own.</p>
-<div class="lands">${D.regions.map((r) => `<div class="land"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div><h3>${esc(r.name)}</h3><p>${r.band ? `Levels ${r.band[0]} to ${r.band[1]}. ` : ''}${esc(r.land)}</p><p>${esc(r.maps.filter((m) => !m.boss).map((m) => m.name).join(', '))}</p></div></div>`).join('\n')}</div>`);
-  wiki('gear.html', 'Gear', 'Gear in Afterwish: slots, sets by level, rarities, potential and prisms.', `<h1>Gear</h1>
-<p class="lede">${GEAR_SLOTS.length} slots: ${esc(GEAR_SLOTS.join(', '))}. A set is the same strength for every class.</p>
-<h2>Sets by level</h2>
-<table><tr><th>From level</th><th>Set</th><th>Found in</th></tr>
-${D.sets.map((s) => `<tr><td class="n">${s.tier}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.area)}</td></tr>`).join('\n')}
-</table>
+${table(['Boss', 'Level', 'Room'], later.map((r) => `<tr><td>${esc(r.boss)}</td><td class="n">${r.level}</td><td>${esc(r.room)}</td></tr>`))}
+</details>`);
+  wiki('world.html', 'World', `The ${D.regions.length} regions of Afterwish and the levels of each.`,
+    banner({ art: ART.world, pos: '45%', title: 'World', lede: `${D.regions.length} regions. Each has a town, roads to level on, and a gear set of its own.` }),
+    `<div class="pics tallish">${D.regions.map((r) => `<div class="pic"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div>${r.band ? `<span class="lv">Levels ${r.band[0]} to ${r.band[1]}</span>` : ''}<h3>${esc(r.name)}</h3><p>${esc(r.land)}</p><p class="soft">${esc(r.maps.filter((m) => !m.boss).map((m) => m.name).join(', '))}</p></div></div>`).join('\n')}</div>`);
+  wiki('gear.html', 'Gear', 'Gear in Afterwish: slots, sets by level, rarities, potential and prisms.',
+    banner({ art: ART.gear, pos: '35%', title: 'Gear', lede: `${GEAR_SLOTS.length} slots: ${esc(GEAR_SLOTS.join(', '))}. A set is the same strength for every class.` }),
+    `<h2>Sets by level</h2>
+${table(['From level', 'Set', 'Found in'], D.sets.map((s) => `<tr><td class="n">${s.tier}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.area)}</td></tr>`))}
 <h2>Rarities</h2>
-<table><tr><th>Rarity</th><th>Strength</th><th>Extra lines</th></tr>
-${RARITIES.map((r) => `<tr><td><span class="dot" style="background: ${esc(r.color)}"></span>${esc(r.name)}</td><td class="n">${Math.round(r.mult * 100)}%</td><td class="n">${r.affixes}</td></tr>`).join('\n')}
-</table>
+${table(['Rarity', 'Strength', 'Extra lines'], RARITIES.map((r) => `<tr><td><span class="dot" style="background: ${esc(r.color)}"></span>${esc(r.name)}</td><td class="n">${Math.round(r.mult * 100)}%</td><td class="n">${r.affixes}</td></tr>`))}
 <h2>Potential</h2>
 <p>Gear can carry up to three potential lines. Their grade decides how strong the lines can be.</p>
-<table><tr><th>Grade</th></tr>${POT_GRADES.filter(Boolean).map((g) => `<tr><td><span class="dot" style="background: ${esc(g.color)}"></span>${esc(g.name)}</td></tr>`).join('')}</table>
+${table(['Grade'], POT_GRADES.filter(Boolean).map((g) => `<tr><td><span class="dot" style="background: ${esc(g.color)}"></span>${esc(g.name)}</td></tr>`))}
 <h3>Prisms reroll the lines</h3>
-<table><tr><th>Prism</th><th>Comes from</th></tr>
-${Object.values(CUBES).map((c) => `<tr><td><span class="dot" style="background: ${esc(c.color)}"></span>${esc(c.name)}</td><td>${esc(c.from)}</td></tr>`).join('\n')}
-</table>
+${table(['Prism', 'Comes from'], Object.values(CUBES).map((c) => `<tr><td><span class="dot" style="background: ${esc(c.color)}"></span>${esc(c.name)}</td><td>${esc(c.from)}</td></tr>`))}
 <h2>Your stats</h2>
 <p>Level-up points place themselves into your class's main stat. Gear adds to the same stats, and a set gives every class the same strength.</p>`);
-  wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.', `<h1>Systems</h1>
-<p class="lede">Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).</p>
-<table><tr><th>System</th><th>What it is</th></tr>
-${D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`).join('\n')}
-</table>`);
+  wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.',
+    banner({ art: ART.systems, pos: '30%', title: 'Systems', lede: 'Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).' }),
+    table(['System', 'What it is'], D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`)));
   return { pages: 7 + D.specs.length + 3, data: D };
 }
 

@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A new gameplay trailer: fields gathered and ended in one cast (2.20.5)
+
+Ko Ko, 22 December 2026, of the first trailer: "the video is not good enough. I want you to show off the fun parts of
+the game play", "players love watching huge aoe and satisfying farming of mobs".
+
+- **The trailer on the game's page** (`/about/`) is recut, 37 seconds on 'Fate and Fortune': eight level-200 heroes
+  each pull a field together and end it with their 5th Job skill and the rest of their kit (Multi Kill ×54, ×96,
+  ×168 on the Wilds), with three boss moments in the middle. All of it is the game itself, played by the test bot
+  through the game's own commands in the Test Realm; the interface is hidden except the cast bar, the combo and the
+  Multi Kill line.
+- Nothing in the game changed.
+
 ### A new character creation page, the choosing sound fixed, and a website led by the game's paintings (2.20.4)
 
 Ko Ko, 22 December 2026: "can you please fix the sound for choosing during character selection. also the character

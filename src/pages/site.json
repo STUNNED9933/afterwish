@@ -27,5 +27,5 @@
   ],
   "filmsNote": "Trailers on the game's page, first one on top: { \"title\": \"...\", \"youtube\": \"<video id>\" } once it is on YouTube, or { \"title\", \"file\": \"media/x.mp4\", \"poster\": \"media/x.jpg\" } for a file in assets/media.",
   "server": "https://play.stunnedgames.net",
-  "filmsCredit": "Music in the trailers: 'Monomyth - The Fury', 'Rites of Passage' and 'Fate and Fortune' by Scott Buckley, released under CC-BY 4.0. www.scottbuckley.com.au"
+  "filmsCredit": "Music in the trailers: 'Fate and Fortune' and 'Rites of Passage' by Scott Buckley, released under CC-BY 4.0. www.scottbuckley.com.au"
 }

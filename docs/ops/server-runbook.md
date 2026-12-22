@@ -41,6 +41,32 @@ The goal: nobody loses frames, on the server or on their own computer.
 | 16 | 13 | 30 | ~2.4 ms | ~530 KB/s |
 | 24 | 17 | 20 | ~2.9 ms (worst ~15 ms) | ~670 KB/s |
 
+**What the real server does (measured on it, 22 December 2026, version 2.20.1, nobody online):** one core of an AMD
+EPYC-Rome, 1% taken by other tenants. Players who all walk and fight the whole time:
+
+| Players | Map copies | One step (of 16.7 ms) | 99 steps in 100 under |
+|---|---|---|---|
+| 8 | 5 | 19.8 ms | 77 ms |
+| 24 | 9 | 28.6 ms | 120 ms |
+| 40 | 11 | 37.1 ms | 139 ms |
+
+So this server runs the world at full speed for **about five or six players fighting at once** when it sends 60
+updates a second. From 2.20.2 it sends updates less often when a step runs long (30 a second past 10 ms, 20 past
+13), which takes about a third off: **about ten**. Real players stand in town and read their bags much of the time,
+so more than that will often be fine; the server refuses newcomers by itself when it is not (below). The figure of
+24 further up was measured in 1.86, before the world grew.
+
+**Ways to hold more, cheapest first:**
+1. *Nothing:* the server protects itself. Friends past its limit are told it is busy and can try again.
+2. *A faster core.* The work is one thread, so the speed of one core is all that counts, not how many there are.
+   The test machine these figures were first taken on is 2.5 times faster than this server's core. On Vultr, compare
+   the plans by processor (a newer or "high frequency" one), not by core count, and run `MEASURE=1` after moving.
+3. *A second server* (section 3, about 20 minutes): the game already has a server list. Twice the players for twice
+   the monthly cost, and each server's players do not meet the other's.
+4. *Work for a later version:* enemies far from every player still think and are still described to players on
+   every update. Letting them rest would take roughly a third more off, but it changes what happens on a map (their
+   idle wandering uses the same dice as fights), so every measured balance figure would need checking again.
+
 **Measured again in 2.20.1 (22 December 2026), on a slower 2-core test machine:** the game had grown since the table
 above, and a step with 24 simulated players took 20.5 ms, more than the 16.7 it has. Two wasteful things were taken
 out (README, 2.20.1), and the same measurement gives **7.0 ms at 8 players, 9.1 ms at 24 and 15.3 ms at 40**. What
@@ -71,12 +97,12 @@ most 8 per copy (a party is 4).
 ### When the server is out of time (2.20.0)
 
 A full server says so ("This server is full"). A server that is not full but is running out of time per step now
-protects the players already inside: while the average step is past **9 ms** of its 16.7 (and at least 8 players are
-on), nobody new is let in. They are told "This server is busy right now. Try again in a minute". A player who
+protects the players already inside: while the average step is past **14 ms** of its 16.7 (and at least 4 players are
+on), nobody new is let in. Before that point it sends updates less often (30 a second past 10 ms, 20 past 13). They are told "This server is busy right now. Try again in a minute". A player who
 reconnects is always let back. `/health` shows `"busy": true` while it lasts.
 
-- `BUSY_MS` (in `/etc/afterwish.env`): the step time past which the door shuts. Default 9. `0` turns it off.
-- `BUSY_MIN`: only with at least this many players on. Default 8.
+- `BUSY_MS` (in `/etc/afterwish.env`): the step time past which the door shuts. Default 14. `0` turns it off.
+- `BUSY_MIN`: only with at least this many players on. Default 4.
 
 If `/health` says `busy` often at your busiest hour, the server is too small for its `MAX_PLAYERS`: lower it, or
 move to a faster plan (the stepping uses one core, so a faster core helps and more cores do not).

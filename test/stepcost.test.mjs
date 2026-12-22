@@ -80,5 +80,33 @@ const pid = w.cur ? w.cur.pid : 0;
   check('a body\'s size is part of the question', w.pushOut(p2, 0.2) === false && (w.pushOut(p2, 60) === true || true));
 }
 
+// ------------------------------------------------------------------ (2.20.2) updates go out less often when a step runs long
+{
+  const { ServerWorld, RATE } = await import('../src/net/shards.js');
+  const { NET_VERSION } = await import('../src/net/sync.js');
+  let ms = 0, snaps = 0;
+  const sw = new ServerWorld({ send: (c, m) => { if (m.t === 'snap') snaps++; }, passcode: 'x', name: 'T', seed: 3, stepMs: () => ms });
+  const c = { id: 1 };
+  sw.message(c, { t: 'hello', v: NET_VERSION, pass: 'x', name: 'Ann', cls: 'warrior', save: geared('warrior', 30, 3), gold: 0, tickets: 0 });
+  const count = (n) => { snaps = 0; for (let i = 0; i < n; i++) sw.tick(); return snaps; };
+  count(30);
+  check('with time to spare, one player gets an update every step', count(120) === 120 && sw.updatesNow === 60, String(snaps));
+  ms = RATE.up[0] + 1;
+  count(6);
+  check('when a step runs long, every second step', Math.abs(count(120) - 60) <= 1 && sw.updatesNow === 30, String(snaps));
+  ms = RATE.up[1] + 1;
+  count(6);
+  check('longer still, every third', Math.abs(count(120) - 40) <= 1 && sw.updatesNow === 20, String(snaps));
+  ms = (RATE.up[1] + RATE.down[1]) / 2;
+  check('a little better is not enough to go back (no fluttering)', Math.abs(count(120) - 40) <= 1 && sw.updatesNow === 20);
+  ms = RATE.down[1] - 0.5;
+  count(6);
+  check('well under, it steps back up one', Math.abs(count(120) - 60) <= 1 && sw.updatesNow === 30, String(snaps));
+  ms = 0;
+  count(6);
+  check('and with time to spare again, every step', count(120) === 120 && sw.updatesNow === 60);
+  check('the marks leave room between them', RATE.down[0] < RATE.up[0] && RATE.down[1] < RATE.up[1] && RATE.up[0] < RATE.up[1] && RATE.up[1] < 16.7);
+}
+
 console.log(`${pass} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

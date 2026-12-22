@@ -8,8 +8,8 @@
 //   ALLOWED_ORIGINS     pages allowed to connect (default: the game's site and localhost)
 //   WORLD_NAME          shown to players (default "Haven")
 //   MAX_PLAYERS         players on this server at once (default 24; see docs/ops/server-runbook.md)
-//   BUSY_MS             the average step time (ms) past which nobody new is let in (default 9; 0: never)
-//   BUSY_MIN            and only with at least this many players on (default 8)
+//   BUSY_MS             the average step time (ms) past which nobody new is let in (default 14; 0: never)
+//   BUSY_MIN            and only with at least this many players on (default 4)
 //   HAVEN_MAX           players in one copy of Haven before another opens (default 16)
 // Accounts and online characters (0.57; see docs/ops/server-runbook.md, "Sign-in"):
 //   GOOGLE_CLIENT_ID    the Google sign-in client id (public). With it (or Discord), accounts are on.
@@ -120,6 +120,7 @@ const world = new ServerWorld({
   },
   congested: (ws) => ws.bufferedAmount > BACKLOG,
   busy: () => isBusy(), // (2.20.0) out of time per step: nobody new until there is room
+  stepMs: () => stats.stepMs, // (2.20.2) updates go out less often when a step takes long (shards.js RATE)
 });
 
 // (0.99.12) Lacuna's test land: one shared land, its own WebSocket address (/lacuna), the same passcode
@@ -166,9 +167,11 @@ const originOk = (origin) => !origin || ORIGINS.some((o) => origin === o || (o.s
 
 // How the world is doing, for a quick look in a browser (no player details).
 const stats = { stepMs: 0, worst: 0, started: Date.now() };
-// (2.20.0) Busy: the average step past BUSY_MS (default 9 of the 16.7 ms a step has), with at least BUSY_MIN players on
-// (default 8: a hiccup on a quiet server must not shut the door). 0 turns it off.
-const BUSY_MS = process.env.BUSY_MS === '0' ? 0 : Number(process.env.BUSY_MS) || 9, BUSY_MIN = Number(process.env.BUSY_MIN) || 8;
+// (2.20.0) Busy: the average step past BUSY_MS (of the 16.7 ms a step has), with at least BUSY_MIN players on (a
+// hiccup on a quiet server must not shut the door). 0 turns it off.
+// (2.20.2) 14, not 9: the server now sends updates less often before it would slow down (shards.js RATE), so the door
+// shuts only when even that is not enough; and from 4 players, since the real server passes 9 ms with about four
+const BUSY_MS = process.env.BUSY_MS === '0' ? 0 : Number(process.env.BUSY_MS) || 14, BUSY_MIN = Number(process.env.BUSY_MIN) || 4;
 function isBusy() { return BUSY_MS > 0 && world.size >= BUSY_MIN && stats.stepMs > BUSY_MS; }
 let api = null; // (made below, once originOk exists)
 const httpServer = http.createServer(async (req, res) => {
@@ -177,7 +180,7 @@ const httpServer = http.createServer(async (req, res) => {
   if (req.url === '/health') {
     const off = offsiteState(); // (2.18.1) the daily off-site copy (deploy/offsite.sh): hours since the last good one
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), busy: isBusy() || undefined, upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started, offsite: off })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE || world.open, public: world.open || undefined, playtest: world.playtest, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, channels: world.channelLoads(), chMax: world.havenMax, /* (2.3) */ lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), updates: world.updatesNow || 60, busy: isBusy() || undefined, upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started, offsite: off })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
     return;
   }
   // (2.20.0) the Rankings, for the website: the first 50 heroes by level or Combat Power. Hero names, classes, levels

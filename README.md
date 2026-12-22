@@ -164,6 +164,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The real server, measured; and updates that slow down before the world does (2.20.2)
+
+Ko Ko, 22 December 2026: "i am a little worried about not being able to accommodate many players in our servers
+currently". He was right to be. With `MEASURE=1` (2.20.1) the server measured itself: one core of an AMD EPYC-Rome,
+nobody online, 1% taken by other tenants. **A step with 8 active players took 19.8 ms, with 24 players 28.6 ms and
+with 40 players 37.1 ms. A step has 16.7 ms.** That is two and a half times slower than the test machine, and it is
+after 2.20.1 halved the work: before it, the world will have run slow with about four players fighting at once.
+
+- **Updates go out less often before the world would slow down.** More than half of a step is making the updates
+  each player is sent. The server already sends 30 a second (not 60) with more than 8 players on, and 20 with more
+  than 16. It now also steps down by the time a step takes, however few are on: every second step when the average
+  passes 10 ms, every third past 13, and back up only when it is well under (6.5 and 9.5), so it does not flutter.
+  Measured with 8 simulated players: 9.0 ms a step at 60 updates a second, 7.1 at 30, 5.9 at 20. Twenty updates a
+  second is what a full server has always sent; a world in slow motion is far worse. `/health` shows `updates`.
+- **The door shuts later, and for smaller groups too.** Newcomers are refused while the average step is past 14 ms
+  (it was 9) with at least 4 players on (it was 8): only when even the slower updates are not enough.
+- `tools/perf/serverbench.mjs` measures with the same rule (its lines show `updates`); `AS_IF_MS=20` shows what each
+  rate saves, `ADAPT=0` measures as before.
+- What would hold more: the runbook (section 2) has the figures and the three ways (a faster plan, a second server,
+  enemies far from every player resting), with what each costs.
+
 ### A server that holds twice as many, trailers on the game's page, and "This week" in the Guide (2.20.1)
 
 Ko Ko, 22 December 2026: "i am a little worried about not being able to accommodate many players in our servers

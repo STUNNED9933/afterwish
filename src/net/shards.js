@@ -78,6 +78,8 @@ export function fieldBand(save) {
 export const LFG = { whys: { level: 'Levelling', quests: 'Quests', breach: 'A Breach', wyrm: 'A wild dragon', boss: 'A boss', any: 'Anything' }, life: 900 };
 /** (1.86) The Feedback button: what it may say, how long, how often. */
 export const FEEDBACK = { kinds: ['bug', 'confusing', 'idea', 'loved'], len: 1200, gap: 20 };
+/** (2.20.2) The step time (ms, of 16.7) past which updates go out every second step, then every third; and under which they come back. */
+export const RATE = { up: [10, 13], down: [6.5, 9.5] };
 export const SERVER_LIMITS = { players: 24, perCopy: 8, haven: 16, chatLen: 140, chatGap: 0.6, partyMax: CONFIG.PARTY_MAX, msgBytes: 64 * 1024 };
 
 /** The same, checked, from a browser's description of its classes. */
@@ -113,7 +115,7 @@ export class ServerWorld {
    * congested(conn): true while that connection's outgoing queue is backed up (it gets no new update
    * until it has caught up, so it never falls further and further behind).
    */
-  constructor({ send, close = () => {}, congested = () => false, busy = () => false, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, admins = [], open = false, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
+  constructor({ send, close = () => {}, congested = () => false, busy = () => false, stepMs = () => 0, passcode = '', name = 'Afterwish', seed = Date.now(), maxPlayers = SERVER_LIMITS.players, havenMax = SERVER_LIMITS.haven, accounts = null, admins = [], open = false, auction = null, expeditions = null, requireAccount = false, trialApi = '', fetcher = null, playtest = false, onLog = null, onTicket = null, onFiles = null, channels = CHANNELS.count }) {
     this.channels = Math.max(1, Math.min(20, Math.floor(channels) || CHANNELS.count)); // (2.3)
     // (1.86) the playtest: every hero that joins is a Playtester (its title, kept for good), and what testers say and do
     // goes to onLog(kind, data): 'feedback' (the in-game Feedback button) and 'session' (one line a visit: how long, how far,
@@ -125,6 +127,8 @@ export class ServerWorld {
     this.trialApi = String(trialApi || '').replace(/\/+$/, ''); // (0.60) the Weekly Echo boards, for their rewards and titles
     this.fetcher = fetcher || (typeof fetch === 'function' ? fetch : null);
     Object.assign(this, { send, close, congested, busy, passcode: String(passcode || ''), name }); // (2.20.0) busy(): the server is out of time per step
+    this.stepMs = stepMs; // (2.20.2) the average time a step takes, in ms (server.mjs measures it): updates go out less often when it is high
+    this.rateBy = 1;
     // (0.57) Online characters: with an account store, a signed-in hero's save and wallet come from the
     // store and go back to it; the browser's own copy is never trusted. requireAccount: no other way in.
     this.accounts = accounts;
@@ -1368,7 +1372,16 @@ export class ServerWorld {
     }
     // (0.55.1) Updates every step while few are on (the server is close by, so this is what makes
     // a click feel immediate), every second step up to 16 players, then every third.
-    const every = this.players.size <= 8 ? 1 : this.players.size <= 16 ? 2 : 3;
+    // (2.20.2) ...and less often than that when the server is running out of time, however few are on. Measured on
+    // the real server (22 December 2026): making the updates is more than half of a step, and with 8 players at 60
+    // updates a second a step took 19.8 ms of the 16.7 it has, so the whole world ran slow. Thirty or twenty updates a
+    // second (what a fuller server sends anyway) is far better than a world in slow motion. It steps down when the
+    // average passes RATE.up, and back up only when it is well under (RATE.down), so it does not flutter.
+    const ms = this.stepMs();
+    if (this.rateBy < 3 && ms > RATE.up[this.rateBy - 1]) this.rateBy++;
+    else if (this.rateBy > 1 && ms < RATE.down[this.rateBy - 2]) this.rateBy--;
+    const every = Math.max(this.rateBy, this.players.size <= 8 ? 1 : this.players.size <= 16 ? 2 : 3);
+    this.updatesNow = Math.round(60 / every);
     if (this.ticks % every === 0) {
       for (const pl of this.players.values()) {
         if (!pl.copy) continue;

@@ -11,7 +11,8 @@ const CLS = ['warrior', 'archer', 'mage', 'rogue'];
 
 function bench(n, secs = 60) {
   let bytes = 0;
-  const sw = new ServerWorld({ send: (c, m) => { bytes += JSON.stringify(m).length; }, passcode: 'bench', name: 'Bench', seed: 11, maxPlayers: 1000, havenMax: 16 });
+  let ema = 0; // (2.20.2) the average step, as server.mjs keeps it: the world sends updates less often when it is high (ADAPT=0: as before)
+  const sw = new ServerWorld({ send: (c, m) => { bytes += JSON.stringify(m).length; }, passcode: 'bench', name: 'Bench', seed: 11, maxPlayers: 1000, havenMax: 16, stepMs: () => (process.env.ADAPT === '0' ? 0 : process.env.AS_IF_MS ? Number(process.env.AS_IF_MS) : ema) }); // (AS_IF_MS: as if every step took that long, to see what the slower rates save)
   const conns = [];
   for (let i = 0; i < n; i++) {
     const c = { i };
@@ -42,11 +43,13 @@ function bench(n, secs = 60) {
     }
     const t0 = performance.now();
     sw.tick();
-    times.push(performance.now() - t0);
+    const took = performance.now() - t0;
+    ema = ema * 0.98 + took * 0.02;
+    times.push(took);
   }
   times.sort((a, b) => a - b);
   const avg = times.reduce((a, b) => a + b, 0) / times.length;
-  return { players: sw.size, copies: sw.copies.size, avgMs: +avg.toFixed(2), p99Ms: +times[Math.floor(times.length * 0.99)].toFixed(2), worstMs: +times[times.length - 1].toFixed(1), sentKBs: Math.round(bytes / secs / 1024) };
+  return { players: sw.size, copies: sw.copies.size, avgMs: +avg.toFixed(2), p99Ms: +times[Math.floor(times.length * 0.99)].toFixed(2), worstMs: +times[times.length - 1].toFixed(1), updates: sw.updatesNow, sentKBs: Math.round(bytes / secs / 1024) };
 }
 
 const sizes = process.argv.slice(2).map(Number).filter((x) => x > 0);

@@ -56,6 +56,11 @@ updates a second. From 2.20.2 it sends updates less often when a step runs long 
 so more than that will often be fine; the server refuses newcomers by itself when it is not (below). The figure of
 24 further up was measured in 1.86, before the world grew.
 
+**Measured again on the server with 2.20.2 (the slower updates in):** 8 players **13.5 ms** a step (at 30 updates a
+second; it was 19.8), 24 players 29.0 ms and 40 players 39.3 ms (both at 20 a second, as before). So eight players
+fighting at once now run at full speed, and somewhere near ten the door shuts. Twenty-four at once is beyond this
+machine: that needs one of the ways below.
+
 **Ways to hold more, cheapest first:**
 1. *Nothing:* the server protects itself. Friends past its limit are told it is busy and can try again.
 2. *A faster core.* The work is one thread, so the speed of one core is all that counts, not how many there are.

@@ -51,8 +51,21 @@ echo "Updated to $(git -C /opt/afterwish log -1 --format=%h) and restarted."
 # beside the game at the lowest priority for about a minute, changes nothing, and its lines are in the update's log.
 # A step has 16.7 ms: an average under about 9 leaves room (docs/ops/server-runbook.md, section 2).
 if grep -qE '^MEASURE=1[[:space:]]*$' /opt/afterwish/game-server/deploy/server-settings.env 2>/dev/null; then
-  echo "Measuring this server (about a minute; nothing is changed):"
-  (cd /opt/afterwish && SECS=20 timeout 240 nice -n 19 node tools/perf/serverbench.mjs 8 24 40 2>&1 | tail -n 4) || echo "The measurement did not finish (the update itself has succeeded)."
+  # (2.20.2) the first measurement ran the moment the game restarted, at the lowest priority, for 20 seconds: its
+  # numbers were three times a test machine's, and could not be told from the restart itself. It now waits for the
+  # game to settle, says what machine this is and how much of the processor other tenants are taking (steal), and
+  # measures for 40 seconds of game time a size at ordinary priority (it runs only when nobody is online).
+  sleep 30
+  ON="$(curl -fsS --max-time 4 http://127.0.0.1:${PORT:-8787}/health 2>/dev/null | grep -o '"players":[0-9]*' | cut -d: -f2 || true)"
+  echo "Measuring this server: $(nproc) core(s), $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //'), load $(cut -d' ' -f1-3 /proc/loadavg), $(awk '/MemAvailable/ {printf "%d MB free", $2/1024}' /proc/meminfo), players online: ${ON:-unknown}."
+  S1="$(awk '/^cpu / {print $2+$3+$4+$5+$6+$7+$8+$9, $9}' /proc/stat)"; sleep 3; S2="$(awk '/^cpu / {print $2+$3+$4+$5+$6+$7+$8+$9, $9}' /proc/stat)"
+  echo "Processor taken by other tenants over 3 seconds (steal): $(echo "$S1 $S2" | awk '{ if ($3 > $1) printf "%.1f%%", 100 * ($4 - $2) / ($3 - $1); else print "unknown" }')."
+  if [ "${ON:-0}" != "0" ] && [ -n "${ON:-}" ]; then
+    echo "Players are online: not measuring now (it would take their processor). It runs with the next update when nobody is on."
+  else
+    (cd /opt/afterwish && SECS=40 timeout 420 node tools/perf/serverbench.mjs 8 24 40 2>&1 | tail -n 4) || echo "The measurement did not finish (the update itself has succeeded)."
+    echo "Load after: $(cut -d' ' -f1-3 /proc/loadavg)."
+  fi
 fi
 
 }

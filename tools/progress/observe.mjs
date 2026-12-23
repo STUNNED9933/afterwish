@@ -61,6 +61,10 @@ function newPieces(w, t) {
  */
 const CRAFTS = process.env.CRAFT !== '0';
 O.crafts = CRAFTS;
+// INFORMED=1: the hero follows the amber arrow (journey's `anvilwise`): wears a higher level's piece the Anvil would
+// make the better one and works it. Without it: a player who trusts "Wear upgrades" alone.
+const INFORMED = process.env.INFORMED === '1';
+O.informed = INFORMED;
 function shopping(w) {
   const p = w.player;
   if (!CRAFTS || p.dead || !p.misc) return;
@@ -104,7 +108,7 @@ function hook(w) {
         if (!seenRarity.has(ev.rarity)) { seenRarity.add(ev.rarity); fresh(w, 'rarity', RARITY[ev.rarity] || String(ev.rarity)); }
       } else if (type === 'pickup' && ev && ev.item && ev.item.slot) cameFrom.set(ev.item, 'drop');
       else if (type === 'levelUp' && ev) { if (ev.unlocked && (Array.isArray(ev.unlocked) ? ev.unlocked.length : true)) fresh(w, 'unlock', Array.isArray(ev.unlocked) ? ev.unlocked.map((u) => (u && (u.name || u.id || u.slot)) || String(u)).join(', ') : String(ev.unlocked)); }
-      else if (type === 'gearCrafted' && ev) { lastGive = { t, how: ev.shop ? 'shop' : 'craft' }; O.made = (O.made || 0) + 1; }
+      else if (type === 'gearCrafted' && ev) { lastGive = { t, how: ev.shop ? 'shop' : 'craft' }; O.made = (O.made || 0) + 1; (O.madeList = O.madeList || []).push({ t: Math.round(t), lv: p.level, tier: ev.tier, slot: ev.slot, rarity: ev.rarity, shop: !!ev.shop }); }
       else if (type === 'craftOpened' && ev) fresh(w, 'craftTier', ev.tier);
       else if (type === 'jobAdvanced') fresh(w, 'job', (ev && (ev.spec || ev.tier || ev.name)) || 'advanced');
       else if (type === 'tierUnlocked') fresh(w, 'tier', (ev && (ev.tier || ev.name)) || 'tier');
@@ -153,7 +157,7 @@ function peek(w) {
 }
 
 const t0 = Date.now();
-const R = journey({ cls, spec, seed, skill, hours, until: '__never__', peek });
+const R = journey({ cls, spec, seed, skill, hours, until: '__never__', peek, anvilwise: INFORMED });
 if (bucket) O.fights.push(bucket);
 if ((R.deaths || []).length) O.deaths = R.deaths.map((d) => ({ t: d.t, lv: d.lv, map: d.map, foe: d.foe || null, doing: d.doing || null }));
 O.wall = Math.round((Date.now() - t0) / 1000);

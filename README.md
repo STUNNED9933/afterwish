@@ -164,6 +164,34 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A new level's gear is worth what the Anvil makes of it (2.24.1)
+
+Ko Ko, 23 December 2026: "the highly dark area such as game progression (gear acquired at what time, lucky drops that
+feel good but not make the game trivial, sparking curiosity and wanting to learn the game) which i have not figured
+out how to test (it is the most important part of these types of games)". Found by the progression observatory
+(`tools/progress`), which plays heroes for ten hours and writes down every piece they come by.
+
+- **What it found.** A Berserker wore a level 70 sword at +5 from level 70 to level 120, two hours of play, having
+  made six level 100 swords at the Anvil on the way. In ten hours it made 58 pieces and wore one. A new level's piece
+  comes out at +0, and +5 is worth two fifths more of every stat, so as it stands the new sword is the weaker one:
+  "Equip every upgrade" passed it over, no arrow showed, and **the Scrap button took it as junk**, while its tooltip
+  said "The best level you can wear". Worked to the same +5 it is the stronger sword, for a price the hero could pay.
+- **The amber arrow.** In the bag, the best piece for each slot that is of a higher level than the one you wear and
+  would be the better one once worked as far (never past +10, where a pass stops being sure, nor past its own limit)
+  shows an amber arrow in place of the green one. Its tooltip says what it would be worth at that + and what the Anvil
+  asks. For a level 100 sword against a level 70 one at +5: "Worth working at the Anvil. At +5, as the one you wear
+  is: Combat Power +9.9%. The Anvil asks 18,736 gold and 1,471 scrap for it." (As it stands that sword is 12% the
+  weaker.) Where one piece alone would break a set of five, it says so instead of promising a gain.
+- **The Scrap button and auto-scrap leave that piece alone** (one a slot: the rest of a bag full of them is junk as
+  before). "Equip every upgrade" still wears only what is better as it stands, and says how many pieces wait for the
+  Anvil: "No upgrades as they stand (1 for the Anvil)".
+- **Once you wear it, "Equip every upgrade" does not take it off again** for the old piece, and the old piece shows no
+  green arrow; its tooltip says the one you wear will pass it. The Scrap button keeps the old piece until then.
+- The Anvil's lesson has one more step for it. No rule of the Anvil, no price, no drop and no save changed.
+- A hero who follows the amber arrow, in the observatory's own run of 2.4 hours: Combat Power at two hours 428,000
+  against 174,000, two deaths against six, four pieces made and all four worn against 23 made and one worn. (One
+  hero, one seed, a bot.)
+
 ### Every hero fights with the whole body, new emotes, and fifteen townsfolk of their own (2.24.0)
 
 Ko Ko, 23 December 2026, on the Pyromancer and Assassin trial: "yes! much better now. please do so for every class

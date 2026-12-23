@@ -75,5 +75,83 @@ for (const L of [45, 60]) {
   ok(lower === 0, `level ${L}: never called an upgrade with Combat Power lower for it`, `${lower}/${n}`);
   ok(swaps === 0, `level ${L}: Wear upgrades pressed twice, the second press changes nothing`, `${swaps} swapped back`);
 }
+// (2.24.1) A new level's piece, not yet worked. Found by the progression observatory (tools/progress), 23 December
+// 2026: a hero wore a level 70 sword at +5 from level 70 to level 120 with six level 100 swords made at the Anvil on
+// the way. Each came out at +0, "Wear upgrades" passed it over (rightly: as it stands it is weaker), the arrow stayed
+// dark, and the Scrap button took it. gearWorked says what the Anvil would make of it, and such a piece is never junk.
+{
+  const { makePiece } = await import('../src/sim/gear.js');
+  const { upgradeCost } = await import('../src/sim/items.js');
+  for (const [cls, L, wornT, newT, plus] of [['warrior', 100, 70, 100, 5], ['mage', 100, 70, 100, 5], ['archer', 140, 120, 140, 10], ['rogue', 70, 50, 70, 5]]) {
+    const w = hero(cls, L), p = w.player;
+    for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = makePiece(w.rng, { slot, tier: wornT, cls, how: 'quest' }); it.plus = plus; p.equipped[slot] = it; }
+    w.recalcStats();
+    const made = makePiece(w.rng, { slot: 'weapon', tier: newT, cls, how: 'quest' });
+    const now = w.gearGain(made), wk = w.gearWorked(made), cp0 = steadyRatings(w).cp;
+    ok(wk && wk.plus === plus && wk.gain > 0.005, `${cls} ${L}: a level ${newT} weapon at +0 against a level ${wornT} one at +${plus} is the better one once worked to +${plus}`, JSON.stringify({ now, wk }));
+    ok(wk && wk.gain > now, `${cls} ${L}: and worked is worth more than as it stands`);
+    let scrap = 0, gold = 0; for (let n = 0; n < plus; n++) { const c = upgradeCost({ ...made, plus: n }); scrap += c.scrap; gold += c.gold; }
+    ok(wk && wk.scrap === scrap && wk.gold === gold, `${cls} ${L}: the price is the Anvil's own, pass by pass`, `${wk && wk.gold} ${gold}`);
+    ok(steadyRatings(w).cp === cp0 && p.equipped.weapon.tier === wornT && !made.plus, `${cls} ${L}: asking changes nothing`);
+    // what it says is what happens: wear it, work it to that +, and Combat Power is up by that much
+    if (wk) {
+      const worn = p.equipped.weapon; p.equipped.weapon = { ...made, plus: wk.plus }; w.recalcStats();
+      const cp1 = steadyRatings(w).cp; p.equipped.weapon = worn; w.recalcStats();
+      ok(Math.abs(cp1 / cp0 - 1 - wk.gain) < 0.01, `${cls} ${L}: worn and worked, Combat Power rises by what was said`, `${(cp1 / cp0 - 1).toFixed(4)} ${wk.gain.toFixed(4)}`);
+    }
+    // the Scrap button leaves it; a same-level plain piece that is no better still goes
+    const junk = makePiece(w.rng, { slot: 'helm', tier: wornT, cls, how: 'drop' }); junk.rarity = 0;
+    p.bag = [made, junk];
+    const keepsJunk = w.gearGain(junk) > 0 || w.itemWorth(junk) > w.itemWorth(p.equipped.helm);
+    w.command({ type: 'scrap', keep: [] }); w.runCommands();
+    ok(p.bag.includes(made), `${cls} ${L}: the Scrap button leaves a piece worth working`);
+    ok(keepsJunk || !p.bag.includes(junk), `${cls} ${L}: and still takes a piece of the worn level that is no better`);
+    // "Wear upgrades" is as it was: it wears only what is better now
+    if (now <= 0) { p.bag = [made]; w.command({ type: 'autoEquip' }); w.runCommands(); ok(p.equipped.weapon.tier === wornT, `${cls} ${L}: Wear upgrades still wears only what is better as it stands`); }
+    // and once it is worn, "Wear upgrades" does not take it off again for the old piece, though the old one is the
+    // stronger as they stand; once the new one has been worked past it, the old one is plain junk
+    if (now <= 0) { // (where the new piece is already the better as it stands, there is nothing to hold on to)
+      const old = p.equipped.weapon; p.equipped.weapon = made; p.bag = [old]; w.recalcStats();
+      ok(w.gearGain(old) > 0 && w.outworked(old), `${cls} ${L}: the old piece is the stronger as they stand, and known to be outworked`);
+      w.command({ type: 'autoEquip' }); w.runCommands();
+      ok(p.equipped.weapon === made, `${cls} ${L}: Wear upgrades leaves the new level's piece on`);
+      w.command({ type: 'scrap', keep: [] }); w.runCommands();
+      ok(p.bag.includes(old), `${cls} ${L}: and the Scrap button leaves the old piece until the new one has been worked`);
+      made.plus = plus; w.recalcStats();
+      ok(!w.outworked(old) && !(w.gearGain(old) > 0), `${cls} ${L}: worked to +${plus}, the new piece is simply the better`);
+      made.plus = 0; p.equipped.weapon = old; p.bag = []; w.recalcStats();
+    }
+    // nothing to say where nothing would change: the worn piece itself, a piece already at that +, a level not yet theirs
+    ok(w.gearWorked(p.equipped.weapon) === null, `${cls} ${L}: nothing to say of the piece worn`);
+    ok(w.gearWorked({ ...made, plus }) === null, `${cls} ${L}: nor of a piece already worked that far (the arrow says it)`);
+    const later = makePiece(w.rng, { slot: 'weapon', tier: newT + (newT >= 100 ? 20 : 20), cls, how: 'quest' });
+    ok(later.tier <= L || w.gearWorked(later) === null, `${cls} ${L}: nor of a level they cannot wear yet`);
+    // auto-scrap on pick-up keeps the first such piece, and lets a second of the same level go
+    p.bag = []; p.autoScrapAt = 3; p.autoScrapKeep = [];
+    const d1 = makePiece(w.rng, { slot: 'weapon', tier: newT, cls, how: 'drop' }), d2 = makePiece(w.rng, { slot: 'weapon', tier: newT, cls, how: 'drop' });
+    d1.rarity = d2.rarity = 0; d1.field = d2.field = false;
+    const worth1 = w.worthWorking(d1);
+    const took1 = w.autoScrapNew(d1); if (!took1) p.bag.push(d1);
+    ok(!worth1 || !took1, `${cls} ${L}: auto-scrap keeps a picked-up piece worth working`);
+    const took2 = w.autoScrapNew(d2);
+    const s1 = w.gearWorked(d1), s2 = w.gearWorked(d2);
+    ok(took1 || took2 || (s1 && s2 && s2.score > s1.score), `${cls} ${L}: and a second of that level goes unless it is the better of the two, one to work on being enough`);
+    // a bag of such pieces: one a slot is marked (the best once worked), and the Scrap button takes the rest
+    {
+      const many = [0, 1, 2, 3].map(() => { const it = makePiece(w.rng, { slot: 'weapon', tier: newT, cls, how: 'drop' }); it.field = false; return it; });
+      p.bag = many.slice(); w.recalcStats();
+      const picks = w.anvilPicks(), candidates = many.filter((it) => !(w.gearGain(it) > 0.0005) && w.worthWorking(it));
+      ok(Object.keys(picks).length <= 1 && (candidates.length === 0) === !('weapon' in picks), `${cls} ${L}: of four pieces to work on, one is marked`, JSON.stringify(picks));
+      if ('weapon' in picks) {
+        const pick = p.bag[picks.weapon], top = Math.max(...candidates.map((it) => w.gearWorked(it).score));
+        ok(w.gearWorked(pick).score === top, `${cls} ${L}: the best of them once worked`);
+        w.command({ type: 'scrap', keep: [] }); w.runCommands();
+        ok(p.bag.includes(pick) && candidates.every((it) => it === pick || !p.bag.includes(it) || w.itemWorth(it) > w.itemWorth(p.equipped.weapon)), `${cls} ${L}: and the Scrap button keeps that one and takes the others`, `${p.bag.length} left`);
+      }
+      p.bag = [];
+    }
+    p.autoScrapAt = null; p.bag = [];
+  }
+}
 console.log(`gearworth: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

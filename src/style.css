@@ -354,6 +354,8 @@ body.beyond #level-badge { color: #e8d6ff; border-color: #b07aff; box-shadow: 0 
 #power-card .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 #power-card .sub b { color: #e8e4dc; font-weight: 600; }
 .tt-cp { margin-top: 4px; font-weight: 600; }
+.tt-worked { margin-top: 6px; padding: 5px 7px; border-left: 2px solid var(--gold); background: rgba(255, 200, 90, .07); color: var(--bone); font-size: 13px; line-height: 1.35; }
+.tt-worked b { color: var(--gold); }
 #purse b, .town-res b { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
 .slot {
   position: relative; width: 58px; height: 58px; display: grid; place-items: center;
@@ -475,6 +477,7 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
 .roll-pip.imm { background: conic-gradient(from var(--imm-turn), #ffd24a, #fff6d6, #b98bff, #ffd24a 40%, #8a5a12, #ffd24a 70%, #fff6d6, #ffd24a); box-shadow: 0 0 8px 0 #ffd24a; animation: imm-turn 2.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .cell.immortal, .cell.immortal::before, #tooltip.immortal, .roll-pip.imm { animation: none; } }
 .cell .arrow { position: absolute; left: 3px; top: 0; font-size: 13px; color: var(--life); }
+.cell .arrow.anvil { color: var(--gold); opacity: .92; } /* (2.24.1) better once worked at the Anvil */
 .inv-actions { margin-top: 12px; }
 .inv-help { margin-top: 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
 #bag-count { color: var(--bone); font-variant-numeric: tabular-nums; }

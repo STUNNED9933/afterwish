@@ -15122,6 +15122,16 @@ export class World {
     // (0.81.4) kept only if it beats what you wear AND anything already waiting in the bag for that slot:
     // after a rebirth every slot is bare, and "an upgrade" used to keep every piece that dropped
     if (this.itemWorth(item) > this.bestFor(item.slot)) return false;
+    // (2.24.1) a piece of a higher level than the one worn, which the Anvil would make the better one, is kept too:
+    // unless one as good or better once worked already waits in the bag for that slot (one to work on is enough)
+    const wornT = (p.equipped[item.slot] && p.equipped[item.slot].tier) || 0;
+    if (item.rv === 5 && (item.tier || 0) > wornT) {
+      const wk = this.gearWorked(item);
+      if (wk && (wk.gain > 0.0005 || wk.piece)) {
+        const rival = p.bag.some((b) => { if (!b || b.slot !== item.slot || b.rv !== 5 || (b.tier || 0) <= wornT) return false; const o = this.gearWorked(b); return !!o && o.score >= wk.score; });
+        if (!rival) return false;
+      }
+    }
     const scrap = scrapValue(item); this.scrapOre(item);
     const dust = this.keptRate(dustValue(item));
     p.scrap += scrap;
@@ -15274,7 +15284,7 @@ export class World {
     const p = this.player;
     const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
     const base = this.gearRatings(); // (2.12.2) by the hero's real power with each piece on
-    const picks = bestUpgrades(p.equipped, p.bag, this.cls, trading, p.spec, (it) => this.gearGain(it, base));
+    const picks = bestUpgrades(p.equipped, p.bag, this.cls, trading, p.spec, (it) => (this.outworked(it) ? -1 : this.gearGain(it, base))); // (2.24.1) never back to the old piece a new level's one was just worn over
     let count = 0;
     for (const slot of SLOTS) {
       if (!(slot in picks)) continue;
@@ -15328,9 +15338,14 @@ export class World {
     let dust = 0;
     let count = 0;
     const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
+    const forAnvil = new Set(Object.values(this.anvilPicks(trading)).map((i) => p.bag[i])); // (2.24.1) one a slot
     p.bag = p.bag.filter((it) => {
       if (it.locked || kept.has(it.rarity) || trading.has(it.id)) return true; // never scrap what is on offer in a trade, or (0.75.2) locked
       if (this.itemWorth(it) > this.itemWorth(p.equipped[it.slot])) return true;
+      // (2.24.1) nor the piece of a higher level that the Anvil would make better than what is worn (the best such
+      // piece for its slot): a new level's sword comes out at +0 and scores under an old one at +5, and this button
+      // took it the moment it was made
+      if (forAnvil.has(it)) return true;
       scrap += scrapValue(it); this.scrapOre(it);
       dust += dustValue(it);
       count++;

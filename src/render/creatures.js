@@ -197,7 +197,7 @@ export const PEOPLE = {
   wb_corrin: { model: 'n_wb_corrin', height: 1.84 },
   wb_tam: { model: 'n_wb_tam', height: 1.78 },
   // (23 Dec) Ko Ko: "can you also make sure there are no more npc models in the game. you can ask opus 5.6 to generate
-  // these models and with our own rating, check if they do look good or not." Each of the fifteen p_* people
+  // these models and with our own rating, check if they do look good or not." Each of the eleven p_* people
   // (here and above) was built for the one they are (tools/models/kit/folk.py), and five more wear retired bodies back
   // from the archive (r_marigold_*, r_seer, r_gate_guard); all rated in docs/design/model-rating.md. Until then six
   // people were the same farmer's wife, four the same old woman and three the same old man. idle: the clip they stand in.
@@ -240,9 +240,9 @@ export const PEOPLE = {
   bh_nell: { model: 'r_wayfarer_grovekeeper', height: 1.68, vary: 0x5a3a3a, varyK: 0.3, hue: -0.236, sat: 0.8 },
   bh_cob: { model: 'n_lr_osk', height: 1.86, vary: 0x3a4a3a, varyK: 0.3, hue: -0.264, sat: 0.5 },
   ls_greta: { model: 'n_wb_brisa', height: 1.84, vary: 0x4a3a2a, varyK: 0.3 },
-  ls_peck: { model: 'p_peck', height: 1.7 },
+  ls_peck: { model: 'v_elder_m', height: 1.66, vary: 0x3a3a3a, varyK: 0.3, hue: 0.403, sat: 0.8 },
   ls_wick: { model: 'v_miner_m', height: 1.78, vary: 0x2a2a3a, varyK: 0.3 },
-  ls_hob: { model: 'p_hob', height: 1.84 },
+  ls_hob: { model: 'v_farmer_m', height: 1.92, vary: 0x4a3a2a, varyK: 0.3 },
   st_ilka: { model: 'r_traveller_mage', height: 1.7, vary: 0x2a3a5a, varyK: 0.2 },
   st_jory: { model: 'n_wb_marlo', height: 1.84, vary: 0x3a4a3a, varyK: 0.3, hue: -0.264, sat: 0.7 },
   st_vesna: { model: 'n_cw_hesta', height: 1.7, vary: 0x5a3a5a, varyK: 0.3 },
@@ -251,8 +251,8 @@ export const PEOPLE = {
   tn_sabine: { model: 'p_sabine', height: 1.68 },
   tn_bastian: { model: 'n_sg_nilo', height: 1.82, vary: 0x2a4a5a, varyK: 0.3 },
   tn_pira: { model: 'n_la_wend', height: 1.72, vary: 0x4a3a2a, varyK: 0.3 },
-  mc_ren: { model: 'p_ren', height: 1.74 },
-  mc_suki: { model: 'p_suki', height: 1.62 },
+  mc_ren: { model: 'r_scholar_m', height: 1.74, vary: 0x8a2a1a, varyK: 0.3, hue: 0.302, sat: 0.8 },
+  mc_suki: { model: 'n_hs_sunna', height: 1.66, vary: 0xd84a2a, varyK: 0.2 },
   mc_daro: { model: 'p_daro', height: 1.8 },
   mc_yun: { model: 'n_hs_tove', height: 1.68, vary: 0x3a6a3a, varyK: 0.3, hue: -0.208, sat: 0.7 },
   rc_kesh: { model: 'p_kesh', height: 1.66 },
@@ -264,7 +264,7 @@ export const PEOPLE = {
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
 Object.assign(CREATURES, FAR_CREATURES); // (level 200) the Far Lands' people (farlook.js)
-export const SHIPPED = new Set(['p_mira', 'p_liesl', 'p_ysolde', 'p_hobb', 'p_wenna', 'p_ide', 'p_kesh', 'p_peck', 'p_suki', 'p_ilka', 'p_sabine', 'p_corra', 'p_ren', 'p_daro', 'p_hob', 'r_marigold_ilse', 'r_marigold_juni', 'r_marigold_rowan', 'r_seer', 'r_gate_guard', 'r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
+export const SHIPPED = new Set(['p_mira', 'p_liesl', 'p_ysolde', 'p_hobb', 'p_wenna', 'p_ide', 'p_kesh', 'p_ilka', 'p_sabine', 'p_corra', 'p_daro', 'r_marigold_ilse', 'r_marigold_juni', 'r_marigold_rowan', 'r_seer', 'r_gate_guard', 'r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));

@@ -222,7 +222,7 @@ def person(name, f=True, build=1.0, tall=1.0, age=.2, skin='e8b896', hair='6a442
     # ------------------------------------------------ legs and boots
     K.bone = wleg
     for s in (1, -1):
-        g = 1.05 if not f else .96
+        g = (1.05 if not f else .96)*(.66 if kind in ('dress', 'robe') else 1)     # (slim under a long skirt, so no knee comes through it)
         lp = [(.955, .070, .004, .072, .096), (.90, .082, .004, .084, .101), (.84, .088, .002, .086, .098), (.74, .091, -.002, .081, .090), (.64, .094, -.005, .074, .081), (.56, .097, -.007, .068, .072), (.50, .099, -.007, .065, .068), (.44, .100, -.001, .064, .067), (.38, .102, .007, .064, .067), (.30, .104, .012, .060, .064)]
         K.loft([[V((s*x+w*g*cos(2*pi*i/14)*(1+.03*sin(z*40+i)), y+dp*g*sin(2*pi*i/14), z)) for i in range(14)] for z, x, y, w, dp in lp], [weave(C(legs)*(1+.10*sin(z*46+i*1.3)), (i*.03, 0, z)) for z, *_ in lp for i in range(14)], M['cloth'])
         bp = [(.372, .102, .008, .060, .064), (.376, .102, .008, .071, .076), (.366, .102, .008, .074, .079), (.335, .103, .010, .073, .078), (.325, .104, .011, .066, .072), (.27, .105, .013, .061, .067), (.19, .107, .014, .052, .058), (.135, .108, .014, .049, .055), (.105, .108, .012, .049, .057), (.075, .109, .008, .049, .062), (.04, .109, .006, .048, .062)]
@@ -300,16 +300,17 @@ def person(name, f=True, build=1.0, tall=1.0, age=.2, skin='e8b896', hair='6a442
     hand = lambda s: V((s*(WR.x+.012+.165*(wd-1)), WR.y-.020, WR.z-.085))
     for pr in props:
         if pr[0] == 'basket':
-            s = -1; o = hand(s)+V((s*.035, -.02, -.02)); K.bone = {'hand.R': 1}; w = pr[1] if len(pr) > 1 else 'a87a42'; n = 18; bz = [(-.225, .085), (-.215, .100), (-.16, .118), (-.10, .130), (-.095, .137), (-.085, .137), (-.088, .118), (-.18, .10)]
+            s = 1; o   # (the left hand: they greet you with the right)
+            o = hand(s)+V((s*.035, -.02, -.02)); K.bone = {'hand.L': 1}; w = pr[1] if len(pr) > 1 else 'a87a42'; n = 18; bz = [(-.225, .085), (-.215, .100), (-.16, .118), (-.10, .130), (-.095, .137), (-.085, .137), (-.088, .118), (-.18, .10)]
             K.loft([[o+V((r*1.25*cos(2*pi*i/n)*(1+.03*((i+j) % 2)), r*.95*sin(2*pi*i/n)*(1+.03*((i+j) % 2)), z)) for i in range(n)] for j, (z, r) in enumerate(bz)], [mix(w, '2a1808', .15+.35*((i+j) % 2)) for j in range(len(bz)) for i in range(n)], M['lea'])
             K.tube([o+V((0, .125*cos(a), -.09+.115*sin(a))) for a in [pi*i/12 for i in range(13)]], .0085, mix(w, '2a1808', .2), M['lea'], n=6)
             for i in range(11): a = i*2.4; q = .085*sqrt((i+.5)/11); c = pr[2][i % len(pr[2])]; K.crystal(o+V((q*1.2*cos(a), q*.9*sin(a), -.125)), (J(.3), J(.3), 1), .062, .030, mix(c, '000000', .3), mix(c, 'ffffff', .3), M['cloth'], n=7, shoulder=.45, back=.4, root=.8, rnd=R, mid=c, edge=c)
         if pr[0] == 'staff':
-            K.bone = {'hand.R': 1}; o = hand(-1); K.tube(spline([o+V((-.012, -.018, -.80)), o+V((-.002, -.020, -.35)), o+V((0, -.018, 0)), o+V((.004, -.016, .28)), o+V((-.004, -.018, .55))], 14), [.014+.002*sin(i*1.7) for i in range(15)], [mix(pr[1], '1a1008', .3+.2*sin(i*2.2)) for i in range(15)], M['lea'], n=8)
+            K.bone = {'hand.L': 1}; o = hand(1); K.tube(spline([o+V((-.012, -.018, -.80)), o+V((-.002, -.020, -.35)), o+V((0, -.018, 0)), o+V((.004, -.016, .28)), o+V((-.004, -.018, .55))], 14), [.014+.002*sin(i*1.7) for i in range(15)], [mix(pr[1], '1a1008', .3+.2*sin(i*2.2)) for i in range(15)], M['lea'], n=8)
         if pr[0] == 'rod':
-            K.bone = {'hand.R': 1}; o = hand(-1); K.tube([o+V((-.01, .22, -.34)), o+V((0, 0, 0)), o+V((.02, -.36, .62)), o+V((.05, -.80, 1.22))], [.012, .011, .007, .0025], [mix(pr[1], '000000', .35), pr[1], mix(pr[1], 'ffffff', .1), mix(pr[1], 'ffffff', .3)], M['lea'], n=7)
+            K.bone = {'hand.L': 1}; o = hand(1); K.tube([o+V((-.05, .16, -.34)), o+V((0, 0, 0)), o+V((.20, -.20, .62)), o+V((.50, -.42, 1.22))], [.012, .011, .007, .0025], [mix(pr[1], '000000', .35), pr[1], mix(pr[1], 'ffffff', .1), mix(pr[1], 'ffffff', .3)], M['lea'], n=7)
         if pr[0] == 'lantern':
-            K.bone = {'hand.R': 1}; o = hand(-1)+V((-.01, -.02, -.03)); lit = K.mat('light', rough=.4)
+            K.bone = {'hand.L': 1}; o = hand(1)+V((-.01, -.02, -.03)); lit = K.mat('light', rough=.4)
             K.tube([o+V((.040*cos(a), 0, -.05+.048*sin(a))) for a in [pi*i/10 for i in range(11)]], .004, 'b08a3a', M['met'], n=5)
             K.loft([[o+V((r_*cos(2*pi*i/6), r_*sin(2*pi*i/6), z)) for i in range(6)] for z, r_ in ((-.040, .008), (-.052, .030), (-.072, .056), (-.080, .056))], ['6a4e20', 'd8b058', 'b08a3a', '6a4e20'], M['met'], smooth=False)
             K.loft([[o+V((.040*cos(2*pi*i/6), .040*sin(2*pi*i/6), z)) for i in range(6)] for z in (-.080, -.125, -.175)], ['ffd070', 'fff2b8', 'ffb848'], lit, smooth=False)

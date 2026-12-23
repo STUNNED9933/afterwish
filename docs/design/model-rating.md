@@ -33,14 +33,10 @@ Built for the person (tools/models/kit/folk.py):
 | Wenna, beekeeper | 5 | 4 | 3 | 5 | 4 | 4 | 4 | 3 | 4.0 |
 | Ide, tarn fisher | 4 | 3 | 3 | 4 | 4 | 4 | 4 | 3 | 3.6 |
 | Kesh, clan-mother | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 3 | 3.8 |
-| Old Peck, hewer | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 3.8 |
-| Suki, kite-maker | 4 | 4 | 3 | 3 | 4 | 4 | 4 | 3 | 3.6 |
 | Ilka, quarrier | 3 | 4 | 3 | 4 | 3 | 4 | 4 | 3 | 3.5 |
 | Sabine, once a court lady | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 3 | 3.8 |
 | Corra, net-mender | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 3 | 3.8 |
-| Abbot Ren | 5 | 4 | 4 | 5 | 4 | 4 | 4 | 3 | 4.1 |
 | Daro, pilgrim | 4 | 4 | 4 | 5 | 3 | 4 | 4 | 3 | 3.9 |
-| Hob, provisioner of Lampshaft | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 3.8 |
 
 They pass, but Style is 3 throughout: beside the painted Tripo bodies their skin and cloth are plainer, and it shows in the
 portrait more than from the game's camera. The first cut of all of them failed on Face (2) and was made again twice.
@@ -49,5 +45,5 @@ Retired bodies used again (all with painted textures; Face 4, Style 5): Hesta (`
 (`x_marigold_juni`, 4.3), Brock (`x_marigold_rowan`, 4.4), Tilde (`spec_leymage_magerun`, turned purple, 4.1), Bastian (`spec_bulwark`, dulled to
 grey, 4.4).
 
-Built, passed over, and not in the game: Captain Harrow, the lightkeeper's widow and Fern (their present bodies score higher
-and no neighbour shares them), Hesper, Brock, Tilde, Bastian and Hesta (a retired body scored higher).
+Built, passed over, and not in the game: Old Peck (3.8), Suki (3.6), Abbot Ren (4.1) and Hob (3.8) passed, but the painted
+body each already wears scores higher (4.3 or so) and nobody in the same town shares it. So also Captain Harrow, the lightkeeper's widow and Fern; and Hesper, Brock, Tilde, Bastian and Hesta (a retired body scored higher).

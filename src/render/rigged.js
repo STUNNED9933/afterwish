@@ -262,10 +262,22 @@ export const RIGGED = {
       { clip: 'ual_Punch_Jab', from: 0.0, to: 0.6 }, // the left blade
       { clip: 'ual_Punch_Cross', from: 0.05, to: 0.75 }, // the right
     ],
+    // three cuts that run into one another (tools/models/blade-moves.js), for a body that has them; hit: the moment each
+    // lands, lined up with the end of the swing's wind-up
+    cuts: [
+      { clip: 'rog_cutA', from: 0, to: 0.62, hit: 0.15 },
+      { clip: 'rog_cutB', from: 0, to: 0.62, hit: 0.15 },
+      { clip: 'rog_cutC', from: 0, to: 0.7, hit: 0.15 },
+    ],
     moves: {
-      strike: { clip: 'rog_stab', keys: [[0, 0], [0.7, 0.7]], stop: [0.13, 0.04], slash: [0.04, 0.22], fade: 0.25 },
+      // (wind, release, keys: as the Mage's)
+      strike: { clip: 'rog_scissor', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.13, 0.55], [0.33, 0.74], [0.65, 1.04]], keys: [[0, 0.32], [0.03, 0.4], [0.1, 0.48], [0.16, 0.55], [0.36, 0.74], [0.68, 1.04]], slash: [0.02, 0.16], sway: 0.12, free: 0.2, fade: 0.25, or: 'strikeOld' },
+      nova: { clip: 'rog_whirl', wind: [0, 0.4], release: [[0, 0.4], [0.34, 0.72], [0.52, 0.88], [0.8, 1.14]], keys: [[0, 0.32], [0.04, 0.4], [0.38, 0.72], [0.56, 0.88], [0.84, 1.14]], slash: [0.02, 0.34], sway: 0.12, free: 0.36, fade: 0.25, or: 'strikeOld' },
+      line: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.3], [0.03, 0.4], [0.1, 0.48], [0.16, 0.54], [0.33, 0.7], [0.6, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
+      strikeOld: { clip: 'rog_stab', keys: [[0, 0], [0.7, 0.7]], stop: [0.13, 0.04], slash: [0.04, 0.22], fade: 0.25 },
       dash: { clip: 'rog_dash', keys: [[0, 0], [0.13, 0.13], [0.6, 0.6]], land: 1, slash: [0.02, 0.14], fade: 0.15 },
-      kunai: { clip: 'rog_throw', keys: [[0, 0], [0.55, 0.55]], fade: 0.12 }, // (0.42) Starglass Kunai
+      kunai: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.3], [0.03, 0.4], [0.1, 0.48], [0.16, 0.54], [0.33, 0.7], [0.6, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
+      kunaiOld: { clip: 'rog_throw', keys: [[0, 0], [0.55, 0.55]], fade: 0.12 }, // (0.42) Starglass Kunai
     },
     spin: { clip: 'rog_spin', at: 0.05 },
     recentre: ['idle', 'run', 'hit'], // (1.63) his run too: it was the Warrior's clip copied over (1.41.1) and was never centred on him, so he ran a step off his own ground ring (Ko Ko: "rogue running animation is going out of the circle")
@@ -406,11 +418,11 @@ export const RIGGED = {
     moves: {
       // the whole-body casts (tools/models/caster-moves.js): wind, the part of the clip played while the skill is being cast;
       // release, from there, when it goes; keys, for one cast at once. A body without them has the older move (or).
-      bolt: { clip: 'mag_lance', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.53], [0.32, 0.74], [0.72, 1.14]], keys: [[0, 0.3], [0.04, 0.4], [0.1, 0.48], [0.15, 0.53], [0.35, 0.74], [0.75, 1.14]], sway: 0.12, fade: 0.25, or: 'boltOld' },
-      cone: { clip: 'mag_sweep', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.5], [0.16, 0.6], [0.36, 0.8], [0.76, 1.19]], keys: [[0, 0.3], [0.04, 0.4], [0.11, 0.5], [0.19, 0.6], [0.39, 0.8], [0.79, 1.19]], sway: 0.12, fade: 0.25, or: 'orbOld' },
-      nova: { clip: 'mag_call', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.54], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.17, 0.54], [0.45, 0.85], [0.9, 1.29]], sway: 0.1, fade: 0.3, or: 'meteor' },
+      bolt: { clip: 'mag_lance', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.53], [0.32, 0.74], [0.72, 1.14]], keys: [[0, 0.3], [0.04, 0.4], [0.1, 0.48], [0.15, 0.53], [0.35, 0.74], [0.75, 1.14]], sway: 0.12, free: 0.25, fade: 0.25, or: 'boltOld' },
+      cone: { clip: 'mag_sweep', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.5], [0.16, 0.6], [0.36, 0.8], [0.76, 1.19]], keys: [[0, 0.3], [0.04, 0.4], [0.11, 0.5], [0.19, 0.6], [0.39, 0.8], [0.79, 1.19]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
+      nova: { clip: 'mag_call', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.54], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.17, 0.54], [0.45, 0.85], [0.9, 1.29]], sway: 0.1, free: 0.25, fade: 0.3, or: 'meteor' },
       boltOld: { clip: 'mag_bolt', keys: [[0, 0], [0.8, 0.8]], fade: 0.25 },
-      orb: { clip: 'mag_sparkB', wind: [0, 0.17], release: [[0, 0.17], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], keys: [[0, 0.08], [0.06, 0.17], [0.15, 0.31], [0.2, 0.37], [0.42, 0.57], [0.8, 0.99]], sway: 0.12, fade: 0.25, or: 'orbOld' },
+      orb: { clip: 'mag_sparkB', wind: [0, 0.17], release: [[0, 0.17], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], keys: [[0, 0.08], [0.06, 0.17], [0.15, 0.31], [0.2, 0.37], [0.42, 0.57], [0.8, 0.99]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
       orbOld: { clip: 'ual_OverhandThrow', keys: [[0, 0.15], [0.16, 0.38], [0.7, 1.0], [0.9, 1.3]], fade: 0.25 },
       dash: { clip: 'mag_blink', keys: [[0, 0], [0.08, 0.08], [0.55, 0.55]], land: 1, fade: 0.2 },
       // (the staff comes down as the meteor does, 0.6 s after it is called)
@@ -801,7 +813,8 @@ function prepare(spec, gltf) {
     const at = spec.attack && spec.attack.clip;
     if (at && clips[at] && !pinned.has(at)) pinRoot(clips[at], spec.rootBones, scene);
   }
-  (spec.attacks || []).forEach((a, i) => {
+  const cuts = spec.cuts && spec.cuts.every((a) => clips[a.clip]) ? spec.cuts : null; // (a body with the newer cuts)
+  (cuts || spec.attacks || []).forEach((a, i) => {
     if (clips[a.clip]) clips[`__attack${i}`] = THREE.AnimationUtils.subclip(clips[a.clip], a.clip, Math.round(a.from * 30), Math.round(a.to * 30), 30);
   });
   // (1.1.4) clips that stand their feet in the ground (Tripo's often do, by a few per cent of the body): lifted so the
@@ -823,7 +836,7 @@ function prepare(spec, gltf) {
     const fps = 30;
     clips.__attack = THREE.AnimationUtils.subclip(src, 'attack', Math.round(spec.attack.from * fps), Math.round(spec.attack.to * fps), fps);
   }
-  return { spec, scene, scale, clips, gait: gait.walk ? gait : null, step, runStep };
+  return { cuts, spec, scene, scale, clips, gait: gait.walk ? gait : null, step, runStep };
 }
 
 /** (1.1.4) The leaf bones of legs and feet (by their names), which touch the ground. */
@@ -1036,7 +1049,8 @@ export function instantiate(tpl) {
   };
   const actions = { idle: act(spec.idle) || act('idle'), run: act(spec.run), walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
   // alternating basic attacks (spec.attacks), in place of the single one
-  const combo = (spec.attacks || []).map((_, i) => act(`__attack${i}`, true)).filter(Boolean);
+  const cuts = tpl.cuts || null;
+  const combo = (cuts || spec.attacks || []).map((_, i) => act(`__attack${i}`, true)).filter(Boolean);
   let comboAt = 0;
   let sinceAttack = 99;
   if (combo.length) actions.attack = combo[0];
@@ -1064,6 +1078,7 @@ export function instantiate(tpl) {
   let current = null;
   let attackLeft = 0;
   let attackLen = 0;
+  let freeAt = -1; // walking off may cut an attack's follow-through short once this much of it is left
   let hitLeft = 0;
   let slash = 0; // how strongly the blade trails light (0..1)
   let weapon = null;
@@ -1678,6 +1693,16 @@ export function instantiate(tpl) {
           if (cycle) attackLeft *= 1.2; // hold the end a moment, so steady shooting flows on
           fadeTo(actions.attack, current === actions.attack ? 0.06 : spec.attack.fadeIn || 0.06, true); // from the start, even if already swinging
           if (late) actions.attack.time = late;
+          freeAt = pace ? attackLeft - (0.3 * s.period + 0.12) : -1;
+          const cut = cuts && combo.length ? cuts[comboAt] : null;
+          if (cut) {
+            // a cut at its own pace, begun as far into its wind-up as it must be to land with the blow
+            const land = Math.min(cut.hit, s.attackDur / 1.15), start = cut.hit - land;
+            actions.attack.timeScale = 1;
+            actions.attack.time = start;
+            attackLen = attackLeft = len - start;
+            freeAt = attackLeft - land - 0.1;
+          }
         }
         if (s.hitStart && actions.hit && attackLeft <= 0 && !move && !s.spinning && !s.moving) {
           // A flinch, when standing (running and attacking carry on).
@@ -1689,6 +1714,8 @@ export function instantiate(tpl) {
         let idling = false; // (1.19.2)
         const flinching = hitLeft > 0 && !s.moving;
         if (attackLeft > 0) attackLeft -= dt;
+        if (attackLeft > 0 && s.moving && attackLeft < freeAt) attackLeft = 0; // its blow landed and he is off again: the run takes over from the follow-through
+        if (move && !move.winding && move.def.free && s.moving && move.t > move.def.free) { endFade = 0.18; move = null; }
         if (move) {
           // Pose the move at its clip time (held still for a moment at the impact).
           const m = move;

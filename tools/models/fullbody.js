@@ -37,10 +37,25 @@ function setHand(P, side, fingers, palm, w = 1) {
 }
 
 /**
+ * Turn a hand about its forearm (and cock the wrist a little) so the blade in its fist points along dir. A held blade
+ * comes out of the thumb's side of the fist (rigged.js forwardGrip).
+ */
+function aimBlade(P, side, dir) {
+  const b = new THREE.Vector3(...dir).normalize();
+  const fore = P.pos(`${side}_Hand`).sub(P.pos(`${side}_Forearm`)).normalize();
+  let along = b.dot(fore); // a wrist cocks only so far: the blade never folds back along the arm, nor runs straight on from it
+  if (Math.abs(along) > 0.8) { b.addScaledVector(fore, Math.sign(along) * 0.8 - along).normalize(); along = b.dot(fore); }
+  const f = fore.clone().addScaledVector(b, -along).normalize();
+  const p = side === 'R' ? new THREE.Vector3().crossVectors(b, f) : new THREE.Vector3().crossVectors(f, b);
+  setHand(P, side, f.toArray(), p.toArray(), 1);
+}
+
+/**
  * Pose the whole body at time t. s, every value a constant or keys [[t, value], ...]:
  *   hip [f, u, r] (from standing), yaw, pitch (- forward), roll; lean (waist, - forward), twist (chest against hips), bend (sideways, + right)
  *   lf, rf: each foot [f, r, lift]; lfYaw, rfYaw (+ out); lfHeel, rfHeel: the heel raised, degrees; kneeL, kneeR: which way a knee points, degrees out
  *   lh, rh: each hand [f, u, r]; lElbow, rElbow: the way each elbow points; palmL / palmR: { fingers, palm, w }
+ *   bladeL / bladeR: which way the blade in that hand points; spin: the whole body turned on the spot, degrees
  *   look: how high the eyes are (degrees), face: how much the head keeps to the target (0..1)
  */
 export function pose(P, t, s) {
@@ -93,5 +108,8 @@ export function pose(P, t, s) {
     }
     const h = s[`palm${n}`];
     if (h) setHand(P, n, at(h.fingers, t), at(h.palm, t), at(h.w, t, 1));
+    const b = s[`blade${n}`];
+    if (b) aimBlade(P, n, at(b, t));
   }
+  P.rot('Hip', UP, at(s.spin, t, 0)); // a turn on the spot: everything goes round over the hips
 }

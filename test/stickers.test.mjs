@@ -7,6 +7,8 @@ import { SET, picture } from '../src/ui/chibi/set.js';
 import { LOOKS } from '../src/ui/chibi/looks.js';
 import { WEAPONS } from '../src/ui/chibi/weapons.js';
 import { chibiLook, isChibi } from '../src/ui/chibi/index.js';
+import { ServerWorld } from '../src/net/shards.js';
+import { NET_VERSION } from '../src/net/sync.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 
 let bad = 0;
@@ -47,6 +49,19 @@ const OLD = ['happy', 'laugh', 'love', 'wow', 'sad', 'angry', 'sweat', 'question
 ok(OLD.every((id) => STICKER_BY_ID[id] && !STICKER_BY_ID[id].chibi), 'every sticker from before is still there');
 const o = new World({ seed: 7, mode: 'explore', cls: 'mage', save: { v: 1, stickers: ['b_vesper', 'br_seal', 'f_cocoa'] } }).player;
 ok(JSON.stringify(o.stickers) === JSON.stringify(['b_vesper', 'br_seal', 'f_cocoa']) && hasSticker(o, 'b_vesper') && !hasSticker(o, 'b_ondra') && hasSticker(o, 'c_gg'), 'an old save keeps the stickers it earned, no more and no fewer, and has the chibis');
+
+// two players on the server world: one sends hers, the other is told whose it is and what
+{
+  const inbox = new Map(), send = (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m)));
+  const sw = new ServerWorld({ send, close: () => {}, passcode: 'stun', name: 'Test World', seed: 7 });
+  const join = (name, cls) => { const c = { name }; inbox.set(c, []); sw.message(c, { t: 'hello', v: NET_VERSION, pass: 'stun', name, cls, gold: 0, tickets: 0 }); return c; };
+  const a = join('Ann', 'archer'), b = join('Wes', 'warrior');
+  for (let i = 0; i < 30; i++) sw.tick();
+  sw.message(a, { t: 'cmd', cmd: { type: 'sticker', id: 'c_hello' } });
+  for (let i = 0; i < 30; i++) sw.tick();
+  const snap = [...inbox.get(b)].reverse().find((m) => m.t === 'snap'), ann = snap && snap.allies.find((h) => h.name === 'Ann');
+  ok(ann && ann.sticker === 'c_hello' && ann.stickerAt > 0 && ann.cls === 'archer' && chibiLook(ann.spec, ann.cls) === 'archer', 'another player is sent it, and whose hero to draw', JSON.stringify(ann && [ann.sticker, ann.cls]));
+}
 
 console.log(bad ? `${bad} FAILED` : 'stickers: all passed');
 process.exit(bad ? 1 : 0);

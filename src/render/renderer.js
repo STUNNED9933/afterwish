@@ -3615,7 +3615,7 @@ export class Renderer {
           tex.userData.keep = true;
           this.texCache.set(tk, tex);
         }
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, ...(chibi ? { toneMapped: false, fog: false } : {}) }));
         sp.renderOrder = 40;
         this.scene.add(sp);
         v = { sp, t: 0, chibi: chibi ? { cv: tex.image, look: chibiLook(s.look, s.cls), shown: null } : null };
@@ -3637,8 +3637,8 @@ export class Renderer {
       const pop = age < 0.25 ? 0.4 + 0.75 * (age / 0.25) : age < 0.4 ? 1.15 - (age - 0.25) * 1 : 1; // a bounce in
       const left = STICKER_TIME - age;
       v.sp.material.opacity = Math.max(0, Math.min(1, left / 0.4));
-      v.sp.scale.setScalar((v.chibi ? 2.3 : 1.7) * pop); // (23 Dec) a chibi is a whole figure: larger, and it moves by itself, so it does not bob
-      v.sp.position.set(s.x, (s.h || 2) + (v.chibi ? 1.65 : 1.35 + 0.08 * Math.sin(age * 5)) + heightAt(s.x, s.z), s.z);
+      v.sp.scale.setScalar((v.chibi ? 2.6 : 1.7) * pop); // (23 Dec) a chibi is a whole figure: larger, and it moves by itself, so it does not bob
+      v.sp.position.set(s.x, (s.h || 2) + (v.chibi ? 1.75 : 1.35 + 0.08 * Math.sin(age * 5)) + heightAt(s.x, s.z), s.z);
     }
     for (const [k, v] of this.stickerViews) {
       if (seen.has(k)) continue;

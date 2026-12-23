@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The amber arrow says when a new piece passes the old one (2.25.1)
+
+- The amber arrow's tooltip (2.24.1) gave the price of working a new level's piece all the way to the + of the one
+  you wear. Late in the game that is more gold than a hero carries: a level 160 sword against a level 140 one at +10
+  asks 203,328 gold to reach +10, and a level 160 hero has about 92,000. The observatory's Berserker, following the
+  arrow, wore level 140 gear by level 140 (the hero who trusts "Equip every upgrade" never did) and was 36% stronger
+  at two hours and 16% at six, but then stayed in it to the end, waiting to afford the whole work, and finished 19%
+  weaker than the hero who had simply waited for level 160 gear.
+- The new piece is the better one long before that. The tooltip now leads with it: "It passes the one you wear at
+  +7: the Anvil asks 73,938 gold and 4,258 scrap to there. At +10, as the one you wear is: Combat Power +23.2%
+  (203,328 gold and 8,365 scrap in all)." (`World.gearWorked` returns it as `even`.) No rule or price changed.
+- The observatory's hero who follows the arrow now changes over as soon as it can pay to that +.
+
 ### Blows land: enemies take them with their bodies, and fall four ways (2.25.0)
 
 Ko Ko, 23 December 2026: "many areas to improve on especially art and animations (smooth animations, convincing

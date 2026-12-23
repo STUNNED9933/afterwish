@@ -68,9 +68,10 @@ export const gearWorthMethods = {
    *
    * Worked to: the worn piece's +, but never past the piece's own cap (items.js plusCap) nor past +10, where a pass
    * stops being sure. Returns null when that is no higher than the piece already is (then gearGain says all there is
-   * to say), else { gain, piece, score, plus, scrap, gold }: the change in Combat Power as a fraction with the piece
+   * to say), else { gain, piece, score, plus, scrap, gold, even }: the change in Combat Power as a fraction with the piece
    * worn at that +, whether it is the better piece for piece, its gear score there, the + itself, and the Anvil's
-   * price from where the piece stands. Reads only; puts everything back.
+   * price from where the piece stands; `even` is { plus, scrap, gold } for the first + at which it beats what is worn
+   * (null when it never does by the hero's power). Reads only; puts everything back.
    */
   gearWorked(item, base = null) {
     const p = this.player;
@@ -85,17 +86,33 @@ export const gearWorthMethods = {
     let scrap = 0, gold = 0;
     const trial = Object.assign({}, item);
     for (let n = from; n < to; n++) { trial.plus = n; const c = upgradeCost(trial); scrap += c.scrap; gold += c.gold; }
-    trial.plus = to;
     const b = base || this.gearRatings();
-    const r = this.gearRatings(trial);
-    if (!(b.might > 0) || !(b.resolve > 0) || !(r.might > 0) || !(r.resolve > 0)) return null;
-    const gain = dExp(LN2 * (0.85 * dLog2(r.might / b.might) + 0.15 * dLog2(r.resolve / b.resolve))) - 1;
+    if (!(b.might > 0) || !(b.resolve > 0)) return null;
+    const gainAt = (n) => {
+      trial.plus = n;
+      const r = this.gearRatings(trial);
+      return r.might > 0 && r.resolve > 0 ? dExp(LN2 * (0.85 * dLog2(r.might / b.might) + 0.15 * dLog2(r.resolve / b.resolve))) - 1 : -1;
+    };
+    const gain = gainAt(to);
+    // (2.25.1) and the first + at which it passes what is worn, with the price to there: the work need not be paid
+    // for all at once. A level 160 sword against a level 140 one at +10 asks some 285,000 gold to reach +10, which a
+    // hero of that level does not have; it is already the better sword several passes sooner.
+    let even = null;
+    if (gain > 0.0005) {
+      let lo = from, hi = to; // (the gain only grows with each pass)
+      if (gainAt(lo) > 0.0005) hi = lo;
+      else while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (gainAt(mid) > 0.0005) hi = mid; else lo = mid; }
+      let es = 0, eg = 0;
+      for (let n = from; n < hi; n++) { trial.plus = n; const c = upgradeCost(trial); es += c.scrap; eg += c.gold; }
+      even = { plus: hi, scrap: es, gold: eg };
+    }
+    trial.plus = to;
     // piece for piece: its own stats at that + against the worn piece's own, the level's set left aside. A hero in a
     // full set of five loses the fifth step by changing one piece, so the first piece of a new level can come out
     // even or a little behind while every further one is clear gain; it is still the piece to work on.
     const score = itemScore(trial, this.cls, p.spec);
     const piece = score > itemScore(worn, this.cls, p.spec);
-    return { gain, piece, score, plus: to, scrap, gold };
+    return { gain, piece, score, plus: to, scrap, gold, even };
   },
   /** (2.24.1) Not better as it stands, but better once worked at the Anvil (gearWorked): by the hero's power, or piece for piece. */
   worthWorking(item, base = null) {

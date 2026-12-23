@@ -23,7 +23,8 @@ const soft = (x, m) => m * Math.tanh(x / m); // never past m, however many blows
 export function makeRecoil(root, holder, height = 1.9, { save = null, rock = true, strength = 1 } = {}) { // (save: a hero's rig keeps the bones it bends itself; rock: false, its feet are where the game has them)
   let B = null; // the bones, found when it is first struck
   const chest = { x: 0, v: 0 }, head = { x: 0, v: 0 }, arms = { x: 0, v: 0 }, twist = { x: 0, v: 0 }, body = { x: 0, v: 0 }, knees = { x: 0, v: 0 };
-  const all = [chest, head, arms, twist, body, knees], rest = [], hipAt = new THREE.Vector3(), base = holder.quaternion.clone();
+  const all = [chest, head, arms, twist, body, knees], restB = [], restQ = [], hipAt = new THREE.Vector3(), base = holder.quaternion.clone();
+  let turned = 0; // how many bones this frame has turned (restB, restQ: which, and how they were; kept, so no garbage in a fight)
   let live = false, dx = 0, dz = -1, side = 1, hipMoved = false, tilted = false;
   const mass = Math.min(1.15, Math.pow(1.9 / Math.max(0.8, height), 0.55)); // a golem gives less than an imp
   const find = () => {
@@ -39,7 +40,7 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
     if (Math.abs(ang) < 1e-4 || !bone.parent) return;
     const e = bone.parent.matrixWorld.elements;
     ax.set(e[0] * x + e[1] * y + e[2] * z, e[4] * x + e[5] * y + e[6] * z, e[8] * x + e[9] * y + e[10] * z).normalize();
-    if (save) save(bone); else rest.push([bone, bone.quaternion.x, bone.quaternion.y, bone.quaternion.z, bone.quaternion.w]);
+    if (save) save(bone); else { restB[turned] = bone; (restQ[turned] || (restQ[turned] = new THREE.Quaternion())).copy(bone.quaternion); turned++; }
     bone.quaternion.premultiply(q.setFromAxisAngle(ax, ang));
   };
   return {
@@ -56,9 +57,8 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
       live = true;
     },
     before() {
-      if (!rest.length && !hipMoved) return;
-      for (let i = rest.length - 1; i >= 0; i--) { const r = rest[i]; r[0].quaternion.set(r[1], r[2], r[3], r[4]); }
-      rest.length = 0;
+      if (!turned && !hipMoved) return;
+      while (turned > 0) { turned--; restB[turned].quaternion.copy(restQ[turned]); }
       if (hipMoved) { B.hip.position.copy(hipAt); hipMoved = false; }
     },
     after(dt, telling = false, boss = false) {

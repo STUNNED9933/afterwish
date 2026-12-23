@@ -165,7 +165,7 @@ assert.ok(poses >= 2 * rigs.length);
 // more of them at the higher tiers; they hang from the hero's own bones, close to the body, whatever the sliders; and
 // hair is drawn in under a helm and let out again.
 {
-  const { FAMILIES, readFamily, makeArmour, tuckHair } = await import('../src/render/armour.js');
+  const { FAMILIES, readFamily, makeArmour, pinSkin, tuckHair } = await import('../src/render/armour.js');
   const { inflateRawSync } = await import('node:zlib');
   FAMILIES.forEach((F, i) => {
     const file = fs.readFileSync(new URL('../assets/' + F.url.split('?')[0], import.meta.url));
@@ -195,6 +195,23 @@ assert.ok(poses >= 2 * rigs.length);
         assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
         for (const slot of [0, 1, 2]) assert.ok(makeArmour(body, codes.map((c, k) => (k === slot ? c : 0)), cls, look), `${cls} ${frame} slot ${slot}`);
         worn++;
+      }
+      // (23 Dec) the skin under the plates moves with them, sums to one, belongs to real bones, and is itself again when they come off
+      {
+        const f = { body, sculpt: body.geometry }, S = body.geometry.attributes.skinIndex.array, W = body.geometry.attributes.skinWeight.array, s0 = S.slice(), w0 = W.slice();
+        for (const F of FAMILIES) {
+          const code = Number(Object.keys(F.tiers)[0]) * 32;
+          pinSkin(f, [code, code, code], cls, frame);
+          let moved = 0;
+          for (let i = 0; i < W.length; i += 4) {
+            if (W[i] !== w0[i] || S[i] !== s0[i]) moved++;
+            assert.ok(Math.abs(W[i] + W[i + 1] + W[i + 2] + W[i + 3] - 1) < 1e-3, `${cls} ${frame} weights at ${i / 4}`);
+            for (let h = 0; h < 4; h++) assert.ok(S[i + h] < body.skeleton.bones.length);
+          }
+          assert.ok(moved > 200 && moved < f.sculpt.userData.headFrom, `${cls} ${frame}: ${moved} points under the plates`);
+        }
+        pinSkin(f, [0, 0, 0], cls, frame);
+        assert.deepEqual(S, s0, cls + ' skin put back'); assert.deepEqual(W, w0, cls + ' skin weights put back');
       }
       const f = { body, sculpt: body.geometry }, was = body.geometry.attributes.position.array.slice();
       tuckHair(f, 50 * 32, cls, frame);

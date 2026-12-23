@@ -105,3 +105,24 @@ points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up
 Rated and measured as family 2, at tier 200: body past armour 5.3 cm on average, 14.9 cm at most (archer laughing), 2.8% of
 points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up to 4.6 cm (the mage laughing); the warrior's
 helm meets his collar by 8.2 cm in one deep lunge. The busiest family and the one nearest the limit on clipping.
+
+### Clipping, looked at again (23 December, evening)
+
+Plates over an arm or shin now turn with it, the skin and the costume's stiff cape move with the plates that cover them
+(armour.js pinSkin), and the back rim of a helm eases onto the neck. No shape was made smaller. **Clip goes from 3 to 4 for
+every class in all four families**, so each average above rises by 0.17. Rated by the agent that made them, from the
+measurement and one sheet of the worst poses.
+
+The measurement itself was wrong before: it left out some covered points, so the figures in the sections above flatter the
+first version. Both versions measured again, the same way (8 heroes, 13 states each; the armpit left out in both, where the
+arm only swings away from the side):
+
+| Tier | Body past armour, mean of each pose's worst point | Worst point of all | Poses with a point over 5 cm | Helm into collar, worst |
+|---|---|---|---|---|
+| 50 | 4.4 to 2.6 cm | 11.6 to 4.5 cm | 40 to 0 of 104 | 6.4 to 2.2 cm |
+| 100 | 5.1 to 2.5 cm | 12.5 to 7.0 cm | 52 to 1 | 6.4 to 2.4 cm |
+| 140 | 4.8 to 2.7 cm | 12.5 to 5.9 cm | 40 to 2 | 6.4 to 2.6 cm |
+| 200 | 5.7 to 2.5 cm | 14.9 to 6.5 cm | 51 to 1 | 8.2 to 2.7 cm |
+
+The aim was a mean under 2 cm and no point over 5: not reached. Hands and weapons against the hips are as they were (up to
+4.8 cm deeper than on the bare body; the mage's staff against her boot at tier 50 is 1 cm worse): that is in the poses.

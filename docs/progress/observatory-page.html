@@ -1,0 +1,415 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .ob { max-width: 1060px; margin: 0 auto; color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.5; }
+  .ob h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.15; margin: 0 0 var(--cds-gap-sm); }
+  .ob h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); line-height: 1.25; margin: 0 0 var(--cds-gap-xs); }
+  .ob p { margin: 0 0 var(--cds-gap-sm); max-width: 72ch; }
+  .ob .ob-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; max-width: 60ch; margin-bottom: var(--cds-gap-lg); }
+  .ob .ob-lead b, .ob p b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .ob section { margin: 0 0 var(--cds-gap-xl); }
+  .ob .ob-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .ob .ob-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 80ch; }
+  .ob .ob-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+  .ob .ob-chart { position: relative; min-height: 300px; }
+  .ob .ob-chart.short { min-height: 220px; }
+  .ob .ob-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ob .ob-chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .ob .ob-chart svg .ob-end { fill: var(--color-fg); }
+  .ob .ob-fail { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  .ob .ob-key { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin: 0 0 var(--cds-gap-sm); padding: 0; list-style: none; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ob .ob-key i { display: inline-block; width: 18px; height: 0; border-top: 3px solid currentColor; vertical-align: middle; margin-right: 6px; }
+  .ob .ob-key i.dash { border-top-style: dashed; }
+  .ob .ob-key i.dot { border-top-style: dotted; }
+  .ob .ob-key i.box { height: 10px; width: 10px; border: 0; border-radius: 2px; background: currentColor; }
+  .ob .ob-tip { position: absolute; pointer-events: none; z-index: 3; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 9px; font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: nowrap; }
+  .ob .ob-tip span { color: var(--cds-text-secondary); }
+  .ob .ob-scroll { overflow-x: auto; }
+  .ob table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .ob th, .ob td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .ob th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+  .ob td.num, .ob th.num { text-align: right; padding-right: 14px; }
+  .ob .ob-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-xl); }
+  .ob .ob-tile b { display: block; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ob .ob-tile span { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); display: block; margin-top: 4px; }
+  .ob .ob-tile em { font-style: normal; color: var(--color-fg); }
+  .ob details { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-sm); }
+  .ob summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .ob details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; max-width: 80ch; }
+  .ob details li { margin-bottom: 6px; }
+  @media print { .ob section { break-before: auto; } .ob .ob-tip { display: none; } }
+</style>
+
+<div class="ob">
+  <h1 id="top">Afterwish progression observatory</h1>
+  <p class="ob-lead" id="lead">A hero who trusts “Equip every upgrade” makes <b data-draw="s-made-a" data-source="summary" data-field="pieces_made" data-where="player=Trusts the button">—</b> pieces at the Anvil in ten hours and wears <b data-draw="s-worn-a" data-source="summary" data-field="made_worn" data-where="player=Trusts the button">—</b> of them. The same heroes following the amber arrow have <b data-draw="s-ratio" data-source="summary" data-field="power_6h_ratio" data-where="player=Follows the amber arrow">—</b> times the Combat Power at six hours and die <b data-draw="s-deaths-b" data-source="summary" data-field="deaths" data-where="player=Follows the amber arrow">—</b> times in ten hours, against <b data-draw="s-deaths-a" data-source="summary" data-field="deaths_same_heroes_trusting" data-where="player=Follows the amber arrow">—</b>.</p>
+
+  <div class="ob-tiles" id="tiles">
+    <div class="ob-card ob-tile" id="tile-100"><b data-draw="t-100" data-source="summary" data-field="hours_to_100" data-where="player=Trusts the button">—</b><span>hours to level 100, where the main story ends. <em data-draw="t-100b" data-source="summary" data-field="hours_to_100" data-where="player=Follows the amber arrow">—</em> following the arrow</span></div>
+    <div class="ob-card ob-tile" id="tile-160"><b data-draw="t-160" data-source="summary" data-field="hours_to_160" data-where="player=Trusts the button">—</b><span>hours to level 160, where the Far Lands end. <em data-draw="t-160b" data-source="summary" data-field="hours_to_160" data-where="player=Follows the amber arrow">—</em> following the arrow</span></div>
+    <div class="ob-card ob-tile" id="tile-crawl"><b data-draw="t-crawl" data-source="pacemean" data-field="minutes_a_level" data-where="player=Trusts the button&amp;levels=160 and up">—</b><span>minutes a level from 160 up, against <em data-draw="t-before" data-source="pacemean" data-field="minutes_a_level" data-where="player=Trusts the button&amp;levels=130 to 159">—</em> just before it</span></div>
+    <div class="ob-card ob-tile" id="tile-drops"><b data-draw="t-drops" data-source="dropslate" data-field="worn">—</b><span>field drops worn from level 100 up, of <em data-draw="t-dropped" data-source="dropslate" data-field="dropped">—</em> that fell, by heroes who trust the button</span></div>
+  </div>
+
+  <section id="levels">
+    <h2>Levels come fast to 160, then nearly stop</h2>
+    <p>Each line is one hero over ten hours of play. The guided quests run out near level 160; after that the only way up is training on the last map. The Windrunner is far behind the other three all the way.</p>
+    <ul class="ob-key"><li><i></i>Trusts “Equip every upgrade”</li><li><i class="dash"></i>Follows the amber arrow</li><li><i class="dot"></i>If the + passed on (not in the game)</li></ul>
+    <div class="ob-card"><div class="ob-chart dash-skeleton" id="chart-levels" data-draw="levels" data-source="levels"></div></div>
+    <div class="ob-scroll" style="margin-top: var(--cds-gap-md)">
+      <table id="table-pace" data-source="pacemean" data-row-key="player,levels">
+        <thead><tr><th data-field="player">Player</th><th data-field="levels">Levels</th><th class="num" data-field="minutes_a_level">Minutes a level</th><th class="num" data-field="heroes">Heroes</th></tr></thead>
+        <tbody data-draw="pace"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="power">
+    <h2>Combat Power: what following the arrow is worth</h2>
+    <p>The same heroes, on a scale where each step up is ten times stronger. A hero who trusts the button keeps old gear for whole level bands, because a new level’s piece arrives at +0 and reads as weaker.</p>
+    <ul class="ob-key"><li><i></i>Trusts “Equip every upgrade”</li><li><i class="dash"></i>Follows the amber arrow</li><li><i class="dot"></i>If the + passed on (not in the game)</li></ul>
+    <div class="ob-card"><div class="ob-chart dash-skeleton" id="chart-power" data-draw="power" data-source="levels"></div></div>
+    <div class="ob-scroll" style="margin-top: var(--cds-gap-md)">
+      <table id="table-heroes" data-source="heroes" data-row-key="player,hero">
+        <thead><tr><th data-field="player">Player</th><th data-field="hero">Hero</th><th class="num" data-field="level_2h">Level at 2 h</th><th class="num" data-field="level_10h">at 10 h</th><th class="num" data-field="power_2h">Power at 2 h</th><th class="num" data-field="power_10h">at 10 h</th><th class="num" data-field="deaths">Deaths</th><th class="num" data-field="pieces_made">Pieces made</th><th class="num" data-field="made_worn">Made and worn</th></tr></thead>
+        <tbody data-draw="heroes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="sources">
+    <h2>Where gear power comes from</h2>
+    <p>Each bar is all the Combat Power that gear changes added in a level band, split by how the piece or the work was come by. Anvil upgrades carry most of it at every level; field drops fade to nothing.</p>
+    <ul class="ob-key" data-draw="sources-key"></ul>
+    <div class="ob-two">
+      <div class="ob-card"><p class="ob-note">Trusts “Equip every upgrade”</p><div class="ob-chart short dash-skeleton" id="chart-sources-a" data-draw="sources-a" data-source="sources"></div></div>
+      <div class="ob-card"><p class="ob-note">Follows the amber arrow</p><div class="ob-chart short dash-skeleton" id="chart-sources-b" data-draw="sources-b" data-source="sources"></div></div>
+      <div class="ob-card"><p class="ob-note">If the + passed on (not in the game)</p><div class="ob-chart short dash-skeleton" id="chart-sources-c" data-draw="sources-c" data-source="sources"></div></div>
+    </div>
+  </section>
+
+  <section id="cadence">
+    <h2>How long a hero waits for the next upgrade</h2>
+    <p>Minutes between gear changes that added at least 1% Combat Power. The typical wait is seconds, because Anvil passes come in runs; the longest wait is the number to watch.</p>
+    <div class="ob-scroll">
+      <table id="table-cadence" data-source="cadence" data-row-key="player,levels">
+        <thead><tr><th data-field="player">Player</th><th data-field="levels">Levels</th><th class="num" data-field="typical_minutes">Typical wait, minutes</th><th class="num" data-field="nine_in_ten_within_minutes">Nine in ten within</th><th class="num" data-field="longest_minutes">Longest</th><th class="num" data-field="upgrades_counted">Upgrades counted</th></tr></thead>
+        <tbody data-draw="cadence"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="drops">
+    <h2>Field drops stop mattering around level 100</h2>
+    <p>Pieces that fell from ordinary enemies in an hour of play, and how many of them a hero put on. A drop every two minutes that is never worth wearing is noise, not luck.</p>
+    <ul class="ob-key"><li><i class="box" data-draw="drops-k1"></i>Fell in an hour</li><li><i class="box" data-draw="drops-k2"></i>Worn in an hour</li></ul>
+    <div class="ob-two">
+      <div class="ob-card"><p class="ob-note">Trusts “Equip every upgrade”</p><div class="ob-chart short dash-skeleton" id="chart-drops-a" data-draw="drops-a" data-source="drops"></div></div>
+      <div class="ob-card"><p class="ob-note">Follows the amber arrow</p><div class="ob-chart short dash-skeleton" id="chart-drops-b" data-draw="drops-b" data-source="drops"></div></div>
+      <div class="ob-card"><p class="ob-note">If the + passed on (not in the game)</p><div class="ob-chart short dash-skeleton" id="chart-drops-c" data-draw="drops-c" data-source="drops"></div></div>
+    </div>
+  </section>
+
+  <section id="fights">
+    <h2>How long an ordinary enemy lasts</h2>
+    <p>Seconds from the first blow to the kill, averaged over every hero in ten-level steps. Under half a second the fight is over before a skill finishes; over three it drags.</p>
+    <ul class="ob-key"><li><i></i>Trusts “Equip every upgrade”</li><li><i class="dash"></i>Follows the amber arrow</li><li><i class="dot"></i>If the + passed on (not in the game)</li></ul>
+    <div class="ob-card"><div class="ob-chart short dash-skeleton" id="chart-fights" data-draw="fights" data-source="fightsmean"></div></div>
+  </section>
+
+  <section id="deaths">
+    <h2>Where heroes die</h2>
+    <p>Every death in the runs, by map and by what did it. A boss that takes a few tries is working as meant; the same field killing every hero is a wall.</p>
+    <div class="ob-scroll">
+      <table id="table-deaths" data-source="deathspots" data-row-key="player,map,killed_by">
+        <thead><tr><th data-field="player">Player</th><th data-field="map">Map</th><th data-field="killed_by">Killed by</th><th class="num" data-field="deaths">Deaths</th><th class="num" data-field="heroes">Heroes</th><th data-field="levels">Hero levels</th></tr></thead>
+        <tbody data-draw="deaths"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="fresh">
+    <h2>How often something new turns up</h2>
+    <p>New maps, bosses, systems, crafting tiers, job advances and rarities first seen, for a hero in each half hour (heroes who trust the button). Curiosity needs a steady drip; the drip stops when the Far Lands do.</p>
+    <ul class="ob-key" data-draw="fresh-key"></ul>
+    <div class="ob-card"><div class="ob-chart short dash-skeleton" id="chart-fresh" data-draw="fresh" data-source="fresh"></div></div>
+    <div class="ob-scroll" style="margin-top: var(--cds-gap-md)">
+      <table id="table-freshgaps" data-source="freshgaps" data-row-key="player,hero">
+        <thead><tr><th data-field="player">Player</th><th data-field="hero">Hero</th><th class="num" data-field="longest_minutes_with_nothing_new">Longest stretch with nothing new, minutes</th><th class="num" data-field="from_hour">Starting at hour</th></tr></thead>
+        <tbody data-draw="freshgaps"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="time">
+    <h2>Where the ten hours went</h2>
+    <p>Hours spent on each kind of play, for every hero.</p>
+    <ul class="ob-key" data-draw="time-key"></ul>
+    <div class="ob-card"><div class="ob-chart dash-skeleton" style="min-height: 110px" id="chart-time" data-draw="time" data-source="time"></div></div>
+  </section>
+
+  <details id="notes">
+    <summary>What these numbers are, and what they are not</summary>
+    <ul>
+      <li>Every hero here is a bot (the journey bot in <code>test/contract/journey.mjs</code>) playing the real rules for ten hours of game time, recorded by <code>tools/progress/observe.mjs</code>. One seed a hero. It is not a person: it never gets bored, never reads a tooltip, and fights at a fixed, middling skill.</li>
+      <li>The bot follows the quest trail, wears what “Equip every upgrade” gives it, scraps when the bag fills, works its gear at the Anvil when it can pay, and makes a piece at the Anvil or buys one for Boss Coins when it can. It does not use Flames, Cubes, Potentials, the Boss Hall, the Spirit Realm, parties or trading, so real players at the same hour can be stronger than this.</li>
+      <li>“Follows the amber arrow” is the same bot on 2.25.1, which also wears a higher level’s piece as soon as it can pay to work it to the + at which it passes the piece it wears.</li>
+      <li>“If the + passed on” is a rule the game does not have, tried to see what it would do: when a higher level’s piece is the one to work on, the hero changes to it and the old piece’s + passes to it, one less, at no cost; the old piece is used up. Two heroes only.</li>
+      <li>The Berserker, Pyromancer and Assassin who trust the button were recorded on 2.23.0 to 2.24.0. The Windrunner who trusts the button and every other hero were recorded on 2.25.1, whose bot casts a skill only at what it can reach; before that the Windrunner backed away from every fight and took nine hours over levels 39 to 52.</li>
+      <li>Combat Power is the game’s own number (Might to the power 0.85 times Resolve to the power 0.15), read every thirty seconds and smoothed over eleven readings, because it moves with a hero’s health.</li>
+      <li>A gear change’s share of power is measured at the moment of the change, with the old piece put back for comparison, so a level gained meanwhile is not counted as the piece’s doing.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  // ---- numbers out of text cells ----
+  const N = (v) => (v === null || v === undefined || v === '' ? NaN : +v);
+  const PLAYERS = ['Trusts the button', 'Follows the amber arrow', 'If the + passed on (not in the game)'];
+  const DASH = [null, '6 4', '1.5 4'];
+  const BANDS = ['1 to 39', '40 to 69', '70 to 99', '100 to 129', '130 to 159', '160 and up'];
+  const fmt1 = d3.format(',.1f'), fmt0 = d3.format(',.0f'), fmt2 = d3.format(',.2f'), short = d3.format('.3s');
+  const mean = (a) => (a.length ? d3.mean(a) : NaN);
+  const rowsOf = (id) => { const g = dash.data(id); return g.status === 'ok' && Array.isArray(g.data) ? g.data : null; };
+
+  // ---- values worked out from the tables ----
+  dash.calc('summary', {
+    title: 'Each kind of player, averaged over its heroes',
+    description: 'The mean of every hero of each kind: hours to level 100 and 160, Combat Power at two and ten hours, deaths, pieces made at the Anvil or bought, and how many of those were worn. power_2h_ratio and power_6h_ratio are this kind of player\'s mean Combat Power at two and at six hours divided by that of the same heroes when they trust the button; deaths_same_heroes_trusting is those same heroes\' mean deaths when they trust the button.',
+    inputs: ['heroes'],
+    fn: (heroes) => {
+      const by = (p) => heroes.filter((h) => h.player === p);
+      const baseFor = (H, k = 'power_2h') => { const names = H.map((h) => h.hero), v = by('Trusts the button').filter((h) => names.includes(h.hero)).map((h) => +h[k]); return v.length ? v.reduce((a, c) => a + c, 0) / v.length : 0; }; // the same heroes, trusting the button
+      return ['Trusts the button', 'Follows the amber arrow', 'If the + passed on (not in the game)'].filter((p) => by(p).length).map((p) => {
+        const H = by(p), m = (k) => { const v = H.map((h) => +h[k]).filter((x) => isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+        const r1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
+        return { player: p, heroes: H.length, hours_to_100: r1(m('hours_to_100')), hours_to_160: r1(m('hours_to_160')), power_2h: Math.round(m('power_2h')), power_10h: Math.round(m('power_10h')), deaths: r1(m('deaths')), pieces_made: Math.round(m('pieces_made')), made_worn: r1(m('made_worn')), power_6h: Math.round(m('power_6h')), power_2h_ratio: baseFor(H) > 0 ? r1(m('power_2h') / baseFor(H)) : null, power_6h_ratio: baseFor(H, 'power_6h') > 0 ? r1(m('power_6h') / baseFor(H, 'power_6h')) : null, deaths_same_heroes_trusting: r1(baseFor(H, 'deaths')) };
+      });
+    },
+  });
+  dash.calc('pacemean', {
+    title: 'Minutes a level, by level band',
+    description: 'For each kind of player and level band, the mean over heroes of the minutes each level took (time in the band divided by levels gained in it).',
+    inputs: ['pace'],
+    fn: (pace) => {
+      const out = [];
+      for (const p of ['Trusts the button', 'Follows the amber arrow', 'If the + passed on (not in the game)']) for (const b of ['1 to 39', '40 to 69', '70 to 99', '100 to 129', '130 to 159', '160 and up']) {
+        const v = pace.filter((r) => r.player === p && r.levels === b).map((r) => +r.minutes_a_level).filter((x) => isFinite(x));
+        if (v.length) out.push({ player: p, levels: b, minutes_a_level: Math.round(10 * v.reduce((a, c) => a + c, 0) / v.length) / 10, heroes: v.length });
+      }
+      return out;
+    },
+  });
+  dash.calc('dropslate', {
+    title: 'Field drops from level 100 up, heroes who trust the button',
+    description: 'Pieces that fell from ordinary enemies at level 100 and above, and how many of them were worn, summed over the heroes who trust "Equip every upgrade".',
+    inputs: ['drops'],
+    fn: (drops) => {
+      const late = drops.filter((r) => r.player === 'Trusts the button' && ['100 to 129', '130 to 159', '160 and up'].includes(r.levels));
+      return [{ dropped: late.reduce((a, r) => a + +r.dropped, 0), worn: late.reduce((a, r) => a + +r.worn, 0) }];
+    },
+  });
+  dash.calc('fightsmean', {
+    title: 'Seconds to fell an ordinary enemy, by ten levels',
+    description: 'For each kind of player, the mean time from first blow to kill over every five-minute stretch of every hero, grouped by the hero\'s level in steps of ten and weighted by enemies felled.',
+    inputs: ['fights'],
+    fn: (fights) => {
+      const m = new Map();
+      for (const r of fights) { const k = r.player + '|' + Math.floor(+r.level / 10) * 10; const o = m.get(k) || { player: r.player, level: Math.floor(+r.level / 10) * 10, sum: 0, n: 0 }; o.sum += +r.seconds_to_fell * +r.enemies; o.n += +r.enemies; m.set(k, o); }
+      return [...m.values()].filter((o) => o.n > 0).map((o) => ({ player: o.player, level: o.level, seconds_to_fell: Math.round(100 * o.sum / o.n) / 100, enemies: o.n })).sort((a, b) => a.level - b.level);
+    },
+  });
+
+  // ---- small helpers for drawings ----
+  const dashEl = (el) => { el.classList.remove('dash-skeleton'); };
+  const fail = (el, g) => { dashEl(el); if (g.status === 'loading') { el.classList.add('dash-skeleton'); el.replaceChildren(); return true; } if (g.status !== 'ok') { const p = document.createElement('p'); p.className = g.status === 'error' ? 'ob-fail' : 'ob-note'; p.textContent = g.status === 'error' ? 'This part could not be loaded.' : '—'; el.replaceChildren(p); return true; } return false; };
+  const word = (name, id, pick, f) => dash.draw(name, (el) => { const g = dash.data(id); if (g.status !== 'ok' || !g.data) { el.textContent = '—'; return; } const v = pick(g.data); el.textContent = v === null || v === undefined || (typeof v === 'number' && !isFinite(v)) ? '—' : f(v); });
+  const one = (rows, p) => (rows || []).find((r) => r.player === p) || {};
+  word('s-made-a', 'summary', (d) => one(d, PLAYERS[0]).pieces_made, fmt0);
+  word('s-worn-a', 'summary', (d) => one(d, PLAYERS[0]).made_worn, fmt1);
+  word('s-ratio', 'summary', (d) => one(d, PLAYERS[1]).power_6h_ratio, fmt1);
+  word('s-deaths-b', 'summary', (d) => one(d, PLAYERS[1]).deaths, fmt1);
+  word('s-deaths-a', 'summary', (d) => one(d, PLAYERS[1]).deaths_same_heroes_trusting, fmt1);
+  word('t-100', 'summary', (d) => one(d, PLAYERS[0]).hours_to_100, fmt1);
+  word('t-100b', 'summary', (d) => one(d, PLAYERS[1]).hours_to_100, fmt1);
+  word('t-160', 'summary', (d) => one(d, PLAYERS[0]).hours_to_160, fmt1);
+  word('t-160b', 'summary', (d) => one(d, PLAYERS[1]).hours_to_160, fmt1);
+  word('t-crawl', 'pacemean', (d) => (d.find((r) => r.player === PLAYERS[0] && r.levels === '160 and up') || {}).minutes_a_level, fmt1);
+  word('t-before', 'pacemean', (d) => (d.find((r) => r.player === PLAYERS[0] && r.levels === '130 to 159') || {}).minutes_a_level, fmt1);
+  word('t-drops', 'dropslate', (d) => (d[0] || {}).worn, fmt0);
+  word('t-dropped', 'dropslate', (d) => (d[0] || {}).dropped, fmt0);
+
+  // a table body from rows: cols = [[field, format, numeric]]
+  const table = (name, id, cols, order) => dash.draw(name, (tb) => {
+    const g = dash.data(id); if (g.status !== 'ok' || !g.data) { tb.replaceChildren(); return; }
+    const rows = order ? g.data.slice().sort(order) : g.data;
+    tb.replaceChildren(...rows.map((r) => { const tr = document.createElement('tr'); for (const [k, f, num] of cols) { const td = document.createElement('td'); if (num) td.className = 'num'; const v = r[k]; td.textContent = f && v !== '' && v !== null && v !== undefined && isFinite(+v) ? f(+v) : (v === null || v === undefined ? '' : String(v)); tr.appendChild(td); } return tr; }));
+  });
+  const byPlayer = (a, b) => PLAYERS.indexOf(a.player) - PLAYERS.indexOf(b.player);
+  table('pace', 'pacemean', [['player'], ['levels'], ['minutes_a_level', fmt1, 1], ['heroes', fmt0, 1]], (a, b) => byPlayer(a, b) || BANDS.indexOf(a.levels) - BANDS.indexOf(b.levels));
+  table('heroes', 'heroes', [['player'], ['hero'], ['level_2h', fmt0, 1], ['level_10h', fmt0, 1], ['power_2h', fmt0, 1], ['power_10h', fmt0, 1], ['deaths', fmt0, 1], ['pieces_made', fmt0, 1], ['made_worn', fmt0, 1]], (a, b) => byPlayer(a, b) || String(a.hero).localeCompare(String(b.hero)));
+  table('cadence', 'cadence', [['player'], ['levels'], ['typical_minutes', fmt1, 1], ['nine_in_ten_within_minutes', fmt1, 1], ['longest_minutes', fmt0, 1], ['upgrades_counted', fmt0, 1]], (a, b) => byPlayer(a, b) || BANDS.indexOf(a.levels) - BANDS.indexOf(b.levels));
+  table('deaths', 'deathspots', [['player'], ['map'], ['killed_by'], ['deaths', fmt0, 1], ['heroes', fmt0, 1], ['levels']], (a, b) => byPlayer(a, b) || +b.deaths - +a.deaths);
+  table('freshgaps', 'freshgaps', [['player'], ['hero'], ['longest_minutes_with_nothing_new', fmt0, 1], ['from_hour', fmt1, 1]], (a, b) => byPlayer(a, b) || String(a.hero).localeCompare(String(b.hero)));
+
+  // ---- charts ----
+  const svgIn = (el, h) => {
+    const w = Math.max(280, el.clientWidth || 280);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img');
+    return { svg, w, h };
+  };
+  const tipFor = (el) => { const t = document.createElement('div'); t.className = 'ob-tip'; t.hidden = true; el.appendChild(t); return { show(html, x, y) { t.hidden = false; t.replaceChildren(...html); const bw = el.clientWidth, tw = t.offsetWidth; t.style.left = Math.max(0, Math.min(bw - tw, x + 12)) + 'px'; t.style.top = Math.max(0, y - 34) + 'px'; }, hide() { t.hidden = true; } }; };
+  const line = (label, value) => { const d = document.createElement('div'); const s = document.createElement('span'); s.textContent = label + ' '; d.append(s, value); return d; };
+
+  // one line a hero and player, x hours; `field` is the y column; `log` a log scale
+  const lines = (name, field, label, log, ariaWhat) => dash.draw(name, (el) => {
+    const g = dash.data('levels'); if (fail(el, g)) return;
+    const rows = g.data.map((r) => ({ player: r.player, hero: r.hero, x: N(r.hours), y: N(r[field]) })).filter((r) => isFinite(r.x) && isFinite(r.y) && (!log || r.y > 0));
+    const heroes = [...new Set(rows.map((r) => r.hero))].sort();
+    const { svg, w, h } = svgIn(el, 340);
+    const m = { t: 30, r: 92, b: 36, l: 52 };
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.x) || 10]).range([m.l, w - m.r]);
+    const y = (log ? d3.scaleLog().domain([Math.max(1, d3.min(rows, (r) => r.y)), d3.max(rows, (r) => r.y) || 10]) : d3.scaleLinear().domain([0, d3.max(rows, (r) => r.y) || 10])).nice().range([h - m.b, m.t]);
+    svg.attr('aria-label', ariaWhat);
+    const yt = log ? y.ticks(4).filter((v) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-6) : y.ticks(5);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 8).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => (log ? d3.format('~s')(d) : fmt0(d)));
+    const xt = x.ticks(Math.max(3, Math.min(10, Math.floor((w - m.l - m.r) / 60))));
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', (d) => x(d)).attr('y', h - m.b + 18).attr('text-anchor', 'middle').text((d) => d);
+    svg.append('text').attr('x', (m.l + w - m.r) / 2).attr('y', h - 2).attr('text-anchor', 'middle').text('Hours played');
+    svg.append('text').attr('x', 0).attr('y', 0).attr('dy', '0.9em').text(label);
+    const gen = d3.line().x((r) => x(r.x)).y((r) => y(r.y));
+    const series = [];
+    heroes.forEach((hero, i) => PLAYERS.forEach((p, k) => { const pts = rows.filter((r) => r.hero === hero && r.player === p).sort((a, b) => a.x - b.x); if (pts.length > 1) series.push({ hero, player: p, k, color: dash.colors[i % dash.colors.length], pts }); }));
+    svg.append('g').selectAll('path').data(series).join('path').attr('d', (s) => gen(s.pts)).attr('fill', 'none').style('stroke', (s) => s.color).attr('stroke-width', 2).attr('stroke-dasharray', (s) => DASH[s.k]);
+    // names at the line ends, kept apart
+    const ends = heroes.map((hero, i) => { const s = series.filter((q) => q.hero === hero); const last = s.length ? s[s.length - 1].pts[s[s.length - 1].pts.length - 1] : null; return last ? { hero, color: dash.colors[i % dash.colors.length], y: y(last.y) } : null; }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    svg.append('g').selectAll('text').data(ends).join('text').attr('class', 'ob-end').attr('x', w - m.r + 8).attr('y', (d) => d.y).attr('dy', '0.32em').style('fill', (d) => d.color).text((d) => d.hero);
+    const dot = svg.append('circle').attr('r', 4).style('fill', 'var(--color-bg)').attr('stroke-width', 2).attr('visibility', 'hidden');
+    el.replaceChildren(svg.node());
+    const tip = tipFor(el);
+    svg.on('pointermove', (ev) => {
+      const [px, py] = d3.pointer(ev); let best = null, bd = 1e9;
+      for (const s of series) for (const r of s.pts) { const d = Math.hypot(x(r.x) - px, y(r.y) - py); if (d < bd) { bd = d; best = { s, r }; } }
+      if (!best || bd > 60) { tip.hide(); dot.attr('visibility', 'hidden'); return; }
+      dot.attr('visibility', 'visible').attr('cx', x(best.r.x)).attr('cy', y(best.r.y)).style('stroke', best.s.color);
+      const k = el.clientWidth / w;
+      const b = document.createElement('b'); b.textContent = best.s.hero;
+      tip.show([b, line('', best.s.player), line(label, fmt0(best.r.y)), line('At', fmt1(best.r.x) + ' h')], x(best.r.x) * k, y(best.r.y) * k);
+    }).on('pointerleave', () => { tip.hide(); dot.attr('visibility', 'hidden'); });
+  });
+  lines('levels', 'level', 'Level', false, 'Line chart: each hero’s level over ten hours of play, for heroes who trust Equip every upgrade and heroes who follow the amber arrow.');
+  lines('power', 'power', 'Combat Power', true, 'Line chart on a log scale: each hero’s Combat Power over ten hours of play, for both kinds of player.');
+
+  // stacked bars across bands (x) for one player: share by source
+  const SOURCES = ['Quest reward', 'Cache or chest', 'Crafted at the Anvil', 'Bought', 'Anvil upgrade', 'Dropped in the field', 'Other'];
+  const keyList = (name, names, colorOf) => dash.draw(name, (ul) => { ul.replaceChildren(...names.map((n, i) => { const li = document.createElement('li'); const sw = document.createElement('i'); sw.className = 'box'; sw.style.color = colorOf(i); li.append(sw, n); return li; })); });
+  keyList('sources-key', SOURCES, (i) => dash.colors[i % dash.colors.length]);
+  const stacked = (name, id, player, { xs, xOf, catOf, cats, valOf, yLabel, pct, unit, aria, xText }) => dash.draw(name, (el) => {
+    const g = dash.data(id); if (fail(el, g)) return;
+    const rows = g.data.filter((r) => !player || r.player === player);
+    if (!rows.length) { const p = document.createElement('p'); p.className = 'ob-note'; p.textContent = 'No heroes of this kind have finished their ten hours yet.'; el.replaceChildren(p); return; }
+    const X = xs || [...new Set(rows.map(xOf))].sort((a, b) => a - b);
+    const { svg, w, h } = svgIn(el, 250);
+    const m = { t: 22, r: 8, b: 44, l: 44 };
+    const x = d3.scaleBand().domain(X).range([m.l, w - m.r]).padding(0.22);
+    const tot = new Map(X.map((k) => [k, 0])); const cells = [];
+    for (const k of X) { let at = 0; for (let ci = 0; ci < cats.length; ci++) { const v = d3.sum(rows.filter((r) => xOf(r) === k && catOf(r) === cats[ci]), valOf); if (v > 0) { cells.push({ k, c: cats[ci], ci, v, y0: at, y1: at + v }); at += v; } } tot.set(k, at); }
+    const top = pct ? 100 : d3.max([...tot.values()]) || 1;
+    const y = d3.scaleLinear().domain([0, top]).nice().range([h - m.b, m.t]);
+    svg.attr('aria-label', aria);
+    const yt = y.ticks(4);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => fmt0(d) + (pct ? '%' : ''));
+    svg.append('text').attr('x', 0).attr('y', 0).attr('dy', '0.9em').text(yLabel);
+    const every = Math.max(1, Math.ceil(X.length * 46 / (w - m.l - m.r)));
+    svg.append('g').selectAll('text').data(X.filter((d, i) => i % every === 0)).join('text').attr('x', (d) => x(d) + x.bandwidth() / 2).attr('y', h - m.b + 16).attr('text-anchor', 'middle').text((d) => (xText ? xText(d) : d));
+    const bars = svg.append('g').selectAll('rect').data(cells).join('rect').attr('x', (d) => x(d.k)).attr('width', x.bandwidth()).attr('y', (d) => y(d.y1)).attr('height', (d) => Math.max(0, y(d.y0) - y(d.y1) - 1)).attr('rx', 2).style('fill', (d) => dash.colors[d.ci % dash.colors.length]);
+    el.replaceChildren(svg.node());
+    const tip = tipFor(el);
+    bars.on('pointermove', (ev, d) => { const [px, py] = d3.pointer(ev, svg.node()); const k = el.clientWidth / w; const b = document.createElement('b'); b.textContent = d.c; tip.show([b, line(xText ? xText(d.k) : String(d.k), ''), line('', fmt1(d.v) + (unit || ''))], px * k, py * k); }).on('pointerleave', () => tip.hide());
+  });
+  const bandShort = (b) => String(b).replace(' to ', '–').replace(' and up', '+');
+  for (const [nm, p] of [['sources-a', PLAYERS[0]], ['sources-b', PLAYERS[1]], ['sources-c', PLAYERS[2]]]) stacked(nm, 'sources', p, { xs: BANDS, xOf: (r) => r.levels, catOf: (r) => r.source, cats: SOURCES, valOf: (r) => N(r.share_of_gear_power_pct) || 0, yLabel: 'Share of gear power', pct: true, unit: '% of the band’s gear power', xText: bandShort, aria: 'Stacked bars: for each level band, the share of gear power by where it came from, for heroes who ' + (p === PLAYERS[0] ? 'trust Equip every upgrade.' : p === PLAYERS[1] ? 'follow the amber arrow.' : 'play under a rule the game does not have, where the Anvil level passes to a new piece.') });
+
+  // drops: two bars a band (fell, worn), on a log-free scale with the worn bar labelled
+  dash.draw('drops-k1', (i) => { i.style.color = 'var(--cds-chart-muted)'; });
+  dash.draw('drops-k2', (i) => { i.style.color = dash.colors[0]; });
+  const dropsChart = (name, player) => dash.draw(name, (el) => {
+    const g = dash.data('drops'); if (fail(el, g)) return;
+    const rows = g.data.filter((r) => r.player === player).map((r) => ({ band: r.levels, fell: N(r.dropped_an_hour) || 0, worn: N(r.worn_an_hour) || 0 }));
+    if (!rows.length) { const p = document.createElement('p'); p.className = 'ob-note'; p.textContent = 'No heroes of this kind have finished their ten hours yet.'; el.replaceChildren(p); return; }
+    const { svg, w, h } = svgIn(el, 250);
+    const m = { t: 22, r: 8, b: 44, l: 40 };
+    const x = d3.scaleBand().domain(BANDS.filter((b) => rows.some((r) => r.band === b))).range([m.l, w - m.r]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.fell) || 1]).nice().range([h - m.b, m.t]);
+    svg.attr('aria-label', 'Bars: pieces that fell from ordinary enemies in an hour and pieces worn in an hour, by level band.');
+    const yt = y.ticks(4);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => fmt0(d));
+    svg.append('text').attr('x', 0).attr('y', 0).attr('dy', '0.9em').text('Pieces an hour');
+    svg.append('g').selectAll('text').data(x.domain()).join('text').attr('x', (d) => x(d) + x.bandwidth() / 2).attr('y', h - m.b + 16).attr('text-anchor', 'middle').text(bandShort);
+    const bw = x.bandwidth() / 2;
+    const a = svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (d) => x(d.band)).attr('width', bw - 1).attr('y', (d) => y(d.fell)).attr('height', (d) => Math.max(0, y(0) - y(d.fell))).attr('rx', 2).style('fill', 'var(--cds-chart-muted)');
+    const b = svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (d) => x(d.band) + bw).attr('width', bw - 1).attr('y', (d) => Math.min(y(d.worn), y(0) - 2)).attr('height', (d) => Math.max(2, y(0) - y(d.worn))).attr('rx', 2).style('fill', dash.colors[0]);
+    svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ob-end').attr('x', (d) => x(d.band) + bw * 1.5).attr('y', (d) => Math.min(y(d.worn), y(0) - 2) - 5).attr('text-anchor', 'middle').text((d) => (d.worn >= 10 ? fmt0(d.worn) : fmt1(d.worn)));
+    el.replaceChildren(svg.node());
+    const tip = tipFor(el);
+    const over = (ev, d) => { const [px, py] = d3.pointer(ev, svg.node()); const k = el.clientWidth / w; const t = document.createElement('b'); t.textContent = 'Levels ' + d.band; tip.show([t, line('Fell in an hour', fmt1(d.fell)), line('Worn in an hour', fmt2(d.worn))], px * k, py * k); };
+    a.on('pointermove', over).on('pointerleave', () => tip.hide()); b.on('pointermove', over).on('pointerleave', () => tip.hide());
+  });
+  dropsChart('drops-a', PLAYERS[0]); dropsChart('drops-b', PLAYERS[1]); dropsChart('drops-c', PLAYERS[2]);
+
+  // fights: seconds to fell by level, one line a player
+  dash.draw('fights', (el) => {
+    const g = dash.data('fightsmean'); if (fail(el, g) || !g.data) return;
+    const rows = g.data.map((r) => ({ player: r.player, x: +r.level, y: +r.seconds_to_fell })).filter((r) => isFinite(r.x) && isFinite(r.y));
+    const { svg, w, h } = svgIn(el, 250);
+    const m = { t: 22, r: 12, b: 38, l: 40 };
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.x) || 170]).range([m.l, w - m.r]);
+    const y = d3.scaleLinear().domain([0, Math.max(3.2, d3.max(rows, (r) => r.y) || 1)]).nice().range([h - m.b, m.t]);
+    svg.attr('aria-label', 'Line chart: seconds to fell an ordinary enemy by hero level, for both kinds of player.');
+    const yt = y.ticks(4);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => d);
+    for (const [v, t] of [[0.5, 'Over at once: 0.5 s'], [3, 'Drags: 3 s']]) { svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '2 3'); svg.append('text').attr('x', m.l + 6).attr('y', y(v) - 4).text(t); }
+    svg.append('text').attr('x', 0).attr('y', 0).attr('dy', '0.9em').text('Seconds to fell');
+    svg.append('g').selectAll('text').data(x.ticks(Math.max(3, Math.min(9, Math.floor((w - m.l - m.r) / 56))))).join('text').attr('x', (d) => x(d)).attr('y', h - m.b + 16).attr('text-anchor', 'middle').text((d) => d);
+    svg.append('text').attr('x', (m.l + w - m.r) / 2).attr('y', h - 2).attr('text-anchor', 'middle').text('Hero level');
+    const gen = d3.line().x((r) => x(r.x)).y((r) => y(r.y));
+    const S = PLAYERS.map((p, k) => ({ p, k, pts: rows.filter((r) => r.player === p) })).filter((s) => s.pts.length);
+    svg.append('g').selectAll('path').data(S).join('path').attr('d', (s) => gen(s.pts)).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('stroke-dasharray', (s) => DASH[s.k]);
+    const dots = svg.append('g').selectAll('circle').data(S.flatMap((s) => s.pts.map((r) => ({ ...r, k: s.k })))).join('circle').attr('cx', (r) => x(r.x)).attr('cy', (r) => y(r.y)).attr('r', 3.5).style('fill', dash.colors[0]);
+    el.replaceChildren(svg.node());
+    const tip = tipFor(el);
+    dots.on('pointermove', (ev, d) => { const [px, py] = d3.pointer(ev, svg.node()); const k = el.clientWidth / w; const b = document.createElement('b'); b.textContent = 'Levels ' + d.x + ' to ' + (d.x + 9); tip.show([b, line('', d.player), line('Seconds to fell', fmt2(d.y))], px * k, py * k); }).on('pointerleave', () => tip.hide());
+  });
+
+  // something new: stacked by kind over half hours (heroes who trust the button)
+  const KINDS = ['A new map', 'A boss met', 'A system unlocked', 'A crafting tier', 'A gear tier', 'A job advance', 'A new rarity'];
+  keyList('fresh-key', KINDS, (i) => dash.colors[i % dash.colors.length]);
+  stacked('fresh', 'fresh', PLAYERS[0], { xs: d3.range(0.25, 10, 0.5), xOf: (r) => N(r.hours), catOf: (r) => r.kind, cats: KINDS, valOf: (r) => N(r.a_hero) || 0, yLabel: 'New things in the half hour, a hero', unit: ' a hero', xText: (d) => fmt1(d - 0.25) + ' h', aria: 'Stacked bars: new maps, bosses, systems and tiers first seen in each half hour of play, a hero.' });
+
+  // where the time went: one horizontal stacked bar a hero and player
+  const DOING = ['Main story', 'Side quests', 'After the story: guided side quests, then the last map', 'Training on enemies', 'In town', 'Dead or walking back', 'Too weak to go on', 'Idle'];
+  keyList('time-key', DOING, (i) => dash.colors[i % dash.colors.length]);
+  dash.draw('time', (el) => {
+    const g = dash.data('time'); if (fail(el, g)) return;
+    const rows = g.data.map((r) => ({ who: r.hero + (r.player === PLAYERS[1] ? ' (arrow)' : r.player === PLAYERS[2] ? ' (+ passed on)' : ''), player: r.player, hero: r.hero, doing: r.doing, v: N(r.hours) || 0 }));
+    const whos = [...new Set(rows.slice().sort((a, b) => String(a.hero).localeCompare(String(b.hero)) || byPlayer(a, b)).map((r) => r.who))];
+    const { svg, w } = svgIn(el, 10); const rowH = 26, m = { t: 6, r: 10, b: 30, l: 10 };
+    const probe = svg.append('text').text(whos.reduce((a, b) => (a.length > b.length ? a : b), ''));
+    el.replaceChildren(svg.node()); m.l = Math.ceil(probe.node().getComputedTextLength() || 110) + 12; probe.remove();
+    const h = m.t + m.b + rowH * whos.length; svg.attr('viewBox', `0 0 ${w} ${h}`).attr('aria-label', 'Stacked bars: hours each hero spent on the main story, side quests, training, in town and dead.');
+    const x = d3.scaleLinear().domain([0, 10]).range([m.l, w - m.r]);
+    const y = d3.scaleBand().domain(whos).range([m.t, h - m.b]).padding(0.25);
+    svg.append('g').selectAll('text').data(whos).join('text').attr('x', m.l - 8).attr('y', (d) => y(d) + y.bandwidth() / 2).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => d);
+    svg.append('g').selectAll('text').data(x.ticks(5)).join('text').attr('x', (d) => x(d)).attr('y', h - m.b + 16).attr('text-anchor', 'middle').text((d) => d + ' h');
+    const cells = [];
+    for (const who of whos) { let at = 0; DOING.forEach((dn, ci) => { const v = d3.sum(rows.filter((r) => r.who === who && r.doing === dn), (r) => r.v); if (v > 0) { cells.push({ who, dn, ci, v, x0: at, x1: at + v }); at += v; } }); }
+    const bars = svg.append('g').selectAll('rect').data(cells).join('rect').attr('x', (d) => x(d.x0)).attr('width', (d) => Math.max(0, x(d.x1) - x(d.x0) - 1)).attr('y', (d) => y(d.who)).attr('height', y.bandwidth()).attr('rx', 2).style('fill', (d) => dash.colors[d.ci % dash.colors.length]);
+    const tip = tipFor(el);
+    bars.on('pointermove', (ev, d) => { const [px, py] = d3.pointer(ev, svg.node()); const k = el.clientWidth / w; const b = document.createElement('b'); b.textContent = d.dn; tip.show([b, line(d.who, ''), line('', fmt1(d.v) + ' hours')], px * k, py * k); }).on('pointerleave', () => tip.hide());
+  });
+</script>

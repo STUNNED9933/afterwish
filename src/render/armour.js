@@ -11,10 +11,10 @@ import { trackLoad } from './loadstats.js';
 import { bodySlide } from './sculpt.js';
 
 /** Each family: its file and the tiers it is worn at, with how much is on it at that tier (a boss's piece has it all). */
-export const FAMILIES = [{ url: 'models/armour1.bin?v=1', tiers: { 10: 0, 30: 1, 50: 2 } },
-  { url: 'models/armour2.bin?v=1', tiers: { 70: 0, 90: 1, 100: 2 } },
-  { url: 'models/armour3.bin?v=1', tiers: { 120: 0, 140: 2 } },
-  { url: 'models/armour4.bin?v=1', tiers: { 160: 0, 180: 1, 200: 2 } }];
+export const FAMILIES = [{ url: 'models/armour1.bin?v=2', tiers: { 10: 0, 30: 1, 50: 2 } },
+  { url: 'models/armour2.bin?v=2', tiers: { 70: 0, 90: 1, 100: 2 } },
+  { url: 'models/armour3.bin?v=2', tiers: { 120: 0, 140: 2 } },
+  { url: 'models/armour4.bin?v=2', tiers: { 160: 0, 180: 1, 200: 2 } }];
 /** Each tier's plate and trim. */
 const PAINT = { 10: [0x5f8a7a, 0xe2c17c], 30: [0x7486a8, 0xdfe6ee], 50: [0x5fa6c8, 0xf0fbff],
   70: [0x8a4f86, 0xe8b984], 90: [0x4f55a0, 0xffdb9a], 100: [0x2f8a8c, 0xb8f7ec],
@@ -38,7 +38,7 @@ function ask(F) {
 /** Counts up when a family arrives (or cannot), so whoever waits for one dresses again. */
 export const armourTick = { n: 0 };
 export function readFamily(i, buffer) { FAMILIES[i].data = unpack(buffer); armourTick.n++; } // (tests)
-const KEYS = ['pos', 'ch', 'sh', 'bi', 'bw', 'near', 'tri'];
+const KEYS = ['pos', 'ch', 'sh', 'bi', 'bw', 'near', 'tri', 'pi', 'pb', 'pw'];
 /** The file as armour.py packs it: a header, then each list as differences from the one before (so it packs small). */
 function unpack(buffer) {
   const base = 4 + new DataView(buffer).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, base - 4))), B = new Uint8Array(buffer, base);
@@ -122,6 +122,36 @@ export function makeArmour(body, codes, cls, look) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = body.boundingSphere?.clone() || null;
   return mesh;
+}
+
+/**
+ * The skin and cloth under a plate moves as the plate does, so no sleeve or collar comes up through it when an arm is
+ * raised (armour.py pins: the points each piece covers, and the weights they take); put back when the piece comes off.
+ */
+export function pinSkin(f, codes, cls, sex) {
+  const g = f.sculpt, body = f.body;
+  if (f.pinned && f.pinned.g === g) { g.attributes.skinIndex.array.set(f.pinned.skin); g.attributes.skinWeight.array.set(f.pinned.weight); g.attributes.skinIndex.needsUpdate = g.attributes.skinWeight.needsUpdate = true; }
+  f.pinned = null;
+  if (!g || !g.userData.headFrom) return;
+  const S = g.attributes.skinIndex, W = g.attributes.skinWeight, at = {};
+  for (const [k, slot] of ['helm', 'chest', 'boots'].entries()) {
+    const F = codes[k] && familyOf(codes[k]), D = F && F.data && F.data[sex];
+    if (!D) continue;
+    for (const G of D.groups) {
+      if (G.slot !== slot || !G.p[1] || !G.cls.includes(cls)) continue;
+      if (!f.pinned) {
+        f.pinned = { g, skin: S.array.slice(0, g.userData.headFrom * 4), weight: W.array.slice(0, g.userData.headFrom * 4) };
+        body.skeleton.bones.forEach((b, i) => { at[b.name] = i; });
+      }
+      for (let q = G.p[0]; q < G.p[0] + G.p[1]; q++) {
+        const i = D.pi[q] * 4;
+        const sum = D.pw[q * 3] + D.pw[q * 3 + 1] + D.pw[q * 3 + 2];
+        for (let h = 0; h < 3; h++) { S.array[i + h] = at[D.bones[D.pb[q * 3 + h]]] ?? at.Hip; W.array[i + h] = D.pw[q * 3 + h] / sum; }
+        W.array[i + 3] = 0;
+      }
+    }
+  }
+  if (f.pinned) S.needsUpdate = W.needsUpdate = true;
 }
 
 /**

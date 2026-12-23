@@ -25,7 +25,7 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
   const chest = { x: 0, v: 0 }, head = { x: 0, v: 0 }, arms = { x: 0, v: 0 }, twist = { x: 0, v: 0 }, body = { x: 0, v: 0 }, knees = { x: 0, v: 0 };
   const all = [chest, head, arms, twist, body, knees], restB = [], restQ = [], hipAt = new THREE.Vector3(), base = holder.quaternion.clone();
   let turned = 0; // how many bones this frame has turned (restB, restQ: which, and how they were; kept, so no garbage in a fight)
-  let live = false, dx = 0, dz = -1, side = 1, hipMoved = false, tilted = false;
+  let jolt = 0, live = false, dx = 0, dz = -1, side = 1, hipMoved = false, tilted = false;
   const mass = Math.min(1.15, Math.pow(1.9 / Math.max(0.8, height), 0.55)); // a golem gives less than an imp
   const find = () => {
     const by = {}, spine = [], heads = [];
@@ -49,6 +49,8 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
       const d = Math.hypot(x, z) || 1, heavy = Math.max(0, Math.min(1, weight - 1)), k = (boss ? 0.32 : 1) * mass * strength;
       if (live && Math.abs(chest.x) > 0.08) { dx = dx * 0.4 + (x / d) * 0.6; dz = dz * 0.4 + (z / d) * 0.6; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n; } else { dx = x / d; dz = z / d; }
       side = -side; // struck again, it is turned the other way
+      // bent at once, a little: the picture may be held on this very moment, and it must show a body that has been hit
+      jolt = Math.max(jolt, (0.1 + 0.12 * heavy) * k); // (laid on in after(), and never while it is telling)
       chest.v += (13.5 + 8 * heavy) * k;
       arms.v += (11 + 8 * heavy) * k;
       twist.v += side * (10 + 6 * heavy) * k;
@@ -56,6 +58,15 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
       if (heavy && !boss) { body.v += 5.2 * heavy * k; knees.v += 9 * heavy * k; }
       live = true;
     },
+    /** His own weight behind a blow that landed: the chest goes on along (dx, dz), the head after it. No arms, no rocking: they are striking. */
+    drive(x, z, k) {
+      if (!B) find();
+      if (live && Math.abs(chest.x) > 0.12) return; // (being struck himself: that shows)
+      const d = Math.hypot(x, z) || 1; dx = x / d; dz = z / d;
+      chest.v += 5.5 * k * strength; knees.v += 4 * k * strength; live = true;
+    },
+    /** Enough: whatever it was still doing, stopped, and the body stood straight (something else has it now: tumble.js). */
+    still() { live = false; jolt = 0; for (const s of all) s.x = s.v = 0; if (tilted) { holder.quaternion.copy(base); tilted = false; } },
     before() {
       if (!turned && !hipMoved) return;
       while (turned > 0) { turned--; restB[turned].quaternion.copy(restQ[turned]); }
@@ -63,6 +74,7 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
     },
     after(dt, telling = false, boss = false) {
       if (!live) return;
+      if (jolt) { if (!telling) { chest.x += jolt; arms.x += jolt * 0.7; head.x -= jolt * 0.4; } jolt = 0; }
       if (telling) { const g = Math.exp(-dt * 38); for (const s of all) { s.x *= g; s.v = 0; } }
       for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 1 / 90) {
         const h = Math.min(left, 1 / 90);

@@ -105,7 +105,7 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { fissure: 'nova', flail: 'cone', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { fissure: 'nova', flail: 'cone', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
 /** And what a later beat of one asks (sig:k): the blade torn up out of the fissure, a foe heaved over, a purse cut. */
 export const SIG_BEAT = { 'fissure:erupt': 'rendCut', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'cone', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
@@ -114,7 +114,7 @@ const FX_MOVE = {
   leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
   sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
   z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash', z_draw: 'line', z_thorn: 'line',
-  frenzy: 'nova', bastion: 'nova', judgment: 'leap', hurricane: 'sky', cyclone: 'sky', frostlance: 'bolt', chain: 'bolt', draw: 'cone',
+  iaimoon: 'moonSpin', bladerise: 'bladeStab', screenslash: 'iaiB', frenzy: 'nova', bastion: 'nova', judgment: 'leap', hurricane: 'sky', cyclone: 'sky', frostlance: 'bolt', chain: 'bolt', draw: 'cone',
 };
 export const fxMove = (fx) => FX_MOVE[fx] || null;
 /** The move a skill (its def in the kit) will ask the body for when it goes off, so its wind-up can be played while it is cast. */
@@ -203,7 +203,7 @@ export const RIGGED = {
       // the parry's guard (Space) and the riposte cut out of it; the Berserker's Bloodletter (a spinning step into an
       // overhead cut driven down) and Rend (a rising cut); the Bulwark's Shield Bash (the off arm driven out). The guard and
       // the riposte have no stand-in: a body without them (a bow, a staff) keeps its own hands.
-      guard: { clip: 'ual2_Sword_Block', keys: [[0, 0.05], [0.06, 0.16], [0.32, 0.5], [0.5, 0.84]], fade: 0.15 },
+      guard: { clip: 'ual2_Sword_Block', wind: [0.02, 0.16], windIn: 0.3, release: [[0, 0.16], [0.26, 0.5], [0.44, 0.84]], keys: [[0, 0.05], [0.06, 0.16], [0.32, 0.5], [0.5, 0.84]], fade: 0.15 },
       riposteCut: { clip: 'ual2_Sword_Regular_B', wind: [0.02, 0.19], windIn: 0.45, release: [[0, 0.19], [0.06, 0.27], [0.3, 0.53]], keys: [[0, 0.08], [0.05, 0.16], [0.1, 0.26], [0.3, 0.53]], stop: [0.1, 0.05], slash: [0.04, 0.12], fade: 0.2 },
       heavyCut: { clip: 'ual2_Sword_Regular_C', wind: [0.42, 0.72], windIn: 0.45, release: [[0, 0.72], [0.07, 0.82], [0.36, 1.25]], keys: [[0, 0.45], [0.08, 0.62], [0.16, 0.8], [0.45, 1.25]], stop: [0.16, 0.06], slash: [0.08, 0.18], fade: 0.3, or: 'cone' },
       rendCut: { clip: 'ual2_Sword_Regular_A', wind: [0.05, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.28], [0.3, 0.43]], keys: [[0, 0.08], [0.06, 0.18], [0.12, 0.28], [0.35, 0.43]], stop: [0.12, 0.04], slash: [0.06, 0.14], fade: 0.25, or: 'line' },
@@ -214,10 +214,10 @@ export const RIGGED = {
       leap: { clip: 'ual_Smash', wind: [1.8, 2.1], windIn: 0.3, release: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
       // (1.31.1) the Samurai's: a low quick lunge through the target (the cut lands as the dash ends), two quick slashes
       // that answer each other for the crossing cuts, a spinning cut, a sword driven into the ground, a sheathing draw
-      iai: { clip: 'ual_Lunge', keys: [[0, 0.12], [0.06, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], land: 2, slash: [0.02, 0.22], fade: 0.2 },
+      iai: { clip: 'ual_Lunge', wind: [0.02, 0.2], windIn: 0.3, release: [[0, 0.2], [0.05, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], keys: [[0, 0.12], [0.06, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], land: 2, slash: [0.02, 0.22], fade: 0.2 },
       iaiA: { clip: 'ual_SlashA', wind: [0.08, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.3], [0.24, 0.43]], keys: [[0, 0.06], [0.05, 0.2], [0.1, 0.3], [0.24, 0.43]], slash: [0.02, 0.12], fade: 0.12 },
       iaiB: { clip: 'ual_SlashB', wind: [0, 0.17], windIn: 0.3, release: [[0, 0.17], [0.06, 0.34], [0.24, 0.53]], keys: [[0, 0.06], [0.05, 0.22], [0.1, 0.34], [0.26, 0.53]], slash: [0.02, 0.12], fade: 0.12 },
-      moonSpin: { clip: 'ual_Spin', keys: [[0, 0], [0.12, 0.3], [0.24, 0.6]], slash: [0, 0.24], fade: 0.15 },
+      moonSpin: { clip: 'ual_Spin', wind: [0, 0.06], windIn: 0.6, release: [[0, 0.06], [0.1, 0.3], [0.24, 0.6]], keys: [[0, 0], [0.12, 0.3], [0.24, 0.6]], slash: [0, 0.24], fade: 0.15 },
       bladeStab: { clip: 'ual_Smash', wind: [1.95, 2.46], windIn: 0.35, release: [[0, 2.46], [0.08, 2.64], [0.45, 3.2], [0.8, 3.98]], keys: [[0, 2.3], [0.12, 2.55], [0.2, 2.64], [0.55, 3.2], [0.9, 3.98]], stop: [0.2, 0.1], slash: [0.08, 0.22], fade: 0.3 },
       ...HOP, // (0.99.17) Lacuna's jump
     },

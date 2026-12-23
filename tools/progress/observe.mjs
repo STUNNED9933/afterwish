@@ -1,0 +1,124 @@
+// The progression observatory: one hero played from level 1 by the journey bot (test/contract/journey.mjs: it follows
+// the quest trail, fights, drinks, auto-equips and spends its points, knowing only what the screen says), with
+// everything that bears on "how does growing stronger feel" written down as it happens.
+//
+// Ko Ko, 23 December 2026: "the highly dark area such as game progression (gear acquired at what time, lucky drops
+// that feel good but not make the game trivial, sparking curiosity and wanting to learn the game) which i have not
+// figured out how to test (it is the most important part of these types of games)".
+//
+//   node tools/progress/observe.mjs <cls> <spec> <seed> <hours> <out.json> [skill 0..1]
+//
+// What it records (seconds of play throughout):
+//   samples   every 30 s: level, Combat Power (power.js), gold, map, deaths so far
+//   upgrades  each time what is worn changes: slot, the piece, Combat Power before and after, where it came from
+//             (a drop picked up, a quest's reward, bought, made) as far as the events say
+//   drops     each piece of gear that fell: rarity, whether it was an upgrade when picked up
+//   fresh     each "something new": a level with a skill or system unlocked, a job advanced, a tier opened, a map
+//             first entered, a quest first taken or handed in, a boss first felled, a rarity first seen
+//   fights    how long ordinary enemies took to fell (first blow to death), in five-minute buckets with the hero's
+//             level, so the minutes before and after a big upgrade can be compared
+//   deaths    when and where
+// tools/progress/report.mjs turns a folder of these into the page.
+import { writeFileSync } from 'node:fs';
+import { journey } from '../../test/contract/journey.mjs';
+import { steadyRatings } from '../../src/power.js';
+const ratings = (w) => steadyRatings(w); // nothing temporary counted: the number moves only when the hero really grows
+
+const [cls = 'warrior', spec = 'berserker', seedS = '1', hoursS = '2', out = '/tmp/observe.json', skillS = '0.4'] = process.argv.slice(2);
+const seed = +seedS, hours = +hoursS, skill = +skillS;
+
+const O = { cls, spec, seed, hours, skill, samples: [], upgrades: [], drops: [], fresh: [], fights: [], deaths: [], wall: 0 };
+const RARITY = ['common', 'fine', 'rare', 'ancient', 'immortal', 'eternal'];
+let hooked = false, lastSample = -1e9, lastWorn = null, lastItems = {}, lastLevel = 0, lastMap = null, lastQuestDone = -1e9;
+const cameFrom = new WeakMap(); // a piece -> how it was come by, where an event says
+const seenMaps = new Set(), seenRarity = new Set(), seenBoss = new Set(), seenQuestTake = new Set(), seenQuestDone = new Set();
+const firstHit = new Map(); // enemy id -> seconds of the first blow on it
+let bucket = null; // { t0, n, sum, max, level }
+const T = (w) => w.ticks / 60;
+const wornSig = (p) => { const o = {}; for (const s in p.equipped) { const it = p.equipped[s]; o[s] = it ? `${it.uid || it.id || it.name}|${it.plus || 0}|${it.rarity || 0}|${it.flame ? JSON.stringify(it.flame).length : 0}|${it.pot ? JSON.stringify(it.pot).length : 0}` : ''; } return o; };
+const brief = (it) => it ? { name: it.name, rarity: it.rarity, lvl: it.level || it.lvl || it.req || null, plus: it.plus || 0, set: it.set || null } : null;
+const fresh = (w, kind, what) => O.fresh.push({ t: Math.round(T(w)), lv: w.player.level, kind, what });
+
+const known = new WeakSet(); let lastGive = { t: -1e9, how: '' };
+/** Every piece newly in the bag or worn: how it was come by, if nothing has said yet (a quest handed in or a cache opened just now). */
+function newPieces(w, t) {
+  const p = w.player;
+  for (const it of [...Object.values(p.equipped || {}), ...(p.bag || [])]) {
+    if (!it || typeof it !== 'object' || known.has(it)) continue;
+    known.add(it);
+    if (!cameFrom.has(it)) cameFrom.set(it, t - lastGive.t < 1.5 ? lastGive.how : t < 1 ? 'start' : 'other');
+  }
+}
+function hook(w) {
+  hooked = true;
+  const command = w.command.bind(w);
+  w.command = (c) => { if (c && (c.type === 'claimQuest' || c.type === 'openCache')) lastGive = { t: T(w), how: c.type === 'claimQuest' ? 'quest' : 'cache' }; return command(c); };
+  const emit = w.emit.bind(w);
+  w.emit = (type, ev) => {
+    try {
+      const t = T(w), p = w.player;
+      if (type === 'damage' && ev && ev.who === 'enemy' && ev.id != null && !firstHit.has(ev.id)) firstHit.set(ev.id, t);
+      else if (type === 'death' && ev) {
+        const t0 = firstHit.get(ev.id);
+        firstHit.delete(ev.id);
+        if (ev.boss) { if (!seenBoss.has(ev.enemyType)) { seenBoss.add(ev.enemyType); fresh(w, 'boss', ev.enemyType); } }
+        else if (t0 != null && !ev.elite) {
+          const k = Math.floor(t / 300);
+          if (!bucket || bucket.k !== k) { if (bucket) O.fights.push(bucket); bucket = { k, t: k * 300, n: 0, sum: 0, max: 0, lv: p.level }; }
+          const d = t - t0; bucket.n++; bucket.sum += d; if (d > bucket.max) bucket.max = d;
+        }
+        if (firstHit.size > 400) firstHit.clear();
+      } else if (type === 'lootDrop' && ev) {
+        O.drops.push({ t: Math.round(t), lv: p.level, rarity: ev.rarity, set: ev.set || null });
+        if (!seenRarity.has(ev.rarity)) { seenRarity.add(ev.rarity); fresh(w, 'rarity', RARITY[ev.rarity] || String(ev.rarity)); }
+      } else if (type === 'pickup' && ev && ev.item && ev.item.slot) cameFrom.set(ev.item, 'drop');
+      else if (type === 'levelUp' && ev) { if (ev.unlocked && (Array.isArray(ev.unlocked) ? ev.unlocked.length : true)) fresh(w, 'unlock', Array.isArray(ev.unlocked) ? ev.unlocked.map((u) => (u && (u.name || u.id || u.slot)) || String(u)).join(', ') : String(ev.unlocked)); }
+      else if (type === 'jobAdvanced') fresh(w, 'job', (ev && (ev.spec || ev.tier || ev.name)) || 'advanced');
+      else if (type === 'tierUnlocked') fresh(w, 'tier', (ev && (ev.tier || ev.name)) || 'tier');
+      else if (type === 'playerDeath') O.deaths.push({ t: Math.round(t), lv: p.level, map: w.map && w.map.id });
+    } catch (e) { /* the observatory must never change the run */ }
+    return emit(type, ev);
+  };
+}
+
+function peek(w) {
+  if (!hooked) hook(w);
+  const p = w.player, t = T(w);
+  if (w.ticks % 6 === 0) newPieces(w, t);
+  if (w.ticks % 30 !== 0) return;
+  // what is worn: for each slot that changed, the hero's Combat Power with the old piece and with the new, at this
+  // same moment (so a level gained meanwhile is not counted as the piece's doing)
+  const sig = wornSig(p);
+  if (lastWorn) {
+    for (const s in sig) {
+      if (sig[s] === lastWorn[s] || !sig[s]) continue;
+      const now = p.equipped[s], was = lastItems[s] || null;
+      let cp0 = 0, cp1 = 0;
+      try { cp1 = ratings(w).cp; p.equipped[s] = was; cp0 = ratings(w).cp; } finally { p.equipped[s] = now; }
+      const same = was && now && (was === now || (was.uid != null && was.uid === now.uid));
+      const from = same ? ((now.plus || 0) !== (lastWorn[s].split('|')[1] | 0) ? 'anvil' : 'reworked') : cameFrom.get(now) || 'other';
+      O.upgrades.push({ t: Math.round(t), lv: p.level, slot: s, item: brief(now), was: brief(was), cp0, cp1, gain: cp0 > 0 ? +(cp1 / cp0 - 1).toFixed(4) : null, from });
+    }
+  }
+  lastWorn = sig; lastItems = { ...p.equipped };
+  if (w.map && w.map.id !== lastMap) { lastMap = w.map.id; if (!seenMaps.has(lastMap)) { seenMaps.add(lastMap); fresh(w, 'map', lastMap); } }
+  for (const id in p.quests) {
+    const st = p.quests[id].s;
+    if (!seenQuestTake.has(id)) { seenQuestTake.add(id); fresh(w, 'questTaken', id); }
+    if (st === 'done' && !seenQuestDone.has(id)) { seenQuestDone.add(id); fresh(w, 'questDone', id); lastQuestDone = t; }
+  }
+  if (p.level !== lastLevel) { lastLevel = p.level; O.fresh.push({ t: Math.round(t), lv: p.level, kind: 'level', what: p.level }); }
+  if (t - lastSample >= 30) {
+    lastSample = t;
+    const r = ratings(w);
+    O.samples.push({ t: Math.round(t), lv: p.level, cp: r.cp, might: r.might, resolve: r.resolve, gold: Math.round(p.gold || 0), map: w.map && w.map.id, dead: O.deaths.length });
+  }
+}
+
+const t0 = Date.now();
+const R = journey({ cls, spec, seed, skill, hours, until: '__never__', peek });
+if (bucket) O.fights.push(bucket);
+O.wall = Math.round((Date.now() - t0) / 1000);
+O.end = { seconds: Math.round(R.seconds || 0), level: R.level, ok: R.ok, why: R.end, time: R.time, from: R.from, stuck: (R.stuck || []).length, silent: (R.silent || []).length, errors: (R.errors || []).slice(0, 5) };
+writeFileSync(out, JSON.stringify(O));
+console.log(`${cls}/${spec} seed ${seed}: ${hours} h asked, ${(O.end.seconds / 3600).toFixed(2)} h played, level ${O.end.level}, ${O.upgrades.length} gear changes, ${O.drops.length} drops, ${O.deaths.length} deaths, ${O.fresh.length} new things, ${O.wall}s of machine time`);

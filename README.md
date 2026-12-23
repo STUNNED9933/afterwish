@@ -164,6 +164,33 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Pyromancer and the Assassin move with their whole bodies (2.22.0)
+
+Ko Ko, 23 December 2026, of a clip of another game: "i felt that this was the type of animations we should aim for in
+this game"; of a first attempt that changed the slash effects instead: "well this is pretty bad i think, the current one
+is better ... i think the animations for other sub classes needs the improvements"; and of this one: "yes! much better
+now. please do so for every class and subclass." The work is an Opus 5.6 agent's, at his request ("please let opus 5.6
+handle all art, modeling and animations from now on"). The first two subclasses; the rest follow.
+
+- **The Pyromancer** only moved her arms: her feet, hips and chest never did. Her basic attack is now a palm thrust and
+  a lash of the staff, in turn; Searing Chain and Ember Lance draw the staff back like a spear and thrust with the
+  whole body; Line of Fire winds the staff right round her and sweeps it across; Backdraft rises and drives the
+  staff's foot into the ground. On her Phoenix form too.
+- **The Assassin's** basic attacks were a boxer's jab and cross with sickles in his fists. They are three cuts now (a
+  flat cut, a rising hook, both blades torn down); Shadowstrike sinks with the blades back and crosses them like
+  scissors; Death Lotus and Whirl of Blades coil and fling the arms wide through the turn; Black Needle is cocked
+  behind the head and thrown with the whole side.
+- **The wind-up shows.** A skill with a cast time (up to 0.6 s) used to leave the hero standing idle until the blow;
+  for these two the body now winds up over the cast, and a basic cut lands on the moment the rules say it does.
+  Nothing about timing, damage or reach changed: this is drawn only.
+- Eleven new clips, posed in code with the tools the heroes' other movements were made with
+  (`tools/models/fullbody.js`, `caster-moves.js`, `blade-moves.js`); the blades were measured against his body frame
+  by frame (never inside it), the staff against hers (it grazes for three frames in two moves).
+- Seen while doing it: the glowing blade trail drew a polygon round the new whirl, so it is off there and shorter on
+  Shadowstrike. The Sigil skills and Shadow Swap had no body movement at all and now borrow the nearest one.
+- Known limits: at level 200 the Assassin strikes five times a second, so his cuts read as a flurry; from the game's
+  camera his own slash effects hide much of it. Other players see the new strikes but not yet the wind-ups.
+
 ### A third trailer with the Spirit Realm in it, and a struck boss you can still read (2.21.1)
 
 Ko Ko, 23 December 2026, of the second trailer: "the video UI looks a little bland. i keep seeing the same gold color

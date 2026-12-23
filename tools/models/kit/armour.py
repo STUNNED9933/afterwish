@@ -36,6 +36,7 @@ class Smith:
         return q < 0
     def shell(s, fn, nu, nv, ch, th=.007, trim=0, sides='lrtb', closed=False, bone=None, shade=1., out=None, bh=.0035, tch=TRIM, flip=False):
         """a plate fn(u, v); its edge folded inward by th, and a raised border of width trim on the sides named (l r: u ends, t b: v ends)"""
+        nu = max(4, round(nu*getattr(s, 'res', 1)))
         U = [i/nu for i in range(nu+1)]; W = [j/nv for j in range(nv+1)]; g = [[V(fn(u, v)) for u in U] for v in W]; flip = s.outside(g, bone) if out is None else out
         def nrm(i, j):
             a = g[j][min(i+1, nu)]-g[j][max(i-1, 0)] if not closed else g[j][(i+1) % nu]-g[j][(i-1) % nu]; b = g[min(j+1, nv)][i]-g[max(j-1, 0)][i]; n = a.cross(b); n = n.normalized() if n.length > 1e-12 else V((0, 0, 1))
@@ -214,7 +215,7 @@ def forge(sex, fam=1):
         """a folded wing of blades lapped down a shoulder"""
         F, s = arm[k]; S.on('Upperarm|Clavicle', 'cap'+k)
         for j in range(rows):
-            for i in range(n): q = (-1+2*(i+.5*(j % 2))/(n-1))*spread; S.leaf(F.at(q, t+.030*j, .016-.003*j), F.dir(q)*(.30-.12*j)+X*s*out+Y*back+V((0, 0, .05)), F.dir(q), L*(1-.30*abs(q)/spread)*(1-.1*j), w, ch=ch, curl=-.10)
+            for i in range(n): q = (-1+2*(i+.5*(j % 2))/(n-1))*spread; S.leaf(F.at(q, t+.030*j, .016-.003*j), F.dir(q)*(.30-.12*j)+X*s*out+Y*back+V((0, 0, .05)), F.dir(q), L*(1-.30*abs(q)/spread)*(1-.1*j), w, ch=ch, curl=-.10, seg=3 if rows > 1 else 4)
     def horn(P, r0, ch, bone=None, n=7, m=12, shade=1.):
         """a tapering round horn or tine along a curve"""
         P = [V(p) for p in P]; Q = []; vs = []; fs = []
@@ -314,7 +315,7 @@ def forge(sex, fam=1):
         # Rogue: a deep hood, a steel brow
         S.group('helm', R); rh = lambda v: 1+.05*sin(pi*v)
         def hood(u, v):
-            a = (2*u-1)*lin([(0, 2.05), (.3, 2.22), (.62, 2.36), (.85, 2.75), (1, pi)], v); e = -.95+(pi/2+.95)*v; w = pi+a; p = dome(w, e, 1, .008+.010*sin(pi*v)); back = max(0, -cos(w)) ; p.y += .060*ga(v-.74, .16)*back**2+.007*sin(a*5)*back*ga(v-.35, .3); p.z += .012*ga(v-.95, .2); 
+            a = (2*u-1)*lin([(0, 2.05), (.3, 2.20), (.56, 2.30), (.70, 2.62), (.79, pi)], v); e = -.95+(pi/2+.95)*v; w = pi+a; p = dome(w, e, 1, .008+.010*sin(pi*v)); back = max(0, -cos(w))*(1-sm(.80, 1, v)**2) ; p.y += .060*ga(v-.74, .16)*back**2+.007*sin(a*5)*back*ga(v-.35, .3); p.z += .012*ga(v-.95, .2); 
             if v < .25: p.x *= 1+.22*(1-v/.25); p.y += .02*(1-v/.25)*back
             return p
         S.shell(hood, 32, 12, CLOTH, bone=H, trim=.013, sides='lr', shade=lambda p: 1-.12*ga(p.x, .02)*(p.y > .05))
@@ -335,6 +336,7 @@ def forge(sex, fam=1):
         S.leaf(cone(.9, .10)+V((.004, 0, 0)), V((.55, .30, .80)), V((.8, -.5, 0)), .125, .016, ch=TRIM, bone=H, curl=.08, seg=6)
         S.group('helm', M, 2); P = [cone(2*pi*i/30, .52)+V((sin(2*pi*i/30), -cos(2*pi*i/30), 0))*.002 for i in range(30)]; S.bead(P, [V((sin(2*pi*i/30), -cos(2*pi*i/30), .4)) for i in range(30)], .014, .004, TRIM, closed=True, bone=H)
         for a, L in ((0, .070), (.42, .052), (-.42, .052)): S.leaf(cone(a, .12)+V((sin(a), -cos(a), 0))*.012, V((sin(a)*.5, -.2, 1)), V((sin(a), -cos(a), .2)), L, .013, ch=TRIM, bone=H)
+    if fam > 2: S.res = .82   # (busier suits, a little coarser round, to stay as light as the first)
     if fam > 1: DESIGNS[fam](type('Forge', (), locals()))
     # ---- pack
     names = b.names; out = dict(pos=[], ch=[], sh=[], bi=[], bw=[], near=[], tri=[]); groups = []; tuck = {}
@@ -348,7 +350,7 @@ def forge(sex, fam=1):
             T = BVHTree.FromPolygons(g['v'], g['f']); O = V((0, .006, .085)); grid = []
             for j in range(13):
                 e = -pi/2+pi*j/12
-                for i in range(32): a = 2*pi*i/32; h = T.ray_cast(O, V((sin(a)*cos(e), -cos(a)*cos(e), sin(e))), .5); d = h[3] if h[0] is not None else 0; d = d or (.118+.012*abs(cos(a)) if g['cls'][0] == 'rogue' and e > .4 else 0); grid.append(round(d*1000))   # (a fringe is held down under the hood's brow band too)
+                for i in range(32): a = 2*pi*i/32; h = T.ray_cast(O, V((sin(a)*cos(e), -cos(a)*cos(e), sin(e))), .5); d = h[3] if h[0] is not None else 0; d = d or (.118+.012*abs(cos(a)) if (g['cls'][0] == 'rogue' or fam == 4 and g['cls'][0] == 'archer') and e > (.4 if fam < 4 else .1) else 0); grid.append(round(d*1000))   # (a fringe is held down under the hood's brow band too)
             tuck[g['cls'][0]] = grid
     return out, groups, names, tuck
 def warden(g):
@@ -362,7 +364,7 @@ def warden(g):
     for k in 'LR': g.pauldron(k, .022, .108, 0, 0, PLATE, off=.018, rise=.020, trim=.012); g.pauldron(k, .078, .140, 0, 0, PLATE, off=.011, flare=.009, fr=.22, bk=.22); g.pauldron(k, .118, .178, 0, 0, PLATE, off=.008, flare=.007, fr=.19, bk=.19); g.bracer(k, PLATE)
     S.on('Spine', True); S.stone(trunk.at(0, -.225, .034), trunk.dir(0), .022, .016)
     S.group('chest', W, 1)
-    for s in (1, -1): g.tasset(s*.21, .085, -.475, -.665, PLATE)
+    for s in (1, -1): g.tasset(s*.240, .066, -.475, -.665, PLATE, off=.010)
     for k in 'LR': F, s = arm[k]; S.on('Upperarm|Clavicle', 'cap'+k); rune(type('Q', (), dict(at=staticmethod(lambda u, z, o, F=F: F.at(u, .060+z, o)), dir=F.dir)), 0, 0, .05, .045, .033)
     S.group('chest', W, 2)
     for k in 'LR': F, s = arm[k]; S.on('Upperarm|Clavicle', 'cap'+k); [S.leaf(F.at(q, .030, .026), F.dir(q)*.95+X*s*.35, X*s, L, .024, ch=PLATE, ridge=.5) for q, L in ((-.085, .070), (0, .100), (.085, .070))]
@@ -380,7 +382,7 @@ def warden(g):
         for i in range(7-(j % 2)): u = (i-(6-(j % 2))/2)*.052; z = -.195-.042*j; S.leaf(trunk.at(u, z, .013), V((0, 0, -1))+trunk.dir(u)*.16, trunk.dir(u), .058, .021, ch=PLATE, ridge=.25, th=.003, seg=3)
     g.mantle(.098, .150, HIDE, trim=.011); g.lappets(16, .110, .205, .17, CLOTH, off=.020, drop=.045, skip=.35); g.belt(-.445, .032, .018); g.buckle(-.445, .028, .016)
     g.pauldron('L', .022, .108, 0, 0, PLATE, off=.026, rise=.010, trim=.011); g.pauldron('L', .080, .142, 0, 0, PLATE, off=.012, flare=.008, fr=.21, bk=.21); g.bracer('L', PLATE); g.bracer('R', HIDE, plate=False, a=.3)
-    S.group('chest', A, 1); g.pauldron('L', .122, .182, 0, 0, PLATE, off=.009, flare=.006, fr=.19, bk=.19); [g.tasset(s*.20, .085, -.475, -.64, HIDE) for s in (1, -1)]; S.on('Spine|Clavicle|Neck', True); S.stone(lay(0, .150, .030)+V((0, -.020, -.020)), (0, -1, .25), .018, .013, sides=6, stretch=1.1)
+    S.group('chest', A, 1); g.pauldron('L', .122, .182, 0, 0, PLATE, off=.009, flare=.006, fr=.19, bk=.19); [g.tasset(s*.240, .066, -.475, -.64, HIDE, off=.010) for s in (1, -1)]; S.on('Spine|Clavicle|Neck', True); S.stone(lay(0, .150, .030)+V((0, -.020, -.020)), (0, -1, .25), .018, .013, sides=6, stretch=1.1)
     S.group('chest', A, 2); g.feathers('L', 6, .120, TRIM, t=.030, spread=.17, out=.85, w=.017)
     S.group('helm', A); band = lambda a: .34+.20*ga(a, .6)-.26*(1-cos(a))/2
     g.ringband(band, .024, .007, TRIM, off=.012, n=44); S.leaf(dome(0, .56, 1, .014), V((0, -.05, 1)), V((0, -1, .3)), .070, .020, ch=TRIM, bone=H); S.stone(dome(0, .55, 1, .022), V((0, -1, .3)), .015, .012, bone=H)
@@ -400,21 +402,21 @@ def warden(g):
     S.group('chest', R, 2); [g.feathers(k, 4, .085, PLATE, t=.050, spread=.12, out=1.0, w=.013) for k in 'LR']
     S.group('helm', R)
     def hood(u, v):
-        a = (2*u-1)*lin([(0, 2.15), (.3, 2.10), (.62, 2.22), (.85, 2.75), (1, pi)], v); w = pi+a; p = dome(w, -.95+(pi/2+.95)*v, 1, .010+.012*sin(pi*v)); back = max(0, -cos(w)); p.y += .085*ga(v-.72, .15)*back**3; p.z += .020*ga(v-.86, .16)*back
+        a = (2*u-1)*lin([(0, 2.15), (.3, 2.10), (.56, 2.20), (.70, 2.58), (.79, pi)], v); w = pi+a; p = dome(w, -.95+(pi/2+.95)*v, 1, .010+.012*sin(pi*v)); back = max(0, -cos(w))*(1-sm(.80, 1, v)**2); p.y += .085*ga(v-.72, .15)*back**3; p.z += .020*ga(v-.86, .16)*back
         if v < .25: p.x *= 1+.24*(1-v/.25)
         return p
     S.shell(hood, 32, 12, CLOTH, bone=H, trim=.014, sides='lr'); S.shell(lambda u, v: C+V((sin((2*u-1)*1.32)*(.104-.012*v), -cos((2*u-1)*1.32)*(.132-.020*v)-.006*ga(2*u-1, .15)*(1-v), -.018-.064*v+.022*abs(2*u-1)**1.5)), 18, 5, PLATE, bone=H, trim=.007, sides='bt', th=.004); g.ringband(.34, .020, .006, TRIM, off=.004, n=14, a0=-.95, a1=.95)
     S.group('helm', R, 1); S.stone(dome(0, .35, 1, .012), V((0, -1, .3)), .015, .012, bone=H); [S.leaf(C+V((sg*.092, -.075, -.030)), V((sg*.45, .80, .30)), V((sg, -.3, 0)), .075, .015, ch=PLATE, bone=H) for sg in (1, -1)]
     S.group('helm', R, 2); [S.leaf(dome(sg*.50, .40, 1, .010), V((sg*.45, .50, .85)), V((sg*.7, -.5, 0)), .105, .017, ch=TRIM, bone=H, curl=.10, seg=6) for sg in (1, -1)]
     # ---- Mage: a crescent standing behind the head, a high collar, a mantle of pointed tongues
-    S.group('chest', M); g.mantle(.095, lambda a: .150, CLOTH, off=.014, trim=.010, nv=5); g.lappets(12, .118, .222, .235, CLOTH, off=.022, drop=.050, trim=.009); g.collar(.115, CLOTH, gap=.95, flare=.055, trim=.011); S.on('Pelvis|Hip|Waist|Spine'); S.shell(lambda u, v: trunk.at(-.5+u, -.43+(.150-.045*ga((u-.5)*2, .2))*v, .011), 40, 4, CLOTH, closed=True, trim=.010, sides='tb'); g.tabard(.060, -.77, CLOTH, back=False, off=.020, point=.06); g.belt(-.428, .026, .022, ch=TRIM); g.buckle(-.428, .030, .020)
+    S.group('chest', M); g.mantle(.095, lambda a: .150, CLOTH, off=.014, trim=.010, nv=5); g.lappets(12, .118, .222, .235, CLOTH, off=.022, drop=.050, trim=.009); g.collar(.085, CLOTH, gap=1.0, flare=.060, trim=.011); S.on('Pelvis|Hip|Waist|Spine'); S.shell(lambda u, v: trunk.at(-.5+u, -.43+(.150-.045*ga((u-.5)*2, .2))*v, .011), 40, 4, CLOTH, closed=True, trim=.010, sides='tb'); g.tabard(.060, -.77, CLOTH, back=False, off=.020, point=.06); g.belt(-.428, .026, .022, ch=TRIM); g.buckle(-.428, .030, .020)
     S.on('Spine|Clavicle|Neck', True); S.stone(lay(0, .150, .030)+V((0, -.026, -.030)), (0, -1, .25), .024, .016); [g.bracer(k, CLOTH, plate=False, a=.35) for k in 'LR']
     S.group('chest', M, 1); [g.pauldron(k, .030, .090, 0, 0, PLATE, off=.024, flare=.008, trim=.010, fr=.21, bk=.21) for k in 'LR']
     for sg in (1, -1): S.on('Pelvis|Hip|Waist|Thigh'); S.shell(lambda u, v, sg=sg: hips.at(sg*(.215+.075*(2*u-1)), -.45-.23*v-.030*(1-abs(2*u-1))*v, .016+.006*v), 5, 8, CLOTH, trim=.010, sides='lrt')
     S.group('chest', M, 2); [g.pauldron(k, .075, .128, 0, 0, PLATE, off=.013, flare=.008, trim=.008, fr=.18, bk=.18) for k in 'LR']; S.on('Clavicle|Spine|Neck|Upperarm'); [S.stone(lay(sg*a, .160, .030), V((sin(sg*a)*.6, -cos(a)*.6, .8)), .010, .008) for sg in (1, -1) for a in (.52, 1.05)]
     S.group('helm', M); g.ringband(lambda a: .34+.20*ga(a, .6)-.26*(1-cos(a))/2, .020, .007, TRIM, off=.012, n=44); S.stone(dome(0, .55, 1, .022), V((0, -1, .4)), .019, .014, bone=H)
-    arc = lambda t, r0: C+V((sin(t)*r0, .118+.015*cos(t), .045+cos(t)*r0))
-    def moon(u, v): t = -2.25+4.5*u; w = .040*max(.02, cos(t*.66))**.8; return arc(t, .150+(v-.5)*2*w*.5+w*.5)
+    arc = lambda t, r0: C+V((sin(t)*r0, .118+.015*cos(t), .080+cos(t)*r0))
+    def moon(u, v): t = -1.95+3.9*u; w = .040*max(.02, cos(t*.76))**.8; return arc(t, .150+(v-.5)*2*w*.5+w*.5)
     S.shell(moon, 40, 2, TRIM, bone=H, th=.008, out=True); S.shell(lambda u, v: moon(u, v)+V((0, .009, 0)), 40, 2, PLATE, bone=H, th=.002, out=False); [S.stone(arc(t, .175)+V((0, -.006, 0)), (0, -1, 0), .009+.004*(t == 0), .008, bone=H) for t in (-.8, 0, .8)]
     S.group('helm', M, 1); [S.leaf(arc(t, .190), V((sin(t), .15, cos(t))), V((0, -1, 0)), .055+.020*(abs(t) < .1), .013, ch=TRIM, bone=H) for t in (-1.2, -.6, 0, .6, 1.2)]
     S.group('helm', M, 2); [S.leaf(dome(sg*.42, .52, 1, .014), V((sg*.25, -.05, 1)), V((sg*.4, -1, .2)), .060, .013, ch=PLATE, bone=H) for sg in (1, -1)]; [S.leaf(arc(t, .185), V((sin(t), .15, cos(t))), V((0, -1, 0)), .045, .010, ch=PLATE, bone=H) for t in (-1.5, -.9, -.3, .3, .9, 1.5)]
@@ -438,7 +440,7 @@ def crown(g, n, L, ch=TRIM, e=.50, spread=pi, w=.018, back=0., gemmed=True, curl
 def deep_hood(g, ch, peak=.085, point=.0, width=2.15):
     S, dome, C, H = g.S, g.dome, g.C, 'Head'
     def f(u, v):
-        a = (2*u-1)*lin([(0, width), (.3, width-.02), (.62, width+.08), (.85, 2.75), (1, pi)], v); w = pi+a; p = dome(w, -.95+(pi/2+.95)*v, 1, .010+.012*sin(pi*v)); back = max(0, -cos(w)); p.y += peak*ga(v-.72, .15)*back**3-point*ga(v-.86, .12)*(1-back); p.z += .020*ga(v-.86, .16)*back
+        a = (2*u-1)*lin([(0, width), (.3, width-.02), (.56, width+.06), (.70, width+.42), (.79, pi)], v); w = pi+a; p = dome(w, -.95+(pi/2+.95)*v, 1, .010+.012*sin(pi*v)); back = max(0, -cos(w))*(1-sm(.80, 1, v)**2); p.y += peak*ga(v-.72, .15)*back**3-point*ga(v-.86, .12)*(1-back); p.z += .020*ga(v-.86, .16)*back
         if v < .25: p.x *= 1+.24*(1-v/.25)
         return p
     S.shell(f, 32, 12, ch, bone=H, trim=.014, sides='lr'); return f
@@ -447,20 +449,20 @@ def dawn(g):
     S, W, A, R, M, X, Y, Z, C, trunk, hips, arm, leg, dome, lay = g.S, g.W, g.A, g.R, g.M, g.X, g.Y, g.Z, g.C, g.trunk, g.hips, g.arm, g.leg, g.dome, g.lay; H = 'Head'; L_ = ('archer', 'rogue', 'mage')
     def sun(F, z, off, r=.020, n=10, L=.045):          # a rayed clasp
         S.on('Spine|Waist', True); c = F.at(0, z, off); [S.leaf(c+V((sin(2*pi*k/n), 0, cos(2*pi*k/n)))*r*.8, V((sin(2*pi*k/n), 0, cos(2*pi*k/n))), F.dir(0), L*(1 if k % 2 == 0 else .65), .008, ch=TRIM, seg=3) for k in range(n)]; S.stone(c+F.dir(0)*.004, F.dir(0), r, .014, sides=8, stretch=1)
-    S.group('chest', W); g.cuirass(PLATE, keel=.016, off=.016, trim=.014); g.lames(PLATE, 3, dz=.046); g.mantle(.098, .154, PLATE, trim=.013, lift=.008); g.collar(.060, PLATE, gap=1.1, flare=.045); g.tabard(.070, -.70, CLOTH, back=False, point=.05); g.belt(-.426, .030, .022); sun(trunk, -.235, .030)
+    S.group('chest', W); g.cuirass(PLATE, keel=.016, off=.016, trim=.014); g.lames(PLATE, 2, dz=.056); g.mantle(.098, .154, PLATE, trim=.013, lift=.008); g.collar(.060, PLATE, gap=1.1, flare=.045); g.tabard(.070, -.70, CLOTH, back=False, point=.05); g.belt(-.426, .030, .022); sun(trunk, -.235, .030)
     for k in 'LR': g.pauldron(k, .022, .110, 0, 0, PLATE, off=.020, rise=.014, trim=.013); g.pauldron(k, .082, .146, 0, 0, PLATE, off=.011, flare=.009, fr=.22, bk=.22); g.bracer(k, PLATE); g.feathers(k, 7, .125, TRIM, t=.036, spread=.19, out=.70, w=.018)
-    S.group('chest', W, 2); [g.tasset(s*.21, .085, -.52, -.675, PLATE) for s in (1, -1)]; [g.feathers(k, 6, .100, PLATE, t=.064, spread=.17, out=.95, w=.017, rows=2) for k in 'LR']; [g.pauldron(k, .120, .182, 0, 0, PLATE, off=.008, flare=.007, fr=.19, bk=.19) for k in 'LR']
+    S.group('chest', W, 2); [g.tasset(s*.240, .066, -.52, -.675, PLATE, off=.010) for s in (1, -1)]; [g.feathers(k, 6, .100, PLATE, t=.064, spread=.17, out=.95, w=.017, rows=2) for k in 'LR']; [g.pauldron(k, .120, .182, 0, 0, PLATE, off=.008, flare=.007, fr=.19, bk=.19) for k in 'LR']
     S.group('helm', W); rim = lambda a: lin([(0, .32), (.6, .26), (1.0, -.06), (1.4, -.36), (2.1, -.52), (pi, -.60)], abs(a))
-    S.shell(lambda u, v: (lambda a: dome(a, rim(a)+(pi/2-.02-rim(a))*v))(-pi+2*pi*u), 40, 10, PLATE, closed=True, bone=H, trim=.014, sides='b')
+    S.shell(lambda u, v: (lambda a: dome(a, rim(a)+(pi/2-.02-rim(a))*v))(-pi+2*pi*u), 32, 8, PLATE, closed=True, bone=H, trim=.014, sides='b')
     for sg in (1, -1):
         S.shell(lambda u, v, sg=sg: C+V((sg*(hxy(u)[0]-.016*v**1.5), hxy(u)[1], .020-.095*v*(.80+.20*u))), 7, 6, PLATE, bone=H, trim=.009, sides='lrt')
-        for j in range(5): S.leaf(dome(sg*1.42, .30-.10*j, 1, .006+.002*j), V((sg*.28, .50+.10*j, 1.0-.22*j)), V((sg, 0, .1)), .175-.022*j, .024, ch=TRIM if j % 2 == 0 else PLATE, bone=H, curl=.10, seg=7)
+        for j in range(5): S.leaf(dome(sg*1.42, .30-.10*j, 1, .006+.002*j), V((sg*.28, .50+.10*j, 1.0-.22*j)), V((sg, 0, .1)), .175-.022*j, .024, ch=TRIM if j % 2 == 0 else PLATE, bone=H, curl=.10, seg=4)
     [S.leaf(dome(a, .40, 1, .008), V((sin(a)*.4, -.05, 1)), V((sin(a), -cos(a), .2)), L, .018, ch=TRIM, bone=H) for a, L in ((0, .115), (.36, .080), (-.36, .080), (.70, .055), (-.70, .055))]; S.stone(dome(0, .42, 1, .016), V((0, -1, .35)), .017, .014, bone=H)
-    S.group('helm', W, 2); [S.leaf(dome(0 if e < pi/2 else pi, e if e < pi/2 else pi-e, 1, .006), V((0, .60 if e < 2 else .9, 1-.35*e)), X, .115-.013*i, .028, ch=CLOTH, bone=H, th=.010) for i, e in enumerate((.95, 1.2, 1.45, 1.7, 1.95, 2.2))]
+    S.group('helm', W, 2); [S.leaf(dome(0 if e < pi/2 else pi, e if e < pi/2 else pi-e, 1, .006), V((0, .60 if e < 2 else .9, 1-.35*e)), X, .118-.015*i, .031, ch=CLOTH, bone=H, th=.010, seg=4) for i, e in enumerate((.95, 1.25, 1.55, 1.85, 2.15))]
     S.group('chest', A); g.cuirass(HIDE, lo=-.50 if g.sex == 'm' else -.46, keel=.006, off=.010, trim=.012, fr=.235); g.mantle(.098, .150, CLOTH, trim=.011); g.lappets(14, .108, .200, .20, CLOTH, off=.020, drop=.040, skip=.30); g.lappets(14, .104, .165, .18, PLATE, off=.032, drop=.030, a0=.22, skip=.30, trim=.005); sun(trunk, -.255, .022, r=.016, n=8, L=.036); g.belt(-.445, .034, .018); g.tabard(.055, -.66, CLOTH, off=.020, point=.05)
     S.on('Pelvis|Hip|Waist|Spine'); [S.bead([trunk.at(sg*u, z, .014) for u, z in ((.03, -.41), (.09, -.33), (.17, -.28), (.23, -.27))], [trunk.dir(sg*u) for u in (.03, .09, .17, .23)], .012, .004) for sg in (1, -1)]
     g.pauldron('L', .022, .108, 0, 0, PLATE, off=.024, rise=.012, trim=.012); g.pauldron('L', .080, .146, 0, 0, PLATE, off=.012, flare=.009, fr=.21, bk=.21); g.pauldron('R', .030, .092, 0, 0, HIDE, off=.016, flare=.006); g.feathers('L', 8, .150, TRIM, t=.034, spread=.20, out=.80, w=.018, back=.15); g.bracer('L', PLATE); g.bracer('R', HIDE, plate=False, a=.3)
-    S.group('chest', A, 2); g.feathers('L', 7, .120, PLATE, t=.062, spread=.18, out=1.0, w=.017, rows=2, back=.15); [g.tasset(s*.215, .085, -.475, -.64, HIDE) for s in (1, -1)]
+    S.group('chest', A, 2); g.feathers('L', 7, .120, PLATE, t=.062, spread=.18, out=1.0, w=.017, rows=2, back=.15); [g.tasset(s*.240, .066, -.475, -.64, HIDE, off=.010) for s in (1, -1)]
     S.group('helm', A); crown(g, 1, .075)
     for sg in (1, -1):
         p = dome(sg*.62, .62, 1, .010); Q = [p, p+V((sg*.045, .020, .050)), p+V((sg*.105, .070, .105)), p+V((sg*.120, .130, .185))]; g.horn(Q, .0125, TRIM, bone=H)
@@ -472,14 +474,14 @@ def dawn(g):
     g.mantle(.095, lambda a: .165+.050*max(0, -cos(a))+.018*abs(sin(a)), CLOTH, off=.016, trim=.013, nv=6); g.collar(.060, CLOTH, gap=.80, flare=.034); g.belt(-.440, .050, .018, ch=CLOTH); g.belt(-.440, .018, .027, ch=TRIM); g.buckle(-.440, .036, .018)
     for sg in (1, -1): S.on('Pelvis|Hip|Waist|Thigh'); S.shell(lambda u, v, sg=sg: hips.at(.5+sg*(.085+.050*(2*u-1)*(1-.1*v)), -.455-.30*v-.040*u*v, .018+.010*v+.004*sin(v*6)), 4, 9, CLOTH, trim=.010, sides='lrt')
     for k in 'LR': g.pauldron(k, .034, .112, 0, 0, PLATE, off=.020, flare=.010, trim=.010); g.pauldron(k, .086, .148, 0, 0, HIDE, off=.010, flare=.008, fr=.21, bk=.21); g.bracer(k, PLATE)
-    S.group('chest', R, 2); [g.feathers(k, 5, .105, TRIM, t=.048, spread=.14, out=1.05, w=.014) for k in 'LR']; [g.tasset(s*.20, .070, -.475, -.60, PLATE) for s in (1, -1)]
+    S.group('chest', R, 2); [g.feathers(k, 5, .105, TRIM, t=.048, spread=.14, out=1.05, w=.014) for k in 'LR']; [g.tasset(s*.240, .066, -.475, -.60, PLATE, off=.010) for s in (1, -1)]
     S.group('helm', R); deep_hood(g, CLOTH, peak=.105); g.ringband(.36, .022, .007, TRIM, off=.004, n=14, a0=-.95, a1=.95); [S.leaf(dome(a, .37, 1, .010), V((sin(a)*.5, -.10, 1)), V((sin(a), -cos(a), .2)), L, .015, ch=TRIM, bone=H) for a, L in ((0, .080), (.34, .055), (-.34, .055))]; S.stone(dome(0, .36, 1, .014), V((0, -1, .3)), .014, .012, bone=H)
     S.group('helm', R, 2); [S.leaf(dome(sg*1.25, .42-.18*j, 1, .020), V((sg*.30, .78, .62-.2*j)), V((sg, 0, .1)), .125-.02*j, .019, ch=PLATE, bone=H, curl=.08, seg=6) for sg in (1, -1) for j in range(3)]
     S.group('chest', M); g.mantle(.095, lambda a: .185+.030*abs(sin(a)), CLOTH, off=.015, trim=.015, nv=7); g.lappets(10, .105, .190, .27, PLATE, off=.030, drop=.038, trim=.008); g.collar(.120, CLOTH, gap=.90, flare=.060, trim=.012); S.on('Pelvis|Hip|Waist|Spine'); S.shell(lambda u, v: trunk.at(-.5+u, -.43+(.16-.05*ga((u-.5)*2, .2))*v, .012), 40, 4, CLOTH, closed=True, trim=.011, sides='tb'); g.tabard(.075, -.78, CLOTH, off=.020, point=.05); g.belt(-.428, .030, .022, ch=TRIM); sun(trunk, -.235, .030, r=.018, n=12, L=.040); [g.bell(k, CLOTH) for k in 'LR']
     S.group('chest', M, 2); [g.feathers(k, 6, .095, TRIM, t=.040, spread=.18, out=.85, w=.016) for k in 'LR']
     for sg in (1, -1): S.on('Pelvis|Hip|Waist|Thigh'); S.shell(lambda u, v, sg=sg: hips.at(sg*(.235+.085*(2*u-1)), -.45-.26*v-.030*(1-abs(2*u-1))*v, .016+.010*v), 5, 8, CLOTH, trim=.011, sides='lrt')
     S.group('helm', M); crown(g, 13, lambda x: .070+.110*x**1.5, w=.021, back=.12, curl=-.05)
-    S.group('helm', M, 2); q = C+V((0, .010, .235)); S.stone(q, (0, -1, .1), .020, .016, bone=H, setting=False); S.stone(q, (0, 1, .1), .020, .016, bone=H, setting=False); [S.leaf(q+V((sin(a), 0, cos(a)))*.026, V((sin(a), 0, cos(a))), -Y, .032, .008, ch=TRIM, bone=H) for a in [2*pi*k/8 for k in range(8)]]
+    S.group('helm', M, 2); b0 = dome(0, .56, 1, .016); q = b0+V((0, -.012, .135)); g.horn([b0, b0+V((0, -.010, .06)), q], .008, TRIM, bone=H, m=6); S.stone(q, (0, -1, .1), .020, .016, bone=H, setting=False); S.stone(q, (0, 1, .1), .020, .016, bone=H, setting=False); [S.leaf(q+V((sin(a), 0, cos(a)))*.026, V((sin(a), 0, cos(a))), -Y, .032, .008, ch=TRIM, bone=H) for a in [2*pi*k/8 for k in range(8)]]
     S.group('boots', W)
     for k in 'LR': g.greave(k, PLATE, half=.30, trim=.013); g.cuff(k, .02, .024, HIDE); g.cuff(k, .45, .020, HIDE); g.cuff(k, .72, .018, HIDE); g.cop(k, PLATE, .056); g.toe(k, PLATE); F, s = leg[k]; S.on('Calf', True); [S.leaf(F.at(.26, .08+.09*j, .010), F.dir(.27)*.50+Z*.9+Y*.45, F.dir(.02), .120-.022*j, .018, ch=TRIM, curl=-.05) for j in range(3)]
     S.group('boots', L_)
@@ -490,29 +492,29 @@ def ember(g):
     S, W, A, R, M, X, Y, Z, C, trunk, hips, arm, leg, dome, lay = g.S, g.W, g.A, g.R, g.M, g.X, g.Y, g.Z, g.C, g.trunk, g.hips, g.arm, g.leg, g.dome, g.lay; H = 'Head'; L_ = ('archer', 'rogue', 'mage')
     def spikes(k, n, L, r=.013, t=.06, spread=.15, up=.9):
         F, s = arm[k]; S.on('Upperarm|Clavicle', 'cap'+k)
-        for i in range(n): q = (-1+2*i/(n-1))*spread if n > 1 else 0; p = F.at(q, t, .014); d = F.dir(q)*up+X*s*.55; l = L*(1-.35*abs(q)/spread if n > 1 else 1); g.horn([p, p+d*l*.5, p+d*l*.85+Z*l*.35], r, TRIM, m=7)
+        for i in range(n): q = (-1+2*i/(n-1))*spread if n > 1 else 0; p = F.at(q, t, .026); d = F.dir(q)*up+X*s*.55; l = L*(1-.35*abs(q)/spread if n > 1 else 1); g.horn([p, p+d*l*.5, p+d*l*.85+Z*l*.35], r, TRIM, n=6, m=5)
     def flames(P, D, N, L, w, ch=TRIM, bone=None): [S.leaf(p, d, n, L*(1 if i % 2 == 0 else .62), w, ch=ch if i % 2 == 0 else GEM, bone=bone, curl=.08, seg=6) for i, (p, d, n) in enumerate(zip(P, D, N))]
-    S.group('chest', W); g.cuirass(PLATE, keel=.024, off=.018, trim=.015); g.lames(PLATE, 4, dz=.050, trim=.010); g.mantle(.098, .158, PLATE, trim=.014, lift=.010); g.collar(.072, PLATE, gap=1.05, flare=.050, trim=.011); g.belt(-.426, .032, .026); S.on('Spine', True); S.stone(trunk.at(0, -.228, .042), trunk.dir(0), .026, .018)
+    S.group('chest', W); g.cuirass(PLATE, keel=.024, off=.018, trim=.015); g.lames(PLATE, 3, dz=.056, trim=.010); g.mantle(.098, .158, PLATE, trim=.014, lift=.010); g.collar(.048, PLATE, gap=1.1, flare=.055, trim=.011); g.belt(-.426, .032, .026); S.on('Spine', True); S.stone(trunk.at(0, -.228, .042), trunk.dir(0), .026, .018)
     S.on('Pelvis|Hip|Waist|Spine'); [S.bead([trunk.at(sg*u, z, .024+.014*ga(2*u/.45, .3)) for u, z in ((.015, y0), (.07, y0+.030), (.13, y0+.045), (.18, y0+.050))], [trunk.dir(sg*u) for u in (.015, .07, .13, .18)], .012, .005) for sg in (1, -1) for y0 in (-.375, -.325, -.275)]
-    for k in 'LR': g.pauldron(k, .020, .116, 0, 0, PLATE, off=.024, rise=.022, trim=.014); g.pauldron(k, .086, .152, 0, 0, PLATE, off=.014, flare=.010, fr=.22, bk=.22); g.pauldron(k, .128, .190, 0, 0, PLATE, off=.010, flare=.008, fr=.20, bk=.20); g.bracer(k, PLATE); spikes(k, 3, .110)
-    S.on('Spine|Waist|Hip|Pelvis|Thigh'); S.shell(lambda u, v: (trunk if v < .60 else hips).at(.5+.155*(2*u-1)*(1-.10*v), -.165-.60*v-.030*(1-abs(2*u-1))*v**3, .024+.012*v+.005*sin(u*14)*v), 12, 14, CLOTH, trim=.014, sides='lrt')
-    S.group('chest', W, 1); [g.tasset(s*.20, .090, -.50, -.69, PLATE) for s in (1, -1)]; g.tabard(.060, -.72, CLOTH, back=False, off=.032)
+    for k in 'LR': g.pauldron(k, .020, .116, 0, 0, PLATE, off=.024, rise=.022, trim=.014); g.pauldron(k, .086, .152, 0, 0, PLATE, off=.014, flare=.010, fr=.22, bk=.22); g.bracer(k, PLATE); spikes(k, 3, .110)
+    S.on('Spine|Waist|Hip|Pelvis|Thigh'); S.shell(lambda u, v: (trunk if v < .60 else hips).at(.5+.155*(2*u-1)*(1-.10*v), -.165-.60*v-.030*(1-abs(2*u-1))*v**3, .030+.022*sin(pi*min(1, v*1.1))+.010*v+.005*sin(u*14)*v), 10, 14, CLOTH, trim=.014, sides='lrt')
+    S.group('chest', W, 1); [g.tasset(s*.240, .066, -.50, -.69, PLATE, off=.010) for s in (1, -1)]
     S.group('chest', W, 2); [spikes(k, 5, .085, r=.010, t=.098, spread=.18, up=.6) for k in 'LR']
     S.group('helm', W); rim = lambda a: lin([(0, .26), (.6, .22), (1.0, -.14), (1.4, -.44), (2.1, -.56), (pi, -.62)], abs(a))
-    S.shell(lambda u, v: (lambda a: dome(a, rim(a)+(pi/2-.02-rim(a))*v, 1, .003))(-pi+2*pi*u), 40, 10, PLATE, closed=True, bone=H, trim=.015, sides='b')
+    S.shell(lambda u, v: (lambda a: dome(a, rim(a)+(pi/2-.02-rim(a))*v, 1, .003))(-pi+2*pi*u), 32, 8, PLATE, closed=True, bone=H, trim=.015, sides='b')
     for sg in (1, -1):
         S.shell(lambda u, v, sg=sg: C+V((sg*(hxy(u)[0]-.020*v**1.4), hxy(u)[1]-.004, .030-.118*v*(.66+.34*u))), 7, 6, PLATE, bone=H, trim=.010, sides='lrt'); p = dome(sg*1.22, .36, 1, .0); g.horn([p, p+V((sg*.070, .010, .020)), p+V((sg*.125, -.010, .085)), p+V((sg*.115, -.060, .175))], .026, TRIM, bone=H, n=9, m=16)
     P = [dome(0 if e < pi/2 else pi, e if e < pi/2 else pi-e, 1, .008) for e in [.28+(pi-.28+.50)*i/18 for i in range(19)]]; S.bead(P, [p-C for p in P], .024, .014, TRIM, bone=H); S.stone(dome(0, .38, 1, .018), V((0, -1, .35)), .021, .016, bone=H)
-    S.group('helm', W, 1); [S.leaf(dome(0 if e < pi/2 else pi, e if e < pi/2 else pi-e, 1, .014), V((0, .62 if e < 2 else .9, 1-.35*e)), X, .125-.013*i, .030, ch=CLOTH, bone=H, th=.012) for i, e in enumerate((.85, 1.1, 1.35, 1.6, 1.85, 2.1, 2.35))]
+    S.group('helm', W, 1); [S.leaf(dome(0 if e < pi/2 else pi, e if e < pi/2 else pi-e, 1, .014), V((0, .62 if e < 2 else .9, 1-.35*e)), X, .128-.016*i, .034, ch=CLOTH, bone=H, th=.012, seg=4) for i, e in enumerate((.90, 1.25, 1.60, 1.95, 2.30))]
     S.group('helm', W, 2); [g.horn([dome(sg*a, .46, 1, .0), dome(sg*a, .60, 1, .040), dome(sg*a, .72, 1, .085)], .010, TRIM, bone=H, m=7) for sg in (1, -1) for a in (.45, .85)]
     S.group('chest', A); g.cuirass(HIDE, lo=-.50 if g.sex == 'm' else -.46, keel=.006, off=.010, trim=.012, fr=.235); S.on('Pelvis|Hip|Waist|Spine')
     for j in range(6):
-        for i in range(8-(j % 2)): u = (i-(7-(j % 2))/2)*.050; z = -.185-.040*j; S.leaf(trunk.at(u, z, .014), V((0, 0, -1))+trunk.dir(u)*.20, trunk.dir(u), .060, .023, ch=PLATE, ridge=.45, th=.003, seg=3)
+        for i in range(8-(j % 2)): u = (i-(7-(j % 2))/2)*.050; z = -.185-.040*j; S.leaf(trunk.at(u, z, .014), V((0, 0, -1))+trunk.dir(u)*.20, trunk.dir(u), .060, .023, ch=PLATE, ridge=.45, th=.003, seg=2)
     g.mantle(.098, .150, HIDE, trim=.012); g.belt(-.445, .036, .020); g.buckle(-.445, .032, .019); S.on('Clavicle|Spine|Neck|Upperarm')
     for j, (q, L) in enumerate(((.112, .072), (.140, .078))): [S.leaf(lay(a, q, .022-.004*j), V((sin(a), -cos(a), -.10-.22*j)), V((0, 0, 1)), L, .022, ch=PLATE, ridge=.45, seg=4) for a in [2*pi*(k+.5*j)/18 for k in range(18)] if abs((a+pi) % (2*pi)-pi) > .30]
     for k in 'LR': g.pauldron(k, .034, .112, 0, 0, PLATE, off=.026 if k == 'L' else .020, rise=.012, trim=.012); g.pauldron(k, .086, .150, 0, 0, PLATE, off=.013, flare=.009, fr=.21, bk=.21); g.bracer(k, PLATE)
     spikes('L', 3, .105)
-    S.group('chest', A, 1); [g.tasset(s*.20, .090, -.475, -.66, HIDE) for s in (1, -1)]; g.pauldron('L', .128, .188, 0, 0, PLATE, off=.009, flare=.007, fr=.19, bk=.19); g.tabard(.055, -.68, CLOTH, off=.022)
+    S.group('chest', A, 1); [g.tasset(s*.240, .066, -.475, -.66, HIDE, off=.010) for s in (1, -1)]; g.pauldron('L', .128, .188, 0, 0, PLATE, off=.009, flare=.007, fr=.19, bk=.19); g.tabard(.055, -.68, CLOTH, off=.022)
     S.group('chest', A, 2); spikes('R', 3, .080); spikes('L', 4, .070, r=.009, t=.100, spread=.17, up=.6)
     S.group('helm', A); f = deep_hood(g, HIDE, peak=.070, width=2.05)
     for j in range(6): v = .30+.115*j; [S.leaf(f(.5+du, v), V((du*1.5, .85-.10*j, -.35+.22*j)), (f(.5+du, v)-C), .058, .024, ch=PLATE, bone=H, ridge=.45, seg=4) for du in ((-.16, -.05, .05, .16) if j % 2 else (-.10, 0, .10))]
@@ -524,14 +526,14 @@ def ember(g):
     for sg in (1, -1): [S.shell(lambda u, v, sg=sg, j=j: trunk.at(sg*(.018+.19*u), -.190-.062*j-.055*v-.045*u, .014+.003*v+.002*j), 8, 3, PLATE if j % 2 == 0 else HIDE, trim=.008, sides='tl') for j in range(4)]
     S.on('Spine', True); S.stone(trunk.at(0, -.215, .032), trunk.dir(0), .020, .015); g.mantle(.098, .146, CLOTH, trim=.012); g.collar(.080, CLOTH, gap=.75, flare=.042, trim=.011); g.belt(-.440, .046, .018, ch=CLOTH); g.belt(-.440, .018, .027, ch=TRIM); g.buckle(-.440, .036, .020)
     for sg in (1, -1): S.on('Pelvis|Hip|Waist|Thigh'); S.shell(lambda u, v, sg=sg: hips.at(sg*(.120+.060*(2*u-1)*(1-.1*v)), -.455-.30*v-.050*u*v, .020+.006*v+.004*sin(v*6)), 5, 10, CLOTH, trim=.012, sides='lrt')
-    for k in 'LR': g.pauldron(k, .022, .110, 0, 0, PLATE, off=.017, flare=.012, trim=.011, rise=.008); g.pauldron(k, .082, .146, 0, 0, PLATE, off=.010, flare=.009, fr=.21, bk=.21); g.bracer(k, PLATE); F, s = arm[k]; S.on('Upperarm|Clavicle', 'cap'+k); [S.leaf(F.at(q, .085, .022), F.dir(q)*.5+X*s*.9, F.dir(q), .115*(1-1.6*abs(q)), .020, ch=TRIM, ridge=.5, curl=.12, seg=6) for q in (-.10, 0, .10)]
-    S.group('chest', R, 1); [g.pauldron(k, .126, .186, 0, 0, HIDE, off=.008, flare=.008, fr=.19, bk=.19) for k in 'LR']; [g.tasset(s*.225, .070, -.475, -.62, PLATE) for s in (1, -1)]
+    for k in 'LR': g.pauldron(k, .022, .110, 0, 0, PLATE, off=.017, flare=.012, trim=.011, rise=.008); g.pauldron(k, .082, .146, 0, 0, PLATE, off=.010, flare=.009, fr=.21, bk=.21); g.bracer(k, PLATE); F, s = arm[k]; S.on('Upperarm|Clavicle', 'cap'+k); [S.leaf(F.at(q, .072, .040), F.dir(q)*.45+X*s*.9, F.dir(q), .115*(1-1.6*abs(q)), .020, ch=TRIM, ridge=.5, curl=.12, seg=6) for q in (-.10, 0, .10)]
+    S.group('chest', R, 1); [g.pauldron(k, .126, .186, 0, 0, HIDE, off=.008, flare=.008, fr=.19, bk=.19) for k in 'LR']; [g.tasset(s*.240, .066, -.475, -.62, PLATE, off=.010) for s in (1, -1)]
     S.group('chest', R, 2); [spikes(k, 3, .070, r=.009, t=.050, spread=.12, up=1.0) for k in 'LR']
     S.group('helm', R); f = deep_hood(g, CLOTH, peak=.095); S.shell(lambda u, v: C+V((sin((2*u-1)*1.32)*(.106-.014*v), -cos((2*u-1)*1.32)*(.134-.022*v)-.012*ga(2*u-1, .12)*(1-v*.5), -.012-.074*v+.022*abs(2*u-1)**1.5)), 18, 5, PLATE, bone=H, trim=.008, sides='bt', th=.004); g.ringband(.36, .022, .007, TRIM, off=.004, n=14, a0=-.95, a1=.95); S.stone(dome(0, .37, 1, .014), V((0, -1, .3)), .016, .013, bone=H)
     [S.leaf(f(.5, v), V((0, .75, .75-.9*(1-v))), X, .095-.05*abs(v-.72), .026, ch=TRIM, bone=H, ridge=.4) for v in (.45, .56, .67, .78, .88)]
     S.group('helm', R, 1); [g.horn([dome(sg*.60, .52, 1, .012), dome(sg*.60, .52, 1, .012)+V((sg*.020, .020, .050)), dome(sg*.60, .52, 1, .012)+V((sg*.015, .070, .115))], .013, TRIM, bone=H, m=8) for sg in (1, -1)]
     S.group('helm', R, 2); [S.leaf(C+V((sg*.096, -.070, -.030-.022*j)), V((sg*.55, .75, .30-.3*j)), V((sg, -.3, 0)), .095-.02*j, .015, ch=TRIM, bone=H) for sg in (1, -1) for j in range(2)]
-    S.group('chest', M); g.mantle(.095, lambda a: .190+.030*abs(sin(a)), CLOTH, off=.016, trim=.016, nv=7); g.collar(.130, CLOTH, gap=.95, flare=.065, trim=.013); S.on('Clavicle|Spine|Neck|Upperarm'); AA = [2*pi*(k+.5)/16 for k in range(16)]; AA = [a for a in AA if abs((a+pi) % (2*pi)-pi) > .3]; flames([lay(a, .150, .026) for a in AA], [V((sin(a), -cos(a), .10)) for a in AA], [V((0, 0, 1))]*len(AA), .090, .020)
+    S.group('chest', M); g.mantle(.095, lambda a: .190+.030*abs(sin(a)), CLOTH, off=.016, trim=.016, nv=7); g.collar(.130, CLOTH, gap=.95, flare=.065, trim=.013); S.on('Clavicle|Spine|Neck|Upperarm'); AA = [2*pi*(k+.5)/16 for k in range(16)]; AA = [a for a in AA if abs((a+pi) % (2*pi)-pi) > .3]; flames([lay(a, .128, .027) for a in AA], [lay(a, .200, .034)-lay(a, .128, .027) for a in AA], [V((sin(a)*.6, -cos(a)*.6, 1)) for a in AA], .085, .019)
     S.on('Pelvis|Hip|Waist|Spine'); S.shell(lambda u, v: trunk.at(-.5+u, -.43+(.17-.06*ga((u-.5)*2, .2))*v, .012), 40, 4, CLOTH, closed=True, trim=.012, sides='tb'); g.tabard(.080, -.78, CLOTH, off=.021, point=.07, trim=.014); g.belt(-.428, .034, .023, ch=TRIM); g.buckle(-.428, .034, .024); S.on('Spine|Clavicle|Neck', True); S.stone(lay(0, .150, .032)+V((0, -.028, -.036)), (0, -1, .25), .028, .018); [g.bell(k, CLOTH, flare=.055, trim=.013) for k in 'LR']
     S.group('chest', M, 1); [g.pauldron(k, .032, .098, 0, 0, PLATE, off=.026, flare=.010, trim=.011, fr=.21, bk=.21) for k in 'LR']
     for sg in (1, -1): S.on('Pelvis|Hip|Waist|Thigh'); S.shell(lambda u, v, sg=sg: hips.at(sg*(.235+.085*(2*u-1)), -.45-.28*v-.030*(1-abs(2*u-1))*v, .016+.010*v), 5, 8, CLOTH, trim=.012, sides='lrt')
@@ -540,9 +542,9 @@ def ember(g):
     for i, a in enumerate(AA): x = abs(a)/pi; S.leaf(dome(a, band(a)+.05, 1, .016), V((sin(a)*.45, -cos(a)*.35+.10, 1)), V((sin(a), -cos(a), .2)), (.085+.075*x)*(1 if i % 2 == 0 else .62), .020, ch=TRIM if i % 2 == 0 else GEM, bone=H, curl=-.16, seg=7)
     S.group('helm', M, 1)
     for sg in (1, -1): p = dome(sg*1.15, .40, 1, .012); g.horn([p, p+V((sg*.060, .010, .025)), p+V((sg*.105, .020, .090)), p+V((sg*.085, .010, .180))], .016, TRIM, bone=H, n=8, m=14)
-    S.group('helm', M, 2); q = C+V((0, .005, .255)); [S.stone(q, (0, d, .1), .022, .020, bone=H, setting=False) for d in (-1, 1)]; flames([q+V((sin(a), 0, cos(a)))*.026 for a in [2*pi*k/10 for k in range(10)]], [V((sin(a), 0, cos(a))) for a in [2*pi*k/10 for k in range(10)]], [V((0, -1, 0))]*10, .042, .010, bone=H)
+    S.group('helm', M, 2); b0 = dome(0, .56, 1, .016); q = b0+V((0, -.012, .135)); g.horn([b0, b0+V((0, -.010, .06)), q], .008, TRIM, bone=H, m=6); [S.stone(q, (0, d, .1), .022, .020, bone=H, setting=False) for d in (-1, 1)]; flames([q+V((sin(a), 0, cos(a)))*.026 for a in [2*pi*k/10 for k in range(10)]], [V((sin(a), 0, cos(a))) for a in [2*pi*k/10 for k in range(10)]], [V((0, -1, 0))]*10, .042, .010, bone=H)
     S.group('boots', W)
-    for k in 'LR': g.greave(k, PLATE, half=.30, trim=.014, off=.013); g.cuff(k, .02, .024, HIDE); g.cuff(k, .45, .020, HIDE); g.cuff(k, .72, .018, HIDE); g.cop(k, PLATE, .058); g.toe(k, PLATE); F, s = leg[k]; S.on('Calf|Thigh', True); p = F.at(0, -.03, .034); g.horn([p, p+V((0, -.030, .030)), p+V((0, -.040, .085))], .013, TRIM, m=7); S.on('Calf', True); S.bead([F.at(0, t, .030) for t in (.10, .30, .50, .70)], [F.dir(0)]*4, .014, .007, TRIM)
+    for k in 'LR': g.greave(k, PLATE, half=.30, trim=.014, off=.013); g.cuff(k, .02, .024, HIDE); g.cuff(k, .72, .018, HIDE); g.cop(k, PLATE, .058); g.toe(k, PLATE); F, s = leg[k]; S.on('Calf|Thigh', True); p = F.at(0, -.03, .034); g.horn([p, p+V((0, -.030, .030)), p+V((0, -.040, .085))], .013, TRIM, m=7); S.on('Calf', True); S.bead([F.at(0, t, .030) for t in (.10, .30, .50, .70)], [F.dir(0)]*4, .014, .007, TRIM)
     S.group('boots', L_)
     for k in 'LR': F, s = leg[k]; S.on('Calf|Thigh'); S.shell(lambda u, v, F=F: F.at(-.5+u, -.080+.85*v-.060*cos(2*pi*(u-.5))*(1-v)**3, .007+.018*(1-v)**5), 24, 9, HIDE, closed=True, trim=.016, sides='b'); g.greave(k, PLATE, hi=.06, lo=.76, half=.19, off=.017, trim=.011); [g.cuff(k, t, .016, HIDE, .012) for t in (.30, .45, .60)]
     for c in (W, L_):

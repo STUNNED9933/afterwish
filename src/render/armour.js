@@ -11,9 +11,13 @@ import { trackLoad } from './loadstats.js';
 import { bodySlide } from './sculpt.js';
 
 /** Each family: its file and the tiers it is worn at, with how much is on it at that tier (a boss's piece has it all). */
-export const FAMILIES = [{ url: 'models/armour1.bin?v=1', tiers: { 10: 0, 30: 1, 50: 2 } }];
+export const FAMILIES = [{ url: 'models/armour1.bin?v=1', tiers: { 10: 0, 30: 1, 50: 2 } },
+  { url: 'models/armour2.bin?v=1', tiers: { 70: 0, 90: 1, 100: 2 } }];
 /** Each tier's plate and trim. */
-const PAINT = { 10: [0x5f8a7a, 0xe2c17c], 30: [0x7486a8, 0xdfe6ee], 50: [0x5fa6c8, 0xf0fbff] };
+const PAINT = { 10: [0x5f8a7a, 0xe2c17c], 30: [0x7486a8, 0xdfe6ee], 50: [0x5fa6c8, 0xf0fbff],
+  70: [0x8a4f86, 0xe8b984], 90: [0x4f55a0, 0xffdb9a], 100: [0x2f8a8c, 0xb8f7ec],
+  120: [0x7a56a8, 0xe2bcff], 140: [0x8da2dc, 0xffebc5],
+  160: [0xa83a48, 0xffa552], 180: [0xc2a676, 0xfff0a8], 200: [0x565a9c, 0xffdc8c] };
 const familyOf = (code) => FAMILIES.find((F) => F.tiers[code >> 5] != null) || null;
 /** Whether a piece in this slot (0 helm, 1 chest, 2 boots) is one of a family's: 'ready', 'wait' or null (the old bands). */
 export function armourState(slot, code) {

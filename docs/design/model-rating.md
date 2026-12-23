@@ -68,3 +68,17 @@ least: her leather is darker than the old white breastplate, so she stands out l
 Measured on both bodies of each class in 13 states: the worst point where body rises past armour averages 4 cm a state and
 is 11.6 cm at most (upper arm under a piece hung from the collarbone, a handful of points; about 2.6% of points in all).
 Against the bare body, armour deepens arm contact by up to 4.3 cm (warrior laughing) and weapon contact by up to 3.2 cm.
+Looked at again after the tag: the rogue's hood ran open too far up the crown and read as a hole from above; closed lower.
+
+| Family 2, "Runewarden" (tiers 70 to 100) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: winged helm, chevron plate, tabard | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Archer: circlet with ear plumes, scaled jerkin | 3 | 4 | 5 | 4 | 3 | 4 | 3.8 |
+| Rogue: masked hood, crossed straps, coat tails | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: moon crown behind the head, pointed collar | 5 | 4 | 5 | 4 | 3 | 3 | 4.0 |
+
+Rated from "Armour family 2 - before and after" (studio, both rows under one light). Measured at tier 100 as family 1 was:
+body past armour 4.6 cm a state on average, 12.5 cm at most (mage laughing; the same few points at the collarbone), 2.5% of
+points; arm contact up to 3.2 cm deeper than on the bare body, weapon contact up to 4.8 cm (warrior clapping). On short hair
+the mage's circlet stands a little off the back of the head.

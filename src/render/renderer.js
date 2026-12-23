@@ -5164,6 +5164,7 @@ export class Renderer {
         this.burst(p.x, 0.4, p.z, { count: 24, color: 0xffe2a0, speed: 3, up: 10, gravity: 6, life: 0.8 });
         break;
       case 'damage':
+        if (ev.who === 'player' && !ev.ally && !ev.dot && ev.amount > 0) this.heroBlow = Math.max(this.heroBlow || 0, 1 + Math.min(1, (ev.amount / Math.max(1, (p.stats && p.stats.maxHp) || 1)) / 0.15));
         if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) this.hitPause(ev.heavy ? 0.075 : ev.crit ? 0.05 : 0.032, !!(ev.heavy || ev.crit)); // (2.7.0) every blow of yours has weight
         if (ev.who === 'enemy') {
           // (2.21.0) a pack struck together: the first blows of each moment throw their sparks and flash; the rest a spark
@@ -5171,6 +5172,8 @@ export class Renderer {
           const hitNow = this.time, hitLog = this.hitLog || (this.hitLog = []);
           while (hitLog.length && hitNow - hitLog[0] > 0.12) hitLog.shift();
           const hitRoom = hitLog.length < 2;
+          { const struck = this.views.get(ev.id); // how hard, for its body (syncEnemies): the hardest blow of the moment; a burn's tick is none
+            if (struck) { if (ev.dot) struck.blowDot = true; else { struck.blowDot = false; struck.blow = Math.max(struck.blow || 0, ev.heavy ? 2 : ev.crit ? 1.75 : ev.basic ? 1 : 1.25); } } }
           this.burst(ev.x, 1.1, ev.z, { count: hitRoom && !ev.dot ? (ev.crit ? 12 : 6) : 2, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
           // (2.21.0) Ko Ko, 23 December 2026: "there is no hit effects and the mobs seem to just die from nothing". The six
           // small sparks above cannot be seen from the game's camera: a blow now flashes where it lands (white into the
@@ -6466,8 +6469,15 @@ export class Renderer {
         if (!spinning && an.spinAngle + step >= Math.ceil(an.spinAngle / TAU) * TAU) an.spinAngle = 0;
         else an.spinAngle += step;
       }
-      h.rig.group.rotation.y = h.rig.baseTurn + an.spinAngle;
+      const lag = this.turnLag(h, g.rotation.y, dt, attackStart || an.swing < 1 || !!p.casting || !!p.dash || !!p.leap);
+      h.rig.group.rotation.y = h.rig.baseTurn + an.spinAngle + lag;
       const hitStart = p.hurtT > 0 && !(h.prevHurt > 0);
+      if (this.heroBlow && !p.dead && h.rig.struck) {
+        // the blow taken with the body: pushed away from the nearest enemy, harder the more it took (seen in 'damage')
+        let near = null, nd = 14; for (const e of world.enemies) if (!e.dead) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } }
+        h.rig.struck(near ? p.x - near.x : -Math.cos(p.facing), near ? p.z - near.z : -Math.sin(p.facing), this.heroBlow);
+      }
+      this.heroBlow = 0;
       h.prevHurt = p.hurtT;
       // Skills with their own animation (0.36): Cleave from its cast; dashes and leaps when they start.
       let move = an.move || null;
@@ -6482,7 +6492,7 @@ export class Renderer {
       // a skill being cast (sim/casttime.js): the body winds up for it over the cast time; broken off, it lets the move go
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
-      h.rig.update(dt, { wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
+      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
       // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
       // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
@@ -6516,6 +6526,18 @@ export class Renderer {
       g.rotation.z = 0;
     }
     return g.position;
+  }
+
+  /**
+   * How far a hero's drawn body is still behind the way they face (radians, 0 most of the time): a turn swings round over a few pictures instead of
+   * flipping in one. Drawn only: they move and aim at once. quick: a blow, a cast or a dash turns the body faster.
+   */
+  turnLag(h, yaw, dt, quick) {
+    const d = h.lagYaw == null ? 0 : Math.atan2(Math.sin(yaw - h.lagYaw), Math.cos(yaw - h.lagYaw));
+    h.lagYaw = yaw;
+    let lag = Math.atan2(Math.sin((h.lag || 0) - d), Math.cos((h.lag || 0) - d));
+    lag *= Math.exp(-dt * (quick ? 48 : 21));
+    return (h.lag = Math.abs(lag) < 0.002 ? 0 : lag);
   }
 
   syncEnemies(world, alpha, dt) {
@@ -6587,6 +6609,7 @@ export class Renderer {
           moving: e.moving || e.state === 'charge',
           speed: e.def.speed * (e.state === 'charge' ? 2.5 : 1),
           stunned: e.state === 'stunned',
+          telling: e.state === 'windup' || e.state === 'charge' || !!e.cue || v.tSwing > 0, boss: !!e.def.boss, // (telling: no blow bends the body then; render/recoil.js)
           windup: e.state === 'windup' && e.atk ? { kind: attackKind(e.type, e.atk), k: e.t / Math.max(0.01, e.dur) } : v.tSwing > 0 ? { kind: v.tKind, k: 1 - v.tSwing / v.tDur } : null, // (0.84) a Tide foe's blow, from its hit
         });
       }
@@ -6611,6 +6634,9 @@ export class Renderer {
         if (fresh) {
           const hp = world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1;
           v.flinchT = 0.16; v.flinchX = dx / d; v.flinchZ = dz / d;
+          // and takes it with its body (render/recoil.js), never while it is showing an attack
+          if (v.rig && v.rig.struck && e.state !== 'windup' && e.state !== 'charge' && !e.cue && !(v.tSwing > 0)) v.rig.struck(v.flinchX, v.flinchZ, v.blow || 1, !!e.def.boss);
+          v.blow = 0;
         }
         if (v.flinchT > 0) {
           v.flinchT -= dt;
@@ -6820,6 +6846,17 @@ export class Renderer {
         { // (2.14.0) the killing blow throws it back from the hero, up and away, before it falls (not a boss)
           const hp = world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
           v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
+          v.airV = 0; v.air = v.boss ? 0 : v.air || 0; // killed in the air, it falls from there (it was on the ground in one picture)
+          if (v.rig && v.rig.slain && !v.boss) {
+            // which way it goes down: from the blow, and from which side it came (tools/models/fall-moves.js)
+            const f = Math.PI / 2 - g.rotation.y, along = Math.cos(f) * v.throwX + Math.sin(f) * v.throwZ, r = Math.random(), hard = (v.blow || 1) > 1.5;
+            const how = v.blowDot ? 'drop' : along > 0.35 ? 'front' : r < (hard ? 0.62 : 0.45) ? 'back' : r < (hard ? 1 : 0.78) ? 'spin' : 'drop';
+            if (v.rig.slain(how) && how !== 'drop') {
+              const want = Math.PI / 2 - Math.atan2(v.throwZ, v.throwX) + (how === 'front' ? 0 : Math.PI) + (Math.random() - 0.5) * 0.5;
+              v.slainTurn = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)); // turned to fall the way it was sent
+            }
+            if (how === 'drop') v.throwSoft = 0.35;
+          }
         }
         this.setEmissive(v.model.mats, 1.4, 1.35, 1.2); // (2.14.0) a white flash as it goes (was 0.6)
         if (v.model.parts.stars) v.model.parts.stars.visible = false;
@@ -6833,11 +6870,13 @@ export class Renderer {
         // (2.14.0) thrown: 3.5 m a second back from the hero, slowing, in a little hop
         const k0 = c.throwT / 0.32, step = dt * 3.5 * k0 * 1.6;
         c.throwT -= dt;
-        c.model.group.position.x += c.throwX * step; c.model.group.position.z += c.throwZ * step;
-        c.hop = Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55;
+        c.model.group.position.x += c.throwX * step * (c.throwSoft || 1); c.model.group.position.z += c.throwZ * step * (c.throwSoft || 1);
+        c.hop = Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55 * (c.throwSoft || 1);
+        if (c.slainTurn) { const part = Math.min(1, (dt / 0.32) * 2.5); c.model.group.rotation.y += c.slainTurn * part; c.slainTurn *= 1 - part; }
         const fl = Math.max(0.25, 1.4 - (0.32 - Math.max(0, c.throwT)) * 3.6); // (the flash fades over the throw)
         this.setEmissive(c.model.mats, fl, fl * 0.96, fl * 0.86);
       } else { c.hop = 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.25, 0.24, 0.22); } }
+      if (c.air > 0) { c.airV += 26 * dt; c.air = Math.max(0, c.air - c.airV * dt); c.hop += c.air; c.model.group.rotation.z *= Math.exp(-dt * 12); }
       if (c.rig) {
         // a rigged body falls the way it should, then sinks away
         c.rig.update(dt, { dead: true });
@@ -8884,8 +8923,9 @@ export class Renderer {
         const spinning = !!a.spin || an.spin > 0;
         if (spinning) v.spinAngle = (v.spinAngle || 0) + dt * Math.PI * 2 * 2.4;
         else v.spinAngle = 0;
-        v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle;
-        v.model.rig.update(dt, { wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
+        v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
+        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
         this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
       } else if (a.dead) {

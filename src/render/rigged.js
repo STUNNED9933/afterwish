@@ -16,6 +16,7 @@ import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
 import { makePoser } from './bodypose.js';
 import { EMOTE_MOVES } from './emotemoves.js';
+import { makeRecoil } from './recoil.js';
 import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
 import { track } from './track.js';
 
@@ -1136,6 +1137,17 @@ export function instantiate(tpl) {
     if (actions.spin) actions.spin.timeScale = 0;
   }
   const library = Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo).filter((a) => a && spec.libraryGrip && spec.libraryGrip.test(a.getClip().name));
+  /** A held thing's ends along its own length, measured once (again for another look). */
+  const spanOf = (h) => {
+    const key = h.obj.children[0] && h.obj.children[0].uuid;
+    if (!h.span || h.span.key !== key) {
+      const bb = new THREE.Box3(), invO = h.obj.updateMatrixWorld(true) || new THREE.Matrix4().copy(h.obj.matrixWorld).invert();
+      h.obj.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(invO, o.matrixWorld))); } });
+      h.span = { key, z0: bb.min.z, z1: bb.max.z };
+    }
+    return h.span;
+  };
+  const fellDir = new THREE.Vector3();
   const staffLed = spec.staffDir ? [...new Set(Object.values(moves).map((m) => m.action).concat(combo, actions.ready || []))].filter((a) => spec.staffDir[a.getClip().name]).map((a) => [a, spec.staffDir[a.getClip().name]]) : [], ledDir = new THREE.Vector3();
   const liftAt = { value: new THREE.Vector2() }; let liftTick = 0; // (1.52.1)
   let move = null; // { def, t, keys, stop, end }
@@ -1478,6 +1490,24 @@ export function instantiate(tpl) {
   };
   // Walking off out of a blow: the legs take up the run at once, and from the waist up the follow-through is carried on into it and let go
   // over a few steps (it used to be cut off with the legs).
+  // A blow taken (recoil.js, as the enemies take theirs), whatever he is doing; and his own weight: he leans into setting off, rocks on over his feet as he
+  // stops, and banks into a turn.
+  const recoil = makeRecoil(root, holder, spec.height || 1.9, { save: (b) => ikRest.push([b, b.quaternion.clone()]), rock: false, strength: 0.8 });
+  const sway = { x: 0, v: 0 };
+  let wasMoving = false, rising = 0;
+  const weigh = (dt, s) => {
+    const going = !!s.moving && !s.dead;
+    if (going !== wasMoving) { if (!move && attackLeft <= 0 && !s.dead) sway.v += going ? 2.1 : 2.6; wasMoving = going; }
+    for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 1 / 90) { const h = Math.min(left, 1 / 90); sway.v += (-121 * sway.x - 9.5 * sway.v) * h; sway.x += sway.v * h; }
+    const bank = going && !move && attackLeft <= 0 ? Math.max(-0.2, Math.min(0.2, (s.bank || 0) * 0.32)) : 0;
+    if ((Math.abs(sway.x) < 0.003 && Math.abs(bank) < 0.003) || !waistB || !thighL || !thighR || s.dead) return;
+    root.updateMatrixWorld(true);
+    thighL.getWorldPosition(stA); thighR.getWorldPosition(stB);
+    stRight.subVectors(stB, stA).normalize();
+    if (!s.emote) bendBone(waistB, stRight, -sway.x);
+    if (Math.abs(bank) > 0.003) { stF.set(stRight.z, 0, -stRight.x).normalize(); bendBone(waistB, stF, bank); }
+    root.updateMatrixWorld(true);
+  };
   const TAU2 = Math.PI * 2, CARRY = 0.42, carried = ['Waist', 'Spine01', 'Spine02', 'L_Clavicle', 'L_Upperarm', 'L_Forearm', 'L_Hand', 'R_Clavicle', 'R_Upperarm', 'R_Forearm', 'R_Hand'].map((n) => [root.getObjectByName(n), new THREE.Quaternion()]).filter(([b]) => b);
   let carryT = 9;
   const carryOn = () => { for (const [b, q] of carried) q.copy(b.quaternion); carryT = 0; };
@@ -1695,6 +1725,8 @@ export function instantiate(tpl) {
   let bow = null;
   return {
     /** (0.95) the clip playing now (tests) */
+    /** A blow taken, pushing along (dx, dz) in the world; weight 1 to 2. */
+    struck: (dx, dz, weight) => recoil.struck(dx, dz, weight),
     get clipName() {
       return current ? current.getClip().name : null;
     },
@@ -1778,11 +1810,19 @@ export function instantiate(tpl) {
       { if (liftTick < 4) holder.updateWorldMatrix(true, false); const e = holder.matrixWorld.elements; liftAt.value.set(e[12], e[14]); if (liftTick++ % 20 === 0 || liftTick < 4) anchorLift(holder, liftAt); }
       if (s.dead) {
         move = null;
+        rising = 0;
         if (actions.death && current !== actions.death) {
           fadeTo(actions.death, 0.1);
           actions.death.time = spec.deathFrom || 0;
         } else fadeTo(actions.death || actions.idle, 0.1);
       } else {
+        // Up again: the fall run back, from the ground to his feet, unless he has something better to do (he stood up in a tenth of a second)
+        if (current === actions.death && actions.death && !rising) { rising = actions.death.getClip().duration; actions.death.paused = false; actions.death.enabled = true; actions.death.timeScale = 0; }
+        if (rising > 0) {
+          rising -= dt * 1.7;
+          const up = rising <= (spec.deathFrom || 0) + 0.12;
+          if (up || s.moving || s.move || s.wind || s.attackStart || s.spinning || s.emote) { rising = 0; endFade = up ? 0.3 : 0.14; } else actions.death.time = rising;
+        }
         if (s.cancelMove && move) { endFade = 0.15; move = null; } // (1.3) a held move let go with nothing after it (a heavy blow let go too soon)
         if (s.wind && !s.move && moves[s.wind] && moves[s.wind].wind) {
           // A skill being cast (sim/casttime.js): until now the hero stood idle through it and then snapped into the blow. The
@@ -1881,6 +1921,8 @@ export function instantiate(tpl) {
         } else if (attackLeft > 0) {
           const k = 1 - attackLeft / attackLen;
           if (k > 0.3 && k < 0.7) slash = 0.55;
+        } else if (rising > 0) {
+          // getting up
         } else if (flinching) {
           // let the flinch play out
         } else if (s.moving && s.walkAs && clips[s.walkAs]) {
@@ -1940,6 +1982,7 @@ export function instantiate(tpl) {
       if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
       emoRestore();
       ikRest.length = 0;
+      recoil.before(); // (the hips it lowered)
       mixer.update(dt);
       // (1.74.30) Ko Ko: "warrior running arms flail a too desperately, which is funny but it takes away the seriousness of
       // the character": his run's arms are drawn part of the way (spec.calmRun) toward how they hang when he stands, by as
@@ -2018,6 +2061,8 @@ export function instantiate(tpl) {
           }
         }
       }
+      weigh(dt, s);
+      if (recoil.live) { recoil.after(dt, false, false); root.updateMatrixWorld(true); }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
       // the emotes, before anything is hung on the body: what is put away on the back goes where the back has gone
@@ -2218,6 +2263,9 @@ export function instantiate(tpl) {
               const w = a.getEffectiveWeight();
               if (w > 0.01) staffUp.lerp(ledDir.fromArray(track(keys, a.time)).normalize(), Math.min(1, w)).normalize();
             }
+            // fallen, it goes down with her and lies out beside her hand (it stood on by itself, straight up through her)
+            const fell = current === actions.death && actions.death ? Math.min(1, Math.max(0, (actions.death.time - 0.25) / 0.7)) : 0, down = fell * fell * (3 - 2 * fell);
+            if (down > 0) staffUp.lerp(fellDir.set(0.5, 0.02, 0.86), down).normalize();
             h.obj.quaternion.setFromUnitVectors(zAxis, staffUp);
             if (fistHole && !(stowed && stows.main)) {
               // bend the wrist so the fist closes round the staff, knuckles along it, as a hand holds a
@@ -2256,16 +2304,16 @@ export function instantiate(tpl) {
               else t = -(staffSpan[0] + (slideAn.def.hold || 0.2) * (staffSpan[1] - staffSpan[0])) * sc;
               h.obj.position.addScaledVector(axis, t * slideW);
             }
+            if (down > 0) {
+              const S = spanOf(h);
+              h.obj.position.addScaledVector(staffUp, -S.z0 * h.obj.scale.x * 0.85 * down); // held by its foot, as it were: none of it back across her
+              h.obj.position.y = Math.max(h.obj.position.y + ((groundY + 0.05 / tpl.scale) - h.obj.position.y) * down, groundY + 0.03 / tpl.scale);
+            }
             // a cast swings it past the body: turned out of it as a blade is (its ends measured, so any staff will do)
             const settling = anchors.idle && !s.moving && anchors.idle.w < 0.98; // (and on the way back to her side)
             const casting = !!move || attackLeft > 0 || settling || (h.clear && h.clear.q && h.clear.q.w < 0.99999);
-            if (casting && !s.dead && !stowed) {
-              const key = h.obj.children[0] && h.obj.children[0].uuid;
-              if (!h.span || h.span.key !== key) {
-                const bb = new THREE.Box3(), invO = h.obj.updateMatrixWorld(true) || new THREE.Matrix4().copy(h.obj.matrixWorld).invert();
-                h.obj.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(invO, o.matrixWorld))); } });
-                h.span = { key, z0: bb.min.z, z1: bb.max.z };
-              }
+            if ((casting || (current === actions.death && down < 0.95)) && !stowed) {
+              spanOf(h);
               clearBlade(h.obj, h.clear || (h.clear = {}), h.span.z0, h.span.z1, dt);
             }
             if (stowed && stows.main) {

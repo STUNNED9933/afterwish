@@ -6619,6 +6619,7 @@ function start(hot = {}) {
     body.innerHTML = '';
     respec.classList.add('hidden');
     const clsName = CLASSES[world.cls].name;
+    $('talents-sub').classList.remove('flavour');
     if (!p.spec) {
       $('talents-title').textContent = 'Choose a subclass';
       $('talents-sub').textContent = p.level < CONFIG.SPEC_LEVEL
@@ -6637,6 +6638,7 @@ function start(hot = {}) {
     const sp = SPECS[p.spec];
     $('talents-title').textContent = `Skills · ${sp.name}`;
     $('talents-sub').textContent = sp.blurb;
+    $('talents-sub').classList.add('flavour'); // (2.33.1) the path's own words: on the Stats view, not over the skills (Ko Ko: "words at the top")
     renderSkillPage(world, body, { send: skillSend, tooltip, links: openLinks });
     // (14 Dec) a different path is chosen at the instructor now, with a Job Change Token (jobChangeCard)
     const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;

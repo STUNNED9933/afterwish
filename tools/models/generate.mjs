@@ -60,10 +60,6 @@ for (const id of ids) {
   const prompt = `${c.prompt}. ${c.style || roster.style}`.slice(0, 1000); // style: props (weapons) have their own
   const gen = ['generate', 'text-to-model', prompt, '--model', 'tripo-v3.1', '-p', `face_limit=${c.faceLimit || roster.faceLimit}`, '-p', 'smart_low_poly=true'];
   if (dry) {
-    if (c.kind === 'image' && c.via !== 'free') { // (23 Dec) a picture's own plan: this used to price it as a whole 3D model
-      console.log(JSON.stringify({ id, plan: tripo([...(c.inputs ? ['generate', 'image-to-image', ...c.inputs, '--prompt', c.prompt] : ['generate', 'text-to-image', c.prompt]), '--model', c.imageModel || 'chat_image_2', ...Object.entries(c.params || {}).flatMap(([k, v]) => ['-p', `${k}=${v}`]), '--dry-run'], { allowFail: true }) }));
-      continue;
-    }
     console.log(JSON.stringify({ id, plan: tripo(['make', prompt, '--for', 'anim', '--model', 'tripo-v3.1', '-p', `face_limit=${c.faceLimit || roster.faceLimit}`, '-p', 'smart_low_poly=true', '--dry-run']) }));
     continue;
   }

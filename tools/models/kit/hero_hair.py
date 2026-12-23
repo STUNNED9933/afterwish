@@ -85,25 +85,31 @@ def style(n):
                 a = i*2*pi/6.5+.3; q = np.array([cos(a), 0, sin(a)])*(8 if i < 6 else 17); d = r.uniform(.8, 1.12); P = [K_+np.array([sg*8, 2, 0]), K_+np.array([sg*34, 22, -10])+q, K_+np.array([sg*58, -22, -18])+q*1.35, K_+np.array([sg*(54+9*sin(i)), -100*d, -20])+q*1.2, K_+np.array([sg*(66+8*cos(i)), -168*d, -30])+q*.7, K_+np.array([sg*(50+13*sin(i*2)), -226*d, -20])+q*.2]; h.lock(P, 31, m=22, out=K_+np.array([sg*45, -80, -18]), tip=2.2, th=.42)
         for i, a in enumerate(np.linspace(-.74, .74, 9)): h.fringe(a, (a*.35, 1.15), 101+j(2.5)-6*(abs(a) > .6), 26, 11+2.5*(i % 2), 5, tip=2.6, blunt=.2)
         for sg in (1, -1): h.fall(sg*.98, (sg*.4, 1.0), 8, 19, 9, 6, 6, 1.04, tip=1.7); h.fall(sg*.86, (sg*.4, 1.0), 46, 14, 9, 6, 6, 1.04, tip=1.5)
-    else:           # the short cuts: textured crop, side part, brushed back
+    else:           # the short cuts: close at the sides and nape, long on top; what the top does tells them apart
         h.scalp(light=.72)
-        for e0, m, L in ((-.48, 19, .34), (-.16, 21, .40), (.16, 21, .44)):
-            for a in np.linspace(1.02, 2*pi-1.02, m): b = (a+pi) % (2*pi)-pi+j(.04); lo = e0-(.06 if abs(b) > 2 else 0); s_ = np.sign(b); P = h.arc((b-.10*s_, lo+L), (b+.10*s_, max(-.72, lo)+j(.04)), 2.5, 6, 4); h.lock(P, 23+j(3), m=7, tip=1.8, th=.32, light=.93)
-        if n == 7:
-            for row, (e0, e1, up) in enumerate(((1.35, .85, 14), (1.15, .60, 17), (.95, .42, 15))):
-                for i, a in enumerate(np.linspace(-1.05, 1.05, 9+row)): P = h.arc((a*.8+j(.1), e0), (a+.10+j(.06), e1+j(.05)), 6, up+j(3), 4); P.append(P[-1]+np.array([9+j(4), -9+j(3), 5])); h.lock(P, 25+j(4), m=10, tip=1.6, th=.44)
-            for a in np.linspace(1.3, 2*pi-1.3, 13): b = (a+pi) % (2*pi)-pi; h.lock(h.arc((b*.9, 1.35), (b+j(.1), .48+j(.08)), 7, 13+j(3), 5), 27+j(3), m=9, tip=1.7, th=.42)
-        elif n == 8:
-            for i, a in enumerate(np.linspace(-1.25, 1.25, 15)): s0 = (-.75, 1.0-.012*i); P = h.arc(s0, (a, .50-.10*sm(.4, 1.2, a)-.12*sm(-.6, -1.2, a)+j(.04)), 7, 14+5*ga(a, .6)+j(2), 5); P[1] += np.array([0, 7*ga(a-.2, .7), 3]); h.lock(P, 29+j(3), m=13, tip=1.9, th=.40)
-            for i, a in enumerate(np.linspace(1.2, 2*pi-1.25, 16)): b = (a+pi) % (2*pi)-pi; h.lock(h.arc((-.9 if b < 0 else 1.2, 1.25), (b, .36+j(.06)), 7, 11+j(2), 5), 29+j(3), m=10, tip=1.8, th=.38)
-        else:
-            for row, (e0, off) in enumerate(((.52, 5), (.74, 8), (1.0, 8))):
-                for i, a in enumerate(np.linspace(-1.05, 1.05, 11-row)): b = a*(1-.0*row); P = [h.on(b, e0, 3), h.on(b*.95, e0+.28, off+10-4*abs(a)), h.on(b*.8, min(1.45, e0+.62), off+9), h.on(pi*np.sign(b+.001)-b*.55, 1.15-.1*row, off+6), h.on(pi*np.sign(b+.001)-b*.62, .62-.25*row+j(.08), off+3)]; h.lock(P, 27+j(3), m=15, tip=2., th=.38, root=.6)
-            for i, a in enumerate(np.linspace(2.0, 2*pi-2.0, 11)): b = (a+pi) % (2*pi)-pi; h.lock(h.arc((b, 1.0), (b, .0+j(.08)), 6, 9, 4), 27, m=9, tip=1.8, th=.34)
-    # a few loose hairs
+        for e0, m, L in ((-.50, 21, .34), (-.22, 23, .38), (.06, 23, .42)):
+            for a in np.linspace(1.24 if e0 < 0 else 1.12, 2*pi-(1.24 if e0 < 0 else 1.12), m): b = (a+pi) % (2*pi)-pi+j(.04); lo = e0-(.05 if abs(b) > 2 else -.10*(abs(b) < 1.35)); s_ = np.sign(b); fr = abs(b) < 1.5; P = h.arc((b-.16*s_, lo+L), (b+.14*s_, max(-.72, lo)+j(.05)), 2.5, (2.5 if fr else 5)+j(1), 4); h.lock(P, (15 if fr else 21)+j(3), m=7, tip=1.7, th=.32, light=.90)
+        up = lambda p, *d: np.asarray(p)+np.array(d, float)
+        for i, a in enumerate(np.linspace(1.25, 2*pi-1.25, 17)): b = (a+pi) % (2*pi)-pi; h.lock(h.arc((b*.85, 1.38), (b+j(.12), .30+j(.10)), 8, 15+j(3), 5), 28+j(5), m=11, tip=1.7, th=.44)
+        if n == 7:      # Textured crop: thrown forward and to one side in uneven points
+            for row, (e0, e1, lift) in enumerate(((1.42, .80, 22), (1.25, .62, 24), (1.02, .50, 20))):
+                for i, a in enumerate(np.linspace(-1.12, 1.12, 8+row)):
+                    b = a+j(.10); P = h.arc((b*.7-.10, e0), (b, e1+j(.06)), 9, lift+j(4), 4); q = P[-1]; P += [up(q, 9+j(5), -13+j(5), 7+j(3)), up(q, 17+j(6), -30-7*(row == 2)+j(8), 4-6*abs(b))]; h.lock(P, 27+j(6), m=14, tip=1.45, th=.42)
+            for a, y in ((-.62, 92), (-.22, 100), (.30, 94)): h.fringe(a+.1, (a*.6-.1, 1.05), y, 19, 15, 6, tip=1.4)
+        elif n == 8:    # Side part: swept across the brow from a parting on his right, lifted at the root
+            for i, a in enumerate(np.linspace(-.42, 1.38, 14)): P = h.arc((-.62, 1.02+.02*(i % 3)), (a, .56-.40*sm(.5, 1.4, a)+j(.03)), 9, 19+j(3), 5); P[1] = up(P[1], 0, 13, 5); P[2] = up(P[2], 3, 11, 5); q = P[-1]; P.append(up(q, 12*cos(a), -15+j(4), 3-12*sin(max(0, a)))); h.lock(P, 31+j(4), m=16, tip=1.6, th=.42)
+            for a, y in ((.05, 104), (.34, 96), (.62, 84)): h.fringe(a, (-.5, 1.0), y+j(3), 20, 17, 6, tip=1.4)
+            for i, a in enumerate(np.linspace(-.72, -1.35, 5)): h.lock(h.arc((-.66, 1.02), (a, .22-.04*i+j(.04)), 7, 11+j(2), 5), 25, m=10, tip=1.7, th=.36)
+        else:           # Brush back: off the brow and over the crown, long at the nape
+            for row, (e0, off) in enumerate(((.50, 7), (.72, 13), (.98, 14))):
+                for i, a in enumerate(np.linspace(-1.12, 1.12, 11-row)): b = a+j(.04); z = pi*np.sign(b+.001); P = [h.on(b, e0, 3), h.on(b*.96, e0+.26, off+15-5*abs(a)), h.on(b*.8, min(1.45, e0+.60), off+13), h.on(z-b*.60, 1.15-.12*row, off+9), h.on(z-b*.72, .56-.30*row+j(.08), off+6)]; h.lock(P, 27+j(4), m=17, tip=1.7, th=.40, root=.62)
+            for i, a in enumerate(np.linspace(2.05, 2*pi-2.05, 11)): b = (a+pi) % (2*pi)-pi; P = h.arc((b, .75), (b, -.45+j(.08)), 7, 11, 5); P.append(up(P[-1], 3*sin(b), -22+j(6), 9*cos(b))); h.lock(P, 26, m=12, tip=1.6, th=.36)
+            for sg in (1, -1): h.fringe(sg*.50, (sg*.25, 1.0), 104-10*(sg > 0), 13, 13, 9, tip=1.3)
+    # the crown, closed where the partings meet
+    if n in (1, 3, 4): h.ball(h.on({1: .2, 3: .1, 4: 0.}[n], {1: 1.16, 3: 1.2, 4: 1.24}[n], 8 if n != 1 else 7), (17, 7, 21), (.95,)*3)
     return h
 def build(n):
     h = style(n); X = np.concatenate(h.v); T = np.concatenate(h.f); z = np.concatenate(h.z); col = np.concatenate(h.c); print('hair', n, len(X), 'points', len(T), 'triangles'); import hero_head
     U, V = np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 1, 50)); g = hero_head.face(U, V).reshape(-1, 3); i = np.arange(1500).reshape(50, 30); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4); hd = (np.concatenate([g, g*[-1, 1, 1]]), np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]], q[:, [2, 1, 0]]+1500, q[:, [3, 2, 0]]+1500]))
-    N = normals(X, T, h.seam); s = occlusion(X, N, T, hd, dist=60., rays=26); s = .30+.70*s; a = np.where((z == 9)[:, None], col*np.stack([s, s**1.05, s**1.0], 1)*.92, col*s[:, None]); uv = np.concatenate(h.uv); uv[:, 0] = uv[:, 0] % 4 / 4.001 if uv[:, 0].max() > 1 else uv[:, 0]
+    N = normals(X, T, h.seam); s = occlusion(X, N, T, hd, dist=60., rays=26); s = np.maximum(.30+.70*s, .86*sm(168, 186, X[:, 1])); a = np.where((z == 9)[:, None], col*np.stack([s, s**1.05, s**1.0], 1)*.92, col*s[:, None]); uv = np.concatenate(h.uv); uv[:, 0] = uv[:, 0] % 4 / 4.001 if uv[:, 0].max() > 1 else uv[:, 0]
     return pack_part(dict(xyz=X, tri=T, uv=clip(uv, 0, 1), zone=z, shade=s, seams=h.seam), rgb=a, dye=np.where(z == 9, 2, np.where(z == 7, 3, 0)), maps=False)

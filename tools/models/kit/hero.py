@@ -1,5 +1,5 @@
 """(23 Dec) The heroes' shared bodies, modelled from nothing by Claude Opus 5.6 with Blender as a Python module.
-    python3 tools/models/kit/hero.py [f] [head] [hair3 ...]      replaces those parts of assets/models/avatars.bin (all it knows, by default)
+    python3 tools/models/kit/hero.py [f] [head] [m] [headm] [hair3 ...]      replaces those parts of assets/models/avatars.bin (all it knows, by default)
 Until now the bodies were a Tripo hero's outfit cut into flat pieces, with a 664-triangle face (tools/avatars/sculpt.py).
 Here every garment is a surface written as a function: the mesh samples it every 8 mm or so, and the colour and normal
 maps sample the same function (folds, seams, stitches, trims) at about one pixel a millimetre, so what is too fine for the
@@ -40,6 +40,7 @@ def srgb(c): c = clip(c, 0, 1); return np.where(c > .0031308, 1.055*c**(1/2.4)-.
 
 # what a thing is made of, as the shader reads it from the blue of the second map: dyed cloth, plain cloth, leather, metal
 DYED, CLOTH, LEATHER, METAL = 0., .33, .66, 1.
+STEEL = hx('a9b2be')
 IVORY, GOLD, HIDE, DARK, BROWN = hx('e6dcc6'), hx('d9a94e'), hx('3d2a25'), hx('343848'), hx('6b4630')
 
 class Patch:
@@ -179,15 +180,18 @@ def loose_tints(part, m):
     n = len(m['xyz']); t = np.ones((n, 3)); i = n
     for L in part.loose[::-1]:
         for _ in range(2 if L.get('mirror', True) else 1): k = len(L['xyz']); t[i-k:i] = L.get('tint', 1.); i -= k
-    s = m['shade']; return t*np.stack([s**1.05, s**1.12, s**1.12], 1) if 0 else t*np.where((m['zone'] == 5)[:, None], np.stack([s**1.12, s**1.04, s**.9], 1), np.stack([s**.8, s**1.05, s**1.1], 1))
+    s = (m['shade']**4+.5**4)**.25/(1+.5**4)**.25   # (never black: what a sleeve hides at rest is seen when the arm goes up)
+    return t*np.where((m['zone'] == 5)[:, None], np.stack([s**1.12, s**1.04, s**.9], 1), np.stack([s**.8, s**1.05, s**1.1], 1))
 if __name__ == '__main__':
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.modules['hero'] = sys.modules['__main__']
-    want = [a for a in sys.argv[1:]] or ['f', 'head', 'hair3']; meta, raw = read_pack(); new = {}; draft = os.environ.get('DRAFT'); W = 512 if draft else 1024; bpy.ops.wm.read_factory_settings(use_empty=True)
-    if 'f' in want:
-        import hero_f; b = meta['f']['bones']; part, J = hero_f.build(b, meta['f'].get('fingers')); m = assemble(part, W, 1 if draft else 2); rgb = loose_tints(part, m); X = m['xyz']; hip = -521.
+    want = [a for a in sys.argv[1:]] or ['f', 'head', 'm', 'headm']+['hair%d' % i for i in range(1, 10)]; meta, raw = read_pack(); new = {}; draft = os.environ.get('DRAFT'); W = 512 if draft else 1024; bpy.ops.wm.read_factory_settings(use_empty=True)
+    for sex in 'fm':
+        if sex not in want: continue
+        import importlib; H = importlib.import_module('hero_'+sex); b = meta[sex]['bones']; part, J = H.build(b, meta[sex]['fingers']); m = assemble(part, W, 1 if draft else 2); rgb = loose_tints(part, m); X = m['xyz']; hip = J['Hip'][1]
         x, y, z = X.T; bl = sm(hip, hip+320, y)*sm(560, 260, np.abs(x)); mi = ga(y-hip-115, 116)*sm(320, 190, np.abs(x)); keys = dict(build=np.stack([bl*x*.135, 0*x, bl*z*.13], 1), waist=np.stack([mi*x*.18, 0*x, mi*z*.12], 1))
-        c = part.P[0]; new['f'] = pack_part(m, part.bones, meta['f']['fingers'], keys, rgb=rgb, dye=np.where(m['zone'] == 8, 1, np.where(m['zone'] == 7, 3, 0))); new['f']['skirt'] = [0, 2*(c.nu+1)*(c.nv+1)]; np.savez('/tmp/work/body/f.npz', **{k: v for k, v in m.items() if isinstance(v, np.ndarray)}) if os.path.isdir('/tmp/work/body') else None
-        if os.path.isdir('/tmp/work/body'): Image.fromarray((srgb(m['col'])*255).astype('u1')).save('/tmp/work/body/f_col.png'); Image.fromarray((m['dat']*255).astype('u1')).save('/tmp/work/body/f_dat.png')
+        c = part.P[0]; new[sex] = pack_part(m, part.bones, meta[sex]['fingers'], keys, rgb=rgb, dye=np.where(m['zone'] == 8, 1, np.where(m['zone'] == 7, 3, 0))); new[sex]['skirt'] = [0, 2*(c.nu+1)*(c.nv+1)]
+        if os.path.isdir('/tmp/work/body'): Image.fromarray((srgb(m['col'])*255).astype('u1')).save(f'/tmp/work/body/{sex}_col.png')
+    if 'headm' in want: import hero_m; new['VisageM'] = hero_m.head(W, draft)
     if 'head' in want and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hero_head.py')): import hero_head; new['VisageF'] = hero_head.build(W, draft)
     for k in want:
         if k.startswith('hair') and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hero_hair.py')): import hero_hair; new[k] = hero_hair.build(int(k[4:]))

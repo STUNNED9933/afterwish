@@ -1,4 +1,4 @@
-"""(23 Dec) The woman's body and head and all the hair are made by tools/models/kit/hero.py now: running this script would put the old ones back.
+"""(23 Dec) Both bodies, both heads and all the hair are made by tools/models/kit/hero.py now: running this script would put the old ones back.
 Afterwish player meshes. Run from repository root after node tools/avatars/unpack.mjs.
 Blender 5.3 background mode. Coordinates in the modelling functions are right, up, forward (mm).
 The packed game export uses the actual Blender meshes, shape keys, vertex colours and skin weights.

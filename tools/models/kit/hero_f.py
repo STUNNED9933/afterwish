@@ -12,29 +12,38 @@ def even(bones):
 # ---- the trunk: rings from the neck down: height at the side, half width, height and depth in front, height and depth behind
 RING = [(12, (52, -10, 50, 16, -52)), (-8, (55, -34, 52, 2, -57)), (-26, (74, -60, 64, -14, -72)), (-44, (112, -86, 84, -40, -90)), (-60, (147, -112, 98, -72, -101)), (-92, (161, -142, 108, -108, -106)), (-140, (155, -178, 113, -150, -107)),
         (-200, (144, -214, 110, -204, -102)), (-270, (124, -276, 97, -272, -89)), (-350, (106, -352, 84, -352, -77)), (-400, (107, -401, 85, -401, -80)), (-450, (124, -450, 93, -450, -94)), (-520, (150, -520, 99, -520, -115)), (-600, (166, -600, 96, -600, -116))]
+ZC = 4.
+SKIRT = dict(w=[(0, 137), (.14, 163), (.35, 196), (.65, 243), (1, 296)], f=[(0, 106), (.14, 122), (.4, 138), (1, 176)], b=[(0, -108), (.14, -134), (.4, -166), (1, -222)])
+XM = XI = lambda x: x          # along the arm: her places to his, and back
+LAPEL = lambda t: 1.               # where the coat's front edge is turned under
+COLLARBONE = (-235, -120)      # how far down the chest it carries
+YW = lambda g: g               # his points put where hers would be, to ask what moves them
+LW = lambda P: P               # her legs and boots to his
+COAT_S = [(0, -22), (.10, -62), (.24, -140), (.52, -446.), (.60, -520), (1, -985.)]
+EDGE = [(-20, .66), (-60, .62), (-140, .54), (-215, .50), (-300, .40), (-400, .30), (-446, .29), (-560, .33), (-760, .36), (-990, .40)]
 def bust(x, y, z): return (z > 0)*21*ga(y+208, 58)*(ga(np.abs(x)-60, 44)+.42*ga(x, 44))
 def trunk(th, s, off=0.):
     w, yf, zf, yb, zb = key(RING, s); c, q = cos(th), sin(th); e = .88; cc = np.sign(c)*np.abs(c)**e; x = w*np.abs(q)**e*np.sign(q); f = np.maximum(0, c)**1.35; b = np.maximum(0, -c)**1.35
-    y = s+(yf-s)*f+(yb-s)*b; z = np.where(c > 0, zf*cc, -zb*cc)+4; z = z+bust(x, y, z)-(c < 0)*7*ga(x, 24)*sm(-60, -180, y)*sm(-520, -420, y)
+    y = s+(yf-s)*f+(yb-s)*b; z = np.where(c > 0, zf*cc, -zb*cc)+ZC; z = z+bust(x, y, z)-(c < 0)*7*ga(x, 24)*sm(-60, -180, y)*sm(-520, -420, y)
     n = np.stack([q/np.maximum(20, w), 0*q, c/np.maximum(20, np.where(c > 0, zf, -zb))], -1); n = norm(n); up = sm(-95, -40, s)*(1-sm(-26, -8, s)); n = norm(n*(1-.62*up[..., None])+np.stack([0*q, up*.9, 0*q], -1))
     return np.stack([x, y, z], -1)+n*np.broadcast_to(np.asarray(off, float), x.shape)[..., None]
 def offs(fn, U, V, d, e=2e-3):
     """a surface d mm off another; out from its middle"""
     P = fn(U, V); a = fn(clip(U+e, 0, 1), V)-fn(clip(U-e, 0, 1), V); b = fn(U, clip(V+e, 0, 1))-fn(U, clip(V-e, 0, 1)); return P, norm(np.cross(a, b))
 WAIST, HEM = -446., -985.
-def coat_edge(s): return key([(-20, .66), (-60, .62), (-140, .54), (-215, .50), (-300, .40), (-400, .30), (-446, .29), (-560, .33), (-760, .36), (-990, .40)], s)
-def coat_s(V): return key([(0, -22), (.10, -62), (.24, -140), (.52, WAIST), (.60, -520), (1, HEM)], V)
+def coat_edge(s): return key(EDGE, s)
+def coat_s(V): return key(COAT_S, V)
 def coat(U, V, off=10.):
     s = coat_s(V); a = coat_edge(s); t = clip((s-WAIST)/(HEM-WAIST), 0, 1); th = a+(pi-.035*sm(.03, .15, t)-a)*U**.94
     top = trunk(th, np.maximum(s, -600), off+2.5*ga(s+300, 60))
     # the skirts: wider and wider rings, pleated from the belt
-    w = key([(0, 137), (.14, 163), (.35, 196), (.65, 243), (1, 296)], t); zf = key([(0, 106), (.14, 122), (.4, 138), (1, 176)], t); zb = key([(0, -108), (.14, -134), (.4, -166), (1, -222)], t); c, q = cos(th), sin(th)
+    w = key(SKIRT['w'], t); zf = key(SKIRT['f'], t); zb = key(SKIRT['b'], t); c, q = cos(th), sin(th)
     W = th*8.5+.7*noise(th*2.2, 3, t*1.2)+.35*t; pl = (sin(W)+.36*sin(2*W+1.3)+.5*sin(th*4.1+1.)+.08*sin(5*W+4*noise(th*3, t*2)))*(3.5+20*t**1.1)*sm(0, .05, t)*(1-.55*ga(U, .05))
     r = 1+(pl+(2.5+9*t)*sm(0, .06, t))/210; cc = np.sign(c)*np.abs(c)**.9; hem = (-56*ga(U, .20)-34*ga(U-1, .16)+16*ga(U-.45, .3)+5*sin(W+1.2))*t**2
-    zf = zf+13*ga(t-.16, .16); w = w+5*ga(t-.16, .16); low = np.stack([w*np.abs(q)**.9*r, s+hem, np.where(c > 0, zf*cc, -zb*cc)*r+4], -1); k = sm(0, .16, t)[..., None]; P = top*(1-k)+low*k
+    zf = zf+13*ga(t-.16, .16); w = w+5*ga(t-.16, .16); low = np.stack([w*np.abs(q)**.9*r, s+hem, np.where(c > 0, zf*cc, -zb*cc)*r+ZC], -1); k = sm(0, .16, t)[..., None]; P = top*(1-k)+low*k
     # pulled in under the belt, and small creases that fan from it
     n = norm(np.stack([q, 0*q, c], -1)); cr = ga(s-WAIST, 60)*(1.9*sin(th*27+3*noise(th*3, s*.01))+1.6*sin(th*15))*np.where(s > WAIST, .7, 1); side = np.maximum(0, ga(th-1.5, .55))*3.0*ridge((s+q*55)/24+1.6*noise(th*1.7, s*.012, 3))*sm(-420, -370, s)*sm(-120, -190, s); chest = side-2.6*ga(ridge((s+205+70*q*(th < 1.5))/19+1.5*noise(th*2, s*.02))-1, 1.3)*ga(th-1.25, .5)*sm(-330, -260, s)*sm(-120, -170, s)
-    P = P+n*(cr-5*ga(s-WAIST, 24)+chest)[..., None]; roll = clip(1-U/.012, 0, 1)**2+clip(1-(1-U)/.010, 0, 1)**2*sm(.05, .15, t); bot = clip(1-(1-V)/.010, 0, 1)**2; return P-n*(5*roll+6*bot)[..., None]
+    P = P+n*(cr-5*ga(s-WAIST, 24)+chest)[..., None]; roll = clip(1-U/.012, 0, 1)**2*LAPEL(t)+clip(1-(1-U)/.010, 0, 1)**2*sm(.05, .15, t); bot = clip(1-(1-V)/.010, 0, 1)**2; return P-n*(5*roll+6*bot)[..., None]
 def coat_len(s): return key([(-20, 150), (-60, 260), (-140, 350), (-300, 300), (-446, 290), (-600, 410), (-990, 640)], s)
 def stitch(d, along, at, h=.5): return -1.1*ga(d-at, 1.3)+h*ga(d-at-3.2, .8)*(sin(along*1.4) > -.2)
 def cloth(P, U, V, base=.80, big=.13):
@@ -43,13 +52,13 @@ def cloth(P, U, V, base=.80, big=.13):
 WEAVE = lambda P: .10*sin((P[..., 0]+P[..., 2])*2.6)*sin(P[..., 1]*2.6)
 def braid(d, along, w=17., step=30.):
     """a scrolling vine of gold thread along an edge, d from it"""
-    a = along*2*pi/step; x = (d-w/2)/(w/2); m = np.maximum(ga(x-.62*sin(a), .15), .95*ga(np.hypot(x+.42*sin(a), .8*cos(a)), .24)); return clip(m*1.5-.45, 0, 1)*(np.abs(x) < 1.05)
+    a = along*2*pi/step; x = (d-w/2)/(w/2); m = np.maximum(ga(x-.52*sin(a), .23), .8*ga(np.hypot(x+.40*sin(a), .8*cos(a)), .20)); return clip(m*1.5-.45, 0, 1)*(np.abs(x) < 1.05)
 def coat_paint(U, V, P):
     s = coat_s(V); L = coat_len(s); d = U*L; b = (1-U)*L+400*(s > WAIST-22); y = P[..., 1]; hd = (1-V)*560; t = clip((s-WAIST)/(HEM-WAIST), 0, 1); sh = cloth(P, U, V); sh = sh*(1+.16*sm(.5, 1, t)*sm(1, .2, np.abs(U-.5)*2)*0)*(1.06-.26*t*.5)
     k = np.zeros(U.shape)+DYED; h = WEAVE(P); rgb = np.repeat(sh[..., None], 3, -1); e = np.minimum(np.minimum(d, b+4), hd+1.5)            # nearest hem
     dark = ((e > 4.5) & (e < 6.5)) | ((e > 24) & (e < 26)); rgb = np.where(dark[..., None], rgb*.5, rgb); band = (e > 6.5) & (e < 24); rgb = np.where(band[..., None], rgb*.62, rgb)
-    al = np.where(d <= np.minimum(b, hd), y, np.where(hd < b, (U*L), y)); v = np.where(band, braid(e-7, al, 16, 36), 0); rgb = mix(rgb, GOLD*.74, v); k = np.where(v > .5, METAL*.86, k); h = h+v*.8-1.2*dark
-    pipe = e < 4.5; rgb = np.where(pipe[..., None], GOLD*(1.05+.25*sin(al*.9))[..., None], rgb); k = np.where(pipe, METAL, k); h = np.where(pipe, 1.5*sqrt(clip(1-((e-2.25)/2.25)**2, 0, 1))+.35*sin(al*.9+e), h)
+    al = np.where(d <= np.minimum(b, hd), y, np.where(hd < b, (U*L), y)); v = np.where(band, braid(e-7, al, 16, 36), 0); rgb = mix(rgb, GOLD*.62, v*.85); k = np.where(v > .5, CLOTH, k); h = h+v*.8-1.2*dark
+    pipe = e < 4.; rgb = np.where(pipe[..., None], GOLD*(.86+.25*sin(al*.9))[..., None], rgb); k = np.where(pipe, METAL, k); h = np.where(pipe, 1.5*sqrt(clip(1-((e-2.25)/2.25)**2, 0, 1))+.35*sin(al*.9+e), h)
     for at in (.40, .74):  # the seams that shape it
         q = (U-at-.03*sin(s*.008))*L; h = h+(1-band)*(stitch(q, y, 0)+stitch(-q, y, 2))*(t < .97); rgb = rgb*(1-.32*ga(q, 1.8)*(1-band))[..., None]
     q = (1-U)*L; tor = s > WAIST-22; h = h+tor*stitch(q, y, 0); rgb = rgb*(1-.32*ga(q, 1.8)*tor)[..., None]
@@ -57,11 +66,11 @@ def coat_paint(U, V, P):
 
 def along(P, y): return P[:, 1]
 def torso_w(g, arm=0.):
-    x, y, z = np.abs(g[:, 0]), g[:, 1], g[:, 2]; neck = sm(-60, -5, y); s2 = sm(-300, -200, y)*(1-neck); s1 = (1-sm(-300, -200, y))*sm(-440, -340, y); wa = 1-sm(-440, -340, y); cl = sm(58, 135, x)*sm(-235, -120, y)*.80
+    g = YW(g); x, y, z = np.abs(g[:, 0]), g[:, 1], g[:, 2]; neck = sm(-60, -5, y); s2 = sm(-300, -200, y)*(1-neck); s1 = (1-sm(-300, -200, y))*sm(-440, -340, y); wa = 1-sm(-440, -340, y); cl = sm(58, 135, x)*sm(*COLLARBONE, y)*.80
     return dict(NeckTwist01=neck*(1-cl), Spine02=s2*(1-cl), Spine01=s1*(1-cl), Waist=wa, R_Clavicle=cl*(1-wa))
 def skirt_w(g, th=None):
     """the skirts go with the thigh on their side, more the lower they hang and the nearer the front"""
-    w = torso_w(g); x, y, z = g[:, 0], g[:, 1], g[:, 2]; f = sm(-70, 30, z); k = sm(0, 1, (-448-y)/(312-150*f))*(.62+.38*sm(-150, -20, z)); lo = sm(-640, -860, y); o = {b: a*(1-k) for b, a in w.items()}; o['R_ThighTwist01'] = k*(1-lo*.8); o['R_ThighTwist02'] = k*lo*.8; return o
+    w = torso_w(g); g = YW(g); x, y, z = g[:, 0], g[:, 1], g[:, 2]; f = sm(-70, 30, z); k = sm(0, 1, (-448-y)/(312-150*f))*(.84+.16*sm(-150, -50, z)); lo = sm(-640, -860, y); o = {b: a*(1-k) for b, a in w.items()}; o['R_ThighTwist01'] = k*(1-lo*.8); o['R_ThighTwist02'] = k*lo*.8; return o
 
 # ---- arm
 AXIS = [(104, (-46, -8, 58, 58)), (135, (-50, -10, 58, 58)), (170, (-55, -12, 56, 57)), (215, (-65, -13, 49.5, 51)), (300, (-84, -12, 44, 45.5)), (400, (-108, -8, 43, 45)), (430, (-115, -6, 43.5, 45)), (520, (-133, 6, 42, 42)), (600, (-150, 17, 38, 38)), (668, (-163, 24, 33, 35))]
@@ -70,9 +79,9 @@ def arm(th, x, off=0., fold=1.):
     y, z, ry, rz = key(AXIS, x); c, s = cos(th), sin(th)   # th 0 on top, a quarter turn to the front
     f = 0.
     if fold: a = x-430; f = fold*(5.2*ga(a, 78)*ridge(a/13+1.6*s+1.1*noise(x*.02, th*1.3))*(.55+.45*s)+3.4*ga(x-262, 85)*ridge((x-250)/21+th*1.0+noise(x*.012, th))*(.5-.5*c)+4.0*ga(x-545, 60)*ridge(x/9.5+.8*sin(th+1)+.8*noise(x*.03, th*1.5, 4)))
-    r = off+f; k = np.maximum(ry, 1); return np.stack([x-.24*(ry+r)*c*sm(130, 260, x)*-1*0+(ry+r)*c*.235*sm(140, 240, x), y+(ry+r)*c*.97, z+(rz+r)*s], -1)
+    r = off+f; k = np.maximum(ry, 1); return np.stack([XM(x)+(ry+r)*c*.235*sm(140, 240, x), y+(ry+r)*c*.97, z+(rz+r)*s], -1)
 def arm_w(g, *_):
-    x = g[:, 0]; y = g[:, 1]; cl = 1-sm(118, 212, x+(y+52)*.25); fo = sm(385, 475, x); ha = sm(640, 690, x); u2 = sm(240, 360, x)*(1-fo); f2 = sm(500, 610, x); up = (1-cl)*(1-fo)
+    x = XI(g[:, 0]); y = g[:, 1]; cl = 1-sm(118, 212, x+(y+52)*.25); fo = sm(385, 475, x); ha = sm(640, 690, x); u2 = sm(240, 360, x)*(1-fo); f2 = sm(500, 610, x); up = (1-cl)*(1-fo)
     return dict(R_Clavicle=cl, R_UpperarmTwist01=up*(1-u2), R_UpperarmTwist02=up*u2, R_ForearmTwist01=fo*(1-f2), R_ForearmTwist02=fo*f2*(1-ha), R_Hand=fo*f2*ha)
 def sleeve(U, V): return arm(pi+2*pi*U, 104+(600-104)*V)
 def sleeve_paint(U, V, P):
@@ -82,20 +91,20 @@ def cuff(U, V):
     x = 536+122*V; g_ = key([(0, 6), (.03, 17), (.3, 13), (.8, 7), (.97, 7.5), (1, 1)], V); th = pi+2*pi*U; pt = 20*ga(np.angle(exp(1j*(th-.9))), .55)*(1-V); return arm(th, x-pt, g_, 0)
 def cuff_paint(U, V, P):
     d = V*122; e = np.minimum(d-3, 122-d-3); al = U*2*pi*50; sh = cloth(P, U, V, .60); h = WEAVE(P); rgb = np.repeat(sh[..., None], 3, -1); k = np.zeros(U.shape)
-    v = braid(e-9, al, 21, 2*pi*50/9)*((e > 9) & (e < 30)); rgb = mix(rgb, GOLD*.74, v); k = np.where(v > .5, .86, k); h = h+v*.8; pipe = e < 6; rgb = np.where(pipe[..., None], GOLD*(1.05+.25*sin(al*.9))[..., None], rgb); k = np.where(pipe, 1., k); h = np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.5)**2, 0, 1)), h); return dict(rgb=rgb, kind=k, h=h)
+    v = braid(e-9, al, 21, 2*pi*50/9)*((e > 9) & (e < 30)); rgb = mix(rgb, GOLD*.62, v*.85); k = np.where(v > .5, CLOTH, k); h = h+v*.8; pipe = e < 6; rgb = np.where(pipe[..., None], GOLD*(.86+.18*sin(al*.9))[..., None], rgb); k = np.where(pipe, 1., k); h = np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.5)**2, 0, 1)), h); return dict(rgb=rgb, kind=k, h=h)
 def flap(U, V):
     a = -1.32+2.64*U; n = 1-np.abs(2*U-1)**2.2; x = 112+(100+34*n)*V; P = arm(a, x, 5+3*(1-V)*sm(0, .2, V)+9*V**2, 0); roll = clip(1-(1-V)/.05, 0, 1)**2+clip(1-U/.03, 0, 1)**2+clip(1-(1-U)/.03, 0, 1)**2; P[..., 1] -= 7*roll*cos(a); P[..., 2] -= 7*roll*sin(a); return P
 def flap_paint(U, V, P):
     n = 1-np.abs(2*U-1)**2.2; L = 100+34*n; e = np.minimum(np.minimum((1-V)*L*1.02-1, U*165), (1-U)*165); al = (U-.5)*165; sh = cloth(P, U, V, .84); rgb = np.repeat(sh[..., None], 3, -1); k = np.zeros(U.shape); h = WEAVE(P)
-    band = (e > 8) & (e < 25); rgb = np.where(band[..., None], rgb*.62, rgb); v = braid(e-8, np.where((1-V)*L < np.minimum(U, 1-U)*165, al, V*L), 17, 30)*band; rgb = mix(rgb, GOLD*.74, v); k = np.where(v > .5, .86, k); h = h+v*.8
-    pipe = e < 6; rgb = np.where(pipe[..., None], GOLD*1.1, rgb); k = np.where(pipe, 1., k); h = np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.5)**2, 0, 1)), h); return dict(rgb=rgb, kind=k, h=h)
+    band = (e > 8) & (e < 25); rgb = np.where(band[..., None], rgb*.62, rgb); v = braid(e-8, np.where((1-V)*L < np.minimum(U, 1-U)*165, al, V*L), 17, 30)*band; rgb = mix(rgb, GOLD*.62, v*.85); k = np.where(v > .5, CLOTH, k); h = h+v*.8
+    pipe = e < 6; rgb = np.where(pipe[..., None], GOLD*.88, rgb); k = np.where(pipe, 1., k); h = np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.5)**2, 0, 1)), h); return dict(rgb=rgb, kind=k, h=h)
 
 # ---- neck
 def collar(U, V):
     a = .64; th = a+(pi-a)*U; B = trunk(th, -24+0*U, 8.5); hgt = key([(0, 50), (.12, 50), (.4, 48), (.75, 50), (1, 52)], U)+10*ga(U, .10); out = 4+20*V**1.6+3*sin(V*pi); P = B+np.stack([sin(th)*out, hgt*V, cos(th)*out*.9], -1); P[..., 2] -= 8*V*np.maximum(0, cos(th)); roll = clip(1-(1-V)/.06, 0, 1)**2*5+clip(1-U/.02, 0, 1)**2*4; return P-np.stack([sin(th)*roll, 0*roll, cos(th)*roll], -1)
 def edge_trim(e, al, P, base, U, V, w=17, step=30, dark=.62):
-    sh = cloth(P, U, V, base); rgb = np.repeat(sh[..., None], 3, -1); k = np.zeros(U.shape); h = WEAVE(P); band = (e > 7) & (e < 7+w); rgb = np.where(band[..., None], rgb*dark, rgb); v = braid(e-7, al, w, step)*band; rgb = mix(rgb, GOLD*.74, v); k = np.where(v > .5, .86, k); h = h+v*.8
-    pipe = e < 5.5; rgb = np.where(pipe[..., None], GOLD*(1.05+.25*sin(al*.9))[..., None], rgb); k = np.where(pipe, 1., k); return dict(rgb=rgb, kind=k, h=np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.)**2, 0, 1)), h))
+    sh = cloth(P, U, V, base); rgb = np.repeat(sh[..., None], 3, -1); k = np.zeros(U.shape); h = WEAVE(P); band = (e > 7) & (e < 7+w); rgb = np.where(band[..., None], rgb*dark, rgb); v = braid(e-7, al, w, step)*band; rgb = mix(rgb, GOLD*.62, v*.85); k = np.where(v > .5, CLOTH, k); h = h+v*.8
+    pipe = e < 5.5; rgb = np.where(pipe[..., None], GOLD*(.86+.18*sin(al*.9))[..., None], rgb); k = np.where(pipe, 1., k); return dict(rgb=rgb, kind=k, h=np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.)**2, 0, 1)), h))
 def collar_paint(U, V, P): return edge_trim(np.minimum((1-V)*54-1.5, U*220), U*220, P, .72, U, V, 16, 26)
 def lapel(U, V):
     """turned back from the coat's edge, wide at the collarbone and gone at the bust"""
@@ -125,7 +134,7 @@ def belt(U, V, lo=-468., hi=-428., off=16.5, bulge=2.4):
     th = pi*U; s = hi+(lo-hi)*V; q = clip(np.minimum(V, 1-V)/.12, 0, 1); return trunk(th, WAIST+(s-WAIST)*.25, 0)*[1, 0, 1]+np.stack([0*s, s+3*cos(th), 0*s], -1)+np.stack([sin(th), 0*s, cos(th)], -1)*(off-5*(1-q)**2+bulge*q)[..., None]
 def belt_paint(U, V, P): e = np.minimum(V, 1-V)*40; al = U*400; n = fbm(P[..., 0]*.05, P[..., 1]*.1, P[..., 2]*.05); rgb = BROWN*(1+.25*n+.35*ga(e-1.5, 2))[..., None]; st = ga(e-6.5, .9)*(sin(al*1.1) > -.1); dot = np.hypot((al % 26)-13, (V-.5)*40); s = dot < 3.6; rgb = mix(rgb, hx('c9a878'), st*.7); return dict(rgb=np.where(s[..., None], GOLD, rgb), kind=np.where(s, 1., LEATHER), h=np.where(s, 1.8*sqrt(clip(1-(dot/3.7)**2, 0, 1)), .5*n+st*.4))
 def sling(U, V):
-    th = 2*pi*U; s = -474-22*sin(th+.5)-24*V-10; q = clip(np.minimum(V, 1-V)/.2, 0, 1); w = 150; t = clip((s-WAIST)/(HEM-WAIST), 0, 1); wx = key([(0, 137), (.14, 163), (.35, 196)], t); zf = key([(0, 106), (.14, 122), (.4, 138)], t); zb = -key([(0, -108), (.14, -134), (.4, -166)], t); c = cos(th); return np.stack([(wx+10+3*q)*np.sign(sin(th))*np.abs(sin(th))**.9, s, np.where(c > 0, zf+10+3*q, zb+10+3*q)*np.sign(c)*np.abs(c)**.9+4], -1)
+    th = 2*pi*U; s = WAIST-28-22*sin(th+.5)-24*V-10; q = clip(np.minimum(V, 1-V)/.2, 0, 1); w = 150; t = clip((s-WAIST)/(HEM-WAIST), 0, 1); wx = key(SKIRT['w'], t); zf = key(SKIRT['f'], t); zb = -key(SKIRT['b'], t); c = cos(th); return np.stack([(wx+10+3*q)*np.sign(sin(th))*np.abs(sin(th))**.9, s, np.where(c > 0, zf+10+3*q, zb+10+3*q)*np.sign(c)*np.abs(c)**.9+ZC], -1)
 def buckle(U, V):
     """a pointed plate of gold with a stone, half of it"""
     a = pi*U; r = V; w = 33*r*(np.abs(sin(a))**.8); y = -448+38*r*np.sign(cos(a))*np.abs(cos(a))**1.25; z = 94+4+27+7*(1-r**2.2)-6*(r > .985); return np.stack([w, y, z-w*w*.006], -1)
@@ -142,7 +151,7 @@ def leg(U, V):
     P = np.stack([x+(rx+f)*s, y+0*s, z+np.where(c > 0, zf, zb)*np.sign(c)*np.abs(c)**.95+f*c], -1); P[..., 0] = np.where(P[..., 0] < 1.5, 1.5-.02*(1.5-P[..., 0]), P[..., 0]); return P
 def leg_paint(U, V, P): sh = cloth(P, U, V, 1., .16); th = 2*pi*U; q = (U-.75)*420; h = WEAVE(P)*.8+stitch(q, P[..., 1], 0); rgb = hx('474d68')*sh[..., None]*(1-.35*ga(q, 1.8))[..., None]; return dict(rgb=rgb, kind=CLOTH, h=h)
 def leg_w(g, *_):
-    x, y = g[:, 0], g[:, 1]; hip = sm(-598, -452, y+np.maximum(0, 60-x)*.35); ca = sm(-985, -1100, y); t2 = sm(-640, -880, y); c2 = sm(-1180, -1390, y); ft = np.maximum(sm(-1590, -1672, y)*.8, sm(30, 135, g[:, 2])*(y < -1540)); up = (1-hip)*(1-ca); lo = ca*(1-ft); toe = sm(20, 80, g[:, 2])
+    x, y = g[:, 0], g[:, 1]; hip = sm(0, 1, (y+np.maximum(0, 60-x)*.35+598+140*(1-sm(-70, 30, g[:, 2])))/(146+140*(1-sm(-70, 30, g[:, 2])))); ca = sm(-985, -1100, y); t2 = sm(-640, -880, y); c2 = sm(-1180, -1390, y); ft = np.maximum(sm(-1590, -1672, y)*.8, sm(30, 135, g[:, 2])*(y < -1540)); up = (1-hip)*(1-ca); lo = ca*(1-ft); toe = sm(20, 80, g[:, 2])
     return dict(Waist=hip, R_ThighTwist01=up*(1-t2), R_ThighTwist02=up*t2, R_CalfTwist01=lo*(1-c2), R_CalfTwist02=lo*c2, R_Foot=ft*(1-toe), R_ToeBase=ft*toe)
 
 # ---- boots: rings down the shin, a fan of them round the heel, then forward to the toe
@@ -164,7 +173,7 @@ def band(v0, v1, off):
     return lambda U, V: boot(U, v0+(v1-v0)*V, off-6*(1-clip(np.minimum(V, 1-V)/.18, 0, 1))**2)
 def topcuff(U, V):
     q = clip(np.minimum(V, 1-V)/.06, 0, 1); P = boot(U, .002+.135*V, 9+9*(1-V)-7*(1-q)**2); th = 2*pi*U; P[..., 1] -= 30*V*ga(np.angle(exp(1j*th)), .55)-10*V*ga(np.angle(exp(1j*(th-pi))), .7); return P
-def topcuff_paint(U, V, P): e = np.minimum(V, 1-V)*125; al = U*380; n = fbm(P[..., 0]*.04, P[..., 1]*.03, P[..., 2]*.04); rgb = hx('6a4631')*(1+.28*n)[..., None]; pipe = e < 6; v = braid(e-12, al, 20, 380/12)*((e > 12) & (e < 32)); rgb = mix(rgb*(1-.25*((e > 10) & (e < 34)))[..., None], GOLD*.74, v); k = np.where(pipe, 1., np.where(v > .5, .86, LEATHER)); return dict(rgb=np.where(pipe[..., None], GOLD, rgb), kind=k, h=np.where(pipe, 1.5*sqrt(clip(1-((e-3)/3.2)**2, 0, 1)), .5*n+v*.9))
+def topcuff_paint(U, V, P): e = np.minimum(V, 1-V)*125; al = U*380; n = fbm(P[..., 0]*.04, P[..., 1]*.03, P[..., 2]*.04); rgb = hx('6a4631')*(1+.28*n)[..., None]; pipe = e < 6; v = braid(e-12, al, 20, 380/12)*((e > 12) & (e < 32)); rgb = mix(rgb*(1-.25*((e > 10) & (e < 34)))[..., None], GOLD*.62, v*.85); k = np.where(pipe, 1., np.where(v > .5, CLOTH, LEATHER)); return dict(rgb=np.where(pipe[..., None], GOLD, rgb), kind=k, h=np.where(pipe, 1.5*sqrt(clip(1-((e-3)/3.2)**2, 0, 1)), .5*n+v*.9))
 def strap_paint(U, V, P): e = np.minimum(V, 1-V)*24; d = U*300; n = noise(d*.1, V*5); rgb = hx('6a4631')*(1+.2*n+.3*ga(e-1, 1.5))[..., None]; q = np.maximum(np.abs(d-62)/15, np.abs(V-.5)*24/11.5); b = (q < 1) & (q > .62) | (np.abs(d-62) < 1.6) & (q < 1); rgb = np.where(b[..., None], GOLD*1.05, rgb); return dict(rgb=rgb, kind=np.where(b, 1., LEATHER), h=np.where(b, 1.8, .3*n+.4*ga(e-4, .8)*(sin(d*1.2) > 0)))
 def sole(U, V):
     a = 2*pi*U; t = .5-.5*cos(a); side = np.sign(sin(a)); z = -70+255*t; w = key([(-70, 5), (-61, 22), (-40, 32), (0, 34), (50, 41), (100, 46), (140, 43), (165, 32), (178, 19), (185, 5)], z); e = 3.*sm(0, .15, V); heel = 1-sm(-22, -12, z)

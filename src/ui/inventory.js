@@ -223,7 +223,15 @@ export function itemTooltip(item, compareTo, worked = null) {
     html += `<div class="tt-diff"><b>Compared with what you are wearing</b>${diff || '<div>No change</div>'}${cpL ? cpL : `<div class="${dp >= 0 ? 'plus' : 'minus'}">${dp >= 0 ? '+' : ''}${dp} gear score</div>`}</div>`; // (2.12.2) Combat Power decides (the arrow follows it); the gear score only where it cannot be worked out
     if (outworkedProbe && outworkedProbe(item)) html += '<div class="tt-worked"><b>The one you wear will pass it.</b> It is of a higher level and has not been worked yet: at the Anvil it becomes the better one, so "Equip every upgrade" leaves it on.</div>';
     // (2.24.1) what the Anvil would make of it: said in the piece's own tooltip, where the comparison just called it weaker
-    if (worked) html += `<div class="tt-worked"><b>Worth working at the Anvil.</b> At +${worked.plus}${(compareTo.plus || 0) === worked.plus ? ', as the one you wear is' : ''}: ${worked.gain > 0.0005 ? `Combat Power <b>+${Math.max(0.1, Math.round(worked.gain * 1000) / 10)}%</b>` : 'piece for piece the better one. Alone it breaks your set of five, so it pays with a second piece of its level'}. The Anvil asks ${worked.gold.toLocaleString()} gold and ${worked.scrap.toLocaleString()} scrap for it. Wear it first: the Anvil works what you wear.</div>`;
+    if (worked) {
+      // (2.25.1) the first + at which it passes what is worn comes first: that is the price of changing over
+      const n = (v) => v.toLocaleString(), pc = (g) => `${Math.max(0.1, Math.round(g * 1000) / 10)}%`, ev = worked.even;
+      const full = `At +${worked.plus}${(compareTo.plus || 0) === worked.plus ? ', as the one you wear is' : ''}: Combat Power <b>+${pc(worked.gain)}</b>${ev && ev.plus < worked.plus ? ` (${n(worked.gold)} gold and ${n(worked.scrap)} scrap in all)` : ''}.`;
+      const body = !(worked.gain > 0.0005) ? `At +${worked.plus}, piece for piece the better one. Alone it breaks your set of five, so it pays with a second piece of its level. The Anvil asks ${n(worked.gold)} gold and ${n(worked.scrap)} scrap for it.`
+        : ev && ev.plus < worked.plus ? `It passes the one you wear at <b>+${ev.plus}</b>: the Anvil asks ${n(ev.gold)} gold and ${n(ev.scrap)} scrap to there. ${full}`
+        : `${full} The Anvil asks ${n(worked.gold)} gold and ${n(worked.scrap)} scrap for it.`;
+      html += `<div class="tt-worked"><b>Worth working at the Anvil.</b> ${body} Wear it first: the Anvil works what you wear.</div>`;
+    }
   } else if (!compareTo && powerProbe && powerProbe.empty(item)) {
     html += `<div class="tt-diff">${cpLine(item)}</div>`;
   }

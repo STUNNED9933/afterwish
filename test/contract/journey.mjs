@@ -294,10 +294,12 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     // player who trusts "Wear upgrades" alone, which is what the journey's contract was measured with.
     if (anvilwise && w.anvilPicks && w.anvilOpen()) {
       for (const i of Object.values(w.anvilPicks())) {
-        const it = p.bag[i], wk = w.gearWorked(it);
-        if (!wk || p.gold < wk.gold || p.scrap < wk.scrap) continue;
+        // (2.25.1) once it can pay to the + at which the piece passes what is worn (not the whole way: a level 160
+        // piece to +10 costs more gold than a hero of that level carries, and it is the better piece long before)
+        const it = p.bag[i], wk = w.gearWorked(it), to = wk && (wk.even || wk);
+        if (!wk || p.gold < to.gold || p.scrap < to.scrap) continue;
         w.command({ type: 'equip', index: i });
-        for (let n = it.plus || 0; n < wk.plus; n++) w.command({ type: 'upgrade', slot: it.slot });
+        for (let n = it.plus || 0; n < to.plus; n++) w.command({ type: 'upgrade', slot: it.slot });
         break;
       }
     }

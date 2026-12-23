@@ -90,6 +90,13 @@ for (const L of [45, 60]) {
     const now = w.gearGain(made), wk = w.gearWorked(made), cp0 = steadyRatings(w).cp;
     ok(wk && wk.plus === plus && wk.gain > 0.005, `${cls} ${L}: a level ${newT} weapon at +0 against a level ${wornT} one at +${plus} is the better one once worked to +${plus}`, JSON.stringify({ now, wk }));
     ok(wk && wk.gain > now, `${cls} ${L}: and worked is worth more than as it stands`);
+    // (2.25.1) the first + at which it passes what is worn: no later than the full work, never cheaper than nothing,
+    // and true: at that + it is the better piece, one pass sooner it is not
+    if (wk && wk.gain > 0.0005 && now <= 0.0005) {
+      const ev = wk.even, cpWith = (n) => { const worn = p.equipped.weapon; p.equipped.weapon = { ...made, plus: n }; w.recalcStats(); const c = steadyRatings(w).cp; p.equipped.weapon = worn; w.recalcStats(); return c; };
+      ok(ev && ev.plus >= 1 && ev.plus <= wk.plus && ev.gold <= wk.gold && ev.scrap <= wk.scrap && ev.gold > 0, `${cls} ${L}: it passes the worn piece at some + on the way, for part of the price`, JSON.stringify(ev));
+      ok(ev && cpWith(ev.plus) > cp0 && cpWith(ev.plus - 1) <= cp0 * 1.001, `${cls} ${L}: at that + it is the stronger, one pass sooner it is not`, ev ? `${cp0} ${cpWith(ev.plus - 1)} ${cpWith(ev.plus)}` : '');
+    }
     let scrap = 0, gold = 0; for (let n = 0; n < plus; n++) { const c = upgradeCost({ ...made, plus: n }); scrap += c.scrap; gold += c.gold; }
     ok(wk && wk.scrap === scrap && wk.gold === gold, `${cls} ${L}: the price is the Anvil's own, pass by pass`, `${wk && wk.gold} ${gold}`);
     ok(steadyRatings(w).cp === cp0 && p.equipped.weapon.tier === wornT && !made.plus, `${cls} ${L}: asking changes nothing`);

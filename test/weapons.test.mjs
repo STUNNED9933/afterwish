@@ -114,7 +114,7 @@ for (const [id, W] of Object.entries(WEAPON_MODELS)) {
     hero_spec_samurai: ['guard', 'riposteCut', 'dash'], hero_form_samurai: ['guard', 'riposteCut', 'dash'] };
   for (const [id, L] of Object.entries(need)) {
     const spec = RIGGED[id], clips = clipsOf(new URL('../assets/' + spec.url, import.meta.url));
-    const lack = L.filter((k) => !(spec.moves[k] && clips.has(spec.moves[k].clip) && /^ual2_/.test(spec.moves[k].clip)));
+    const lack = L.filter((k) => !(spec.moves[k] && (k === 'shieldBash' && (clips.has('war_bash') || clips.has('ual2_Shield_OneShot')) || (clips.has(spec.moves[k].clip) && /^ual2_/.test(spec.moves[k].clip))))); // (Shield Bash: a clip of our own now, war-moves.js; the library's stands in)
     ok(lack.length === 0, `${id}: UAL2's sword moves of its own`, lack.join(', '));
   }
 }

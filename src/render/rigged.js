@@ -14,6 +14,8 @@ import { anchorLift } from './terrain.js'; // (1.52.1) a body rides the land as 
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
+import { makePoser } from './bodypose.js';
+import { EMOTE_MOVES } from './emotemoves.js';
 import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
 import { track } from './track.js';
 
@@ -1312,6 +1314,75 @@ export function instantiate(tpl) {
     fore.getWorldPosition(ikE); hand.getWorldPosition(ikW);
     turnBone(fore, ikW.clone().sub(ikE), ikT.clone().sub(ikE), w);
   };
+  // The emotes acted with the whole body (emotemoves.js), posed on this body's own skeleton as they are first played, thirty pictures a
+  // second, and kept for every copy of it: at most one pose worked out a frame, none once it has gone round.
+  const EMO_FPS = 30, emoBones = [], emoRest = [], emoNow = new Map(), emoFrom = new Map(), emoHip = new THREE.Vector3(), emoHipFrom = new THREE.Vector3(), emoHipRest = new THREE.Vector3(), emoQ = new THREE.Quaternion(), emoQ2 = new THREE.Quaternion(), emoP = new THREE.Vector3();
+  let emoId = null, emoT = 0, emoW = 0, emoK = 1, emoSaved = false;
+  const emoteOf = (name) => { const id = name === 'ual_Dance_Loop' ? 'dance' : name && name.startsWith('posed:') ? name.slice(6) : null; return id && EMOTE_MOVES[id] && tpl.emo !== false ? id : null; };
+  const emoFrame = (id, i) => {
+    if (!tpl.emo) {
+      try {
+        const P = makePoser(SkeletonUtils.clone(tpl.scene), Object.values(clips));
+        for (const n of ['Hip', 'Waist', 'Spine01', 'Spine02', 'NeckTwist01', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_ToeBase', 'R_ToeBase', 'L_Hand', 'R_Hand', 'L_Calf', 'R_Calf']) P.bone(n);
+        tpl.emo = { P, names: P.bones.map((b) => b.name), at: new Map() };
+      } catch { tpl.emo = false; return null; } // (a skeleton of another kind keeps the older emotes)
+    }
+    const key = id + (genderOf(spec) === 'f' ? 'f' : 'm') + i;
+    let F = tpl.emo.at.get(key);
+    if (!F) {
+      const says = EMOTE_MOVES[id].pose(tpl.emo.P, i / EMO_FPS, genderOf(spec) === 'f');
+      const q = new Float32Array(tpl.emo.P.bones.length * 4);
+      tpl.emo.P.bones.forEach((b, k) => b.quaternion.toArray(q, k * 4));
+      F = { q, hip: tpl.emo.P.bone('Hip').position.toArray(), says: says || null };
+      tpl.emo.at.set(key, F);
+    }
+    return F;
+  };
+  /** Where an emote's tears fall from or its steam puffs (as emotepose.js gave them), from where the head has got to. */
+  const emoteSays = (says) => {
+    if (!says.tears && !says.steam) return null;
+    const head = byName('Head').getWorldPosition(new THREE.Vector3()), L = byName('L_Clavicle').getWorldPosition(new THREE.Vector3()), R = byName('R_Clavicle').getWorldPosition(new THREE.Vector3());
+    const right = R.sub(L).setY(0).normalize(), up = new THREE.Vector3(0, 1, 0), fwd = up.clone().cross(right).normalize();
+    const e = root.matrixWorld.elements, unit = Math.hypot(e[4], e[5], e[6]), ground = groundY * unit + e[13], size = Math.max(0.5, (spec.height || 1.9) * 0.53);
+    const pt = (x, y, z) => head.clone().addScaledVector(right, x * size).addScaledVector(up, y * size).addScaledVector(fwd, z * size);
+    if (says.tears) return { tears: [pt(-0.06, 0.06, 0.09), pt(0.06, 0.06, 0.09)], right, fwd, s: size, ground };
+    return { steam: [pt(-0.1, 0.12, 0), pt(0.1, 0.12, 0)], puff: says.puff, up, right, s: size };
+  };
+  const emoRestore = () => { if (!emoSaved) return; for (const [b, q] of emoRest) b.quaternion.copy(q); emoRest.length = 0; const hip = byName('Hip'); if (hip) hip.position.copy(emoHipRest); emoSaved = false; };
+  /** Lay the emote over whatever the clips have posed. Returns what it wants drawn, if anything. */
+  const emotePose = (dt, want, start) => {
+    if (want && (start || want !== emoId)) {
+      if (emoW > 0.02) { for (const [n, q] of emoNow) emoFrom.set(n, (emoFrom.get(n) || new THREE.Quaternion()).copy(q)); emoHipFrom.copy(emoHip); emoK = 0; } else emoK = 1;
+      emoId = want; emoT = 0;
+    }
+    emoW = want ? Math.min(1, emoW + dt / 0.28) : Math.max(0, emoW - dt / 0.16);
+    if (!emoId || emoW <= 0) { emoId = null; return null; }
+    const M = EMOTE_MOVES[emoId], from = M.from || 0, last = Math.round(M.duration * EMO_FPS);
+    emoT += dt;
+    emoK = Math.min(1, emoK + dt / 0.25);
+    const u = emoT < M.duration ? emoT : from + ((emoT - from) % (M.duration - from));
+    const x = u * EMO_FPS, i = Math.floor(x) % last, j = i + 1 >= last ? Math.round(from * EMO_FPS) : i + 1;
+    const A = emoFrame(emoId, i), C = A && emoFrame(emoId, j);
+    if (!A || !C) { emoId = null; emoW = 0; return null; }
+    if (!emoBones.length) for (const n of tpl.emo.names) emoBones.push(byName(n));
+    const w = shSmooth(emoW), kk = shSmooth(emoK), hip = byName('Hip');
+    emoSaved = true; emoHipRest.copy(hip.position);
+    emoBones.forEach((b, k) => {
+      if (!b) return;
+      emoRest.push([b, b.quaternion.clone()]);
+      emoQ.fromArray(A.q, k * 4).slerp(emoQ2.fromArray(C.q, k * 4), x - Math.floor(x));
+      if (kk < 1 && emoFrom.has(b.name)) emoQ.copy(emoQ2.copy(emoFrom.get(b.name)).slerp(emoQ, kk));
+      if (!emoNow.has(b.name)) emoNow.set(b.name, new THREE.Quaternion());
+      emoNow.get(b.name).copy(emoQ);
+      b.quaternion.slerp(emoQ, w);
+    });
+    emoP.fromArray(A.hip).lerp(emoHip.fromArray(C.hip), x - Math.floor(x));
+    if (kk < 1) emoP.lerpVectors(emoHipFrom, emoP, kk);
+    emoHip.copy(emoP);
+    hip.position.lerp(emoP, w);
+    root.updateMatrixWorld(true);
+    return emoW > 0.6 ? A.says : null;
+  };
   let poser = null; // (1.19.3) the posed emotes (emotepose.js), made once the posing helpers are here
   // (0.97.2) the mage's own ways of holding her staff (spec.staffPose), each an anchor riding the hips
   const anchors = {};
@@ -1793,7 +1864,7 @@ export function instantiate(tpl) {
           const wa = emotes[s.walkAs] || (emotes[s.walkAs] = act(s.walkAs));
           wa.timeScale = Math.max(0.7, Math.min(1.6, (s.speed || 1.4) / 1.4));
           fadeTo(wa, endFade || 0.25);
-        } else if (s.emote && s.emote.startsWith('posed:') && !s.moving) {
+        } else if (s.emote && (s.emote.startsWith('posed:') || emoteOf(s.emote)) && !s.moving) {
           // (1.19.3) a posed emote: the calm idle, posed over below (emotepose.js)
           if (s.emoteStart) posedAt = 0;
           fadeTo(actions.idle, endFade || 0.25);
@@ -1840,6 +1911,7 @@ export function instantiate(tpl) {
       // look bugged")
       for (let i = ikRest.length - 1; i >= 0; i--) ikRest[i][0].quaternion.copy(ikRest[i][1]);
       if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
+      emoRestore();
       ikRest.length = 0;
       mixer.update(dt);
       // (1.74.30) Ko Ko: "warrior running arms flail a too desperately, which is funny but it takes away the seriousness of
@@ -1905,11 +1977,19 @@ export function instantiate(tpl) {
       }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
+      // the emotes, before anything is hung on the body: what is put away on the back goes where the back has gone
+      const acted = s.emote && !s.moving && !s.dead && !move && attackLeft <= 0 ? emoteOf(s.emote) : null;
+      let actedFx = null;
+      if (acted || emoW > 0) {
+        const says = emotePose(dt, acted, !!s.emoteStart);
+        if (says && acted) actedFx = emoteSays(says);
+      }
       const stowed = (!!s.walk || !!s.sheathe || (!!s.emote && !s.moving && !s.armed) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.74.24) s.sheathe: Quiet Sheath puts the blade home as it is cast // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());
-        if (stowed && wasStowed === false) for (const k of Object.keys(stows)) if (stows[k].hand) { sheathing[k] = 0; stows[k].path = stows[k].paths[s.sheatheStyle || 'walk'] || null; } // (1.74.26) and which way home
+        // (an emote needs both hands from the first beat: put away at once, not swept past the body by arms that are already dancing)
+        if (stowed && wasStowed === false && !acted) for (const k of Object.keys(stows)) if (stows[k].hand) { sheathing[k] = 0; stows[k].path = stows[k].paths[s.sheatheStyle || 'walk'] || null; } // (1.74.26) and which way home
         if (!stowed) for (const k of Object.keys(sheathing)) delete sheathing[k];
         if (!stowed && wasStowed === true) {
           // (1.13.8) drawn: quickly for a blow (it needs the weapon now), unhurried when you simply start to run
@@ -1969,7 +2049,8 @@ export function instantiate(tpl) {
         if (Object.keys(sheathing).length || Object.keys(drawing).length) root.updateMatrixWorld(true);
       }
       emoteFx = null;
-      if (s.emote && s.emote.startsWith('posed:') && !s.moving && !s.dead) {
+      if (acted || emoW > 0) emoteFx = actedFx;
+      else if (s.emote && s.emote.startsWith('posed:') && !s.moving && !s.dead) {
         // (1.19.3) the posed emotes: eased in over a moment, held until they move
         if (!poser) poser = makeEmotePoser({ root, byName, reachArm, bendBone, turnBone: (bone, from, to, w) => { ikRest.push([bone, bone.quaternion.clone()]); turnBone(bone, from, to, w); }, handL, handR }); // (1.71.13) the hand it turns is put back too
         posedAt += dt;

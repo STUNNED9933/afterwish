@@ -164,6 +164,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The blow lands when the blade does (2.27.0)
+
+Ko Ko, 23 December 2026: "convincing attacks that feel like there is weight and power". Found, fixed and checked by an
+Opus 5.6 agent; looked over and released by Claude.
+
+- **What was wrong.** The game already held the picture for a few frames on a heavy blow, but it held when the rules
+  dealt the damage. The drawn weapon arrived 0.05 to 0.21 seconds later, so the picture froze on a raised sword and
+  the enemy flinched before it was touched.
+- **Now a skill swings into the end of its cast**, and the hold, the enemy's flinch and its throw all happen on
+  contact. After a heavy blow that landed, the body goes on through it. The hold is at most 0.085 s in any 0.3 s,
+  however many blows land (a skill that strikes twice held twice over, and it stuck).
+- **New, for Ko Ko's verdict: the camera gives 22 cm the way a heavy blow went** and is back within a quarter of a
+  second (30% more on a kill). Three constants at the top of `src/render/renderer.js` turn each part off at 0:
+  `HIT_HOLD`, `CAM_KICK`, `BLOW_DRIVE`. None of it happens for a player whose system asks for reduced motion.
+- **No delay added**: in the real game the body moves on the same picture as the key press, before and after
+  (measured mid-hold). The rules' clock, cooldowns and input never wait for a held picture.
+- **Beasts and bosses fall too**: the wolf, scarab, thornhog and stalker have deaths of their own, and 22 bosses a
+  restrained fall. Enemies bend away from whoever struck them, not always from your hero; friends are shown being
+  struck; getting up is a move of its own, not the fall run backwards.
+- **Frost Lance** no longer draws one frame of a flat white slab on its first frame.
+- A new check, `test/impact.test.mjs` (131 checks), holds the timing. Drawn only: nothing in the rules of play
+  changed. The clip shows the Berserker; the Samurai, Assassin, Pyromancer and Sharpshooter were measured in the
+  viewer, not filmed in the game. Not yet tried with two real players or on a real graphics card.
+- `tools/progress/report.py` and `docs/progress/observatory-page.html`: the observatory's tables and its charts page.
+
 ### Armour you can see: a helm, chest and boots of its own for every class at every level (2.26.0)
 
 Ko Ko, 23 December 2026: "please let opus 5.6 handle all art, modeling and animations from now on" and "This game is

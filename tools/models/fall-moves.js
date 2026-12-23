@@ -106,3 +106,25 @@ export const FALLS = {
     },
   },
 };
+
+// A boss (2.27): nothing throws it. It rocks back from the last blow, its legs go one after the other, it holds itself up on its knees a moment,
+// and then folds over them, head down and arms hanging. It never lies down: with their cloaks, packs and wings half of them would lie on
+// those, up in the air. It takes no more room than it stood in, so what it leaves behind lies clear of it.
+export const BOSS_FALL = {
+  boss_fall: {
+    duration: 1.7, fps: 24, mesh: true,
+    pose(P, t) {
+      start(P);
+      P.rot('Hip', FWD, k(t, [0, 0], [0.3, -5], [0.56, 4], [1.0, 3], [1.45, 5], [1.7, 5]));
+      P.rot('Hip', P.axis('Hip', RIGHT), k(t, [0, 0], [0.14, 11], [0.42, -4], [0.6, -8], [0.95, -5], [1.35, -22], [1.48, -19], [1.7, -21]));
+      limbs(P, {
+        spine: k(t, [0, 0], [0.14, 15], [0.5, -16], [0.62, -26], [0.88, -12], [1.35, -46], [1.48, -41], [1.7, -44]), sideways: k(t, [0, 0], [0.32, 9], [0.6, -6], [1.05, -3], [1.4, 6], [1.7, 6]),
+        twist: k(t, [0, 0], [0.16, 12], [0.5, -5], [1.0, 0], [1.4, -7], [1.7, -7]), neck: k(t, [0, 0], [0.13, 18], [0.5, -10], [0.64, -30], [0.9, -4], [1.3, -30], [1.42, -44], [1.55, -36], [1.7, -39]),
+        thigh: [k(t, [0, 0], [0.18, -4], [0.5, 18], [0.62, 16], [0.95, 14], [1.35, 34], [1.7, 34]), k(t, [0, 0], [0.18, 16], [0.36, 30], [0.62, 12], [0.95, 10], [1.35, 30], [1.7, 30])],
+        knee: [k(t, [0, 0], [0.24, 14], [0.44, 66], [0.62, 104], [0.95, 102], [1.35, 118], [1.7, 118]), k(t, [0, 0], [0.2, 26], [0.38, 84], [0.62, 100], [0.95, 98], [1.35, 114], [1.7, 114])],
+        raise: [k(t, [0, 0], [0.14, 34], [0.6, 8], [0.95, 14], [1.35, 40], [1.5, 28], [1.7, 32]), k(t, [0, 0], [0.14, 22], [0.6, 14], [0.95, 10], [1.38, 46], [1.52, 32], [1.7, 36])],
+        out: [k(t, [0, 0], [0.16, 24], [0.62, 10], [1.7, 7]), k(t, [0, 0], [0.16, 20], [0.62, 8], [1.7, 5])], elbow: [k(t, [0, 0], [0.6, 14], [1.4, 8]), k(t, [0, 0], [0.6, 18], [1.4, 10])],
+      });
+    },
+  },
+};

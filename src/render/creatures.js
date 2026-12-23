@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RIGGED, loadRigged, loadWeapon } from './rigged.js';
 import { makeRecoil } from './recoil.js';
+import { makeTumble } from './tumble.js';
 import { addRim } from './environment.js';
 import { reHue } from './rehue.js'; // (2.17.0) a recycled body's cloth in another colour
 
@@ -423,7 +424,7 @@ export function makeCreature(tpl, spec) {
   };
   fadeTo(action('idle'), 0);
   let follow = 0; // seconds of follow-through left after a blow
-  let slain = null;
+  let slain = null, tumbling = null;
   const recoil = makeRecoil(root, holder, spec.height); // its body taking a blow (recoil.js)
   let bob = Math.random() * 6;
   let gestureLeft = 0;
@@ -433,16 +434,19 @@ export function makeCreature(tpl, spec) {
     /** A blow that lands on it, pushing along (dx, dz) in the world. weight: 1 an ordinary one, 2 a heavy or a critical one. */
     struck: (dx, dz, weight, boss) => recoil.struck(dx, dz, weight, boss),
     /** How it goes down: 'back', 'spin', 'front' or 'drop' (tools/models/fall-moves.js). A body without them has its one fall. */
-    slain(how) { slain = `knockback_${how}`; return !!action(slain, true); },
+    slain(how, side = 1) {
+      if (spec.beast && spec.height < 3) { recoil.still(); tumbling = { side: side < 0 ? -1 : 1, go: null }; return false; } // (2.27) over on its side (tumble.js)
+      slain = how === 'boss' ? 'boss_fall' : `knockback_${how}`; return !!action(slain, true);
+    },
     /** (1.11.9) whether it has a fall of its own (if not, the renderer tips it over as it dies) */
     get hasDeath() {
-      return !!action('fall', true);
+      return !!tumbling || !!action('fall', true);
     },
     /** Wind-ups, strikes and the rest. */
     update(dt, s) {
       recoil.before();
       this.pose(dt, s);
-      recoil.after(dt, !!s.telling || !!s.windup, !!s.boss);
+      if (!tumbling) recoil.after(dt, !!s.telling || !!s.windup, !!s.boss); // (going over, the tumble has the whole body)
       placeBlade();
       if (spec.float != null) {
         // (0.53) a floating light: it bobs, and some turn slowly
@@ -452,6 +456,11 @@ export function makeCreature(tpl, spec) {
       }
     },
     pose(dt, s) {
+      if (s.dead && tumbling) {
+        if (!tumbling.go) tumbling.go = makeTumble(root, holder, { side: tumbling.side, over: spec.model === 'e_scarab' });
+        tumbling.go(dt);
+        return;
+      }
       if (s.dead) {
         const own = slain && action(slain, true), a = own || action('fall', true);
         if (a && current !== a) {

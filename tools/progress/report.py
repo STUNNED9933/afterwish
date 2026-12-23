@@ -1,8 +1,9 @@
-"""Turns the observatory's runs (tools/progress/observe.mjs: <folder>/<spec>-<seed>.json for heroes who trust "Equip every
-   upgrade", <folder>/inf/ for heroes run with INFORMED=1, <folder>/whatif/ for WHATIF=transfer) into small tables for the charts page.
-   python3 report.py <out-dir>      writes levels.csv, sources.csv, cadence.csv, drops.csv, fights.csv, deaths.csv, fresh.csv, time.csv, heroes.csv"""
+"""Turns the observatory's runs (tools/progress/observe.mjs) into the small tables its charts page reads: <runs>/<spec>-<seed>.json
+   for heroes who trust "Equip every upgrade", <runs>/inf/ for heroes run with INFORMED=1, <runs>/whatif/ for WHATIF=transfer.
+   python3 tools/progress/report.py <out-dir> [runs-folder]      writes levels.csv, sources.csv, cadence.csv, drops.csv, fights.csv, deaths.csv, fresh.csv, time.csv, heroes.csv"""
 import json, sys, glob, math, csv, collections, pathlib, statistics
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/work/obs/page'); OUT.mkdir(parents=True, exist_ok=True)
+SRC = sys.argv[2] if len(sys.argv) > 2 else '/tmp/work/obs'
 H = 3600
 BANDS = [(1, 39, '1 to 39'), (40, 69, '40 to 69'), (70, 99, '70 to 99'), (100, 129, '100 to 129'), (130, 159, '130 to 159'), (160, 999, '160 and up')]
 def band(lv):
@@ -11,8 +12,9 @@ def band(lv):
     return BANDS[-1][2]
 NAMES = {'quest': 'Quest reward', 'cache': 'Cache or chest', 'craft': 'Crafted at the Anvil', 'anvil': 'Anvil upgrade', 'drop': 'Dropped in the field', 'shop': 'Bought', 'reworked': 'Reworked', 'start': 'Starting gear', 'other': 'Other'}
 allruns = []
-for folder, player in (('/tmp/work/obs', 'Trusts the button'), ('/tmp/work/obs/inf', 'Follows the amber arrow'), ('/tmp/work/obs/whatif', 'If the + passed on (not in the game)')):
+for folder, player in ((SRC, 'Trusts the button'), (SRC + '/inf', 'Follows the amber arrow'), (SRC + '/whatif', 'If the + passed on (not in the game)')):
     for f in sorted(glob.glob(folder + '/*-[0-9].json')):
+        if not pathlib.Path(f).stat().st_size: continue   # (a place kept for a run not made)
         o = json.load(open(f)); o['hero'] = o['spec'].capitalize(); o['player'] = player
         cps = [x['cp'] for x in o['samples']]  # Combat Power wobbles with a hero's health (a Berserker's most): the middle of eleven readings
         for i, x in enumerate(o['samples']): x['cp'] = statistics.median(cps[max(0, i - 5):i + 6])
@@ -123,7 +125,7 @@ for PLAYER in PLAYERS:
         S = o['samples']; at = lambda h: min(S, key=lambda x: abs(x['t'] - h * H))
         first = {}
         for s in S: first.setdefault(s['lv'], s['t'])
-        to = lambda L: round(min((t for l, t in first.items() if l >= L), default=float('nan')) / H, 2)
+        to = lambda L: (lambda v: '' if v is None else round(v / H, 2))(min((t for l, t in first.items() if l >= L), default=None))
         rows.append([o['hero'], o['cls'], o['seed'], at(1)['lv'], at(2)['lv'], at(4)['lv'], at(6)['lv'], S[-1]['lv'], to(100), to(160), round(at(2)['cp']), round(at(6)['cp']), round(S[-1]['cp']), len(o['deaths']), o.get('made', 0),
                      sum(1 for u in o['upgrades'] if u['from'] in ('craft', 'shop')),
                      sum(1 for u in o['upgrades'] if u['from'] == 'drop' and (u.get('gain') or 0) > 0), len(o['drops'])])

@@ -302,14 +302,14 @@ export const RIGGED = {
   // copied across) and hold their own weapon, as does the Crimson Fiend.
   get hero_form_berserker() { return { ...RIGGED.hero_warrior, url: 'models/form_berserker_p.glb', weaponLook: 'demon' }; },
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark_p.glb', weaponLook: 'immortal', gender: 'f' }; },
-  get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter_p.glb', gender: 'f' }; },
-  get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner_p.glb', gender: 'm' }; },
+  get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter_p.glb', weaponLook: 'dragonbow', gender: 'f' }; },
+  get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner_p.glb', weaponLook: 'windbow', gender: 'm' }; },
   get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', /* (1.63) he runs upright, as a man with a scythe runs: the Warrior's run, copied onto this body. rog_run is a low ninja's crouch (Ko Ko: "the bossing form running does not look good with the scythe") */ death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }], moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('reap1', 'reap2') } }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
   // (1.23) the Umbral: a hooded shadow ninja with a katana, on the sword's clips (one blade, as the Reaper holds his
   // scythe); Shadow Cut is a quick straight lunge (form_shadowdancer_v3, the creature of ink, is in the archive)
   get hero_form_shadowdancer() { return { ...RIGGED.hero_warrior, url: 'models/form_shadowdancer_p.glb', gender: 'f', /* (1.63) the Warrior's run here too, as on her other bodies since 1.41.1 */ death: 'rog_death', weaponLook: 'katana', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }],
     moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('umbralcut', 'umbralcut2') } }; },
-  get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer_p.glb', gender: 'f' }; },
+  get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer_p.glb', weaponLook: 'firestaff', gender: 'f' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_p.glb', gender: 'm', weaponLook: 'icesword', /* (1.73) Ko Ko: "the frostbinder's bossing form does not have a good running animation" and "walking is also a little hunched": the Warrior's sword run and walk, copied onto this body (tools/models/copy-clips.mjs), in place of the Mage's staff run and a walk that pushed his head forward (the old model: archive/form_frostbinder_p_magerun.glb) */ death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   // (1.33) The heroes are adults, and each subclass is the person in its portrait (a man or a woman: `gender`): the
@@ -444,7 +444,7 @@ export const RIGGED = {
 export const WEAPON_MODELS = {
   warrior: { url: 'models/w_sword.glb', tip: [0, -0.5, 0], butt: [0, 0.5, 0], grip: 0.13, length: 1.15, side: [0, 0, 1] },
   rogue: { url: 'models/w_dagger.glb', tip: [0.158, -0.5, 0.424], butt: [-0.116, 0.479, -0.404], grip: 0.2, length: 0.55 },
-  mage: { url: 'models/w_staff.glb', tip: [-0.004, 0.5, -0.014], butt: [0.001, -0.5, 0.007], grip: 0.4, length: 1.85 },
+  mage: { url: 'models/w_staff.glb', tip: [-0.004, 0.5, -0.014], butt: [0.001, -0.5, 0.007], grip: 0.4, length: 1.72 },
   // Weapon looks by rarity (0.48), made with Tripo; tip, butt and guard measured by tools/models/calib.mjs
   warrior_edric: { url: 'models/w_edric.glb', tip: [-0.03, -0.433, 0.493], butt: [0.02, 0.399, -0.501], grip: 0.13, length: 1.2, side: [-0.647, 0.6, 0.47] },
   warrior_fine: { url: 'models/w_sword_fine.glb', tip: [0, -0.5, 0], butt: [0, 0.5, 0], grip: 0.13, length: 1.15, side: [0, 0, 1] },
@@ -453,19 +453,19 @@ export const WEAPON_MODELS = {
   rogue_fine: { url: 'models/w_dagger_fine.glb', tip: [0.252, -0.507, 0.445], butt: [-0.234, 0.487, -0.436], grip: 0.2, length: 0.55, side: [-0.321, 0.535, 0.781] },
   rogue_ancient: { url: 'models/w_dagger_ancient.glb', tip: [-0.065, 0.477, -0.504], butt: [0.035, -0.493, 0.468], grip: 0.2, length: 0.55, side: [-0.288, 0.663, 0.691] },
   rogue_immortal: { url: 'models/w_dagger_immortal.glb', tip: [0.415, -0.542, 0.32], butt: [-0.387, 0.48, -0.382], grip: 0.2, length: 0.58, side: [-0.209, 0.437, 0.875] },
-  mage_fine: { url: 'models/w_staff_fine.glb', tip: [-0.001, 0.5, 0.003], butt: [0.001, -0.5, -0.001], grip: 0.4, length: 1.85 },
-  mage_ancient: { url: 'models/w_staff_ancient.glb', tip: [0.001, 0.498, -0.005], butt: [0.001, -0.5, 0.012], grip: 0.4, length: 1.85 },
-  mage_immortal: { url: 'models/w_staff_immortal.glb', tip: [-0.028, 0.486, -0.407], butt: [0.077, -0.509, 0.401], grip: 0.4, length: 1.9 },
+  mage_fine: { url: 'models/w_staff_fine.glb', tip: [-0.001, 0.5, 0.003], butt: [0.001, -0.5, -0.001], grip: 0.4, length: 1.72 },
+  mage_ancient: { url: 'models/w_staff_ancient.glb', tip: [0.001, 0.498, -0.005], butt: [0.001, -0.5, 0.012], grip: 0.4, length: 1.72 },
+  mage_immortal: { url: 'models/w_staff_immortal.glb', tip: [-0.028, 0.486, -0.407], butt: [0.077, -0.509, 0.401], grip: 0.4, length: 1.72 },
   // (1.14) the forms' own weapons (Tripo, tools/models/roster.json w_*; measured by tools/models/calib.mjs)
   warrior_demon: { url: 'models/w_demonblade.glb', tip: [0.082, -0.493, -0.407], butt: [-0.063, 0.502, 0.394], grip: 0.12, length: 1.3, side: [-0.131, 0.61, -0.781], tint: 0xff2a1a },
-  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.004, 0.481, -0.235], butt: [0.003, -0.505, 0.131], grip: 0.3, length: 2.8, side: [0.004, 0.348, 0.937] }, // (1.16.11) the darker of the two remade scythes
-  mage_firestaff: { url: 'models/w_firestaff.glb', tip: [-0.001, 0.488, -0.444], butt: [0, -0.509, 0.434], grip: 0.4, length: 1.9 }, // (1.16.12) the Pyromancer's own
-  mage_froststaff: { url: 'models/w_froststaff.glb', tip: [0.006, 0.478, -0.517], butt: [0.008, -0.496, 0.487], grip: 0.4, length: 1.9 }, // (1.16.12) the Frostbinder's own
+  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.004, 0.481, -0.235], butt: [0.003, -0.505, 0.131], grip: 0.3, length: 2.2, side: [0.004, 0.348, 0.937] }, // (1.16.11) the darker of the two remade scythes
+  mage_firestaff: { url: 'models/w_firestaff.glb', tip: [-0.001, 0.488, -0.444], butt: [0, -0.509, 0.434], grip: 0.4, length: 1.72, side: [-0.906, 0.28, 0.319] }, // (1.16.12) the Pyromancer's own
+  mage_froststaff: { url: 'models/w_froststaff.glb', tip: [0.006, 0.478, -0.517], butt: [0.008, -0.496, 0.487], grip: 0.4, length: 1.72 }, // (1.16.12) the Frostbinder's own
   // (1.19) the subclasses' own (Tripo, roster w_*; measured by tools/models/calib.mjs)
   warrior_beraxe: { url: 'models/w_beraxe.glb', tip: [-0.007, 0.568, -0.078], butt: [0.017, -0.488, 0.157], grip: 0.16, length: 1.05, side: [-0.005, 0.217, 0.976] },
   warrior_bulsword: { url: 'models/w_bulsword.glb', tip: [-0.498, 0.005, -0.257], butt: [0.499, -0.015, 0.218], grip: 0.13, length: 1.25, side: [-0.429, 0.037, 0.903] },
   rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [0.345, -0.083, 0.436], butt: [-0.253, 0.489, -0.289], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] }, // (1.20.1) tip and butt were swapped: he held it by the blade
-  rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.7, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
+  rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.15, length: 1.4, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   // (1.31) the new subclasses' (Tripo, roster w_cutlass and w_leystaff; measured by tools/models/calib.mjs); the Samurai's katana is the Umbral's
   // (1.74.26) Ko Ko: "we really should improve the katana model for the samurai". Clint Bellanger's katana (CC0,
@@ -474,11 +474,39 @@ export const WEAPON_MODELS = {
   // tools/models/katana-cb.py. (The Umbral keeps the first katana, rogue_katana.)
   warrior_katana: { url: 'models/w_katana_cb.glb', tip: [0.5, 0, 0.068], butt: [-0.5, 0, 0.05], grip: 0.17, length: 1.3, side: [0, 0, -1] },
   warrior_saya: { url: 'models/w_saya_cb.glb', tip: [0.5, 0, 0.068], butt: [-0.5, 0, 0.05], grip: 0.17, length: 1.3, side: [0, 0, -1] },
-  rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [0.298, -0.562, -0.365], butt: [-0.307, 0.423, 0.423], grip: 0.16, length: 0.6, side: [0.35, 0.707, -0.614] }, // (1.41.1) tip and butt were the wrong way round: she held it by the blade. test/weapons.test.mjs reads every weapon's shape now, so this cannot ship again
-  mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.3, /* (1.31.3) held lower: its foot swept the thigh lifting it for Annihilation */ length: 1.9, glow: 0x9a7aff },
+  rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [0.298, -0.562, -0.365], butt: [-0.307, 0.423, 0.423], grip: 0.16, length: 0.66, side: [0.35, 0.707, -0.614] }, // (1.41.1) tip and butt were the wrong way round: she held it by the blade. test/weapons.test.mjs reads every weapon's shape now, so this cannot ship again
+  mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.3, /* (1.31.3) held lower: its foot swept the thigh lifting it for Annihilation */ length: 1.72, glow: 0x9a7aff },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
+/**
+ * (23 Dec) The bows, each a model of its own (tools/models/kit/bows.py), in place of one bent tube in seven colours. Bow
+ * space, in metres: +X towards the target, +Y up, the grip at the origin; the string (makeBow) runs between (-0.19, ±0.62).
+ */
+export const BOW_MODELS = {
+  null: 'models/w_bow.glb', edric: 'models/w_bow.glb', fine: 'models/w_bow_fine.glb', ancient: 'models/w_bow_ancient.glb', immortal: 'models/w_bow_immortal.glb',
+  dragonbow: 'models/w_bow_dragon.glb', windbow: 'models/w_bow_wind.glb', grovebow: 'models/w_bow_grove.glb',
+};
 const weaponCache = new Map();
+/** A weapon painted corner by corner (no picture): its glow lights that painting, not a flat colour over it. */
+function glowOwnColours(m) {
+  if (!m.vertexColors || m.map || Object.hasOwn(m, 'onBeforeCompile')) return m; // (a cloned material does not carry it over)
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;'); };
+  m.customProgramCacheKey = () => 'aw-glow-own';
+  return m;
+}
+/** A fresh copy of a bow's model (its own materials), or null. */
+export function loadBow(look = null) {
+  const url = BOW_MODELS[look] || BOW_MODELS.null;
+  if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null);
+  if (!weaponCache.has(url)) weaponCache.set(url, trackLoad(loader.loadAsync(url), 'bow ' + (look || 'plain')).then((gltf) => warmed(gltf.scene), () => null));
+  return weaponCache.get(url).then((scene) => {
+    if (!scene) return null;
+    const g = scene.clone(), mats = [];
+    g.traverse((o) => { if (!o.isMesh) return; o.material = glowOwnColours(o.material.clone()); o.castShadow = true; mats.push(o.material); });
+    g.userData.mats = mats;
+    return g;
+  });
+}
 
 /**
  * Weapon looks by rarity (0.48): Common to Rare carry the plain weapon; Epic and Mythic a finer one;
@@ -525,17 +553,17 @@ export function loadWeapon(cls, weaponScale = 1, look = null) {
     const mats = [];
     inner.traverse((o) => {
       if (!o.isMesh) return;
-      o.material = o.material.clone();
+      o.material = glowOwnColours(o.material.clone());
       o.castShadow = true;
       // (1.16.13) a weapon glow lights the weapon's own painting, not a flat colour over it (the dark scythe came
       // out a white cut-out under a pale glow)
       if (o.material.emissive && o.material.map && !o.material.emissiveMap) o.material.emissiveMap = o.material.map;
       if ((w.tint || w.glow) && o.material.emissive) {
         // (1.14) the Fiend's blade glows red through its cracks, the ice sword with its own cold light
-        if (w.tint && o.material.color) o.material.color.lerp(new THREE.Color(0x3a0a08), 0.55);
         o.material.emissive.set(w.tint || w.glow);
         o.material.emissiveIntensity = w.tint ? 0.55 : 0.35;
         if (o.material.emissiveMap === null && o.material.map) o.material.emissiveMap = o.material.map;
+        o.material.userData.own = [w.tint || w.glow, o.material.emissiveIntensity]; // (23 Dec) its own light, kept when no weapon glow is worn (renderer.js applyGlow put it out)
       }
       mats.push(o.material);
     });
@@ -1545,7 +1573,7 @@ export function instantiate(tpl) {
   const holeW = new THREE.Vector3(), wantW = new THREE.Vector3(), twistQ = new THREE.Quaternion();
   const palm = hand ? gripAt(hand) : new THREE.Vector3(); // weapons sit in the hand, not at the wrist joint
   const aiming = Object.values(actions).concat(Object.values(moves).map((m) => m.action)).filter((a) => a && spec.aiming && spec.aiming.test(a.getClip().name));
-  let bow = null;
+  let bow = null, bowAsk = null;
   return {
     /** (0.95) the clip playing now (tests) */
     get clipName() {
@@ -1595,10 +1623,21 @@ export function instantiate(tpl) {
       for (const h of held) if (h.obj) h.obj.visible = on;
     },
     /** Hold a bow made here (spec.bow): wood for the limbs, the string glows like a blade. */
-    holdBow(wood, string) {
+    holdBow(wood, string, look = null) { // look: false for the plain tube (a figure cut from one stuff)
       if (!hand || !spec.bow) return;
       bow = makeBow(wood, string, tpl.scale / (spec.bowScale || 1), root, hand, palm, root.getObjectByName(spec.bow.drawHand), root.getObjectByName(spec.bow.shoulder), root.getObjectByName('Hip'));
       mats.push(wood);
+      return this.bowLook(look);
+    },
+    /** (23 Dec) Another bow's model in the hand (BOW_MODELS). Resolves to its materials, or null if a newer look came first. */
+    bowLook(look) {
+      if (!bow || look === false) return Promise.resolve(null);
+      const mine = (bowAsk = {});
+      return loadBow(look).then((g) => {
+        if (!g || bowAsk !== mine) return null;
+        bow.setModel(g);
+        return g.userData.mats;
+      });
     },
     /** (1.19.3) What the posed emote wants drawn this frame (two waterfalls of tears), or null. */
     get emoteFx() {
@@ -2193,6 +2232,7 @@ function makeBow(wood, stringMat, scale, root, hand, palm, drawHand, shoulder, h
     if (o.isMesh) o.castShadow = true;
   });
   root.add(group);
+  let model = null;
   const inv = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), qc = new THREE.Quaternion();
   const hp = new THREE.Vector3(), sp = new THREE.Vector3(), dp = new THREE.Vector3(), tmp = new THREE.Vector3(), sc = new THREE.Vector3();
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
@@ -2213,6 +2253,13 @@ function makeBow(wood, stringMat, scale, root, hand, palm, drawHand, shoulder, h
   const nock = new THREE.Vector3();
   return {
     group,
+    /** (23 Dec) The bow's own model in place of the bent tube, or a new one when the look changes. */
+    setModel(g) {
+      if (model) group.remove(model);
+      model = g;
+      group.add(g);
+      limbs.visible = grip.visible = false;
+    },
     update(aimW, stow = null, adjust = null) {
       root.updateMatrixWorld(true);
       inv.copy(root.matrixWorld).invert();
@@ -2325,7 +2372,13 @@ export function upgradeHero(model, cls, look = cls) {
     if (tpl.spec.bow) {
       // her own bow (the hand-built one stays with the hidden hand-built body)
       model.parts.bowWood = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.65 });
-      rig.holdBow(model.parts.bowWood, model.parts.steel);
+      const bowLook = tpl.spec.weaponLook || model.weaponLook || null;
+      model.weaponLook = bowLook;
+      rig.holdBow(model.parts.bowWood, model.parts.steel, bowLook).then((mats) => {
+        if (!mats || model.disposed) return;
+        model.parts.weaponMats = mats;
+        if (model.applyGlowAgain) model.applyGlowAgain();
+      });
       model.parts.body.visible = false;
       model.group.add(rig.group);
       model.mats.push(...rig.mats);
@@ -2351,7 +2404,7 @@ export function upgradeHero(model, cls, look = cls) {
       const off = weapon.clone();
       off.traverse((o) => {
         if (o.isMesh && made) {
-          o.material = o.material.clone();
+          o.material = glowOwnColours(o.material.clone());
           model.parts.weaponMats.push(o.material);
         }
       });
@@ -2370,21 +2423,9 @@ export function upgradeHero(model, cls, look = cls) {
   });
 }
 
-/** Bow looks by rarity (0.48): the archer's bow is made in code, so its look is its wood. */
-const BOW_LOOKS = {
-  null: { color: 0x6b4a2e, emissive: 0x000000, metal: 0 },
-  fine: { color: 0x2e2228, emissive: 0x000000, metal: 0.35 },
-  ancient: { color: 0xc9a46a, emissive: 0x000000, metal: 0.55 },
-  immortal: { color: 0xffcf4a, emissive: 0xffa020, metal: 0.5 },
-  edric: { color: 0x6b4a2e, emissive: 0x000000, metal: 0 },
-  dragonbow: { color: 0x7a1410, emissive: 0xff5a1a, metal: 0.45, glow: 0.35 }, // (1.19) the Sharpshooter's: dark crimson, ember-lit
-  windbow: { color: 0xe8f2ff, emissive: 0x7ac8ff, metal: 0.2, glow: 0.25 }, // (1.19) the Windrunner's: pale, sky-lit
-  grovebow: { color: 0x5a7a2a, emissive: 0x7ad860, metal: 0.05, glow: 0.2 }, // (1.31) the Grovekeeper's: living wood, leaf-lit
-};
-
 /**
  * Put a new look in a hero's hands (0.48) when their weapon's rarity changes: the held weapon
- * (and the Rogue's second dagger) gets the new model; the bow its new wood.
+ * (and the Rogue's second dagger, and the bow) gets the new model.
  */
 export function setWeaponLook(model, cls, look) {
   const own = RIGGED[`hero_${model.lookId || cls}`];
@@ -2392,11 +2433,11 @@ export function setWeaponLook(model, cls, look) {
   if (!model.rig || model.weaponLook === look) return;
   model.weaponLook = look;
   if (model.parts.bowWood) {
-    const b = BOW_LOOKS[look] || BOW_LOOKS.null;
-    model.parts.bowWood.color.set(b.color);
-    model.parts.bowWood.emissive.set(b.emissive);
-    model.parts.bowWood.emissiveIntensity = look === 'immortal' ? 0.5 : b.glow || 0;
-    model.parts.bowWood.metalness = b.metal;
+    model.rig.bowLook(look).then((mats) => {
+      if (!mats || model.disposed || model.weaponLook !== look) return;
+      model.parts.weaponMats = mats;
+      if (model.applyGlowAgain) model.applyGlowAgain();
+    });
     return;
   }
   const held = model.parts.heldWeapon;
@@ -2411,7 +2452,7 @@ export function setWeaponLook(model, cls, look) {
       const c = made.clone();
       c.traverse((o) => {
         if (o.isMesh) {
-          o.material = o.material.clone();
+          o.material = glowOwnColours(o.material.clone());
           model.parts.weaponMats.push(o.material);
         }
       });

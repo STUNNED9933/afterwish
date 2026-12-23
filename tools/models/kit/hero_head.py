@@ -5,7 +5,7 @@ from hero import *
 K = [(0, (191, 191, 191, 1.5, -10, -14)), (1, (188, 188, 188, 26, 20, -44)), (2, (175, 175, 175, 50, 53, -76)), (3, (153, 153, 153, 67, 80, -97)), (4, (127, 127, 127, 75.5, 94, -107)), (5, (102, 102, 103, 77, 98, -107)), (6, (81, 81, 83, 74.5, 95, -101)),
      (7, (60, 61, 64, 70, 93.5, -90)), (8, (40, 42, 49, 65, 92.5, -77)), (9, (20, 27, 39, 55, 89.5, -65)), (10, (7, 17.5, 33, 44, 86, -57)), (11, (-1.5, 11.5, 29, 34, 80, -51)), (12, (-7, 8, 27, 29, 69, -47)), (13, (-7.5, 7, 27, 27, 53, -44)), (14, (-7, 7, 28, 27, 34, -40)), (15, (0, 10, 30, 22, 14, -34))]
 EX, EY, EW = 36.2, 80.0, 19.4
-HX, UP, LO, IR, NECK, EARX = 74.6, 10.5, 6.7, 10.2, 0., 0.
+HX, UP, LO, IR, NECK, EARX = 74.6, 8.7, 6.0, 9.6, 0., 0.
 MAN = False
 def theta(U): return pi*(.50*U+.50*U**2.4)
 def lids(x):
@@ -71,7 +71,7 @@ def keys_for(X, tag):
     face_ = tag != 2; k = dict(jaw=o(x*.155*man*face_), eyeSize=o(sd*dx*.26*eye, dy*.40*eye, .8*eye), eyeGap=o(sd*4.6*eye), brow=o(0, (dx*.30+2)*arch, arch), nose=o(x*.16*nose, 0, 7*nose), mouth=o(x*.34*lip, 0, lip), ears=o(sd*13*sm(78, 104, y)*ears, 17*sm(70, 104, y)*ears, -5*sm(78, 104, y)*ears))
     yu, yl, e, q = lids(ax); top = tag == 4; lid = tag == 1; band = sm(yu+7, yu+.6, y)*(y > yl-1)*sm(1.06, .97, np.abs(e))*f                                                          # the upper lid comes down to the lower
     up = np.isin(tag, (1, 3)); bl = np.where(top, -np.maximum(0, y-yl)*.97, np.where(tag == 3, -(yu-yl)*.94, -(yu-yl)*.96*band))*(up | top)*sm(1.10, .99, np.abs(e)); corner = ga(ax-17, 10)*ga(y-20.5, 9)*f; ch = ga(ax-40, 20)*ga(y-56, 14)*f
-    k.update(blink=o(0, bl, np.where(up & (np.abs(bl) > .01), .9, 0)), smile=o(sd*2.6*corner, 5.6*corner+1.8*ch, .8*ch), speak=o(0, -7*ga(y-4, 13)*sm(17, 45, z)*(y < 20.8)), scowl=o(-sd*1.5*arch*ga(ax-16, 14), -5.5*arch*ga(ax-18, 17), 0)); return k
+    k.update(blink=o(0, bl, np.where(up & (np.abs(bl) > .01), 2.1, 0)), smile=o(sd*2.6*corner, 5.6*corner+1.8*ch, .8*ch), speak=o(0, -7*ga(y-4, 13)*sm(17, 45, z)*(y < 20.8)), scowl=o(-sd*1.5*arch*ga(ax-16, 14), -5.5*arch*ga(ax-18, 17), 0)); return k
 def build(W=1024, draft=None):
     part = Part([['Head', [0, 0, 0]]]); part.swap = [0]; part.zone = 6; H = lambda g, u, v: dict(Head=np.ones(len(g))); A = part.add
     us = np.interp(np.linspace(0, 1, 61), [0, .66, 1], [0, .60, 1]); vs = np.concatenate([np.linspace(0, .20, 9)[:-1], np.linspace(.20, .315, 9)[:-1], [.315, .323, .331, .336, .341, .347, .354, .361, .368, .3745, .3795, .3825, .395, .41, .425, .44, .455, .4605, .4635, .468, .476, .486, .50, .52], np.linspace(.54, .70, 27)[:-1], np.linspace(.70, .86, 19)[:-1], np.linspace(.86, 1, 9)])

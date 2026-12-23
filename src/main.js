@@ -13595,7 +13595,11 @@ function start(hot = {}) {
         break;
       case 'noUpgrades':
         sfx.denied();
-        hud.feedText('Nothing in your bag beats what you are wearing');
+        {
+          // (2.24.1) unless a higher level's piece waits to be worked: say so, or the button reads as "nothing to do"
+          const n = world.anvilPicks ? Object.keys(world.anvilPicks()).length : 0;
+          hud.feedText(n ? `Nothing beats what you wear as it stands. ${n === 1 ? 'One piece' : n + ' pieces'} would once worked at the Anvil (the amber arrow): wear ${n === 1 ? 'it' : 'them'}, then work ${n === 1 ? 'it' : 'them'}.` : 'Nothing in your bag beats what you are wearing');
+        }
         break;
       case 'cantEquip':
         sfx.denied();

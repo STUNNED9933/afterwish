@@ -30,6 +30,7 @@ import { USE, BAG, BAG_PLUS_MAX, HP_IDS, MP_IDS, useSlots, useCount, slotKind, u
 
 // Set while the gear drawer is open: Combat Power if an item were worn (for its tooltip).
 let powerProbe = null;
+let outworkedProbe = null; // (2.24.1) (item) => the worn piece, of a higher level and not yet worked, would pass it
 // ...and how many pieces of each set are worn (0.29).
 let setsWorn = {};
 // (2.6.8) who is looking: their level and what they wear, for a piece's verdict ("the best level you can wear")
@@ -51,11 +52,28 @@ export function gearGainOf(world, item) {
   const sig = [p.level, p.spec, p.ap ? p.ap.str + '.' + p.ap.dex + '.' + p.ap.int + '.' + p.ap.luk : '', ...Object.values(p.equipped).map((it) => (it ? it.id + ':' + (it.plus || 0) + ':' + (it.stars || 0) + ':' + JSON.stringify(it.flames || '') : '-'))].join('|');
   if (sig !== gainCache.sig) { gainCache.sig = sig; gainCache.map.clear(); }
   const key = item.id + ':' + (item.plus || 0) + ':' + (item.stars || 0) + ':' + JSON.stringify(item.flames || '');
-  if (!gainCache.map.has(key)) gainCache.map.set(key, world.gearGain(item));
+  if (!gainCache.map.has(key)) gainCache.map.set(key, world.outworked && world.outworked(item) ? -1e-6 : world.gearGain(item)); // (2.24.1) not the old piece a new level's one was just worn over: "Wear upgrades" leaves it too
   return gainCache.map.get(key);
 }
 /** The upgrade test, as the arrow, the badge and the town's chests show it. */
 export const isUpgrade = (world, item) => !!item && gearGainOf(world, item) > 0.0005;
+/**
+ * (2.24.1) Not better as it stands, but better once the Anvil has worked it as far as what is worn (World.gearWorked):
+ * { gain, plus, scrap, gold }, or null. A new level's piece comes out at +0 and an old one at +5 outscores it, so the
+ * arrow stayed dark on the very piece worth changing to. Measured once per piece, as the arrow is.
+ */
+const workedCache = { sig: '', picks: new Map() };
+/** (2.24.1) The bag's pieces to work on, one a slot (World.anvilPicks): Map of piece -> { gain, piece, plus, scrap, gold }. */
+export function anvilPicksOf(world, skip = null) {
+  const p = world && world.player;
+  if (!p || !world.anvilPicks) return new Map();
+  const sig = [p.level, p.spec, ...Object.values(p.equipped).map((it) => (it ? it.id + ':' + (it.plus || 0) + ':' + (it.stars || 0) : '-')), '/', ...(p.bag || []).map((it) => (it ? it.id + ':' + (it.plus || 0) : '-')), skip ? [...skip].join(',') : ''].join('|');
+  if (sig !== workedCache.sig) {
+    workedCache.sig = sig; workedCache.picks = new Map();
+    for (const i of Object.values(world.anvilPicks(skip))) { const it = p.bag[i], w = it && world.gearWorked(it); if (w) workedCache.picks.set(it, w); }
+  }
+  return workedCache.picks;
+}
 export const setGearWearer = (p) => { wearer = p ? { level: p.level || 1, equipped: p.equipped || {} } : null; };
 
 /**
@@ -146,7 +164,7 @@ export function potBlockHtml(item) {
 }
 
 /** Tooltip for an item. `compareTo` adds the "if you equip this" section. */
-export function itemTooltip(item, compareTo) {
+export function itemTooltip(item, compareTo, worked = null) {
   const rarity = RARITIES[item.rarity];
   const stats = itemStats(item);
   const keys = Object.keys(stats);
@@ -203,6 +221,17 @@ export function itemTooltip(item, compareTo) {
     const dp = Math.round(itemScore(item, gearClassNow(), gearSpecNow()) - itemScore(compareTo, gearClassNow(), gearSpecNow()));
     const cpL = cpLine(item);
     html += `<div class="tt-diff"><b>Compared with what you are wearing</b>${diff || '<div>No change</div>'}${cpL ? cpL : `<div class="${dp >= 0 ? 'plus' : 'minus'}">${dp >= 0 ? '+' : ''}${dp} gear score</div>`}</div>`; // (2.12.2) Combat Power decides (the arrow follows it); the gear score only where it cannot be worked out
+    if (outworkedProbe && outworkedProbe(item)) html += '<div class="tt-worked"><b>The one you wear will pass it.</b> It is of a higher level and has not been worked yet: at the Anvil it becomes the better one, so "Equip every upgrade" leaves it on.</div>';
+    // (2.24.1) what the Anvil would make of it: said in the piece's own tooltip, where the comparison just called it weaker
+    if (worked) {
+      // (2.25.1) the first + at which it passes what is worn comes first: that is the price of changing over
+      const n = (v) => v.toLocaleString(), pc = (g) => `${Math.max(0.1, Math.round(g * 1000) / 10)}%`, ev = worked.even;
+      const full = `At +${worked.plus}${(compareTo.plus || 0) === worked.plus ? ', as the one you wear is' : ''}: Combat Power <b>+${pc(worked.gain)}</b>${ev && ev.plus < worked.plus ? ` (${n(worked.gold)} gold and ${n(worked.scrap)} scrap in all)` : ''}.`;
+      const body = !(worked.gain > 0.0005) ? `At +${worked.plus}, piece for piece the better one. Alone it breaks your set of five, so it pays with a second piece of its level. The Anvil asks ${n(worked.gold)} gold and ${n(worked.scrap)} scrap for it.`
+        : ev && ev.plus < worked.plus ? `It passes the one you wear at <b>+${ev.plus}</b>: the Anvil asks ${n(ev.gold)} gold and ${n(ev.scrap)} scrap to there. ${full}`
+        : `${full} The Anvil asks ${n(worked.gold)} gold and ${n(worked.scrap)} scrap for it.`;
+      html += `<div class="tt-worked"><b>Worth working at the Anvil.</b> ${body} Wear it first: the Anvil works what you wear.</div>`;
+    }
   } else if (!compareTo && powerProbe && powerProbe.empty(item)) {
     html += `<div class="tt-diff">${cpLine(item)}</div>`;
   }
@@ -331,7 +360,7 @@ function setGuardImmortal(on) {
 // (0.75.2) a small padlock for locked gear
 export const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="4.5" y="10" width="15" height="11" rx="2" fill="currentColor"/></svg>';
 
-export function itemCell(tooltip, item, { button = false, compareTo = null, upgrade = false } = {}) {
+export function itemCell(tooltip, item, { button = false, compareTo = null, upgrade = false, worked = null } = {}) {
   const el = document.createElement(button ? 'button' : 'div');
   if (button) el.type = 'button';
   el.className = 'cell' + (item ? ' filled' : '') + (item && RARITIES[item.rarity].effect ? ' immortal' : '') + (item && item.eternal ? ' eternal' : '');
@@ -339,11 +368,11 @@ export function itemCell(tooltip, item, { button = false, compareTo = null, upgr
     const color = RARITIES[item.rarity].color;
     el.style.setProperty('--rarity', color);
     const imm = item.eternal ? 'eternal' : !!RARITIES[item.rarity].effect;
-    el.innerHTML = `${gearIcon(item)}<span class="lvl">${item.eternal ? `L${item.level || 1}` : item.ilvl}${item.plus ? `<small>+${item.plus}</small>` : ''}</span>${upgrade ? '<span class="arrow">▲</span>' : ''}${imm === true ? '<span class="imm-star" aria-hidden="true">✦</span>' : item.eternal ? '<span class="imm-star et" aria-hidden="true">✧</span>' : ''}${item.locked ? `<span class="lock-mark" aria-hidden="true">${LOCK_SVG}</span>` : ''}`;
+    el.innerHTML = `${gearIcon(item)}<span class="lvl">${item.eternal ? `L${item.level || 1}` : item.ilvl}${item.plus ? `<small>+${item.plus}</small>` : ''}</span>${upgrade ? '<span class="arrow">▲</span>' : worked ? '<span class="arrow anvil" title="Better once worked at the Anvil">▲</span>' : ''}${imm === true ? '<span class="imm-star" aria-hidden="true">✦</span>' : item.eternal ? '<span class="imm-star et" aria-hidden="true">✧</span>' : ''}${item.locked ? `<span class="lock-mark" aria-hidden="true">${LOCK_SVG}</span>` : ''}`;
     if (item.locked) el.classList.add('locked');
-    el.addEventListener('mouseenter', () => tooltip.show(itemTooltip(item, compareTo), el, color, imm));
+    el.addEventListener('mouseenter', () => tooltip.show(itemTooltip(item, compareTo, worked), el, color, imm));
     el.addEventListener('mouseleave', () => tooltip.hide());
-    if (button) el.setAttribute('aria-label', `${itemName(item)}, ${RARITIES[item.rarity].name} ${itemTypeName(item)}${upgrade ? ', upgrade' : ''}`);
+    if (button) el.setAttribute('aria-label', `${itemName(item)}, ${RARITIES[item.rarity].name} ${itemTypeName(item)}${upgrade ? ', upgrade' : worked ? ', an upgrade once worked at the Anvil' : ''}`);
   }
   return el;
 }
@@ -642,6 +671,7 @@ export class Inventory {
 
     // Combat Power, worked out once per render; item tooltips compare against it.
     const now = steadyRatings(world);
+    outworkedProbe = (item) => world.player === p && !!world.outworked && world.outworked(item);
     powerProbe = { now, with: (item) => (world.player === p ? ratingsWith(world, item) : null), empty: (item) => !p.equipped[item.slot] };
     $('power-card').innerHTML = `<div class="cp">${now.cp.toLocaleString()}<small>Combat Power</small></div><div class="sub">Might <b>${now.might.toLocaleString()}</b> · Resolve <b>${now.resolve.toLocaleString()}</b></div>`;
 
@@ -717,13 +747,16 @@ export class Inventory {
 
     const bag = $('bag');
     bag.innerHTML = '';
-    let scrapTotal = 0;
+    let scrapTotal = 0, forAnvil = 0;
+    const picks = anvilPicksOf(world, this.trade.offered ? this.trade.offered() : null);
     for (let i = 0; i < world.bagSize(); i++) {
       const item = p.bag[i] || null;
       const current = item ? p.equipped[item.slot] : null;
       const upgrade = item ? isUpgrade(world, item) : false; // (2.12.2) by real power
-      if (item && !upgrade && !keep.has(item.rarity) && !item.locked) scrapTotal += scrapValue(item);
-      const el = itemCell(this.tooltip, item, { button: !!item, compareTo: current, upgrade });
+      const worked = item && !upgrade ? picks.get(item) || null : null; // (2.24.1) or once the Anvil has worked it: the best such piece for its slot
+      if (worked) forAnvil++;
+      if (item && !upgrade && !worked && !keep.has(item.rarity) && !item.locked) scrapTotal += scrapValue(item);
+      const el = itemCell(this.tooltip, item, { button: !!item, compareTo: current, upgrade, worked });
       const offered = this.trade.offered ? this.trade.offered() : null;
       if (item && offered && offered.has(item.id)) el.classList.add('offered');
       if (item) {
@@ -781,7 +814,8 @@ export class Inventory {
     const offeredIds = this.trade.offered ? this.trade.offered() : null;
     const ups = Object.keys(bestUpgrades(p.equipped, p.bag, world.cls, offeredIds || new Set(), p.spec, (it) => gearGainOf(world, it))).length; // (2.12.2) as "Wear upgrades" decides
     const eqAll = $('btn-equip-all');
-    eqAll.textContent = ups ? `Equip every upgrade (${ups})` : 'No upgrades to equip';
+    eqAll.textContent = ups ? `Equip every upgrade (${ups})` : forAnvil ? `No upgrades as they stand (${forAnvil} for the Anvil)` : 'No upgrades to equip';
+    eqAll.title = forAnvil ? 'A piece with an amber arrow is of a higher level than the one you wear and would be the better one once worked at the Anvil. Click it to wear it, then work it.' : '';
     eqAll.disabled = !ups || !!world.trial;
     const asel = $('auto-scrap'); // (0.75.3)
     if (asel) {

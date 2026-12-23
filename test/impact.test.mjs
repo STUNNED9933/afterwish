@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Renderer } from '../src/render/renderer.js';
 import { RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove } from '../src/render/rigged.js';
+import { round } from '../src/render/slash.js';
 import { makeTumble } from '../src/render/tumble.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -41,9 +42,15 @@ for (const look of ['hero_warrior', 'hero_archer', 'hero_rogue', 'hero_mage']) {
     if (d.meet) ok(lands < 0.17, `${look} ${name}: cast at once, it lands within a sixth of a second`, lands.toFixed(3));
   }
 }
+for (const a of RIGGED.hero_warrior.attacks) ok(a.lands > 0.2 && a.lands < 0.6, `${a.clip}: a slash says when it lands (begun late enough to land with a quick blow)`);
 ok(windMove({ type: 'sig', sig: 'flail' }) === SIG_BEAT['flail:grab'], 'the flail is wound up with the blow it strikes (it swung twice)');
 for (const t of ['feed', 'requiem']) ok(RIGGED.hero_warrior.moves[fxMove(t)] || RIGGED.hero_rogue.moves[fxMove(t)], `${t} has a move to be wound up with`);
 ok(Object.values(SIG_MOVE).every(Boolean), 'every signature names a move');
+{ // the light a blade leaves is an arc, however far it goes between two pictures
+  const c = new THREE.Vector3(3, 0, -2), at = (a, r, y) => new THREE.Vector3(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r), a = at(0.4, 2, 1), b = at(2.6, 2, 1.4);
+  let worst = 0; for (let i = 0; i <= 10; i++) { const m = round(a, b, c, i / 10); worst = Math.max(worst, Math.abs(Math.hypot(m.x - c.x, m.z - c.z) - 2)); }
+  ok(worst < 1e-6 && round(a, b, c, 0).distanceTo(a) < 1e-6 && round(a, b, c, 1).distanceTo(b) < 1e-6, 'a blade trail goes round, from where the blade was to where it is', worst.toFixed(4));
+}
 { // a beast going over: onto its side, on the ground, away from the blow
   const group = new THREE.Group(), holder = new THREE.Group(), root = new THREE.Group(); group.add(holder); holder.add(root); const by = {};
   const b = (n, par, x, y, z) => { const o = new THREE.Bone(); o.name = n; o.position.set(x, y, z); (par ? by[par] : root).add(o); by[n] = o; };

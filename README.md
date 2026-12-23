@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Basic cuts land with their blow at any attack speed; blade trails are arcs (2.27.2)
+
+- **Warriors' and rogues' basic cuts at high attack speed.** At five attacks a second the rules land the hit 0.06 s
+  after the swing begins, but the warrior's blade arrived at 0.17 s, so its trail lit up behind his back. The swing
+  now begins part of the way in: the blade arrives at 0.05 to 0.10 s. Nothing you would see at normal speed.
+- **Blade trails are arcs.** A fast blade covers up to 3 m between two pictures, and the trail joined those points
+  with straight lines, so it drew a polygon round the hero (seen on the Samurai's Q, Flail Swing and basic cuts, and
+  on the Berserker). For Ko Ko's eye: on the Berserker's basic attacks at full speed the pale blue trail is now a
+  smooth loop round him and easier to see than the old fragments.
+- `SLAIN_FLASH` at the top of `src/render/renderer.js`: the white flash of a killed enemy, which hides much of the new
+  falls for a third of a second. It is 1, exactly as released; lower shortens or fades it. Not changed without a word.
+- Drawn only; nothing in the rules of play changed. By the Opus 5.6 animation agent; released by Claude.
+
 ### Armour sits closer: plates turn with the limb under them (2.27.1)
 
 - 2.26.0's armour let the body through at raised shoulders by up to 15 cm. Plates over an arm or shin now turn with
@@ -213,8 +226,9 @@ Modelled, measured and rated by an Opus 5.6 agent; looked over and released by C
   (a boss's piece has it all). Wizard hats, hoods, antlers, horned helms and crowns in place of the same drawn band.
   The pieces bend with the body under them and follow the build and waist sliders. "Hide helm" works as before.
 - **Nothing is saved differently**: the look follows from a piece's level, so gear you already own simply looks
-  better. Level 1 gear keeps the old bands, and so does any family that fails to load (four files, about 70 to 80 KB
-  each, fetched when someone wearing that family is drawn).
+  better. Level 1 gear keeps the old bands, and so does any family that fails to load (four files of 470 to 580 KB
+  each, 560 to 700 KB from 2.27.1, fetched when someone wearing that family is drawn; an earlier wording of this
+  note said 70 to 80 KB, which was wrong).
 - By the agent's own rating (`docs/design/model-rating.md`, pass at 3.5; the old bands score 3.0) the suits score 3.7
   to 4.2. **The weakest line is clipping**: at the worst point of a pose the body comes through by 4 to 5 cm on
   average and up to 15 cm where a raised upper arm passes a shoulder piece; a level 200 warrior's helm meets his

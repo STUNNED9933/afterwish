@@ -18,7 +18,7 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
-import { MAPS, YARD } from '../sim/maps.js';
+import { MAPS, OPENING_PLACES } from '../sim/maps.js';
 import { SIG } from '../sim/signature.js'; // (1.36)
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { ENEMIES } from '../sim/defs.js';
@@ -1359,7 +1359,7 @@ export class Renderer {
           g.add(mesh);
           return true;
         });
-      const bram = map.id === 'town' ? NPCS.bram && NPCS.bram.at : map.id === 'yard' ? YARD.bram : null; // (1.74.27) and in his yard
+      const bram = map.id === 'town' ? NPCS.bram && NPCS.bram.at : OPENING_PLACES[map.id] ? OPENING_PLACES[map.id].bram : null; // (1.74.27) and in his yard; (2.33.0) and each class's teacher in theirs
       const smithy = bram ? houseList.reduce((b, h) => (!b || Math.hypot(h.x - bram[0], h.z - bram[1]) < Math.hypot(b.x - bram[0], b.z - bram[1]) ? h : b), null) : null;
       let home = 0, town = 0;
       const TS = townStyle(map); // (1.8) each town its own buildings

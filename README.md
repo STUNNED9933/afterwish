@@ -193,9 +193,14 @@ the keep, who had the Warrior on his gate their first morning. Seven lines in th
 someone spoke outside their trade or in a tidy saying (Ines no longer explains what a watchman's work is; she passes
 on Bastian's instruction as one).
 
-What this is not: the four places are the same kind of fenced yard with different people, names and props. Making
-each look like a gate, a net yard, a garden and an archive yard is art, and is not done. Not checked in a browser
-past the gift step for every class; the rules of every step are checked for all four in `test/opening.test.mjs`.
+Each place has its own look, from the buildings and squares the towns already use (`sim/townprops.js`,
+`render/towns.js`; no new art): the Dusk Gate a drill square of dark flags with the watch's barracks and tower; the
+Net Yard river cobbles, a blue-roofed cottage and the watermill; the Physic Garden mossy flags, a fountain, flower
+beds, the chapel and a herb stall; the Roll House Yard pale swept brick and a blue-roofed tower. They are still one
+shape of place (a square with a gate into Haven): a real gate, nets and a river are art not yet made.
+
+Looked at in a browser as far as the gift step for all four; the rules of every step are checked for all four in
+`test/opening.test.mjs`.
 
 ### A stance for each path, hands that hold, eyes that look (2.32.0)
 

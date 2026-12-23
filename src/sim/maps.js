@@ -316,25 +316,25 @@ export const MAPS = {
   dusk_gate: {
     name: 'The Dusk Gate', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
     blurb: "Haven's gate onto the Greenwood road, where the watch stands",
-    roster: {}, spawns: 0, trees: 6, rocks: 4, houses: 1,
+    roster: {}, spawns: 0, trees: 4, rocks: 5, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
   net_yard: {
     name: "Hobb's Net Yard", theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
     blurb: 'Where Hobb dries his nets, above the river',
-    roster: {}, spawns: 0, trees: 12, rocks: 3, houses: 1,
+    roster: {}, spawns: 0, trees: 12, rocks: 3, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
   physic_garden: {
     name: 'The Physic Garden', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
     blurb: "Sister Odile's herb beds, by the gap in the fence",
-    roster: {}, spawns: 0, trees: 14, rocks: 2, houses: 1,
+    roster: {}, spawns: 0, trees: 16, rocks: 1, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
   roll_yard: {
     name: 'The Roll House Yard', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
     blurb: 'Behind the Roll House, where Ines keeps what must not be near paper',
-    roster: {}, spawns: 0, trees: 8, rocks: 5, houses: 2,
+    roster: {}, spawns: 0, trees: 7, rocks: 2, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
 };
@@ -742,10 +742,12 @@ export function buildMap(id, custom = null) {
     }
     obstacles.push({ kind: 'well', shape: 'circle', x: 0, z: -4.5, r: 1.3 });
     // (1.9.24) the barrels, crates and woodpiles by the doors, and the landmarks' banners: solid (they were only drawn)
-    if (!custom) for (const pr of townPropSpots(id, obstacles.filter((o) => o.kind === 'house'), id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null)) obstacles.push({ kind: 'prop', shape: 'circle', x: pr.x, z: pr.z, r: pr.r });
+    if (!custom) for (const pr of townPropSpots(id, obstacles.filter((o) => o.kind === 'house'), id === 'town' && NPCS.bram ? NPCS.bram.at : OPENING_PLACES[id] ? OPENING_PLACES[id].bram : null)) obstacles.push({ kind: 'prop', shape: 'circle', x: pr.x, z: pr.z, r: pr.r });
     // (1.74.27) Bram in his own yard (he is Haven's smith too: one person, in whichever map you are)
     // (2.32.0) and each class's own teacher in their own place (OPENING_PLACES)
     { const OP = OPENING_PLACES[id]; if (OP && NPCS[OP.who]) obstacles.push({ kind: 'npc', shape: 'circle', id: OP.who, name: NPCS[OP.who].name, x: OP.bram[0], z: OP.bram[1], r: 0.55 }); }
+    // (2.33.0) the Physic Garden has its herb stall too, beyond where Odile stands (clear of every spot of the opening)
+    if (id === 'physic_garden') obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: OPENING_PLACES[id].bram[0] + 1.9, z: OPENING_PLACES[id].bram[1] + 1.5, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // (1.9.24) Lark's herb stall by the garden: always there, and solid (it was the story's, so nobody's in the way)
     if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)
@@ -983,7 +985,7 @@ export function buildMap(id, custom = null) {
     }
   }
   // (1.85) each house as solid as its building's walls, no more (sim/housefoot.js)
-  fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null);
+  fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : OPENING_PLACES[id] ? OPENING_PLACES[id].bram : null);
   return {
     id, name: def.name, theme: def.theme, ...(def.look ? { look: def.look } : {}), ...(def.danger ? { danger: true } : {}), ...(def.side ? { side: true } : {}), ...(def.hills ? { hills: def.hills } : {}), song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds, // (1.88) look: drawn as another land
     level: def.level, levelMax: def.level + def.levelSpan, deep: def.deep || 0,

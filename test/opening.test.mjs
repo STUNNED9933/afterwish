@@ -69,6 +69,10 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   }
   ok(new Set(Object.values(OPENING_MAP)).size === 4 && Object.values(OPENING_MAP).every((id) => OPENING_PLACES[id] && MAPS[id]) && new Set(Object.values(OPENING_MAP).map((id) => OPENING_PLACES[id].who)).size === 4, 'four places, four teachers');
   ok(MAPS.yard && OPENING_PLACES.yard.who === 'bram', "Bram's Yard is still there, for a hero standing in it");
+  // (2.33.0) and each place looks its own: its person's buildings (sim/townprops.js), no two places the same
+  const looks = Object.values(OPENING_MAP).map((id) => buildMap(id).obstacles.filter((o) => o.kind === 'house').map((o) => o.building).join('+'));
+  ok(looks.every((l) => l && !/null|undefined/.test(l)) && new Set(looks).size === 4 && !looks.some((l) => /blacksmith/.test(l)), 'each place has its own buildings, and none of them is a forge', looks.join(' | '));
+  ok(/barracks/.test(looks[0]) && /church/.test(looks[2]) && buildMap('physic_garden').obstacles.some((o) => o.kind === 'decor' && o.what === 'stall'), 'the watch has its barracks; the Physic Garden its chapel and herb stall');
 }
 { // what it gives, in the real world: once, and only near the start
   const w = new World({ seed: 8, mode: 'explore', cls: 'mage', save: null }), p = w.player; w.step(CONFIG.TICK);

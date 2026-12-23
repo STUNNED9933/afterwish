@@ -18,6 +18,28 @@ export const TOWN_LAYOUT = {
     props: [['lumber', 'barrel'], ['crate', 'barrow']],
     flags: ['flag_red'],
   },
+  // (2.33.0) Each class's own first place (sim/maps.js OPENING_MAP), each with the buildings its person would have.
+  // `smithy`, where there is one, is the teacher's own door (the house nearest where they stand), flags either side.
+  dusk_gate: { // the watch: its barracks and the gate's tower
+    set: ['tower_a_yellow', 'barracks_red'],
+    smithy: 'barracks_red',
+    props: [['barrel', 'crate'], ['lumber', 'sack']],
+    flags: ['flag_red'],
+  },
+  net_yard: { // Hobb's cottage and the mill on the river
+    set: ['home_b_blue', 'watermill_blue'], // (no flags at a fisherman's door: no `smithy`, so the set goes in the houses' order)
+    props: [['barrel', 'crate_open'], ['crate_long', 'sack', 'barrel']], // (two by the gate-side door: a third stood in the gate's own room)
+  },
+  physic_garden: { // the chapel Sister Odile keeps, and the still-room
+    set: ['church_red', 'home_a_green'],
+    props: [['sack', 'crate_open'], ['barrow', 'sack']],
+  },
+  roll_yard: { // the Roll House and the clerk's lodging
+    set: ['home_a_red', 'tower_b_blue'],
+    smithy: 'tower_b_blue',
+    props: [['crate_long', 'crate_s'], ['crate', 'crate_bs']],
+    flags: ['flag_blue'],
+  },
   sunmere: {
     set: ['home_a_yellow', 'tavern_yellow', 'home_b_yellow', 'market_yellow', 'blacksmith_yellow', 'windmill_yellow', 'home_a_yellow', 'home_b_yellow'],
     // the story's places, each the house nearest where its sign stands (story.js SIGNS)

@@ -20,6 +20,11 @@ export const TOWN_STYLES = {
     lights: 'fire',
   },
   yard: { ...TOWN_LAYOUT.yard, well: 'well_red', lights: 'fire' }, // (1.74.27) Bram's yard
+  // (2.33.0) each class's own first place: its own stones, lights and water, from what the towns already use
+  dusk_gate: { ...TOWN_LAYOUT.dusk_gate, well: 'well_red', lights: 'fire', plaza: { shape: 'square', size: 10.5, pattern: 'grid', stone: [212, 224, 30, 42], sat: [6, 12], line: 'rgba(24, 28, 40, 0.65)' } }, // a drill square of dark flags
+  net_yard: { ...TOWN_LAYOUT.net_yard, well: 'well_blue', lights: 'lantern', plaza: { shape: 'round', size: 8.5, pattern: 'brick', stone: [196, 210, 36, 50], sat: [10, 18], line: 'rgba(40, 60, 80, 0.5)' } }, // river cobbles
+  physic_garden: { ...TOWN_LAYOUT.physic_garden, well: 'fountain', lights: 'lantern', plaza: { shape: 'octagon', size: 9, pattern: 'grid', stone: [96, 118, 40, 54], sat: [10, 18], line: 'rgba(40, 60, 36, 0.5)' }, flowers: [0xb98aff, 0xf6f0f8, 0xf0d040, 0x7ab86a, 0xe88ab0] }, // mossy flags, beds all round
+  roll_yard: { ...TOWN_LAYOUT.roll_yard, well: 'well_blue', lights: 'lantern', plaza: { shape: 'square', size: 10, pattern: 'brick', stone: [36, 44, 58, 68], sat: [14, 22], line: 'rgba(110, 76, 40, 0.55)' } }, // pale brick, swept
   sunmere: {
     ...TOWN_LAYOUT.sunmere, // (1.9.24) the buildings, landmarks, props and banners: sim/townprops.js
     well: 'fountain',

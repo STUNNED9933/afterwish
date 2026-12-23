@@ -5,7 +5,7 @@ from hero import *
 K = [(0, (191, 191, 191, 1.5, -10, -14)), (1, (188, 188, 188, 26, 20, -44)), (2, (175, 175, 175, 50, 53, -76)), (3, (153, 153, 153, 67, 80, -97)), (4, (127, 127, 127, 75.5, 94, -107)), (5, (102, 102, 103, 77, 98, -107)), (6, (81, 81, 83, 74.5, 95, -101)),
      (7, (60, 61, 64, 70, 93.5, -90)), (8, (40, 42, 49, 65, 92.5, -77)), (9, (20, 27, 39, 55, 89.5, -65)), (10, (7, 17.5, 33, 44, 86, -57)), (11, (-1.5, 11.5, 29, 34, 80, -51)), (12, (-7, 8, 27, 29, 69, -47)), (13, (-7.5, 7, 27, 27, 53, -44)), (14, (-7, 7, 28, 27, 34, -40)), (15, (0, 10, 30, 22, 14, -34))]
 EX, EY, EW = 36.2, 80.0, 19.4
-HX, UP, LO, IR, NECK, EARX = 74.6, 11.3, 7.2, 10.9, 0., 0.
+HX, UP, LO, IR, NECK, EARX = 74.6, 10.5, 6.7, 10.2, 0., 0.
 MAN = False
 def theta(U): return pi*(.50*U+.50*U**2.4)
 def lids(x):
@@ -42,10 +42,10 @@ def hairline(P):
 def face_paint(U, V, P):
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; f = sm(20, 55, z); n = fbm(x*.05, y*.05, z*.05); c = np.stack([.985+.012*n, .955+.018*n, .930+.02*n], -1); yu, yl, e, q = lids(HX*sin(theta(U)))
     def tint(c, k, t): return c*(1-k[..., None])+c*np.array(t)*k[..., None]
-    c = tint(c, (.25 if MAN else .60)*ga(x-43, 17)*ga(y-53, 11)*f, (1.06, .80, .79)); c = tint(c, .45*ga(x, 9)*ga(y-44, 8)*f, (1.02, .78, .75)); c = tint(c, .30*ga(x, 13)*ga(y+7, 8)*f, (1.0, .84, .82)); c = tint(c, .4*ga(x-34, 22)*ga(y-93, 7)*f, (.93, .78, .77)); c = tint(c, .30*sm(20, -8, y)*sm(75, 30, z), (.84, .72, .69)); c = tint(c, .3*ga(x-13, 5)*ga(y-76, 14)*f, (.94, .84, .81))
+    c = tint(c, (.12 if MAN else .60)*ga(x-43, 17)*ga(y-53, 11)*f, (1.06, .80, .79)); c = tint(c, .45*ga(x, 9)*ga(y-44, 8)*f, (1.02, .78, .75)); c = tint(c, .30*ga(x, 13)*ga(y+7, 8)*f, (1.0, .84, .82)); c = tint(c, .4*ga(x-34, 22)*ga(y-93, 7)*f, (.93, .78, .77)); c = tint(c, .30*sm(20, -8, y)*sm(75, 30, z), (.84, .72, .69)); c = tint(c, .3*ga(x-13, 5)*ga(y-76, 14)*f, (.94, .84, .81))
     y0 = y; y = y-2.6; LP = 19. if MAN else 16.4; t = clip(x/LP, 0, 1); top = (22.6 if MAN else 23.9)-4.6*t**1.7-1.5*ga(x, 3.4)+.6*ga(x-6, 4); bot = 18.4-(8.2 if MAN else 10.4)*sqrt(1-clip(x/(LP-1.5), 0, 1)**2.2); mid = 18.2+2.2*t**2-.9*ga(x, 5); lips = sm(top+.9, top-.9, y)*sm(bot-1.2, bot+1.2, y)*(x < LP)*f; c = tint(c, (.62 if MAN else .90)*lips, (.90, .55, .52) if MAN else (.96, .47, .50)); c = c*(1+.20*lips*ga(y-13.2, 1.9)*ga(x-4, 8))[..., None]; c = tint(c, .85*ga(y-mid, .9)*sm(LP+1.1, LP-2.4, x)*f, (.55, .27, .27)); c = tint(c, .30*ga(y-5.2, 3)*ga(x, 11)*f, (.88, .76, .73)); y = y0
     c = tint(c, .6*ga(np.hypot((x-5.2)/1.3, (y-41.6)), 1.9)*(z > 80), (.60, .38, .35)); c = tint(c, .5*ga(np.hypot(x-14.0, (y-44.5)/1.7), 2.)*f, (.78, .60, .56))
-    if MAN: jaw = np.maximum(sm(24, 8, y)*sm(-20, 25, z), ga(y-29, 4)*ga(x, 20)*f)*(1-lips); c = tint(c, .55*jaw*(1+.25*noise(x*1.3, y*1.3, z)), (.84, .80, .80))
+    if MAN: jaw = np.maximum(sm(24, 8, y)*sm(-20, 25, z), ga(y-29, 4)*ga(x, 20)*f)*(1-lips); c = tint(c, .30*ga(x-46, 17)*ga(y-32+.35*(x-46), 16)*f, (.86, .78, .75)); c = tint(c, .35*ga(x-26+.5*(y-34), 3.5)*ga(y-34, 9)*f, (.82, .72, .69)); c = tint(c, .68*jaw*(1+.25*noise(x*1.3, y*1.3, z)), (.84, .80, .80))
     # lids: a crease, the line of the lashes, wings at the corners
     ie = (np.abs(e) < 1.02)*(V > .3)*(V < .53)*(theta(U) < pi/2); c = tint(c, .75*ga(V-.341, .0042)*sm(1.25, .7, np.abs(e))*(theta(U) < pi/2), (.60, .40, .37)); lash = np.maximum(ga(np.minimum(0, y-yu-.2)*0+np.maximum(0, y-yu-.4), .9+(.3 if MAN else 1.1)*sm(-.4, 1, e))*(V < .388), 0)*sm(-1.12, -.85, e)*sm(1.30, 1.02, e)*(V > .33)
     wing = ga(y-(EY+2.8+.62*(x-EX-EW+2)), 1.5*sm(1.62, 1.0, e)+.05)*(e > .9)*(e < 1.6); lowl = .65*ga(np.maximum(0, yl-y), .75)*(V > .4615)*(V < .5)*sm(-.6, .5, e)*sm(1.12, .95, e); dk = clip(np.maximum(np.maximum(lash, wing*f*(not MAN)), lowl)*1.25, 0, 1)
@@ -54,7 +54,7 @@ def face_paint(U, V, P):
     ir = (.30+1.0*sm(.55, -1., v/R)*sm(.25, .8, rr)+.10*sin(a*19+3*sin(a*5))*sm(.3, .6, rr))*(1-.72*sm(.80, 1.0, rr))*(.42+.58*sm(5.5, -2, v)); pu = sm(.43*IR, .36*IR, r); ir = ir*(1-.93*pu); irc = np.repeat(ir[..., None], 3, -1); gl = np.maximum(sm(2.9, 2.1, np.hypot(u+1.6, v-4.2)), .6*sm(1.4, .8, np.hypot(u-2.6, v+4.0)))*inn
     c = np.where((inn > 0)[..., None], mix(w, irc, iris), c); c = mix(c, np.array([.045, .028, .030]), dk); c = mix(c, np.array([1., 1, 1]), gl)
     # brows and the roots of the hair
-    bx = clip((x-12)/47, -.2, 1.2); by = 96.8+9.5*bx-8.5*np.maximum(0, bx)**2.8 if MAN else 103.2+10.5*bx-9.5*np.maximum(0, bx)**2.6; bt = key([(0, 2.8), (.3, 3.7), (.65, 3.0), (1, .8)] if MAN else [(0, 1.5), (.25, 2.1), (.6, 1.8), (1, .5)], clip(bx, 0, 1)); st = noise((x-y*.75)*.95, y*.22, 3); brow = sm(bt+1.2, bt-.8, np.abs(y-by)+.8*st)*sm(.0 if MAN else -.09, .14 if MAN else .06, bx+.05*st)*sm(1.08, .97, bx)*f; hl = clip(hairline(P)+.55*noise(x*.5+z*.5, y*.08), 0, 1); hair = np.maximum(brow*.90, hl); c = mix(c, np.array([.34, .33, .34])*(1+.35*st+.35*hl)[..., None], hair)
+    bx = clip((x-12)/47, -.2, 1.2); by = 94.6+8.5*bx-8.0*np.maximum(0, bx)**2.8 if MAN else 103.2+10.5*bx-9.5*np.maximum(0, bx)**2.6; bt = key([(0, 3.2), (.3, 4.1), (.65, 3.3), (1, .9)] if MAN else [(0, 1.5), (.25, 2.1), (.6, 1.8), (1, .5)], clip(bx, 0, 1)); st = noise((x-y*.75)*.95, y*.22, 3); brow = sm(bt+1.2, bt-.8, np.abs(y-by)+.8*st)*sm(.0 if MAN else -.09, .14 if MAN else .06, bx+.05*st)*sm(1.08, .97, bx)*f; hl = clip(hairline(P)+.55*noise(x*.5+z*.5, y*.08), 0, 1); hair = np.maximum(brow*.90, hl); c = mix(c, np.array([.34, .33, .34])*(1+.35*st+.35*hl)[..., None], hair)
     plain = clip(np.maximum(np.maximum(inn*(1-iris), dk), gl), 0, 1); return dict(rgb=c, amounts=(clip(hair, 0, 1), iris*(1-gl)*(1-dk), plain), h=0.)
 def lashes(U, V):
     e = -.86+1.98*U; x = EX+EW*e; th = np.arcsin(clip(x/HX, 0, 1)); u = np.interp(th, theta(np.linspace(0, 1, 400)), np.linspace(0, 1, 400)); R = face(u, .3745+0*u); L = (1.6+4.0*sm(-.7, 1., e)**1.3)*(.88+.12*np.abs(cos(U*pi*9)))*sm(1.14, 1.02, e); w = sm(1.0, 1.12, e)

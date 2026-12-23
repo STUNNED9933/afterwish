@@ -51,7 +51,7 @@ import { CLASSES } from '../sim/classes.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { dressHero } from './appearance.js';
-import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
+import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -2024,6 +2024,7 @@ export class Renderer {
     const look = heroLook(cls, spec, eternal, outfit, form);
     if (cls === this.heroCls && look === this.heroLook) return;
     const ascended = look.endsWith('_eternal') && this.heroLook && !this.heroLook.endsWith('_eternal') && cls === this.heroCls;
+    this.formRise = !!form && cls === this.heroCls && String(look).startsWith('form_'); // (a bossing form comes in on its feet, with a move of its own: it stood there)
     this.heroCls = cls;
     this.heroLook = look;
     this.hero.disposed = true;
@@ -4884,6 +4885,7 @@ export class Renderer {
       case 'sig': {
         // (1.56) Ley Walk: the body goes under (leyPool, each frame) and comes up where the ground breaks
         if (ev.sig === 'leywalk' && !ev.ally) { if (ev.k === 'sink') this.leySunk = { t: 0, dur: ev.dur || 3, up: 0 }; else if (ev.k === 'erupt' && this.leySunk) this.leySunk.up = 0.001; }
+        if (SIG_BEAT[`${ev.sig}:${ev.k}`]) { const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim; if (an) an.move = SIG_BEAT[`${ev.sig}:${ev.k}`]; }
         // (1.36) the hero's body plays the cast (the move nearest to it), and render/sigfx.js draws the rest
         if (ev.k === 'cast' || ev.k === 'mark' || ev.k === 'sink' || ev.k === 'gift' || ev.k === 'wind' || (ev.k === 'strike' && (ev.sig === 'anchor' || ev.sig === 'brace' || ev.sig === 'draw' || ev.sig === 'eclipse'))) {
           const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
@@ -6473,6 +6475,7 @@ export class Renderer {
       // (a strike that closes the gap with a dash keeps its own animation)
       if (p.dash && !h.prevDash && (!move || move === 'dash')) [move, moveDur] = ['dash', p.dash.dur];
       if (p.leap && !h.prevLeap && (!move || move === 'leap')) [move, moveDur] = ['leap', p.leap.dur];
+      if (this.formRise) { if (!move) move = 'nova'; this.formRise = false; }
       h.prevDash = !!p.dash;
       h.prevLeap = !!p.leap;
       an.move = null;

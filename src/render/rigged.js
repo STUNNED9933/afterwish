@@ -105,14 +105,16 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { fissure: 'nova', flail: 'cone', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+/** And what a later beat of one asks (sig:k): the blade torn up out of the fissure, a foe heaved over, a purse cut. */
+export const SIG_BEAT = { 'fissure:erupt': 'rendCut', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'cone', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
 const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
   leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
   sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
   z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash', z_draw: 'line', z_thorn: 'line',
-  frostlance: 'bolt', chain: 'bolt', draw: 'cone',
+  frenzy: 'nova', bastion: 'nova', judgment: 'leap', hurricane: 'sky', cyclone: 'sky', frostlance: 'bolt', chain: 'bolt', draw: 'cone',
 };
 export const fxMove = (fx) => FX_MOVE[fx] || null;
 /** The move a skill (its def in the kit) will ask the body for when it goes off, so its wind-up can be played while it is cast. */
@@ -195,7 +197,7 @@ export const RIGGED = {
       cone: { clip: 'ual_Cleave', wind: [0.95, 1.08], windIn: 0.5, release: [[0, 1.08], [0.05, 1.16], [0.13, 1.3], [0.42, 1.45]], keys: [[0, 0.85], [0.12, 1.1], [0.22, 1.3], [0.5, 1.45]], stop: [0.2, 0.05], slash: [0.06, 0.3], fade: 0.3 },
       // (1.79) Breakthrough, Swift Step and every sword dash: UAL2's Sword_Dash (kept in place: the game moves him), a
       // draw-cut out of a low crouch and the dash held low; a body without it lunges as before (or: the move it borrows)
-      dash: { clip: 'ual2_Sword_Dash_RM', keys: [[0, 0.1], [0.06, 0.2], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], land: 3, slash: [0.06, 0.16], fade: 0.3, or: 'lunge' },
+      dash: { clip: 'ual2_Sword_Dash_RM', wind: [0.02, 0.15], windIn: 0.4, release: [[0, 0.15], [0.06, 0.24], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], keys: [[0, 0.1], [0.06, 0.2], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], land: 3, slash: [0.06, 0.16], fade: 0.3, or: 'lunge' },
       lunge: { clip: 'ual_Lunge', wind: [0.02, 0.28], windIn: 0.3, release: [[0, 0.28], [0.08, 0.42], [0.38, 0.95], [0.68, 1.42]], keys: [[0, 0.02], [0.12, 0.27], [0.2, 0.42], [0.5, 0.95], [0.8, 1.42]], land: 2, slash: [0.1, 0.3], fade: 0.3 },
       // (1.79) Sword moves from Quaternius' Universal Animation Library 2 (CC0), retargeted (tools/models/retarget.js):
       // the parry's guard (Space) and the riposte cut out of it; the Berserker's Bloodletter (a spinning step into an
@@ -209,7 +211,7 @@ export const RIGGED = {
       shieldBash: { clip: 'war_bash', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.06, 0.46], [0.11, 0.51], [0.32, 0.74], [0.68, 1.09]], keys: [[0, 0.3], [0.05, 0.4], [0.11, 0.46], [0.16, 0.51], [0.37, 0.74], [0.73, 1.09]], sway: 0.11, free: 0.25, fade: 0.22, or: 'shieldBashOld' },
       discus: { clip: 'war_toss', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.34, 0.74], [0.7, 1.09]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.18, 0.54], [0.38, 0.74], [0.74, 1.09]], sway: 0.12, free: 0.25, fade: 0.22, or: 'iaiB' },
       shieldBashOld: { clip: 'ual2_Shield_OneShot', wind: [0, 0.45], windIn: 0.3, release: [[0, 0.45], [0.06, 0.66], [0.32, 0.83]], keys: [[0, 0.2], [0.08, 0.45], [0.14, 0.66], [0.4, 0.83]], stop: [0.14, 0.06], fade: 0.2, or: 'line' },
-      leap: { clip: 'ual_Smash', keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
+      leap: { clip: 'ual_Smash', wind: [1.8, 2.1], windIn: 0.3, release: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
       // (1.31.1) the Samurai's: a low quick lunge through the target (the cut lands as the dash ends), two quick slashes
       // that answer each other for the crossing cuts, a spinning cut, a sword driven into the ground, a sheathing draw
       iai: { clip: 'ual_Lunge', keys: [[0, 0.12], [0.06, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], land: 2, slash: [0.02, 0.22], fade: 0.2 },
@@ -321,7 +323,7 @@ export const RIGGED = {
       nova: { clip: 'rog_whirl', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.3, 0.6], [0.42, 0.7], [0.62, 0.88], [0.9, 1.14]], keys: [[0, 0.39], [0.08, 0.48], [0.3, 0.6], [0.42, 0.7], [0.62, 0.88], [0.9, 1.14]], sway: 0.12, free: 0.44, fade: 0.25, or: 'strikeOld' },
       line: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
       strikeOld: { clip: 'rog_stab', keys: [[0, 0], [0.7, 0.7]], stop: [0.13, 0.04], slash: [0.04, 0.22], fade: 0.25 },
-      dash: { clip: 'rog_dash', keys: [[0, 0], [0.13, 0.13], [0.6, 0.6]], land: 1, slash: [0.02, 0.14], fade: 0.15 },
+      dash: { clip: 'rog_dash', wind: [0, 0.05], windIn: 0.5, release: [[0, 0.05], [0.13, 0.13], [0.6, 0.6]], keys: [[0, 0], [0.13, 0.13], [0.6, 0.6]], land: 1, slash: [0.02, 0.14], fade: 0.15 },
       kunai: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, alt: 'flick', or: 'kunaiOld' },
       flick: { clip: 'rog_flick', keys: [[0, 0.03], [0.1, 0.14], [0.27, 0.3], [0.5, 0.54]], sway: 0.12, free: 0.2, fade: 0.2, alt: 'kunai', or: 'kunaiOld' }, // (thrown one after another, the hands take turns)
       shot: { clip: 'rog_shot', wind: [0, 0.4], release: [[0, 0.4], [0.05, 0.45], [0.25, 0.64], [0.6, 0.99]], keys: [[0, 0.39], [0.05, 0.45], [0.25, 0.64], [0.6, 0.99]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },

@@ -164,6 +164,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A stance for each path, hands that hold, eyes that look (2.32.0)
+
+Ko Ko, 24 Dec, of the select screen: "the eyes still look weird. the hands in character select still looks very off.
+the stance is quite unnatural in character select (should look cool not too tense). they don't feel alive at all."
+Claude Opus 5.6 found three causes and remade each. The stances were loops borrowed from fighting and casting (a
+crouch, an arm thrown out): each of the twelve paths now has its own (`src/render/stances.js`), with one for each base
+class and two for empty hands, so the Berserker carries his greatsword on his shoulder, the Bulwark rests both hands on
+her planted sword and the Ley Mage leans on her staff. The weapons were still placed for the old mitten hand: the hand
+now has shapes for relaxed, grip, fist, casting, bowstring and hand on hip, the fist closes to fit each handle and the
+wrist turns to line up with it, in play as well as on the select screen. And the iris is drawn live, smaller, with a
+highlight and the lid's shadow, so both eyes look at the same place and really move. The weight shifts without the
+feet sliding, head and shoulders follow the pointer, a small action in character comes every 8 to 15 seconds, and
+choosing a hero plays a short move into the stance. With reduced motion on, a hero holds the stance still. Also: the
+Corsair's pistol points where she aims (it fired across her chest), and mages are drawn at everyone's scale on the
+select screen. `test/stances.test.mjs` checks every path for level arms, sliding feet, over-bent wrists, finger
+limits and grips. Not checked: moving film of every class in play (stills of idle, run and attacks were looked at),
+and the character creator, which shows the empty-handed stance.
+
 ### A skill's hover in one shape: a row of numbers, a line, its combos (2.31.0)
 
 Ko Ko, 24 Dec: "dmg calculation in skill descriptions especially are hard to read and inconsistent as some skills do

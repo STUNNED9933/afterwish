@@ -1,18 +1,20 @@
-import { Color } from 'three';
+import { Color, Vector2, Vector3 } from 'three';
 import { DYES } from '../sim/appearance.js';
 
 // Keep the class rig's rim light. Each avatar owns only its palette uniforms,
 // while the two painted costume maps and the shader program are shared.
+const AHEAD = new Vector2();
 export function bindSurface(material) {
   const before = material.onBeforeCompile;
   const params = {
     awBlink:{get value(){return material.userData.awBlink || 0;}},
+    awGaze:{get value(){return material.userData.awGaze || AHEAD;}}, awEyeAt:{value:new Vector3()},
     awFace:{value:null}, awHasFace:{value:false}, awIris:{value:new Color()},
     awAtlas:{value:null}, awPainted:{value:false}, awMasculine:{value:false},
     awRelief:{value:null}, awFaceRelief:{value:null},
     awDye:{value:new Color()}, awSkin:{value:new Color()}, awHair:{value:new Color()},
   };
-  material.customProgramCacheKey = () => 'aw-rim-surface-v4';
+  material.customProgramCacheKey = () => 'aw-rim-surface-v5';
   material.onBeforeCompile = (shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,params);
@@ -25,7 +27,8 @@ export function bindSurface(material) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=awMetal;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+relief);
   };
-  return (look,texture,face,[relief,faceRelief]=[null,null])=>{
+  return (look,texture,face,[relief,faceRelief]=[null,null],eye=null)=>{
+    params.awEyeAt.value.set(...(eye || [0,0,1]));
     params.awRelief.value=relief;
     params.awFaceRelief.value=faceRelief;
     params.awFace.value=face || null;
@@ -49,6 +52,7 @@ const declarations = `
   uniform sampler2D awFace,awAtlas;
   uniform bool awHasFace;
   uniform vec3 awIris;
+  uniform vec3 awEyeAt; uniform vec2 awGaze;
   uniform sampler2D awRelief,awFaceRelief;
   float awStrand(float x) { float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(fract(sin(i*12.9898)*43758.5453),fract(sin((i+1.)*12.9898)*43758.5453),f); }
 `;
@@ -78,10 +82,26 @@ const paint = `
     vec3 made=awHasFace ? texture2D(awFaceRelief,st).rgb : vec3(0.);
     vec3 flesh=awSkin*texel;
     flesh=mix(flesh,awHair*texel*1.15,made.r);
-    flesh=mix(flesh,(awIris*1.25+vec3(.02))*texel,made.g);
     flesh=mix(flesh,texel,made.b);
-    diffuseColor.rgb=flesh*mix(diffuseColor.rgb,vec3(1.),max(made.g,made.b)*.7);
-    awRough=mix(mix(.58,.7,made.r),.22,max(made.g,made.b*step(.2,texel.r)));
+    if (made.g>.01) {
+      // (24 Dec) The eye. The map says where it lies open and paints its white, shaded by the lid; the iris is drawn here, from the place on the face as
+      // made (so it follows every slider), turned to where the hero looks, both eyes to the same place.
+      float side=awP.x<0. ? -1. : 1.;
+      vec2 from=vec2(awP.x-side*awEyeAt.x,awP.y-awEyeAt.y), e=from-awGaze*vec2(.36,.30)*awEyeAt.z;
+      e.x+=side*.035*awEyeAt.z; // (a little towards each other: looking at someone, not through them)
+      float r=length(e)/awEyeAt.z, soft=max(fwidth(r),.03), turnA=atan(e.y,e.x);
+      float fibre=.5+.5*sin(turnA*31.+4.*sin(turnA*7.)), low=smoothstep(.55,-.9,e.y/awEyeAt.z);
+      vec3 iris=awIris*(.34+.86*low*smoothstep(.36,.8,r)+.16*fibre*smoothstep(.34,.6,r)*(1.-smoothstep(.75,.95,r)));
+      iris=mix(iris,iris*iris*.5+vec3(.004),smoothstep(.72,1.,r)*.85);
+      iris*=smoothstep(.36-soft,.42+soft,r);
+      iris*=.42+.58*smoothstep(1.05,-.1,from.y/awEyeAt.z); // the lid's shadow on it
+      vec3 ball=mix(iris+vec3(.004,.003,.004),texel,smoothstep(1.-soft,1.+soft,r));
+      vec2 g1=(from-vec2(-.34,.36)*awEyeAt.z)/awEyeAt.z, g2=(from-vec2(.36,-.42)*awEyeAt.z)/awEyeAt.z;
+      ball+=vec3(.92,.95,1.)*(smoothstep(.20,.12,length(g1*vec2(1.,1.15)))*.85+smoothstep(.13,.05,length(g2))*.22);
+      flesh=mix(flesh,ball,made.g*(1.-awBlink*.55));
+    }
+    diffuseColor.rgb=flesh*mix(diffuseColor.rgb,vec3(1.),max(made.g*.8,made.b*.7));
+    awRough=mix(mix(.58,.7,made.r),.16,made.g);
     awEdge=.35;
   } else if (abs(region-8.)<.1) {
     awRough=.55;

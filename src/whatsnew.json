@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.32.0",
+  "title": "Heroes with a stance of their own",
+  "items": [
+   "On the character screen every path stands its own way: a greatsword on the shoulder, a staff to lean on, a hand by the scabbard.",
+   "Hands close around what they hold, in play too.",
+   "Eyes move and follow your pointer, and heroes shift their weight and fidget while they wait."
+  ]
+ },
+ {
   "version": "2.31.0",
   "title": "Skills you can read at a glance",
   "items": [

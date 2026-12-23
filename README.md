@@ -164,6 +164,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The heroes' bodies remade in Blender: faces, hands, hair and a new base outfit (2.29.0)
+
+Ko Ko, 23 Dec: "can you also ask opus to improve the base models? ... i will let you judge it yourself if the ones
+opus makes are improvements ... please use blender to make them the best models opus 5.6 can make."
+
+**This changes how every hero looks at once.** The body players see is one shared woman, one shared man and nine
+haircuts (`assets/models/avatars.bin`), dressed and coloured for each hero; the class files only carry the skeleton
+and the moves. Both bodies and all nine haircuts were modelled again in Blender on the same bones. Every hero keeps
+its face sliders, hair, colours, gear and moves: nothing in a save changed, and nothing in the rules of play.
+
+- **Faces.** The old face was 664 triangles with a smeared painting (blotched lips, black under the nose, no
+  eyelids). The new heads have eyelids that blink, lashes, a nose, lips and ears; every face slider and expression
+  was rebuilt for them. The man's face was made older and harder at Claude's asking (a defined jaw, cheekbones,
+  narrower eyes under a firmer brow, a thicker neck): the heroes are adults.
+- **Hands and boots.** Separate fingers; laced boots.
+- **Hair.** All nine cuts, as locks, not rows of equal tubes; the three short cuts now differ from each other.
+- **A new base outfit, in the player's colour.** The woman: a fitted long coat with thread-gold trim over a shirt and
+  waistcoat. The man: a wrapped war coat with a chest strap, steel shoulder plates and steel guards on forearm and
+  shin, cut short enough to leave the knees free. Cloth, leather and metal now look different from each other. The
+  old outfit was near-black with a great collar that hid the shoulders, and a stray braid from another character on
+  the chest. **For Ko Ko's eye:** the look is cleaner, brighter and more "drawn" than the dark one, and it is the
+  same coat for every class until classes get outfits of their own (not started: his decision).
+- **Armour refitted** to both bodies, all four families. Over 104 pose checks a body, the share of points where
+  cloth shows through a plate went from 3.6% to 0.9% on the woman and 2.7% to 1.7% on the man; the worst case is
+  4.9 cm on both (was 4.5 and 6.5). One step back: the Rogue's tier 200 hood against the man's collar in an attack
+  (helm into collar, worst 4.1 cm, was 2.2).
+- **Cost.** `avatars.bin` is 7.56 MB (was 7.59); putting a hero together takes about 22 ms on the build machine (was
+  16). The old pack is kept as `assets/models/archive/avatars_v6.bin`. To make everything again:
+  `python3 tools/models/kit/hero.py`, then `tools/models/kit/armour.py assets/models N` for N = 1 to 4.
+- **Judged by Claude** from before-and-after sheets at select-screen size and from the game's camera, and on the
+  real select screen: plainly better close up; a smaller gain from the game's camera, least of all in full armour.
+  Not tried on a real graphics card or with other players on screen.
+- By the Opus art agent, in Blender (bpy), with no downloads and no paid generation; released by Claude.
+
 ### The logo no longer sits on the Log in card on a short window (2.28.1)
 
 - Found while checking 2.28.0's sign-in order: on a short window (a laptop at 1366x768 or 1280x720) the "drawing

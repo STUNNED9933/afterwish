@@ -129,6 +129,11 @@ for (const id of rigs) {
         assert.equal(g.attributes.awSurface.count,n);
         assert.equal(g.attributes.awRest.count,n);
         assert.ok(g.attributes.awRest.array.some(x=>x!==0));
+        // (23 Dec) the head and hair face outwards (made inside out they are lit from behind, and shade themselves)
+        { const P=g.attributes.position, N=g.attributes.normal, from=g.userData.headFrom; let x=0,y=0,z=0,out=0;
+          for (let i=from;i<n;i++) { x+=P.getX(i)/(n-from); y+=P.getY(i)/(n-from); z+=P.getZ(i)/(n-from); }
+          for (let i=from;i<n;i++) if ((P.getX(i)-x)*N.getX(i)+(P.getY(i)-y)*N.getY(i)+(P.getZ(i)-z)*N.getZ(i)>0) out++;
+          assert.ok(out>(n-from)*.55, frame+' style '+style+' faces outwards: '+out+' of '+(n-from)); }
         if (style!==preset.style || frame!==preset.body)
           assert.notDeepEqual(g.attributes.position.array,body.geometry.attributes.position.array);
         g.dispose();

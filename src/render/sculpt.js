@@ -14,6 +14,8 @@ export function readAvatars(buffer) {
     item.tri = new Uint16Array(buffer,base+item.index,item.count);
     if (item.surface != null) item.surfaceData = new Uint16Array(buffer,base+item.surface,item.n*3);
     if (item.atlas) item.pixels = new Uint8Array(buffer,base+item.atlas[0],item.atlas[1]);
+    if (item.data) item.relief = new Uint8Array(buffer,base+item.data[0],item.data[1]);
+    if (item.seams) item.pairs = new Uint16Array(buffer,base+item.seams[0],item.seams[1]*2);
     if (item.bones) item.links = new Uint8Array(buffer,base+item.weights,item.n*8);
     for (const [name,[offset,count]] of Object.entries(item.keys)) item.keys[name] = new Int16Array(buffer,base+offset,count*4);
   }
@@ -24,23 +26,30 @@ export function readAvatars(buffer) {
 async function decodeAtlas(item) {
   if (!item.pixels) return;
   try {
-    const bitmap = await createImageBitmap(new Blob([item.pixels],{type:'image/webp'}), { colorSpaceConversion:'none' });
-    const texture = new THREE.Texture(bitmap);
-    texture.flipY = false;
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.userData.keep = true;
-    texture.needsUpdate = true;
-    item.map = texture;
+    item.map = await decode(item.pixels,THREE.SRGBColorSpace);
+    if (item.relief) item.dataMap = await decode(item.relief,THREE.NoColorSpace);
   } catch (err) { console.warn('Costume texture unavailable',err); }
+}
+async function decode(bytes,space) {
+  const bitmap = await createImageBitmap(new Blob([bytes],{type:'image/webp'}), { colorSpaceConversion:'none', premultiplyAlpha:'none' });
+  const texture = new THREE.Texture(bitmap);
+  texture.flipY = false;
+  texture.colorSpace = space;
+  texture.anisotropy = 4;
+  texture.userData.keep = true;
+  texture.needsUpdate = true;
+  return texture;
 }
 export const costumeMap = frame => parts?.[frame]?.map;
 export const faceMap = frame => parts?.[frame==='m'?'VisageM':'VisageF']?.map;
+/** (23 Dec) The relief maps of the bodies modelled in tools/models/kit/hero.py: slopes in red and green, what it is made of in blue. */
+export const reliefMaps = frame => [parts?.[frame]?.dataMap || null, parts?.[frame==='m'?'VisageM':'VisageF']?.dataMap || null];
 export function loadAvatars() {
   if (loading) return loading;
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=6', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=7', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))
@@ -67,6 +76,20 @@ bodySlide.rest = (sex) => {
   if (!part.restAt) { const h = part.bones.find(([id]) => id === 'Head')[1]; part.restAt = Object.fromEntries(part.bones.map(([id, p]) => [id, p.map((x, k) => x - h[k])])); }
   return part.restAt;
 };
+// (23 Dec) Where a surface meets itself (the back of a sleeve, the middle of the coat) its two edges share one slope.
+function weld(normal,selection) {
+  let at=0;
+  for (const part of selection) {
+    const p=part.pairs;
+    for (let k=0;k<p?.length;k+=2) {
+      const a=(at+p[k])*3, b=(at+p[k+1])*3;
+      if (a===b) continue;
+      const x=normal[a]+normal[b], y=normal[a+1]+normal[b+1], z=normal[a+2]+normal[b+2], l=Math.hypot(x,y,z)||1;
+      normal[a]=normal[b]=x/l; normal[a+1]=normal[b+1]=y/l; normal[a+2]=normal[b+2]=z/l;
+    }
+    at+=part.n;
+  }
+}
 export function sculptHero(body, raw) {
   const a = fullLook(raw);
   const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter(Boolean);
@@ -150,6 +173,7 @@ export function sculptHero(body, raw) {
   g.setIndex(new THREE.BufferAttribute(tri,1));
   g.userData.headFrom=selection[0].n; // (23 Dec) the head and hair begin here (armour.js tuckHair)
   g.computeVertexNormals();
+  weld(g.attributes.normal.array,selection);
   const inverse=body.bindMatrix.clone().invert();
   g.applyMatrix4(inverse);
   const axes=new THREE.Matrix3().setFromMatrix4(inverse);

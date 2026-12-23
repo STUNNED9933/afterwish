@@ -18,7 +18,8 @@
 //   fights    how long ordinary enemies took to fell (first blow to death), in five-minute buckets with the hero's
 //             level, so the minutes before and after a big upgrade can be compared
 //   deaths    when and where
-// tools/progress/report.mjs turns a folder of these into the page.
+// tools/progress/report.py turns two folders of these (heroes who trust "Equip every upgrade", and heroes run with
+// INFORMED=1) into the small tables the observatory's charts page reads.
 import { writeFileSync } from 'node:fs';
 import { journey } from '../../test/contract/journey.mjs';
 import { steadyRatings } from '../../src/power.js';

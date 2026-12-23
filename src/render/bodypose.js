@@ -68,6 +68,12 @@ export function makePoser(scene, clips) {
       scene.updateMatrixWorld(true);
       return P;
     },
+    /** Bones eased back toward the bind pose (straight), by share w. */
+    straighten(names, w) {
+      for (const n of names) { const b = bone(n); b.quaternion.slerp(bindQ.get(b), w); }
+      scene.updateMatrixWorld(true);
+      return P;
+    },
     pos(n, out = new THREE.Vector3()) {
       return bone(n).getWorldPosition(out);
     },
@@ -164,6 +170,7 @@ export function bake(P, defs, rate = 30) {
       const t = Math.min(def.duration, i / fps);
       times.push(t);
       def.pose(P, t);
+      if (def.mesh && P.lowest) P.hips([0, (P.ground0 - P.lowest()) / P.H, 0]); // (its real body's lowest point on the ground: a fall; bake.py gives lowest)
       const c = P.capture();
       for (const b of P.bones) rot[b.name].push(...c.rot[b.name]);
       hipPos.push(...c.hip);

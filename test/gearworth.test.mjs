@@ -153,5 +153,38 @@ for (const L of [45, 60]) {
     p.autoScrapAt = null; p.bag = [];
   }
 }
+// (2.25.0) "Equip every upgrade" with two levels' sets about: one piece at a time, each measured with the earlier ones
+// on. Before, it picked for every slot against the hero as they stood and wore them all together: with a helm of one
+// set and a chest of the other, each was better changed given the other, both were changed, and the next press changed
+// both back (2 of 400 such bags went round in circles on 2.24.1, each press costing up to 2.5% Combat Power; a
+// Berserker in the progression observatory swapped a cap and a vest every half second for ten minutes).
+{
+  const { makePiece } = await import('../src/sim/gear.js');
+  let circles = 0, lower = 0, n = 0, moved = 0;
+  for (const cls of ['warrior', 'mage', 'archer', 'rogue']) for (const [L, a, b] of [[90, 70, 90], [100, 90, 100], [120, 100, 120], [50, 30, 50]]) {
+    const w = new World({ seed: 3, mode: 'explore', cls, save: realmHero({ cls, level: L, seed: 5 }) }), p = w.player;
+    for (let trial = 0; trial < 25; trial++) {
+      p.bag = [];
+      for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { // each slot wears one level's piece and often has the other's in the bag
+        const up = w.rng() < 0.5, x = makePiece(w.rng, { slot, tier: up ? b : a, cls, how: 'quest' }), y = makePiece(w.rng, { slot, tier: up ? a : b, cls, how: 'quest' });
+        x.plus = 5; y.plus = w.rng() < 0.75 ? 5 : 0; p.equipped[slot] = x; if (w.rng() < 0.8) p.bag.push(y);
+      }
+      w.recalcStats(); n++;
+      const seen = [];
+      for (let press = 0; press < 6; press++) {
+        const before = steadyRatings(w).cp;
+        w.command({ type: 'autoEquip' }); w.runCommands();
+        if (steadyRatings(w).cp < before - 1) lower++;
+        const sig = Object.values(p.equipped).map((it) => it.id).join(',');
+        if (press === 0 && seen.length === 0 && steadyRatings(w).cp > before) moved++;
+        if (seen.length && seen[seen.length - 1] !== sig) { circles++; break; } // anything at all changed on a later press
+        seen.push(sig);
+      }
+    }
+  }
+  ok(circles === 0, 'Equip every upgrade: after the first press, no later press changes anything', `${circles}/${n}`);
+  ok(lower === 0, 'Equip every upgrade: no press ever lowers Combat Power', `${lower}`);
+  ok(moved > n / 10, 'and the bags were ones where it had something to do', `${moved}/${n}`);
+}
 console.log(`gearworth: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

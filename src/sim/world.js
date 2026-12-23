@@ -15283,16 +15283,27 @@ export class World {
   equipUpgrades() {
     const p = this.player;
     const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
-    const base = this.gearRatings(); // (2.12.2) by the hero's real power with each piece on
-    const picks = bestUpgrades(p.equipped, p.bag, this.cls, trading, p.spec, (it) => (this.outworked(it) ? -1 : this.gearGain(it, base))); // (2.24.1) never back to the old piece a new level's one was just worn over
+    // (2.25.0) one piece at a time, the best first, each measured with the pieces before it already on. It used to
+    // pick for every slot against the hero as they stood and put them all on together. With two levels' sets in the
+    // bag that could go round in circles: wearing a helm of one set and a chest of the other, the helm was better
+    // changed (given that chest) and the chest was better changed (given that helm), both were changed, and the hero
+    // stood in the mirror of where they began, a little weaker; the next press changed both back. Found by the
+    // progression observatory: a Berserker at level 90 swapped a cap and a vest every half second for ten minutes.
+    // Now every piece put on makes the hero stronger as they then stand, so a press never lowers Combat Power and a
+    // second press finds nothing to do.
     let count = 0;
-    for (const slot of SLOTS) {
-      if (!(slot in picks)) continue;
+    for (let pass = 0; pass < SLOTS.length; pass++) {
+      const base = this.gearRatings(); // (2.12.2) by the hero's real power with each piece on
+      const gain = (it) => (this.outworked(it) ? -1 : this.gearGain(it, base)); // (2.24.1) never back to the old piece a new level's one was just worn over
+      const picks = bestUpgrades(p.equipped, p.bag, this.cls, trading, p.spec, gain);
+      let slot = null, top = 0;
+      for (const s of SLOTS) { if (!(s in picks)) continue; const g = gain(p.bag[picks[s]]); if (g > top) { top = g; slot = s; } }
+      if (!slot) break;
       const i = picks[slot];
       const item = p.bag[i];
       const worn = p.equipped[slot];
       p.equipped[slot] = item;
-      p.bag[i] = worn || null; // swapped in place, so the other picks' indices still hold
+      if (worn) p.bag[i] = worn; else p.bag.splice(i, 1);
       count++;
       this.emit('equip', { item, auto: true });
     }

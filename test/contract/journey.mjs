@@ -205,6 +205,13 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     for (const k of ['r', 'b3', 'b2', 'b1', 'q', 'w', 'e', 'c', 'x', 'z']) { // (1.32) and the class skills; (1.33) the third
       if (hold || herd) break; // (1.80) waiting for a blow to parry; (1.92) or for them to bunch up
       if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.25 + skill * 0.5) {
+        // (2.25.0) only at what the skill can reach. Found by the progression observatory: a Windrunner took nine
+        // hours over levels 39 to 52. On Frostfall the nearest quest enemy is often thirty metres off; this hero
+        // threw every skill at it from there, and the archer's second Q (Step Shot) hops back as it looses, so she
+        // backed away as fast as she walked up and killed five enemies in five minutes. A player walks into range
+        // first. (A skill with no range of its own, a buff or a call, and a dash are used as before.)
+        const kd = w.kit[k], reach = kd.range > 0 && kd.range < 900 && kd.type !== 'dash' && kd.kind !== 'dash' ? kd.range + 1.5 : Infinity;
+        if (d2(knot || e, p) > reach) continue;
         w.command({ type: 'cast', slot: k, x: (knot || e).x, z: (knot || e).z });
         break;
       }

@@ -164,6 +164,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Blows land: enemies take them with their bodies, and fall four ways (2.25.0)
+
+Ko Ko, 23 December 2026: "many areas to improve on especially art and animations (smooth animations, convincing
+attacks that feel like there is weight and power)". The heroes moved with their whole bodies from 2.24.0; what they
+hit did not answer. Posed and checked by an Opus 5.6 agent; looked over and released by Claude.
+
+- **An enemy struck gives way.** Chest, head, arms and knees bend from the blow, away from the hero, more on a heavy
+  or critical hit (`src/render/recoil.js`). **Never during a wind-up**: while an enemy readies an attack its pose is
+  left exactly as it was, so every attack reads as before (a new check in `test/recoil.test.mjs` holds this). Bosses
+  give only a little.
+- **Thirty-one humanoid enemies fall four ways** when killed: on the back, spun round, on the face, or a plain drop.
+  Before, they stood about a second and sank. One killed in the air falls from where it was.
+- **Heroes**: a blow shows while running too; a turn is drawn over about a tenth of a second with a lean into it (the
+  rules turn at once, as before; `turnLag` in `src/render/renderer.js` if it should go); setting off and stopping rock
+  the body a little; a hero gets up off the ground instead of popping upright; a fallen mage's staff goes down beside
+  her instead of standing through her body.
+- Drawn only: no enemy's place, timing or health changed, and nothing in the rules of play. With forty enemies all
+  struck ten times a second the bodies cost about 0.3 ms a frame more on the test machine.
+- Still as they were: the wolf's, scarab's, thornhog's, stalker's and bosses' deaths. The bend is always away from
+  your own hero, even when a friend struck. Not yet tried with two real players or on a real graphics card.
+- **"Equip every upgrade" never goes round in circles.** It picked for every slot against the hero as they stood
+  and put all the picks on together. With two levels' sets in the bag (a helm of one, a chest of the other) each was
+  better changed given the other, both were changed, and the next press changed both back, a little weaker each time.
+  The observatory's Berserker, following the amber arrow at level 90, swapped a cap and a vest every half second for
+  ten minutes. Of 400 such bags on 2.24.1, a later press still changed something in 70 and lowered Combat Power in 2
+  (by up to 2.5%). Now it wears one piece at a time, the best first, each measured with the earlier ones on: no press
+  lowers Combat Power, and a second press finds nothing to do (`test/gearworth.test.mjs`).
+- **The journey bot casts only at what a skill can reach** (`test/contract/journey.mjs`). The observatory's Windrunner
+  took nine hours over levels 39 to 52: on Frostfall she threw every skill at enemies thirty metres off, and Step
+  Shot hops back as it looses, so she backed away as fast as she walked up. With the change she is level 68 at two
+  hours instead of 41. A warrior and a mage play as before (69 and 62 at one hour; they were 69 and 59).
+- `tools/progress/report.py` turns the observatory's runs into the tables its charts page reads.
+
 ### A new level's gear is worth what the Anvil makes of it (2.24.1)
 
 Ko Ko, 23 December 2026: "the highly dark area such as game progression (gear acquired at what time, lucky drops that

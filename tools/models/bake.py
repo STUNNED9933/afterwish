@@ -15,6 +15,9 @@ import {{ makePoser, bake }} from '{HERE}/author.js';
 import {{ {name} as MOVES }} from '{pathlib.Path(moves).resolve()}';
 const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
 window.run = async (url, only) => {{ const g = await L.loadAsync(url); const P = makePoser(g.scene, g.animations);
+  // the lowest point of the skinned body as posed, over a couple of thousand of its points
+  const M = []; g.scene.traverse((o) => {{ if (o.isSkinnedMesh) M.push(o); }}); const v = new THREE.Vector3();
+  P.lowest = () => {{ g.scene.updateMatrixWorld(true); let low = Infinity; for (const m of M) {{ m.skeleton.update(); const p = m.geometry.attributes.position, n = Math.max(1, Math.floor(p.count / 2500)); for (let i = 0; i < p.count; i += n) {{ m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); if (v.y < low) low = v.y; }} }} return low; }};
   const defs = Object.fromEntries(Object.entries(MOVES).filter(([k]) => !only.length || only.includes(k)));
   const r = bake(P, defs, 60); // (six decimals: plenty)
   for (const c of Object.values(r)) {{ for (const k in c.rot) c.rot[k] = c.rot[k].map((x) => +x.toFixed(6)); c.hipPos = c.hipPos.map((x) => +x.toFixed(6)); }}

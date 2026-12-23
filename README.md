@@ -164,6 +164,30 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Armour you can see: a helm, chest and boots of its own for every class at every level (2.26.0)
+
+Ko Ko, 23 December 2026: "please let opus 5.6 handle all art, modeling and animations from now on" and "This game is
+still far from my ideal of a perfect mmo game". The art agent's own finding: "All worn armour is one shape in twelve
+colours. A level 1 helm and a level 200 one are the same band with leaves ... getting better gear hardly shows."
+Modelled, measured and rated by an Opus 5.6 agent; looked over and released by Claude.
+
+- **Four families of modelled armour**, each with its own headpiece and chest for every class and boots, on both
+  bodies: levels 10 to 50, 70 to 100, 120 and 140, and 160 to 200, with more on them at each level within a family
+  (a boss's piece has it all). Wizard hats, hoods, antlers, horned helms and crowns in place of the same drawn band.
+  The pieces bend with the body under them and follow the build and waist sliders. "Hide helm" works as before.
+- **Nothing is saved differently**: the look follows from a piece's level, so gear you already own simply looks
+  better. Level 1 gear keeps the old bands, and so does any family that fails to load (four files, about 70 to 80 KB
+  each, fetched when someone wearing that family is drawn).
+- By the agent's own rating (`docs/design/model-rating.md`, pass at 3.5; the old bands score 3.0) the suits score 3.7
+  to 4.2. **The weakest line is clipping**: at the worst point of a pose the body comes through by 4 to 5 cm on
+  average and up to 15 cm where a raised upper arm passes a shoulder piece; a level 200 warrior's helm meets his
+  collar in one deep lunge. Not yet fixed.
+- **The Corsair holds a flintlock in her other hand** (a new model; it was a second cutlass), and fires that.
+- For Ko Ko's verdict: the new headgear; the archer at levels 10 to 50, who reads darker from the game camera than
+  before; the mage's circlets from level 70, which stand a little off short hair at the back.
+- `tools/progress/observe.mjs` can try a rule the game does not have (`WHATIF=transfer`: the Anvil's + passes to a new
+  level's piece), for the observatory's charts. It changes nothing in the game.
+
 ### The amber arrow says when a new piece passes the old one (2.25.1)
 
 - The amber arrow's tooltip (2.24.1) gave the price of working a new level's piece all the way to the + of the one

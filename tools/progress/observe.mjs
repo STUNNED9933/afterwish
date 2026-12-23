@@ -25,6 +25,7 @@ import { journey } from '../../test/contract/journey.mjs';
 import { steadyRatings } from '../../src/power.js';
 import { GEAR_SLOTS } from '../../src/sim/gear.js';
 import { ORE_TIERS, oreId, CRAFT, SHOP_GEAR } from '../../src/sim/gearsources.js';
+import { plusCap } from '../../src/sim/items.js';
 const ratings = (w) => steadyRatings(w); // nothing temporary counted: the number moves only when the hero really grows
 
 const [cls = 'warrior', spec = 'berserker', seedS = '1', hoursS = '2', out = '/tmp/observe.json', skillS = '0.4'] = process.argv.slice(2);
@@ -85,6 +86,25 @@ function shopping(w) {
     break;
   }
 }
+// WHATIF=transfer: a rule the game does NOT have, tried here to see what it would do. When a higher level's piece
+// in the bag is the one to work on (World.anvilPicks), the hero changes to it and the old piece's + passes to it,
+// one less, as MapleStory's Transfer Hammer does (never past the new piece's own limit, nor past +10); the old piece
+// is used up. Nothing is paid. This is the one place the observatory changes the run, and only when asked to.
+const WHATIF = process.env.WHATIF || '';
+O.whatif = WHATIF;
+function whatIf(w) {
+  const p = w.player;
+  if (WHATIF !== 'transfer' || p.dead || !w.anvilPicks) return;
+  const picks = w.anvilPicks();
+  for (const slot in picks) {
+    const i = picks[slot], it = p.bag[i], old = p.equipped[slot];
+    if (!it || !old) continue;
+    it.plus = Math.max(it.plus || 0, Math.min((old.plus || 0) - 1, plusCap(it), 10));
+    p.equipped[slot] = it; p.bag.splice(i, 1);
+    w.recalcStats(); O.transfers = (O.transfers || 0) + 1;
+    break;
+  }
+}
 function hook(w) {
   hooked = true;
   const command = w.command.bind(w);
@@ -124,6 +144,7 @@ function peek(w) {
   const p = w.player, t = T(w);
   if (w.ticks % 6 === 0) newPieces(w, t);
   if (w.ticks % 600 === 0) shopping(w);
+  if (WHATIF && w.ticks % 120 === 60) whatIf(w);
   if (w.ticks % 30 !== 0) return;
   // what is worn: for each slot that changed, the hero's Combat Power with the old piece and with the new, at this
   // same moment (so a level gained meanwhile is not counted as the piece's doing)

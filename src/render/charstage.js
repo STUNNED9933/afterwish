@@ -70,6 +70,7 @@ export function createCharStage() {
     // Release the stage's private buffers only. Templates share their geometry and maps.
     const gear = f.model.fitting?.mesh;
     gear?.geometry.dispose();
+    f.model.fitting?.plate?.geometry.dispose();
     f.model.fitting?.sculpt?.dispose();
     f.model.rig?.group.traverse(o => {
       if (o.isSkinnedMesh) o.skeleton.dispose();

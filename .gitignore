@@ -10,3 +10,4 @@ game-server/data/
 tools/animcheck/out/
 tools/bodycheck/out/
 tools/playtest/out/
+__pycache__/

@@ -49,5 +49,31 @@ const plain = (stats, slot = 'ring', L = 60) => ({ id: 'f' + Math.random().toStr
   w.command({ type: 'autoEquip' }); w.runCommands();
   ok(steadyRatings(w).cp >= cpBefore, 'and her Combat Power never goes down for it', `${cpBefore} -> ${steadyRatings(w).cp}`);
 }
+// (2.22.1) Of two pieces, one is the better: never each of them while the other is worn. Before this the judgement
+// summed Might's and Resolve's changes as plain fractions; a plain chest with strong flames against the same chest at
+// +5 with weak ones came out an upgrade both ways (12 of 300 such pairs at level 45, 14 at level 60), each showed the
+// green arrow while the other was worn, and "Wear upgrades" swapped them on every press (a hero in the progression
+// observatory did it 153 times in two minutes: tools/progress/observe.mjs).
+for (const L of [45, 60]) {
+  const w = hero('warrior', L), p = w.player;
+  let s = 11, both = 0, n = 0, swaps = 0, lower = 0; const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 300; i++) {
+    const A = rollItem(rng, L, { weights: RARITIES.map((_, k) => (k === 4 ? 1 : 0)), slot: 'chest', cls: 'warrior' });
+    const B = rollItem(rng, L, { weights: RARITIES.map((_, k) => (k === 3 ? 1 : 0)), slot: 'chest', cls: 'warrior' }); B.plus = 5;
+    p.equipped.chest = A; w.recalcStats(); const there = w.gearGain(B), cpA = steadyRatings(w).cp;
+    p.equipped.chest = B; w.recalcStats(); const back = w.gearGain(A), cpB = steadyRatings(w).cp;
+    n++; if (there > 0 && back > 0) both++;
+    if ((there > 0 && cpB < cpA) || (back > 0 && cpA < cpB)) lower++; // called an upgrade, and Combat Power is lower with it on
+    if (i % 25 === 0) { // and the button itself: the second press changes nothing
+      p.equipped.chest = A; p.bag = [B]; w.recalcStats();
+      w.command({ type: 'autoEquip' }); w.runCommands(); const after1 = p.equipped.chest;
+      w.command({ type: 'autoEquip' }); w.runCommands(); if (p.equipped.chest !== after1) swaps++;
+      p.bag = [];
+    }
+  }
+  ok(both === 0, `level ${L}: of two chests, never each an upgrade over the other`, `${both}/${n}`);
+  ok(lower === 0, `level ${L}: never called an upgrade with Combat Power lower for it`, `${lower}/${n}`);
+  ok(swaps === 0, `level ${L}: Wear upgrades pressed twice, the second press changes nothing`, `${swaps} swapped back`);
+}
 console.log(`gearworth: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

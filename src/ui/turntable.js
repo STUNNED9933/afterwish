@@ -16,10 +16,16 @@ export function turntable(el, initial, change) {
   el.addEventListener('pointerdown', e=>{
     if (drag || !e.isPrimary || e.button!==0) return;
     e.preventDefault();
+    // (2.28.0) Ko Ko: "a weird bug of showing a square border when trying to rotate the character sometimes". Taking
+    // focus here drew the keyboard's focus ring whenever the last thing done had been a key press (choosing a hero with
+    // the arrows, say). The ring is for the keyboard only: a drag marks the stage, and a key press or leaving unmarks it.
+    el.classList.add('by-pointer');
     el.focus({preventScroll:true});
     el.setPointerCapture(e.pointerId);
     drag = { id:e.pointerId, x:e.clientX, angle, scale:Math.PI/Math.min(225,el.clientWidth*.56) };
   });
+  el.addEventListener('keydown', ()=>el.classList.remove('by-pointer'));
+  el.addEventListener('blur', ()=>el.classList.remove('by-pointer'));
   el.addEventListener('pointermove', e=>{
     if (drag?.id===e.pointerId) update(drag.angle+(e.clientX-drag.x)*drag.scale);
   });

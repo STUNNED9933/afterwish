@@ -2245,6 +2245,29 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .ps-top h2 { font-size: 34px; }
 .ps-head { margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 15px var(--body); letter-spacing: 0.08em; color: #f2c860; }
 .pause-settings .pause-controls { margin-top: 0; }
+/* (2.28.0) the settings, easier to read: tabs (one section at a time), each setting a row with its name in plain
+   bright letters, its control at the right and what it does underneath in a line you can read */
+.pause-settings { width: min(680px, 100%); gap: 0; }
+.ps-top { flex-wrap: wrap; row-gap: 12px; }
+.ps-tabs { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-tabs button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 15px var(--body); cursor: pointer; }
+.ps-tabs button:hover { color: var(--bone); border-color: #56627a; }
+.ps-tabs button.on { background: #f2c860; border-color: #f2c860; color: #1b1405; }
+.ps-tabs button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+.ps-sec { display: flex; flex-direction: column; }
+.ps-sec[hidden] { display: none; }
+.ps-sec > .ps-head { display: none; }
+.ps-sec > .setting { padding: 14px 0; border-bottom: 1px solid #2a3044; }
+.ps-sec > .setting:last-child { border-bottom: 0; }
+.ps-sec > .setting.hidden, .ps-sec > .setting:empty { display: none; }
+.ps-sec > .setting.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; row-gap: 6px; align-items: center; }
+.ps-sec > .setting.row > .setting-desc { grid-column: 1 / -1; }
+.ps-sec .setting-label { font: 600 16px var(--body); letter-spacing: 0; text-transform: none; color: var(--bone); }
+.ps-sec .setting-desc { font-size: 14px; line-height: 1.5; color: #aab2c6; max-width: 64ch; margin: 0; }
+.ps-sec select, .ps-sec input[type="range"] { min-width: 180px; }
+.ps-sec input[type="checkbox"] { width: 20px; height: 20px; }
+.ps-sec details.setting > summary { cursor: pointer; }
+@media (max-width: 560px) { .ps-sec > .setting.row { grid-template-columns: 1fr; } .ps-sec select, .ps-sec input[type="range"] { min-width: 0; width: 100%; } }
 
 #help-panel .hp-notes { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--bone); }
 #help-panel .hp-notes p { margin: 0; }
@@ -4594,6 +4617,8 @@ body.is-down #world-ui { filter: grayscale(1); }
 .ch-stage::before { content: ""; position: absolute; inset: -7% -15% 0; z-index: -1; background: radial-gradient(ellipse at 50% 55%, #ffdc9733, transparent 60%); pointer-events: none; }
 .ch-stage .ch-fig { position: absolute; inset: 0 0 16%; }
 .ch-stage .ch-fig img { width: 100%; height: 100%; object-fit: contain; mask-image: linear-gradient(#000 77%, transparent); }
+.ch-stage .ch-fig img { transition: opacity 0.3s; }
+.ch-stage .ch-fig img.wait { opacity: 0; transition: none; } /* (2.28.0) the painting stands in for a model only if the model is late */
 .ch-stage .ch-canvas { filter: drop-shadow(0 7px 7px #070915a8); }
 .ch-plinth { position: absolute; width: min(76%, 52vh); height: min(15%, 9vw); left: 50%; top: 82%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid #ebcc8fbd; background: radial-gradient(ellipse, #17141baf 7%, #773f1344 42%, #ffd57950 63%, #ffdc8b99 66%, #1c182269 68%); box-shadow: 0 0 24px #ffbf5133, 0 12px 24px #06091177; }
 .ch-plinth::before, .ch-plinth::after { position: absolute; content: ""; border-radius: 50%; inset: 10%; border: 1px solid #ffe9b5a1; }
@@ -4603,6 +4628,7 @@ body.is-down #world-ui { filter: grayscale(1); }
 .ch-stage,.wd-stage { touch-action:none; user-select:none; cursor:grab; }
 .ch-stage:active,.wd-stage:active { cursor:grabbing; }
 .ch-stage:focus-visible,.wd-stage:focus-visible { outline:2px solid #efcb89; outline-offset:-3px; }
+.ch-stage.by-pointer:focus-visible,.wd-stage.by-pointer:focus-visible { outline:none; } /* (2.28.0) no ring for a mouse drag */
 .ch-panel { text-align: center; padding-left: 5%; max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
 .ch-level { color: var(--honey); display: flex; align-items: center; gap: .7em; justify-content: center; text-transform: uppercase; font-size: 1.05em; font-weight: 600; letter-spacing: .14em; }
 .ch-level::before, .ch-level::after { content: ""; width: .32em; height: .32em; background: var(--honey); transform: rotate(45deg); }

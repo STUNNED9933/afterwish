@@ -1317,6 +1317,7 @@ function start(hot = {}) {
     // the title) showed through for a moment while the next screen came up. Nothing is drawn behind them now.
     document.body.classList.toggle('menu-on', MENU_SCREENS.has(mode));
     if (mode === 'pause') $('btn-fishbook').classList.toggle('hidden', !(world && world.player && world.player.angler)); // (2.4) fishing, once an angler has shown how
+    if (mode === 'pause') $('btn-change-char').classList.toggle('hidden', !(net && net.server && world.mode !== 'arena' && !realmOn && !trialRun && !(world && world.practice))); // (2.28.0)
     if (mode === 'pause') { const can = !!(net && net.server && !net.alone && net.channel); $('btn-channel').classList.toggle('hidden', !can); if (can) $('btn-channel').textContent = `Change channel (now ${net.channel})`; }
     if (mode === 'charmake') renderCharMake();
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
@@ -7590,6 +7591,16 @@ function start(hot = {}) {
     $('btn-acct-discord').classList.toggle('hidden', !acct.cfg.discord);
     $('btn-acct-steam').classList.toggle('hidden', !acct.cfg.steam || !!acct.linkCode);
     // (2.6.8) Steam first; on the desktop, Steam only (Google refuses to sign in inside an app's window)
+    // (2.28.0) Ko Ko: "it may be hard for players to login with steam compared to logging in with google account as they
+    // are more likely to have logged into their google account on the web but not their steam. could the default login
+    // method differ ...?" On the website Google and Discord come first and Steam second; the desktop app is unchanged.
+    if (!DESKTOP && !acct.webOrder) {
+      acct.webOrder = true;
+      const row = $('acct-google').parentElement, note = $('acct-web-note'), st = $('btn-acct-steam');
+      st.before(row); st.before(note);
+      st.classList.remove('acct-steam-main');
+      note.textContent = 'Play from Steam as well? Sign in with it and your heroes are the same in both:';
+    }
     $('acct-web-note').classList.toggle('hidden', !acct.cfg.steam || DESKTOP || !!acct.linkCode);
     $('acct-google').classList.toggle('hidden', DESKTOP);
     if (DESKTOP) $('btn-acct-discord').classList.add('hidden');
@@ -8522,12 +8533,48 @@ function start(hot = {}) {
 
   /** (1.9.50) The pause menu's two pages: the short menu, and every setting in sections. */
   let pauseIn = 'main';
+  // (2.28.0) Ko Ko: "the graphics button in the setting may be hard to find", "the settings could use more readability".
+  // The settings were one long list. Now each heading is a tab and one section shows at a time, Graphics first.
+  const psTabs = (() => {
+    const card = document.querySelector('#pause .pause-settings'), top = card && card.querySelector('.ps-top');
+    if (!card || !top) return { show() {} };
+    const bar = document.createElement('div');
+    bar.className = 'ps-tabs'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Settings sections');
+    const secs = [];
+    let cur = null;
+    for (const el of [...card.children]) {
+      if (el === top) continue;
+      if (el.classList.contains('ps-head')) {
+        cur = document.createElement('section');
+        cur.className = 'ps-sec'; cur.setAttribute('role', 'tabpanel'); cur.setAttribute('aria-label', el.textContent.trim());
+        card.insertBefore(cur, el);
+        secs.push(cur);
+      }
+      if (cur) cur.appendChild(el);
+    }
+    let at = 0;
+    const show = (i = at) => {
+      at = Math.max(0, Math.min(secs.length - 1, i));
+      secs.forEach((sec, k) => { sec.hidden = k !== at; });
+      [...bar.children].forEach((b, k) => { b.classList.toggle('on', k === at); b.setAttribute('aria-selected', k === at ? 'true' : 'false'); });
+      card.scrollTop = 0;
+    };
+    secs.forEach((sec, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = sec.getAttribute('aria-label');
+      b.addEventListener('click', () => { show(k); sfx.ui(); });
+      bar.appendChild(b);
+    });
+    top.appendChild(bar);
+    show(0);
+    return { show };
+  })();
   function pauseView(v) {
     pauseIn = v;
     document.querySelector('#pause .pause-main').classList.toggle('hidden', v !== 'main');
     const st = document.querySelector('#pause .pause-settings');
     st.classList.toggle('hidden', v !== 'settings');
-    if (v === 'settings') { st.scrollTop = 0; renderAimSkills(); }
+    if (v === 'settings') { psTabs.show(); renderAimSkills(); }
   }
 
   /** (1.9.23) Help: every key in one place, for keys nobody would guess (X, M, G, O...). Opened with ? or its button. */
@@ -9165,6 +9212,10 @@ function start(hot = {}) {
       onShow: (c, stage, turn) => {
         if (!charStage.ok) return;
         if (charStage.canvas.parentElement !== stage) stage.appendChild(charStage.canvas);
+        // (2.28.0) Ko Ko: "there is this split frame where instead of the player model there is this ugly portrait when
+        // selecting characters". The painting stood in until the model had loaded. Now it waits unseen, and shows only
+        // if the model has not come in 2.5 s (a slow connection, or a model that failed).
+        { const im = stage.querySelector('.ch-fig img'); if (im && !im.dataset.waited) { im.dataset.waited = '1'; im.classList.add('wait'); setTimeout(() => im.classList.remove('wait'), 2500); } }
         charStage.show([{ ...c, turn, featured: true }], () => stage, c.key);
         charStage.start();
       },
@@ -10415,6 +10466,20 @@ function start(hot = {}) {
       if (world.ring && !world.gameOver) applyNow({ type: 'ringLeave' }); // (0.59) the spoils come home
       enterTown();
     }
+  });
+  // (2.28.0) Ko Ko: "can there be a dedicated button to just return to change character without going back to the start
+  // menu?" The same leaving as Return to start menu (the server's last save first), then straight to the character list
+  // of the world you were in.
+  $('btn-change-char').addEventListener('click', () => {
+    if (!(net && net.server)) return;
+    const was = net, b = $('btn-change-char');
+    b.disabled = true;
+    finalSave(was).then(() => {
+      b.disabled = false;
+      if (net !== was) return;
+      leaveRoom('You left the server world. Your progress is saved.');
+      openChars('online');
+    });
   });
   $('btn-wipe').addEventListener('click', (e) => armThenRun(e.currentTarget, 'Click again to delete everything', wipe));
   $('btn-retry').addEventListener('click', () => startRun(save));

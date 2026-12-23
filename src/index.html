@@ -841,7 +841,7 @@ window.awPickArt();
       <div class="pause-links">
         <button type="button" id="btn-settings" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>
-          <span><b>Settings</b><small>Sound, display, cursor and controls</small></span>
+          <span><b>Settings</b><small>Graphics, sound, display and controls</small></span>
         </button>
         <button type="button" id="btn-pause-help" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4.2 2.4c-.9.6-1.5 1.2-1.5 2.4M12 17.3v.2"/></svg>
@@ -885,6 +885,8 @@ window.awPickArt();
       <p class="setting-desc" id="pause-run-note">Returning to town ends this run. You keep your level, gear, gold and scrap; augments are lost.</p>
       <div class="menu-foot pause-foot">
         <button type="button" id="btn-town" class="ghost">Return to town</button>
+        <!-- (2.28.0) Ko Ko: "a dedicated button to just return to change character without going back to the start menu" -->
+        <button type="button" id="btn-change-char" class="ghost hidden">Change character</button>
         <button type="button" id="btn-channel" class="ghost hidden">Change channel</button>
         <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
         <button type="button" id="btn-pause-notes" class="pause-quiet pause-credits" title="The newest changes to the game">What's new</button> <button type="button" id="btn-pause-credits" class="pause-quiet pause-credits" title="Who made the game, and the music and art it uses">Credits</button> <!-- (1.71.2) apart from the menu's places, as Ko Ko asked -->
@@ -896,6 +898,29 @@ window.awPickArt();
   </div>
   <div class="menu-card pause-settings hidden">
     <div class="ps-top"><h2>Settings</h2><button type="button" id="btn-settings-back" class="ghost">Back <kbd>Esc</kbd></button></div>
+    <!-- (2.28.0) Ko Ko: "the graphics button in the setting may be hard to find": its own section, first; main.js shows one section at a time behind tabs -->
+    <h3 class="ps-head">Graphics</h3>
+    <div class="setting row">
+      <label class="setting-label" for="graphics">Graphics</label>
+      <select id="graphics">
+        <option value="auto">Auto</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+        <option value="lowest">Very low (lower resolution)</option>
+      </select>
+      <span class="setting-desc" id="graphics-desc">Auto starts on High and steps down if the game runs slowly. Low turns off shadows, grass and glow; Very low also draws at a lower resolution, for weak computers.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="hills">Hills</label>
+      <select id="hills"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select>
+      <span class="setting-desc">The land rises and falls. Only the picture: where you can walk and what hits you are the same either way. Gentle: lower hills (easier on the eyes if motion bothers you). Off: every map lies flat.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="boss-cine">Boss fights</label>
+      <select id="boss-cine"><option value="full">Cinematic</option><option value="calm">Calm</option></select>
+      <span class="setting-desc">Cinematic: the view leans toward a boss and pulls back for its big blows; bars, its name and music come in on its entrance, its turns and its fall. You keep playing through all of it. Calm: only its name and the music; the view stays put.</span>
+    </div>
     <h3 class="ps-head">Sound</h3>
     <div class="setting">
       <label class="setting-label" for="volume">Sound volume</label>
@@ -936,17 +961,6 @@ window.awPickArt();
       <span class="setting-desc">Simple says what you need to play; Detailed adds every number and rule. Either way, hold <kbd>Shift</kbd> in any window to see the detailed version for a moment.</span>
     </div>
     <div class="setting row">
-      <label class="setting-label" for="graphics">Graphics</label>
-      <select id="graphics">
-        <option value="auto">Auto</option>
-        <option value="high">High</option>
-        <option value="medium">Medium</option>
-        <option value="low">Low</option>
-        <option value="lowest">Very low (lower resolution)</option>
-      </select>
-      <span class="setting-desc" id="graphics-desc">Auto starts on High and steps down if the game runs slowly. Low turns off shadows, grass and glow; Very low also draws at a lower resolution, for weak computers.</span>
-    </div>
-    <div class="setting row">
       <label class="setting-label" for="dmg-numbers">Damage numbers</label>
       <select id="dmg-numbers">
         <option value="fewer">Fewer in boss fights</option>
@@ -980,16 +994,6 @@ window.awPickArt();
       <span class="setting-label">Big pop-ups</span>
       <span class="setting-desc">Which finds get the gold banner in the middle of the screen. One you untick is still told, as a line in the feed. Once-only moments (a rank, Nightmare opening, a job advancement, a rebirth) always get it.</span>
       <div class="rare-kinds" id="rare-kinds"></div>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="hills">Hills</label>
-      <select id="hills"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select>
-      <span class="setting-desc">The land rises and falls. Only the picture: where you can walk and what hits you are the same either way. Gentle: lower hills (easier on the eyes if motion bothers you). Off: every map lies flat.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="boss-cine">Boss fights</label>
-      <select id="boss-cine"><option value="full">Cinematic</option><option value="calm">Calm</option></select>
-      <span class="setting-desc">Cinematic: the view leans toward a boss and pulls back for its big blows; bars, its name and music come in on its entrance, its turns and its fall. You keep playing through all of it. Calm: only its name and the music; the view stays put.</span>
     </div>
     <h3 class="ps-head">Combat</h3>
     <div class="setting row">

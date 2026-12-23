@@ -36,6 +36,8 @@ try {
   await page.goto('http://g.local/index.html');
   await page.waitForFunction(() => window.game);
   await page.evaluate(() => game.panel('chars'));
+  // (2.28.0) the painting no longer flashes up while the model loads: it waits unseen (and shows only if the model is late)
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.ch-stage .ch-fig img')).opacity), '0', 'the painting waits unseen while the model loads');
   await ready();
   await click('[data-key="shadowdancer"]');
   await ready();
@@ -80,6 +82,18 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(350);
   await shot('select-mobile');
+  // (2.28.0) a mouse drag on the stage draws no focus ring, even after the keyboard was used; a key press on it does
+  {
+    await page.locator('.ch-list button').first().focus();
+    await page.keyboard.press('ArrowDown');
+    const bb = await page.locator('.ch-stage').boundingBox();
+    await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.mouse.move(bb.x + bb.width / 2 + 40, bb.y + bb.height / 2, { steps: 3 });
+    const ring = () => page.evaluate(() => { const s = document.querySelector('.ch-stage'); return document.activeElement === s ? getComputedStyle(s).outlineStyle : 'not focused'; });
+    assert.equal(await ring(), 'none', 'no ring while dragging');
+    await page.mouse.up();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await ring(), 'solid', 'the ring is still there for the keyboard');
+  }
   assert.deepEqual(errors, []);
   console.log('Selection, scrolling, keyboard, rotation and full roster passed.');
 } catch (err) {

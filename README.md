@@ -164,6 +164,37 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Settings in tabs with Graphics first, Change character, Google first on the website (2.28.0)
+
+Five things Ko Ko asked for on 23 Dec, all in the interface; nothing in the rules of play changed.
+
+- **Settings are easier to read, and Graphics is easy to find.** "the graphics button in the setting may be hard to
+  find", "the settings could use more readability". The settings were one long list with Graphics in the middle of
+  Display. They are now six tabs (Graphics, Sound, Display, Combat, Echo Ring, Keys) showing one section at a time,
+  Graphics first, with Hills and Boss fights beside it. Each setting is a row: its name in plain bright letters (they
+  were small spaced capitals in grey), its control at the right, and what it does underneath in lines short enough to
+  read. The Esc menu's Settings row now says "Graphics, sound, display and controls". Every setting is the same one
+  as before, with the same id and the same saved value. Checked by `test/settings-browser.mjs`.
+- **Change character** in the Esc menu, on the server world: "can there be a dedicated button to just return to change
+  character without going back to the start menu?" It leaves the same way Return to start menu does (the server's
+  last save first) and opens the character list of the world you were in. Not shown in an Echo Ring run, the Test
+  Realm or the Practice Yard, which have their own way out.
+- **On the website, Google and Discord come first and Steam second.** "it may be hard for players to login with steam
+  compared to logging in with google account ... could the default login method differ depending on if the game is
+  from itch io or from steam or from the website?" Since 2.6.8 Steam was the big button everywhere. The desktop app
+  (Steam's and itch.io's are the same app) is unchanged: Steam only, because Google refuses to sign in inside an
+  app's window. A way in through the player's own browser for the itch.io build is not built: it is a new sign-in
+  route on the server, and waits for Ko Ko's word.
+- **The select screen no longer flashes a painting before the model.** "there is this split frame where instead of
+  the player model there is this ugly portrait when selecting characters". The painting stood in until the model had
+  loaded. It now waits unseen and shows only if the model has not come in 2.5 seconds (a slow connection, or a model
+  that failed to load).
+- **No square border when you drag to rotate a character.** "a weird bug of showing a square border when trying to
+  rotate the character sometimes". The stage takes focus when you drag it, and the browser drew the keyboard's focus
+  ring whenever the last thing you had done was press a key (choosing a hero with the arrows, say). A drag no longer
+  draws it; the ring is still there when you rotate with the arrow keys. The wardrobe's stage had the same fault and
+  has the same fix. Both checked in `test/character-select-browser.mjs`.
+
 ### Basic cuts land with their blow at any attack speed; blade trails are arcs (2.27.2)
 
 - **Warriors' and rogues' basic cuts at high attack speed.** At five attacks a second the rules land the hit 0.06 s

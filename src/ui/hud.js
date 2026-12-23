@@ -116,6 +116,7 @@ export function shortDesc(a) {
 } // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS, ...ENL_SLOTS]; // (1.75) and the X and C of Enlightenment
 import { SKILL_SHORT } from './skillshort.js'; // (1.71.2)
+import { skillStats, combosOf } from './skillcard.js'; // (2.31.0)
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
@@ -639,6 +640,35 @@ function dmgFormula(b, adName) {
   if (Math.abs((b.power || 1) - 1) > 1e-6) out += ` &middot; &times;${b.power.toFixed(2)} class power`;
   return `= ${out}`;
 }
+/**
+ * (2.31.0) A skill's combos, each drawn one way: key and icon, an arrow, key and icon, what you get (the skill being
+ * read ringed). Simple: the three that matter most, in a few words; Shift: all of them, in each rule's own words.
+ */
+const comboChip = (world, k, me) => { const d = world.kit[k], key = slotKey(k) || (d.key ? keyName(d.key) : ''); return `<span class="tt-ck${me ? ' me' : ''}" title="${escT(d.name)}">${svg(d.icon || k)}${key ? `<kbd>${escT(key)}</kbd>` : ''}</span>`; };
+/**
+ * (2.31.0) The class's combos in one place, for the foot of the Skills page: each pair of skills once, the ones that
+ * hit harder first, at most `most` of them.
+ */
+export function classCombosHtml(world, most = 6) {
+  const seen = new Map();
+  for (const slot of Object.keys(world.kit)) for (const c of combosOf(world, slot)) {
+    if (!c.b || c.kind === 'route' || !world.abilityUnlocked(c.a) || !world.abilityUnlocked(c.b)) continue;
+    const id = `${c.a}>${c.b}`;
+    if (!seen.has(id)) seen.set(id, c);
+  }
+  const rank = (c) => (c.kind === 'pair' ? 0 : c.kind === 'follow' ? 1 : 2);
+  const list = [...seen.values()].sort((x, y) => rank(x) - rank(y)).slice(0, most);
+  if (!list.length) return '';
+  return list.map((c) => `<div class="tt-combo"><span class="tt-cseq">${comboChip(world, c.a, false)}<i>&rarr;</i>${comboChip(world, c.b, false)}</span><span class="tt-ceff">${escT(c.short)}</span></div>`).join('');
+}
+function combosHtml(world, slot, detail) {
+  const C = combosOf(world, slot);
+  if (!C.length) return '';
+  const chip = (k, me) => comboChip(world, k, me);
+  const shown = detail ? C : C.slice(0, 3);
+  const rows = shown.map((c) => `<div class="tt-combo${detail ? ' long' : ''}"><span class="tt-cseq">${chip(c.a, c.me === 'a')}<i>&rarr;</i>${c.b ? chip(c.b, c.me === 'b') : '<span class="tt-any">any skill</span>'}</span><span class="tt-ceff">${escT(detail ? c.long : c.short)}</span></div>`).join('');
+  return `<div class="tt-combos"><b>Combos</b>${rows}${!detail && C.length > shown.length ? `<div class="tt-cmore">+${C.length - shown.length} more</div>` : ''}</div>`;
+}
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
   const p = world.player;
@@ -656,32 +686,23 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.treeMax ? (a.treeLv > 0 ? `Level ${a.treeLv} of ${a.treeMax}` : `Not learnt yet (up to level ${a.treeMax})`) : a.fifth ? '5th Job' : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Level ${Math.round(rank)} of ${CONFIG.MAX_RANK}`} &middot; ${(slot === 'q' ? Math.min(b.cd.final, Q_FREE) : b.cd.final).toFixed(1)} s cooldown${world.manaCost(slot) > 0 ? ` &middot; <span class="tt-mana">${world.manaCost(slot)} mana</span>` : ''}${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
-  // (1.91) the class's R, A, S and T come together with the First Job, from the instructor by the well
-  const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial;
-  html += unlocked ? '</div>' : job1 ? ` &middot; <b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level}; you are level ${world.player.level}). Your class's instructor in Haven gives all four of these at once.</div>` : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
-  let chainNote = '';
-  { const R0 = { q: ['e', 'b1'], b1: ['q', null], w: [null, 'b2'], b2: ['w', null], e: [null, 'q'] }[slot]; // (1.51) the chain route every kit shares
-    const nm = (k) => (world.kit[k] && !world.kit[k].passive ? world.kit[k].name : null);
-    if (R0 && !a.passive) { const from = R0[0] && nm(R0[0]), to = R0[1] && nm(R0[1]); chainNote = `${to ? ` Chains into ${to}.` : ''}${from ? ` Chain: within 3 seconds of ${from} it goes off at once and comes back 30% sooner.` : ''}`; } }
-  if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>${detail ? '' : `<div class="tt-formula">${dmgFormula(b, adName)}</div>`}`;
+  // (2.31.0) The hover, in MapleStory's manner: icon, name and key; one row of numbers, the same boxes in the same order
+  // on every skill (none blank); a line of what it does; then its combos, each written one way (ui/skillcard.js).
+  // Ko Ko, 24 Dec: "dmg calculation in skill descriptions especially are hard to read and inconsistent as some skills do
+  // not even show", "the chain effects and etc take up too much space", and "keep the language not too hand-hold-y".
+  // It was: the damage as a number with a formula under it, then a paragraph each for the skill pair, the chain
+  // reaction, the follow-up and the awakening. Simple now says what to press and what it gives; Shift has every word.
+  const job1 = JOB1.slots.includes(slot) && !world.player.job1 && !world.trial; // (1.91) R, A, S and T come with the First Job
+  const lvText = a.treeMax ? (a.treeLv > 0 ? `Level ${a.treeLv} of ${a.treeMax}` : `Not learnt yet (up to level ${a.treeMax})`) : a.fifth ? '5th Job' : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Level ${Math.round(rank)} of ${CONFIG.MAX_RANK}`;
+  const lock = unlocked ? '' : job1 ? `<b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level})` : `<b class="tt-lock">Locked: level ${a.unlock}</b>`;
+  const capKey = slotKey(slot) || (a.key ? keyName(a.key) : '');
+  let html = `<i class="tt-wide"></i><div class="tt-shead"><span class="tt-sicon">${svg(a.icon || slot)}</span><div class="tt-stitle"><div class="tt-name">${a.name}</div><div class="tt-meta">${lvText}${lock ? ` &middot; ${lock}` : ''}</div></div>${capKey ? `<kbd class="tt-skey">${escT(capKey)}</kbd>` : ''}</div>`;
+  html += `<div class="tt-stats">${skillStats(world, slot, b).map((x) => `<div class="${x.hot ? 'hot' : x.mana ? 'mana' : ''}"><span>${x.k}</span><b>${x.v}</b></div>`).join('')}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
-  // (1.55) Ko Ko: "skill descriptions are too long make shorter (... make holding shift give longer description, with
-  // detailed damage calculation)" and "seperate the chain effect in the description". Short: what it does, in a
-  // sentence. Its chain reaction always, in its own block. Shift: every word, the chain route, and the sums.
-  html += detail ? fullDesc(a.desc + chainNote) : `<div>${shortDesc(a)}</div>`;
-  { const role = pairRole(world.player.spec, slot, world.kit), P = role && PAIRS[world.player.spec]; // (2.15.2) its skill pair
-    if (P) { const other = world.kit[(role === 'from' ? P.to : P.from)[0]]; html += `<div class="tt-chain big"><b>Skill pair · ${P.name}</b>${role === 'from' ? `Marks what it strikes (${P.mark}, 6 s) for ${other ? other.name : P.to[1]}. ` : `On an enemy marked by ${other ? other.name : P.from[1]}: `}${P.text}</div>`; } }
-  { const RX = REACTIONS[world.player.spec], rx = RX && RX.by[slot];
-    if (rx) html += `<div class="tt-chain${rx.big ? ' big' : ''}"><b>Chain reaction · ${rx.name}</b>On ${RX.when}: ${rx.text}</div>`;
-    else if (RX && (RX.primerSlot === slot || (RX.mark && RX.mark.slots && RX.mark.slots.includes(slot)))) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }
-  { // (1.72) its follow-up (the twist it gets straight after one other skill), and the one it opens
-    const spec = world.player.spec, fu = followOf(spec, slot), into = followInto(spec, slot), nm = (k) => (world.kit[k] ? world.kit[k].name : k);
-    if (fu) html += `<div class="tt-chain follow"><b>Follow-up · ${fu.name}</b>Right after ${nm(fu.after)}: ${fu.text}</div>`;
-    if (into) html += `<div class="tt-desc tt-into">Opens ${nm(into)}'s follow-up, ${followOf(spec, into).name}.</div>`;
-  }
-  // (1.73) skill-shots aim themselves (sim/aim.js); one that does not says so (Ko Ko: "unless otherwise stated")
-  if (a.range > 0 && !a.passive && !aimsItself(a)) html += `<div class="tt-desc tt-aim">Goes where you point (it does not aim itself).</div>`;
+  html += detail ? fullDesc(a.desc) : `<div class="tt-sdesc">${shortDesc(a)}</div>`;
+  html += combosHtml(world, slot, detail);
+  // (1.73) skill-shots aim themselves (sim/aim.js); one that does not says so, with the rest of the detail
+  if (detail && a.range > 0 && !a.passive && !aimsItself(a)) html += `<div class="tt-desc tt-aim">Goes where you point (it does not aim itself).</div>`;
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
@@ -734,7 +755,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   }
   { // (1.76) its Awakening: named, with its feat, until earned; then what it does
     const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][slot];
-    if (W && !p.possess) {
+    if (W && !p.possess && detail) { // (2.31.0) under Shift
       const on = !!(world.awakenOn && world.awakenOn(slot)); // (2.13.4) with its job, no feat
       html += on ? `<div class="tt-chain awaken"><b>Awakened · ${W.name}</b>${W.text}</div>`
         : `<div class="tt-chain awaken locked"><b>Awakening</b>Awakens with the ${AW_JOB[slot]}. What it becomes, you will see.</div>`;
@@ -743,9 +764,12 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
   // (1.74.36) a form's R is its finale: say so, and what it does
   { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes (not a boss) loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides. If the form runs out first, it goes off by itself at the nearest enemy.</div>`; }
-  html += jobPerkTip(world, slot); // (1.74.26)
-  html += jobUpgradeTip(world, slot); // (2.12.3)
-  if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description and the calculation</div>`;
+  { // (2.31.0) what its jobs have made of it: every word under Shift; in Simple, their names on one line
+    const jobs = keyed(jobPerkTip(world, slot) + jobUpgradeTip(world, slot));
+    if (detail) html += jobs;
+    else { const names = [...jobs.matchAll(/<div class="tt-job on"[^>]*><b>([^<]+)<\/b>/g)].map((m) => m[1]); if (names.length) html += `<div class="tt-later">${names.join(' &middot; ')}</div>`; }
+  }
+  if (!detail) html += `<div class="tt-hint"><kbd>Shift</kbd> every number</div>`;
   return html;
 }
 

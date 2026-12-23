@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.31.0",
+  "title": "Skills you can read at a glance",
+  "items": [
+   "Every skill's hover shows the same row of numbers: damage as a percentage, reach, cooldown and mana.",
+   "Combos are drawn with the skills' icons and keys, and what each one gives.",
+   "The Skills page lists your class's combos at the foot.",
+   "Hold Shift on a skill for every number."
+  ]
+ },
+ {
   "version": "2.30.1",
   "title": "Heroes blink and breathe",
   "items": [

@@ -164,6 +164,34 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A skill's hover in one shape: a row of numbers, a line, its combos (2.31.0)
+
+Ko Ko, 24 Dec: "dmg calculation in skill descriptions especially are hard to read and inconsistent as some skills do
+not even show. please work on fixing them properly, maybe even maple style", "the simple descriptions for hover in the
+skill UI is too long. the chain effects and etc take up too much space, just have a short description of what skills
+to chain in simple mode, and the detailed mode to have the actual effects but put it also more simply", and, of the
+mock: "yes this is good, but please keep the language not too hand-hold-y".
+
+- **One row of numbers on every skill, always in the same order:** Damage (as a percentage of attack or spell power,
+  MapleStory's way), Hits where the skill's own numbers give them, Reach, Cooldown, Mana. A skill that deals no damage
+  says what it is in the first box (Dash 5.5 m, Blink 8 m, Circle 14 s, Form), so no skill is blank. It was the damage
+  as a number on your hero with a formula under it, and for twelve skills nothing at all.
+- **Combos drawn one way.** A skill could carry a skill pair, a chain reaction, a follow-up and the route every kit
+  shares, each as a paragraph of its own. Each is now one line: key and icon, an arrow, key and icon, what you get,
+  with the skill you are reading ringed in gold, and what makes this skill stronger listed first. Simple shows three,
+  in a few words made from the rule's own numbers ("+20% damage", "35% to all within 4.5 m", "back 3 s sooner");
+  Shift shows all of them in each rule's own words.
+- **Less said in Simple.** The awakening teaser, "goes where you point", each skill's "when to use it" sentence and
+  the job blocks are under Shift; Simple shows only the names of the job upgrades a skill has. The hint is two words.
+- **Shift keeps every number:** the full description, the damage worked out line by line, the cooldown sum.
+- **The Skills page** (already a tab a job) lists the class's combos at its foot, drawn the same way; and a skill not
+  learnt yet shows the same hover as a learnt one, where it showed a bare name.
+- Hits are shown only where a skill's data gives them (a volley's arrows, a 5th Job's waves, a fan's count). For most
+  skills the number of blows is in their words only, and is left to the description: a wrong count would be worse
+  than none.
+- `src/ui/skillcard.js` holds the numbers and combos as data, apart from the drawing; `test/skillcard.test.mjs` reads
+  every active skill of every subclass at levels 35 and 200 (155 checks).
+
 ### What's new is for players, and no border when a key is pressed on the select screen (2.30.2)
 
 - **What's new shows short notes for players.** Ko Ko: "the what's new page is only for players to know new content,

@@ -2264,7 +2264,7 @@ export function instantiate(tpl) {
               if (w > 0.01) staffUp.lerp(ledDir.fromArray(track(keys, a.time)).normalize(), Math.min(1, w)).normalize();
             }
             // fallen, it goes down with her and lies out beside her hand (it stood on by itself, straight up through her)
-            const fell = current === actions.death && actions.death ? Math.min(1, Math.max(0, (actions.death.time - 0.25) / 0.7)) : 0, down = fell * fell * (3 - 2 * fell);
+            const fell = current === actions.death && actions.death ? Math.min(1, Math.max(0, (actions.death.time - 0.04) / 0.75)) : 0, down = fell * fell * (3 - 2 * fell);
             if (down > 0) staffUp.lerp(fellDir.set(0.5, 0.02, 0.86), down).normalize();
             h.obj.quaternion.setFromUnitVectors(zAxis, staffUp);
             if (fistHole && !(stowed && stows.main)) {
@@ -2307,12 +2307,16 @@ export function instantiate(tpl) {
             if (down > 0) {
               const S = spanOf(h);
               h.obj.position.addScaledVector(staffUp, -S.z0 * h.obj.scale.x * 0.85 * down); // held by its foot, as it were: none of it back across her
+              const off = 0.16 * Math.min(1, fell * 6) / tpl.scale; // her grip opens and it tips away from her: clear of her knees as they fold
+              h.obj.position.x += 0.5 * off; h.obj.position.z += 0.86 * off;
               h.obj.position.y = Math.max(h.obj.position.y + ((groundY + 0.05 / tpl.scale) - h.obj.position.y) * down, groundY + 0.03 / tpl.scale);
             }
             // a cast swings it past the body: turned out of it as a blade is (its ends measured, so any staff will do)
             const settling = anchors.idle && !s.moving && anchors.idle.w < 0.98; // (and on the way back to her side)
             const casting = !!move || attackLeft > 0 || settling || (h.clear && h.clear.q && h.clear.q.w < 0.99999);
-            if ((casting || (current === actions.death && down < 0.95)) && !stowed) {
+            // (falling, only once it is well on its way down: any sooner and it was flicked back over her shoulder first)
+            const dying = !!actions.death && current === actions.death;
+            if ((dying ? down > 0.25 && down < 0.95 : casting) && !stowed) {
               spanOf(h);
               clearBlade(h.obj, h.clear || (h.clear = {}), h.span.z0, h.span.z1, dt);
             }

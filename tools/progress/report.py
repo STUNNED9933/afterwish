@@ -1,9 +1,8 @@
 """Turns the observatory's runs (tools/progress/observe.mjs: <folder>/<spec>-<seed>.json for heroes who trust "Equip every
-   upgrade", <folder>/inf/<spec>-<seed>.json for heroes run with INFORMED=1) into small tables for the charts page.
-   python3 tools/progress/report.py <out-dir> [runs-folder]      writes levels.csv, sources.csv, cadence.csv, drops.csv, fights.csv, deaths.csv, fresh.csv, time.csv, heroes.csv"""
+   upgrade", <folder>/inf/ for heroes run with INFORMED=1, <folder>/whatif/ for WHATIF=transfer) into small tables for the charts page.
+   python3 report.py <out-dir>      writes levels.csv, sources.csv, cadence.csv, drops.csv, fights.csv, deaths.csv, fresh.csv, time.csv, heroes.csv"""
 import json, sys, glob, math, csv, collections, pathlib, statistics
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/work/obs/page'); OUT.mkdir(parents=True, exist_ok=True)
-SRC = sys.argv[2] if len(sys.argv) > 2 else '/tmp/work/obs'
 H = 3600
 BANDS = [(1, 39, '1 to 39'), (40, 69, '40 to 69'), (70, 99, '70 to 99'), (100, 129, '100 to 129'), (130, 159, '130 to 159'), (160, 999, '160 and up')]
 def band(lv):
@@ -12,13 +11,13 @@ def band(lv):
     return BANDS[-1][2]
 NAMES = {'quest': 'Quest reward', 'cache': 'Cache or chest', 'craft': 'Crafted at the Anvil', 'anvil': 'Anvil upgrade', 'drop': 'Dropped in the field', 'shop': 'Bought', 'reworked': 'Reworked', 'start': 'Starting gear', 'other': 'Other'}
 allruns = []
-for folder, player in ((SRC, 'Trusts the button'), (SRC + '/inf', 'Follows the amber arrow')):
+for folder, player in (('/tmp/work/obs', 'Trusts the button'), ('/tmp/work/obs/inf', 'Follows the amber arrow'), ('/tmp/work/obs/whatif', 'If the + passed on (not in the game)')):
     for f in sorted(glob.glob(folder + '/*-[0-9].json')):
         o = json.load(open(f)); o['hero'] = o['spec'].capitalize(); o['player'] = player
         cps = [x['cp'] for x in o['samples']]  # Combat Power wobbles with a hero's health (a Berserker's most): the middle of eleven readings
         for i, x in enumerate(o['samples']): x['cp'] = statistics.median(cps[max(0, i - 5):i + 6])
         allruns.append(o)
-PLAYERS = [p for p in ('Trusts the button', 'Follows the amber arrow') if any(o['player'] == p for o in allruns)]
+PLAYERS = [p for p in ('Trusts the button', 'Follows the amber arrow', 'If the + passed on (not in the game)') if any(o['player'] == p for o in allruns)]
 TABLES = collections.defaultdict(lambda: [None, []])
 def w(name, cols, rows):
     T = TABLES[name]; T[0] = ['player'] + cols; T[1] += [[PLAYER] + r for r in rows]

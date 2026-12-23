@@ -47,3 +47,24 @@ grey, 4.4).
 
 Built, passed over, and not in the game: Old Peck (3.8), Suki (3.6), Abbot Ren (4.1) and Hob (3.8) passed, but the painted
 body each already wears scores higher (4.3 or so) and nobody in the same town shares it. So also Captain Harrow, the lightkeeper's widow and Fern; and Hesper, Brock, Tilde, Bastian and Hesta (a retired body scored higher).
+
+## Armour (23 December 2026)
+
+Same scale and pass mark, with the lines that fit a suit. Rated by the agent that made it, from "Armour family 1 - before and
+after" (level 50, one subclass and one body per class, in the real game); not by a second pair of eyes.
+Silhouette: the class can be told from the game's camera. Cover: adult and covered. Tier: tier and rarity still read.
+Clip: nothing through the body or weapon. Style: from the same game as the hero.
+
+| Family 1 (tiers 10 to 50) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: ridged helm, breastplate, tall greaves | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Archer: feathered cap, laced jerkin, one shoulder | 3 | 4 | 5 | 3 | 3 | 4 | 3.7 |
+| Rogue: hood, banded wrap, blades at the shoulder | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: tall hat, mantle, tabard | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+
+It passes and beats what was there, except on Clip, where the old bands, being small, had less to go wrong. The archer gains
+least: her leather is darker than the old white breastplate, so she stands out less from the game's camera.
+Measured on both bodies of each class in 13 states: the worst point where body rises past armour averages 4 cm a state and
+is 11.6 cm at most (upper arm under a piece hung from the collarbone, a handful of points; about 2.6% of points in all).
+Against the bare body, armour deepens arm contact by up to 4.3 cm (warrior laughing) and weapon contact by up to 3.2 cm.

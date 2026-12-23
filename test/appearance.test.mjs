@@ -161,4 +161,46 @@ for (const id of rigs) {
   }
 }
 assert.ok(poses >= 2 * rigs.length);
+// (23 Dec) The modelled armour (render/armour.js): every tier that has a family has pieces for every class on both bodies,
+// more of them at the higher tiers; they hang from the hero's own bones, close to the body, whatever the sliders; and
+// hair is drawn in under a helm and let out again.
+{
+  const { FAMILIES, readFamily, makeArmour, tuckHair } = await import('../src/render/armour.js');
+  const { inflateRawSync } = await import('node:zlib');
+  const file = fs.readFileSync(new URL('../assets/models/armour1.bin', import.meta.url));
+  assert.ok(file.length < 700 * 1024, 'the first family stays small to load: ' + file.length);
+  readFamily(0, Uint8Array.from(inflateRawSync(file)).buffer);
+  let worn = 0;
+  for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
+    const spec = RIGGED['hero_' + cls], bytes = fs.readFileSync(new URL('../assets/' + spec.url, import.meta.url)), end = 20 + bytes.readUInt32LE(12), header = JSON.parse(bytes.subarray(20, end));
+    header.materials = header.materials.map(() => ({})); header.images = header.textures = [];
+    const json = JSON.stringify(header); bytes.fill(32, 20, end); bytes.write(json, 20);
+    const { scene } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+    let body; scene.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+    for (const frame of ['m', 'f']) for (const edge of [0, 50, 100]) {
+      const look = { ...PRESETS[0][1], body: frame, build: edge, waist: 100 - edge };
+      body.geometry = sculptHero(body, look);
+      let last = 0;
+      for (const tier of Object.keys(FAMILIES[0].tiers).map(Number)) {
+        const codes = [0, 1, 2].map(() => tier * 32 + 3).concat(0), mesh = makeArmour(body, codes, cls, look);
+        assert.ok(mesh?.isSkinnedMesh && mesh.skeleton === body.skeleton, `${cls} ${frame} tier ${tier}`);
+        const n = mesh.geometry.index.count / 3;
+        assert.ok(n > last, `${cls} ${frame}: more on it at tier ${tier}`); last = n;
+        assert.ok(n < 16000, `${cls} ${frame} tier ${tier}: ${n} triangles`);
+        mesh.geometry.computeBoundingBox(); body.geometry.computeBoundingBox();
+        const a = mesh.geometry.boundingBox, b = body.geometry.boundingBox.clone().applyMatrix4(body.bindMatrix).expandByScalar(0.16);
+        assert.ok(b.containsBox(a), `${cls} ${frame} tier ${tier}: close to the body`);
+        assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+        for (const slot of [0, 1, 2]) assert.ok(makeArmour(body, codes.map((c, k) => (k === slot ? c : 0)), cls, look), `${cls} ${frame} slot ${slot}`);
+        worn++;
+      }
+      const f = { body, sculpt: body.geometry }, was = body.geometry.attributes.position.array.slice();
+      tuckHair(f, 50 * 32, cls, frame);
+      assert.notDeepEqual(body.geometry.attributes.position.array, was, cls + ' hair under the helm');
+      tuckHair(f, 0, cls, frame);
+      assert.deepEqual(body.geometry.attributes.position.array, was, cls + ' hair let out again');
+    }
+  }
+  console.log('armour family 1: ' + worn + ' suits passed.');
+}
 console.log(rigs.length + ' rigs, four slots each, ' + poses + ' sampled poses passed.');

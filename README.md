@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Armour sits closer: plates turn with the limb under them (2.27.1)
+
+- 2.26.0's armour let the body through at raised shoulders by up to 15 cm. Plates over an arm or shin now turn with
+  it, the skin and a costume's stiff cape move with the plates that cover them, and the back rim of a helm eases onto
+  the neck. No shape was made smaller. Measured again on both versions the same way (8 heroes, 13 poses each), by the
+  Opus 5.6 agent that made them: the mean of each pose's worst point goes from 4.4 to 5.7 cm down to 2.5 to 2.7 cm;
+  the worst point of all from 11.6 to 14.9 cm down to 4.5 to 7.0 cm; poses with any point over 5 cm from 40 to 52 of
+  104 down to 0 to 2; a helm into its collar from 6.4 to 8.2 cm down to 2.2 to 2.7 cm.
+- The aim was a mean under 2 cm and nothing over 5 cm: not reached. Hands and weapons against the hips are as they
+  were. The first measurement left out some covered points, so 2.26.0's note flattered it; these figures are both
+  versions measured the new way.
+
 ### The blow lands when the blade does (2.27.0)
 
 Ko Ko, 23 December 2026: "convincing attacks that feel like there is weight and power". Found, fixed and checked by an

@@ -82,3 +82,14 @@ Rated from "Armour family 2 - before and after" (studio, both rows under one lig
 body past armour 4.6 cm a state on average, 12.5 cm at most (mage laughing; the same few points at the collarbone), 2.5% of
 points; arm contact up to 3.2 cm deeper than on the bare body, weapon contact up to 4.8 cm (warrior clapping). On short hair
 the mage's circlet stands a little off the back of the head.
+
+| Family 3, "Dawnfeather" (tiers 120 and 140) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: winged helm, folded wings at the shoulders | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+| Archer: antlers, one feathered shoulder | 5 | 4 | 5 | 3 | 3 | 4 | 4.0 |
+| Rogue: finned hood, draped cowl | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: tall crown, sun clasp, long coat panels | 4 | 4 | 5 | 4 | 3 | 3 | 3.8 |
+
+Rated and measured as family 2, at tier 140: body past armour 4.6 cm on average, 12.5 cm at most (archer laughing), 2.5% of
+points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up to 4.1 cm (the mage's staff, walking).

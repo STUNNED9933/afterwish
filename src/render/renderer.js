@@ -6887,6 +6887,7 @@ export class Renderer {
           v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
           v.wait = v.boss || v.by ? 0 : this.meetIn || 0; // (2.26) it goes as the blow arrives
           v.airV = 0; v.air = v.boss ? 0 : v.air || 0; // killed in the air, it falls from there (it was on the ground in one picture)
+          if (v.boss && v.rig && v.rig.slain) v.slow = v.rig.slain('boss') ? 2.7 : 0; // (2.26) to its knees, and over them where it knelt: a little longer before the ground takes it
           if (v.rig && v.rig.slain && !v.boss) {
             // which way it goes down: from the blow, and from which side it came (tools/models/fall-moves.js)
             const f = Math.PI / 2 - g.rotation.y, along = Math.cos(f) * v.throwX + Math.sin(f) * v.throwZ, r = Math.random(), hard = (v.blow || 1) > 1.5;
@@ -6921,7 +6922,7 @@ export class Renderer {
       if (c.rig) {
         // a rigged body falls the way it should, then sinks away
         c.rig.update(dt, { dead: true });
-        c.deathT += dt / 1.8;
+        c.deathT += dt / (c.slow || 1.8);
         const k = Math.min(1, c.deathT);
         c.model.group.position.y = -Math.max(0, k - 0.65) * 2.2 + (c.hop || 0);
         // (1.11.9) no fall of its own (the Stalker and the Frost Wolf): it goes over onto its side, then sinks away,

@@ -610,7 +610,7 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     }
     case 'grapple': {
-      swing(0.15, 'cone');
+      swing(0.15, 'line');
       const len = Math.hypot(ev.ex - x, ev.ez - z), a = Math.atan2(ev.ez - z, ev.ex - x);
       r.flash(r.rectGeo(), { x, z, y: 1.1, dir: a, color: 0x8a6a4a, sx: len, sz: 0.08, dur: 0.3, opacity: 1, additive: false });
       V.emit({ x: ev.ex, y: 1, z: ev.ez, n: 6, frame: F.SMOKE, smoke: true, color: 0x8a7a6a, alpha: 0.4, size: 0.6, size1: 1.2, life: 0.5, speed: 1 });
@@ -1006,6 +1006,7 @@ export function skillEvent(r, ev, world) {
       }
       return true;
     case 'dice':
+      if (r.heroAnim && !ev.ally) r.heroAnim.move = 'toss'; // (a die flicked up and caught: she stood still for it)
       V.emit({ x: ev.x, y: 2.4, z: ev.z, n: ev.roll === 6 ? 24 : 10, frame: F.STAR, color: ev.roll === 6 ? 0xffe070 : 0xffffff, color2: 0xffa030, size: 0.35, life: 0.9, speed: 3, up: 3, grav: 3 });
       return true;
     case 'jackpot':

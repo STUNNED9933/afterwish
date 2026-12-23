@@ -45,7 +45,7 @@ import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { dressHero } from './appearance.js';
-import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, windMove, hideWhileLoading, preload } from './rigged.js';
+import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -4588,6 +4588,7 @@ export class Renderer {
         // Warrior abilities send no fx name, so fall back on the slot.
         const fx = ev.fx || { q: 'cone', w: 'nova', e: 'dash', r: 'leap' }[ev.slot];
         if (ev.move && !ev.noMove && !ev.echo && !ev.auto) an.move = ev.move; // (1.35: nor a mastery that cast itself: the hero's hands stay their own) (1.34) a shaped skill names its own move
+        else if (['leycircle', 'zero2', 'castShadow', 'turret', 'flamestep', 'rimestep', 'wyrmstep', 'umbralblink', 'wingbeat2'].includes(fx) && !ev.echo && !ev.auto) an.move = fxMove(fx); // (they send noMove, and the hero stood still for them)
         else if (fx !== 'cone' && !ev.noMove && !ev.echo && !ev.auto) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
         if (this.phoenix && this.formNow === 'pyromancer') this.phoenix.flap(); // (1.16) a great wingbeat with every skill
         if (this.vfx && skillFx(this, ev, world, an, fx)) break; // (1.14) drawn with real effects

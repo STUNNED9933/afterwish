@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
-import { armourState, armourTick, makeArmour, tuckHair } from './armour.js';
+import { armourState, armourTick, makeArmour, pinSkin, tuckHair } from './armour.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
 import { sculptHero, avatarsReady, costumeMap, faceMap } from './sculpt.js';
 import { bindSurface } from './surface.js';
@@ -79,5 +79,6 @@ export function dressHero(model, cls, appearance, gear, equipped = null, plain =
   if (bands.some(Boolean) && (f.mesh = makeWearables(f.body, bands))) f.body.parent.add(f.mesh);
   if (state.includes('ready') && (f.plate = makeArmour(f.body, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), cls, f.look))) f.body.parent.add(f.plate);
   rig.girth = f.plate && state[1] === 'ready' ? 1.16 : 1;
+  if (f.look) pinSkin(f, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), cls, f.look.body);
   if (f.look) tuckHair(f, state[0] === 'ready' ? f.codes[0] : 0, cls, f.look.body);
 }

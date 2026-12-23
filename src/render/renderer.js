@@ -56,6 +56,10 @@ import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 /** (2.26) How far the camera gives, in metres, the way a heavy blow of yours went, back within a quarter of a second. 0: not at all. For Ko Ko to judge. */
 const CAM_KICK = 0.22;
+/** How long the picture holds on your blows, as a share of what they ask for (hitPause: 2 to 5 pictures). 0: never. */
+const HIT_HOLD = 1;
+/** How far your body goes on through a heavy blow that landed (rigged.js landed). 0: not at all. */
+const BLOW_DRIVE = 1;
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
@@ -8075,10 +8079,9 @@ export class Renderer {
     if (!L || !L.on) return;
     if (L.t > 0) { L.t -= dt; if (L.t > 0) return; }
     L.on = false;
-    if (!this.hitPause(L.secs, L.big)) return;
-    this.holdOwn = true;
+    if (HIT_HOLD > 0) { if (!this.hitPause(L.secs * HIT_HOLD, L.big)) return; this.holdOwn = true; } else if (this.calmHits) return;
     const d = Math.hypot(L.x, L.z) || 1, k = Math.min(1, (L.secs - 0.03) / 0.045) * (L.kill ? 1 : 0.6);
-    if (rig && rig.landed) rig.landed(L.x / d, L.z / d, L.big ? k : 0);
+    if (rig && rig.landed) rig.landed(L.x / d, L.z / d, L.big ? k * BLOW_DRIVE : 0);
     if (CAM_KICK > 0 && L.big && L.secs >= 0.06) { const c = this.camKick || (this.camKick = { x: 0, z: 0 }); c.x = (L.x / d) * CAM_KICK * (L.kill ? 1.3 : 1); c.z = (L.z / d) * CAM_KICK * (L.kill ? 1.3 : 1); }
   }
 

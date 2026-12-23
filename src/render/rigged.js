@@ -1900,6 +1900,9 @@ export function instantiate(tpl) {
           fadeTo(def.action, def.windIn ? Math.min(0.24, T * def.windIn) : 0.08, true);
         }
         if (s.move && !moves[s.move] && FX_MOVE[s.move] && moves[FX_MOVE[s.move]]) s.move = FX_MOVE[s.move];
+        // (2.26) The blow this cast wound up for is already being struck (it began before the cast ended, to land with it): a skill whose hit
+        // asks for some other move at that same moment does not start again from a raised arm. Its later beats play as ever.
+        if (s.move && moves[s.move] && move && move.winding && move.early && Math.abs(move.t - move.windFor) < 0.09) s.move = Object.keys(moves).find((n) => moves[n] === move.def) || s.move;
         if (s.move && moves[s.move]) {
           // A skill: its keys, stretched so the strike lands as the dash or leap ends.
           const def = move && moves[s.move].alt && (move.def === moves[s.move]) && moves[moves[s.move].alt] && !move.winding ? moves[moves[s.move].alt] : moves[s.move];

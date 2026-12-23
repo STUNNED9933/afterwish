@@ -164,6 +164,41 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### What's new is for players, and no border when a key is pressed on the select screen (2.30.2)
+
+- **What's new shows short notes for players.** Ko Ko: "the what's new page is only for players to know new content,
+  not an full semi-technical update." It showed this log whole. It now shows `src/whatsnew.json`: a short title and
+  one to five plain lines for each release players will notice (twelve to begin with, back to the World Boss). This
+  file stays the full log. `test/whatsnew.test.mjs` keeps the notes short and plain; AGENTS.md's release steps say to
+  add one.
+- **Bram speaks as a smith.** Ko Ko: "if a blacksmith is teaching you combat, he should not say that u are better
+  than he was (he's not even a fighter)." After the sparring lesson Bram said "Better than I was at your age". He now
+  says what a smith who has watched the gate drill for twenty years would. The first of a pass over what people say.
+- **No square border on the select screen when a key is pressed.** Ko Ko: "pressing m makes this weird square pop up
+  in chrome." 2.28.0 stopped a mouse drag drawing the keyboard's focus border on the hero's stage, but any key press
+  afterwards brought it back. It now shows only for someone who reaches the stage with the keyboard.
+
+### The heroes blink, breathe and rest their eyes (2.30.1)
+
+Ko Ko, 24 Dec, on the new bodies: "their eyes look a little too wide open from the screen shots (perhaps can implement
+blinking/ breathing and other ways to make them feel alive)."
+
+- **Eyes at rest.** The lids sit lower and cover the top of the iris, on both bodies, at every setting of the face
+  sliders.
+- **Blinking.** Every 3 to 6 seconds, an eighth of a second, sometimes twice; each hero keeps their own time, so two
+  never blink together.
+- **Breathing.** Chest and shoulders, quicker after a run or a fight and settling over a few seconds. It is laid over
+  the finished pose and fades out as a move starts, so it bends none of the moves; worn armour rides with it.
+- **Small idle life.** The head drifts a little and the weight shifts. On the select screen and in the creator the
+  chosen hero turns slightly toward the pointer.
+- Everywhere heroes are drawn, other players' heroes too (boss forms have bodies of their own and are left out). All
+  of it, blinking included, is off when the player's system asks for reduced motion. Drawn only: nothing in the rules
+  of play. It costs 0.08 ms a frame for thirty heroes on the build machine, and makes nothing new each frame.
+- Known: the head turns but the eyes do not move (they are painted on the face); on the woman a sliver of eye can
+  show at the far corner for a frame or two at the bottom of a blink; from the game's camera the breathing hardly
+  shows. This is for the close views.
+- `src/render/life.js`, checked by `test/life.test.mjs`. By the Opus art agent; released by Claude.
+
 ### A different first story for each class, and a story wiki (2.30.0)
 
 Ko Ko, 24 Dec: "i want a story wiki for each different class with different starting story quests, so players who try

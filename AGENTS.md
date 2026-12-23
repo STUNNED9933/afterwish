@@ -91,6 +91,9 @@ python3 -I test/tutor.py dist   # a browser test (needs Playwright's Chromium); 
 
 1. Bump `version` in `package.json` (2.4.6 to 2.4.7 for a normal release).
 2. Add a section at the top of `README.md`'s notes: `### <What changed> (<version>)`, a few plain bullets.
+   If players will notice the change, also add an entry at the top of `src/whatsnew.json` (a short title and one to
+   five plain lines: what there is to play or see, no files, numbers or makers). That file is the game's What's new
+   page; `README.md` is the full log and players never see it.
 3. Run the full tests; build; commit (`<version>: <summary>`); merge to `main`. The deploy backs up the server first.
 4. Watch the GitHub Actions runs (Pages, server world, determinism) finish green.
 

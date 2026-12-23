@@ -163,21 +163,12 @@ function writeHtml() {
   const simV = (readFileSync('src/sim/version.js', 'utf8').match(/SIM_VERSION = '([0-9a-f]+)'/) || [])[1] || '';
   const netN = (readFileSync('src/net/sync.js', 'utf8').match(/NET_VERSION = `(\d+):/) || [])[1] || '';
   writeFileSync('dist/version.json', JSON.stringify({ version, tag, net: `${netN}:${simV}` }) + '\n');
-  // (2.14.17) What's new: the newest releases' notes (README.md's "### Title (version)" sections), for the game's own page
+  // (2.14.17) What's new: the newest releases' notes, for the game's own page.
+  // (2.30.2) Ko Ko: "the what's new page is only for players to know new content, not an full semi-technical update".
+  // It was README.md's sections whole. Now it is src/whatsnew.json: a few plain lines for a release players will
+  // notice, written by hand (test/whatsnew.test.mjs keeps them short and plain). README.md stays the full log.
   {
-    const all = readFileSync('README.md', 'utf8').split('\n'), notes = [];
-    const from = all.findIndex((l) => l.startsWith('### ') && l.trim().endsWith(`(${version})`)); // (the notes begin at this version's)
-    const lines = from >= 0 ? all.slice(from) : [];
-    let cur = null;
-    for (const l of lines) {
-      const h = l.match(/^### (.+) \((\d+\.\d+\.\d+)\)\s*$/);
-      if (h) { if (notes.length >= 40) break; cur = { title: h[1], version: h[2], items: [] }; notes.push(cur); continue; }
-      if (!cur) continue;
-      if (/^#{1,3} /.test(l)) { cur = null; continue; }
-      if (/^- /.test(l)) cur.items.push(l.slice(2).trim());
-      else if (/^\s{2,}\S/.test(l) && cur.items.length) cur.items[cur.items.length - 1] += ' ' + l.trim();
-      else if (l.trim() && !cur.items.length) cur.items.push(l.trim());
-    }
+    const notes = JSON.parse(readFileSync('src/whatsnew.json', 'utf8')).slice(0, 24).map((n) => ({ title: n.title, version: n.version, items: n.items }));
     writeFileSync('dist/notes.json', JSON.stringify(notes) + '\n');
   }
   // (0.99.11) Lacuna's test land: a page of its own (lacuna.html), apart from the game

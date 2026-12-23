@@ -8,10 +8,12 @@ K = [(0, (191, 191, 191, 1.5, -10, -14)), (1, (188, 188, 188, 26, 20, -44)), (2,
 EX, EY, EW = 35.4, 79.5, 21.0
 HX, UP, LO, IR, NECK, EARX = 74.6, 10.8, 7.0, 10.9, 0., 0.
 EYE_UP = 1.0   # the middle of the iris, above the middle of the opening
-MAN = False
+WHITE = .80
+MAN = False; TILT = 1.7   # how far the outer corner of an eye is above the inner
+BROW = (105.8, 7.4, 8.6, 2.5)
 def theta(U): return pi*(.50*U+.50*U**2.4)
 def lids(x):
-    e = (x-EX)/EW; q = clip(np.abs(e), 0, 1); c = EY+1.7*clip(e, -1.25, 1.9); s = clip(e+.10*(1-e*e)*(np.abs(e) < 1), -1, 1)
+    e = (x-EX)/EW; q = clip(np.abs(e), 0, 1); c = EY+TILT*clip(e, -1.25, 1.9); s = clip(e+.10*(1-e*e)*(np.abs(e) < 1), -1, 1)
     up = UP*(1-np.abs(s)**2.7)**.8; lo = LO*(1-np.abs(clip(e-.12*(1-e*e)*(np.abs(e) < 1), -1, 1))**2.3)**.9; o = 3.4*sm(1.0, 1.55, np.abs(e)); return c+.35+up+1.0*o, c-.35-lo-1.0*o, e, q
 CV = [0, .10, .20, .27, .315, .345, .375, .388, .455, .468, .50, .54]
 def rows(U, V):
@@ -52,10 +54,10 @@ def face_paint(U, V, P):
     ie = (np.abs(e) < 1.02)*(V > .3)*(V < .53)*(theta(U) < pi/2); c = tint(c, .75*ga(V-.341, .0042)*sm(1.25, .7, np.abs(e))*(theta(U) < pi/2), (.60, .40, .37)); lash = np.maximum(ga(np.minimum(0, y-yu-.2)*0+np.maximum(0, y-yu-.4), .9+(.5 if MAN else 1.1)*sm(-.4, 1, e))*(V < .388), 0)*sm(-1.0, -.70, e)*sm(1.30, 1.02, e)*(V > .33)
     wing = ga(y-(EY+2.8+.62*(x-EX-EW+2)), 1.5*sm(1.62, 1.0, e)+.05)*(e > .9)*(e < 1.6); lowl = (.62*ga(np.maximum(0, yl-y), .70)*(V > .4615)*(V < .5)+.55*ga(V-.4615, .0035)*(V <= .4615))*sm(-1.0, .2, e)*sm(1.10, .92, e); dk = clip(np.maximum(np.maximum(lash, wing*f*(not MAN)), lowl)*1.25, 0, 1)
     # the eye: white shaded by the lid, a deep iris lit from below, a pupil, two lights
-    u, v = eye_uv(P); inn = ((V > .381) & (V < .4615) & (np.abs(e) < 1.0))*1.; soft = sm(1.0, .93, np.abs(e)); w = np.stack([.80+0*u, .775+0*u, .765+0*u], -1)*(1-.62*ga(np.minimum(0, y-yu)*1., 4.6)-.22*sm(.35, 1., np.abs(e))-.10*ga(yl-y, 2.))[..., None]; w = w*np.stack([1+0*u, 1-.13*sm(.55, 1, np.abs(e)), 1-.12*sm(.55, 1, np.abs(e))], -1)   # white, in the shade of the lid, pinker to its corners; the iris is the shader's (surface.js)
+    u, v = eye_uv(P); inn = ((V > .381) & (V < .4615) & (np.abs(e) < 1.0))*1.; soft = sm(1.0, .93, np.abs(e)); w = np.stack([WHITE+0*u, .97*WHITE+0*u, .965*WHITE+0*u], -1)*(1-(.62 if MAN else .78)*ga(np.minimum(0, y-yu)*1., 4.6 if MAN else 5.4)-.22*sm(.35, 1., np.abs(e))-.10*ga(yl-y, 2.))[..., None]; w = w*np.stack([1+0*u, 1-.13*sm(.55, 1, np.abs(e)), 1-.12*sm(.55, 1, np.abs(e))], -1)   # white, in the shade of the lid, pinker to its corners; the iris is the shader's (surface.js)
     c = np.where((inn > 0)[..., None], w, c); c = mix(c, np.array([.060, .036, .036]), dk*(.93 if not MAN else .90))
     # brows and the roots of the hair
-    bx = clip((x-12)/47, -.2, 1.2); by = 96.4+6.8*bx-7.4*np.maximum(0, bx)**2.8 if MAN else 105.8+7.4*bx-8.6*np.maximum(0, bx)**2.5; bt = key([(0, 2.4), (.3, 3.3), (.65, 2.7), (1, .7)] if MAN else [(0, 1.3), (.25, 1.9), (.6, 1.6), (1, .4)], clip(bx, 0, 1)); st = noise((x-y*.75)*.95, y*.22, 3); brow = sm(bt+1.2, bt-.8, np.abs(y-by)+(.8 if MAN else .4)*st)*sm(.0 if MAN else -.09, .14 if MAN else .06, bx+.05*st)*sm(1.08, .97, bx)*f; hl = clip(hairline(P)+.55*noise(x*.5+z*.5, y*.08), 0, 1); hair = np.maximum(brow*.90, hl); c = mix(c, np.array([.34, .33, .34])*(1+.35*st+.35*hl)[..., None], hair)
+    bx = clip((x-12)/47, -.2, 1.2); by = 96.4+6.8*bx-7.4*np.maximum(0, bx)**2.8 if MAN else BROW[0]+BROW[1]*bx-BROW[2]*np.maximum(0, bx)**BROW[3]; bt = key([(0, 2.4), (.3, 3.3), (.65, 2.7), (1, .7)] if MAN else [(0, 1.3), (.25, 1.9), (.6, 1.6), (1, .4)], clip(bx, 0, 1)); st = noise((x-y*.75)*.95, y*.22, 3); brow = sm(bt+1.2, bt-.8, np.abs(y-by)+(.8 if MAN else .4)*st)*sm(.0 if MAN else -.09, .14 if MAN else .06, bx+.05*st)*sm(1.08, .97, bx)*f; hl = clip(hairline(P)+.55*noise(x*.5+z*.5, y*.08), 0, 1); hair = np.maximum(brow*.90, hl); c = mix(c, np.array([.34, .33, .34])*(1+.35*st+.35*hl)[..., None], hair)
     plain = clip(np.maximum(inn, dk), 0, 1); return dict(rgb=c, amounts=(clip(hair, 0, 1), inn*soft*(1-dk), plain), h=0.)
 def lashes(U, V):
     e = -.86+1.98*U; x = EX+EW*e; th = np.arcsin(clip(x/HX, 0, 1)); u = np.interp(th, theta(np.linspace(0, 1, 400)), np.linspace(0, 1, 400)); R = face(u, .3745+0*u); L = (1.6+4.0*sm(-.7, 1., e)**1.3)*(.88+.12*np.abs(cos(U*pi*9)))*sm(1.14, 1.02, e); w = sm(1.0, 1.12, e)

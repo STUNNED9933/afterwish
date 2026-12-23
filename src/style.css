@@ -4585,6 +4585,41 @@ body.is-down #world-ui { filter: grayscale(1); }
 .mini-pop .ln-row.on .ln-btn { border-color: #c58a2a; background: linear-gradient(#ffd36e, #e8962a); color: #3a2304; }
 .mini-pop .ln-btn:disabled { opacity: 0.45; cursor: default; }
 .sk-page .ms-win .sk-refund { margin: 8px 8px 0; }
+/* (2.33.1) The Skills page as one window. Ko Ko, 24 Dec 2026: "the skill page is weird having a window inside another
+   window with words at the top. Could greatly improve the UI layout". The job tabs, the skills and the combos are the
+   card's own now (no framed box inside it, no margins either side); Skills / Stats sit in the title row; the path's
+   blurb moved to the Stats view; the job's points and Auto Assign are on the job's own line, over the skills they spend
+   on; and the list is as wide as the card, three across, so most jobs fit without scrolling. */
+#talents .card-head { justify-content: flex-start; gap: 16px; }
+#talents .card-head .sk-views { margin: 0; }
+#talents .card-head #btn-talents-close { margin-left: auto; }
+#talents .card-head .sk-view { padding: 5px 14px; }
+#talents[data-view='skills'] #talents-sub.flavour { display: none; }
+#talents[data-view='skills'] #talents-sub:not(.flavour) { margin: 8px 0 0; }
+.sk-page .ms-win { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; width: 100%; margin: 10px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sk-page .ms-win > * { grid-column: 1 / -1; }
+.sk-page .ms-win > .sk-refund { grid-row: 1; margin: 0 0 8px; }
+.sk-page .ms-win > .ms-tabs { grid-row: 2; }
+.sk-page .ms-win > .ms-head { grid-row: 3; grid-column: 1; }
+.sk-page .ms-win > .ms-foot { grid-row: 3; grid-column: 2; }
+.sk-page .ms-win > .ms-list { grid-row: 4; }
+.sk-page .ms-win > .ms-combos { grid-row: 5; }
+.sk-page .ms-tabs { gap: 2px; padding: 0; border-bottom: 1px solid var(--line); }
+.sk-page .ms-tabs .sk-tab { flex: 0 1 132px; padding: 8px 10px 7px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: #a9b4c8; margin: 0 0 -1px; }
+.sk-page .ms-tabs .sk-tab:hover { color: #f2f4f8; }
+.sk-page .ms-tabs .sk-tab.on { background: none; color: #ffd877; border-color: #ffd877; margin-bottom: -1px; }
+.sk-page .ms-head { justify-content: flex-start; align-items: baseline; gap: 12px; padding: 14px 2px 8px; }
+.sk-page .ms-foot { align-self: end; margin: 0; padding: 0 2px 8px; border: 0; }
+.sk-page .ms-links { margin-right: 0; order: 3; padding: 6px 12px; }
+.sk-page .ms-auto { padding: 6px 14px; }
+.sk-page .ms-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 0 4px; min-height: 0; max-height: none; overflow: visible; }
+.sk-page .ms-combos { margin-top: 14px; padding: 12px 2px 4px; }
+.sk-page .ms-combo-list { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 5px 24px; }
+/* as tall as the job's skills need, hung where the full-height window's top would be, so the title row and the tabs
+   stay put from one job to the next and only the foot moves */
+#talents[data-view='skills'] > .menu-card { height: auto; max-height: min(760px, calc((100vh - 32px) / var(--text-k, 1))); margin-top: calc((100vh - 32px - min(760px * var(--text-k, 1), 100vh - 32px)) / 2 / var(--text-k, 1)); margin-bottom: auto; }
+@media (max-width: 900px) { .sk-page .ms-list { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .sk-page .ms-win { display: block; } .sk-page .ms-foot { justify-content: flex-start; padding: 8px 2px 0; } #talents .card-head { flex-wrap: wrap; gap: 8px; } }
 @media (max-width: 640px) { .sk-page .ms-list { grid-template-columns: 1fr; } }
 #links-pop .mp-card { width: min(560px, calc(100vw - 32px)); }
 #links-pop .ln-row { grid-template-columns: minmax(150px, 1fr) auto 84px; }

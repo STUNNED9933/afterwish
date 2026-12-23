@@ -1,0 +1,29 @@
+{
+  "id": "pt4_berserker_b",
+  "prompt": "Keep this picture exactly as it is: the same man, face, grin, hair, pose, raised fist, outfit, framing, light and drawing style. Correct only these things. 1. The sword: there must be one single greatsword. Its hilt is in his hand at the right edge of the picture, and its one jagged dark blade runs from that hand in one straight line behind his neck and shoulders and out to the left. Remove the second piece of blade at the upper right, above his hand and behind his head: there is only open sky there. 2. The tunic is wrapped a little higher over the chest and the skin of his chest is smooth, with no scratches or marks. 3. The sky is a clear cool blue-grey after a storm, with soft pale golden light breaking through the clouds at the left, so that his red hair stands out against the blue. Bright, clean, polished anime key art, crisp linework, painterly shading. An adult in his mid-twenties. No blood, no text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 100,
+  "steps": {
+    "image": {
+      "task": "1d53b424-ac3d-4384-bd3a-1313e3f264fb",
+      "result": {
+        "task_id": "1d53b424-ac3d-4384-bd3a-1313e3f264fb",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt4_berserker_b/image/tripo-out/tools-models-concepts-trial-pt4-1d53b424",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt4_berserker_b/image/tripo-out/tools-models-concepts-trial-pt4-1d53b424/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 90,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-trial-pt4-1d53b424/generated_image.png",
+    "image/tripo-out/tools-models-concepts-trial-pt4-1d53b424/preview.png",
+    "image/tripo-out/tools-models-concepts-trial-pt4-1d53b424/task.json"
+  ]
+}

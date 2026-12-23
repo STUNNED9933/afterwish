@@ -1,0 +1,29 @@
+{
+  "id": "pt4_sharpshooter",
+  "prompt": "A sharpshooter who never misses: a confident young woman with bright auburn-red hair in a high tight braid swinging out behind her, golden eyes, one of them glowing softly like a dragon's, a playful half smile. A fitted crimson leather jerkin with gold trim, closed to a high collar and long enough to cover the waist, a black belt with a gold buckle, one pauldron of dark red and gold dragon scales on her left shoulder, long crimson leather gloves. She turns toward us while reaching back over her shoulder to pull an arrow with a small ember-bright tip from her crimson quiver; her other hand holds a heavy dark red and gold longbow upright at the right side of the picture, well away from her face; a few warm sparks low in the picture. The same person as in the reference picture (face, hair, outfit colours, bow) in a completely new pose, framing and lighting. Bright, clean, polished anime key art: crisp confident linework, smooth painterly shading, large clear expressive eyes, an attractive well-drawn face, hair and cloth in the wind. An adult in her mid-twenties, fully clothed. Both eyes open. Framing: close, from the waist up, body in a three-quarter turn, the head large (a quarter of the picture's height), the face in the upper third and slightly right of centre, nothing crossing the face, eyes at the viewer. The left third of the picture stays calm: only soft background and trailing hair or cloth. Lighting: daylight, a big soft key light fully on the face, clean bright rim light, luminous coloured shadows, no black. Background: a clear soft teal morning sky with pale clouds over far misty green highlands, simple and softly out of focus. Vertical composition. No blood, no text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 90,
+  "steps": {
+    "image": {
+      "task": "bf554839-96aa-4c4c-a06a-96d6c6027fae",
+      "result": {
+        "task_id": "bf554839-96aa-4c4c-a06a-96d6c6027fae",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt4_sharpshooter/image/tripo-out/tools-models-concepts-portrait-s-bf554839",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt4_sharpshooter/image/tripo-out/tools-models-concepts-portrait-s-bf554839/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 80,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-portrait-s-bf554839/generated_image.png",
+    "image/tripo-out/tools-models-concepts-portrait-s-bf554839/preview.png",
+    "image/tripo-out/tools-models-concepts-portrait-s-bf554839/task.json"
+  ]
+}

@@ -1,0 +1,101 @@
+[
+ {
+  "version": "2.30.1",
+  "title": "Heroes blink and breathe",
+  "items": [
+   "Heroes blink, breathe and rest their eyes, in play and on the select screen.",
+   "The hero you pick on the select screen turns a little toward your pointer."
+  ]
+ },
+ {
+  "version": "2.30.0",
+  "title": "A story of your own for each class",
+  "items": [
+   "Every class now begins with its own five-quest story in Haven, at levels 1 to 9. Look for **Your Own Story** in the quest list.",
+   "Finishing it earns a title only that class can wear.",
+   "A hero you already have can play theirs at any level.",
+   "Four new glimmers to read, on the Greenwood Trail and Thistledown Meadow.",
+   "Read all four on the wiki, under Class stories."
+  ]
+ },
+ {
+  "version": "2.29.0",
+  "title": "New bodies for every hero",
+  "items": [
+   "New faces, hands and hair, and a new base outfit in your own colour. Your face sliders, colours and gear are kept."
+  ]
+ },
+ {
+  "version": "2.28.0",
+  "title": "Easier settings, quicker character change",
+  "items": [
+   "Settings are in tabs, with Graphics first.",
+   "**Change character** in the Esc menu takes you straight to your characters.",
+   "On the website, Google and Discord sign-in come first."
+  ]
+ },
+ {
+  "version": "2.27.0",
+  "title": "Hits you can feel",
+  "items": [
+   "Enemies flinch, stagger and fall four different ways.",
+   "A heavy blow holds for a moment and nudges the view.",
+   "Beasts and bosses have deaths of their own. Heroes are knocked down, and get up."
+  ]
+ },
+ {
+  "version": "2.26.0",
+  "title": "Armour you can see",
+  "items": [
+   "Every class has its own helm, chest and boots at every level of gear.",
+   "The Corsair carries a pistol."
+  ]
+ },
+ {
+  "version": "2.25.1",
+  "title": "The amber arrow",
+  "items": [
+   "An amber arrow in your bag marks a piece worth working at the Anvil, and says at which + it passes what you wear."
+  ]
+ },
+ {
+  "version": "2.24.0",
+  "title": "Whole-body fighting and new emotes",
+  "items": [
+   "Every class and subclass fights with the whole body.",
+   "Thirteen emotes, with three new dances.",
+   "Fifteen townsfolk have bodies of their own."
+  ]
+ },
+ {
+  "version": "2.23.0",
+  "title": "Chibi stickers",
+  "items": [
+   "Twenty-four chibi stickers of your own hero. Open them with Shift+X."
+  ]
+ },
+ {
+  "version": "2.22.1",
+  "title": "Slimmer weapons",
+  "items": [
+   "Staffs and swords are slimmer, and bows are real bows."
+  ]
+ },
+ {
+  "version": "2.21.0",
+  "title": "The Spirit Realm",
+  "items": [
+   "At level 30 Elder Wren gives you the Sleeping Blade: five timed halls, deeper each time you finish them.",
+   "New ranking boards: Combat Power, and the fastest boss clears."
+  ]
+ },
+ {
+  "version": "2.20.0",
+  "title": "The World Boss, Rankings and a wiki",
+  "items": [
+   "A World Boss that everyone fights together.",
+   "Rankings and a wiki on the website.",
+   "The Echo Gauntlet can be won below level 100."
+  ]
+ }
+]

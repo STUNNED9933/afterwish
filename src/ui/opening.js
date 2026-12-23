@@ -146,7 +146,9 @@ export function createOpening(env) {
     },
   });
   STEPS.push({ id: 'done', // a breath
-    enter(w) { O.openingSparDone(w); speak('bram', redHits ? "There it is! Took you a go, but that's the one. Better than I managed at your age." : "Not a scratch on you. Better than I was at your age, and don't go telling anyone.", 6); hint(''); d.t = 0; },
+    enter(w) { O.openingSparDone(w); // (2.30.2) Ko Ko: "if a blacksmith is teaching you combat, he should not say that u are better than he was (he's not
+      // even a fighter)". Bram said "Better than I was at your age". He speaks as what he is now: a smith who has watched.
+      speak('bram', redHits ? "There it is! Took you a go, but that's the one. I only make the things, mind, I've never been any use with one. But I've watched the gate drill for twenty year, and that's how the good ones do it." : "Not a scratch on you. I couldn't tell you how you did that, I just make them. But I've stood and watched the gate drill for twenty year, and half of them can't.", 7); hint(''); d.t = 0; },
     tick(w, dt) { return (d.t += dt) > 3.4; }, // (1.74.29) Bram's shout waits for the praise to be read; (2.3.1) and the Husk comes with the shout
   });
   STEPS.push({ id: 'husk', // fighting, a skill, a potion

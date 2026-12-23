@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### What's new is for players, and no border when a key is pressed on the select screen (2.30.2)
+
+- **What's new shows short notes for players.** Ko Ko: "the what's new page is only for players to know new content,
+  not an full semi-technical update." It showed this log whole. It now shows `src/whatsnew.json`: a short title and
+  one to five plain lines for each release players will notice (twelve to begin with, back to the World Boss). This
+  file stays the full log. `test/whatsnew.test.mjs` keeps the notes short and plain; AGENTS.md's release steps say to
+  add one.
+- **Bram speaks as a smith.** Ko Ko: "if a blacksmith is teaching you combat, he should not say that u are better
+  than he was (he's not even a fighter)." After the sparring lesson Bram said "Better than I was at your age". He now
+  says what a smith who has watched the gate drill for twenty years would. The first of a pass over what people say.
+- **No square border on the select screen when a key is pressed.** Ko Ko: "pressing m makes this weird square pop up
+  in chrome." 2.28.0 stopped a mouse drag drawing the keyboard's focus border on the hero's stage, but any key press
+  afterwards brought it back. It now shows only for someone who reaches the stage with the keyboard.
+
 ### The heroes blink, breathe and rest their eyes (2.30.1)
 
 Ko Ko, 24 Dec, on the new bodies: "their eyes look a little too wide open from the screen shots (perhaps can implement

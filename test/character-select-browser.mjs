@@ -91,7 +91,13 @@ try {
     const ring = () => page.evaluate(() => { const s = document.querySelector('.ch-stage'); return document.activeElement === s ? getComputedStyle(s).outlineStyle : 'not focused'; });
     assert.equal(await ring(), 'none', 'no ring while dragging');
     await page.mouse.up();
-    await page.keyboard.press('ArrowRight');
+    // (2.30.2) nor after a key press on a stage reached with the mouse (it did: "pressing m makes this weird square pop up")
+    await page.keyboard.press('m'); await page.keyboard.press('ArrowRight');
+    assert.equal(await ring(), 'none', 'no ring for a key press after a drag');
+    // someone who comes to the stage with the keyboard still gets it
+    await page.evaluate(() => { const s = document.querySelector('.ch-stage'); s.blur(); document.querySelector('.ch-list button').focus(); });
+    await page.keyboard.press('ArrowDown');
+    await page.evaluate(() => document.querySelector('.ch-stage').focus());
     assert.equal(await ring(), 'solid', 'the ring is still there for the keyboard');
   }
   assert.deepEqual(errors, []);

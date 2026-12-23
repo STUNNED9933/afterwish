@@ -45,13 +45,13 @@ export function makeTumble(root, holder, { side = 1, over = false } = {}) {
         const x = (a.x - holder.matrixWorld.elements[12]) * across.x + (a.z - holder.matrixWorld.elements[14]) * across.z;
         turn(l0, fwd, Math.sign(x || ph) * (0.75 * slack + 0.16 * kick * ph)); turn(l1, fwd, Math.sign(x || ph) * 0.5 * slack);
       } else {
-        turn(l0, fwd, -side * (high ? 0.42 : 0.1) * slack); // the upper legs come down toward the ground
+        turn(l0, fwd, side * (high ? 0.5 : 0.08) * slack); // the upper legs come down toward the ground
         turn(l0, UPV, ph * (0.24 * stiff + 0.12 * kick)); // thrown out fore and aft as it goes
         turn(l1, UPV, -ph * (0.3 * slack - 0.1 * kick)); turn(l2, UPV, ph * 0.22 * slack);
       }
     });
     const loll = sm((t - 0.12) / 0.4);
-    for (const n of neck) turn(n, fwd, -side * (over ? 0.12 : 0.2) * loll);
+    for (const n of neck) turn(n, across, (over ? -0.1 : 0.16) * loll); // the head down onto the ground
     for (const n of spine) turn(n, UPV, side * 0.09 * loll);
   };
 }

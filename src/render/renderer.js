@@ -4533,6 +4533,7 @@ export class Renderer {
         const melee = (ev.ally ? an.cls : this.heroCls) !== 'archer' && ((ev.ally ? an.cls : this.heroCls) !== 'mage' || (!ev.ally && p.form && p.form.id === 'frostbinder'));
         // (1.31.2) a melee swing's blade meets the enemy as the blow lands (the end of the wind-up), not after it
         an.swingDur = Math.max(0.12, ev.dur * (melee ? 1.15 : 1.5));
+        an.landIn = melee ? Math.max(0.06, ev.dur) : 0; // when the rules land it (the picture's swing is never shorter than 0.12 s; the blade must not be later)
         // the swipe only for melee swings (0.37: the Archer's draw showed a sword arc in front of her)
         if (ev.seraph) break; // (0.93) the Seraph's strike draws its own crescent as it lands (seraphFx)
         if (melee) {
@@ -6533,7 +6534,7 @@ export class Renderer {
       // a skill being cast (sim/casttime.js): the body winds up for it over the cast time; broken off, it lets the move go
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
-      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
+      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
       // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
       // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
@@ -9033,7 +9034,7 @@ export class Renderer {
         v.hpWas = hpNow;
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
-        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
         this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
       } else if (a.dead) {

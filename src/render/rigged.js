@@ -1964,12 +1964,12 @@ export function instantiate(tpl) {
           // blade came a twelfth of a second after its own blow, and its trail lit up the follow-through behind his back.
           const lands = !cut && !cycle && combo.length && spec.attacks && spec.attacks[comboAt] ? spec.attacks[comboAt].lands : 0;
           if (lands) {
-            const at = lands * attackLen, skip = Math.max(0, at - s.attackDur / 1.15);
+            const at = lands * attackLen, skip = Math.max(0, at - (s.attackLand || s.attackDur / 1.15));
             actions.attack.time = skip * actions.attack.timeScale; attackLeft -= skip;
           }
           if (cut) {
             // a cut at its own pace, begun as far into its wind-up as it must be to land with the blow
-            const land = Math.min(cut.hit, s.attackDur / 1.15), start = cut.hit - land;
+            const land = Math.min(cut.hit, s.attackLand || s.attackDur / 1.15), start = cut.hit - land;
             actions.attack.timeScale = 1;
             actions.attack.time = start;
             attackLen = attackLeft = len - start;

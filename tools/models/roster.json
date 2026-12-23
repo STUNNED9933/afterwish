@@ -4267,6 +4267,45 @@
    "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and grand rather than gory, no blood",
    "faceLimit": 12000,
    "prompt": "The Hollow Crown, a towering empty royal robe of heavy crimson and gold brocade with no body inside, a great floating golden crown with long spikes hovering where the head should be with a dim ember light inside it, long empty sleeves with golden gauntlets floating at their ends, a heavy ermine-trimmed mantle trailing on the ground, standing upright in T-pose, arms straight out to the sides, both legs straight and apart"
+  },
+  "pt4_berserker": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "style": "",
+   "inputs": [
+    "tools/models/concepts/tpose_berserker.jpg"
+   ],
+   "prompt": "A berserker who loves a hard fight: a strong, lean young man with wild shoulder-length crimson-red hair, amber eyes, one thin old scar and one neat stripe of red war paint on the cheek, a daring open grin. Black sleeveless wrapped tunic with a crimson edge closed over the chest, black wrapped bracers, a wide crimson sash whose long ends stream behind him. He leans toward us with his huge jagged dark greatsword resting across his right shoulder behind his head, one hand on the hilt, the other fist raised low in challenge with a small curl of red energy around it. New key art of the same person as in the reference picture: keep the face, hair, outfit colours and weapon, but make a completely new pose, framing and lighting. Bright, clean, polished anime key art for a modern action role-playing game: crisp confident linework, smooth painterly shading, large clear expressive eyes, an attractive well-drawn face, hair and cloth moving in the wind. One original character, an adult in his mid-twenties, fully clothed. Healthy unmarked skin. Framing: close, from the waist up, body in a three-quarter turn, the head large (a quarter of the picture's height), the face in the upper third and slightly right of centre, nothing crossing the face, eyes straight at the viewer. The left third of the picture stays calm: only soft background and trailing hair or cloth. Lighting: daylight, a big soft key light fully on the face, clean bright rim light, luminous coloured shadows, no black areas. Background: a wide cool blue-grey sky after a storm with pale golden light breaking through the clouds over a distant plain, simple and softly out of focus, so that the figure stands out sharply. Vertical composition. No blood, no text, no letters, no logo, no watermark, no border, no frame."
+  },
+  "pt4_frostbinder": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "style": "",
+   "inputs": [
+    "tools/models/concepts/tpose_frostbinder.jpg"
+   ],
+   "prompt": "A frost mage who has already won: a composed, elegant young man with short swept-back pale ice-blue hair, clear light-blue eyes, a calm sure look with the hint of a smile. A long white high-collared coat with silver trim and a thick grey-white fur collar over a dark navy waistcoat, navy gloves. He holds a slender sword of clear ice upright and low at his side, to the right of the picture, its tip below his chin, and turns his other palm up at chest height with one glowing snowflake of ice floating above it; a few small snowflakes in the air. New key art of the same person as in the reference picture: keep the face, hair, outfit colours and weapon, but make a completely new pose, framing and lighting. Bright, clean, polished anime key art for a modern action role-playing game: crisp confident linework, smooth painterly shading, large clear expressive eyes, an attractive well-drawn face, hair and cloth moving in the wind. One original character, an adult in his mid-twenties, fully clothed.  Framing: close, from the waist up, body in a three-quarter turn, the head large (a quarter of the picture's height), the face in the upper third and slightly right of centre, nothing crossing the face, eyes at the viewer. The left third of the picture stays calm: only soft background and trailing hair or cloth. Lighting: daylight, a big soft key light fully on the face, clean bright rim light, luminous coloured shadows, no black areas. Background: snowy mountains at dawn under a deep violet-blue sky with warm peach and rose light along the horizon, darker than his white coat and pale hair, simple and softly out of focus, so that the figure stands out sharply. Vertical composition. No blood, no text, no letters, no logo, no watermark, no border, no frame."
+  },
+  "pt4_sharpshooter": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "style": "",
+   "inputs": [
+    "tools/models/concepts/portrait_sharpshooter.jpg"
+   ],
+   "prompt": "A sharpshooter who never misses: a confident young woman with bright auburn-red hair in a high tight braid swinging out behind her, golden eyes, one of them glowing softly like a dragon's, a playful half smile with one eyebrow up. A fitted crimson leather jerkin with gold trim, closed to a high collar and long enough to cover the waist, a black belt with a gold buckle, one pauldron of dark red and gold dragon scales on her left shoulder, long crimson leather gloves. She turns toward us while reaching back over her shoulder to pull an arrow with a small ember-bright tip from her crimson quiver; her other hand holds a heavy dark red and gold longbow upright at the right side of the picture, well away from her face; a few warm sparks low in the picture. New key art of the same person as in the reference picture: keep the face, hair, outfit colours and weapon, but make a completely new pose, framing and lighting. Bright, clean, polished anime key art for a modern action role-playing game: crisp confident linework, smooth painterly shading, large clear expressive eyes, an attractive well-drawn face, hair and cloth moving in the wind. One original character, an adult in her mid-twenties, fully clothed. Both eyes open. Framing: close, from the waist up, body in a three-quarter turn, the head large (a quarter of the picture's height), the face in the upper third and slightly right of centre, nothing crossing the face, eyes at the viewer. The left third of the picture stays calm: only soft background and trailing hair or cloth. Lighting: daylight, a big soft key light fully on the face, clean bright rim light, luminous coloured shadows, no black areas. Background: a clear soft teal morning sky with pale clouds over far misty green highlands, simple and softly out of focus, so that the figure stands out sharply. Vertical composition. No blood, no text, no letters, no logo, no watermark, no border, no frame."
   }
  }
 }

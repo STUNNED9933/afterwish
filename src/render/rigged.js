@@ -106,9 +106,9 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { fissure: 'nova', flail: 'cone', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { fissure: 'nova', flail: 'heavyCut', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
 /** And what a later beat of one asks (sig:k): the blade torn up out of the fissure, a foe heaved over, a purse cut. */
-export const SIG_BEAT = { 'fissure:erupt': 'rendCut', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'cone', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
+export const SIG_BEAT = { 'fissure:erupt': 'rendCut', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'heavyCut', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
 const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
@@ -211,7 +211,7 @@ export const RIGGED = {
       // the riposte have no stand-in: a body without them (a bow, a staff) keeps its own hands.
       guard: { clip: 'ual2_Sword_Block', wind: [0.02, 0.16], windIn: 0.3, release: [[0, 0.16], [0.26, 0.5], [0.44, 0.84]], keys: [[0, 0.05], [0.06, 0.16], [0.32, 0.5], [0.5, 0.84]], fade: 0.15 },
       riposteCut: { clip: 'ual2_Sword_Regular_B', wind: [0.02, 0.19], windIn: 0.45, release: [[0, 0.19], [0.06, 0.27], [0.3, 0.53]], strike: 0.05, meet: true, keys: [[0, 0.08], [0.05, 0.16], [0.1, 0.26], [0.3, 0.53]], stop: [0.1, 0.05], slash: [0.04, 0.12], fade: 0.2 },
-      heavyCut: { clip: 'ual2_Sword_Regular_C', wind: [0.42, 0.72], windIn: 0.45, release: [[0, 0.72], [0.07, 0.82], [0.36, 1.25]], strike: 0.07, meet: true, keys: [[0, 0.45], [0.08, 0.62], [0.16, 0.8], [0.45, 1.25]], stop: [0.16, 0.06], slash: [0.08, 0.18], fade: 0.3, or: 'cone' },
+      heavyCut: { clip: 'ual2_Sword_Regular_C', wind: [0.42, 0.72], windIn: 0.45, release: [[0, 0.72], [0.07, 0.82], [0.36, 1.25]], strike: 0.07, meet: true, keys: [[0, 0.56], [0.05, 0.68], [0.12, 0.82], [0.41, 1.25]], stop: [0.12, 0.06], slash: [0.04, 0.14], fade: 0.3, or: 'cone' },
       rendCut: { clip: 'ual2_Sword_Regular_A', wind: [0.05, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.28], [0.3, 0.43]], strike: 0.03, meet: true, keys: [[0, 0.08], [0.06, 0.18], [0.12, 0.28], [0.35, 0.43]], stop: [0.12, 0.04], slash: [0.06, 0.14], fade: 0.25, or: 'line' },
       // (Shield Bash and Shield Toss: tools/models/war-moves.js; the library's bash hardly moved him)
       shieldBash: { clip: 'war_bash', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.06, 0.46], [0.11, 0.51], [0.32, 0.74], [0.68, 1.09]], strike: 0.07, meet: true, keys: [[0, 0.3], [0.05, 0.4], [0.11, 0.46], [0.16, 0.51], [0.37, 0.74], [0.73, 1.09]], sway: 0.11, free: 0.25, fade: 0.22, or: 'shieldBashOld' },
@@ -224,7 +224,7 @@ export const RIGGED = {
       iaiA: { clip: 'ual_SlashA', wind: [0.08, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.3], [0.24, 0.43]], strike: 0.04, meet: true, keys: [[0, 0.06], [0.05, 0.2], [0.1, 0.3], [0.24, 0.43]], slash: [0.02, 0.12], fade: 0.12 },
       iaiB: { clip: 'ual_SlashB', wind: [0, 0.17], windIn: 0.3, release: [[0, 0.17], [0.06, 0.34], [0.24, 0.53]], strike: 0.03, meet: true, keys: [[0, 0.06], [0.05, 0.22], [0.1, 0.34], [0.26, 0.53]], slash: [0.02, 0.12], fade: 0.12 },
       moonSpin: { clip: 'ual_Spin', wind: [0, 0.06], windIn: 0.6, release: [[0, 0.06], [0.1, 0.3], [0.24, 0.6]], strike: 0.08, meet: true, keys: [[0, 0], [0.12, 0.3], [0.24, 0.6]], slash: [0, 0.24], fade: 0.15 },
-      bladeStab: { clip: 'ual_Smash', wind: [1.95, 2.46], windIn: 0.35, release: [[0, 2.46], [0.08, 2.64], [0.45, 3.2], [0.8, 3.98]], strike: 0.09, meet: true, keys: [[0, 2.3], [0.12, 2.55], [0.2, 2.64], [0.55, 3.2], [0.9, 3.98]], stop: [0.2, 0.1], slash: [0.08, 0.22], fade: 0.3 },
+      bladeStab: { clip: 'ual_Smash', wind: [1.95, 2.46], windIn: 0.35, release: [[0, 2.46], [0.08, 2.64], [0.45, 3.2], [0.8, 3.98]], strike: 0.08, meet: true, keys: [[0, 2.42], [0.07, 2.56], [0.13, 2.64], [0.48, 3.2], [0.83, 3.98]], stop: [0.13, 0.1], slash: [0.02, 0.15], fade: 0.3 },
       ...HOP, // (0.99.17) Lacuna's jump
     },
     // Whirlwind: crouched, blade held out flat, while the game turns the whole model.

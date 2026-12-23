@@ -9,19 +9,25 @@ export function bindSurface(material) {
     awBlink:{get value(){return material.userData.awBlink || 0;}},
     awFace:{value:null}, awHasFace:{value:false}, awIris:{value:new Color()},
     awAtlas:{value:null}, awPainted:{value:false}, awMasculine:{value:false},
+    awRelief:{value:null}, awFaceRelief:{value:null},
     awDye:{value:new Color()}, awSkin:{value:new Color()}, awHair:{value:new Color()},
   };
-  material.customProgramCacheKey = () => 'aw-rim-surface-v3';
+  material.customProgramCacheKey = () => 'aw-rim-surface-v4';
   material.onBeforeCompile = (shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,params);
     shader.vertexShader = 'attribute vec3 awRest; varying vec3 awP; attribute vec4 awSurface; varying vec4 awUV;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nawUV=awSurface; awP=awRest/16.;');
     shader.fragmentShader = declarations + shader.fragmentShader
+      .replace('+= uRim * pow(f, 3.0)', '+= awShine + uRim * awEdge * pow(f, 3.0)')
       .replace('#include <color_fragment>', '#include <color_fragment>\n'+paint)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=awRough;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=awRough;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=awMetal;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+relief);
   };
-  return (look,texture,face)=>{
+  return (look,texture,face,[relief,faceRelief]=[null,null])=>{
+    params.awRelief.value=relief;
+    params.awFaceRelief.value=faceRelief;
     params.awFace.value=face || null;
     params.awHasFace.value=!!face;
     params.awIris.value.set(DYES.eyes[look.eyes]);
@@ -43,12 +49,60 @@ const declarations = `
   uniform sampler2D awFace,awAtlas;
   uniform bool awHasFace;
   uniform vec3 awIris;
+  uniform sampler2D awRelief,awFaceRelief;
+  float awStrand(float x) { float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(fract(sin(i*12.9898)*43758.5453),fract(sin((i+1.)*12.9898)*43758.5453),f); }
 `;
 const paint = `
   vec2 st=awUV.xy;
   float region=awUV.z;
-  float awRough=.68;
-  if (abs(region-1.)<.1 && awPainted) {
+  float awRough=.68, awMetal=.03, awEdge=1.;
+  vec3 awShine=vec3(0.);
+  vec3 awTilt=vec3(0.,0.,1.);
+  if (abs(region-5.)<.1) {
+    // (23 Dec) The bodies of tools/models/kit/hero.py: painted cloth, leather and metal. Blue says which; dyed cloth is
+    // painted in light and dark only and takes the player's colour. The vertex colour is the dark in the hollows.
+    vec3 texel=awPainted ? texture2D(awAtlas,st).rgb : vec3(.5);
+    vec3 made=awPainted ? texture2D(awRelief,st).rgb : vec3(.5,.5,0.);
+    float dyed=1.-smoothstep(.08,.24,made.b), metal=smoothstep(.76,.9,made.b), hide=smoothstep(.4,.6,made.b)*(1.-metal);
+    vec3 cloth=awDye*texel*.78+vec3(.012)*texel;
+    if (!gl_FrontFacing) cloth*=.42;
+    diffuseColor.rgb*=mix(texel,cloth,dyed);
+    awTilt.xy=(made.rg*2.-1.004);
+    awRough=mix(mix(.82,.5,hide),.34,metal);
+    awMetal=.55*metal;
+    awEdge=.36;
+  } else if (abs(region-6.)<.1) {
+    // the face, ears and neck: painted as a tint of the chosen skin; the second map says how much of a place is hair
+    // (brows, the roots), iris, or neither (the white of the eye, lashes, lights)
+    vec3 texel=awHasFace ? texture2D(awFace,st).rgb : vec3(.9);
+    vec3 made=awHasFace ? texture2D(awFaceRelief,st).rgb : vec3(0.);
+    vec3 flesh=awSkin*texel;
+    flesh=mix(flesh,awHair*texel*1.15,made.r);
+    flesh=mix(flesh,(awIris*1.25+vec3(.02))*texel,made.g);
+    flesh=mix(flesh,texel,made.b);
+    diffuseColor.rgb=flesh*mix(diffuseColor.rgb,vec3(1.),max(made.g,made.b)*.7);
+    awRough=mix(mix(.58,.7,made.r),.22,max(made.g,made.b*step(.2,texel.r)));
+    awEdge=.35;
+  } else if (abs(region-8.)<.1) {
+    awRough=.55;
+    awEdge=.4;
+  } else if (abs(region-9.)<.1) {
+    // hair: locks, each with its own flow (st.x across, st.y root to tip); fine strands that fade out from afar, and
+    // the band of light that lies across the strands whichever way they run
+    float across=st.x*23.+st.y*1.6, calm=clamp(1.-fwidth(st.x)*26.,0.,1.);
+    float strand=awStrand(across*2.6)*.6+awStrand(across*7.3+4.)*.4;
+    diffuseColor.rgb*=(1.+(strand-.5)*.62*calm)*(.80+.34*smoothstep(0.,.7,st.y));
+    vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition), nn=normalize(vNormal);
+    vec3 flow=cross(q1,nn)*dFdx(st.y)+cross(nn,q0)*dFdy(st.y);
+    vec3 along=flow*inversesqrt(max(dot(flow,flow),1e-20));
+    vec3 toward=normalize(normalize(vViewPosition)+(viewMatrix*vec4(0.,1.05,0.,0.)).xyz);
+    float lean=dot(along,toward)+(strand-.5)*.10*calm;
+    awShine=awHair*(.10+.30*pow(max(0.,1.-lean*lean),34.))*pow(max(0.,1.-lean*lean),22.)*diffuseColor.g/max(.02,awHair.g)*1.6;
+    awRough=.5;
+    awEdge=.55;
+  } else if (abs(region-7.)<.1) {
+    awRough=.16;
+  } else if (abs(region-1.)<.1 && awPainted) {
     // Keep the painted folds, stitching, laces and metallic insets. Dye only
     // the coloured fabric. Warm exposed hands follow the chosen skin tone.
     vec3 texel=texture2D(awAtlas,st).rgb;
@@ -135,5 +189,17 @@ const paint = `
     awRough=.52;
   } else if (awUV.w>2.9 && awUV.w<3.1) {
     awRough=.25;
+  }
+`;
+// The slopes are measured along the map's own directions, found again here from how the map lies on the screen.
+const relief = `
+  if (awTilt.x!=0. || awTilt.y!=0.) {
+    vec3 awQ0=dFdx(-vViewPosition), awQ1=dFdy(-vViewPosition);
+    vec2 awS0=dFdx(awUV.xy), awS1=dFdy(awUV.xy);
+    vec3 awA=cross(awQ1,normal), awB=cross(normal,awQ0);
+    vec3 awT=awA*awS0.x+awB*awS1.x, awU=awA*awS0.y+awB*awS1.y;
+    float awD=max(dot(awT,awT),dot(awU,awU));
+    awTilt.z=sqrt(max(.02,1.-dot(awTilt.xy,awTilt.xy)));
+    if (awD>0.) normal=normalize((awT*awTilt.x+awU*awTilt.y)*inversesqrt(awD)*faceDirection+normal*awTilt.z);
   }
 `;

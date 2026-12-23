@@ -152,6 +152,7 @@ def pins(b, res, tri, out, chest, cape=False):
         own = abs(b.W[i0]-b.W0[i0]).max() > .01   # (the cape: a list of its own, the same under every chest piece)
         if cape: w = row(b.W) if own else old
         elif chest and own: continue
+        elif not chest and b.dom[i0][:5] == 'Skirt': continue
         elif n is not None and n.length > 1e-12 and T.find_nearest(b.pv[i0], .08)[0] is not None:
             n = n.normalized(); p = b.pv[i0]; h = T.ray_cast(p-n*.010, n, .075)
             if h[0] is None: n = -n; h = T.ray_cast(p-n*.010, n, .052)   # (the underside of a lip looks away from the plate over it)

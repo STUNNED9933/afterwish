@@ -27,7 +27,10 @@ class Body:
         head = dict((a, q) for a, q in p['bones'])['Head']; s.B = {a: V((-(q[2]-head[2]), -(q[0]-head[0]), q[1]-head[1])) for a, q in p['bones']}
         s.W = np.zeros((len(s.P), len(s.names))); w = L[:, 4:]/L[:, 4:].sum(1, keepdims=True)
         for k in range(4): np.add.at(s.W, (np.arange(len(s.P)), L[:, k]), w[:, k])
-        s.dom = [s.names[i] for i in s.W.argmax(1)]; s.kd = KDTree(len(s.P))
+        s.dom = [s.names[i] for i in s.W.argmax(1)]
+        # (23 Dec) a coat's skirts hang from the thighs but are not legs: a greave is not laid over the hem
+        for i in range(*p.get('skirt', (0, 0))): s.dom[i] = 'Skirt_Waist' if 'Thigh' in s.dom[i] else s.dom[i]
+        s.kd = KDTree(len(s.P))
         for i, q in enumerate(s.P): s.kd.insert(V(q), i)
         s.kd.balance(); s.pv = [V(q) for q in s.P]; s.trees = {}
         heads = J['VisageM' if sex == 'm' else 'VisageF']; h = np.frombuffer(raw, '<i2', heads['n']*3, base+heads['pos']).reshape(-1, 3)/16000.; s.H = np.stack([-h[:, 0], -h[:, 2], h[:, 1]], 1); ht = np.frombuffer(raw, '<u2', heads['count'], base+heads['index']).reshape(-1, 3).astype(int)

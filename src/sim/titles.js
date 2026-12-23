@@ -26,7 +26,14 @@ const gBest = (p) => (p.gauntlet && p.gauntlet.best && p.gauntlet.best.floors) |
 // (2.20.3) the bosses beaten in rooms of their own (bossBest's keys, whatever the difficulty), and the World Boss's chests
 const bossesBeaten = (p) => new Set(Object.keys(p.bossBest || {}).map((k) => k.split(':')[0])).size;
 const wbChests = (p) => (p.worldBoss && p.worldBoss.chests) || 0, wbFells = (p) => (p.worldBoss && p.worldBoss.fells) || 0;
+const qDone = (p, id) => !!(p.quests && p.quests[id] && p.quests[id].s === 'done'); // (2.30.0)
 export const TITLES = [
+  // (2.30.0) the class origins (story.js `or_*`): each class's own first story, finished. A look, not power; the same for
+  // every class, as the origins' pay is.
+  { id: 'duskwatch', name: 'of the Dusk Watch', how: "Finish the Warrior's own story in Haven, The Dusk Watch", ok: (p) => qDone(p, 'or_w5') },
+  { id: 'potfiller', name: 'Pot-Filler', how: "Finish the Archer's own story in Haven, Something for the Pot", ok: (p) => qDone(p, 'or_a5') },
+  { id: 'quietfeet', name: 'Quiet Feet', how: "Finish the Rogue's own story in Haven, Quiet Feet", ok: (p) => qDone(p, 'or_r5') },
+  { id: 'smallwants', name: 'of Small Wants', how: "Finish the Mage's own story in Haven, Small Wants", ok: (p) => qDone(p, 'or_m5') },
   { id: 'bosshunter', name: 'Boss Hunter', how: 'Beat 10 different bosses in rooms of their own', ok: (p) => bossesBeaten(p) >= 10 }, // (2.20.3)
   { id: 'trophyhall', name: 'Keeper of Trophies', how: 'Beat 25 different bosses in rooms of their own', ok: (p) => bossesBeaten(p) >= 25 }, // (2.20.3)
   { id: 'worldshand', name: 'A Hand in It', how: 'Take the chest of a felled World Boss', ok: (p) => wbFells(p) >= 1 }, // (2.20.3)

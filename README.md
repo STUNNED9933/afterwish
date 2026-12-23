@@ -164,6 +164,42 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A different first story for each class, and a story wiki (2.30.0)
+
+Ko Ko, 24 Dec: "i want a story wiki for each different class with different starting story quests, so players who try
+a new class has different starting story quests (like maplestory jobs like zero or angelic blaster etc) each time
+(though the total reward at the end would amount to the same and will converge into the same main story)."
+
+- **Four class origins**, five quests each at levels 1, 3, 5, 7 and 9, offered from the first minute beside Elder
+  Wren's The Road Out, in a category of their own in the quest list: **Your Own Story**.
+  - **Warrior, The Dusk Watch** (Ines and Bram): your name goes on Haven's watch roll.
+  - **Archer, Something for the Pot** (Pip, Hobb and Wenna): you feed the town by shooting far.
+  - **Rogue, Quiet Feet** (Sister Odile and Pip): the Husks do not turn for you, so you fetch what Haven needs
+    after dark.
+  - **Mage, Small Wants** (Ines and Sister Odile): candles catch when you look at them too long, and Ines has
+    written every such thing down for nineteen years.
+- **What they may and may not tell.** Whoever you play you are the same person in the main story, so an origin cannot
+  change where you come from. It tells what nobody had told: what you did in Haven before the road, and why you fight
+  the way you do. None gives away the main story (a test reads every line for it).
+- **Each leads to its class's master.** By the fourth quest you find a trace of somebody who has been walking your
+  ground ahead of you (a fresh name on an old watch post, a black-fletched arrow, a chalk mark, a warm standing
+  stone: four new glimmers, which anybody can read). By the fifth you are told who is by the well. All four join the
+  shared story at Someone by the Well, at level 10.
+- **The same goal and the same pay, step for step, in every class**: 2.6 levels' share of experience, 340 gold, two
+  Fine pieces and a ticket over the five. The third quest's twist is the one that class's First Job tests at level
+  10, so the origin teaches it first. The fifth has a named Husk of its own (the Relief, the Horn-Caller, the Carter,
+  the Lecturer) and earns a title only that class can wear: of the Dusk Watch, Pot-Filler, Quiet Feet, of Small Wants.
+- **Old heroes too.** A hero made before this can take their class's story at any level; nothing in a save changed.
+- **The story wiki**: `wiki/stories.html` and a page for each class, written from the game's own data, with what each
+  person says behind a fold for those who would rather hear it in the game.
+- **For Ko Ko to change if he likes** (docs/design/class-origins.md): four origins, not twelve (each of the twelve
+  paths could get a personal quest at level 30); the origin runs beside Wren's first quest, so a new hero has two
+  quests at level 1 where 1.74.29 kept it to one; every line of dialogue is data in `src/sim/story.js`.
+- Not built: the masters' greetings do not yet pick up the thread, and the opening does not yet point at the origin.
+- Checked by `test/origins.test.mjs` (67 checks: kept to each class, equal goals and pay, each line played start to
+  finish, the titles, no secrets told). `test/questtwist.test.mjs` counts 149 kill quests, where it counted 137.
+- By Claude (Fable): story and quests are writing and rules, not art.
+
 ### The heroes' bodies remade in Blender: faces, hands, hair and a new base outfit (2.29.0)
 
 Ko Ko, 23 Dec: "can you also ask opus to improve the base models? ... i will let you judge it yourself if the ones

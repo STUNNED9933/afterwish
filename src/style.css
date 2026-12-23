@@ -903,6 +903,7 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 .qcat { align-self: flex-start; display: inline-block; padding: 1px 8px; border-radius: 10px; font: 600 11px var(--body); letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid currentColor; }
 .qcat-main { color: #ffcf4a; } .qcat-feature { color: #6ec0ff; } .qcat-story { color: #d6a4ff; } .qcat-side { color: #e8dcb0; } .qcat-repeat { color: #8fdca0; }
 .qcat-special { color: #ff9ad6; } /* (1.20) */
+.qcat-origin { color: #ffb37a; } /* (2.30.0) a class's own first story */
 .jtabs { display: flex; gap: 6px; margin-bottom: 10px; }
 .jtabs button { padding: 5px 12px; font: 600 12px var(--body); letter-spacing: 0.1em; text-transform: uppercase; /* (15 Dec: the Journal's own tabs, below, are in plain words on one line) */ background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 4px; cursor: pointer; }
 .jtabs button.on { color: var(--gold); border-color: var(--gold); }

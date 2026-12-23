@@ -202,6 +202,17 @@ shape of place (a square with a gate into Haven): a real gate, nets and a river 
 Looked at in a browser as far as the gift step for all four; the rules of every step are checked for all four in
 `test/opening.test.mjs`.
 
+**The Skills page is one window.** Ko Ko, 24 Dec: "the skill page is weird having a window inside another window with
+words at the top. Could greatly improve the UI layout". The job tabs, the skills and the combos were a framed box set
+inside the card with wide margins either side, under a paragraph of the path's own words. They are the card's own now:
+Skills / Stats sit in the title row, the job tabs run under it, the job's name, its points, Auto Assign and Link
+Skills share one line over the skills they act on, and the list is as wide as the card and three across, so a full job
+(13 skills) fits without scrolling at 1366 by 720. The window is as tall as the job needs and hangs from a fixed top,
+so the title and tabs stay put from job to job. The path's words moved to the Stats view. Styles and one moved element
+only (`style.css`, `index.html`); every class name and button is as it was. Looked at for a level-100 Ley Mage at
+1440, 1366 and 600 wide; not looked at: a hero with no path yet, the Techniques view, or text size above 100%. The
+Stats view still has a framed panel inside the card.
+
 ### A stance for each path, hands that hold, eyes that look (2.32.0)
 
 Ko Ko, 24 Dec, of the select screen: "the eyes still look weird. the hands in character select still looks very off.

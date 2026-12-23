@@ -164,6 +164,30 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Slimmer staffs and swords, real bows, and "Wear upgrades" that cannot swap two pieces forever (2.22.1)
+
+Ko Ko, 23 December 2026: "i think the mage staff look too big and clunky, could you ask opus to fix all the weapon
+models?" The weapons are an Opus 5.6 agent's work; the upgrade fix came out of a new tool that plays heroes from level
+1 and writes down how growing stronger goes (below).
+
+- **The seven staffs** are slim enough to hold, with heads of a sensible size (the plain, fine, ancient and immortal
+  staffs, and the Pyromancer's, Frostbinder's and Ley Mage's). The same designs and colours, re-proportioned.
+- **Swords, the Reaper's scythe, the Umbral's katana, the ice sword and the daggers** are slimmer in the blade and
+  smaller in the guard. The Fiend's blade is its designed black iron with crimson cracks (it had come out green).
+- **The Archer's seven bows are real models** (a recurve with its own limbs and grip for each look), where every bow
+  was one bent tube drawn in code. **The Corsair's cutlass** no longer has a scabbard fused to its blade.
+- Inventory icons for the changed weapons were drawn again. The models as they were are in `assets/models/archive`.
+- **"Wear upgrades" could swap two pieces back and forth on every press**, and both showed the green arrow. The
+  judgement added Might's change and Resolve's change as plain fractions, which can call each of two pieces the
+  better one when one hits harder and the other is tougher (a plain chest with strong flames against the same chest
+  at +5: 12 of 300 such pairs at level 45). A test hero did it 153 times in two minutes and lost 7% of Combat Power
+  on every other press. A piece is now an upgrade exactly when Combat Power is higher with it on.
+- **New for the studio: the progression observatory** (`tools/progress/observe.mjs`). It plays a hero from level 1 the
+  way the quest tracker says to, and writes down every gear change and what it was worth, every drop, every new
+  thing met, how long enemies take to fell, and where the trail goes quiet. Ko Ko: "game progression ... which i
+  have not figured out how to test (it is the most important part of these types of games)". The first findings come
+  with the next notes.
+
 ### The Pyromancer and the Assassin move with their whole bodies (2.22.0)
 
 Ko Ko, 23 December 2026, of a clip of another game: "i felt that this was the type of animations we should aim for in

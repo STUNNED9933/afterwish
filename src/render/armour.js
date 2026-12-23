@@ -71,9 +71,10 @@ float awN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   return (shared = m);
 }
 const mixC = (a, b, k) => a.clone().lerp(b, k);
+// (leather is dark, well away from any skin: a brown bodice or a tall boot read as bare from the game's camera)
 function paints(code) {
   const [p, t] = PAINT[code >> 5].map((c) => new THREE.Color(c)), stone = new THREE.Color(RARITIES[code & 7]?.color || 0xffffff);
-  return [p, t, stone.multiplyScalar(1.7), mixC(new THREE.Color(0x6e4630), p, 0.12), mixC(p, new THREE.Color(0x1c2030), 0.35)];
+  return [p, t, stone.multiplyScalar(1.7), mixC(new THREE.Color(0x3c2a22), p, 0.16), mixC(p, new THREE.Color(0x1c2030), 0.35)];
 }
 
 /** One skinned mesh of the family pieces worn (codes by slot, 0 for the rest), or null. look: the wearer's full look. */
@@ -138,7 +139,7 @@ export function tuckHair(f, code, cls, sex) {
     if (!(c[0] && c[1] && c[2] && c[3])) continue;
     const R = ((c[0] * (1 - u) + c[1] * u) * (1 - w) + (c[2] * (1 - u) + c[3] * u) * w) / 1000 - 0.011;
     if (r <= R) continue;
-    const s = R / r;
+    const s = (R - 0.004 + Math.min(0.009, (r - R) * 0.15)) / r; // (still one strand over another)
     v.set(-(y * s + 0.006), z * s + 0.085, -x * s).add(head).applyMatrix4(back).toArray(A, i);
   }
   g.attributes.position.needsUpdate = true;

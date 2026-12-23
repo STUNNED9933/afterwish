@@ -17,7 +17,7 @@ import { RARITIES } from '../sim/items.js';
 import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
-import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
+import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, YARD } from '../sim/maps.js';
 import { SIG } from '../sim/signature.js'; // (1.36)
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
@@ -702,8 +702,8 @@ export class Renderer {
           const tints = sun ? [0xe8c050, 0x3a6ac8, 0xf0e8d8, 0xd85a3a, 0x5aa86a, 0xe8a040] : [0xc86a4a, 0x4a7ac8, 0x6aa84a, 0xc8a84a, 0x8a5ab8, 0x4ab8a8, 0xd8d0c0, 0x6a4a3a]; // (1.8) Sunmere dresses bright
           const spec = { ...base, height: base.height * (0.92 + Math.random() * 0.14), vary: tints[(i * 5 + 3) % tints.length], varyK: 0.08 + Math.random() * 0.14 };
           w.speed = base.quick ? 1.35 : 0.85 + Math.random() * 0.3;
-          hideWhileLoading([...g.children], loadCreature(spec), () => !!g.parent && !w.rig);
-          loadCreature(spec).then((tpl) => {
+          hideWhileLoading([...g.children], loadPerson(spec), () => !!g.parent && !w.rig, 60);
+          loadPerson(spec).then((tpl) => {
             if (!tpl || !g.parent) return;
             for (const ch of g.children) ch.visible = false;
             w.rig = makeCreature(tpl, spec);
@@ -907,8 +907,8 @@ export class Renderer {
         if (ps) {
           const person = { x: o.x, z: o.z, rig: null, next: 3 + Math.random() * 6, greeted: 0 };
           (this.people = this.people || []).push(person);
-          hideWhileLoading([...npc.children], loadCreature(ps), () => !!npc.parent && !person.rig);
-          loadCreature(ps).then((tpl) => {
+          hideWhileLoading([...npc.children], loadPerson(ps), () => !!npc.parent && !person.rig, 60);
+          loadPerson(ps).then((tpl) => {
             if (!tpl || !npc.parent) return;
             for (const ch of npc.children) ch.visible = false;
             const rig = makeCreature(tpl, ps);
@@ -6102,8 +6102,8 @@ export class Renderer {
       this.merchantView = g;
       if (PEOPLE.merchant) {
         // (0.53) his own model, once it has loaded
-        hideWhileLoading([...g.children], loadCreature(PEOPLE.merchant), () => this.merchantView === g && !this.merchantRig);
-        loadCreature(PEOPLE.merchant).then((tpl) => {
+        hideWhileLoading([...g.children], loadPerson(PEOPLE.merchant), () => this.merchantView === g && !this.merchantRig, 60);
+        loadPerson(PEOPLE.merchant).then((tpl) => {
           if (!tpl || this.merchantView !== g) return;
           for (const ch of g.children) ch.visible = false;
           this.merchantRig = makeCreature(tpl, PEOPLE.merchant);

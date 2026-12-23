@@ -39,7 +39,7 @@ export const STICKER_TIME = 3.2; // seconds over your head
 export const STICKER_GAP = 1.5; // seconds before you can send another (nobody likes a wall of them)
 
 /**
- * Stickers. free: everyone's. boss: earned by beating that boss on Nightmare (its first Nightmare kill).
+ * Stickers. free: everyone's. chibi: a small moving picture of the sender's own hero (src/ui/chibi). boss: earned by beating that boss on Nightmare (its first Nightmare kill).
  * line: what it says, if anything (drawn on it).
  */
 export const STICKERS = [
@@ -54,6 +54,15 @@ export const STICKERS = [
   { id: 'question', name: '?', free: true },
   { id: 'exclaim', name: '!', free: true },
   { id: 'music', name: 'La la', free: true },
+  // (23 Dec) the chibis: everyone's too. A small loop of the sender's own hero (src/ui/chibi: the drawings; the ids agree)
+  { id: 'c_hello', name: 'Hello', free: true, chibi: true }, { id: 'c_thanks', name: 'Thank you', free: true, chibi: true }, { id: 'c_laugh', name: 'Laugh', free: true, chibi: true },
+  { id: 'c_cry', name: 'Cry', free: true, chibi: true }, { id: 'c_angry', name: 'Angry', free: true, chibi: true }, { id: 'c_love', name: 'Love', free: true, chibi: true },
+  { id: 'c_shock', name: 'Shocked', free: true, chibi: true }, { id: 'c_huh', name: 'Confused', free: true, chibi: true }, { id: 'c_sleepy', name: 'Sleepy', free: true, chibi: true },
+  { id: 'c_gg', name: 'Good game', free: true, chibi: true }, { id: 'c_sorry', name: 'Sorry', free: true, chibi: true }, { id: 'c_think', name: 'Thinking', free: true, chibi: true },
+  { id: 'c_cool', name: 'Proud', free: true, chibi: true }, { id: 'c_scared', name: 'Scared', free: true, chibi: true }, { id: 'c_ok', name: 'OK', free: true, chibi: true },
+  { id: 'c_wow', name: 'Wow', free: true, chibi: true }, { id: 'c_pout', name: 'Pout', free: true, chibi: true }, { id: 'c_bye', name: 'Goodbye', free: true, chibi: true },
+  { id: 'c_parry', name: 'Parry!', free: true, chibi: true }, { id: 'c_help', name: 'Help!', free: true, chibi: true }, { id: 'c_dance', name: 'Dance', free: true, chibi: true },
+  { id: 'c_go', name: "Let's go", free: true, chibi: true }, { id: 'c_afk', name: 'Back soon', free: true, chibi: true }, { id: 'c_join', name: 'Join me?', free: true, chibi: true },
   // Votum
   { id: 'b_boss', name: 'Held the Gate', boss: 'boss', line: 'HELD!' },
   { id: 'b_boss2', name: 'Grow Quiet', boss: 'boss2', line: 'zzz' },

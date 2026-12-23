@@ -5,7 +5,8 @@ from hero import *
 K = [(0, (191, 191, 191, 1.5, -10, -14)), (1, (188, 188, 188, 26, 20, -44)), (2, (175, 175, 175, 50, 53, -76)), (3, (153, 153, 153, 67, 80, -97)), (4, (127, 127, 127, 75.5, 94, -107)), (5, (102, 102, 103, 77, 98, -107)), (6, (81, 81, 83, 74.5, 95, -101)),
      (7, (60, 61, 64, 70, 93.5, -90)), (8, (40, 42, 49, 65, 92.5, -77)), (9, (20, 27, 39, 55, 89.5, -65)), (10, (7, 17.5, 33, 44, 86, -57)), (11, (-1.5, 11.5, 29, 34, 80, -51)), (12, (-7, 8, 27, 29, 69, -47)), (13, (-7.5, 7, 27, 27, 53, -44)), (14, (-7, 7, 28, 27, 34, -40)), (15, (0, 10, 30, 22, 14, -34))]
 EX, EY, EW = 36.2, 80.0, 19.4
-HX, UP, LO, IR, NECK, EARX = 74.6, 8.7, 6.0, 9.6, 0., 0.
+HX, UP, LO, IR, NECK, EARX = 74.6, 8.7, 6.0, 8.6, 0., 0.
+EYE_UP = 1.0   # the middle of the iris, above the middle of the opening
 MAN = False
 def theta(U): return pi*(.50*U+.50*U**2.4)
 def lids(x):
@@ -50,12 +51,11 @@ def face_paint(U, V, P):
     ie = (np.abs(e) < 1.02)*(V > .3)*(V < .53)*(theta(U) < pi/2); c = tint(c, .75*ga(V-.341, .0042)*sm(1.25, .7, np.abs(e))*(theta(U) < pi/2), (.60, .40, .37)); lash = np.maximum(ga(np.minimum(0, y-yu-.2)*0+np.maximum(0, y-yu-.4), .9+(.3 if MAN else 1.1)*sm(-.4, 1, e))*(V < .388), 0)*sm(-1.12, -.85, e)*sm(1.30, 1.02, e)*(V > .33)
     wing = ga(y-(EY+2.8+.62*(x-EX-EW+2)), 1.5*sm(1.62, 1.0, e)+.05)*(e > .9)*(e < 1.6); lowl = .65*ga(np.maximum(0, yl-y), .75)*(V > .4615)*(V < .5)*sm(-.6, .5, e)*sm(1.12, .95, e); dk = clip(np.maximum(np.maximum(lash, wing*f*(not MAN)), lowl)*1.25, 0, 1)
     # the eye: white shaded by the lid, a deep iris lit from below, a pupil, two lights
-    u, v = eye_uv(P); inn = ((V > .381) & (V < .4615) & (np.abs(e) < 1.0))*1.; r = np.hypot(u, v); R = IR; iris = sm(R+.5, R-.4, r)*inn; w = np.stack([.86+0*u, .84+0*u, .84+0*u], -1)*(1-.50*ga(yu-y, 4.2)-.25*sm(.45, 1., np.abs(e)))[..., None]; a = np.arctan2(v, u); rr = r/R
-    ir = (.30+1.0*sm(.55, -1., v/R)*sm(.25, .8, rr)+.10*sin(a*19+3*sin(a*5))*sm(.3, .6, rr))*(1-.72*sm(.80, 1.0, rr))*(.42+.58*sm(5.5, -2, v)); pu = sm(.43*IR, .36*IR, r); ir = ir*(1-.93*pu); irc = np.repeat(ir[..., None], 3, -1); gl = np.maximum(sm(2.9, 2.1, np.hypot(u+1.6, v-4.2)), .6*sm(1.4, .8, np.hypot(u-2.6, v+4.0)))*inn
-    c = np.where((inn > 0)[..., None], mix(w, irc, iris), c); c = mix(c, np.array([.045, .028, .030]), dk); c = mix(c, np.array([1., 1, 1]), gl)
+    u, v = eye_uv(P); inn = ((V > .381) & (V < .4615) & (np.abs(e) < 1.0))*1.; soft = sm(1.0, .93, np.abs(e)); w = np.stack([.80+0*u, .775+0*u, .765+0*u], -1)*(1-.62*ga(np.minimum(0, y-yu)*1., 4.6)-.22*sm(.35, 1., np.abs(e))-.10*ga(yl-y, 2.))[..., None]; w = w*np.stack([1+0*u, 1-.13*sm(.55, 1, np.abs(e)), 1-.12*sm(.55, 1, np.abs(e))], -1)   # white, in the shade of the lid, pinker to its corners; the iris is the shader's (surface.js)
+    c = np.where((inn > 0)[..., None], w, c); c = mix(c, np.array([.060, .036, .036]), dk*(.93 if not MAN else .82))
     # brows and the roots of the hair
     bx = clip((x-12)/47, -.2, 1.2); by = 94.6+8.5*bx-8.0*np.maximum(0, bx)**2.8 if MAN else 103.2+10.5*bx-9.5*np.maximum(0, bx)**2.6; bt = key([(0, 3.2), (.3, 4.1), (.65, 3.3), (1, .9)] if MAN else [(0, 1.5), (.25, 2.1), (.6, 1.8), (1, .5)], clip(bx, 0, 1)); st = noise((x-y*.75)*.95, y*.22, 3); brow = sm(bt+1.2, bt-.8, np.abs(y-by)+.8*st)*sm(.0 if MAN else -.09, .14 if MAN else .06, bx+.05*st)*sm(1.08, .97, bx)*f; hl = clip(hairline(P)+.55*noise(x*.5+z*.5, y*.08), 0, 1); hair = np.maximum(brow*.90, hl); c = mix(c, np.array([.34, .33, .34])*(1+.35*st+.35*hl)[..., None], hair)
-    plain = clip(np.maximum(np.maximum(inn*(1-iris), dk), gl), 0, 1); return dict(rgb=c, amounts=(clip(hair, 0, 1), iris*(1-gl)*(1-dk), plain), h=0.)
+    plain = clip(np.maximum(inn, dk), 0, 1); return dict(rgb=c, amounts=(clip(hair, 0, 1), inn*soft*(1-dk), plain), h=0.)
 def lashes(U, V):
     e = -.86+1.98*U; x = EX+EW*e; th = np.arcsin(clip(x/HX, 0, 1)); u = np.interp(th, theta(np.linspace(0, 1, 400)), np.linspace(0, 1, 400)); R = face(u, .3745+0*u); L = (1.6+4.0*sm(-.7, 1., e)**1.3)*(.88+.12*np.abs(cos(U*pi*9)))*sm(1.14, 1.02, e); w = sm(1.0, 1.12, e)
     return R+np.stack([V*L*(.15+.55*clip(e, 0, 1.2)), V*L*(.42+.35*V+.12*clip(e, 0, 1.)), .25+V*L*(.80-.42*V)*(1-.35*clip(e, 0, 1))], -1)
@@ -80,4 +80,4 @@ def build(W=1024, draft=None):
     for p in part.P:
         n = (p.nu+1)*(p.nv+1); U, V = np.meshgrid(p.us, p.vs); t = np.zeros(n) if p.name == 'neck' else np.where((V <= .381) & (V > .3) & (theta(U) < pi/2), 1, np.where((V > .381) & (V < .40) & (theta(U) < pi/2), 4, 0)).ravel() if p.name == 'face' else np.full(n, 3 if p.name == 'lash' else 2); tag[i:i+n] = tag[i+n:i+2*n] = t; i += 2*n
     if os.path.isdir('/tmp/work/body'): Image.fromarray((srgb(m['col'])*255).astype('u1')).save('/tmp/work/body/h_col.png')
-    s = m['shade']; r = pack_part(m, None, None, {k: np.where(tag[:, None] < 0, 0, d) for k, d in keys_for(X, tag).items()}, q=(86, 80), rgb=np.stack([s**.75, s**1.0, s**1.05], 1)); r['source'] = 'hero_head.py'; return r
+    s = m['shade']; r = pack_part(m, None, None, {k: np.where(tag[:, None] < 0, 0, d) for k, d in keys_for(X, tag).items()}, q=(86, 80), rgb=np.stack([s**.75, s**1.0, s**1.05], 1)); r['source'] = 'hero_head.py'; r['eye'] = [EX-.5, EY+EYE_UP+32, IR]; return r

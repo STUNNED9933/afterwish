@@ -186,8 +186,9 @@ export const RIGGED = {
     // 0.37.3: basic attacks alternate two slashes that flow into each other (up and across, then
     // down and back), from the same library as the skills; after a pause it starts again.
     attacks: [
-      { clip: 'ual_SlashA', from: 0.08, to: 0.43 },
-      { clip: 'ual_SlashB', from: 0.08, to: 0.45 },
+      // lands: how far through it the blade arrives (measured, as `strike` below)
+      { clip: 'ual_SlashA', from: 0.08, to: 0.43, lands: 0.44 },
+      { clip: 'ual_SlashB', from: 0.08, to: 0.45, lands: 0.38 },
     ],
     // Skills (0.36): sword moves from Quaternius' Universal Animation Library (CC0), moved onto
     // this skeleton by tools/models/retarget.js. Those clips hold the blade along the hand's +Z.
@@ -1959,6 +1960,13 @@ export function instantiate(tpl) {
           if (late) actions.attack.time = late;
           freeAt = pace ? attackLeft - (0.3 * s.period + 0.12) : -1;
           const cut = cuts && combo.length ? cuts[comboAt] : null;
+          // (2.28) a slash begun as far into its wind-up as it must be to land with the blow, as the rogues' cuts are. Struck five times a second, the
+          // blade came a twelfth of a second after its own blow, and its trail lit up the follow-through behind his back.
+          const lands = !cut && !cycle && combo.length && spec.attacks && spec.attacks[comboAt] ? spec.attacks[comboAt].lands : 0;
+          if (lands) {
+            const at = lands * attackLen, skip = Math.max(0, at - s.attackDur / 1.15);
+            actions.attack.time = skip * actions.attack.timeScale; attackLeft -= skip;
+          }
           if (cut) {
             // a cut at its own pace, begun as far into its wind-up as it must be to land with the blow
             const land = Math.min(cut.hit, s.attackDur / 1.15), start = cut.hit - land;

@@ -25,6 +25,7 @@ export function makeTumble(root, holder, { side = 1, over = false } = {}) {
   /** Turn a bone about an axis of the world. */
   const turn = (o, x, ang) => { if (!o || !o.parent || Math.abs(ang) < 1e-4) return; o.parent.updateWorldMatrix(true, false); const e = o.parent.matrixWorld.elements; ax.set(e[0] * x.x + e[1] * x.y + e[2] * x.z, e[4] * x.x + e[5] * x.y + e[6] * x.z, e[8] * x.x + e[9] * x.y + e[10] * x.z).normalize(); o.quaternion.premultiply(q.setFromAxisAngle(ax, ang)); };
   return (dt) => {
+    if (t > 1.6) return; // (it lies still: nothing to work out)
     t += dt;
     const T = over ? 0.5 : 0.36, k = Math.min(1, t / T), end = over ? 2.92 : 1.5, late = Math.max(0, t - T);
     // over it goes, faster and faster, and rocks once as it lands

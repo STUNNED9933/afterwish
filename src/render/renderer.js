@@ -8052,8 +8052,7 @@ export class Renderer {
    * blow may always deepen the one under way. Off for players who ask their system for less motion.
    */
   hitPause(secs, big) {
-    if (this.calmHits == null) this.calmHits = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (this.calmHits) return false;
+    if (this.calm()) return false;
     if (this.time < (this.hitPauseNext || 0) && !(big && secs > (this.hitStop || 0))) return false;
     this.hitStop = Math.max(this.hitStop || 0, secs);
     this.hitPauseNext = this.time + 0.3;
@@ -8079,10 +8078,16 @@ export class Renderer {
     if (!L || !L.on) return;
     if (L.t > 0) { L.t -= dt; if (L.t > 0) return; }
     L.on = false;
-    if (HIT_HOLD > 0) { if (!this.hitPause(L.secs * HIT_HOLD, L.big)) return; this.holdOwn = true; } else if (this.calmHits) return;
+    if (HIT_HOLD > 0) { if (!this.hitPause(L.secs * HIT_HOLD, L.big)) return; this.holdOwn = true; } else if (this.calm()) return;
     const d = Math.hypot(L.x, L.z) || 1, k = Math.min(1, (L.secs - 0.03) / 0.045) * (L.kill ? 1 : 0.6);
     if (rig && rig.landed) rig.landed(L.x / d, L.z / d, L.big ? k * BLOW_DRIVE : 0);
     if (CAM_KICK > 0 && L.big && L.secs >= 0.06) { const c = this.camKick || (this.camKick = { x: 0, z: 0 }); c.x = (L.x / d) * CAM_KICK * (L.kill ? 1.3 : 1); c.z = (L.z / d) * CAM_KICK * (L.kill ? 1.3 : 1); }
+  }
+
+  /** The player asks their system for less motion: no holds, no nudges. */
+  calm() {
+    if (this.calmHits == null) this.calmHits = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return this.calmHits;
   }
 
   /** Something new asked of the hero: the hold on his last blow ends there and then, so no press is ever drawn late for it. */

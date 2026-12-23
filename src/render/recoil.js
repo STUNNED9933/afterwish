@@ -65,6 +65,8 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
       const d = Math.hypot(x, z) || 1; dx = x / d; dz = z / d;
       chest.v += 5.5 * k * strength; knees.v += 4 * k * strength; live = true;
     },
+    /** Enough: whatever it was still doing, stopped, and the body stood straight (something else has it now: tumble.js). */
+    still() { live = false; jolt = 0; for (const s of all) s.x = s.v = 0; if (tilted) { holder.quaternion.copy(base); tilted = false; } },
     before() {
       if (!turned && !hipMoved) return;
       while (turned > 0) { turned--; restB[turned].quaternion.copy(restQ[turned]); }

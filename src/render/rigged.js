@@ -1529,7 +1529,7 @@ export function instantiate(tpl) {
   // stops, and banks into a turn.
   const recoil = makeRecoil(root, holder, spec.height || 1.9, { save: (b) => ikRest.push([b, b.quaternion.clone()]), rock: false, strength: 0.8 });
   const sway = { x: 0, v: 0 };
-  let wasMoving = false, rising = 0, riseId = null, riseT = 0;
+  let wasMoving = false, rising = 0, riseId = null, riseT = 0, riseReady = false;
   const RISE = 1.05; // seconds to get up
   const weigh = (dt, s) => {
     const going = !!s.moving && !s.dead;
@@ -1867,6 +1867,7 @@ export function instantiate(tpl) {
           fadeTo(actions.death, 0.1);
           actions.death.time = spec.deathFrom || 0;
         } else fadeTo(actions.death || actions.idle, 0.1);
+        if (!riseReady && actions.death && actions.death.time > 0.9) { riseReady = true; emoFrame('rise_front', 0); } // (the poser is made while he lies there, not as he is raised: the first is a few hundredths of a second's work)
       } else {
         // Up again: hands to the ground, a foot under him, and up (emotemoves.js rise_front, rise_back, by the way he lies); a body those cannot
         // pose has its fall run back. Anything else he does, or a step, cuts it short: it never holds the player.

@@ -9,7 +9,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const DT = 1 / 60, R = Renderer.prototype;
 const make = (strikeIn = 0) => {
   const rig = { strikeIn, hits: 0, landed() { this.hits++; } }, h = { rig, prevCasting: null, prevDash: false, prevLeap: false };
-  return { time: 10, shake: 0, calmHits: false, hero: h, heroAnim: { move: null, swing: 1 }, hitPause: R.hitPause, landBlows: R.landBlows, acted: R.acted, rig };
+  return { time: 10, shake: 0, calmHits: false, hero: h, heroAnim: { move: null, swing: 1 }, hitPause: R.hitPause, calm: R.calm, landBlows: R.landBlows, acted: R.acted, rig };
 };
 const p = () => ({ x: 0, z: 0, px: 0, pz: 0, parryT: 0, casting: null, dash: null, leap: null, moveTarget: null });
 const blow = (r, secs, big = false, kill = false) => { r.blowWant = { secs, big, x: 2, z: 0, n: 1, kill }; };

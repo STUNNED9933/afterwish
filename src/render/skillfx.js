@@ -355,7 +355,7 @@ export function skillFx(r, ev, world, an, fx) {
       const ice = fx === 'frostlance';
       const ex = x + Math.cos(ev.dir) * ev.range, ez = z + Math.sin(ev.dir) * ev.range;
       // (2.26) no taller than this however wide the skill: at 3.2 m wide it was a sheet of white from the ground to over his head, cut off flat by the ground, for three pictures (the spikes show the width)
-      const rb = V.ribbon({ n: 10, width: Math.min(0.75, (ev.width || 1) * (ice ? 0.7 : 0.45)), color: ice ? 0xeaffff : 0xfff2c0, color2: ice ? 0x3a8aff : 0xd09020, alpha: 1.5 });
+      const rb = V.ribbon({ n: 10, width: ice ? Math.min(0.75, (ev.width || 1) * 0.7) : (ev.width || 1) * 0.45, color: ice ? 0xeaffff : 0xfff2c0, color2: ice ? 0x3a8aff : 0xd09020, alpha: 1.5 });
       let t = 0;
       V.items.push({ update: (dt) => {
         t += dt;

@@ -42,6 +42,12 @@ import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE }
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
+import { FORMS } from '../sim/forms.js'; // (what a friend is casting: kitDefOf)
+import { BOOK } from '../sim/skillbook.js';
+import { ENL_SKILLS } from '../sim/enlight.js';
+import { CLASS_SKILLS, SPEC_CLASS_SKILLS } from '../sim/classskills.js';
+import { SPECS } from '../sim/talents.js';
+import { CLASSES } from '../sim/classes.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { dressHero } from './appearance.js';
@@ -407,6 +413,13 @@ const GUIDE_ICONS = {
 };
 /** (2.15.2) The EXP orbs' colours by the streak's tier (as MapleStory's: blue, then violet, red and gold). */
 const ORB_COLOURS = { blue: { core: 0x7cc4ff, glow: 0x2f8cff }, violet: { core: 0xc89cff, glow: 0x9a4cff }, red: { core: 0xff8a7a, glow: 0xff3a2a }, gold: { core: 0xffe07a, glow: 0xffb020 } };
+
+/** A friend's skill in a slot, as far as their body needs to know it (its kind): from their form, book, Enlightenment, subclass or class. */
+const kitDefOf = (a, slot) => {
+  const K = [a.form && FORMS[a.form] && FORMS[a.form].kit, BOOK[a.spec], ENL_SKILLS[a.spec], SPEC_CLASS_SKILLS[a.spec], SPECS[a.spec] && SPECS[a.spec].kit, CLASS_SKILLS[a.cls], CLASSES[a.cls] && CLASSES[a.cls].abilities];
+  for (const k of K) if (k && k[slot]) return k[slot];
+  return slot === 'fifth' ? { type: 'fifth' } : null;
+};
 
 export class Renderer {
   constructor(canvas) {
@@ -4473,6 +4486,13 @@ export class Renderer {
       const kind = ev.type === 'petReact' ? ev.kind : ev.type === 'petSpots' ? 'spot' : ev.type === 'petPocket' ? 'potion' : ev.type === 'petGift' ? 'gift' : 'love';
       this.petReact(kind);
       if (ev.type === 'petSpots' && this.vfx) this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 2.2, color: 0xffe08a, dur: 0.8 });
+    }
+    if (ev.type === 'castStart') {
+      // a friend begins to cast (net/sync.js passes it on): the move it will ask of them, from the skill in that slot of theirs
+      const v = ev.ally ? this.allyViews.get(ev.hero) : null, a = v && world.allies ? world.allies().find((x) => x.pid === ev.hero) : null;
+      const mv = a ? windMove(kitDefOf(a, ev.slot)) : null;
+      if (mv) this.allyAnim(ev.hero).wind = [mv, ev.secs || 0.3];
+      return;
     }
     if (ev.type !== 'cast' && this.vfx && skillEvent(this, ev, world)) return; // (1.14) the new kits' events, drawn
     switch (ev.type) {
@@ -8849,6 +8869,8 @@ export class Renderer {
         this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
         this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt, { look: a.wlook || null, wild: 0 }); // (1.21.3); (1.63.1) in the look she wears
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
+        const wound = an.wind || null; // (a skill they have begun to cast: their body winds up for it too)
+        an.wind = null;
         let move = an.move;
         let moveDur = 0;
         if (a.dash && !v.prevDash && (!move || move === 'dash')) [move, moveDur] = ['dash', a.dash];
@@ -8860,7 +8882,7 @@ export class Renderer {
         if (spinning) v.spinAngle = (v.spinAngle || 0) + dt * Math.PI * 2 * 2.4;
         else v.spinAngle = 0;
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle;
-        v.model.rig.update(dt, { dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        v.model.rig.update(dt, { wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
         this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
       } else if (a.dead) {

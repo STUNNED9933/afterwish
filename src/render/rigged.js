@@ -111,7 +111,7 @@ const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
   leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
   sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
-  z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash',
+  z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash', z_draw: 'line', z_thorn: 'line',
   frostlance: 'bolt', chain: 'bolt', draw: 'cone',
 };
 export const fxMove = (fx) => FX_MOVE[fx] || null;
@@ -258,9 +258,9 @@ export const RIGGED = {
       deadeyeOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
       aim: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.41], [0.55, 0.46], [0.65, 0.55], [0.85, 0.76], [1.2, 1.19]], sway: 0.14, fade: 0.3, or: 'aimOld' },
       aimOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [0.95, 1.45]], fade: 0.35 },
-      aimHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.39], [2.2, 0.405]], sway: 0.14, fade: 0.35, or: 'aimHoldOld' },
+      aimHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.39], [2.2, 0.405]], strain: true, sway: 0.14, fade: 0.35, or: 'aimHoldOld' },
       aimHoldOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [2.2, 1.0]], fade: 0.35 }, // (0.99.21) Lacuna's Deadeye: held drawn while mana pours in
-      drawHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.45, 0.3], [0.9, 0.385], [6.6, 0.405]], sway: 0.14, fade: 0.2, or: 'drawHoldOld' },
+      drawHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.45, 0.3], [0.9, 0.385], [6.6, 0.405]], strain: true, sway: 0.14, fade: 0.2, or: 'drawHoldOld' },
       drawHoldOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.9, 1.0], [6.6, 1.0]], fade: 0.2 }, // (1.16.19) Wyrmshot: drawn slowly to the full, and held there
       loose: { clip: 'arc_drive', keys: [[0, 0.41], [0.05, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.2, or: 'looseOld' },
       looseOld: { clip: 'arc_deadeye', keys: [[0, 1.0], [0.45, 1.45]], fade: 0.04 }, // (0.52) Deadeye: from the nock (the arrow is already in hand), drawn in half a second, loosed at 0.5 s
@@ -1465,6 +1465,19 @@ export function instantiate(tpl) {
     quat.copy(st.quat);
     pos.lerp(st.pos, shSmooth((f - SW_TURN) / (SW_HOME - SW_TURN)));
   };
+  // Walking off out of a blow: the legs take up the run at once, and from the waist up the follow-through is carried on into it and let go
+  // over a few steps (it used to be cut off with the legs).
+  const TAU2 = Math.PI * 2, CARRY = 0.42, carried = ['Waist', 'Spine01', 'Spine02', 'L_Clavicle', 'L_Upperarm', 'L_Forearm', 'L_Hand', 'R_Clavicle', 'R_Upperarm', 'R_Forearm', 'R_Hand'].map((n) => [root.getObjectByName(n), new THREE.Quaternion()]).filter(([b]) => b);
+  let carryT = 9;
+  const carryOn = () => { for (const [b, q] of carried) q.copy(b.quaternion); carryT = 0; };
+  const carryPose = (dt, on) => {
+    if (carryT >= CARRY) return;
+    carryT = on ? carryT + dt : 9;
+    if (carryT >= CARRY) return;
+    const x = carryT / CARRY, w = 1 - x * x * (3 - 2 * x);
+    for (const [b, q] of carried) { ikRest.push([b, b.quaternion.clone()]); b.quaternion.slerp(q, w); }
+    root.updateMatrixWorld(true);
+  };
   // Cross-fade to an action (restart: play it again from the start if it is already on).
   const fadeTo = (a, fade = 0.15, restart = false) => {
     if (!a) return;
@@ -1766,7 +1779,7 @@ export function instantiate(tpl) {
           const def = moves[s.wind], [w0, w1] = def.wind, T = s.windSecs || 0.3;
           // (then the release, a moment later, for a skill that goes off without asking the body for anything)
           const after = (def.release || []).slice(1).map(([t, c]) => [T + 0.03 + t, c]);
-          move = { def, t: 0, keys: [[0, w0], [T * 0.62, w0 + (w1 - w0) * 0.86], [T, w1], [T + 0.03, w1], ...after], stop: null, end: T + 0.03 + (after.length ? after[after.length - 1][0] - T - 0.03 : 0.17), winding: true };
+          move = { def, t: 0, keys: [[0, w0], [T * 0.62, w0 + (w1 - w0) * 0.86], [T, w1], [T + 0.03, w1], ...after], stop: null, end: T + 0.03 + (after.length ? after[after.length - 1][0] - T - 0.03 : 0.17), winding: true, windFor: T };
           def.action.timeScale = 0;
           attackLeft = 0;
           hitLeft = 0;
@@ -1839,8 +1852,8 @@ export function instantiate(tpl) {
         let idling = false; // (1.19.2)
         const flinching = hitLeft > 0 && !s.moving;
         if (attackLeft > 0) attackLeft -= dt;
-        if (attackLeft > 0 && s.moving && attackLeft < freeAt) attackLeft = 0; // its blow landed and he is off again: the run takes over from the follow-through
-        if (move && !move.winding && move.def.free && s.moving && move.t > move.def.free) { endFade = 0.18; move = null; }
+        if (attackLeft > 0 && s.moving && attackLeft < freeAt) { attackLeft = 0; carryOn(); } // its blow landed and he is off again: the run takes over from the follow-through
+        if (move && !move.winding && move.def.free && s.moving && move.t > move.def.free) { endFade = 0.14; move = null; carryOn(); }
         if (move) {
           // Pose the move at its clip time (held still for a moment at the impact).
           const m = move;
@@ -1922,6 +1935,22 @@ export function instantiate(tpl) {
         const rw = Math.min(1, ew(actions.run)), iw = ew(actions.idle);
         if (rw < 0.02 && iw > 0.95 && attackLeft <= 0) { calmBones.forEach((b, i) => calmRef[i].copy(b.quaternion)); calmHave = true; }
         else if (calmHave && rw > 0.01) { const k = spec.calmRun * rw; calmBones.forEach((b, i) => b.quaternion.slerp(calmRef[i], k)); }
+      }
+      carryPose(dt, s.moving && !s.dead && !move && attackLeft <= 0);
+      // held at the top of a wind-up (a long cast) or of a draw, he is never still: he goes on coiling, and it begins to shake in his arms
+      if (move && (move.winding || move.def.strain) && !s.dead && spine2 && thighL && thighR) {
+        const T = move.winding ? move.windFor : 1.6, x = Math.min(1, move.t / T), p2 = Math.max(0, (x - 0.35) / 0.65), k = move.winding && move.t > T ? 0 : p2 * p2 * (3 - 2 * p2);
+        if (k > 0.001) {
+          root.updateMatrixWorld(true);
+          thighL.getWorldPosition(stA); thighR.getWorldPosition(stB);
+          stRight.subVectors(stB, stA).normalize();
+          const tr = Math.sin(move.t * TAU2 * 8.5) * k, slow = Math.min(1, T / 0.6) * k;
+          bendBone(waistB, stRight, -0.05 * slow + 0.006 * tr);
+          bendBone(spine2, stRight, -0.035 * slow - 0.008 * tr);
+          bendBone(byName('L_Upperarm'), stRight, 0.018 * tr);
+          bendBone(byName('R_Upperarm'), stRight, -0.022 * tr);
+          root.updateMatrixWorld(true);
+        }
       }
       // (1.19.4) walking or running, no foot crosses the line under the hips: the copied gaits were made for other
       // bodies, and on some (the Sharpshooter's above all) the feet stepped across each other. Each thigh is turned

@@ -103,12 +103,12 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
 const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
-  leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'nova', cataclysm: 'meteor',
-  sunwave: 'cone', castShadow: 'line', turret: 'line', broadside: 'order', allcannons: 'order', verdict: 'line',
+  leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
+  sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
   z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash',
   frostlance: 'bolt', chain: 'bolt', draw: 'cone',
 };
@@ -133,6 +133,7 @@ export const MOVE_FALLBACK = {
   ring: ['nova', 'bladeStab', 'meteor', 'barrage', 'strike'],
   shot: ['bolt', 'line', 'kunai', 'iaiA', 'cone', 'strike'],
   blink: ['dash'],
+  sky: ['nova', 'meteor', 'bladeStab', 'zone'],
   order: ['nova', 'meteor', 'cone', 'strike'],
   fan: ['cone', 'line', 'bolt'],
   toss: ['line', 'kunai', 'bolt', 'cone', 'strike'],
@@ -237,18 +238,35 @@ export const RIGGED = {
     hit: 'hit',
     // a whole draw-and-loose cycle, played over the time between two shots (the arrow leaves
     // 30% of the way in, when the game fires it)
-    attack: { clip: 'arc_shot', cycle: true, fadeIn: 0.14 }, // (dropping to the kneel takes a moment)
-    aiming: /^arc_(shot|power|barrage|volley|storm|deadeye)$/,
+    attack: { clip: 'arc_shot', cycle: true, fadeIn: 0.14, pace: 2.2 }, // (dropping to the kneel takes a moment)
+    // two shots in turn, tall and low, acted with the whole body (tools/models/bow-moves.js); a body without them kneels as before
+    attacks: [
+      { clip: 'arc_looseA', from: 0, to: 1 },
+      { clip: 'arc_looseB', from: 0, to: 1 },
+    ],
+    aiming: /^arc_(shot|power|barrage|volley|storm|deadeye|loose[AB]|drive|sky|rapid)$/,
     moves: {
-      line: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
-      deadeye: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
-      aim: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [0.95, 1.45]], fade: 0.35 },
-      aimHold: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [2.2, 1.0]], fade: 0.35 }, // (0.99.21) Lacuna's Deadeye: held drawn while mana pours in
-      drawHold: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.9, 1.0], [6.6, 1.0]], fade: 0.2 }, // (1.16.19) Wyrmshot: drawn slowly to the full, and held there
-      loose: { clip: 'arc_deadeye', keys: [[0, 1.0], [0.45, 1.45]], fade: 0.04 }, // (0.52) Deadeye: from the nock (the arrow is already in hand), drawn in half a second, loosed at 0.5 s
-      ricochet: { clip: 'arc_power', keys: [[0, 0.2], [0.6, 0.85]], fade: 0.2 },
-      barrage: { clip: 'arc_barrage', keys: [[0, 0], [0.85, 0.85]], fade: 0.25 },
-      zone: { clip: 'arc_storm', keys: [[0, 0], [1.45, 1.45]], fade: 0.35 }, // (0.51) drawn for a second, loosed at 1 s with the game's shot
+      line: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.39], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.25, or: 'lineOld' },
+      lineOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
+      deadeye: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.39], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.25, or: 'deadeyeOld' },
+      deadeyeOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
+      aim: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.41], [0.55, 0.46], [0.65, 0.55], [0.85, 0.76], [1.2, 1.19]], sway: 0.14, fade: 0.3, or: 'aimOld' },
+      aimOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [0.95, 1.45]], fade: 0.35 },
+      aimHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.39], [2.2, 0.405]], sway: 0.14, fade: 0.35, or: 'aimHoldOld' },
+      aimHoldOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [2.2, 1.0]], fade: 0.35 }, // (0.99.21) Lacuna's Deadeye: held drawn while mana pours in
+      drawHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.45, 0.3], [0.9, 0.385], [6.6, 0.405]], sway: 0.14, fade: 0.2, or: 'drawHoldOld' },
+      drawHoldOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.9, 1.0], [6.6, 1.0]], fade: 0.2 }, // (1.16.19) Wyrmshot: drawn slowly to the full, and held there
+      loose: { clip: 'arc_drive', keys: [[0, 0.41], [0.05, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.2, or: 'looseOld' },
+      looseOld: { clip: 'arc_deadeye', keys: [[0, 1.0], [0.45, 1.45]], fade: 0.04 }, // (0.52) Deadeye: from the nock (the arrow is already in hand), drawn in half a second, loosed at 0.5 s
+      ricochet: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.37], [0.03, 0.41], [0.08, 0.47], [0.16, 0.55], [0.3, 0.74], [0.66, 1.15]], sway: 0.14, free: 0.2, fade: 0.2, or: 'ricochetOld' },
+      ricochetOld: { clip: 'arc_power', keys: [[0, 0.2], [0.6, 0.85]], fade: 0.2 },
+      barrage: { clip: 'arc_rapid', wind: [0, 0.4], release: [[0, 0.4], [0.9, 1.3]], keys: [[0, 0.39], [0.92, 1.3]], sway: 0.12, free: 0.5, fade: 0.25, or: 'barrageOld' },
+      barrageOld: { clip: 'arc_barrage', keys: [[0, 0], [0.85, 0.85]], fade: 0.25 },
+      zone: { clip: 'arc_sky', wind: [0, 0.4], release: [[0, 0.41], [0.06, 0.47], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.02], [0.24, 0.13], [0.6, 0.31], [1.0, 0.41], [1.06, 0.47], [1.4, 0.85], [1.85, 1.29]], sway: 0.12, fade: 0.3, or: 'zoneOld' }, // (loosed at 1 s with Arrow Storm's shot)
+      sky: { clip: 'arc_sky', wind: [0, 0.4], release: [[0, 0.41], [0.06, 0.47], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.38], [0.08, 0.47], [0.4, 0.85], [0.85, 1.29]], sway: 0.12, free: 0.3, fade: 0.3, or: 'zoneOld' },
+      nova: { clip: 'arc_ground', wind: [0, 0.4], release: [[0, 0.4], [0.1, 0.5], [0.15, 0.55], [0.42, 0.85], [0.8, 1.24]], keys: [[0, 0.3], [0.05, 0.4], [0.14, 0.5], [0.19, 0.55], [0.46, 0.85], [0.84, 1.24]], sway: 0.1, free: 0.35, fade: 0.25, or: 'barrageOld' },
+      focus: { clip: 'arc_breath', wind: [0, 0.4], release: [[0, 0.4], [0.68, 1.08]], keys: [[0, 0.1], [0.98, 1.08]], sway: 0.1, free: 0.2, fade: 0.25, or: 'zoneOld' },
+      zoneOld: { clip: 'arc_storm', keys: [[0, 0], [1.45, 1.45]], fade: 0.35 }, // (0.51) drawn for a second, loosed at 1 s with the game's shot
       dash: { clip: 'arc_roll', keys: [[0, 0], [0.36, 0.36], [0.55, 0.55]], land: 1, fade: 0.2 },
       ...HOP, // (0.99.17) Lacuna's jump
     },
@@ -1574,7 +1592,7 @@ export function instantiate(tpl) {
   let handBent = null;
   const holeW = new THREE.Vector3(), wantW = new THREE.Vector3(), twistQ = new THREE.Quaternion();
   const palm = hand ? gripAt(hand) : new THREE.Vector3(); // weapons sit in the hand, not at the wrist joint
-  const aiming = Object.values(actions).concat(Object.values(moves).map((m) => m.action)).filter((a) => a && spec.aiming && spec.aiming.test(a.getClip().name));
+  const aiming = [...new Set(Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo))].filter((a) => a && spec.aiming && spec.aiming.test(a.getClip().name));
   let bow = null;
   return {
     /** (0.95) the clip playing now (tests) */

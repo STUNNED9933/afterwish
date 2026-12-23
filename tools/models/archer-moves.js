@@ -51,7 +51,7 @@ function kneel(P, { yaw = 72, lean = -4 } = {}) {
  * arrow from the bow (0) to the chin (1, a full draw; past 1, the hand flicking back after the
  * release), 'quiver' is over her right shoulder, 'front' is round in front of her chest.
  */
-function arms(P, elev, kick = 0) {
+export function arms(P, elev, kick = 0) {
   const sh = P.pos('L_Upperarm');
   const e = (elev * Math.PI) / 180;
   const dir = FWD.clone().multiplyScalar(Math.cos(e)).addScaledVector(UP, Math.sin(e));
@@ -78,7 +78,7 @@ function arms(P, elev, kick = 0) {
 }
 
 /** Move the drawing hand along a path of keys [[t, at], ...] (smooth between neighbours). */
-function drawHand(P, A, keys, t) {
+export function drawHand(P, A, keys, t) {
   let i = 1;
   while (i < keys.length - 1 && t > keys[i][0]) i++;
   const [t0, a0] = keys[i - 1], [t1, a1] = keys[i];

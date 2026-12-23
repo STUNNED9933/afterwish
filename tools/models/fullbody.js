@@ -56,6 +56,7 @@ function aimBlade(P, side, dir) {
  *   lf, rf: each foot [f, r, lift]; lfYaw, rfYaw (+ out); lfHeel, rfHeel: the heel raised, degrees; kneeL, kneeR: which way a knee points, degrees out
  *   lh, rh: each hand [f, u, r]; lElbow, rElbow: the way each elbow points; palmL / palmR: { fingers, palm, w }
  *   bladeL / bladeR: which way the blade in that hand points; spin: the whole body turned on the spot, degrees
+ *   arms: a function (P, t) that places the arms itself, once the body is posed
  *   look: how high the eyes are (degrees), face: how much the head keeps to the target (0..1)
  */
 export function pose(P, t, s) {
@@ -64,11 +65,15 @@ export function pose(P, t, s) {
     const h = P.pos('Hip');
     P.origin = h.clone();
     P.origin.y = P.ground0;
-    P.footUp = Math.min(P.pos('L_Foot').y, P.pos('R_Foot').y);
-    const d = (n) => P.pos(`${n}_ToeBase`).sub(P.pos(`${n}_Foot`));
-    const a = d('L'), b = d('R');
-    P.footLen = (a.length() + b.length()) / 2;
-    P.footSlope = (deg(Math.asin(a.clone().normalize().y)) + deg(Math.asin(b.clone().normalize().y))) / 2; // (a heeled boot's foot points down as it stands flat)
+    if (P.clips.has('idl_Idle_Loop')) P.reset(['idl_Idle_Loop', 1.0], true); // (the idle the game plays, for the feet; some bodies' own idle stands on one)
+    // the foot that stands flattest on the ground in the character's own idle: how high its toe sits, and how its foot slopes
+    // (a heeled boot's foot points down as it stands flat)
+    const n = P.pos('L_ToeBase').y <= P.pos('R_ToeBase').y ? 'L' : 'R';
+    const d = (k) => P.pos(`${k}_ToeBase`).sub(P.pos(`${k}_Foot`));
+    P.toeUp = Math.max(P.ground0, P.pos(`${n}_ToeBase`).y); // (rigged.js lifts a clip that stands its feet in the ground)
+    P.footLen = (d('L').length() + d('R').length()) / 2;
+    P.footSlope = deg(Math.asin(d(n).normalize().y));
+    P.reset(BASE, true);
   }
   P.hips(at(s.hip, t, [0, 0, 0]));
   P.rot('Hip', UP, at(s.yaw, t, 0));
@@ -81,7 +86,7 @@ export function pose(P, t, s) {
     const dir = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
     const down = ((P.footSlope - heel) * Math.PI) / 180, base = (P.footSlope * Math.PI) / 180;
     const ankle = point(P, [f, 0, r]);
-    ankle.y = P.footUp + up * P.H + P.footLen * (Math.sin(base) - Math.sin(down)); // the ball of the foot stays where it is as the heel comes up
+    ankle.y = P.toeUp + up * P.H - P.footLen * Math.sin(down); // the ball of the foot stays where it is as the heel comes up
     ankle.addScaledVector(dir, P.footLen * (Math.cos(base) - Math.cos(down)));
     const k = a - (sign * at(s[`knee${n}`], t, 0) * Math.PI) / 180;
     const knee = P.pos(`${n}_Thigh`).lerp(ankle, 0.5).addScaledVector(new THREE.Vector3(Math.cos(k), 0, -Math.sin(k)), 0.5 * P.H);
@@ -101,6 +106,7 @@ export function pose(P, t, s) {
     const g = P.axis('Head', FWD);
     P.rot(n, flat(P.axis('Head', RIGHT)), Math.max(-40, Math.min(40, look - deg(Math.asin(Math.max(-1, Math.min(1, g.y)))))) * share * face);
   }
+  if (s.arms) s.arms(P, t); // (arms that are placed from where the body has got to: a bow and its string)
   for (const [n, key, sign] of [['L', 'lh', -1], ['R', 'rh', 1]]) {
     if (s[key]) {
       const S = P.pos(`${n}_Upperarm`), e = at(s[`${n === 'L' ? 'l' : 'r'}Elbow`], t, [-0.3, -0.5, sign * 0.8]);

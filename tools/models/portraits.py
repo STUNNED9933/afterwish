@@ -2,7 +2,7 @@
 # to assets/portraits/<id>.webp.  python3 tools/models/portraits.py '[["rowan","l_rowan",{"dist":0.95}], ...]'
 import sys, json, base64, pathlib, urllib.parse, mimetypes
 from playwright.sync_api import sync_playwright
-ROOT = pathlib.Path('/home/claude/afterwish')
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets/portraits'; OUT.mkdir(parents=True, exist_ok=True)
 JOBS = json.loads(sys.argv[1])
 def handle(route):

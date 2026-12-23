@@ -164,6 +164,42 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every hero fights with the whole body, new emotes, and fifteen townsfolk of their own (2.24.0)
+
+Ko Ko, 23 December 2026, on the Pyromancer and Assassin trial: "yes! much better now. please do so for every class
+and subclass. please let opus 5.6 handle all art, modeling and animations from now on." And: "small things matter,
+such as the emotes ... the dance emotes are especially bad right now", and "can you also make sure there are no more
+npc models in the game". Posed, built and checked by two Opus 5.6 agents; looked over and released by Claude.
+
+- **Every class, subclass, bossing form, base class and outfit now moves with the whole body.** Feet stay planted,
+  hips shift and turn, the chest winds against them and the head stays on the target. Mages thrust, lash and sweep
+  the staff; rogues cut, scissor, whirl and throw; archers take two different shots in turn, a heavy shot with recoil,
+  a shot at the sky and a five-arrow burst instead of shooting from one kneel; the Corsair has a duellist's pistol
+  shot, Fan the Hammer and a raised-blade order for her cannons; the Bulwark has her own Shield Bash and Shield Toss.
+  The Samurai's cuts are as they were (Ko Ko: "the samurai one looks pretty good already"); he only gained wind-ups.
+- **The body winds up over a skill's cast time.** Before, a hero stood in his idle through the cast and snapped into
+  the blow. Long casts keep coiling. Skills that had no body movement at all (the steps through space, sigils, Ley
+  Circle, Absolute Zero, Earthsplitter, Flail Swing, Crimson Oath, Hold the Line, the fifth-job skills) have one.
+  Your friends' heroes wind up on your screen too (one word in `src/net/sync.js`; the server world updates with this).
+- **Walking off no longer cuts a blow dead**: the legs run at once and the upper body carries the follow-through.
+- **On guard.** For 3.5 seconds after a blow a hero keeps his knees bent and weapon up before relaxing (not the
+  Samurai). This one is new and nobody asked for it: `READY_FOR` in `src/render/rigged.js` set to 0 removes it.
+- **All thirteen emotes are new, with three original dances** (a side step with sweeping arms; heel digs, a turn and
+  a stamp; a low rock with a ripple through the arms). In the old ones the legs never moved. They are posed on each
+  hero's own skeleton, so hands and feet fit every body, and the weapon is put away first.
+- **Fifteen townsfolk have a body of their own.** Every story person already had a model, but one farmer's wife was
+  six named people, one old woman four and one old man three. Eleven were built for who they are (Mira, Liesl, Old
+  Ysolde, Hobb, Wenna, Ide, Kesh, Ilka, Sabine, Corra, Daro) and five wear retired hero bodies (Hesta, Hesper, Brock,
+  Tilde, Bastian), covered up where a fighter's outfit was not a villager's. Sixteen talk portraits redone; five
+  people who had none have one. Tomas faces you. If a person's model fails to load, a villager stands in instead of
+  the old hand-built figure. The rating used is in `docs/design/model-rating.md`.
+- **Worn armour sits better**: shoulders are three lapped plates instead of a ball as wide as the head, and greaves
+  are shaped to the shin.
+- Blade trails: off on the rogues' new whirl (it drew a polygon round him) and shorter on their strike. No other
+  effect, colour, camera or rule changed; nothing in the rules of play changed and no save changed.
+- Not yet tried: two real players watching each other's wind-ups, and a real graphics card. The Corsair fires with
+  her cutlass in hand, because she has no pistol model yet. Coats and skirts do not follow the new moves.
+
 ### Chibi stickers: your own hero, twenty-four ways (2.23.0)
 
 Ko Ko, 23 December 2026: "you can also ask opus to draw emotes that are afterwish themed but make in cute chibi style

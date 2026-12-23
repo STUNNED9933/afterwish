@@ -658,9 +658,9 @@ export const canLoad = () => !(typeof location !== 'undefined' && location.proto
 
 /**
  * Hide `parts` (hand-built pieces) while `promise` (a model) loads; show them again only if it comes
- * back empty, or is still not here after SLOW seconds. `alive()` says the view still exists.
+ * back empty, or is still not here after `slow` seconds (people: a minute, so the drawn figure is not seen). `alive()` says the view still exists.
  */
-export function hideWhileLoading(parts, promise, alive = () => true) {
+export function hideWhileLoading(parts, promise, alive = () => true, slow = SLOW) {
   if (!canLoad()) return;
   let done = false;
   for (const o of parts) o.visible = false;
@@ -674,7 +674,7 @@ export function hideWhileLoading(parts, promise, alive = () => true) {
   });
   setTimeout(() => {
     if (!done) reveal(); // (the model, if it does turn up later, hides them again as it swaps in)
-  }, SLOW * 1000);
+  }, slow * 1000);
 }
 
 /** Start loading models before they are needed, a few at a time (ids are RIGGED keys). */

@@ -13,6 +13,9 @@ import { CLASSES, CLASS_IDS } from '../src/sim/classes.js';
 import { SPECS } from '../src/sim/talents.js';
 import { ENEMIES } from '../src/sim/defs.js';
 import { MAPS } from '../src/sim/maps.js';
+import { QUESTS, NPCS, SIGNS, ORIGINS } from '../src/sim/story.js'; // (2.30.0) the class origins' pages
+import { TITLES } from '../src/sim/titles.js';
+import { AFFIXES } from '../src/sim/endgame.js';
 import { REGIONS, REGION_IDS, regionBand } from '../src/sim/regions.js';
 import { BOSS_MECH, LIVES, GRADES } from '../src/sim/bossing.js';
 import { FIELD_BOSSES } from '../src/sim/fieldboss.js';
@@ -167,6 +170,16 @@ a.pic:hover img, a.pic:focus-visible img { transform: scale(1.05); }
 .steps li { counter-increment: step; position: relative; padding: 1.1rem 1.2rem 1.1rem 4.1rem; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); }
 .steps li::before { content: counter(step); position: absolute; left: 1.1rem; top: 1rem; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #2b1a02; font-weight: 700; font-size: 1.15rem; }
 .steps h3 { margin: 0 0 0.2rem; } .steps p { margin: 0; font-size: 1rem; }
+/* (2.30.0) the class origins' pages: a story told quest by quest, what each one says kept behind a fold */
+.tale { display: grid; gap: 1rem; margin: 1.4rem 0; padding: 0; list-style: none; counter-reset: tale; max-width: 62rem; }
+.tale > li { counter-increment: tale; position: relative; padding: 1.2rem 1.4rem 1.2rem 4.6rem; border-radius: 0.7rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--acc, var(--gold)); }
+.tale > li::before { content: counter(tale); position: absolute; left: 1.2rem; top: 1.15rem; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 50%; background: var(--acc, var(--gold)); color: #14100a; font-weight: 700; }
+.tale h3 { margin: 0; font-size: 1.5rem; } .tale .from { color: var(--soft); font-size: 0.98rem; margin: 0.15rem 0 0.6rem; }
+.tale .do { margin: 0 0 0.5rem; } .tale .pay { margin: 0; color: var(--soft); font-size: 0.98rem; }
+.tale details { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.tale summary { cursor: pointer; color: var(--acc, var(--gold)); font-weight: 600; }
+.tale blockquote { margin: 0.7rem 0 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); white-space: pre-line; max-width: 68ch; }
+.tale blockquote b { display: block; font-size: 0.9rem; color: var(--soft); font-weight: 600; margin-bottom: 0.2rem; }
 .tbl { margin: 0.9rem 0 1.6rem; overflow-x: auto; border-radius: 0.7rem; border: 1px solid var(--line); background: var(--panel); }
 table { border-collapse: collapse; width: 100%; font-size: 1rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.65rem 1rem; border-bottom: 1px solid var(--line); }
@@ -362,8 +375,8 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   }));
 
   // ---- the wiki
-  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['bosses.html', 'Bosses'], ['spirit.html', 'Spirit Realm'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
-  const sideNav = (path) => `<nav class="side" aria-label="Wiki">${SECTIONS.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>${href === 'classes.html' && (path === 'classes.html' || D.specs.some((s) => `${s.id}.html` === path)) ? twelve.map((s) => `<a class="sub" href="${s.id}.html"${`${s.id}.html` === path ? ' aria-current="page"' : ''}>${esc(s.name)}</a>`).join('') : ''}`).join('')}</nav>`;
+  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['stories.html', 'Class stories'], ['bosses.html', 'Bosses'], ['spirit.html', 'Spirit Realm'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
+  const sideNav = (path) => `<nav class="side" aria-label="Wiki">${SECTIONS.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>${href === 'classes.html' && (path === 'classes.html' || D.specs.some((s) => `${s.id}.html` === path)) ? twelve.map((s) => `<a class="sub" href="${s.id}.html"${`${s.id}.html` === path ? ' aria-current="page"' : ''}>${esc(s.name)}</a>`).join('') : href === 'stories.html' && /^stor(ies|y-)/.test(path) ? D.classes.filter((c) => ORIGINS[c.id]).map((c) => `<a class="sub" href="story-${c.id}.html"${`story-${c.id}.html` === path ? ' aria-current="page"' : ''}>${esc(c.name)}: ${esc(ORIGINS[c.id].name)}</a>`).join('') : ''}`).join('')}</nav>`;
   const wiki = (path, title, desc, top, body) => put(`wiki/${path}`, page({ site, depth: 1, current: 'wiki', title: `${title} | Afterwish wiki`, desc, top, side: sideNav(path), body }));
   const tile = (href, art, title, line) => `<a class="pic" href="${href}"><img src="../art/${art}.webp" alt="" loading="lazy"><div><h3>${title}</h3><p>${line}</p></div></a>`;
   wiki('index.html', 'Afterwish wiki', 'Classes, skills, bosses, regions and gear, written from the game\'s own data.',
@@ -371,6 +384,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
     `<div class="pics tallish">
   ${tile('start.html', ART.start, 'Start here', 'Your first hour in six steps.')}
   ${tile('classes.html', ART.classes, 'Classes', `${D.classes.length} classes, ${D.specs.length} subclasses, every skill.`)}
+  ${tile('stories.html', 'keep_plaza', 'Class stories', 'A different first story for each class.')}
   ${tile('bosses.html', ART.bosses, 'Bosses', 'Lives, grades, and what each boss does.')}
   ${tile('spirit.html', ART.spirit, 'Spirit Realm', 'Five timed halls, depths and grades.')}
   ${tile('world.html', ART.world, 'World', `${D.regions.length} regions and their levels.`)}
@@ -409,6 +423,47 @@ ${s.perk ? `<div class="rule"><h2>Its rule: ${esc(s.perk.name)}</h2><p>${esc(s.p
 ${s.kit.map((k) => skillRow(k, '../')).join('\n')}
 </div>
 <p style="margin-top: 2rem"><a href="classes.html">All classes</a></p>
+</div>`);
+  }
+  // ---- (2.30.0) the class origins: a page each, told from the quests themselves. Ko Ko: "i want a story wiki for each
+  // different class with different starting story quests". What people say is behind a fold, for those who would rather
+  // hear it in the game; nothing goes further than the origin does.
+  const ACC = { warrior: '#ff6a4d', archer: '#ffb53a', rogue: '#b48cff', mage: '#6fd0ff' };
+  const who = (id) => `${esc(NPCS[id].name)}${NPCS[id].role ? `, ${esc(NPCS[id].role.split(' · ')[0].replace(/^[A-Z]/, (ch) => ch.toLowerCase()))}` : ''}`;
+  const whereIs = (id) => (NPCS[id].map ? MAPS[NPCS[id].map].name : 'Haven');
+  const twistSays = (t) => !t ? '' : t.kind === 'parry' ? ` Turn ${t.n === 1 ? 'one of their blows' : `${t.n} of their blows`} aside with a parry.` : t.kind === 'riposte' ? ` Finish ${t.n === 1 ? 'one' : t.n} of them with the answer to a parry.` : t.kind === 'many' ? ` Catch ${t.k} of them with one skill${t.n > 1 ? `, ${t.n} times` : ''}.` : t.kind === 'streak' ? ` Put ${t.k} down in a row, each within ${t.gap} seconds of the last.` : t.kind === 'leader' ? ` Partway through, <b>${esc(t.name)}</b> comes${t.affix && AFFIXES[t.affix] ? ` (${esc(AFFIXES[t.affix].name)}: ${esc(AFFIXES[t.affix].desc.charAt(0).toLowerCase() + AFFIXES[t.affix].desc.slice(1))})` : ''}` : '';
+  const goalSays = (q) => { const g = q.goal; return g.sign ? `Find and read <b>${esc(SIGNS[g.sign].title.replace(/^(The|A) /, (a) => a.toLowerCase()))}</b>, a glimmer on ${esc(MAPS[SIGNS[g.sign].map].name)}.` : g.gather ? `Bring back ${g.gather} × ${esc(g.item)}, carried by the ${esc(ENEMIES[g.enemy].name)}s of ${esc(MAPS[g.map].name)}.` : `Put down ${g.kill} ${g.enemy ? `${esc(ENEMIES[g.enemy].name)}s` : 'of whatever walks'} on ${esc(MAPS[g.map].name)}.${twistSays(q.twist)}`; };
+  const paySays = (r, last, T) => [r.exp ? `${r.exp} of a level's experience` : '', r.gold ? `${r.gold} gold` : '', r.item ? `a piece of gear for your ${esc(r.slot === 'helm' ? 'head' : r.slot)}` : '', r.tickets ? `${r.tickets} ticket` : '', last && T ? `the title <b>${esc(T.name)}</b>` : ''].filter(Boolean).join(', ');
+  const stories = D.classes.filter((c) => ORIGINS[c.id]);
+  wiki('stories.html', 'Class stories', 'Each class of Afterwish begins with a story of its own: five quests in Haven that tell why you fight the way you do.',
+    banner({ art: 'keep_plaza', pos: '40%', title: 'Class stories', lede: 'Every class begins with its own story: what you did in Haven before the road, and why you fight the way you do. Five quests each, the same pay in every class, and all four lead to the same place.' }),
+    `<div class="heroes">${stories.map((c) => `<a class="who-card" href="story-${c.id}.html" style="--acc: ${ACC[c.id]}"><div class="face"><img src="../portraits/class/${c.id}.webp" alt="" loading="lazy"></div><div class="in"><h3>${esc(ORIGINS[c.id].name)}</h3><div class="role">${esc(c.name)}</div><p>${esc(ORIGINS[c.id].lede)}</p></div></a>`).join('')}</div>
+<h2>How they work</h2>
+<ul class="cards">
+<li><b>Yours from the first minute.</b> The first quest is offered as soon as the opening ends, beside Elder Wren's. Look for <b>Your Own Story</b> in the quest list.</li>
+<li><b>Levels 1 to 9.</b> Five quests, at levels 1, 3, 5, 7 and 9. The third teaches the skill your class's First Job tests at level 10.</li>
+<li><b>The same pay for everyone.</b> Step for step, every class's story asks the same and pays the same. The last one earns a title only that class can wear.</li>
+<li><b>Never too late.</b> A hero made before these existed can still play their class's story at any level.</li>
+</ul>`);
+  for (const c of stories) {
+    const O = ORIGINS[c.id], T = TITLES.find((t) => t.id === O.title);
+    wiki(`story-${c.id}.html`, `${O.name}: the ${c.name}'s story`, `${O.name}, the ${c.name}'s own first story in Afterwish: five quests in Haven, who gives them and what they pay.`,
+      `<header class="banner who" style="--acc: ${ACC[c.id]}"><img src="../portraits/class/large/${c.id}.webp" alt=""><div>
+  <span class="tag">${esc(c.name)} · levels 1 to 9</span><h1>${esc(O.name)}</h1>
+  <p class="lede">${esc(O.lede)}</p>
+</div></header>`,
+      `<div style="--acc: ${ACC[c.id]}">
+<div class="rule"><h2>Before the road</h2><p>${esc(O.about)}</p></div>
+<h2>The people in it</h2>
+${table(['Who', 'Where'], O.people.map((id) => `<tr><td><b>${who(id)}</b></td><td>${esc(whereIs(id))}</td></tr>`))}
+<h2>The five quests</h2>
+<ol class="tale">
+${O.quests.map((id, i) => { const q = QUESTS[id]; return `<li><h3>${esc(q.name)}</h3><p class="from">Level ${q.level} · from ${esc(NPCS[q.giver].name)}, ${esc(whereIs(q.giver))}</p>
+<p class="do">${goalSays(q)}</p><p class="pay">Pays: ${paySays(q.reward, i === O.quests.length - 1, T)}.</p>
+<details><summary>What ${esc(NPCS[q.giver].name)} says</summary><blockquote><b>Asking</b>${esc(q.offer)}</blockquote><blockquote><b>Afterwards</b>${esc(q.done)}</blockquote></details></li>`; }).join('\n')}
+</ol>
+<div class="rule"><h2>Where it leads</h2><p>At level 10 Elder Wren tells you there is somebody by the well, come a long way to see you. By then you have a fair idea that somebody has been watching. That is the First Job, and from there every class walks the same road up the mountain.</p></div>
+<p style="margin-top: 2rem"><a href="stories.html">All four stories</a> · <a href="classes.html">Classes</a></p>
 </div>`);
   }
   const road = D.rooms.filter((r) => r.road), later = D.rooms.filter((r) => !r.road);
@@ -470,7 +525,7 @@ ${table(['Prism', 'Comes from'], Object.values(CUBES).map((c) => `<tr><td><span 
   wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.',
     banner({ art: ART.systems, pos: '30%', title: 'Systems', lede: 'Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).' }),
     table(['System', 'What it is'], D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`)));
-  return { pages: 8 + D.specs.length + 3, data: D }; // (2.21.0) and the Spirit Realm's page
+  return { pages: 8 + D.specs.length + 3 + 1 + stories.length, data: D }; // (2.21.0) and the Spirit Realm's page; (2.30.0) and the class stories: their index and a page each
 }
 
 if (process.argv[1] && process.argv[1].endsWith('site.mjs')) {

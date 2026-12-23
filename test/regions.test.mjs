@@ -77,7 +77,8 @@ for (const id of web) {
   const look = lookOf(m);
   ok(m.spawns.length >= def.spawns - 1 && m.spawns.every((s) => s.level >= def.level && s.level <= def.level + def.levelSpan && ENEMIES[s.type] && !ENEMIES[s.type].boss), `${def.name}: its enemies, at its levels`, `${m.spawns.length} of ${def.spawns}`);
   ok(BIOMES[look] && GROUND[look] && MOODS[THEME_MOOD[look]] && (!def.look || (m.look === def.look && look === def.look)), `${def.name}: drawn as a land that exists`, look);
-  ok(Object.values(SIGNS).filter((s) => s.map === id).length === 2 && m.obstacles.filter((o) => o.kind === 'sign').length === 2, `${def.name}: two glimmers to read`);
+  // (2.30.0) two, and on Thistledown Meadow a third: the lookout oak, which the Archer's own story sends them to read (story.js `thistle_oak`)
+  { const n = Object.values(SIGNS).filter((s) => s.map === id).length; ok(n === (id === 'thistledown' ? 3 : 2) && m.obstacles.filter((o) => o.kind === 'sign').length === n, `${def.name}: two glimmers to read (three on Thistledown Meadow)`); }
   ok(m.waystones.length === 2 && !!def.blurb, `${def.name}: waystones, and a line for the map`);
 }
 {

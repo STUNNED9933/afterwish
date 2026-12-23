@@ -587,6 +587,14 @@ export const SIGNS = {
   la1: { map: "lastlight", spot: [9.4,2.7], title: "The watch book", text: "WATCH BOOK. The first entry: The star has come down. We hold here until relieved.\n\nThe last entry is today's, in the same words as every day between: Beacon lit. Nothing from the Sanctum. No relief. The watch keeps.\n\nThe same line, every day since. And nobody ever came." },
   la2: { map: "lastlight", spot: [-9.6,3.6], title: "The beacon's plate", text: "THIS LIGHT IS KEPT SO THAT WHOEVER COMES DOWN FROM THERE CAN FIND THE WAY HOME.\n\nWhoever comes down. Not whoever goes up.\n\nThey aren't guarding the road. They're leaving a light on." },
 
+  // (2.30.0) The class origins' glimmers (docs/design/class-origins.md): one that each class's fourth quest sends it to
+  // read. They stand for everyone, like every glimmer: each is a trace of one of the four masters who came to Haven's
+  // well, and none says who.
+  green_post: { map: "greenwood", spot: [-21, -15], title: "The old watch post", text: "A post and a lean-to, a bowshot inside the trees. Names are cut down the beam, one under another, each in its own hand. The lowest of the old ones is grey with nineteen winters.\n\nUnder it is one more, cut square and deep. The wood is still white.\n\nNobody in Haven answers to that name. And that cut is not a week old." },
+  green_toll: { map: "greenwood", spot: [15, 7], title: "The toll-house", text: "TOLL: ONE PENNY A WHEEL. The board hangs by one nail. Chalk ticks run down the doorpost: the kind a carter makes to count his loads, or somebody makes to mark how far they have dared to come.\n\nOne doorway further on there is a single tick, in a neater hand. The chalk is fresh enough to come off on a finger.\n\nSomebody has been further up this road than anyone from Haven goes. Lately." },
+  green_stone: { map: "greenwood", spot: [-9, -27], title: "A standing stone", text: "Taller than a man, and older than the road, which bends to go round it. Lay a hand flat on it and it hums, very low, like a kettle a long way off. The hum runs toward the mountain one way and toward Haven the other.\n\nOne side of the stone is warm, in the shape of a palm.\n\nSomebody was stood here a moment ago, doing exactly this." },
+  thistle_oak: { map: "thistledown", spot: "mid", title: "The lookout oak", text: "Rungs are hammered into the trunk as high as the first fork. From there you can see the hives, the trail, the Keep like a broken tooth, and the mountain behind it all.\n\nHigher than the last rung, higher than anyone could reach from it, one arrow stands in the bark. Black fletching.\n\nNobody in Haven fletches in black. And nobody hits a tree up there by mistake." },
+
   green1: { map: "greenwood", spot: "in", title: "A milestone", text: "ASTERFELL, 9 LEAGUES. By order of Queen Maren, this road is kept safe for everyone.\n\nScratched underneath with a knife: TURN BACK.\n\nAsterfell. The Queen's city, at the top of this road. Someone really didn't want anyone going there.", id: "green1" },
   green2: { map: "greenwood", spot: "out", title: "A note nailed to a tree", text: "\"Tomas, I've taken Pip down to Haven, where it's safe.\n\nWe waited four days. Every evening you walked past our door, the way you always did coming home. But you never came in.\n\n— H.\"\n\nPip. The boy who watches the gate every evening. So that's who he's waiting for.\n\nWhy would a man walk past his own door?", id: "green2" },
 
@@ -1193,6 +1201,149 @@ export const QUESTS = {
     done: "You came back, then. I did wonder.\n\nKeep it by you. It goes deeper every time you finish it, and what's down there is worth the having. Only mind the clock, love. It doesn't wait for anybody.",
     reward: { exp: 0.3, gold: 300 },
   },
+  // --- (2.30.0) Class origins: a different first story for each class ---------------------------------------------
+  // Ko Ko, 24 December 2026: "i want a story wiki for each different class with different starting story quests, so
+  // players who try a new class has different starting story quests (like maplestory jobs like zero or angelic blaster
+  // etc) each time (though the total reward at the end would amount to the same and will converge into the same main
+  // story)." Design: docs/design/class-origins.md.
+  //
+  // Whoever you play you are the same person (Wren's ward: the main story's secret), so an origin tells what nobody has
+  // told yet: what you did in Haven before the road, and why you fight the way you do. Each is five quests at levels
+  // 1, 3, 5, 7 and 9, the same goal and the same pay step for step in every class (test/origins.test.mjs holds them
+  // equal); the third teaches the twist that class's First Job tests at level 10; the fourth reads a trace of the
+  // class's master; and all four join the shared story at Someone by the Well. `origin` is the class; `cls` is what
+  // keeps it to that class (as the First Job's quests). The fifth earns the origin's title (sim/titles.js).
+
+  // Warrior: The Dusk Watch. Ines keeps the watch roll; Bram made everything the watch carries.
+  or_w1: {
+    giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 1, name: 'Name on the Roll', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 1},
+    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. Elder Wren's orders. This morning she said: let them.\n\nSo. Your first dusk. Five of the Husks on the Greenwood road will come as far as the fence. Put them down there, and do not follow the rest back up the road. A watchman who chases is a gap in the fence.\n\nAnd turn one of their blows aside before you answer it. I like to write that a thing was done properly.",
+    done: "Five, and you came back by the gate you went out of. I will ink it.\n\nThere. Your name, on the roll, in the hand I keep for things I expect to last.",
+    reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
+  },
+  or_w2: {
+    giver: 'bram', cls: 'warrior', origin: 'warrior', level: 3, after: 'or_w1', name: 'What the Forge Eats', goal: { gather: 4, item: 'Bent Blade', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
+    offer: "On the roll, are you? Then you'll be wanting kit that isn't mine from when I were your size.\n\nThem on the road still carry what they carried the day it happened. Four bent blades off them, for the fire. Good steel, that, under the rust.\n\nDon't look at the makers' marks. I do, and I wish I didn't.",
+    done: "Aye, them'll do. That one's Keep work. That one's a kitchen knife some poor beggar picked up on the way out the door.\n\nIt all goes in the same fire. Comes out as summat that keeps a fence stood up.",
+    reward: { exp: 0.4, gold: 50 },
+  },
+  or_w3: {
+    giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 5, after: 'or_w2', name: "Hold, Don't Chase", goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
+    offer: "The meadow post reports, which is to say Wenna Thistlewood shouted it over the fence, that they are walking in from both sides up there.\n\nEight of them, on Thistledown Meadow. And twice, let one swing and turn the blow aside. Your work is to be stood where the blow lands. That is the whole of it. The rest is only hitting things, and anybody can hit things.",
+    done: "Eight, two blows turned, and Wenna says you did not trample the clover. I have written all three down.\n\nYou hold well. Somebody ought to have told you that before now. Consider it told.",
+    reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
+  },
+  or_w4: {
+    giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 7, after: 'or_w3', name: 'The Old Post', goal: { sign: 'green_post' },
+    offer: "There is a watch post up the Greenwood trail, a bowshot inside the trees. The roll says it has not been manned in nineteen years. The roll is the only thing that has been near it.\n\nGo and read me the names cut in its beam. I have them all here. I should like to know the wood still agrees with the ink.",
+    done: "They all agree. Good.\n\n...One more? Cut fresh? Say it again, slowly.\n\nNo. That is not on my roll, and I have every soul who ever came down this road. Whoever stood that post has not been through my gate. And they knew which beam a watchman signs.",
+    reward: { exp: 0.4, gold: 60, tickets: 1 },
+  },
+  or_w5: {
+    giver: 'bram', cls: 'warrior', origin: 'warrior', level: 9, after: 'or_w4', name: 'The One Who Kept Walking', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Relief", "affix": "shielded"},
+    offer: "There's one comes down to the fence every dusk in a watchman's helm. Brings others with him, stands them in a line, and waits. Like he's come to take over from whoever's on.\n\nHe has done it every night you've been alive, and nobody's had the heart. You're on the roll now. It's yours to do.\n\nPut them down, and him. He'll have his guard up: let him swing, turn it, and the guard goes. Do it kindly. I made that helm.",
+    done: "Done, then. He'll be back up by morning, they always are. But for one night somebody relieved him. That's worth summat.\n\nHere, afore I forget. There's a Dame by the well, soldier's back on her, asking who taught you to stand the way you do. I said nobody. She said that were the right answer.",
+    reward: { exp: 0.7, gold: 120 },
+  },
+
+  // Archer: Something for the Pot. Pip fetches the arrows; Hobb taught the waiting; Wenna's hives were kept clear.
+  or_a1: {
+    giver: 'pip', cls: 'archer', origin: 'archer', level: 1, name: 'Count Your Arrows', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "streak", "k": 2, "gap": 10},
+    offer: "You going shooting? Can I count? I'm good at counting. You went out with eleven last time and came back with nine, and Hobb said that was two days of his whittling gone in the grass.\n\nFive Husks on the Greenwood road. And two of them one straight after the other, so you're not stood there choosing. I'll count the arrows when you're back. All of them.",
+    done: "...nine, ten, eleven. Eleven! You got them all back!\n\nHobb says an arrow's worth more than a Husk because the Husk gets up again and the arrow doesn't. I think that's the cleverest thing he ever said.",
+    reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
+  },
+  or_a2: {
+    giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 3, after: 'or_a1', name: 'Fletching', goal: { gather: 4, item: 'Grey Feather', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
+    offer: "There's the one who feeds us. Sit down, you're frightening the fish.\n\nNothing with wings has come near this road in nineteen years. But some of them up the trail were fowlers once, and they've still feathers tucked in their hatbands. Four grey ones'll fletch you a week of arrows.\n\nYou'll have to put them down to get at the hats. Sorry about that. So are they, I expect.",
+    done: "Goose. Proper grey goose. Haven't seen one fly since before you were walking.\n\nI'll have them on shafts by tomorrow. You just keep the pot full. Whole town eats because you don't miss often, and don't think we don't know it.",
+    reward: { exp: 0.4, gold: 50 },
+  },
+  or_a3: {
+    giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 5, after: 'or_a2', name: 'Three in a Breath', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "streak", "k": 3, "gap": 8},
+    offer: "Wenna's hives, up on the meadow. You've kept the things off them from the tree line for years and she still thinks it's luck. Let her.\n\nEight of them on Thistledown, and three inside one breath: one, two, three, no stopping to admire it. One at a time is fishing. This isn't fishing.",
+    done: "Three in a breath. I'd not have believed it of the bairn who used to shoot my floats.\n\nYou know you blink before you loose? Everybody does. I only say it because somebody else said it to me yesterday, about you, and I never told them where you'd be.",
+    reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
+  },
+  or_a4: {
+    giver: 'th_wenna', cls: 'archer', origin: 'archer', level: 7, after: 'or_a3', name: 'The High Branch', goal: { sign: 'thistle_oak' },
+    offer: "So you're the luck. Hobb let it slip. Years I've been thanking the weather.\n\nDo one more thing for me, then. The lookout oak, middle of the meadow. Somebody's been up it. The bees went quiet all one afternoon, the way they do when there's a stranger stood still for a long time. Go up and tell me what's there.",
+    done: "An arrow. In my oak. Higher than the rungs go?\n\nBlack fletching. Well, it's not one of Hobb's, and it's not one of yours. Whoever it is can shoot, I'll say that. And they wanted it found by somebody who climbs.",
+    reward: { exp: 0.4, gold: 60, tickets: 1 },
+  },
+  or_a5: {
+    giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 9, after: 'or_a4', name: "The Shot You Don't Take", goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Horn-Caller", "affix": "swift"},
+    offer: "There's one up the trail with a hunting horn. Can't blow it, there's no breath in him, but he lifts it every dusk and the rest come to heel like hounds. He was master of the hunt. I carried his game bag when I was a lad.\n\nPut the pack down, and him. He's quick, mind: he'll be on you before you've nocked. Keep your feet moving.\n\nAnd leave the horn where it falls. That's the shot you don't take. He'll want it tomorrow.",
+    done: "Left it lying? Good. Thank you.\n\nNow. Don't be alarmed. There's a black-fletched arrow in your doorpost. Eye height this time, so it's manners, not a warning. And there's a man sat on Wren's roof who's been there since noon and not moved once.",
+    reward: { exp: 0.7, gold: 120 },
+  },
+
+  // Rogue: Quiet Feet. Sister Odile's stall (and, through her, Merrow's shop) runs on what comes back; Pip watches the
+  // gate. (Merrow and Aldo give no quests: a shop is only a shop, test/use.test.mjs.)
+  or_r1: {
+    giver: 'odile', cls: 'rogue', origin: 'rogue', level: 1, name: 'After Dark', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "riposte", "n": 1},
+    offer: "Pull the shutter to, love. Right.\n\nMy seed crates are still on the old cart up the Greenwood road, where they were left the night the road closed, and it's planting week. Five of them stand round that cart like they're waiting to be paid.\n\nThey turn for noise and they turn for light. They've never once turned for you, and I've never asked why. Don't be brave. Brave is loud. Let one swing, turn it, and finish it on the answer.",
+    done: "Not a sound, and here you are. I never heard the gate.\n\nSame as when you were small. Wren'd be calling you in for your supper and you'd already be sat at the table.",
+    reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
+  },
+  or_r2: {
+    giver: 'odile', cls: 'rogue', origin: 'rogue', level: 3, after: 'or_r1', name: 'Bottles', goal: { gather: 4, item: 'Stoppered Bottle', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
+    offer: "This one's not for me. Merrow's down to his last dozen stoppers, and he'd sooner shut the shop than ask you to go out there on his account. So I'm asking.\n\nThe carters. You'll know them, they've still the aprons on. Every one were carrying samples when it happened, and glass like that isn't made any more.\n\nFour bottles. Stoppers in, mind. A bottle with no stopper is a jar, and he's jars.",
+    done: "Not a chip on them. I'll leave them on his step and say nowt. He'll know, and he'll say nowt either. That's how it's done here.\n\nHalf of Haven's on its feet this winter because of what you carry home in your coat. Thought somebody ought to say.",
+    reward: { exp: 0.4, gold: 50 },
+  },
+  or_r3: {
+    giver: 'odile', cls: 'rogue', origin: 'rogue', level: 5, after: 'or_r2', name: 'Let Them Swing First', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "riposte", "n": 2},
+    offer: "The feverwort beds are up on the meadow. For years it's turned up on my stall of a morning with the dew still on, and I've a fair idea whose coat it came home in, and I've never said.\n\nThistledown's thick with them this week and even you'll not get near the beds quietly. Eight, if you would. And twice, wait: let them swing, turn it, and only then answer.\n\nI set bones for a living, love. The ones who strike first are my best customers.",
+    done: "Eight, and not a scratch on you to dress. You're bad for trade.\n\nOdd thing. A woman bought a salve off me this morning, paid, thanked me, and I couldn't tell you now what she looked like. I'm good with faces. I've never once lost one before.",
+    reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
+  },
+  or_r4: {
+    giver: 'pip', cls: 'rogue', origin: 'rogue', level: 7, after: 'or_r3', name: 'Chalk', goal: { sign: 'green_toll' },
+    offer: "I know where you go. The toll-house. You chalk the doorpost so you know how far you got. I'm not telling! I only know because I watch the gate.\n\nBut somebody else came in through the gap last night. Not the gate. The gap. Your gap. A lady. And she didn't make the loose board go, and everybody makes the loose board go. Even you.\n\nGo and look at your marks. I bet she's been.",
+    done: "A mark that's not yours? Past yours?\n\nSo she's been further up than you. And she did it tidier. ...I don't think she's a robber. Robbers don't put their mark on things.",
+    reward: { exp: 0.4, gold: 60, tickets: 1 },
+  },
+  or_r5: {
+    giver: 'odile', cls: 'rogue', origin: 'rogue', level: 9, after: 'or_r4', name: 'The Carter', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Carter", "affix": "vampiric"},
+    offer: "The head carter still walks his round. Up the road at dusk, back at dawn, with the others behind him like a string of mules. Every herb I learned my trade on came down that mountain on his wagon.\n\nHe's between you and the last of the crates. Put them down, and him. Don't let him land a blow: every one he lands puts the strength back in him.\n\nAnd bring me nowt of his. I mean it. Not the ledger, not the whip. Nowt.",
+    done: "Nowt of his? Good. Good.\n\nGet yourself home. Oh. Your door's on the latch from the inside, I came past. Nowt's been taken, I'd lay money. I think somebody wanted you to know they could.\n\nIf I were you I'd go and stand by the well a while, and see who doesn't look at you.",
+    reward: { exp: 0.7, gold: 120 },
+  },
+
+  // Mage: Small Wants. Ines keeps a second book, of everything odd that has happened near you; Odile, a physician's
+  // apprentice once, knows more than she says.
+  or_m1: {
+    giver: 'registrar', cls: 'mage', origin: 'mage', level: 1, name: 'Not Near the Rolls', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "many", "k": 2, "n": 1},
+    offer: "Stand back from the desk, please. Further.\n\nI keep a second book. Nobody has asked to see it, so I have not had to refuse. It is headed Occurrences, and it has an entry for most weeks you have been alive: a candle that caught while you were looking at it. A kettle that boiled early. The ink on your own line, dry before I had lifted the pen.\n\nElder Wren calls it luck and changes the subject. I should like one entry made on purpose. Five of the Husks on the Greenwood road, where nothing is left to burn. And once, catch two of them with the same casting. If it spreads, I wish to write down how far.",
+    done: "Two at once, and on purpose. I have ruled a new column for that. It is headed Intended.\n\nYours is the first entry in it. Aldo Vane has a book he says he ought not to lend. I have told him he is lending it.",
+    reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
+  },
+  or_m2: {
+    giver: 'registrar', cls: 'mage', origin: 'mage', level: 3, after: 'or_m1', name: 'Borrowed Light', goal: { gather: 4, item: 'Mote of Light', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
+    offer: "A question for the second book. There is a little light on them, round the hands mostly. It comes away when they fall, and it does not go out.\n\nBring me four motes of it in a jar. Any jar. It does not appear to mind glass.\n\nEvery soul that came down that road is in my rolls. That light is not. I do not like a thing I cannot enter.",
+    done: "Four. And they lean toward you through the glass. They do not do that for me. I checked, twice.\n\nI am going to enter it as: unclaimed. For now.",
+    reward: { exp: 0.4, gold: 50 },
+  },
+  or_m3: {
+    giver: 'odile', cls: 'mage', origin: 'mage', level: 5, after: 'or_m2', name: 'Keep Your Head', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
+    offer: "Ines has had you lighting things. Don't look at me like that, she writes it all down, half the town knows about that book.\n\nI were a physician's apprentice up that mountain, once, and I'll tell you what he taught me that her columns won't: anybody can want a thing. Wanting it while summat's swinging at your head is the trade.\n\nEight of them on Thistledown Meadow. Twice, turn a blow aside and keep hold of the thought you were holding. Come back with your eyebrows.",
+    done: "Both eyebrows. And you kept the thought, I can tell, you've still got the look.\n\nThere were a man at my stall asking after you. Tall. Said the ground's been humming under Haven for nineteen years and this week it changed its note. I told him I sell herbs.",
+    reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
+  },
+  or_m4: {
+    giver: 'registrar', cls: 'mage', origin: 'mage', level: 7, after: 'or_m3', name: 'The Line Under the Road', goal: { sign: 'green_stone' },
+    offer: "The oldest roll I have is not a roll of names. It came down the mountain with us, and it is a surveyor's: every road there was, and under each of them a second line, in red, that follows no road at all.\n\nI took it for an error. I do not keep errors, so I have looked at it a good deal. One red line runs under the standing stone on the Greenwood trail, the one the road bends round, and on, under this desk.\n\nGo and put your hand on that stone. Then tell me whether I have been filing a mistake for nineteen years.",
+    done: "It hums. It runs both ways. And it was warm.\n\nThen the red lines are real, and somebody who already knew it was stood there before you. I have nobody of that description in the rolls. I find that I mind.",
+    reward: { exp: 0.4, gold: 60, tickets: 1 },
+  },
+  or_m5: {
+    giver: 'registrar', cls: 'mage', origin: 'mage', level: 9, after: 'or_m4', name: 'What Answers', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Lecturer", "affix": "reflective"},
+    offer: "One of them wears a scholar's hood, and the others gather round it at dusk and stand as though they were being read to. It was the Keep's reader. Its name is in my rolls, and I am not going to tell you it.\n\nPut them down, and it. A blow from the staff comes straight back at you off that one: it wants casting at, twice, before it gives. I suspect it would approve.\n\nThen come home past the stone.",
+    done: "The hum had stopped? And a man stood with his palm flat on the stone, listening to nothing?\n\nHe came through my gate an hour ago and gave his name without being asked, and where he had come from, and why. The why was you. He is by the well. I have entered him.\n\nGo and be taught properly. All I have ever been able to do is write it down.",
+    reward: { exp: 0.7, gold: 120 },
+  },
+
   // (1.92) The towns' quests: one from each of a town's three people. A job on the region's road (with its twist),
   // a look at its side map, and its danger map (a quest for much later, at the danger map's own level).
   cw_kilns: {
@@ -2244,8 +2395,27 @@ for (const id in QUESTS) QUESTS[id].id = id;
  *   side     Side Quests: experience and rewards; safe to skip
  *   repeat   Repeatable: done again for rewards
  */
+/**
+ * (2.30.0) The class origins, as the wiki and the journal name them: each class's own first story (the `or_*` quests),
+ * its people, and the master it leads to. Nothing here tells more than the quests do.
+ */
+export const ORIGINS = {
+  warrior: { name: 'The Dusk Watch', quests: ['or_w1', 'or_w2', 'or_w3', 'or_w4', 'or_w5'], people: ['registrar', 'bram'], master: 'm_warrior', title: 'duskwatch',
+    lede: "You have carried iron for Bram's forge since you could lift it. This year your name goes on Haven's watch roll.",
+    about: "Haven stands because somebody is on the fence at dusk. A watchman does not chase and does not win: a watchman is stood where the blow lands, every night, so that nobody else has to be. Ines has kept a line ruled for you on the roll for nineteen years. This is the year she writes on it." },
+  archer: { name: 'Something for the Pot', quests: ['or_a1', 'or_a2', 'or_a3', 'or_a4', 'or_a5'], people: ['pip', 'gw_hobb', 'th_wenna'], master: 'm_archer', title: 'potfiller',
+    lede: 'Nothing living is left near the road, so you learned to shoot far. Haven eats because you do not miss often.',
+    about: "Hobb taught you to wait, with a line in the water. You taught yourself the rest from the tree line: the river, the high branches, the things that come for Wenna's hives. Every arrow is a day of somebody's whittling, so you count them out and you count them home." },
+  rogue: { name: 'Quiet Feet', quests: ['or_r1', 'or_r2', 'or_r3', 'or_r4', 'or_r5'], people: ['odile', 'pip'], master: 'm_rogue', title: 'quietfeet',
+    lede: 'The Husks turn for noise and for light. You found out young that they do not turn for you.',
+    about: "So when Haven needs something from the wrong side of the fence, after dark, it is you who goes. Sister Odile's stall, and Merrow's shop after it, run on what you carry home in your coat. Pip, who watches the gate all day, is the only one who knows which gap you use. Nobody has ever asked why the road lets you pass, least of all you." },
+  mage: { name: 'Small Wants', quests: ['or_m1', 'or_m2', 'or_m3', 'or_m4', 'or_m5'], people: ['registrar', 'odile'], master: 'm_mage', title: 'smallwants',
+    lede: 'Candles catch when you look at them too long. Kettles boil early. Wren calls it luck and changes the subject.',
+    about: "Ines, who keeps Haven's rolls, keeps a second book as well: every odd thing that has happened near you, a line a week, for nineteen years. Sister Odile, who was a physician's apprentice up the mountain once, says anybody can want a thing: wanting it while something swings at your head is the trade." },
+};
 export const QUEST_CATS = {
   main: { name: 'Main Story', icon: '✦', note: 'Follow these to see what happens next, and to reach new places.' },
+  origin: { name: 'Your Own Story', icon: '❦', note: 'What you did in Haven before the road, and why you fight the way you do. Different for each class.' }, // (2.30.0)
   feature: { name: 'New Content', icon: '✚', note: 'Unlocks something new (a mode, a place, a system). Worth doing once.' },
   story: { name: 'Side Story', icon: '❖', note: 'Someone\'s own story, often with a choice. For the telling, and good rewards.' },
   side: { name: 'Side Quest', icon: '!', note: 'Experience and rewards. Safe to skip.' },
@@ -2264,6 +2434,7 @@ export const JOB1_WAITING = {
 export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';
+  if (q.origin) return 'origin'; // (2.30.0) a class's own first story
   if (q.job) return 'job'; // (1.24)
   if (q.first) return 'main'; // (1.91) the First Job's test: the trail leads to it
   if (q.second || q.third) return 'job'; // (2.6.8) the 2nd and 3rd Jobs' trials: Job Advancement, not side quests ("Safe to skip")

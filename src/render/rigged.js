@@ -1,4 +1,5 @@
 import { animateFace, animateDigits } from './articulation.js';
+import { makeLife } from './life.js';
 // Rigged, animated character models (0.35), made with the Tripo API (tools/models).
 // Each model is loaded once, when first needed (or ahead of time: preload), and copied for every
 // character that uses it. (0.56.2) While one is on its way, the hand-built model from models.js is
@@ -2236,7 +2237,8 @@ export function instantiate(tpl) {
         const attacking=!s.dead && (attackLeft>0 || !!move || s.spinning || s.attackStart);
         const held=this.armed && !stowed && !s.dead;
         animateDigits(this.avatarBody.skeleton,dt,faceTime,emote,attacking,held && spec.hand,held && spec.offhand);
-        animateFace(this.avatarBody,dt,faceTime,emote,attacking,s.dead);
+        (this.life ||= makeLife(this.avatarBody)).update(dt,{ moving:s.moving, busy:attacking || hitLeft>0, emote, dead:s.dead, look:s.look || null },ikRest);
+        animateFace(this.avatarBody,dt,faceTime,emote,attacking,s.dead,this.life.lid);
       }
       if (anchors.idle || anchors.run) {
         // (0.97.2) how much she stands or runs (and nothing else moves her arms): the staff held her own way

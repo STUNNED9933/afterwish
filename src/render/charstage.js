@@ -104,6 +104,21 @@ export function createCharStage() {
   }
 
   const hipPosition = new THREE.Vector3();
+  // (24 Dec) the chosen hero looks a little towards the pointer while it moves, then about them again (life.js)
+  const pointer = { x: 0, y: 0, at: -1e9 }, headAt = new THREE.Vector3(), glance = { yaw: 0, pitch: 0 };
+  if (typeof window !== 'undefined') window.addEventListener('pointermove', (e) => { if (on && !e.buttons) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.at = performance.now(); } }, { passive: true });
+  function lookFor(f, t) {
+    if (!(f.preview || f.featured || f.sel) || t - pointer.at > 4000) return null;
+    const head = f.model.rig.group.getObjectByName('Head'), box = canvas.getBoundingClientRect();
+    if (!head) return null;
+    head.getWorldPosition(headAt);
+    const face = Math.atan2(Math.sin(f.model.group.rotation.y), Math.cos(f.model.group.rotation.y));
+    if (Math.abs(face) > 1.1) return null; // turned away: no looking over the shoulder
+    const far = 700, limit = (x, k) => Math.max(-k, Math.min(k, x));
+    glance.yaw = limit((Math.atan2(pointer.x - box.left - headAt.x, far) - face) * 0.6, 0.36);
+    glance.pitch = limit(-Math.atan2(pointer.y - box.top + headAt.y, far) * 0.5, 0.17);
+    return glance;
+  }
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
     if (!on || !r) return;
@@ -120,7 +135,7 @@ export function createCharStage() {
       if (!rig) continue;
       dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
       if (f.preview) {
-        rig.update(dt, { moving:false, armed:false, emote:f.gesture, emoteStart:f.startGesture });
+        rig.update(dt, { moving:false, armed:false, emote:f.gesture, emoteStart:f.startGesture, look:lookFor(f,t) });
         f.startGesture=false;
         // Old idle clips stand off-centre. Turn around the hips, not the file origin.
         const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
@@ -134,7 +149,7 @@ export function createCharStage() {
       const S = STANCES[f.cls] || STANCES.warrior;
       const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
       if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
-      rig.update(dt, clip ? { moving: false, emote: clip, armed: S.armed, clearArms: !(f.look === 'archer' && clip === 'idl_Idle_Loop') } : { moving: false });
+      rig.update(dt, clip ? { moving: false, look: lookFor(f, t), emote: clip, armed: S.armed, clearArms: !(f.look === 'archer' && clip === 'idl_Idle_Loop') } : { moving: false, look: lookFor(f, t) });
       if (f.featured) {
         const hip = rig.group.getObjectByName('Hip');
         if (hip) f.model.group.position.x += cam.right / 2 - hip.getWorldPosition(hipPosition).x;

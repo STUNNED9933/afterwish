@@ -57,11 +57,10 @@ export function animateDigits(skeleton,dt,time,emote,attack,grip,offhand) {
 }
 
 // Expression channels are independent of the permanent appearance sliders.
-export function animateFace(body,dt,time,emote,attack,dead) {
+export function animateFace(body,dt,time,emote,attack,dead,lid=0) {
   const w=body.morphTargetInfluences;
   if (!w?.length) return;
-  const phase=(time+body.id*.37)%4.21;
-  const blink=dead ? 1 : Math.max(0,1-Math.abs(phase-.14)/.122);
+  const blink=dead ? 1 : lid; // (24 Dec) when: life.js
   const laugh=emote==='laugh', angry=emote==='angry';
   const ease=1-Math.exp(-12*dt);
   w[0]=Math.max(blink,laugh?.54:attack?.18:0);

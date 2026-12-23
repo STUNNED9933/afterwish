@@ -5899,8 +5899,9 @@ export class Renderer {
     const radiant = !g && model.weaponLook === 'immortal'; // an Immortal weapon has a light of its own (0.48)
     for (const m of (model.parts && model.parts.weaponMats) || []) {
       if (!m.emissive) continue;
-      m.emissive.set(g ? g.color : radiant ? 0xffc860 : 0x000000);
-      m.emissiveIntensity = g ? 1.3 : radiant ? 0.35 : 0;
+      const own = m.userData.own; // (23 Dec) the Fiend's blade, the ice sword and the Ley staff keep their own light
+      m.emissive.set(g ? g.color : radiant ? 0xffc860 : own ? own[0] : 0x000000);
+      m.emissiveIntensity = g ? 1.3 : radiant ? 0.35 : own ? own[1] : 0;
     }
     if (model.glowFx && model.glowFx.id !== id) {
       this.dropGlowFx(model.glowFx);
@@ -8431,7 +8432,7 @@ export class Renderer {
       Promise.all([loadRigged(id), loadWeapon(cls, RIGGED[id].weaponScale || 1)]).then(([tpl, made]) => {
         if (!tpl || !v.alive) return;
         const rig = instantiate(tpl);
-        if (tpl.spec.bow) rig.holdBow(mat, mat);
+        if (tpl.spec.bow) rig.holdBow(mat, mat, false);
         else if (made) {
           const wpn = new THREE.Group();
           wpn.add(made.clone());

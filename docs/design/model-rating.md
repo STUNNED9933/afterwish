@@ -11,7 +11,7 @@ Each line 1 (bad) to 5 (as good as the best in the game).
 | Shape | Who it is can be told from the game's camera (about 28 m up): hat, build, what they carry, main colours |
 | Body | Grown proportions beside the town's other people; nothing too thin, too long or lopsided |
 | Face | Eyes, nose, mouth and hands well formed, a look on the face; in the portrait too |
-| Dress | The clothes say the trade and the place |
+| Dress | The clothes say the trade and the place, and cover: no bare midriff or low neckline (the game is wholesome) |
 | Colour | Sits with the town; tells them from their neighbours |
 | Mesh | No holes, spikes or parts through one another |
 | Moves | Stands, looks round and nods without tearing, feet on the ground |

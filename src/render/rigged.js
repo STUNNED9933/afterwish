@@ -1190,7 +1190,7 @@ export function instantiate(tpl) {
   let freeAt = -1; // walking off may cut an attack's follow-through short once this much of it is left
   let hitLeft = 0;
   let slash = 0; // how strongly the blade trails light (0..1)
-  // (2.26) Does this clip still shape the pose? A move is posed by hand, its clip at no speed, which three.js calls not running: the moment it
+  // (2.27) Does this clip still shape the pose? A move is posed by hand, its clip at no speed, which three.js calls not running: the moment it
   // ended, its grip was dropped whole while its pose was still fading, and the sword jumped a quarter turn in one picture (every Cleave).
   const playing = (a) => a === current || (a.enabled && a.isScheduled());
   let weapon = null;
@@ -1901,7 +1901,7 @@ export function instantiate(tpl) {
           fadeTo(def.action, def.windIn ? Math.min(0.24, T * def.windIn) : 0.08, true);
         }
         if (s.move && !moves[s.move] && FX_MOVE[s.move] && moves[FX_MOVE[s.move]]) s.move = FX_MOVE[s.move];
-        // (2.26) The blow this cast wound up for is already being struck (it began before the cast ended, to land with it): a skill whose hit
+        // (2.27) The blow this cast wound up for is already being struck (it began before the cast ended, to land with it): a skill whose hit
         // asks for some other move at that same moment does not start again from a raised arm. Its later beats play as ever.
         if (s.move && moves[s.move] && move && move.winding && move.early && Math.abs(move.t - move.windFor) < 0.09) s.move = Object.keys(moves).find((n) => moves[n] === move.def) || s.move;
         if (s.move && moves[s.move]) {

@@ -54,7 +54,7 @@ import { dressHero } from './appearance.js';
 import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
-/** (2.26) How far the camera gives, in metres, the way a heavy blow of yours went, back within a quarter of a second. 0: not at all. For Ko Ko to judge. */
+/** (2.27) How far the camera gives, in metres, the way a heavy blow of yours went, back within a quarter of a second. 0: not at all. For Ko Ko to judge. */
 const CAM_KICK = 0.22;
 /** How long the picture holds on your blows, as a share of what they ask for (hitPause: 2 to 5 pictures). 0: never. */
 const HIT_HOLD = 1;
@@ -4605,7 +4605,7 @@ export class Renderer {
       }
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
-        if (!ev.ally && !ev.auto && !ev.echo && (ev.slot === 'r' || ev.slot === 'fifth')) { // (2.26) a big blow (hitPause); its first damage comes before this word of it
+        if (!ev.ally && !ev.auto && !ev.echo && (ev.slot === 'r' || ev.slot === 'fifth')) { // (2.27) a big blow (hitPause); its first damage comes before this word of it
           this.bigUntil = this.time + 0.25;
           if (this.blowWant && this.blowWant.secs) { this.blowWant.secs = Math.max(this.blowWant.secs, 0.066); this.blowWant.big = true; }
         }
@@ -5197,7 +5197,7 @@ export class Renderer {
       case 'damage':
         if (ev.who === 'player' && !ev.ally && !ev.dot && ev.amount > 0) this.heroBlow = Math.max(this.heroBlow || 0, 1 + Math.min(1, (ev.amount / Math.max(1, (p.stats && p.stats.maxHp) || 1)) / 0.15));
         if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) {
-          // (2.7.0) every blow of yours has weight. (2.26) It is held when it arrives, as drawn, not when the rules deal it (landBlows);
+          // (2.7.0) every blow of yours has weight. (2.27) It is held when it arrives, as drawn, not when the rules deal it (landBlows);
           // and a big skill (one with a long cast, or R) is held a frame longer than a quick one's crit.
           const big = !ev.basic && !p.casting && this.time < (this.bigUntil || 0), want = ev.heavy ? 0.075 : big ? 0.066 : ev.crit ? 0.05 : 0.032;
           const B = this.blowWant || (this.blowWant = { secs: 0, big: false, x: 0, z: 0, n: 0, kill: false });
@@ -6671,9 +6671,9 @@ export class Renderer {
         const fresh = e.hitFlash > (v.lastFlash || 0) + 0.01 && !e.dead;
         v.lastFlash = e.hitFlash;
         if (fresh) {
-          const hp = v.by || world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1; // (2.26) away from whoever struck it, a friend too
+          const hp = v.by || world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1; // (2.27) away from whoever struck it, a friend too
           v.flinchX = dx / d; v.flinchZ = dz / d;
-          if (!(v.meetT > 0)) v.meetT = this.meetIn > 0 && !v.by ? this.meetIn : 1e-6; // (2.26) when the blow arrives, as drawn (landBlows)
+          if (!(v.meetT > 0)) v.meetT = this.meetIn > 0 && !v.by ? this.meetIn : 1e-6; // (2.27) when the blow arrives, as drawn (landBlows)
         }
         if (v.meetT > 0 && (v.meetT -= dt) <= 0) {
           v.meetT = 0; v.flinchT = 0.16;
@@ -6889,9 +6889,9 @@ export class Renderer {
         { // (2.14.0) the killing blow throws it back from the hero, up and away, before it falls (not a boss)
           const hp = v.by || world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
           v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
-          v.wait = v.boss || v.by ? 0 : this.meetIn || 0; // (2.26) it goes as the blow arrives
+          v.wait = v.boss || v.by ? 0 : this.meetIn || 0; // (2.27) it goes as the blow arrives
           v.airV = 0; v.air = v.boss ? 0 : v.air || 0; // killed in the air, it falls from there (it was on the ground in one picture)
-          if (v.boss && v.rig && v.rig.slain) v.slow = v.rig.slain('boss') ? 2.7 : 0; // (2.26) to its knees, and over them where it knelt: a little longer before the ground takes it
+          if (v.boss && v.rig && v.rig.slain) v.slow = v.rig.slain('boss') ? 2.7 : 0; // (2.27) to its knees, and over them where it knelt: a little longer before the ground takes it
           if (v.rig && v.rig.slain && !v.boss) {
             // which way it goes down: from the blow, and from which side it came (tools/models/fall-moves.js)
             const f = Math.PI / 2 - g.rotation.y, along = Math.cos(f) * v.throwX + Math.sin(f) * v.throwZ, r = Math.random(), hard = (v.blow || 1) > 1.5;
@@ -8061,7 +8061,7 @@ export class Renderer {
   }
 
   /**
-   * (2.26) The blows you have just struck, answered when they arrive as drawn: the picture holds on the contact (never on the raised
+   * (2.27) The blows you have just struck, answered when they arrive as drawn: the picture holds on the contact (never on the raised
    * blade), your weight goes on through it, and the camera gives. A blow that has arrived already (an arrow, a spell, a skill whose
    * cast began the swing) is answered at once. Drawn only: numbers, sparks and the rules do not wait.
    */
@@ -8327,7 +8327,7 @@ export class Renderer {
     this.camTarget.y = lerp(this.camTarget.y, heightAround(focus.x, focus.z) * 0.55, 1 - Math.exp(-1.5 * dt));
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const sh = this.shake * this.shake * 0.9;
-    const ck = this.camKick; if (ck) { const f = Math.exp(-11 * dt); ck.x *= f; ck.z *= f; } // (2.26) a nudge the way a heavy blow went (CAM_KICK)
+    const ck = this.camKick; if (ck) { const f = Math.exp(-11 * dt); ck.x *= f; ck.z *= f; } // (2.27) a nudge the way a heavy blow went (CAM_KICK)
     const ox = (Math.random() - 0.5) * sh + (ck ? ck.x : 0);
     const oz = (Math.random() - 0.5) * sh + (ck ? ck.z : 0);
     // (0.85) the channel draws the eye to where the god will land
@@ -9015,7 +9015,7 @@ export class Renderer {
         const spinning = !!a.spin || an.spin > 0;
         if (spinning) v.spinAngle = (v.spinAngle || 0) + dt * Math.PI * 2 * 2.4;
         else v.spinAngle = 0;
-        // (2.26) a friend struck gives with the body too: read from their health (a drop of a sixtieth or more at once: a blow, not a burn), from the
+        // (2.27) a friend struck gives with the body too: read from their health (a drop of a sixtieth or more at once: a blow, not a burn), from the
         // nearest enemy, as the hero's own is
         const hpNow = a.hp, hpMax = a.maxHp || 0;
         if (hpMax > 0 && v.hpWas != null && !a.dead && v.model.rig.struck && v.hpWas - hpNow > hpMax / 60) {

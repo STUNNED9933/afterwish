@@ -435,7 +435,7 @@ export function makeCreature(tpl, spec) {
     struck: (dx, dz, weight, boss) => recoil.struck(dx, dz, weight, boss),
     /** How it goes down: 'back', 'spin', 'front' or 'drop' (tools/models/fall-moves.js). A body without them has its one fall. */
     slain(how, side = 1) {
-      if (spec.beast && spec.height < 3) { recoil.still(); tumbling = { side: side < 0 ? -1 : 1, go: null }; return false; } // (2.26) over on its side (tumble.js)
+      if (spec.beast && spec.height < 3) { recoil.still(); tumbling = { side: side < 0 ? -1 : 1, go: null }; return false; } // (2.27) over on its side (tumble.js)
       slain = how === 'boss' ? 'boss_fall' : `knockback_${how}`; return !!action(slain, true);
     },
     /** (1.11.9) whether it has a fall of its own (if not, the renderer tips it over as it dies) */

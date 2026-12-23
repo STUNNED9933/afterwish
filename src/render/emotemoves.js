@@ -20,7 +20,7 @@ const bump = (x, a, b) => (x <= a || x >= b ? 0 : Math.sin(((x - a) / (b - a)) *
 const HIP_L = [0.03, 0.56, -0.125], HIP_R = [0.03, 0.56, 0.125];
 
 export const EMOTE_MOVES = {
-  // Getting up (2.26; not emotes: rigged.js plays them once as a hero is raised). It was the fall run backwards, which no body does: these put
+  // Getting up (2.27; not emotes: rigged.js plays them once as a hero is raised). It was the fall run backwards, which no body does: these put
   // hands to the ground, bring a foot under and stand on it. Each starts from about where that fall leaves him and takes 1.05 s.
   // From his front: pushed up off the ground, a foot swung through under him, up from the knee.
   rise_front: {

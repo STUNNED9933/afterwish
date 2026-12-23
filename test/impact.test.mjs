@@ -1,4 +1,4 @@
-// (2.26) The moment a blow lands, as drawn: the picture holds on the contact, never on the raised blade; any press ends the hold at once; a cast
+// (2.27) The moment a blow lands, as drawn: the picture holds on the contact, never on the raised blade; any press ends the hold at once; a cast
 // skill's swing is timed to arrive as the rules deal the damage; and what is killed waits for the blow that killed it. None of it is the rules'.
 import * as THREE from 'three';
 import { Renderer } from '../src/render/renderer.js';

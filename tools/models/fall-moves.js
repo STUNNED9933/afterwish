@@ -107,7 +107,7 @@ export const FALLS = {
   },
 };
 
-// A boss (2.26): nothing throws it. It rocks back from the last blow, its legs go one after the other, it holds itself up on its knees a moment,
+// A boss (2.27): nothing throws it. It rocks back from the last blow, its legs go one after the other, it holds itself up on its knees a moment,
 // and then folds over them, head down and arms hanging. It never lies down: with their cloaks, packs and wings half of them would lie on
 // those, up in the air. It takes no more room than it stood in, so what it leaves behind lies clear of it.
 export const BOSS_FALL = {

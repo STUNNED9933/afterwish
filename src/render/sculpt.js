@@ -51,7 +51,7 @@ export function loadAvatars() {
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=9', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=10', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))
@@ -185,7 +185,8 @@ export function sculptHero(body, raw) {
     const offsets=new Float32Array(size*3);
     const key=selection[1].keys[name];
     for (let k=0; k<key?.length; k+=4) {
-      vertex.fromArray(key,k+1).multiplyScalar(1/32000).applyMatrix3(axes);
+      // (24 Dec) front, up, right, as the points above: read straight, a closing lid went sideways and one eye never shut
+      vertex.set(key[k+3],key[k+2],key[k+1]).multiplyScalar(1/32000).applyMatrix3(axes);
       vertex.toArray(offsets,(selection[0].n+key[k])*3);
     }
     const attr=new THREE.BufferAttribute(offsets,3);

@@ -16,7 +16,8 @@ import { makeWearables } from '../src/render/wearables.js';
 import fs from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { AnimationMixer, Vector3 } from 'three';
+import { AnimationMixer, Matrix4, Vector3 } from 'three';
+const turnOnly = (m) => new Matrix4().extractRotation(m);
 
 const hero = save => new World({ seed: 21, cls: 'archer', mode: 'explore', save });
 const choices = { body: 'f', hair: 4, skin: 3, cloth: 6, hideHelm: true };
@@ -217,6 +218,14 @@ assert.ok(poses >= 2 * rigs.length);
         }
         pinSkin(f, [0, 0, 0], cls, frame);
         assert.deepEqual(S, s0, cls + ' skin put back'); assert.deepEqual(W, w0, cls + ' skin weights put back');
+      }
+      { // (24 Dec, 2.35.0) a lid closes down and forward, the same on both sides (it went sideways, and the left eye never shut)
+        const g = body.geometry, d = g.morphAttributes.position.find((k) => k.name === 'blink'), turn = turnOnly(body.bindMatrix), sum = [[0, 0, 0], [0, 0, 0]], on = [];
+        for (let i = 0; i < d.count; i++) { const v = new Vector3().fromBufferAttribute(d, i).applyMatrix4(turn); if (v.lengthSq() > 1e-10) on.push([new Vector3().fromBufferAttribute(g.attributes.position, i).applyMatrix4(body.bindMatrix).z, v]); }
+        const mid = (Math.min(...on.map((o) => o[0])) + Math.max(...on.map((o) => o[0]))) / 2; // (a rig's head may sit a little off the middle)
+        for (const [z, v] of on) v.toArray().forEach((n, a) => { sum[z > mid ? 1 : 0][a] += n; });
+        for (const [x, y, z] of sum) assert.ok(x > 0 && y < 0 && Math.abs(z) < 1e-4, `${cls} ${frame} blink ${[x, y, z]}`);
+        assert.ok(Math.abs(sum[0][0] - sum[1][0]) < 1e-3 && Math.abs(sum[0][1] - sum[1][1]) < 1e-3, `${cls} ${frame} both eyes alike`);
       }
       const f = { body, sculpt: body.geometry }, was = body.geometry.attributes.position.array.slice();
       tuckHair(f, 50 * 32, cls, frame);

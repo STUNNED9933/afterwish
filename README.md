@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### New faces, and eyes that shut (2.35.0)
+
+Ko Ko, 24 Dec: "i was more focused on the lower jaw bone, which should be sharper", then "lets lower the standards for now.
+we don't have to use unreal". So the heroes' own heads, made in code, are reshaped where they stand:
+
+- She narrows from the cheekbone to a fine chin; larger eyes and irises, a slimmer and shorter nose, thinner brows.
+- He has a cut jaw to a narrower chin, larger eyes, a straighter nose, and flatter cheeks without the dark hollows.
+- Gone: the crease from eye to eye across the nose, the pale rims of the lids, the dark notch in the lips.
+- A fault older than the heads: the expressions were read with front and side swapped, so a lid moved sideways and the
+  left eye never shut in a blink, and smiles and scowls slid to one side. Now they go where they were drawn
+  (`src/render/sculpt.js`; `test/appearance.test.mjs` checks every class). The iris no longer fades as the lid comes down.
+
+Every slider, hairstyle and helm still fits; no saved look changes its numbers.
+
 ### Undertow: the Ley Mage's sink is held, and the Breach grows with the time under (2.34.0)
 
 Ko Ko, 24 Dec: "an example chance will be her z skill, where she should sink into another dimension while the skill is

@@ -24,6 +24,10 @@ const blow = (r, secs, big = false, kill = false) => { r.blowWant = { secs, big,
 }
 { const r = make(); r.calmHits = true; blow(r, 0.075, true); r.landBlows(p(), DT); ok(!(r.hitStop > 0) && r.rig.hits === 0 && !r.camKick, 'less motion asked for: no hold, no nudge'); }
 { const r = make(); blow(r, 0.032); r.landBlows(p(), DT); ok(!r.camKick, 'an ordinary blow does not move the camera'); }
+{ // a skill that strikes again and again: the picture never sticks
+  const r = make(); let held = 0; for (let i = 0; i < 18; i++) { if (i % 3 === 0) blow(r, 0.066, true); r.landBlows(p(), DT); if (r.hitStop > 0) { held += Math.min(DT, r.hitStop); r.hitStop -= DT; } r.time += DT * (r.hitStop > 0 ? 0.12 : 1); }
+  ok(held > 0.06 && held <= 0.0851, 'six heavy blows in a third of a second hold the picture no longer than one', held.toFixed(3));
+}
 // the moves
 for (const look of ['hero_warrior', 'hero_archer', 'hero_rogue', 'hero_mage']) {
   const M = RIGGED[look].moves;

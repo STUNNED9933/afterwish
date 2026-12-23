@@ -8053,9 +8053,15 @@ export class Renderer {
    */
   hitPause(secs, big) {
     if (this.calm()) return false;
-    if (this.time < (this.hitPauseNext || 0) && !(big && secs > (this.hitStop || 0))) return false;
-    this.hitStop = Math.max(this.hitStop || 0, secs);
-    this.hitPauseNext = this.time + 0.3;
+    // (2.27) At most 0.085 s of it in any 0.3 s, however many blows land: a skill that strikes twice held the picture twice over, and it stuck.
+    // (A Break, longer than any blow, has its own.)
+    const have = Math.max(0, this.hitStop || 0), fresh = this.time >= (this.hitPauseNext || 0);
+    if (!fresh && !big) return false;
+    if (fresh) this.hitPauseSpent = 0;
+    const more = Math.min(secs - have, secs > 0.1 ? secs : 0.085 - this.hitPauseSpent);
+    if (more < 0.01) return false;
+    this.hitStop = have + more; this.hitPauseSpent += more;
+    if (fresh) this.hitPauseNext = this.time + 0.3;
     if (secs >= 0.07) this.shake = Math.max(this.shake, 0.22);
     return true;
   }

@@ -12,6 +12,8 @@ const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const mix = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k);
 /** From -1 to 1 and back over two beats, quick to arrive and settling there: a step taken on the beat. */
 const step = (b) => { const u = ((b % 2) + 2) % 2, k = sm(Math.min(1, (u % 1) / 0.55)); return u < 1 ? -1 + 2 * k : 1 - 2 * k; };
+/** Up to 1 at the start of [a, b], held, and down again at its end, each over e. */
+const held = (x, a, b, e) => sm((x - a) / e) * sm((b - x) / e);
 /** A bump of 1 in the middle of [a, b]. */
 const bump = (x, a, b) => (x <= a || x >= b ? 0 : Math.sin(((x - a) / (b - a)) * Math.PI));
 
@@ -30,8 +32,10 @@ export const EMOTE_MOVES = {
       const wide = 0.115, near = 0.045;
       const lIn = sm((w + 1) / 2), rIn = 1 - lIn;
       const swing = w * (1 - up);
-      const lh = mix([0.17 + 0.09 * swing, 0.63 + 0.05 * dip, -0.17 + 0.03 * swing], w > 0 ? mix([0.2, 0.56, 0.02], [0.22, 0.75, 0.08], (w + 1) / 2) : [0.12, mix(0.98, 0.6, (w + 1) / 2), mix(-0.3, 0, (w + 1) / 2)], up);
-      const rh = mix([0.17 - 0.09 * swing, 0.63 + 0.05 * dip, 0.17 + 0.03 * swing], w > 0 ? [0.12, mix(0.6, 0.98, (w + 1) / 2), mix(0, 0.3, (w + 1) / 2)] : mix([0.22, 0.75, -0.08], [0.2, 0.56, -0.02], (w + 1) / 2), up);
+      // the sweep: each hand from high out on its own side, down through the middle, to the breast as the other goes up
+      const w2 = Math.cos(Math.PI * b), k = (w2 + 1) / 2, dipIn = 1 - w2 * w2, down = (v) => [v[0] + 0.06 * dipIn, v[1] - 0.24 * dipIn, v[2]];
+      const lh = mix([0.17 + 0.09 * swing, 0.63 + 0.05 * dip, -0.17 + 0.03 * swing], down(mix([0.12, 0.98, -0.3], [0.22, 0.75, 0.06], k)), up);
+      const rh = mix([0.17 - 0.09 * swing, 0.63 + 0.05 * dip, 0.17 + 0.03 * swing], down(mix([0.22, 0.75, -0.06], [0.12, 0.98, 0.3], k)), up);
       pose(P, t, {
         hip: [0, -0.045 - 0.028 * dip, 0.075 * w], yaw: 11 * w, roll: 7 * w, twist: -24 * w * (1 - 0.4 * up), bend: -11 * w + 7 * w * up, lean: -5 + 5 * up,
         face: 0.75, look: -2 + 10 * up,
@@ -47,8 +51,8 @@ export const EMOTE_MOVES = {
     duration: 4.0,
     pose(P, t) {
       const b = t / 0.5; // 0-4 heels, 4-6 the turn, 6 stamp, 7 up
-      const heels = 1 - sm((b - 3.7) / 0.4) + sm((b - 7.6) / 0.4), n = Math.floor(b), ph = b - n, dig = n < 4 ? bump(ph, 0, 1) ** 0.6 : 0, right = n % 2 === 0;
-      const turn = sm((b - 4.05) / 1.85), spinning = bump(b, 3.9, 6.1), stamp = bump(b, 5.95, 6.6), hands = sm((b - 6.45) / 0.45) * (1 - sm((b - 7.45) / 0.5));
+      const heels = 1 - sm((b - 3.7) / 0.4) + sm((b - 7.3) / 0.7), n = Math.floor(b), ph = b - n, dig = n < 4 ? held(ph, 0, 1, 0.5) : 0, right = n % 2 === 0;
+      const turn = sm((b - 4.05) / 1.85), spinning = bump(b, 3.9, 6.1), stamp = bump(b, 5.95, 6.6), hands = sm((b - 6.4) / 0.6) * (1 - sm((b - 7.2) / 0.8));
       const bounce = 0.5 + 0.5 * cos(b), open = dig;
       const legL = !right ? dig : 0, legR = right ? dig : 0, hop = 0.035 * bump(b, 6.6, 7.2);
       const cross = (s) => mix([0.2, 0.62, -s * 0.07], [0.12, 0.72, s * 0.36], open);
@@ -113,7 +117,7 @@ export const EMOTE_MOVES = {
   nod: {
     duration: 2.4,
     pose(P, t) {
-      const b = t / 0.4, p = b < 4 ? bump(b % 2, 0.35, 1.6) ** 0.7 : 0, nod = bump(b % 2, 0.3, 1.5), hold = bump(b, 3.7, 6.0) ** 0.5;
+      const b = t / 0.4, p = b < 4 ? held(b % 2, 0.2, 1.75, 0.6) : 0, nod = bump(b % 2, 0.3, 1.5), hold = held(b, 3.7, 6.0, 0.7);
       pose(P, t, {
         hip: [0.01, -0.03 - 0.05 * p, 0.02], twist: -8 * p + 6 * hold, lean: -3 - 7 * p + 3 * hold, look: 2 - 20 * nod, yaw: -4, bend: 3 * p,
         lf: [0.05, -0.075, 0], rf: [-0.04, 0.08, 0], rfYaw: 26, kneeL: 6, kneeR: 8, rfHeel: 8 * p,
@@ -143,14 +147,14 @@ export const EMOTE_MOVES = {
     pose(P, t, female) {
       const sh = (0.5 + 0.5 * sin(t / 0.4)) * (0.6 + 0.4 * sin(t / 4.8 * 2)), c = t / 4.8;
       if (female) {
-        const over = bump(c, 0.4, 0.98) ** 0.8, stamp = bump(c, 0.55, 0.62);
+        const over = held(c, 0.4, 0.98, 0.16), stamp = bump(c, 0.55, 0.62);
         return void pose(P, t, {
           hip: [-0.01 * over, -0.03 - 0.035 * over - 0.008 * sh, 0.05], roll: 6, yaw: -14 - 6 * over, twist: -12 - 8 * over, lean: 4 - 26 * over + 3 * sh, bend: 6, look: 6 - 22 * over + 4 * sh, face: 0.6,
           lf: [0.05, -0.09, 0.05 * stamp], lfYaw: 20, lfHeel: 14, rf: [0, 0.05, 0], kneeL: 0,
           rh: mix([0.165, 0.845, 0.03], [0.2, 0.79, 0.0], over), rElbow: [-0.1, -0.9, 0.6], palmR: { fingers: [0, 0.6, -0.8], palm: [-1, 0, 0], w: 0.85 }, lh: [0.14, 0.6, 0.02], lElbow: [0.1, -0.5, -0.9],
         });
       }
-      const back = bump(c, -0.1, 0.52) ** 0.6, over = bump(c, 0.46, 0.98) ** 0.6, slap = over * Math.max(0, sin(t / 0.6));
+      const back = held(c < 0.6 ? c : c - 1, -0.04, 0.5, 0.12), over = held(c, 0.42, 0.98, 0.13), slap = over * Math.max(0, sin(t / 0.6));
       return void pose(P, t, {
         hip: [0.03 * back - 0.05 * over, -0.045 - 0.06 * over - 0.01 * sh, 0], lean: 19 * back - 42 * over + 5 * sh, look: 24 * back - 30 * over + 5 * sh, twist: -8 * over + 2 * sh, bend: 5 * over,
         lf: [0.02, -0.11, 0], rf: [0, 0.11, 0], lfYaw: 20, rfYaw: 20, kneeL: 12, kneeR: 12, lfHeel: 8 * back,
@@ -176,7 +180,7 @@ export const EMOTE_MOVES = {
   angry: {
     duration: 2.4,
     pose(P, t) {
-      const b = t / 1.2, ph = b % 1, L = b >= 1, raise = bump(ph, 0.5, 0.98) , hit = bump(ph, 0, 0.3), sh = sin(t / 0.15) * (0.6 + 0.4 * sin(ph)), s = L ? -1 : 1; // (the raised foot lands as the beat turns)
+      const b = t / 1.2, ph = b % 1, L = b >= 1, raise = sm((ph - 0.5) / 0.32) * (1 - sm((ph - 0.86) / 0.14)), hit = bump(ph, 0, 0.36), sh = sin(t / 0.15) * (0.6 + 0.4 * sin(ph)), s = L ? -1 : 1; // (the raised foot lands as the beat turns)
       const lift = 0.13 * raise, side = 0.05 * raise * -s;
       pose(P, t, {
         hip: [0.02, -0.075 - 0.055 * hit + 0.02 * raise, side], roll: -4 * raise * s, lean: -17 - 9 * hit + 10 * raise, look: -2 - 6 * hit + 1.5 * sh, twist: 9 * raise * s - 3 * hit * s + 1.2 * sh, bend: 1.2 * sh,

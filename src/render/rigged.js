@@ -1876,7 +1876,14 @@ export function instantiate(tpl) {
       if (!h) return;
       w.scale.setScalar((spec.weaponScale || 1) / tpl.scale);
       const bb = new THREE.Box3().setFromObject(w), sc = w.scale.x || 1; // (1.23) its span along the blade (unscaled), to keep out of the body
-      held.push({ obj: w, hand: h, mode: 'blade', grip: forwardGrip(h), palm: gripAt(h), z0: Math.min(0, bb.min.z / sc), z1: Math.max(0.3 / sc, bb.max.z / sc) });
+      let grip = forwardGrip(h);
+      if (spec.offLook === 'pistol') {
+        // (24 Dec) its barrel goes the way the fingers point: it lay across the hand, and she fired it over her own shoulder
+        const q = new THREE.Quaternion(); new THREE.Matrix4().multiplyMatrices(rootInv0, h.matrixWorld).decompose(new THREE.Vector3(), q, new THREE.Vector3());
+        const along = new THREE.Vector3(0, 0, handName[0] === 'L' ? -1 : 1), hole = new THREE.Vector3(1, 0, 0);
+        grip = q.invert().multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, new THREE.Vector3().crossVectors(hole, along), hole)));
+      }
+      held.push({ obj: w, hand: h, mode: 'blade', grip, palm: gripAt(h), z0: Math.min(0, bb.min.z / sc), z1: Math.max(0.3 / sc, bb.max.z / sc) });
       root.add(w);
     },
     /** (1.105.2) No weapon worn: nothing in the hands (the bow, and every held blade or staff, hidden); worn again: shown. */

@@ -1501,7 +1501,8 @@ export function instantiate(tpl) {
   // stops, and banks into a turn.
   const recoil = makeRecoil(root, holder, spec.height || 1.9, { save: (b) => ikRest.push([b, b.quaternion.clone()]), rock: false, strength: 0.8 });
   const sway = { x: 0, v: 0 };
-  let wasMoving = false, rising = 0;
+  let wasMoving = false, rising = 0, riseId = null, riseT = 0;
+  const RISE = 1.05; // seconds to get up
   const weigh = (dt, s) => {
     const going = !!s.moving && !s.dead;
     if (going !== wasMoving) { if (!move && attackLeft <= 0 && !s.dead) sway.v += going ? 2.1 : 2.6; wasMoving = going; }
@@ -1828,12 +1829,23 @@ export function instantiate(tpl) {
           actions.death.time = spec.deathFrom || 0;
         } else fadeTo(actions.death || actions.idle, 0.1);
       } else {
-        // Up again: the fall run back, from the ground to his feet, unless he has something better to do (he stood up in a tenth of a second)
-        if (current === actions.death && actions.death && !rising) { rising = actions.death.getClip().duration; actions.death.paused = false; actions.death.enabled = true; actions.death.timeScale = 0; }
+        // Up again: hands to the ground, a foot under him, and up (emotemoves.js rise_front, rise_back, by the way he lies); a body those cannot
+        // pose has its fall run back. Anything else he does, or a step, cuts it short: it never holds the player.
+        if (current === actions.death && actions.death && !rising) {
+          rising = actions.death.getClip().duration; actions.death.paused = false; actions.death.enabled = true; actions.death.timeScale = 0;
+          const L = byName('L_Clavicle'), R = byName('R_Clavicle'), H = byName('Head'), hp = byName('Hip');
+          if (L && R && H && hp && actions.death.time > 0.5 * rising && emoFrame('rise_front', 0)) {
+            const w = (b) => b.getWorldPosition(new THREE.Vector3());
+            root.updateMatrixWorld(true);
+            riseId = w(H).sub(w(hp)).cross(w(R).sub(w(L))).y > 0 ? 'rise_back' : 'rise_front'; riseT = 0;
+          } else riseId = null;
+        }
         if (rising > 0) {
-          rising -= dt * 1.7;
-          const up = rising <= (spec.deathFrom || 0) + 0.12;
-          if (up || s.moving || s.move || s.wind || s.attackStart || s.spinning || s.emote) { rising = 0; endFade = up ? 0.3 : 0.14; } else actions.death.time = rising;
+          let up;
+          if (riseId) { riseT += dt; up = riseT >= RISE; } else { rising -= dt * 1.7; up = rising <= (spec.deathFrom || 0) + 0.12; }
+          if (up || s.moving || s.move || s.wind || s.attackStart || s.spinning || s.emote) { rising = 0; riseId = null; endFade = up ? 0.3 : 0.14; if (current === actions.death) fadeTo(actions.idle, 0.14); }
+          else if (!riseId) actions.death.time = rising;
+          else if (riseT > 0.32 && current === actions.death) fadeTo(actions.idle, 0.2); // (under the move, which has the whole body by now)
         }
         if (s.cancelMove && move) { endFade = 0.15; move = null; } // (1.3) a held move let go with nothing after it (a heavy blow let go too soon)
         if (s.wind && !s.move && moves[s.wind] && moves[s.wind].wind) {
@@ -2084,7 +2096,7 @@ export function instantiate(tpl) {
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
       // the emotes, before anything is hung on the body: what is put away on the back goes where the back has gone
-      const acted = s.emote && !s.moving && !s.dead && !move && attackLeft <= 0 ? emoteOf(s.emote) : null;
+      const acted = riseId && rising > 0 && !s.dead ? riseId : s.emote && !s.moving && !s.dead && !move && attackLeft <= 0 ? emoteOf(s.emote) : null;
       let actedFx = null;
       if (acted || emoW > 0) {
         const says = emotePose(dt, acted, !!s.emoteStart);
@@ -2282,7 +2294,8 @@ export function instantiate(tpl) {
               if (w > 0.01) staffUp.lerp(ledDir.fromArray(track(keys, a.time)).normalize(), Math.min(1, w)).normalize();
             }
             // fallen, it goes down with her and lies out beside her hand (it stood on by itself, straight up through her)
-            const fell = current === actions.death && actions.death ? Math.min(1, Math.max(0, (actions.death.time - 0.04) / 0.75)) : 0, down = fell * fell * (3 - 2 * fell);
+            const fell = riseId && rising > 0 ? 1 - Math.min(1, riseT / 0.62) : current === actions.death && actions.death ? Math.min(1, Math.max(0, (actions.death.time - 0.04) / 0.75)) : 0, // (up with her as she rises)
+              down = fell * fell * (3 - 2 * fell);
             if (down > 0) staffUp.lerp(fellDir.set(0.5, 0.02, 0.86), down).normalize();
             h.obj.quaternion.setFromUnitVectors(zAxis, staffUp);
             if (fistHole && !(stowed && stows.main)) {
@@ -2333,7 +2346,7 @@ export function instantiate(tpl) {
             const settling = anchors.idle && !s.moving && anchors.idle.w < 0.98; // (and on the way back to her side)
             const casting = !!move || attackLeft > 0 || settling || (h.clear && h.clear.q && h.clear.q.w < 0.99999);
             // (falling, only once it is well on its way down: any sooner and it was flicked back over her shoulder first)
-            const dying = !!actions.death && current === actions.death;
+            const dying = !!actions.death && (current === actions.death || (!!riseId && rising > 0));
             if ((dying ? down > 0.25 && down < 0.95 : casting) && !stowed) {
               spanOf(h);
               clearBlade(h.obj, h.clear || (h.clear = {}), h.span.z0, h.span.z1, dt);

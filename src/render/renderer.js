@@ -4491,7 +4491,7 @@ export class Renderer {
       if (ev.type === 'petSpots' && this.vfx) this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 2.2, color: 0xffe08a, dur: 0.8 });
     }
     if (ev.type === 'castStart') {
-      if (!ev.ally) this.lastCastSecs = ev.secs || 0; // (how big the blow is that ends it: 'cast')
+      if (!ev.ally && (ev.secs || 0) >= 0.35) this.bigUntil = this.time + ev.secs + 0.3; // (the blow that ends it is a big one: 'damage')
       // a friend begins to cast (net/sync.js passes it on): the move it will ask of them, from the skill in that slot of theirs
       const v = ev.ally ? this.allyViews.get(ev.hero) : null, a = v && world.allies ? world.allies().find((x) => x.pid === ev.hero) : null;
       const mv = a ? windMove(kitDefOf(a, ev.slot)) : null;
@@ -4581,8 +4581,10 @@ export class Renderer {
       }
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
-        if (!ev.ally && ev.slot && !ev.auto && !ev.echo && (ev.slot === 'r' || ev.slot === 'fifth' || (this.lastCastSecs || 0) >= 0.35)) this.bigUntil = this.time + 0.25;
-        if (!ev.ally) this.lastCastSecs = 0;
+        if (!ev.ally && !ev.auto && !ev.echo && (ev.slot === 'r' || ev.slot === 'fifth')) { // (2.26) a big blow (hitPause); its first damage comes before this word of it
+          this.bigUntil = this.time + 0.25;
+          if (this.blowWant && this.blowWant.secs) { this.blowWant.secs = Math.max(this.blowWant.secs, 0.066); this.blowWant.big = true; }
+        }
         if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > CONFIG.MAX_RANK) this.beyondFlourish(ev, p.ranks[ev.slot] - CONFIG.MAX_RANK); // (1.8) flashier with every Beyond rank
         if (ev.slot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.eternalFlourish(ev, !'qwer'.includes(ev.slot)); // (1.13.8) the Eternal's mark on a skill; (1.33) by the gear worn, not by a model, and a small one on the quick class skills
         if (ev.seraph === 'wind') {
@@ -5173,7 +5175,7 @@ export class Renderer {
         if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) {
           // (2.7.0) every blow of yours has weight. (2.26) It is held when it arrives, as drawn, not when the rules deal it (landBlows);
           // and a big skill (one with a long cast, or R) is held a frame longer than a quick one's crit.
-          const big = !ev.basic && this.time < (this.bigUntil || 0), want = ev.heavy ? 0.075 : big ? 0.066 : ev.crit ? 0.05 : 0.032;
+          const big = !ev.basic && !p.casting && this.time < (this.bigUntil || 0), want = ev.heavy ? 0.075 : big ? 0.066 : ev.crit ? 0.05 : 0.032;
           const B = this.blowWant || (this.blowWant = { secs: 0, big: false, x: 0, z: 0, n: 0, kill: false });
           B.secs = Math.max(B.secs, want); B.big = B.big || !!(ev.heavy || ev.crit || big); B.x += ev.x - p.x; B.z += ev.z - p.z; B.n++;
           const hitE = world.enemies.find((e) => e.id === ev.id); if (!hitE || hitE.dead || hitE.hp <= 0) B.kill = true;
@@ -5185,7 +5187,7 @@ export class Renderer {
           while (hitLog.length && hitNow - hitLog[0] > 0.12) hitLog.shift();
           const hitRoom = hitLog.length < 2;
           { const struck = this.views.get(ev.id); // how hard, for its body (syncEnemies): the hardest blow of the moment; a burn's tick is none
-            if (struck) { if (ev.dot) struck.blowDot = true; else { struck.blowDot = false; struck.blow = Math.max(struck.blow || 0, ev.heavy || (!ev.basic && !ev.ally && this.time < (this.bigUntil || 0)) ? 2 : ev.crit ? 1.75 : ev.basic ? 1 : 1.25); } } }
+            if (struck) { struck.by = ev.ally ? this.allyAt(ev.hero) : null; if (ev.dot) struck.blowDot = true; else { struck.blowDot = false; struck.blow = Math.max(struck.blow || 0, ev.heavy || (!ev.basic && !ev.ally && this.time < (this.bigUntil || 0)) ? 2 : ev.crit ? 1.75 : ev.basic ? 1 : 1.25); } } }
           this.burst(ev.x, 1.1, ev.z, { count: hitRoom && !ev.dot ? (ev.crit ? 12 : 6) : 2, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
           // (2.21.0) Ko Ko, 23 December 2026: "there is no hit effects and the mobs seem to just die from nothing". The six
           // small sparks above cannot be seen from the game's camera: a blow now flashes where it lands (white into the
@@ -6644,9 +6646,9 @@ export class Renderer {
         const fresh = e.hitFlash > (v.lastFlash || 0) + 0.01 && !e.dead;
         v.lastFlash = e.hitFlash;
         if (fresh) {
-          const hp = world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1;
+          const hp = v.by || world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1; // (2.26) away from whoever struck it, a friend too
           v.flinchX = dx / d; v.flinchZ = dz / d;
-          if (!(v.meetT > 0)) v.meetT = this.meetIn > 0 ? this.meetIn : 1e-6; // (2.26) when the blow arrives, as drawn (landBlows)
+          if (!(v.meetT > 0)) v.meetT = this.meetIn > 0 && !v.by ? this.meetIn : 1e-6; // (2.26) when the blow arrives, as drawn (landBlows)
         }
         if (v.meetT > 0 && (v.meetT -= dt) <= 0) {
           v.meetT = 0; v.flinchT = 0.16;
@@ -6860,15 +6862,15 @@ export class Renderer {
         if (this.wades) this.wades.delete("e" + id); // (1.13.8)
         v.deathT = 0;
         { // (2.14.0) the killing blow throws it back from the hero, up and away, before it falls (not a boss)
-          const hp = world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
+          const hp = v.by || world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
           v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
-          v.wait = v.boss ? 0 : this.meetIn || 0; // (2.26) it goes as the blow arrives
+          v.wait = v.boss || v.by ? 0 : this.meetIn || 0; // (2.26) it goes as the blow arrives
           v.airV = 0; v.air = v.boss ? 0 : v.air || 0; // killed in the air, it falls from there (it was on the ground in one picture)
           if (v.rig && v.rig.slain && !v.boss) {
             // which way it goes down: from the blow, and from which side it came (tools/models/fall-moves.js)
             const f = Math.PI / 2 - g.rotation.y, along = Math.cos(f) * v.throwX + Math.sin(f) * v.throwZ, r = Math.random(), hard = (v.blow || 1) > 1.5;
             const how = v.blowDot ? 'drop' : along > 0.35 ? 'front' : r < (hard ? 0.62 : 0.45) ? 'back' : r < (hard ? 1 : 0.78) ? 'spin' : 'drop';
-            if (v.rig.slain(how) && how !== 'drop') {
+            if (v.rig.slain(how, Math.sin(f) * v.throwX - Math.cos(f) * v.throwZ) && how !== 'drop') {
               const want = Math.PI / 2 - Math.atan2(v.throwZ, v.throwX) + (how === 'front' ? 0 : Math.PI) + (Math.random() - 0.5) * 0.5;
               v.slainTurn = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)); // turned to fall the way it was sent
             }
@@ -8863,6 +8865,9 @@ export class Renderer {
     if (this.leyPic) this.leyPic.opacity = (world.player.inLey ? 0.42 : 0.24) * Math.min(1, L.t / 1.5); // (brighter while she stands in it)
   }
 
+  /** Where a friend stands as drawn (whose blow it was: the struck give way from them), or null. */
+  allyAt(pid) { const v = this.allyViews && this.allyViews.get(pid), g = v && v.model && v.model.group; return g ? { x: g.position.x, z: g.position.z } : null; }
+
   /** A friend's animation state (0.41.1): their swings and skills, fed by their events. */
   allyAnim(pid) {
     if (!this.allyAnims) this.allyAnims = new Map();
@@ -8881,7 +8886,7 @@ export class Renderer {
     const day = !(world.tide && world.tide.state === 'on');
     if ((!day || !(world.map && world.map.id === 'wishkeep')) && this.heroLife && this.heroLife.size) this.heroLife.clear(); // (the night: to their posts, as the game has them; 0.99.1: and nothing kept from a visit before)
     for (const t of world.troops || []) {
-      const it = { pid: 'troop:' + t.id, cls: t.cls, x: t.x, z: t.z, px: t.px, pz: t.pz, facing: t.facing, moving: !!t.moving, dead: !!t.dead, as: TROOP_AS[t.cls] || 1, troop: t.id, rar: t.rar || 0, shield: t.shield > 0, gender: t.gender || 'm' };
+      const it = { pid: 'troop:' + t.id, cls: t.cls, x: t.x, z: t.z, px: t.px, pz: t.pz, facing: t.facing, moving: !!t.moving, dead: !!t.dead, as: TROOP_AS[t.cls] || 1, troop: t.id, rar: t.rar || 0, hp: t.hp, maxHp: t.maxHp, shield: t.shield > 0, gender: t.gender || 'm' };
       if (day && !t.dead && world.map && world.map.id === 'wishkeep') {
         // (0.91) between nights: about their hall, and practising now and then (only drawn)
         const L = heroDay((this.heroLife = this.heroLife || new Map()), t, world, dt);
@@ -8980,6 +8985,14 @@ export class Renderer {
         const spinning = !!a.spin || an.spin > 0;
         if (spinning) v.spinAngle = (v.spinAngle || 0) + dt * Math.PI * 2 * 2.4;
         else v.spinAngle = 0;
+        // (2.26) a friend struck gives with the body too: read from their health (a drop of a sixtieth or more at once: a blow, not a burn), from the
+        // nearest enemy, as the hero's own is
+        const hpNow = a.hp, hpMax = a.maxHp || 0;
+        if (hpMax > 0 && v.hpWas != null && !a.dead && v.model.rig.struck && v.hpWas - hpNow > hpMax / 60) {
+          let near = null, nd = 14; for (const e of world.enemies) if (!e.dead) { const d = Math.hypot(e.x - x, e.z - z); if (d < nd) { nd = d; near = e; } }
+          v.model.rig.struck(near ? x - near.x : -Math.cos(a.facing), near ? z - near.z : -Math.sin(a.facing), 1 + Math.min(1, (v.hpWas - hpNow) / hpMax / 0.15));
+        }
+        v.hpWas = hpNow;
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
         v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,

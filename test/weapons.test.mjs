@@ -92,7 +92,9 @@ for (const [id, W] of Object.entries(WEAPON_MODELS)) {
     const has = (name, depth = 0) => {
       const m = spec.moves && spec.moves[name];
       if (m && clips.has(m.clip)) return true;
-      if ((MOVE_FALLBACK[name] || []).some((k) => spec.moves && spec.moves[k] && clips.has(spec.moves[k].clip))) return true;
+      // (a borrowed move may itself stand on its older clip: rigged.js instantiate gives every move its stand-in (or) before any is borrowed)
+      const own = (k, d = 0) => { const b = spec.moves && spec.moves[k]; return !!b && (clips.has(b.clip) || !!(b.or && d < 4 && own(b.or, d + 1))); };
+      if ((MOVE_FALLBACK[name] || []).some((k) => own(k))) return true;
       return !!(m && m.or && depth < 4 && has(m.or, depth + 1));
     };
     const borrowing = Object.keys((spec.moves) || {}).filter((k) => spec.moves[k].or); // every move with a stand-in must end on a clip

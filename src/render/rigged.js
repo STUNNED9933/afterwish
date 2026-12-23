@@ -271,12 +271,12 @@ export const RIGGED = {
     ],
     moves: {
       // (wind, release, keys: as the Mage's)
-      strike: { clip: 'rog_scissor', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.13, 0.55], [0.33, 0.74], [0.65, 1.04]], keys: [[0, 0.32], [0.03, 0.4], [0.1, 0.48], [0.16, 0.55], [0.36, 0.74], [0.68, 1.04]], slash: [0.02, 0.16], sway: 0.12, free: 0.2, fade: 0.25, or: 'strikeOld' },
-      nova: { clip: 'rog_whirl', wind: [0, 0.4], release: [[0, 0.4], [0.34, 0.72], [0.52, 0.88], [0.8, 1.14]], keys: [[0, 0.32], [0.04, 0.4], [0.38, 0.72], [0.56, 0.88], [0.84, 1.14]], slash: [0.02, 0.34], sway: 0.12, free: 0.36, fade: 0.25, or: 'strikeOld' },
-      line: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.3], [0.03, 0.4], [0.1, 0.48], [0.16, 0.54], [0.33, 0.7], [0.6, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
+      strike: { clip: 'rog_scissor', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.13, 0.55], [0.33, 0.74], [0.65, 1.04]], keys: [[0, 0.39], [0.065, 0.48], [0.12, 0.55], [0.33, 0.74], [0.65, 1.04]], slash: [0.02, 0.16], sway: 0.12, free: 0.2, fade: 0.25, or: 'strikeOld' },
+      nova: { clip: 'rog_whirl', wind: [0, 0.4], release: [[0, 0.4], [0.34, 0.72], [0.52, 0.88], [0.8, 1.14]], keys: [[0, 0.39], [0.34, 0.72], [0.52, 0.88], [0.8, 1.14]], slash: [0.02, 0.34], sway: 0.12, free: 0.36, fade: 0.25, or: 'strikeOld' },
+      line: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
       strikeOld: { clip: 'rog_stab', keys: [[0, 0], [0.7, 0.7]], stop: [0.13, 0.04], slash: [0.04, 0.22], fade: 0.25 },
       dash: { clip: 'rog_dash', keys: [[0, 0], [0.13, 0.13], [0.6, 0.6]], land: 1, slash: [0.02, 0.14], fade: 0.15 },
-      kunai: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.3], [0.03, 0.4], [0.1, 0.48], [0.16, 0.54], [0.33, 0.7], [0.6, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
+      kunai: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
       kunaiOld: { clip: 'rog_throw', keys: [[0, 0], [0.55, 0.55]], fade: 0.12 }, // (0.42) Starglass Kunai
     },
     spin: { clip: 'rog_spin', at: 0.05 },
@@ -418,11 +418,11 @@ export const RIGGED = {
     moves: {
       // the whole-body casts (tools/models/caster-moves.js): wind, the part of the clip played while the skill is being cast;
       // release, from there, when it goes; keys, for one cast at once. A body without them has the older move (or).
-      bolt: { clip: 'mag_lance', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.53], [0.32, 0.74], [0.72, 1.14]], keys: [[0, 0.3], [0.04, 0.4], [0.1, 0.48], [0.15, 0.53], [0.35, 0.74], [0.75, 1.14]], sway: 0.12, free: 0.25, fade: 0.25, or: 'boltOld' },
-      cone: { clip: 'mag_sweep', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.5], [0.16, 0.6], [0.36, 0.8], [0.76, 1.19]], keys: [[0, 0.3], [0.04, 0.4], [0.11, 0.5], [0.19, 0.6], [0.39, 0.8], [0.79, 1.19]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
-      nova: { clip: 'mag_call', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.54], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.17, 0.54], [0.45, 0.85], [0.9, 1.29]], sway: 0.1, free: 0.25, fade: 0.3, or: 'meteor' },
+      bolt: { clip: 'mag_lance', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.53], [0.32, 0.74], [0.72, 1.14]], keys: [[0, 0.39], [0.065, 0.48], [0.11, 0.53], [0.32, 0.74], [0.72, 1.14]], sway: 0.12, free: 0.25, fade: 0.25, or: 'boltOld' },
+      cone: { clip: 'mag_sweep', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.5], [0.16, 0.6], [0.36, 0.8], [0.76, 1.19]], keys: [[0, 0.39], [0.08, 0.5], [0.16, 0.6], [0.36, 0.8], [0.76, 1.19]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
+      nova: { clip: 'mag_call', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.54], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.38], [0.075, 0.48], [0.12, 0.54], [0.4, 0.85], [0.85, 1.29]], sway: 0.1, free: 0.25, fade: 0.3, or: 'meteor' },
       boltOld: { clip: 'mag_bolt', keys: [[0, 0], [0.8, 0.8]], fade: 0.25 },
-      orb: { clip: 'mag_sparkB', wind: [0, 0.17], release: [[0, 0.17], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], keys: [[0, 0.08], [0.06, 0.17], [0.15, 0.31], [0.2, 0.37], [0.42, 0.57], [0.8, 0.99]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
+      orb: { clip: 'mag_sparkB', wind: [0, 0.17], release: [[0, 0.17], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], keys: [[0, 0.16], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
       orbOld: { clip: 'ual_OverhandThrow', keys: [[0, 0.15], [0.16, 0.38], [0.7, 1.0], [0.9, 1.3]], fade: 0.25 },
       dash: { clip: 'mag_blink', keys: [[0, 0], [0.08, 0.08], [0.55, 0.55]], land: 1, fade: 0.2 },
       // (the staff comes down as the meteor does, 0.6 s after it is called)

@@ -1,0 +1,29 @@
+{
+  "id": "pt4_frostbinder",
+  "prompt": "A frost mage who has already won: a composed, elegant young man with short swept-back pale ice-blue hair, clear light-blue eyes, a calm sure look with the hint of a smile. A long white high-collared coat with silver trim and a thick grey-white fur collar over a dark navy waistcoat, navy gloves. He holds a slender sword of clear ice upright and low at his side, to the right of the picture, its tip below his chin, and turns his other palm up at chest height with one glowing snowflake of ice floating above it; a few small snowflakes in the air. New key art of the same person as in the reference picture: keep the face, hair, outfit colours and weapon, but make a completely new pose, framing and lighting. Bright, clean, polished anime key art for a modern action role-playing game: crisp confident linework, smooth painterly shading, large clear expressive eyes, an attractive well-drawn face, hair and cloth moving in the wind. One original character, an adult in his mid-twenties, fully clothed.  Framing: close, from the waist up, body in a three-quarter turn, the head large (a quarter of the picture's height), the face in the upper third and slightly right of centre, nothing crossing the face, eyes at the viewer. The left third of the picture stays calm: only soft background and trailing hair or cloth. Lighting: daylight, a big soft key light fully on the face, clean bright rim light, luminous coloured shadows, no black areas. Background: snowy mountains at dawn under a deep violet-blue sky with warm peach and rose light along the horizon, darker than his white coat and pale hair, simple and softly out of focus, so that the figure stands out sharply. Vertical composition. No blood, no text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 110,
+  "steps": {
+    "image": {
+      "task": "d2b3a06a-9288-4636-8895-175834b21f08",
+      "result": {
+        "task_id": "d2b3a06a-9288-4636-8895-175834b21f08",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt4_frostbinder/image/tripo-out/tools-models-concepts-tpose-fros-d2b3a06a",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt4_frostbinder/image/tripo-out/tools-models-concepts-tpose-fros-d2b3a06a/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 100,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-tpose-fros-d2b3a06a/generated_image.png",
+    "image/tripo-out/tools-models-concepts-tpose-fros-d2b3a06a/preview.png",
+    "image/tripo-out/tools-models-concepts-tpose-fros-d2b3a06a/task.json"
+  ]
+}

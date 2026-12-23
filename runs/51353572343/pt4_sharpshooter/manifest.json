@@ -1,0 +1,19 @@
+{
+  "id": "pt4_sharpshooter",
+  "prompt": "A sharpshooter who never misses: a confident young woman with bright auburn-red hair in a high tight braid swinging out behind her, golden eyes, one of them glowing softly like a dragon's, a playful half smile with one eyebrow up. A fitted crimson leather jerkin with gold trim, closed to a high collar and long enough to cover the waist, a black belt with a gold buckle, one pauldron of dark red and gold dragon scales on her left shoulder, long crimson leather gloves. She turns toward us while reaching back over her shoulder to pull an arrow with a small ember-bright tip from her crimson quiver; her other hand holds a heavy dark red and gold longbow upright at the right side of the picture, well away from her face; a few warm sparks low in the picture. New key art of the same person as in the reference picture: keep the face, hair, outfit colours and weapon, but make a completely new pose, framing and lighting. Bright, clean, polished anime key art for a modern action role-playing game: crisp confident linework, smooth painterly shading, large clear expressive eyes, an attractive well-drawn face, hair and cloth moving in the wind. One original character, an adult in her mid-twenties, fully clothed. Both eyes open. Framing: close, from the waist up, body in a three-quarter turn, the head large (a quarter of the picture's height), the face in the upper third and slightly right of centre, nothing crossing the face, eyes at the viewer. The left third of the picture stays calm: only soft background and trailing hair or cloth. Lighting: daylight, a big soft key light fully on the face, clean bright rim light, luminous coloured shadows, no black areas. Background: a clear soft teal morning sky with pale clouds over far misty green highlands, simple and softly out of focus, so that the figure stands out sharply. Vertical composition. No blood, no text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 100,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 2,
+        "error": "prompt exceeds 1800 characters",
+        "exit_code": 2
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 100,
+  "creditsUsed": 0,
+  "files": []
+}

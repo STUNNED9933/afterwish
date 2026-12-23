@@ -187,7 +187,7 @@ export const RIGGED = {
     // down and back), from the same library as the skills; after a pause it starts again.
     attacks: [
       // lands: how far through it the blade arrives (measured, as `strike` below)
-      { clip: 'ual_SlashA', from: 0.08, to: 0.43, lands: 0.44 },
+      { clip: 'ual_SlashA', from: 0.08, to: 0.43, lands: 0.5 },
       { clip: 'ual_SlashB', from: 0.08, to: 0.45, lands: 0.38 },
     ],
     // Skills (0.36): sword moves from Quaternius' Universal Animation Library (CC0), moved onto

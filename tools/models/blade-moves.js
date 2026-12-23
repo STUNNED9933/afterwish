@@ -93,14 +93,14 @@ export const BLADE_MOVES = {
       });
     },
   },
-  // Death Lotus, Whirl of Blades: wound right round to his right, then one whole turn on the ball of the foot, arms flung wide and
-  // the blades out at the ends of them, sinking as he slows into a low, wide finish.
+  // Death Lotus, Whirl of Blades: wound right round to his right, then let go, arms flung wide (the game
+  // turns the whole model once round: renderer.js spinAngle), the blades out at the ends of them, sinking as he slows into a low, wide finish.
   rog_whirl: {
     duration: 1.15,
     pose(P, t) {
       pose(P, t, {
         hip: [[0, [0, -0.06, 0]], [0.28, [0, -0.15, 0]], [0.4, [0, -0.16, 0]], [0.5, [0, -0.02, 0]], [0.6, [0, -0.06, 0]], [0.7, [0, -0.19, 0]], [0.88, [0, -0.175, 0]], [1.15, [0, -0.06, 0]]],
-        spin: [[0, 0], [0.28, -34], [0.4, -40], [0.46, 40], [0.54, 190], [0.62, 310], [0.7, 366], [0.76, 372], [0.88, 370], [1.15, 360]],
+        spin: [[0, 0], [0.28, -34], [0.4, -40], [0.48, 0], [0.7, 6], [0.88, 8], [1.15, 0]],
         twist: [[0, 0], [0.3, -38], [0.4, -44], [0.5, 22], [0.68, 34], [0.88, 26], [1.15, 0]],
         lean: [[0, -5], [0.28, -16], [0.4, -18], [0.5, 2], [0.7, -20], [0.88, -18], [1.15, -6]],
         face: [[0, 1], [0.28, 0.5], [0.4, 0.5], [0.46, 0], [0.64, 0], [0.72, 0.5], [1.15, 1]],

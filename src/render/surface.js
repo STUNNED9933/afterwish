@@ -14,7 +14,7 @@ export function bindSurface(material) {
     awRelief:{value:null}, awFaceRelief:{value:null},
     awDye:{value:new Color()}, awSkin:{value:new Color()}, awHair:{value:new Color()},
   };
-  material.customProgramCacheKey = () => 'aw-rim-surface-v6';
+  material.customProgramCacheKey = () => 'aw-rim-surface-v7';
   material.onBeforeCompile = (shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,params);
@@ -111,7 +111,7 @@ const paint = `
     // the band of light that lies across the strands whichever way they run
     float across=st.x*23.+st.y*1.6, calm=clamp(1.-fwidth(st.x)*26.,0.,1.);
     float strand=awStrand(across*2.6)*.6+awStrand(across*7.3+4.)*.4;
-    diffuseColor.rgb*=(1.+(strand-.5)*.62*calm)*(.80+.34*smoothstep(0.,.7,st.y));
+    diffuseColor.rgb*=(1.+(strand-.5)*.95*calm)*(.62+.50*smoothstep(0.,.55,st.y));
     vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition), nn=normalize(vNormal);
     vec3 flow=cross(q1,nn)*dFdx(st.y)+cross(nn,q0)*dFdy(st.y);
     vec3 along=flow*inversesqrt(max(dot(flow,flow),1e-20));
@@ -119,7 +119,7 @@ const paint = `
     float lean=dot(along,toward)+(strand-.5)*.10*calm;
     awShine=awHair*(.10+.30*pow(max(0.,1.-lean*lean),34.))*pow(max(0.,1.-lean*lean),22.)*diffuseColor.g/max(.02,awHair.g)*1.6;
     awRough=.5;
-    awEdge=.55;
+    awEdge=.12; // (2.36.0) no bright outline round every lock
   } else if (abs(region-7.)<.1) {
     awRough=.16;
   } else if (abs(region-1.)<.1 && awPainted) {

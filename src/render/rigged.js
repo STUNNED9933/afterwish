@@ -398,8 +398,8 @@ export const RIGGED = {
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage_p.glb', gender: 'f', weaponLook: 'leystaff' }; },
-  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f', stow: backCross(0.1, -0.05) }; },
-  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', stow: backCross(0.1, -0.05) }; }, // (1.33.1) the cutlass is long: carried higher and flatter
+  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', offLook: 'pistol', gender: 'f', stow: backCross(0.1, -0.05) }; },
+  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', offLook: 'pistol', stow: backCross(0.1, -0.05) }; }, // (1.33.1) the cutlass is long: carried higher and flatter
   get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_p.glb', height: 1.9, weaponLook: 'kunai', gender: 'f' }; },
   get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, ...OLD_ROGUE_GAIT, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
   get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, ...OLD_ROGUE_GAIT, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
@@ -537,6 +537,7 @@ export const WEAPON_MODELS = {
   warrior_katana: { url: 'models/w_katana_cb.glb', tip: [0.5, 0, 0.068], butt: [-0.5, 0, 0.05], grip: 0.17, length: 1.3, side: [0, 0, -1] },
   warrior_saya: { url: 'models/w_saya_cb.glb', tip: [0.5, 0, 0.068], butt: [-0.5, 0, 0.05], grip: 0.17, length: 1.3, side: [0, 0, -1] },
   rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [0.298, -0.562, -0.365], butt: [-0.307, 0.423, 0.423], grip: 0.16, length: 0.66, side: [0.35, 0.707, -0.614] }, // (1.41.1) tip and butt were the wrong way round: she held it by the blade. test/weapons.test.mjs reads every weapon's shape now, so this cannot ship again
+  rogue_pistol: { url: 'models/w_pistol.glb', tip: [0.36, 0, 0], butt: [-0.06, 0, 0], grip: 0.143, length: 0.46, side: [0, 1, 0] }, // (23 Dec) the Corsair's flintlock, for her other hand: laid across the fist, the barrel along the forearm (tools/models/kit/bows.py)
   mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.3, /* (1.31.3) held lower: its foot swept the thigh lifting it for Annihilation */ length: 1.72, glow: 0x9a7aff },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
@@ -1303,7 +1304,7 @@ export function instantiate(tpl) {
       }
       return null;
     }
-    if (!spec.stow || !spec.stow.sheath || !stows[k] || !obj) return null;
+    if (!spec.stow || !spec.stow.sheath || !stows[k] || !obj || (k === 'off' && spec.offLook)) return null; // (a pistol goes through the belt, not into a sheath)
     let first = null;
     obj.traverse((o) => { if (!first && o.isMesh) first = o; });
     if (!first) return null;
@@ -2687,13 +2688,14 @@ export function setWeaponLook(model, cls, look) {
   const held = model.parts.heldWeapon;
   if (!held) return;
   const id = `hero_${model.lookId || cls}`;
-  loadWeapon(cls, (RIGGED[id] && RIGGED[id].weaponScale) || 1, look).then((made) => {
+  const K = (RIGGED[id] && RIGGED[id].weaponScale) || 1, other = RIGGED[id] && RIGGED[id].offLook; // (23 Dec) other: a different weapon in the other hand (the Corsair's flintlock)
+  Promise.all([loadWeapon(cls, K, look), other ? loadWeapon(cls, K, other) : null]).then(([made, second]) => {
     if (!made || model.disposed || model.weaponLook !== look) return;
     held.clear();
     held.add(made);
     model.parts.weaponMats = made.userData.mats.slice();
     if (model.parts.heldOff) {
-      const c = made.clone();
+      const c = second || made.clone();
       c.traverse((o) => {
         if (o.isMesh) {
           o.material = glowOwnColours(o.material.clone());
@@ -2702,7 +2704,7 @@ export function setWeaponLook(model, cls, look) {
       });
       // (1.23) turned half round its blade, as upgradeHero turns it: the new look lost the turn, so both curved blades
       // pointed the same way again (to his left) the moment the look was put in hand
-      c.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
+      if (!second) c.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
       model.parts.heldOff.clear();
       model.parts.heldOff.add(c);
     }

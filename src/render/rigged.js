@@ -103,7 +103,7 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
 const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
@@ -133,6 +133,7 @@ export const MOVE_FALLBACK = {
   ring: ['nova', 'bladeStab', 'meteor', 'barrage', 'strike'],
   shot: ['bolt', 'line', 'kunai', 'iaiA', 'cone', 'strike'],
   blink: ['dash'],
+  discus: ['line', 'bolt', 'kunai', 'iaiB', 'cone', 'strike'],
   sky: ['nova', 'meteor', 'bladeStab', 'zone'],
   order: ['nova', 'meteor', 'cone', 'strike'],
   fan: ['cone', 'line', 'bolt'],
@@ -187,7 +188,7 @@ export const RIGGED = {
     // wind up quickly, strike on time and recover slowly). land: the key that must line up with
     // the end of a dash or leap (keys up to it stretch with its duration). stop: a short freeze
     // at the moment of impact. slash: when the blade leaves a glowing trail.
-    libraryGrip: /^ual2?_/, // (1.79) UAL2's clips hold the blade the same way
+    libraryGrip: /^(ual2?|war)_/, // (1.79) UAL2's clips hold the blade the same way
     moves: {
       cone: { clip: 'ual_Cleave', wind: [0.95, 1.08], windIn: 0.5, release: [[0, 1.08], [0.05, 1.16], [0.13, 1.3], [0.42, 1.45]], keys: [[0, 0.85], [0.12, 1.1], [0.22, 1.3], [0.5, 1.45]], stop: [0.2, 0.05], slash: [0.06, 0.3], fade: 0.3 },
       // (1.79) Breakthrough, Swift Step and every sword dash: UAL2's Sword_Dash (kept in place: the game moves him), a
@@ -202,7 +203,10 @@ export const RIGGED = {
       riposteCut: { clip: 'ual2_Sword_Regular_B', wind: [0.02, 0.19], windIn: 0.45, release: [[0, 0.19], [0.06, 0.27], [0.3, 0.53]], keys: [[0, 0.08], [0.05, 0.16], [0.1, 0.26], [0.3, 0.53]], stop: [0.1, 0.05], slash: [0.04, 0.12], fade: 0.2 },
       heavyCut: { clip: 'ual2_Sword_Regular_C', wind: [0.42, 0.72], windIn: 0.45, release: [[0, 0.72], [0.07, 0.82], [0.36, 1.25]], keys: [[0, 0.45], [0.08, 0.62], [0.16, 0.8], [0.45, 1.25]], stop: [0.16, 0.06], slash: [0.08, 0.18], fade: 0.3, or: 'cone' },
       rendCut: { clip: 'ual2_Sword_Regular_A', wind: [0.05, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.28], [0.3, 0.43]], keys: [[0, 0.08], [0.06, 0.18], [0.12, 0.28], [0.35, 0.43]], stop: [0.12, 0.04], slash: [0.06, 0.14], fade: 0.25, or: 'line' },
-      shieldBash: { clip: 'ual2_Shield_OneShot', wind: [0, 0.45], windIn: 0.3, release: [[0, 0.45], [0.06, 0.66], [0.32, 0.83]], keys: [[0, 0.2], [0.08, 0.45], [0.14, 0.66], [0.4, 0.83]], stop: [0.14, 0.06], fade: 0.2, or: 'line' },
+      // (Shield Bash and Shield Toss: tools/models/war-moves.js; the library's bash hardly moved him)
+      shieldBash: { clip: 'war_bash', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.06, 0.46], [0.11, 0.51], [0.32, 0.74], [0.68, 1.09]], keys: [[0, 0.3], [0.05, 0.4], [0.11, 0.46], [0.16, 0.51], [0.37, 0.74], [0.73, 1.09]], sway: 0.11, free: 0.25, fade: 0.22, or: 'shieldBashOld' },
+      discus: { clip: 'war_toss', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.34, 0.74], [0.7, 1.09]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.18, 0.54], [0.38, 0.74], [0.74, 1.09]], sway: 0.12, free: 0.25, fade: 0.22, or: 'iaiB' },
+      shieldBashOld: { clip: 'ual2_Shield_OneShot', wind: [0, 0.45], windIn: 0.3, release: [[0, 0.45], [0.06, 0.66], [0.32, 0.83]], keys: [[0, 0.2], [0.08, 0.45], [0.14, 0.66], [0.4, 0.83]], stop: [0.14, 0.06], fade: 0.2, or: 'line' },
       leap: { clip: 'ual_Smash', keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
       // (1.31.1) the Samurai's: a low quick lunge through the target (the cut lands as the dash ends), two quick slashes
       // that answer each other for the crossing cuts, a spinning cut, a sword driven into the ground, a sheathing draw

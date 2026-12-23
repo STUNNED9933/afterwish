@@ -68,3 +68,40 @@ least: her leather is darker than the old white breastplate, so she stands out l
 Measured on both bodies of each class in 13 states: the worst point where body rises past armour averages 4 cm a state and
 is 11.6 cm at most (upper arm under a piece hung from the collarbone, a handful of points; about 2.6% of points in all).
 Against the bare body, armour deepens arm contact by up to 4.3 cm (warrior laughing) and weapon contact by up to 3.2 cm.
+Looked at again after the tag: the rogue's hood ran open too far up the crown and read as a hole from above; closed lower.
+
+| Family 2, "Runewarden" (tiers 70 to 100) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: winged helm, chevron plate, tabard | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Archer: circlet with ear plumes, scaled jerkin | 3 | 4 | 5 | 4 | 3 | 4 | 3.8 |
+| Rogue: masked hood, crossed straps, coat tails | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: moon crown behind the head, pointed collar | 5 | 4 | 5 | 4 | 3 | 3 | 4.0 |
+
+Rated from "Armour family 2 - before and after" (studio, both rows under one light). Measured at tier 100 as family 1 was:
+body past armour 4.6 cm a state on average, 12.5 cm at most (mage laughing; the same few points at the collarbone), 2.5% of
+points; arm contact up to 3.2 cm deeper than on the bare body, weapon contact up to 4.8 cm (warrior clapping). On short hair
+the mage's circlet stands a little off the back of the head.
+
+| Family 3, "Dawnfeather" (tiers 120 and 140) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: winged helm, folded wings at the shoulders | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+| Archer: antlers, one feathered shoulder | 5 | 4 | 5 | 3 | 3 | 4 | 4.0 |
+| Rogue: finned hood, draped cowl | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: tall crown, sun clasp, long coat panels | 4 | 4 | 5 | 4 | 3 | 3 | 3.8 |
+
+Rated and measured as family 2, at tier 140: body past armour 4.6 cm on average, 12.5 cm at most (archer laughing), 2.5% of
+points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up to 4.1 cm (the mage's staff, walking).
+
+| Family 4, "Emberthrone" (tiers 160 to 200) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: horned helm, banded plate, half cape | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+| Archer: horned hood, scales, leaf collar | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+| Rogue: masked hood with back fins, crossed coat | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: crown of flames, flame collar | 4 | 4 | 5 | 4 | 3 | 3 | 3.8 |
+
+Rated and measured as family 2, at tier 200: body past armour 5.3 cm on average, 14.9 cm at most (archer laughing), 2.8% of
+points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up to 4.6 cm (the mage laughing); the warrior's
+helm meets his collar by 8.2 cm in one deep lunge. The busiest family and the one nearest the limit on clipping.

@@ -1,4 +1,4 @@
-"""(23 Dec) The Archer's seven bows and the Corsair's cutlass, built with the mesh kit (common.py), by Claude Opus 5.6.
+"""(23 Dec) The Archer's seven bows, the Corsair's cutlass and her flintlock, built with the mesh kit (common.py), by Claude Opus 5.6.
   python3 bows.py <out folder> [names]    writes <name>.glb (vertex colours, no pictures); then tools/models/pack-kit.mjs
 A bow: X towards the target, Z up, the grip at the origin, the string's ends at (-0.19, 0, +-0.62), as makeBow draws it."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -134,6 +134,31 @@ def cutlass(name='w_cutlass'):
     K.tube([V((.0175*cos(a), .0142*sin(a), .048-.115*a/(8*2*pi))) for a in [i*2*pi/10 for i in range(81)]], (.0062, .0026), lambda p: mix('0f7f78', '35c0ae', .5+.5*sin(p.z*300)), wd, n=4, side=(0, 0, 1))
     K.loft([[V((.004+.024*k*cos(2*pi*i/10), .020*k*sin(2*pi*i/10), z)) for i in range(10)] for z, k in [(-.066, .55), (-.074, .9), (-.086, 1.05), (-.097, .8), (-.102, .3)]], ['7a5a1e', 'd8ae48', 'f8dc84', 'c89a3c', '7a5a1e'], br)
     K.build(name, ao=.5, dist=.05, angle=40); export(f'{OUT}/{name}.glb')
+def pistol(name='w_pistol'):
+    """the Corsair's flintlock, for her other hand: the barrel along +Z above the fist, the butt curling down to -X, the grip at the origin; 0.42 long"""
+    K = start(); st = K.mat('steel', metal=.35, rough=.32); br = K.mat('brass', metal=.4, rough=.34); wd = K.mat('wood', rough=.62); X0 = .034; C = lambda u: mix('4a2814', '8a5230', .5+.5*sin(u))
+    ring_ = lambda x, z, rx, ry, n=10, tilt=0.: [V((x+rx*cos(2*pi*i/n), ry*sin(2*pi*i/n), z+tilt*rx*cos(2*pi*i/n))) for i in range(n)]
+    # stock: from under the barrel back through the fist, curling down into the butt
+    S = [(X0-.010, .235, .012, .012, 0), (X0-.012, .150, .016, .0145, 0), (X0-.012, .070, .021, .017, -.05), (.012, .022, .024, .0175, -.7), (-.010, -.012, .022, .0165, -.9), (-.038, -.036, .0205, .0165, -1.1), (-.066, -.048, .022, .0185, -1.4)]
+    K.loft([ring_(*q[:4], tilt=q[4]) for q in S], [C(i*2.1) for i in range(len(S))], wd)
+    # butt cap, a brass ball with a rim
+    K.loft([ring_(x, z, rx, ry, tilt=-1.6) for x, z, rx, ry in [(-.062, -.046, .023, .020), (-.071, -.050, .0265, .024), (-.084, -.056, .025, .0235), (-.095, -.061, .017, .016), (-.100, -.063, .005, .005)]], ['8a6824', 'f8dc84', 'e0b850', 'c89a3c', '8a6824'], br)
+    # barrel: eight-sided at the breech, a flared brass muzzle with a dark bore
+    P = [(.030, .0165), (.040, .0175), (.150, .0145), (.158, .0165), (.166, .0145), (.290, .0125), (.300, .0125)]
+    K.loft([ring_(X0+.012, z, r, r, n=8) for z, r in P], ['5a6472', '9aa6b4', '8c97a6', 'c4ced8', '8c97a6', '9fabb8', '7a8694'], st, smooth=False)
+    K.loft([ring_(X0+.012, z, r, r, n=12) for z, r in [(.288, .0140), (.296, .0165), (.312, .0160), (.338, .0205), (.350, .0255), (.356, .0240), (.352, .0165), (.330, .0100)]], ['8a6824', 'f8dc84', 'd0a040', 'e0b850', 'ffe9a0', 'c89a3c', '3a2a12', '120c08'], br)
+    for z in (.105, .205): K.loft([ring_(X0-.002, z+d, .0265*k-.004*(z > .2), .0195*k-.003*(z > .2), n=12) for d, k in ((-.008, .9), (-.004, 1.06), (.004, 1.06), (.008, .9))], ['8a6824', 'f0cc68', 'f0cc68', '8a6824'], br)
+    # lock: a plate on the side, the cock with its flint, the frizzen, the pan
+    K.loft([[V((X0+.002+.013*a, -.0165-.004*k, z+.0*a)) for a, k in ((-1, 0), (-1, 1), (1, 1), (1, 0))] for z in (.022, .050, .092)], 'c4ced8', st, smooth=False)
+    K.tube(spline([(X0+.004, -.022, .036), (X0+.026, -.021, .030), (X0+.040, -.015, .036), (X0+.044, -.010, .052)], 8), [(.0058, .0048)]*9, 'd8b04c', br, n=6, side=(0, 1, 0))
+    K.crystal((X0+.043, -.009, .050), (-.25, .1, 1), .020, .0055, '3a3a42', '9a9aa8', st, n=5, shoulder=.5, rnd=random.Random(4), mid='5a5a66')
+    K.tube(spline([(X0+.014, -.019, .088), (X0+.030, -.015, .084), (X0+.043, -.012, .090)], 6), [(.0070, .0030)]*7, 'c4ced8', st, n=6, side=(0, 1, 0))
+    # guard and trigger
+    K.tube(spline([(X0-.032, 0, .088), (X0-.052, 0, .070), (X0-.056, 0, .046), (X0-.044, 0, .024), (X0-.034, 0, .016)], 12), [(.0055, .0028)]*13, 'e2bc58', br, n=6, side=(0, 1, 0))
+    K.tube(spline([(X0-.028, 0, .056), (X0-.040, 0, .050), (X0-.047, 0, .053)], 5), [(.0028, .0028)]*6, 'c4ced8', st, n=5, side=(0, 1, 0))
+    # teal cord round the wrist of it, as on her cutlass
+    for z, x in ((.030, .018), (.022, .010), (.014, .003)): K.tube([V((x+.0255*cos(a), .0195*sin(a), z-.8*.0255*cos(a))) for a in [2*pi*i/14 for i in range(15)]], (.0036, .0030), '1f9f94', wd, n=5, side=(0, 0, 1))
+    K.build(name, ao=.5, dist=.04, angle=40); export(f'{OUT}/{name}.glb')
 BOWS = {
   'w_bow': lambda: bow('w_bow', ('7a4a26', '9c6a3a', 'c89a62'), 'b89a68', ('3a2416', '6a452a'), extra=plain),
   'w_bow_fine': lambda: bow('w_bow_fine', ('2a2028', '4a3a48', '6a5a70'), 'c8d2e2', ('1c2a48', '4a6aa0'), extra=fine, horn='dfe8f4', grain=.06),
@@ -142,6 +167,6 @@ BOWS = {
   'w_bow_dragon': lambda: bow('w_bow_dragon', ('3a0c0c', '7a1a14', '2a0808'), 'c88a3a', ('1c1210', '4a2a20'), extra=dragon, rough=.45, horn='f0dcb0', grain=.08),
   'w_bow_wind': lambda: bow('w_bow_wind', ('d4e2f4', 'f6faff', '9cc4ee'), 'b8d4f0', ('3a5a8a', '8ab4e0'), extra=wind, rough=.4, horn='ffffff', grain=.05),
   'w_bow_grove': lambda: bow('w_bow_grove', ('5a4020', '7a6a30', '9a8a4a'), 'c8a850', ('2f4a1c', '6a9a3a'), extra=grove, rough=.7, horn='b8d870', grain=.2),
-  'w_cutlass': cutlass }
+  'w_cutlass': cutlass, 'w_pistol': pistol }
 for n, f in BOWS.items():
     if not ONLY or n in ONLY: f()

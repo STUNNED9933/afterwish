@@ -10,9 +10,10 @@ def even(bones):
     return [[n, [float(x)/1000 for x in o[n][[2, 1, 0]]]] for n, _ in bones], {n: o[n] for n in o}
 
 # ---- the trunk: rings from the neck down: height at the side, half width, height and depth in front, height and depth behind
-RING = [(12, (52, -10, 50, 16, -52)), (-8, (55, -34, 52, 2, -57)), (-26, (74, -60, 64, -14, -72)), (-44, (112, -86, 84, -40, -90)), (-60, (147, -112, 98, -72, -101)), (-92, (161, -142, 108, -108, -106)), (-140, (155, -178, 113, -150, -107)),
-        (-200, (144, -214, 110, -204, -102)), (-270, (124, -276, 97, -272, -89)), (-350, (106, -352, 84, -352, -77)), (-400, (107, -401, 85, -401, -80)), (-450, (124, -450, 93, -450, -94)), (-520, (150, -520, 99, -520, -115)), (-600, (166, -600, 96, -600, -116))]
+RING = [(12, (47, -10, 46, 16, -49)), (-8, (49, -34, 48, 2, -53)), (-26, (63, -60, 57, -14, -64)), (-44, (92, -86, 70, -40, -78)), (-60, (118, -112, 80, -72, -88)), (-92, (131, -142, 86, -108, -94)), (-140, (129, -178, 88, -150, -95)),
+        (-200, (121, -214, 88, -204, -91)), (-270, (107, -276, 80, -272, -80)), (-350, (92, -352, 72, -352, -70)), (-400, (93, -401, 74, -401, -73)), (-450, (112, -450, 84, -450, -90)), (-520, (144, -520, 96, -520, -115)), (-600, (164, -600, 96, -600, -118))]
 ZC = 4.
+CREASE = .22   # how deep the coat creases over her ribs (any deeper reads as muscle)
 SKIRT = dict(w=[(0, 137), (.14, 163), (.35, 196), (.65, 243), (1, 296)], f=[(0, 106), (.14, 122), (.4, 138), (1, 176)], b=[(0, -108), (.14, -134), (.4, -166), (1, -222)])
 XM = XI = lambda x: x          # along the arm: her places to his, and back
 LAPEL = lambda t: 1.               # where the coat's front edge is turned under
@@ -21,7 +22,9 @@ YW = lambda g: g               # his points put where hers would be, to ask what
 LW = lambda P: P               # her legs and boots to his
 COAT_S = [(0, -22), (.10, -62), (.24, -140), (.52, -446.), (.60, -520), (1, -985.)]
 EDGE = [(-20, .66), (-60, .62), (-140, .54), (-215, .50), (-300, .40), (-400, .30), (-446, .29), (-560, .33), (-760, .36), (-990, .40)]
-def bust(x, y, z): return (z > 0)*21*ga(y+208, 58)*(ga(np.abs(x)-60, 44)+.42*ga(x, 44))
+def bust(x, y, z):
+    """(24 Dec) under a fitted waistcoat: two soft forms, easing in from the collarbone and turning under above the ribs, the cloth drawn across between them"""
+    t = np.where(y > -214, ga(y+214, 52), ga(y+214, 31)); return (z > 0)*t*(34*ga(np.abs(x)-50, 33)+17*ga(x, 26))
 def trunk(th, s, off=0.):
     w, yf, zf, yb, zb = key(RING, s); c, q = cos(th), sin(th); e = .88; cc = np.sign(c)*np.abs(c)**e; x = w*np.abs(q)**e*np.sign(q); f = np.maximum(0, c)**1.35; b = np.maximum(0, -c)**1.35
     y = s+(yf-s)*f+(yb-s)*b; z = np.where(c > 0, zf*cc, -zb*cc)+ZC; z = z+bust(x, y, z)-(c < 0)*7*ga(x, 24)*sm(-60, -180, y)*sm(-520, -420, y)
@@ -42,7 +45,7 @@ def coat(U, V, off=10.):
     r = 1+(pl+(2.5+9*t)*sm(0, .06, t))/210; cc = np.sign(c)*np.abs(c)**.9; hem = (-56*ga(U, .20)-34*ga(U-1, .16)+16*ga(U-.45, .3)+5*sin(W+1.2))*t**2
     zf = zf+13*ga(t-.16, .16); w = w+5*ga(t-.16, .16); low = np.stack([w*np.abs(q)**.9*r, s+hem, np.where(c > 0, zf*cc, -zb*cc)*r+ZC], -1); k = sm(0, .16, t)[..., None]; P = top*(1-k)+low*k
     # pulled in under the belt, and small creases that fan from it
-    n = norm(np.stack([q, 0*q, c], -1)); cr = ga(s-WAIST, 60)*(1.9*sin(th*27+3*noise(th*3, s*.01))+1.6*sin(th*15))*np.where(s > WAIST, .7, 1); side = np.maximum(0, ga(th-1.5, .55))*3.0*ridge((s+q*55)/24+1.6*noise(th*1.7, s*.012, 3))*sm(-420, -370, s)*sm(-120, -190, s); chest = side-2.6*ga(ridge((s+205+70*q*(th < 1.5))/19+1.5*noise(th*2, s*.02))-1, 1.3)*ga(th-1.25, .5)*sm(-330, -260, s)*sm(-120, -170, s)
+    n = norm(np.stack([q, 0*q, c], -1)); cr = ga(s-WAIST, 60)*(1.9*sin(th*27+3*noise(th*3, s*.01))+1.6*sin(th*15))*np.where(s > WAIST, .7, 1); side = np.maximum(0, ga(th-1.5, .55))*CREASE*3.0*ridge((s+q*55)/24+1.6*noise(th*1.7, s*.012, 3))*sm(-420, -370, s)*sm(-120, -190, s); chest = side-CREASE*2.6*ga(ridge((s+205+70*q*(th < 1.5))/19+1.5*noise(th*2, s*.02))-1, 1.3)*ga(th-1.25, .5)*sm(-330, -260, s)*sm(-120, -170, s)
     P = P+n*(cr-5*ga(s-WAIST, 24)+chest)[..., None]; roll = clip(1-U/.012, 0, 1)**2*LAPEL(t)+clip(1-(1-U)/.010, 0, 1)**2*sm(.05, .15, t); bot = clip(1-(1-V)/.010, 0, 1)**2; return P-n*(5*roll+6*bot)[..., None]
 def coat_len(s): return key([(-20, 150), (-60, 260), (-140, 350), (-300, 300), (-446, 290), (-600, 410), (-990, 640)], s)
 def stitch(d, along, at, h=.5): return -1.1*ga(d-at, 1.3)+h*ga(d-at-3.2, .8)*(sin(along*1.4) > -.2)
@@ -73,17 +76,17 @@ def skirt_w(g, th=None):
     w = torso_w(g); g = YW(g); x, y, z = g[:, 0], g[:, 1], g[:, 2]; f = sm(-70, 30, z); k = sm(0, 1, (-448-y)/(312-150*f))*(.84+.16*sm(-150, -50, z)); lo = sm(-640, -860, y); o = {b: a*(1-k) for b, a in w.items()}; o['R_ThighTwist01'] = k*(1-lo*.8); o['R_ThighTwist02'] = k*lo*.8; return o
 
 # ---- arm
-AXIS = [(104, (-46, -8, 58, 58)), (135, (-50, -10, 58, 58)), (170, (-55, -12, 56, 57)), (215, (-65, -13, 49.5, 51)), (300, (-84, -12, 44, 45.5)), (400, (-108, -8, 43, 45)), (430, (-115, -6, 43.5, 45)), (520, (-133, 6, 42, 42)), (600, (-150, 17, 38, 38)), (668, (-163, 24, 33, 35))]
+AXIS = [(84, (-50, -8, 46, 50)), (115, (-52, -10, 47, 50)), (155, (-57, -11, 46, 48)), (205, (-67, -12, 41, 43)), (300, (-85, -11, 36, 38)), (400, (-108, -8, 34.5, 37)), (430, (-115, -6, 35, 37)), (520, (-133, 6, 35, 36)), (600, (-150, 17, 33, 33)), (668, (-163, 24, 30, 31))]
 SL = np.array([.970, -.24, .05])
 def arm(th, x, off=0., fold=1.):
     y, z, ry, rz = key(AXIS, x); c, s = cos(th), sin(th)   # th 0 on top, a quarter turn to the front
     f = 0.
-    if fold: a = x-430; f = fold*(5.2*ga(a, 78)*ridge(a/13+1.6*s+1.1*noise(x*.02, th*1.3))*(.55+.45*s)+3.4*ga(x-262, 85)*ridge((x-250)/21+th*1.0+noise(x*.012, th))*(.5-.5*c)+4.0*ga(x-545, 60)*ridge(x/9.5+.8*sin(th+1)+.8*noise(x*.03, th*1.5, 4)))
+    if fold: a = x-430; f = .42*fold*(5.2*ga(a, 78)*ridge(a/13+1.6*s+1.1*noise(x*.02, th*1.3))*(.55+.45*s)+3.4*ga(x-262, 85)*ridge((x-250)/21+th*1.0+noise(x*.012, th))*(.5-.5*c)+4.0*ga(x-545, 60)*ridge(x/9.5+.8*sin(th+1)+.8*noise(x*.03, th*1.5, 4)))
     r = off+f; k = np.maximum(ry, 1); return np.stack([XM(x)+(ry+r)*c*.235*sm(140, 240, x), y+(ry+r)*c*.97, z+(rz+r)*s], -1)
 def arm_w(g, *_):
     x = XI(g[:, 0]); y = g[:, 1]; cl = 1-sm(118, 212, x+(y+52)*.25); fo = sm(385, 475, x); ha = sm(640, 690, x); u2 = sm(240, 360, x)*(1-fo); f2 = sm(500, 610, x); up = (1-cl)*(1-fo)
     return dict(R_Clavicle=cl, R_UpperarmTwist01=up*(1-u2), R_UpperarmTwist02=up*u2, R_ForearmTwist01=fo*(1-f2), R_ForearmTwist02=fo*f2*(1-ha), R_Hand=fo*f2*ha)
-def sleeve(U, V): return arm(pi+2*pi*U, 104+(600-104)*V)
+def sleeve(U, V): return arm(pi+2*pi*U, 86+(600-86)*V)
 def sleeve_paint(U, V, P):
     sh = cloth(P, U, V, .82); x = 104+496*V; th = 2*pi*U; h = WEAVE(P); q = (U-.5)*2*pi*45+18*sin(x*.006); h = h+stitch(q, x, 0); sh = sh*(1-.3*ga(q, 1.8)); r = x-150
     return dict(rgb=np.repeat(sh[..., None], 3, -1), kind=DYED, h=h)
@@ -93,7 +96,7 @@ def cuff_paint(U, V, P):
     d = V*122; e = np.minimum(d-3, 122-d-3); al = U*2*pi*50; sh = cloth(P, U, V, .60); h = WEAVE(P); rgb = np.repeat(sh[..., None], 3, -1); k = np.zeros(U.shape)
     v = braid(e-9, al, 21, 2*pi*50/9)*((e > 9) & (e < 30)); rgb = mix(rgb, GOLD*.62, v*.85); k = np.where(v > .5, CLOTH, k); h = h+v*.8; pipe = e < 6; rgb = np.where(pipe[..., None], GOLD*(.86+.18*sin(al*.9))[..., None], rgb); k = np.where(pipe, 1., k); h = np.where(pipe, 1.6*sqrt(clip(1-((e-2.5)/3.5)**2, 0, 1)), h); return dict(rgb=rgb, kind=k, h=h)
 def flap(U, V):
-    a = -1.32+2.64*U; n = 1-np.abs(2*U-1)**2.2; x = 112+(100+34*n)*V; P = arm(a, x, 5+3*(1-V)*sm(0, .2, V)+9*V**2, 0); roll = clip(1-(1-V)/.05, 0, 1)**2+clip(1-U/.03, 0, 1)**2+clip(1-(1-U)/.03, 0, 1)**2; P[..., 1] -= 7*roll*cos(a); P[..., 2] -= 7*roll*sin(a); return P
+    a = -1.32+2.64*U; n = 1-np.abs(2*U-1)**2.2; x = 98+(74+24*n)*V; P = arm(a, x, 3+3*(1-V)*sm(0, .2, V)+9*V**2, 0); roll = clip(1-(1-V)/.05, 0, 1)**2+clip(1-U/.03, 0, 1)**2+clip(1-(1-U)/.03, 0, 1)**2; P[..., 1] -= 7*roll*cos(a); P[..., 2] -= 7*roll*sin(a); return P
 def flap_paint(U, V, P):
     n = 1-np.abs(2*U-1)**2.2; L = 100+34*n; e = np.minimum(np.minimum((1-V)*L*1.02-1, U*165), (1-U)*165); al = (U-.5)*165; sh = cloth(P, U, V, .84); rgb = np.repeat(sh[..., None], 3, -1); k = np.zeros(U.shape); h = WEAVE(P)
     band = (e > 8) & (e < 25); rgb = np.where(band[..., None], rgb*.62, rgb); v = braid(e-8, np.where((1-V)*L < np.minimum(U, 1-U)*165, al, V*L), 17, 30)*band; rgb = mix(rgb, GOLD*.62, v*.85); k = np.where(v > .5, CLOTH, k); h = h+v*.8

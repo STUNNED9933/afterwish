@@ -164,6 +164,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chibi stickers: your own hero, twenty-four ways (2.23.0)
+
+Ko Ko, 23 December 2026: "you can also ask opus to draw emotes that are afterwish themed but make in cute chibi style
+... to express emotions", and "these emotes can also be part of the trailer as players would love social aspects of
+these types of games". (And on 10 December: stickers with "the sub-classes face features", "a cute chibi version".)
+Drawn by an Opus 5.6 agent; every character is the game's own.
+
+- **Twenty-four animated stickers, free for everyone, and it is your own hero in them.** All four classes and all
+  twelve subclasses have the whole set, drawn from their paintings as chibis: Hello, Thank you, Laugh, Cry, Angry,
+  Love, Shocked, Confused, Sleepy (the Wishkin asleep in their lap), Good game, Sorry, Thinking, Proud, Scared, OK,
+  Wow, Pout, Goodbye, and six for what players say here: Parry!, Help!, Dance, Let's go, Back soon and Join me?
+- **The wheel (Shift+X) has two sticker pages**, "Chibi" and "Faces and earned". The arrows move, Enter sends, Page Up
+  and Page Down change page, Esc closes; 1 to 0 still pick emotes. The stickers you had are untouched.
+- Over your head they are larger than the old ones and move (eight or twelve pictures, twelve a second; one still
+  picture if your device asks for less motion). While a sticker is up, your name and titles sit above it, not across it.
+- They are drawn by the game itself (59 KB for all sixteen heroes; as pictures they came to 1.4 MB a hero), each made
+  only when first needed.
+- No save changed: nothing is stored for a free sticker, and every sticker id from before still exists.
+- Not yet tried: two real browsers looking at each other (a test has one player on the server world send a chibi and
+  another be told of it), phones, Safari and Firefox.
+
 ### Slimmer staffs and swords, real bows, and "Wear upgrades" that cannot swap two pieces forever (2.22.1)
 
 Ko Ko, 23 December 2026: "i think the mage staff look too big and clunky, could you ask opus to fix all the weapon

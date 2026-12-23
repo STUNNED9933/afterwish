@@ -307,6 +307,36 @@ export const MAPS = {
     roster: {}, spawns: 0, trees: 10, rocks: 2, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
+  // (2.32.0) Each class's own first place. Ko Ko, 24 December 2026: the class stories should start somewhere of their
+  // own, with someone who can credibly be there ("if a blacksmith is teaching you combat, he should not say that u are
+  // better than he was (he's not even a fighter)"). Four yards on Haven's edge, built as Bram's is (a fence all round,
+  // one gate into Haven, quiet until the opening makes its own copy), each with its own person (OPENING_PLACES):
+  // the watch's gate, Hobb's net yard, Sister Odile's physic garden, the yard behind the Roll House. Bram's Yard stays
+  // for a hero already standing in it. Last in the list, as the yard is (the road's order is read from it).
+  dusk_gate: {
+    name: 'The Dusk Gate', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
+    blurb: "Haven's gate onto the Greenwood road, where the watch stands",
+    roster: {}, spawns: 0, trees: 6, rocks: 4, houses: 1,
+    portals: [{ to: 'town', angle: 0 }],
+  },
+  net_yard: {
+    name: "Hobb's Net Yard", theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
+    blurb: 'Where Hobb dries his nets, above the river',
+    roster: {}, spawns: 0, trees: 12, rocks: 3, houses: 1,
+    portals: [{ to: 'town', angle: 0 }],
+  },
+  physic_garden: {
+    name: 'The Physic Garden', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
+    blurb: "Sister Odile's herb beds, by the gap in the fence",
+    roster: {}, spawns: 0, trees: 14, rocks: 2, houses: 1,
+    portals: [{ to: 'town', angle: 0 }],
+  },
+  roll_yard: {
+    name: 'The Roll House Yard', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
+    blurb: 'Behind the Roll House, where Ines keeps what must not be near paper',
+    roster: {}, spawns: 0, trees: 8, rocks: 5, houses: 2,
+    portals: [{ to: 'town', angle: 0 }],
+  },
 };
 /**
  * (1.88) The world as a web. Ko Ko, 12 December 2026: "we should make a map system, rather than our super linear world so
@@ -487,6 +517,18 @@ export const isTown = (id) => TOWN_IDS.includes(id);
 
 /** (1.74.27) Bram's yard: where things stand (the opening's lessons, sim/opening.js). */
 export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] }; // the forge by the gate (east), home to the west, the golem north, the fence the Husk comes over south
+/**
+ * (2.32.0) The opening places, by map: who teaches there (an NPCS id) and where things stand (as YARD: the teacher,
+ * where the hero starts, the golem, the fence the Husk comes over). And which place is each class's.
+ */
+export const OPENING_PLACES = {
+  yard: { who: 'bram', ...YARD },
+  dusk_gate: { who: 'bastian', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  net_yard: { who: 'gw_hobb', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  physic_garden: { who: 'odile', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  roll_yard: { who: 'registrar', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+};
+export const OPENING_MAP = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard' };
 
 /**
  * (1.38) A room of its own for every boss that shared its map with other enemies. Ko Ko, 9 December 2026: "I also
@@ -702,7 +744,8 @@ export function buildMap(id, custom = null) {
     // (1.9.24) the barrels, crates and woodpiles by the doors, and the landmarks' banners: solid (they were only drawn)
     if (!custom) for (const pr of townPropSpots(id, obstacles.filter((o) => o.kind === 'house'), id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null)) obstacles.push({ kind: 'prop', shape: 'circle', x: pr.x, z: pr.z, r: pr.r });
     // (1.74.27) Bram in his own yard (he is Haven's smith too: one person, in whichever map you are)
-    if (id === 'yard' && NPCS.bram) obstacles.push({ kind: 'npc', shape: 'circle', id: 'bram', name: NPCS.bram.name, x: YARD.bram[0], z: YARD.bram[1], r: 0.55 });
+    // (2.32.0) and each class's own teacher in their own place (OPENING_PLACES)
+    { const OP = OPENING_PLACES[id]; if (OP && NPCS[OP.who]) obstacles.push({ kind: 'npc', shape: 'circle', id: OP.who, name: NPCS[OP.who].name, x: OP.bram[0], z: OP.bram[1], r: 0.55 }); }
     // (1.9.24) Lark's herb stall by the garden: always there, and solid (it was the story's, so nobody's in the way)
     if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)

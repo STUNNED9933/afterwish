@@ -18,7 +18,7 @@
 //   5. the light stays: name it, the Wishkin                          6. Wren and the first quest: the arrow
 import { ENEMIES } from './defs.js';
 import { rollItem, RARITIES } from './items.js';
-import { YARD } from './maps.js';
+import { YARD, OPENING_PLACES, OPENING_MAP } from './maps.js';
 import { dHypot } from './dmath.js';
 
 // (1.74.27) in Bram's yard now (sim/maps.js YARD), not Haven: Ko Ko, "please make a dedicated tutorial map rather than
@@ -35,16 +35,28 @@ export const OPENING = {
 };
 /** The golem's other blow: a stamp with the ground red round it, that no parry turns. */
 export const SPAR_RED = { name: 'stomp', shape: 'circle', trigger: 3.6, radius: 3.2, offset: 0, windup: 1.7, recover: 1.4, dmg: 8, parryable: false, lockAt: 0, keepRed: true }; // (2.6.7) red on purpose: Bram teaches what bosses do
-export const GIFT_NAME = { warrior: "Bram's Sword", archer: "Bram's Bow", rogue: "Bram's Daggers", mage: "Bram's Staff" };
+// (2.32.0) each class's first weapon comes from its own teacher (ui/opening.js has who says what). The Warrior's is
+// still Bram's: he is the watch's smith. They were Bram's Sword, Bow, Daggers and Staff, whoever you were.
+export const GIFT_NAME = { warrior: "Bram's Sword", archer: "Hobb's Bow", rogue: "Odile's Root Knives", mage: "Surveyor's Rod" };
+
+/**
+ * (2.32.0) Where this world's opening stands: its teacher (an NPCS id) and the spots, by the map the hero is on (each
+ * class has its own place: maps.js OPENING_PLACES). `forge` is the teacher's spot, whoever they are.
+ */
+export function openingSpots(w) {
+  const P = OPENING_PLACES[w && w.map && w.map.id] || OPENING_PLACES.yard;
+  return { who: P.who, start: P.start, forge: P.bram, golem: P.golem, gate: P.husk };
+}
 
 /** Make a fresh world the opening's: Haven, but a copy in which blows land and the air does not heal. */
 export function openingWorld(w) {
-  w.loadMap('yard'); // (1.74.27) Bram's yard
+  w.loadMap(OPENING_MAP[w.cls] || 'yard'); // (1.74.27) Bram's yard; (2.32.0) each class's own place
   w.map = { ...w.map, safe: false, opening: true }; // (a copy: the yard is otherwise as quiet as a town)
   w.openingLock = true; // its gate shut until the lessons are done (world.js portalShut)
   const p = w.player;
-  p.x = p.px = OPENING.start[0];
-  p.z = p.pz = OPENING.start[1];
+  const S = openingSpots(w);
+  p.x = p.px = S.start[0];
+  p.z = p.pz = S.start[1];
   p.wishkin = true; // the little light is there from the first moment; it becomes yours, by name, at the end ((1.74.28) a
   // Wisp, the light it is: it was the bunny, which Ko Ko took for the festival's, out of place at level 1 offline)
   p.pet = 'wisp';
@@ -72,8 +84,9 @@ export function openingGift(w) {
 export function openingSpar(w, phase) {
   let e = w.enemies.find((o) => o.type === 'spar' && !o.dead);
   if (!e) {
-    e = w.spawnEnemy('spar', { x: OPENING.golem[0], z: OPENING.golem[1], level: 1 });
-    e.x = e.px = OPENING.golem[0]; e.z = e.pz = OPENING.golem[1];
+    const G = openingSpots(w).golem;
+    e = w.spawnEnemy('spar', { x: G[0], z: G[1], level: 1 });
+    e.x = e.px = G[0]; e.z = e.pz = G[1];
     e.maxHp = e.hp = 1e9;
   }
   e.def = { ...ENEMIES.spar, attacks: [phase === 'dodge' ? SPAR_RED : ENEMIES.spar.attacks[0]] };
@@ -95,7 +108,7 @@ export function openingHusk(w) {
   // and comes straight at them.
   const p = w.player, R = (w.map && w.map.radius) || 17;
   let ax = p.x, az = p.z, len = dHypot(ax, az);
-  if (len < 0.5) { ax = OPENING.gate[0]; az = OPENING.gate[1]; len = dHypot(ax, az) || 1; }
+  if (len < 0.5) { const F = openingSpots(w).gate; ax = F[0]; az = F[1]; len = dHypot(ax, az) || 1; }
   const off = Math.max(0, Math.min(8, R - 1.5 - len)) || 6; // to the fence, but no further than 8 m
   const at = w.clampToArena(p.x + (ax / len) * off, p.z + (az / len) * off, 1);
   const e = w.spawnEnemy('grunt', { x: at.x, z: at.z, level: 1 });

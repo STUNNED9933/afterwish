@@ -4,7 +4,8 @@
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { MAPS } from '../src/sim/maps.js';
+import { MAPS, OPENING_PLACES, OPENING_MAP, buildMap } from '../src/sim/maps.js';
+import { NPCS } from '../src/sim/story.js';
 import { QUESTS } from '../src/sim/story.js';
 import * as O from '../src/sim/opening.js';
 let pass = 0, fail = 0;
@@ -13,13 +14,15 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: null }), p = w.player;
   for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
   O.openingWorld(w); p.autoAttack = false;
-  ok(w.map.id === 'yard' && w.map.safe === false && MAPS.yard.safe === true && p.wishkin, "(1.74.27) Bram's yard, a copy that can be fought in (the map itself stays quiet), and the Wishkin is with you");
-  ok(w.openingLock === true && w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bram'), 'Bram is in his yard, and its gate is shut');
+  // (2.32.0) each class has its own first place and its own teacher there: the Warrior's is the watch's gate, with
+  // Bastian (it was Bram's yard for everyone, and Bram, a smith, taught the fighting)
+  ok(w.map.id === 'dusk_gate' && w.map.safe === false && MAPS.dusk_gate.safe === true && MAPS.dusk_gate.tutorial && p.wishkin, "(1.74.27) a place of the opening's own, a copy that can be fought in (the map itself stays quiet), and the Wishkin is with you; (2.32.0) the Warrior's is the Dusk Gate");
+  ok(w.openingLock === true && w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bastian') && !w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bram'), 'Bastian is at his gate (Bram is not), and the way into Haven is shut');
   const g = O.openingGift(w);
   ok(g && g.gift === 'bram' && g.rarity === 1 && p.bag.includes(g), "Bram's gift: a Fine weapon in the bag", g && g.name);
   w.command({ type: 'equip', index: p.bag.indexOf(g) }); w.step(CONFIG.TICK);
   ok(p.equipped.weapon && p.equipped.weapon.gift === 'bram', 'it can be equipped');
-  p.x = p.px = O.OPENING.golem[0] + 1.6; p.z = p.pz = O.OPENING.golem[1] + 1.2; // (1.74.27) by the golem, in the yard
+  { const G = O.openingSpots(w).golem; p.x = p.px = G[0] + 1.6; p.z = p.pz = G[1] + 1.2; } // (1.74.27) by the golem, in the yard; (2.32.0) wherever this class's is
   const e = O.openingSpar(w, 'parry'); let parried = 0, hp0 = p.hp, at = 0;
   for (let i = 0; i < 60 * 12; i++) {
     w.step(CONFIG.TICK);
@@ -44,6 +47,28 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(!r.dead && p.hp >= hpC - 1, 'it rises where it fell, and stands calm (it does not attack)');
   O.openingLetGo(w); w.step(CONFIG.TICK);
   ok(!w.enemies.some((o) => o.opening && !o.dead), 'and is let go: nothing of the opening is left on the map');
+}
+{ // (2.32.0) every class: its own place, its own teacher standing clear, its own gift, and the same lessons
+  const WANT = { warrior: ['dusk_gate', 'bastian', "Bram's Sword"], archer: ['net_yard', 'gw_hobb', "Hobb's Bow"], rogue: ['physic_garden', 'odile', "Odile's Root Knives"], mage: ['roll_yard', 'registrar', "Surveyor's Rod"] };
+  for (const [cls, [map, who, gift]] of Object.entries(WANT)) {
+    const w = new World({ seed: 11, mode: 'explore', cls, save: null }), p = w.player;
+    for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+    O.openingWorld(w);
+    const S = O.openingSpots(w);
+    ok(w.map.id === map && OPENING_MAP[cls] === map && S.who === who && NPCS[who], `${cls}: begins at ${MAPS[map].name}, with ${NPCS[who] && NPCS[who].name}`, `${w.map.id} ${S.who}`);
+    ok(w.obstacles.filter((o) => o.kind === 'npc').length === 1 && w.obstacles.some((o) => o.kind === 'npc' && o.id === who), `${cls}: only that teacher is there`);
+    ok(Math.hypot(p.x - S.start[0], p.z - S.start[1]) < 0.5 && w.openingLock === true && w.map.opening === true, `${cls}: the hero starts at its place, the gate shut`);
+    const m = buildMap(map), clear = (pt, r) => m.obstacles.every((o) => (o.kind === 'npc' && o.id === who) || o.kind === 'well' || Math.hypot(o.x - pt[0], o.z - pt[1]) > (o.r || Math.max(o.hw || 0, o.hd || 0) || 0.5) + r);
+    ok(clear(S.start, 0.6) && clear(S.forge, 0.4) && clear(S.golem, 0.6) && MAPS[map].tutorial && MAPS[map].safe && (m.portals || []).some((q) => q.to === 'town'), `${cls}: the start, the teacher and the golem stand on clear ground, and one gate leads to Haven`);
+    const g = O.openingGift(w);
+    ok(g && g.name === gift && g.gift === 'bram' && g.rarity === 1, `${cls}: the gift is ${gift}`, g && g.name);
+    const e = O.openingSpar(w, 'parry');
+    ok(e && Math.hypot(e.x - S.golem[0], e.z - S.golem[1]) < 0.5, `${cls}: the golem is in its place`);
+    const h = O.openingHusk(w); w.hitEnemy(h, 1e6, { source: 'q' }); for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
+    ok(h.dead, `${cls}: the Husk comes and can be beaten`);
+  }
+  ok(new Set(Object.values(OPENING_MAP)).size === 4 && Object.values(OPENING_MAP).every((id) => OPENING_PLACES[id] && MAPS[id]) && new Set(Object.values(OPENING_MAP).map((id) => OPENING_PLACES[id].who)).size === 4, 'four places, four teachers');
+  ok(MAPS.yard && OPENING_PLACES.yard.who === 'bram', "Bram's Yard is still there, for a hero standing in it");
 }
 { // what it gives, in the real world: once, and only near the start
   const w = new World({ seed: 8, mode: 'explore', cls: 'mage', save: null }), p = w.player; w.step(CONFIG.TICK);
@@ -71,12 +96,12 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   p.x = p.px = g.x - 4; p.z = p.pz = g.z; for (let i = 0; i < 30; i++) w.step(CONFIG.TICK); // (off it first: a portal arms when you step on)
   p.x = p.px = g.x; p.z = p.pz = g.z; p.moveTarget = null;
   for (let i = 0; i < 60 * 4; i++) { w.step(CONFIG.TICK); for (const v of w.events) evs.push(v.type); w.events.length = 0; p.x = p.px = g.x; p.z = p.pz = g.z; }
-  ok(w.map.id === 'yard' && evs.includes('openingLocked'), 'standing in the gate during the lessons: it stays shut, and says so');
+  ok(w.map.id === 'roll_yard' && evs.includes('openingLocked'), 'standing in the gate during the lessons: it stays shut, and says so'); // (2.32.0) the Mage's own place (it was Bram's yard)
   w.openingLock = false;
   p.x = p.px = g.x - 4; p.z = p.pz = g.z; for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-  for (let i = 0; i < 60 * 4 && w.map.id === 'yard'; i++) { p.x = p.px = g.x; p.z = p.pz = g.z; w.step(CONFIG.TICK); }
+  for (let i = 0; i < 60 * 4 && w.map.id === 'roll_yard'; i++) { p.x = p.px = g.x; p.z = p.pz = g.z; w.step(CONFIG.TICK); }
   ok(w.map.id === 'town', 'the lessons done, the gate takes him into Haven', w.map.id);
-  ok(MAPS.yard.safe && !MAPS.town.portals.some((q) => q.to === 'yard'), 'nothing leads back into the yard, and no list of places offers it (it counts as a town)');
+  ok(['yard', ...Object.values(OPENING_MAP)].every((id) => MAPS[id].safe && !MAPS.town.portals.some((q) => q.to === id)), 'nothing leads back into an opening place, and no list of places offers one (each counts as a town)');
 }
 { // (1.74.29) Ko Ko: "the first husk takes too long to spawn in the tutorial": it comes over the fence nearest him, in view, and at him
   const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: null }), p = w.player;

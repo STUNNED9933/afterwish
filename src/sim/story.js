@@ -1217,20 +1217,20 @@ export const QUESTS = {
   // Warrior: The Dusk Watch. Ines keeps the watch roll; Bram made everything the watch carries.
   or_w1: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 1, name: 'Name on the Roll', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 1},
-    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. Elder Wren's orders. This morning she said: let them.\n\nSo. Your first dusk. Five of the Husks on the Greenwood road will come as far as the fence. Put them down there, and do not follow the rest back up the road. A watchman who chases is a gap in the fence.\n\nAnd turn one of their blows aside before you answer it. I like to write that a thing was done properly.",
-    done: "Five, and you came back by the gate you went out of. I will ink it.\n\nThere. Your name, on the roll, in the hand I keep for things I expect to last.",
+    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. Elder Wren's orders. This morning she said: let them.\n\nSo. Your first dusk. Five of the Husks on the Greenwood road will come as far as the fence. Put them down there and come back in by the gate. Do not follow the rest up the road. I have three names on this roll that did.\n\nAnd turn one of their blows aside before you answer it. Bastian says you can. I should like it in writing.",
+    done: "Five, and you came back by the gate you went out of. I will ink it.\n\nThere. Second watch, east fence. Bastian has the list of who you relieve.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
   or_w2: {
     giver: 'bram', cls: 'warrior', origin: 'warrior', level: 3, after: 'or_w1', name: 'What the Forge Eats', goal: { gather: 4, item: 'Bent Blade', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
     offer: "On the roll, are you? Then you'll be wanting kit that isn't mine from when I were your size.\n\nThem on the road still carry what they carried the day it happened. Four bent blades off them, for the fire. Good steel, that, under the rust.\n\nDon't look at the makers' marks. I do, and I wish I didn't.",
-    done: "Aye, them'll do. That one's Keep work. That one's a kitchen knife some poor beggar picked up on the way out the door.\n\nIt all goes in the same fire. Comes out as summat that keeps a fence stood up.",
+    done: "Aye, them'll do. That one's Keep work. That one's a kitchen knife some poor beggar picked up on the way out the door.\n\nIt all goes in the same fire. I'll have hinges out of it by the week's end.",
     reward: { exp: 0.4, gold: 50 },
   },
   or_w3: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 5, after: 'or_w2', name: "Hold, Don't Chase", goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
-    offer: "The meadow post reports, which is to say Wenna Thistlewood shouted it over the fence, that they are walking in from both sides up there.\n\nEight of them, on Thistledown Meadow. And twice, let one swing and turn the blow aside. Your work is to be stood where the blow lands. That is the whole of it. The rest is only hitting things, and anybody can hit things.",
-    done: "Eight, two blows turned, and Wenna says you did not trample the clover. I have written all three down.\n\nYou hold well. Somebody ought to have told you that before now. Consider it told.",
+    offer: "The meadow post reports, which is to say Wenna Thistlewood shouted it over the fence, that they are walking in from both sides up there.\n\nEight of them, on Thistledown Meadow. Bastian wants it done his way: twice, let one swing and turn the blow before you answer it. He says it is the only part that is hard. I have it down as an instruction, so I pass it on as one.",
+    done: "Eight, two blows turned, and Wenna says you did not trample the clover. I have written all three down. Bastian will want to see the second.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_w4: {
@@ -1282,7 +1282,7 @@ export const QUESTS = {
   // gate. (Merrow and Aldo give no quests: a shop is only a shop, test/use.test.mjs.)
   or_r1: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 1, name: 'After Dark', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "riposte", "n": 1},
-    offer: "Pull the shutter to, love. Right.\n\nMy seed crates are still on the old cart up the Greenwood road, where they were left the night the road closed, and it's planting week. Five of them stand round that cart like they're waiting to be paid.\n\nThey turn for noise and they turn for light. They've never once turned for you, and I've never asked why. Don't be brave. Brave is loud. Let one swing, turn it, and finish it on the answer.",
+    offer: "Pull the shutter to, love. Right.\n\nMy seed crates are still on the old cart up the Greenwood road, where they were left the night the road closed, and it's planting week. Five of them stand round that cart like they're waiting to be paid.\n\nThey turn for noise and they turn for light. They've never once turned for you, and I've never asked why. Don't be brave about it. Go quiet, same as you always do. Let one swing, turn it, and finish it on the answer.",
     done: "Not a sound, and here you are. I never heard the gate.\n\nSame as when you were small. Wren'd be calling you in for your supper and you'd already be sat at the table.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
@@ -1327,7 +1327,7 @@ export const QUESTS = {
   },
   or_m3: {
     giver: 'odile', cls: 'mage', origin: 'mage', level: 5, after: 'or_m2', name: 'Keep Your Head', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
-    offer: "Ines has had you lighting things. Don't look at me like that, she writes it all down, half the town knows about that book.\n\nI were a physician's apprentice up that mountain, once, and I'll tell you what he taught me that her columns won't: anybody can want a thing. Wanting it while summat's swinging at your head is the trade.\n\nEight of them on Thistledown Meadow. Twice, turn a blow aside and keep hold of the thought you were holding. Come back with your eyebrows.",
+    offer: "Ines has had you lighting things. Don't look at me like that, she writes it all down, half the town knows about that book.\n\nI were a physician's apprentice up that mountain, once, and I'll tell you what he told me that her columns won't. Wanting a thing is the easy half. Keeping hold of it while summat's swinging at your head is the half folk get hurt at.\n\nEight of them on Thistledown Meadow. Twice, turn a blow aside and keep hold of the thought you were holding. Come back with your eyebrows.",
     done: "Both eyebrows. And you kept the thought, I can tell, you've still got the look.\n\nThere were a man at my stall asking after you. Tall. Said the ground's been humming under Haven for nineteen years and this week it changed its note. I told him I sell herbs.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
@@ -2638,4 +2638,30 @@ for (const [id, q] of Object.entries(QUESTS)) {
   const lacuna = q.ch2 || /^l\d?_/.test(id), deep = /^deep\d/.test(id) || id === 'lives' || id === 'crack';
   if (!lacuna && !deep) continue;
   q.reward.exp = q.goal && q.goal.boss ? 0.4 : 0.2;
+}
+
+// (2.32.0) People who knew the hero before the road say so. Ko Ko, 24 December 2026: "I would also like small variations
+// in dialogs to reference if players have met the guards before ... this is also to build a sense of continuity in the
+// story." Each class's own story (the `or_*` quests) is lived with a few of Haven's people; once it has begun, those
+// people greet that hero as someone they know. `greetBy` takes the last line whose quest is done or ready, so these go
+// in front: the main story's own greetings, added above, still come after them.
+{
+  const knew = (id, rows) => { if (NPCS[id]) NPCS[id].greetBy = [...rows, ...(NPCS[id].greetBy || [])]; };
+  knew('registrar', [
+    ['or_w1', "On the roll, and on time. Your line's the only one this year I've not had to chase.\n\nWhat is it?"],
+    ['or_m1', "Stand back from the desk, please. ...Thank you. It has been a quiet week. I have noted that as well.\n\nWhat is it?"],
+  ]);
+  knew('bram', [['or_w2', "Fence still stood up? Good. If owt's bent, leave it on the block.\n\nWhat do you need?"]]);
+  knew('gw_hobb', [['or_a2', "Sit down, you're frightening the fish. Pot's been full all week, so I've nowt to complain of.\n\nWhat is it?"]]);
+  knew('th_wenna', [['or_a4', "There's my luck. Bees have been easy since you were up the oak.\n\nWhat can I do for you?"]]);
+  knew('pip', [
+    ['or_a1', "Did you bring them all back? I'm still counting. I'm always counting."],
+    ['or_r4', "I've not told anyone about the gap. I said I wouldn't and I haven't."],
+  ]);
+  knew('odile', [
+    ['or_r1', "If it's that sort of errand, pull the shutter. If it's not, sit down and let me look at you."],
+    ['or_m3', "Still got both eyebrows. Good. Sit down."],
+  ]);
+  // Bastian, years on, in the keep: he stood the gate with the Warrior on their first morning
+  knew('bastian', [['or_w1', '"You. I had you on the gate your first morning on the roll, and I told Ines you\'d do. Twenty years I stood there and nobody came through. Now look where the pair of us have ended up."']]);
 }

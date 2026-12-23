@@ -164,6 +164,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Each class begins in its own place, with its own teacher, and is remembered (2.33.0)
+
+Ko Ko, 24 Dec: "please make sure that the npcs sound exactly like their character profile, for example: if a
+blacksmith is teaching you combat, he should not say that u are better than he was (he's not even a fighter) ... the
+characters start in new places that the blacksmith is not at. that is for you to decide the opening story of each
+class", and: "I would also like small variations in dialogs to reference if players have met the guards before ...
+this is also to build a sense of continuity in the story."
+
+The opening was Bram's yard for everyone. It is now four places (`OPENING_MAP`, `OPENING_PLACES` in `sim/maps.js`),
+each with the person that class's own story (2.30.0) begins with, who teaches only what their trade would know:
+
+| Class | Place | Teacher | How they teach | The gift |
+| --- | --- | --- | --- | --- |
+| Warrior | The Dusk Gate | Bastian, gate guard | as drill: he is the one fighter of the four | Bram's Sword |
+| Archer | Hobb's Net Yard | Hobb, fisherman | timing, as a float before a bite; he cannot shoot | Hobb's Bow |
+| Rogue | The Physic Garden | Odile, healer | what a shoulder does before the arm comes down | Odile's Root Knives |
+| Mage | The Roll House Yard | Ines, registrar | eleven years of notes on the golem's count | Surveyor's Rod |
+
+The lessons, their order, the golem, the Husk, the Wishkin's name and the rewards are the same for all four
+(`sim/opening.js openingSpots` gives each place's spots; `ui/opening.js LINES` holds each teacher's words), so no class
+is ahead of another. Wren's first line in Haven names whoever had the hero that morning. Bram's Yard is kept for a
+hero whose save stands in it. Bastian is on the gate here years before the keep, where he is "once a gate guard".
+
+Remembered: the people of a class's own story greet that hero as someone they know once it has begun (`greetBy`, in
+front of the main story's greetings): Ines, Bram, Hobb, Wenna, Pip and Odile in Haven and the Greenwood, and Bastian in
+the keep, who had the Warrior on his gate their first morning. Seven lines in the class stories were rewritten where
+someone spoke outside their trade or in a tidy saying (Ines no longer explains what a watchman's work is; she passes
+on Bastian's instruction as one).
+
+What this is not: the four places are the same kind of fenced yard with different people, names and props. Making
+each look like a gate, a net yard, a garden and an archive yard is art, and is not done. Not checked in a browser
+past the gift step for every class; the rules of every step are checked for all four in `test/opening.test.mjs`.
+
 ### What's new is for players, and no border when a key is pressed on the select screen (2.30.2)
 
 - **What's new shows short notes for players.** Ko Ko: "the what's new page is only for players to know new content,

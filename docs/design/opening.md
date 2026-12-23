@@ -38,3 +38,30 @@ be best. The opening goal is just to help new players get into the game easier."
 - `src/sim/opening.js` (the sandbox, the golem's two lessons, the Husk, the grant), `src/ui/opening.js` (the steps and
   their words), `src/main.js` (where it starts and ends), `src/style.css` (`#opening`).
 - `test/opening.test.mjs`.
+
+## Four first mornings (2.33.0)
+
+Ko Ko, 24 December 2026: a blacksmith teaching combat "should not say that u are better than he was (he's not even a
+fighter)", and the classes "start in new places that the blacksmith is not at. that is for you to decide the opening
+story of each class".
+
+Each class begins with the person its own story (class-origins.md) begins with, in that person's place. The steps,
+their order and what they give are one set of rules for all four; only the place, the teacher and the words differ.
+
+| Class | Place (`OPENING_MAP`) | Teacher | What they can honestly teach |
+| --- | --- | --- | --- |
+| Warrior | The Dusk Gate | Bastian, who stands the gate | all of it: drill is his trade |
+| Archer | Hobb's Net Yard | Hobb, a fisherman | when, not how: a float dips before a bite |
+| Rogue | The Physic Garden | Odile, a healer | where to look: the shoulder moves before the arm |
+| Mage | The Roll House Yard | Ines, the registrar | the count: eleven years of notes on one golem |
+
+Two rules for every line said to the player, here and in quests:
+
+1. Nobody speaks outside their trade. A smith can say what he has watched at the gate; he cannot rate a fighter
+   against himself. A registrar can pass on a guard's instruction; she cannot explain what a guard's work is.
+2. No tidy sayings and no unearned praise. People say what they did, what they saw and what they want next.
+
+Continuity: someone the hero began with says so when they meet again (`greetBy` keyed on that class's `or_*` quests),
+before the main story's line. Bastian is the long one: on the gate in the opening, "once a gate guard" in the keep.
+
+Open: the four places share one look (a fenced yard). Their own scenery is art, not yet made.

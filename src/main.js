@@ -4832,7 +4832,8 @@ function start(hot = {}) {
     hud.say(renderer, npcSpot(caller), speakerName(caller), caller === 'pip' ? "Hey! You! Elder Wren's been asking after you all morning!" : 'There you are! Over here, love.', 3.2);
     sfx.ui();
     later(1700, () => playLines([
-      ['wren', "There you are, love. Bram said you'd be along once he'd finished putting you through your paces."],
+      // (2.32.0) whoever had the hero this morning: each class begins with its own teacher (sim/maps.js OPENING_MAP)
+      ['wren', ({ warrior: "There you are, love. Bastian sent word you'd be down off the gate.", archer: "There you are, love. Hobb said he'd send you up once he'd done fussing with that bow.", rogue: "There you are, love. Odile said she'd had you in the garden since first light.", mage: "There you are, love. Ines said she'd borrowed you for the morning. Says it like you're a ledger." })[world.cls] || "There you are, love. I was told you'd be along."],
       ['wren', "Come here a moment. There's something I've been meaning to ask you."],
     ]));
     afterMoments = () => { talkTo = 'wren'; talkNote = ''; setMode('talk'); };
@@ -7864,7 +7865,7 @@ function start(hot = {}) {
     const kin = settings.openingGrant && settings.openingGrant.name;
     const need = acct.cfg && !acct.info ? 'Sign in and type the passcode' : 'Type the passcode';
     const why = afterOpening
-      ? `Bram's yard was yours alone. Haven, past the gate, is the town every player shares, so this is where you go online. ${need}, then <b>Join Haven</b>: ${kin ? `your hero and ${esc(kin)} come` : 'your hero comes'} with you.`
+      ? `That first place was yours alone. Haven, past the gate, is the town every player shares, so this is where you go online. ${need}, then <b>Join Haven</b>: ${kin ? `your hero and ${esc(kin)} come` : 'your hero comes'} with you.`
       : `Your character is ready. ${need}, then <b>Join Haven</b>.`;
     const pass = (settings.serverPass || '').trim();
     if (!pass && !(await isPublic(url))) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; } // (2.18.0) a public server asks for none
@@ -13189,7 +13190,7 @@ function start(hot = {}) {
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });
         break;
       case 'openingLocked': // (1.74.27) Bram's yard: the gate opens when the lessons are done
-        hud.float(renderer, world.player.x, 2.6, world.player.z, "Not yet: Bram isn't done with you", 'word warn');
+        hud.float(renderer, world.player.x, 2.6, world.player.z, 'Not yet: finish here first', 'word warn'); // (2.32.0) it named Bram; each class has its own teacher now
         break;
       case 'mapLocked':
         if (ev.lack) hud.hint(`${ev.name}: this hero is not strong enough yet. ${[ev.lack.level ? `Reach level ${ev.lack.level}` : '', ev.lack.cp ? `Combat Power ${ev.lack.cp.toLocaleString()} (you have ${Math.round(ev.lack.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}. Another hero's strength does not carry this one through.`, 7); // (1.45)

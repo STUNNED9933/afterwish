@@ -56,6 +56,13 @@ export function makeRecoil(root, holder, height = 1.9, { save = null, rock = tru
       if (heavy && !boss) { body.v += 5.2 * heavy * k; knees.v += 9 * heavy * k; }
       live = true;
     },
+    /** His own weight behind a blow that landed: the chest goes on along (dx, dz), the head after it. No arms, no rocking: they are striking. */
+    drive(x, z, k) {
+      if (!B) find();
+      if (live && Math.abs(chest.x) > 0.12) return; // (being struck himself: that shows)
+      const d = Math.hypot(x, z) || 1; dx = x / d; dz = z / d;
+      chest.v += 5.5 * k * strength; knees.v += 4 * k * strength; live = true;
+    },
     before() {
       if (!turned && !hipMoved) return;
       while (turned > 0) { turned--; restB[turned].quaternion.copy(restQ[turned]); }

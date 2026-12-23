@@ -54,6 +54,8 @@ import { dressHero } from './appearance.js';
 import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
+/** (2.26) How far the camera gives, in metres, the way a heavy blow of yours went, back within a quarter of a second. 0: not at all. For Ko Ko to judge. */
+const CAM_KICK = 0.22;
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
@@ -4489,6 +4491,7 @@ export class Renderer {
       if (ev.type === 'petSpots' && this.vfx) this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 2.2, color: 0xffe08a, dur: 0.8 });
     }
     if (ev.type === 'castStart') {
+      if (!ev.ally) this.lastCastSecs = ev.secs || 0; // (how big the blow is that ends it: 'cast')
       // a friend begins to cast (net/sync.js passes it on): the move it will ask of them, from the skill in that slot of theirs
       const v = ev.ally ? this.allyViews.get(ev.hero) : null, a = v && world.allies ? world.allies().find((x) => x.pid === ev.hero) : null;
       const mv = a ? windMove(kitDefOf(a, ev.slot)) : null;
@@ -4578,6 +4581,8 @@ export class Renderer {
       }
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
+        if (!ev.ally && ev.slot && !ev.auto && !ev.echo && (ev.slot === 'r' || ev.slot === 'fifth' || (this.lastCastSecs || 0) >= 0.35)) this.bigUntil = this.time + 0.25;
+        if (!ev.ally) this.lastCastSecs = 0;
         if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > CONFIG.MAX_RANK) this.beyondFlourish(ev, p.ranks[ev.slot] - CONFIG.MAX_RANK); // (1.8) flashier with every Beyond rank
         if (ev.slot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.eternalFlourish(ev, !'qwer'.includes(ev.slot)); // (1.13.8) the Eternal's mark on a skill; (1.33) by the gear worn, not by a model, and a small one on the quick class skills
         if (ev.seraph === 'wind') {
@@ -5165,7 +5170,14 @@ export class Renderer {
         break;
       case 'damage':
         if (ev.who === 'player' && !ev.ally && !ev.dot && ev.amount > 0) this.heroBlow = Math.max(this.heroBlow || 0, 1 + Math.min(1, (ev.amount / Math.max(1, (p.stats && p.stats.maxHp) || 1)) / 0.15));
-        if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) this.hitPause(ev.heavy ? 0.075 : ev.crit ? 0.05 : 0.032, !!(ev.heavy || ev.crit)); // (2.7.0) every blow of yours has weight
+        if (ev.who === 'enemy' && !ev.dot && !ev.ally && !ev.troop && (!ev.basic || ev.crit)) {
+          // (2.7.0) every blow of yours has weight. (2.26) It is held when it arrives, as drawn, not when the rules deal it (landBlows);
+          // and a big skill (one with a long cast, or R) is held a frame longer than a quick one's crit.
+          const big = !ev.basic && this.time < (this.bigUntil || 0), want = ev.heavy ? 0.075 : big ? 0.066 : ev.crit ? 0.05 : 0.032;
+          const B = this.blowWant || (this.blowWant = { secs: 0, big: false, x: 0, z: 0, n: 0, kill: false });
+          B.secs = Math.max(B.secs, want); B.big = B.big || !!(ev.heavy || ev.crit || big); B.x += ev.x - p.x; B.z += ev.z - p.z; B.n++;
+          const hitE = world.enemies.find((e) => e.id === ev.id); if (!hitE || hitE.dead || hitE.hp <= 0) B.kill = true;
+        }
         if (ev.who === 'enemy') {
           // (2.21.0) a pack struck together: the first blows of each moment throw their sparks and flash; the rest a spark
           // or two (a Whirlwind through ten enemies was several hundred pale sparks a second: a white cloud over the fight)
@@ -5173,7 +5185,7 @@ export class Renderer {
           while (hitLog.length && hitNow - hitLog[0] > 0.12) hitLog.shift();
           const hitRoom = hitLog.length < 2;
           { const struck = this.views.get(ev.id); // how hard, for its body (syncEnemies): the hardest blow of the moment; a burn's tick is none
-            if (struck) { if (ev.dot) struck.blowDot = true; else { struck.blowDot = false; struck.blow = Math.max(struck.blow || 0, ev.heavy ? 2 : ev.crit ? 1.75 : ev.basic ? 1 : 1.25); } } }
+            if (struck) { if (ev.dot) struck.blowDot = true; else { struck.blowDot = false; struck.blow = Math.max(struck.blow || 0, ev.heavy || (!ev.basic && !ev.ally && this.time < (this.bigUntil || 0)) ? 2 : ev.crit ? 1.75 : ev.basic ? 1 : 1.25); } } }
           this.burst(ev.x, 1.1, ev.z, { count: hitRoom && !ev.dot ? (ev.crit ? 12 : 6) : 2, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
           // (2.21.0) Ko Ko, 23 December 2026: "there is no hit effects and the mobs seem to just die from nothing". The six
           // small sparks above cannot be seen from the game's camera: a blow now flashes where it lands (white into the
@@ -6633,7 +6645,11 @@ export class Renderer {
         v.lastFlash = e.hitFlash;
         if (fresh) {
           const hp = world.player, dx = e.x - hp.x, dz = e.z - hp.z, d = Math.hypot(dx, dz) || 1;
-          v.flinchT = 0.16; v.flinchX = dx / d; v.flinchZ = dz / d;
+          v.flinchX = dx / d; v.flinchZ = dz / d;
+          if (!(v.meetT > 0)) v.meetT = this.meetIn > 0 ? this.meetIn : 1e-6; // (2.26) when the blow arrives, as drawn (landBlows)
+        }
+        if (v.meetT > 0 && (v.meetT -= dt) <= 0) {
+          v.meetT = 0; v.flinchT = 0.16;
           // and takes it with its body (render/recoil.js), never while it is showing an attack
           if (v.rig && v.rig.struck && e.state !== 'windup' && e.state !== 'charge' && !e.cue && !(v.tSwing > 0)) v.rig.struck(v.flinchX, v.flinchZ, v.blow || 1, !!e.def.boss);
           v.blow = 0;
@@ -6846,6 +6862,7 @@ export class Renderer {
         { // (2.14.0) the killing blow throws it back from the hero, up and away, before it falls (not a boss)
           const hp = world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
           v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
+          v.wait = v.boss ? 0 : this.meetIn || 0; // (2.26) it goes as the blow arrives
           v.airV = 0; v.air = v.boss ? 0 : v.air || 0; // killed in the air, it falls from there (it was on the ground in one picture)
           if (v.rig && v.rig.slain && !v.boss) {
             // which way it goes down: from the blow, and from which side it came (tools/models/fall-moves.js)
@@ -6858,7 +6875,7 @@ export class Renderer {
             if (how === 'drop') v.throwSoft = 0.35;
           }
         }
-        this.setEmissive(v.model.mats, 1.4, 1.35, 1.2); // (2.14.0) a white flash as it goes (was 0.6)
+        if (!(v.wait > 0)) this.setEmissive(v.model.mats, 1.4, 1.35, 1.2); // (2.14.0) a white flash as it goes (was 0.6)
         if (v.model.parts.stars) v.model.parts.stars.visible = false;
         if (v.markRing) v.markRing.visible = false;
         if (v.pairRing) v.pairRing.visible = false; // (2.15.2)
@@ -6866,6 +6883,7 @@ export class Renderer {
       }
     }
     for (const c of this.corpses) {
+      if (c.wait > 0) { if ((c.wait -= dt) > 0) continue; this.setEmissive(c.model.mats, 1.4, 1.35, 1.2); }
       if (c.throwT > 0) {
         // (2.14.0) thrown: 3.5 m a second back from the hero, slowing, in a little hop
         const k0 = c.throwT / 0.32, step = dt * 3.5 * k0 * 1.6;
@@ -8007,14 +8025,51 @@ export class Renderer {
    */
   hitPause(secs, big) {
     if (this.calmHits == null) this.calmHits = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (this.calmHits) return;
-    if (this.time < (this.hitPauseNext || 0) && !(big && secs > (this.hitStop || 0))) return;
+    if (this.calmHits) return false;
+    if (this.time < (this.hitPauseNext || 0) && !(big && secs > (this.hitStop || 0))) return false;
     this.hitStop = Math.max(this.hitStop || 0, secs);
     this.hitPauseNext = this.time + 0.3;
     if (secs >= 0.07) this.shake = Math.max(this.shake, 0.22);
+    return true;
+  }
+
+  /**
+   * (2.26) The blows you have just struck, answered when they arrive as drawn: the picture holds on the contact (never on the raised
+   * blade), your weight goes on through it, and the camera gives. A blow that has arrived already (an arrow, a spell, a skill whose
+   * cast began the swing) is answered at once. Drawn only: numbers, sparks and the rules do not wait.
+   */
+  landBlows(p, dt) {
+    const rig = this.hero && this.hero.rig, B = this.blowWant;
+    this.meetIn = rig ? Math.min(0.1, rig.strikeIn || 0) : 0; // (what is struck now answers then: syncEnemies)
+    if (B && B.secs) {
+      const L = this.landing || (this.landing = { t: 0, secs: 0, big: false, x: 0, z: 0, kill: false, on: false });
+      if (!L.on) { L.on = true; L.t = this.meetIn; L.secs = 0; L.big = false; L.x = L.z = 0; L.kill = false; }
+      L.secs = Math.max(L.secs, B.secs); L.big = L.big || B.big; L.kill = L.kill || B.kill; L.x += B.x; L.z += B.z;
+      B.secs = 0; B.big = false; B.kill = false; B.x = B.z = 0; B.n = 0;
+    }
+    const L = this.landing;
+    if (!L || !L.on) return;
+    if (L.t > 0) { L.t -= dt; if (L.t > 0) return; }
+    L.on = false;
+    if (!this.hitPause(L.secs, L.big)) return;
+    this.holdOwn = true;
+    const d = Math.hypot(L.x, L.z) || 1, k = Math.min(1, (L.secs - 0.03) / 0.045) * (L.kill ? 1 : 0.6);
+    if (rig && rig.landed) rig.landed(L.x / d, L.z / d, L.big ? k : 0);
+    if (CAM_KICK > 0 && L.big && L.secs >= 0.06) { const c = this.camKick || (this.camKick = { x: 0, z: 0 }); c.x = (L.x / d) * CAM_KICK * (L.kill ? 1.3 : 1); c.z = (L.z / d) * CAM_KICK * (L.kill ? 1.3 : 1); }
+  }
+
+  /** Something new asked of the hero: the hold on his last blow ends there and then, so no press is ever drawn late for it. */
+  acted(p) {
+    const h = this.hero, an = this.heroAnim; if (!h || !an) return false;
+    const walking = !!p.moveTo || !!p.moveTarget || Math.hypot((p.x || 0) - (p.px ?? p.x), (p.z || 0) - (p.pz ?? p.z)) > 0.002;
+    const now = !!an.move || an.swing === 0 || (!!p.casting && p.casting !== h.prevCasting) || (!!p.dash && !h.prevDash) || (!!p.leap && !h.prevLeap) || (walking && !this.wasWalking) || p.parryT > 0;
+    this.wasWalking = walking;
+    return now;
   }
 
   render(world, alpha, dt) {
+    if (this.acted(world.player) && this.holdOwn && this.hitStop > 0) this.hitStop = 0;
+    if (!(this.hitStop > 0)) this.holdOwn = false;
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.12; } // (1.78) a riposte lands: the world holds its breath (on screen only)
     this.lastDt = dt; // (0.81.5) for the arrow rain
     this._world = world; // (0.98) for effects that follow the sim (a Hand of Heaven over its foe)
@@ -8049,6 +8104,7 @@ export class Renderer {
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
     this.heroSpec = world.player.form ? world.player.form.id : world.player.spec; // (1.14) whose colours the skills wear
     const heroPos = this.syncHero(world, alpha, dt);
+    this.landBlows(world.player, dt);
     {
       // (1.16) the Phoenix: the hero becomes the bird (once its model has come)
       const pf = !!(world.player.form && world.player.form.id === 'pyromancer' && !world.player.dead);
@@ -8239,8 +8295,9 @@ export class Renderer {
     this.camTarget.y = lerp(this.camTarget.y, heightAround(focus.x, focus.z) * 0.55, 1 - Math.exp(-1.5 * dt));
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const sh = this.shake * this.shake * 0.9;
-    const ox = (Math.random() - 0.5) * sh;
-    const oz = (Math.random() - 0.5) * sh;
+    const ck = this.camKick; if (ck) { const f = Math.exp(-11 * dt); ck.x *= f; ck.z *= f; } // (2.26) a nudge the way a heavy blow went (CAM_KICK)
+    const ox = (Math.random() - 0.5) * sh + (ck ? ck.x : 0);
+    const oz = (Math.random() - 0.5) * sh + (ck ? ck.z : 0);
     // (0.85) the channel draws the eye to where the god will land
     const ch = world.tide && world.tide.chan != null && world.tide.chanAt;
     this.chanLook = lerp(this.chanLook || 0, ch ? 1 : 0, 1 - Math.exp(-3 * dt));

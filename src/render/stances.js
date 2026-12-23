@@ -17,13 +17,14 @@ export const EASY = {
   shrug: [-3, -3], // the shoulders, down
   lh: [0.035, 0.445, -0.128], rh: [0.035, 0.445, 0.128], lElbow: [-0.5, -0.5, -0.55], rElbow: [-0.5, -0.5, 0.55],
   // a hand hangs from its forearm, the palm to the thigh; or it is turned: { along, palm }
-  lHand: null, rHand: null, lShape: 'relaxed', rShape: 'relaxed',
+  lHand: null, rHand: null, lShape: 'relaxed', rShape: 'relaxed', lOn: null, rOn: null,
 };
 // weight on the right leg, the left one loose in front; and the other way about
-const ON_R = { hip: [-0.004, -0.013, 0.028], roll: -4.5, bend: 5, lf: [0.062, -0.072], rf: [-0.012, 0.042], lfYaw: 24, rfYaw: 12, lfHeel: 0, kneeL: 10, kneeR: 2 };
-const ON_L = { hip: [-0.004, -0.013, -0.028], roll: 4.5, bend: -5, rf: [0.062, 0.072], lf: [-0.012, -0.042], rfYaw: 24, lfYaw: 12, kneeR: 10, kneeL: 2 };
-const HIP_HAND_L = { lh: [0.022, 0.578, -0.128], lElbow: [-0.55, 0.0, -0.9], lHand: { along: [0.72, -0.62, 0.30], palm: [0.1, -0.35, 1] }, lShape: 'soft' };
-const HIP_HAND_R = { rh: [0.022, 0.578, 0.128], rElbow: [-0.55, 0.0, 0.9], rHand: { along: [0.72, -0.62, -0.30], palm: [0.1, -0.35, -1] }, rShape: 'soft' };
+const ON_R = { hip: [-0.006, -0.017, 0.034], roll: -5.5, bend: 6.5, lf: [0.080, -0.088], rf: [-0.014, 0.040], lfYaw: 30, rfYaw: 10, lfHeel: 0, kneeL: 14, kneeR: 2 };
+const ON_L = { hip: [-0.006, -0.017, -0.034], roll: 5.5, bend: -6.5, rf: [0.080, 0.088], lf: [-0.014, -0.040], rfYaw: 30, lfYaw: 10, kneeR: 14, kneeL: 2 };
+// a hand on the hip: measured from the hips and turned with them, the fingers forward over the bone and the elbow out behind
+const HIP_HAND_L = { lh: [0.008, 0.050, -0.083], lOn: 'Hip', lElbow: [-0.62, -0.05, -0.85], lHand: { along: [0.80, -0.48, 0.10], palm: [0.0, -0.30, 1] }, lShape: 'hip' };
+const HIP_HAND_R = { rh: [0.008, 0.050, 0.083], rOn: 'Hip', rElbow: [-0.62, -0.05, 0.85], rHand: { along: [0.80, -0.48, -0.10], palm: [0.0, -0.30, -1] }, rShape: 'hip' };
 /**
  * What a weapon does in a stance. main: in the right hand (a bow in the left). dir: the way its blade (or a staff's head, a bow's upper limb)
  * points; at: how far along it from its own grip the hand takes it, in metres; flip: held with the point below the little finger; plant: [forward, right],
@@ -36,7 +37,7 @@ export const STANCES = {
     enter: { hip: [0.0, -0.03, -0.015], twist: 22, nod: -10 }, acts: ['shoulders', 'neck', 'look'] },
   // the great sword over his shoulder like a day's work, chin down, amused
   berserker: { ...ON_R, yaw: 9, twist: -7, lean: 3, head: 7, tilt: 4, nod: -8, shrug: [-4, 3],
-    main: { dir: [-0.66, 0.60, 0.26], at: -0.02, edge: [0.6, 0.75, 0] }, rh: [0.128, 0.735, 0.142], rElbow: [0.25, -0.9, 0.42],
+    main: { dir: [-0.89, 0.44, -0.06], at: -0.02, edge: [0.44, 0.89, 0] }, rh: [0.155, 0.790, 0.142], rElbow: [0.30, -0.95, 0.30],
     lh: [0.02, 0.45, -0.150], lShape: 'relaxed',
     enter: { rh: [0.20, 0.52, 0.16], twist: 18, nod: -14, lean: -8 }, acts: ['heft', 'neck', 'fist', 'look'] },
   // square, still, both hands on the sword she has set down before her
@@ -45,15 +46,15 @@ export const STANCES = {
     enter: { hip: [0.02, -0.04, 0.006], lean: -9, nod: -12 }, acts: ['shoulders', 'look', 'resettle'] },
   // half turned, the sword at rest in the crook of his hip, a thumb by its guard
   samurai: { ...ON_R, yaw: 20, twist: -9, lean: 0, head: -13, nod: -5, main: { sheathed: true },
-    lh: [0.115, 0.555, -0.112], lElbow: [-0.6, -0.2, -0.75], lShape: 'fist', lHilt: true, rh: [0.03, 0.44, 0.130],
+    lh: [0.10, 0.555, -0.112], lElbow: [-0.7, -0.15, -0.75], lShape: 'saya', lHilt: 0.17, rh: [0.03, 0.44, 0.130],
     enter: { rh: [0.17, 0.56, -0.02], twist: 12, nod: -14 }, acts: ['neck', 'hilt', 'look'] },
   // the bow low along the thigh, a hand on the hip
   archer: { ...ON_R, yaw: 14, twist: -6, head: -9, nod: -3, ...HIP_HAND_R,
     main: { dir: [0.92, 0.36, -0.06], edge: [0.25, -0.95, 0] }, lh: [0.045, 0.452, -0.160], lElbow: [-0.6, -0.4, -0.45],
     enter: { lh: [0.24, 0.70, -0.10], twist: 14 }, acts: ['string', 'neck', 'look'] },
-  // the great bow stood on its foot beside her, a hand on its back
+  // the great bow upright at her side like a standard, the other hand on her hip
   sharpshooter: { ...ON_R, yaw: 6, twist: 5, head: -6, nod: -4, tilt: -2, ...HIP_HAND_R,
-    main: { plant: [0.06, -0.205], dir: [0.03, 1, -0.07], at: 0.10, edge: [0.55, 0, -0.85] }, lElbow: [-0.35, -0.7, -0.6],
+    main: { dir: [0.06, 0.98, -0.16], edge: [0.72, 0, -0.70] }, lh: [0.120, 0.565, -0.175], lElbow: [-0.5, -0.7, -0.55],
     enter: { twist: 20, nod: -10, lean: -4 }, acts: ['string', 'shoulders', 'look'] },
   // loose, weight thrown to one side, the bow laid across his shoulders
   windrunner: { ...ON_L, yaw: -13, twist: 7, bend: -7, head: 10, tilt: -5, nod: -1, 
@@ -77,26 +78,26 @@ export const STANCES = {
     enter: { rh: [0.20, 0.56, -0.03], twist: 22 }, acts: ['heft', 'look', 'neck'] },
   // cutlass on her shoulder, the pistol idle at her hip: she has already won
   corsair: { ...ON_L, hip: [-0.004, -0.016, -0.034], roll: 6, bend: -7, yaw: -10, twist: 9, head: 7, tilt: -5, nod: -1,
-    main: { dir: [-0.62, 0.72, 0.18], edge: [0.6, 0.6, 0] }, rh: [0.118, 0.690, 0.150], rElbow: [0.1, -0.9, 0.55], off: { dir: [0.70, -0.70, -0.05] }, lh: [0.055, 0.470, -0.150],
+    main: { dir: [-0.84, 0.52, -0.08], edge: [0.5, 0.86, 0] }, rh: [0.135, 0.745, 0.140], rElbow: [0.15, -0.95, 0.45], off: { dir: [0.97, 0.12, -0.10] }, lh: [0.045, 0.462, -0.155],
     enter: { rh: [0.22, 0.60, 0.08], twist: -8 }, acts: ['heft', 'neck', 'look'] },
   // a staff to lean on, and a hand free for the other thing
   mage: { ...ON_R, yaw: 8, twist: -4, head: -5, nod: -3,
-    main: { plant: [0.075, 0.180], dir: [0.02, 1, 0.045], hand: 0.66 }, rElbow: [-0.3, -0.8, 0.55], ...HIP_HAND_L,
+    main: { plant: [0.075, 0.180], dir: [0.02, 1, 0.045], hand: 0.60 }, rElbow: [-0.3, -0.8, 0.55], ...HIP_HAND_L,
     enter: { twist: 14, nod: -10, hip: [0.01, -0.03, 0.02] }, acts: ['spark', 'look', 'shoulders'] },
   // the staff out to one side at arm's length, a little fire kept in the other palm
   pyromancer: { ...ON_L, yaw: -11, twist: 8, head: 5, tilt: -3, nod: -4,
-    main: { plant: [0.055, 0.215], dir: [0.02, 1, 0.09], hand: 0.70 }, rElbow: [-0.3, -0.75, 0.65],
-    lh: [0.175, 0.590, -0.115], lElbow: [-0.35, -0.85, -0.35], lHand: { along: [0.92, 0.10, -0.16], palm: [-0.12, 1, 0.12] }, lShape: 'cast',
+    main: { plant: [0.070, 0.195], dir: [0.02, 1, 0.07], hand: 0.615 }, rElbow: [-0.3, -0.75, 0.65],
+    lh: [0.165, 0.655, -0.150], lElbow: [-0.35, -0.85, -0.45], lHand: { along: [0.86, 0.12, -0.34], palm: [-0.12, 1, 0.12] }, lShape: 'cast',
     enter: { lh: [0.12, 0.76, -0.17], twist: -10 }, acts: ['spark', 'neck', 'look'] },
   // upright, the staff exactly vertical, the other hand behind him
   frostbinder: { hip: [-0.004, -0.007, 0.016], roll: -2, bend: 2, yaw: -4, twist: 3, lean: 2, head: 2, nod: -5, lf: [0.034, -0.052], rf: [-0.008, 0.048], lfYaw: 18, rfYaw: 12,
-    main: { plant: [0.080, 0.170], dir: [0, 1, 0], hand: 0.68 }, rElbow: [-0.3, -0.8, 0.5],
+    main: { plant: [0.080, 0.170], dir: [0, 1, 0], hand: 0.60 }, rElbow: [-0.3, -0.8, 0.5],
     lh: [-0.095, 0.545, -0.040], lElbow: [-0.6, -0.25, -0.75], lHand: { along: [-0.10, -0.25, 1], palm: [-1, 0, -0.1] },
     enter: { lh: [0.12, 0.66, -0.10], nod: -12 }, acts: ['spark', 'shoulders', 'look'] },
   // both hands on the staff, cheek near it, somewhere else entirely
   leymage: { ...ON_R, yaw: 5, twist: 6, bend: 6, head: 5, tilt: 7, nod: -5,
-    main: { plant: [0.105, 0.120], dir: [-0.02, 1, 0.03], hand: 0.60 }, rElbow: [-0.35, -0.75, 0.6],
-    lh: [0.150, 0.585, -0.095], lElbow: [-0.3, -0.85, -0.45], lHand: { along: [0.86, 0.26, 0.10], palm: [-0.22, 0.95, 0.1] }, lShape: 'cast',
+    main: { plant: [0.105, 0.120], dir: [-0.02, 1, 0.03], hand: 0.575 }, rElbow: [-0.35, -0.75, 0.6],
+    lh: [0.165, 0.640, -0.105], lElbow: [-0.35, -0.85, -0.45], lHand: { along: [0.86, 0.22, 0.05], palm: [-0.18, 0.95, 0.1] }, lShape: 'cast',
     enter: { lh: [0.11, 0.78, -0.10], nod: -16 }, acts: ['spark', 'look', 'neck'] },
   // nothing in hand
   bare_f: { ...ON_R, yaw: 8, twist: -4, head: -5, nod: -3, ...HIP_HAND_L, rh: [0.025, 0.447, 0.142], acts: ['shoulders', 'neck', 'look'] },
@@ -114,7 +115,7 @@ export const ACTS = {
   string: { secs: 3.4, add: (u, k) => ({ nod: -7 * k, head: 7 * k, twist: 3 * k }), string: true },
   spark: { secs: 4.6, add: (u, k) => ({ nod: -7 * k, head: 12 * k, twist: 4 * k }), spark: true },
 };
-const PALM_UP = { lh: [0.165, 0.605, -0.120], lElbow: [-0.35, -0.85, -0.4], lHand: { along: [0.90, 0.14, -0.10], palm: [-0.12, 1, 0.1] } };
+const PALM_UP = { lOn: null, lh: [0.165, 0.640, -0.125], lElbow: [-0.35, -0.85, -0.4], lHand: { along: [0.90, 0.14, -0.10], palm: [-0.12, 1, 0.1] } };
 
 const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const NUM = Object.keys(EASY).filter((k) => typeof EASY[k] === 'number' || (Array.isArray(EASY[k]) && typeof EASY[k][0] === 'number'));
@@ -166,7 +167,7 @@ export function makeStander(stance, seed = 1) {
           const k = sm(u / 0.26) * sm((1 - u) / 0.30);
           out.k = k; out.u = u;
           add(now, act.add(u, k, side));
-          if (act.spark) { out.spark = sm((u - 0.18) / 0.18) * sm((0.92 - u) / 0.16); if (stance.lShape !== 'cast') { toward(now, PALM_UP, k); out.palmUp = k; } }
+          if (act.spark) { out.spark = sm((u - 0.18) / 0.18) * sm((0.92 - u) / 0.16); if (stance.lShape !== 'cast') { if (!stance.lOn) toward(now, PALM_UP, k); out.palmUp = k; } }
           if (act.string) out.string = k;
         }
       } else if ((wait -= dt) <= 0) {
@@ -273,9 +274,17 @@ export function standPose(P, S, o, hold, palms, out) {
     res.edge = w.edge ? vec(w.edge, res.edge || new Vector3()) : null;
     done[n] = true;
   }
+  if (S.lHilt && out.stow) {
+    // his left hand round the scabbard, the thumb by the guard
+    const hole = v1.copy(out.stow.dir).negate().clone(), fist = out.stow.pos.clone().addScaledVector(out.stow.dir, S.lHilt / out.unit), hb = P.bone('L_Hand'), pole = elbow('L', p.lElbow), target = fist.clone();
+    for (let i = 0; i < 4; i++) { P.reach('L', target, pole); turnGrip(P, 'L', hole); target.add(v2.copy(fist).sub(v1.copy(palms.L).applyMatrix4(hb.matrixWorld))); }
+    done.L = true;
+  }
   for (const n of ['L', 'R']) {
     if (done[n]) continue;
-    const at = n === 'L' ? p.lh : p.rh, h = n === 'L' ? S.lHand : S.rHand, target = point(P, at, new Vector3());
+    const at = n === 'L' ? p.lh : p.rh, h = n === 'L' ? S.lHand : S.rHand, frame = S[n === 'L' ? 'lOn' : 'rOn'], lift = n === 'L' ? o.palmUp : 0;
+    const target = frame ? P.at(frame, n === 'L' ? o.lhOwn || at : at) : point(P, at, new Vector3());
+    if (frame && lift > 0) target.lerp(point(P, PALM_UP.lh, v1), lift);
     if (S.over === n && out.main && out.main.on) {
       // laid over the hand that has the pommel
       const o2 = n === 'L' ? 'R' : 'L', hb = P.bone(`${o2}_Hand`);
@@ -287,11 +296,10 @@ export function standPose(P, S, o, hold, palms, out) {
       continue;
     }
     P.reach(n, target, elbow(n, n === 'L' ? p.lElbow : p.rElbow));
-    const lift = n === 'L' ? o.palmUp : 0;
     const fore = P.pos(`${n}_Hand`, new Vector3()).sub(P.pos(`${n}_Forearm`, v1)).normalize();
     // hanging: on from the forearm, the fingers a little forward and in, the palm to the thigh and a little back
     const s = n === 'L' ? 1 : -1, along = fore.clone().addScaledVector(FWD, 0.10).addScaledVector(RIGHT, 0.05 * s).normalize(), palm = v2.set(-0.42, 0, s).normalize().clone();
-    if (h) { along.lerp(vec(h.along, v1), 1).normalize(); palm.copy(vec(h.palm, v1)); }
+    if (h) { along.copy(vec(h.along, v1)); palm.copy(vec(h.palm, v1)); if (frame) { const t = P.turn(frame); along.applyQuaternion(t); palm.applyQuaternion(t); } }
     if (lift > 0) { along.lerp(vec(PALM_UP.lHand.along, v1), lift).normalize(); palm.lerp(vec(PALM_UP.lHand.palm, v1), lift).normalize(); }
     turnHand(P, n, along, palm);
   }

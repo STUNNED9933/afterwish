@@ -1,4 +1,4 @@
-import { animateFace, animateDigits, turnWrists, gripPoint, gripShape, handleRadius, SHAPES } from './articulation.js';
+import { animateFace, animateDigits, turnWrists, gripPoint, gripShape, shaftOf, SHAPES } from './articulation.js';
 import { makeStander, standPose, ACTS } from './stances.js';
 import { calm } from './life.js';
 import { makeLife } from './life.js';
@@ -1446,6 +1446,7 @@ export function instantiate(tpl) {
     root.updateMatrixWorld(true);
     return emoW > 0.6 ? A.says : null;
   };
+  const AHEAD = new THREE.Vector3(1, 0, 0);
   let stand = null; // (24 Dec) the select screen's stance, made when first asked for
   const sdF = new THREE.Vector3(), sdP = new THREE.Vector3(), sdD = new THREE.Vector3(), sdE = new THREE.Vector3(), sdC = new THREE.Vector3(), sdS = new THREE.Vector3(), sdQ = new THREE.Quaternion(), sdM = new THREE.Matrix4(), sdB = new THREE.Matrix4();
   const gripsOf = {}, forwardGripOf = (h) => gripsOf[h.name]; // (from the bind pose, so worked out now)
@@ -1470,15 +1471,40 @@ export function instantiate(tpl) {
     if (seat.key === key) return;
     seat.key = key;
     const main = hand && hand.name[0], put = (name, r) => { const k = name[0]; seat.r[k] = r; seat.grip[k] = gripShape(r * tpl.scale); };
-    if (weapon) put(hand.name, handleRadius(weapon) * weapon.scale.x);
-    if (bow) put(hand.name, handleRadius(bow.group, 'y') * bow.group.scale.x);
-    for (const h of held) put(h.hand.name, handleRadius(h.obj) * h.obj.scale.x);
+    if (weapon) put(hand.name, shaftOf(weapon).at(0).r * weapon.scale.x);
+    if (bow) put(hand.name, Math.min(0.016, shaftOf(bow.group, 'y').at(0).r) * bow.group.scale.x);
+    for (const h of held) put(h.hand.name, shaftOf(h.obj).at(0).r * h.obj.scale.x);
     const reseat = (h, v) => { if (!h || !v) return; const at = gripPoint(skeleton, h.name, seat.r[h.name[0]]); if (at) v.copy(at); };
     reseat(hand, palm);
     for (const h of held) reseat(h.hand, h.palm);
     for (const an of Object.values(anchors)) reseat(an.hand, an.palm);
     for (const st of Object.values(stows)) reseat(st.hand, st.palm);
     void main;
+  };
+  /**
+   * The fist closed on what is held, last of all: the wrist turned, no further than a wrist goes, until the handle runs through the fist, and the handle's own middle
+   * laid in the palm (the old clips held a blade at a slant to the hand, and some staves bend away from their own line). The weapon keeps the way it points.
+   */
+  const ffM = new THREE.Matrix4(), ffP = new THREE.Vector3(), ffQ = new THREE.Quaternion(), ffS = new THREE.Vector3(), ffH = new THREE.Vector3(), ffW = new THREE.Vector3(), ffT = new THREE.Quaternion(), ffI = new THREE.Matrix4();
+  const closeFist = (h, obj, at, axis = 'z', along = 0) => {
+    if (!h || !gripsOf[h.name]) return;
+    ffI.copy(root.matrixWorld).invert(); h.updateWorldMatrix(true, false);
+    ffM.multiplyMatrices(ffI, h.matrixWorld).decompose(ffP, ffQ, ffS);
+    ffH.set(0, 0, 1).applyQuaternion(gripsOf[h.name]).applyQuaternion(ffQ);
+    ffW.set(0, axis === 'y' ? 1 : 0, axis === 'y' ? 0 : 1).applyQuaternion(obj.quaternion);
+    if (ffH.dot(ffW) < 0) ffW.negate();
+    const ang = ffH.angleTo(ffW);
+    if (ang > 0.01) {
+      ffT.setFromUnitVectors(ffH, ffW); if (ang > 0.95) ffT.slerp(IDENTITY_Q, 1 - 0.95 / ang);
+      ffT.premultiply(ffQ.clone().invert()).multiply(ffQ);
+      ikRest.push([h, h.quaternion.clone()]);
+      h.quaternion.multiply(ffT); h.updateMatrixWorld(true);
+      ffM.multiplyMatrices(ffI, h.matrixWorld);
+    }
+    const c = shaftOf(obj, axis).at(along / obj.scale.x), k = obj.scale.x;
+    ffP.copy(at).applyMatrix4(ffM);
+    ffS.set(c.a * k, axis === 'y' ? along : c.b * k, axis === 'y' ? c.b * k : along).applyQuaternion(obj.quaternion);
+    obj.position.copy(ffP).sub(ffS);
   };
   /** The shape each hand is in, in play: closed round what it holds, on the string, a fist, open to a spell, or easy. */
   const handShapes = { L: SHAPES.relaxed, R: SHAPES.relaxed };
@@ -2307,11 +2333,14 @@ export function instantiate(tpl) {
         let aimW = 0;
         for (const a of aiming) if (playing(a)) aimW += a.getEffectiveWeight();
         const slung = (!!s.walk || (!!s.emote && !s.moving)) && !s.dead && !move && attackLeft <= 0 && aimW < 0.05 && stows.main;
-        bow.update(s.dead ? 0 : Math.min(1, aimW), slung && sheathing.main == null ? stows.main : null, (slung && sheathing.main != null) || (!slung && drawing.main != null && stows.main) ? (p, q) => sheathPose('main', p, q) : null); // (1.13.8) drawn from her back too
+        const gripped = this.avatarBody && !s.dead && !slung && sheathing.main == null && drawing.main == null;
+        bow.update(s.dead ? 0 : Math.min(1, aimW), slung && sheathing.main == null ? stows.main : null, (slung && sheathing.main != null) || (!slung && drawing.main != null && stows.main) ? (p, q) => sheathPose('main', p, q) : null, gripped ? () => closeFist(hand, bow.group, palm, 'y') : null); // (1.13.8) drawn from her back too
       }
       if (!s.dead && s.clearArms !== false) clearTheArms(dt); // (1.23) the arms out of the body; select screen opts out to keep slung hands stable
       // (0.96.2) how much the walk is playing (and nothing else is moving the arms): weapons are carried clear of the legs
       const walkW = actions.walk && (actions.walk.isRunning() || actions.walk === current) && !s.dead && !s.spinning && !move && attackLeft <= 0 ? actions.walk.getEffectiveWeight() : 0;
+      if (stand && weapon) weapon.visible = this.armed !== false;
+      for (const k in sheaths) sheaths[k].group.visible = true; // (24 Dec) (the select screen hides an empty one)
       if (weapon) {
         // In the hand, at the grip angle, blending to the trailing pose while the run plays.
         root.updateMatrixWorld(true);
@@ -2348,6 +2377,7 @@ export function instantiate(tpl) {
           }
         }
         if (!s.dead && !(stowed && stows.main) && sheathing.main == null && drawing.main == null) clearBlade(weapon, mainClear, -buttLen, bladeLen, dt); // (1.23) and the blade
+        if (this.avatarBody && !s.dead && !(stowed && stows.main) && sheathing.main == null && drawing.main == null) closeFist(hand, weapon, palm);
         const sh = sheathFor('main', weapon);
         if (sh) { putAway(sh, 'main'); sh.scale.copy(weapon.scale); }
         if (stowed && stows.main) {
@@ -2366,6 +2396,7 @@ export function instantiate(tpl) {
             h.obj.quaternion.copy(tmpQ).multiply(h.grip);
             if (walkOffQ && walkW > 0.01 && h.hand.name === spec.offhand) h.obj.quaternion.slerp(walkOffQ, walkW * spec.walkCarry.w);
             if (!s.dead && !(stowed && stows.off) && sheathing.off == null && drawing.off == null) clearBlade(h.obj, h.clear || (h.clear = {}), h.z0, h.z1, dt); // (1.23)
+            if (this.avatarBody && !s.dead && !(stowed && stows.off) && sheathing.off == null && drawing.off == null) closeFist(h.hand, h.obj, h.palm);
             if (h.hand.name === spec.offhand && stows.off) {
               const sh = sheathFor('off', h.obj);
               if (sh) { putAway(sh, 'off'); sh.scale.copy(h.obj.scale); }
@@ -2435,6 +2466,10 @@ export function instantiate(tpl) {
               if (slideAn.def.ground) t = axis.y > 0.2 ? (groundY + 0.01 - (h.obj.position.y + axis.y * staffSpan[0] * sc)) / axis.y : 0;
               else t = -(staffSpan[0] + (slideAn.def.hold || 0.2) * (staffSpan[1] - staffSpan[0])) * sc;
               h.obj.position.addScaledVector(axis, t * slideW);
+              if (this.avatarBody && !(stowed && stows.main)) { // (24 Dec) the shaft itself in her fist, where it bends
+                const c = shaftOf(h.obj).at(-t * slideW / sc);
+                h.obj.position.sub(ffS.set(c.a * sc, c.b * sc, 0).applyQuaternion(h.obj.quaternion));
+              }
             }
             if (down > 0) {
               const S = spanOf(h);
@@ -2491,6 +2526,15 @@ export function instantiate(tpl) {
       has('main', weapon || (staff && staff.obj) || (bow && bow.group), hand, bow ? 'bow' : staff ? 'staff' : 'blade');
       has('off', off && off.obj, off && off.hand, 'blade');
       for (const k of ['L', 'R']) stand.palms[k] = (skel && gripPoint(skel, `${k}_Hand`, seat.r[k], stand.palms[k])) || palm;
+      stand.res.unit = tpl.scale; stand.res.stow = null;
+      if (stance.lHilt && armed && stows.main) {
+        if (!stand.hilt) { stand.hilt = { pos: new THREE.Vector3(), dir: new THREE.Vector3() }; standPose(P, stance, o, H, stand.palms, stand.res); }
+        // (where the hip has it, in this very pose: the poser's own hip, not last frame's)
+        const st = stows.main; stowP.setFromMatrixPosition(P.bone('Hip').matrixWorld);
+        stowF.copy(P.axis('Hip', AHEAD)); stowY.setFromAxisAngle(Y_AXIS, Math.atan2(-stowF.z, stowF.x));
+        stand.hilt.pos.copy(st.atM).applyQuaternion(stowY).add(stowP); stand.hilt.dir.set(0, 0, 1).applyQuaternion(st.qM).applyQuaternion(stowY);
+        stand.res.stow = stand.hilt;
+      }
       standPose(P, stance, o, H, stand.palms, stand.res);
       for (const [a, b] of stand.pairs) { a.quaternion.copy(b.quaternion); if (a.name === 'Hip') a.position.copy(b.position); }
       root.updateMatrixWorld(true);
@@ -2528,17 +2572,21 @@ export function instantiate(tpl) {
         if (h.kind === 'bow') sdB.makeBasis(e, sdD, sdC.crossVectors(e, sdD)); else sdB.makeBasis(e, sdC.crossVectors(sdD, e), sdD);
         sdQ.setFromRotationMatrix(sdB);
         sdP.copy(r.tip ? r.tip : sdF).addScaledVector(sdD, r.tip ? -r.foot : -r.along);
+        { // the handle's own middle in the palm
+          const sc = h.obj.scale.x, c = shaftOf(h.obj, h.kind === 'bow' ? 'y' : 'z').at(r.along / sc);
+          sdP.sub(ffS.set(c.a * sc, h.kind === 'bow' ? 0 : c.b * sc, h.kind === 'bow' ? c.b * sc : 0).applyQuaternion(sdQ));
+        }
         if (h.kind === 'bow') bow.update(0, { pos: sdP, quat: sdQ }); else { obj.position.copy(sdP); obj.quaternion.copy(sdQ); }
       };
       if (weapon) {
         const sh = sheathFor('main', weapon);
-        if (sh) { sh.visible = armed; putAway(sh, 'main'); sh.scale.copy(weapon.scale); }
-        if (stance.main && stance.main.sheathed && stows.main) putAway(weapon, 'main'); else place('main', weapon, libraryGrip);
+        if (sh) { sh.visible = armed && !!(stance.main && stance.main.sheathed || spec.stow.sheathLook); putAway(sh, 'main'); sh.scale.copy(weapon.scale); }
+        if (stance.main && stance.main.sheathed && stows.main) { putAway(weapon, 'main'); weapon.visible = armed && (!!sh || !spec.stow.sheathLook); } else place('main', weapon, libraryGrip); // (never a bare blade while its scabbard is on the way)
       } else if (staff) place('main', staff.obj, forwardGripOf(staff.hand));
       else if (bow) place('main', bow.group, forwardGripOf(hand));
       if (off) {
         const sh = sheathFor('off', off.obj);
-        if (sh) { sh.visible = armed; putAway(sh, 'off'); sh.scale.copy(off.obj.scale); }
+        if (sh) { sh.visible = false; putAway(sh, 'off'); }
         if (stance.off) place('off', off.obj, off.grip); else if (stows.off) putAway(off.obj, 'off');
       }
       const F = stand.fx, lh = byName('L_Hand');
@@ -2684,7 +2732,7 @@ function makeBow(wood, stringMat, scale, root, hand, palm, drawHand, shoulder, h
       group.add(g);
       limbs.visible = grip.visible = false;
     },
-    update(aimW, stow = null, adjust = null) {
+    update(aimW, stow = null, adjust = null, grip = null) {
       root.updateMatrixWorld(true);
       inv.copy(root.matrixWorld).invert();
       hp.copy(palm).applyMatrix4(m.multiplyMatrices(inv, hand.matrixWorld)); // the grip, in her palm
@@ -2708,6 +2756,7 @@ function makeBow(wood, stringMat, scale, root, hand, palm, drawHand, shoulder, h
         group.position.copy(stow.pos);
       }
       if (adjust) adjust(group.position, group.quaternion); // (0.97.1) on its way there
+      if (grip) grip();
       group.updateMatrix();
       // the string: to the drawing hand while it is pulled back behind the bow
       tmp.copy(dp).applyMatrix4(m.copy(group.matrix).invert());

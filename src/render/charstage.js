@@ -196,9 +196,9 @@ export function createCharStage() {
         const fb = fig.getBoundingClientRect();
         // the model's feet at the bottom of the slot's figure, about 1.85 m tall filling most of its height
         if (c.featured) f.placeholder = fig.querySelector('img');
-        // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
-        const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
-        const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
+        // (24 Dec) every stance stands within its own ground (stances.js): all of them the same size
+        const widthLimit = .60;
+        const px = c.featured ? Math.min(fb.height * .44, box.width * widthLimit)
           : c.closeUp ? Math.min(fb.height * 1.82, box.width * (c.gesture==='posed:wave' ? .78 : c.gesture==='posed:nod' ? 1.33 : 1.98)) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);

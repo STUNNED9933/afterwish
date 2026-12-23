@@ -33,6 +33,8 @@ export function addDigits(body,part) {
 export const SHAPES = {
   relaxed: { fingers: [[20,26,12],[27,33,16],[34,39,20],[39,42,22]], fan: .12, thumb: [[.80,-.42,.42],[.90,-.40,.16],[.90,-.43,.04]] },
   soft: { fingers: [[9,20,10],[14,25,12],[19,30,15],[24,33,17]], fan: .3, thumb: [[.78,-.28,.56],[.90,-.30,.30],[.94,-.30,.16]] },
+  saya: { fingers: [[40,64,36],[44,68,38],[47,68,38],[50,66,36]], fan: 0, thumb: [[.62,-.50,.60],[.66,-.34,.67],[.62,-.22,.75]] }, // round a scabbard, the thumb up to the guard
+  hip: { fingers: [[16,30,14],[22,36,16],[30,42,20],[38,46,22]], fan: .10, thumb: [[.30,-.30,.90],[.46,-.36,.81],[.60,-.38,.70]] }, // laid over the hip, the thumb behind
   fist: { fingers: [[72,94,58],[76,96,58],[79,96,58],[82,94,56]], fan: 0, thumb: [[.52,-.80,.30],[.66,-.72,-.20],[.80,-.30,-.52]] },
   cast: { fingers: [[-4,13,7],[7,22,11],[17,31,16],[25,37,19]], fan: .75, thumb: [[.64,-.16,.75],[.80,-.16,.58],[.88,-.14,.45]] },
   string: { fingers: [[14,80,40],[16,82,42],[22,80,42],[46,78,38]], fan: 0, thumb: [[.80,-.54,.26],[.84,-.52,.10],[.88,-.46,.02]] },
@@ -105,13 +107,25 @@ const relRest=(skeleton,b)=>{
   m.decompose(new Vector3(),at,new Vector3());
   return at;
 };
-/** How thick a held thing is where the hand goes round it (metres, in its own unscaled space). */
-export function handleRadius(obj,axis='z',reach=.035) {
+/**
+ * A held thing measured along itself: where the middle of its handle or shaft lies at each place (a staff may bend away from its own line) and how thick
+ * it is there, in its own unscaled space, once for each model. axis: 'z' for a blade or a staff, 'y' for a bow. Returns at(place, out) -> { a, b, r }.
+ */
+export function shaftOf(obj,axis='z') {
+  let key=null; obj.traverse(o=>{ if (!key && o.isMesh && o.visible) key=o.geometry.uuid; });
+  if (obj.userData.shaft?.key===key) return obj.userData.shaft;
   obj.updateMatrixWorld(true);
-  const inv=new Matrix4().copy(obj.matrixWorld).invert(), m=new Matrix4(), v=new Vector3(), found=[];
-  obj.traverse(o=>{ if (!o.isMesh || !o.visible) return; m.multiplyMatrices(inv,o.matrixWorld); const p=o.geometry.attributes.position; for (let i=0;i<p.count;i++) { v.fromBufferAttribute(p,i).applyMatrix4(m); if (Math.abs(v[axis])<reach) found.push(axis==='z' ? Math.hypot(v.x,v.y) : Math.hypot(v.x,v.z)); } });
-  if (!found.length) return .014;
-  found.sort((a,b)=>a-b); return found[Math.floor(found.length*.6)];
+  const inv=new Matrix4().copy(obj.matrixWorld).invert(), m=new Matrix4(), v=new Vector3(), STEP=.03, bins=new Map();
+  obj.traverse(o=>{
+    if (!o.isMesh || !o.visible) return;
+    m.multiplyMatrices(inv,o.matrixWorld);
+    const p=o.geometry.attributes.position;
+    for (let i=0;i<p.count;i++) { v.fromBufferAttribute(p,i).applyMatrix4(m); const k=Math.round(v[axis]/STEP); let b=bins.get(k); if (!b) bins.set(k,b=[]); b.push([v.x,axis==='z'?v.y:v.z]); }
+  });
+  const mid=l=>{ l.sort((a,b)=>a-b); return l[Math.floor(l.length/2)]; };
+  for (const [k,b] of bins) { const a=mid(b.map(x=>x[0])), c=mid(b.map(x=>x[1])); bins.set(k,{ a, b:c, r:mid(b.map(x=>Math.hypot(x[0]-a,x[1]-c))) }); }
+  const none={ a:0, b:0, r:.014 };
+  return obj.userData.shaft={ key, at(z) { const k=Math.round(z/STEP); for (let d=0;d<4;d++) { const b=bins.get(k-d)||bins.get(k+d); if (b) return b; } return none; } };
 }
 
 // Expression channels are independent of the permanent appearance sliders.

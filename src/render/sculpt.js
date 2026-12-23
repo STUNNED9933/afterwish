@@ -49,6 +49,24 @@ export function loadAvatars() {
   return loading;
 }
 export const avatarsReady = () => !!parts;
+/** (23 Dec) How far the build and waist sliders move each point of the shared body ([right, up, front], by point), or null; for what is worn over it (armour.js). */
+export function bodySlide(look) {
+  const part = parts?.[look.body], out = part && new Float32Array(part.n * 3);
+  let any = false;
+  for (const [name, deltas] of Object.entries(part?.keys || {})) {
+    const amount = (look[name] - 50) / 50;
+    if (!amount) continue;
+    any = true;
+    for (let k = 0; k < deltas.length; k += 4) for (let j = 0; j < 3; j++) out[deltas[k] * 3 + j] += deltas[k + j + 1] * amount / 32000;
+  }
+  return any ? out : null;
+}
+/** Each bone's rest place on the shared body, measured from its Head. */
+bodySlide.rest = (sex) => {
+  const part = parts[sex];
+  if (!part.restAt) { const h = part.bones.find(([id]) => id === 'Head')[1]; part.restAt = Object.fromEntries(part.bones.map(([id, p]) => [id, p.map((x, k) => x - h[k])])); }
+  return part.restAt;
+};
 export function sculptHero(body, raw) {
   const a = fullLook(raw);
   const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter(Boolean);
@@ -130,6 +148,7 @@ export function sculptHero(body, raw) {
   g.setAttribute('awRest',new THREE.BufferAttribute(rest,3));
   g.setAttribute('awSurface',new THREE.BufferAttribute(detail,4));
   g.setIndex(new THREE.BufferAttribute(tri,1));
+  g.userData.headFrom=selection[0].n; // (23 Dec) the head and hair begin here (armour.js tuckHair)
   g.computeVertexNormals();
   const inverse=body.bindMatrix.clone().invert();
   g.applyMatrix4(inverse);

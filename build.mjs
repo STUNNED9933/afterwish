@@ -14,7 +14,7 @@ const watching = process.argv.includes('--watch');
 function copyModels() {
   if (!existsSync('assets/models')) return;
   mkdirSync('dist/models', { recursive: true });
-  for (const f of readdirSync('assets/models')) if (f.endsWith('.glb') || f === 'avatars.bin') copyFileSync(`assets/models/${f}`, `dist/models/${f}`);
+  for (const f of readdirSync('assets/models')) if (f.endsWith('.glb') || f === 'avatars.bin' || /^armour\d\.bin$/.test(f)) copyFileSync(`assets/models/${f}`, `dist/models/${f}`);
 }
 
 /** (1.36.1) Recorded sounds and music (free recordings: tools/audio/sources.json, ASSETS.md): assets/sfx and assets/music, at sfx/ and music/. */

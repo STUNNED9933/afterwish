@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
+import { armourState, armourTick, makeArmour, tuckHair } from './armour.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
 import { sculptHero, avatarsReady, costumeMap, faceMap } from './sculpt.js';
 import { bindSurface } from './surface.js';
@@ -63,12 +64,20 @@ export function dressHero(model, cls, appearance, gear, equipped = null, plain =
     const value = hide ? 0 : equipped ? pieceLook(equipped[WEAR_SLOTS[i]]) : gear?.[i] || 0;
     if (value !== f.codes[i]) { f.codes[i] = value; changed = true; }
   }
+  if (f.armourAt !== armourTick.n) { f.armourAt = armourTick.n; if (f.waiting) changed = true; } // (23 Dec) a family of armour it waited for has come
   if (!changed) return;
-  if (f.mesh) {
-    f.mesh.removeFromParent();
-    f.mesh.geometry.dispose();
-    f.mesh.material.dispose();
+  for (const k of ['mesh', 'plate']) {
+    if (!f[k]) continue;
+    f[k].removeFromParent();
+    f[k].geometry.dispose();
+    if (!f[k].material.userData.shared) f[k].material.dispose();
+    f[k] = null;
   }
-  f.mesh = f.codes.some(Boolean) ? makeWearables(f.body, f.codes) : null;
-  if (f.mesh) f.body.parent.add(f.mesh);
+  // (23 Dec) modelled pieces where there are any (armour.js), the drawn bands for the rest
+  const state = f.codes.map((code, i) => (f.look ? armourState(i, code) : null)), bands = f.codes.map((code, i) => (state[i] ? 0 : code));
+  f.waiting = state.includes('wait');
+  if (bands.some(Boolean) && (f.mesh = makeWearables(f.body, bands))) f.body.parent.add(f.mesh);
+  if (state.includes('ready') && (f.plate = makeArmour(f.body, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), cls, f.look))) f.body.parent.add(f.plate);
+  rig.girth = f.plate && state[1] === 'ready' ? 1.16 : 1;
+  if (f.look) tuckHair(f, state[0] === 'ready' ? f.codes[0] : 0, cls, f.look.body);
 }

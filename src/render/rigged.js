@@ -1596,7 +1596,7 @@ export function instantiate(tpl) {
     ? ['L', 'R'].map((sd) => { const h = byName(`${sd}_Hand`), up = byName(`${sd}_Upperarm`); return h && up && h.parent ? { hand: h, fore: h.parent, upper: up, ang: 0, sign: 0 } : null; }).filter(Boolean)
     : [];
   const clA = new THREE.Vector3(), clB = new THREE.Vector3(), clP = new THREE.Vector3(), clF = new THREE.Vector3(), clC = new THREE.Vector3(), clQ0 = new THREE.Quaternion(), clQ = new THREE.Quaternion();
-  const CLEAR = 1.06; // a little outside the skin
+  let CLEAR = 1.06; // a little outside the skin; (23 Dec) further out over a breastplate (girth)
   const armDepth = (A) => {
     A.fore.getWorldPosition(clA);
     A.hand.getWorldPosition(clB);
@@ -1802,6 +1802,8 @@ export function instantiate(tpl) {
     get slash() {
       return weapon ? slash : 0;
     },
+    /** (23 Dec) Wearing plates over the body (render/armour.js): the arms and the blades are kept that much further out of it. */
+    set girth(k) { CLEAR = 1.06 * (k || 1); },
     /** The blade's world position: a point part-way up it, and its tip. */
     blade(base, tip) {
       if (!weapon) return false;

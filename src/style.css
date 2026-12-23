@@ -4833,6 +4833,14 @@ body.is-down #world-ui { filter: grayscale(1); }
 #title .title-top .lede { display: none; }
 #title .tagline { margin: 4px 0 0; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
 #title .title-top .gpu-warn { pointer-events: auto; margin: 0 auto 10px; max-width: 560px; }
+/* (2.28.1) on a short window (a laptop at 1366x768) the "drawing without your graphics card" warning pushed the logo
+   down onto the Log in card, the motto across its heading. The logo now also answers to the window's height, and
+   with the warning up on a short window it is smaller and the motto steps aside. */
+#title .title-top .logo { font-size: clamp(48px, min(7.4vw, 12.5vh), 112px); }
+@media (max-height: 900px) {
+  #title .title-top:has(.gpu-warn:not(.hidden)) .logo { font-size: clamp(40px, min(5vw, 8.2vh), 72px); }
+  #title .title-top:has(.gpu-warn:not(.hidden)) .tagline { display: none; }
+}
 #title .title-bottom { position: absolute; left: clamp(20px, 3.5vw, 52px); right: clamp(20px, 3.5vw, 52px); bottom: clamp(14px, 3vh, 30px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
 #title .title-bottom > * { pointer-events: auto; }
 #title .title-news { max-width: 320px; padding: 12px 14px; border-radius: 8px; background: rgba(10, 13, 20, 0.62); border: 1px solid rgba(233, 211, 161, 0.2); }
@@ -5213,6 +5221,7 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 
 /* (2.6.8) Steam first on the sign-in card; a new Steam player's choice; the code to bring heroes over */
 .acct-steam-main { width: 100%; min-height: 44px; font-size: 16px; font-weight: 600; margin: 2px 0 8px; }
+#btn-acct-steam:not(.acct-steam-main) { margin-top: 8px; } /* (2.28.1) second on the website: a gap under Discord's button */
 .acct-web-note { margin: 6px 0 4px; }
 .acct-fresh, .acct-code { display: flex; flex-direction: column; gap: 8px; margin: 4px 0; }
 .acct-code-box { font-size: 14px; color: var(--muted); }

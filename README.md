@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The logo no longer sits on the Log in card on a short window (2.28.1)
+
+- Found while checking 2.28.0's sign-in order: on a short window (a laptop at 1366x768 or 1280x720) the "drawing
+  without your graphics card" warning pushed the logo down onto the Log in card, with the motto across its heading.
+  The logo now also answers to the window's height, and with that warning up on a short window it is smaller and
+  the motto steps aside. Without the warning nothing changes at 1080p; at 768 the logo is a twentieth smaller.
+- A gap between the Discord and Steam buttons on the website (2.28.0 left them touching).
+
 ### Settings in tabs with Graphics first, Change character, Google first on the website (2.28.0)
 
 Five things Ko Ko asked for on 23 Dec, all in the interface; nothing in the rules of play changed.

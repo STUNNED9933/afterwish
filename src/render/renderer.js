@@ -6558,7 +6558,7 @@ export class Renderer {
       }
       g.updateMatrixWorld(true);
       const sl = h.rig.slash;
-      if (sl > 0 && h.rig.blade(this.trailB, this.trailT)) this.heroTrail.update(dt, sl, this.trailB, this.trailT);
+      if (sl > 0 && h.rig.blade(this.trailB, this.trailT)) this.heroTrail.update(dt, sl, this.trailB, this.trailT, g.position);
       else this.heroTrail.update(dt, 0);
     } else if (p.dead) {
       an.deadT = Math.min(1, an.deadT + dt * 2.5);

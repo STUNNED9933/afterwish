@@ -31,8 +31,8 @@ export class SlashTrail {
     this.mesh.renderOrder = 5;
   }
 
-  /** Age the ribbon and, while strength > 0, add the blade's current position. */
-  update(dt, strength, base, tip) {
+  /** Age the ribbon and, while strength > 0, add the blade's current position. about: whom it swings round (their place on the ground). */
+  update(dt, strength, base, tip, about = null) {
     const s = this.samples;
     for (const p of s) p.age += dt;
     while (s.length && s[0].age > LIFE) s.shift();
@@ -45,7 +45,10 @@ export class SlashTrail {
         const steps = Math.min(10, Math.floor(last.t.distanceTo(tip) / 0.12));
         for (let i = 1; i <= steps; i++) {
           const f = i / (steps + 1);
-          s.push({ b: cr(prev.b, last.b, base, base, f), t: cr(prev.t, last.t, tip, tip, f), age: dt * (1 - f), k: strength });
+          // (2.28) round the one who swings it, when it is known: a blade goes a third of a circle and more between two pictures of a fast cut, and
+          // points joined up without knowing that drew a polygon
+          s.push(about ? { b: round(last.b, base, about, f), t: round(last.t, tip, about, f), age: dt * (1 - f), k: strength }
+            : { b: cr(prev.b, last.b, base, base, f), t: cr(prev.t, last.t, tip, tip, f), age: dt * (1 - f), k: strength });
         }
       }
       s.push({ b: base.clone(), t: tip.clone(), age: 0, k: strength });
@@ -72,6 +75,14 @@ export class SlashTrail {
     this.samples.length = 0;
     this.mesh.visible = false;
   }
+}
+
+/** From p to q at f, turning about the upright line through c the short way round: angle, reach and height each evenly. Exported for its test. */
+export function round(p, q, c, f) {
+  const ax = p.x - c.x, az = p.z - c.z, bx = q.x - c.x, bz = q.z - c.z, ra = Math.hypot(ax, az), rb = Math.hypot(bx, bz);
+  const a = Math.atan2(az, ax), d = Math.atan2(ax * bz - az * bx, ax * bx + az * bz), r = ra + (rb - ra) * f, y = p.y + (q.y - p.y) * f;
+  if (ra < 0.15 || rb < 0.15) return new THREE.Vector3(p.x + (q.x - p.x) * f, y, p.z + (q.z - p.z) * f); // (over his head: no way round to speak of)
+  return new THREE.Vector3(c.x + Math.cos(a + d * f) * r, y, c.z + Math.sin(a + d * f) * r);
 }
 
 /** Catmull-Rom point between b and c (a before, d after) at f. */

@@ -173,6 +173,7 @@ export const RIGGED = {
     // (1.19.2) a calm, planted idle (UAL Idle_Loop, CC0, retargeted): Tripo's own swayed the legs under a still torso.
     // Standing a while, now and then a little something (fidgets: clip, seconds, weapon put away while it plays)
     idle: 'idl_Idle_Loop',
+    ready: 'war_ready',
     anim: 'warrior', gender: 'm', // (1.20.1) its idle's little somethings come from IDLE_SETS, by class and by man or woman
     run: 'run',
     calmRun: 0.55, // (1.74.30) a little over half the arms' swing taken out of the run (Ko Ko: it flailed)
@@ -240,6 +241,7 @@ export const RIGGED = {
     // bow; flat: the way its belly faces, out from her back)
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.06, 0.0], dir: [0.0, 0.86, -0.5], flat: [-1, 0, 0], bow: true, reach: { bone: 'L_Upperarm', at: [-0.16, 0.2, 0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2) planted; her old crossed-leg stance is now a fidget
+    ready: 'arc_ready',
     run: 'arc_run', // her own (Tripo's sprint leaned too hard for a bow)
     runRef: 5.6, // the speed it is played at its own pace (quicker, shorter strides)
     death: 'arc_death',
@@ -296,6 +298,7 @@ export const RIGGED = {
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
     stow: backCross(), // (1.33.1) crossed at the small of the back, hilts out to each side: at the hips they either sat in the grown thighs or hung out in the air (Ko Ko: "the sheath for rogue is incorrect")
     idle: 'idl_Idle_Loop', // (1.19.2)
+    ready: 'rog_ready',
     anim: 'rogue', gender: 'm', // (1.20.1)
     // (1.41.1) he runs as a swordsman runs: the Warrior's run, copied onto the Rogue's bodies (tools/models/copy-clips.mjs).
     // Ko Ko, 9 December 2026: "thief all running animation is also wrong": since 1.33.1 it was the Archer's run, both arms
@@ -388,8 +391,8 @@ export const RIGGED = {
   get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', weaponLook: 'asdagger', gender: 'm', stow: { ...backCross(0, -0.16, [0, 1, 0]), sheath: false } } /* (1.33.1) his blades are hooked like sickles: they hang bare at his back, hooks in the plane of it (a straight scabbard was drawn where no blade was) */; },
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
-  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.74.24) the katana goes home at the left hip, as a samurai's does
-  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
+  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', ready: null, weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.74.24) the katana goes home at the left hip, as a samurai's does
+  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', ready: null, weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
   get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper_p.glb', weaponLook: 'grovebow', gender: 'f' }; },
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
@@ -449,6 +452,7 @@ export const RIGGED = {
     // (0.97) walking, the staff is slung across her back, its head over her right shoulder
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.02, 0.02], dir: [-0.1, 0.84, 0.53], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2)
+    ready: 'mag_ready',
     run: 'arc_run', // (1.74) Ko Ko: "actually all the mages have bad running": the Archer's upright run, copied onto every mage body (tools/models/copy-clips.mjs), in place of Tripo's mag_run, a forward-leaning lunge with the staff thrust out ahead (the old models: assets/models/archive/*_magerun.glb)
     runRef: 5.6,
     death: 'mag_death',
@@ -464,6 +468,7 @@ export const RIGGED = {
     staffDir: {
       mag_sparkA: [[0, [0.1, 1, 0.08]], [0.17, [0.38, 1, -0.05]], [0.31, [-0.36, 1, -0.14]], [0.56, [-0.34, 1, -0.14]], [0.85, [0, 1, 0]], [1, [0, 1, 0.12]]],
       mag_sparkB: [[0, [0, 1, 0.12]], [0.1, [-0.45, 0.95, 0.2]], [0.17, [-0.8, 0.75, 0.15]], [0.24, [0.05, 1, 0.05]], [0.3, [0.92, 0.42, -0.16]], [0.36, [1, 0.12, -0.2]], [0.56, [1, 0.16, -0.2]], [0.7, [0.8, 0.6, -0.4]], [0.85, [0.35, 1, -0.15]], [1, [0.1, 1, 0.08]]],
+      mag_ready: [[0, [0.3, 1, -0.02]], [1.4, [0.26, 1, 0.0]], [2.8, [0.3, 1, -0.02]]],
       mag_arrive: [[0, [0.5, 0.5, -0.7]], [0.1, [0.5, 0.6, -0.55]], [0.34, [0.25, 1, 0.05]], [0.62, [0.1, 1, 0.08]]],
       mag_lance: [[0, [0.1, 1, 0]], [0.14, [0.6, 0.85, -0.3]], [0.28, [1, 0.1, -0.12]], [0.4, [1, 0.06, -0.14]], [0.5, [1, 0.1, -0.1]], [0.76, [1, 0.12, -0.12]], [0.95, [0.7, 0.8, -0.42]], [1.05, [0.35, 1, -0.2]], [1.15, [0.12, 1, 0.08]]],
       mag_sweep: [[0, [0.1, 1, 0]], [0.16, [-0.45, 0.9, 0.05]], [0.28, [-0.75, 0.12, 0.75]], [0.4, [-0.9, 0.08, 0.6]], [0.44, [-0.7, 0.05, 0.75]], [0.47, [-0.2, 0.04, 1]], [0.495, [0.6, 0.04, 0.8]], [0.52, [1, 0.06, 0]], [0.56, [0.75, 0.15, -0.7]], [0.62, [0.35, 0.3, -0.95]], [0.8, [0.35, 0.34, -0.95]], [1.0, [0.45, 1, -0.2]], [1.2, [0.12, 1, 0.08]]],
@@ -1075,6 +1080,8 @@ function recentre(clip, rootBones, scene, minFrac = 0.15, height = 1) {
   }
 }
 
+const READY_FOR = 3.5; // seconds a hero stays on guard after his last blow, standing
+
 /**
  * A copy of a loaded model with its own animation player. state() picks the clip each frame:
  * { dead, attackStart (true on the frame an attack begins), attackDur, moving, speed }.
@@ -1104,6 +1111,8 @@ export function instantiate(tpl) {
     return a;
   };
   const actions = { idle: act(spec.idle) || act('idle'), run: act(spec.run), walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
+  actions.ready = spec.ready ? act(spec.ready) : null; // on guard, a few seconds after a blow (tools/models/ready-moves.js); a body without it goes straight to its idle
+  let sinceBlow = 99;
   // alternating basic attacks (spec.attacks), in place of the single one
   const cuts = tpl.cuts || null;
   const combo = (cuts || spec.attacks || []).map((_, i) => act(`__attack${i}`, true)).filter(Boolean);
@@ -1127,7 +1136,7 @@ export function instantiate(tpl) {
     if (actions.spin) actions.spin.timeScale = 0;
   }
   const library = Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo).filter((a) => a && spec.libraryGrip && spec.libraryGrip.test(a.getClip().name));
-  const staffLed = spec.staffDir ? [...new Set(Object.values(moves).map((m) => m.action).concat(combo))].filter((a) => spec.staffDir[a.getClip().name]).map((a) => [a, spec.staffDir[a.getClip().name]]) : [], ledDir = new THREE.Vector3();
+  const staffLed = spec.staffDir ? [...new Set(Object.values(moves).map((m) => m.action).concat(combo, actions.ready || []))].filter((a) => spec.staffDir[a.getClip().name]).map((a) => [a, spec.staffDir[a.getClip().name]]) : [], ledDir = new THREE.Vector3();
   const liftAt = { value: new THREE.Vector2() }; let liftTick = 0; // (1.52.1)
   let move = null; // { def, t, keys, stop, end }
   let endFade = 0; // how slowly to leave the move that just ended
@@ -1899,6 +1908,8 @@ export function instantiate(tpl) {
         } else {
           // (1.19.2) standing still: the idle, and after a while now and then a fidget (a stretch of something else, then back)
           idling = true;
+          const onGuard = actions.ready && sinceBlow < READY_FOR && !s.emote && !s.walk && !s.sheathe && !(s.sheatheStyle === 'face' && s.sheathe);
+          if (onGuard) idleFor = 0;
           idleFor += dt;
           if (fidget) {
             fidget.left -= dt;
@@ -1909,8 +1920,9 @@ export function instantiate(tpl) {
             fidget.action.time = 0;
             nextFidget = 6 + Math.random() * 7;
           }
-          fadeTo(fidget ? fidget.action : actions.idle, endFade || (fidget || current === (fidgets.find((f) => f.action === current) || {}).action ? 0.5 : current === actions.run || current === actions.walk ? 0.35 : current === actions.spin ? 0.2 : 0.25)); // ease into a stop
+          fadeTo(onGuard ? actions.ready : fidget ? fidget.action : actions.idle, endFade || (current === actions.ready && !onGuard ? 0.55 : fidget || current === (fidgets.find((f) => f.action === current) || {}).action ? 0.5 : current === actions.run || current === actions.walk ? 0.35 : current === actions.spin ? 0.2 : 0.25)); // ease into a stop
         }
+        sinceBlow = move || attackLeft > 0 || s.spinning ? 0 : sinceBlow + dt;
         if (!idling) { fidget = null; idleFor = 0; }
         if (!move) endFade = 0;
       }

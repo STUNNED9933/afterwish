@@ -153,9 +153,10 @@ export function makePoser(scene, clips) {
 }
 
 /** Sample clips: { name: { duration, pose(P, t) } } at fps → retarget.js-style JSON. */
-export function bake(P, defs, fps = 30) {
+export function bake(P, defs, rate = 30) {
   const out = {};
   for (const [name, def] of Object.entries(defs)) {
+    const fps = def.fps || rate; // (a slow one needs fewer pictures)
     const n = Math.max(2, Math.round(def.duration * fps) + 1);
     const times = [], rot = {}, hipPos = [];
     for (const b of P.bones) rot[b.name] = [];

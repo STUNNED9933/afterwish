@@ -93,3 +93,15 @@ the mage's circlet stands a little off the back of the head.
 
 Rated and measured as family 2, at tier 140: body past armour 4.6 cm on average, 12.5 cm at most (archer laughing), 2.5% of
 points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up to 4.1 cm (the mage's staff, walking).
+
+| Family 4, "Emberthrone" (tiers 160 to 200) | Silhouette | Build | Cover | Tier | Clip | Style | Average |
+|---|---|---|---|---|---|---|---|
+| Before: the same bands on every class | 2 | 2 | 3 | 4 | 4 | 3 | 3.0 |
+| Warrior: horned helm, banded plate, half cape | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+| Archer: horned hood, scales, leaf collar | 5 | 4 | 5 | 4 | 3 | 4 | 4.2 |
+| Rogue: masked hood with back fins, crossed coat | 4 | 4 | 5 | 4 | 3 | 4 | 4.0 |
+| Mage: crown of flames, flame collar | 4 | 4 | 5 | 4 | 3 | 3 | 3.8 |
+
+Rated and measured as family 2, at tier 200: body past armour 5.3 cm on average, 14.9 cm at most (archer laughing), 2.8% of
+points; arm contact up to 3.8 cm deeper than on the bare body, weapon contact up to 4.6 cm (the mage laughing); the warrior's
+helm meets his collar by 8.2 cm in one deep lunge. The busiest family and the one nearest the limit on clipping.

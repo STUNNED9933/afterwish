@@ -13,7 +13,8 @@ import { bodySlide } from './sculpt.js';
 /** Each family: its file and the tiers it is worn at, with how much is on it at that tier (a boss's piece has it all). */
 export const FAMILIES = [{ url: 'models/armour1.bin?v=1', tiers: { 10: 0, 30: 1, 50: 2 } },
   { url: 'models/armour2.bin?v=1', tiers: { 70: 0, 90: 1, 100: 2 } },
-  { url: 'models/armour3.bin?v=1', tiers: { 120: 0, 140: 2 } }];
+  { url: 'models/armour3.bin?v=1', tiers: { 120: 0, 140: 2 } },
+  { url: 'models/armour4.bin?v=1', tiers: { 160: 0, 180: 1, 200: 2 } }];
 /** Each tier's plate and trim. */
 const PAINT = { 10: [0x5f8a7a, 0xe2c17c], 30: [0x7486a8, 0xdfe6ee], 50: [0x5fa6c8, 0xf0fbff],
   70: [0x8a4f86, 0xe8b984], 90: [0x4f55a0, 0xffdb9a], 100: [0x2f8a8c, 0xb8f7ec],

@@ -22,6 +22,8 @@
 import { writeFileSync } from 'node:fs';
 import { journey } from '../../test/contract/journey.mjs';
 import { steadyRatings } from '../../src/power.js';
+import { GEAR_SLOTS } from '../../src/sim/gear.js';
+import { ORE_TIERS, oreId, CRAFT, SHOP_GEAR } from '../../src/sim/gearsources.js';
 const ratings = (w) => steadyRatings(w); // nothing temporary counted: the number moves only when the hero really grows
 
 const [cls = 'warrior', spec = 'berserker', seedS = '1', hoursS = '2', out = '/tmp/observe.json', skillS = '0.4'] = process.argv.slice(2);
@@ -50,6 +52,34 @@ function newPieces(w, t) {
     if (!cameFrom.has(it)) cameFrom.set(it, t - lastGive.t < 1.5 ? lastGive.how : t < 1 ? 'start' : 'other');
   }
 }
+/**
+ * What the journey bot does not do and a player does: gear is made at the Anvil (gearsources.js: a piece of any tier
+ * whose boss has fallen to you, for 12 of its Ore and gold) and bought for Boss Coins (the 160 and 180 sets). Every
+ * ten seconds: for the best tier open to this hero that they are of a level to wear, a piece for the first slot
+ * still in an older tier, if they can pay. One piece at a time, as a player would press it. CRAFT=0 turns it off
+ * (the bot as it was: quests, drops and caches only).
+ */
+const CRAFTS = process.env.CRAFT !== '0';
+O.crafts = CRAFTS;
+function shopping(w) {
+  const p = w.player;
+  if (!CRAFTS || p.dead || !p.misc) return;
+  const room = !p.bag || !w.bagSize || p.bag.length < w.bagSize(p);
+  if (!room) return;
+  const wornTier = (slot) => (p.equipped[slot] && p.equipped[slot].tier) || 0;
+  for (const tier of [180, 160]) {
+    if (!SHOP_GEAR[tier] || p.level < tier || (p.misc.coin || 0) < SHOP_GEAR[tier]) continue;
+    const slot = GEAR_SLOTS.find((sl) => wornTier(sl) < tier && !(p.bag || []).some((it) => it && it.slot === sl && (it.tier || 0) >= tier));
+    if (slot) { w.command({ type: 'buyGear', tier, slot }); return; }
+  }
+  for (const tier of [...ORE_TIERS].reverse()) {
+    if (!(p.tiersOpen && p.tiersOpen[tier]) || tier > p.level) continue;
+    if ((p.misc[oreId(tier)] || 0) < CRAFT.ore || (p.gold || 0) < CRAFT.gold(tier)) break; // the best tier they can wear: wait for it, do not spend on an older one
+    const slot = GEAR_SLOTS.find((sl) => wornTier(sl) < tier && !(p.bag || []).some((it) => it && it.slot === sl && (it.tier || 0) >= tier));
+    if (slot) w.command({ type: 'craftGear', tier, slot });
+    break;
+  }
+}
 function hook(w) {
   hooked = true;
   const command = w.command.bind(w);
@@ -75,6 +105,8 @@ if ((R.deaths || []).length) O.deaths = R.deaths.map((d) => ({ t: d.t, lv: d.lv,
         if (!seenRarity.has(ev.rarity)) { seenRarity.add(ev.rarity); fresh(w, 'rarity', RARITY[ev.rarity] || String(ev.rarity)); }
       } else if (type === 'pickup' && ev && ev.item && ev.item.slot) cameFrom.set(ev.item, 'drop');
       else if (type === 'levelUp' && ev) { if (ev.unlocked && (Array.isArray(ev.unlocked) ? ev.unlocked.length : true)) fresh(w, 'unlock', Array.isArray(ev.unlocked) ? ev.unlocked.map((u) => (u && (u.name || u.id || u.slot)) || String(u)).join(', ') : String(ev.unlocked)); }
+      else if (type === 'gearCrafted' && ev) { lastGive = { t, how: ev.shop ? 'shop' : 'craft' }; O.made = (O.made || 0) + 1; }
+      else if (type === 'craftOpened' && ev) fresh(w, 'craftTier', ev.tier);
       else if (type === 'jobAdvanced') fresh(w, 'job', (ev && (ev.spec || ev.tier || ev.name)) || 'advanced');
       else if (type === 'tierUnlocked') fresh(w, 'tier', (ev && (ev.tier || ev.name)) || 'tier');
       else if (type === 'playerDeath') O.deaths.push({ t: Math.round(t), lv: p.level, map: w.map && w.map.id });
@@ -87,6 +119,7 @@ function peek(w) {
   if (!hooked) hook(w);
   const p = w.player, t = T(w);
   if (w.ticks % 6 === 0) newPieces(w, t);
+  if (w.ticks % 600 === 0) shopping(w);
   if (w.ticks % 30 !== 0) return;
   // what is worn: for each slot that changed, the hero's Combat Power with the old piece and with the new, at this
   // same moment (so a level gained meanwhile is not counted as the piece's doing)

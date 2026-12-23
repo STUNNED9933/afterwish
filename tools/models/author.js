@@ -38,6 +38,8 @@ export function makePoser(scene, clips) {
     H,
     bones,
     bone,
+    ground0: box.min.y, // the ground, as the bind pose stands on it (fullbody.js)
+    bindTurn: (n) => bindW.get(bone(n)).clone(), // a bone's turn in the bind pose (world)
     /** Back to the bind pose, or a frame of one of the model's own clips: [name, seconds]
      * (centre: put the hips back over the spot the character stands on). */
     reset(base, centre = false) {

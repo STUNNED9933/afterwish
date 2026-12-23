@@ -725,7 +725,7 @@ export function skillFx(r, ev, world, an, fx) {
       if (ev.ex != null) for (let i = 0; i <= 8; i++) { const k = i / 8; V.emit({ x: x + (ev.ex - x) * k, y: 1.2, z: z + (ev.ez - z) * k, n: 3, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.2, life: 0.5, speed: 2, up: 1.5 }); }
       return true;
     case 'draw':
-      swing(0.3, 'orb');
+      swing(0.3, 'cone');
       return true;
     case 'dragonfire':
       an.move = 'barrage';

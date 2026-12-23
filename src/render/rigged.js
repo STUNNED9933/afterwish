@@ -15,6 +15,7 @@ import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
 import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
+import { track } from './track.js';
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -101,6 +102,11 @@ const SAMURAI_HIP = {
 const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98], flat }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98], flat }, sheath: true, time: 0.55 }); // flat: a blade's flat lies against the back, so a curved one (the Assassin's, a cutlass) curves along it, not out from it
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
+/** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
+export const SIG_MOVE = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+/** The move a skill (its def in the kit) will ask the body for when it goes off, so its wind-up can be played while it is cast. */
+const CAST_MOVE = { z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'bolt', z_rend: 'rendCut', z_bash: 'shieldBash', frostlance: 'bolt', chain: 'bolt', draw: 'cone' };
+export const windMove = (def) => { if (!def) return null; if (def.type === 'sig') return SIG_MOVE[def.sig] || null; const k = def.castFx || def.fx || def.type; return CAST_MOVE[k] || k || null; };
 /**
  * (1.41.1) The moves a skill may ask a hero's body for (the renderer names them: a line, a bolt, a cone, a ring or nova
  * round you, a zone called down), and for each the moves to borrow, in order, when the body has no clip of its own.
@@ -382,12 +388,34 @@ export const RIGGED = {
     runRef: 5.6,
     death: 'mag_death',
     hit: 'hit',
-    attack: { clip: 'mag_cast', cycle: true, fadeIn: 0.1 },
+    attack: { clip: 'mag_cast', cycle: true, fadeIn: 0.1, pace: 2.2 },
+    // two casts in turn, each acted with the whole body (tools/models/caster-moves.js): the palm, then the staff. A body
+    // without them keeps mag_cast. Each is a whole cycle, the spark leaving 30% in.
+    attacks: [
+      { clip: 'mag_sparkA', from: 0, to: 1 },
+      { clip: 'mag_sparkB', from: 0, to: 1 },
+    ],
+    // which way the staff points through those casts, foot to head, in her own frame [forward, up, right]
+    staffDir: {
+      mag_sparkA: [[0, [0.1, 1, 0.08]], [0.17, [0.38, 1, -0.05]], [0.31, [-0.36, 1, -0.14]], [0.56, [-0.34, 1, -0.14]], [0.85, [0, 1, 0]], [1, [0, 1, 0.12]]],
+      mag_sparkB: [[0, [0, 1, 0.12]], [0.1, [-0.45, 0.95, 0.2]], [0.17, [-0.8, 0.75, 0.15]], [0.24, [0.05, 1, 0.05]], [0.3, [0.92, 0.42, -0.16]], [0.36, [1, 0.12, -0.2]], [0.56, [1, 0.16, -0.2]], [0.7, [0.8, 0.6, -0.4]], [0.85, [0.35, 1, -0.15]], [1, [0.1, 1, 0.08]]],
+      mag_lance: [[0, [0.1, 1, 0]], [0.14, [0.6, 0.85, -0.3]], [0.28, [1, 0.1, -0.12]], [0.4, [1, 0.06, -0.14]], [0.5, [1, 0.1, -0.1]], [0.76, [1, 0.12, -0.12]], [0.95, [0.7, 0.8, -0.42]], [1.05, [0.35, 1, -0.2]], [1.15, [0.12, 1, 0.08]]],
+      mag_sweep: [[0, [0.1, 1, 0]], [0.16, [-0.45, 0.9, 0.05]], [0.28, [-0.75, 0.12, 0.75]], [0.4, [-0.9, 0.08, 0.6]], [0.43, [-0.55, 0.05, 0.85]], [0.465, [0.25, 0.04, 1]], [0.5, [0.95, 0.04, 0.35]], [0.55, [0.85, 0.12, -0.6]], [0.61, [0.35, 0.3, -0.95]], [0.8, [0.35, 0.34, -0.95]], [1.0, [0.45, 1, -0.2]], [1.2, [0.12, 1, 0.08]]],
+      mag_call: [[0, [0.1, 1, 0]], [0.12, [0.25, 1, -0.1]], [0.3, [-0.2, 1, 0.1]], [0.4, [-0.25, 1, 0.1]], [0.48, [0.04, 1, 0.06]], [0.85, [0.04, 1, 0.06]], [1.3, [0.1, 1, 0.08]]],
+    },
     moves: {
-      bolt: { clip: 'mag_bolt', keys: [[0, 0], [0.8, 0.8]], fade: 0.25 },
-      orb: { clip: 'ual_OverhandThrow', keys: [[0, 0.15], [0.16, 0.38], [0.7, 1.0], [0.9, 1.3]], fade: 0.25 },
+      // the whole-body casts (tools/models/caster-moves.js): wind, the part of the clip played while the skill is being cast;
+      // release, from there, when it goes; keys, for one cast at once. A body without them has the older move (or).
+      bolt: { clip: 'mag_lance', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.53], [0.32, 0.74], [0.72, 1.14]], keys: [[0, 0.3], [0.04, 0.4], [0.1, 0.48], [0.15, 0.53], [0.35, 0.74], [0.75, 1.14]], sway: 0.12, fade: 0.25, or: 'boltOld' },
+      cone: { clip: 'mag_sweep', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.5], [0.16, 0.6], [0.36, 0.8], [0.76, 1.19]], keys: [[0, 0.3], [0.04, 0.4], [0.11, 0.5], [0.19, 0.6], [0.39, 0.8], [0.79, 1.19]], sway: 0.12, fade: 0.25, or: 'orbOld' },
+      nova: { clip: 'mag_call', wind: [0, 0.4], release: [[0, 0.4], [0.07, 0.48], [0.12, 0.54], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.17, 0.54], [0.45, 0.85], [0.9, 1.29]], sway: 0.1, fade: 0.3, or: 'meteor' },
+      boltOld: { clip: 'mag_bolt', keys: [[0, 0], [0.8, 0.8]], fade: 0.25 },
+      orb: { clip: 'mag_sparkB', wind: [0, 0.17], release: [[0, 0.17], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], keys: [[0, 0.08], [0.06, 0.17], [0.15, 0.31], [0.2, 0.37], [0.42, 0.57], [0.8, 0.99]], sway: 0.12, fade: 0.25, or: 'orbOld' },
+      orbOld: { clip: 'ual_OverhandThrow', keys: [[0, 0.15], [0.16, 0.38], [0.7, 1.0], [0.9, 1.3]], fade: 0.25 },
       dash: { clip: 'mag_blink', keys: [[0, 0], [0.08, 0.08], [0.55, 0.55]], land: 1, fade: 0.2 },
-      meteor: { clip: 'mag_meteor', keys: [[0, 0], [1.2, 1.2]], fade: 0.3 },
+      // (the staff comes down as the meteor does, 0.6 s after it is called)
+      meteor: { clip: 'mag_call', wind: [0, 0.3], release: [[0, 0.3], [0.44, 0.41], [0.55, 0.48], [0.6, 0.54], [0.9, 0.85], [1.35, 1.29]], keys: [[0, 0], [0.24, 0.3], [0.44, 0.41], [0.55, 0.48], [0.6, 0.54], [0.9, 0.85], [1.35, 1.29]], sway: 0.1, fade: 0.3, or: 'meteorOld' },
+      meteorOld: { clip: 'mag_meteor', keys: [[0, 0], [1.2, 1.2]], fade: 0.3 },
     },
     recentre: ['idle', 'hit'],
     recentreMin: 0.04,
@@ -769,7 +797,7 @@ function prepare(spec, gltf) {
   // the ground; the game moves the hero itself. Every one of them is held over its own ground ring now.
   if (spec.hand && spec.moves) {
     const pinned = new Set();
-    for (const k in spec.moves) { const c = spec.moves[k] && spec.moves[k].clip; if (c && clips[c] && !pinned.has(c)) { pinned.add(c); pinRoot(clips[c], spec.rootBones, scene); } }
+    for (const k in spec.moves) { const c = spec.moves[k] && spec.moves[k].clip; if (c && clips[c] && !pinned.has(c)) { pinned.add(c); pinRoot(clips[c], spec.rootBones, scene, (spec.moves[k].sway || 0) * h); } }
     const at = spec.attack && spec.attack.clip;
     if (at && clips[at] && !pinned.has(at)) pinRoot(clips[at], spec.rootBones, scene);
   }
@@ -933,7 +961,7 @@ function stripDrift(clip, rootBones) {
  * when they are more than minFrac of the model's height away from it.
  */
 /** (2.15.4) Hold a clip's root over its rest place: the hips may rise, fall and turn, never travel across the ground. */
-function pinRoot(clip, rootBones, scene) {
+function pinRoot(clip, rootBones, scene, slack = 0) { // slack: how far (scene units) the weight may still shift over planted feet
   scene.updateMatrixWorld(true);
   for (const t of clip.tracks) {
     const [bone, prop] = t.name.split('.');
@@ -945,7 +973,8 @@ function pinRoot(clip, rootBones, scene) {
     const v = t.values, n = v.length / 3, p = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       p.fromArray(v, i * 3).applyMatrix4(pm);
-      p.x = rest.x; p.z = rest.z;
+      const ox = p.x - rest.x, oz = p.z - rest.z, off = Math.hypot(ox, oz), k = slack > 0 && off > 1e-9 ? Math.min(1, slack / off) : 0;
+      p.x = rest.x + ox * k; p.z = rest.z + oz * k;
       p.applyMatrix4(pmInv).toArray(v, i * 3);
     }
   }
@@ -1019,6 +1048,7 @@ export function instantiate(tpl) {
   }
   // (1.41.1) a skill whose move this body has no clip for borrows the nearest it has (MOVE_FALLBACK): until now it
   // simply stood still (Ko Ko: "many skills no animation"): a Mage had no 'line' or 'nova', a Rogue no 'line' or 'cone'
+  for (const [k, m] of Object.entries(spec.moves || {})) if (!moves[k] && m.or && moves[m.or]) moves[k] = moves[m.or]; // (first its own stand-in, so a body without a new clip keeps its old move)
   for (const k of Object.keys(MOVE_FALLBACK)) if (!moves[k]) { const to = MOVE_FALLBACK[k].find((n) => moves[n]); if (to) moves[k] = moves[to]; }
   // (1.79) a move whose clip this body lacks borrows the one it names (or), so a newer move never leaves an older body still
   for (const [k, m] of Object.entries(spec.moves || {})) if (!moves[k] && m.or && moves[m.or]) moves[k] = moves[m.or];
@@ -1027,6 +1057,7 @@ export function instantiate(tpl) {
     if (actions.spin) actions.spin.timeScale = 0;
   }
   const library = Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo).filter((a) => a && spec.libraryGrip && spec.libraryGrip.test(a.getClip().name));
+  const staffLed = spec.staffDir ? [...new Set(Object.values(moves).map((m) => m.action).concat(combo))].filter((a) => spec.staffDir[a.getClip().name]).map((a) => [a, spec.staffDir[a.getClip().name]]) : [], ledDir = new THREE.Vector3();
   const liftAt = { value: new THREE.Vector2() }; let liftTick = 0; // (1.52.1)
   let move = null; // { def, t, keys, stop, end }
   let endFade = 0; // how slowly to leave the move that just ended
@@ -1591,10 +1622,22 @@ export function instantiate(tpl) {
         } else fadeTo(actions.death || actions.idle, 0.1);
       } else {
         if (s.cancelMove && move) { endFade = 0.15; move = null; } // (1.3) a held move let go with nothing after it (a heavy blow let go too soon)
+        if (s.wind && !s.move && moves[s.wind] && moves[s.wind].wind) {
+          // A skill being cast (sim/casttime.js): until now the hero stood idle through it and then snapped into the blow. The
+          // move's own wind-up is played over the cast time: most of the way back early, then gathering, until it goes.
+          const def = moves[s.wind], [w0, w1] = def.wind, T = s.windSecs || 0.3;
+          // (then the release, a moment later, for a skill that goes off without asking the body for anything)
+          const after = (def.release || []).slice(1).map(([t, c]) => [T + 0.03 + t, c]);
+          move = { def, t: 0, keys: [[0, w0], [T * 0.62, w0 + (w1 - w0) * 0.86], [T, w1], [T + 0.03, w1], ...after], stop: null, end: T + 0.03 + (after.length ? after[after.length - 1][0] - T - 0.03 : 0.17), winding: true };
+          def.action.timeScale = 0;
+          attackLeft = 0;
+          hitLeft = 0;
+          fadeTo(def.action, 0.08, true);
+        }
         if (s.move && moves[s.move]) {
           // A skill: its keys, stretched so the strike lands as the dash or leap ends.
           const def = moves[s.move];
-          let keys = def.keys.map((k) => k.slice());
+          let keys = (def.release && move && move.winding && move.def === def ? def.release : def.keys).map((k) => k.slice()); // (wound up already: straight from there)
           if (def.land != null && s.moveDur > 0) {
             const at = keys[def.land][0];
             const shift = s.moveDur - at;
@@ -1627,8 +1670,14 @@ export function instantiate(tpl) {
           attackLeft = cycle ? Math.max(0.2, s.period) : Math.max(0.35, s.attackDur * 1.8);
           attackLen = attackLeft;
           actions.attack.timeScale = len / attackLeft;
+          // several shots a second: a whole-body cast squeezed into a quarter of a second is a blur. No faster than `pace`: it
+          // begins part of the way into the wind-up instead (where the last one left the body), its strike still 30% in, and
+          // the next takes over from its follow-through.
+          const pace = cycle && combo.length ? spec.attack.pace || 0 : 0, late = pace && actions.attack.timeScale > pace ? Math.max(0, 0.3 * (len - attackLeft * pace)) : 0;
+          if (late) { actions.attack.timeScale = pace; attackLen = attackLeft = (len - late) / pace; }
           if (cycle) attackLeft *= 1.2; // hold the end a moment, so steady shooting flows on
           fadeTo(actions.attack, current === actions.attack ? 0.06 : spec.attack.fadeIn || 0.06, true); // from the start, even if already swinging
+          if (late) actions.attack.time = late;
         }
         if (s.hitStart && actions.hit && attackLeft <= 0 && !move && !s.spinning && !s.moving) {
           // A flinch, when standing (running and attacking carry on).
@@ -1648,7 +1697,7 @@ export function instantiate(tpl) {
           m.def.action.time = warp(m.keys, t);
           const [a, b] = m.def.slash || [0, 0];
           const sh = m.def.land != null && s.moveDur > 0 ? m.keys[m.def.land][0] - m.def.keys[m.def.land][0] : 0;
-          if (m.t >= a + sh && m.t <= b + sh) slash = 1;
+          if (!m.winding && m.t >= a + sh && m.t <= b + sh) slash = 1;
         } else if (s.spinning && actions.spin) {
           actions.spin.time = spec.spin.at;
           fadeTo(actions.spin, 0.08);
@@ -1857,7 +1906,7 @@ export function instantiate(tpl) {
       }
       if (anchors.idle || anchors.run) {
         // (0.97.2) how much she stands or runs (and nothing else moves her arms): the staff held her own way
-        const free = !s.dead && !s.spinning && !move && attackLeft <= 0 && !stowed;
+        const free = !s.dead && !s.spinning && !stowed; // (as a cast begins it fades with the stance it belongs to, 0.1 s: let go at once, her arms jumped in one picture)
         const wOf = (a) => (free && a && (a.isRunning() || a === current) ? a.getEffectiveWeight() : 0);
         const idleW = wOf(actions.idle), runW = wOf(actions.run);
         root.updateMatrixWorld(true);
@@ -1957,6 +2006,12 @@ export function instantiate(tpl) {
               if (!an || an.w < 0.01) continue;
               staffUp.lerp(an.dir, an.w).normalize();
               if (an.w > slideW) { slideW = an.w; slideAn = an; }
+            }
+            // a cast that swings the staff says which way it points at each moment (spec.staffDir), as much as it is playing
+            for (const [a, keys] of staffLed) {
+              if (!(a.isRunning() || a === current)) continue;
+              const w = a.getEffectiveWeight();
+              if (w > 0.01) staffUp.lerp(ledDir.fromArray(track(keys, a.time)).normalize(), Math.min(1, w)).normalize();
             }
             h.obj.quaternion.setFromUnitVectors(zAxis, staffUp);
             if (fistHole && !(stowed && stows.main)) {

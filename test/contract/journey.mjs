@@ -16,7 +16,7 @@ import { questWants, guideTarget, guideTo, nextMain, idlePick, trainMap, notRead
 const SLOTS = ['q', 'w', 'e', 'r'];
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = "unmade", log = null, save = null, debug: dbg = false, careful = true, peek = null } = {}) {
+export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = "unmade", log = null, save = null, debug: dbg = false, careful = true, peek = null, anvilwise = false } = {}) {
   const w = new World({ seed, mode: 'explore', cls, save: save || undefined });
   let r = (seed * 2654435761) >>> 0;
   const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -205,6 +205,13 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     for (const k of ['r', 'b3', 'b2', 'b1', 'q', 'w', 'e', 'c', 'x', 'z']) { // (1.32) and the class skills; (1.33) the third
       if (hold || herd) break; // (1.80) waiting for a blow to parry; (1.92) or for them to bunch up
       if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.25 + skill * 0.5) {
+        // (2.25.0) only at what the skill can reach. Found by the progression observatory: a Windrunner took nine
+        // hours over levels 39 to 52. On Frostfall the nearest quest enemy is often thirty metres off; this hero
+        // threw every skill at it from there, and the archer's second Q (Step Shot) hops back as it looses, so she
+        // backed away as fast as she walked up and killed five enemies in five minutes. A player walks into range
+        // first. (A skill with no range of its own, a buff or a call, and a dash are used as before.)
+        const kd = w.kit[k], reach = kd.range > 0 && kd.range < 900 && kd.type !== 'dash' && kd.kind !== 'dash' ? kd.range + 1.5 : Infinity;
+        if (d2(knot || e, p) > reach) continue;
         w.command({ type: 'cast', slot: k, x: (knot || e).x, z: (knot || e).z });
         break;
       }
@@ -281,6 +288,19 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   function housekeeping() {
     const p = w.player;
     w.command({ type: 'autoEquip' });
+    // (2.24.1) `anvilwise`: a player who follows the amber arrow. A higher level's piece that the Anvil would make the
+    // better one (World.gearWorked), when the hero can pay for the work: worn, and worked to that + there and then (or
+    // "Wear upgrades" would put the old piece back on at the next look). Off by default: the bot as it always was, a
+    // player who trusts "Wear upgrades" alone, which is what the journey's contract was measured with.
+    if (anvilwise && w.anvilPicks && w.anvilOpen()) {
+      for (const i of Object.values(w.anvilPicks())) {
+        const it = p.bag[i], wk = w.gearWorked(it);
+        if (!wk || p.gold < wk.gold || p.scrap < wk.scrap) continue;
+        w.command({ type: 'equip', index: i });
+        for (let n = it.plus || 0; n < wk.plus; n++) w.command({ type: 'upgrade', slot: it.slot });
+        break;
+      }
+    }
     if (careful && p.bag.length >= w.bagSize(p) - 3) w.command({ type: 'scrap' });
     // (1.92) and when that leaves the bag full all the same (pieces a little better on paper than a worn Immortal or
     // set piece, which "Wear upgrades" rightly leaves alone), it clears them by hand, as a player does

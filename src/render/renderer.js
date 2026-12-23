@@ -17,7 +17,7 @@ import { RARITIES } from '../sim/items.js';
 import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
-import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
+import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, YARD } from '../sim/maps.js';
 import { SIG } from '../sim/signature.js'; // (1.36)
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
@@ -68,6 +68,7 @@ import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companion
 import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's stance, shown on it
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
+import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.js'; // (23 Dec) the moving ones
 import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -717,8 +718,8 @@ export class Renderer {
           const tints = sun ? [0xe8c050, 0x3a6ac8, 0xf0e8d8, 0xd85a3a, 0x5aa86a, 0xe8a040] : [0xc86a4a, 0x4a7ac8, 0x6aa84a, 0xc8a84a, 0x8a5ab8, 0x4ab8a8, 0xd8d0c0, 0x6a4a3a]; // (1.8) Sunmere dresses bright
           const spec = { ...base, height: base.height * (0.92 + Math.random() * 0.14), vary: tints[(i * 5 + 3) % tints.length], varyK: 0.08 + Math.random() * 0.14 };
           w.speed = base.quick ? 1.35 : 0.85 + Math.random() * 0.3;
-          hideWhileLoading([...g.children], loadCreature(spec), () => !!g.parent && !w.rig);
-          loadCreature(spec).then((tpl) => {
+          hideWhileLoading([...g.children], loadPerson(spec), () => !!g.parent && !w.rig, 60);
+          loadPerson(spec).then((tpl) => {
             if (!tpl || !g.parent) return;
             for (const ch of g.children) ch.visible = false;
             w.rig = makeCreature(tpl, spec);
@@ -922,8 +923,8 @@ export class Renderer {
         if (ps) {
           const person = { x: o.x, z: o.z, rig: null, next: 3 + Math.random() * 6, greeted: 0 };
           (this.people = this.people || []).push(person);
-          hideWhileLoading([...npc.children], loadCreature(ps), () => !!npc.parent && !person.rig);
-          loadCreature(ps).then((tpl) => {
+          hideWhileLoading([...npc.children], loadPerson(ps), () => !!npc.parent && !person.rig, 60);
+          loadPerson(ps).then((tpl) => {
             if (!tpl || !npc.parent) return;
             for (const ch of npc.children) ch.visible = false;
             const rig = makeCreature(tpl, ps);
@@ -3614,7 +3615,14 @@ export class Renderer {
       if (!v) {
         this.texCache = this.texCache || new Map();
         const tk = 'sticker:' + s.id + '|' + (s.look || ''); // (1.71.10) in the sender's own face
-        let tex = this.texCache.get(tk);
+        const chibi = isChibi(s.id); // (23 Dec) a loop: its picture changes, so each has a small texture of its own
+        let tex = chibi ? null : this.texCache.get(tk);
+        if (chibi) {
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = CHIBI_SIZE;
+          tex = new THREE.CanvasTexture(cv);
+          tex.colorSpace = THREE.SRGBColorSpace;
+        }
         if (!tex) {
           const holder = {};
           tex = new THREE.CanvasTexture(stickerCanvas(s.id, s.look || null, () => { if (holder.tex) holder.tex.needsUpdate = true; }));
@@ -3623,23 +3631,35 @@ export class Renderer {
           tex.userData.keep = true;
           this.texCache.set(tk, tex);
         }
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, ...(chibi ? { toneMapped: false, fog: false } : {}) }));
         sp.renderOrder = 40;
         this.scene.add(sp);
-        v = { sp, t: 0 };
+        v = { sp, t: 0, chibi: chibi ? { cv: tex.image, look: chibiLook(s.look, s.cls), shown: null } : null };
         this.stickerViews.set(k, v);
       }
       v.t += dt;
       const age = Math.max(0, (now || 0) - (s.at || 0));
+      if (v.chibi) {
+        const C = v.chibi, pic = chibiPicture(s.id, C.look, v.t);
+        if (pic && pic !== C.shown) { // a new picture about twelve times a second: only then is anything sent to the card
+          const g = C.cv.getContext('2d');
+          g.clearRect(0, 0, CHIBI_SIZE, CHIBI_SIZE);
+          g.drawImage(pic, 0, 0);
+          v.sp.material.map.needsUpdate = true;
+          C.shown = pic;
+        }
+        v.sp.visible = !!C.shown;
+      }
       const pop = age < 0.25 ? 0.4 + 0.75 * (age / 0.25) : age < 0.4 ? 1.15 - (age - 0.25) * 1 : 1; // a bounce in
       const left = STICKER_TIME - age;
       v.sp.material.opacity = Math.max(0, Math.min(1, left / 0.4));
-      v.sp.scale.setScalar(1.7 * pop);
-      v.sp.position.set(s.x, (s.h || 2) + 1.35 + 0.08 * Math.sin(age * 5) + heightAt(s.x, s.z), s.z);
+      v.sp.scale.setScalar((v.chibi ? 2.6 : 1.7) * pop); // (23 Dec) a chibi is a whole figure: larger, and it moves by itself, so it does not bob
+      v.sp.position.set(s.x, (s.h || 2) + (v.chibi ? 1.75 : 1.35 + 0.08 * Math.sin(age * 5)) + heightAt(s.x, s.z), s.z);
     }
     for (const [k, v] of this.stickerViews) {
       if (seen.has(k)) continue;
       this.scene.remove(v.sp);
+      if (v.chibi) v.sp.material.map.dispose();
       v.sp.material.dispose();
       this.stickerViews.delete(k);
     }
@@ -5939,8 +5959,9 @@ export class Renderer {
     const radiant = !g && model.weaponLook === 'immortal'; // an Immortal weapon has a light of its own (0.48)
     for (const m of (model.parts && model.parts.weaponMats) || []) {
       if (!m.emissive) continue;
-      m.emissive.set(g ? g.color : radiant ? 0xffc860 : 0x000000);
-      m.emissiveIntensity = g ? 1.3 : radiant ? 0.35 : 0;
+      const own = m.userData.own; // (23 Dec) the Fiend's blade, the ice sword and the Ley staff keep their own light
+      m.emissive.set(g ? g.color : radiant ? 0xffc860 : own ? own[0] : 0x000000);
+      m.emissiveIntensity = g ? 1.3 : radiant ? 0.35 : own ? own[1] : 0;
     }
     if (model.glowFx && model.glowFx.id !== id) {
       this.dropGlowFx(model.glowFx);
@@ -6141,8 +6162,8 @@ export class Renderer {
       this.merchantView = g;
       if (PEOPLE.merchant) {
         // (0.53) his own model, once it has loaded
-        hideWhileLoading([...g.children], loadCreature(PEOPLE.merchant), () => this.merchantView === g && !this.merchantRig);
-        loadCreature(PEOPLE.merchant).then((tpl) => {
+        hideWhileLoading([...g.children], loadPerson(PEOPLE.merchant), () => this.merchantView === g && !this.merchantRig, 60);
+        loadPerson(PEOPLE.merchant).then((tpl) => {
           if (!tpl || this.merchantView !== g) return;
           for (const ch of g.children) ch.visible = false;
           this.merchantRig = makeCreature(tpl, PEOPLE.merchant);
@@ -8140,8 +8161,8 @@ export class Renderer {
       // (1.9) stickers over heads: yours and every other player's here
       const st = [];
       const me = world.player;
-      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null }); // (1.71.10) look: whose face
-      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null });
+      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null, cls: world.cls }); // (1.71.10) look: whose face
+      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null, cls: a.cls });
       this.syncStickers(st, world.time, dt);
       // (1.9.8) companions: yours, and those of everyone with you
       const pets = [];
@@ -8553,7 +8574,7 @@ export class Renderer {
       Promise.all([loadRigged(id), loadWeapon(cls, RIGGED[id].weaponScale || 1)]).then(([tpl, made]) => {
         if (!tpl || !v.alive) return;
         const rig = instantiate(tpl);
-        if (tpl.spec.bow) rig.holdBow(mat, mat);
+        if (tpl.spec.bow) rig.holdBow(mat, mat, false);
         else if (made) {
           const wpn = new THREE.Group();
           wpn.add(made.clone());

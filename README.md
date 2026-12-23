@@ -164,6 +164,175 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Blows land: enemies take them with their bodies, and fall four ways (2.25.0)
+
+Ko Ko, 23 December 2026: "many areas to improve on especially art and animations (smooth animations, convincing
+attacks that feel like there is weight and power)". The heroes moved with their whole bodies from 2.24.0; what they
+hit did not answer. Posed and checked by an Opus 5.6 agent; looked over and released by Claude.
+
+- **An enemy struck gives way.** Chest, head, arms and knees bend from the blow, away from the hero, more on a heavy
+  or critical hit (`src/render/recoil.js`). **Never during a wind-up**: while an enemy readies an attack its pose is
+  left exactly as it was, so every attack reads as before (a new check in `test/recoil.test.mjs` holds this). Bosses
+  give only a little.
+- **Thirty-one humanoid enemies fall four ways** when killed: on the back, spun round, on the face, or a plain drop.
+  Before, they stood about a second and sank. One killed in the air falls from where it was.
+- **Heroes**: a blow shows while running too; a turn is drawn over about a tenth of a second with a lean into it (the
+  rules turn at once, as before; `turnLag` in `src/render/renderer.js` if it should go); setting off and stopping rock
+  the body a little; a hero gets up off the ground instead of popping upright; a fallen mage's staff goes down beside
+  her instead of standing through her body.
+- Drawn only: no enemy's place, timing or health changed, and nothing in the rules of play. With forty enemies all
+  struck ten times a second the bodies cost about 0.3 ms a frame more on the test machine.
+- Still as they were: the wolf's, scarab's, thornhog's, stalker's and bosses' deaths. The bend is always away from
+  your own hero, even when a friend struck. Not yet tried with two real players or on a real graphics card.
+- **"Equip every upgrade" never goes round in circles.** It picked for every slot against the hero as they stood
+  and put all the picks on together. With two levels' sets in the bag (a helm of one, a chest of the other) each was
+  better changed given the other, both were changed, and the next press changed both back, a little weaker each time.
+  The observatory's Berserker, following the amber arrow at level 90, swapped a cap and a vest every half second for
+  ten minutes. Of 400 such bags on 2.24.1, a later press still changed something in 70 and lowered Combat Power in 2
+  (by up to 2.5%). Now it wears one piece at a time, the best first, each measured with the earlier ones on: no press
+  lowers Combat Power, and a second press finds nothing to do (`test/gearworth.test.mjs`).
+- **The journey bot casts only at what a skill can reach** (`test/contract/journey.mjs`). The observatory's Windrunner
+  took nine hours over levels 39 to 52: on Frostfall she threw every skill at enemies thirty metres off, and Step
+  Shot hops back as it looses, so she backed away as fast as she walked up. With the change she is level 68 at two
+  hours instead of 41. A warrior and a mage play as before (69 and 62 at one hour; they were 69 and 59).
+- `tools/progress/report.py` turns the observatory's runs into the tables its charts page reads.
+
+### A new level's gear is worth what the Anvil makes of it (2.24.1)
+
+Ko Ko, 23 December 2026: "the highly dark area such as game progression (gear acquired at what time, lucky drops that
+feel good but not make the game trivial, sparking curiosity and wanting to learn the game) which i have not figured
+out how to test (it is the most important part of these types of games)". Found by the progression observatory
+(`tools/progress`), which plays heroes for ten hours and writes down every piece they come by.
+
+- **What it found.** A Berserker wore a level 70 sword at +5 from level 70 to level 120, two hours of play, having
+  made six level 100 swords at the Anvil on the way. In ten hours it made 58 pieces and wore one. A new level's piece
+  comes out at +0, and +5 is worth two fifths more of every stat, so as it stands the new sword is the weaker one:
+  "Equip every upgrade" passed it over, no arrow showed, and **the Scrap button took it as junk**, while its tooltip
+  said "The best level you can wear". Worked to the same +5 it is the stronger sword, for a price the hero could pay.
+- **The amber arrow.** In the bag, the best piece for each slot that is of a higher level than the one you wear and
+  would be the better one once worked as far (never past +10, where a pass stops being sure, nor past its own limit)
+  shows an amber arrow in place of the green one. Its tooltip says what it would be worth at that + and what the Anvil
+  asks. For a level 100 sword against a level 70 one at +5: "Worth working at the Anvil. At +5, as the one you wear
+  is: Combat Power +9.9%. The Anvil asks 18,736 gold and 1,471 scrap for it." (As it stands that sword is 12% the
+  weaker.) Where one piece alone would break a set of five, it says so instead of promising a gain.
+- **The Scrap button and auto-scrap leave that piece alone** (one a slot: the rest of a bag full of them is junk as
+  before). "Equip every upgrade" still wears only what is better as it stands, and says how many pieces wait for the
+  Anvil: "No upgrades as they stand (1 for the Anvil)".
+- **Once you wear it, "Equip every upgrade" does not take it off again** for the old piece, and the old piece shows no
+  green arrow; its tooltip says the one you wear will pass it. The Scrap button keeps the old piece until then.
+- The Anvil's lesson has one more step for it. No rule of the Anvil, no price, no drop and no save changed.
+- A hero who follows the amber arrow, in the observatory's own run of 2.4 hours: Combat Power at two hours 428,000
+  against 174,000, two deaths against six, four pieces made and all four worn against 23 made and one worn. (One
+  hero, one seed, a bot.)
+
+### Every hero fights with the whole body, new emotes, and fifteen townsfolk of their own (2.24.0)
+
+Ko Ko, 23 December 2026, on the Pyromancer and Assassin trial: "yes! much better now. please do so for every class
+and subclass. please let opus 5.6 handle all art, modeling and animations from now on." And: "small things matter,
+such as the emotes ... the dance emotes are especially bad right now", and "can you also make sure there are no more
+npc models in the game". Posed, built and checked by two Opus 5.6 agents; looked over and released by Claude.
+
+- **Every class, subclass, bossing form, base class and outfit now moves with the whole body.** Feet stay planted,
+  hips shift and turn, the chest winds against them and the head stays on the target. Mages thrust, lash and sweep
+  the staff; rogues cut, scissor, whirl and throw; archers take two different shots in turn, a heavy shot with recoil,
+  a shot at the sky and a five-arrow burst instead of shooting from one kneel; the Corsair has a duellist's pistol
+  shot, Fan the Hammer and a raised-blade order for her cannons; the Bulwark has her own Shield Bash and Shield Toss.
+  The Samurai's cuts are as they were (Ko Ko: "the samurai one looks pretty good already"); he only gained wind-ups.
+- **The body winds up over a skill's cast time.** Before, a hero stood in his idle through the cast and snapped into
+  the blow. Long casts keep coiling. Skills that had no body movement at all (the steps through space, sigils, Ley
+  Circle, Absolute Zero, Earthsplitter, Flail Swing, Crimson Oath, Hold the Line, the fifth-job skills) have one.
+  Your friends' heroes wind up on your screen too (one word in `src/net/sync.js`; the server world updates with this).
+- **Walking off no longer cuts a blow dead**: the legs run at once and the upper body carries the follow-through.
+- **On guard.** For 3.5 seconds after a blow a hero keeps his knees bent and weapon up before relaxing (not the
+  Samurai). This one is new and nobody asked for it: `READY_FOR` in `src/render/rigged.js` set to 0 removes it.
+- **All thirteen emotes are new, with three original dances** (a side step with sweeping arms; heel digs, a turn and
+  a stamp; a low rock with a ripple through the arms). In the old ones the legs never moved. They are posed on each
+  hero's own skeleton, so hands and feet fit every body, and the weapon is put away first.
+- **Fifteen townsfolk have a body of their own.** Every story person already had a model, but one farmer's wife was
+  six named people, one old woman four and one old man three. Eleven were built for who they are (Mira, Liesl, Old
+  Ysolde, Hobb, Wenna, Ide, Kesh, Ilka, Sabine, Corra, Daro) and five wear retired hero bodies (Hesta, Hesper, Brock,
+  Tilde, Bastian), covered up where a fighter's outfit was not a villager's. Sixteen talk portraits redone; five
+  people who had none have one. Tomas faces you. If a person's model fails to load, a villager stands in instead of
+  the old hand-built figure. The rating used is in `docs/design/model-rating.md`.
+- **Worn armour sits better**: shoulders are three lapped plates instead of a ball as wide as the head, and greaves
+  are shaped to the shin.
+- Blade trails: off on the rogues' new whirl (it drew a polygon round him) and shorter on their strike. No other
+  effect, colour, camera or rule changed; nothing in the rules of play changed and no save changed.
+- Not yet tried: two real players watching each other's wind-ups, and a real graphics card. The Corsair fires with
+  her cutlass in hand, because she has no pistol model yet. Coats and skirts do not follow the new moves.
+
+### Chibi stickers: your own hero, twenty-four ways (2.23.0)
+
+Ko Ko, 23 December 2026: "you can also ask opus to draw emotes that are afterwish themed but make in cute chibi style
+... to express emotions", and "these emotes can also be part of the trailer as players would love social aspects of
+these types of games". (And on 10 December: stickers with "the sub-classes face features", "a cute chibi version".)
+Drawn by an Opus 5.6 agent; every character is the game's own.
+
+- **Twenty-four animated stickers, free for everyone, and it is your own hero in them.** All four classes and all
+  twelve subclasses have the whole set, drawn from their paintings as chibis: Hello, Thank you, Laugh, Cry, Angry,
+  Love, Shocked, Confused, Sleepy (the Wishkin asleep in their lap), Good game, Sorry, Thinking, Proud, Scared, OK,
+  Wow, Pout, Goodbye, and six for what players say here: Parry!, Help!, Dance, Let's go, Back soon and Join me?
+- **The wheel (Shift+X) has two sticker pages**, "Chibi" and "Faces and earned". The arrows move, Enter sends, Page Up
+  and Page Down change page, Esc closes; 1 to 0 still pick emotes. The stickers you had are untouched.
+- Over your head they are larger than the old ones and move (eight or twelve pictures, twelve a second; one still
+  picture if your device asks for less motion). While a sticker is up, your name and titles sit above it, not across it.
+- They are drawn by the game itself (59 KB for all sixteen heroes; as pictures they came to 1.4 MB a hero), each made
+  only when first needed.
+- No save changed: nothing is stored for a free sticker, and every sticker id from before still exists.
+- Not yet tried: two real browsers looking at each other (a test has one player on the server world send a chibi and
+  another be told of it), phones, Safari and Firefox.
+
+### Slimmer staffs and swords, real bows, and "Wear upgrades" that cannot swap two pieces forever (2.22.1)
+
+Ko Ko, 23 December 2026: "i think the mage staff look too big and clunky, could you ask opus to fix all the weapon
+models?" The weapons are an Opus 5.6 agent's work; the upgrade fix came out of a new tool that plays heroes from level
+1 and writes down how growing stronger goes (below).
+
+- **The seven staffs** are slim enough to hold, with heads of a sensible size (the plain, fine, ancient and immortal
+  staffs, and the Pyromancer's, Frostbinder's and Ley Mage's). The same designs and colours, re-proportioned.
+- **Swords, the Reaper's scythe, the Umbral's katana, the ice sword and the daggers** are slimmer in the blade and
+  smaller in the guard. The Fiend's blade is its designed black iron with crimson cracks (it had come out green).
+- **The Archer's seven bows are real models** (a recurve with its own limbs and grip for each look), where every bow
+  was one bent tube drawn in code. **The Corsair's cutlass** no longer has a scabbard fused to its blade.
+- Inventory icons for the changed weapons were drawn again. The models as they were are in `assets/models/archive`.
+- **"Wear upgrades" could swap two pieces back and forth on every press**, and both showed the green arrow. The
+  judgement added Might's change and Resolve's change as plain fractions, which can call each of two pieces the
+  better one when one hits harder and the other is tougher (a plain chest with strong flames against the same chest
+  at +5: 12 of 300 such pairs at level 45). A test hero did it 153 times in two minutes and lost 7% of Combat Power
+  on every other press. A piece is now an upgrade exactly when Combat Power is higher with it on.
+- **New for the studio: the progression observatory** (`tools/progress/observe.mjs`). It plays a hero from level 1 the
+  way the quest tracker says to, and writes down every gear change and what it was worth, every drop, every new
+  thing met, how long enemies take to fell, and where the trail goes quiet. Ko Ko: "game progression ... which i
+  have not figured out how to test (it is the most important part of these types of games)". The first findings come
+  with the next notes.
+
+### The Pyromancer and the Assassin move with their whole bodies (2.22.0)
+
+Ko Ko, 23 December 2026, of a clip of another game: "i felt that this was the type of animations we should aim for in
+this game"; of a first attempt that changed the slash effects instead: "well this is pretty bad i think, the current one
+is better ... i think the animations for other sub classes needs the improvements"; and of this one: "yes! much better
+now. please do so for every class and subclass." The work is an Opus 5.6 agent's, at his request ("please let opus 5.6
+handle all art, modeling and animations from now on"). The first two subclasses; the rest follow.
+
+- **The Pyromancer** only moved her arms: her feet, hips and chest never did. Her basic attack is now a palm thrust and
+  a lash of the staff, in turn; Searing Chain and Ember Lance draw the staff back like a spear and thrust with the
+  whole body; Line of Fire winds the staff right round her and sweeps it across; Backdraft rises and drives the
+  staff's foot into the ground. On her Phoenix form too.
+- **The Assassin's** basic attacks were a boxer's jab and cross with sickles in his fists. They are three cuts now (a
+  flat cut, a rising hook, both blades torn down); Shadowstrike sinks with the blades back and crosses them like
+  scissors; Death Lotus and Whirl of Blades coil and fling the arms wide through the turn; Black Needle is cocked
+  behind the head and thrown with the whole side.
+- **The wind-up shows.** A skill with a cast time (up to 0.6 s) used to leave the hero standing idle until the blow;
+  for these two the body now winds up over the cast, and a basic cut lands on the moment the rules say it does.
+  Nothing about timing, damage or reach changed: this is drawn only.
+- Eleven new clips, posed in code with the tools the heroes' other movements were made with
+  (`tools/models/fullbody.js`, `caster-moves.js`, `blade-moves.js`); the blades were measured against his body frame
+  by frame (never inside it), the staff against hers (it grazes for three frames in two moves).
+- Seen while doing it: the glowing blade trail drew a polygon round the new whirl, so it is off there and shorter on
+  Shadowstrike. The Sigil skills and Shadow Swap had no body movement at all and now borrow the nearest one.
+- Known limits: at level 200 the Assassin strikes five times a second, so his cuts read as a flurry; from the game's
+  camera his own slash effects hide much of it. Other players see the new strikes but not yet the wind-ups.
+
 ### A third trailer with the Spirit Realm in it, and a struck boss you can still read (2.21.1)
 
 Ko Ko, 23 December 2026, of the second trailer: "the video UI looks a little bland. i keep seeing the same gold color

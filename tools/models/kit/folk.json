@@ -1,0 +1,360 @@
+{
+ "p_mira": {
+  "donor": "n_lark",
+  "note": "Mira, lampwright at the keep",
+  "f": true,
+  "build": 1.0,
+  "age": 0.15,
+  "skin": "d9a27a",
+  "hair": "3a2418",
+  "style": "bun",
+  "eye": "5a3a1e",
+  "top": "8a5a2a",
+  "under": "d8c6a0",
+  "skirt": "4a3424",
+  "apron": "6a4630",
+  "trim": "e8b850",
+  "sleeves": "rolled",
+  "kind": "dress",
+  "props": [
+   [
+    "lantern"
+   ]
+  ],
+  "seed": 2,
+  "round_": 0.6,
+  "nose": 0.95,
+  "smile": 0.9
+ },
+ "p_liesl": {
+  "donor": "n_lark",
+  "note": "Liesl, gardener at the keep",
+  "f": true,
+  "build": 1.0,
+  "age": 0.05,
+  "skin": "efc09c",
+  "hair": "c89048",
+  "style": "braid",
+  "eye": "4a7a4a",
+  "top": "4a7a4a",
+  "under": "e4dcb4",
+  "skirt": "6a7a44",
+  "trim": "e0c860",
+  "sleeves": "rolled",
+  "kind": "bodice",
+  "hat": [
+   "straw",
+   "d8b870",
+   "4a7a4a"
+  ],
+  "legs": "5a4a34",
+  "props": [
+   [
+    "basket",
+    "a87a42",
+    [
+     "d86a7a",
+     "e8c84a",
+     "f0e8f0",
+     "8a6ac8"
+    ]
+   ]
+  ],
+  "seed": 5,
+  "round_": 0.7,
+  "nose": 0.8,
+  "smile": 1.0,
+  "eyes": 1.08
+ },
+ "p_ysolde": {
+  "donor": "n_lark",
+  "note": "Old Ysolde, the keep's teller",
+  "f": true,
+  "build": 1.3,
+  "age": 1.0,
+  "skin": "d9a27e",
+  "hair": "dedad0",
+  "style": "bun",
+  "eye": "5a4a6a",
+  "top": "5a4a6a",
+  "under": "e0d4be",
+  "skirt": "46385a",
+  "trim": "c8a868",
+  "kind": "dress",
+  "shawl": "7a5a86",
+  "props": [
+   [
+    "book",
+    "6a2a3a"
+   ]
+  ],
+  "seed": 9,
+  "round_": 0.8,
+  "nose": 1.3,
+  "nosew": 1.2,
+  "smile": 1.0
+ },
+ "p_hobb": {
+  "donor": "n_wb_marlo",
+  "note": "Hobb, angler",
+  "f": false,
+  "build": 1.3,
+  "age": 0.9,
+  "skin": "c98f6a",
+  "hair": "c0b8a8",
+  "style": "short",
+  "beard": "full",
+  "eye": "4a6a7a",
+  "top": "4a5a3a",
+  "under": "c8b890",
+  "trim": "8a7a50",
+  "kind": "tunic",
+  "sleeves": "rolled",
+  "legs": "4a4234",
+  "boots": "3a3024",
+  "hat": [
+   "straw",
+   "b89a62",
+   "4a5a3a"
+  ],
+  "props": [
+   [
+    "rod",
+    "7a5a32"
+   ],
+   [
+    "pouch",
+    "6a4a2a",
+    1.0
+   ]
+  ],
+  "seed": 12,
+  "round_": 0.7,
+  "nose": 1.4,
+  "nosew": 1.5,
+  "smile": 0.7,
+  "brow": 1.5
+ },
+ "p_wenna": {
+  "donor": "n_lark",
+  "note": "Wenna Thistlewood, beekeeper",
+  "f": true,
+  "build": 1.3,
+  "age": 0.3,
+  "skin": "e4ae86",
+  "hair": "7a4a2a",
+  "style": "nape",
+  "eye": "5a4a2a",
+  "top": "c09a40",
+  "under": "efe2c0",
+  "skirt": "8a6a34",
+  "apron": "d8c8a0",
+  "trim": "7a5424",
+  "kind": "dress",
+  "hat": [
+   "veil",
+   "dcc890",
+   "6a4a24"
+  ],
+  "gloves": "d8c49a",
+  "seed": 13,
+  "round_": 0.8,
+  "nose": 1.0,
+  "nosew": 1.15,
+  "smile": 0.9
+ },
+ "p_ide": {
+  "donor": "n_lark",
+  "note": "Ide, tarn fisher",
+  "f": true,
+  "build": 1.2,
+  "age": 0.95,
+  "skin": "d8a684",
+  "hair": "9a9a9a",
+  "style": "braid",
+  "eye": "5a7a8a",
+  "top": "3a4a5a",
+  "under": "a0b0c0",
+  "trim": "7a94a8",
+  "kind": "coat",
+  "legs": "3a3a3a",
+  "boots": "30302e",
+  "belt": "4a3a2a",
+  "hat": [
+   "scarf",
+   "8a9cb0",
+   "5a6c80"
+  ],
+  "props": [
+   [
+    "basket",
+    "8a7448",
+    [
+     "9ab0bc",
+     "7a98a8"
+    ]
+   ]
+  ],
+  "seed": 14,
+  "round_": 0.4,
+  "nose": 1.2,
+  "smile": 0.4
+ },
+ "p_kesh": {
+  "donor": "n_lark",
+  "note": "Kesh, clan-mother of Ribcamp",
+  "f": true,
+  "build": 1.4,
+  "age": 0.9,
+  "skin": "8a5a3a",
+  "hair": "5a5a5a",
+  "style": "braids",
+  "eye": "3a2412",
+  "top": "9a6230",
+  "under": "e0d09a",
+  "trim": "e8d8a0",
+  "kind": "robe",
+  "belt": "5a3418",
+  "shawl": "7a3a24",
+  "props": [
+   [
+    "cord",
+    [
+     "e8d8b0",
+     "48a0a0",
+     "c8503a"
+    ]
+   ],
+   [
+    "staff",
+    "8a6a42"
+   ]
+  ],
+  "seed": 17,
+  "round_": 0.6,
+  "nose": 1.15,
+  "nosew": 1.6,
+  "smile": 0.6
+ },
+ "p_ilka": {
+  "donor": "n_lark",
+  "note": "Ilka, quarrier at the Maw",
+  "f": true,
+  "build": 2.1,
+  "age": 0.3,
+  "skin": "b98260",
+  "hair": "2a1a14",
+  "style": "short",
+  "eye": "3a2a1a",
+  "top": "6a5648",
+  "under": "a88a68",
+  "trim": "b07a3a",
+  "sleeves": "rolled",
+  "kind": "tunic",
+  "apron": "5a3c26",
+  "legs": "3a322c",
+  "boots": "2a201a",
+  "gloves": "4a3222",
+  "seed": 22,
+  "round_": 0.6,
+  "nose": 1.1,
+  "nosew": 1.4,
+  "smile": 0.3,
+  "brow": 1.5
+ },
+ "p_sabine": {
+  "donor": "n_lark",
+  "note": "Sabine, once a court lady",
+  "f": true,
+  "build": 0.92,
+  "age": 0.85,
+  "skin": "ecc4aa",
+  "hair": "e4dccc",
+  "style": "bun",
+  "eye": "6a4a5a",
+  "top": "7a2a3a",
+  "under": "e8d8b0",
+  "skirt": "6a2232",
+  "trim": "e0b450",
+  "kind": "dress",
+  "belt": "c89a3c",
+  "gloves": "e8dcc4",
+  "seed": 24,
+  "round_": 0.15,
+  "nose": 1.0,
+  "smile": 0.4
+ },
+ "p_corra": {
+  "donor": "n_lark",
+  "note": "Corra, net-mender",
+  "f": true,
+  "build": 1.25,
+  "age": 0.45,
+  "skin": "c8906c",
+  "hair": "3a2a1a",
+  "style": "nape",
+  "eye": "3a6a6a",
+  "top": "4a7070",
+  "under": "c8bc9c",
+  "skirt": "5a4c36",
+  "trim": "a88a50",
+  "sleeves": "rolled",
+  "kind": "bodice",
+  "legs": "4a4238",
+  "hat": [
+   "scarf",
+   "8a4a34",
+   "d8c090"
+  ],
+  "props": [
+   [
+    "pouch",
+    "5a4a30",
+    -0.9
+   ]
+  ],
+  "seed": 25,
+  "round_": 0.6,
+  "nose": 1.1,
+  "nosew": 1.2,
+  "smile": 0.5
+ },
+ "p_daro": {
+  "donor": "n_wb_marlo",
+  "note": "Daro, pilgrim",
+  "f": false,
+  "build": 1.0,
+  "age": 0.45,
+  "skin": "a06e4a",
+  "hair": "4a3a2c",
+  "style": "short",
+  "beard": "short",
+  "eye": "3a2a1a",
+  "top": "bfae88",
+  "under": "e0d4b4",
+  "trim": "8a6a3a",
+  "kind": "robe",
+  "belt": "6a4a2a",
+  "hat": [
+   "hood",
+   "a89468"
+  ],
+  "props": [
+   [
+    "staff",
+    "7a5c38"
+   ],
+   [
+    "pouch",
+    "6a4a2a",
+    -1.0
+   ]
+  ],
+  "seed": 27,
+  "round_": 0.2,
+  "nose": 1.35,
+  "nosew": 1.3,
+  "smile": 0.5,
+  "brow": 1.2
+ }
+}

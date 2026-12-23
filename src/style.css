@@ -354,6 +354,8 @@ body.beyond #level-badge { color: #e8d6ff; border-color: #b07aff; box-shadow: 0 
 #power-card .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 #power-card .sub b { color: #e8e4dc; font-weight: 600; }
 .tt-cp { margin-top: 4px; font-weight: 600; }
+.tt-worked { margin-top: 6px; padding: 5px 7px; border-left: 2px solid var(--gold); background: rgba(255, 200, 90, .07); color: var(--bone); font-size: 13px; line-height: 1.35; }
+.tt-worked b { color: var(--gold); }
 #purse b, .town-res b { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
 .slot {
   position: relative; width: 58px; height: 58px; display: grid; place-items: center;
@@ -475,6 +477,7 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
 .roll-pip.imm { background: conic-gradient(from var(--imm-turn), #ffd24a, #fff6d6, #b98bff, #ffd24a 40%, #8a5a12, #ffd24a 70%, #fff6d6, #ffd24a); box-shadow: 0 0 8px 0 #ffd24a; animation: imm-turn 2.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .cell.immortal, .cell.immortal::before, #tooltip.immortal, .roll-pip.imm { animation: none; } }
 .cell .arrow { position: absolute; left: 3px; top: 0; font-size: 13px; color: var(--life); }
+.cell .arrow.anvil { color: var(--gold); opacity: .92; } /* (2.24.1) better once worked at the Anvil */
 .inv-actions { margin-top: 12px; }
 .inv-help { margin-top: 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
 #bag-count { color: var(--bone); font-variant-numeric: tabular-nums; }
@@ -1885,6 +1888,15 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #emote-wheel .ew-sticker:hover { border-color: #f2c860; transform: scale(1.06); }
 #emote-wheel .ew-sticker.locked canvas { filter: grayscale(1) brightness(0.45); }
 #emote-wheel .ew-sticker.locked { cursor: help; }
+/* (23 Dec) two pages of stickers, one size: the chibis (your own hero, moving), and the faces with what is earned */
+#emote-wheel .ew-tabs { display: flex; gap: 6px; margin: 2px 0 8px; }
+#emote-wheel .ew-tabs button { padding: 5px 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04); color: #e8dcc0; cursor: pointer; font: 600 14px var(--body); }
+#emote-wheel .ew-tabs button:hover { border-color: #f2c860; }
+#emote-wheel .ew-tabs button.on { border-color: #f2c860; background: rgba(242, 200, 96, 0.22); color: #fff3d0; }
+#emote-wheel .ew-page { min-height: 252px; }
+#emote-wheel .ew-grid.chibi { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+#emote-wheel .ew-grid.chibi .ew-sticker canvas { width: 72px; height: 72px; }
+#emote-wheel .ew-sticker:focus-visible { outline: 2px solid #f2c860; outline-offset: 1px; }
 #emote-wheel .ew-foot { color: #8a8298; font: 11px system-ui; text-align: right; margin-top: 6px; }
 
 .travel-row.nightmare-row { border-color: rgba(200, 60, 80, 0.5); }

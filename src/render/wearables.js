@@ -123,10 +123,12 @@ export function makeWearables(body, codes) {
           const arm = bones[side + '_Upperarm'], shoulder = bones[side + '_Clavicle'];
           if (!arm || !shoulder) continue;
           const center = arm.p.clone().add(new V(0, -.005, sign * .038));
-          const r = .115 + detail * .009;
-          band(arm, center, [[-.064, r, r, 1], [-.051, r + .012, r + .012, 1], [-.035, r, r, 0],
-            [.016, r, r, 0], [.03, r + .009, r + .009, 1], [.042, r, r, 1],
-            [.074, r * .88, r * .91, 0], [.11, r * .55, r * .58, 0], [.129, .002, .002, 1]],
+          // (23 Dec) three plates lapped down the arm, closer to it: one round dome as wide as the head read as a ball on
+          // each shoulder (Ko Ko's own eye for "too big and clunky" on the staffs, turned on the armour)
+          const r = .097 + detail * .004, q = r * .95, t = r * .82;
+          band(arm, center, [[-.074, r - .004, r - .004, 1], [-.064, r + .009, r + .009, 1], [-.053, r + .004, r + .004, 0], [-.020, q, q, 0],
+            [-.019, q + .011, q + .011, 1], [-.009, q + .008, q + .008, 1], [.000, q, q, 0], [.032, t, t, 0],
+            [.033, t + .011, t + .011, 1], [.043, t + .007, t + .007, 1], [.051, t - .002, t - .002, 0], [.080, r * .52, r * .55, 0], [.096, .002, .002, 0]],
             Math.PI, -sign * .3, shoulder, .66);
         }
         break;
@@ -136,11 +138,12 @@ export function makeWearables(body, codes) {
           const calf = bones[side + '_Calf'], foot = bones[side + '_Foot'];
           if (!calf || !foot) continue;
           const p = calf.p.clone().lerp(foot.p, .57), h = (calf.p.y - foot.p.y) * .32;
-          band(calf, p, [[-h, .081, .066, 1], [-h + .02, .086, .072, 1], [-h + .04, .082, .067, 0],
-            [.015, .118, .086, 0], [.033, .124, .093, 1], [.046, .121, .09, 0],
-            [h - .04, .121, .097, 0, -.043], [h - .02, .129, .102, 1, -.043], [h, .12, .094, 1, -.043]], 2.4);
-          if (detail) crest(calf, p.clone().add(new V(.119, .008, 0)), .015, .106, .01, 1);
-          jewel(calf, p.clone().add(new V(.124, h - .04, 0)), .024 + .004 * detail);
+          // (23 Dec) shaped to the shin and drawn in at the knee: as wide as a bucket before
+          band(calf, p, [[-h, .080, .066, 1], [-h + .02, .085, .071, 1], [-h + .035, .080, .066, 0],
+            [.000, .100, .080, 0], [.018, .107, .087, 1], [.030, .103, .083, 0],
+            [h - .05, .106, .087, 0, -.040], [h - .03, .113, .092, 1, -.043], [h - .012, .108, .088, 1, -.043]], 2.4);
+          if (detail) crest(calf, p.clone().add(new V(.103, .004, 0)), .014, .098, .01, 1);
+          jewel(calf, p.clone().add(new V(.106, h - .052, 0)), .022 + .004 * detail);
         }
         break;
       case 'ring': {

@@ -197,6 +197,52 @@ What this is not: the four places are the same kind of fenced yard with differen
 each look like a gate, a net yard, a garden and an archive yard is art, and is not done. Not checked in a browser
 past the gift step for every class; the rules of every step are checked for all four in `test/opening.test.mjs`.
 
+### A stance for each path, hands that hold, eyes that look (2.32.0)
+
+Ko Ko, 24 Dec, of the select screen: "the eyes still look weird. the hands in character select still looks very off.
+the stance is quite unnatural in character select (should look cool not too tense). they don't feel alive at all."
+Claude Opus 5.6 found three causes and remade each. The stances were loops borrowed from fighting and casting (a
+crouch, an arm thrown out): each of the twelve paths now has its own (`src/render/stances.js`), with one for each base
+class and two for empty hands, so the Berserker carries his greatsword on his shoulder, the Bulwark rests both hands on
+her planted sword and the Ley Mage leans on her staff. The weapons were still placed for the old mitten hand: the hand
+now has shapes for relaxed, grip, fist, casting, bowstring and hand on hip, the fist closes to fit each handle and the
+wrist turns to line up with it, in play as well as on the select screen. And the iris is drawn live, smaller, with a
+highlight and the lid's shadow, so both eyes look at the same place and really move. The weight shifts without the
+feet sliding, head and shoulders follow the pointer, a small action in character comes every 8 to 15 seconds, and
+choosing a hero plays a short move into the stance. With reduced motion on, a hero holds the stance still. Also: the
+Corsair's pistol points where she aims (it fired across her chest), and mages are drawn at everyone's scale on the
+select screen. `test/stances.test.mjs` checks every path for level arms, sliding feet, over-bent wrists, finger
+limits and grips. Not checked: moving film of every class in play (stills of idle, run and attacks were looked at),
+and the character creator, which shows the empty-handed stance.
+
+### A skill's hover in one shape: a row of numbers, a line, its combos (2.31.0)
+
+Ko Ko, 24 Dec: "dmg calculation in skill descriptions especially are hard to read and inconsistent as some skills do
+not even show. please work on fixing them properly, maybe even maple style", "the simple descriptions for hover in the
+skill UI is too long. the chain effects and etc take up too much space, just have a short description of what skills
+to chain in simple mode, and the detailed mode to have the actual effects but put it also more simply", and, of the
+mock: "yes this is good, but please keep the language not too hand-hold-y".
+
+- **One row of numbers on every skill, always in the same order:** Damage (as a percentage of attack or spell power,
+  MapleStory's way), Hits where the skill's own numbers give them, Reach, Cooldown, Mana. A skill that deals no damage
+  says what it is in the first box (Dash 5.5 m, Blink 8 m, Circle 14 s, Form), so no skill is blank. It was the damage
+  as a number on your hero with a formula under it, and for twelve skills nothing at all.
+- **Combos drawn one way.** A skill could carry a skill pair, a chain reaction, a follow-up and the route every kit
+  shares, each as a paragraph of its own. Each is now one line: key and icon, an arrow, key and icon, what you get,
+  with the skill you are reading ringed in gold, and what makes this skill stronger listed first. Simple shows three,
+  in a few words made from the rule's own numbers ("+20% damage", "35% to all within 4.5 m", "back 3 s sooner");
+  Shift shows all of them in each rule's own words.
+- **Less said in Simple.** The awakening teaser, "goes where you point", each skill's "when to use it" sentence and
+  the job blocks are under Shift; Simple shows only the names of the job upgrades a skill has. The hint is two words.
+- **Shift keeps every number:** the full description, the damage worked out line by line, the cooldown sum.
+- **The Skills page** (already a tab a job) lists the class's combos at its foot, drawn the same way; and a skill not
+  learnt yet shows the same hover as a learnt one, where it showed a bare name.
+- Hits are shown only where a skill's data gives them (a volley's arrows, a 5th Job's waves, a fan's count). For most
+  skills the number of blows is in their words only, and is left to the description: a wrong count would be worse
+  than none.
+- `src/ui/skillcard.js` holds the numbers and combos as data, apart from the drawing; `test/skillcard.test.mjs` reads
+  every active skill of every subclass at levels 35 and 200 (155 checks).
+
 ### What's new is for players, and no border when a key is pressed on the select screen (2.30.2)
 
 - **What's new shows short notes for players.** Ko Ko: "the what's new page is only for players to know new content,

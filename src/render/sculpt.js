@@ -42,6 +42,8 @@ async function decode(bytes,space) {
 }
 export const costumeMap = frame => parts?.[frame]?.map;
 export const faceMap = frame => parts?.[frame==='m'?'VisageM':'VisageF']?.map;
+/** (24 Dec) Where the eyes are on a face as made: [out from the middle, up, the iris's radius], in millimetres; null for a face with painted eyes. */
+export const eyeAt = frame => parts?.[frame==='m'?'VisageM':'VisageF']?.eye || null;
 /** (23 Dec) The relief maps of the bodies modelled in tools/models/kit/hero.py: slopes in red and green, what it is made of in blue. */
 export const reliefMaps = frame => [parts?.[frame]?.dataMap || null, parts?.[frame==='m'?'VisageM':'VisageF']?.dataMap || null];
 export function loadAvatars() {
@@ -49,7 +51,7 @@ export function loadAvatars() {
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=8', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=9', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))

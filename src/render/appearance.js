@@ -3,7 +3,7 @@ import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
 import { armourState, armourTick, makeArmour, pinSkin, tuckHair } from './armour.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
-import { sculptHero, avatarsReady, costumeMap, faceMap, reliefMaps } from './sculpt.js';
+import { sculptHero, avatarsReady, costumeMap, faceMap, reliefMaps, eyeAt } from './sculpt.js';
 import { bindSurface } from './surface.js';
 
 // A loaded model supplies its skeleton, animation mixer and weapon sockets.
@@ -26,7 +26,7 @@ function refit(f, rig, appearance, cls) {
     f.surface = bindSurface(mat);
     mat.needsUpdate = true;
   }
-  f.surface(look,costumeMap(look.body),faceMap(look.body),reliefMaps(look.body));
+  f.surface(look,costumeMap(look.body),faceMap(look.body),reliefMaps(look.body),eyeAt(look.body));
   const next = sculptHero(b, look);
   f.sculpt?.dispose();
   b.geometry = f.sculpt = next;

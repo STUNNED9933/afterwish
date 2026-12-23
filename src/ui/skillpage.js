@@ -14,7 +14,7 @@ import { SPECS, ROW_NEED } from '../sim/talents.js';
 import { BOOK, PASSIVE_SLOTS } from '../sim/skillbook.js';
 import { JOBS, jobOf, JOB_LEVEL } from '../sim/jobs.js';
 import { JOB3 } from '../sim/jobs3.js';
-import { svg, abilityTooltip } from './hud.js';
+import { svg, abilityTooltip, classCombosHtml } from './hud.js';
 import { slotKey, keyed } from './skillkeys.js';
 import { TABS as JOB_TABS, TAB_LEVEL, TAB_SP, tabPointsAt } from '../sim/skilltree.js';
 
@@ -293,6 +293,10 @@ function renderTreePage(world, body, { send, tooltip, links }) {
     foot.insertBefore(lk, foot.firstChild);
   }
   win.appendChild(foot);
+  { // (2.31.0) the class's combos in one place, drawn as each skill's hover draws them
+    const html = classCombosHtml(world);
+    if (html) { const box = document.createElement('div'); box.className = 'ms-combos'; box.innerHTML = `<h3>Combos</h3><div class="ms-combo-list">${html}</div>`; win.appendChild(box); }
+  }
 }
 const CLASS_NAME = { warrior: 'Warrior', archer: 'Archer', rogue: 'Rogue', mage: 'Mage' };
 /** One skill: icon, name, Lv., and its +. Everything else is in its tooltip (and in data-line, one line of it). */
@@ -309,7 +313,9 @@ function treeRow(world, t, { send, tooltip, book }) {
     else lines.push(t.needEnl && why.startsWith('needs') ? esc(why[0].toUpperCase() + why.slice(1)) : 'Not learnt yet');
     if (t.more) lines.push(esc(t.more));
     line = lines.join(' · ');
-    tip = onKey && lv > 0 ? () => `${abilityTooltip(world, t.slot)}<div class="tt-meta">Lv. ${lv} of ${max}</div>` : () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Lv. ${lv} of ${max}${key ? ` · ${esc(key)}` : ''}</div><div>${keyed(line)}</div>`;
+    // (2.31.0) the hover's own head says the level now; and a skill not learnt yet, on its own key, shows the same hover
+    // as a learnt one (its numbers at level 1), not a bare name
+    tip = onKey && world.kit[t.slot] ? () => abilityTooltip(world, t.slot) : () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Lv. ${lv} of ${max}${key ? ` · ${esc(key)}` : ''}</div><div>${keyed(line)}</div>`;
   } else if (t.kind === 'rule') {
     const d = book[t.id] || {};
     name = d.name || t.id; icon = d.icon || 'passive_might'; passive = true;

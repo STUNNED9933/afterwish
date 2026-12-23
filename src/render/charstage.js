@@ -4,19 +4,9 @@ import * as THREE from 'three';
 import { buildHero } from './models.js';
 import { dressHero } from './appearance.js';
 import { pieceLook } from '../sim/appearance.js';
-import { upgradeHero, heroLook } from './rigged.js';
+import { upgradeHero, heroLook, genderOf, RIGGED } from './rigged.js';
+import { stanceOf } from './stances.js'; // (24 Dec) how each of them stands
 
-// (2.4) Ko Ko: "can you fix all the hero poses in the character select screen? Each class should have a different pose".
-// Each class stands its own way, chosen or not (the chosen one has the light): the Warrior with the blade ready, the
-// Mage with a spell in hand, the Rogue with arms folded and the blades at the back, the Archer bow in hand. A stance
-// held with the weapon in hand (armed) never puts it away, so nothing is drawn through the body here; one without
-// (the Rogue's) has it in its sheaths from the start. A model without the clip stands its own idle, armed.
-export const STANCES = {
-  warrior: { clip: 'idl_Sword_Idle', armed: true },
-  archer: { clip: 'idl_Idle_Loop', armed: false }, // (15 Dec) Ko Ko: "its hard to ignore this weird pose the archer does frequently": her own idle crossed her legs, the bow hanging; a calm stance now, the bow on her back
-  rogue: { clip: 'idl_Idle_FoldArms_Loop', armed: false },
-  mage: { clip: 'idl_Spell_Simple_Idle_Loop', armed: true },
-};
 const TURN = -0.32; // a little towards the middle of the stage, as a 3/4 view
 
 export function createCharStage() {
@@ -65,6 +55,7 @@ export function createCharStage() {
   }
 
   function removeFig(key, f) {
+    if (f.fx) { scene.remove(f.fx); f.fx.children.forEach((s) => s.material.dispose()); }
     scene.remove(f.model.group);
     f.model.disposed = true;
     // Release the stage's private buffers only. Templates share their geometry and maps.
@@ -89,8 +80,10 @@ export function createCharStage() {
       model.group.rotation.y = TURN;
       scene.add(model.group);
       f = { model, cls: c.cls, look, sel: false, poseT: 0 };
+      f.fx = null;
       figs.set(c.key, f);
     }
+    f.spec = c.spec || null;
     f.gear = c.gear || [0, 0, 0, 0, pieceLook(c.weapon)];
     f.appearance = c.appearance && { ...c.appearance };
     f.plain = c.plain;
@@ -115,9 +108,33 @@ export function createCharStage() {
     const face = Math.atan2(Math.sin(f.model.group.rotation.y), Math.cos(f.model.group.rotation.y));
     if (Math.abs(face) > 1.1) return null; // turned away: no looking over the shoulder
     const far = 700, limit = (x, k) => Math.max(-k, Math.min(k, x));
-    glance.yaw = limit((Math.atan2(pointer.x - box.left - headAt.x, far) - face) * 0.6, 0.36);
-    glance.pitch = limit(-Math.atan2(pointer.y - box.top + headAt.y, far) * 0.5, 0.17);
+    glance.yaw = limit((Math.atan2(pointer.x - box.left - headAt.x, far) - face) * 0.75, 0.52);
+    glance.pitch = limit(-Math.atan2(pointer.y - box.top + headAt.y, far) * 0.6, 0.20);
     return glance;
+  }
+  // a mage's light, turned over in the palm for a moment
+  const SPARK = { pyromancer: 0xff8a3c, frostbinder: 0x9fe4ff, leymage: 0xb58cff, mage: 0x9fc8ff };
+  let glow = null;
+  function spark(f, fx, dt) {
+    if (!fx || !(fx.spark > 0.01)) { if (f.fx) f.fx.visible = false; return; }
+    if (!f.fx) {
+      if (!glow) {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        k.addColorStop(0, 'rgba(255,255,255,1)'); k.addColorStop(0.25, 'rgba(255,255,255,.55)'); k.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = k; g.fillRect(0, 0, 64, 64); glow = new THREE.CanvasTexture(c); glow.userData.keep = true;
+      }
+      f.fx = new THREE.Group(); f.fx.t = 0;
+      for (let i = 0; i < 8; i++) f.fx.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: i ? SPARK[f.spec] || SPARK[f.cls] || SPARK.mage : 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+      scene.add(f.fx);
+    }
+    f.fx.visible = f.model.group.visible; f.fx.t += dt; f.fx.position.copy(fx.at);
+    f.fx.children.forEach((s, i) => {
+      const a = f.fx.t * (2.2 + i * 0.23) + i * 2.4, w = i > 1 ? 0.034 * fx.unit * fx.spark : 0;
+      s.position.set(Math.cos(a) * w, Math.sin(a * 0.7 + i) * w * 0.7, Math.sin(a) * w);
+      s.scale.setScalar(fx.unit * fx.spark * (i === 0 ? 0.030 : i === 1 ? 0.115 + 0.012 * Math.sin(f.fx.t * 9) : 0.013 + 0.005 * Math.sin(a * 3)));
+      s.material.opacity = i === 1 ? 0.55 : 0.95;
+    });
   }
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
@@ -134,25 +151,22 @@ export function createCharStage() {
       }
       if (!rig) continue;
       dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
-      if (f.preview) {
-        rig.update(dt, { moving:false, armed:false, emote:f.gesture, emoteStart:f.startGesture, look:lookFor(f,t) });
-        f.startGesture=false;
-        // Old idle clips stand off-centre. Turn around the hips, not the file origin.
-        const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
-        if (pivot) {
-          pivot.getWorldPosition(hipPosition);
-          f.model.group.position.x += cam.right / 2 - hipPosition.x;
-          if (f.closeUp) f.model.group.position.y += cam.bottom * .584 - hipPosition.y;
-        }
-        continue;
+      const armed = rig.armed !== false && !f.preview, look = lookFor(f, t), acting = f.preview ? f.gesture : test && f.sel ? test : null;
+      if (acting) rig.update(dt, { moving: false, armed: false, emote: acting, emoteStart: f.startGesture, look });
+      else {
+        const body = f.appearance?.body || genderOf(RIGGED[`hero_${f.look}`]);
+        spark(f, rig.stand(dt, { stance: f.stance = stanceOf(f.cls, f.look === `spec_${f.spec}` || f.look === `spec_${f.spec}_u` ? f.spec : null, armed, body), look }), dt);
       }
-      const S = STANCES[f.cls] || STANCES.warrior;
-      const clip = S.clip && rig.hasClip && rig.hasClip(S.clip) ? S.clip : null;
-      if (test && f.sel) { rig.update(dt, { moving: false, emote: test }); continue; }
-      rig.update(dt, clip ? { moving: false, look: lookFor(f, t), emote: clip, armed: S.armed, clearArms: !(f.look === 'archer' && clip === 'idl_Idle_Loop') } : { moving: false, look: lookFor(f, t) });
-      if (f.featured) {
-        const hip = rig.group.getObjectByName('Hip');
-        if (hip) f.model.group.position.x += cam.right / 2 - hip.getWorldPosition(hipPosition).x;
+      f.startGesture = false;
+      if (!f.preview && !f.featured) continue;
+      // Turn around the middle of the body, not the file's origin: over the feet, so the weight can shift without the ground moving.
+      const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
+      if (pivot) {
+        pivot.getWorldPosition(hipPosition);
+        const off = cam.right / 2 - hipPosition.x;
+        f.model.group.position.x += f.closeUp || acting || f.settled !== f.model.group.rotation.y + cam.right ? off : 0;
+        f.settled = f.model.group.rotation.y + cam.right;
+        if (f.closeUp) f.model.group.position.y += cam.bottom * .584 - hipPosition.y;
       }
     }
     r.render(scene, cam);
@@ -182,9 +196,9 @@ export function createCharStage() {
         const fb = fig.getBoundingClientRect();
         // the model's feet at the bottom of the slot's figure, about 1.85 m tall filling most of its height
         if (c.featured) f.placeholder = fig.querySelector('img');
-        // A raised staff needs extra headroom. Keep wide sword poses inside the stage too.
-        const widthLimit = c.cls === 'warrior' ? .42 : c.cls === 'mage' ? .55 : .68;
-        const px = c.featured ? Math.min(fb.height * (c.cls === 'mage' ? .37 : .45), box.width * widthLimit)
+        // (24 Dec) every stance stands within its own ground (stances.js): all of them the same size
+        const widthLimit = .60;
+        const px = c.featured ? Math.min(fb.height * .44, box.width * widthLimit)
           : c.closeUp ? Math.min(fb.height * 1.82, box.width * (c.gesture==='posed:wave' ? .78 : c.gesture==='posed:nod' ? 1.33 : 1.98)) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);

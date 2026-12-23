@@ -14,6 +14,8 @@ import { anchorLift } from './terrain.js'; // (1.52.1) a body rides the land as 
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
+import { makePoser } from './bodypose.js';
+import { EMOTE_MOVES } from './emotemoves.js';
 import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
 import { track } from './track.js';
 
@@ -103,10 +105,26 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { fissure: 'nova', flail: 'cone', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+/** And what a later beat of one asks (sig:k): the blade torn up out of the fissure, a foe heaved over, a purse cut. */
+export const SIG_BEAT = { 'fissure:erupt': 'rendCut', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'cone', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
+/** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
+const FX_MOVE = {
+  flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
+  leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
+  sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
+  z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash', z_draw: 'line', z_thorn: 'line',
+  iaimoon: 'moonSpin', bladerise: 'bladeStab', screenslash: 'iaiB', frenzy: 'nova', bastion: 'nova', judgment: 'leap', hurricane: 'sky', cyclone: 'sky', frostlance: 'bolt', chain: 'bolt', draw: 'cone',
+};
+export const fxMove = (fx) => FX_MOVE[fx] || null;
 /** The move a skill (its def in the kit) will ask the body for when it goes off, so its wind-up can be played while it is cast. */
-const CAST_MOVE = { z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'bolt', z_rend: 'rendCut', z_bash: 'shieldBash', frostlance: 'bolt', chain: 'bolt', draw: 'cone' };
-export const windMove = (def) => { if (!def) return null; if (def.type === 'sig') return SIG_MOVE[def.sig] || null; const k = def.castFx || def.fx || def.type; return CAST_MOVE[k] || k || null; };
+export const windMove = (def) => {
+  if (!def) return null;
+  if (def.move) return def.move; // (Enlightenment's skills name theirs)
+  if (def.type === 'sig') return SIG_MOVE[def.sig] || null;
+  const k = def.castFx || def.fx || def.type;
+  return FX_MOVE[k] || FX_MOVE[def.type] || k || null;
+};
 /**
  * (1.41.1) The moves a skill may ask a hero's body for (the renderer names them: a line, a bolt, a cone, a ring or nova
  * round you, a zone called down), and for each the moves to borrow, in order, when the body has no clip of its own.
@@ -117,6 +135,16 @@ export const MOVE_FALLBACK = {
   cone: ['strike', 'ricochet', 'orb', 'line', 'bolt'],
   nova: ['bladeStab', 'meteor', 'barrage', 'strike', 'cone'],
   ring: ['nova', 'bladeStab', 'meteor', 'barrage', 'strike'],
+  shot: ['bolt', 'line', 'kunai', 'iaiA', 'cone', 'strike'],
+  blink: ['dash'],
+  discus: ['line', 'bolt', 'kunai', 'iaiB', 'cone', 'strike'],
+  sky: ['nova', 'meteor', 'bladeStab', 'zone'],
+  order: ['nova', 'meteor', 'cone', 'strike'],
+  fan: ['cone', 'line', 'bolt'],
+  toss: ['line', 'kunai', 'bolt', 'cone', 'strike'],
+  orb: ['cone', 'strike', 'zone', 'line'],
+  meteor: ['nova', 'bladeStab', 'zone', 'strike', 'cone', 'line'],
+  kunai: ['line', 'bolt', 'iaiA', 'cone', 'strike'],
   zone: ['meteor', 'barrage', 'bladeStab', 'line', 'bolt', 'kunai'],
 };
 /** The move a rig would play for `name` (its own, or the one it borrows), or null. */
@@ -145,6 +173,7 @@ export const RIGGED = {
     // (1.19.2) a calm, planted idle (UAL Idle_Loop, CC0, retargeted): Tripo's own swayed the legs under a still torso.
     // Standing a while, now and then a little something (fidgets: clip, seconds, weapon put away while it plays)
     idle: 'idl_Idle_Loop',
+    ready: 'war_ready',
     anim: 'warrior', gender: 'm', // (1.20.1) its idle's little somethings come from IDLE_SETS, by class and by man or woman
     run: 'run',
     calmRun: 0.55, // (1.74.30) a little over half the arms' swing taken out of the run (Ko Ko: it flailed)
@@ -164,30 +193,33 @@ export const RIGGED = {
     // wind up quickly, strike on time and recover slowly). land: the key that must line up with
     // the end of a dash or leap (keys up to it stretch with its duration). stop: a short freeze
     // at the moment of impact. slash: when the blade leaves a glowing trail.
-    libraryGrip: /^ual2?_/, // (1.79) UAL2's clips hold the blade the same way
+    libraryGrip: /^(ual2?|war)_/, // (1.79) UAL2's clips hold the blade the same way
     moves: {
-      cone: { clip: 'ual_Cleave', keys: [[0, 0.85], [0.12, 1.1], [0.22, 1.3], [0.5, 1.45]], stop: [0.2, 0.05], slash: [0.06, 0.3], fade: 0.3 },
+      cone: { clip: 'ual_Cleave', wind: [0.95, 1.08], windIn: 0.5, release: [[0, 1.08], [0.05, 1.16], [0.13, 1.3], [0.42, 1.45]], keys: [[0, 0.85], [0.12, 1.1], [0.22, 1.3], [0.5, 1.45]], stop: [0.2, 0.05], slash: [0.06, 0.3], fade: 0.3 },
       // (1.79) Breakthrough, Swift Step and every sword dash: UAL2's Sword_Dash (kept in place: the game moves him), a
       // draw-cut out of a low crouch and the dash held low; a body without it lunges as before (or: the move it borrows)
-      dash: { clip: 'ual2_Sword_Dash_RM', keys: [[0, 0.1], [0.06, 0.2], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], land: 3, slash: [0.06, 0.16], fade: 0.3, or: 'lunge' },
-      lunge: { clip: 'ual_Lunge', keys: [[0, 0.02], [0.12, 0.27], [0.2, 0.42], [0.5, 0.95], [0.8, 1.42]], land: 2, slash: [0.1, 0.3], fade: 0.3 },
+      dash: { clip: 'ual2_Sword_Dash_RM', wind: [0.02, 0.15], windIn: 0.4, release: [[0, 0.15], [0.06, 0.24], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], keys: [[0, 0.1], [0.06, 0.2], [0.12, 0.34], [0.3, 0.95], [0.6, 1.4]], land: 3, slash: [0.06, 0.16], fade: 0.3, or: 'lunge' },
+      lunge: { clip: 'ual_Lunge', wind: [0.02, 0.28], windIn: 0.3, release: [[0, 0.28], [0.08, 0.42], [0.38, 0.95], [0.68, 1.42]], keys: [[0, 0.02], [0.12, 0.27], [0.2, 0.42], [0.5, 0.95], [0.8, 1.42]], land: 2, slash: [0.1, 0.3], fade: 0.3 },
       // (1.79) Sword moves from Quaternius' Universal Animation Library 2 (CC0), retargeted (tools/models/retarget.js):
       // the parry's guard (Space) and the riposte cut out of it; the Berserker's Bloodletter (a spinning step into an
       // overhead cut driven down) and Rend (a rising cut); the Bulwark's Shield Bash (the off arm driven out). The guard and
       // the riposte have no stand-in: a body without them (a bow, a staff) keeps its own hands.
-      guard: { clip: 'ual2_Sword_Block', keys: [[0, 0.05], [0.06, 0.16], [0.32, 0.5], [0.5, 0.84]], fade: 0.15 },
-      riposteCut: { clip: 'ual2_Sword_Regular_B', keys: [[0, 0.08], [0.05, 0.16], [0.1, 0.26], [0.3, 0.53]], stop: [0.1, 0.05], slash: [0.04, 0.12], fade: 0.2 },
-      heavyCut: { clip: 'ual2_Sword_Regular_C', keys: [[0, 0.45], [0.08, 0.62], [0.16, 0.8], [0.45, 1.25]], stop: [0.16, 0.06], slash: [0.08, 0.18], fade: 0.3, or: 'cone' },
-      rendCut: { clip: 'ual2_Sword_Regular_A', keys: [[0, 0.08], [0.06, 0.18], [0.12, 0.28], [0.35, 0.43]], stop: [0.12, 0.04], slash: [0.06, 0.14], fade: 0.25, or: 'line' },
-      shieldBash: { clip: 'ual2_Shield_OneShot', keys: [[0, 0.2], [0.08, 0.45], [0.14, 0.66], [0.4, 0.83]], stop: [0.14, 0.06], fade: 0.2, or: 'line' },
-      leap: { clip: 'ual_Smash', keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
+      guard: { clip: 'ual2_Sword_Block', wind: [0.02, 0.16], windIn: 0.3, release: [[0, 0.16], [0.26, 0.5], [0.44, 0.84]], keys: [[0, 0.05], [0.06, 0.16], [0.32, 0.5], [0.5, 0.84]], fade: 0.15 },
+      riposteCut: { clip: 'ual2_Sword_Regular_B', wind: [0.02, 0.19], windIn: 0.45, release: [[0, 0.19], [0.06, 0.27], [0.3, 0.53]], keys: [[0, 0.08], [0.05, 0.16], [0.1, 0.26], [0.3, 0.53]], stop: [0.1, 0.05], slash: [0.04, 0.12], fade: 0.2 },
+      heavyCut: { clip: 'ual2_Sword_Regular_C', wind: [0.42, 0.72], windIn: 0.45, release: [[0, 0.72], [0.07, 0.82], [0.36, 1.25]], keys: [[0, 0.45], [0.08, 0.62], [0.16, 0.8], [0.45, 1.25]], stop: [0.16, 0.06], slash: [0.08, 0.18], fade: 0.3, or: 'cone' },
+      rendCut: { clip: 'ual2_Sword_Regular_A', wind: [0.05, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.28], [0.3, 0.43]], keys: [[0, 0.08], [0.06, 0.18], [0.12, 0.28], [0.35, 0.43]], stop: [0.12, 0.04], slash: [0.06, 0.14], fade: 0.25, or: 'line' },
+      // (Shield Bash and Shield Toss: tools/models/war-moves.js; the library's bash hardly moved him)
+      shieldBash: { clip: 'war_bash', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.06, 0.46], [0.11, 0.51], [0.32, 0.74], [0.68, 1.09]], keys: [[0, 0.3], [0.05, 0.4], [0.11, 0.46], [0.16, 0.51], [0.37, 0.74], [0.73, 1.09]], sway: 0.11, free: 0.25, fade: 0.22, or: 'shieldBashOld' },
+      discus: { clip: 'war_toss', wind: [0, 0.4], windIn: 0.2, release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.34, 0.74], [0.7, 1.09]], keys: [[0, 0.3], [0.05, 0.4], [0.12, 0.48], [0.18, 0.54], [0.38, 0.74], [0.74, 1.09]], sway: 0.12, free: 0.25, fade: 0.22, or: 'iaiB' },
+      shieldBashOld: { clip: 'ual2_Shield_OneShot', wind: [0, 0.45], windIn: 0.3, release: [[0, 0.45], [0.06, 0.66], [0.32, 0.83]], keys: [[0, 0.2], [0.08, 0.45], [0.14, 0.66], [0.4, 0.83]], stop: [0.14, 0.06], fade: 0.2, or: 'line' },
+      leap: { clip: 'ual_Smash', wind: [1.8, 2.1], windIn: 0.3, release: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
       // (1.31.1) the Samurai's: a low quick lunge through the target (the cut lands as the dash ends), two quick slashes
       // that answer each other for the crossing cuts, a spinning cut, a sword driven into the ground, a sheathing draw
-      iai: { clip: 'ual_Lunge', keys: [[0, 0.12], [0.06, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], land: 2, slash: [0.02, 0.22], fade: 0.2 },
-      iaiA: { clip: 'ual_SlashA', keys: [[0, 0.06], [0.05, 0.2], [0.1, 0.3], [0.24, 0.43]], slash: [0.02, 0.12], fade: 0.12 },
-      iaiB: { clip: 'ual_SlashB', keys: [[0, 0.06], [0.05, 0.22], [0.1, 0.34], [0.26, 0.53]], slash: [0.02, 0.12], fade: 0.12 },
-      moonSpin: { clip: 'ual_Spin', keys: [[0, 0], [0.12, 0.3], [0.24, 0.6]], slash: [0, 0.24], fade: 0.15 },
-      bladeStab: { clip: 'ual_Smash', keys: [[0, 2.3], [0.12, 2.55], [0.2, 2.64], [0.55, 3.2], [0.9, 3.98]], stop: [0.2, 0.1], slash: [0.08, 0.22], fade: 0.3 },
+      iai: { clip: 'ual_Lunge', wind: [0.02, 0.2], windIn: 0.3, release: [[0, 0.2], [0.05, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], keys: [[0, 0.12], [0.06, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], land: 2, slash: [0.02, 0.22], fade: 0.2 },
+      iaiA: { clip: 'ual_SlashA', wind: [0.08, 0.18], windIn: 0.4, release: [[0, 0.18], [0.06, 0.3], [0.24, 0.43]], keys: [[0, 0.06], [0.05, 0.2], [0.1, 0.3], [0.24, 0.43]], slash: [0.02, 0.12], fade: 0.12 },
+      iaiB: { clip: 'ual_SlashB', wind: [0, 0.17], windIn: 0.3, release: [[0, 0.17], [0.06, 0.34], [0.24, 0.53]], keys: [[0, 0.06], [0.05, 0.22], [0.1, 0.34], [0.26, 0.53]], slash: [0.02, 0.12], fade: 0.12 },
+      moonSpin: { clip: 'ual_Spin', wind: [0, 0.06], windIn: 0.6, release: [[0, 0.06], [0.1, 0.3], [0.24, 0.6]], keys: [[0, 0], [0.12, 0.3], [0.24, 0.6]], slash: [0, 0.24], fade: 0.15 },
+      bladeStab: { clip: 'ual_Smash', wind: [1.95, 2.46], windIn: 0.35, release: [[0, 2.46], [0.08, 2.64], [0.45, 3.2], [0.8, 3.98]], keys: [[0, 2.3], [0.12, 2.55], [0.2, 2.64], [0.55, 3.2], [0.9, 3.98]], stop: [0.2, 0.1], slash: [0.08, 0.22], fade: 0.3 },
       ...HOP, // (0.99.17) Lacuna's jump
     },
     // Whirlwind: crouched, blade held out flat, while the game turns the whole model.
@@ -209,24 +241,42 @@ export const RIGGED = {
     // bow; flat: the way its belly faces, out from her back)
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.06, 0.0], dir: [0.0, 0.86, -0.5], flat: [-1, 0, 0], bow: true, reach: { bone: 'L_Upperarm', at: [-0.16, 0.2, 0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2) planted; her old crossed-leg stance is now a fidget
+    ready: 'arc_ready',
     run: 'arc_run', // her own (Tripo's sprint leaned too hard for a bow)
     runRef: 5.6, // the speed it is played at its own pace (quicker, shorter strides)
     death: 'arc_death',
     hit: 'hit',
     // a whole draw-and-loose cycle, played over the time between two shots (the arrow leaves
     // 30% of the way in, when the game fires it)
-    attack: { clip: 'arc_shot', cycle: true, fadeIn: 0.14 }, // (dropping to the kneel takes a moment)
-    aiming: /^arc_(shot|power|barrage|volley|storm|deadeye)$/,
+    attack: { clip: 'arc_shot', cycle: true, fadeIn: 0.14, pace: 2.2 }, // (dropping to the kneel takes a moment)
+    // two shots in turn, tall and low, acted with the whole body (tools/models/bow-moves.js); a body without them kneels as before
+    attacks: [
+      { clip: 'arc_looseA', from: 0, to: 1 },
+      { clip: 'arc_looseB', from: 0, to: 1 },
+    ],
+    aiming: /^arc_(shot|power|barrage|volley|storm|deadeye|loose[AB]|drive|sky|rapid)$/,
     moves: {
-      line: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
-      deadeye: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
-      aim: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [0.95, 1.45]], fade: 0.35 },
-      aimHold: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [2.2, 1.0]], fade: 0.35 }, // (0.99.21) Lacuna's Deadeye: held drawn while mana pours in
-      drawHold: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.9, 1.0], [6.6, 1.0]], fade: 0.2 }, // (1.16.19) Wyrmshot: drawn slowly to the full, and held there
-      loose: { clip: 'arc_deadeye', keys: [[0, 1.0], [0.45, 1.45]], fade: 0.04 }, // (0.52) Deadeye: from the nock (the arrow is already in hand), drawn in half a second, loosed at 0.5 s
-      ricochet: { clip: 'arc_power', keys: [[0, 0.2], [0.6, 0.85]], fade: 0.2 },
-      barrage: { clip: 'arc_barrage', keys: [[0, 0], [0.85, 0.85]], fade: 0.25 },
-      zone: { clip: 'arc_storm', keys: [[0, 0], [1.45, 1.45]], fade: 0.35 }, // (0.51) drawn for a second, loosed at 1 s with the game's shot
+      line: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.39], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.25, or: 'lineOld' },
+      lineOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
+      deadeye: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.39], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.25, or: 'deadeyeOld' },
+      deadeyeOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
+      aim: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.41], [0.55, 0.46], [0.65, 0.55], [0.85, 0.76], [1.2, 1.19]], sway: 0.14, fade: 0.3, or: 'aimOld' },
+      aimOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [0.95, 1.45]], fade: 0.35 },
+      aimHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.39], [2.2, 0.405]], strain: true, sway: 0.14, fade: 0.35, or: 'aimHoldOld' },
+      aimHoldOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.5, 1.0], [2.2, 1.0]], fade: 0.35 }, // (0.99.21) Lacuna's Deadeye: held drawn while mana pours in
+      drawHold: { clip: 'arc_drive', keys: [[0, 0.12], [0.45, 0.3], [0.9, 0.385], [6.6, 0.405]], strain: true, sway: 0.14, fade: 0.2, or: 'drawHoldOld' },
+      drawHoldOld: { clip: 'arc_deadeye', keys: [[0, 0.5], [0.9, 1.0], [6.6, 1.0]], fade: 0.2 }, // (1.16.19) Wyrmshot: drawn slowly to the full, and held there
+      loose: { clip: 'arc_drive', keys: [[0, 0.41], [0.05, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.2, or: 'looseOld' },
+      looseOld: { clip: 'arc_deadeye', keys: [[0, 1.0], [0.45, 1.45]], fade: 0.04 }, // (0.52) Deadeye: from the nock (the arrow is already in hand), drawn in half a second, loosed at 0.5 s
+      ricochet: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.37], [0.03, 0.41], [0.08, 0.47], [0.16, 0.55], [0.3, 0.74], [0.66, 1.15]], sway: 0.14, free: 0.2, fade: 0.2, or: 'ricochetOld' },
+      ricochetOld: { clip: 'arc_power', keys: [[0, 0.2], [0.6, 0.85]], fade: 0.2 },
+      barrage: { clip: 'arc_rapid', wind: [0, 0.4], release: [[0, 0.4], [0.9, 1.3]], keys: [[0, 0.39], [0.92, 1.3]], sway: 0.12, free: 0.5, fade: 0.25, or: 'barrageOld' },
+      barrageOld: { clip: 'arc_barrage', keys: [[0, 0], [0.85, 0.85]], fade: 0.25 },
+      zone: { clip: 'arc_sky', wind: [0, 0.4], release: [[0, 0.41], [0.06, 0.47], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.02], [0.24, 0.13], [0.6, 0.31], [1.0, 0.41], [1.06, 0.47], [1.4, 0.85], [1.85, 1.29]], sway: 0.12, fade: 0.3, or: 'zoneOld' }, // (loosed at 1 s with Arrow Storm's shot)
+      sky: { clip: 'arc_sky', wind: [0, 0.4], release: [[0, 0.41], [0.06, 0.47], [0.4, 0.85], [0.85, 1.29]], keys: [[0, 0.38], [0.08, 0.47], [0.4, 0.85], [0.85, 1.29]], sway: 0.12, free: 0.3, fade: 0.3, or: 'zoneOld' },
+      nova: { clip: 'arc_ground', wind: [0, 0.4], release: [[0, 0.4], [0.1, 0.5], [0.15, 0.55], [0.42, 0.85], [0.8, 1.24]], keys: [[0, 0.3], [0.05, 0.4], [0.14, 0.5], [0.19, 0.55], [0.46, 0.85], [0.84, 1.24]], sway: 0.1, free: 0.35, fade: 0.25, or: 'barrageOld' },
+      focus: { clip: 'arc_breath', wind: [0, 0.4], release: [[0, 0.4], [0.68, 1.08]], keys: [[0, 0.1], [0.98, 1.08]], sway: 0.1, free: 0.2, fade: 0.25, or: 'zoneOld' },
+      zoneOld: { clip: 'arc_storm', keys: [[0, 0], [1.45, 1.45]], fade: 0.35 }, // (0.51) drawn for a second, loosed at 1 s with the game's shot
       dash: { clip: 'arc_roll', keys: [[0, 0], [0.36, 0.36], [0.55, 0.55]], land: 1, fade: 0.2 },
       ...HOP, // (0.99.17) Lacuna's jump
     },
@@ -248,6 +298,7 @@ export const RIGGED = {
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
     stow: backCross(), // (1.33.1) crossed at the small of the back, hilts out to each side: at the hips they either sat in the grown thighs or hung out in the air (Ko Ko: "the sheath for rogue is incorrect")
     idle: 'idl_Idle_Loop', // (1.19.2)
+    ready: 'rog_ready',
     anim: 'rogue', gender: 'm', // (1.20.1)
     // (1.41.1) he runs as a swordsman runs: the Warrior's run, copied onto the Rogue's bodies (tools/models/copy-clips.mjs).
     // Ko Ko, 9 December 2026: "thief all running animation is also wrong": since 1.33.1 it was the Archer's run, both arms
@@ -275,8 +326,13 @@ export const RIGGED = {
       nova: { clip: 'rog_whirl', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.3, 0.6], [0.42, 0.7], [0.62, 0.88], [0.9, 1.14]], keys: [[0, 0.39], [0.08, 0.48], [0.3, 0.6], [0.42, 0.7], [0.62, 0.88], [0.9, 1.14]], sway: 0.12, free: 0.44, fade: 0.25, or: 'strikeOld' },
       line: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
       strikeOld: { clip: 'rog_stab', keys: [[0, 0], [0.7, 0.7]], stop: [0.13, 0.04], slash: [0.04, 0.22], fade: 0.25 },
-      dash: { clip: 'rog_dash', keys: [[0, 0], [0.13, 0.13], [0.6, 0.6]], land: 1, slash: [0.02, 0.14], fade: 0.15 },
-      kunai: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
+      dash: { clip: 'rog_dash', wind: [0, 0.05], windIn: 0.5, release: [[0, 0.05], [0.13, 0.13], [0.6, 0.6]], keys: [[0, 0], [0.13, 0.13], [0.6, 0.6]], land: 1, slash: [0.02, 0.14], fade: 0.15 },
+      kunai: { clip: 'rog_needle', wind: [0, 0.4], release: [[0, 0.4], [0.08, 0.48], [0.14, 0.54], [0.31, 0.7], [0.58, 0.94]], keys: [[0, 0.39], [0.07, 0.48], [0.13, 0.54], [0.31, 0.7], [0.58, 0.94]], sway: 0.12, free: 0.2, fade: 0.2, alt: 'flick', or: 'kunaiOld' },
+      flick: { clip: 'rog_flick', keys: [[0, 0.03], [0.1, 0.14], [0.27, 0.3], [0.5, 0.54]], sway: 0.12, free: 0.2, fade: 0.2, alt: 'kunai', or: 'kunaiOld' }, // (thrown one after another, the hands take turns)
+      shot: { clip: 'rog_shot', wind: [0, 0.4], release: [[0, 0.4], [0.05, 0.45], [0.25, 0.64], [0.6, 0.99]], keys: [[0, 0.39], [0.05, 0.45], [0.25, 0.64], [0.6, 0.99]], sway: 0.12, free: 0.2, fade: 0.2, or: 'kunaiOld' },
+      fan: { clip: 'rog_fan', keys: [[0, 0.2], [0.05, 0.3], [0.75, 1.02], [0.98, 1.25]], sway: 0.12, fade: 0.2, or: 'kunaiOld' },
+      order: { clip: 'rog_order', wind: [0, 0.4], release: [[0, 0.4], [0.09, 0.49], [0.14, 0.54], [0.4, 0.8], [0.75, 1.19]], keys: [[0, 0.3], [0.06, 0.4], [0.15, 0.49], [0.2, 0.54], [0.46, 0.8], [0.8, 1.19]], sway: 0.12, free: 0.3, fade: 0.25, or: 'strikeOld' },
+      toss: { clip: 'rog_toss', keys: [[0, 0.06], [0.88, 0.94]], sway: 0.1, free: 0.4, fade: 0.2, or: 'kunaiOld' },
       kunaiOld: { clip: 'rog_throw', keys: [[0, 0], [0.55, 0.55]], fade: 0.12 }, // (0.42) Starglass Kunai
     },
     spin: { clip: 'rog_spin', at: 0.05 },
@@ -335,8 +391,8 @@ export const RIGGED = {
   get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', weaponLook: 'asdagger', gender: 'm', stow: { ...backCross(0, -0.16, [0, 1, 0]), sheath: false } } /* (1.33.1) his blades are hooked like sickles: they hang bare at his back, hooks in the plane of it (a straight scabbard was drawn where no blade was) */; },
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
-  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.74.24) the katana goes home at the left hip, as a samurai's does
-  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
+  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', ready: null, weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.74.24) the katana goes home at the left hip, as a samurai's does
+  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', ready: null, weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
   get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper_p.glb', weaponLook: 'grovebow', gender: 'f' }; },
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
@@ -396,6 +452,7 @@ export const RIGGED = {
     // (0.97) walking, the staff is slung across her back, its head over her right shoulder
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.02, 0.02], dir: [-0.1, 0.84, 0.53], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2)
+    ready: 'mag_ready',
     run: 'arc_run', // (1.74) Ko Ko: "actually all the mages have bad running": the Archer's upright run, copied onto every mage body (tools/models/copy-clips.mjs), in place of Tripo's mag_run, a forward-leaning lunge with the staff thrust out ahead (the old models: assets/models/archive/*_magerun.glb)
     runRef: 5.6,
     death: 'mag_death',
@@ -411,6 +468,8 @@ export const RIGGED = {
     staffDir: {
       mag_sparkA: [[0, [0.1, 1, 0.08]], [0.17, [0.38, 1, -0.05]], [0.31, [-0.36, 1, -0.14]], [0.56, [-0.34, 1, -0.14]], [0.85, [0, 1, 0]], [1, [0, 1, 0.12]]],
       mag_sparkB: [[0, [0, 1, 0.12]], [0.1, [-0.45, 0.95, 0.2]], [0.17, [-0.8, 0.75, 0.15]], [0.24, [0.05, 1, 0.05]], [0.3, [0.92, 0.42, -0.16]], [0.36, [1, 0.12, -0.2]], [0.56, [1, 0.16, -0.2]], [0.7, [0.8, 0.6, -0.4]], [0.85, [0.35, 1, -0.15]], [1, [0.1, 1, 0.08]]],
+      mag_ready: [[0, [0.3, 1, -0.02]], [1.4, [0.26, 1, 0.0]], [2.8, [0.3, 1, -0.02]]],
+      mag_arrive: [[0, [0.5, 0.5, -0.7]], [0.1, [0.5, 0.6, -0.55]], [0.34, [0.25, 1, 0.05]], [0.62, [0.1, 1, 0.08]]],
       mag_lance: [[0, [0.1, 1, 0]], [0.14, [0.6, 0.85, -0.3]], [0.28, [1, 0.1, -0.12]], [0.4, [1, 0.06, -0.14]], [0.5, [1, 0.1, -0.1]], [0.76, [1, 0.12, -0.12]], [0.95, [0.7, 0.8, -0.42]], [1.05, [0.35, 1, -0.2]], [1.15, [0.12, 1, 0.08]]],
       mag_sweep: [[0, [0.1, 1, 0]], [0.16, [-0.45, 0.9, 0.05]], [0.28, [-0.75, 0.12, 0.75]], [0.4, [-0.9, 0.08, 0.6]], [0.44, [-0.7, 0.05, 0.75]], [0.47, [-0.2, 0.04, 1]], [0.495, [0.6, 0.04, 0.8]], [0.52, [1, 0.06, 0]], [0.56, [0.75, 0.15, -0.7]], [0.62, [0.35, 0.3, -0.95]], [0.8, [0.35, 0.34, -0.95]], [1.0, [0.45, 1, -0.2]], [1.2, [0.12, 1, 0.08]]],
       mag_call: [[0, [0.1, 1, 0]], [0.12, [0.25, 1, -0.1]], [0.3, [-0.2, 1, 0.1]], [0.4, [-0.25, 1, 0.1]], [0.48, [0.04, 1, 0.06]], [0.85, [0.04, 1, 0.06]], [1.3, [0.1, 1, 0.08]]],
@@ -425,6 +484,8 @@ export const RIGGED = {
       orb: { clip: 'mag_sparkB', wind: [0, 0.17], release: [[0, 0.17], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], keys: [[0, 0.16], [0.09, 0.31], [0.14, 0.37], [0.36, 0.57], [0.75, 0.99]], sway: 0.12, free: 0.25, fade: 0.25, or: 'orbOld' },
       orbOld: { clip: 'ual_OverhandThrow', keys: [[0, 0.15], [0.16, 0.38], [0.7, 1.0], [0.9, 1.3]], fade: 0.25 },
       dash: { clip: 'mag_blink', keys: [[0, 0], [0.08, 0.08], [0.55, 0.55]], land: 1, fade: 0.2 },
+      // a step through space (Flamestep, Rimestep, Ley Step): she is there already, landing low out of a turn
+      blink: { clip: 'mag_arrive', keys: [[0, 0], [0.55, 0.62]], fadeIn: 0.001, sway: 0.1, free: 0.12, fade: 0.2, or: 'dash' },
       // (the staff comes down as the meteor does, 0.6 s after it is called)
       meteor: { clip: 'mag_call', wind: [0, 0.3], release: [[0, 0.3], [0.44, 0.41], [0.55, 0.48], [0.6, 0.54], [0.9, 0.85], [1.35, 1.29]], keys: [[0, 0], [0.24, 0.3], [0.44, 0.41], [0.55, 0.48], [0.6, 0.54], [0.9, 0.85], [1.35, 1.29]], sway: 0.1, fade: 0.3, or: 'meteorOld' },
       meteorOld: { clip: 'mag_meteor', keys: [[0, 0], [1.2, 1.2]], fade: 0.3 },
@@ -1047,6 +1108,8 @@ function recentre(clip, rootBones, scene, minFrac = 0.15, height = 1) {
   }
 }
 
+const READY_FOR = 3.5; // seconds a hero stays on guard after his last blow, standing
+
 /**
  * A copy of a loaded model with its own animation player. state() picks the clip each frame:
  * { dead, attackStart (true on the frame an attack begins), attackDur, moving, speed }.
@@ -1076,6 +1139,8 @@ export function instantiate(tpl) {
     return a;
   };
   const actions = { idle: act(spec.idle) || act('idle'), run: act(spec.run), walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
+  actions.ready = spec.ready ? act(spec.ready) : null; // on guard, a few seconds after a blow (tools/models/ready-moves.js); a body without it goes straight to its idle
+  let sinceBlow = 99;
   // alternating basic attacks (spec.attacks), in place of the single one
   const cuts = tpl.cuts || null;
   const combo = (cuts || spec.attacks || []).map((_, i) => act(`__attack${i}`, true)).filter(Boolean);
@@ -1099,7 +1164,7 @@ export function instantiate(tpl) {
     if (actions.spin) actions.spin.timeScale = 0;
   }
   const library = Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo).filter((a) => a && spec.libraryGrip && spec.libraryGrip.test(a.getClip().name));
-  const staffLed = spec.staffDir ? [...new Set(Object.values(moves).map((m) => m.action).concat(combo))].filter((a) => spec.staffDir[a.getClip().name]).map((a) => [a, spec.staffDir[a.getClip().name]]) : [], ledDir = new THREE.Vector3();
+  const staffLed = spec.staffDir ? [...new Set(Object.values(moves).map((m) => m.action).concat(combo, actions.ready || []))].filter((a) => spec.staffDir[a.getClip().name]).map((a) => [a, spec.staffDir[a.getClip().name]]) : [], ledDir = new THREE.Vector3();
   const liftAt = { value: new THREE.Vector2() }; let liftTick = 0; // (1.52.1)
   let move = null; // { def, t, keys, stop, end }
   let endFade = 0; // how slowly to leave the move that just ended
@@ -1288,6 +1353,75 @@ export function instantiate(tpl) {
     fore.getWorldPosition(ikE); hand.getWorldPosition(ikW);
     turnBone(fore, ikW.clone().sub(ikE), ikT.clone().sub(ikE), w);
   };
+  // The emotes acted with the whole body (emotemoves.js), posed on this body's own skeleton as they are first played, thirty pictures a
+  // second, and kept for every copy of it: at most one pose worked out a frame, none once it has gone round.
+  const EMO_FPS = 30, emoBones = [], emoRest = [], emoNow = new Map(), emoFrom = new Map(), emoHip = new THREE.Vector3(), emoHipFrom = new THREE.Vector3(), emoHipRest = new THREE.Vector3(), emoQ = new THREE.Quaternion(), emoQ2 = new THREE.Quaternion(), emoP = new THREE.Vector3();
+  let emoId = null, emoT = 0, emoW = 0, emoK = 1, emoSaved = false;
+  const emoteOf = (name) => { const id = name === 'ual_Dance_Loop' ? 'dance' : name && name.startsWith('posed:') ? name.slice(6) : null; return id && EMOTE_MOVES[id] && tpl.emo !== false ? id : null; };
+  const emoFrame = (id, i) => {
+    if (!tpl.emo) {
+      try {
+        const P = makePoser(SkeletonUtils.clone(tpl.scene), Object.values(clips));
+        for (const n of ['Hip', 'Waist', 'Spine01', 'Spine02', 'NeckTwist01', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_ToeBase', 'R_ToeBase', 'L_Hand', 'R_Hand', 'L_Calf', 'R_Calf']) P.bone(n);
+        tpl.emo = { P, names: P.bones.map((b) => b.name), at: new Map() };
+      } catch { tpl.emo = false; return null; } // (a skeleton of another kind keeps the older emotes)
+    }
+    const key = id + (genderOf(spec) === 'f' ? 'f' : 'm') + i;
+    let F = tpl.emo.at.get(key);
+    if (!F) {
+      const says = EMOTE_MOVES[id].pose(tpl.emo.P, i / EMO_FPS, genderOf(spec) === 'f');
+      const q = new Float32Array(tpl.emo.P.bones.length * 4);
+      tpl.emo.P.bones.forEach((b, k) => b.quaternion.toArray(q, k * 4));
+      F = { q, hip: tpl.emo.P.bone('Hip').position.toArray(), says: says || null };
+      tpl.emo.at.set(key, F);
+    }
+    return F;
+  };
+  /** Where an emote's tears fall from or its steam puffs (as emotepose.js gave them), from where the head has got to. */
+  const emoteSays = (says) => {
+    if (!says.tears && !says.steam) return null;
+    const head = byName('Head').getWorldPosition(new THREE.Vector3()), L = byName('L_Clavicle').getWorldPosition(new THREE.Vector3()), R = byName('R_Clavicle').getWorldPosition(new THREE.Vector3());
+    const right = R.sub(L).setY(0).normalize(), up = new THREE.Vector3(0, 1, 0), fwd = up.clone().cross(right).normalize();
+    const e = root.matrixWorld.elements, unit = Math.hypot(e[4], e[5], e[6]), ground = groundY * unit + e[13], size = Math.max(0.5, (spec.height || 1.9) * 0.53);
+    const pt = (x, y, z) => head.clone().addScaledVector(right, x * size).addScaledVector(up, y * size).addScaledVector(fwd, z * size);
+    if (says.tears) return { tears: [pt(-0.06, 0.06, 0.09), pt(0.06, 0.06, 0.09)], right, fwd, s: size, ground };
+    return { steam: [pt(-0.1, 0.12, 0), pt(0.1, 0.12, 0)], puff: says.puff, up, right, s: size };
+  };
+  const emoRestore = () => { if (!emoSaved) return; for (const [b, q] of emoRest) b.quaternion.copy(q); emoRest.length = 0; const hip = byName('Hip'); if (hip) hip.position.copy(emoHipRest); emoSaved = false; };
+  /** Lay the emote over whatever the clips have posed. Returns what it wants drawn, if anything. */
+  const emotePose = (dt, want, start) => {
+    if (want && (start || want !== emoId)) {
+      if (emoW > 0.02) { for (const [n, q] of emoNow) emoFrom.set(n, (emoFrom.get(n) || new THREE.Quaternion()).copy(q)); emoHipFrom.copy(emoHip); emoK = 0; } else emoK = 1;
+      emoId = want; emoT = 0;
+    }
+    emoW = want ? Math.min(1, emoW + dt / 0.28) : Math.max(0, emoW - dt / 0.16);
+    if (!emoId || emoW <= 0) { emoId = null; return null; }
+    const M = EMOTE_MOVES[emoId], from = M.from || 0, last = Math.round(M.duration * EMO_FPS);
+    emoT += dt;
+    emoK = Math.min(1, emoK + dt / 0.25);
+    const u = emoT < M.duration ? emoT : from + ((emoT - from) % (M.duration - from));
+    const x = u * EMO_FPS, i = Math.floor(x) % last, j = i + 1 >= last ? Math.round(from * EMO_FPS) : i + 1;
+    const A = emoFrame(emoId, i), C = A && emoFrame(emoId, j);
+    if (!A || !C) { emoId = null; emoW = 0; return null; }
+    if (!emoBones.length) for (const n of tpl.emo.names) emoBones.push(byName(n));
+    const w = shSmooth(emoW), kk = shSmooth(emoK), hip = byName('Hip');
+    emoSaved = true; emoHipRest.copy(hip.position);
+    emoBones.forEach((b, k) => {
+      if (!b) return;
+      emoRest.push([b, b.quaternion.clone()]);
+      emoQ.fromArray(A.q, k * 4).slerp(emoQ2.fromArray(C.q, k * 4), x - Math.floor(x));
+      if (kk < 1 && emoFrom.has(b.name)) emoQ.copy(emoQ2.copy(emoFrom.get(b.name)).slerp(emoQ, kk));
+      if (!emoNow.has(b.name)) emoNow.set(b.name, new THREE.Quaternion());
+      emoNow.get(b.name).copy(emoQ);
+      b.quaternion.slerp(emoQ, w);
+    });
+    emoP.fromArray(A.hip).lerp(emoHip.fromArray(C.hip), x - Math.floor(x));
+    if (kk < 1) emoP.lerpVectors(emoHipFrom, emoP, kk);
+    emoHip.copy(emoP);
+    hip.position.lerp(emoP, w);
+    root.updateMatrixWorld(true);
+    return emoW > 0.6 ? A.says : null;
+  };
   let poser = null; // (1.19.3) the posed emotes (emotepose.js), made once the posing helpers are here
   // (0.97.2) the mage's own ways of holding her staff (spec.staffPose), each an anchor riding the hips
   const anchors = {};
@@ -1369,6 +1503,19 @@ export function instantiate(tpl) {
     if (f < SW_TURN) { tipUp(quat, swTip); quat.copy(swTip).slerp(st.quat, shSmooth((f - SW_OUT) / (SW_TURN - SW_OUT))); return; }
     quat.copy(st.quat);
     pos.lerp(st.pos, shSmooth((f - SW_TURN) / (SW_HOME - SW_TURN)));
+  };
+  // Walking off out of a blow: the legs take up the run at once, and from the waist up the follow-through is carried on into it and let go
+  // over a few steps (it used to be cut off with the legs).
+  const TAU2 = Math.PI * 2, CARRY = 0.42, carried = ['Waist', 'Spine01', 'Spine02', 'L_Clavicle', 'L_Upperarm', 'L_Forearm', 'L_Hand', 'R_Clavicle', 'R_Upperarm', 'R_Forearm', 'R_Hand'].map((n) => [root.getObjectByName(n), new THREE.Quaternion()]).filter(([b]) => b);
+  let carryT = 9;
+  const carryOn = () => { for (const [b, q] of carried) q.copy(b.quaternion); carryT = 0; };
+  const carryPose = (dt, on) => {
+    if (carryT >= CARRY) return;
+    carryT = on ? carryT + dt : 9;
+    if (carryT >= CARRY) return;
+    const x = carryT / CARRY, w = 1 - x * x * (3 - 2 * x);
+    for (const [b, q] of carried) { ikRest.push([b, b.quaternion.clone()]); b.quaternion.slerp(q, w); }
+    root.updateMatrixWorld(true);
   };
   // Cross-fade to an action (restart: play it again from the start if it is already on).
   const fadeTo = (a, fade = 0.15, restart = false) => {
@@ -1572,7 +1719,7 @@ export function instantiate(tpl) {
   let handBent = null;
   const holeW = new THREE.Vector3(), wantW = new THREE.Vector3(), twistQ = new THREE.Quaternion();
   const palm = hand ? gripAt(hand) : new THREE.Vector3(); // weapons sit in the hand, not at the wrist joint
-  const aiming = Object.values(actions).concat(Object.values(moves).map((m) => m.action)).filter((a) => a && spec.aiming && spec.aiming.test(a.getClip().name));
+  const aiming = [...new Set(Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo))].filter((a) => a && spec.aiming && spec.aiming.test(a.getClip().name));
   let bow = null, bowAsk = null;
   return {
     /** (0.95) the clip playing now (tests) */
@@ -1682,27 +1829,29 @@ export function instantiate(tpl) {
           const def = moves[s.wind], [w0, w1] = def.wind, T = s.windSecs || 0.3;
           // (then the release, a moment later, for a skill that goes off without asking the body for anything)
           const after = (def.release || []).slice(1).map(([t, c]) => [T + 0.03 + t, c]);
-          move = { def, t: 0, keys: [[0, w0], [T * 0.62, w0 + (w1 - w0) * 0.86], [T, w1], [T + 0.03, w1], ...after], stop: null, end: T + 0.03 + (after.length ? after[after.length - 1][0] - T - 0.03 : 0.17), winding: true };
+          move = { def, t: 0, keys: [[0, w0], [T * 0.62, w0 + (w1 - w0) * 0.86], [T, w1], [T + 0.03, w1], ...after], stop: null, end: T + 0.03 + (after.length ? after[after.length - 1][0] - T - 0.03 : 0.17), winding: true, windFor: T };
           def.action.timeScale = 0;
           attackLeft = 0;
           hitLeft = 0;
-          fadeTo(def.action, 0.08, true);
+          fadeTo(def.action, def.windIn ? Math.min(0.24, T * def.windIn) : 0.08, true);
         }
+        if (s.move && !moves[s.move] && FX_MOVE[s.move] && moves[FX_MOVE[s.move]]) s.move = FX_MOVE[s.move];
         if (s.move && moves[s.move]) {
           // A skill: its keys, stretched so the strike lands as the dash or leap ends.
-          const def = moves[s.move];
+          const def = move && moves[s.move].alt && (move.def === moves[s.move]) && moves[moves[s.move].alt] && !move.winding ? moves[moves[s.move].alt] : moves[s.move];
           let keys = (def.release && move && move.winding && move.def === def ? def.release : def.keys).map((k) => k.slice()); // (wound up already: straight from there)
           if (def.land != null && s.moveDur > 0) {
             const at = keys[def.land][0];
             const shift = s.moveDur - at;
             keys = keys.map(([t, c], i) => [i <= def.land ? (t * s.moveDur) / at : t + shift, c]);
           }
-          const stop = def.stop ? [def.stop[0] + (def.land != null && s.moveDur > 0 ? s.moveDur - def.keys[def.land][0] : 0), def.stop[1]] : null;
+          const wound = def.release && move && move.winding && move.def === def;
+          const stop = def.stop && !wound ? [def.stop[0] + (def.land != null && s.moveDur > 0 ? s.moveDur - def.keys[def.land][0] : 0), def.stop[1]] : null;
           move = { def, t: 0, keys, stop, end: keys[keys.length - 1][0] + (stop ? stop[1] : 0) };
           def.action.timeScale = 0;
           attackLeft = 0;
           hitLeft = 0;
-          fadeTo(def.action, 0.05, true);
+          fadeTo(def.action, def.fadeIn ?? 0.05, true);
         }
         if (move) {
           move.t += dt;
@@ -1753,8 +1902,8 @@ export function instantiate(tpl) {
         let idling = false; // (1.19.2)
         const flinching = hitLeft > 0 && !s.moving;
         if (attackLeft > 0) attackLeft -= dt;
-        if (attackLeft > 0 && s.moving && attackLeft < freeAt) attackLeft = 0; // its blow landed and he is off again: the run takes over from the follow-through
-        if (move && !move.winding && move.def.free && s.moving && move.t > move.def.free) { endFade = 0.18; move = null; }
+        if (attackLeft > 0 && s.moving && attackLeft < freeAt) { attackLeft = 0; carryOn(); } // its blow landed and he is off again: the run takes over from the follow-through
+        if (move && !move.winding && move.def.free && s.moving && move.t > move.def.free) { endFade = 0.14; move = null; carryOn(); }
         if (move) {
           // Pose the move at its clip time (held still for a moment at the impact).
           const m = move;
@@ -1778,7 +1927,7 @@ export function instantiate(tpl) {
           const wa = emotes[s.walkAs] || (emotes[s.walkAs] = act(s.walkAs));
           wa.timeScale = Math.max(0.7, Math.min(1.6, (s.speed || 1.4) / 1.4));
           fadeTo(wa, endFade || 0.25);
-        } else if (s.emote && s.emote.startsWith('posed:') && !s.moving) {
+        } else if (s.emote && (s.emote.startsWith('posed:') || emoteOf(s.emote)) && !s.moving) {
           // (1.19.3) a posed emote: the calm idle, posed over below (emotepose.js)
           if (s.emoteStart) posedAt = 0;
           fadeTo(actions.idle, endFade || 0.25);
@@ -1798,6 +1947,8 @@ export function instantiate(tpl) {
         } else {
           // (1.19.2) standing still: the idle, and after a while now and then a fidget (a stretch of something else, then back)
           idling = true;
+          const onGuard = actions.ready && sinceBlow < READY_FOR && !s.emote && !s.walk && !s.sheathe && !(s.sheatheStyle === 'face' && s.sheathe);
+          if (onGuard) idleFor = 0;
           idleFor += dt;
           if (fidget) {
             fidget.left -= dt;
@@ -1808,8 +1959,9 @@ export function instantiate(tpl) {
             fidget.action.time = 0;
             nextFidget = 6 + Math.random() * 7;
           }
-          fadeTo(fidget ? fidget.action : actions.idle, endFade || (fidget || current === (fidgets.find((f) => f.action === current) || {}).action ? 0.5 : current === actions.run || current === actions.walk ? 0.35 : current === actions.spin ? 0.2 : 0.25)); // ease into a stop
+          fadeTo(onGuard ? actions.ready : fidget ? fidget.action : actions.idle, endFade || (current === actions.ready && !onGuard ? 0.55 : fidget || current === (fidgets.find((f) => f.action === current) || {}).action ? 0.5 : current === actions.run || current === actions.walk ? 0.35 : current === actions.spin ? 0.2 : 0.25)); // ease into a stop
         }
+        sinceBlow = move || attackLeft > 0 || s.spinning ? 0 : sinceBlow + dt;
         if (!idling) { fidget = null; idleFor = 0; }
         if (!move) endFade = 0;
       }
@@ -1825,6 +1977,7 @@ export function instantiate(tpl) {
       // look bugged")
       for (let i = ikRest.length - 1; i >= 0; i--) ikRest[i][0].quaternion.copy(ikRest[i][1]);
       if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
+      emoRestore();
       ikRest.length = 0;
       mixer.update(dt);
       // (1.74.30) Ko Ko: "warrior running arms flail a too desperately, which is funny but it takes away the seriousness of
@@ -1835,6 +1988,22 @@ export function instantiate(tpl) {
         const rw = Math.min(1, ew(actions.run)), iw = ew(actions.idle);
         if (rw < 0.02 && iw > 0.95 && attackLeft <= 0) { calmBones.forEach((b, i) => calmRef[i].copy(b.quaternion)); calmHave = true; }
         else if (calmHave && rw > 0.01) { const k = spec.calmRun * rw; calmBones.forEach((b, i) => b.quaternion.slerp(calmRef[i], k)); }
+      }
+      carryPose(dt, s.moving && !s.dead && !move && attackLeft <= 0);
+      // held at the top of a wind-up (a long cast) or of a draw, he is never still: he goes on coiling, and it begins to shake in his arms
+      if (move && (move.winding || move.def.strain) && !s.dead && spine2 && thighL && thighR) {
+        const T = move.winding ? move.windFor : 1.6, x = Math.min(1, move.t / T), p2 = Math.max(0, (x - 0.35) / 0.65), k = move.winding && move.t > T ? 0 : p2 * p2 * (3 - 2 * p2);
+        if (k > 0.001) {
+          root.updateMatrixWorld(true);
+          thighL.getWorldPosition(stA); thighR.getWorldPosition(stB);
+          stRight.subVectors(stB, stA).normalize();
+          const tr = Math.sin(move.t * TAU2 * 8.5) * k, slow = Math.min(1, T / 0.6) * k;
+          bendBone(waistB, stRight, -0.05 * slow + 0.006 * tr);
+          bendBone(spine2, stRight, -0.035 * slow - 0.008 * tr);
+          bendBone(byName('L_Upperarm'), stRight, 0.018 * tr);
+          bendBone(byName('R_Upperarm'), stRight, -0.022 * tr);
+          root.updateMatrixWorld(true);
+        }
       }
       // (1.19.4) walking or running, no foot crosses the line under the hips: the copied gaits were made for other
       // bodies, and on some (the Sharpshooter's above all) the feet stepped across each other. Each thigh is turned
@@ -1890,11 +2059,19 @@ export function instantiate(tpl) {
       }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
+      // the emotes, before anything is hung on the body: what is put away on the back goes where the back has gone
+      const acted = s.emote && !s.moving && !s.dead && !move && attackLeft <= 0 ? emoteOf(s.emote) : null;
+      let actedFx = null;
+      if (acted || emoW > 0) {
+        const says = emotePose(dt, acted, !!s.emoteStart);
+        if (says && acted) actedFx = emoteSays(says);
+      }
       const stowed = (!!s.walk || !!s.sheathe || (!!s.emote && !s.moving && !s.armed) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.74.24) s.sheathe: Quiet Sheath puts the blade home as it is cast // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());
-        if (stowed && wasStowed === false) for (const k of Object.keys(stows)) if (stows[k].hand) { sheathing[k] = 0; stows[k].path = stows[k].paths[s.sheatheStyle || 'walk'] || null; } // (1.74.26) and which way home
+        // (an emote needs both hands from the first beat: put away at once, not swept past the body by arms that are already dancing)
+        if (stowed && wasStowed === false && !acted) for (const k of Object.keys(stows)) if (stows[k].hand) { sheathing[k] = 0; stows[k].path = stows[k].paths[s.sheatheStyle || 'walk'] || null; } // (1.74.26) and which way home
         if (!stowed) for (const k of Object.keys(sheathing)) delete sheathing[k];
         if (!stowed && wasStowed === true) {
           // (1.13.8) drawn: quickly for a blow (it needs the weapon now), unhurried when you simply start to run
@@ -1954,7 +2131,8 @@ export function instantiate(tpl) {
         if (Object.keys(sheathing).length || Object.keys(drawing).length) root.updateMatrixWorld(true);
       }
       emoteFx = null;
-      if (s.emote && s.emote.startsWith('posed:') && !s.moving && !s.dead) {
+      if (acted || emoW > 0) emoteFx = actedFx;
+      else if (s.emote && s.emote.startsWith('posed:') && !s.moving && !s.dead) {
         // (1.19.3) the posed emotes: eased in over a moment, held until they move
         if (!poser) poser = makeEmotePoser({ root, byName, reachArm, bendBone, turnBone: (bone, from, to, w) => { ikRest.push([bone, bone.quaternion.clone()]); turnBone(bone, from, to, w); }, handL, handR }); // (1.71.13) the hand it turns is put back too
         posedAt += dt;
@@ -2116,6 +2294,18 @@ export function instantiate(tpl) {
               if (slideAn.def.ground) t = axis.y > 0.2 ? (groundY + 0.01 - (h.obj.position.y + axis.y * staffSpan[0] * sc)) / axis.y : 0;
               else t = -(staffSpan[0] + (slideAn.def.hold || 0.2) * (staffSpan[1] - staffSpan[0])) * sc;
               h.obj.position.addScaledVector(axis, t * slideW);
+            }
+            // a cast swings it past the body: turned out of it as a blade is (its ends measured, so any staff will do)
+            const settling = anchors.idle && !s.moving && anchors.idle.w < 0.98; // (and on the way back to her side)
+            const casting = !!move || attackLeft > 0 || settling || (h.clear && h.clear.q && h.clear.q.w < 0.99999);
+            if (casting && !s.dead && !stowed) {
+              const key = h.obj.children[0] && h.obj.children[0].uuid;
+              if (!h.span || h.span.key !== key) {
+                const bb = new THREE.Box3(), invO = h.obj.updateMatrixWorld(true) || new THREE.Matrix4().copy(h.obj.matrixWorld).invert();
+                h.obj.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(invO, o.matrixWorld))); } });
+                h.span = { key, z0: bb.min.z, z1: bb.max.z };
+              }
+              clearBlade(h.obj, h.clear || (h.clear = {}), h.span.z0, h.span.z1, dt);
             }
             if (stowed && stows.main) {
               // (0.97) across her back

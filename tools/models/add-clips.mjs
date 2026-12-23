@@ -22,13 +22,19 @@ for (const [name, c] of Object.entries(JSON.parse(readFileSync(json, 'utf8')))) 
   for (const a of root.listAnimations()) if (a.getName() === prefix + name) a.dispose();
   const anim = doc.createAnimation(prefix + name);
   const input = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(c.times)).setBuffer(buffer);
+  const still = doc.createAccessor().setType('SCALAR').setArray(new Float32Array([0])).setBuffer(buffer);
+  let used = false;
   const add = (node, path, type, arr) => {
+    // a bone that holds still all through (the twist bones, most of them) needs one key, not one a picture
+    const n = type === 'VEC4' ? 4 : 3, one = arr.every((v, i) => Math.abs(v - arr[i % n]) < 2e-4);
+    if (one) arr = arr.slice(0, n), used = true;
     const output = doc.createAccessor().setType(type).setArray(new Float32Array(arr)).setBuffer(buffer);
-    const s = doc.createAnimationSampler().setInput(input).setOutput(output).setInterpolation('LINEAR');
+    const s = doc.createAnimationSampler().setInput(one ? still : input).setOutput(output).setInterpolation('LINEAR');
     anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(s));
   };
   for (const [bone, q] of Object.entries(c.rot)) if (nodes.has(bone)) add(nodes.get(bone), 'rotation', 'VEC4', q);
   if (c.hipPos && nodes.has('Hip')) add(nodes.get('Hip'), 'translation', 'VEC3', c.hipPos);
+  if (!used) still.dispose();
 }
 const mo = root.listExtensionsUsed().find((e) => e.extensionName === 'EXT_meshopt_compression');
 if (mo) mo.setEncoderOptions({ method: 'filter' });

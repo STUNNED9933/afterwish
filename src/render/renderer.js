@@ -42,10 +42,16 @@ import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE }
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
+import { FORMS } from '../sim/forms.js'; // (what a friend is casting: kitDefOf)
+import { BOOK } from '../sim/skillbook.js';
+import { ENL_SKILLS } from '../sim/enlight.js';
+import { CLASS_SKILLS, SPEC_CLASS_SKILLS } from '../sim/classskills.js';
+import { SPECS } from '../sim/talents.js';
+import { CLASSES } from '../sim/classes.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { dressHero } from './appearance.js';
-import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, windMove, hideWhileLoading, preload } from './rigged.js';
+import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -60,6 +66,7 @@ import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companion
 import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's stance, shown on it
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
+import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.js'; // (23 Dec) the moving ones
 import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -407,6 +414,13 @@ const GUIDE_ICONS = {
 };
 /** (2.15.2) The EXP orbs' colours by the streak's tier (as MapleStory's: blue, then violet, red and gold). */
 const ORB_COLOURS = { blue: { core: 0x7cc4ff, glow: 0x2f8cff }, violet: { core: 0xc89cff, glow: 0x9a4cff }, red: { core: 0xff8a7a, glow: 0xff3a2a }, gold: { core: 0xffe07a, glow: 0xffb020 } };
+
+/** A friend's skill in a slot, as far as their body needs to know it (its kind): from their form, book, Enlightenment, subclass or class. */
+const kitDefOf = (a, slot) => {
+  const K = [a.form && FORMS[a.form] && FORMS[a.form].kit, BOOK[a.spec], ENL_SKILLS[a.spec], SPEC_CLASS_SKILLS[a.spec], SPECS[a.spec] && SPECS[a.spec].kit, CLASS_SKILLS[a.cls], CLASSES[a.cls] && CLASSES[a.cls].abilities];
+  for (const k of K) if (k && k[slot]) return k[slot];
+  return slot === 'fifth' ? { type: 'fifth' } : null;
+};
 
 export class Renderer {
   constructor(canvas) {
@@ -2011,6 +2025,7 @@ export class Renderer {
     const look = heroLook(cls, spec, eternal, outfit, form);
     if (cls === this.heroCls && look === this.heroLook) return;
     const ascended = look.endsWith('_eternal') && this.heroLook && !this.heroLook.endsWith('_eternal') && cls === this.heroCls;
+    this.formRise = !!form && cls === this.heroCls && String(look).startsWith('form_'); // (a bossing form comes in on its feet, with a move of its own: it stood there)
     this.heroCls = cls;
     this.heroLook = look;
     this.hero.disposed = true;
@@ -3598,7 +3613,14 @@ export class Renderer {
       if (!v) {
         this.texCache = this.texCache || new Map();
         const tk = 'sticker:' + s.id + '|' + (s.look || ''); // (1.71.10) in the sender's own face
-        let tex = this.texCache.get(tk);
+        const chibi = isChibi(s.id); // (23 Dec) a loop: its picture changes, so each has a small texture of its own
+        let tex = chibi ? null : this.texCache.get(tk);
+        if (chibi) {
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = CHIBI_SIZE;
+          tex = new THREE.CanvasTexture(cv);
+          tex.colorSpace = THREE.SRGBColorSpace;
+        }
         if (!tex) {
           const holder = {};
           tex = new THREE.CanvasTexture(stickerCanvas(s.id, s.look || null, () => { if (holder.tex) holder.tex.needsUpdate = true; }));
@@ -3607,23 +3629,35 @@ export class Renderer {
           tex.userData.keep = true;
           this.texCache.set(tk, tex);
         }
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, ...(chibi ? { toneMapped: false, fog: false } : {}) }));
         sp.renderOrder = 40;
         this.scene.add(sp);
-        v = { sp, t: 0 };
+        v = { sp, t: 0, chibi: chibi ? { cv: tex.image, look: chibiLook(s.look, s.cls), shown: null } : null };
         this.stickerViews.set(k, v);
       }
       v.t += dt;
       const age = Math.max(0, (now || 0) - (s.at || 0));
+      if (v.chibi) {
+        const C = v.chibi, pic = chibiPicture(s.id, C.look, v.t);
+        if (pic && pic !== C.shown) { // a new picture about twelve times a second: only then is anything sent to the card
+          const g = C.cv.getContext('2d');
+          g.clearRect(0, 0, CHIBI_SIZE, CHIBI_SIZE);
+          g.drawImage(pic, 0, 0);
+          v.sp.material.map.needsUpdate = true;
+          C.shown = pic;
+        }
+        v.sp.visible = !!C.shown;
+      }
       const pop = age < 0.25 ? 0.4 + 0.75 * (age / 0.25) : age < 0.4 ? 1.15 - (age - 0.25) * 1 : 1; // a bounce in
       const left = STICKER_TIME - age;
       v.sp.material.opacity = Math.max(0, Math.min(1, left / 0.4));
-      v.sp.scale.setScalar(1.7 * pop);
-      v.sp.position.set(s.x, (s.h || 2) + 1.35 + 0.08 * Math.sin(age * 5) + heightAt(s.x, s.z), s.z);
+      v.sp.scale.setScalar((v.chibi ? 2.6 : 1.7) * pop); // (23 Dec) a chibi is a whole figure: larger, and it moves by itself, so it does not bob
+      v.sp.position.set(s.x, (s.h || 2) + (v.chibi ? 1.75 : 1.35 + 0.08 * Math.sin(age * 5)) + heightAt(s.x, s.z), s.z);
     }
     for (const [k, v] of this.stickerViews) {
       if (seen.has(k)) continue;
       this.scene.remove(v.sp);
+      if (v.chibi) v.sp.material.map.dispose();
       v.sp.material.dispose();
       this.stickerViews.delete(k);
     }
@@ -4474,6 +4508,13 @@ export class Renderer {
       this.petReact(kind);
       if (ev.type === 'petSpots' && this.vfx) this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 2.2, color: 0xffe08a, dur: 0.8 });
     }
+    if (ev.type === 'castStart') {
+      // a friend begins to cast (net/sync.js passes it on): the move it will ask of them, from the skill in that slot of theirs
+      const v = ev.ally ? this.allyViews.get(ev.hero) : null, a = v && world.allies ? world.allies().find((x) => x.pid === ev.hero) : null;
+      const mv = a ? windMove(kitDefOf(a, ev.slot)) : null;
+      if (mv) this.allyAnim(ev.hero).wind = [mv, ev.secs || 0.3];
+      return;
+    }
     if (ev.type !== 'cast' && this.vfx && skillEvent(this, ev, world)) return; // (1.14) the new kits' events, drawn
     switch (ev.type) {
       case 'swing': {
@@ -4588,6 +4629,7 @@ export class Renderer {
         // Warrior abilities send no fx name, so fall back on the slot.
         const fx = ev.fx || { q: 'cone', w: 'nova', e: 'dash', r: 'leap' }[ev.slot];
         if (ev.move && !ev.noMove && !ev.echo && !ev.auto) an.move = ev.move; // (1.35: nor a mastery that cast itself: the hero's hands stay their own) (1.34) a shaped skill names its own move
+        else if (['leycircle', 'zero2', 'castShadow', 'turret', 'flamestep', 'rimestep', 'wyrmstep', 'umbralblink', 'wingbeat2'].includes(fx) && !ev.echo && !ev.auto) an.move = fxMove(fx); // (they send noMove, and the hero stood still for them)
         else if (fx !== 'cone' && !ev.noMove && !ev.echo && !ev.auto) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
         if (this.phoenix && this.formNow === 'pyromancer') this.phoenix.flap(); // (1.16) a great wingbeat with every skill
         if (this.vfx && skillFx(this, ev, world, an, fx)) break; // (1.14) drawn with real effects
@@ -4863,6 +4905,7 @@ export class Renderer {
       case 'sig': {
         // (1.56) Ley Walk: the body goes under (leyPool, each frame) and comes up where the ground breaks
         if (ev.sig === 'leywalk' && !ev.ally) { if (ev.k === 'sink') this.leySunk = { t: 0, dur: ev.dur || 3, up: 0 }; else if (ev.k === 'erupt' && this.leySunk) this.leySunk.up = 0.001; }
+        if (SIG_BEAT[`${ev.sig}:${ev.k}`]) { const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim; if (an) an.move = SIG_BEAT[`${ev.sig}:${ev.k}`]; }
         // (1.36) the hero's body plays the cast (the move nearest to it), and render/sigfx.js draws the rest
         if (ev.k === 'cast' || ev.k === 'mark' || ev.k === 'sink' || ev.k === 'gift' || ev.k === 'wind' || (ev.k === 'strike' && (ev.sig === 'anchor' || ev.sig === 'brace' || ev.sig === 'draw' || ev.sig === 'eclipse'))) {
           const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
@@ -6453,6 +6496,7 @@ export class Renderer {
       // (a strike that closes the gap with a dash keeps its own animation)
       if (p.dash && !h.prevDash && (!move || move === 'dash')) [move, moveDur] = ['dash', p.dash.dur];
       if (p.leap && !h.prevLeap && (!move || move === 'leap')) [move, moveDur] = ['leap', p.leap.dur];
+      if (this.formRise) { if (!move) move = 'nova'; this.formRise = false; }
       h.prevDash = !!p.dash;
       h.prevLeap = !!p.leap;
       an.move = null;
@@ -8020,8 +8064,8 @@ export class Renderer {
       // (1.9) stickers over heads: yours and every other player's here
       const st = [];
       const me = world.player;
-      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null }); // (1.71.10) look: whose face
-      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null });
+      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null, cls: world.cls }); // (1.71.10) look: whose face
+      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null, cls: a.cls });
       this.syncStickers(st, world.time, dt);
       // (1.9.8) companions: yours, and those of everyone with you
       const pets = [];
@@ -8849,6 +8893,8 @@ export class Renderer {
         this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
         this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt, { look: a.wlook || null, wild: 0 }); // (1.21.3); (1.63.1) in the look she wears
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
+        const wound = an.wind || null; // (a skill they have begun to cast: their body winds up for it too)
+        an.wind = null;
         let move = an.move;
         let moveDur = 0;
         if (a.dash && !v.prevDash && (!move || move === 'dash')) [move, moveDur] = ['dash', a.dash];
@@ -8860,7 +8906,7 @@ export class Renderer {
         if (spinning) v.spinAngle = (v.spinAngle || 0) + dt * Math.PI * 2 * 2.4;
         else v.spinAngle = 0;
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle;
-        v.model.rig.update(dt, { dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        v.model.rig.update(dt, { wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
         this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
       } else if (a.dead) {

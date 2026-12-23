@@ -66,6 +66,7 @@ import { LEVELS_200 } from './sim/levels200.js';
 import { FAR_BANDS } from './sim/farlands.js'; // (level 200) the Far Lands' page of the Votum map // (level 200) the Deep, Caelum and Lacuna on the Votum map // (level 200) the knocked-out screen says what a boss asks
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
+import { chibiLook, chibiPicture } from './ui/chibi/index.js'; // (23 Dec) the moving chibis
 import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
@@ -8913,6 +8914,45 @@ function start(hot = {}) {
     world.command({ type: 'emote', id: E.id });
     toggleEmoteWheel(false);
   }, true);
+  // (23 Dec) ...and the arrows go through the stickers (Page Up and Page Down change the page), Enter sends one
+  window.addEventListener('keydown', (e) => {
+    const el = $('emote-wheel');
+    if (el.classList.contains('hidden') || !/^(Arrow(Left|Right|Up|Down)|Page(Up|Down)|Enter)$/.test(e.key)) return;
+    const all = [...el.querySelectorAll('.ew-sticker')], on = all.indexOf(document.activeElement);
+    if (e.key === 'Enter') {
+      if (!el.contains(document.activeElement)) return; // nothing picked: Enter is the chat's, as ever
+      document.activeElement.click();
+    } else if (e.key.startsWith('Page')) el.querySelector('[data-ewtab]:not(.on)').click();
+    else if (all.length) {
+      const cols = Math.max(1, all.filter((b) => b.offsetTop === all[0].offsetTop).length);
+      const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+      const to = on < 0 ? 0 : on + by;
+      if (all[to]) { all[to].focus(); all[to].scrollIntoView({ block: 'nearest' }); }
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  let ewTab = 'chibi'; // (23 Dec) the page of stickers last looked at
+  let ewLoop = 0;
+  /** (23 Dec) the chibis on the open wheel, moving (twelve pictures a second; it stops when the wheel closes) */
+  function playChibis() {
+    cancelAnimationFrame(ewLoop);
+    const el = $('emote-wheel'), t0 = performance.now(), look = chibiLook(world.player.spec, world.cls);
+    const all = [...el.querySelectorAll('canvas[data-chibi]')].map((cv) => ({ cv, g: cv.getContext('2d'), id: cv.dataset.chibi, shown: null }));
+    const step = () => {
+      if (el.classList.contains('hidden') || !all.length || !all[0].cv.isConnected) return;
+      const t = (performance.now() - t0) / 1000;
+      for (const c of all) {
+        const pic = chibiPicture(c.id, look, t);
+        if (!pic || pic === c.shown) continue;
+        c.g.clearRect(0, 0, c.cv.width, c.cv.height);
+        c.g.drawImage(pic, 0, 0, c.cv.width, c.cv.height);
+        c.shown = pic;
+      }
+      ewLoop = requestAnimationFrame(step);
+    };
+    step();
+  }
   function toggleEmoteWheel(force) {
     const el = $('emote-wheel');
     const open = force != null ? force : el.classList.contains('hidden');
@@ -8923,13 +8963,14 @@ function start(hot = {}) {
     const em = WHEEL_EMOTES.map((E, i) => `<button type="button" class="ew-emote" data-emote="${E.id}"${E.next ? ' title="Press it again while dancing for another dance"' : ''}>${E.key ? `<kbd>${E.key}</kbd> ` : i < 10 ? `<kbd>${(i + 1) % 10}</kbd> ` : ''}${E.name}</button>`).join('')
       + (festivalOn(Date.now(), festForce) ? '<button type="button" class="ew-emote ew-snow" data-snow="1">Snowball ❄</button>' : ''); // (1.9.18)
     const mine = (id) => hasSticker(p, id);
-    const st = STICKERS.filter((S) => stickerShown(S, mine(S.id))).map((S) => { // (2.5.0)
+    const chibis = STICKERS.filter((S) => S.chibi).map((S) => `<button type="button" class="ew-sticker" data-sticker="${S.id}" title="${S.name}" aria-label="${S.name}"><canvas width="160" height="160" data-chibi="${S.id}"></canvas></button>`).join(''); // (23 Dec)
+    const st = STICKERS.filter((S) => !S.chibi && stickerShown(S, mine(S.id))).map((S) => { // (2.5.0)
       const own = mine(S.id);
       const bossName = S.boss && ENEMIES[S.boss] ? ENEMIES[S.boss].name : '';
       const how = S.breach ? `seal a level ${S.breach} Unbound Breach` : `beat ${bossName} on Nightmare`;
       return `<button type="button" class="ew-sticker${own ? '' : ' locked'}" data-sticker="${S.id}" title="${own ? S.name : `${S.name}: ${how}`}"><canvas width="64" height="64" data-paint="${S.id}"></canvas></button>`;
     }).join('');
-    const got = STICKERS.filter((S) => mine(S.id)).length;
+    const rest = STICKERS.filter((S) => !S.chibi), got = rest.filter((S) => mine(S.id)).length;
     // (1.9.3) titles: the ones earned, then the ones still to earn (greyed, saying how)
     const titles = `<button type="button" class="ew-title${p.title ? '' : ' on'}" data-title="">None</button>` + titlesShown(p).map((T) => {
       const own = T.ok(p);
@@ -8944,7 +8985,9 @@ function start(hot = {}) {
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.pet === C.id && own ? ' on' : ''}" data-pet="${C.id}" title="${own ? C.name : `${C.name}: ${C.how}`}">${C.name}</button>`;
     }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
-      <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
+      <div class="ew-head">Stickers <span>${ewTab === 'chibi' ? 'Your hero, over your head for everyone near to see' : `${got} of ${rest.length} · earn more from Nightmare bosses and Breaches`}</span></div>
+      <div class="ew-tabs"><button type="button" data-ewtab="chibi" class="${ewTab === 'chibi' ? 'on' : ''}" aria-pressed="${ewTab === 'chibi'}">Chibi</button><button type="button" data-ewtab="faces" class="${ewTab === 'faces' ? 'on' : ''}" aria-pressed="${ewTab === 'faces'}">Faces and earned</button></div>
+      <div class="ew-page"><div class="ew-grid${ewTab === 'chibi' ? ' chibi' : ''}">${ewTab === 'chibi' ? chibis : st}</div></div>
       <div class="ew-foot">Looks, companions and titles are in your Inventory's Cosmetics tab (<kbd>Tab</kbd>) · <kbd>Shift+X</kbd> or <kbd>Esc</kbd> closes</div>`; // (1.13.8) they moved there
     { // (1.71.10) the faces are your own subclass's (or class's), painted again once its face has loaded
       const look = p.spec || world.cls || null;
@@ -8952,6 +8995,8 @@ function start(hot = {}) {
       paint();
       if (look && !stickerFace(look, paint)) { /* painted again when it arrives */ }
     }
+    if (ewTab === 'chibi') playChibis();
+    for (const b of el.querySelectorAll('[data-ewtab]')) b.addEventListener('click', () => { ewTab = b.dataset.ewtab; toggleEmoteWheel(true); });
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-snow]')) b.addEventListener('click', () => { world.command({ type: 'snowball' }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-outfit]')) b.addEventListener('click', () => {

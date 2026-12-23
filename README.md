@@ -164,6 +164,78 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chibi stickers: your own hero, twenty-four ways (2.23.0)
+
+Ko Ko, 23 December 2026: "you can also ask opus to draw emotes that are afterwish themed but make in cute chibi style
+... to express emotions", and "these emotes can also be part of the trailer as players would love social aspects of
+these types of games". (And on 10 December: stickers with "the sub-classes face features", "a cute chibi version".)
+Drawn by an Opus 5.6 agent; every character is the game's own.
+
+- **Twenty-four animated stickers, free for everyone, and it is your own hero in them.** All four classes and all
+  twelve subclasses have the whole set, drawn from their paintings as chibis: Hello, Thank you, Laugh, Cry, Angry,
+  Love, Shocked, Confused, Sleepy (the Wishkin asleep in their lap), Good game, Sorry, Thinking, Proud, Scared, OK,
+  Wow, Pout, Goodbye, and six for what players say here: Parry!, Help!, Dance, Let's go, Back soon and Join me?
+- **The wheel (Shift+X) has two sticker pages**, "Chibi" and "Faces and earned". The arrows move, Enter sends, Page Up
+  and Page Down change page, Esc closes; 1 to 0 still pick emotes. The stickers you had are untouched.
+- Over your head they are larger than the old ones and move (eight or twelve pictures, twelve a second; one still
+  picture if your device asks for less motion). While a sticker is up, your name and titles sit above it, not across it.
+- They are drawn by the game itself (59 KB for all sixteen heroes; as pictures they came to 1.4 MB a hero), each made
+  only when first needed.
+- No save changed: nothing is stored for a free sticker, and every sticker id from before still exists.
+- Not yet tried: two real browsers looking at each other (a test has one player on the server world send a chibi and
+  another be told of it), phones, Safari and Firefox.
+
+### Slimmer staffs and swords, real bows, and "Wear upgrades" that cannot swap two pieces forever (2.22.1)
+
+Ko Ko, 23 December 2026: "i think the mage staff look too big and clunky, could you ask opus to fix all the weapon
+models?" The weapons are an Opus 5.6 agent's work; the upgrade fix came out of a new tool that plays heroes from level
+1 and writes down how growing stronger goes (below).
+
+- **The seven staffs** are slim enough to hold, with heads of a sensible size (the plain, fine, ancient and immortal
+  staffs, and the Pyromancer's, Frostbinder's and Ley Mage's). The same designs and colours, re-proportioned.
+- **Swords, the Reaper's scythe, the Umbral's katana, the ice sword and the daggers** are slimmer in the blade and
+  smaller in the guard. The Fiend's blade is its designed black iron with crimson cracks (it had come out green).
+- **The Archer's seven bows are real models** (a recurve with its own limbs and grip for each look), where every bow
+  was one bent tube drawn in code. **The Corsair's cutlass** no longer has a scabbard fused to its blade.
+- Inventory icons for the changed weapons were drawn again. The models as they were are in `assets/models/archive`.
+- **"Wear upgrades" could swap two pieces back and forth on every press**, and both showed the green arrow. The
+  judgement added Might's change and Resolve's change as plain fractions, which can call each of two pieces the
+  better one when one hits harder and the other is tougher (a plain chest with strong flames against the same chest
+  at +5: 12 of 300 such pairs at level 45). A test hero did it 153 times in two minutes and lost 7% of Combat Power
+  on every other press. A piece is now an upgrade exactly when Combat Power is higher with it on.
+- **New for the studio: the progression observatory** (`tools/progress/observe.mjs`). It plays a hero from level 1 the
+  way the quest tracker says to, and writes down every gear change and what it was worth, every drop, every new
+  thing met, how long enemies take to fell, and where the trail goes quiet. Ko Ko: "game progression ... which i
+  have not figured out how to test (it is the most important part of these types of games)". The first findings come
+  with the next notes.
+
+### The Pyromancer and the Assassin move with their whole bodies (2.22.0)
+
+Ko Ko, 23 December 2026, of a clip of another game: "i felt that this was the type of animations we should aim for in
+this game"; of a first attempt that changed the slash effects instead: "well this is pretty bad i think, the current one
+is better ... i think the animations for other sub classes needs the improvements"; and of this one: "yes! much better
+now. please do so for every class and subclass." The work is an Opus 5.6 agent's, at his request ("please let opus 5.6
+handle all art, modeling and animations from now on"). The first two subclasses; the rest follow.
+
+- **The Pyromancer** only moved her arms: her feet, hips and chest never did. Her basic attack is now a palm thrust and
+  a lash of the staff, in turn; Searing Chain and Ember Lance draw the staff back like a spear and thrust with the
+  whole body; Line of Fire winds the staff right round her and sweeps it across; Backdraft rises and drives the
+  staff's foot into the ground. On her Phoenix form too.
+- **The Assassin's** basic attacks were a boxer's jab and cross with sickles in his fists. They are three cuts now (a
+  flat cut, a rising hook, both blades torn down); Shadowstrike sinks with the blades back and crosses them like
+  scissors; Death Lotus and Whirl of Blades coil and fling the arms wide through the turn; Black Needle is cocked
+  behind the head and thrown with the whole side.
+- **The wind-up shows.** A skill with a cast time (up to 0.6 s) used to leave the hero standing idle until the blow;
+  for these two the body now winds up over the cast, and a basic cut lands on the moment the rules say it does.
+  Nothing about timing, damage or reach changed: this is drawn only.
+- Eleven new clips, posed in code with the tools the heroes' other movements were made with
+  (`tools/models/fullbody.js`, `caster-moves.js`, `blade-moves.js`); the blades were measured against his body frame
+  by frame (never inside it), the staff against hers (it grazes for three frames in two moves).
+- Seen while doing it: the glowing blade trail drew a polygon round the new whirl, so it is off there and shorter on
+  Shadowstrike. The Sigil skills and Shadow Swap had no body movement at all and now borrow the nearest one.
+- Known limits: at level 200 the Assassin strikes five times a second, so his cuts read as a flurry; from the game's
+  camera his own slash effects hide much of it. Other players see the new strikes but not yet the wind-ups.
+
 ### A third trailer with the Spirit Realm in it, and a struck boss you can still read (2.21.1)
 
 Ko Ko, 23 December 2026, of the second trailer: "the video UI looks a little bland. i keep seeing the same gold color

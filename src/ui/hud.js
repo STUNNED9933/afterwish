@@ -1,3 +1,4 @@
+import { STICKER_BY_ID } from '../sim/emotes.js';
 import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
 import { LUNGE } from '../sim/lunge.js'; // (2.15.5)
 import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
@@ -3101,7 +3102,7 @@ export class Hud {
     if (world.mode === 'explore' && tagMode !== 'off' && !me.dead && renderer.heroGroup) {
       // (1.12.10) your own, so you see what others see over you; (1.21) always now: your rank is worth seeing
       const g = renderer.heroGroup();
-      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, job: me.spec && me.job && me.job[me.spec] && !world.trial ? me.spec : undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
+      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, job: me.spec && me.job && me.job[me.spec] && !world.trial ? me.spec : undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls, sticker: me.sticker ? me.sticker.id : null });
     }
     // (1.87) echoes: this map, another channel or tier (faint, and named so you can find them)
     if (world.mode === 'explore' && world.map && renderer.echoMap === world.map.id) for (const e of renderer.echoList || []) list.push({ pid: 'echo:' + e.pid, epid: e.pid, name: e.name, level: e.ch ? `channel ${e.ch}` : 'elsewhere', echo: true, x: e.x, z: e.z, hp: 1, maxHp: 1, cls: e.cls });
@@ -3176,7 +3177,10 @@ export class Hud {
       // (0.82.6) over the model as it is drawn (it glides between updates), not where it is headed
       const v = a.echo ? renderer.echoViews && renderer.echoViews.get(a.epid) : !a.build && !a.mine && renderer.allyViews && renderer.allyViews.get(a.pid);
       const at = v && v.model.group.visible ? v.model.group.position : a;
-      const s = renderer.project(at.x, a.y || 2.9, at.z);
+      // (23 Dec) a sticker stands between the head and the name: the name was written across its face
+      const lift = a.sticker && !a.dead ? (STICKER_BY_ID[a.sticker] && STICKER_BY_ID[a.sticker].chibi ? 2.45 : 1.5) : 0;
+      t.lift = Math.abs(lift - (t.lift || 0)) < 0.02 ? lift : (t.lift || 0) + (lift - (t.lift || 0)) * 0.3;
+      const s = renderer.project(at.x, (a.y || 2.9) + t.lift, at.z);
       t.el.style.visibility = s.visible ? '' : 'hidden'; // (0.85) nothing behind the camera, over the shoulder
       t.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
     }

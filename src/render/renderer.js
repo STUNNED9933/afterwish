@@ -60,6 +60,8 @@ const CAM_KICK = 0.22;
 const HIT_HOLD = 1;
 /** How far your body goes on through a heavy blow that landed (rigged.js landed). 0: not at all. */
 const BLOW_DRIVE = 1;
+/** How bright what you kill flashes as it is thrown (2.14.0), a share of what it was given then. 1: as released, solid white for about 0.3 s, which hides much of how it falls. For Ko Ko to judge. */
+const SLAIN_FLASH = 1;
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
@@ -6903,7 +6905,7 @@ export class Renderer {
             if (how === 'drop') v.throwSoft = 0.35;
           }
         }
-        if (!(v.wait > 0)) this.setEmissive(v.model.mats, 1.4, 1.35, 1.2); // (2.14.0) a white flash as it goes (was 0.6)
+        if (!(v.wait > 0)) this.setEmissive(v.model.mats, 1.4 * SLAIN_FLASH, 1.35 * SLAIN_FLASH, 1.2 * SLAIN_FLASH); // (2.14.0) a white flash as it goes (was 0.6)
         if (v.model.parts.stars) v.model.parts.stars.visible = false;
         if (v.markRing) v.markRing.visible = false;
         if (v.pairRing) v.pairRing.visible = false; // (2.15.2)
@@ -6911,7 +6913,7 @@ export class Renderer {
       }
     }
     for (const c of this.corpses) {
-      if (c.wait > 0) { if ((c.wait -= dt) > 0) continue; this.setEmissive(c.model.mats, 1.4, 1.35, 1.2); }
+      if (c.wait > 0) { if ((c.wait -= dt) > 0) continue; this.setEmissive(c.model.mats, 1.4 * SLAIN_FLASH, 1.35 * SLAIN_FLASH, 1.2 * SLAIN_FLASH); }
       if (c.throwT > 0) {
         // (2.14.0) thrown: 3.5 m a second back from the hero, slowing, in a little hop
         const k0 = c.throwT / 0.32, step = dt * 3.5 * k0 * 1.6;
@@ -6919,7 +6921,7 @@ export class Renderer {
         c.model.group.position.x += c.throwX * step * (c.throwSoft || 1); c.model.group.position.z += c.throwZ * step * (c.throwSoft || 1);
         c.hop = Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55 * (c.throwSoft || 1);
         if (c.slainTurn) { const part = Math.min(1, (dt / 0.32) * 2.5); c.model.group.rotation.y += c.slainTurn * part; c.slainTurn *= 1 - part; }
-        const fl = Math.max(0.25, 1.4 - (0.32 - Math.max(0, c.throwT)) * 3.6); // (the flash fades over the throw)
+        const fl = Math.max(0.25, (1.4 - (0.32 - Math.max(0, c.throwT)) * 3.6) * SLAIN_FLASH); // (the flash fades over the throw)
         this.setEmissive(c.model.mats, fl, fl * 0.96, fl * 0.86);
       } else { c.hop = 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.25, 0.24, 0.22); } }
       if (c.air > 0) { c.airV += 26 * dt; c.air = Math.max(0, c.air - c.airV * dt); c.hop += c.air; c.model.group.rotation.z *= Math.exp(-dt * 12); }

@@ -41,6 +41,7 @@ for (const look of ['hero_warrior', 'hero_archer', 'hero_rogue', 'hero_mage']) {
     if (d.meet) ok(lands < 0.17, `${look} ${name}: cast at once, it lands within a sixth of a second`, lands.toFixed(3));
   }
 }
+for (const a of RIGGED.hero_warrior.attacks) ok(a.lands > 0.2 && a.lands < 0.6, `${a.clip}: a slash says when it lands (begun late enough to land with a quick blow)`);
 ok(windMove({ type: 'sig', sig: 'flail' }) === SIG_BEAT['flail:grab'], 'the flail is wound up with the blow it strikes (it swung twice)');
 for (const t of ['feed', 'requiem']) ok(RIGGED.hero_warrior.moves[fxMove(t)] || RIGGED.hero_rogue.moves[fxMove(t)], `${t} has a move to be wound up with`);
 ok(Object.values(SIG_MOVE).every(Boolean), 'every signature names a move');

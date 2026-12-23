@@ -1,7 +1,7 @@
 // The chibi stickers in the game: a small loop of each hero (23 Dec, Ko Ko: "emotes that are afterwish themed but make
 // in cute chibi style ... to express emotions"). They are drawn, not downloaded: set.js writes each picture as SVG, and
 // here it becomes a small canvas with a white edge, once, a few at a time and only when asked for (a player near sends
-// one, or the picker opens). Sixteen heroes of 24 loops come to about 20 KB in the game's file; as pictures they were
+// one, or the picker opens). Sixteen heroes of 24 loops come to about 25 KB (packed) in the game's file; as pictures they were
 // 1.4 MB a hero.
 import { SET, picture } from './set.js';
 import { LOOKS } from './looks.js';

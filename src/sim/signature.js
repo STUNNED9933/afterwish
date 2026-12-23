@@ -23,7 +23,7 @@ export const BIND = {
   burnMine: 2, burnWheel: 1, burnBurst: 2, // Pyromancer: burns from each cinder, each beat of the wheel, its burst
   frostBrand: 1, frostTouch: 1, // Frostbinder: Hoarfrost from the brand itself and the wall's touch (their bursts already gave 2)
   wyrmEvery: 3, breathDelay: 0.25, // Sharpshooter: a Wyrmmark with every third bite; under Steady Breath, Skyfall lands at once and crits
-  leyErupt: 1.3, // Ley Mage: Ley Walk breaks the ground a third wider and harder inside her Circle; Ley Tether builds Resonance per enemy bound
+  leyErupt: 1.3, // Ley Mage: Undertow (Ley Walk) breaks the ground a third wider and harder inside her Circle; Ley Tether builds Resonance per enemy bound
   spiritFast: 1.2, spiritMend: 0.05, giftMend: 0.3, // Grovekeeper: Heartwood quickens and mends her spirits; Sap Gift mends those near her
   shadowShare: 0.5, // Shadowdancer: his shadows throw the blades and the crescent too, at half strength
   openFor: 4, openExecute: 0.35, // Assassin: the phantom leaves what it passes Exposed; Death's Cross kills the Exposed from 35%
@@ -52,7 +52,15 @@ export const SIG = {
   lifegift: { cost: 0.12, give: 2, reach: 12, radius: 5 }, // your health for an ally's; briars lash out round you
   // (1.56) Ko Ko: "laywalk should sink into the ground (actually change the model, like shadowdancer ulti), last longer,
   // pass through terrains, and can be recast early to pop out earlier": 3 seconds (it was 1.5), through anything solid
-  leywalk: { dur: 3, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
+  leywalk: { dur: 3, radius: 4.8, speed: 1.6, // under the ground, untouchable and fast; again (or at the end): erupt
+    // (2.34.0) Undertow. Ko Ko, 24 Dec 2026: "she should sink into another dimension while the skill is held, and come out
+    // dealing massive damage". The Breach grows with the time spent under: from what it was (a tap) to `hi` times as
+    // hard and `grow` times as wide after the full `dur`. Linear, so every length of hold is worth about what the casts
+    // it replaced would have dealt to one enemy (she casts nothing while under: world.js cast), and far more to a crowd. `minUnder`:
+    // the least time under before letting go of the key surfaces (a quick tap stays under, as it always did).
+    // `hi` 6, by the ledger (test/ledger.test.mjs, an average player on a boss): with nothing cast from under, 6 leaves
+    // her at 106% of the middle subclass (8 put her at 108%, and at 114% while she could still cast from under).
+    hi: 6, grow: 1.5, minUnder: 0.25 },
   bounce: { speed: 34, hops: 3, hop: 8, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
   wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
@@ -292,7 +300,7 @@ export const sigMethods = {
       }
       case 'leywalk':
         // under the ground: untouchable and fast for a moment; press again (or wait) and the ground breaks where you stand
-        p.sigWalk = { slot, t: S.dur, dmg, radius: S.radius };
+        p.sigWalk = { slot, t: S.dur, dur: S.dur, dmg, radius: S.radius, at: this.time };
         p.hideT = Math.max(p.hideT || 0, S.dur);
         p.sigRe = { slot, until: this.time + S.dur + 0.05 };
         p.castLock = 0;
@@ -516,6 +524,13 @@ export const sigMethods = {
     if (pr && pr.sig === 'wheel') { this.sigWheelBurst(pr, true); return true; }
     return false;
   },
+  /** (2.34.0) The sink's key let go: surface now, if she has been under long enough to have meant to hold it. */
+  sigSurface(slot) {
+    const p = this.player, W = p.sigWalk;
+    if (!W || (slot && slot !== W.slot) || (W.dur || SIG.leywalk.dur) - W.t < SIG.leywalk.minUnder) return false;
+    this.sigErupt();
+    return true;
+  },
   sigErupt() {
     const p = this.player, W = p.sigWalk;
     if (!W) return;
@@ -523,8 +538,16 @@ export const sigMethods = {
     p.hideT = Math.min(p.hideT || 0, 0.05);
     this.pushOut(p, p.radius); // (1.56) up out of whatever it passed under
     const ley = p.spec === 'leymage' && p.inLey ? BIND.leyErupt : 1; // (1.42) surfacing inside her Circle: a third wider and harder
-    for (const e of this.sigRingFoes(p.x, p.z, W.radius * ley)) this.hitEnemy(e, W.dmg * ley, { source: W.slot });
-    this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius * ley, ley: ley > 1 });
+    // (2.34.0) follow-ups count from the Breach, not from the sinking: its own ("the walk under a tether") still holds when
+    // she comes up, however long she stayed, and what follows it ("the Cataclysm called as you surface") has its
+    // whole window from here (both ran out during a full three seconds under)
+    { const f = p.fus && p.fus[W.slot]; if (f && W.at != null && f.until >= W.at) f.until = Math.max(f.until, this.time + 0.1);
+      if (p.fuPrev && p.fuPrev.slot === W.slot) p.fuPrev.at = this.time; }
+    // (2.34.0) the longer under, the bigger the Breach (0 at a tap, 1 after the whole time)
+    const S = SIG.leywalk, k = Math.max(0, Math.min(1, ((W.dur || S.dur) - Math.max(0, W.t)) / (W.dur || S.dur)));
+    const hard = 1 + (S.hi - 1) * k, wide = 1 + (S.grow - 1) * k;
+    for (const e of this.sigRingFoes(p.x, p.z, W.radius * wide * ley)) this.hitEnemy(e, W.dmg * hard * ley, { source: W.slot });
+    this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius * wide * ley, ley: ley > 1, power: k });
   },
   sigWheelBurst(pr, early) {
     const S = SIG.wheel;

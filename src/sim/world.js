@@ -2086,7 +2086,7 @@ export class World {
             if (Number.isFinite(c.x) && Number.isFinite(c.z)) p.hold.aim = { x: c.x, z: c.z };
             if (p.hold.type === 'draw') this.stepHold(0); // (the last stretch of the line)
             this.endHold(true);
-          }
+          } else if (p.sigWalk) this.sigSurface(c.slot); // (2.34.0) Undertow: letting go of its key surfaces
           break;
         case 'dodge':
           this.dodge(c.x, c.z); // (0.89)
@@ -3919,6 +3919,9 @@ export class World {
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
     if (def && (def.type === 'sig' || def.rip) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
+    // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
+    // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
+    if (p.sigWalk) return;
     const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && (def.linkFrom || baseLinked(p.sigLink.slot, slot)))) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
     if (flow && p.dash && p.dash.slot === 'recoil') p.dash = null; // (the slide back does not hold the next skill)
     if (p.leap && p.leap.qFin && slot !== 'q' && def && (def.type === 'dash' || def.type === 'blink') && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) this.qSlamCancel();

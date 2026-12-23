@@ -41,9 +41,11 @@ const named = (evs, fu) => evs.filter((e) => e.type === 'chain' && e.follow && !
 { // each one goes off when its skill comes straight after the one it names
   const missed = [];
   for (const spec of Object.keys(FOLLOWS)) for (const [slot, fu] of Object.entries(FOLLOWS[spec])) {
-    const { p, run, cast } = setup(spec);
+    const { p, run, cast, w: W0 } = setup(spec);
     for (const s in p.cd) p.cd[s] = 0;
     cast(fu.after); run(fu.within ? 3.5 : 0.7);
+    // (2.34.0) under the world (Undertow) nothing else is cast: what follows it comes as she surfaces (the key let go)
+    if (p.sigWalk) { W0.command({ type: 'castUp' }); run(0.05); }
     cast(slot); const evs = run(1.2);
     if (!named(evs, fu)) missed.push(`${spec} ${slot}`);
   }

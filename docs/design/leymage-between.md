@@ -7,7 +7,17 @@ to see and have good QoLs. most of her skills need improving to fit a darker dim
 to bring her to a dark spectral form ... with access to new skills. I think generally the mage's r skill is very lame
 and players will lose excitement to get new skills with lame skills from certain jobs."
 
-**Status: proposal. Nothing is built.** His reference was another game's class; every name, look and effect here is
+**Status (24 Dec, 2.34.0): the sink is built as Undertow (README). The rest is still a proposal.**
+
+**Correction.** The "Key" column below is the game's *slot* letters, not the keyboard. On the default keys: slot `z`
+(Ley Lance) is the **W** key, slot `x` (Ley Fan) is **R**, slot `r` (Cataclysm, the form) is **T**, slot `w` (the
+Circle) is **A**, and slot `b3` (the sink) is already **Z**. So the "Z and D swap" below is dropped: the sink stayed
+where it was and became held. Ko Ko's "the mage's r skill is very lame" is about the R key: Ley Fan here, and the other
+two mages' skill on that key. Ko Ko's answers: the idea "looks promising"; untouchable with no health cost is fine
+("feel free to become more confident in your judgement"); and the Z key's skill "usually is the longer cd, and is more
+powerful with more aoe damage".
+
+Original status line: proposal. Nothing is built. His reference was another game's class; every name, look and effect here is
 our own.
 
 ## The idea in one line

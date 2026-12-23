@@ -178,7 +178,7 @@ export const SKILL_SHORT = {
   // ---- Ley Mage book
   'Second Circle': 'Draw a second circle; a burning line runs between your circles.',
   'Ley Tether': 'Bind two enemies together: they are pulled in and held.',
-  'Ley Walk': 'Sink into the ground: untouchable and fast, then burst out.',
+  'Undertow': 'Hold to sink under the world, untouchable and fast. Let go to breach: the longer under, the bigger.',
   'Twin Quarry': 'Passive: hitting a marked enemy copies some damage to other marked ones.',
   'Clear Sight': 'Passive: your Ley Mark grows stronger the longer it stays on an enemy.',
   'Ley Heart': 'Passive: enemies in your Ley Circle take more from you.',

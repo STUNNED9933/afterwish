@@ -547,7 +547,18 @@ export function sigEvent(R, ev, S) {
       break;
     case 'leywalk':
       if (k === 'sink') { circ(ev.x, ev.z, 2.6, 0.3, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x5a3ab0, from: 1.6, to: 0.2, dur: 0.4, opacity: 0.7 }); puff(ev.x, ev.z, 16, { speed: 3, up: 1, y: 0.2 }); }
-      else if (k === 'erupt') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); circ(ev.x, ev.z, 0.3, ev.radius * 0.7, { color: 0xffffff, dur: 0.3 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: 0.45, opacity: 0.45 }); puff(ev.x, ev.z, 40, { speed: 7, up: 12, y: 0.2 }); puff(ev.x, ev.z, 16, { color: 0xffffff, speed: 3, up: 14, y: 0.2 }); R.shake = Math.max(R.shake || 0, 0.25); }
+      else if (k === 'erupt') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); circ(ev.x, ev.z, 0.3, ev.radius * 0.7, { color: 0xffffff, dur: 0.3 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: 0.45, opacity: 0.45 }); puff(ev.x, ev.z, 40, { speed: 7, up: 12, y: 0.2 }); puff(ev.x, ev.z, 16, { color: 0xffffff, speed: 3, up: 14, y: 0.2 }); R.shake = Math.max(R.shake || 0, 0.25);
+        // (2.34.0) Undertow: a fuller Breach is a bigger thing to see (ev.power: 0 at a tap, 1 after the whole time under):
+        // a dark floor under the tear, more rings out to its edge, more thrown up, and the ground shakes harder
+        const pw = Math.max(0, Math.min(1, ev.power || 0));
+        if (pw > 0.15) {
+          R.flash(disc, { x: ev.x, z: ev.z, y: 0.08, color: 0x140a2c, from: ev.radius * 0.4, to: ev.radius, dur: 0.5 + 0.4 * pw, opacity: 0.55 + 0.25 * pw });
+          for (let i = 1; i <= 1 + Math.round(pw * 3); i++) circ(ev.x, ev.z, 0.4, ev.radius * (1 - 0.16 * i), { color: i % 2 ? 0xd9c2ff : 0x7a4ae0, dur: 0.35 + 0.1 * i });
+          puff(ev.x, ev.z, Math.round(30 + 70 * pw), { speed: 6 + 6 * pw, up: 12 + 10 * pw, y: 0.2 });
+          puff(ev.x, ev.z, Math.round(20 * pw), { color: 0xffffff, speed: 4 + 5 * pw, up: 16 + 8 * pw, y: 0.2 });
+          R.shake = Math.max(R.shake || 0, 0.25 + 0.6 * pw);
+        }
+      }
       break;
     case 'bounce':
       // (1.74.21) a clang where the shield strikes (white sparks off steel, a short flash), and a glint as it comes

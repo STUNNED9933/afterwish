@@ -19,7 +19,7 @@ import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; 
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES } from '../sim/maps.js';
-import { SIG } from '../sim/signature.js'; // (1.36)
+import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
@@ -1773,7 +1773,7 @@ export class Renderer {
    */
   leyPool(world, dt) {
     const S = this.leySunk, H = this.hero && this.hero.group;
-    if (!S || !H) { if (this.leyPoolG) this.leyPoolG.visible = false; return; }
+    if (!S || !H) { if (this.leyPoolG) this.leyPoolG.visible = false; if (this.leyReachG) this.leyReachG.visible = false; return; }
     if (!this.leyPoolG) {
       const g = (this.leyPoolG = new THREE.Group());
       const heart = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0a3a, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -1783,6 +1783,15 @@ export class Renderer {
       for (const m of [heart, rim, rim2]) { m.material.userData.shared = true; m.renderOrder = 3; }
       g.add(heart, rim, rim2); g.userData = { heart, rim, rim2 };
       this.scene.add(g);
+      // (2.34.0) Undertow: where the Breach will reach if she came up now, growing as she stays under (Ko Ko: "her lay
+      // spells should be easy to see and have good QoLs"): a bright edge and a faint floor, its own size (not the pool's)
+      const reach = (this.leyReachG = new THREE.Group());
+      const edge = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9c2ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1458, transparent: true, opacity: 0.16, depthWrite: false }));
+      edge.position.y = 0.07; floor.position.y = 0.05;
+      for (const m of [edge, floor]) { m.material.userData.shared = true; m.renderOrder = 2; }
+      reach.add(floor, edge); reach.userData = { edge, floor }; reach.visible = false;
+      this.scene.add(reach);
     }
     const G = this.leyPoolG, U = G.userData, p = world.player;
     S.t += dt;
@@ -1800,7 +1809,19 @@ export class Renderer {
     U.rim.rotation.y += dt * 4.5; U.rim2.rotation.y -= dt * 6.5;
     U.heart.material.opacity = 0.85 * under; U.rim.material.opacity = 0.95 * under; U.rim2.material.opacity = 0.7 * under;
     if (under > 0.5 && (S.mote = (S.mote || 0) - dt) <= 0) { S.mote = 0.05; this.vfx.emit({ x: H.position.x + (Math.random() - 0.5) * 1.6, y: heightAt(H.position.x, H.position.z) + 0.15, z: H.position.z + (Math.random() - 0.5) * 1.6, n: 1, frame: 8, color: 0xffffff, color2: 0xb48cff, size: 0.14, life: 0.7, up: 2.2, speed: 0.2 }); }
-    if (rise >= 1) { H.scale.y = 1; G.visible = false; this.leySunk = null; }
+    { // (2.34.0) the Breach's reach now, from the game's own numbers (p.sigWalk: its radius, and how long she has been under)
+      const W = p.sigWalk, RG = this.leyReachG;
+      RG.visible = !!W && under > 0.5;
+      if (RG.visible) {
+        const dur = W.dur || S.dur, k = Math.max(0, Math.min(1, (dur - Math.max(0, W.t)) / dur));
+        const rr = W.radius * (1 + (SIG.leywalk.grow - 1) * k) * (p.inLey ? SIG_BIND.leyErupt : 1);
+        RG.position.set(H.position.x, heightAt(H.position.x, H.position.z), H.position.z);
+        RG.scale.set(rr, 1, rr);
+        RG.userData.edge.material.opacity = 0.45 + 0.4 * k + 0.08 * Math.sin(S.t * 10);
+        RG.userData.floor.material.opacity = 0.1 + 0.14 * k;
+      }
+    }
+    if (rise >= 1) { H.scale.y = 1; G.visible = false; this.leyReachG.visible = false; this.leySunk = null; }
   }
 
   /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */

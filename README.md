@@ -164,6 +164,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Undertow: the Ley Mage's sink is held, and the Breach grows with the time under (2.34.0)
+
+Ko Ko, 24 Dec: "an example chance will be her z skill, where she should sink into another dimension while the skill is
+held, and come out dealing massive damage", and of my questions: "yes sounds fine to me, feel free to become more
+confident in your judgement". The first piece of the Ley Mage's rework (`docs/design/leymage-between.md`).
+
+Ley Walk, on the Z key, already sank her for 3 untouchable seconds once a minute, but it cast as the key came *up*,
+surfaced on a second press, and broke the ground for an eighth of what the other paths' Z skill deals. It is
+**Undertow** now:
+
+- She sinks as the key goes **down**, and stays under while it is held. Letting go surfaces her (the game ignores a
+  release in the first quarter second, so a quick tap still sinks for the whole time and a second press surfaces, as
+  before). Nobody stays under longer than the 3 seconds.
+- The **Breach** grows with the time under, in a straight line: from what it was at a touch to **6 times as hard and
+  half again as wide** (4.8 m to 7.2 m) after the whole 3 seconds (`SIG.leywalk.hi`, `grow`). Inside her Circle it is
+  still a third wider and harder on top.
+- **She casts nothing while under.** She could before: unseen, untouchable and still casting, with the eruption extra
+  on top. Three untouchable seconds are now paid for with three seconds' casting, which is what makes the big Breach
+  fair. The number 6 is set by the ledger (an average player on a boss, the bot holding the full 3 seconds every
+  minute): she measures 106% of the middle subclass (8 gave 108%; with casting from under still allowed, 114%, out of
+  the band).
+- A ring on the ground shows where the Breach would reach if she came up now, growing as she holds; a fuller Breach
+  has a dark floor, more rings, more thrown up and a harder shake (`ev.power`).
+- Its wait (a minute, as every path's Z), its mana, its key and everything that names it (the pair with Ley Tether,
+  the Circle's rule) are as they were. Saves are untouched.
+
+A correction to the proposal: its key column was the game's slot letters, not the keyboard. The sink was already on
+the Z key, so nothing moves; and the R key on a Ley Mage is Ley Fan, with Cataclysm (the form) on T. The proposal's
+"Z and D swap" is dropped. Still to do from it: R, T and the dark form, and every skill's look.
+
+`test/undertow.test.mjs` (14 checks): untouchable under; a tap does not surface; release does; harder and wider with
+time, 6 times at the full; nothing cast from under; no more than 3 seconds under. Tried by hand in a test page: hold and release, tap and
+second press. Not measured: how it does against packs, where the wider Breach matters most.
+
 ### Each class begins in its own place, with its own teacher, and is remembered (2.33.0)
 
 Ko Ko, 24 Dec: "please make sure that the npcs sound exactly like their character profile, for example: if a

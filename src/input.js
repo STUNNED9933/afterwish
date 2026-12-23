@@ -77,6 +77,7 @@ export class Input {
     this.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, right: false };
     this.lastMoveSent = 0;
     this.held = null; // (0.61.2) a skill shot being aimed: { slot } while its key is down
+    this.sinkHold = null; // (2.34.0) Undertow's key, while it is down
     this.keys = new Set(); // (0.85) movement keys held, over the shoulder
     this.walking = false;
     // (0.89) action combat over the shoulder: the enemy soft-locked in front of you, the left button held
@@ -150,6 +151,9 @@ export class Input {
       if (e.key === ' ' && this.isPlaying()) e.preventDefault();
       if (this.held && (e.key || '').toLowerCase() === (this.held.key || this.held.slot)) this.release(true);
       if (this.holdCast && kk === (this.holdCast.key || this.holdCast.slot)) this.letGoHold();
+      // (2.34.0) Undertow: held, it stays under until the key comes up (the game ignores a release in the first quarter
+      // second, so a quick tap still sinks for the whole time and a second press surfaces, as before)
+      if (this.sinkHold && kk === this.sinkHold.key) { const h = this.sinkHold; this.sinkHold = null; if (this.isPlaying()) this.getWorld().command({ type: 'castUp', slot: h.slot }); }
     });
     window.addEventListener('blur', () => {
       this.keys.clear();
@@ -157,6 +161,7 @@ export class Input {
       this.ctrlTap = null;
       this.nightHold = null;
       this.rankHold = null;
+      this.sinkHold = null; // (the window lost the keyboard: she stays under her time, or a second press surfaces)
       this.lmb = false;
       this.mouse.right = false;
       this.release(false); // tabbing away puts the bow down
@@ -531,6 +536,13 @@ export class Input {
       if (this.held && this.held.slot === sk) return; // other abilities still work while aiming (roll, then loose)
       if (this.held && this.held.preview) this.release(true); // (0.99.4) another skill while one is held: the held one goes first
       const kdef = world.kit && world.kit[sk];
+      if (kdef && kdef.sig === 'leywalk' && !(world.player && world.player.sigWalk)) {
+        // (2.34.0) Undertow: she sinks as the key goes down (it has nothing to aim; it used to wait for the key to come
+        // up, as an aimed skill does), and the key coming up surfaces her
+        world.command({ type: 'cast', slot: sk, x: world.player.x, z: world.player.z, free: true });
+        this.sinkHold = { slot: sk, key };
+        return;
+      }
       if (kdef && kdef.hold && !kdef.passive) {
         // (1.14) a held skill (Dragonfire, Line of Fire): it starts now, follows the mouse, and stops when the key comes up
         const g0 = this.ground() || { x: world.player.x, z: world.player.z };

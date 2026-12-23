@@ -171,9 +171,11 @@ export const BOOK = {
     b2: sig('b2', 'tether', { name: 'Ley Tether', icon: 'trine', cd: 14, range: 13,
       rule: 'Resonance: cast from inside your Ley Circle, it builds one for each enemy bound.',
       desc: 'Bind the enemy nearest where you aim (up to 13 m) to the enemy nearest it (within 9 m) with a ley line: both are struck, pulled into each other and held for 1 second, and where they meet the ground bursts, 3 m round. An enemy with no one near is struck and held for 1.5 seconds. (A boss is not moved: the other is pulled to it.)' }),
-    b3: sig('b3', 'leywalk', { name: 'Ley Walk', icon: 'convergence', cd: 20, range: 0, radius: 4.8,
-      rule: 'The Circle: surface inside it and the ground breaks a third wider and harder.',
-      desc: 'Sink into the ley line: for 3 seconds you are a pool of light under the ground. Nothing can touch you, you move much faster, and you pass under trees, rocks and walls. Press again to surface early (or wait): the ground breaks open where you come up, 4.8 m wide.' }),
+    // (2.34.0) Undertow (it was Ley Walk). Ko Ko, 24 Dec 2026: "she should sink into another dimension while the skill is
+    // held, and come out dealing massive damage". Held now, and the Breach grows with the time under (SIG.leywalk).
+    b3: sig('b3', 'leywalk', { name: 'Undertow', icon: 'convergence', cd: 20, range: 0, radius: 4.8,
+      rule: 'The Circle: breach inside it and the tear is a third wider and harder.',
+      desc: 'Hold to sink under the world: for up to 3 seconds nothing can touch you, you move much faster, and you pass under trees, rocks and walls. Let go to breach: the ground tears open where you come up. The longer you stayed under, the bigger the breach: from 4.8 m wide at a touch to 7.2 m and six times as hard after the full 3 seconds. You cast nothing while under. A quick tap stays under; press again to come up.' }),
   },
 };
 
@@ -192,7 +194,7 @@ export const LINKS = {
   corsair: [['b1', 'b2'], ['b3', 'b1']], // Boarding Hook into Chain Shot; Double or Nothing into Boarding Hook
   pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Cinder Chain into Backdraft; Sun Wheel into Backdraft
   frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Rime Brand into Glacier; Deep Freeze into Rime Brand
-  leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Ley Walk
+  leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Undertow
 };
 for (const [spec, list] of Object.entries(LINKS)) for (const [from, to] of list) {
   const A = BOOK[spec][from], B = BOOK[spec][to];

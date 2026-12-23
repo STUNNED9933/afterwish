@@ -45,9 +45,11 @@ function setup(spec, spots) {
   const A = setup('leymage', [[5, -2], [5, 2]]); A.cast('w', 0, 0); A.run(0.4); const r0 = A.p.reso || 0; A.cast('b2', 5, -2); A.run(0.3);
   const B = setup('leymage', [[5, -2], [5, 2]]); const q0 = B.p.reso || 0; B.cast('b2', 5, -2); B.run(0.3);
   ok(A.p.inLey && (A.p.reso || 0) - r0 >= 2 && (B.p.reso || 0) - q0 === 0, 'Ley Tether cast from her Circle builds Resonance for each enemy bound (none outside it)', `${r0} -> ${A.p.reso}`);
-  const W = setup('leymage', [[5.6, 0]]); W.cast('w', 0, 0); W.run(0.4); W.cast('b3', 0, 0); W.run(0.2); W.w.command({ type: 'cast', slot: 'b3', x: W.p.x, z: W.p.z }); W.run(0.2);
-  const X = setup('leymage', [[5.6, 0]]); X.cast('b3', 0, 0); X.run(0.2); X.w.command({ type: 'cast', slot: 'b3', x: X.p.x, z: X.p.z }); X.run(0.2);
-  ok(W.took(W.foes[0]) > 0 && X.took(X.foes[0]) === 0, 'Ley Walk surfacing inside her Circle breaks the ground a third wider (5.6 m is reached only there)');
+  // (2.34.0) Undertow (it was Ley Walk) grows a little even in a fifth of a second under (SIG.leywalk.grow), so the enemy
+  // stands at 5.9 m now (it was 5.6): still past the Breach outside her Circle, still inside it within
+  const W = setup('leymage', [[5.9, 0]]); W.cast('w', 0, 0); W.run(0.4); W.cast('b3', 0, 0); W.run(0.2); W.w.command({ type: 'cast', slot: 'b3', x: W.p.x, z: W.p.z }); W.run(0.2);
+  const X = setup('leymage', [[5.9, 0]]); X.cast('b3', 0, 0); X.run(0.2); X.w.command({ type: 'cast', slot: 'b3', x: X.p.x, z: X.p.z }); X.run(0.2);
+  ok(W.took(W.foes[0]) > 0 && X.took(X.foes[0]) === 0, 'Undertow breaching inside her Circle tears the ground a third wider (5.9 m is reached only there)');
 }
 { // Grovekeeper: her spirits
   const A = setup('grovekeeper', [[20, 0]]); A.cast('q', 3, 0); A.run(0.5);

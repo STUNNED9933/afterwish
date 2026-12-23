@@ -78,7 +78,7 @@ export const STANCES = {
     enter: { rh: [0.20, 0.56, -0.03], twist: 22 }, acts: ['heft', 'look', 'neck'] },
   // cutlass on her shoulder, the pistol idle at her hip: she has already won
   corsair: { ...ON_L, hip: [-0.004, -0.016, -0.034], roll: 6, bend: -7, yaw: -10, twist: 9, head: 7, tilt: -5, nod: -1,
-    main: { dir: [-0.84, 0.52, -0.08], edge: [0.5, 0.86, 0] }, rh: [0.135, 0.745, 0.140], rElbow: [0.15, -0.95, 0.45], off: { dir: [0.97, 0.12, -0.10] }, lh: [0.045, 0.462, -0.155],
+    main: { dir: [-0.84, 0.52, -0.08], edge: [0.5, 0.86, 0] }, rh: [0.128, 0.690, 0.128], rElbow: [0.22, -1.0, 0.18], off: { dir: [0.97, 0.12, -0.10] }, lh: [0.045, 0.462, -0.155],
     enter: { rh: [0.22, 0.60, 0.08], twist: -8 }, acts: ['heft', 'neck', 'look'] },
   // a staff to lean on, and a hand free for the other thing
   mage: { ...ON_R, yaw: 8, twist: -4, head: -5, nod: -3,
@@ -86,7 +86,7 @@ export const STANCES = {
     enter: { twist: 14, nod: -10, hip: [0.01, -0.03, 0.02] }, acts: ['spark', 'look', 'shoulders'] },
   // the staff out to one side at arm's length, a little fire kept in the other palm
   pyromancer: { ...ON_L, yaw: -11, twist: 8, head: 5, tilt: -3, nod: -4,
-    main: { plant: [0.070, 0.180], dir: [0.02, 1, 0.05], hand: 0.600 }, rElbow: [-0.3, -0.75, 0.65],
+    main: { plant: [0.066, 0.162], dir: [0.02, 1, 0.05], hand: 0.600 }, rElbow: [-0.3, -0.75, 0.65],
     lh: [0.165, 0.655, -0.150], lElbow: [-0.35, -0.85, -0.45], lHand: { along: [0.86, 0.12, -0.34], palm: [-0.12, 1, 0.12] }, lShape: 'cast',
     enter: { lh: [0.12, 0.76, -0.17], twist: -1 }, acts: ['spark', 'neck', 'look'] },
   // upright, the staff exactly vertical, the other hand behind him
@@ -105,10 +105,10 @@ export const STANCES = {
 };
 /** The small things they do now and then: how long each takes, and what is added to the stance at its height (k: 0 to 1 to 0; u: how far through). */
 export const ACTS = {
-  shoulders: { secs: 2.6, add: (u, k) => ({ shrug: [3.5 * Math.sin(u * 6.283) * k + 2 * k, 3.5 * Math.sin(u * 6.283 - 1.2) * k + 2 * k], lean: -2.5 * k, nod: 2 * k, twist: 3 * Math.sin(u * 6.283) * k }) },
-  neck: { secs: 2.8, add: (u, k) => ({ tilt: 11 * Math.sin(u * 6.283) * k, nod: -5 * k, head: 5 * Math.sin(u * 6.283 + 0.8) * k, shrug: [1.5 * k, 1.5 * k] }) },
-  look: { secs: 3.4, add: (u, k, s) => ({ head: 24 * s * k, twist: 6 * s * k, nod: 3 * k, hip: [0, 0, 0.004 * s * k] }) },
-  heft: { secs: 1.9, add: (u, k) => ({ rh: [0, 0.022 * Math.sin(u * 9.42) * k, 0], shrug: [0, 3 * k], hip: [0, -0.004 * Math.sin(u * 9.42) * k, 0], lean: 1.5 * k }), grip: 'open' },
+  shoulders: { secs: 2.6, add: (u, k) => ({ shrug: [7 * Math.sin(u * 6.283) * k + 3 * k, 7 * Math.sin(u * 6.283 - 1.2) * k + 3 * k], lean: 3.5 * k, nod: 2 * k, twist: 3 * Math.sin(u * 6.283) * k }) },
+  neck: { secs: 2.8, add: (u, k) => ({ tilt: 17 * Math.sin(u * 6.283) * k, nod: -5 * k, head: 5 * Math.sin(u * 6.283 + 0.8) * k, shrug: [1.5 * k, 1.5 * k] }) },
+  look: { secs: 3.4, add: (u, k, s) => ({ head: 32 * s * k, twist: 9 * s * k, nod: 3 * k, hip: [0, 0, 0.004 * s * k] }) },
+  heft: { secs: 1.9, add: (u, k) => ({ rh: [0.012 * k, 0.046 * Math.sin(u * 9.42) * k, 0], shrug: [0, 5 * k], hip: [0, -0.007 * Math.sin(u * 9.42) * k, 0], lean: 1.5 * k }), grip: 'open' },
   hilt: { secs: 2.6, add: (u, k) => ({ rh: [0.115 * k, 0.118 * k, -0.150 * k], twist: 7 * k, nod: -3 * k, lean: -3 * k }) },
   fist: { secs: 2.4, add: (u, k) => ({ lh: [0.055 * k, 0.055 * k, -0.012 * k], nod: -7 * k, tilt: -2 * k }), left: 'fist' },
   resettle: { secs: 2.6, add: (u, k) => ({ hip: [0, -0.003 * k, 0.012 * Math.sin(u * 6.283) * k], roll: 2 * Math.sin(u * 6.283) * k, lean: 1.5 * k, nod: 3 * k }) },
@@ -133,7 +133,7 @@ export function makeStander(stance, seed = 1) {
   const rnd = () => (n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296;
   const base = {}, now = {};
   for (const k in EASY) { const v = stance[k] !== undefined ? stance[k] : EASY[k]; base[k] = Array.isArray(v) ? v.slice() : v; now[k] = Array.isArray(v) ? v.slice() : v; }
-  let t = 0, act = null, actT = 0, side = 1, wait = 5 + rnd() * 4, last = -1, shift = 0, shiftTo = 0, shiftIn = 3 + rnd() * 4, yaw = 0, pitch = 0;
+  let t = 0, act = null, actT = 0, side = 1, wait = 3 + rnd() * 2, last = -1, shift = 0, shiftTo = 0, shiftIn = 2 + rnd() * 2, yaw = 0, pitch = 0;
   const out = { p: now, act: null, k: 0, u: 0, spark: 0, palmUp: 0, string: 0 };
   return {
     stance, out,
@@ -151,13 +151,14 @@ export function makeStander(stance, seed = 1) {
       if ((shiftIn -= dt) <= 0) { shiftIn = 5 + rnd() * 6; shiftTo = shiftTo > 0.1 ? -rnd() * 0.5 : 0.35 + rnd() * 0.65; }
       shift += (shiftTo - shift) * (1 - Math.exp(-dt / 0.75));
       const w = shift * -Math.sign(base.hip[2] || 1), sway = Math.sin(t * 0.53 + seed) * 0.6 + Math.sin(t * 0.31) * 0.4;
-      now.hip[2] += 0.013 * w + 0.0022 * sway; now.hip[0] += 0.0022 * Math.sin(t * 0.43 + 1); now.hip[1] -= 0.003 * Math.abs(w);
-      now.roll += 2.4 * w; now.bend -= 2.8 * w; now.twist += 1.1 * Math.sin(t * 0.37 + 2) + 1.4 * w; now.head += 2 * Math.sin(t * 0.29) - 1.2 * w;
+      now.hip[2] += 0.021 * w + 0.0036 * sway; now.hip[0] += 0.0034 * Math.sin(t * 0.43 + 1); now.hip[1] -= 0.003 * Math.abs(w);
+      now.roll += 3.6 * w; now.bend -= 4.2 * w; now.twist += 1.8 * Math.sin(t * 0.37 + 2) + 2.4 * w; now.head += 3.5 * Math.sin(t * 0.29) + 2 * Math.sin(t * 0.71 + 2) - 2 * w; now.tilt += 1.4 * Math.sin(t * 0.47 + 1);
+      { const g = Math.sin(t * 0.61 + 0.5), f = Math.sin(t * 0.49 + 2.4); if (!stance.lOn) { now.lh[0] += 0.004 * g; now.lh[1] += 0.0015 * f; } if (!stance.rOn) now.rh[0] += 0.004 * f; } // the arms hang, they are not hung up
       // something worth looking at: the head first, the shoulders after it
       const a = 1 - Math.exp(-dt / 0.32), b = 1 - Math.exp(-dt / 0.75);
       yaw += ((look ? look.yaw : 0) - yaw) * a; pitch += ((look ? look.pitch : 0) - pitch) * a;
       out.turn = (out.turn || 0) + ((look ? look.yaw : 0) - (out.turn || 0)) * b;
-      now.head += deg(yaw) * 0.72; now.nod += deg(pitch) * 0.85; now.twist += deg(out.turn) * 0.28;
+      now.head += deg(yaw) * 0.95; now.nod += deg(pitch) * 0.85; now.twist += deg(out.turn) * 0.42;
       if (look) wait = Math.max(wait, 1.5);
       if (act) {
         actT += dt;

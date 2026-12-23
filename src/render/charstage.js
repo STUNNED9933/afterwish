@@ -108,8 +108,8 @@ export function createCharStage() {
     const face = Math.atan2(Math.sin(f.model.group.rotation.y), Math.cos(f.model.group.rotation.y));
     if (Math.abs(face) > 1.1) return null; // turned away: no looking over the shoulder
     const far = 700, limit = (x, k) => Math.max(-k, Math.min(k, x));
-    glance.yaw = limit((Math.atan2(pointer.x - box.left - headAt.x, far) - face) * 0.6, 0.36);
-    glance.pitch = limit(-Math.atan2(pointer.y - box.top + headAt.y, far) * 0.5, 0.17);
+    glance.yaw = limit((Math.atan2(pointer.x - box.left - headAt.x, far) - face) * 0.75, 0.52);
+    glance.pitch = limit(-Math.atan2(pointer.y - box.top + headAt.y, far) * 0.6, 0.20);
     return glance;
   }
   // a mage's light, turned over in the palm for a moment

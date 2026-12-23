@@ -57,7 +57,7 @@ export function makeLife(body) {
       phase += dt * (1.45 + 1.75 * effort);
       idle = ease(idle, busy || moving || emote || standing ? 0 : 1, dt, busy ? 0.06 : 0.35);
       breath = ease(breath, busy ? 0 : moving ? 0.25 : 1, dt, busy ? 0.06 : 0.35);
-      const air = (Math.sin(phase) + 0.22 * Math.sin(2 * phase - 0.7)) * breath * (0.8 + 0.5 * effort);
+      const air = (Math.sin(phase) + 0.22 * Math.sin(2 * phase - 0.7)) * breath * (0.8 + 0.5 * effort) * (standing ? 1.7 : 1); // (looked at from close by: a fuller breath)
       // where the head wanders: a new place now and then, reached slowly
       if ((nextLook -= dt) <= 0) { nextLook = 2.5 + rnd() * 4.5; toYaw = (rnd() - 0.5) * 0.22; toPitch = (rnd() - 0.55) * 0.09; }
       yaw = ease(yaw, look ? look.yaw : toYaw, dt, look ? 0.28 : 0.7);

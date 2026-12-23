@@ -32,7 +32,8 @@ for (const [cls, spec] of HEROES) for (const armed of [true, false]) {
   const check = (when) => {
     for (const k of ['L', 'R']) {
       const s = P.pos(`${k}_Upperarm`, new Vector3()), h = P.pos(`${k}_Hand`, new Vector3()), e = P.pos(`${k}_Forearm`, new Vector3()), flat = Math.hypot(h.x - s.x, h.z - s.z) / H;
-      assert.ok(!(Math.abs(h.y - s.y) / H < 0.07 && flat > 0.19), `${who} ${when}: the ${k} arm is held out level`);
+      assert.ok(!(Math.abs(h.y - s.y) / H < 0.07 && Math.abs(e.y - s.y) / H < 0.075 && flat > 0.17), // (a bent arm with a blade on the shoulder has its elbow down)
+        `${who} ${when}: the ${k} arm is held out level`);
       assert.ok(flat < 0.27, `${who} ${when}: the ${k} hand is far out: ${flat.toFixed(2)}`);
       // the wrist: the hand's own line against the forearm's
       const along = v.set(0, 0, k === 'L' ? -1 : 1).applyQuaternion(P.turn(`${k}_Hand`)), cock = along.angleTo(w.subVectors(h, e)) * 57.3;
@@ -51,7 +52,7 @@ for (const [cls, spec] of HEROES) for (const armed of [true, false]) {
   };
   const run = (secs, opts = {}) => { for (let t = 0; t < secs; t += 1 / 30) { st.step(1 / 30, opts); } standPose(P, S, st.out, hold, palms, out); };
   run(0.05); check('coming in'); run(2); check('at rest');
-  run(1, { look: { yaw: 0.36, pitch: 0.17 } }); check('looking left'); run(1, { look: { yaw: -0.36, pitch: -0.17 } }); check('looking right'); run(1.5);
+  run(1, { look: { yaw: 0.52, pitch: 0.2 } }); check('looking left'); run(1, { look: { yaw: -0.52, pitch: -0.2 } }); check('looking right'); run(1.5);
   for (const a of S.acts) { assert.ok(ACTS[a], a); st.play(a); for (const u of [0.25, 0.5, 0.75]) { run(ACTS[a].secs * 0.25); check(`${a} at ${u}`); } run(ACTS[a].secs); }
   looked++;
 }

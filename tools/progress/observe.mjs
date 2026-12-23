@@ -95,8 +95,7 @@ function hook(w) {
         if (ev.boss) { if (!seenBoss.has(ev.enemyType)) { seenBoss.add(ev.enemyType); fresh(w, 'boss', ev.enemyType); } }
         else if (t0 != null && !ev.elite) {
           const k = Math.floor(t / 300);
-          if (!bucket || bucket.k !== k) { if (bucket) O.fights.push(bucket);
-if ((R.deaths || []).length) O.deaths = R.deaths.map((d) => ({ t: d.t, lv: d.lv, map: d.map, foe: d.foe || null, doing: d.doing || null })); bucket = { k, t: k * 300, n: 0, sum: 0, max: 0, lv: p.level }; }
+          if (!bucket || bucket.k !== k) { if (bucket) O.fights.push(bucket); bucket = { k, t: k * 300, n: 0, sum: 0, max: 0, lv: p.level }; }
           const d = t - t0; bucket.n++; bucket.sum += d; if (d > bucket.max) bucket.max = d;
         }
         if (firstHit.size > 400) firstHit.clear();
@@ -156,6 +155,7 @@ function peek(w) {
 const t0 = Date.now();
 const R = journey({ cls, spec, seed, skill, hours, until: '__never__', peek });
 if (bucket) O.fights.push(bucket);
+if ((R.deaths || []).length) O.deaths = R.deaths.map((d) => ({ t: d.t, lv: d.lv, map: d.map, foe: d.foe || null, doing: d.doing || null }));
 O.wall = Math.round((Date.now() - t0) / 1000);
 O.end = { seconds: Math.round(R.seconds || 0), level: R.level, ok: R.ok, why: R.end, time: R.time, from: R.from, stuck: (R.stuck || []).length, silent: (R.silent || []).length, silentList: (R.silent || []).slice(0, 40), stuckList: (R.stuck || []).slice(0, 40), why: R.why || {}, bossTries: R.bossTries || {}, maps: R.maps || {}, errors: (R.errors || []).slice(0, 5) };
 writeFileSync(out, JSON.stringify(O));

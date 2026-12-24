@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two bugs in the first minutes (2.49.1)
+
+- Stepping into a bush during the opening started the brush's tutorial: its card waits while the opening plays, but the stillness it asks for (Divine
+  Providence) had begun, with nothing on the screen to press. No tutorial starts inside the opening now, and the world refuses to hold a hero there.
+- A hero played before signing in came along only to an account with no heroes. Any account with a free slot takes it now; if it cannot (the path is already
+  taken, or all twelve slots are), the select page says so. It is let go only once it has been made, or turned down with Back.
+
 ### The sky splits (2.49.0)
 
 Filmed the twelve 5th Job skills at level 200, the largest skill each path has, once every six minutes: all twelve were the same pale circle on the ground.

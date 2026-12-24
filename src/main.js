@@ -819,7 +819,7 @@ function start(hot = {}) {
   // World.providence). It ends with the tutorial (or when it is held, waiting on its window).
   let provTimer = null, provId = null, provHoldNow = true;
   function provStart(id, r) {
-    if (!world || !world.player || world.mode !== 'explore' || r.replay || (TUTORIALS[id] && TUTORIALS[id].guard)) return; // (2.15.4) in town too: held still to read (no light there)
+    if (!world || !world.player || opening.active || world.mode !== 'explore' || r.replay || (TUTORIALS[id] && TUTORIALS[id].guard)) return; // (2.15.4) in town too: held still to read (no light there)
     if ((world.player.tut || []).includes(id)) return;
     provId = id;
     world.command({ type: 'providence', id });
@@ -891,6 +891,9 @@ function start(hot = {}) {
   function teach(id, force = false, now = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
+    // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
+    // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
+    if (opening.active) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
     const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
@@ -9086,17 +9089,26 @@ function start(hot = {}) {
       setMode('title');
     });
   }
+  let charNote = ''; // (2.50.0) said on the select page: why the hero just tried is not on it
   function openChars(next) {
     if (LIVE_SITE && (next!=='online' || !acct.info)) return setMode('title');
     charsNext = next;
     makeAppearance = null;
     sfx.unlock && sfx.unlock();
-    const guest = settings.guest; // (2.38.0) someone who played first: on with the path they tried, at the look
-    if (guest && next === 'online') { delete settings.guest; storeSettings(settings); }
-    if (!charList().length) { makePick = guest ? guest.path : null; setMode('charmake'); if (guest) $('charmake').querySelector('.cm-make').click(); return; } // nobody yet: make one first
+    // (2.38.0) someone who played first: on with the path they tried, at the look. (2.50.0) Ko Ko: "after playing without account, logging in does not keep
+    // the character after skipping the intro (even when player still has character slot)": it was kept only on an account with nobody on it yet. Any account
+    // with room for it takes it now, it is let go only once it has been made or turned down, and if it cannot come the page says why.
+    const guest = next === 'online' && settings.guest && SPECS[settings.guest.path] ? settings.guest : null;
+    const list = charList(), made = guest && list.some((c) => (c.path || c.key) === guest.path || c.key === guest.path), room = list.length < CHAR_SLOTS;
+    if (guest && !made && room) { makePick = guest.path; setMode('charmake'); $('charmake').querySelector('.cm-make').click(); return; }
+    charNote = guest ? (made ? `This account already has ${/^[AEIOU]/.test(SPECS[guest.path].name) ? "an" : "a"} ${SPECS[guest.path].name}, so the one you tried stayed behind.` : 'Every character slot on this account is taken, so the hero you tried stayed behind.') : '';
+    if (guest) guestDrop();
+    if (!list.length) { makePick = null; setMode('charmake'); return; } // nobody yet: make one first
     charPick = charKey();
     setMode('chars');
   }
+  /** (2.50.0) The hero a visitor played first: made, or turned down. */
+  function guestDrop() { if (settings.guest) { delete settings.guest; storeSettings(settings); } }
   function selectChar(key) {
     const c = clsOfKey(key);
     if (!c) return;
@@ -9114,7 +9126,7 @@ function start(hot = {}) {
     renderSelect($('chars'), list, {
       selected: charPick, mode: charsNext,
       world: charsNext === 'online' ? worldName || 'Haven' : 'This computer',
-      hint: charsNext === 'online' ? 'Next, you choose a channel.' : '',
+      hint: charNote || (charsNext === 'online' ? 'Next, you choose a channel.' : ''),
       onPick: (k) => { charPick = k; sfx.ui(); },
       onShow: (c, stage, turn) => {
         if (!charStage.ok) return;
@@ -9152,6 +9164,7 @@ function start(hot = {}) {
     const sv = newCharSave(sp, name, fl.burning, makeAppearance, fl.burnTo);
     storeSave(sv, sp);
     if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance, burn }; storeSettings(settings); } // (the server makes it on joining)
+    guestDrop(); // (2.50.0)
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
@@ -9184,7 +9197,7 @@ function start(hot = {}) {
         try { const r = await Online.call(acct.base, '/account/name', { method: 'POST', body: { name } }); return r.free ? { free: true } : { free: false, reason: r.reason || 'That name is taken.' }; }
         catch (err) { return { free: true }; } // (the server checks it again on joining)
       },
-      onBack: () => (charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title')),
+      onBack: () => { if (charsNext === 'online') guestDrop(); return charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title'); },
     });
   }
   // ---------------------------------------------------------------- (2.3) login, worlds, channels

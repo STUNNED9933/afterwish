@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.49.1",
+  "title": "The first minutes",
+  "items": [
+   "Fixed getting stuck in the opening after stepping into a bush.",
+   "Fixed the hero you tried before signing in not coming along to an account that already has heroes."
+  ]
+ },
+ {
   "version": "2.49.0",
   "title": "The sky splits",
   "items": [

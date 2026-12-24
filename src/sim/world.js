@@ -8743,6 +8743,7 @@ export class World {
   providence(id, on = true, hold = true) {
     const p = this.player;
     if (!on) { if (p.provLock || p.provFree) { p.provLock = false; p.provFree = false; p.tutorT = 0; this.provRelease(p); } return; }
+    if (this.map && this.map.opening) return; // (2.50.0) never in the opening: its own lessons are on the screen, and nothing would let the hero go
     if (typeof id !== 'string' || !/^[a-z0-9]{1,24}$/.test(id) || (p.tut || []).includes(id) || p.dead) return;
     p.provUsed = p.provUsed || {};
     const used = p.provUsed[id] || 0;

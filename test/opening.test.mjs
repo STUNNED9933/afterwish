@@ -133,5 +133,14 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(w.map.id === 'town' && d > R * 0.55, 'from the yard, in at Haven\'s edge, not its middle', d.toFixed(1));
   ok(w.map.portals.every((g) => Math.hypot(g.x - p.x, g.z - p.z) > 8), '...and not on top of one of its portals');
 }
+{ // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move"
+  const w = new World({ seed: 12, mode: 'explore', cls: 'rogue', save: null }), p = w.player;
+  for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  O.openingWorld(w); w.step(CONFIG.TICK);
+  w.command({ type: 'providence', id: 'brush' }); w.step(CONFIG.TICK);
+  ok(!p.provLock, 'a tutorial cannot hold a hero still inside the opening');
+  const x0 = p.x, z0 = p.z; w.command({ type: 'move', x: p.x > 0 ? p.x - 4 : p.x + 4, z: p.z }); for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
+  ok(Math.hypot(p.x - x0, p.z - z0) > 1.5, '...and they walk on');
+}
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

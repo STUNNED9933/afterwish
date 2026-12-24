@@ -13972,25 +13972,15 @@ function start(hot = {}) {
     const clearFor = (r) => { let c = 0; for (const h of hudRects) if (h.right > r.left - 6 && h.left < r.right + 6) c = Math.max(c, H - h.top); return c; };
     const place = (el, bottomPx) => { const z = parseFloat(getComputedStyle(el).zoom) || 1; const v = Math.round(bottomPx / z) + 'px'; if (el.style.bottom !== v) el.style.bottom = v; };
     let y = 0;
-    for (const sel of ['#opening .op-tip', '#opening .op-say', '#prompt', '#hint', '#combo']) {
+    for (const sel of ['#opening .op-tip', '#prompt', '#hint', '#combo']) { // (2.50.0) what the teacher says is at the head of the page now, below
       const el = document.querySelector(sel);
       if (!shown(el)) {
-        // (1.81.2) Ko Ko: "bram message keeps moving as the tips appears or disappears which is hard to read". While the
-        // opening runs, the tip's place is kept for it whether it is up or not, so Bram's line above it never moves
-        if (sel === '#opening .op-tip' && document.body.classList.contains('op-on')) {
-          const say = document.querySelector('#opening .op-say');
-          const r = say && shown(say) ? say.getBoundingClientRect() : { left: window.innerWidth / 2 - 300, right: window.innerWidth / 2 + 300 };
-          y = Math.max(y, clearFor(r) + 10) + (layoutOverlays.tipH || 64) + 8;
-        }
         continue;
       }
       const r = el.getBoundingClientRect();
       let col = r;
       if (sel === '#opening .op-tip') {
         layoutOverlays.tipH = Math.max(layoutOverlays.tipH || 64, Math.round(r.height)); // (the tallest it has been)
-        // (1.81.2) cleared for the wider of the two (Bram's line over it), as when it is down: the same place either way
-        const say = document.querySelector('#opening .op-say');
-        if (say && shown(say)) { const q = say.getBoundingClientRect(); col = { left: Math.min(r.left, q.left), right: Math.max(r.right, q.right) }; }
       }
       const at = Math.max(y, clearFor(col) + 10);
       place(el, at);
@@ -14003,8 +13993,9 @@ function start(hot = {}) {
     {
       const top = $('top');
       let ty = (shown(top) ? top.getBoundingClientRect().bottom : 48) + 8;
-      const bn = $('banner');
+      const bn = $('banner'), opSay = document.querySelector('#opening .op-say');
       const setTop = (el, v) => { const z = parseFloat(getComputedStyle(el).zoom) || 1; const px = Math.round(v / z) + 'px'; if (el.style.top !== px) el.style.top = px; };
+      if (shown(opSay)) { setTop(opSay, ty); ty += opSay.getBoundingClientRect().height + 8; } // (2.50.0)
       if (bn && bn.classList.contains('rare') && bn.classList.contains('show') && hud.rareUntil > performance.now()) { setTop(bn, ty); ty += bn.getBoundingClientRect().height + 8; }
       else if (bn && !bn.classList.contains('rare') && bn.style.top) bn.style.top = '';
       const tp = $('trove-prompt');

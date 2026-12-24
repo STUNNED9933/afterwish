@@ -464,14 +464,14 @@ ${NOISE}
 float line(float u, float s) { return (noise(vec2(u * 0.8, s)) - 0.5) * 0.9 + (noise(vec2(u * 2.9, s + 7.0)) - 0.5) * 0.34; }
 void main() {
   if (vUv.x > uGo) discard;
-  float u = vUv.x * uL, v = (vUv.y - 0.5) * 2.0, cap = smoothstep(0.0, 0.7, u) * smoothstep(0.0, 1.1, uL - u);
+  float u = vUv.x * uL, v = (vUv.y - 0.5) * 2.0, tip = uGo < 0.999 ? (uGo - vUv.x) * uL : 9.0, cap = smoothstep(0.0, 0.7, u) * smoothstep(0.0, 1.1, uL - u) * smoothstep(0.0, 1.6, tip); // (tip: metres behind its running end, which comes to a point)
   float rag = (0.45 + 0.5 * noise(vec2(u * 1.5, uSeed))) * cap + 0.28 * (noise(vec2(u * 4.5, v * 3.0 + uSeed)) - 0.5);
   float body = 1.0 - smoothstep(rag * 0.78, rag + 0.02, abs(v) + 0.16 * (noise(vec2(u * 13.0, v * 7.0 + uSeed)) - 0.5));
   float a = abs(v - line(u, uSeed)) * uW * 0.5, b = abs(v - line(u * 1.25, uSeed + 3.7)) * uW * 0.5, on = step(0.52, noise(vec2(u * 0.55, uSeed + 11.0)));
   float hot = (exp(-a * uFine) + 0.55 * on * exp(-b * uFine * 1.5)) * cap, glow = (exp(-a * 5.0) * 0.35) * body;
-  float front = smoothstep(uGo - 0.10, uGo, vUv.x) * step(uGo, 0.999);
-  vec3 c = uDark * body * uBody + (uCol * smoothstep(0.35, 1.0, hot) * 1.3 + uCol2 * (hot * 1.1 + glow) + uCol * front * body * 0.8) * uHeat;
-  gl_FragColor = vec4(c * uA, clamp(body * uBody + hot * uHeat * 0.6, 0.0, 1.0) * uA);
+  float front = exp(-tip * 1.3) * (1.0 - smoothstep(0.0, 0.10 + tip * 0.35, abs(v)));
+  vec3 c = uDark * body * uBody + (uCol * smoothstep(0.35, 1.0, hot) * 1.3 + uCol2 * (hot * 1.1 + glow) + uCol * front * 1.2) * uHeat;
+  gl_FragColor = vec4(c * uA, clamp(body * uBody + (hot * 0.6 + front * 0.5) * uHeat, 0.0, 1.0) * uA);
 }`;
 // a patch of ground that burns, bleeds or grows for a while: veins running through it, a ragged edge
 const PATCH_FS = `
@@ -1552,7 +1552,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
   meteor({ x, z, delay = 0.6, radius = 6, color = 0xff8a2a, color2 = 0xff2a10, scale = 1, onLand = null }) {
     const gy = this.h(x, z);
     const sx = x - 9, sy = gy + 22, sz = z - 6;
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 * scale, scale > 1.5 ? 4 : 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55) }));
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 * scale, scale > 1.5 ? 4 : 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.2) }));
     this.scene.add(core);
     const tail = this.ribbon({ n: 22, width: 1.4 * scale, color, color2, alpha: 1.4 });
     this.decal({ x, z, kind: 'rune', size: radius * 2, color, dur: delay + 0.2, spin: 1.5, alpha: radius > 7 ? 0.3 : 0.8 });

@@ -662,14 +662,19 @@ export const DECOR = {
     return { solid: tint(merge(parts), '#e8dcc0', { ao: 0.25 }) };
   },
   embers({ seed = 8 } = {}) {
-    // a smouldering patch: cinders that glow
+    // a fire that has burned down: (2.44.0) charred lumps greyed with ash on top, and the heat showing between them (it was eight bright orange dice)
     const rnd = makeRnd(seed * 3 + 1);
-    const g = [], s = [];
-    for (let i = 0; i < 8; i++) {
-      const x = (rnd() - 0.5) * 0.9, z = (rnd() - 0.5) * 0.9;
-      (i % 2 ? g : s).push(new THREE.IcosahedronGeometry(0.06 + rnd() * 0.07, 0).translate(x, 0.03, z));
+    const s = [], hot = new THREE.CircleGeometry(0.44, 14).rotateX(-Math.PI / 2).translate(0, 0.025, 0), hp = hot.attributes.position;
+    for (let i = 1; i < hp.count; i++) { const k = 0.7 + 0.45 * noise3(hp.getX(i) * 5 + seed, 1.7, hp.getZ(i) * 5); hp.setX(i, hp.getX(i) * k); hp.setZ(i, hp.getZ(i) * k); }
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4 + rnd() * 0.5, r = 0.07 + 0.36 * Math.sqrt(i / 13), k = 0.075 + rnd() * 0.06, long = i % 4 === 0 ? 2.1 : 1.2;
+      s.push(new THREE.IcosahedronGeometry(k, 1).scale(long, 0.75, 0.95).rotateY(rnd() * 6).translate(Math.cos(a) * r, 0.03 + rnd() * 0.02, Math.sin(a) * r));
     }
-    return { solid: tint(merge(s), '#2a2420', { ao: 0 }), glow: tint(merge(g), '#ff6a1a', { ao: 0 }) };
+    const ash = new THREE.Color('#8a827c'), coal = new THREE.Color('#1c1614'), core = new THREE.Color('#ff9a3c'), rim = new THREE.Color('#6a1804');
+    return {
+      solid: paintBy(merge(s), (c, x, y, z) => c.copy(coal).lerp(ash, Math.max(0, Math.min(1, (y - 0.07) * 14)) * (0.35 + 0.5 * noise3(x * 14, y * 14, z * 14)))),
+      glow: paintBy(hot, (c, x, y, z) => c.copy(core).lerp(rim, Math.min(1, Math.hypot(x, z) / 0.4 + 0.25 * noise3(x * 9, 3, z * 9)))),
+    };
   },
   smallCrystals({ color = '#9fe0ff', seed = 9 } = {}) {
     const c = TREES.crystal({ color, seed, tall: 0.18 });

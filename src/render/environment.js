@@ -270,13 +270,12 @@ vec3 awEmit;`)
 #elif AW_VOIDEDGE == 1
   {
     // The ground simply ends: beyond it, stars (the Sanctum).
-    float vd = smoothstep(1.03, 1.1, rr + (awNoise(wp * 0.4) - 0.5) * 0.05);
+    float ed = rr + (awNoise(wp * 0.4) - 0.5) * 0.05 + (awNoise(wp * 1.7) - 0.5) * 0.012, vd = smoothstep(1.03, 1.06, ed);
     gcol = mix(gcol * mix(1.0, 0.4, smoothstep(0.96, 1.03, rr)), vec3(0.01, 0.01, 0.03), vd);
     float neb = awNoise(wp * 0.045 + 3.0) * awNoise(wp * 0.11 + uTime * 0.01);
     awEmit += (vec3(0.012, 0.016, 0.06) + mix(vec3(0.05, 0.09, 0.32), vec3(0.2, 0.07, 0.3), awNoise(wp * 0.06 + 9.0)) * neb * neb * 2.2) * vd * 0.5;
     awEmit += vec3(0.75, 0.84, 1.0) * (awStars(wp * 0.55, 0.55, uTime * 1.6) * 1.3 + awStars(wp * 1.3 + 40.0, 0.7, uTime * 2.3) * 0.7) * vd;
-    float lip = smoothstep(1.03, 1.045, rr + (awNoise(wp * 0.9) - 0.5) * 0.03); // the broken lip: a thin line of light along the last of the ground
-    awEmit += vec3(0.3, 0.45, 1.0) * lip * (1.0 - smoothstep(0.0, 0.25, vd)) * 0.35;
+    awEmit += vec3(0.3, 0.45, 1.0) * smoothstep(1.018, 1.034, ed) * (1.0 - smoothstep(1.034, 1.046, ed)) * 0.4; // the broken lip: a thin line of light along the last of the ground
   }
 #else
   gcol *= mix(1.0, 0.28, smoothstep(0.97, 1.08, rr));
@@ -713,7 +712,7 @@ const MOTE = {
 let dotTex = null;
 /** (1.9.4) a soft round dot for drifting motes and snow (points are square without one) */
 export function softDot() {
-  if (dotTex) return dotTex;
+  if (dotTex || typeof document === 'undefined') return dotTex; // (2.44.0) no page (the tests build a gate too): no picture
   const cv = document.createElement('canvas');
   cv.width = cv.height = 32;
   const g = cv.getContext('2d');

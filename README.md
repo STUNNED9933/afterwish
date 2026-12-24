@@ -180,6 +180,7 @@ fight deals what it did):
 
 Looks: the fen, the Hollow and every map under the `night` mood are lighter (a hero's surroundings measured under 20 of 255), gate sparks and stars are round
 instead of hard squares, and the void past the edge of a map is a night sky. The Warden's loading lines say nineteen years, as the story does.
+Embers on the ash maps are charred lumps with the heat between them (they were bright orange dice), and a gate's ring no longer sinks into a slope.
 
 ### The Mages' own R and S, and a page for what is new (2.43.0)
 

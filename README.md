@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Light from inside (2.50.1)
+
+Filming the opening page's new footage showed what was flat:
+
+- **Creatures with a light of their own** (about 35: `glow` in `src/render/creatures.js`) wore it evenly all over, which made them cut-outs in one colour. It runs in
+  slow seams through the body now, or gathers at its edges on a body painted for it (`addRim`'s `light` in `src/render/environment.js`; `veins` picks).
+- **What is killed burns away along its own seams**, in embers (its own light, if it has one), with motes going up. It lay there one flat grey and sank.
+- **Attack warnings** were filled more than they looked in numbers: light adds up before the picture is toned. Pale ones are glass now.
+- Brightwater's fields and hedges are in late light, not neon.
+- A lesson already done is not explained: the teacher's waiting line goes when its lesson does. The first jobs of the four classes say it in fewer words.
+- The opening page's film is new: 1600 by 900, ten shots, each named (`REEL` in `src/main.js`).
+
 ### The first ten minutes, again (2.50.0)
 
 Ko Ko, 24 December 2026: "the video is too small for players to see, the border is too plain ... the character creation selection is not satisfying to click.

@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.50.1",
+  "title": "Light from inside",
+  "items": [
+   "Bosses and creatures that glow now burn in cracks and seams, instead of being one flat colour. Go and look at the Ash Mother.",
+   "What you kill burns away to embers instead of sinking into the ground.",
+   "A new film on the opening page.",
+   "Brightwater's fields are easier on the eyes."
+  ]
+ },
+ {
   "version": "2.50.0",
   "title": "A better first morning",
   "items": [

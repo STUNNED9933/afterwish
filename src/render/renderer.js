@@ -397,9 +397,10 @@ function teleMaterial(shape, inner) {
         } else { d = vL.x; m = min((0.5 - abs(vL.y)) * uSize, (1.0 - vL.x) * uLen); q = vec2(vL.x * uLen * 0.35, vL.y * uSize) ; }
         inside = step(d, uK);
         front = smoothstep(uK - 0.07, uK, d) * (1.0 - smoothstep(uK, uK + 0.012, d)) * step(0.02, uK);
-        float rim = 1.0 - smoothstep(0.05, 0.13, m), glow = exp(-max(m, 0.0) * 1.35), flow = n2(q * vec2(1.0, 2.2) - vec2(uT * 1.6, 0.0)) * 0.65 + n2(q * 3.1 + uT * 0.7) * 0.35;
+        float rim = 1.0 - smoothstep(0.05, 0.13, m), glow = exp(-max(m, 0.0) * (1.2 + 4.5 / uSize)), flow = n2(q * vec2(1.0, 2.2) - vec2(uT * 1.6, 0.0)) * 0.65 + n2(q * 3.1 + uT * 0.7) * 0.35;
         vec3 col = mix(uCol, vec3(1.0), clamp(rim * (0.25 + 0.6 * uCue) + front * 0.55 + uCue * glow * 0.35, 0.0, 0.9));
-        float a = uOp * (0.35 + 0.55 * flow) + inside * (0.10 + 0.20 * flow * (0.4 + uK)) + glow * (0.20 + 0.28 * uK + 0.25 * uCue) + rim * 0.9 + front * 0.7;
+        float pale = mix(1.0, 0.24, smoothstep(0.25, 0.8, dot(col, vec3(0.3, 0.59, 0.11)))); // (light adds up before the picture is toned: a pale plate at 13% looked like one at 40%)
+        float a = pale * (uOp * (0.25 + 0.5 * flow) + inside * (0.05 + 0.17 * flow * (0.4 + uK))) + mix(pale, 1.0, 0.45) * glow * (0.26 + 0.24 * uK + 0.3 * uCue) + rim * 0.95 + front * 0.6; // (a lane two metres wide keeps its middle clear)
         gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,

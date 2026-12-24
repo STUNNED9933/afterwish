@@ -846,19 +846,37 @@ export function buildRain(count) {
 
 // --- Rim light for characters ---------------------------------------------------------
 /** Adds a soft edge light to a character material so heroes and enemies read on dark ground. */
-export function addRim(material, color = 0x9fb8ff, strength = 0.35) {
+/** (2.50.1) The clock of every creature's own light, turned by the renderer. */
+export const GLOW_T = { value: 0 };
+export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null) {
   if (material.userData.rim) return material;
+  // (2.50.1) `light`: { glow: [r, g, b], veins, size }: a creature's own light. It was one even glow over the whole body, which flattened it: the Ash Mother was an orange
+  // cut-out of a wolf. Now it runs in seams through the body (veins), or gathers at its edges, and the body between keeps its shade. Seams move slowly, as embers do.
   material.userData.rim = true;
   const c = new THREE.Color(color).multiplyScalar(strength);
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     sh.uniforms.uRim = { value: c };
+    if (light) {
+      sh.uniforms.uGlow = { value: new THREE.Vector3(...light.glow) }; sh.uniforms.uSeam = { value: light.size }; sh.uniforms.uGt = GLOW_T;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeam; uniform float uSeam;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSeam = position * uSeam;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vSeam; uniform vec3 uGlow; uniform float uGt;
+        float gh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float gn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(gh(i), gh(i + vec3(1, 0, 0)), f.x), mix(gh(i + vec3(0, 1, 0)), gh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(gh(i + vec3(0, 0, 1)), gh(i + vec3(1, 0, 1)), f.x), mix(gh(i + vec3(0, 1, 1)), gh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+          ${light.veins ? `vec3 q = vSeam * 4.6; q += (gn(q * 0.9 + 3.0) - 0.5) * 1.3; float a = 1.0 - abs(2.0 * gn(q) - 1.0), b = 1.0 - abs(2.0 * gn(q * 2.3 + 7.0) - 1.0), live = 0.55 + 0.45 * sin(uGt * 1.7 + gn(q * 0.5) * 9.0);
+          float seam = pow(a, 18.0) + 0.4 * pow(b, 20.0) * smoothstep(0.35, 0.75, gn(q * 0.7 + 11.0)), warm = pow(a, 4.0);
+          totalEmissiveRadiance += uGlow * (seam * (3.4 + 2.6 * live) + warm * 0.5 * live + pow(f, 2.5) * 1.5);` : 'totalEmissiveRadiance += uGlow * (0.4 + pow(f, 2.2) * 2.2);'} }`);
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRim * pow(f, 3.0); }`);
   };
-  material.customProgramCacheKey = () => 'aw-rim';
+  material.customProgramCacheKey = () => (light ? `aw-rim-${light.veins ? 'veins' : 'edge'}` : 'aw-rim');
   return material;
 }

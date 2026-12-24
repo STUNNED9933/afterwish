@@ -101,7 +101,7 @@ export const CREATURES = {
   cairnlord: { model: 'e_golem', height: 4.6, tint: 0x6f8060 },
   circlekeeper: { model: 'e_shaman', height: 3.6, tint: 0x3a2a52, glow: [0.3, 0.12, 0.04] },
   // (1.8) Beyond's bosses
-  ashmother: { model: 'e_wolf', height: 3.4, beast: true, tint: 0x5a504a, glow: [0.34, 0.12, 0.02] },
+  ashmother: { model: 'e_wolf', height: 3.4, beast: true, tint: 0x3a3432, dark: 0.75, glow: [0.36, 0.11, 0.015] },
   ondra: { model: 'l_vesper', height: 2.3, tint: 0x7a3038, glow: [0.24, 0.08, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } },
   lookback: { model: 'b_stillness', height: 5.2, tint: 0x4a2a6a, glow: [0.22, 0.1, 0.36] },
   // (1.10) Act II: the Pale Keep's court in white thread, the Unbound's Spindle Knights, the Drowned Archive's ink
@@ -368,12 +368,13 @@ export function makeCreature(tpl, spec) {
   const mats = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = addRim(o.material.clone(), spec.tint || 0x9fb8ff, spec.tint ? 0.6 : 0.3);
+    let light = null;
+    if (spec.glow) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); light = { glow: spec.glow, veins: spec.veins ?? !!spec.tint, size: 2 / Math.max(1e-6, s.x, s.y, s.z) }; }
+    o.material = addRim(o.material.clone(), spec.tint || 0x9fb8ff, spec.tint ? 0.6 : 0.3, light); // (2.50.1) a light of its own (the Asker), in its seams or at its edges
     if (spec.tint) o.material.color.lerp(new THREE.Color(spec.tint), 0.45);
     if (spec.dark) o.material.color.multiplyScalar(spec.dark); // (0.54) darkened in the Deep
     if (spec.vary) o.material.color.lerp(new THREE.Color(spec.vary), spec.varyK || 0.15); // (0.88) a villager's own colours
     if (spec.hue) reHue(o.material, spec.hue, spec.sat ?? 1); // (2.17.0) its cloth in another colour (render/rehue.js)
-    if (spec.glow) o.material.userData.glow = spec.glow; // a light of its own (the Asker)
     o.material.userData.cue = 0.4; // flashes and warnings, softer on a painted body than on a flat one
     mats.push(o.material);
   });

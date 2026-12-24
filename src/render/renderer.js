@@ -44,7 +44,7 @@ export function rankTrailLook(R) {
 }
 import { NPCS, SIGNS } from '../sim/story.js';
 import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE } from './biomes.js';
-import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim } from './environment.js';
+import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim, GLOW_T } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { FORMS } from '../sim/forms.js'; // (what a friend is casting: kitDefOf)
@@ -7982,6 +7982,7 @@ export class Renderer {
     this.syncShades(world, alpha, dt); // (0.81.3) Umbra Gemina, Ember Clones, Rime Halo
     this.syncWalls(world);
     this.syncEnemies(world, alpha, dt);
+    GLOW_T.value += dt;
     this.syncPeople(world, dt);
     this.syncGlimmers(world, dt);
     this.syncProjectiles(world, alpha);

@@ -2760,6 +2760,7 @@ export class Renderer {
       side: THREE.DoubleSide,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
+    if (additive && geometry.type === 'CylinderGeometry') softBeam(mat); // (2.49.0) a pillar of light has no edges
     const mesh = new THREE.Mesh(geometry, mat);
     mesh.position.set(x, y, z);
     mesh.rotation.y = -dir;
@@ -5683,7 +5684,7 @@ export class Renderer {
         edge.position.y = 0.08;
         const ring = new THREE.Mesh(new THREE.RingGeometry(L.r - 0.22, L.r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
         ring.position.y = 0.11;
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(L.r * 0.8, L.r, 12, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(L.r * 0.8, L.r, 12, 32, 1, true), softBeam(new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
         col.position.y = 6;
         g.add(disc, col, edge, ring);
         g.position.set(L.x, 0, L.z);
@@ -7013,8 +7014,8 @@ export class Renderer {
     v.gem.add(heart);
     // the beam, doubled and taller
     const H = 16;
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.42, H, 12, 1, true), add(main, 0.55));
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.1, H, 8, 1, true), add(hot, 0.9));
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.5, H, 16, 1, true), softBeam(add(main, 0.6)));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, H, 12, 1, true), softBeam(add(hot, 0.95)));
     outer.position.y = core.position.y = H / 2;
     // three rings turning round the gem, each its own way
     const rings = [0, 1, 2].map((i) => {

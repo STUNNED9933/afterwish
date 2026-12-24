@@ -1468,6 +1468,31 @@ export class Vfx {
       this.scene.remove(mesh); mat.dispose(); return false;
     } });
   }
+  /** (2.49.0) Arrows out of the sky over a wide field, in their hundreds, and they stay where they strike until it is done. */
+  arrowField({ x, z, radius = 16, inner = 2.5, n = 260, over = 1.6, stay = 1.1, color = 0xffe2a0 }) {
+    const N = Math.max(60, Math.round(n * Math.min(1, this.quality)));
+    if (!this.arrowGeo) {
+      this.arrowGeo = [new THREE.CylinderGeometry(0.035, 0.035, 1.5, 5).translate(0, 0.75, 0), new THREE.ConeGeometry(0.12, 0.55, 3, 1).rotateX(Math.PI).translate(0, 1.4, 0)]; // shaft (its head is in the ground), and the feathers
+      this.arrowMats = [new THREE.MeshStandardMaterial({ color: 0x8a6238, emissive: 0x3a2008, roughness: 0.8 }), new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0x9a6420, roughness: 0.8 })];
+      for (const m of this.arrowMats) m.userData.shared = true;
+    }
+    const meshes = this.arrowGeo.map((g, i) => { const m = new THREE.InstancedMesh(g, this.arrowMats[i], N); m.frustumCulled = false; this.scene.add(m); return m; }), d = new THREE.Object3D(), end = over + stay + 0.3;
+    const A = Array.from({ length: N }, (_, i) => { const a = Math.random() * 6.283, r = inner + Math.pow(Math.random(), 0.72) * (radius - inner); return { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, at: (i / N) * over + 0.1 + Math.random() * 0.08, tx: -0.22 + rnd(0.12), tz: -0.3 + rnd(0.12), s: 0.85 + Math.random() * 0.4 }; });
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt; const sink = Math.max(0, (t - (end - 0.3)) / 0.3);
+      A.forEach((s, i) => {
+        const k = Math.min(1, (t - s.at) / 0.2), up = k < 0 ? 0 : (1 - k) * 15; // (metres still to fall, along its own line)
+        d.position.set(s.x - s.tz * up * 0.6, up - 0.2 - sink * 1.6, s.z + s.tx * up * 0.6); d.rotation.set(s.tx, 0, s.tz); d.scale.setScalar(k < 0 ? 0 : s.s); d.updateMatrix();
+        for (const m of meshes) m.setMatrixAt(i, d.matrix);
+        if (k >= 0 && !s.go) { s.go = true; if (i % 2 === 0) this.emit({ x: s.x - s.tz * 7, y: 12, z: s.z + s.tx * 7, n: 1, frame: F.SPARK, color: 0xfff6dc, color2: color, size: 0.5, size1: 0.4, life: 0.24, vx: s.tz * 34, vy: -56, vz: -s.tx * 34, speed: 0, stretch: 9, always: true }); }
+        if (k >= 1 && !s.hit) { s.hit = true; this.emit({ x: s.x, y: 0.15, z: s.z, n: 2, frame: F.SPARK, color: 0xfff6dc, color2: color, size: 0.26, life: 0.3, speed: 3.5, up: 3.5, grav: 12, stretch: 1.6 }); if (i % 3 === 0) this.emit({ x: s.x, y: 0.2, z: s.z, n: 1, frame: F.SMOKE, smoke: true, color: 0xa8906a, alpha: 0.35, size: 0.5, size1: 1.2, life: 0.5, up: 0.5, speed: 0.6 }); }
+      });
+      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+      if (t < end) return true;
+      for (const m of meshes) { this.scene.remove(m); m.dispose(); } return false;
+    } });
+  }
   /** A storm at a point for a while: streaks spinning round it, drawn inward, leaves and arrows in it. */
   cyclone({ x, z, radius = 5, dur = 4, color = 0xc8ffe8 }) {
     const base = this.h(x, z), few = Math.min(1, radius / 4);

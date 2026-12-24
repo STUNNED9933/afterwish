@@ -19,7 +19,7 @@ const WHOLE = 16; // enemies given the whole strike each wave (the nearest); the
  * seconds (renderer.skyTurn): [the sky's light, how much of it, the sun's, how much of it].
  */
 export const SKY = {
-  berserker: [0xff8468, 0.62, 0xff6844, 0.8], bulwark: [0xfff0c0, 1.1, 0xffd870, 1.4], sharpshooter: [0xb09478, 0.62, 0xffc488, 0.7], windrunner: [0xb0ffe8, 0.95, 0xd0fff0, 0.75],
+  berserker: [0xff8468, 0.62, 0xff6844, 0.8], bulwark: [0xfff0c0, 1.1, 0xffd870, 1.4], sharpshooter: [0xb8a894, 0.62, 0xffd8b0, 0.7], windrunner: [0xb0ffe8, 0.95, 0xd0fff0, 0.75],
   assassin: [0x3a2870, 0.3, 0x6a50b0, 0.1], shadowdancer: [0x6a3ac0, 0.42, 0xb07ae0, 0.25], pyromancer: [0xff9a5a, 0.95, 0xffa040, 1.7], frostbinder: [0xb8e0ff, 0.95, 0xa8d4ff, 0.65],
   samurai: [0x8a92b8, 0.5, 0xffffff, 0.45], grovekeeper: [0xc0e8a0, 0.75, 0xe8ffc8, 0.65], leymage: [0x7a5ae0, 0.5, 0xa88aff, 0.35], corsair: [0x4a96a0, 0.55, 0x8ae8d8, 0.5],
 };
@@ -37,10 +37,7 @@ const CALL = {
   },
   sharpshooter: (r, V, x, z, c) => { // the volleys seen coming down on all the land about her
     V.emit({ x, y: 1.6, z, n: 26, frame: F.BLADE, color: 0xfff6d8, color2: c, size: 0.8, life: 0.45, speed: 2, up: 34, stretch: 6, spread: 0.8, spin: 0, always: true });
-    if (r.rainArrows) V.every(1.7, 0.075, () => { const a = Math.random() * 6.283, d = 2 + Math.sqrt(Math.random()) * 15; r.rainArrows(x + Math.cos(a) * d, z + Math.sin(a) * d, 5); });
-    V.every(1.7, 0.028, () => { const a = Math.random() * 6.283, d = 3 + Math.sqrt(Math.random()) * 15, tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d;
-      V.emit({ x: tx + 1.2, y: 11, z: tz - 0.8, n: 1, frame: F.BLADE, color: 0xfff6d8, color2: c, size: 0.8, size1: 0.7, life: 0.27, speed: 0, vy: -40, vx: -4.4, vz: 2.9, stretch: 7, spin: 0, always: true });
-      V.later(0.24, () => V.emit({ x: tx, y: 0.3, z: tz, n: 4, frame: F.SPARK, color: 0xfff6d8, color2: c, size: 0.35, life: 0.35, speed: 5, up: 5, grav: 12, stretch: 2 })); });
+    V.later(0.15, () => V.arrowField({ x, z, radius: 17, n: 300, over: 1.7, color: c }));
   },
   windrunner: (r, V, x, z, c, dir) => {
     V.airPool({ x, z, radius: 13, dur: 2, alpha: 1 }); V.cyclone({ x, z, radius: 5.5, dur: 1.7 });

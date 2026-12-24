@@ -172,6 +172,7 @@ Filmed the twelve 5th Job skills at level 200, the largest skill each path has, 
   each skill say (the sky splits red, the light goes out, winter falls). A friend's is seen at less than half. Red is kept pale enough that a boss's warnings read.
 - **Each has a great thing of its own** (`CALL`): the Samurai's line to the horizon, the Pyromancer's sun, the Ley Mage's lines breaking under the land,
   the Corsair's guns out at sea, and so on. What lands on each enemy is as it was.
+- Pillars of light (`softBeam` in `vfx.js`: a job's advance, a find, a legendary drop) had two hard edges, like planks of glass. They are soft from every side.
 - Ley Convergence is the beams its words speak of; Ley Anchor is an open door; the Windrunner's storms are turning air, not a green plate (`airPool`).
 
 ### Doors of dark light, and the towns wave back (2.48.0)

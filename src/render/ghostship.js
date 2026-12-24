@@ -2,7 +2,8 @@
 // behind him, keeps a little off his shoulder on the far side from the camera, turns its broadside to the fight, and every ball leaves a gun.
 import * as THREE from 'three';
 import { loadProp } from './props.js';
-import { F } from './vfx.js';
+import { F, UP } from './vfx.js';
+import { heightTex } from './terrain.js';
 
 const SCALE = 0.8, OFF = [-4.2, -4.4], PORTS = 6; // metres from the hero (up the screen, so it covers no one he is fighting)
 const FRAG = `
@@ -21,12 +22,12 @@ void main() {
   float a = (0.60 + 0.36 * rim + edge + lamp * 0.5) * drift * mix(0.35, 1.0, smoothstep(0.0, 0.14, up));
   gl_FragColor = vec4(c, clamp(a, 0.0, 0.95) * smoothstep(0.0, 0.2, uK));
 }`;
-const VERT = `
+const VERT = `${UP}
 varying vec3 vN, vV; varying vec2 vUv2; varying float vY;
-void main() { vUv2 = uv; vY = position.y; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
+void main() { vUv2 = uv; vY = position.y; vN = normalize(normalMatrix * normal); vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); vec4 mv = viewMatrix * w; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
 
 function build(p) {
-  const uniforms = { uMap: { value: p.material.map }, uK: { value: 0 }, uTime: { value: 0 }, uHot: { value: 0 } };
+  const uniforms = { uMap: { value: p.material.map }, uK: { value: 0 }, uTime: { value: 0 }, uHot: { value: 0 }, awHeight: { value: heightTex } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   // its own nearest skin first, unseen, so the far side does not show through the near one
   const pre = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, colorWrite: false, side: THREE.DoubleSide });

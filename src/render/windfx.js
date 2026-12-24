@@ -2,7 +2,8 @@
 // skill has. Wind is seen by what it carries and by what turns in it: a shot of it is a tight corkscrew of air with feathers in its wake, and
 // a twister is a body of air you can see turning, with leaves and dust in it.
 import * as THREE from 'three';
-import { F } from './vfx.js';
+import { F, UP } from './vfx.js';
+import { heightTex } from './terrain.js'; // (2.45.0)
 
 const PALE = 0xf2fffb, TEAL = 0x4fe0c0, MINT = 0xb6ffe6;
 
@@ -37,7 +38,7 @@ export function gust(V, { x, z, dir, len = 13, width = 2, big = false, y = 1.15 
   V.later(T, () => { const ex = x + c * len, ez = z + s * len; V.emit({ x: ex, y: V.h(ex, ez) + y, z: ez, n: Math.round((big ? 16 : 6) * q), frame: F.WISP, color: PALE, color2: TEAL, size: 0.5, life: 0.35, speed: big ? 8 : 5, dir, cone: 1.3, stretch: 2, drag: 4 }); });
 }
 
-const FUNNEL_V = 'varying vec2 vUv; varying float vF; uniform float uT; void main() { vUv = uv; vec3 p = position; float w = uv.y * uv.y; p.x += sin(uT * 5.0 + uv.y * 4.0) * 0.22 * w; p.z += cos(uT * 4.3 + uv.y * 3.4) * 0.22 * w; vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 n = normalize(normalMatrix * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }';
+const FUNNEL_V = UP + '\nvarying vec2 vUv; varying float vF; uniform float uT; void main() { vUv = uv; vec3 p = position; float w = uv.y * uv.y; p.x += sin(uT * 5.0 + uv.y * 4.0) * 0.22 * w; p.z += cos(uT * 4.3 + uv.y * 3.4) * 0.22 * w; vec4 w4 = modelMatrix * vec4(p, 1.0); w4.y += awUp(modelMatrix[3].xz); vec4 mv = viewMatrix * w4; vec3 n = normalize(normalMatrix * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }';
 const FUNNEL_F = `uniform vec3 uCol; uniform vec3 uCol2; uniform float uA; uniform float uT; uniform float uS; varying vec2 vUv; varying float vF;
   float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -57,7 +58,7 @@ export function twister(V, { follow, radius = 2.7, height = 5.2 }) {
   }
   const g = new THREE.Group(), mats = [];
   for (const [r, h, sp] of [[1, 1, 1.15], [0.62, 1.08, 1.75]]) {
-    const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(PALE) }, uCol2: { value: new THREE.Color(0x2fae98) }, uA: { value: 0 }, uT: { value: Math.random() * 9 }, uS: { value: sp } }, vertexShader: FUNNEL_V, fragmentShader: FUNNEL_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(PALE) }, uCol2: { value: new THREE.Color(0x2fae98) }, uA: { value: 0 }, uT: { value: Math.random() * 9 }, uS: { value: sp }, awHeight: { value: heightTex } }, vertexShader: FUNNEL_V, fragmentShader: FUNNEL_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     const m = new THREE.Mesh(funnelGeo, mat); m.scale.set(radius * r, height * h, radius * r); m.frustumCulled = false; g.add(m); mats.push(mat);
   }
   V.scene.add(g);

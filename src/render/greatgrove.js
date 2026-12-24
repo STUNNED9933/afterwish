@@ -3,16 +3,16 @@
 // sinks and comes up again beside her. (The tree and the flowers are the nature kit's: naturekit.js.)
 import * as THREE from 'three';
 import { kitSpecies, kitTexture } from './naturekit.js';
-import { heightTex, T_HALF, T_SIZE } from './terrain.js';
-import { F } from './vfx.js';
+import { heightTex } from './terrain.js';
+import { F, UP } from './vfx.js';
 
 const TALL = 6.6, OFF = [-4.6, -2.2], FAR = 13, BLOOMS = 70, RING = 5.2;
-const VERT = `
+const VERT = `${UP}
 attribute vec3 color; varying vec3 vC, vN, vV; varying vec2 vUv2; varying float vY; uniform float uTime, uSway, uK;
 void main() {
   vUv2 = uv; vC = color; vY = position.y; vec3 p = position; float up = max(0.0, p.y);
   p.x += sin(uTime * 1.1 + p.y * 3.0) * 0.012 * up * uSway; p.z += cos(uTime * 0.9 + p.x * 4.0) * 0.010 * up * uSway;
-  p.xz *= mix(0.55, 1.0, uK); vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(p, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
+  p.xz *= mix(0.55, 1.0, uK); vN = normalize(normalMatrix * normal); vec4 w = modelMatrix * vec4(p, 1.0); w.y += awUp(modelMatrix[3].xz); vec4 mv = viewMatrix * w; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
 const FRAG = `
 varying vec3 vC, vN, vV; varying vec2 vUv2; varying float vY; uniform sampler2D uMap; uniform float uK, uTime, uLeaf, uHot;
 void main() {
@@ -29,18 +29,18 @@ void main() {
 }`;
 // the flowers: open faces turned up to the light (the kit's own painted ones), each a little after the last, from the trunk out
 const FACES = [[0.0, 0.545, 0.47, 0.455], [0.555, 0.55, 0.43, 0.44], [0.335, 0.305, 0.37, 0.365], [0.645, 0.0, 0.355, 0.415]]; // cream, violet, pink, yellow (red is the colour of danger here)
-const BLOOM_V = `
-attribute vec4 aAt; attribute vec4 aFace; uniform sampler2D awHeight; uniform float uK, uTime; varying vec2 vUv2; varying float vSh;
+const BLOOM_V = `${UP}
+attribute vec4 aAt; attribute vec4 aFace; uniform float uK, uTime; varying vec2 vUv2; varying float vSh;
 void main() {
   vUv2 = aFace.xy + uv * aFace.zw; float k = clamp((uK * 1.5 - aAt.w * 0.5) / 0.35, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k) * (1.0 + 0.35 * sin(k * 3.14159));
   float a = aAt.z * 6.283, s = 0.50 + 0.42 * fract(aAt.z * 7.3); vec3 p = position * s * k; p.y += dot(position.xz, position.xz) * 0.5 * s * k; p.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xz; p.y += p.z * 0.35 + (0.16 + 0.22 * fract(aAt.z * 3.7)) * k; p.x += sin(uTime * 1.5 + aAt.x) * 0.03;
-  vSh = 0.62 + 0.75 * length(position.xz); vec4 w = modelMatrix * vec4(p + vec3(aAt.x, 0.0, aAt.y), 1.0); w.y = p.y + texture2D(awHeight, (w.xz + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  vSh = 0.62 + 0.75 * length(position.xz); vec4 w = modelMatrix * vec4(p + vec3(aAt.x, 0.0, aAt.y), 1.0); w.y = p.y + awUp(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const BLOOM_F = `varying vec2 vUv2; varying float vSh; uniform sampler2D uMap; void main() { vec4 t = texture2D(uMap, vUv2); if (t.a < 0.45) discard; gl_FragColor = vec4(t.rgb * vSh, 1.0); }`;
 
 function grow(R, v) {
   const sp = kitSpecies('willow', { seed: 2 }), faces = kitTexture('Flowers');
   if (!sp) return false;
-  v.g = new THREE.Group(); v.mats = []; v.u = { uK: { value: 0 }, uTime: { value: 0 }, uHot: { value: 0 } };
+  v.g = new THREE.Group(); v.mats = []; v.u = { uK: { value: 0 }, uTime: { value: 0 }, uHot: { value: 0 }, awHeight: { value: heightTex } };
   for (const L of sp.layers) {
     const leaf = !L.mat.startsWith('Bark_');
     const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...v.u, uSway: { value: leaf ? 1.6 : 0.7 }, uLeaf: { value: leaf ? 1 : 0 }, uMap: { value: kitTexture(L.mat) } }, transparent: true, side: THREE.DoubleSide });
@@ -51,7 +51,7 @@ function grow(R, v) {
     for (let i = 0; i < BLOOMS; i++) { const a = i * 2.39996, r = 1.1 + (RING - 1.1) * Math.sqrt((i + 0.5) / BLOOMS) + ((i * 0.618) % 1) * 0.5; at.set([Math.cos(a) * r, Math.sin(a) * r, (i * 0.381) % 1, r / (RING + 0.5)], i * 4); fc.set(FACES[(i * 7 + (i >> 2)) % 4], i * 4); }
     for (const k of ['position', 'uv']) g.setAttribute(k, q.attributes[k]); g.setIndex(q.index);
     g.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('aFace', new THREE.InstancedBufferAttribute(fc, 4)); g.instanceCount = BLOOMS;
-    const mat = new THREE.ShaderMaterial({ vertexShader: BLOOM_V, fragmentShader: BLOOM_F, uniforms: { ...v.u, uMap: { value: faces }, awHeight: { value: heightTex } }, side: THREE.DoubleSide });
+    const mat = new THREE.ShaderMaterial({ vertexShader: BLOOM_V, fragmentShader: BLOOM_F, uniforms: { ...v.u, uMap: { value: faces } }, side: THREE.DoubleSide });
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; v.g.add(m); v.mats.push(mat); v.geos = [g];
   }
   R.scene.add(v.g);

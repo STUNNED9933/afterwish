@@ -168,8 +168,12 @@ also keeps its own beat instead of the frame that noticed it.
 
 Found by filming every subclass's ultimate and looking at the frames.
 
+- **Every height an effect is given is above the land.** The hills are drawn by the shaders (`terrain.js`), and the effect system's own shaders did not lift
+  what they drew: three hundred effects, an enemy's shot among them, flew at sea level, under the ground wherever the land stood over a metre high (20 to 36%
+  of a hilly map). Its sprites, ribbons, arcs and domes lift themselves now (`UP` in `vfx.js`), and the places that added `heightAt` by hand no longer do
+  (some were added twice). `test/overland.test.mjs` keeps it so.
 - Decals, rings, discs and fans (`src/render/vfx.js`) and the bosses' cuts (`bossfx.js`) were flat squares, so on a slope half of each was under the hill
-  and it looked sliced with a ruler. `LAND_VS` moves each point by how much higher or lower the land is there than under the middle.
+  and it looked sliced with a ruler. `LAND_VS` lifts each point by the land under it.
 - A blow lights an enemy instead of painting it over: a boss was a blank white shape in two frames of five.
 - Frost decals are laid on the ground, not added as light: ten over one another (Absolute Zero) were a plain white sheet.
 - **Grovekeeper**: `src/render/greatgrove.js`. Heart of the Grove was a small figure in a small light. A great tree of the nature kit comes up beside her with

@@ -12,7 +12,7 @@
 // Nothing here touches the simulation: it only draws what the events say happened. Everything is pooled or
 // disposed when it ends, and the busiest pieces (particles) are one draw call each.
 import * as THREE from 'three';
-import { heightAt, heightTex, T_HALF, T_SIZE } from './terrain.js';
+import { heightTex, T_HALF, T_SIZE } from './terrain.js';
 import { loadProp } from './props.js'; // (1.74.5) the ice spire, for iceSpikes
 
 let SPIRE; // (1.74.5) fetched a moment after the game opens, so the first frost skill already has it
@@ -179,16 +179,21 @@ function makeAtlas() {
 }
 
 // ------------------------------------------------------------------------------------------------ particles
+/** GLSL: the land's height at (x, z), the same field the ground is drawn from. */
+export const UP = `uniform sampler2D awHeight;
+float awUp(vec2 p) { return texture2D(awHeight, (p + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r; }`;
 const SPRITE_VS = `
 attribute vec3 iPos; attribute vec3 iVel; attribute vec4 iCol; attribute vec4 iMisc;
 varying vec2 vUv; varying vec4 vCol;
+${UP}
 void main() {
-  vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+  vec3 at = iPos; at.y += awUp(at.xz);
+  vec4 mv = modelViewMatrix * vec4(at, 1.0);
   vec2 c = position.xy;
   float size = iMisc.x, stretch = iMisc.y, frame = iMisc.z, rot = iMisc.w;
   vec2 off;
   if (stretch > 0.0) {
-    vec4 mv2 = modelViewMatrix * vec4(iPos + iVel * 0.06, 1.0);
+    vec4 mv2 = modelViewMatrix * vec4(at + iVel * 0.06, 1.0);
     vec2 d = mv2.xy - mv.xy;
     float L = length(d);
     d = L > 1e-5 ? d / L : vec2(0.0, 1.0);
@@ -233,7 +238,7 @@ class Sprites {
     g.instanceCount = 0;
     this.geo = g;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: atlas }, add: { value: additive ? 1 : 0 } },
+      uniforms: { map: { value: atlas }, add: { value: additive ? 1 : 0 }, awHeight: { value: heightTex } },
       vertexShader: SPRITE_VS,
       fragmentShader: SPRITE_FS,
       transparent: true,
@@ -256,7 +261,9 @@ class Sprites {
     const P = this.aPos.array, V = this.aVel.array, C = this.aCol.array, M = this.aMisc.array;
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
-      p.t += dt;
+      // (2.45.0) a glow made anew every frame (a shot in flight) lives a twentieth of a second: under 30 frames a second it was over before it was drawn
+      if (p.seen || p.life > dt * 2.2) p.t += dt;
+      p.seen = true;
       if (p.t >= p.life) continue;
       const k = p.t / p.life;
       const dr = Math.max(0, 1 - p.drag * dt);
@@ -302,12 +309,13 @@ function softMat(o) {
   return new THREE.ShaderMaterial({ ...o, uniforms: { ...o.uniforms, awHeight: { value: heightTex }, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft; }` });
 }
 // ------------------------------------------------------------------------------------------------ shaders
-const ARC_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-// (2.45.0) what lies on the ground lies on the land: each point is moved by how much higher or lower the land is there than under the middle. A scorch
-// mark, a shockwave or a disc of light was one flat square, so on any slope half of it was under the hill and it looked sliced with a ruler.
-const LAND = (up) => `uniform sampler2D awHeight; varying vec2 vUv;
-float awUp(vec2 p) { return texture2D(awHeight, (p + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r; }
-void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); float d = awUp(w.xz) - awUp(modelMatrix[3].xz); w.y += ${up ? 'max(0.0, d)' : 'd'}; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const ARC_VS = `${UP}
+varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); gl_Position = projectionMatrix * viewMatrix * w; }`; // (one piece, on the land under its middle)
+// (2.45.0) what lies on the ground lies on the land: each point is lifted by the land under it. A scorch mark, a shockwave or a disc of light was one
+// flat square, so on any slope half of it was under the hill and it looked sliced with a ruler.
+const LAND = (up) => `${UP}
+varying vec2 vUv;
+void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); float a = awUp(w.xz); w.y += ${up ? 'max(a, awUp(modelMatrix[3].xz))' : 'a'}; gl_Position = projectionMatrix * viewMatrix * w; }`;
 export const LAND_VS = LAND(false);
 const OVER_VS = LAND(true); // OVER: a cut at chest height, lifted over a rise and never dropped into a dip
 const NOISE = `
@@ -422,7 +430,8 @@ void main() {
 }`;
 const RIBBON_VS = `
 attribute float aK; varying float vK; varying vec2 vUv;
-void main() { vK = aK; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+${UP}
+void main() { vK = aK; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const RIBBON_FS = `
 uniform vec3 uCol; uniform vec3 uCol2; uniform float uA; uniform float uTime; uniform float uScales;
 varying float vK; varying vec2 vUv;
@@ -714,9 +723,12 @@ export class Vfx {
   setQuality(q) {
     this.quality = q === 'low' ? 0.45 : q === 'medium' ? 0.75 : 1;
   }
-  h(x, z) {
-    try { return heightAt(x, z); } catch { return 0; }
-  }
+  /**
+   * (2.45.0) The land's height, for whoever still adds it: nought. Every height an effect is given is ABOVE THE LAND, as a body's is (terrain.js): the
+   * shaders here lift each spark, ribbon, ring and mark by the land under it. Three hundred effects gave a plain height and were drawn at sea level, so on
+   * a hill they were under the ground, an enemy's shot among them: on a quarter of the land it flew unseen (test/overland.test.mjs keeps it so).
+   */
+  h() { return 0; }
 
   /** Particles. o: x y z, n, frame, color (color2: what it turns into), size (size1 at the end), life, speed, up, ... */
   emit(o) {
@@ -1362,7 +1374,8 @@ export class Vfx {
   dome({ x, z, radius = 8, dur = 5, color = 0xffd36a, follow = null }) {
     const mat = softMat({
       uniforms: { uCol: { value: new THREE.Color(color) }, uA: { value: 0 }, uT: { value: 0 } },
-      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      vertexShader: `${UP}
+varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); vec4 mv = viewMatrix * w; vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
         ${NOISE}
         void main() { float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 3.4) * 0.34; float hex = (step(0.94, fract(vUv.x * 40.0)) + step(0.94, fract(vUv.y * 20.0 - uT * 0.5))) * 0.6; // (2.21.0) a fainter rim and finer lines: it was a bright soap bubble over the whole fight

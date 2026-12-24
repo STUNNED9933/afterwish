@@ -3,7 +3,6 @@
 // needle in her circle, the red thread over a mark up close, the seed growing on its patch, and the X to dig. The
 // models are the game's own (props.js); the rest is light.
 import * as THREE from 'three';
-import { heightAt } from './terrain.js';
 import { loadProp } from './props.js';
 import { TROVE_COLOR, WAYS, troveItem } from '../sim/troves.js';
 
@@ -40,7 +39,7 @@ export function createTroveFx(scene) {
     });
     return null;
   };
-  const place = (o, x, z, y = 0) => o.position.set(x, heightAt(x, z) + y, z);
+  const place = (o, x, z, y = 0) => o.position.set(x, y, z);
   let t = 0;
   return {
     models, // (for checks)

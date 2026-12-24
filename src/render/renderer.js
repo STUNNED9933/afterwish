@@ -1823,14 +1823,14 @@ export class Renderer {
     G.scale.set(r, 1, r);
     U.rim.rotation.y += dt * 4.5; U.rim2.rotation.y -= dt * 6.5;
     U.heart.material.opacity = 0.85 * under; U.rim.material.opacity = 0.95 * under; U.rim2.material.opacity = 0.7 * under;
-    if (under > 0.5 && (S.mote = (S.mote || 0) - dt) <= 0) { S.mote = 0.05; this.vfx.emit({ x: H.position.x + (Math.random() - 0.5) * 1.6, y: heightAt(H.position.x, H.position.z) + 0.15, z: H.position.z + (Math.random() - 0.5) * 1.6, n: 1, frame: 8, color: 0xffffff, color2: 0xb48cff, size: 0.14, life: 0.7, up: 2.2, speed: 0.2 }); }
+    if (under > 0.5 && (S.mote = (S.mote || 0) - dt) <= 0) { S.mote = 0.05; this.vfx.emit({ x: H.position.x + (Math.random() - 0.5) * 1.6, y: 0.15, z: H.position.z + (Math.random() - 0.5) * 1.6, n: 1, frame: 8, color: 0xffffff, color2: 0xb48cff, size: 0.14, life: 0.7, up: 2.2, speed: 0.2 }); }
     { // (2.34.0) the Breach's reach now, from the game's own numbers (p.sigWalk: its radius, and how long she has been under)
       const W = p.sigWalk, RG = this.leyReachG;
       RG.visible = !!W && under > 0.5;
       if (RG.visible) {
         const dur = W.dur || S.dur, k = Math.max(0, Math.min(1, (dur - Math.max(0, W.t)) / dur));
         const rr = W.radius * (1 + (SIG.leywalk.grow - 1) * k) * (p.inLey ? SIG_BIND.leyErupt : 1);
-        RG.position.set(H.position.x, heightAt(H.position.x, H.position.z), H.position.z);
+        RG.position.set(H.position.x, 0, H.position.z);
         RG.scale.set(rr, 1, rr);
         RG.userData.edge.material.opacity = 0.45 + 0.4 * k + 0.08 * Math.sin(S.t * 10);
         RG.userData.floor.material.opacity = 0.1 + 0.14 * k;
@@ -1845,8 +1845,8 @@ export class Renderer {
     const V = this.vfx, gold = TONE[0], hot = TONE[1];
     try {
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });
-      if (ev.big) { V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: (ev.radius || 5) * 0.6, color: 0xfff1c4, dur: 0.4, thick: 0.08 }); this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 26, color: hot, speed: 9, up: 4, life: 0.6, size: 0.7 }); }
-      else this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 8, color: gold, speed: 4, up: 3, life: 0.4, size: 0.5 });
+      if (ev.big) { V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: (ev.radius || 5) * 0.6, color: 0xfff1c4, dur: 0.4, thick: 0.08 }); this.burst(ev.x, 1.2, ev.z, { count: 26, color: hot, speed: 9, up: 4, life: 0.6, size: 0.7 }); }
+      else this.burst(ev.x, 1.2, ev.z, { count: 8, color: gold, speed: 4, up: 3, life: 0.4, size: 0.5 });
       // (1.70) Ko Ko: "I would like more interesting and unique chain effects". Every reaction had the same ring and
       // burst in its kit's colour. Each kit's reactions now also leave something only that kit leaves.
       { const x = ev.x, z = ev.z, R0 = ev.radius || 2.4, big = !!ev.big;
@@ -2708,17 +2708,16 @@ export class Renderer {
       try {
         const c = new THREE.Color(color).multiplyScalar(Math.min(1.4, 0.55 + opacity * 0.75)), hi = c.clone().lerp(new THREE.Color(0xffffff), 0.55);
         const air = y >= 0.4, x1 = x + Math.cos(dir) * sx, z1 = z + Math.sin(dir) * sx;
-        const h = (px, pz) => { try { return heightAt(px, pz); } catch { return 0; } };
         // in the air, a narrow blade of light; on the ground, a bright line down the middle and a soft mist of light over
         // the lane's width (a lane is read as where the blow lands: never a flat slab)
         this.vfx.slash({ x0: x, z0: z, x1, z1, y: Math.max(0.12, y), width: air ? Math.min(0.9, Math.max(0.2, sz * 1.5)) : Math.min(0.42, Math.max(0.16, sz * 0.55)), color: hi, color2: c, dur: Math.max(0.2, dur * 1.15), draw: air ? 0.3 : dur > 0.6 ? 0.08 : 0.15 });
         if (!air && sz > 0.25) {
           const n = Math.min(24, Math.max(2, Math.round(sx / Math.max(0.5, sz * 0.7))));
-          for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, px = x + (x1 - x) * k, pz = z + (z1 - z) * k; this.vfx.emit({ x: px, y: h(px, pz) + 0.15, z: pz, n: 1, frame: 0, color: c, size: sz * 1.25, size1: sz * 1.1, life: Math.max(0.25, dur * 1.1), alpha: Math.min(0.5, 0.18 + opacity * 0.3), fadeIn: 0.12, fadePow: 1.2, always: true }); }
+          for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, px = x + (x1 - x) * k, pz = z + (z1 - z) * k; this.vfx.emit({ x: px, y: 0.15, z: pz, n: 1, frame: 0, color: c, size: sz * 1.25, size1: sz * 1.1, life: Math.max(0.25, dur * 1.1), alpha: Math.min(0.5, 0.18 + opacity * 0.3), fadeIn: 0.12, fadePow: 1.2, always: true }); }
         }
         if (air && sx > 1.2) {
           const n = Math.min(12, Math.round(sx * 1.4));
-          for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, px = x + (x1 - x) * k, pz = z + (z1 - z) * k; this.vfx.emit({ x: px, y: h(px, pz) + y, z: pz, n: 1, frame: 1, color: 0xffffff, color2: c, size: 0.22, size1: 0.04, life: 0.35, speed: 2.5, up: 1.5, dir: dir + (i % 2 ? 1.57 : -1.57), cone: 0.5, stretch: 1.4, drag: 2, grav: 4 }); }
+          for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, px = x + (x1 - x) * k, pz = z + (z1 - z) * k; this.vfx.emit({ x: px, y, z: pz, n: 1, frame: 1, color: 0xffffff, color2: c, size: 0.22, size1: 0.04, life: 0.35, speed: 2.5, up: 1.5, dir: dir + (i % 2 ? 1.57 : -1.57), cone: 0.5, stretch: 1.4, drag: 2, grav: 4 }); }
         }
         return null;
       } catch { /* fall through to the drawn one */ }
@@ -2982,9 +2981,9 @@ export class Renderer {
   afterimageFx(ev, world, mine) {
     this.images = this.images || new Map();
     const key = ev.pid || 0, old = this.images.get(key);
-    if (old) { if (old.v) this.dropGhost(old.v); this.scene.remove(old.ring); old.ring.material.dispose(); this.images.delete(key); if (ev.gone) this.burst(old.x, heightAt(old.x, old.z) + 1.1, old.z, { count: 18, color: 0xdfe8ff, speed: 6, up: 2, life: 0.45, size: 0.6 }); }
+    if (old) { if (old.v) this.dropGhost(old.v); this.scene.remove(old.ring); old.ring.material.dispose(); this.images.delete(key); if (ev.gone) this.burst(old.x, 1.1, old.z, { count: 18, color: 0xdfe8ff, speed: 6, up: 2, life: 0.45, size: 0.6 }); }
     if (ev.gone) return;
-    const y = heightAt(ev.x, ev.z);
+    const y = 0;
     const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xcfdcff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
     ring.position.set(ev.x, 0.08, ev.z); ring.scale.setScalar(0.9); this.scene.add(ring); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
     let v = null;
@@ -2999,7 +2998,7 @@ export class Renderer {
     this.caskViews = this.caskViews || new Map();
     const C = this.caskViews.get(ev.id);
     if (ev.k === 'plant') {
-      const g = new THREE.Group(), y = heightAt(ev.x, ev.z);
+      const g = new THREE.Group(), y = 0;
       g.position.set(ev.x, 0, ev.z); this.scene.add(g); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
       const V = { g, t: 0, secs: ev.secs || 9, x: ev.x, z: ev.z, y, spark: 0 };
       this.caskViews.set(ev.id, V);
@@ -3071,7 +3070,7 @@ export class Renderer {
             m.userData.a = m.userData.off;
             g.add(m); fins.push(m);
           }
-          const L = { q, y: heightAt(q.x, q.z), rips, fins, glint: Math.random() * 2 };
+          const L = { q, y: 0, rips, fins, glint: Math.random() * 2 };
           // (1.71) Ko Ko: "other fishing ponds found in exploration maps no need a miniature bridge, just let players fish on from
           // the side of the pond"; and the Wishkeep's lake, bigger now, has "an actual bridge" right across it, which you
           // walk over (waterDepth lifts you onto its deck instead of into the water).
@@ -3103,7 +3102,7 @@ export class Renderer {
       const dip = R.bite > 0 ? -0.16 + 0.05 * Math.sin(R.t * 34) : 0.03 * Math.sin(R.t * 2.4);
       R.bob.position.set(R.bx, R.y + 0.2 + dip, R.bz);
       const h = R.mine && world.player ? world.player : R; // the line runs from her hand (an ally's float has none)
-      if (R.line) { const a = R.line.geometry.attributes.position, hx = h.x ?? R.hx, hz = h.z ?? R.hz, hy = heightAt(hx, hz) + 1.5; for (let i = 0; i <= 8; i++) { const k = i / 8; a.setXYZ(i, hx + (R.bx - hx) * k, hy + (R.y + 0.3 - hy) * k + Math.sin(k * Math.PI) * 0.55, hz + (R.bz - hz) * k); } a.needsUpdate = true; }
+      if (R.line) { const a = R.line.geometry.attributes.position, hx = h.x ?? R.hx, hz = h.z ?? R.hz, hy = 1.5; for (let i = 0; i <= 8; i++) { const k = i / 8; a.setXYZ(i, hx + (R.bx - hx) * k, hy + (R.y + 0.3 - hy) * k + Math.sin(k * Math.PI) * 0.55, hz + (R.bz - hz) * k); } a.needsUpdate = true; }
       if (R.bite > 0) {
         R.bite -= dt;
         const left = Math.max(0, R.bite), k = left / R.secs, pos = pullPos(R.kind, 1 - k), hot = pos >= R.zone[0] && pos <= R.zone[1]; // gold while a press would be in the sweet spot
@@ -3117,7 +3116,7 @@ export class Renderer {
   fishCast(ev, mine) {
     this.fishEnd(ev);
     (this.fishRigs || (this.fishRigs = new Map()));
-    const g = new THREE.Group(), y = heightAt(ev.bx, ev.bz);
+    const g = new THREE.Group(), y = 0;
     const bob = new THREE.Group();
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4a3a }));
     const low = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -3145,7 +3144,7 @@ export class Renderer {
     this.fishRigs.delete(ev.pid || 0);
   }
   fishSplash(ev, color = 0xbfe8ff, big = false) {
-    const y = heightAt(ev.x, ev.z);
+    const y = 0;
     try {
       this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.2, r1: big ? 3.2 : 1.6, color, dur: 0.5, thick: big ? 0.14 : 0.08 });
       this.burst(ev.x, y + 0.3, ev.z, { count: big ? 34 : 16, color: 0xdff4ff, speed: big ? 6 : 4, up: big ? 7 : 5, life: 0.7, size: 0.5 });
@@ -3199,17 +3198,17 @@ export class Renderer {
     O.beat = (O.beat ?? 0.6) - dt;
     if (O.beat <= 0 && O.t < O.secs) {
       O.beat = 0.85 - 0.5 * k;
-      const yy = heightAt(O.x, O.z);
+      const yy = 0;
       this.vfx.ring({ x: O.x, z: O.z, r0: 1.2 + 2 * k, r1: 6 + 4 * k, color: 0xd8d0c0, dur: 0.55, thick: 0.08 });
       this.vfx.emit({ x: O.x, y: yy + 0.3, z: O.z, n: Math.round(8 + 14 * k), frame: VF.SMOKE, color: 0xb8ac98, color2: 0x6a6050, size: 0.8, size1: 1.8, life: 0.8, speed: 6 + 5 * k, up: 0.4, spread: 1.5 });
       this.shake = Math.max(this.shake || 0, 0.08 + 0.22 * k);
     }
-    if ((O.ember -= dt) <= 0) { O.ember = 0.09 - 0.05 * k; const b = Math.random() * Math.PI * 2, d = Math.random() * land; this.vfx.emit({ x: O.x + Math.cos(b) * d, y: heightAt(O.x, O.z) + 7 + Math.random() * 3, z: O.z + Math.sin(b) * d, n: 1, always: true, frame: 8, color: 0xffffff, color2: O.color, size: 0.22, life: 1.1, up: -6.5, speed: 0.3 }); }
+    if ((O.ember -= dt) <= 0) { O.ember = 0.09 - 0.05 * k; const b = Math.random() * Math.PI * 2, d = Math.random() * land; this.vfx.emit({ x: O.x + Math.cos(b) * d, y: 7 + Math.random() * 3, z: O.z + Math.sin(b) * d, n: 1, always: true, frame: 8, color: 0xffffff, color2: O.color, size: 0.22, life: 1.1, up: -6.5, speed: 0.3 }); }
   }
   /** (1.65) It lands: the ground rings out. */
   wyrmLand(ev) {
     this.wyrmOmenEnd();
-    const y = heightAt(ev.x, ev.z), color = ev.color || 0xffb04a;
+    const y = 0, color = ev.color || 0xffb04a;
     try {
       this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: 8, color, dur: 0.6, thick: 0.22 });
       this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 5, color: 0xfff1c4, dur: 0.4, thick: 0.1 });
@@ -3225,7 +3224,7 @@ export class Renderer {
   }
   /** (1.65) The cheer when a wyrm is caught: light going up, and three bursts in its rarity's colour, gold and white. */
   wyrmCheer(C) {
-    const y = heightAt(C.x, C.z);
+    const y = 0;
     try {
       this.vfx.ring({ x: C.x, z: C.z, r0: 0.4, r1: 7, color: C.color, dur: 0.7, thick: 0.2 });
       this.vfx.ring({ x: C.x, z: C.z, r0: 0.3, r1: 4.2, color: 0xffffff, dur: 0.45, thick: 0.1 });
@@ -3582,10 +3581,10 @@ export class Renderer {
       // own coordinates, so the whole group is scaled about the spot it circles: body, wings, ring and height together.
       const S = D.wild === 3 ? WYRM.size * (1 - D.catchK) * (1 - D.catchK) + 0.05 : D.wild ? WYRM.size : 1;
       if (D.sizeNow !== S) { D.sizeNow = S; D.g.scale.setScalar(S); }
-      if (S !== 1) { const y0 = heightAt(x, z); D.g.position.set(x * (1 - S), y0 * (1 - S), z * (1 - S)); } else if (D.g.position.x || D.g.position.y || D.g.position.z) D.g.position.set(0, 0, 0);
+      if (S !== 1) D.g.position.set(x * (1 - S), 0, z * (1 - S)); else if (D.g.position.x || D.g.position.y || D.g.position.z) D.g.position.set(0, 0, 0);
     }
     D.t += dt;
-    const base = heightAt(x, z);
+    const base = 0; // (2.45.0) above the land: its shader lifts it
     let hx, hy, hz;
     if (D.lunge) {
       // it has taken a blow for her: straight at whoever struck, faster as it goes, and gone in a burst of gold
@@ -3733,7 +3732,7 @@ export class Renderer {
     if (this.vfx && (A.mote -= dt) <= 0) {
       A.mote = 0.11;
       const a = Math.random() * Math.PI * 2, r = 0.35 + Math.random() * 0.5;
-      this.vfx.emit({ x: x + Math.cos(a) * r, y: heightAt(x, z) + 0.15, z: z + Math.sin(a) * r, n: 1, frame: 8, color: 0xfff6d8, color2: 0xffcf6a, size: 0.13, life: 1.1, up: 1.5, speed: 0.05 });
+      this.vfx.emit({ x: x + Math.cos(a) * r, y: 0.15, z: z + Math.sin(a) * r, n: 1, frame: 8, color: 0xfff6d8, color2: 0xffcf6a, size: 0.13, life: 1.1, up: 1.5, speed: 0.05 });
     }
   }
 
@@ -3764,7 +3763,7 @@ export class Renderer {
       this.trailAt.set(key, T);
     }
     T.t += dt;
-    const base = heightAt(x, z);
+    const base = 0; // (2.45.0) above the land: its shader lifts it
     const last = T.pts[0];
     const d = last ? Math.hypot(x - last.x, z - last.z) : 99;
     if (d > 6) T.pts.length = 0; // (a blink or a warp: no streak across the map)
@@ -4256,9 +4255,9 @@ export class Renderer {
   eternalFlourish(ev, small = false) {
     const x = ev.x, z = ev.z;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-    if (small) return void this.burst(x, heightAt(x, z) + 0.6, z, { count: 8, color: 0xfff0c8, speed: 1.2, up: 6, gravity: 0.8, life: 0.7, size: 0.5 }); // (1.33) a class skill: a breath of gold, no rings
+    if (small) return void this.burst(x, 0.6, z, { count: 8, color: 0xfff0c8, speed: 1.2, up: 6, gravity: 0.8, life: 0.7, size: 0.5 }); // (1.33) a class skill: a breath of gold, no rings
     const big = ev.slot === 'r';
-    const g = heightAt(x, z); // (on the hills: drawn on the land, not under it)
+    const g = 0; // (2.45.0) every height an effect is given is above the land
     this.flash(this.ringGeo(), { x, z, y: g + 0.12, color: 0xfff4e6, from: 0.3, to: big ? 4.2 : 2.6, dur: big ? 0.85 : 0.6, opacity: 0.85 });
     this.flash(this.ringGeo(), { x, z, y: g + 0.14, color: 0xd8203c, from: big ? 3.4 : 2.0, to: 0.4, dur: big ? 0.75 : 0.52, opacity: 0.8 });
     this.burst(x, g + 0.4, z, { count: big ? 30 : 16, color: 0xff3048, speed: 1.6, up: big ? 9 : 6, gravity: 1.5, life: big ? 1.1 : 0.8, size: 0.7 });
@@ -4269,12 +4268,12 @@ export class Renderer {
     }
     const tx = ev.tx ?? ev.ex, tz = ev.tz ?? ev.ez;
     if (Number.isFinite(tx) && Number.isFinite(tz) && Math.hypot(tx - x, tz - z) > 1.5) {
-      const r = ev.radius || 2.4, tg = heightAt(tx, tz);
+      const r = ev.radius || 2.4, tg = 0;
       this.flash(this.ringGeo(), { x: tx, z: tz, y: tg + 0.13, color: 0xd8203c, from: 0.3, to: r * 1.25, dur: 0.55, opacity: 0.8 });
       this.flash(this.ringGeo(), { x: tx, z: tz, y: tg + 0.15, color: 0xfff4e6, from: r * 1.5, to: 0.3, dur: 0.5, opacity: 0.6 });
       this.burst(tx, tg + 0.4, tz, { count: 14, color: 0xff3048, speed: 2.4, up: 6, gravity: 3, life: 0.7, size: 0.65 });
       // a trail of embers along the way (a dash, a shot, a leap)
-      for (let i = 1; i < 6; i++) this.burst(x + ((tx - x) * i) / 6, heightAt(x + ((tx - x) * i) / 6, z + ((tz - z) * i) / 6) + 0.9, z + ((tz - z) * i) / 6, { count: 2, color: i % 2 ? 0xfff0c8 : 0xff3048, speed: 0.6, up: 2.5, gravity: 0.5, life: 0.6, size: 0.5 });
+      for (let i = 1; i < 6; i++) this.burst(x + ((tx - x) * i) / 6, 0.9, z + ((tz - z) * i) / 6, { count: 2, color: i % 2 ? 0xfff0c8 : 0xff3048, speed: 0.6, up: 2.5, gravity: 0.5, life: 0.6, size: 0.5 });
     }
   }
 
@@ -4341,7 +4340,7 @@ export class Renderer {
         // (1.16.11) the Umbral: a hand of kunai out of the dark into each of the nearest
         for (const [x, z, n] of ev.pts || []) {
           this.rainArrows(x, z, Math.min(5, n), 'kunai');
-          this.burst(x, heightAt(x, z) + 0.5, z, { count: 4, color: 0x7a3cff, speed: 1.4, up: 2, life: 0.4, size: 0.6 });
+          this.burst(x, 0.5, z, { count: 4, color: 0x7a3cff, speed: 1.4, up: 2, life: 0.4, size: 0.6 });
         }
         break;
       case 'galeRain':
@@ -4671,7 +4670,7 @@ export class Renderer {
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0xffcf5a, from: 0.6, to: 3.2, dur: 0.45, opacity: 0.95 });
         // (1.35.2) and darts at whoever struck her
         const GD = this.guardDragons && this.guardDragons.get(ev.ally ? ev.hero : 'me');
-        if (GD && ev.tx != null) GD.lunge = { t: 0, dur: 0.38, from: GD.at || [ev.x, heightAt(ev.x, ev.z) + 1.4, ev.z], to: [ev.tx, heightAt(ev.tx, ev.tz) + 1.1, ev.tz] };
+        if (GD && ev.tx != null) GD.lunge = { t: 0, dur: 0.38, from: GD.at || [ev.x, 1.4, ev.z], to: [ev.tx, 1.1, ev.tz] };
         break;
       }
       case 'dragonGuardBack':
@@ -5492,9 +5491,9 @@ export class Renderer {
       m.cord.visible = m.stake.visible = !!S;
       if (!S) return;
       const me = p === world.player && this.hero;
-      const hx = me ? this.hero.group.position.x : p.x, hz = me ? this.hero.group.position.z : p.z, hy = (me ? this.hero.group.position.y : heightAt(p.x, p.z)) + 1.15;
+      const hx = me ? this.hero.group.position.x : p.x, hz = me ? this.hero.group.position.z : p.z, hy = (me ? this.hero.group.position.y : 0) + 1.15;
       const e = S.eid != null && world.enemyById ? world.enemyById(S.eid) : null;
-      const ax = e ? e.x : S.x, az = e ? e.z : S.z, ay = e ? heightAt(ax, az) + (e.def && e.def.height ? e.def.height * 0.5 : 1) : heightAt(ax, az) + 0.35;
+      const ax = e ? e.x : S.x, az = e ? e.z : S.z, ay = e ? (e.def && e.def.height ? e.def.height * 0.5 : 1) : 0.35;
       const d = Math.hypot(hx - ax, hy - ay, hz - az) || 1;
       m.cord.position.set(hx, hy, hz); m.cord.lookAt(ax, ay, az);
       const left = world.time != null ? Math.max(0, Math.min(1, (S.until - world.time) / 5)) : 1;
@@ -5502,7 +5501,7 @@ export class Renderer {
       m.cord.material.color.setHex(left > 0.3 ? 0xf0d890 : 0xd8d0c0);
       m.cord.material.opacity = 0.5 + 0.45 * left;
       m.stake.visible = !e;
-      if (!e) { m.stake.position.set(ax, heightAt(ax, az), az); m.stake.rotation.set(0, 0, 0.5); }
+      if (!e) { m.stake.position.set(ax, 0, az); m.stake.rotation.set(0, 0, 0.5); }
     });
   }
 
@@ -5519,11 +5518,11 @@ export class Renderer {
     this.sigilStones = this.sigilStones || []; this.sigilLines = this.sigilLines || [];
     while (this.sigilStones.length < stones.length) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.frustumCulled = false; this.scene.add(m); this.sigilStones.push(m); }
     while (this.sigilLines.length < lines.length) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; this.scene.add(m); this.sigilLines.push(m); }
-    this.sigilStones.forEach((m, i) => { const g = stones[i]; m.visible = !!g; if (!g) return; m.position.set(g[0], heightAt(g[0], g[1]) + 0.55 + 0.1 * Math.sin(this.time * 3 + i), g[1]); m.rotation.y = this.time * 1.5 + i; m.material.color.setHex(g[2]); });
+    this.sigilStones.forEach((m, i) => { const g = stones[i]; m.visible = !!g; if (!g) return; m.position.set(g[0], 0.55 + 0.1 * Math.sin(this.time * 3 + i), g[1]); m.rotation.y = this.time * 1.5 + i; m.material.color.setHex(g[2]); });
     this.sigilLines.forEach((m, i) => {
       const g = lines[i]; m.visible = !!g; if (!g) return;
       const [u, v, c, left] = g, L = Math.hypot(v[0] - u[0], v[1] - u[1]);
-      m.position.set(u[0], heightAt(u[0], u[1]) + 0.08, u[1]); m.rotation.set(0, Math.atan2(v[0] - u[0], v[1] - u[1]), 0);
+      m.position.set(u[0], 0.08, u[1]); m.rotation.set(0, Math.atan2(v[0] - u[0], v[1] - u[1]), 0);
       m.scale.set(0.5 + 0.1 * Math.sin(this.time * 10 + i), 1, Math.max(0.01, L)); m.material.color.setHex(c); m.material.opacity = 0.35 + 0.5 * left;
     });
   }
@@ -5543,7 +5542,7 @@ export class Renderer {
       m.visible = !!D;
       if (!D) return;
       const e = D.eid != null && world.enemyById ? world.enemyById(D.eid) : null;
-      const x = e ? e.x : D.x, z = e ? e.z : D.z, y = heightAt(x, z) + (e ? (e.def && e.def.height ? e.def.height : 1.6) + 0.6 + 0.15 * Math.sin(this.time * 5) : 0.4);
+      const x = e ? e.x : D.x, z = e ? e.z : D.z, y = (e ? (e.def && e.def.height ? e.def.height : 1.6) + 0.6 + 0.15 * Math.sin(this.time * 5) : 0.4);
       m.position.set(x, y, z); m.rotation.y = this.time * 2;
     });
   }
@@ -5569,7 +5568,7 @@ export class Renderer {
       m.visible = !!g;
       if (!g) return;
       const [x0, z0, x1, z1] = g, L = Math.hypot(x1 - x0, z1 - z0);
-      m.position.set(x0, heightAt(x0, z0) + 0.06, z0);
+      m.position.set(x0, 0.06, z0);
       m.rotation.set(0, Math.atan2(x1 - x0, z1 - z0), 0);
       m.scale.set(0.35 + 0.12 * Math.sin(this.time * 14 + i), 1, Math.max(0.01, L));
       m.material.opacity = 0.6 + 0.3 * Math.sin(this.time * 9 + i * 0.7);
@@ -5593,8 +5592,8 @@ export class Renderer {
       const L = lines[i];
       m.cord.visible = m.a.visible = m.b.visible = !!L;
       if (!L) return;
-      const ya = heightAt(L.ax, L.az) + 0.55, yb = heightAt(L.bx, L.bz) + 0.55;
-      m.a.position.set(L.ax, heightAt(L.ax, L.az), L.az); m.b.position.set(L.bx, heightAt(L.bx, L.bz), L.bz);
+      const ya = 0.55, yb = 0.55;
+      m.a.position.set(L.ax, 0, L.az); m.b.position.set(L.bx, 0, L.bz);
       m.cord.position.set(L.ax, ya, L.az); m.cord.lookAt(L.bx, yb, L.bz);
       m.cord.scale.set(0.07, 0.07, Math.hypot(L.bx - L.ax, yb - ya, L.bz - L.az) || 0.01);
       const left = world.time != null ? Math.max(0, Math.min(1, (L.until - world.time) / 2)) : 1;
@@ -5878,7 +5877,7 @@ export class Renderer {
     // carried: over its bearer (the server moves it with them; here, follow our own hero smoothly if it is ours)
     const mine = carried && (C.carried === (world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0));
     const at = mine && this.hero ? this.hero.group.position : { x: C.x, z: C.z };
-    const base = heightAt(at.x, at.z);
+    const base = 0;
     g.position.set(at.x, carried ? 2.9 + Math.sin(this.chestT * 4) * 0.08 : 0, at.z); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
     g.scale.setScalar(carried ? 0.6 : 1);
     g.rotation.y += dt * (carried ? 2 : 0.4);
@@ -6271,7 +6270,7 @@ export class Renderer {
       if (an.sheatheHold > 0) an.sheatheHold = Math.max(0, an.sheatheHold - dt);
       if (an.sheathe === 'on' && (move || attackStart || (walking && !p.walkPace && !(an.sheatheHold > 0)) || p.dead)) an.sheathe = null;
       { const c = h.rig.takeSheathClick && h.rig.takeSheathClick(); if (c) this.sheathGlint(c.pos, c.style); }
-      this.tears(h.rig.emoteFx, dt, heightAt(h.group.position.x, h.group.position.z)); // (1.19.3) crying: two waterfalls
+      this.tears(h.rig.emoteFx, dt, 0); // (1.19.3) crying: two waterfalls
       g.rotation.z = 0;
       // The blade's glowing trail.
       if (!this.heroTrail) {
@@ -6603,7 +6602,7 @@ export class Renderer {
         if (D.caught && (D.caught.t += dt) < D.caught.dur) { // (1.65) caught: it spins up into the light, smaller and smaller
           const C = D.caught, k = C.t / C.dur;
           this.guardDragon(key, C.x, C.z, true, dt, { look: D.look, wild: 3, k });
-          if ((C.spark = (C.spark || 0) - dt) <= 0) { C.spark = 0.03; const a = C.t * 9, rr = 3.2 * (1 - k) + 0.4; this.vfx.emit({ x: C.x + Math.cos(a) * rr, y: heightAt(C.x, C.z) + 0.6 + 4.5 * k, z: C.z + Math.sin(a) * rr, n: 2, always: true, frame: 8, color: 0xffffff, color2: C.color, size: 0.3, life: 0.8, up: 2.2, speed: 0.4 }); }
+          if ((C.spark = (C.spark || 0) - dt) <= 0) { C.spark = 0.03; const a = C.t * 9, rr = 3.2 * (1 - k) + 0.4; this.vfx.emit({ x: C.x + Math.cos(a) * rr, y: 0.6 + 4.5 * k, z: C.z + Math.sin(a) * rr, n: 2, always: true, frame: 8, color: 0xffffff, color2: C.color, size: 0.3, life: 0.8, up: 2.2, speed: 0.4 }); }
           continue;
         }
         if (D.caught) this.wyrmCheer(D.caught);
@@ -6952,7 +6951,7 @@ export class Renderer {
       }
       if (a.t >= a.dur) {
         R.mesh.setMatrixAt(a.slot, zero);
-        if (Math.random() < 0.5) this.burst(a.ex, heightAt(a.ex, a.ez) + 0.2, a.ez, { count: 1, color: R.spark, speed: 1.5, up: 1.2, life: 0.25 });
+        if (Math.random() < 0.5) this.burst(a.ex, 0.2, a.ez, { count: 1, color: R.spark, speed: 1.5, up: 1.2, life: 0.25 });
         return false;
       }
       const k = a.t / a.dur;
@@ -8707,7 +8706,7 @@ export class Renderer {
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
         v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
-        this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
+        this.tears(v.model.rig.emoteFx, dt, 0); // (1.19.3)
       } else if (a.dead) {
         g.rotation.x = -Math.PI / 2 + 0.15;
         g.position.set(x, 0.3, z);

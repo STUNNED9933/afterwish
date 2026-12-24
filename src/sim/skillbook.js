@@ -129,9 +129,9 @@ export const BOOK = {
     b2: sig('b2', 'crescent', { name: 'Moon Arc', icon: 'moon_arc', cd: 11, range: 11,
       rule: 'Your shadow: it throws a crescent of its own, bowed the other way, so the two cross.',
       desc: 'A crescent of moonlight thrown on a curve to where you aim (up to 11 m), cutting everything along its arc and bursting where it lands. It bows to the other side each time.' }),
-    b3: sig('b3', 'eclipse', { name: 'Eclipse', icon: 'eight_directions', cd: 16, range: 8,
-      rule: 'Your shadow: you fight from two places, and this makes a blade of the space between.',
-      desc: 'Trade places with your shadow, and everything on the line between the two of you is cut and dazed for 0.6 seconds. With no shadow standing, you step up to 8 m the way you aim and leave one where you were.' }),
+    b3: sig('b3', 'eclipse', { name: 'Eclipse', icon: 'eight_directions', cd: 16, range: 14,
+      rule: 'Your shadows: every one standing is spent. Step to make them, fight from them, then call them in.',
+      desc: 'Call your shadows in. Each one rushes from where it stands through the enemy you aim at, cutting everything on the way (75% each), and is gone. With three, they meet in a burst (125%, 4.5 m) that stuns for 0.8 seconds. Nothing can touch you while they run (0.7 seconds). With no shadow standing, the one at your feet goes.' }),
   },
   corsair: {
     b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'broadside', cd: 9, range: 14,

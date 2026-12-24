@@ -9,7 +9,7 @@ const { SPECS } = await import(repo + '/src/sim/talents.js'); const R = await im
 /** Of a hundred, what each key should deal over a fight (a kit with a second main loop shares the first's). */
 export const TARGET = { q: 24, w: 7, e: 4, z: 7, x: 7, c: 6, b1: 7, b2: 7, b3: 5, en1: 5, en2: 9, r: 9 };
 export const TARGET_OF = {
-  berserker: { q: 18, w: 18 }, samurai: { q: 20, w: 16 }, sharpshooter: { q: 12, r: 26 }, leymage: { q: 18, r: 20 }, pyromancer: { q: 14, e: 14 }, frostbinder: { q: 14, x: 14 }, windrunner: { q: 18 },
+  shadowdancer: { b3: 10 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 18, w: 18 }, samurai: { q: 20, w: 16 }, sharpshooter: { q: 12, r: 26 }, leymage: { q: 18, r: 20 }, pyromancer: { q: 14, e: 14 }, frostbinder: { q: 14, x: 14 }, windrunner: { q: 18 },
 };
 const RUNG = { 60: [3, 0], 100: [4, 5], 200: [6, 10] };
 const bench = (spec, level) => new Promise((res) => {

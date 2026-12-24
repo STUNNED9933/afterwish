@@ -29,9 +29,12 @@ export const BANK = { range: 26, bounces: 3, per: 0.33, width: 1.1, most: 2 };
 export const EVO_ARCHER = { stakesFor: 6, stakesEvery: 1.5, throughRange: 20, volley: 0.6, volleyReach: 20, splinter: 3, splinterShare: 0.5, homeBack: 2.5, echoDelay: 0.8, echoShare: 0.5 };
 /** What Bank Shot may rebound off for this hero: the map's things, and (Off the Armour) bosses and heavy enemies. */
 export function bankObstacles(world, armour) {
-  if (!armour) return world.obstacles;
+  // (2.42.0) Through the Grove: a Grovekeeper's own spirits stand in its way as a tree would (sim/pathkit.js)
+  const me = world.player, pid = world.cur ? world.cur.pid : world.selfPid != null ? world.selfPid : 0;
+  const mine = me && me.spec === 'grovekeeper' ? (world.turrets || []).filter((t) => t.pid === pid && dist(t.x, t.z, me.x, me.z) > 1.2).map((t) => ({ x: t.x, z: t.z, r: 0.7, spirit: t.id })) : [];
+  if (!armour) return mine.length ? (world.obstacles || []).concat(mine) : world.obstacles;
   const big = (world.enemies || []).filter((e) => !e.dead && e.state !== 'spawn' && e.def && (e.def.boss || e.def.heavy || e.elite)).map((e) => ({ x: e.x, z: e.z, r: e.radius || 1, foe: e.id }));
-  return big.length ? (world.obstacles || []).concat(big) : world.obstacles;
+  return big.length || mine.length ? (world.obstacles || []).concat(big, mine) : world.obstacles;
 }
 
 /** What an arrow may rebound off: what blocks the way (not people, not the soft things only some can see). */
@@ -40,7 +43,7 @@ const solid = (ob) => !ob.soft && ob.kind !== 'npc' && (ob.shape === 'box' ? ob.
 /** Where a ray from (x, z) along (c, s) first meets an obstacle or the map's edge, within `max`: { t, nx, nz } or null. */
 export function rayHit(obstacles, R, x, z, c, s, max) {
   let best = null, cur = null;
-  const take = (t, nx, nz, edge) => { if (t > 1e-4 && t <= max && (!best || t < best.t)) best = { t, nx, nz, edge: !!edge, foe: cur && cur.foe != null ? cur.foe : undefined }; };
+  const take = (t, nx, nz, edge) => { if (t > 1e-4 && t <= max && (!best || t < best.t)) best = { t, nx, nz, edge: !!edge, foe: cur && cur.foe != null ? cur.foe : undefined, spirit: cur && cur.spirit != null ? cur.spirit : undefined }; };
   for (const ob of obstacles || []) {
     if (!solid(ob)) continue;
     cur = ob;
@@ -86,7 +89,7 @@ export function bankPath(obstacles, R, x, z, dir, len, bounces) {
     const h = rayHit(obstacles, R, px, pz, c, s, left);
     const t = h ? h.t : left;
     const ex = px + c * t, ez = pz + s * t;
-    out.push({ x0: px, z0: pz, x1: ex, z1: ez, n: k, wall: !!h, edge: !!(h && h.edge), foe: h ? h.foe : undefined });
+    out.push({ x0: px, z0: pz, x1: ex, z1: ez, n: k, wall: !!h, edge: !!(h && h.edge), foe: h ? h.foe : undefined, spirit: h ? h.spirit : undefined });
     left -= t;
     if (!h) break;
     const dot = c * h.nx + s * h.nz;
@@ -218,6 +221,7 @@ export const archerKitMethods = {
       return true;
     }
     this.snapTripped(S, slot, e ? e.id : null);
+    const ground = S.eid == null, gx = S.x, gz = S.z; // (2.42.0) for the path's word
     if (e && !(e.def.boss || e.def.heavy || e.def.dummy)) {
       // the enemy on it, yanked to your feet (the hook's haul): struck, and held for the way
       this.hitEnemy(e, S.dmg * TRIP.yank, { source: slot });
@@ -235,6 +239,7 @@ export const archerKitMethods = {
       S.until = this.time + p.dash.dur + 0.05; S.zip = true;
       if (e) this.hitEnemy(e, S.dmg * TRIP.yank, { source: slot });
       this.emit('sig', { k: 'pull', slot, sig: 'tripline', x: p.x, z: p.z, tx: end.x, tz: end.z, zip: true });
+      this.pathSnap(slot, S.dmg, gx, gz, ground);
     } else { p.snare = null; this.emit('sig', { k: 'snap', slot, sig: 'tripline', x: S.x, z: S.z }); }
     return true;
   },
@@ -260,6 +265,7 @@ export const archerKitMethods = {
   tripOne(S, e) {
     if (S.trip && !S.trip.includes(e.id)) S.trip.push(e.id);
     this.hitEnemy(e, S.dmg * TRIP.trip, { source: S.slot });
+    if (this.player.spec === 'sharpshooter' && !e.dead) this.addWyrmmark(e, 1); // (2.42.0) Marked Line
     if (e.dead) return;
     if (e.def.boss || e.def.dummy) { e.slowT = Math.max(e.slowT || 0, TRIP.slowFor); e.slow = Math.max(e.slow || 0, TRIP.bossSlow); if (this.lightSlow) this.lightSlow(e); }
     else this.stun(e, TRIP.stun);
@@ -321,7 +327,7 @@ export const archerKitMethods = {
         if (n >= BANK.most || !onIt) continue;
         if (n && struck.get(-e.id) === seg.n) continue; // once a piece
         struck.set(e.id, n + 1); struck.set(-e.id, seg.n);
-        this.hitEnemy(e, dmg * mult, { source: slot, heavy: seg.n >= 2 || undefined });
+        this.hitEnemy(e, dmg * mult, { source: slot, heavy: seg.n >= 2 || undefined, forceCrit: (seg.n >= 1 && p.spec === 'sharpshooter') || undefined /* (2.42.0) Called Angle */ });
       }
     };
     const splinters = [];
@@ -342,6 +348,7 @@ export const archerKitMethods = {
       for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, home.x0, home.z0, home.x1, home.z1) <= BANK.width / 2 + e.radius) this.hitEnemy(e, dmg * (1 + BANK.per * last.n), { source: slot });
       if (p.cd[slot] > 0) p.cd[slot] = Math.max(0, p.cd[slot] - EVO_ARCHER.homeBack);
     }
+    this.pathBank(slot, dmg, path); // (2.42.0) sim/pathkit.js
     if (on('echo') && path.length) this.delayed.push({ t: EVO_ARCHER.echoDelay, kind: 'jobBankEcho', pid: this.cur.pid, slot, dmg, path: path.map((g) => [g.x0, g.z0, g.x1, g.z1, g.n]) });
     const r1 = (v) => Math.round(v * 10) / 10;
     say('cast', { path: path.map((g) => [r1(g.x0), r1(g.z0), r1(g.x1), r1(g.z1), g.wall ? 1 : 0]), splinters: splinters.length ? splinters : undefined, home: home ? [r1(home.x0), r1(home.z0), r1(home.x1), r1(home.z1)] : undefined });

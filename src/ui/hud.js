@@ -580,6 +580,11 @@ export function jobPerkSlots(spec) {
  * (2.12.3) A skill's job upgrades (sim/evolve.js): each one earned, named with what it does; the next only as "a new
  * trick at the 3rd Job" (no spoilers before the advancement, as Ko Ko asked for Job Advancement's own changes).
  */
+/** (2.42.0) What this hero's path makes of its class's own skill (sim/pathkit.js): one line, in the path's name. */
+export function pathTip(world, slot) {
+  const P = world.pathOf && world.pathOf(slot), S = P && SPECS[world.player.spec];
+  return P ? `<div class="tt-job on" style="--job:#ffd890"><b>${escT(S ? S.name : '')} · ${escT(P.name)}</b>${escT(P.text)}</div>` : '';
+}
 export function jobUpgradeTip(world, slot) {
   const p = world.player, U = p && upgradesFor(world.cls, slot, world.kit && world.kit[slot]);
   if (!U) return '';
@@ -1288,7 +1293,10 @@ export class Hud {
       slot.el.classList.toggle('sealed', p.sealT > 0 && p.sealSlot === s); // (0.54) a Primordial took it for a while
       slot.el.classList.toggle('empowered', (p.empowerT > 0 && s !== 'e' && !locked) || (s === 'r' && !!p.frenzyOn)); // Nightstep: the next ability hits harder; (0.71.2) Crimson Oath on
       // Reckoning (Bulwark): stacks for the next Whirlwind, shown on W.
-      const stacks = s === 'w' && p.reck > 0 ? String(p.reck) : '';
+      // (2.42.0) Eclipse (Shadowdancer): how many shadows are standing to be called in; it lights at three.
+      const shades = def.sig === 'eclipse' ? (world.shadows || []).filter((x) => x.pid === (world.selfPid != null ? world.selfPid : me) && !String(x.src).startsWith('umbral')).length : 0;
+      if (def.sig === 'eclipse') slot.el.classList.toggle('empowered', shades >= 3 && !locked && !(p.cd[s] > 0));
+      const stacks = s === 'w' && p.reck > 0 ? String(p.reck) : shades > 0 ? String(shades) : '';
       if ((slot.el.dataset.stacks || '') !== stacks) {
         if (stacks) slot.el.dataset.stacks = stacks;
         else delete slot.el.dataset.stacks;

@@ -64,7 +64,7 @@ export function leadAt(def, x, z, t, tick = CONFIG.TICK) {
 /** The kinds that go where you point (`def.type`, or `def.sig` for a signature skill). */
 export const FREE_AIM = new Set([
   // moving yourself
-  'dash', 'blinkTo', 'leystep', 'grapple', 'leap', 'phantom', 'carry', 'anchor', 'eclipse', 'stream', 'leywalk',
+  'dash', 'blinkTo', 'leystep', 'grapple', 'leap', 'phantom', 'carry', 'anchor', 'stream', 'leywalk',
   // putting something down
   'turret', 'leycircle', 'totem', 'mine', 'circle2', 'shadowcast', 'draw',
   // for an ally

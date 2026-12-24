@@ -164,6 +164,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every step leaves a shadow, and what each path makes of its class's skills (2.42.0)
+
+Ko Ko, 24 December 2026: "i look forward to seeing what type of well thought out changes you will be making to improve the class kits",
+and that morning, "revamps (Windrunner, Shadowdancer)"; the Windrunner's was 2.37.0.
+
+**The Shadowdancer** (sim/shadowkit.js). Her line has always been "fights from two places at once", and it was one shadow every half minute;
+her dash left none, three of her skills ignored it, and Eclipse came once a minute. Now Nightstep, Pickpocket and Shadow Swap each leave a
+shadow where she stood (9 s) and Cast Shadow puts one where she aims (15 s, every 14 s). Three stand at once, the oldest going first. Each
+throws with Q (60%, as its text always said; it had been throwing in full), copies her attacks and cuts with Twin Fangs (50%). **Eclipse** is
+the payoff, every 20 s: each shadow rushes through the enemy she aims at and is spent (75% each), and three meet in a burst (125%, 4.5 m).
+Its key counts the shadows and lights at three. Her effects are the violet of her shadows now; Deep Shadow was a flat red disc like a boss's
+warning.
+
+**The class's own R and S keys** (sim/pathkit.js) were the same for all three paths of a class. Sixteen words, one a path, shown on the skill:
+
+| | R | S |
+| --- | --- | --- |
+| Berserker | Red Ground: the fissure bleeds, and quickens him on it | Round the Giant: swings himself round what he cannot lift |
+| Bulwark | Held Ground: she and friends on it take 25% less; each foe is a Reckoning | Lock Shields: its blows do half, and count |
+| Samurai | Crossing Line: a wound for each pass through a foe | Drawn Past: two wounds, Iai Slash ready |
+| Sharpshooter | Marked Line: a Wyrmmark on what the rope trips | Called Angle: sure crits from the first rebound |
+| Windrunner | On the Wind: a gust as she lands, and her roll | Split Wind: an arrow of the wind at each rebound |
+| Grovekeeper | Taking Root: a spirit grows where the arrow stuck | Through the Grove: it turns off her spirits, and they answer |
+| Assassin | (her own Whirl of Blades) | Left Open: Exposed, and Shadowstrike ready |
+| Corsair | Stolen Luck: a stolen blow is a sure Jackpot | Parting Gift: a lit cask where he stood |
+
+Refitted after: every key's share (tools/sharefit.mjs) and the twelve against each other (tools/ledger.mjs). `test/pathkit.test.mjs`.
+
+**Neve** (`npc neve`), the snow rabbit of the game's mark, lives in Haven and lights its lamps. Ko Ko: she "looks quite different from the
+normal NPCs ... I would like to make her have relevance in the story, but maybe not as some hidden powerful god". She stands on a townswoman's own
+body (tools/mascot/neve: repainted, with ears, a fringe and a lantern made for her). She is a snow rabbit somebody built the winter the
+star came down; nothing was going, so she did not thaw. Three quests: `nv_lamps` (8), `nv_coat` (42) and, once the wish is put down,
+`nv_thaw`.
+
 ### The Wishkeep's heroes defend it alone; the towns' squares painted (2.41.0)
 
 - **A night is the heroes' to fight.** Ko Ko: "keep wishkeep defense solely on the NPCs". Gone: the view over the shoulder, Incarnate (R), walking the

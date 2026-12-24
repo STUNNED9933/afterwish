@@ -21,6 +21,8 @@ import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPL
 import { MAPS, OPENING_PLACES } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
+import { dancerFx } from './dancerfx.js'; // (2.42.0)
+import { pathFx } from './pathfx.js'; // (2.42.0)
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
 import { GLOWS, outfitShown } from '../sim/cosmetics.js';
@@ -4540,6 +4542,16 @@ export class Renderer {
         this.burst(ev.x, 1.4, ev.z, { count: 44, color: 0xb07cff, speed: 12, up: 7, size: 1.4, life: 0.6 });
         this.shake = Math.max(this.shake, 0.55);
         break;
+      case 'path': pathFx(this, ev); break; // (2.42.0) what each path makes of its class's own skills (pathfx.js)
+      case 'dancer': // (2.42.0) the Shadowdancer's shadows: their cuts, and Eclipse (dancerfx.js)
+        dancerFx(this, ev);
+        if (ev.k === 'eclipse') { const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim; if (an) an.move = 'dash'; }
+        if (ev.k === 'run' && this.shadowViews) { // the figure that stood there is the one that runs
+          let v = null, best = 1.5;
+          for (const o of this.shadowViews.values()) { const g = o.model.group.position, d = Math.hypot(g.x - ev.x, g.z - ev.z); if (!o.run && d < best) { best = d; v = o; } }
+          if (v) v.run = { t: 0, dur: 0.16, x: ev.x, z: ev.z, x1: ev.x + Math.cos(ev.dir) * ev.len, z1: ev.z + Math.sin(ev.dir) * ev.len, dir: ev.dir };
+        }
+        break;
       case 'shadowSwap':
         this.burst(ev.fx, 1, ev.fz, { count: 18, color: 0x7a3cff, speed: 5, up: 3, life: 0.4 });
         this.burst(ev.x, 1, ev.z, { count: 18, color: 0xd7b8ff, speed: 5, up: 3, life: 0.4 });
@@ -8416,6 +8428,13 @@ export class Renderer {
     for (const [id, v] of this.shadowViews) {
       if (seen.has(id)) continue;
       const pos = v.model.group.position;
+      if (v.run && v.run.t < v.run.dur) { // (2.42.0) Eclipse: it runs through, and is gone at the end of it
+        const u = v.run; if (v.rig) v.rig.update(dt, { moving: true, move: u.t === 0 ? 'dash' : null, moveDur: 0 });
+        u.t += dt; const k = Math.min(1, u.t / u.dur);
+        pos.set(u.x + (u.x1 - u.x) * k, 0, u.z + (u.z1 - u.z) * k); v.model.group.rotation.y = Math.PI / 2 - u.dir;
+        v.mat.opacity = 0.85; v.ringMat.opacity = 0;
+        continue;
+      }
       this.burst(pos.x, 1, pos.z, { count: 14, color: 0x7a3cff, speed: 3, up: 3, life: 0.45 });
       this.disposeGroup(v.model.group);
       this.shadowViews.delete(id);

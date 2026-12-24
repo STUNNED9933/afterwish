@@ -1441,15 +1441,15 @@ function jobFx(r, ev) {
       return;
     case 'starfall': {
       // Starfall: the kunai bursts, three shards of starglass flying out to where they strike
-      V.emit({ x, y: 1.1, z, n: 14, frame: F.STAR, color: 0xffffff, color2: 0xff4a5a, size: 0.45, life: 0.4, speed: 6, drag: 3 });
+      V.emit({ x, y: 1.1, z, n: 14, frame: F.STAR, color: 0xffffff, color2: 0x9a6cff, size: 0.45, life: 0.4, speed: 6, drag: 3 });
       V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xffd0d8, size: 3, life: 0.15, always: true });
       for (const [px, pz] of ev.pts || []) {
         let t = 0;
         V.items.push({ update: (dt) => {
           t += dt;
           const k = Math.min(1, t / 0.16);
-          V.emit({ x: x + (px - x) * k, y: 1.1 + Math.sin(k * Math.PI) * 1.2, z: z + (pz - z) * k, n: 2, frame: F.STAR, color: 0xfff0f4, color2: 0xff4a5a, size: 0.6, size1: 0.2, life: 0.18, always: true });
-          if (k >= 1) { V.emit({ x: px, y: 1, z: pz, n: 8, frame: F.SPARK, color: 0xffc0c8, color2: 0xff4a5a, size: 0.3, life: 0.3, speed: 5 }); V.emit({ x: px, y: 1, z: pz, n: 1, frame: F.GLOW, color: 0xff6a7a, size: 2.2, life: 0.15, always: true }); return false; }
+          V.emit({ x: x + (px - x) * k, y: 1.1 + Math.sin(k * Math.PI) * 1.2, z: z + (pz - z) * k, n: 2, frame: F.STAR, color: 0xfff0f4, color2: 0x9a6cff, size: 0.6, size1: 0.2, life: 0.18, always: true });
+          if (k >= 1) { V.emit({ x: px, y: 1, z: pz, n: 8, frame: F.SPARK, color: 0xd8c4ff, color2: 0x9a6cff, size: 0.3, life: 0.3, speed: 5 }); V.emit({ x: px, y: 1, z: pz, n: 1, frame: F.GLOW, color: 0xff6a7a, size: 2.2, life: 0.15, always: true }); return false; }
           return true;
         } });
       }

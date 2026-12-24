@@ -68,6 +68,7 @@ export const warriorKitMethods = {
     const all = again ? F.pts : dist(p.x, p.z, lx, lz) > 0.2 ? F.pts.concat([[r2(p.x), r2(p.z)]]) : F.pts; // (to your feet: the last stretch too)
     const pts = all.length > 1 ? all : null;
     let n = 0;
+    const struck = []; // (2.42.0) for the path's own word (sim/pathkit.js)
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
       if (!again && F.held && F.held.includes(e.id) && !e.def.boss) { e.slowT = 0; e.slow = 0; } // let go (the eruption throws them down instead)
@@ -77,8 +78,9 @@ export const warriorKitMethods = {
       if (!on) continue;
       this.hitEnemy(e, F.dmg * (F.share || 1), { source: F.slot, heavy: true });
       if (!e.dead && !e.def.boss && !e.def.dummy) { if (this.evoOn(F.slot, 'upheaval')) this.launch(e, WARRIOR_UP.upAir); else this.stun(e, FISSURE.stun); } // (2.13.0) Upheaval (3rd Job): up instead of down
-      n++;
+      n++; struck.push(e);
     }
+    this.pathErupt(F, pts || [again ? F.pts[0] : [r2(p.x), r2(p.z)]], struck);
     // (2.13.0) Aftershock (2nd Job): the same line again, a moment later, for half
     if (!F.after && this.evoOn(F.slot, 'aftershock')) this.delayed.push({ t: WARRIOR_UP.after, kind: 'jobAftershock', pid: this.cur.pid, F: { slot: F.slot, dmg: F.dmg, pts: pts || [[r2(p.x), r2(p.z)]], share: WARRIOR_UP.afterShare, after: true } });
     this.emit('sig', { k: 'erupt', slot: F.slot, sig: 'fissure', x: again ? F.pts[0][0] : p.x, z: again ? F.pts[0][1] : p.z, pts: pts || undefined, radius: pts ? undefined : FISSURE.still, n, again: again ? true : undefined });
@@ -97,6 +99,7 @@ export const warriorKitMethods = {
     if (!t) { p.cd[slot] = Math.min(p.cd[slot] || 0, 0.5); say('miss'); return; } // nothing in reach: no wait to speak of
     if (heavy(t)) {
       // too heavy to lift: you heave at it instead, one great blow
+      if (this.pathHeave(slot, t, dmg)) { say('heave', { tx: t.x, tz: t.z, id: t.id, path: true }); return; } // (2.42.0) each path's own answer (sim/pathkit.js)
       this.hitEnemy(t, dmg * FLAIL.heave, { source: slot, heavy: true });
       say('heave', { tx: t.x, tz: t.z, id: t.id });
       return;

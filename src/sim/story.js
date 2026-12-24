@@ -65,6 +65,20 @@ export const NPCS = {
     after: "Things rot now. Yesterday's herbs are wilting on the sill. Never been so glad to see summat die. Tobin would have laughed himself silly.",
     garden: "Quieter out here than you'd think. He's nearly done now. I'll tell him you came by.",
   },
+  // (2.42.0) Neve, the snow rabbit of the game's own mark. Ko Ko, 24 December 2026: "I would like to make her have relevance in the
+  // story, but maybe not as some hidden powerful god". She is a snow rabbit somebody built by Haven's gate the winter the star
+  // came down. The Queen's wish let nothing go, so she did not thaw; some winters on, she got up. She is no one's plan and has no
+  // power: she lights the lamps. When the wish is put down (`unwish`) she starts to melt like anything made of snow, and what
+  // keeps her after that is Haven taking turns to fetch snow. Voice: Haven's words, learnt by listening; takes things
+  // literally; counts lamps; cold does not trouble her and she forgets that it troubles others.
+  neve: {
+    name: 'Neve', role: 'Lamplighter', at: [4.4, 8.6],
+    look: { robe: 0x26366e, trim: 0xf0f2ff, hair: 0xdfe3ff, scale: 1 },
+    greet: "Mind, it's slippy there. That's me. I stand still too long.\n\nTwenty-two lamps in Haven, and it's cold light in all of them, so don't go warming your hands. What is it?",
+    idle: "Lamps are lit. Ask me again when it gets dark.",
+    after: "The well froze over, and then it unfroze. Is it meant to do that? Nobody'll give me a straight answer.",
+    greetBy: [['nv_lamps', "Hung that lamp lower, the one you fetched. It's gone again. I've left another.\n\nWhat is it?"], ['nv_coat', "Pip wants to know was I a big rabbit or a little rabbit. How would I know? I couldn't turn my head.\n\nWhat is it?"], ['nv_thaw', "Tomas came back with a whole barrow of it. Bram brought a bucket, and it was mostly bucket.\n\nWhat is it?"]],
+  },
   // (15 Dec) Ko Ko: "a very limited name change token that can be used at an admin NPC": the keeper of Haven's rolls,
   // where a hero still called by its class takes a name of its own (main.js renderRegistrar)
   // (2.5.2) Ko Ko: "make dedicated shop NPCs rather than lumping the quests and shops": Haven's shops, each its own
@@ -1894,6 +1908,25 @@ export const QUESTS = {
   },
 
   // --- Bram the smith ---------------------------------------------------------
+  // (2.42.0) Neve's
+  nv_lamps: {
+    giver: 'neve', level: 8, side: true, name: 'Four Lamps on the Low Road', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "thief", "name": "The Lamp-Taker"},
+    offer: "You're going out the gate? Good. I can't, past the second milestone. The sun's on it all day.\n\nThere were four lamps along the low road. Now there's none. One of the husks lifts them off the hook and walks away with them. Put down eight or so out there and it'll come by with its arms full.",
+    done: "That's my lamp. Glass is cracked, but it'll do.\n\nWas it only carrying the lamp? Nothing else? ...Huh. I thought it was being a nuisance. I'll hang this one lower, so it can reach.",
+    reward: { exp: 0.8, gold: 80, item: 2 },
+  },
+  nv_coat: {
+    giver: 'neve', level: 42, after: 'nv_lamps', side: true, name: "Ingrid's Coat", goal: { reach: 'hearthstead' },
+    offer: "This coat's not mine. It's Ingrid's, from Hearthstead, over the pass.\n\nI was a snow rabbit. By the gate, about so high. Somebody had given me two coals and half a turnip. Ingrid was loading a cart, and she got hot, and she put her coat on me and drove off without it. I was in it eleven winters before I stood up.\n\nYou're going that way. Tell her it's been looked after.",
+    done: "What did she say?\n\n\"Keep it, guest.\" Just that? Did you tell her about the rabbit? You did. And she just said keep it.\n\n...I'll do the top button up, then. I never liked to, when it was only borrowed.",
+    reward: { exp: 0.5, gold: 180, scrap: 25, item: 3 },
+  },
+  nv_thaw: {
+    giver: 'neve', level: 100, after: 'unwish', side: true, name: 'A Bucket of Snow', goal: { reach: 'longnight' },
+    offer: "Look at my hand. No, the wet's coming off me.\n\nIt started the night you took Wren's glass up to the well. Odile's had a look. She says a snow rabbit's meant to be gone by March, and I'd have been gone nineteen Marches back, only nothing was going, then. She gave me a biscuit.\n\nThey've a fire at Hearthstead that nobody wished for. Somebody gets up and sees to it. So I want seeing to. Snow, that's all, and not Haven's, it's half mud. There's a valley north of the pass that's never had a morning. Fetch us some of that?",
+    done: "Oh, that's cold. That's properly cold. Put it here. And here.\n\nThere's a list on the well now, whose turn it is. Tomas is next. Pip's put his name down twice. Bram says he goes up that way anyway, and he doesn't.\n\nYou're at the top. I wrote it in ink before you'd said yes.",
+    reward: { exp: 0.4, gold: 3000, dust: 10, keys: 2, tickets: 2 },
+  },
   spit: {
     giver: 'bram', level: 10, name: 'Scrap for the Forge', goal: { kill: 6, enemy: 'spitter' }, twist: {"kind": "thief", "name": "The Wire-Gut"},
     offer: "Spitters have good wire in them. Don't ask why. Bring down six and every bow in Haven gets re-strung.\n\nOne of them got in my wire store and swallowed a whole coil. You'll know it: it rattles. It'll run, an' all.",

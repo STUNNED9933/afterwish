@@ -213,10 +213,10 @@ export const SPECS = {
   },
   shadowdancer: {
     cls: 'rogue', name: 'Shadowdancer',
-    blurb: 'Fights from two places at once: throw your shadow, trade places with it, and it throws every kunai you throw. Few buttons, long fights against one big enemy, and a Verdict that does the work for you.',
+    blurb: 'Every step leaves a shadow, and up to three of them fight beside you: they throw your kunai, cut with your fangs, and rush in together when you call. Always moving, best against one big enemy.',
     perk: {
       name: 'Afterimage',
-      desc: 'Cast Shadow throws your shadow ahead of you; press W again to trade places with it. Every shadow throws your Starglass Kunai with you (at the same enemy) and copies your basic attacks. Nightstep is a plain dash now: no shadow, no second press. Mercy Stroke becomes Starglass Kunai, Fan of Knives becomes Cast Shadow, and Last Rites becomes Night\'s Verdict: blink to an enemy, sink into the shadow (untouchable) and let the kunai fly on their own, then come out as the Umbral for 10 seconds.',
+      desc: 'Every step leaves a shadow. Nightstep, Pickpocket and Shadow Swap each leave one where you stood (9 seconds), and Cast Shadow puts one where you aim (15 seconds; press W again to trade places with it). Three stand at once; a fourth sends the oldest away. Every shadow throws Starglass Kunai with you at the same enemy, copies your basic attacks and cuts with your Twin Fangs (50%). Eclipse calls them all in. Mercy Stroke becomes Starglass Kunai, Fan of Knives becomes Cast Shadow, and Last Rites becomes Night\'s Verdict: blink to an enemy, sink into the shadow (untouchable) and let the kunai fly on their own, then come out as the Umbral for 10 seconds.',
       apply: (m) => { m.shadowDur = Math.max(m.shadowDur, 6); m.veilCopy = Math.max(m.veilCopy, 0.5); },
     },
     kit: {
@@ -228,7 +228,7 @@ export const SPECS = {
       w: {
         key: 'W', name: 'Cast Shadow', type: 'shadowcast', icon: 'cast_shadow', unlock: 2, cd: 9, range: 8.5, dur: 6,
         dmg: () => 0,
-        desc: 'Throw your shadow up to 8.5 m toward your cursor, where it stays for 6 seconds, throwing your kunai and copying your attacks. While it stands, W trades places with it (cooldown or not); once you have traded, the next W throws a new shadow.',
+        desc: 'Throw your shadow up to 8.5 m toward your cursor, where it stays for 15 seconds, throwing your kunai and copying your attacks. While it stands, W trades places with it (cooldown or not); once you have traded, the next W throws a new shadow.',
       },
       r: {
         key: 'R', name: "Night's Verdict", type: 'verdict', icon: 'verdict', unlock: 6, cd: 36, range: 12, hide: 3, every: 0.14, qEvery: 0.3, qMult: 1.8, pop: 0.7, // (1.16.9) much harder: each Q 80% more, the mark bursts for 70%

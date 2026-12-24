@@ -12,6 +12,8 @@ import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { warriorKitMethods, FISSURE } from './warriorkit.js'; // (2.9.0) Earthsplitter and Flail Swing
+import { pathKitMethods, PATHN } from './pathkit.js'; // (2.42.0) what each path makes of its class's own skills
+import { shadowKitMethods, DANCE } from './shadowkit.js'; // (2.42.0) the Shadowdancer's shadows
 import { rogueKitMethods, MARK as DAGGER_MARK } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
 import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
@@ -1452,7 +1454,7 @@ export class World {
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
-      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
+      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.redGround ? PATHN.quick : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
       // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
@@ -4091,6 +4093,7 @@ export class World {
           }
         }
         if (slot === 'e' && m.shadowStep) this.addShadow('e', p.x, p.z, a);
+        else if (slot === 'e') this.stepShadow(p.x, p.z, a); // (2.42.0) every step of a Shadowdancer's leaves one
         if (def.veil) this.addShadow(slot, p.x, p.z, a); // Veilstep leaves one too
         if (def.doubles) {
           // (1.16.6) Snowfall Waltz: ice doubles of you dance out beside you and cut all they pass, as you do
@@ -4144,6 +4147,7 @@ export class World {
         }
         if (launchId != null) { const le = this.enemyById(launchId); if (le && !le.dead) this.launch(le, def.launch); } // (2.15.0) the first it met, thrown up
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width, step: def.qStep || undefined });
+        if (slot === 'z') this.shadowFangs(slot, dmg, x, z, range, def.width); // (2.42.0) a Shadowdancer's shadows cut with her
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
         if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
         break;
@@ -4341,7 +4345,7 @@ export class World {
           this.projectiles.push({
             id: this.nextId++, owner: 'player', kind: 'kunai', slot, pid: this.cur.pid,
             x: f.x + c * 0.6, z: f.z + sn * 0.6, px: f.x, pz: f.z, vx: c * def.speed, vz: sn * def.speed, speed: def.speed,
-            radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 || p.spec === 'shadowdancer' ? 1 : def.repeat || 0.6, /* (1.14: a Shadowdancer's shadows always copy in full) */ slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
+            radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 && p.spec !== 'shadowdancer' ? 1 : def.repeat || 0.6, /* (2.42.0) three shadows now, each at the 60% the skill says (it was one, in full) */ slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
             pierce: def.pierce || 1, struck: def.pierce > 1 ? new Set() : null, // (1.3.2) the Long Kunai flies on through
             targetId: seek ? seek.id : null, // afterimages may be further off: a homing kunai flies a little longer
             parryable: false, reflected: false, life: (range / def.speed) * (seek ? 1.6 : 1), dead: false,
@@ -4873,6 +4877,10 @@ export class World {
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
       if (d.kind === 'pair') { this.pairDelayed(d); continue; } // (2.15.2)
+      if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
+      if (d.kind === 'pathGust') { this.pathGust(d); continue; }
+      if (d.kind === 'eclipseRun') { this.eclipseRun(d); continue; } // (2.42.0)
+      if (d.kind === 'eclipseBurst') { this.eclipseBurst(d); continue; }
       if (this.landKit3(d)) continue; // (1.31)
       if (d.kind === 'recast' && this.kit[d.slot] && this.kit[d.slot].type === 'dash') {
         // (0.81.4) a shade never hops you a second time: it feeds the hop's gift instead (Skirmish Step:
@@ -5093,6 +5101,8 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.fissure) this.fissureTick(); // (2.9.0) the Warrior's carving
+    if (this.pathGrounds && this.pathGrounds.length) this.pathGroundTick(); else if (this.player && this.player.redGround) { this.player.redGround = undefined; this.recalcStats(); } // (2.42.0) sim/pathkit.js
+    if (this.player && this.player.round) this.pathRoundTick(dt);
     if (this.player && this.player.flail) this.flailTick(dt); // (2.9.0) and his swing
     if (this.player && this.player.dagger) this.daggerTick(); // (2.10.0) the Rogue's thrown dagger
     if (this.player && (this.player.sigil || this.player.sigilWalls || this.player.sigilGlyph)) this.sigilTick(); // (2.11.0) the Mage's sigils; (2.13.3) and her Living Glyph
@@ -5837,6 +5847,7 @@ export class World {
     // Hold the Line (Bulwark): you and friends near a Bulwark holding the line take less.
     const holder = this.heroes.find((h) => h.player.bastionT > 0 && this.sameSide(h, this.cur) && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 8);
     if (holder) rawDamage *= 1 - Math.min(0.75, ((holder.spine || holder.kit).r || {}).dr || 0.35);
+    if ((this.pathGrounds && this.pathGrounds.length) || p.lockT > this.time) rawDamage *= this.pathGuard(from); // (2.42.0) Held Ground, Lock Shields
     // Subclass Immortals that make you harder to hurt in the right moment (0.32).
     if (p.bloodied && m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard; // Blood Rage
     if (p.sigBrace) rawDamage *= 1 - SIG2.brace.dr; // (1.74.17) Ko Ko: "her z shield should also reduce damage": braced, what gets past the wall is lessened
@@ -17222,6 +17233,7 @@ inTown() {
     this.zones = [];
     this.shadows = [];
     this.turrets = []; // (1.31)
+    this.pathGrounds = []; // (2.42.0)
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
@@ -17375,6 +17387,7 @@ inTown() {
     this.zones = [];
     this.shadows = [];
     this.turrets = []; // (1.31)
+    this.pathGrounds = []; // (2.42.0)
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
@@ -18431,6 +18444,8 @@ Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js
 Object.assign(World.prototype, warriorKitMethods); // (2.9.0) sim/warriorkit.js
+Object.assign(World.prototype, pathKitMethods); // (2.42.0) sim/pathkit.js
+Object.assign(World.prototype, shadowKitMethods); // (2.42.0) sim/shadowkit.js
 Object.assign(World.prototype, rogueKitMethods); // (2.10.0) sim/roguekit.js
 Object.assign(World.prototype, mageKitMethods); // (2.11.0) sim/magekit.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js

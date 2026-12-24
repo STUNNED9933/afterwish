@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.42.0",
+  "title": "Every step leaves a shadow",
+  "items": [
+   "The Shadowdancer is remade. Every step leaves a shadow, up to three, and each one throws, slashes and cuts with you.",
+   "Eclipse calls every shadow in at once, every 20 seconds. Three of them meet in a burst. The key counts how many are standing.",
+   "R and S from your class now do something only your path can. Look for the gold line on the skill: there are sixteen.",
+   "Against a boss, Flail Swing has a new answer for each Warrior: swing round it, lock shields with it, or cut past it.",
+   "There is a new lamplighter in Haven, down by the gate. Mind the ice."
+  ]
+ },
+ {
   "version": "2.41.0",
   "title": "The keep's heroes stand alone",
   "items": [

@@ -101,12 +101,30 @@ function setup(spec, spots, seed = 5) {
   A.p.cd.b1 = 7; A.foes[0].hp = 1; A.w.as(A.w.cur, () => A.w.hitEnemy(A.foes[0], 50, { source: 'q' })); A.run(0.1);
   ok(A.p.cd.b1 === 0, 'if the mark dies while Open, Hush is ready again', String(A.p.cd.b1));
 }
-{ // Shadowdancer: Eclipse
+{ // Shadowdancer: Eclipse. (2.42.0) The rule changed: it traded places with her one shadow; now every shadow standing rushes in and is spent (sim/shadowkit.js)
   const A = setup('shadowdancer', [[3, 3]]); A.cast('w', 6, 6); A.run(0.5);
-  const sh = A.w.shadows[0], sx = sh.x, sz = sh.z, px = A.p.x, pz = A.p.z; A.cast('b3', 6, 6); A.run(0.1);
-  ok(Math.hypot(A.p.x - sx, A.p.z - sz) < 1 && Math.hypot(sh.x - px, sh.z - pz) < 0.5 && A.took(A.foes[0]) > 0, 'Eclipse: he and his shadow trade places and the line between is cut');
-  const B = setup('shadowdancer', [[3, 0]]); const bx = B.p.x; B.cast('b3', 8, 0); B.run(0.1);
-  ok(B.w.shadows.length === 1 && B.p.x > bx + 5 && B.took(B.foes[0]) > 0, 'with no shadow standing he steps and leaves one where he was');
+  ok(A.w.shadows.length === 1, 'Cast Shadow puts one shadow out');
+  A.cast('b3', 3, 3); A.run(0.05); ok(A.p.hideT > 0, 'Eclipse: nothing can touch her while they run'); A.run(0.6);
+  ok(A.w.shadows.length === 0 && A.took(A.foes[0]) > 0, 'Eclipse: the shadow rushes through the enemy and is spent');
+  const B = setup('shadowdancer', [[3, 0]]); B.cast('b3', 8, 0); B.run(0.7);
+  ok(B.w.shadows.length === 0 && B.took(B.foes[0]) > 0, 'with no shadow standing the one at her feet goes');
+}
+{ // (2.42.0) Shadowdancer: every step leaves a shadow
+  const A = setup('shadowdancer', [[6, 0]]), n = () => A.w.shadows.length;
+  A.cast('e', -4, 0); A.run(0.6); ok(n() === 1, 'Nightstep leaves a shadow where she stood', String(n()));
+  A.p.cd.e = 0; A.cast('e', 0, 4); A.run(0.6); ok(n() === 2, 'and the next step another');
+  A.p.cd.w = 0; A.cast('w', 4, 4); A.run(0.4); ok(n() === 3, 'and Cast Shadow a third');
+  const oldest = Math.min(...A.w.shadows.map((s) => s.id)); A.p.cd.e = 0; A.cast('e', 4, 0); A.run(0.6);
+  ok(n() === 3 && !A.w.shadows.some((s) => s.id === oldest), 'three stand at once: the fourth sends the oldest away');
+  const C = setup('shadowdancer', [[3, 0]]), D = setup('shadowdancer', [[3, 0]]); // Twin Fangs with and without a shadow beside it
+  for (const S of [C, D]) S.p.stats.crit = 0;
+  C.w.as(C.w.cur, () => C.w.stepShadow(1, 1, 0)); C.cast('z', 3, 0); D.cast('z', 3, 0); let fangs = 0; for (let i = 0; i < 12; i++) { C.w.step(1 / 60); fangs += C.w.events.filter((e) => e.type === 'dancer' && e.k === 'fangs').length; C.w.events.length = 0; } D.run(0.2);
+  ok(fangs === 1 && C.took(C.foes[0]) > D.took(D.foes[0]) * 1.2, 'her shadows cut with her Twin Fangs', `${fangs} ${C.took(C.foes[0])} ${D.took(D.foes[0])}`);
+  const E = setup('shadowdancer', [[8, 0]]), F1 = setup('shadowdancer', [[8, 0]]); // three in: the burst
+  E.w.as(E.w.cur, () => { for (const [x, z] of [[1, 3], [1, -3], [2, 0]]) E.w.stepShadow(x, z, 0); }); F1.w.as(F1.w.cur, () => F1.w.stepShadow(1, 3, 0));
+  let burst = 0; E.cast('b3', 8, 0); F1.cast('b3', 8, 0); for (let i = 0; i < 70; i++) { E.w.step(1 / 60); burst += E.w.events.filter((e) => e.type === 'dancer' && e.k === 'burst').length; E.w.events.length = 0; } F1.run(1.1);
+  ok(burst === 1 && E.took(E.foes[0]) > F1.took(F1.foes[0]) * 3, 'Eclipse with three shadows ends in a burst worth waiting for', `${burst} ${E.took(E.foes[0])} ${F1.took(F1.foes[0])}`);
+  const G = setup('assassin', [[6, 0]]); G.cast('x', 6, 0); G.run(0.4); ok(!G.w.shadows.length, 'no other Rogue leaves them');
 }
 { // Corsair: Double or Nothing
   let twice = 0, once = 0, bad = 0;

@@ -42,6 +42,7 @@ export const rogueKitMethods = {
       const away = dAtan2(t.z - p.z, t.x - p.x), stand = t.radius + p.radius + 0.4;
       end = this.clampToArena(t.x + dCos(away) * stand, t.z + dSin(away) * stand, p.radius);
     } else end = this.clampToArena(p.x + dCos(a) * PICK.miss, p.z + dSin(a) * PICK.miss, p.radius); // no one near: a slip toward your aim
+    this.stepShadow(p.x, p.z, a); // (2.42.0) a Shadowdancer's step
     p.dash = { t: 0, dur: PICK.dash, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null };
     p.moveTarget = null;
     if (!t) { say('cast', { tx: end.x, tz: end.z }); return; }
@@ -54,6 +55,7 @@ export const rogueKitMethods = {
       if (!t.def.boss) { this.stun(t, PICK.stagger); this.emit('stagger', { x: t.x, z: t.z, id: t.id }); }
       p.stolen = { slot, until: this.time + PICK.holdFor, dmg: dmg * (red ? PICK.red : PICK.blow), name: atk.name || 'its blow', red };
       p.sigRe = { slot, until: this.time + PICK.holdFor, stolen: true };
+      if (p.spec === 'corsair' && this.pathOf(slot)) { p.sureSix = true; this.emit('path', { k: 'luck', spec: 'corsair', x: p.x, z: p.z }); } // (2.42.0) Stolen Luck
       say('steal', { tx: t.x, tz: t.z, id: t.id, red, name: p.stolen.name });
     } else say('cast', { tx: end.x, tz: end.z, id: t.id });
   },
@@ -143,6 +145,8 @@ export const rogueKitMethods = {
     if (e && !e.dead) p.facing = dAtan2(e.z - p.z, e.x - p.x);
     if (e && !e.dead && this.evoOn(slot, 'mark')) { e.critMarkN = ROGUE_UP.markN; e.critMarkT = this.time + ROGUE_UP.markFor; e.critMarkPid = this.cur.pid; } // (2.13.2) Shadow Mark (3rd Job)
     if (!D.back && this.evoOn(slot, 'back')) { p.swapBack = { x: fx, z: fz, until: this.time + ROGUE_UP.backFor }; p.sigRe = { slot, until: this.time + ROGUE_UP.backFor, back: true }; } // (2.13.2) Swap Back (2nd Job)
+    this.stepShadow(fx, fz, dAtan2(p.z - fz, p.x - fx)); // (2.42.0) a Shadowdancer's step
+    this.pathSwap(slot, D.dmg, fx, fz, e); // (2.42.0) sim/pathkit.js
     this.emit('sig', { k: 'swap', slot, sig: 'swap', x: fx, z: fz, tx: p.x, tz: p.z, id: e ? e.id : null });
     return true;
   },

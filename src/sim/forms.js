@@ -22,6 +22,7 @@
 //   shadowcast throw your shadow; again to swap with it
 //   transform enter the form
 //   cyclone   a storm at the cursor that pulls and cuts; a finale
+import { DANCE } from './shadowkit.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { CONFIG } from '../config.js';
 import { rankDmg } from './defs.js'; // (1.28)
@@ -1353,8 +1354,9 @@ export const formMethods = {
         const to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, 0.5);
         this.addShadow('cast', to.x, to.z, a);
         const sh = this.shadows[this.shadows.length - 1];
-        sh.t = sh.dur = def.dur;
+        sh.t = sh.dur = this.player.spec === 'shadowdancer' ? DANCE.cast + Math.max(0, (m.shadowDur || 6) - 6) : def.dur;
         sh.swappable = true;
+        if (this.player.spec === 'shadowdancer') this.trimShadows(); // (2.42.0) three at once
         p.facing = a;
         this.emit('cast', { slot, fx: 'castShadow', x: p.x, z: p.z, ex: to.x, ez: to.z, dir: a, noMove: true, again: !!mine });
         return true;

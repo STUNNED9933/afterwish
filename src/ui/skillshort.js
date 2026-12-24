@@ -150,7 +150,7 @@ export const SKILL_SHORT = {
   // ---- Shadowdancer book
   'Hanging Blades': 'Throw a fan of blades that hang in the air, then fly back to you.',
   'Moon Arc': 'Throw a curving crescent that cuts along its path and bursts.',
-  'Eclipse': 'Swap places with your shadow, cutting everything between you.',
+  'Eclipse': 'Your shadows rush in one after another and are spent. Three of them burst.',
   'Twin Shadows': 'Passive: enemies near your shadow take more from you.',
   'Ring of Blades': 'Passive: every few hits, blades sweep around you and slow enemies.',
   'Moonlit Edge': 'Passive: crits on enemies your Hanging Blades cut hit harder.',

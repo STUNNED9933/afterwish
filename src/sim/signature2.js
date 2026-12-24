@@ -40,7 +40,7 @@ export const SIG2 = {
   uproot: { flight: 0.45, ring: 2.2, radius: 3.2, share: 0.55, mend: 0.25 },
   // Assassin, Hush: a thrown knife that cuts short what its mark was doing and lays it Open.
   hush: { speed: 36, radius: 0.75, open: 5, stun: 1 },
-  // Shadowdancer, Eclipse: he and his shadow trade places, and the line between them is cut.
+  // Shadowdancer, Eclipse: her shadows rush in, one after another (sim/shadowkit.js). (These two are kept for the picture of it.)
   eclipse: { width: 2.6, blink: 8, daze: 0.6 },
   // Corsair, Double or Nothing: her next skill is cast twice. On a one, only once, and it comes back in half the time.
   double: { lasts: 6, delay: 0.4 },
@@ -127,18 +127,7 @@ export const sig2Methods = {
         say('cast', { len: range });
         break;
       case 'eclipse': {
-        let sh = null, best = 1e9;
-        for (const s of this.shadows) { if (s.pid !== pid) continue; const d = dist(s.x, s.z, x, z); if (d < best) { best = d; sh = s; } }
-        const fx = p.x, fz = p.z;
-        let to;
-        if (sh) { to = { x: sh.x, z: sh.z }; sh.x = fx; sh.z = fz; } // trade places
-        else { to = this.clampToArena(fx + cos * Math.min(S.blink, Math.max(3, dist(x, z, fx, fz))), fz + sin * Math.min(S.blink, Math.max(3, dist(x, z, fx, fz))), p.radius); this.addShadow('eclipse', fx, fz, a); } // none standing: he leaves one where he was
-        p.x = p.px = to.x; p.z = p.pz = to.z; p.moveTarget = null; p.dash = null;
-        const len = dist(to.x, to.z, fx, fz), d = dAtan2(to.z - fz, to.x - fx);
-        let n = 0;
-        for (const e of this.sigLaneFoes(fx, fz, d, len, S.width)) { this.hitEnemy(e, dmg, { source: slot }); if (!e.dead && !e.def.boss && !e.def.dummy) this.stun(e, S.daze); n++; }
-        p.facing = d + Math.PI;
-        say('strike', { x: fx, z: fz, tx: to.x, tz: to.z, dir: d, len, n, made: !sh });
+        this.castEclipse(slot, dmg, x, z, a, range); // (2.42.0) sim/shadowkit.js
         break;
       }
       case 'double':

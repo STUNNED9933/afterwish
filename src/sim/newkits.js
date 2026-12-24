@@ -748,7 +748,8 @@ export const kitMethods = {
       if (p.reso !== was) this.emit('resonance', { x: p.x, z: p.z, n: p.reso, max });
     }
     if (m.luck > 0) {
-      const roll = 1 + Math.floor(this.rng() * 6);
+      let roll = 1 + Math.floor(this.rng() * 6);
+      if (p.sureSix) { p.sureSix = undefined; roll = 6; } // (2.42.0) Stolen Luck (sim/pathkit.js)
       if (roll >= m.luck) {
         p.cd[slot] = 0;
         this.emit('jackpot', { x: p.x, z: p.z, slot, roll });

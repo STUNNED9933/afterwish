@@ -236,16 +236,16 @@ const HERO_KEYS = ['qBase', 'qHeavyUntil' /* (2.7.0) sim/qstring.js */, 'player'
 const ETERNAL_FORGE = 'forgeEternal'; // (0.74)
 const AUTO_FEED = ['low', 'weapon', 'helm', 'chest', 'boots', 'ring']; // (0.75) where new Immortals go when auto-feeding
 const ETERNAL_LOCKED = new Set(['recall', 'echoUp', 'reforge', 'ascend']); // (0.71) never on a worn Eternal; (0.75) rerolls and the blacksmith are open to it
-const WALK_PACE = 1.8; // (0.94; 0.96.1: 1.8, a natural stride and cadence for a two-metre hero; the walk is timed to it, so the feet hold the ground) over the shoulder, walking (Ctrl): the same for every hero, whatever they wear
-const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 'keepStatueTier', 'keepTrial', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock']; // (0.80; 0.81)
+const WALK_PACE = 1.8; // (0.94; 0.96.1: 1.8, a natural stride and cadence for a two-metre hero; the walk is timed to it, so the feet hold the ground) walking (Ctrl): the same for every hero, whatever they wear
+const KEEP_CMDS = ['keepTribute', 'regalia', 'keepStatue', 'keepOffer', 'keepStatueTier', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock']; // (0.80; 0.81)
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
 const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
-import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
-import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
+import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, statueCap, statueLight, STATUE_TIERS } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
+import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
 import { WEEKLY_REWARD } from './trial.js';
 const RARITY_ONLY = (r) => [0, 0, 0, 0, 0, 0, 0].map((_, i) => (i === r ? 1 : 0));
 /** (1.95) A saved { id: count } made safe: known ids, whole numbers, none below zero. */
@@ -770,7 +770,6 @@ export class World {
   removeHero(pid) {
     const h = this.heroByPid(pid);
     if (!h || (h === this.heroes[0] && !(this.travelHook && this.heroes.length > 1))) return;
-    if (h.player && h.player.possess) this.as(h, () => this.possessEnd(false)); // (0.94) leaving the keep's copy: the Seraph stays home
     if (this.tradeFor(pid)) this.as(h, () => this.tradeCancel('gone'));
     this.use(this.heroes.find((x) => x !== h)); // (0.55) on the server, the first hero can leave a copy too
     this.heroes = this.heroes.filter((x) => x !== h);
@@ -803,7 +802,6 @@ export class World {
         champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
-        seraph: !!p.possess, // (0.92) in their keep's Seraph
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, lock: p.lockT > 0,
@@ -910,12 +908,7 @@ export class World {
       potionCd: 0,
       manaCd: 0, // (1.100) the Mana Potion's own cooldown
       mp: 0, // (1.100) mana: filled below, once the hero's most is known
-      possess: null, // (0.94) always present, so a snapshot clears it on a friend's or a server player's screen
       walkPace: false,
-      keepWalk: false,
-      seraphWind: null,
-      seraphBeam: null, // (0.98) Sunfall
-      ascendT: 0, // (0.98) Ascension
       moveTarget: null,
       targetId: null,
       autoAcquire: true,
@@ -1254,14 +1247,6 @@ export class World {
     this.swapStart(); // (2.15.0) a subclass's own skills on the class's keys, learnt already for a hero who had them
     if (this.player && this.player.treeAutoV2) { delete this.player.treeAutoV2; this.treeAuto(); this.recalcStats(); } // (14 Dec) points given back by job: spent again at once, each job its own
     const m = defaultMods();
-    if (this.player.possess) {
-      // (0.92) in the Seraph: its own kit and strike, and nothing of the hero's (talents, sets, augments)
-      this.kit = statueKit(this.player.keep && this.player.keep.statue); // (0.94) as chosen
-      this.basic = STATUE_BASIC;
-      this.spine = this.kit;
-      this.mods = m;
-      return;
-    }
     this.basic = CLASSES[this.cls].basic;
     // Talents first, so an augment that sets the same thing higher wins for the run.
     const spec = SPECS[this.player.spec];
@@ -1445,10 +1430,10 @@ export class World {
     }
     // (1.48, 1.49) the glow and the title worn each give a little (sim/shop.js LOOK_STATS). Not in a Weekly Echo, where
     // every hero is the same.
-    if (!this.trial && !p.possess) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; m.critMult += look.critDmg; m.hpPct += look.hp; m.asPct += look.as; m.haste += look.haste; p.lookPower = look; }
+    if (!this.trial) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; m.critMult += look.critDmg; m.hpPct += look.hp; m.asPct += look.as; m.haste += look.haste; p.lookPower = look; }
     // (1.66) and every look the hero HAS gives a sliver (sim/shop.js ownStat). What they hold is counted afresh when a
     // glow, a sticker or a prize is gained, and otherwise every few seconds (a title can be earned by many things).
-    if (!this.trial && !p.possess) {
+    if (!this.trial) {
       const key = `${(p.glows || []).length}|${(p.stickers || []).length}|${p.shop && p.shop.owned ? p.shop.owned.length : 0}`;
       if (!p.ownPower || p.ownKey !== key || this.time >= (p.ownAt || 0)) {
         p.ownKey = key; p.ownAt = this.time + 5;
@@ -1506,10 +1491,10 @@ export class World {
     // (1.5) the echo of the other side: what he has become in Lacuna (his level and Memories) makes every hero here
     // stronger: up to +42% health and power (lacuna/memory.js)
     const echo = echoOf(p.lacunaEcho);
-    if (echo > 0 && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
+    if (echo > 0) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
     // (1.9.36) the Kingdom's Favour: your Wishkeep's growth, and your own class's hall, make you stronger
     const fav = keepFavour(p.keep, this.cls);
-    if ((fav.dmg > 0 || fav.hp > 0) && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + fav.hp)); p.stats.ad = Math.round(p.stats.ad * (1 + fav.dmg)); }
+    if (fav.dmg > 0 || fav.hp > 0) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + fav.hp)); p.stats.ad = Math.round(p.stats.ad * (1 + fav.dmg)); }
     p.powAd = p.stats.ad; // (1.8.6) how strong you are, before Beyond and Lacuna (lacunaFoeScale)
     p.powHp = p.stats.maxHp;
     // (1.8) Beyond: past 100, mostly damage
@@ -1518,14 +1503,13 @@ export class World {
     p.beyond = Math.max(0, Math.min(CONFIG.BEYOND.max, p.level - CONFIG.ENDGAME_LEVEL));
     // (1.8) in Lacuna the crossing has taken most of it (lacunaMight)
     const might = this.lacunaMight();
-    if (might < 1 && !p.possess) { p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp * might)); p.stats.ad = Math.max(1, Math.round(p.stats.ad * might)); }
+    if (might < 1) { p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp * might)); p.stats.ad = Math.max(1, Math.round(p.stats.ad * might)); }
     if (p.wished && p.wished.speed) {
       // The Asker's speed (0.40): for the rest of the fight
       p.stats.ms *= 1 + 0.2 * p.wished.speed;
       p.stats.as *= 1 + 0.2 * p.wished.speed;
     }
-    if (p.possess) Object.assign(p.stats, { as: STATUE.as, ms: STATUE.ms, crit: STATUE.crit, haste: 0 }); // (0.92) the Seraph's own pace
-    if (prevMax && p.stats.maxHp > prevMax && !p.possess) p.hp += p.stats.maxHp - prevMax;
+    if (prevMax && p.stats.maxHp > prevMax) p.hp += p.stats.maxHp - prevMax;
     p.hp = Math.min(p.hp, p.stats.maxHp);
   }
 
@@ -1568,7 +1552,7 @@ export class World {
       sk: p.sk, treeV: p.treeV, swapV: p.swapV || 0 /* (2.15.0) */, treeRefund: p.treeRefund === 'jobs' ? 'jobs' : !!p.treeRefund, // (skills rework)
       talentBuilds: p.talentBuilds,
       tomes: p.tomes,
-      ranks: p.possess ? p.possess.ranks : p.ranks, // (0.92) never the Seraph's
+      ranks: p.ranks,
       borrowed: p.borrowed,
       links: p.links, linkOn: p.linkOn, // (14 Dec) Link Skills
       sig: p.sig, sigDay: p.sigDay, sigV: 1, // (14 Dec) Sigils (sigV: the head start given)
@@ -1864,7 +1848,7 @@ export class World {
       if (c.type === 'emote') {
         // (1.9) an emote: until you move or act (a once-off ends by itself)
         let E = EMOTE_BY_ID[c.id];
-        if (!E || p.dead || p.possess || p.dash || p.leap) { if (!E) p.emote = null; continue; }
+        if (!E || p.dead || p.dash || p.leap) { if (!E) p.emote = null; continue; }
         // (1.19.3) Dance again while dancing: the next dance
         const cur = p.emote && EMOTE_BY_ID[p.emote.id];
         if (cur && cur.next && E.next && /^dance/.test(cur.id) && /^dance/.test(E.id)) E = EMOTE_BY_ID[cur.next];
@@ -2104,21 +2088,8 @@ export class World {
             this.endHold(true);
           } else if (p.sigWalk) this.sigSurface(c.slot); // (2.34.0) Undertow: letting go of its key surfaces
           break;
-        case 'dodge':
-          this.dodge(c.x, c.z); // (0.89)
-          break;
-        case 'swing':
-          this.freeSwing(c.x, c.z); // (0.90)
-          break;
-        case 'keepWalk':
-          this.keepWalkSet(c.on); // (0.91)
-          break;
-        case 'keepPossess':
-          this.possessSet(c.on); // (0.92)
-          break;
         case 'walkPace':
-          // (0.94) over the shoulder: walk at an even pace (whatever your gear), or run
-          this.player.walkPace = !!c.on;
+          this.player.walkPace = !!c.on; // (0.94) walk at an even pace (whatever your gear), or run
           this.emit('walkPace', { on: this.player.walkPace });
           break;
         case 'keepStatue':
@@ -2127,14 +2098,8 @@ export class World {
         case 'keepOffer':
           this.statueOffer(c.n); // (0.92)
           break;
-        case 'keepStatueSkill':
-          this.statueSkill(c.slot, c.id); // (0.94)
-          break;
         case 'keepStatueTier':
           this.statueTierUp(); // (0.98)
-          break;
-        case 'keepTrial':
-          this.statueTrial(); // (0.98)
           break;
         case 'parry':
           this.tryParry(c.seen);
@@ -2435,7 +2400,7 @@ export class World {
    */
   usePotion(kind = 'hp') {
     const p = this.player;
-    if (p.possess || p.dead) return; // (0.92) stone drinks nothing
+    if (p.dead) return;
     if (this.twist === 'dry') return; // (0.60) Dry Spell
     const mp = kind === 'mp', cdKey = mp ? 'manaCd' : 'potionCd';
     const hpFull = p.hp >= p.stats.maxHp, mpFull = (p.mp || 0) >= (p.stats.maxMp || 0);
@@ -2472,7 +2437,7 @@ export class World {
 
   /** (1.100) Has this hero the mages' shield? Every mage from the First Job (where there is no First Job to take, every mage). */
   manaShieldOn(p = this.player) {
-    return hasManaShield(this.cls) && !p.possess && (!!p.job1 || this.mode !== 'explore' || !!this.trial);
+    return hasManaShield(this.cls) && (!!p.job1 || this.mode !== 'explore' || !!this.trial);
   }
 
   /** (1.100) What this skill costs in mana, for this hero now (0: free here). */
@@ -2482,10 +2447,10 @@ export class World {
     return manaCostOf(def.cd, p.level);
   }
 
-  /** (1.100) Where skills cost nothing: as stone or the Seraph, in the Practice Yard, and in the Wishkeep (its miracles are not skills). */
+  /** (1.100) Where skills cost nothing: in the Practice Yard, and in the Wishkeep (its miracles are not skills). */
   manaFree() {
     const p = this.player;
-    return !!(p.possess || this.practice || (this.map && this.map.id === KEEP.map));
+    return !!(this.practice || (this.map && this.map.id === KEEP.map));
   }
 
   /** (1.100) Each step: mana comes back. Slowly with a blow given or taken lately, quickly out of a fight, at once in a town. */
@@ -2529,7 +2494,6 @@ export class World {
 
   abilityUnlocked(slot) {
     if (!this.kit[slot]) return false; // (0.70) an empty borrowed slot
-    if (this.player.possess) return ((this.player.keep && this.player.keep.statue && this.player.keep.statue.lvl) || 1) >= this.kit[slot].unlock; // (0.92) the Seraph's level
     if (this.kit[slot].treeLocked && !this.practice) return false; // (skills rework) on the tree: not learnt yet
     if (this.kit[slot].treeId && !this.kit[slot].treeLocked) return true; // (skills rework) learnt is open: the tab's job was the gate
     if (this.kit[slot].type === 'enl') return enlightOf(this.player) >= this.kit[slot].enlN || !!this.practice; // (1.75) opened by an Enlightenment, never lost again (the Practice Yard opens everything)
@@ -2712,7 +2676,7 @@ export class World {
    * hands), and the Blood Oath, which is a switch already.
    */
   masteryCast(p) {
-    if (!p || p.dead || p.possess || p.castLock > 0 || p.dash || p.leap || p.hold || (this.map && this.map.safe)) return;
+    if (!p || p.dead || p.castLock > 0 || p.dash || p.leap || p.hold || (this.map && this.map.safe)) return;
     for (const k of BORROW_SLOTS) {
       const def = this.kit[k];
       if (!def || def.passive || p.cd[k] > 0 || !masteryAutoKind(def) || (p.masteryAuto && p.masteryAuto[k] === false)) continue;
@@ -3603,7 +3567,7 @@ export class World {
     // loosing more of them, so attack speed counts twice over
     if (b.shot && this.mods.galeForce > 0) dmg *= this.galeForce();
     // Steady Aim: every third shot gets +100% crit chance; anything over 100% becomes crit damage.
-    const critBonus = this.cls === 'archer' && !p.possess && p.swingCount % this.mods.critEvery === 0 ? 100 : 0;
+    const critBonus = this.cls === 'archer' && p.swingCount % this.mods.critEvery === 0 ? 100 : 0;
     const forceCrit = false;
     let gale = false, galeMult = p.quickMult || 1.25;
     if (p.quickShots > 0 && dmgOverride === null) {
@@ -3779,8 +3743,8 @@ export class World {
     }
     // (1.105.2) Ko Ko: "Since there is no weapon equipped ... the game should disable all skills until a weapon is in
     // place." A cast the player made, with nothing in the weapon slot, is not cast (basic attacks still are: bare hands).
-    // Not as stone or the Seraph, nor in a form (it holds its own), nor what a skill casts for itself.
-    if (this.castPaid && !this.castDepth && !this.recasting && !this.castNow && !p.dead && !p.possess && !p.form && this.kit[slot] && p.equipped && !p.equipped.weapon) {
+    // Not in a form (it holds its own), nor what a skill casts for itself.
+    if (this.castPaid && !this.castDepth && !this.recasting && !this.castNow && !p.dead && !p.form && this.kit[slot] && p.equipped && !p.equipped.weapon) {
       this.emit('noWeapon', { slot, x: p.x, z: p.z });
       return;
     }
@@ -3830,40 +3794,10 @@ export class World {
 
   castAbility0(slot, x, z) {
     if (this.map && this.map.id === KEEP.map && !this.keepOwns()) return; // (0.82.5) a visitor casts nothing in a friend's keep (no walls, freezes or pulls in their night)
-    if (this.tide && this.tide.state === 'on' && !this.inField() && this.keepOwns()) {
-      // (0.81; 0.81.1; 0.82.2 a visitor fights) (0.85) R channels where you aim, R again lands early; no miracles meanwhile
-      if (slot === INCARNATE.key) return this.tide.chan != null ? this.incarnateLand() : this.incarnate(x, z);
-      return this.tide.chan != null ? undefined : this.miracle(slot, x, z);
-    }
+    if (this.tide && this.tide.state === 'on' && this.keepOwns()) return this.miracle(slot, x, z); // (0.81; 2.41.0) in a night your keys are words to the heroes, and nothing else
     const p = this.player;
     const m = this.mods;
     const def = this.kit[slot];
-    if (p.possess && def && def.wind > 0 && !this.seraphRelease) {
-      // (0.93) the Seraph gathers light first, rooted, then the skill lands (see stepPlayer)
-      if (!this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.seraphWind) return;
-      const a = Number.isFinite(dAtan2(z - p.z, x - p.x)) && dist(x, z, p.x, p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing;
-      const len = Math.min(dist(x, z, p.x, p.z) || 0, def.range || 0);
-      const at = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, p.radius);
-      p.cd[slot] = this.abilityCooldown(slot);
-      p.castLock = def.wind;
-      p.facing = a;
-      p.moveTarget = null;
-      let wx = Number.isFinite(x) ? x : at.x, wz = Number.isFinite(z) ? z : at.z, track = null, tx = at.x, tz = at.z;
-      if (def.blink) {
-        // (0.98) it goes there in a flash first: beside the foe or hero nearest where you aimed
-        const b = this.seraphBlink(wx, wz, def.blink);
-        [wx, wz, tx, tz] = [p.x, p.z, p.x, p.z];
-        if (b) p.facing = b.face;
-      }
-      if (def.track) {
-        // (0.98) the gathering follows the foe nearest where you aimed, wherever it goes
-        const t = this.seraphTarget(wx, wz, (def.range || 20) + 4);
-        if (t) [track, wx, wz, tx, tz] = [t.id, t.x, t.z, t.x, t.z];
-      }
-      p.seraphWind = { slot, x: wx, z: wz, t: def.wind, track, emitT: 0 };
-      this.emit('cast', { slot, fx: 'wind_' + slot, seraph: 'wind', x: p.x, z: p.z, dir: p.facing, tx, tz, dur: def.wind, range: def.range, radius: def.radius, track: track != null || undefined });
-      return;
-    }
     if (def && def.type === 'orb') {
       // Frozen Orb: casting again while it is out shatters it where it is.
       const mine = this.projectiles.find((pr) => pr.kind === 'orb' && !pr.dead && pr.pid === this.cur.pid && !pr.shade); // (0.95: never the shade's)
@@ -4105,9 +4039,7 @@ export class World {
         }
         const hits = this.novaHit(slot, def, dmg, radius, true, true);
         if (def.rip) this.knivesIn(slot, radius); // (2.13.2) the knives stay in what they hit (sim/roguekit.js)
-        if (def.mend && this.tide && this.tide.state === 'on') for (const tr of this.troops || []) if (!tr.dead && dist(tr.x, tr.z, p.x, p.z) <= radius) this.troopMend(tr, tr.maxHp * def.mend); // (0.92) Wingbeat
-        for (let i = 1; i < (def.pulses || 1); i++) this.delayed.push({ t: def.gap * i, kind: 'seraphPulse', x: p.x, z: p.z, r: radius, dmg, mend: def.mend || 0, fx: 'wings', slot }); // (0.98) Wrath of Wings
-        this.emit('cast', { slot, fx: 'nova', x: p.x, z: p.z, radius, pull: slot === 'w' && m.wPull, wings: !!def.mend });
+        this.emit('cast', { slot, fx: 'nova', x: p.x, z: p.z, radius, pull: slot === 'w' && m.wPull });
         if (slot === 'w' && m.job === 'bulwark') {
           // (1.24) Dawnwarden: Dawnbreak, a ring of light where you spun, bursting half a second later
           this.delayed.push({ t: 0.5, kind: 'jobBurst', pid: this.cur.pid, x: p.x, z: p.z, r: radius, dmg: dmg * 0.5, slot });
@@ -4173,14 +4105,6 @@ export class World {
         if (def.critBuff) { p.critBuffT = def.critBuff.dur; p.critBuffPct = def.critBuff.pct; this.emit('buff', { name: `+${def.critBuff.pct}% crit`, x: p.x, z: p.z }); } // (1.31) Swift Step
         if (def.turretBuff) { p.turretBuffT = def.turretBuff.dur; p.turretBuffD = def.turretBuff.dmg; p.rushT = Math.max(p.rushT || 0, def.turretBuff.dur); p.rushAs = Math.max(p.rushAs || 0, def.turretBuff.as); this.recalcStats(); } // (1.31) Rocket Dash
         p.dash = { t: 0, dur: def.duration, carry: def.carry || undefined, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: !!def.noRefund, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
-        if (def.wake) {
-          // (0.98) Radiant Wake: light left along the glide burns what stands in it, again and again
-          const W = def.wake;
-          for (let i = 0; i < W.n; i++) {
-            const u = (i + 0.5) / W.n, wx = p.x + (end.x - p.x) * u, wz = p.z + (end.z - p.z) * u;
-            for (let j = 0; j < W.pulses; j++) this.delayed.push({ t: def.duration * u + 0.1 + j * W.gap, kind: 'seraphPulse', x: wx, z: wz, r: W.r, dmg: dmg * W.share, fx: 'wake', slot });
-          }
-        }
         p.moveTarget = null;
         this.emit('cast', { slot, fx: 'dash', x: p.x, z: p.z, dir: a, ex: end.x, ez: end.z });
         break;
@@ -4687,124 +4611,6 @@ export class World {
         if (p.spec === 'bulwark' && !this.recasting) this.enterForm('bulwark'); // (1.14) the Aegis
         break;
       }
-      case 'seraphLance': {
-        // (0.94) Dawnlance: a lance of dawn that seeks the foe you aimed at, and bursts on it
-        const t = this.seraphTarget(x, z, range);
-        const la = t ? dAtan2(t.z - p.z, t.x - p.x) : a;
-        p.facing = la;
-        p.castLock = 0.12;
-        this.projectiles.push({ id: this.nextId++, owner: 'player', kind: 'lance', slot, pid: this.cur.pid, targetId: t ? t.id : null, x: p.x + dCos(la) * 0.8, z: p.z + dSin(la) * 0.8, px: p.x, pz: p.z, vx: dCos(la) * def.speed, vz: dSin(la) * def.speed, speed: def.speed, radius: 0.6, dmg, splash: def.splash, splashMult: 0.6, parryable: false, reflected: false, life: range / def.speed + 0.4, dead: false });
-        this.emit('cast', { slot, fx: 'line', x: p.x, z: p.z, dir: la, range: 0, width: 0, seraphShot: true });
-        break;
-      }
-      case 'seraphLaser': {
-        // (0.98) Dawnlance: a ray of dawn to the foe aimed at, glancing on from foe to foe (Prism Lance: first
-        // straight through a line, then breaking into rays on the last thing it struck)
-        const SPEED = 90;
-        let first = this.seraphTarget(x, z, range);
-        p.facing = first ? dAtan2(first.z - p.z, first.x - p.x) : a;
-        p.castLock = 0.12;
-        const pts = [[p.x, p.z]];
-        const chain = [];
-        let t = 0, line = null;
-        if (def.line) {
-          const la = p.facing, c = dCos(la), sn = dSin(la);
-          const hit = [];
-          for (const e of this.enemies) {
-            if (e.dead || e.state === 'spawn') continue;
-            const rx = e.x - p.x, rz = e.z - p.z, along = rx * c + rz * sn;
-            if (along < -e.radius || along > range + e.radius || Math.abs(rz * c - rx * sn) > def.line / 2 + e.radius) continue;
-            hit.push([e, along]);
-          }
-          hit.sort((u, v) => u[1] - v[1]);
-          for (const [e, along] of hit) this.delayed.push({ t: along / SPEED, kind: 'ricochet', id: e.id, dmg, crit: false, sunder: 0 });
-          line = { a: la, len: range, hit: hit.map(([e]) => e) };
-          first = hit.length ? hit[hit.length - 1][0] : null;
-          if (first) t = hit[hit.length - 1][1] / SPEED;
-          pts.push([p.x + c * (first ? hit[hit.length - 1][1] : range), p.z + sn * (first ? hit[hit.length - 1][1] : range)]);
-        }
-        if (first) {
-          chain.push(first);
-          const seen = new Set([first]);
-          if (line) for (const e of line.hit) seen.add(e); // (the rays go on to others)
-          while (chain.length < 1 + (def.bounces || 0)) {
-            const last = chain[chain.length - 1];
-            let best = null, bd = def.bounceRange || 10;
-            for (const e of this.enemies) {
-              if (e.dead || e.state === 'spawn' || seen.has(e)) continue;
-              const de = dist(e.x, e.z, last.x, last.z) - e.radius;
-              if (de < bd) [best, bd] = [e, de];
-            }
-            if (!best) break;
-            chain.push(best);
-            seen.add(best);
-          }
-          let fx = def.line ? first.x : p.x, fz = def.line ? first.z : p.z, fall = 1;
-          chain.forEach((e, i) => {
-            if (i > 0) fall *= def.falloff || 0.85; // (multiplied, not Math.pow: the same on every machine)
-            if (def.line && i === 0) return; // (struck by the beam already)
-            t += dist(fx, fz, e.x, e.z) / SPEED;
-            [fx, fz] = [e.x, e.z];
-            pts.push([e.x, e.z]);
-            this.delayed.push({ t, kind: 'ricochet', id: e.id, dmg: dmg * fall, crit: false, sunder: 0 });
-          });
-        } else if (!def.line) {
-          const len = Math.min(d, range);
-          pts.push([p.x + cos * len, p.z + sin * len]);
-        }
-        this.emit('cast', { slot, fx: 'seraphLaser', x: p.x, z: p.z, dir: p.facing, pts, line: line ? { a: line.a, len: line.len } : null, noMove: true });
-        break;
-      }
-      case 'seraphBeam': {
-        // (0.98) Sunfall: a beam of sunlight that hunts the foe aimed at, then the next
-        const t0 = this.seraphTarget(x, z, range);
-        const c = t0 ? { x: t0.x, z: t0.z } : aimPoint();
-        p.facing = a;
-        p.castLock = 0.2;
-        p.seraphBeam = { x: c.x, z: c.z, id: t0 ? t0.id : null, left: def.duration, tick: 0, every: def.tick, dmg, r: def.radius, chase: def.chase, range, slot };
-        this.emit('cast', { slot, fx: 'sunfall', x: c.x, z: c.z, radius: def.radius, dur: def.duration, noMove: true });
-        break;
-      }
-      case 'seraphAscend': {
-        // (0.98) Ascension
-        p.ascendT = def.duration;
-        p.castLock = 0.3;
-        this.emit('cast', { slot, fx: 'ascend', x: p.x, z: p.z, dur: def.duration, noMove: true });
-        this.emit('buff', { name: 'Ascension', x: p.x, z: p.z });
-        break;
-      }
-      case 'seraphChoir': {
-        // (0.94) Choir of Eyes: one eye to each foe near where you aimed
-        const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= range + e.radius).sort((u, v) => dist(u.x, u.z, x, z) - dist(v.x, v.z, x, z));
-        if (def.focus) {
-          // (0.98) Seraphic Barrage: every bolt at the one foe aimed at, curving in from either side
-          const t = this.seraphTarget(x, z, range);
-          near.length = 0;
-          if (t) near.push(t);
-        }
-        p.facing = a;
-        p.castLock = 0.12;
-        for (let i = 0; i < def.count; i++) {
-          const t = near.length ? near[i % near.length] : null;
-          const ea = (t ? dAtan2(t.z - p.z, t.x - p.x) : a) + (i - (def.count - 1) / 2) * (def.focus ? 0.6 : 0.45);
-          this.projectiles.push({ id: this.nextId++, owner: 'player', kind: def.focus ? 'holy' : 'eye', slot, pid: this.cur.pid, targetId: t ? t.id : null, x: p.x + dCos(ea) * 1.2, z: p.z + dSin(ea) * 1.2, px: p.x, pz: p.z, vx: dCos(ea) * def.speed, vz: dSin(ea) * def.speed, speed: def.speed, radius: 0.5, dmg, parryable: false, reflected: false, life: range / def.speed + 0.6, dead: false });
-        }
-        this.emit('cast', { slot, fx: 'line', x: p.x, z: p.z, dir: a, range: 0, width: 0, seraphShot: true });
-        break;
-      }
-      case 'seraphRain': {
-        // (0.94) Rain of Eyes: rays down on the foes about where you aimed, one after another
-        const c = aimPoint();
-        const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, c.x, c.z) <= def.radius + e.radius).sort((u, v) => dist(u.x, u.z, c.x, c.z) - dist(v.x, v.z, c.x, c.z));
-        p.facing = a;
-        p.castLock = 0.2;
-        for (let i = 0; i < def.rays; i++) {
-          const t = near.length ? near[i % near.length] : null;
-          this.delayed.push({ t: 0.1 + i * def.gap, kind: 'seraphRay', id: t ? t.id : null, x: t ? t.x : c.x + dCos(i * 2.4) * def.radius * 0.5, z: t ? t.z : c.z + dSin(i * 2.4) * def.radius * 0.5, dmg, slot, stun: def.stun || 0 });
-        }
-        this.emit('cast', { slot, fx: 'zone', x: c.x, z: c.z, radius: def.radius, noMove: true });
-        break;
-      }
       case 'meteor': {
         const c = aimPoint();
         const instant = oath && oath.instant && slot === 'r'; // (0.70) Blood Oath: Cinderfall lands at once, wider and harder
@@ -4815,10 +4621,10 @@ export class World {
         }
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
+        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: null, big: this.cls === 'mage' ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
         p.facing = a;
         p.castLock = 0.2;
-        this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, fist: def.fist || undefined, tele: tele.id, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined });
+        this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, tele: tele.id, big: this.cls === 'mage' ? true : undefined });
         break;
       }
       default:
@@ -5117,25 +4923,6 @@ export class World {
         if (t && !p.dead) this.hitEnemy(t, d.dmg, { source: 'gale' });
         continue;
       }
-      if (d.kind === 'seraphRay') {
-        // (0.94) a ray of the Rain of Eyes: on its foe if it still stands, else where it stood
-        const t = d.id != null ? this.enemyById(d.id) : null;
-        const x = t && !t.dead ? t.x : d.x, z = t && !t.dead ? t.z : d.z;
-        for (const o of this.enemies) {
-          if (o.dead || o.state === 'spawn' || dist(o.x, o.z, x, z) > 1.6 + o.radius) continue;
-          this.hitEnemy(o, o === t ? d.dmg : d.dmg * 0.5, { source: d.slot });
-          if (d.stun > 0 && !o.dead) (o.def.boss ? this.addPosture(o, 0.5, false) : this.stun(o, d.stun)); // (0.98) Judgement
-        }
-        this.emit('seraphFx', { kind: 'ray', x, z });
-        continue;
-      }
-      if (d.kind === 'seraphPulse') {
-        // (0.98) a beat of Wrath of Wings, or a pulse of Radiant Wake's light
-        for (const o of this.enemies) if (!o.dead && o.state !== 'spawn' && dist(o.x, o.z, d.x, d.z) <= d.r + o.radius) this.hitEnemy(o, d.dmg, { source: d.slot });
-        if (d.mend > 0 && this.tide && this.tide.state === 'on') for (const tr of this.troops || []) if (!tr.dead && dist(tr.x, tr.z, d.x, d.z) <= d.r) this.troopMend(tr, tr.maxHp * d.mend);
-        this.emit('seraphFx', { kind: d.fx, x: d.x, z: d.z, radius: d.r });
-        continue;
-      }
       if (d.kind === 'shadeAct') {
         // (0.96) the shade's own dash or leap begins (stepShade carries it)
         const s = p.shadeAt;
@@ -5354,16 +5141,8 @@ export class World {
       }
     }
     {
-      // (0.89; 0.91) over the shoulder: the roll's cooldown and grace, a free strike landing
       const me = this.player;
-      if (me.dodgeCd > 0) me.dodgeCd = Math.max(0, me.dodgeCd - dt);
-      if (me.dodgeT > 0) me.dodgeT -= dt;
       if (me.evadeT > 0) me.evadeT -= dt; // (2.16.8) the Assassin's Slip
-      if (me.freeSwing && (me.freeSwing.t -= dt) <= 0) {
-        const fs = me.freeSwing;
-        me.freeSwing = null;
-        if (this.handsOn() && !me.dead) this.landFreeSwing(fs); // (0.90)
-      }
     }
     const p = this.player;
     p.px = p.x;
@@ -5375,7 +5154,7 @@ export class World {
     p.moving = false;
 
     // Slipstream on a Rogue or Mage: cooldowns run 60% faster while it lasts.
-    const cdRate = (p.slipT > 0 && this.mods.slipstream && CASTER_CLASSES.has(this.cls) ? 1 + 0.6 * this.pot('slipstream') : 1) * (p.possess && p.ascendT > 0 ? 2 : 1); // (0.98) Ascension
+    const cdRate = (p.slipT > 0 && this.mods.slipstream && CASTER_CLASSES.has(this.cls) ? 1 + 0.6 * this.pot('slipstream') : 1);
     if (p.afterT > 0) p.afterT -= dt; // (1.11) Afterstep: skills come back 50% faster for a while after a Step
     // (1.11.2) where you have been, a tenth of a second at a time, for Footfalls (only the last 4 s: never saved)
     if (!p.trail) p.trail = [];
@@ -5556,41 +5335,6 @@ export class World {
     p.potionCd = Math.max(0, p.potionCd - dt);
     p.manaCd = Math.max(0, (p.manaCd || 0) - dt); // (1.100)
     p.castLock = Math.max(0, p.castLock - dt);
-    if (p.seraphWind && p.seraphWind.track != null) {
-      // (0.98) gathering over a foe: it follows it (within the skill's reach)
-      const sw = p.seraphWind, t = this.enemyById(sw.track), def = this.kit[sw.slot];
-      if (t && !t.dead) {
-        const R = (def && def.range) || 20, d = dist(t.x, t.z, p.x, p.z);
-        const k = d > R ? R / d : 1;
-        [sw.x, sw.z] = [p.x + (t.x - p.x) * k, p.z + (t.z - p.z) * k];
-        if ((sw.emitT -= dt) <= 0) {
-          sw.emitT = 0.1;
-          this.emit('seraphTrack', { slot: sw.slot, x: sw.x, z: sw.z });
-        }
-      }
-    }
-    if (p.ascendT > 0) p.ascendT = Math.max(0, p.ascendT - dt); // (0.98)
-    if (p.seraphBeam) this.stepSeraphBeam(dt); // (0.98) Sunfall
-    if (p.seraphWind && (p.seraphWind.t -= dt) <= 0) {
-      // (0.93) the Seraph's gathered light lands
-      const sw = p.seraphWind, keep = p.cd[sw.slot];
-      p.seraphWind = null;
-      if (p.possess && !p.dead) {
-        p.cd[sw.slot] = 0;
-        p.castLock = 0;
-        this.seraphRelease = true;
-        this.seraphTrackId = sw.track;
-        const ev0 = this.events.length;
-        try { this.castAbility(sw.slot, sw.x, sw.z); } finally {
-          this.seraphRelease = false;
-          this.seraphTrackId = null;
-          for (let i = ev0; i < this.events.length; i++) if (this.events[i].type === 'cast') this.events[i].seraphRel = true; // (its own sound: seraphFx)
-        }
-        p.cd[sw.slot] = keep;
-        const def = this.kit[sw.slot];
-        this.emit('seraphFx', { kind: (def && { dawnlance: 'lance', prism: 'lance', choir: 'choir', barrage: 'choir', wingbeat: 'wings', wrath: 'wings', halo: 'halo', descent: 'descent', hand: 'hand', rain: 'rain', judgement: 'rain', sunfall: 'sun', ascension: 'ascend' }[def.seraphSkill]) || 'strike', slot: sw.slot, x: p.x, z: p.z, dir: p.facing, tx: sw.x, tz: sw.z, range: def && def.range, width: def && def.width, radius: def && def.radius });
-      }
-    }
     p.hurtT = Math.max(0, p.hurtT - dt);
     p.empowerT = Math.max(0, p.empowerT - dt);
     if (p.quickT > 0) {
@@ -5598,8 +5342,7 @@ export class World {
       if (p.quickT <= 0) p.quickShots = 0;
     }
     p.veilT = Math.max(0, p.veilT - dt);
-    if (!this.seraphFighting(p) && // (0.98) the Seraph mends nothing by itself in a night or the trial
-       (!this.oathLeech(p) || p.hp < p.stats.maxHp * OATH.hpCap)) p.hp = Math.min(p.stats.maxHp * (this.oathLeech(p) ? OATH.hpCap : 1), p.hp + p.stats.regen * dt); // (0.71.5)
+    if (!this.oathLeech(p) || p.hp < p.stats.maxHp * OATH.hpCap) p.hp = Math.min(p.stats.maxHp * (this.oathLeech(p) ? OATH.hpCap : 1), p.hp + p.stats.regen * dt); // (0.71.5)
     // Berserker: Bloodied while below half health (attack speed needs a stat rebuild when it flips).
     const bloodied = !!this.mods.bloodRage && p.hp < p.stats.maxHp * 0.5;
     if (bloodied !== !!p.bloodied) {
@@ -5789,7 +5532,6 @@ export class World {
         const def = this.kit.r;
         this.telegraphs = this.telegraphs.filter((t) => t !== lp.tele);
         p.leap = null;
-        if (p.possess && def && def.pull > 0) this.pullStun(p.x, p.z, def.pull, 0, 0, 'r', 0); // (0.94) Descent draws them in first: it does not miss
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
           if (dist(e.x, e.z, p.x, p.z) > lp.radius + e.radius) continue;
@@ -5800,7 +5542,7 @@ export class World {
           else if (lp.launch > 0) this.launch(e, lp.launch); // (2.13.0) Skyfall, Falling Slam: up they go
           else if (lp.stun > 0) this.stun(e, lp.stun);
         }
-        this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall', seraph: p.possess ? true : undefined }); // (0.93) the Seraph's Descent lands as light
+        this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall' });
         if (this.mods.rAftershock > 0) {
           const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: p.x, z: p.z, dir: 0, radius: lp.radius, t: 0, dur: 1, parryable: false };
           this.telegraphs.push(tele);
@@ -5812,8 +5554,8 @@ export class World {
     if (p.castLock > 0) return;
 
     // Targeting
-    if (this.tide && this.tide.state === 'on' && (!this.keepOwns() || !this.inField())) {
-      // (0.81) in a Tide the hero is the keep's god; (0.82.5) a visitor attacks nothing in it: miracles (Q, W, E), never a sword (unless incarnate, 0.81.1)
+    if (this.tide && this.tide.state === 'on') {
+      // (0.81; 0.82.5; 2.41.0) in a Tide no hero of ours strikes, the keeper or a visitor: the keep's own heroes do the fighting
       p.targetId = null;
       p.attackMove = null;
       p.autoAcquire = false;
@@ -5832,8 +5574,7 @@ export class World {
       }
     }
     // Auto-attack (can be switched off in the pause menu): an idle hero picks the nearest enemy.
-    const handsOn = this.handsOn(); // (0.90) Incarnate (0.91: or walking the keep): you choose every strike
-    if (!target && !p.moveTarget && p.autoAcquire && p.autoAttack !== false && p.parryT <= 0 && !handsOn && !this.brushAt(p.x, p.z)) { // (2.4.2) not from the brush: one hiding there strikes only when they choose to
+    if (!target && !p.moveTarget && p.autoAcquire && p.autoAttack !== false && p.parryT <= 0 && !this.brushAt(p.x, p.z)) { // (2.4.2) not from the brush: one hiding there strikes only when they choose to
       let best = null;
       let bestD = Math.max(CONFIG.ACQUIRE_RANGE, this.basicRange());
       for (const e of this.enemies) {
@@ -5899,7 +5640,7 @@ export class World {
             const quick = p.quickShots > 0; // Skirmish Step: straight off the string
             p.atkWind = quick ? 0.05 : this.basicRange() < 5 ? Math.min(period * 0.3, 0.15) : period * 0.3; // (1.31.2) a melee swing lands quick (at most 0.15 s)
             p.attackCd = quick ? 0.16 : period;
-            this.emit('swing', { who: 'player', dir: a, x: p.x, z: p.z, dur: p.atkWind, seraph: p.possess ? true : undefined });
+            this.emit('swing', { who: 'player', dir: a, x: p.x, z: p.z, dur: p.atkWind });
           }
         }
       }
@@ -6961,11 +6702,11 @@ export class World {
 
   /**
    * (1.8) Dimension Step, the limit break (V): open once the tear has been torn open (l_vesper), anywhere but the trials,
-   * the Ring and the Seraph.
+   * the Ring.
    */
   limitOpen(p = this.player) {
-    if (this.practice) return !!this.practice.limit && !p.possess; // (1.74.26) the Practice Yard opens it on request
-    if (this.trial || this.mode === 'arena' || this.ring || p.possess) return false;
+    if (this.practice) return !!this.practice.limit; // (1.74.26) the Practice Yard opens it on request
+    if (this.trial || this.mode === 'arena' || this.ring) return false;
     const st = p.quests && p.quests.l_vesper;
     return !!st && (st.s === 'done' || st.s === 'ready');
   }
@@ -7254,7 +6995,7 @@ export class World {
   /** (1.9.47) Is an event on, with this hero in it? Then V is the event's surge (for everyone, gauge or none). */
   surgeOn(p = this.player) {
     const ev = this.happening;
-    if (!ev || this.mode !== 'explore' || p.dead || p.possess) return false;
+    if (!ev || this.mode !== 'explore' || p.dead) return false;
     const live = ev.state === 'fight' || ev.state === 'hold';
     return live && dist(p.x, p.z, ev.x, ev.z) <= (ev.r || 8) + 30;
   }
@@ -7679,7 +7420,7 @@ export class World {
    */
   dropSourced(e, fall = 1) {
     const def = e.def, p = this.player;
-    if (!def || def.summon || def.dummy || e.ally || e.summoner != null || p.possess || e.troop) return;
+    if (!def || def.summon || def.dummy || e.ally || e.summoner != null || e.troop) return;
     const lv = Math.max(1, Math.round(e.level || 1));
     const ore = oreId(oreTierOf(lv));
     const boss = !!(def.boss || e.remnant) && !def.hall; // (the Boss Hall pays its own: hallCleared)
@@ -7823,7 +7564,7 @@ export class World {
    */
   wishstruck(e, fall = 1) {
     const p = this.player, def = e.def;
-    if (this.trial || this.mode !== 'explore' || !def || def.summon || def.dummy || e.ally || e.summoner != null || p.possess) return;
+    if (this.trial || this.mode !== 'explore' || !def || def.summon || def.dummy || e.ally || e.summoner != null) return;
     if ((e.level || 1) < p.level - WISHSTRUCK.near) return; // not from what you have long outgrown
     p.struckDry = (p.struckDry || 0) + 1;
     this.luck = (Math.imul((this.luck ?? (this.seed >>> 0) ^ 0x9e3779b9) >>> 0, 1664525) + 1013904223) >>> 0;
@@ -8708,7 +8449,7 @@ export class World {
   // ---- (skills rework) the skill page by job (sim/skilltree.js, docs/design/skill-tree-maple.md) ----
   /** This hero's tree, or null where its class or subclass is not on one yet. */
   tree() {
-    if (globalThis.__afterwishLegacySkills || this.trial || (this.player && this.player.possess)) return null; // (checks written before the tree: test/helpers/legacy-skills.mjs)
+    if (globalThis.__afterwishLegacySkills || this.trial) return null; // (checks written before the tree: test/helpers/legacy-skills.mjs)
     return treeFor(this.cls, this.player && this.player.spec && SPECS[this.player.spec] && SPECS[this.player.spec].cls === this.cls ? this.player.spec : null);
   }
   /** An entry's level now (actives in p.sk, everything else in p.talents, as talents always were). */
@@ -11710,11 +11451,10 @@ export class World {
     this.tide = {
       state: 'on', raid: true, away: !!away, wave: 0, waves: 1, next: away ? 0 : RAID.warn, seed: k.raids * 211 + k.tides * 13 + (this.ticks % 9973),
       night: NIGHT.power(L), level: L, blessPow: 1 + 0.1 * (k.btier.mage || 0), hearthDmg: 1 + 0.04 * (k.btier.hearth || 0), bless: [], echo: 1,
-      mcd: { judge: 0, bless: 0, hallow: 0 }, zones: [], lost: 0, inc: 0, icd: 0, omen: null, fell: 0, stolen: 0, caught: 0, corpses: [], stars: [], starT: 4, boss: 0,
+      mcd: { judge: 0, bless: 0, hallow: 0 }, zones: [], lost: 0, omen: null, fell: 0, stolen: 0, caught: 0, corpses: [], stars: [], starT: 4, boss: 0,
     };
     for (const tr of this.troops) tr.unbroken = !!(tr.fx && tr.fx.armor);
     if (!away) this.emit('raidWarn', { in: RAID.warn, level: L });
-    if (this.player.keepWalk) this.keepWalkSet(false); // (0.91) the god is wanted above
   }
   /** (0.86) The raids the heroes met while you were away, fought out now (quickly, unseen), and a word on how they went. */
   keepRaidsAway() {
@@ -11778,6 +11518,7 @@ export class World {
     const halls = this.obstacles.filter((o) => o.kind === 'house' && o.hall);
     this.troops = k.troops.map((src, i) => {
       const st = troopStats(src, k.armory); // (0.82) rarity and Hero gear
+      { const u = 1 + statueLight(k.statue); st.hp = Math.round(st.hp * u); st.dmg = Math.round(st.dmg * u * 10) / 10; } // (2.41.0) under the Seraph's light
       const a = halls.length ? dAtan2(halls[i % halls.length].z, halls[i % halls.length].x) + (i >= halls.length ? 0.35 : 0) : (i / Math.max(1, n)) * Math.PI * 2 + 0.4;
       const pr = halls.length ? 10.5 - (i >= halls.length ? 3 : 0) : 5.2;
       const post = { x: dCos(a) * pr, z: dSin(a) * pr };
@@ -11819,7 +11560,6 @@ export class World {
     const L = Math.max(1, Math.min(NIGHT.max, k.nightMax + 1, Math.floor(Number(level)) || k.night || 1));
     k.night = L;
     this.raidT = null; // (0.86) a night called resets the raid clock
-    if (this.player.keepWalk) this.keepWalkSet(false); // (0.91) the god is wanted above
     if (this.wrecked('hearth')) return this.emit('keepShort', { what: 'repair', need: Math.ceil(buildMax('hearth', k) / KEEP.repairPer), have: k.stone });
     const T = KEEP.tide;
     this.keepBlessAuto(); // (0.99.4) the blessings chosen at the Observatory, bought now if there is the Faith
@@ -11829,7 +11569,7 @@ export class World {
     this.tide = {
       state: 'on', wave: 0, next: 3, seed: k.tides * 101 + k.answered * 7 + (this.ticks % 9973),
       night: NIGHT.power(L), level: L, blessPow: 1 + 0.1 * (k.btier.mage || 0), hearthDmg: 1 + 0.04 * (k.btier.hearth || 0), bless: k.blessings.slice(), echo: 1 + 0.1 * rec.echoes.length,
-      mcd: { judge: 0, bless: 0, hallow: 0 }, zones: [], lost: 0, inc: 0, icd: 0,
+      mcd: { judge: 0, bless: 0, hallow: 0 }, zones: [], lost: 0,
       // (0.84) waves by Night, its omen, and what the stars are measured on
       waves: NIGHT.waves(L), omen: nightOmen(L), omen2: nightOmen2(L), fell: 0, stolen: 0, caught: 0, corpses: [], stars: [], starT: 4, boss: 0,
     };
@@ -11859,13 +11599,7 @@ export class World {
       return;
     }
     for (const c in t.mcd) if (t.mcd[c] > 0) t.mcd[c] = Math.max(0, t.mcd[c] - dt);
-    if (t.icd > 0) t.icd = Math.max(0, t.icd - dt);
-    if (t.chan != null) this.stepIncarnateChannel(dt); // (0.85)
 
-    if (t.inc > 0) {
-      t.inc -= dt;
-      if (t.inc <= 0) this.incarnateEnd(false);
-    }
     for (const b of this.keepBuilds || []) if (b.wardT > 0) b.wardT -= dt;
     if (t.zones && t.zones.length) {
       // (0.87) Hallowed Ground: it fades; heroes on it heal
@@ -11998,7 +11732,6 @@ export class World {
     if (F.burst) {
       // a Cinderling bursts
       for (const tr of this.troops) if (!tr.dead && dist(tr.x, tr.z, e.x, e.z) <= F.burst.r) this.troopHurt(tr, e.tdmg * F.burst.x);
-      if (this.inField() && !this.player.dead && dist(this.player.x, this.player.z, e.x, e.z) <= F.burst.r) this.incarnateHurt(e.tdmg * F.burst.x);
       this.emit('cinderBurst', { x: e.x, z: e.z, r: F.burst.r });
     }
     if (F.role === 'boss') {
@@ -12024,8 +11757,6 @@ export class World {
     t.state = won ? 'won' : 'lost';
     t.after = 0;
     this.dummyUp(); // (1.15) the dummy back by the Hearth
-    t.inc = 0; // (0.81.1)
-    t.chan = null; // (0.85)
     this.enemies = this.enemies.filter((e) => !e.tide || e.dead); // (on a loss, the rest melt back into the dark)
     // what the buildings took stays until it is mended (at the Hearth, with Wishstone)
     for (const b of this.keepBuilds || []) {
@@ -12039,8 +11770,8 @@ export class World {
     }
     const wrecked = (this.keepBuilds || []).filter((b) => b.hp <= 0).map((b) => (b.id === 'hearth' ? 'the Hearth' : HALLS[b.id].name));
     const L = t.level || 1;
-    if (won && k.statue && t.posT > 10) {
-      // (0.92) a night (or raid) the Seraph fought in and held
+    if (won && k.statue) {
+      // (0.92; 2.41.0) a night (or raid) held under the Seraph's light
       k.statue.nights++;
       this.statueXp(STATUE.held * STATUE.kill(L, null) * (t.raid ? 0.35 : 1) * (L >= k.statue.lvl - 2 ? 1 : STATUE.low));
     }
@@ -12158,8 +11889,6 @@ export class World {
         const d = dist(tr.x, tr.z, e.x, e.z) - (tr.bulwark || 0); // (0.83) the Unmade would rather fight a warrior
         if (d < bd) [best, bd] = [tr, d];
       }
-      const me = this.player;
-      if (this.inField() && !me.dead && dist(me.x, me.z, e.x, e.z) < bd) best = me; // (0.81.1) the god, walking among them (0.92: or the Seraph)
       if (!best) {
         bd = 1e9;
         for (const b of this.keepBuilds || []) {
@@ -12172,11 +11901,7 @@ export class World {
     }
     const tg = e.tTarget;
     if (!tg) return;
-    if (tg === this.player && !this.inField()) {
-      e.tTarget = null;
-      return;
-    }
-    const isB = tg.max != null && tg.r != null && tg.hp != null && !tg.cls && tg !== this.player;
+    const isB = tg.max != null && tg.r != null && tg.hp != null && !tg.cls;
     const reach = F.range + e.radius + (isB ? tg.r : 0.4);
     const dx = tg.x - e.x, dz = tg.z - e.z;
     const d = dHypot(dx, dz) || 0.001;
@@ -12196,7 +11921,6 @@ export class World {
     e.state = 'chase';
     this.emit('foeHit', { id: e.id, x: e.x, z: e.z, tx: tg.x, tz: tg.z, ranged: !!F.ranged });
     if (isB) this.hurtBuild(tg, e.tbdmg * (F.siege || 1) * (this.omenOn('siegefire') ? 1.5 : 1) * (holy || this.hallowed(tg.x, tg.z, tg.r) ? 1 - MIRACLES.hallow.shelter : 1), e); // (0.82) buildings feel deep nights less than heroes do; (0.87) Hallowed Ground shelters them
-    else if (tg === this.player) this.incarnateHurt(e.tdmg);
     else {
       const stone = this.tide.bless.includes('stoneskin') ? 1 - Math.min(0.6, 0.3 * (this.tide.blessPow || 1)) : 1;
       const hp0 = tg.hp;
@@ -12331,7 +12055,6 @@ export class World {
       e.slamWind -= dt;
       if (e.slamWind <= 0) {
         for (const tr of this.troops) if (!tr.dead && dist(tr.x, tr.z, e.x, e.z) <= F.slam.r) this.troopHurt(tr, e.tdmg * F.slam.x);
-        if (this.inField() && !this.player.dead && dist(this.player.x, this.player.z, e.x, e.z) <= F.slam.r) this.incarnateHurt(e.tdmg * F.slam.x);
         this.emit('tideSlam', { x: e.x, z: e.z, r: F.slam.r });
       }
       return true;
@@ -12753,7 +12476,6 @@ export class World {
       for (const e of this.enemies) {
         if (!e.tide || e.dead || e.state === 'spawn' || dist(e.x, e.z, x, z) > M.radius + e.radius) continue;
         e.judgedT = M.dur;
-        this.troopStrike(e, e.maxHp * M.hit, false);
         n++;
       }
     } else if (id === 'bless') {
@@ -12784,205 +12506,10 @@ export class World {
     return null;
   }
 
-  /** (0.81.1) R in a Tide: the god takes the field with the heroes for a while (Faith). */
-  /** (0.85) R in a Tide: pay, and begin the channel where you aim (in the keep, clear of its buildings). */
-  incarnate(x, z) {
-    const t = this.tide, k = this.player.keep, p = this.player;
-    if (!t || t.state !== 'on' || !k || p.dead || p.possess || t.inc > 0 || t.icd > 0 || t.chan != null) return; // (0.92: not from inside the Seraph)
-    if (k.faith < INCARNATE.faith) return this.emit('keepShort', { what: 'faith', need: INCARNATE.faith, have: k.faith });
-    k.faith -= INCARNATE.faith;
-    this.keepSpend({ faith: INCARNATE.faith });
-    x = Number.isFinite(x) ? x : p.x;
-    z = Number.isFinite(z) ? z : p.z;
-    const r = dHypot(x, z), max = this.radius - 3;
-    if (r > max) [x, z] = [(x * max) / r, (z * max) / r];
-    const at = { x, z, radius: 0.6 };
-    this.pushOut(at, 0.6);
-    t.chan = 0;
-    t.chanAt = { x: at.x, z: at.z };
-    t.icd = INCARNATE.cd;
-    p.moveTarget = null;
-    p.targetId = null;
-    p.attackMove = null;
-    this.emit('incarnateChannel', { x: at.x, z: at.z, px: p.x, pz: p.z, t: INCARNATE.chan });
-  }
-  /** (0.89) Incarnate: a quick roll toward (x, z); blows pass through you for a moment. */
-  dodge(x, z) {
-    const t = this.tide, p = this.player;
-    if (!this.handsOn() || p.dead || p.dash || p.dodgeCd > 0) return;
-    if (!Number.isFinite(x) || !Number.isFinite(z) || dist(x, z, p.x, p.z) < 0.01) return;
-    const a = dAtan2(z - p.z, x - p.x);
-    const end = this.clampToArena(p.x + dCos(a) * DODGE.dist, p.z + dSin(a) * DODGE.dist, p.radius);
-    p.dash = { t: 0, dur: DODGE.dur, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot: 'dodge', width: 0 };
-    p.dodgeCd = DODGE.cd;
-    p.dodgeT = DODGE.grace;
-    p.moveTarget = null;
-    p.facing = a;
-    this.emit('cast', { slot: 'dodge', fx: 'dash', x: p.x, z: p.z, dir: a, ex: end.x, ez: end.z });
-  }
 
-  /**
-   * (0.90) Incarnate: a strike at nothing in particular, where you aim, at your own pace: a blade cuts what is
-   * in its arc (the nearest in full, the rest by half), a bow or a staff looses a shot that flies straight.
-   */
-  freeSwing(x, z) {
-    const t = this.tide, p = this.player;
-    if (!this.handsOn() || p.dead || p.dash || p.channel || p.freeSwing) return;
-    if (p.attackCd > 0 || p.atkWind > 0) return;
-    const a = Number.isFinite(x) && Number.isFinite(z) && dist(x, z, p.x, p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing;
-    const period = 1 / p.stats.as;
-    p.facing = a;
-    p.targetId = null;
-    p.attackMove = null;
-    p.attackCd = period;
-    const wind = period * (p.possess ? 0.4 : 0.3); // (0.98) the Seraph's prayer, then the light leaves its hands
-    p.freeSwing = { t: wind, a, x, z };
-    this.emit('swing', { who: 'player', dir: a, x: p.x, z: p.z, dur: wind, seraph: p.possess ? true : undefined });
-  }
-  /** (0.90) A free strike lands. */
-  landFreeSwing(fs) {
-    const p = this.player, b = this.basic;
-    const dmg = p.stats.ad * this.basicMult();
-    const a = fs.a;
-    p.swingCount++;
-    if (b.shot && p.possess) {
-      // (0.98) the Seraph's strike: a bolt of holy light (three in its Ascension) that seeks the foe aimed at
-      const range = b.range;
-      const ax = Number.isFinite(fs.x) ? fs.x : p.x + dCos(a) * 10, az = Number.isFinite(fs.z) ? fs.z : p.z + dSin(a) * 10;
-      const first = this.seraphTarget(ax, az, range);
-      const tgts = [first];
-      if (p.ascendT > 0) for (const e of this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && o !== first && dist(o.x, o.z, p.x, p.z) <= range).sort((u, v) => dist(u.x, u.z, ax, az) - dist(v.x, v.z, ax, az)).slice(0, 2)) tgts.push(e);
-      tgts.forEach((t, i) => {
-        const la = t ? dAtan2(t.z - p.z, t.x - p.x) : a;
-        const sa = la + (i === 0 ? 0 : i === 1 ? 0.35 : -0.35);
-        this.projectiles.push({ id: this.nextId++, owner: 'player', kind: 'holy', basic: true, targetId: t ? t.id : null, critBonus: 0, pierce: null, x: p.x + dCos(sa) * 0.9, z: p.z + dSin(sa) * 0.9, px: p.x, pz: p.z, vx: dCos(sa) * b.speed, vz: dSin(sa) * b.speed, speed: b.speed, radius: 0.45, dmg, splash: b.splash, splashMult: b.splashMult, parryable: false, reflected: false, life: range / b.speed + 0.5, dead: false });
-      });
-      if (first) p.facing = dAtan2(first.z - p.z, first.x - p.x);
-      this.emit('seraphFx', { kind: 'pray', x: p.x, z: p.z, dir: p.facing });
-      return;
-    }
-    if (b.shot) {
-      this.projectiles.push({
-        id: this.nextId++, owner: 'player', kind: b.shot, basic: true, targetId: null, critBonus: 0, pierce: null,
-        x: p.x + dCos(a) * 0.7, z: p.z + dSin(a) * 0.7, px: p.x, pz: p.z,
-        vx: dCos(a) * b.speed, vz: dSin(a) * b.speed, speed: b.speed, radius: 0.35, dmg, parryable: false, reflected: false, life: 1.2, dead: false,
-      });
-      return;
-    }
-    const reach = b.range * (1 + (this.mods.rangePct || 0)) + 0.6;
-    const hit = [];
-    for (const e of this.enemies) {
-      if (e.dead || e.state === 'spawn') continue;
-      const d = dist(e.x, e.z, p.x, p.z) - e.radius;
-      if (d > reach) continue;
-      let da = dAtan2(e.z - p.z, e.x - p.x) - a;
-      da = Math.abs(dAtan2(dSin(da), dCos(da)));
-      if (da <= (p.possess ? 1.3 : 0.95) || d < 0.4) hit.push([e, d]); // (0.93) the Seraph's sweep is wider
-    }
-    hit.sort((u, v) => u[1] - v[1]);
-    hit.forEach(([e], i) => this.hitEnemy(e, i === 0 ? dmg : dmg * (p.possess ? 0.7 : 0.5), { basic: i === 0, source: 'basic' }));
-    if (p.possess && hit.length) this.emit('seraphFx', { kind: 'strike', x: p.x, z: p.z, dir: a, tx: hit[0][0].x, tz: hit[0][0].z }); // (0.93)
-  }
 
-  /**
-   * (0.91) Over the shoulder, in your hands: Incarnate in your keep's night, or walking a keep between
-   * nights (V).
-   */
-  handsOn() {
-    const t = this.tide, p = this.player;
-    if (t && t.state === 'on') return (t.inc > 0 || !!p.possess) && this.keepOwns();
-    return (!!p.keepWalk || !!p.possess) && !!this.map && this.map.id === KEEP.map; // (0.92) or in the Seraph
-  }
-  /** (0.91) Walk a keep over your shoulder between nights (on or off). */
-  keepWalkSet(on) {
-    const p = this.player;
-    if (on && (!this.map || this.map.id !== KEEP.map || (this.tide && this.tide.state === 'on') || p.dead)) return;
-    p.keepWalk = !!on;
-    if (!on) p.freeSwing = null;
-    this.emit('keepWalk', { on: p.keepWalk });
-  }
 
-  /** (0.85) The channel at work: aura gathers; full, the god lands. */
-  stepIncarnateChannel(dt) {
-    const t = this.tide;
-    t.chan += dt;
-    if (t.chan >= INCARNATE.chan) this.incarnateLand();
-  }
-  /** (0.85) Landing: the blast that saves the heroes (stronger the more aura was gathered), then the fight. */
-  incarnateLand() {
-    const t = this.tide, p = this.player;
-    if (!t || t.chan == null || t.chan < INCARNATE.chanMin) return;
-    const aura = Math.min(1, t.chan / INCARNATE.chan);
-    const s = 0.4 + 0.6 * aura;
-    const L = INCARNATE.land;
-    const { x, z } = t.chanAt;
-    t.chan = null;
-    t.chanAt = null;
-    p.x = p.px = x;
-    p.z = p.pz = z;
-    p.moveTarget = null;
-    t.inc = INCARNATE.dur;
-    for (const c of ['q', 'w', 'e', 'r']) if (p.cd[c] > 0) p.cd[c] = 0; // (a fresh start for the hero's own kit)
-    p.hp = p.stats.maxHp;
-    let saved = 0, raised = 0;
-    for (const tr of this.troops) {
-      if (dist(tr.x, tr.z, x, z) > L.r) continue;
-      if (tr.dead) {
-        tr.dead = false;
-        tr.hp = Math.round(tr.maxHp * L.raise * s);
-        raised++;
-        this.emit('troopRaised', { id: tr.id, name: tr.name, x: tr.x, z: tr.z });
-      } else this.troopMend(tr, tr.maxHp * L.heal * s);
-      [tr.shield, tr.shieldT] = [tr.maxHp * L.shield * s, L.shieldDur];
-      saved++;
-    }
-    for (const e of this.enemies) {
-      if (!e.tide || e.dead || e.state === 'spawn' || dist(e.x, e.z, x, z) > L.r + e.radius) continue;
-      e.stunT = Math.max(e.stunT || 0, L.stun * s);
-      // thrown back from where the god lands
-      const a = dAtan2(e.z - z, e.x - x), d = dist(e.x, e.z, x, z);
-      const push = Math.max(0, (L.r - d) * 0.5);
-      e.x += dCos(a) * push;
-      e.z += dSin(a) * push;
-      this.pushOut(e, e.radius);
-      this.troopStrike(e, e.maxHp * L.hit * s, false);
-    }
-    this.emit('incarnate', { x, z, dur: INCARNATE.dur, aura, r: L.r, saved, raised });
-  }
-  incarnateEnd(fell) {
-    const t = this.tide, p = this.player;
-    if (!t) return;
-    t.inc = 0;
-    p.targetId = null;
-    p.attackMove = null;
-    if (fell) p.hp = Math.max(1, Math.round(p.stats.maxHp * 0.25));
-    this.emit('incarnateEnd', { fell: !!fell, x: p.x, z: p.z });
-  }
-  /** A Tide foe's blow on the incarnate god: a fall ends the incarnation, never the hero. */
-  incarnateHurt(dmg) {
-    const p = this.player;
-    if (p.dodgeT > 0 || (p.dash && !p.dash.refunded && p.possess)) return this.emit('dodged', { x: p.x, z: p.z }); // (0.89) rolled through it (0.92: or mid-glide)
-    const stone = this.tide && this.tide.bless.includes('stoneskin') ? 0.7 : 1; // (0.98: or the trial, no night)
-    // (as a mortal: health counted as if it were INCARNATE.body, so any hero's gear makes the same fight)
-    // (0.92) the Seraph: its body at the Night its level matches
-    const k = p.keep;
-    const body = p.possess ? STATUE.body * statuePower(k && k.statue ? k.statue.lvl : 1) * statueTierMult(k && k.statue) : INCARNATE.body; // (0.98) its rarity
-    const n = Math.max(1, Math.round((p.stats.maxHp * dmg * stone) / body));
-    p.hp -= n;
-    this.emit('damage', { who: 'player', x: p.x, z: p.z, amount: n });
-    if (p.hp <= 1) return p.possess ? this.possessEnd(true) : this.incarnateEnd(true);
-  }
 
-  /** (0.92) Is the keeper on the field in a night: incarnate, or in the Seraph? */
-  inField() {
-    const t = this.tide;
-    return !!t && (t.inc > 0 || !!this.player.possess);
-  }
-  /** (0.92) The Seraph's level (0 if it is not raised). */
-  statueLvl() {
-    const k = this.player.keep;
-    return k && k.statue ? k.statue.lvl : 0;
-  }
   /** (0.92) The worshippers raise the Seraph (at its plinth, once a Night this deep is held). */
   statueRaise() {
     const k = this.player.keep;
@@ -12992,7 +12519,8 @@ export class World {
     if (k.sigils < c.sigils) return this.emit('keepShort', { what: 'sigils', need: c.sigils, have: k.sigils });
     if (!this.keepPay({ faith: c.faith, stone: c.stone })) return;
     k.sigils -= c.sigils;
-    k.statue = { lvl: Math.max(1, Math.min(statueCap(k), k.nightMax - STATUE.startBelow)), xp: 0, rest: 0, hp: 1, fells: 0, nights: 0, kit: { q: 'dawnlance', w: 'wingbeat', e: 'glide', r: 'descent' } };
+    k.statue = { lvl: Math.max(1, Math.min(statueCap(k), k.nightMax - STATUE.startBelow)), xp: 0, rest: 0, hp: 1, fells: 0, nights: 0, kit: {} };
+    this.keepTroopsUp();
     this.emit('statueRaised', { lvl: k.statue.lvl, x: STATUE.at.x, z: STATUE.at.z });
   }
   /** (0.92) Faith laid at the Seraph's feet: a quarter of a level each time (n times at once). */
@@ -13033,27 +12561,10 @@ export class World {
       up++;
     }
     if (s.lvl >= cap) s.xp = Math.min(s.xp, STATUE.need(s.lvl) - 1);
-    const opened = [];
-    for (const c of ['q', 'w', 'e', 'r']) for (const id in STATUE_SKILLS[c]) if (STATUE_SKILLS[c][id].lvl > s.lvl - up && STATUE_SKILLS[c][id].lvl <= s.lvl) opened.push(STATUE_SKILLS[c][id].name);
     if (up) {
-      this.emit('statueLevel', { lvl: s.lvl, cap, unlocked: opened });
-      if (this.player.possess) this.recalcMods(); // (a skill it chose may be open now)
+      this.emit('statueLevel', { lvl: s.lvl, cap });
+      this.keepTroopsUp(); // (its light on them)
     } else this.emit('statueXp', { n: Math.round(n), xp: s.xp, need: STATUE.need(s.lvl), lvl: s.lvl }); // (0.94) for the bar
-  }
-  /** (0.94) Choose one of the Seraph's skills for a slot (once its level opens it). */
-  statueSkill(slot, id) {
-    const k = this.player.keep, s = k && k.statue;
-    const d = s && STATUE_SKILLS[slot] && STATUE_SKILLS[slot][id];
-    if (!this.inKeep() || !d) return;
-    if (!statueSkillOpen(s, d)) return this.emit('keepMaxed', { name: d.name, what: d.tier && (s.tier || 0) < d.tier ? 'seraphTier' : 'seraphLvl', lvl: d.lvl, tier: d.tier ? STATUE_TIERS[d.tier].name : null });
-    s.kit = Object.assign({}, s.kit || {}, { [slot]: id });
-    if (this.player.possess) this.recalcMods();
-    this.emit('statueSkill', { slot, id, name: d.name });
-  }
-  /** (0.98) What the Seraph's blows are worth: the Night its level matches, its rarity, its Ascension. */
-  seraphAtk() {
-    const p = this.player, k = p.keep, s = k && k.statue;
-    return STATUE.atk * statuePower(s ? s.lvl : 1) * statueTierMult(s) * (p.ascendT > 0 ? 1.4 : 1);
   }
   /** (0.98) Rise a rarity, at its plinth: once its level reaches the gate, for an offering. */
   statueTierUp() {
@@ -13061,7 +12572,6 @@ export class World {
     if (!this.inKeep() || !s) return;
     const n = (s.tier || 0) + 1, T = STATUE_TIERS[n];
     if (!T) return;
-    if (T.trial) return this.emit('keepMaxed', { name: STATUE.name, what: 'seraphTrial' });
     if (s.lvl < T.lvl) return this.emit('keepMaxed', { name: STATUE.name, what: 'seraphTierLvl', lvl: T.lvl, tier: T.name });
     const c = T.cost;
     if (k.faith < c.faith || k.stone < c.stone || (k.sigils || 0) < c.sigils) return;
@@ -13069,308 +12579,8 @@ export class World {
     k.stone -= c.stone;
     k.sigils -= c.sigils;
     s.tier = n;
-    if (this.player.possess) this.recalcMods();
-    const opened = [];
-    for (const sl of ['q', 'w', 'e', 'r']) for (const d of Object.values(STATUE_SKILLS[sl])) if (d.tier === n) opened.push(d.name);
-    this.emit('statueTier', { tier: n, name: T.name, opened });
-  }
-  /** (0.98) The trial is open: an Immortal Seraph, at its highest level. */
-  trialOpen() {
-    const s = this.player.keep && this.player.keep.statue;
-    return !!s && (s.tier || 0) === STATUE_TIERS.length - 2 && s.lvl >= TRIAL.lvl;
-  }
-  /** (0.98) The Eternal trial: the Seraph alone against the Unblinking, in the keep. */
-  statueTrial() {
-    const p = this.player, k = p.keep, s = k && k.statue;
-    if (!this.inKeep() || !s || this.eternalTrial || (this.tide && this.tide.state === 'on')) return;
-    if (!this.trialOpen()) return this.emit('keepMaxed', { name: STATUE.name, what: 'seraphTrialLocked', lvl: TRIAL.lvl });
-    if (!p.possess) this.possessSet(true);
-    if (!p.possess) return;
-    const P = NIGHT.power(TRIAL.lvl);
-    const a = p.facing;
-    const at = this.clampToArena(p.x + dCos(a) * 13, p.z + dSin(a) * 13, 2);
-    const e = this.spawnEnemy(TRIAL.boss, { x: at.x, z: at.z, level: KEEP.tide.level });
-    Object.assign(e, { trial: true, home: null, aggro: true, noLoot: true, facing: a + Math.PI, stareT: 2.5, lidT: 6, gazeT: 4.5, callT: 8, tdmg: TRIAL.dmg * P });
-    e.maxHp = e.hp = Math.round(TRIAL.hp * P);
-    this.eternalTrial = { id: e.id, t: 0, stars: [], hp0: p.hp };
-    p.hp = p.stats.maxHp; // it comes to the trial whole
-    this.emit('trialStart', { x: e.x, z: e.z, name: e.def.name });
-  }
-  /** (0.98) The trial's end: won, the Seraph is Eternal. */
-  trialEnd(won) {
-    const T = this.eternalTrial;
-    if (!T) return;
-    this.eternalTrial = null;
-    for (const st of T.stars) this.telegraphs = this.telegraphs.filter((t) => t !== st.tele);
-    for (const e of this.enemies) if (e.trial) [e.dead, e.hp] = [true, 0];
-    this.enemies = this.enemies.filter((e) => !e.trial);
-    this.telegraphs = this.telegraphs.filter((t) => !t.trial);
-    const s = this.player.keep && this.player.keep.statue;
-    if (won && s) {
-      s.tier = STATUE_TIERS.length - 1;
-      if (this.player.possess) this.recalcMods();
-    }
-    this.emit('trialEnd', { won: !!won, t: Math.round(T.t) });
-  }
-  /** (0.98) The trial goes on: it fails if the Seraph is felled or leaves; the eyes' blows land. */
-  stepTrial(dt) {
-    const T = this.eternalTrial;
-    if (!T) return;
-    const p = this.player;
-    if (!p.possess || p.dead || !(this.map && this.map.id === KEEP.map) || (this.tide && this.tide.state === 'on')) return this.trialEnd(false);
-    const boss = this.enemyById(T.id);
-    if (!boss || boss.dead) return this.trialEnd(true);
-    T.t += dt;
-    for (const e of this.enemies) {
-      // a lesser eye put out gives the Seraph back a little of its stone
-      if (!e.trial || e === boss || !e.dead || e.mended) continue;
-      e.mended = true;
-      p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * TRIAL.call.mend);
-      this.emit('seraphMend', { x: p.x, z: p.z, n: Math.round(p.stats.maxHp * TRIAL.call.mend) });
-    }
-    for (const st of T.stars) {
-      st.t -= dt;
-      if (st.tele) st.tele.t = st.tele.dur - Math.max(0, st.t);
-    }
-    for (const st of T.stars.filter((x) => x.t <= 0)) {
-      this.telegraphs = this.telegraphs.filter((t) => t !== st.tele);
-      if (st.kind === 'gaze') {
-        const c = dCos(st.a), sn = dSin(st.a), rx = p.x - st.x, rz = p.z - st.z, along = rx * c + rz * sn;
-        if (along >= -p.radius && along <= st.len + p.radius && Math.abs(rz * c - rx * sn) <= st.w / 2 + p.radius) this.incarnateHurt(st.dmg);
-        this.emit('trialGaze', { x: st.x, z: st.z, a: st.a, len: st.len, w: st.w });
-      } else {
-        if (dist(p.x, p.z, st.x, st.z) <= st.r + p.radius) this.incarnateHurt(st.dmg);
-        this.emit(st.kind === 'lid' ? 'tideSlam' : 'starFall', { x: st.x, z: st.z, r: st.r });
-      }
-    }
-    T.stars = T.stars.filter((x) => x.t > 0);
-  }
-  /** (0.98) A blow of the trial's on the ground, shown first: a circle (or a line of sight) that lands after `t`. */
-  trialWarn(o) {
-    const tele = o.kind === 'gaze'
-      ? { id: this.nextId++, kind: 'rect', trial: true, friendly: false, parryable: false, x: o.x, z: o.z, dir: o.a, length: o.len, width: o.w, t: 0, dur: o.t }
-      : { id: this.nextId++, kind: 'circle', trial: true, friendly: false, parryable: false, x: o.x, z: o.z, dir: 0, radius: o.r, t: 0, dur: o.t };
-    this.telegraphs.push(tele);
-    this.eternalTrial.stars.push(Object.assign(o, { tele }));
-  }
-  /** (0.98) Omnividens and its Vigils. */
-  stepTrialFoe(e, dt) {
-    const T = this.eternalTrial, p = this.player;
-    if (!T) return;
-    if (e.state === 'spawn') {
-      e.t -= dt;
-      if (e.t <= 0) e.state = 'chase';
-      return;
-    }
-    if (e.stunT > 0) {
-      e.stunT -= dt * (e.type === TRIAL.boss ? 3 : 1);
-      return;
-    }
-    if (e.slowT > 0) e.slowT -= dt;
-    const slow = e.slowT > 0 ? 1 - (e.slow || 0) : 1;
-    const d = dist(p.x, p.z, e.x, e.z) || 0.001;
-    e.facing = turnToward(e.facing, dAtan2(p.z - e.z, p.x - e.x), 6 * dt);
-    if (e.type !== TRIAL.boss) {
-      // a Vigil: swoops at the Seraph and pecks
-      const F = FOES.eyelet;
-      if (d > F.range + e.radius + p.radius) {
-        this.navStep(e, p.x, p.z, F.speed * slow, dt, e.radius);
-        e.moving = true;
-        return;
-      }
-      if ((e.tAtk = (e.tAtk == null ? 0.4 : e.tAtk) - dt) > 0) return;
-      e.tAtk = F.cd;
-      this.emit('foeHit', { id: e.id, x: e.x, z: e.z, tx: p.x, tz: p.z });
-      this.incarnateHurt(F.dmg * NIGHT.power(TRIAL.lvl));
-      return;
-    }
-    // Omnividens: hangs at a distance, circling, and looks
-    if (!e.raged && e.hp < e.maxHp * TRIAL.rage) {
-      e.raged = true;
-      this.emit('tideBossRage', { x: e.x, z: e.z });
-    }
-    const pace = e.raged ? 1.35 : 1;
-    const want = TRIAL.keep;
-    const side = dAtan2(e.z - p.z, e.x - p.x) + 0.35 * dt * pace; // it drifts round
-    const gx = p.x + dCos(side) * want, gz = p.z + dSin(side) * want;
-    const g = this.clampToArena(gx, gz, e.radius);
-    if (dist(g.x, g.z, e.x, e.z) > 0.4) {
-      this.navStep(e, g.x, g.z, TRIAL.speed * pace * slow, dt, e.radius);
-      e.moving = true;
-    }
-    const S = TRIAL.stare, L = TRIAL.lid, G = TRIAL.gaze, C = TRIAL.call;
-    e.stareT -= dt * pace;
-    e.lidT -= dt * pace;
-    e.gazeT -= dt * pace;
-    e.callT -= dt * pace;
-    if (e.stareT <= 0) {
-      // eyes look down where it is, and where it is going
-      e.stareT = S.cd;
-      const vx = (p.x - p.px) / Math.max(dt, 1e-3), vz = (p.z - p.pz) / Math.max(dt, 1e-3);
-      const n = S.n + (e.raged ? 2 : 0);
-      for (let i = 0; i < n; i++) {
-        const lead = (S.warn + i * S.gap) * 0.7;
-        const at = this.clampToArena(p.x + vx * lead, p.z + vz * lead, 1);
-        this.trialWarn({ kind: 'stare', x: at.x, z: at.z, r: S.r, t: S.warn + i * S.gap, dmg: e.tdmg * S.x });
-      }
-      this.emit('trialStare', { x: e.x, z: e.z, n });
-    }
-    if (e.lidT <= 0 && d <= L.near) {
-      e.lidT = L.cd;
-      this.trialWarn({ kind: 'lid', x: e.x, z: e.z, r: L.r, t: L.warn, dmg: e.tdmg * L.x });
-    }
-    if (e.gazeT <= 0) {
-      e.gazeT = G.cd;
-      const ga = dAtan2(p.z - e.z, p.x - e.x);
-      this.trialWarn({ kind: 'gaze', x: e.x, z: e.z, a: ga, len: G.len, w: G.w, t: G.warn, dmg: e.tdmg * G.x });
-    }
-    if (e.callT <= 0) {
-      e.callT = C.cd;
-      const live = this.enemies.filter((o) => o.trial && !o.dead && o !== e).length;
-      for (let i = 0; i < Math.max(0, C.n + (e.raged ? 2 : 0) - live); i++) {
-        const a = (i / C.n) * Math.PI * 2 + T.t;
-        const o = this.spawnEnemy(C.type, { x: e.x + dCos(a) * 3, z: e.z + dSin(a) * 3, level: KEEP.tide.level });
-        Object.assign(o, { trial: true, home: null, aggro: true, noLoot: true });
-        o.maxHp = o.hp = Math.round(FOES.eyelet.hp * NIGHT.power(TRIAL.lvl));
-      }
-      this.emit('tideCall', { x: e.x, z: e.z, n: C.n });
-    }
-  }
-  /** (0.98) Sunfall: the beam hunts its foe (the next nearest when it falls), and burns what is under it. */
-  stepSeraphBeam(dt) {
-    const p = this.player, b = p.seraphBeam;
-    if (!p.possess || p.dead) return (p.seraphBeam = null);
-    b.left -= dt;
-    let t = b.id != null ? this.enemyById(b.id) : null;
-    if (!t || t.dead) {
-      t = null;
-      let bd = 12;
-      for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn') continue;
-        const de = dist(e.x, e.z, b.x, b.z);
-        if (de < bd && dist(e.x, e.z, p.x, p.z) <= b.range + 6) [t, bd] = [e, de];
-      }
-      b.id = t ? t.id : null;
-    }
-    if (t) {
-      const dd = dist(t.x, t.z, b.x, b.z), step = Math.min(dd, b.chase * dt);
-      if (dd > 0.01) [b.x, b.z] = [b.x + ((t.x - b.x) / dd) * step, b.z + ((t.z - b.z) / dd) * step];
-    }
-    if ((b.tick -= dt) <= 0) {
-      b.tick = b.every;
-      for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, b.x, b.z) <= b.r + e.radius) this.hitEnemy(e, b.dmg, { source: b.slot });
-      this.emit('seraphFx', { kind: 'beam', x: b.x, z: b.z, radius: b.r });
-    }
-    if (b.left <= 0) p.seraphBeam = null;
-  }
-  /** (0.98) Where the Seraph goes in a flash: beside the foe or hero nearest where you aimed (within reach). */
-  seraphBlink(x, z, reach) {
-    const p = this.player;
-    let best = null, bd = 1e9;
-    const consider = (o, r) => {
-      if (dist(o.x, o.z, p.x, p.z) > reach + (r || 0)) return;
-      const da = dist(o.x, o.z, x, z);
-      if (da < bd) [best, bd] = [{ x: o.x, z: o.z, r: r || 0.5 }, da];
-    };
-    for (const e of this.enemies) if (!e.dead && e.state !== 'spawn') consider(e, e.radius);
-    for (const tr of this.troops || []) if (!tr.dead) consider(tr, 0.5);
-    for (const h of this.heroes || []) if (h.player !== p && !h.player.dead) consider(h.player, h.player.radius);
-    let to;
-    if (best && bd <= 7) {
-      // on its near side, a step away
-      const a = dAtan2(p.z - best.z, p.x - best.x);
-      to = this.clampToArena(best.x + dCos(a) * (best.r + p.radius + 0.6), best.z + dSin(a) * (best.r + p.radius + 0.6), p.radius);
-    } else {
-      const a = dAtan2(z - p.z, x - p.x), len = Math.min(reach, dist(x, z, p.x, p.z));
-      to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, p.radius);
-    }
-    this.pushOut(to, p.radius);
-    const fx = p.x, fz = p.z;
-    [p.x, p.z, p.px, p.pz] = [to.x, to.z, to.x, to.z];
-    const face = best ? dAtan2(best.z - p.z, best.x - p.x) : dAtan2(to.z - fz, to.x - fx);
-    p.facing = face;
-    this.emit('seraphBlink', { fx, fz, x: p.x, z: p.z });
-    return { face };
-  }
-  /** (0.94) What a Seraph's shot seeks: the foe nearest where you aimed (within 7 m), else the nearest ahead of it. */
-  seraphTarget(x, z, range) {
-    const p = this.player;
-    let best = null, bd = 7;
-    for (const e of this.enemies) {
-      if (e.dead || e.state === 'spawn' || e.def.dummy || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue;
-      const d = dist(e.x, e.z, x, z) - e.radius;
-      if (d < bd) [best, bd] = [e, d];
-    }
-    if (best) return best;
-    const a = dAtan2(z - p.z, x - p.x);
-    let ba = 0.7;
-    for (const e of this.enemies) {
-      if (e.dead || e.state === 'spawn' || e.def.dummy || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue;
-      let da = dAtan2(e.z - p.z, e.x - p.x) - a;
-      da = Math.abs(dAtan2(dSin(da), dCos(da)));
-      if (da < ba) [best, ba] = [e, da];
-    }
-    return best;
-  }
-  /** (0.92) P in your keep: into the Seraph, or (on false) back out. */
-  possessSet(on) {
-    const p = this.player, k = p.keep, t = this.tide;
-    if (!on) return this.possessEnd(false);
-    if (p.possess || !this.inKeep() || !k || p.dead) return;
-    if (!k.statue) return this.emit('statueNone', { need: STATUE.needNight, have: k.nightMax || 0 });
-    if (k.statue.rest > 0) return this.emit('statueResting', { t: Math.ceil(k.statue.rest) });
-    if (t && t.state === 'on' && (t.inc > 0 || t.chan != null)) return; // already on the field as yourself
-    p.possess = { ranks: p.ranks, hp: p.hp, x: p.x, z: p.z, walk: !!p.keepWalk };
-    p.keepWalk = false;
-    p.ranks = { q: 1, w: 1, e: 1, r: 1, d: 1, f: 1 };
-    // it steps down from its plinth, toward the Hearth
-    const a = dAtan2(-STATUE.at.z, -STATUE.at.x);
-    const at = { x: STATUE.at.x + dCos(a) * 1.8, z: STATUE.at.z + dSin(a) * 1.8, radius: p.radius };
-    this.pushOut(at, p.radius);
-    [p.x, p.z, p.px, p.pz, p.facing] = [at.x, at.z, at.x, at.z, a];
-    [p.moveTarget, p.targetId, p.attackMove, p.dash, p.leap, p.channel, p.freeSwing, p.spin, p.seraphWind] = [null, null, null, null, null, null, null, null, null];
-    for (const c of ['q', 'w', 'e', 'r']) p.cd[c] = 0;
-    this.recalcStats();
-    p.hp = Math.max(1, Math.round(p.stats.maxHp * k.statue.hp));
-    this.emit('possess', { on: true, x: p.x, z: p.z, lvl: k.statue.lvl });
-  }
-  /** (0.92) Out of the Seraph: it is stone on its plinth again (felled: for a while), and you are yourself. */
-  possessEnd(fell) {
-    const p = this.player, k = p.keep, P = p.possess;
-    if (!P) return;
-    const x = p.x, z = p.z;
-    if (k && k.statue) {
-      k.statue.hp = fell ? 1 : Math.max(0.05, Math.min(1, p.hp / Math.max(1, p.stats.maxHp)));
-      if (fell) {
-        k.statue.rest = STATUE.rest;
-        k.statue.fells++;
-      }
-    }
-    p.possess = null;
-    [p.seraphBeam, p.ascendT] = [null, 0]; // (0.98)
-    p.ranks = P.ranks;
-    [p.dash, p.leap, p.channel, p.freeSwing, p.spin, p.targetId, p.attackMove, p.moveTarget, p.seraphWind] = [null, null, null, null, null, null, null, null, null];
-    this.recalcStats();
-    p.hp = Math.max(1, Math.min(p.stats.maxHp, P.hp));
-    [p.x, p.z, p.px, p.pz] = [P.x, P.z, P.x, P.z];
-    if (P.walk && !(this.tide && this.tide.state === 'on') && this.map && this.map.id === KEEP.map && !this.leaving) p.keepWalk = true;
-    this.emit('possess', { on: false, fell: !!fell, x, z, rest: fell ? STATUE.rest : 0 });
-  }
-  /** (0.92) The Seraph between times: stone mends, and a felled one wakes. */
-  stepStatue(dt) {
-    // (0.94) in the Seraph anywhere but your own keep (however you got there): you are yourself again
-    if (this.player.possess && !(this.map && this.map.id === KEEP.map && this.keepOwns())) this.possessEnd(false);
-    const k = this.player.keep, s = k && k.statue;
-    if (!s || !this.inKeep()) return;
-    if (s.rest > 0) {
-      s.rest -= dt;
-      if (s.rest <= 0) {
-        s.rest = 0;
-        this.emit('statueWakes', { x: STATUE.at.x, z: STATUE.at.z });
-      }
-    }
-    if (!this.player.possess && s.hp < 1 && !(this.tide && this.tide.state === 'on')) s.hp = Math.min(1, s.hp + dt / 60);
-    if (this.player.possess && this.tide && this.tide.state === 'on') this.tide.posT = (this.tide.posT || 0) + dt;
+    this.keepTroopsUp();
+    this.emit('statueTier', { tier: n, name: T.name });
   }
 
   /** Hand in a finished job at the board (in Haven): its rewards, and a new job in its place. */
@@ -15601,7 +14811,7 @@ export class World {
       if (k > 0) { this.recalcStats(); this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, tree: true }); }
       return;
     }
-    if (!p.possess && this.kit[slot] && 'qwer'.includes(slot) && p.ranks[slot] >= CONFIG.MAX_RANK) {
+    if (this.kit[slot] && 'qwer'.includes(slot) && p.ranks[slot] >= CONFIG.MAX_RANK) {
       // (1.8) Beyond ranks: past 20, with Beyond points, up to 20 + BEYOND.ranks
       const cap = CONFIG.MAX_RANK + CONFIG.BEYOND.ranks;
       if ((p.beyondPts || 0) <= 0 || p.ranks[slot] >= cap) return;
@@ -15613,7 +14823,7 @@ export class World {
     }
     // (skills rework) a signature or X or C: levelled with subclass points
     if (SUB_SKILL_SLOTS.includes(slot)) {
-      if (p.possess || !this.kit[slot] || this.kit[slot].passive || !this.abilityUnlocked(slot) || (p.ranks[slot] || 1) >= CONFIG.MAX_RANK) return;
+      if (!this.kit[slot] || this.kit[slot].passive || !this.abilityUnlocked(slot) || (p.ranks[slot] || 1) >= CONFIG.MAX_RANK) return;
       const k = Math.min(Math.max(1, Math.min(1000, Math.floor(Number(n) || 1))), this.talentPoints(), CONFIG.MAX_RANK - (p.ranks[slot] || 1));
       if (k <= 0) return;
       p.ranks[slot] = (p.ranks[slot] || 1) + k;
@@ -15622,7 +14832,7 @@ export class World {
       this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, sub: true });
       return;
     }
-    if (p.possess || !this.kit[slot] || p.skillPoints <= 0 || p.ranks[slot] >= CONFIG.MAX_RANK || !this.abilityUnlocked(slot)) return; // (0.92: not while in the Seraph)
+    if (!this.kit[slot] || p.skillPoints <= 0 || p.ranks[slot] >= CONFIG.MAX_RANK || !this.abilityUnlocked(slot)) return; // (0.92: not while in the Seraph)
     // (0.91.1) as many as asked (a held key or button asks for more each moment), as far as the points and
     // the cap allow
     const want = Math.max(1, Math.min(1000, Math.floor(Number(n) || 1)));
@@ -16640,8 +15850,7 @@ export class World {
     let far = false;
     if (!opts.raw) {
       // (raw: already-final damage, like Second Death going off, is not scaled again)
-      if (!p.possess) {
-        // (0.92) the Seraph's blows are its own, whatever hero is in it
+      {
         dmg *= this.gapScale(e.level).dealt;
         if (BOOK_SOURCES.has(opts.source) && !opts.basic) dmg *= bookPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.35.1) the class skills and the book: a power of their own, not the kit's
         else dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
@@ -16832,16 +16041,7 @@ export class World {
         this.emit('damage', { who: 'player', x: p.x, z: p.z, amount: back, reflected: true });
       }
     }
-    // (0.81.1) the Tide is the keep's heroes' to fight; the god's hand only while incarnate (0.82.6: at full
-    // strength). (0.82.4) A visiting friend's blows never land: it is the keeper's night.
-    if (e.tide && (!this.tide || !this.inField() || !this.keepOwns())) return;
-    if (e.tide || e.trial) {
-      // (0.85) as a mortal: N times your attack lands as N times INCARNATE.atk of the night's strength;
-      // (0.92) the Seraph as the Night its level matches; (0.98) times its rarity, and its Ascension
-      const k = this.player.keep;
-      dmg = (dmg / Math.max(1, this.player.stats.ad) / gearM) * (this.player.possess ? this.seraphAtk() : INCARNATE.atk * ((this.tide && this.tide.night) || 1));
-      if (e.veiled) dmg *= 1 - FOES.veilbearer.veil.cut; // (0.84)
-    }
+    if (e.tide) return; // (0.81.1; 2.41.0) a night is the keep's heroes' to fight: no hand of ours ever lands in it
     if (e.nmOwner != null && this.cur.pid !== e.nmOwner) {
       // (1.9.29) a Nightmare boss is fought alone: only the hero it rose for can hurt it
       if (!this.cur.nmToldAt || this.time - this.cur.nmToldAt > 8) { this.cur.nmToldAt = this.time; this.emit('nmSolo', { name: e.def.name }); }
@@ -17064,7 +16264,6 @@ export class World {
     }
     this.removeTelegraph(e);
     if (e.tide && this.tide && this.tide.state === 'on') this.tideFoeDown(e); // (0.84)
-    if (e.tide && this.tide && p.possess && source !== 'troop') this.statueXp(STATUE.kill(this.tide.level || 1, FOES[e.type]) * (this.tide.level >= this.statueLvl() - 2 ? 1 : STATUE.low)); // (0.92) the Seraph learns from what it fells
     if (this.quietKills && e.tide) return; // (0.86) a raid fought while you were away: no kills of yours
     this.stats.kills++;
     if (this.mode === 'explore' && source && !e.tide && !this.trial && p && this.map) this.sigilKill(p); // (14 Dec) today's Sigil mission
@@ -17942,10 +17141,6 @@ export class World {
 inTown() {
     return this.mode === 'explore' && this.map.safe;
   }
-  /** (0.98) The Seraph in a night or the trial: it mends nothing by itself (the keep's rest is not for it then). */
-  seraphFighting(p = this.player) {
-    return !!p.possess && ((!!this.tide && this.tide.state === 'on') || !!this.eternalTrial);
-  }
 
   /** Where the hero is, for the HUD. */
   zone() {
@@ -17991,11 +17186,6 @@ inTown() {
     this.nmRankKeep = null; // (1.16.20) a new map, new foes
     this.glassChest = null; // (1.17) and no chest until it is looked for
     this.chestLooked = false;
-    this.player.keepWalk = false; // (0.91) walking over the shoulder ends at the Waygate
-    if (this.player.possess) {
-      this.leaving = true;
-      try { this.possessEnd(false); } finally { this.leaving = false; } // (0.92) and the Seraph stays home
-    }
     this.clearWishes(); // the Asker's wishes stay in the Starwell (0.40)
     if (this.map && this.mode === 'explore' && !this.trial && !this.instanced()) this.chestMaps[this.map.id] = { chests: this.chests, refill: this.chestRefill || [] };
     if (id !== 'rift' && this.rift) {
@@ -18689,7 +17879,7 @@ inTown() {
       if (found) { S.seen.add(found.key); this.emit('petSpots', { id, x: found.x, z: found.z, what: found.what }); }
     }
     // Pocket potion: once a map, when health falls low
-    if (B.lv >= BOND.pocketAt && !S.pocket && p.hp > 0 && p.hp < p.stats.maxHp * BOND.pocketBelow && !p.possess) {
+    if (B.lv >= BOND.pocketAt && !S.pocket && p.hp > 0 && p.hp < p.stats.maxHp * BOND.pocketBelow) {
       S.pocket = true;
       this.healPlayer(p.stats.maxHp * BOND.pocketHeal, true);
       this.emit('petPocket', { id, x: p.x, z: p.z });
@@ -18775,9 +17965,7 @@ inTown() {
   stepExplore(dt) {
     if (this.tide) this.stepTide(dt); // (0.80)
     else this.stepRaidClock(dt); // (0.86)
-    this.stepStatue(dt); // (0.92)
     this.stepGlassChest(dt); // (1.17)
-    this.stepTrial(dt); // (0.98)
     const p = this.player;
     if (p.dead) {
       this.respawnT -= dt;
@@ -18792,7 +17980,7 @@ inTown() {
       }
       return;
     }
-    if (this.inTown(p) && !this.seraphFighting(p)) { // (0.98) not the Seraph in a night or the trial
+    if (this.inTown(p)) { // (0.98) not the Seraph in a night or the trial
       p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * CONFIG.TOWN_HEAL * dt);
       p.potions = CONFIG.MAX_POTIONS; // (the three draughts of a run: usePotion)
       p.undyingUsed = false;
@@ -19084,7 +18272,6 @@ inTown() {
       const owner = (this.keepOwner != null && this.heroByPid(this.keepOwner)) || lead;
       this.as(owner, () => this.stepTide(dt));
     } else if (this.keepOwner != null && this.heroByPid(this.keepOwner)) this.as(this.heroByPid(this.keepOwner), () => this.stepRaidClock(dt)); // (0.86)
-    if (this.keepOwner != null && this.heroByPid(this.keepOwner)) this.as(this.heroByPid(this.keepOwner), () => (this.stepStatue(dt), this.stepTrial(dt))); // (0.92; 0.98 the trial)
     // Enemies come back a while after they are killed, but not right on top of anyone; (0.61) faster
     // the more heroes share the map (not the bosses), so each can hold a stretch of it.
     const faster = 1 + CONFIG.PARTY_RESPAWN * (this.heroes.length - 1);
@@ -19147,7 +18334,7 @@ inTown() {
         }
         continue;
       }
-      if (this.inTown(p) && !this.seraphFighting(p)) { // (0.98)
+      if (this.inTown(p)) { // (0.98)
         p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * CONFIG.TOWN_HEAL * dt);
         p.potions = CONFIG.MAX_POTIONS;
         p.undyingUsed = false;

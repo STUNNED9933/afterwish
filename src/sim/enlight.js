@@ -181,7 +181,7 @@ export const enlightMethods = {
   /** Has this hero earned its next Enlightenment? Each is earned once, in order, and kept for good. */
   checkEnlighten() {
     const p = this.player;
-    if (!p || this.trial || p.possess || this.practice) return;
+    if (!p || this.trial || this.practice) return;
     let got = false;
     for (let nx = nextEnlighten(p); nx && nx.level && nx.boss && nx.trial; nx = nextEnlighten(p)) {
       p.enlight = nx.E.n;

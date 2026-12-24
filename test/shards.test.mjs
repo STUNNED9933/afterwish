@@ -519,7 +519,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   w.as(hb, () => w.command({ type: 'keepTide' }));
   for (let i = 0; i < 2; i++) sv.tick();
   check('...a visitor cannot call the night, nor spend their own keep in it', !w.tide && guestKeep.faith === 9);
-  // (0.82.4) the keeper calls it; the visitor's blows do not land on it, the keeper's incarnate ones do
+  // (0.82.4) the keeper calls it; nobody's blows land on it, the visitor's or ((2.41.0) no more Incarnate) the keeper's
   const ha = w.heroByPid(A);
   w.as(ha, (p) => { p.keep.faith = 1000; });
   sv.command(sv.players.get(A), { type: 'keepTide' });
@@ -528,12 +528,12 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const h0 = foe && foe.hp;
   if (foe) w.as(hb, () => w.hitEnemy(foe, 1e9, { source: 'basic', basic: true }));
   const visitorMissed = foe && foe.hp === h0;
-  if (foe) { w.tide.inc = 5; w.as(ha, () => w.hitEnemy(foe, 1e9, { source: 'basic', basic: true })); }
+  if (foe) { w.as(ha, () => w.hitEnemy(foe, 1e9, { source: 'basic', basic: true })); }
   const cd0 = w.as(hb, (p) => JSON.stringify(p.cd));
   const walls0 = w.walls.length, zones0 = w.zones.length;
   for (const slot of ['q', 'w', 'e', 'r']) w.as(hb, (p) => { p.cd[slot] = 0; w.castAbility(slot, foe ? foe.x : 0, foe ? foe.z : 0); });
   check('...and casts nothing there (no walls, freezes or pulls in the keeper\'s night)', w.as(hb, (p) => Object.values(p.cd).every((v) => v === 0)) && w.walls.length === walls0 && w.zones.length === zones0, cd0);
-  check('...in the keeper\'s night a visitor\'s blows do not land; the incarnate keeper\'s do, in full', foe && visitorMissed && foe.hp < h0, foe ? `${h0} -> ${foe.hp}` : 'no foe');
+  check('...in the keeper\'s night a visitor\'s blows do not land, nor the keeper\'s own: it is the heroes\' to fight (2.41.0)', foe && visitorMissed && foe.hp === h0, foe ? `${h0} -> ${foe.hp}` : 'no foe');
   sv.command(sv.players.get(A), { type: 'travel', to: 'town' });
   for (let i = 0; i < 6; i++) sv.tick();
   check('...when the keeper leaves, the visitor walks back to Haven', sv.players.get(B).copy.world.map.id === 'town');

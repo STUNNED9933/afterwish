@@ -458,10 +458,6 @@ export class Renderer {
     this.frameHero = false; // (1.10) the camera closes in on the hero while the Cosmetics tab is open
     this.frameK = 0;
     this.shake = 0;
-    // (0.85) over the shoulder, while incarnate: on (wanted), k (0..1, eased), yaw (the way you face, as the
-    // game's angles: 0 is +x, toward +z), pitch (0 looks far ahead, 1 at your feet)
-    this.shoulder = { on: false, k: 0, yaw: -Math.PI / 2, pitch: 0.45, dist: 1, front: false }; // (1.9.42) dist: zoomed in or out (the wheel); front: looking at your hero's face (F)
-
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.tmpV = new THREE.Vector3();
@@ -2866,14 +2862,6 @@ export class Renderer {
     V.emit({ ...at, n: 1, frame: 0, color: 0xdff0ff, color2: 0x5a7cff, size: 2.0, size1: 0.6, alpha: 0.6, life: 0.4, fadePow: 2 });
     V.emit({ x: c.x, y: c.y, z: c.z, n: 6, frame: 1, color: 0xffffff, color2: 0xb9c8ff, size: 0.08, life: 0.2, speed: 4, up: 1.2, drag: 6, stretch: 3, always: true });
   }
-  seraphHover(model, moving, dt) {
-    model.seraT = (model.seraT || 0) + dt;
-    const want = moving ? 0.22 : 0;
-    model.seraLean = (model.seraLean || 0) + (want - (model.seraLean || 0)) * Math.min(1, dt * 5);
-    model.seraLift = (model.seraLift || 0) + ((moving ? 0.75 : 0.45) - (model.seraLift || 0)) * Math.min(1, dt * 3);
-    if (moving && Math.random() < dt * 10) this.burst(model.group.position.x, 0.35, model.group.position.z, { count: 1, color: 0xffe9b0, speed: 0.6, up: 0.4, size: 0.5, life: 0.7, gravity: -0.5 });
-    return model.seraLift + 0.1 * Math.sin(model.seraT * 1.7);
-  }
   /**
    * (0.93) An eye of the kind in the sky over the Seraph. (0.95) Drawn with more care: a soft gold glow round
    * it, a white rim (as if cut from the sky), a pearl-white eye, an amber iris with streaks, a deep pupil and two
@@ -3243,50 +3231,6 @@ export class Renderer {
     this._glowTex = new THREE.CanvasTexture(c);
     return this._glowTex;
   }
-  /**
-   * (0.95) The Seraph's shots, made properly: Dawnlance a spear of light (a white core in a gold sheath, a
-   * point, a halo turning round it); a Choir's shot a shard of light in its own glow.
-   */
-  seraphShot(m, kind) {
-    m.material = new THREE.MeshBasicMaterial({ visible: false }); // (its own: the shared shot materials stay seen)
-    const add = (o) => (m.add(o), o);
-    const glow = new THREE.SpriteMaterial({ map: this.glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2a0 });
-    const bright = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
-    const body = new THREE.Group();
-    add(body);
-    if (kind === 'lance') {
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 8).rotateX(Math.PI / 2), bright(0xffffff));
-      const sheath = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.08, 3.6, 12).rotateX(Math.PI / 2), bright(0xffc860, 0.55));
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 12).rotateX(Math.PI / 2), bright(0xfff4d8));
-      tip.position.z = 2.2;
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 6, 24), bright(0xffe9b0, 0.8));
-      halo.position.z = 1.3;
-      body.add(core, sheath, tip, halo);
-      const sp = new THREE.Sprite(glow);
-      sp.scale.set(2.2, 2.2, 1);
-      sp.position.z = 1.6;
-      body.add(sp);
-      m.userData.halo = halo;
-    } else if (kind === 'holy') {
-      // (0.98) its strike: a bead of white light in a gold glow, a thin ring turning round it, a tail
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), bright(0xffffff));
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1, 10).rotateX(-Math.PI / 2), bright(0xffd98a, 0.55));
-      tail.position.z = -0.6;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 20), bright(0xfff2c8, 0.85));
-      const sp = new THREE.Sprite(glow);
-      sp.scale.set(1.6, 1.6, 1);
-      body.add(core, tail, ring, sp);
-      m.userData.halo = ring;
-    } else {
-      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), bright(0xffffff));
-      shard.scale.set(0.8, 0.8, 2.2);
-      const sp = new THREE.Sprite(glow);
-      sp.scale.set(1.5, 1.5, 1);
-      body.add(shard, sp);
-      m.userData.halo = shard;
-    }
-    m.userData.body = body;
-  }
   /** (0.93) A thing that plays out over `dur` seconds: up(k, dt) each frame, then it is taken away. */
   fxBit(obj, dur, up) {
     this.scene.add(obj);
@@ -3336,213 +3280,6 @@ export class Renderer {
       g.position.y = y + drift * k;
       mat.opacity = Math.min(0.92, k * 6) * (k > 0.7 ? (1 - k) / 0.3 : 1);
     });
-  }
-  /** (0.93) The Seraph gathering light before a skill: eyes, clouds, light where it will land. */
-  seraphWind(ev) {
-    const d = ev.dur || 0.5;
-    if (ev.slot === 'q') {
-      // a crown of eyes opens over its head, and one more where the lance will go
-      for (let i = 0; i < 5; i++) {
-        const a = ev.dir - 1.5 + (i / 4) * 3.0; // an arc ahead of it (none between it and the camera)
-        this.skyEye(ev.x + Math.cos(a) * 1.2, 3.5 + 0.35 * Math.cos((i - 2) * 0.8), ev.z + Math.sin(a) * 1.2, 0.5, d + 0.45, i * 0.04);
-      }
-      this.skyEye(ev.x + Math.cos(ev.dir) * 4, 2.6, ev.z + Math.sin(ev.dir) * 4, 0.9, d + 0.4, 0.1);
-      this.burst(ev.x + Math.cos(ev.dir) * 0.6, 1.7, ev.z + Math.sin(ev.dir) * 0.6, { count: 14, color: 0xfff0c0, speed: 1.2, up: 0.6, life: d, gravity: -1 });
-    } else if (ev.slot === 'w') {
-      // clouds drawn in round it
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const c = this.skyCloud(ev.x + Math.cos(a) * 3.2, 1.2, ev.z + Math.sin(a) * 3.2, 0.7, d + 0.1);
-        const sx = c.position.x, sz = c.position.z;
-        this.fxBits[this.fxBits.length - 1].up2 = (k) => c.position.set(sx + (ev.x - sx) * k * 0.6, 1.2, sz + (ev.z - sz) * k * 0.6);
-      }
-      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xfff4d8, from: ev.radius || 5, to: 1, dur: d, opacity: 0.6 });
-    } else if (ev.slot === 'r') {
-      // a cloud over where it will come down, its eyes opening on what is beneath (as in the old icons)
-      const x = ev.tx, z = ev.tz;
-      const objs = [this.skyCloud(x, 6.6, z, 2.2, d + 0.9, { grow: 0.7 })];
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        objs.push(this.skyEye(x + Math.cos(a) * 3.0, 6.2 + (i % 2) * 0.9, z + Math.sin(a) * 3.0, 1.3, d + 0.6, 0.05 + i * 0.06));
-      }
-      objs.push(this.flash(this.ringGeo(), { x, z, y: 0.12, color: 0xffe9b0, from: 0.5, to: ev.radius || 5, dur: d, opacity: 0.8 }));
-      objs.push(this.flash(this.discGeo(), { x, z, y: 0.1, color: 0xfff4d8, from: ev.radius || 5, to: ev.radius || 5, dur: d + 0.2, opacity: 0.18 }));
-      this._rWind = ev.track ? { objs, x, z } : null; // (0.98) it follows its foe (seraphTrack)
-    }
-  }
-  /** (0.94) Hand of Heaven: a fist of light comes down out of a cloud onto (x, z) in `delay` seconds. */
-  seraphFist(x, z, delay, radius, teleId = null) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: 0xfff8ee, emissive: 0xffd98a, emissiveIntensity: 0.65, roughness: 0.6, transparent: true, opacity: 0.96 });
-    const box = (w, h, d, px, py, pz) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(px, py, pz);
-      g.add(m);
-      return m;
-    };
-    // knuckles down: the back of the hand on top, four curled fingers in a row beneath, the thumb across
-    box(1.7, 1.2, 1.5, 0, 0.6, 0);
-    for (let i = 0; i < 4; i++) box(0.4, 0.55, 0.62, -0.62 + i * 0.41, -0.15, 0.35).rotation.x = 0.3;
-    box(0.42, 0.42, 1.1, -0.95, 0.2, 0.1).rotation.y = 0.5;
-    box(1.3, 2.2, 1.2, 0, 2.2, 0); // the arm, up into the cloud
-    g.scale.setScalar(radius / 3);
-    const top = 7.5, bottom = 0.4; // out of the cloud its gathering made (seraphWind)
-    g.position.set(x, top, z);
-    this.flash(this.ringGeo(), { x, z, y: 0.12, color: 0xffe9b0, from: radius * 1.3, to: radius * 0.4, dur: delay, opacity: 0.8 });
-    this.fxBit(g, delay + 0.5, (k, t) => {
-      const u = Math.min(1, t / delay);
-      g.position.y = top + (bottom - top) * u * u; // gathering speed as it falls
-      const tg = teleId != null && this._world && this._world.telegraphs.find((o) => o.id === teleId); // (0.98) it follows its foe down
-      if (tg) g.position.set(tg.x, g.position.y, tg.z);
-      mat.opacity = t > delay ? 0.96 * (1 - (t - delay) / 0.5) : 0.96;
-    });
-  }
-  /** (0.98) Dawnlance as a ray: leg by leg as it travels (90 m a second), each a white core in a gold sheath. */
-  seraphLaser(ev) {
-    const pts = ev.pts || [];
-    if (pts.length < 2) return;
-    const geo = this._rayGeo || (this._rayGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateZ(Math.PI / 2).translate(0.5, 0, 0));
-    let t = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
-      const len = Math.hypot(bx - ax, bz - az);
-      const wide = i === 1 && ev.line;
-      const leg = () => {
-        const g = new THREE.Group();
-        const core = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
-        const sheath = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-        core.scale.set(len, wide ? 0.12 : 0.06, wide ? 0.12 : 0.06);
-        sheath.scale.set(len, wide ? 0.55 : 0.22, wide ? 0.55 : 0.22);
-        g.add(core, sheath);
-        g.position.set(ax, i === 1 ? 1.75 : 1.3, az);
-        g.rotation.y = -Math.atan2(bz - az, bx - ax);
-        if (i > 1) g.rotation.z = Math.atan2(0, len);
-        this.fxBit(g, 0.6, (k) => {
-          core.material.opacity = 1 - k * k;
-          sheath.material.opacity = 0.5 * (1 - k);
-          sheath.scale.set(len, (wide ? 0.55 : 0.22) * (1 + k), (wide ? 0.55 : 0.22) * (1 + k));
-        });
-        this.burst(bx, 1.3, bz, { count: 10, color: 0xfff0c0, speed: 4, up: 3, life: 0.4, size: 0.5 });
-        this.flash(this.ringGeo(), { x: bx, z: bz, y: 0.1, color: 0xffe9b0, from: 0.3, to: 1.6, dur: 0.3, opacity: 0.7 });
-      };
-      this.later(t, leg);
-      t += len / 90;
-    }
-    this.shake = Math.max(this.shake, 0.15);
-  }
-  /** (0.93) The Seraph's skills landing, and its strike: light, eyes, clouds, feathers. */
-  seraphFx(ev) {
-    if (ev.kind === 'lance' || ev.kind === 'choir') {
-      // (0.94) loosed: light from its hand (the lance and the eyes fly as shots)
-      this.burst(ev.x + Math.cos(ev.dir) * 0.8, 1.8, ev.z + Math.sin(ev.dir) * 0.8, { count: 16, color: 0xfff0c0, speed: 4, up: 2, life: 0.4, size: 0.6 });
-      this.shake = Math.max(this.shake, 0.15);
-    } else if (ev.kind === 'halo') {
-      const R = ev.radius || 6;
-      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xfff2c8, from: R, to: R, dur: 5, opacity: 0.7 });
-      this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffe9b0, from: R, to: R, dur: 5, opacity: 0.18 });
-      for (let i = 0; i < 6; i++) this.skyEye(ev.x + Math.cos(i * 1.047) * R * 0.8, 2.4, ev.z + Math.sin(i * 1.047) * R * 0.8, 0.7, 4.6, i * 0.08);
-    } else if (ev.kind === 'rain') {
-      this.flash(this.ringGeo(), { x: ev.tx, z: ev.tz, y: 0.12, color: 0xffe9b0, from: 0.5, to: ev.radius || 10, dur: 0.5, opacity: 0.7 });
-    } else if (ev.kind === 'ray') {
-      // one ray of the Rain of Eyes: an eye opens above, and looks down
-      this.skyEye(ev.x, 6.4, ev.z, 1.2, 0.6);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
-      const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 6, 10, 1, true), mat);
-      ray.position.set(ev.x, 3, ev.z);
-      this.fxBit(ray, 0.35, (k) => {
-        mat.opacity = 0.8 * (1 - k);
-      });
-      this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffe9b0, from: 0.4, to: 1.6, dur: 0.3, opacity: 0.6 });
-      this.burst(ev.x, 0.6, ev.z, { count: 6, color: 0xfff4d8, speed: 4, up: 3, life: 0.35, size: 0.5 });
-    } else if (ev.kind === 'hand') {
-      // the pointing: light gathers at its raised hand
-      this.burst(ev.x, 2.6, ev.z, { count: 14, color: 0xfff4d8, speed: 2, up: 4, life: 0.5, size: 0.6 });
-    } else if (ev.kind === 'lance_old') {
-      const len = ev.range || 16, w = ev.width || 1.8;
-      const mat = new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(len, w * 0.5, w * 0.5), mat);
-      beam.position.set(ev.x + Math.cos(ev.dir) * len * 0.5, 1.6, ev.z + Math.sin(ev.dir) * len * 0.5);
-      beam.rotation.y = -ev.dir;
-      this.fxBit(beam, 0.5, (k) => {
-        beam.scale.set(1, Math.max(0.05, 1 - k), Math.max(0.05, 1 - k));
-        mat.opacity = 0.95 * (1 - k);
-      });
-      this.flash(this.rectGeo(), { x: ev.x, z: ev.z, y: 0.1, dir: ev.dir, color: 0xffd98a, from: len, to: len, sz: (w * 1.6) / len, dur: 0.6, opacity: 0.6 });
-      for (let i = 1; i <= 4; i++) this.skyEye(ev.x + Math.cos(ev.dir) * (len * i) / 4.5, 2.8, ev.z + Math.sin(ev.dir) * (len * i) / 4.5, 1.0, 0.5, i * 0.05);
-      this.burst(ev.x + Math.cos(ev.dir) * len, 1.6, ev.z + Math.sin(ev.dir) * len, { count: 18, color: 0xfff0c0, speed: 6, up: 4, life: 0.6 });
-      this.shake = Math.max(this.shake, 0.3);
-    } else if (ev.kind === 'wings') {
-      // wings open: a ring of cloud thrown out, feathers, a ring of light
-      const R = ev.radius || 5;
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        const c = this.skyCloud(ev.x, 0.9, ev.z, 0.75, 0.9, { grow: 0.2 });
-        this.fxBits[this.fxBits.length - 1].up2 = (k) => c.position.set(ev.x + Math.cos(a) * R * Math.min(1, k * 2.2), 0.9 + k * 0.6, ev.z + Math.sin(a) * R * Math.min(1, k * 2.2));
-      }
-      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xffffff, from: 0.6, to: R * 1.15, dur: 0.45, opacity: 1 });
-      this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffe9b0, from: R * 0.3, to: R, dur: 0.5, opacity: 0.4 });
-      this.burst(ev.x, 2.2, ev.z, { count: 28, color: 0xfff6e0, speed: 8, up: 5, size: 0.55, life: 1.1, gravity: 2 }); // feathers
-      this.shake = Math.max(this.shake, 0.35);
-    } else if (ev.kind === 'descent') {
-      // it rises: light gathers at the cloud
-      this.burst(ev.x, 1.2, ev.z, { count: 24, color: 0xfff4d8, speed: 2, up: 12, size: 0.6, life: 0.6, gravity: 0 });
-      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffffff, from: 0.5, to: 3, dur: 0.4, opacity: 0.8 });
-    } else if (ev.kind === 'land') {
-      // a pillar of light from the cloud, and a ring of cloud along the ground
-      const R = ev.radius || 5;
-      const mat = new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 14, 24, 1, true), mat);
-      pillar.position.set(ev.x, 7.5, ev.z);
-      mat.opacity = 0.5;
-      this.fxBit(pillar, 0.7, (k) => {
-        pillar.scale.set(1 + 0.8 * k, 1, 1 + 0.8 * k);
-        mat.opacity = 0.5 * (1 - k);
-      });
-      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xffffff, from: 0.8, to: R * 1.4, dur: 0.6, opacity: 0.9 });
-      this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffe9b0, from: R * 0.4, to: R, dur: 0.6, opacity: 0.35 });
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const c = this.skyCloud(ev.x, 0.6, ev.z, 0.9, 1.2, { grow: 0.3 });
-        this.fxBits[this.fxBits.length - 1].up2 = (k) => c.position.set(ev.x + Math.cos(a) * R * 1.25 * Math.min(1, k * 1.8), 0.6, ev.z + Math.sin(a) * R * 1.25 * Math.min(1, k * 1.8));
-      }
-      this.burst(ev.x, 1, ev.z, { count: 36, color: 0xfff0c0, speed: 12, up: 8, size: 0.6, life: 0.9 });
-      this.shake = Math.max(this.shake, 0.9);
-    } else if (ev.kind === 'strike') {
-      // a crescent of light, and for a moment an eye where it lands
-      this.flash(this.sectorGeo(2.8, 0.5), { x: ev.x, z: ev.z, y: 1.2, dir: ev.dir, color: 0xffe2a0, from: 2.6, to: 3.4, dur: 0.28, opacity: 0.75 });
-      this.skyEye(ev.tx, 2.6, ev.tz, 0.8, 0.35);
-      this.burst(ev.tx, 1.2, ev.tz, { count: 10, color: 0xfff4d8, speed: 5, up: 3, life: 0.4 });
-    } else if (ev.kind === 'pray') {
-      // (0.98) the light leaves its joined hands
-      const hx = ev.x + Math.cos(ev.dir) * 0.9, hz = ev.z + Math.sin(ev.dir) * 0.9;
-      this.burst(hx, 1.8, hz, { count: 10, color: 0xfff4d8, speed: 3, up: 1, life: 0.35, size: 0.5 });
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2a0 }));
-      sp.position.set(hx, 1.8, hz);
-      this.fxBit(sp, 0.3, (k) => { sp.scale.setScalar(0.6 + 1.6 * k); sp.material.opacity = 1 - k; });
-    } else if (ev.kind === 'wake') {
-      this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffe9b0, from: ev.radius * 0.5, to: ev.radius, dur: 0.35, opacity: 0.45 });
-      this.burst(ev.x, 0.4, ev.z, { count: 5, color: 0xfff4d8, speed: 1.5, up: 3, life: 0.5, size: 0.45, gravity: -1 });
-    } else if (ev.kind === 'beam') {
-      // (0.98) Sunfall: a shaft of sunlight out of the sky, burning the ground where it stands
-      const R = ev.radius || 3;
-      const mat = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-      const shaft = new THREE.Mesh(this._sunGeo || (this._sunGeo = new THREE.CylinderGeometry(1, 1, 22, 20, 1, true)), mat);
-      shaft.position.set(ev.x, 11, ev.z);
-      shaft.scale.set(R * 0.55, 1, R * 0.55);
-      this.fxBit(shaft, 0.26, (k) => { mat.opacity = 0.55 * (1 - k * 0.8); shaft.scale.set(R * (0.55 + 0.1 * k), 1, R * (0.55 + 0.1 * k)); });
-      this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffd070, from: R * 0.7, to: R, dur: 0.25, opacity: 0.4 });
-      this.burst(ev.x, 0.5, ev.z, { count: 4, color: 0xfff0b0, speed: 3, up: 4, life: 0.4, size: 0.5 });
-    } else if (ev.kind === 'sun' || ev.kind === 'ascend') {
-      this.burst(ev.x, 2.2, ev.z, { count: ev.kind === 'ascend' ? 50 : 20, color: 0xfff0c0, speed: ev.kind === 'ascend' ? 7 : 3, up: 6, life: 0.9, size: 0.6 });
-      if (ev.kind === 'ascend') {
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xffffff, from: 0.5, to: 7, dur: 0.6, opacity: 1 });
-        for (let i = 0; i < 8; i++) this.skyEye(ev.x + Math.cos(i * 0.785) * 2.6, 3.6, ev.z + Math.sin(i * 0.785) * 2.6, 0.7, 0.9, i * 0.04);
-        this.shake = Math.max(this.shake, 0.5);
-      }
-    } else if (ev.kind === 'glide') {
-      const n = 6;
-      for (let i = 0; i < n; i++) this.skyCloud(ev.x + (ev.ex - ev.x) * (i / n), 0.8, ev.z + (ev.ez - ev.z) * (i / n), 0.55, 0.9, { grow: 0.5, drift: 0.6 });
-    }
   }
 
   updateFlashes(dt) {
@@ -4568,7 +4305,6 @@ export class Renderer {
         an.swingDur = Math.max(0.12, ev.dur * (melee ? 1.15 : 1.5));
         an.landIn = melee ? Math.max(0.06, ev.dur) : 0; // when the rules land it (the picture's swing is never shorter than 0.12 s; the blade must not be later)
         // the swipe only for melee swings (0.37: the Archer's draw showed a sword arc in front of her)
-        if (ev.seraph) break; // (0.93) the Seraph's strike draws its own crescent as it lands (seraphFx)
         if (melee) {
           // (1.14) a real slash, in the hero's colours (a Frostblade's in ice)
           const sp = ev.ally ? null : p.form ? p.form.id : p.spec;
@@ -4596,49 +4332,6 @@ export class Renderer {
         // (0.95) a beat of the shade's Whirlwind
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.3, color: 0x7a3cff, from: ev.radius * 0.6, to: ev.radius, dur: 0.25, opacity: 0.55 });
         break;
-      case 'seraphFx':
-        this.seraphFx(ev); // (0.93)
-        break;
-      case 'seraphBlink': {
-        // (0.98) gone in a flash of light, and there
-        for (const [x, z, n] of [[ev.fx, ev.fz, 18], [ev.x, ev.z, 28]]) {
-          this.flash(this.discGeo(), { x, z, y: 0.1, color: 0xfff4d8, from: 0.4, to: 2.4, dur: 0.35, opacity: 0.6 });
-          this.burst(x, 1.6, z, { count: n, color: 0xfff0c0, speed: 4, up: 5, life: 0.6, size: 0.55 });
-        }
-        const mat = new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 7, 12, 1, true), mat);
-        col.position.set(ev.x, 3.5, ev.z);
-        this.fxBit(col, 0.35, (k) => { mat.opacity = 0.7 * (1 - k); col.scale.set(1 - 0.6 * k, 1, 1 - 0.6 * k); });
-        break;
-      }
-      case 'seraphTrack':
-        // (0.98) the gathering cloud follows its foe
-        if (this._rWind) {
-          const dx = ev.x - this._rWind.x, dz = ev.z - this._rWind.z;
-          for (const o of this._rWind.objs) if (o && o.position) [o.position.x, o.position.z] = [o.position.x + dx, o.position.z + dz];
-          [this._rWind.x, this._rWind.z] = [ev.x, ev.z];
-        }
-        break;
-      case 'seraphMend':
-        this.burst(ev.x, 1.6, ev.z, { count: 16, color: 0xb8ffd0, speed: 2, up: 4, life: 0.7, size: 0.5 });
-        break;
-      case 'trialStart':
-        // (0.98) the far sky opens
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xffe9b0, from: 1, to: 14, dur: 1.2, opacity: 0.9 });
-        for (let i = 0; i < 12; i++) this.skyEye(ev.x + Math.cos(i * 0.52) * 8, 8 + (i % 3), ev.z + Math.sin(i * 0.52) * 8, 1.6, 2.4, i * 0.08);
-        this.shake = Math.max(this.shake, 0.8);
-        break;
-      case 'trialStare':
-        for (let i = 0; i < 3; i++) this.skyEye(ev.x + (i - 1) * 1.6, 6.2, ev.z, 0.9, 0.8, i * 0.06);
-        break;
-      case 'trialGaze': {
-        // a line of sight: a burning stare along the ground
-        const c = Math.cos(ev.a), s = Math.sin(ev.a);
-        this.flash(this.rectGeo(), { x: ev.x, z: ev.z, y: 0.1, dir: ev.a, color: 0xff5a3a, from: ev.len, to: ev.len, sz: ev.w / ev.len, dur: 0.5, opacity: 0.7 });
-        for (let i = 1; i <= 6; i++) this.burst(ev.x + c * (ev.len * i) / 6, 1, ev.z + s * (ev.len * i) / 6, { count: 5, color: 0xffa060, speed: 3, up: 3, life: 0.4 });
-        this.shake = Math.max(this.shake, 0.3);
-        break;
-      }
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
         if (!ev.ally && !ev.auto && !ev.echo && (ev.slot === 'r' || ev.slot === 'fifth')) { // (2.27) a big blow (hitPause); its first damage comes before this word of it
@@ -4647,32 +4340,6 @@ export class Renderer {
         }
         if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > CONFIG.MAX_RANK) this.beyondFlourish(ev, p.ranks[ev.slot] - CONFIG.MAX_RANK); // (1.8) flashier with every Beyond rank
         if (ev.slot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.eternalFlourish(ev, !'qwer'.includes(ev.slot)); // (1.13.8) the Eternal's mark on a skill; (1.33) by the gear worn, not by a model, and a small one on the quick class skills
-        if (ev.seraph === 'wind') {
-          // (0.93) the Seraph gathers light: its own pose, and the sky answers
-          an.move = ev.fx;
-          this.seraphWind(ev);
-          break;
-        }
-        if (ev.fx === 'dash' && (ev.ally ? (this.allyViews.get(ev.hero) || {}).look === 'statue' : this.heroCls === 'statue')) this.seraphFx({ kind: 'glide', x: ev.x, z: ev.z, ex: ev.ex, ez: ev.ez });
-        if (ev.fx === 'seraphLaser') {
-          // (0.98) Dawnlance: a ray from its hands, glancing from foe to foe
-          an.move = 'line';
-          this.seraphLaser(ev);
-          break;
-        }
-        if (ev.fx === 'sunfall') {
-          this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xffd070, from: 0.5, to: (ev.radius || 3) * 1.6, dur: 0.5, opacity: 0.9 });
-          this.skyEye(ev.x, 9, ev.z, 3.2, ev.dur || 3);
-          break;
-        }
-        if (ev.fist) {
-          this.seraphFist(ev.x, ev.z, ev.delay || 0.5, ev.radius || 6, ev.tele); // (0.94) Hand of Heaven
-          break;
-        }
-        if (ev.halo) {
-          this.seraphFx({ kind: 'halo', x: ev.x, z: ev.z, radius: ev.radius });
-          break;
-        }
         // Warrior abilities send no fx name, so fall back on the slot.
         const fx = ev.fx || { q: 'cone', w: 'nova', e: 'dash', r: 'leap' }[ev.slot];
         if (ev.move && !ev.noMove && !ev.echo && !ev.auto) an.move = ev.move; // (1.35: nor a mastery that cast itself: the hero's hands stay their own) (1.34) a shaped skill names its own move
@@ -5056,14 +4723,6 @@ export class Renderer {
         break;
       }
       case 'impact': {
-        if (ev.kind === 'hand') {
-          this.seraphFx({ kind: 'land', x: ev.x, z: ev.z, radius: ev.radius, fist: true }); // (0.94) the fist lands
-          break;
-        }
-        if (ev.seraph) {
-          this.seraphFx({ kind: 'land', x: ev.x, z: ev.z, radius: ev.radius }); // (0.93) Descent: a pillar of light
-          break;
-        }
         // Skyfall lands hard; its aftershock and the Retribution shockwave are lighter.
         const big = ev.kind === 'skyfall';
         const tint = ev.kind === 'retribution' ? COLORS.immortal : ev.kind === 'aftershock' ? 0xffe2a0 : ev.kind === 'starfall' ? 0xfff0a0 : ev.kind === 'cinderfall' ? 0xff7a2a : 0x7fd8ff;
@@ -6468,7 +6127,7 @@ export class Renderer {
     if ((wantGlow || null) !== (h.glowId ?? null)) this.applyGlow(h, wantGlow);
     dressHero(h, world.cls, p.appearance, null, p.equipped, p.plain);
     { // (1.105.2) no weapon worn: empty hands (a form holds its own)
-      const armed = !!(p.equipped && p.equipped.weapon) || !!p.form || !!p.possess;
+      const armed = !!(p.equipped && p.equipped.weapon) || !!p.form;
       if (h.rig && h.rig.setArmed) h.rig.setArmed(armed);
       if (h.parts) for (const k of ['heldWeapon', 'heldOff']) if (h.parts[k] && h.parts[k].visible !== armed) h.parts[k].visible = armed;
     }
@@ -6481,9 +6140,7 @@ export class Renderer {
     const z = lerp(p.pz, p.z, alpha) + (pr ? pr.dz : 0);
     let y = 0;
     if (p.leap) y = Math.sin(Math.PI * Math.min(1, p.leap.t / p.leap.dur)) * 5.5;
-    const sera = this.heroCls === 'statue';
-    if (sera) y += this.seraphHover(h, !!p.moving && !p.dash && !p.leap, dt); // (0.93) the Seraph hovers and glides
-    else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
+    if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt, !p.hidden && !p.dead && p.revealT > 0 && !!(world.brushAt && world.brushAt(p.x, p.z))); // (2.15.2) hidden in the brush: see-through, an eye over you; (2.15.4) open when spotted
     // (1.19) a full set of Eternal gear: an Eternal trail at the hero's feet (no longer a whole new model)
@@ -6500,16 +6157,6 @@ export class Renderer {
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
-    // (0.89) over the shoulder, standing still and not fighting: turn to where you look
-    // (1.9.48) no longer: standing still, the hero no longer swings round to face away from the camera, so the view can
-    // be turned round to see them from the front (walking and striking still face them the way they go)
-    if (false) {
-      this.shoulderFace = this.shoulderFace == null ? p.facing : this.shoulderFace;
-      let da = this.shoulder.yaw - this.shoulderFace;
-      da = Math.atan2(Math.sin(da), Math.cos(da));
-      this.shoulderFace += da * (1 - Math.exp(-10 * dt));
-      g.rotation.y = Math.PI / 2 - this.shoulderFace;
-    } else this.shoulderFace = null;
     this.syncAuras(p, x, z, dt); // (0.72)
     const walking = p.moving || !!(pr && Math.hypot(pr.dx, pr.dz) > 0.05);
 
@@ -6586,7 +6233,7 @@ export class Renderer {
       // a skill being cast (sim/casttime.js): the body winds up for it over the cast time; broken off, it lets the move go
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
-      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
+      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
       // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
       // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
@@ -6596,11 +6243,6 @@ export class Renderer {
       { const c = h.rig.takeSheathClick && h.rig.takeSheathClick(); if (c) this.sheathGlint(c.pos, c.style); }
       this.tears(h.rig.emoteFx, dt, heightAt(h.group.position.x, h.group.position.z)); // (1.19.3) crying: two waterfalls
       g.rotation.z = 0;
-      if (sera) {
-        // (0.93) gliding: leaning into it, robes trailing (the idle plays on underneath)
-        g.rotation.order = 'YXZ';
-        g.rotation.x = h.seraLean || 0;
-      }
       // The blade's glowing trail.
       if (!this.heroTrail) {
         this.heroTrail = new SlashTrail(0x9fd8ff);
@@ -7205,18 +6847,6 @@ export class Renderer {
           if (Math.random() < 0.9) this.burst(m.position.x + Math.cos(a) * w, 1.0, m.position.z + Math.sin(a) * w, { count: 2, color: 0xffffff, speed: 1.2, up: 0.4, gravity: 0, life: 0.35, size: 1.2 });
         }
       }
-      if (pr.kind === 'lance' || pr.kind === 'eye' || pr.kind === 'holy') {
-        // (0.95) the Seraph's shots: a spear of light (Dawnlance) or a shard of light (Choir of Eyes), pointing
-        // where they fly, a halo turning, a wake of gold
-        if (!m.userData.body) this.seraphShot(m, pr.kind);
-        m.scale.setScalar(1);
-        if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, Math.atan2(pr.x - pr.px, pr.z - pr.pz), 0);
-        m.position.y = pr.kind === 'lance' ? 1.8 : pr.kind === 'holy' ? 1.7 : 1.9;
-        if (m.userData.halo) m.userData.halo.rotation.z += 0.25;
-        if (pr.kind === 'holy') m.userData.halo.rotation.x += 0.18;
-        const big = pr.kind === 'lance';
-        if (Math.random() < (big ? 0.9 : 0.5)) this.burst(m.position.x, m.position.y, m.position.z, { count: big ? 2 : 1, color: big ? 0xffe2a0 : 0xfff6e0, speed: big ? 0.8 : 0.4, up: 0.15, gravity: 0, life: big ? 0.5 : 0.3, size: big ? 0.45 : 0.35 });
-      }
       if (pr.kind === 'kunai') {
         // A thin blade pointing where it flies.
         m.scale.set(0.45, 0.45, 2.4);
@@ -7595,7 +7225,7 @@ export class Renderer {
   syncSkillAim() {
     const a = this.skillAim;
     // (1.36) a signature skill's indicator is made of parts of its own (render/sigfx.js)
-    if (a && a.shape === 'sig') { if (this.skView) this.skView.group.visible = false; if (this.ambSweet) this.ambSweet.visible = false; sigAim(this, a, this.shoulder && this.shoulder.k > 0.5 ? 0.2 : 0.09); return; }
+    if (a && a.shape === 'sig') { if (this.skView) this.skView.group.visible = false; if (this.ambSweet) this.ambSweet.visible = false; sigAim(this, a, 0.09); return; }
     sigAim(this, null);
     if (!a) {
       if (this.skView) this.skView.group.visible = false;
@@ -7651,7 +7281,7 @@ export class Renderer {
       this.skView.aimMats = [range.material, fill.material, band.material, tip.material, cone.material, lock.material];
       this.skView.mats = [edge.material, sideL.material, sideR.material, wall.material];
     }
-    const v = this.skView, y = this.shoulder && this.shoulder.k > 0.5 ? 0.2 : 0.09;
+    const v = this.skView, y = 0.09;
     v.group.visible = true;
     if (v.free !== !!a.free) {
       v.free = !!a.free;
@@ -7676,8 +7306,7 @@ export class Renderer {
       v.fill.material.uniforms.uR.value = r;
       v.fill.material.uniforms.uTicks.value = a.shape === 'target' ? 0 : 1;
     }
-    const over = !!(this.shoulder && this.shoulder.k > 0.5);
-    v.wall.visible = circ && over && a.shape !== 'target';
+    v.wall.visible = false;
     if (v.wall.visible) {
       v.wall.position.set(a.tx, 0, a.tz);
       v.wall.scale.set(v.fill.scale.x, 0.9 * pulse, v.fill.scale.x);
@@ -8191,9 +7820,8 @@ export class Renderer {
       this.burst(c.x + (Math.random() - 0.5) * 0.6, c.y, c.z + (Math.random() - 0.5) * 0.6, { count: 1, color: 0x9a948c, speed: 0.25, up: 1.4, life: 3.2, gravity: -0.15, size: 2.2 });
     }
     const eform = this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(world.player); // (0.76); (1.10) or tried on
-    const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
     const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && outfitShown(world.player)) || null; // (1.9.14); (1.20.1) an earned look only while earned; (1.10) not while plain, or tried on
-    const form = (!seraph && world.player.form && world.player.form.id) || null; // (1.14) a bossing form: its own model
+    const form = (world.player.form && world.player.form.id) || null; // (1.14) a bossing form: its own model
     const formKey = `${world.player.spec}|${outfit === 'u' ? 'u' : ''}`;
     if (world.player.spec && this.formReady !== formKey && RIGGED[`hero_form_${world.player.spec}`]) {
       // ready before it is needed, with its weapon, so the change is instant (1.21.3: the earned look's own, if it has one)
@@ -8202,8 +7830,7 @@ export class Renderer {
       loadRigged(fid).catch(() => {});
       loadWeapon(world.cls, RIGGED[fid].weaponScale || 1, RIGGED[fid].weaponLook || null).catch(() => {});
     }
-    if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform, seraph ? null : outfit, form);
-    else if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform, outfit, form) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform, outfit, form);
+    if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform, outfit, form) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform, outfit, form);
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
     this.heroSpec = world.player.form ? world.player.form.id : world.player.spec; // (1.14) whose colours the skills wear
     const heroPos = this.syncHero(world, alpha, dt);
@@ -8297,7 +7924,6 @@ export class Renderer {
     this.syncMarkers(world);
     this.syncAim(world, heroPos);
     this.syncSkillAim(); // (0.99.4)
-    this.syncIncarnate(world, dt, heroPos); // (0.85) the channel's light, the god rising
     this.syncMiracles(world, dt); // (0.87)
     this.syncTether(world); // (1.10)
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
@@ -8414,78 +8040,17 @@ export class Renderer {
     const ck = this.camKick; if (ck) { const f = Math.exp(-11 * dt); ck.x *= f; ck.z *= f; } // (2.27) a nudge the way a heavy blow went (CAM_KICK)
     const ox = (Math.random() - 0.5) * sh + (ck ? ck.x : 0);
     const oz = (Math.random() - 0.5) * sh + (ck ? ck.z : 0);
-    // (0.85) the channel draws the eye to where the god will land
-    const ch = world.tide && world.tide.chan != null && world.tide.chanAt;
-    this.chanLook = lerp(this.chanLook || 0, ch ? 1 : 0, 1 - Math.exp(-3 * dt));
-    if (ch) this.chanAtSeen = world.tide.chanAt;
     const cn = this.cine; // (1.83) a boss fight's lean and breath (ui/bosscine.js), already eased
-    const tx = (this.chanAtSeen ? lerp(this.camTarget.x, this.chanAtSeen.x, this.chanLook * 0.75) : this.camTarget.x) + (cn ? cn.ox : 0);
-    const tz = (this.chanAtSeen ? lerp(this.camTarget.z, this.chanAtSeen.z, this.chanLook * 0.75) : this.camTarget.z) + (cn ? cn.oz : 0);
+    const tx = this.camTarget.x + (cn ? cn.ox : 0);
+    const tz = this.camTarget.z + (cn ? cn.oz : 0);
     this.frameK += ((this.frameHero ? 1 : 0) - this.frameK) * Math.min(1, (this.lastDt || 0.016) * 5); // (1.10)
-    const zoom = this.zoom * (1 - 0.18 * this.chanLook) * (1 - 0.42 * this.frameK) * (cn ? cn.zoom : 1);
+    const zoom = this.zoom * (1 - 0.42 * this.frameK) * (cn ? cn.zoom : 1);
     const cy = this.camTarget.y || 0; // (1.8)
     this.southPeekNow = lerp(this.southPeekNow || 0, this.southPeek || 0, 1 - Math.exp(-8 * (this.lastDt || 0.016))); // (Ctrl with the mouse at the bottom edge: a longer look south)
     const south = ((this.southLead || 0) + this.southPeekNow) * zoom; // (1.52) the hero stands above the middle of the screen: more of the south shows over the skill bar
     const top = { x: tx + ox, y: this.camOffset.y * zoom + cy, z: tz + this.camOffset.z * zoom + oz + south, lx: tx + ox, ly: 0.8 + cy, lz: tz + oz + south };
-    // (0.85) over the shoulder: eased in and out, blended with the view from above
-    const S = this.shoulder;
-    S.k += ((S.on ? 1 : 0) - S.k) * (1 - Math.exp(-4.5 * dt));
-    if (S.k < 0.002) S.k = 0;
-    if (S.k > 0) {
-      const hp = this.hero && this.hero.group ? this.hero.group.position : heroPos;
-      const fx = dCosR(S.yaw), fz = dSinR(S.yaw);
-      const rx = -fz, rz = fx; // to the right
-      // (1.9.42) zoomed in (to see your hero up close) or out (to see a night's enemies coming): the wheel
-      const Z = S.dist || 1;
-      let back = 5.2 * Z;
-      const up = (2.3 + 1.6 * S.pitch) * (0.5 + 0.5 * Z) + (Z > 1 ? 2.2 * (Z - 1) * S.pitch : 0), side = 0.75 * Math.min(1, Z);
-      // (0.91) a wall, a pillar or a house between you and the camera: the camera comes in front of it
-      // (1.9.48) only close in (zoomed out, it stays put and what's in the way goes see-through: snapping in and out past
-      // every building made people queasy), and gently, holding its place a moment before it eases back out
-      if (world.navFree && world.map && Z <= 1.25) {
-        for (let d = 0.6; d <= back; d += 0.3) {
-          if (!world.navFree(hp.x - fx * d + rx * side * (d / back), hp.z - fz * d + rz * side * (d / back))) {
-            back = Math.max(1.6, d - 0.5);
-            break;
-          }
-        }
-      }
-      if (this.camBack != null && back > this.camBack + 0.05) {
-        this.camHold = (this.camHold || 0) + dt;
-        if (this.camHold < 0.6) back = this.camBack; // (a moment's pause before easing out again: no flicker)
-      } else this.camHold = 0;
-      this.camBack = this.camBack == null ? back : lerp(this.camBack, back, 1 - Math.exp(-(back < this.camBack ? 6 : 1.6) * dt));
-      back = this.camBack;
-      const ahead = 3 + 15 * (1 - S.pitch); // where the crosshair falls
-      const sh = {
-        x: hp.x - fx * back + rx * side + ox * 0.3, y: up + (this.camTarget.y || 0), z: hp.z - fz * back + rz * side + oz * 0.3,
-        lx: hp.x + fx * ahead + rx * side * 0.6, ly: 0.6 + 0.7 * (1 - S.pitch) + (this.camTarget.y || 0), lz: hp.z + fz * ahead + rz * side * 0.6,
-      };
-      const e = S.k * S.k * (3 - 2 * S.k); // smoothstep
-      // the swoop arcs over the hero rather than cutting through them
-      const arc = Math.sin(Math.PI * e) * 4;
-      this.camera.position.set(lerp(top.x, sh.x, e), lerp(top.y, sh.y, e) + arc, lerp(top.z, sh.z, e));
-      this.camera.lookAt(lerp(top.lx, sh.lx, e), lerp(top.ly, sh.ly, e), lerp(top.lz, sh.lz, e));
-      this.camera.fov = 40 + 22 * e;
-      this.camera.updateProjectionMatrix();
-      if (this.scene.fog) {
-        if (this.fogTop == null) this.fogTop = { near: this.scene.fog.near, far: this.scene.fog.far };
-        this.scene.fog.near = lerp(this.fogTop.near, 22 * Math.max(1, Z), e);
-        this.scene.fog.far = lerp(this.fogTop.far, 70 * Math.max(1, Z), e);
-      }
-    } else {
-      this.camera.position.set(top.x, top.y, top.z);
-      this.camera.lookAt(top.lx, top.ly, top.lz);
-      if (this.camera.fov !== 40) {
-        this.camera.fov = 40;
-        this.camera.updateProjectionMatrix();
-      }
-      if (this.fogTop && this.scene.fog) {
-        this.scene.fog.near = this.fogTop.near;
-        this.scene.fog.far = this.fogTop.far;
-        this.fogTop = null;
-      }
-    }
+    this.camera.position.set(top.x, top.y, top.z);
+    this.camera.lookAt(top.lx, top.ly, top.lz);
     // (1.10) the Cosmetics tab: the view slides so the hero stands in the open left half, beside the gear window
     {
       const el = this.renderer && this.renderer.domElement;
@@ -8526,30 +8091,6 @@ export class Renderer {
       if (L.flash > 0) L.flash = Math.max(0, L.flash - dt);
       const f = L.flash > 0.3 ? 1 : L.flash > 0.22 ? 0.2 : L.flash > 0.12 ? 0.8 : L.flash > 0 ? L.flash * 4 : 0;
       this.hemi.intensity = this.mood.sky * (1 + f * 2.2);
-    }
-
-    // (0.98) Ascension: the Seraph burns with its full light while it lasts
-    const asc = seraph && world.player.ascendT > 0 && this.hero;
-    if (asc && !this._asc) {
-      const g = new THREE.Group();
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2a0 }));
-      sp.scale.set(5, 6, 1);
-      sp.position.y = 1.6;
-      const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
-      ring.position.y = 0.1;
-      ring.scale.setScalar(2.2);
-      g.add(sp, ring);
-      this.scene.add(g);
-      this._asc = { g, sp, ring };
-    }
-    if (this._asc) {
-      this._asc.g.visible = !!asc;
-      if (asc) {
-        this._asc.g.position.copy(this.hero.group.position);
-        this._asc.sp.material.opacity = 0.55 + 0.25 * Math.sin(this.time * 6);
-        this._asc.ring.rotation.y += dt * 2;
-        if (Math.random() < 0.5) this.burst(this.hero.group.position.x, 2 + Math.random(), this.hero.group.position.z, { count: 1, color: 0xfff4d8, speed: 1, up: 2, life: 0.6, size: 0.45 });
-      }
     }
 
     if (this.post) this.post.render();
@@ -9033,7 +8574,7 @@ export class Renderer {
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
-      const look = a.troop ? `${troopLook(a.cls, a.gender, a.rar)}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
+      const look = a.troop ? `${troopLook(a.cls, a.gender, a.rar)}:${a.rar || 0}` : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
       if (v && (v.cls !== a.cls || v.look !== look)) {
         v.model.disposed = true;
         this.disposeGroup(v.model.group);
@@ -9091,18 +8632,16 @@ export class Renderer {
         g.position.set(x, 0, z);
         v.model.anim(dt, { moving: a.moving, dead: a.dead, swing: an.swing });
       } else if (v.model.rig) {
-        const sera = v.look === 'statue'; // (0.93) a friend in their Seraph hovers too
-        const hov = sera ? this.seraphHover(v.model, !!a.moving && !a.dash && !a.leap, dt) : 0;
         g.rotation.order = 'YXZ';
-        g.rotation.x = sera ? v.model.seraLean || 0 : 0;
-        g.position.set(x, hov - (sera || a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
-        const theirRankTrail = !a.troop && !sera && this.trailFor && this.trailFor(a.pid) && this.rankFor ? rankTrailLook(rankOf(this.rankFor(a.pid).ess)) : null; // (1.21)
-        const theirEform = !!a.eform && !a.troop && !sera;
+        g.rotation.x = 0;
+        g.position.set(x, -(a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
+        const theirRankTrail = !a.troop && this.trailFor && this.trailFor(a.pid) && this.rankFor ? rankTrailLook(rankOf(this.rankFor(a.pid).ess)) : null; // (1.21)
+        const theirEform = !!a.eform && !a.troop;
         this.eformOn = this.eformOn || new Set();
         if (theirEform) this.eformOn.add(a.pid); else this.eformOn.delete(a.pid);
         this.eternalTrail(a.pid, x, z, !!theirRankTrail || theirEform, dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
         this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
-        this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt, { look: a.wlook || null, wild: 0 }); // (1.21.3); (1.63.1) in the look she wears
+        this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop, dt, { look: a.wlook || null, wild: 0 }); // (1.21.3); (1.63.1) in the look she wears
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         const wound = an.wind || null; // (a skill they have begun to cast: their body winds up for it too)
         an.wind = null;
@@ -9126,7 +8665,7 @@ export class Renderer {
         v.hpWas = hpNow;
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
-        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
         this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
       } else if (a.dead) {
@@ -9156,57 +8695,6 @@ export class Renderer {
     }
   }
 
-  /**
-   * (0.85) The channel: a pillar of light where the god will land, growing as the aura gathers, a ring that
-   * tightens toward it, and the god rising in a swirl of light.
-   */
-  syncIncarnate(world, dt, heroPos) {
-    const t = world.tide;
-    const on = !!(t && t.chan != null && t.chanAt);
-    if (!this.incFx) {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.4, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-      const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-      ring.position.y = 0.08;
-      const halo = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-      this.incFx = { pillar, ring, halo, puff: 0, lift: 0 };
-      for (const m of [pillar, ring, halo]) {
-        m.visible = false;
-        this.scene.add(m);
-      }
-    }
-    const F = this.incFx;
-    const aura = on ? Math.min(1, t.chan / 5) : 0;
-    F.lift = lerp(F.lift, on ? 0.6 + 1.6 * aura : 0, 1 - Math.exp(-4 * dt));
-    for (const m of [F.pillar, F.ring, F.halo]) m.visible = on || F.lift > 0.05;
-    if (on) {
-      const { x, z } = t.chanAt;
-      F.pillar.position.set(x, 6, z);
-      F.pillar.scale.set(0.5 + 0.9 * aura, 12, 0.5 + 0.9 * aura);
-      F.pillar.material.opacity = 0.12 + 0.35 * aura + Math.sin(this.time * 9) * 0.04;
-      F.ring.position.set(x, 0.08, z);
-      F.ring.scale.setScalar(7 * (1.6 - 0.6 * aura));
-      F.ring.material.opacity = 0.35 + 0.5 * aura;
-      F.ring.rotation.y += dt * (1 + 3 * aura);
-      // the god rises where they stand, in a swirl of light
-      const hp = this.hero && this.hero.group ? this.hero.group.position : heroPos;
-      F.halo.position.set(hp.x, 0.1 + F.lift * 0.5, hp.z);
-      F.halo.scale.setScalar(1.2 + aura * 1.4 + Math.sin(this.time * 6) * 0.1);
-      F.halo.material.opacity = 0.4 + 0.5 * aura;
-      F.puff -= dt;
-      if (F.puff <= 0) {
-        F.puff = 0.12 - 0.07 * aura;
-        const a = this.time * 7;
-        this.burst(hp.x + Math.cos(a) * 0.9, 0.4 + F.lift, hp.z + Math.sin(a) * 0.9, { count: 2 + Math.round(4 * aura), color: aura >= 1 ? 0xffffff : 0xffe08a, speed: 1.2, up: 3 + 3 * aura, life: 0.7 });
-        if (a.job && !a.dead && this.vfx) this.jobMotes(v.model.group.position, a.job, !!a.bloodied); // (1.24) their mark
-        this.burst(x + (Math.random() - 0.5) * 3, 0.2, z + (Math.random() - 0.5) * 3, { count: 1 + Math.round(3 * aura), color: 0xfff0b0, speed: 0.5, up: 6, life: 0.9 });
-      }
-    } else {
-      F.pillar.material.opacity *= Math.exp(-6 * dt);
-      F.ring.material.opacity *= Math.exp(-6 * dt);
-      F.halo.material.opacity *= Math.exp(-6 * dt);
-    }
-    if (this.hero && this.hero.group && F.lift > 0.01) this.hero.group.position.y += F.lift;
-  }
 
   /** (0.91) Benches round the keep's plaza, for the old folk to sit and talk (only drawn: not solid to the game's eye here). */
   buildBenches(world) {
@@ -9248,15 +8736,13 @@ export class Renderer {
 
   /** (0.81) The Wishkeep's events: its heroes' blows and skills, the Tide's blows, wards and wrecks, the god's miracles. */
   /**
-   * (0.92) The Seraph on its plinth: there once raised, gone while someone is in it, grey and cracked while it
-   * is only stone. (A visitor sees their friend's, from the snapshot.)
+   * (0.92) The Seraph on its plinth: there once raised, its light on the keep's heroes. (A visitor sees their friend's, from the snapshot.)
    */
   syncSeraph(world, dt) {
     const v = this.seraphView;
     if (!v) return;
     const inKeep = world.map && world.map.id === 'wishkeep';
     const st = !inKeep ? null : world.keepVisit ? world.keepStatueShown : world.player && world.player.keep && world.player.keep.statue;
-    const taken = !!world.player.possess || (world.allies ? world.allies().some((a) => a.seraph) : false);
     if (st && !v.model && !v.loading) {
       v.loading = true;
       loadRigged('hero_statue').then((tpl) => {
@@ -9271,14 +8757,9 @@ export class Renderer {
       });
     }
     if (v.model) {
-      v.model.group.visible = !!st && !taken;
-      const rest = st && st.rest > 0;
-      if (rest !== v.rest) {
-        v.rest = rest;
-        for (const m of v.mats) if (m.color) m.color.setScalar(rest ? 0.45 : 1);
-      }
+      v.model.group.visible = !!st;
     }
-    v.glow.visible = !!st && !taken && !(st.rest > 0);
+    v.glow.visible = !!st;
     if (v.glow.visible) v.glow.material.opacity = 0.35 + 0.15 * Math.sin(this.time * 2.2);
   }
   keepFx(ev) {
@@ -9391,23 +8872,6 @@ export class Renderer {
       this.shake = Math.max(this.shake, 0.5);
     } else if (ev.type === 'troopFall') {
       this.burst(ev.x, 1, ev.z, { count: 12, color: 0xff3d4f, speed: 3, up: 3, life: 0.6 });
-    } else if (ev.type === 'incarnate') {
-      // (0.81.1) the god steps down: a pillar of light, then a ring of it at their feet while it lasts
-      for (let i = 0; i < 5; i++) this.later(i * 0.06, () => this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.1 + i * 0.6, color: 0xffd27a, from: 2.6 - i * 0.3, to: 0.6, dur: 0.5, opacity: 0.9 }));
-      this.burst(ev.x, 2, ev.z, { count: 60, color: 0xfff2c8, speed: 6, up: 10, life: 0.9 });
-      this.shake = Math.max(this.shake, 0.4);
-      if (ev.r) {
-        // (0.85) the landing's blast, as wide as it reaches, brighter the more aura was gathered
-        const a = ev.aura == null ? 1 : ev.aura;
-        this.flash(this.discGeo(), { x: ev.x, z: ev.z, color: 0xfff2c8, from: 0.5, to: ev.r, dur: 0.45, opacity: 0.45 + 0.4 * a });
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffd27a, from: 1, to: ev.r * 1.1, dur: 0.6, opacity: 0.95 });
-        this.burst(ev.x, 0.5, ev.z, { count: Math.round(30 + 60 * a), color: 0xffe9a8, speed: 9, up: 4, life: 0.8 });
-        this.shake = Math.max(this.shake, 0.4 + 0.5 * a);
-      }
-    } else if (ev.type === 'incarnateChannel') {
-      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffe08a, from: 9, to: 6, dur: 0.6, opacity: 0.8 });
-    } else if (ev.type === 'incarnateEnd') {
-      this.burst(ev.x, 1.5, ev.z, { count: 30, color: ev.fell ? 0xff3d4f : 0xffd27a, speed: 4, up: 6, life: 0.8 });
     } else if (ev.type === 'miracle') {
       // (0.87) Judgement, Benediction, Hallowed Ground
       if (ev.id === 'judge') {
@@ -9496,23 +8960,6 @@ export class Renderer {
         v.ring.material.color.set(c);
         v.ring.material.opacity = t ? Math.min(0.95, 0.35 + 0.08 * t) : 0;
       }
-    }
-    // (0.81.1) the incarnate god's light
-    const inc = world.tide && world.tide.state === 'on' && world.tide.inc > 0 && world.player;
-    if (inc && !this.incAura) {
-      this.incAura = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 40), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      this.incAura.rotation.x = -Math.PI / 2;
-      this.scene.add(this.incAura);
-    } else if (!inc && this.incAura) {
-      this.scene.remove(this.incAura);
-      this.incAura.geometry.dispose();
-      this.incAura.material.dispose();
-      this.incAura = null;
-    }
-    if (this.incAura) {
-      const pv = this.hero && this.hero.group ? this.hero.group.position : world.player;
-      this.incAura.position.set(pv.x, 0.06, pv.z);
-      this.incAura.material.opacity = 0.45 + 0.25 * Math.sin(performance.now() / 160);
     }
     this.wardViews = this.wardViews || new Map();
     for (const b of builds) {

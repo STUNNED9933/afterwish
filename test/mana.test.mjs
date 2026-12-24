@@ -156,9 +156,6 @@ ok(manaCostOf(4, 60) === Math.round(MANA.rate * 4 * manaPool(60)) && manaCostOf(
   w.practice = { on: true };
   ok(w.manaFree() && w.manaCost('q') === 0, 'in the Practice Yard skills cost nothing');
   w.practice = null;
-  p.possess = { kind: 'statue' };
-  ok(w.manaFree(), 'nor as stone or the Seraph');
-  p.possess = null;
   ok(!w.manaFree() && w.manaCost('q') > 0, 'out in the world they do');
   // the Ring: mana, and the three draughts restore it
   const ring = new World({ seed: 7, cls: 'archer', save: { v: 2, level: 30 } }), q = ring.player;

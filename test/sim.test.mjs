@@ -5660,7 +5660,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       w3.command({ type: 'cast', slot: 'q', x: e0.x, z: e0.z }); w3.runCommands();
       const f1 = k3.faith;
       w3.command({ type: 'cast', slot: 'q', x: e0.x, z: e0.z }); w3.runCommands();
-      mir = { paid: f0 - f1, again: f1 - k3.faith, dmg: e0.dead || e0.hp < h0 };
+      mir = { paid: f0 - f1, again: f1 - k3.faith, dmg: e0.dead || e0.hp < h0, marked: e0.judgedT > 0 };
     }
     w3.step(CONFIG.TICK);
     foes = Math.max(foes, w3.enemies.filter((e) => e.tide).length);
@@ -5669,38 +5669,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w3.events = [];
   }
   check('...a Tide comes in waves, and the hero (a god now) cannot strike it', foes >= K.KEEP.tide.perWave(1) && !hurt, `${foes} foes`);
-  check('...the god works miracles instead: Judgement costs Faith, hurts the Tide, and has a cooldown', mir && mir.paid === K.MIRACLES.judge.faith && mir.again === 0 && mir.dmg, JSON.stringify(mir));
-  // (0.81.1) Incarnate: R takes the field for a while, for Faith; blows land in full; the Tide can strike back
-  const liveFoe = () => w3.enemies.find((e) => e.tide && !e.dead && e.state !== 'spawn');
-  let incOk = null;
-  for (let i = 0; i < 60 * 60 && !incOk && !end; i++) {
-    const f = liveFoe();
-    if (f && w3.tide && w3.tide.state === 'on' && !(w3.tide.mcd.judge > 0)) {
-      const f0 = k3.faith;
-      w3.command({ type: 'cast', slot: 'r', x: f.x, z: f.z }); w3.runCommands();
-      const paid = f0 - k3.faith;
-      for (let j = 0; j < 60 * (K.INCARNATE.chan + 0.2) && !(w3.tide.inc > 0); j++) { w3.step(CONFIG.TICK); w3.events = []; } // (0.85) the channel
-      const on = w3.tide.inc > 0;
-      p3.x = f.x + 1.2; p3.z = f.z;
-      const hp0 = f.hp;
-      let maxHit = 0;
-      for (let j = 0; j < 60 * 3 && !f.dead; j++) {
-        w3.command({ type: 'attack', id: f.id });
-        w3.step(CONFIG.TICK);
-        for (const e of w3.events) if (e.type === 'damage' && e.who === 'enemy' && e.id === f.id) maxHit = Math.max(maxHit, e.amount);
-        w3.events = [];
-      }
-      incOk = { paid, on, hurt: f.dead || f.hp < hp0, maxHit };
-    }
-    w3.step(CONFIG.TICK);
-    for (const e of w3.events) if (e.type === 'tideEnd') end = e;
-    w3.events = [];
+  check('...the keeper has words for their heroes instead: That One costs Faith and has a cooldown, and (2.41.0) strikes nothing itself', mir && mir.paid === K.MIRACLES.judge.faith && mir.again === 0 && !mir.dmg, JSON.stringify(mir));
+  // (2.41.0) Ko Ko: "keep wishkeep defense solely on the NPCs". Incarnate (0.81.1 to 0.91: R, the roll, free strikes, walking the keep over the shoulder)
+  // and playing the Seraph (0.92 to 0.98) are gone, and so are their checks: in their place, nothing the keeper does can touch the night
+  {
+    const f = w3.enemies.find((e) => e.tide && !e.dead && e.state !== 'spawn'), f0 = k3.faith;
+    for (const c of [{ type: 'cast', slot: 'r' }, { type: 'keepPossess', on: true }, { type: 'keepWalk', on: true }, { type: 'swing' }, { type: 'dodge' }, { type: 'keepTrial' }]) w3.command({ ...c, x: f ? f.x : 0, z: f ? f.z : 0 });
+    w3.runCommands();
+    const h0 = f ? f.hp : 0;
+    if (f) w3.hitEnemy(f, 1e9, { source: 'q' });
+    check('...and nothing else of theirs touches it: R, the old commands, or a blow by any road (2.41.0)', !f || (f.hp === h0 && k3.faith === f0 && w3.tide.state === 'on'));
   }
-  check('Wishkeep (0.81.1): R in a Tide incarnates the god for Faith (0.85: after a channel), and then their blows land', incOk && incOk.paid === K.INCARNATE.faith && incOk.on && incOk.hurt, JSON.stringify(incOk));
-  if (w3.tide && w3.tide.inc > 0) {
-    for (let i = 0; i < 60 * (K.INCARNATE.dur + 1) && w3.tide && w3.tide.inc > 0; i++) { w3.step(CONFIG.TICK); for (const e of w3.events) if (e.type === 'tideEnd') end = e; w3.events = []; }
-  }
-  check('...and it fades on its own', !w3.tide || !(w3.tide.inc > 0));
   for (let i = 0; i < 60 * 240 && !end; i++) { w3.step(CONFIG.TICK); for (const e of w3.events) { if (e.type === 'buildHit') hits++; if (e.type === 'tideEnd') end = e; } w3.events = []; }
   check('...left to the Tide, the buildings are battered and the night is lost', hits > 0 && end && end.won === false && !w3.enemies.some((e) => e.tide), `${hits} hits, ${JSON.stringify(end)}`);
   const hurtB = Object.keys(k3.builds);
@@ -6232,65 +6211,6 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('...and kept through a save', JSON.stringify(K.cleanKeep(JSON.parse(JSON.stringify(k))).stars) === JSON.stringify(k.stars));
   }
 }
-// --- 0.85: Incarnate is a rescue: a channel gathering aura, a landing that saves the heroes -----------------
-{
-  const { geared } = await import('./balance.mjs');
-  const K = await import('../src/sim/wishkeep.js');
-  const I = K.INCARNATE;
-  const make = (seed, save) => {
-    const w = new World({ seed, mode: 'explore', cls: 'archer', save });
-    const p = w.player;
-    p.lives = { warrior: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
-    w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-    const k = p.keep;
-    k.faith = 1e6; k.tier = 3; k.nightMax = 30;
-    k.troops = [['warrior', []], ['archer', []], ['mage', []]].map(([cls, skills], i) => ({ id: 70 + i, cls, name: 'h' + i, lvl: 9, gear: 6, rar: 3, skills }));
-    w.keepTroopsUp(); w.keepBuildsUp();
-    w.command({ type: 'keepTide', level: 6 }); w.runCommands();
-    return { w, p, k };
-  };
-  const { w, p, k } = make(401, geared('archer', 100, 6));
-  const tr = w.troops;
-  const at = { x: tr[0].x, z: tr[0].z };
-  tr[0].hp = 1; tr[1].dead = true; tr[1].hp = 0;
-  tr[1].x = at.x + 1; tr[1].z = at.z; tr[2].x = at.x - 1; tr[2].z = at.z;
-  const f0 = k.faith;
-  w.command({ type: 'cast', slot: 'r', x: at.x, z: at.z }); w.runCommands();
-  check('Incarnate (0.85): R pays its Faith and begins a channel where you aim; not on the field yet', f0 - k.faith === I.faith && w.tide.chan === 0 && !(w.tide.inc > 0));
-  const mf = k.faith;
-  w.command({ type: 'cast', slot: 'q', x: at.x, z: at.z }); w.runCommands();
-  w.command({ type: 'move', x: p.x + 5, z: p.z }); w.runCommands();
-  check('...while channelling, no miracles and no walking', k.faith === mf && !p.moveTarget);
-  let landed = null;
-  for (let i = 0; i < 60 * (I.chan + 0.5) && !landed; i++) { w.step(CONFIG.TICK); for (const e of w.events) if (e.type === 'incarnate') landed = e; w.events = []; }
-  check('...after the full channel the god lands where they aimed, with all the aura', landed && landed.aura === 1 && Math.abs(p.x - w.tide.chanAt?.x || 0) >= 0 && Math.hypot(p.x - at.x, p.z - at.z) < 2 && w.tide.inc > 0, JSON.stringify(landed));
-  check('...and the landing saves the heroes near: mends, shields, raises the fallen', landed.saved >= 1 && landed.raised === 1 && !tr[1].dead && tr[1].hp > 0 && tr.some((o) => o.shield > 0));
-  // landing early: less aura, less mending
-  const b = make(402, geared('archer', 100, 6));
-  const t0 = b.w.troops[0];
-  t0.hp = 1;
-  b.w.command({ type: 'cast', slot: 'r', x: t0.x, z: t0.z }); b.w.runCommands();
-  for (let i = 0; i < 60 * 0.5; i++) b.w.step(CONFIG.TICK);
-  b.w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); b.w.runCommands();
-  const tooSoon = b.w.tide.chan != null;
-  for (let i = 0; i < 60 * 1.2; i++) b.w.step(CONFIG.TICK);
-  b.w.events = [];
-  b.w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); b.w.runCommands();
-  const early = b.w.events.find((e) => e.type === 'incarnate');
-  check('...R again lands early (not before a moment has passed), with less aura and a weaker landing', tooSoon && early && early.aura < 0.5 && t0.hp < tr[0].hp && b.w.tide.inc > 0, JSON.stringify(early));
-  // a mortal's blows: the same whatever the gear
-  const hitWith = (save) => {
-    const m = make(403, save);
-    m.w.tide.inc = 5;
-    const e = m.w.spawnTideFoe('gatebreaker', { x: 0, z: 15 }, () => 0.5);
-    e.state = 'chase';
-    const h0 = e.hp;
-    m.w.hitEnemy(e, m.p.stats.ad * 2, { source: 'basic', basic: true, canCrit: false });
-    return h0 - e.hp;
-  };
-  const weak = hitWith(geared('archer', 100, 2)), strong = hitWith(geared('archer', 100, 6));
-  check('...and while incarnate your blows count as a mortal\'s: the same share of the night whatever your gear', weak > 0 && Math.abs(weak - strong) <= 1, `${weak} vs ${strong}`);
-}
 // --- 0.86: raids, in the keep and while you are away --------------------------------------------------------
 {
   const { geared } = await import('./balance.mjs');
@@ -6339,7 +6259,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('...and a gap of a few minutes is not "away"', (() => { const r0 = k.raidAcc; w.command({ type: 'keepClock', now: 1e12 + 7.5 * 3.6e6 + 5 * 60e3 }); w.runCommands(); return k.raidAcc === r0; })());
   }
 }
-// --- 0.87: the god's miracles lead the heroes: Judgement, Benediction, Hallowed Ground ------------------------
+// --- 0.87: the keeper's words lead the heroes (2.41.0: That One, Get Up, Hold Here; were Judgement, Benediction, Hallowed Ground) ------------------------
 {
   const { geared } = await import('./balance.mjs');
   const K = await import('../src/sim/wishkeep.js');
@@ -6359,7 +6279,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.stepTideOmen(CONFIG.TICK);
   const f0 = k.faith, h0 = a.hp;
   w.command({ type: 'cast', slot: 'q', x: 10, z: 10 }); w.runCommands();
-  check('Miracles (0.87): Judgement costs Faith, strikes a little, and Judges the Unmade where it falls', f0 - k.faith === K.MIRACLES.judge.faith && a.hp < h0 && a.judgedT > 0 && !(b.judgedT > 0));
+  check('Words (0.87): That One costs Faith and points out the Unmade where you aim ((2.41.0) and strikes nothing)', f0 - k.faith === K.MIRACLES.judge.faith && a.hp === h0 && a.judgedT > 0 && !(b.judgedT > 0));
   a.hp = a.maxHp = b.hp = b.maxHp = 1e4;
   const ha = a.hp, hb = b.hp;
   w.troopStrike(a, 100, false); w.troopStrike(b, 100, false);
@@ -6401,102 +6321,6 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const r = K.keepRates(keep), one = K.keepRates(K.cleanKeep({ tier: 3, works: { mine: 3, fields: 4 } }));
   check('...each built site pays on its own, and they are kept through a save', r.stone > one.stone && r.faith > one.faith && keep.works.mine2 === 2 && keep.works.fields3 === 1);
   check('...the later sites cost more to build', K.WORKS.fields4.cost(1).faith > K.WORKS.fields2.cost(1).faith && K.WORKS.fields2.cost(1).faith > K.WORKS.fields.cost(1).faith);
-}
-// --- 0.89: the incarnate god's dodge roll ---------------------------------------------------------------------
-{
-  const { geared } = await import('./balance.mjs');
-  const K = await import('../src/sim/wishkeep.js');
-  const w = new World({ seed: 701, mode: 'explore', cls: 'archer', save: geared('archer', 100, 6) });
-  const p = w.player;
-  p.lives = { warrior: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
-  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-  const k = p.keep;
-  k.faith = 1e5; k.tier = 3; k.nightMax = 30;
-  w.command({ type: 'keepTide', level: 3 }); w.runCommands();
-  const x0 = p.x, z0 = p.z;
-  w.command({ type: 'dodge', x: p.x + 3, z: p.z }); w.runCommands();
-  check('Dodge (0.89): only while Incarnate', !p.dash && p.x === x0);
-  w.tide.inc = 8;
-  w.command({ type: 'dodge', x: p.x + 3, z: p.z }); w.runCommands();
-  const rolling = !!p.dash;
-  const hp0 = p.hp;
-  w.incarnateHurt(50);
-  const graced = p.hp === hp0;
-  for (let i = 0; i < 60 * (K.DODGE.dur + 0.1); i++) w.step(CONFIG.TICK);
-  const moved = Math.hypot(p.x - x0, p.z - z0);
-  w.command({ type: 'dodge', x: p.x + 3, z: p.z }); w.runCommands();
-  check('...a quick roll the way you ask, blows passing through you for a moment', rolling && graced && moved > K.DODGE.dist * 0.8 && moved < K.DODGE.dist * 1.1, `moved ${moved.toFixed(2)}`);
-  check('...then a cooldown before the next', !p.dash && p.dodgeCd > 0);
-  for (let i = 0; i < 60 * (K.DODGE.cd + 0.1); i++) w.step(CONFIG.TICK);
-  w.incarnateHurt(50);
-  check('...and after the grace, blows land again', p.hp < hp0);
-}
-// --- 0.90: a free strike while Incarnate; 20 seconds on the field ---------------------------------------------
-{
-  const { geared } = await import('./balance.mjs');
-  const K = await import('../src/sim/wishkeep.js');
-  check('Incarnate (0.90): 20 seconds on the field', K.INCARNATE.dur === 20);
-  const make = (cls) => {
-    const w = new World({ seed: 801, mode: 'explore', cls, save: geared(cls, 100, 6) });
-    const p = w.player;
-    p.lives = { warrior: { prim: [10] }, archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
-    w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-    p.keep.tier = 3; p.keep.nightMax = 30;
-    w.command({ type: 'keepTide', level: 3 }); w.runCommands();
-    w.tide.next = 999;
-    return { w, p };
-  };
-  {
-    const { w, p } = make('warrior');
-    w.command({ type: 'swing', x: p.x + 3, z: p.z }); w.runCommands();
-    check('...not before you are Incarnate', !p.freeSwing);
-    w.tide.inc = 10;
-    const e = w.spawnTideFoe('rootbound', p, () => 0.5), behind = w.spawnTideFoe('rootbound', p, () => 0.5);
-    e.state = behind.state = 'chase';
-    [e.x, e.z, behind.x, behind.z] = [p.x + 1.6, p.z, p.x - 1.8, p.z];
-    e.stunT = behind.stunT = 99;
-    const h0 = e.hp, b0 = behind.hp;
-    w.command({ type: 'swing', x: p.x + 3, z: p.z }); w.runCommands();
-    const paced = p.attackCd > 0 && !!p.freeSwing;
-    for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-    check('...then a blade swung at the air cuts what stands in its arc, not what is behind', e.hp < h0 && behind.hp === b0 && !p.targetId, `${h0} -> ${e.hp}; behind ${b0} -> ${behind.hp}; target ${p.targetId}`);
-    check('...at the pace of your attacks', paced);
-  }
-  {
-    const { w, p } = make('archer');
-    w.tide.inc = 10;
-    const n0 = w.projectiles.length;
-    w.command({ type: 'swing', x: p.x, z: p.z - 5 }); w.runCommands();
-    for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-    const shot = w.projectiles.find((pr) => pr.owner === 'player' && pr.basic && pr.targetId == null);
-    check('...and a bow looses a shot that flies straight where you aim', w.projectiles.length > n0 && shot && shot.vz < 0 && Math.abs(shot.vx) < 1e-6);
-  }
-}
-// --- 0.91: walking the keep over your shoulder between nights ----------------------------------------------------
-{
-  const { geared } = await import('./balance.mjs');
-  const w = new World({ seed: 901, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 6) });
-  const p = w.player;
-  p.lives = { archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
-  w.command({ type: 'keepWalk', on: true }); w.runCommands();
-  check('Walk the keep (0.91): not outside a keep', !p.keepWalk);
-  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-  p.keep.tier = 3; p.keep.nightMax = 5;
-  w.command({ type: 'keepWalk', on: true }); w.runCommands();
-  const x0 = p.x;
-  w.command({ type: 'swing', x: p.x + 3, z: p.z }); w.runCommands();
-  const swung = !!p.freeSwing;
-  for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
-  w.command({ type: 'dodge', x: p.x + 3, z: p.z }); w.runCommands();
-  for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-  check('...in your keep between nights: free strikes and the roll, as when Incarnate', p.keepWalk && swung && p.x > x0 + 3, `${x0} -> ${p.x}`);
-  w.command({ type: 'keepTide', level: 1 }); w.runCommands();
-  check('...and a night (or a raid) called sends you back above', !p.keepWalk);
-  w.tide = null;
-  w.command({ type: 'keepWalk', on: true }); w.runCommands();
-  const was = p.keepWalk;
-  w.loadMap('haven');
-  check('...as does leaving through the Waygate', was && !p.keepWalk);
 }
 // --- 0.91.1: ranking a skill many at a time (a held key or button) ---------------------------------------------
 {
@@ -6581,31 +6405,22 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   k.nightMax = 14;
   w.command({ type: 'keepStatue' }); w.runCommands();
   check('...then raised, a few levels under the best Night held', k.statue && k.statue.lvl === 14 - K.STATUE.startBelow && k.sigils === 100 - K.STATUE.raise.sigils);
-  const ranks = JSON.stringify(p.ranks), q = w.kit.q.name;
-  w.command({ type: 'keepPossess', on: true }); w.runCommands();
-  check('...Y takes it up: its own kit, its strike, hands on (over the shoulder)', p.possess && w.kit.q.name === 'Dawnlance' && w.basic === K.STATUE_BASIC && w.handsOn() && !w.kit.d);
-  check("...and the hero's own ranks are what is saved, never the Seraph's", JSON.stringify(w.toSave().ranks) === ranks);
-  w.command({ type: 'rankUp', slot: 'q' }); w.runCommands();
-  check('...nothing is ranked while in it', JSON.stringify(p.possess.ranks) === ranks && p.ranks.q === 1);
   const lvl0 = k.statue.lvl;
   w.command({ type: 'keepOffer', n: 4 }); w.runCommands();
   check('...Faith at its feet: four offerings, a level', k.statue.lvl === lvl0 + 1);
   w.command({ type: 'keepOffer', n: 100 }); w.runCommands();
   check('...never past the best Night held', k.statue.lvl === 14 && k.statue.xp < K.STATUE.need(14));
-  // a night in it: it strikes as the Night its level matches, and a fall makes it stone for a while
+  // (2.41.0) it is not played: its light is on the keep's heroes
   k.troops = [{ id: 1, cls: 'warrior', name: 'a', lvl: 9, gear: 6, rar: 3 }];
   w.keepTroopsUp(); w.keepBuildsUp();
+  const lit = { hp: w.troops[0].maxHp, dmg: w.troops[0].dmg }, st0 = K.troopStats(k.troops[0], k.armory);
+  check('...its light: each hero of the keep hits harder and has more health, 0.4% a level (5.6% at 14)', Math.abs(K.statueLight(k.statue) - 0.056) < 1e-9 && Math.abs(lit.hp / st0.hp - 1.056) < 0.002 && Math.abs(lit.dmg / st0.dmg - 1.056) < 0.01, JSON.stringify([lit, st0.hp, st0.dmg]));
+  k.nightMax = 20;
+  const xp0 = k.statue.lvl * 1e6 + k.statue.xp;
   w.command({ type: 'keepTide', level: 14 }); w.runCommands();
-  check('...it stays taken up when a night is called, and fights in it', p.possess && w.inField());
-  const e = w.spawnTideFoe('unnamed', { x: p.x + 1.5, z: p.z }, () => 0.5);
-  e.state = 'chase';
-  const hpE = e.hp;
-  w.hitEnemy(e, p.stats.ad * 2, { source: 'q', canCrit: false }); // (1.71.1: no crit, so the layout's random draws don't decide it)
-  check('...its blows land as a match for its level (2 x its attack x the Night it matches)', Math.abs((hpE - e.hp) - 2 * K.STATUE.atk * K.statuePower(14)) < 2);
-  w.incarnateHurt(1e12);
-  check('...felled, it is only stone for a while, and you are the god again (your own kit back)', !p.possess && k.statue.rest === K.STATUE.rest && k.statue.fells === 1 && w.kit.q.name === q && JSON.stringify(p.ranks) === ranks);
-  w.command({ type: 'keepPossess', on: true }); w.runCommands();
-  check('...and cannot be taken up again until it wakes', !p.possess);
+  w.tideEnd(true);
+  check('...it grows with a night held, whoever stood under it', k.statue.lvl * 1e6 + k.statue.xp > xp0 && k.statue.nights === 1);
+  w.tide = null; k.statue.lvl = 14; k.statue.xp = 0; k.nightMax = 14;
   check('...the keep remembers it (cleanKeep)', K.cleanKeep(JSON.parse(JSON.stringify(k))).statue.lvl === 14);
 }
 // --- 0.93: the shade copies everything, the wind answers everything, the Seraph gathers light ---------------------
@@ -6646,54 +6461,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('...and every swing one more', arrows() === 4);
   }
 }
-{
-  const { geared } = await import('./balance.mjs');
-  const w = new World({ seed: 931, mode: 'explore', cls: 'mage', save: geared('mage', 100, 6) });
-  const p = w.player;
-  p.lives = { archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] }, warrior: { prim: [10] } };
-  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-  const k = p.keep;
-  k.faith = 1e6; k.stone = 1e5; k.sigils = 100; k.nightMax = 20;
-  w.command({ type: 'keepStatue' }); w.runCommands();
-  w.command({ type: 'keepPossess', on: true }); w.runCommands();
-  w.events = [];
-  w.command({ type: 'cast', slot: 'q', x: p.x + 8, z: p.z }); w.runCommands();
-  const wind = w.events.find((e) => e.type === 'cast' && e.seraph === 'wind');
-  check('Seraph (0.93): Dawnlance gathers light first (rooted), nothing lands yet', wind && p.seraphWind && p.castLock > 0 && p.cd.q > 0 && !w.events.some((e) => e.type === 'cast' && e.fx === 'line'));
-  for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
-  check('...then the lance lands', w.events.some((e) => e.type === 'seraphFx' && e.kind === 'lance') && !p.seraphWind);
-}
-// --- 0.94: the Seraph's choices and homing lance; never stuck in it; walking pace; Treasure Sense ---------------
+// --- 0.94: walking pace; Treasure Sense ---------------
 {
   const { geared } = await import('./balance.mjs');
   const K = await import('../src/sim/wishkeep.js');
-  const fresh = new World({ seed: 940, mode: 'explore', cls: 'warrior' });
-  check('Seraph (0.94): a hero always carries "possess" (null), so a snapshot clears it on every screen', 'possess' in fresh.player && fresh.player.possess === null);
   const w = new World({ seed: 941, mode: 'explore', cls: 'rogue', save: geared('rogue', 100, 6) });
   const p = w.player;
   p.lives = { archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] }, warrior: { prim: [10] } };
   w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-  const k = p.keep;
-  k.faith = 1e6; k.stone = 1e5; k.sigils = 100; k.nightMax = 20;
-  w.command({ type: 'keepStatue' }); w.runCommands();
-  w.command({ type: 'keepStatueSkill', slot: 'r', id: 'rain' }); w.runCommands();
-  check('...a skill its level has not opened cannot be chosen', k.statue.kit.r === 'descent');
-  w.command({ type: 'keepStatueSkill', slot: 'r', id: 'hand' }); w.runCommands();
-  w.command({ type: 'keepPossess', on: true }); w.runCommands();
-  check('...one it has opened can, and it is what Y gives you', k.statue.kit.r === 'hand' && w.kit.r.name === 'Hand of Heaven' && w.kit.q.name === 'Dawnlance');
-  const e = w.spawnEnemy('grunt', { x: p.x + 12, z: p.z + 4, level: 100 });
-  e.state = 'recover'; e.t = 1e9;
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.runCommands();
-  for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-  const lance = w.projectiles.find((pr) => pr.kind === 'lance');
-  check('...Dawnlance looses a lance that seeks the foe aimed at', (lance && lance.targetId === e.id) || e.hp < e.maxHp);
   w.command({ type: 'walkPace', on: true }); w.runCommands();
   const x0 = p.x;
   w.command({ type: 'move', x: p.x + 30, z: p.z }); w.runCommands();
   for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
-  check('...Ctrl: over the shoulder it walks at an even pace, whatever it wears', Math.abs((p.x - x0) - 1.8) < 0.4);
+  check('Walking (0.94): Ctrl walks at an even pace, whatever they wear', Math.abs((p.x - x0) - 1.8) < 0.4);
   w.loadMap('haven');
-  check('...leaving the keep in it, by any road, leaves it home: yourself again, your own kit', !p.possess && w.kit.q.name !== 'Dawnlance' && !w.handsOn());
   check('Treasure Sense (0.94): a Rogue finds gear more often, and so does their party', w.treasureSense() > 1 && new World({ seed: 1, mode: 'explore', cls: 'mage' }).treasureSense() === 1);
 }
 // --- 0.95: Crimson Oath's cap lifts when it is off; the shade copies a Whirlwind; walking anywhere ---------------
@@ -6769,7 +6550,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Shade (0.96): it dashes itself, from where it stands (a 1:1 copy, not a burst)', far > 3);
   check('Windrunner mastery (0.96): the wind\'s arrows fall from the sky (no shots in the air to draw)', motes === 0 && rain > 0);
 }
-// --- 0.98: the Seraph's flashier kit, its rarities, the Eternal trial, and no mending mid-fight --------------
+// --- 0.98: the Seraph's rarities (2.41.0: all by offerings, Eternal too, and what they add is its light; its own kit and the trial are gone) --
 {
   const K = await import('../src/sim/wishkeep.js');
   const { geared } = await import('./balance.mjs');
@@ -6781,91 +6562,16 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   k.faith = 1e7; k.stone = 1e6; k.sigils = 1000; k.nightMax = 50;
   w.command({ type: 'keepStatue' }); w.runCommands();
   k.statue.lvl = 20;
-  w.command({ type: 'keepPossess', on: true }); w.runCommands();
-  const run = (n) => { const out = []; for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); out.push(...w.events); w.events = []; } return out; };
-  const foe = (x, z) => { const e = w.spawnEnemy('grunt', { x: p.x + x, z: p.z + z, level: 10 }); Object.assign(e, { state: 'stunned', stunT: 1e9, trial: true, x: p.x + x, px: p.x + x, z: p.z + z, pz: p.z + z }); e.hp = e.maxHp = 1e12; return e; }; // (1.71.1) exactly where asked: the wider keep's wood stood in the way
-  w.obstacles = w.obstacles.filter((o) => o.kind !== 'tree' && o.kind !== 'rock'); // (and nothing to be pushed round)
-  const a = foe(10, 2);
-  p.attackCd = 0;
-  w.freeSwing(a.x, a.z);
-  run(80); // (1.15: time for a longer flight; where the foe lands moves with what else the keep has spawned)
-  check('Seraph (0.98): its strike is a bolt of holy light that seeks the foe aimed at (22 m)', w.basic.shot === 'holy' && a.hp < 1e12);
-  const row = [foe(14, -2), foe(18, 2), foe(22, -2), foe(26, 2)];
-  p.cd.q = 0;
-  w.command({ type: 'cast', slot: 'q', x: a.x, z: a.z }); w.runCommands();
-  const ev = run(60);
-  const laser = ev.find((x) => x.type === 'cast' && x.fx === 'seraphLaser');
-  check('...Dawnlance: a ray to the foe aimed at that glances on to four more', laser && laser.pts.length === 6 && row.every((e) => e.hp < 1e12));
-  const x0 = p.x;
-  p.cd.w = 0;
-  const near = foe(12, 6);
-  const [nx, nz] = [near.x, near.z];
-  w.command({ type: 'cast', slot: 'w', x: nx + 1, z: nz }); w.runCommands();
-  const evB = run(30);
-  const bl = evB.find((x) => x.type === 'seraphBlink');
-  check('...Wingbeat: it blinks beside the foe nearest where you aim, then its wings open', bl && bl.x - x0 > 8 && Math.hypot(bl.x - nx, bl.z - nz) < 3 && evB.some((x) => x.type === 'seraphFx' && x.kind === 'wings'));
-  // rarities: an offering at the gate, a power step, a skill each
-  const atk0 = w.seraphAtk();
-  w.command({ type: 'keepStatueSkill', slot: 'e', id: 'wake' }); w.runCommands();
-  check('...a rarity\'s skill stays shut until the Seraph is that rare', w.kit.e.name === 'Glide');
-  const f0 = k.faith;
+  const l0 = K.statueLight(k.statue), f0 = k.faith;
   w.command({ type: 'keepStatueTier' }); w.runCommands();
-  check('...an offering raises it to Uncommon: harder blows (x1.15), and Radiant Wake opens', k.statue.tier === 1 && f0 - k.faith === K.STATUE_TIERS[1].cost.faith && Math.abs(w.seraphAtk() / atk0 - 1.15) < 1e-9);
-  w.command({ type: 'keepStatueSkill', slot: 'e', id: 'wake' }); w.runCommands();
-  check('...and it can take it up', w.kit.e.name === 'Radiant Wake');
+  check('Seraph (0.98): an offering raises it to Uncommon, and its light grows by 2%', k.statue.tier === 1 && f0 - k.faith === K.STATUE_TIERS[1].cost.faith && Math.abs(K.statueLight(k.statue) - l0 - 0.02) < 1e-9);
   for (let i = 0; i < 6; i++) { w.command({ type: 'keepStatueTier' }); w.runCommands(); }
   check('...no further than its level allows (Epic opens at 22)', k.statue.tier === 2);
   k.statue.lvl = 50;
-  for (let i = 0; i < 6; i++) { w.command({ type: 'keepStatueTier' }); w.runCommands(); }
-  check('...up to Immortal by offerings; Eternal is never bought', k.statue.tier === 6);
-  // no mending by itself in a night
-  for (const e of w.enemies) e.dead = true;
-  w.enemies = [];
-  k.troops = [{ id: 1, cls: 'warrior', name: 'a', lvl: 9, gear: 6, rar: 3 }];
-  w.keepTroopsUp(); w.keepBuildsUp();
-  w.command({ type: 'keepTide', level: 40 }); w.runCommands();
-  p.hp = p.stats.maxHp * 0.5;
-  const hpN = p.hp;
-  run(120);
-  check('...in a night the Seraph mends nothing by itself (no rest by the Hearth, no regeneration)', w.seraphFighting() && p.hp <= hpN);
-  w.tideEnd(false);
-  run(5);
-  // the trial
-  w.command({ type: 'keepTrial' }); w.runCommands();
-  const boss = w.enemies.find((e) => e.type === K.TRIAL.boss);
-  check('...an Immortal Seraph at level 50 may face the Eternal trial: Omnividens comes', !!w.eternalTrial && !!boss && Math.abs(boss.maxHp - K.TRIAL.hp * K.NIGHT.power(50)) < 2);
-  const evT = run(60 * 16);
-  check('...it stares where you stand, burns a line of sight, and calls its Vigils', evT.some((x) => x.type === 'starFall') && evT.some((x) => x.type === 'trialGaze') && w.enemies.some((e) => e.type === 'eyelet'));
-  check('...and the Seraph mends nothing by itself there either', p.hp < p.stats.maxHp);
-  w.hitEnemy(boss, 1e15, { source: 'q' });
-  run(3);
-  check('...beat it, and the Seraph is Eternal (x3), and Ascension opens', !w.eternalTrial && k.statue.tier === 7 && K.statueSkillOpen(k.statue, K.STATUE_SKILLS.r.ascension));
-  w.command({ type: 'keepStatueSkill', slot: 'r', id: 'ascension' }); w.runCommands();
-  p.cd.r = 0;
-  w.command({ type: 'cast', slot: 'r', x: p.x + 5, z: p.z }); w.runCommands();
-  run(40);
-  check('...Ascension: its full light for 10 seconds, blows 40% harder', p.ascendT > 8 && Math.abs(w.seraphAtk() / (K.STATUE.atk * K.statuePower(50) * 3) - 1.4) < 1e-9);
-}
-{
-  // the trial fails if the Seraph is felled
-  const { geared } = await import('./balance.mjs');
-  const K = await import('../src/sim/wishkeep.js');
-  const w = new World({ seed: 983, mode: 'explore', cls: 'mage', save: geared('mage', 100, 6) });
-  const p = w.player;
-  p.lives = { archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] }, warrior: { prim: [10] } };
-  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
-  const k = p.keep;
-  k.faith = 1e7; k.stone = 1e6; k.sigils = 1000; k.nightMax = 50;
-  w.command({ type: 'keepStatue' }); w.runCommands();
-  k.statue.lvl = 40; k.statue.tier = 6;
-  w.command({ type: 'keepTrial' }); w.runCommands();
-  check('Eternal trial (0.98): shut below level 50', !w.eternalTrial);
-  k.statue.lvl = 50;
-  w.command({ type: 'keepTrial' }); w.runCommands();
-  p.hp = 2;
-  w.incarnateHurt(K.TRIAL.dmg * 1e6);
-  for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
-  check('...felled in it, the trial is lost, the eyes are gone, and it stays Immortal', !w.eternalTrial && !w.enemies.some((e) => e.trial) && k.statue.tier === 6 && k.statue.rest > 0);
+  for (let i = 0; i < 8; i++) { w.command({ type: 'keepStatueTier' }); w.runCommands(); }
+  check('...up to Eternal, and there its light is a third more (34%)', k.statue.tier === 7 && Math.abs(K.statueLight(k.statue) - 0.34) < 1e-9);
+  const old = K.cleanKeep(JSON.parse(JSON.stringify({ ...k, statue: { ...k.statue, tier: 7, rest: 30, kit: { q: 'prism', w: 'wrath', e: 'wake', r: 'ascension' } } })));
+  check('...a keep saved before 2.41.0 loads whole: level, rarity, and the skills it had chosen', old.statue.lvl === 50 && old.statue.tier === 7 && old.statue.kit.r === 'ascension' && old.statue.kit.q === 'prism');
 }
 {
   // (0.99.4) the next Night's level from anywhere, blessings bought by themselves, a Night over a raid's horns,

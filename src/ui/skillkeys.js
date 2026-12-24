@@ -13,8 +13,6 @@
 // This file is the only place that says which key a slot is on. Every key can be changed in the menu
 // (`settings.skillKeys`), so a wrong default costs a player one click.
 //
-// Over the shoulder (W A S D walks there) the keys are their own and are not changed here: see `shoulderKey` in
-// src/input.js and `SHOULDER_KEYS` below.
 
 /** The slots on the bar: the top row, the bottom row, and the big one. */
 export const BAR_TOP = ['q', 'z', 'e', 'x'];
@@ -33,8 +31,6 @@ export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG, ...BAR_THIRD, ..
 /** Slot -> key, as shipped. */
 export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'g', f: 'h', r: 't', b1: 'd', b2: 'f', b3: 'z', en1: 'x', en2: 'c', fifth: '3', lib: '4' }; // (skills rework) the 5th Job on 3; (stage 7) the Eternal weapon on 4 // (1.75) X and C: the skills of Enlightenment // (1.36.1) the book on D, Z and X, so the bar reads as the keyboard does: Q W E R, A S D F, Z X C V // (1.35) the masteries on G and H; D and F are free
 
-/** What each slot's key is over the shoulder (shown on the bar there). */
-export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3', b1: '5', b2: '6', b3: '7', en1: '8', en2: '9', fifth: '0', lib: '-' }; // (1.35.3) the book on 5, 6, 7
 
 /**
  * Keys a skill may not take: each does something a player cannot do without, and a skill on it would hide that.

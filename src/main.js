@@ -110,7 +110,7 @@ import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NA
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, plusCap, itemScore, TEMPER, temperChance, temperBreak, checkpointOf, plusMult, imprintWhyNot, imprintSand, lineTier } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
-import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
+import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, STATUE, statueCap, statueLight, STATUE_TIERS, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
 import { WELL, CREDITS, MOMENTS, STORY_SO_FAR, JOB1_WAITING, questOpensAt } from './sim/story.js';
@@ -1127,7 +1127,7 @@ function start(hot = {}) {
   inventory.onTryOn = (kind, id) => { if (renderer) renderer.tryOn = kind ? { kind, id, until: Infinity } : null; }; // (1.12.10) until you leave the Cosmetics tab
   let tutorialPotOpen = false;
   inventory.onTab = (tab) => {
-    if (renderer) renderer.frameHero = tab === 'cosmetics' || !!(world && world.player && world.player.keepWalk && world.map && world.map.id === 'wishkeep');
+    if (renderer) renderer.frameHero = tab === 'cosmetics';
     const open = mode === 'gear' && tab === 'potential';
     if (CONFIG.SYSTEM_TUTORIALS && open && !tutorialPotOpen) setTimeout(() => { if (mode === 'gear' && inventory.tab === 'potential') teach('cubes'); }, 0);
     tutorialPotOpen = open;
@@ -3153,8 +3153,7 @@ function start(hot = {}) {
     return '';
   };
 
-  /** (0.82.1) The Mine or the Fields: what it makes, who works it, and raising it. */
-  /** (0.92) The Seraph's plinth: raise it, lay Faith at its feet, take it up. */
+  /** (0.92) The Seraph's plinth: raise it, lay Faith at its feet; (2.41.0) its light is on the keep's heroes. */
   function renderSeraph() {
     const k = world.player.keep, s = k && k.statue;
     $('talk-role').textContent = 'By the Hearth';
@@ -3163,23 +3162,19 @@ function start(hot = {}) {
     const list = $('talk-quests');
     list.innerHTML = '';
     if (!k) return ($('talk-line').textContent = 'An empty plinth.');
+    const pct = (st) => `${Math.round(statueLight(st) * 1000) / 10}%`;
     if (!s) {
       $('talk-line').innerHTML = talkNote ? esc(talkNote) : `An empty plinth of white stone. The faithful say an angel should stand here, and that they could carve one, if the keep were known to hold back the deep nights. ${keepHave(k)}`;
       const c = STATUE.raise;
       const ready = (k.nightMax || 0) >= STATUE.needNight;
-      const card = keepCard('Raise the Seraph', ready ? `${keepCost(c)} and ${c.sigils} Sigils` : `once Night ${STATUE.needNight} is held (best so far: ${k.nightMax || 0})`, `<p>An angel of stone for the whole account. <b>Possess</b> it (<kbd>Y</kbd>) anywhere in your keep, at any time, a night or a raid included, with no Faith and no time limit, and fight over your shoulder with its own skills: <b>Dawnlance</b> (<kbd>Q</kbd>), <b>Wingbeat</b> (<kbd>E</kbd>, which also mends your heroes), <b>Glide</b> (<kbd>Shift</kbd>) and <b>Descent</b> (<kbd>R</kbd>, from level 5).</p><p class="setting-desc">It is as strong as the Night its level matches, and it starts ${STATUE.startBelow} levels below your best Night. It grows from what it fells, from the nights it fights in, and from Faith laid at its feet, never past your best Night. Felled, it is stone for ${STATUE.rest} seconds.</p>`);
+      const card = keepCard('Raise the Seraph', ready ? `${keepCost(c)} and ${c.sigils} Sigils` : `once Night ${STATUE.needNight} is held (best so far: ${k.nightMax || 0})`, `<p>An angel of stone for the whole account. Every hero of the keep deals more damage and has more health under its light: ${STATUE.light.lvl * 100}% more for each of its levels, and ${STATUE.light.tier * 100}% for each rarity.</p><p class="setting-desc">It grows with every night and raid your heroes hold, and from Faith laid at its feet, up to your best Night.</p>`);
       card.appendChild(keepBtn(ready ? `Raise it · ${keepCost(c)}, ${c.sigils} Sigils` : `Hold Night ${STATUE.needNight} first`, () => applyNow({ type: 'keepStatue' }), { primary: true, disabled: !ready || k.faith < c.faith || k.stone < c.stone || k.sigils < c.sigils }));
       list.appendChild(card);
       return;
     }
     const cap = statueCap(k), need = STATUE.need(s.lvl);
-    const pos = !!world.player.possess;
-    $('talk-line').innerHTML = talkNote ? esc(talkNote) : `${s.rest > 0 ? `Only stone for now: it wakes in ${Math.ceil(s.rest)} seconds.` : 'White stone, warm to the touch. The faithful leave candles at its feet.'} ${keepHave(k)}`;
-    const card = keepCard(`The Seraph, level ${s.lvl}`, s.lvl >= cap ? `as high as your best Night (${cap})` : `${s.xp} of ${need} toward level ${s.lvl + 1} · up to ${cap}`, `<p>A match for <b>Night ${s.lvl}</b>. It has fought in ${s.nights} night${s.nights === 1 ? '' : 's'} and raid${s.nights === 1 ? '' : 's'}${s.fells ? ` and been felled ${s.fells} time${s.fells === 1 ? '' : 's'}` : ''}.${s.hp < 1 ? ` Its stone is ${Math.round(s.hp * 100)}% whole (it mends by itself).` : ''}</p><p class="setting-desc">It grows from what it fells (less on Nights more than two below its level) and from every night or raid it fights in and holds. <kbd>Y</kbd> takes it up anywhere in your keep, and leaves it again.</p>`);
-    card.appendChild(keepBtn(pos ? 'Leave the Seraph (Y)' : s.rest > 0 ? `Stone for ${Math.ceil(s.rest)}s` : 'Possess it (Y)', () => {
-      setMode('play');
-      input.togglePossess();
-    }, { primary: true, disabled: !pos && s.rest > 0 }));
+    $('talk-line').innerHTML = talkNote ? esc(talkNote) : `White stone, warm to the touch. The faithful leave candles at its feet. ${keepHave(k)}`;
+    const card = keepCard(`The Seraph, level ${s.lvl}`, s.lvl >= cap ? `as high as your best Night (${cap})` : `${s.xp} of ${need} toward level ${s.lvl + 1} · up to ${cap}`, `<p>Under its light every hero of the keep deals <b>${pct(s)}</b> more damage and has <b>${pct(s)}</b> more health.</p><p class="setting-desc">Each level adds ${STATUE.light.lvl * 100}%. It grows with every night and raid they hold (${s.nights} so far) and from Faith laid here.</p>`);
     if (s.lvl < cap) {
       const o = STATUE.offer(s.lvl);
       card.appendChild(keepBtn(`Lay Faith at its feet · ${o.faith.toLocaleString()} Faith → a quarter of a level`, () => applyNow({ type: 'keepOffer', n: 1 }), { disabled: k.faith < o.faith }));
@@ -3187,42 +3182,17 @@ function start(hot = {}) {
       if (toNext > 1) card.appendChild(keepBtn(`To level ${s.lvl + 1} · ${(toNext * o.faith).toLocaleString()} Faith`, () => applyNow({ type: 'keepOffer', n: toNext }), { disabled: k.faith < toNext * o.faith }));
     }
     list.appendChild(card);
-    // (0.98) its rarity: an offering raises it once its level reaches the gate; Eternal is won in the trial
     {
-      const t = s.tier || 0, T = STATUE_TIERS[t], N = STATUE_TIERS[t + 1];
-      const col = RARITIES[Math.min(t, RARITIES.length - 1)].color;
-      const opens = N ? ['q', 'w', 'e', 'r'].flatMap((c) => Object.values(STATUE_SKILLS[c]).filter((d) => d.tier === t + 1).map((d) => d.name)) : [];
-      const tc = keepCard(`Rarity: <span style="color:${col}">${T.name}</span>`, N ? (N.trial ? `Eternal: win the trial` : `next: ${N.name} at level ${N.lvl}`) : 'as high as it goes', `<p>Its blows land and its stone stands <b>${T.mult}×</b> as hard as a Common Seraph's.${N ? ` <span style="color:${RARITIES[Math.min(t + 1, RARITIES.length - 1)].color}">${N.name}</span>: <b>${N.mult}×</b>${opens.length ? `, and it learns <b>${opens.join(', ')}</b>` : ''}.` : ''}</p>`);
-      if (N && !N.trial) {
+      const t = s.tier || 0, T = STATUE_TIERS[t], N = STATUE_TIERS[t + 1], col = (i) => RARITIES[Math.min(i, RARITIES.length - 1)].color;
+      const tc = keepCard(`Rarity: <span style="color:${col(t)}">${T.name}</span>`, N ? `next: ${N.name} at level ${N.lvl}` : 'as high as it goes', `<p>${t ? `Its rarity adds <b>${Math.round(STATUE.light.tier * t * 100)}%</b> to its light.` : 'A rarer Seraph gives a stronger light.'}${N ? ` <span style="color:${col(t + 1)}">${N.name}</span>: <b>${Math.round(STATUE.light.tier * (t + 1) * 100)}%</b>.` : ''}</p>`);
+      if (N) {
         const c = N.cost, ok = s.lvl >= N.lvl && k.faith >= c.faith && k.stone >= c.stone && (k.sigils || 0) >= c.sigils;
         tc.appendChild(keepBtn(s.lvl < N.lvl ? `${N.name} opens at level ${N.lvl}` : `Raise it to ${N.name} · ${c.faith.toLocaleString()} Faith, ${c.stone.toLocaleString()} Wishstone, ${c.sigils} Sigils`, () => applyNow({ type: 'keepStatueTier' }), { primary: s.lvl >= N.lvl, disabled: !ok }));
-      } else if (N && N.trial) {
-        const open = s.lvl >= TRIAL.lvl;
-        tc.insertAdjacentHTML('beforeend', `<p class="setting-desc"><b>The Eternal trial.</b> The Seraph alone, against <b>Omnividens, the All-Seeing Truth</b>: a great eye from the far sky in a wheel of lesser ones. Its stares fall where you stand and where you are going, its gaze burns a line along the ground, it closes round itself in a burst when you are close, and its Vigils swoop at you (each one you put out mends 5% of your stone). It mends nothing else. Win, and the Seraph is <b style="color:${RARITIES[7].color}">Eternal</b> (<b>${N.mult}×</b>), and learns <b>Ascension</b>.</p>`);
-        const busy = world.tide && world.tide.state === 'on';
-        tc.appendChild(keepBtn(world.eternalTrial ? 'The trial is on' : !open ? `Opens at level ${TRIAL.lvl}` : busy ? 'Not during a night' : 'Face the Eternal trial', () => { setMode('play'); applyNow({ type: 'keepTrial' }); }, { primary: open, disabled: !open || busy || !!world.eternalTrial || s.rest > 0 }));
       }
       list.appendChild(tc);
     }
-    // (0.94) its skills: one for each key, chosen here from those its level has opened
-    const KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R' };
-    const chosen = statueKit(s);
-    const kit = keepCard('Its skills', 'more open as it grows', '<p class="setting-desc">One skill for each key, over your shoulder. Swap them here whenever you like.</p>');
-    for (const c of ['q', 'w', 'e', 'r']) {
-      for (const id of Object.keys(STATUE_SKILLS[c])) {
-        const d = STATUE_SKILLS[c][id];
-        const on = chosen[c].seraphSkill === id, open = statueSkillOpen(s, d);
-        const tierLock = d.tier && (s.tier || 0) < d.tier ? STATUE_TIERS[d.tier].name : null;
-        const row = document.createElement('div');
-        row.className = 'keep-troop' + (open ? '' : ' locked');
-        row.innerHTML = `<span><span class="seraph-ico">${svg(d.icon)}</span><kbd>${KEYS[c]}</kbd> <b${d.tier ? ` style="color:${RARITIES[Math.min(d.tier, RARITIES.length - 1)].color}"` : ''}>${esc(d.name)}</b>${d.wind ? ` <i>(gathers ${d.wind}s)</i>` : ''}${open ? '' : tierLock ? ` <i>· opens at ${tierLock}</i>` : ` <i>· opens at level ${d.lvl}</i>`}<br><small>${esc(d.desc)}</small></span>`;
-        row.appendChild(keepBtn(on ? 'In use' : open ? 'Use' : tierLock || `Level ${d.lvl}`, () => applyNow({ type: 'keepStatueSkill', slot: c, id }), { primary: on, disabled: on || !open }));
-        kit.appendChild(row);
-      }
-    }
-    kit.insertAdjacentHTML('beforeend', '<p class="setting-desc"><b>Strike</b> (left click: a bolt of holy light from its prayer, seeking the foe you aim at, 22 m) and <b>roll</b> (double-tap a direction) are always its own.</p>');
-    list.appendChild(kit);
   }
+  /** (0.82.1) The Mine or the Fields: what it makes, who works it, and raising it. */
   function renderKeepWorks(id) {
     const k = world.player.keep, W = WORKS[id];
     $('talk-role').textContent = W.kind === 'mine' ? 'Under the keep' : 'Beyond the halls';
@@ -3291,7 +3261,7 @@ function start(hot = {}) {
     // (0.82) the Night level
     const top = Math.min(NIGHT.max, (k.nightMax || 0) + 1);
     const lvl = Math.max(1, Math.min(top, k.night || keepNight || top)); // (0.99.4) the keep's own choice first
-    const night = keepCard('Call the night', `Night ${lvl} · held up to ${k.nightMax || 0}`, `<p>Waves of the Unmade (three, four from Night 10, five from 20, six from 40) come from four ways in, for the keep's buildings. Your heroes fight them; you are the keep's god, not its soldier: in a Tide your <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> are miracles, paid in Faith (${MIRACLE_IDS.map((m) => `${MIRACLES[m].name} ${MIRACLES[m].faith}`).join(', ')}), and <kbd>R</kbd> <b>Incarnates</b> you (${INCARNATE.faith} Faith, once a minute): you gather aura where you aim for up to ${INCARNATE.chan} seconds, land in a blast that mends, shields and raises the heroes near, and fight beside them for ${INCARNATE.dur} seconds, seen over your shoulder as in an action game (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, the mouse looks and locks on to the enemy before you, hold the left button to strike (it, or the air where you aim), <kbd>Tab</kbd> for the next target, your skills on <kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> and your dash on <kbd>Shift</kbd>, a direction tapped twice to roll). Each Night level is stronger than the last and pays more: Faith, Wishstone, <b>Ascension Sigils</b> to raise your heroes' rarity, and <b>Hero gear</b> for the Armory, rarer the deeper you go (Immortal from Night 10). Hold one to open the next. A wrecked hall stops working until it is mended; if the Hearth goes dark, the night is lost.${k.blessings.length ? ` Blessed for it: ${k.blessings.map((b) => BLESSINGS[b].name).join(', ')}.` : ''}</p>`);
+    const night = keepCard('Call the night', `Night ${lvl} · held up to ${k.nightMax || 0}`, `<p>Waves of the Unmade (three, four from Night 10, five from 20, six from 40) come from four ways in, for the keep's buildings. Your heroes do the fighting. You stay by the Hearth: a Fallen Star who drew a sword here would bring the Unmade's own to the gate. What you can do is call out to them, for Faith (${MIRACLE_IDS.map((m) => `<kbd>${MIRACLES[m].key.toUpperCase()}</kbd> ${MIRACLES[m].name}, ${MIRACLES[m].faith}`).join('; ')}). Each Night level is stronger than the last and pays more: Faith, Wishstone, <b>Ascension Sigils</b> to raise your heroes' rarity, and <b>Hero gear</b> for the Armory, rarer the deeper you go (Immortal from Night 10). Hold one to open the next. A wrecked hall stops working until it is mended; if the Hearth goes dark, the night is lost.${k.blessings.length ? ` Blessed for it: ${k.blessings.map((b) => BLESSINGS[b].name).join(', ')}.` : ''}</p>`);
     const pick = document.createElement('div');
     pick.className = 'night-pick';
     const lvSel = document.createElement('select');
@@ -3302,7 +3272,7 @@ function start(hot = {}) {
     }
     lvSel.addEventListener('change', () => {
       keepNight = Number(lvSel.value);
-      applyNow({ type: 'keepNightPick', level: keepNight }); // (0.99.4) what holding N calls, too
+      applyNow({ type: 'keepNightPick', level: keepNight }); // (0.99.4) what [ and ] change, too
       renderTalk();
     });
     const pw = NIGHT.power(lvl), R = NIGHT.reward(lvl);
@@ -4115,21 +4085,8 @@ function start(hot = {}) {
     list.appendChild(box);
   }
   let ringStart = 0;
-  let keepNight = 0; // (0.82) the Night level picked at the Hearth (0.99.4: kept in the keep, k.night, so holding N calls the same)
-  /**
-   * (0.85) Over the shoulder while you are incarnate in your own keep's night: the view, the crosshair, the
-   * keys, and the channel's bar before it. The mouse is let go when it ends.
-   */
-  let shoulderUi = null;
-  let shoulderTipT = 0;
+  let keepNight = 0; // (0.82) the Night level picked at the Hearth (0.99.4: kept in the keep, k.night, so [ and ] change the same)
   let rankSfxAt = 0; // (0.91.1)
-  let shoulderPos = false; // (0.92)
-  let shoulderWas = false; // (0.94)
-  let shoulderSince = 0, helpHeld = false, helpPos = false; // (0.99) hold H for the controls, over the shoulder
-  addEventListener('keydown', (e) => { if ((e.key === 'h' || e.key === 'H') && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) helpHeld = true; });
-  addEventListener('keyup', (e) => { if (e.key === 'h' || e.key === 'H') helpHeld = false; });
-  addEventListener('blur', () => (helpHeld = false));
-  const DIR_SVG = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path d="M10 3.2l4.6 7.2h-3v6.2h-3.2v-6.2h-3z"/></svg>';
   // ---------------------------------------------------------------------------------------------------------
   // (0.99) Voices: the people of Haven and the keep greet you, chat as you pass, and call out in the night.
   // ---------------------------------------------------------------------------------------------------------
@@ -4221,8 +4178,7 @@ function start(hot = {}) {
       }
       case 'statueRaised':
       case 'statueTier':
-      case 'trialEnd':
-        if (inKeep && (ev.type !== 'trialEnd' || ev.won)) later(1800, () => { const s = settlerHere(); if (s) speak(s, 'seraph', 2); });
+        if (inKeep) later(1800, () => { const s = settlerHere(); if (s) speak(s, 'seraph', 2); });
         break;
     }
   }
@@ -4251,71 +4207,6 @@ function start(hot = {}) {
     if (best && voice.mayChat(best.id, 45000)) speak(best.id, 'near', 0);
   }
 
-  /**
-   * (0.98) Over the shoulder: a compass along the top (north is up on the map) with your heroes, the night's
-   * king and the Hearth on it, and a list of your heroes down the side: their health, how far, and which way.
-   */
-  const COMPASS_SPAN = Math.PI * 0.62; // half the strip, either side of straight ahead
-  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  let compassBuilt = false;
-  function compassFrame() {
-    const strip = shoulderUi.querySelector('.sh-cstrip'), marks = shoulderUi.querySelector('.sh-cmark'), list = shoulderUi.querySelector('.sh-heroes');
-    const W = 560, yaw = renderer.shoulder.yaw || 0;
-    const xOf = (bearing) => { const rel = wrapA(bearing - yaw); return Math.abs(rel) > COMPASS_SPAN ? null : W / 2 + (rel / COMPASS_SPAN) * (W / 2); };
-    if (!compassBuilt) {
-      compassBuilt = true;
-      let h = '';
-      for (let d = 0; d < 360; d += 15) {
-        const name = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }[d];
-        h += `<i data-d="${d}" class="${name ? (name.length === 1 ? 'card' : 'mid') : 'tick'}">${name || ''}</i>`;
-      }
-      strip.innerHTML = h;
-    }
-    // north is -z (up on the map), east +x: a heading d degrees clockwise from north is the world angle d - 90
-    for (const el of strip.children) {
-      const x = xOf(((+el.dataset.d - 90) * Math.PI) / 180);
-      el.style.display = x == null ? 'none' : '';
-      if (x != null) el.style.transform = `translateX(${Math.round(x)}px)`;
-    }
-    const p0 = world.player, hg = renderer.hero && renderer.hero.group, p = hg ? { x: hg.position.x, z: hg.position.z } : p0; // (0.99.1) from you as drawn
-    const heroes = [];
-    const drawn = (pid, o) => { const v = renderer.allyViews && renderer.allyViews.get(pid), g = v && v.model && v.model.group; return g ? { x: g.position.x, z: g.position.z } : o; }; // (0.99.1) where they are seen, as their name plates are
-    for (const tr of world.troops || []) heroes.push({ id: 'troop:' + tr.id, name: tr.name, ...drawn('troop:' + tr.id, { x: tr.x, z: tr.z }), hp: tr.hp, max: tr.maxHp, dead: !!tr.dead, color: tr.rar ? RARITIES[tr.rar].color : '#e8f4ff' });
-    if (world.allies) for (const a of world.allies()) heroes.push({ id: 'ally:' + a.pid, name: a.name, ...drawn(a.pid, { x: a.x, z: a.z }), hp: a.hp, max: a.maxHp, dead: a.dead, color: '#7fd0ff' });
-    const pins = [];
-    for (const h of heroes) {
-      const f = Math.max(0, Math.min(1, h.hp / Math.max(1, h.max)));
-      pins.push({ x: xOf(Math.atan2(h.z - p.z, h.x - p.x)), cls: `hero${h.dead ? ' down' : f < 0.35 ? ' low' : ''}`, tip: h.name, edge: true, bearing: Math.atan2(h.z - p.z, h.x - p.x) });
-    }
-    const boss = world.enemies.find((e) => !e.dead && ((e.def && e.def.boss) || e.type === 'tidecaller'));
-    if (boss) pins.push({ x: xOf(Math.atan2(boss.z - p.z, boss.x - p.x)), cls: 'boss', tip: boss.def.name, edge: true, bearing: Math.atan2(boss.z - p.z, boss.x - p.x) });
-    const hearth = (world.keepBuilds || []).find((b) => b.id === 'hearth');
-    if (hearth) pins.push({ x: xOf(Math.atan2(hearth.z - p.z, hearth.x - p.x)), cls: 'hearth', tip: 'The Hearth' });
-    let mh = '';
-    for (const pin of pins) {
-      let x = pin.x, edge = '';
-      if (x == null) {
-        if (!pin.edge) continue;
-        const rel = wrapA(pin.bearing - yaw);
-        x = rel > 0 ? W - 6 : 6; // off the strip: at its edge, pointing the way
-        edge = rel > 0 ? ' right' : ' left';
-      }
-      mh += `<b class="${pin.cls}${edge}" style="transform:translateX(${Math.round(x)}px)"></b>`;
-    }
-    marks.innerHTML = mh;
-    // the heroes, down the side
-    list.classList.toggle('hidden', !heroes.length);
-    if (heroes.length) {
-      let lh = '<h5>Your heroes</h5>';
-      for (const h of heroes) {
-        const f = Math.max(0, Math.min(1, h.hp / Math.max(1, h.max)));
-        const d = Math.hypot(h.x - p.x, h.z - p.z);
-        const rel = wrapA(Math.atan2(h.z - p.z, h.x - p.x) - yaw); // 0: ahead, +: to the right
-        lh += `<div class="shh${h.dead ? ' down' : f < 0.35 ? ' low' : ''}"><span class="shh-dir" title="${rel > 2.4 || rel < -2.4 ? 'behind you' : Math.abs(rel) < 0.7 ? 'ahead' : rel > 0 ? 'to your right' : 'to your left'}" style="transform:rotate(${Math.round((rel * 180) / Math.PI)}deg)">${DIR_SVG}</span><span class="shh-name" style="color:${h.color}">${esc(h.name)}</span><span class="shh-d">${h.dead ? 'down' : `${Math.round(d)} m`}</span><i><u style="width:${Math.round(f * 100)}%"></u></i></div>`;
-      }
-      list.innerHTML = lh;
-    }
-  }
   /**
    * (1.37) The guide's switch, on the screen while you play (Ko Ko: "unless they disable the guiding lines through an
    * option (ensure there is a easy way for players to toggle off)"): it says where the line leads, and a click turns
@@ -4600,87 +4491,6 @@ function start(hot = {}) {
   hud.onTrail = () => trailFrame(performance.now(), true);
   hud.scopeOf = (w) => (realmOn ? `realm:${w.cls}` : `${net && net.server ? 'on' : 'off'}:${w.cls}`); // (1.27.3) whose pins the tracker shows ((2.12.0) the Test Realm's own)
 
-  function shoulderFrame() {
-    const t = world && world.tide;
-    const mine = !!(t && t.state === 'on' && !world.keepVisit);
-    const inKeep = !!(world && world.map && world.map.id === 'wishkeep');
-    const walk = inKeep && !!(world.player && world.player.keepWalk) && !(t && t.state === 'on'); // (0.91) walking the keep (K since 1.16.2; was V)
-    const pos = inKeep && !world.keepVisit && !!(world.player && world.player.possess); // (0.92) in the Seraph
-    const on = ((mine && t.inc > 0) || walk || pos) && mode === 'play';
-    const view = on || (walk && mode === 'gear'); // (1.13.8) walking the keep, the Gear window opens over the same view (try cosmetics on and see them)
-    if (pos !== shoulderPos) {
-      // (0.92) the Seraph's kit on the bar (a friend's screen learns of it from the snapshot), its body on screen
-      shoulderPos = pos;
-      if (world.recalcMods) world.recalcMods();
-    }
-    const chan = mine && t.chan != null;
-    renderer.shoulder.on = view;
-    if (walk && mode === 'gear') renderer.frameHero = true; // (1.13.8) the hero moved left of the Gear window, in plain sight
-    else if (renderer.frameHero && mode !== 'gear') renderer.frameHero = false;
-    if (!shoulderUi) {
-      shoulderUi = document.createElement('div');
-      shoulderUi.id = 'shoulder-ui';
-      shoulderUi.innerHTML = '<div class="xhair"></div><button class="sh-walk" type="button">Walk the keep <kbd>K</kbd></button><button class="sh-pos" type="button">Possess the Seraph <kbd>Y</kbd></button><div class="sh-target"><b></b><i><u></u></i></div><div class="sh-tip"></div><div class="sh-pill"><span class="sh-pillk">Hold <kbd>H</kbd> for controls</span><span class="sh-altk">The mouse is yours: let go of <kbd>Alt</kbd> to look again</span></div><div class="sh-keys"><h5>Controls <small>(hold <kbd>H</kbd>)</small></h5><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse looks</div><div><b>Hold left click</b> strike · <kbd>Tab</kbd> next target</div><div><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> skills · <kbd>Shift</kbd> dash</div><div>Double-tap a direction: <span class="sh-dodge">roll</span> · <kbd>Space</kbd> parry</div><div><kbd>Ctrl</kbd> or <kbd>Caps</kbd> <span class="sh-pace">walk</span></div><div>Wheel: zoom in or out · <kbd>F</kbd> look at your hero</div><div>Hold <kbd>Alt</kbd> for the mouse</div><div class="sh-posk"><kbd>Y</kbd> leave the Seraph</div><div class="sh-posin"><kbd>Y</kbd> take up the Seraph</div><div class="sh-nightk">Hold <kbd>N</kbd> to call the night · <kbd>[</kbd> <kbd>]</kbd> its level</div><div class="sh-stop"><kbd>K</kbd> back above</div></div><div class="sh-night"><b></b><i><u></u></i><small>keep holding <kbd>N</kbd> · let go to stop</small></div><div class="sh-chan"><b>Gathering aura</b><span class="sh-pct"></span><i><u></u></i><small><kbd>R</kbd> again to land now (less aura)</small></div><div class="sh-compass"><div class="sh-cstrip"></div><div class="sh-cmark"></div></div><div class="sh-heroes"></div>';
-      document.body.appendChild(shoulderUi);
-      shoulderUi.querySelector('.sh-walk').addEventListener('click', () => input.toggleWalk());
-      shoulderUi.querySelector('.sh-pos').addEventListener('click', () => input.togglePossess()); // (0.92)
-    }
-    document.body.classList.toggle('shoulder-on', on);
-    shoulderUi.classList.toggle('on', on);
-    shoulderUi.classList.toggle('walk', walk);
-    shoulderUi.classList.toggle('pos', pos);
-    const canPos = inKeep && !world.keepVisit && !pos && !!(world.player && world.player.keep && world.player.keep.statue) && mode === 'play';
-    shoulderUi.classList.toggle('can-pos', canPos && !(t && t.state === 'on'));
-    // (0.91) between nights in a keep: the offer to walk it over your shoulder
-    shoulderUi.classList.toggle('can-walk', inKeep && !walk && !pos && !(t && t.state === 'on') && mode === 'play'); // (0.98: not from inside the Seraph)
-    shoulderUi.classList.toggle('chan', chan);
-    shoulderUi.classList.toggle('free', on && !input.locked());
-    // (0.89) the soft lock: its frame at the top, and the crosshair turns gold
-    const lockOn = on && input.softId != null ? world.enemies.find((e) => e.id === input.softId && !e.dead) : null;
-    shoulderUi.classList.toggle('locked', !!lockOn);
-    shoulderUi.classList.toggle('boss-lock', !!(lockOn && lockOn.def && lockOn.def.boss && !$('boss-box').classList.contains('hidden'))); // (0.98)
-    if (on) {
-      const dc = world.player.dodgeCd || 0; // (0.89) the roll's cooldown
-      const dEl = shoulderUi.querySelector('.sh-dodge');
-      dEl.textContent = dc > 0 ? `roll ${dc.toFixed(1)}s` : 'roll';
-      dEl.classList.toggle('cool', dc > 0);
-    }
-    if (lockOn) {
-      shoulderUi.querySelector('.sh-target b').textContent = (lockOn.def && lockOn.def.name) || 'The Unmade';
-      shoulderUi.querySelector('.sh-target u').style.width = `${Math.max(0, Math.round((lockOn.hp / lockOn.maxHp) * 100))}%`;
-    }
-    if (chan) {
-      const a = Math.min(1, t.chan / INCARNATE.chan);
-      shoulderUi.querySelector('.sh-pct').textContent = ` ${Math.round(a * 100)}%`;
-      shoulderUi.querySelector('.sh-chan u').style.width = `${Math.round(a * 100)}%`;
-      shoulderUi.querySelector('.sh-chan small').style.visibility = t.chan >= INCARNATE.chanMin ? 'visible' : 'hidden';
-    }
-    // (0.94) over the shoulder the mouse is caught at once (no click needed), and let go when it ends (not in
-    // the moment between a key and the world answering it)
-    if (on && !shoulderWas && !input.locked() && !input.altFree) input.lock();
-    if (on && (!shoulderWas || pos !== helpPos)) shoulderSince = performance.now(); // (0.99) the controls show a moment (again on taking up the Seraph or leaving it), then fold away
-    helpPos = pos;
-    shoulderUi.classList.toggle('help', on && (helpHeld || performance.now() - shoulderSince < 7000));
-    shoulderWas = on;
-    if (!on && !chan && input.locked() && performance.now() - (input.lockAt || 0) > 500) input.unlock();
-    shoulderUi.classList.toggle('alt', on && !!input.altFree);
-    document.body.classList.toggle('sh-alt', on && !!input.altFree);
-    const kp = world.player && world.player.keep;
-    shoulderUi.classList.toggle('has-seraph', inKeep && !world.keepVisit && !!(kp && kp.statue) && !pos);
-    shoulderUi.classList.toggle('can-night', inKeep && !world.keepVisit && !!kp && !(t && t.state === 'on'));
-    // (0.94) a held N: the night, filling
-    const nk = on ? input.nightHoldK() : null;
-    const nEl = shoulderUi.querySelector('.sh-night');
-    nEl.classList.toggle('on', nk != null);
-    if (nk != null) {
-      const k = world.player.keep;
-      nEl.querySelector('b').textContent = `Calling Night ${k ? k.night || Math.min(NIGHT.max, (k.nightMax || 0) + 1) : ''}…`;
-      nEl.querySelector('u').style.width = `${Math.round(nk * 100)}%`;
-    }
-    if (on) compassFrame();
-    const walkEl = shoulderUi.querySelector('.sh-pace');
-    if (walkEl) walkEl.textContent = world.player && world.player.walkPace ? 'run' : 'walk';
-  }
   let keepClockAt = 0; // (0.82.1)
   /** (0.82) The Armory: the gear window, on its Heroes tab. */
   function openArmory() {
@@ -8950,14 +8760,6 @@ function start(hot = {}) {
       if (mode === 'on') return true;
       return previewKind(w || world, slot) !== 'self';
     },
-    shoulderTip: (text) => { // (0.89) a word over the shoulder (right-click does not walk)
-      if (!shoulderUi) return;
-      const tip = shoulderUi.querySelector('.sh-tip');
-      tip.textContent = text;
-      tip.classList.add('show');
-      clearTimeout(shoulderTipT);
-      shoulderTipT = setTimeout(() => tip.classList.remove('show'), 2200);
-    },
     nextWaveKey: () => nextWaveKey(), // (0.62) the Ring's next-wave key, chosen in the menu
     skillKeys: () => skillKeyMap, // (1.33) key -> skill slot, by the player's own keys
     /** Keys that belong to an open menu. Returns true if the key was used. */
@@ -10679,7 +10481,7 @@ function start(hot = {}) {
     const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3', en1: 'Enlightened 1', en2: 'Enlightened 2', fifth: '5th Job', lib: 'Eternal weapon' };
     let arming = null;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
-    const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it. Over the shoulder the keys are their own.';
+    const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it.';
     const draw = () => {
       const keys = skillKeys(settings.skillKeys);
       const kit = (world && world.kit) || {};
@@ -10773,16 +10575,6 @@ function start(hot = {}) {
   });
   hud.nextWaveLabel = nextWaveLabel();
   hud.nextWaveKeyName = (nextWaveKey() || 'Enter').toUpperCase();
-  // (0.89) how fast the view turns over the shoulder
-  input.sens = Number(settings.lookSens) || 1;
-  $('look-sens').value = String(input.sens);
-  $('look-sens-val').textContent = `${input.sens.toFixed(1)}×`;
-  $('look-sens').addEventListener('input', (e) => {
-    input.sens = Number(e.target.value) || 1;
-    settings.lookSens = input.sens;
-    $('look-sens-val').textContent = `${input.sens.toFixed(1)}×`;
-    storeSettings(settings);
-  });
   // (1.8) skill indicators, slot by slot: Auto (only skills you aim), Always, Never
   for (const sel of document.querySelectorAll('#indicators select')) {
     const slot = sel.dataset.slot;
@@ -11190,7 +10982,7 @@ function start(hot = {}) {
         hintOnce('dodge', `Dodging an attack with ${world.kit.e.name} gives you ${world.kit.e.name} back almost at once.`, 5);
         break;
       case 'dodge':
-      case 'dodged': // (1.31.4) the incarnate god rolling through a blow says so too
+      case 'dodged': // (1.31.4)
         hud.float(renderer, ev.x, 2.8, ev.z, 'Dodged', 'word');
         break;
       // (1.31.4) things that happened without a word (found by test/contract/presentation.test.mjs)
@@ -11559,15 +11351,7 @@ function start(hot = {}) {
       case 'fifthWave': if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named((world.kit.fifth || {}).name, { burst: true, vol: 0.55, wet: 0.45 }); break;
       case 'cast':
         if (ev.lunge && !ev.ally && !tutSeenSet().has('lunge') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('lunge'); }); // (2.15.5) the Q lunge, the first time
-        if (ev.slot === 'dodge') {
-          sfx.cast('e'); // (0.89) the incarnate god's roll (no slot on the bar)
-          break;
-        }
-        if (ev.seraph) sfx.seraph(ev.seraph); // (0.93) the Seraph's own
-        else if (ev.seraphRel) {
-          /* (0.93) the gathered skill landing: seraphFx sounds it */
-        } else if (world.player && world.player.possess && !ev.echo && ev.slot === 'e' && ev.fx === 'dash') sfx.seraph('glide');
-        else if (ev.fx === 'wyrmshot') {
+        if (ev.fx === 'wyrmshot') {
           sfx.dragonScream(ev.k || 0, !!ev.perfect); // (1.16.18) Dragonsight's great shot
           if (!ev.echo && ev.full) hud.screenFlash(ev.perfect ? 0.35 : 0.2);
           if (!ev.echo && !ev.ally) {
@@ -11591,11 +11375,6 @@ function start(hot = {}) {
         else sfx.skill(ev.fx, ev.slot, ev); // (0.93) each kind of skill its own sound, an ultimate heavier
         if (!ev.echo) hud.flashSlot(ev.slot);
         break;
-      case 'seraphFx':
-        // (0.93) the Seraph's skills landing, and its strike
-        sfx.seraph({ descent: 'rise', choir: 'lance', halo: 'wings', hand: 'wind', rain: 'wind', ray: 'strike' }[ev.kind] || ev.kind); // (0.94: the new skills)
-        if (ev.kind === 'lance' || ev.kind === 'wings') hud.flashSlot(ev.slot);
-        break;
       case 'cloneStrike':
         if (ev.last) sfx.impact(); else sfx.hit(); // (0.81.3) Ember Clones
         break;
@@ -11608,10 +11387,6 @@ function start(hot = {}) {
         break;
       case 'impact':
         if (ev.kind === 'kestrel') { sfx.named('Kestrel', { burst: true }); break; } // (2.38.0)
-        if (ev.seraph || ev.kind === 'hand') {
-          sfx.seraph('descent'); // (0.93) the Seraph's Descent lands
-          break;
-        }
         if (ev.big) sfx.meteorImpact(ev.kind === 'starfall'); // (1.31.3) a mage's meteor, a Ley star
         else if (ev.kind === 'skyfall' || ev.kind === 'aftershock') sfx.impact();
         else sfx.slam();
@@ -12808,7 +12583,7 @@ function start(hot = {}) {
         break;
       case 'tideStart':
         sfx.levelUp();
-        hud.banner(ev.omen ? `The night is coming · ${[ev.omen, ev.omen2].filter(Boolean).map((o) => OMENS[o].name).join(' and ')}` : 'The night is coming', ev.heroes ? `${ev.heroes} hero${ev.heroes > 1 ? 'es' : ''} at their posts. You are the keep's god tonight: Q Judgement (what they strike), W Benediction (keep them fighting), E Hallowed Ground (where they hold), R to Incarnate. Hover a card to see what it does.` : 'Nobody stands at the posts. Your miracles (Q, W, E) and R, to Incarnate and fight, are all that keep the night off. Raise heroes at the Hearth.');
+        hud.banner(ev.omen ? `The night is coming · ${[ev.omen, ev.omen2].filter(Boolean).map((o) => OMENS[o].name).join(' and ')}` : 'The night is coming', ev.heroes ? `${ev.heroes} hero${ev.heroes > 1 ? 'es' : ''} at their posts. The fighting is theirs. Your words carry: Q points one of the Unmade out, W gets your heroes up, E names the ground to hold.` : 'Nobody stands at the posts, and a Fallen Star may not fight here. Take in heroes at the Hearth first.');
         break;
       case 'keepAscended':
         sfx.levelUp();
@@ -12831,46 +12606,18 @@ function start(hot = {}) {
         hud.feedText('Unbroken: a hero refuses to fall.');
         renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z });
         break;
-      case 'possess':
-        // (0.92) into the Seraph, or out of it
-        if (ev.on) {
-          sfx.levelUp();
-          renderer.shoulder.yaw = Math.atan2(-ev.z, -ev.x);
-          renderer.shoulder.pitch = 0.4;
-          renderer.keepFx({ type: 'possessFx', x: ev.x, z: ev.z, on: true });
-          hud.feedText(`You take up the Seraph (level ${ev.lvl}): left click looses holy light; Q, E, Shift and R are its skills. Y to leave it.`);
-        } else {
-          renderer.keepFx({ type: 'possessFx', x: ev.x, z: ev.z, on: false });
-          if (ev.fell) {
-            sfx.denied();
-            hud.banner('The Seraph is felled', `It is only stone for ${ev.rest} seconds. You are the keep's god again.`);
-          } else hud.feedText('You leave the Seraph; it stands on its plinth again.');
-        }
-        if (mode === 'talk') renderTalk();
-        break;
       case 'statueRaised':
         sfx.levelUp();
-        hud.banner('The Seraph is raised', `The faithful have carved an angel by the Hearth (level ${ev.lvl}). Press Y anywhere in your keep to take it up.`);
+        hud.banner('The Seraph is raised', `The faithful have carved an angel by the Hearth (level ${ev.lvl}). Every hero of the keep hits harder and stands longer under its light.`);
         renderer.keepFx({ type: 'possessFx', x: ev.x, z: ev.z, on: true });
         if (mode === 'talk') renderTalk();
         break;
       case 'statueLevel':
         sfx.levelUp();
-        hud.feedText(`The Seraph grows: level ${ev.lvl}${ev.lvl >= ev.cap ? ' (as high as your best Night)' : ''}.${ev.unlocked && ev.unlocked.length ? ` It learns ${ev.unlocked.join(', ')}.` : ''}`);
+        hud.feedText(`The Seraph grows: level ${ev.lvl}${ev.lvl >= ev.cap ? ' (as high as your best Night)' : ''}.`);
         if (mode === 'talk') renderTalk();
         break;
-      case 'statueXp': {
-        // (0.94) the Seraph learns from what it fells: a little gold number, and the bar flashes
-        const pp = world.player;
-        if (pp && pp.possess) {
-          hud.float(renderer, pp.x, 3.4, pp.z, `+${ev.n} Seraph`, 'word perfect');
-          const xf = $('xp-fill');
-          xf.classList.remove('pulse');
-          void xf.offsetWidth;
-          xf.classList.add('pulse');
-        }
-        break;
-      }
+      case 'statueXp': break;
       case 'lootDrop':
         // (0.96) the rarest drops are heard and seen: an Immortal chimes; an Eternal stops the world a moment
         if (ev.ally) break;
@@ -12885,70 +12632,12 @@ function start(hot = {}) {
         break;
       case 'statueTier':
         sfx.levelUp();
-        hud.banner(`The Seraph is ${ev.name}`, `Its light grows: it strikes harder and stands longer.${ev.opened && ev.opened.length ? ` It learns ${ev.opened.join(', ')}.` : ''}`);
-        if (mode === 'talk') renderTalk();
-        break;
-      case 'trialStart':
-        sfx.levelUp();
-        hud.banner('The Eternal trial', `${ev.name} opens its eyes. Keep moving: its stares fall where you are going.`);
-        break;
-      case 'trialEnd':
-        if (ev.won) {
-          sfx.eternal();
-          hud.screenFlash(0.4);
-          hud.banner('The Seraph is Eternal', `Omnividens closes its eyes (${ev.t} seconds). White and crimson light: the Seraph has learnt Ascension.`);
-        } else {
-          sfx.denied();
-          hud.banner('The trial is lost', 'The eyes close and the sky shuts. Mend the Seraph and try again, from its plinth.');
-        }
-        if (mode === 'talk') renderTalk();
-        break;
-      case 'seraphMend':
-        hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.n}`, 'heal');
-        break;
-      case 'statueSkill':
-        sfx.ui();
-        hud.feedText(`The Seraph's ${{ q: 'Q', w: 'E', e: 'Shift', r: 'R' }[ev.slot]} is now ${ev.name}.`);
+        hud.banner(`The Seraph is ${ev.name}`, 'Its light on the keep\'s heroes grows.');
         if (mode === 'talk') renderTalk();
         break;
       case 'statueOffered':
         sfx.pickup(2);
         if (mode === 'talk') renderTalk();
-        break;
-      case 'statueResting':
-        sfx.denied();
-        hud.feedText(`The Seraph is only stone for now: it wakes in ${ev.t} seconds.`);
-        break;
-      case 'statueNone':
-        sfx.denied();
-        hud.feedText(`No Seraph stands by the Hearth yet. Hold Night ${ev.need} and the faithful can raise one (at its plinth, beside the Hearth).`);
-        break;
-      case 'statueWakes':
-        hud.feedText('The Seraph wakes: Y to take it up.');
-        break;
-      case 'keepWalk':
-        if (ev.on) {
-          renderer.shoulder.yaw = -Math.PI / 2;
-          renderer.shoulder.pitch = 0.45;
-          hud.feedText('Walking your keep over your shoulder: W A S D to move, the mouse to look. K to go back above.');
-        }
-        break;
-      case 'incarnateChannel':
-        sfx.ui();
-        renderer.shoulder.yaw = -Math.PI / 2; // (0.85) facing up the screen, as the view from above did
-        renderer.shoulder.pitch = 0.45;
-        hud.feedText('Gathering aura where you will land…');
-        renderer.keepFx(ev);
-        break;
-      case 'incarnate':
-        sfx.levelUp();
-        hud.banner('Incarnate', `${ev.saved || ev.raised ? `Your landing ${ev.raised ? `raised ${ev.raised} and ` : ''}shielded ${ev.saved} hero${ev.saved === 1 ? '' : 'es'}. ` : ''}${ev.dur} seconds on the field, over your shoulder.`);
-        renderer.keepFx(ev);
-        break;
-      case 'incarnateEnd':
-        if (ev.fell) sfx.denied();
-        hud.feedText(ev.fell ? 'Struck down: you rise again as the keep\'s god (miracles on Q, W, E).' : 'The incarnation fades: miracles on Q, W, E again.');
-        renderer.keepFx(ev);
         break;
       case 'tideWave':
         hud.feedText(`Wave ${ev.wave} of ${ev.of}: ${ev.n} of them, from four ways in.${(ev.specials || []).filter((f) => f !== 'tidecaller').length ? ` Among them: ${ev.specials.filter((f) => f !== 'tidecaller').map((f) => FOES[f].name).join(', ')}.` : ''}`);
@@ -12964,7 +12653,7 @@ function start(hot = {}) {
         break;
       case 'raidWarn':
         sfx.denied();
-        hud.banner('Horns at the gates', `A raid, in ${ev.in} seconds: one wave of the Unmade (Night ${ev.level}). Your heroes will meet it; R to Incarnate if they need you.`);
+        hud.banner('Horns at the gates', `A raid, in ${ev.in} seconds: one wave of the Unmade (Night ${ev.level}). Your heroes will meet it.`);
         break;
       case 'raidEnd':
         if (ev.away) break;
@@ -13116,7 +12805,7 @@ function start(hot = {}) {
         break;
       case 'keepMaxed':
         sfx.denied();
-        talkNote = ev.what === 'rank' ? `${ev.name} needs ${ev.hall} at level ${ev.rank}.` : ev.what === 'stage' ? `${ev.name} opens when the keep grows to ${GROWTH.names[ev.stage]}.` : ev.what === 'seraphLvl' ? `${ev.name} opens when the Seraph reaches level ${ev.lvl}.` : ev.what === 'seraphTier' ? `${ev.name} opens when the Seraph is ${ev.tier}.` : ev.what === 'seraphTierLvl' ? `The Seraph can be raised to ${ev.tier} at level ${ev.lvl}.` : ev.what === 'seraphTrial' ? 'Eternal is won in the trial, not bought.' : ev.what === 'seraphTrialLocked' ? `The Eternal trial opens to an Immortal Seraph at level ${ev.lvl}.` : ev.what === 'level' ? `${ev.name} is as high as it goes.` : `${ev.name} is as far as this hall can take them: raise the hall.`;
+        talkNote = ev.what === 'rank' ? `${ev.name} needs ${ev.hall} at level ${ev.rank}.` : ev.what === 'stage' ? `${ev.name} opens when the keep grows to ${GROWTH.names[ev.stage]}.` : ev.what === 'seraphTierLvl' ? `The Seraph can be raised to ${ev.tier} at level ${ev.lvl}.` : ev.what === 'level' ? `${ev.name} is as high as it goes.` : `${ev.name} is as far as this hall can take them: raise the hall.`;
         if (mode === 'talk') renderTalk();
         break;
       case 'keepProduced':
@@ -14468,7 +14157,7 @@ function start(hot = {}) {
     if (world) world.champs = net && net.champs ? net.champs : null; // (1.9.35) who wears the Nightmare Champion's look
     let sk = null;
     if (input.held && input.held.preview && mode === 'play' && world && world.player) {
-      const g = input.held.shoulder ? input.shoulderAim(input.held.slot, world) : input.ground();
+      const g = input.ground();
       const hp = renderer.hero && renderer.hero.group ? renderer.hero.group.position : world.player;
       if (g) { const [ax, az] = aimedAt(input.held.slot, g); sk = skillPreview(world, input.held.slot, ax, az, hp.x, hp.z); } // (1.73) where it will really go
     } else if (mode === 'play' && world && world.player && world.player.form && world.kit && world.kit.q && world.kit.q.sweet && !world.player.dead) {
@@ -14479,7 +14168,7 @@ function start(hot = {}) {
       if (sk) sk.ambient = true;
     }
     renderer.skillAim = sk;
-    renderer.camFocus = sk && sk.shape === 'swap' && !(renderer.shoulder && renderer.shoulder.k > 0.5) ? { x: sk.tx, z: sk.tz } : null; // (1.4.1)
+    renderer.camFocus = sk && sk.shape === 'swap' ? { x: sk.tx, z: sk.tz } : null; // (1.4.1)
     // (0.62) Auto-start: once the floor is cleared (and any augment picked), start the next wave. Never past a
     // boss's spoils: taking them home or pushing on stays your call.
     if (autoWaveAt && now >= autoWaveAt && mode === 'play' && world.mode === 'arena' && world.wave) {
@@ -14489,7 +14178,6 @@ function start(hot = {}) {
         applyNow({ type: 'nextWave' });
       }
     }
-    shoulderFrame();
     trailFrame(now);
     renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.lacunaOpen && world.lacunaOpen()); // (1.5) (2.17.0) lacunaOpen
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)

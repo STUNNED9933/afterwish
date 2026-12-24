@@ -101,7 +101,7 @@ export const qStringMethods = {
   /** Does this hero's Q run as a string just now? */
   qStringOn() {
     const p = this.player, b = this.qBase;
-    return !!(p && b && qStrings(b) && !b.passive && !b.toggleForm && !p.form && !p.possess && typeof b.dmg === 'function' && !(this.tide && this.tide.state === 'on'));
+    return !!(p && b && qStrings(b) && !b.passive && !b.toggleForm && !p.form && typeof b.dmg === 'function' && !(this.tide && this.tide.state === 'on'));
   },
   /** (after the kit is built) Q stands as the step that comes next. */
   qStringApply() {

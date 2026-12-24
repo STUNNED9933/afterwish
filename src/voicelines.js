@@ -622,12 +622,6 @@ export const VOICE_LINES = {
     "d": 4.7
    }
   ],
-  "seraph": [
-   {
-    "t": "The statue moved! It moved! And it's you!",
-    "d": 3.8
-   }
-  ]
  },
  "hesper": {
   "greet": [

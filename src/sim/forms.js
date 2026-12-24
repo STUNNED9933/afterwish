@@ -218,7 +218,7 @@ export const formMethods = {
   enterForm(spec, { rCd = 0 } = {}) {
     const p = this.player;
     const F = FORMS[spec];
-    if (!F || p.dead || p.possess || this.trial === 'locked') return false;
+    if (!F || p.dead || this.trial === 'locked') return false;
     if (p.form) return false;
     if (p.formRestT > 0 && F.dur !== Infinity) return false; // (resting after the last one)
     const dur = F.dur + (F.dur === Infinity ? 0 : this.mods.formTime || 0); // (Chain Kill, Second Sun, Heart of Frostfall)

@@ -188,7 +188,7 @@ window.awPickArt();
 <div id="lvl-flash" aria-hidden="true"></div>
 <aside id="quest-track" class="hidden" aria-label="Quests"></aside>
 <button id="guide-switch" type="button" class="hidden" aria-pressed="true"></button>
-<div id="miracles" class="hidden" aria-label="Miracles"></div>
+<div id="miracles" class="hidden" aria-label="Your words to the heroes"></div>
 <div id="room-badge" class="hidden"></div>
 <div id="playtest-pill" class="hidden"><span>Playtest</span><button type="button" id="btn-feedback" title="Tell us what you think: a bug, something confusing, an idea, or something you loved">Send feedback</button></div>
 <div id="gear-toast" aria-live="polite"></div>
@@ -1062,11 +1062,6 @@ window.awPickArt();
       <label class="setting-label" for="show-combo">Combo counter</label>
       <input type="checkbox" id="show-combo" checked>
       <span class="setting-desc">Your hits in a row, big at the right while they keep coming (and the kills among them). It climbs through colours as the count grows; three seconds without a hit and it starts again.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="look-sens">Look sensitivity <span id="look-sens-val">1.0×</span></label>
-      <input type="range" id="look-sens" min="0.3" max="2.5" step="0.1" value="1">
-      <span class="setting-desc">How fast the view turns with the mouse while you are Incarnate, over your shoulder.</span>
     </div>
     <h3 class="ps-head">Echo Ring</h3>
     <div class="setting row">

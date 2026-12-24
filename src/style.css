@@ -1604,9 +1604,7 @@ button.cell:active { transform: scale(0.96); }
 #miracles .mir.poor { border-color: #6a4a50; }
 
 /* (0.81.1) Incarnate, and the keep's urgent notes */
-#miracles .mir.inc { border-color: #ffd27a; }
-#miracles .mir.incarnate { min-width: 220px; border-color: #ffd27a; background: rgba(40, 26, 6, 0.9); color: #ffe9b8; }
-#miracles .mir.incarnate i { background: #ffd27a; }
+
 body.god #abilities > * { opacity: 0.35; filter: grayscale(0.7); }
 .quest.urgent { border-color: #ff3d4f; box-shadow: 0 0 0 1px rgba(255, 61, 79, 0.35) inset; }
 .qt.urgent { border-left-color: #ff3d4f; background: rgba(60, 10, 16, 0.85); }
@@ -1683,131 +1681,41 @@ body.keep-guest #abilities > * { opacity: 0.35; filter: grayscale(0.8); }
 .night-star.got { color: #ffd76a; }
 
 /* (0.85) over the shoulder: the crosshair, the keys, and the channel's bar */
-#shoulder-ui { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
-#shoulder-ui .xhair, #shoulder-ui .sh-keys { display: none; }
-#shoulder-ui.on .xhair { display: block; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255, 240, 200, 0.85); border-radius: 50%; box-shadow: 0 0 6px rgba(0, 0, 0, 0.7); }
-#shoulder-ui.on .xhair::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff0c8; }
+
 /* (0.99) the controls: a panel at the top left for a few seconds (and while H is held), else a small tag */
-#shoulder-ui.on.help .sh-keys { display: block; position: absolute; left: 14px; top: 64px; padding: 8px 12px 9px; border-radius: 8px; background: rgba(10, 12, 20, 0.78); color: #e8e4d8; font-size: 13px; white-space: nowrap; line-height: 1.55; }
-#shoulder-ui .sh-keys h5 { margin: 0 0 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd27a; }
-#shoulder-ui .sh-keys h5 small { text-transform: none; letter-spacing: 0; color: #aab0c0; font-weight: 400; }
-#shoulder-ui .sh-pill { display: none; }
-#shoulder-ui.on .sh-pill { display: block; position: absolute; left: 14px; top: 64px; padding: 3px 10px; border-radius: 12px; background: rgba(10, 12, 20, 0.6); color: #d8dce8; font-size: 12px; }
-#shoulder-ui.on.help .sh-pill { display: none; }
-#shoulder-ui.on.alt .sh-pill { display: block; }
-#shoulder-ui.alt .sh-pillk { display: none; }
-#shoulder-ui .sh-pill kbd { padding: 0 4px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font: inherit; font-size: 11px; }
-#shoulder-ui .sh-keys kbd { padding: 0 5px; margin: 0 1px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font: inherit; font-size: 12px; }
-#shoulder-ui .sh-click { display: none; color: #ffd76a; }
-#shoulder-ui.free:not(.alt) .sh-click { display: inline; }
+
 /* (0.94) every key over the shoulder, in two lines at the top; what applies here shows */
-#shoulder-ui .sh-keys > div + div { margin-top: 3px; }
-#shoulder-ui .sh-posin, #shoulder-ui .sh-nightk, #shoulder-ui .sh-altk { display: none; }
-#shoulder-ui.has-seraph .sh-posin { display: inline; }
-#shoulder-ui.can-night .sh-nightk { display: inline; }
-#shoulder-ui.alt .sh-altk { display: inline; color: #ffd76a; }
-#shoulder-ui .sh-keys .sh-posk, #shoulder-ui .sh-keys .sh-posin, #shoulder-ui .sh-keys .sh-nightk, #shoulder-ui .sh-keys .sh-stop { display: none; }
-#shoulder-ui.pos .sh-keys .sh-posk, #shoulder-ui.has-seraph .sh-keys .sh-posin, #shoulder-ui.can-night .sh-keys .sh-nightk, #shoulder-ui.walk .sh-keys .sh-stop { display: block; }
-#shoulder-ui.alt .xhair { opacity: 0.25; }
+
 /* (0.95) over the shoulder the cursor never shows on the game (the view follows the mouse), unless Alt is held */
-body.shoulder-on:not(.sh-alt) canvas { cursor: none; }
-#shoulder-ui .sh-night { display: none; }
-#shoulder-ui .sh-night.on { display: block; position: absolute; left: 50%; top: 26%; transform: translateX(-50%); width: 320px; text-align: center; color: #fff0c8; text-shadow: 0 1px 4px #000; font-size: 18px; }
-#shoulder-ui .sh-night i { display: block; height: 8px; margin: 8px 0 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-#shoulder-ui .sh-night u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff6a7a, #ffd8c0); box-shadow: 0 0 12px #ff6a7a; }
-#shoulder-ui .sh-night small { font-size: 12.5px; color: #e8e0c8; }
-#shoulder-ui .sh-night kbd { padding: 0 5px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font-size: 12px; }
-#shoulder-ui .sh-chan { display: none; }
-#shoulder-ui.chan .sh-chan { display: block; position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: 320px; text-align: center; color: #fff0c8; text-shadow: 0 1px 4px #000; font-size: 17px; }
-#shoulder-ui .sh-chan i { display: block; height: 8px; margin: 8px 0 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-#shoulder-ui .sh-chan u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd27a, #fff6d8); box-shadow: 0 0 12px #ffd27a; }
-#shoulder-ui .sh-chan small { font-size: 12.5px; color: #e8e0c8; }
-body.shoulder-on #miracles { opacity: 0.85; }
-body.shoulder-on #quest-track { opacity: 0.2; }
-body.shoulder-on #abilities kbd[data-sh] { font-size: 0; }
-body.shoulder-on #abilities kbd[data-sh]::after { content: attr(data-sh); font-size: 11px; }
-body.shoulder-on #abilities kbd[data-sh="Shift"]::after { font-size: 9.5px; letter-spacing: -0.2px; }
-body.shoulder-on .ally-tag.build { display: none; }
+
 /* (0.99.4) over the shoulder: a small tip just under the crosshair, popping in, instead of nothing */
-body.shoulder-on #prompt:not(.hidden) { bottom: auto; top: calc(50% + 46px); padding: 4px 11px; font-size: 14px; background: rgba(10, 13, 22, 0.78); animation: sh-prompt-pop 0.22s ease-out; }
+
 @keyframes sh-prompt-pop { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.92); } to { opacity: 1; transform: translateX(-50%); } }
 
 /* (0.89) the soft lock's frame, the crosshair when locked, and a word over the shoulder */
-#shoulder-ui .sh-target, #shoulder-ui .sh-tip { display: none; }
-#shoulder-ui.on.locked .sh-target { display: block; position: absolute; left: 50%; top: 102px; transform: translateX(-50%); width: 260px; text-align: center; color: #ffe8c0; text-shadow: 0 1px 3px #000; font-size: 14px; }
-#shoulder-ui .sh-target i { display: block; height: 7px; margin-top: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; border: 1px solid rgba(255, 210, 122, 0.5); }
-#shoulder-ui .sh-target u { display: block; height: 100%; background: linear-gradient(90deg, #c8463a, #ff7a5a); }
-#shoulder-ui.on.locked .xhair { border-color: #ffd27a; box-shadow: 0 0 10px rgba(255, 210, 122, 0.9); transform: scale(1.15); }
-#shoulder-ui.on .sh-tip { display: block; position: absolute; left: 50%; top: 58%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: rgba(10, 12, 20, 0.85); color: #ffe8c0; font-size: 15px; opacity: 0; transition: opacity 0.25s; }
-#shoulder-ui.on .sh-tip.show { opacity: 1; }
-#shoulder-ui .sh-dodge.cool { color: #8a8a96; }
 
 /* (0.91) walking the keep: the offer, and the way back */
-#shoulder-ui .sh-walk { display: none; }
-#shoulder-ui.can-walk .sh-walk { display: block; position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); pointer-events: auto; padding: 6px 14px; border-radius: 6px; border: 1px solid rgba(255, 210, 122, 0.55); background: rgba(14, 16, 26, 0.82); color: #ffe8c0; font: inherit; font-size: 14px; cursor: pointer; }
-#shoulder-ui.can-walk .sh-walk:hover { background: rgba(40, 34, 20, 0.9); }
-#shoulder-ui .sh-walk kbd { padding: 0 5px; margin-left: 4px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font-size: 12px; }
-#shoulder-ui .sh-stop { display: none; }
-#shoulder-ui.walk .sh-stop { display: inline; }
+
 /* (0.92) the Seraph: the offer to take it up (beside the walk), and the way out */
-#shoulder-ui .sh-pos { display: none; }
-#shoulder-ui.can-pos .sh-pos { display: block; position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); pointer-events: auto; padding: 6px 14px; border-radius: 6px; border: 1px solid rgba(255, 236, 190, 0.7); background: rgba(30, 28, 22, 0.85); color: #fff4d8; font: inherit; font-size: 14px; cursor: pointer; }
-#shoulder-ui.can-pos.walk .sh-pos { bottom: auto; top: 132px; }
-#shoulder-ui.can-pos .sh-pos:hover { background: rgba(60, 52, 30, 0.92); }
-#shoulder-ui .sh-pos kbd { padding: 0 5px; margin-left: 4px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font-size: 12px; }
-#shoulder-ui .sh-posk { display: none; }
-#shoulder-ui.pos .sh-posk { display: inline; }
-#miracles .mir.seraph { border-color: rgba(255, 236, 190, 0.6); }
+
 /* (0.94) the Seraph's growth on the experience bar: pale gold, and a glow when it climbs */
-body.seraph-xp #xp-fill { background: linear-gradient(90deg, #f4d98a, #fff4d0); box-shadow: 0 0 8px rgba(255, 226, 150, 0.7); }
-body.seraph-xp #level-badge { color: #fff4d0; text-shadow: 0 0 6px rgba(255, 220, 140, 0.9); }
+
 #xp-fill.pulse { animation: seraphPulse 0.5s ease-out; }
 @keyframes seraphPulse { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
-#miracles .mir.seraph i { background: #ffe9b0; }
 
 /* (0.96) the Market's bulk trade rows */
 .keep-trade { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .keep-trade input { width: 96px; padding: 4px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.35); color: inherit; font: inherit; }
 
 /* (0.98) over the shoulder: the compass along the top, and your heroes down the side */
-#shoulder-ui .sh-compass, #shoulder-ui .sh-heroes { display: none; }
-#shoulder-ui.on .sh-compass { display: block; position: absolute; left: 50%; top: 62px; width: 560px; height: 30px; margin-left: -280px; overflow: hidden; border-radius: 6px; background: linear-gradient(90deg, rgba(10, 12, 20, 0), rgba(10, 12, 20, 0.72) 18%, rgba(10, 12, 20, 0.72) 82%, rgba(10, 12, 20, 0)); }
-#shoulder-ui .sh-compass::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 8px; margin-left: -1px; background: #ffd27a; }
-#shoulder-ui .sh-cstrip i { position: absolute; left: 0; top: 0; font-style: normal; text-align: center; width: 30px; margin-left: -15px; color: #c8ccd8; text-shadow: 0 1px 2px #000; }
-#shoulder-ui .sh-cstrip i.card { top: 6px; font-size: 15px; font-weight: 700; color: #fff0c8; }
-#shoulder-ui .sh-cstrip i.card[data-d="0"] { color: #ff8a7a; }
-#shoulder-ui .sh-cstrip i.mid { top: 8px; font-size: 11px; }
-#shoulder-ui .sh-cstrip i.tick::after { content: ''; position: absolute; left: 14px; top: 20px; width: 1px; height: 7px; background: rgba(220, 224, 236, 0.55); }
-#shoulder-ui .sh-cmark b { position: absolute; left: 0; bottom: 1px; width: 10px; height: 10px; margin-left: -5px; transform-origin: center; }
-#shoulder-ui .sh-cmark b.hero { background: #7fe0a0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: 0 0 6px #7fe0a0; }
-#shoulder-ui .sh-cmark b.hero.low { background: #ff5a5a; animation: shPulse 0.8s ease-in-out infinite; }
-#shoulder-ui .sh-cmark b.hero.down { background: #8a8f9c; }
-#shoulder-ui .sh-cmark b.boss { width: 14px; height: 14px; margin-left: -7px; background: #ff3d6a; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-#shoulder-ui .sh-cmark b.hearth { background: #ffd27a; border-radius: 50%; }
-#shoulder-ui .sh-cmark b.left::before, #shoulder-ui .sh-cmark b.right::before { content: ''; }
+
 @keyframes shPulse { 50% { opacity: 0.35; } }
-#shoulder-ui.on.locked .sh-target { top: 100px; }
-#shoulder-ui.on .sh-heroes { display: block; position: absolute; left: 14px; top: 42%; width: 210px; padding: 8px 10px; border-radius: 8px; background: rgba(10, 12, 20, 0.62); color: #e8ecf6; font-size: 12.5px; }
-#shoulder-ui.on .sh-heroes.hidden { display: none; }
-#shoulder-ui .sh-heroes h5 { margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd27a; }
-#shoulder-ui .shh { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; column-gap: 6px; margin: 4px 0; }
-#shoulder-ui .shh-dir { display: inline-block; width: 18px; height: 18px; grid-row: span 2; }
-#shoulder-ui .shh-dir svg { width: 18px; height: 18px; display: block; }
-#shoulder-ui .shh-dir circle { fill: rgba(255, 232, 192, 0.12); stroke: rgba(255, 232, 192, 0.55); stroke-width: 1.2; }
-#shoulder-ui .shh-dir path { fill: #ffe8c0; }
-#shoulder-ui .shh.low .shh-dir path { fill: #ff7a5a; }
-#shoulder-ui .shh-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#shoulder-ui .shh-d { color: #aab0c0; font-size: 11.5px; }
-#shoulder-ui .shh i { grid-column: 2 / 4; display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
-#shoulder-ui .shh u { display: block; height: 100%; background: linear-gradient(90deg, #3fbf7a, #8ff0b0); }
-#shoulder-ui .shh.low u { background: linear-gradient(90deg, #c8463a, #ff7a5a); }
-#shoulder-ui .shh.low .shh-name { animation: shPulse 0.8s ease-in-out infinite; }
-#shoulder-ui .shh.down { opacity: 0.5; }
+
 /* (0.98) the Seraph's skills, each with its own mark, at its plinth */
-.seraph-ico svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 5px; fill: none; stroke: #ffe2a0; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
 /* (0.98) over the shoulder the boss's bar sits under the compass, clear of the keys */
-body.shoulder-on #boss-box { transform: translateY(40px); }
-#shoulder-ui.on.locked.boss-lock .sh-target { display: none; } /* (its own bar says it all) */
+
+ /* (its own bar says it all) */
 
 /* (0.99) what the game's people say out loud */
 .say-bubble { position: absolute; left: 0; top: 0; max-width: 280px; padding: 6px 11px 7px; border-radius: 10px; background: rgba(250, 244, 230, 0.95); color: #2a2018; font-size: 13.5px; line-height: 1.35; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); pointer-events: none; white-space: normal; z-index: 6; }
@@ -3254,7 +3162,7 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #guide-switch:hover { background: rgba(7, 8, 13, 0.85); }
 #guide-switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 body.in-room #guide-switch { top: 228px; }
-body.shoulder-on #guide-switch { opacity: 0.2; }
+
 body:not([data-mode="play"]) #guide-switch { display: none; }
 
 /* (1.37) what a boss says: its name and the line, in the middle of the screen's upper third, for a few seconds */
@@ -3653,9 +3561,6 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 @media (prefers-reduced-motion: reduce) { .plabel.structure .s-ico { animation: none; } }
 /* (1.71.3) Ko Ko: "U and K tip overlapping with skills UI": the keep's walk and possess buttons move to the right, above
    the gold line and the menu buttons, clear of the skill bar however many rows it has */
-#shoulder-ui.can-walk .sh-walk { left: auto; right: 22px; bottom: 128px; transform: none; }
-#shoulder-ui.can-pos .sh-pos { left: auto; right: 22px; bottom: 170px; transform: none; }
-#shoulder-ui.can-pos.walk .sh-pos { top: auto; bottom: 170px; }
 
 /* (1.71.3) Ko Ko: "The roost should have icons for every dragon. the dragons not obtained should have a mystery icon": each
    wyrm's own picture (rendered from its model, tools/models/wyrmicons.py); one shadowed shape with a question mark for any not caught */

@@ -12,7 +12,7 @@ import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } fro
 import { FISSURE, FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
 import { SIGIL, inTriangle, triArea } from '../sim/magekit.js'; // (2.11.0)
-import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
+import { MIRACLES } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
 
@@ -71,19 +71,17 @@ export function aimPreview(world, slot, gx, gz) {
 
 const SHAPE = {
   cone: 'cone', nova: 'self', dash: 'path', leap: 'circle', line: 'line', barrage: 'target', zone: 'circle', strike: 'target',
-  bolt: 'line', orb: 'circle', meteor: 'circle', seraphLaser: 'line', seraphChoir: 'target', seraphRain: 'circle', seraphBeam: 'circle',
+  bolt: 'line', orb: 'circle', meteor: 'circle',
   // (1.14) the new kits
   feed: 'cone', arc: 'cone', combo: 'cone', shot: 'target', chain: 'target', requiem: 'target', verdict: 'target', fan: 'cone', lance: 'line',
   boomerang: 'line', blinkTo: 'path', shadowcast: 'path', cyclone: 'circle', nova2: 'self', riposte: 'self', transform: 'self',
 };
 
-/** Is a Night's god aiming a miracle with this key (not a hero's skill)? */
+/** Is a word to the keep's heroes aimed with this key, in a Night (not a hero's skill)? */
 function miracleOf(world, slot) {
   try {
     if (!(world.tide && world.tide.state === 'on' && world.map && world.map.id === 'wishkeep')) return null;
-    if (world.inField && world.inField()) return null;
     if (world.keepOwns && !world.keepOwns()) return null;
-    if (slot === INCARNATE.key) return { radius: INCARNATE.land.r, cd: 0 };
     const id = Object.keys(MIRACLES).find((m) => MIRACLES[m].key === slot);
     return id ? MIRACLES[id] : null;
   } catch {
@@ -95,7 +93,6 @@ function shapeOf(def) {
   if (!def) return null;
   if (def.type === 'sig') return 'sig'; // (1.36) an indicator of its own parts (sigParts)
   if (def.noAim) return null; // (1.16.5) nothing to aim (Searing Chain hits all within reach): it goes at once
-  if (def.blink) return 'circle'; // the Seraph's wings and halo: they go to where you aim
   if (SHAPE[def.type]) return SHAPE[def.type];
   if (def.radius && def.range) return 'circle';
   if (def.range) return 'target';
@@ -140,7 +137,7 @@ export function previewKind(world, slot) {
 /** Can this slot be previewed while held (ready, open, and with something to aim)? */
 export function canPreview(world, slot) {
   try {
-    if (miracleOf(world, slot)) return !(world.tide.chan != null) && slot !== INCARNATE.key;
+    if (miracleOf(world, slot)) return true;
     if (swapShadow(world, slot)) return true; // (1.4.1) the swap: shown even on cooldown (it does not need it)
     const def = world.kit && world.kit[slot];
     if (!def || HELD_TYPES.has(def.type) || !shapeOf(def)) return false;

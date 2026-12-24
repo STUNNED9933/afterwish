@@ -138,11 +138,10 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   ok(heavy.length >= 3 && !heavy[0] && heavy[heavy.length - 1], 'only the finisher lands heavy', heavy.join());
 }
 
-// ---- not in a form, nor as the Seraph: their own Q
+// ---- not in a form: its own Q ((2.41.0) nobody plays the Seraph now)
 {
   const w = make('archer'), p = w.player;
   p.form = { id: 'x' }; ok(!w.qStringOn(), 'no string in a form'); p.form = null;
-  p.possess = true; ok(!w.qStringOn(), 'nor as the Seraph'); p.possess = false;
   ok(w.qStringOn(), 'otherwise, the string');
 }
 

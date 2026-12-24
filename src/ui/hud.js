@@ -118,7 +118,7 @@ export function shortDesc(a) {
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS, ...ENL_SLOTS]; // (1.75) and the X and C of Enlightenment
 import { SKILL_SHORT } from './skillshort.js'; // (1.71.2)
 import { skillStats, combosOf } from './skillcard.js'; // (2.31.0)
-import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, KEYED, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
+import { DEFAULT_SKILL_KEYS, keyName, keyed, KEYED, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
@@ -135,7 +135,7 @@ import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
 import { WYRM_RARITY, WYRM } from '../sim/wyrms.js'; // (1.65) the hunt, in the tracker
 import { WATER_NAME } from '../sim/fishing.js'; // (1.66)
-import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
+import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS } from '../sim/wishkeep.js';
 import { PARRY2, TECH_TIERS, TECH_BY_ID, hasTech } from '../sim/technique.js'; // (1.78)
 import { twistText, twistDone, twistStep } from '../sim/questtwist.js'; // (1.80) quest twists; (1.104) as steps
 import { STANCES, kinNumbers } from '../sim/kin.js'; // (1.82)
@@ -144,8 +144,6 @@ const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&
 /** (0.87) What each of the god's cards does, for its tooltip. */
 const MIRACLE_TIPS = {
   ...Object.fromEntries(Object.entries(MIRACLES).map(([id, M]) => [id, `<div class="tt-name">${M.name}</div><div class="tt-meta">${M.key.toUpperCase()} · ${M.faith} Faith · ${M.cd}s cooldown · aimed, ${M.radius} m</div><div>${M.desc}</div><div class="tt-desc">${{ judge: 'Use it to say what matters: a Veilbearer, a thief with Faith, the Tidecaller.', bless: 'Use it where the fighting is thickest, or where a hero has fallen.', hallow: 'Lay it on the hall the Unmade are battering, or where you want your heroes to hold.' }[id] || ''}</div>`])),
-  seraph: `<div class="tt-name">The Seraph</div><div class="tt-meta">Y · no Faith, no time limit</div><div>Take up the keep's angel of stone and fight in it over your shoulder, with its own skills (Q Dawnlance, E Wingbeat, Shift Glide, R Descent). It is as strong as the Night its level matches; felled, it is stone for ${STATUE.rest} seconds and you are the keep's god again. Y again to leave it.</div>`,
-  incarnate: `<div class="tt-name">Incarnate</div><div class="tt-meta">R · ${INCARNATE.faith} Faith · ${INCARNATE.cd}s cooldown</div><div>${INCARNATE.desc}</div><div class="tt-desc">A rescue, not a sweep: the landing is what saves your heroes. Gather all the aura you can before you land.</div>`,
 };
 
 /** (0.80.1) Which groups of the tracker are folded, kept in this browser. */
@@ -431,23 +429,6 @@ export const ICONS = {
   bastion: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8 12h8M12 8v8"/>',
   veil: '<path d="M5 19c2-7 5-11 9-13"/><path d="M10 20c1.5-5 4-8 8-10" opacity="0.55"/><circle cx="16" cy="6" r="2"/><path d="M3 12h4M4 16h3" opacity="0.55"/>',
   icebolt: '<path d="M12 2l3 7-3 13-3-13z"/><path d="M5 7l3 3M19 7l-3 3M4 14h4M20 14h-4"/>',
-  // (0.98) the Seraph's own, one for each of its skills
-  sLaser: '<path d="M3 19l6-6 4 3 8-9"/><path d="M18 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><circle cx="3" cy="19" r="1.6"/>',
-  sChoir: '<path d="M2 8c2-3 6-3 8 0-2 3-6 3-8 0z"/><circle cx="6" cy="8" r="1"/><path d="M14 8c2-3 6-3 8 0-2 3-6 3-8 0z"/><circle cx="18" cy="8" r="1"/><path d="M8 17c2-3 6-3 8 0-2 3-6 3-8 0z"/><circle cx="12" cy="17" r="1"/>',
-  sBarrage: '<circle cx="19" cy="12" r="2.6"/><path d="M2 5l3 1-1 3-3-1zM2 16l3-1 1 3-3 1zM2 11l2 1-2 1"/><path d="M7 7l9 4M7 17l9-4M6 12h10" stroke-dasharray="2 2"/>',
-  sPrism: '<path d="M10 5l6 12H4z"/><path d="M1 11h6"/><path d="M14 10l8-4M15 13h8M14 15l7 5"/>',
-  sWings: '<path d="M12 13C9 9 5 8 2 9c2 2 3 5 7 6"/><path d="M12 13c3-4 7-5 10-4-2 2-3 5-7 6"/><circle cx="12" cy="14" r="2"/><path d="M12 3v3M8 4l1 2M16 4l-1 2"/>',
-  sHalo: '<ellipse cx="12" cy="5" rx="6" ry="2"/><path d="M4 15c3-4 13-4 16 0-3 4-13 4-16 0z"/><circle cx="12" cy="15" r="2"/>',
-  sWrath: '<path d="M12 11C9 7 5 6 2 7c2 2 3 5 7 6"/><path d="M12 11c3-4 7-5 10-4-2 2-3 5-7 6"/><path d="M5 17c4 3 10 3 14 0M8 21c2.5 1.2 5.5 1.2 8 0"/>',
-  sGlide: '<path d="M21 5C14 5 8 9 5 17c5-2 9-2 12-5"/><path d="M9 13c2-1 5-1 7-3"/><path d="M2 20h5M2 15h3"/>',
-  sFeathers: '<path d="M6 20C6 12 10 6 18 4c-1 7-5 12-12 16z"/><path d="M6 20l7-9"/><path d="M15 21l4-4M19 14l2-2"/>',
-  sWake: '<path d="M3 18c4-1 8-5 18-12"/><path d="M7 12l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M15 17l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"/>',
-  sDescent: '<path d="M9 2h6v12H9z"/><path d="M5 18c2-2 12-2 14 0"/><path d="M3 22h18"/><path d="M12 14v4"/>',
-  sHand: '<path d="M9 2h6v6H9z"/><path d="M6 8h12v6a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z"/><path d="M10 8v4M14 8v4"/><path d="M4 22h16"/>',
-  sRain: '<path d="M3 7c4-5 14-5 18 0-4 5-14 5-18 0z"/><circle cx="12" cy="7" r="2"/><path d="M6 13v4M12 14v7M18 13v4"/>',
-  sSun: '<circle cx="12" cy="6" r="3"/><path d="M12 0.5v1.5M5.5 6H7M17 6h1.5M7.5 1.5l1 1M16.5 1.5l-1 1"/><path d="M10 11l-2 11h8l-2-11"/>',
-  sJudge: '<path d="M12 2l10 18H2z"/><path d="M7 14c3-3.5 7-3.5 10 0-3 3.5-7 3.5-10 0z"/><circle cx="12" cy="14" r="1.3"/>',
-  sAscend: '<path d="M12 22V10"/><path d="M8 14l4-4 4 4"/><path d="M12 16C9 12 5 11 2 12c2 2 3 4 6 5M12 16c3-4 7-5 10-4-2 2-3 4-6 5"/><path d="M9 5l1.5 2L12 4l1.5 3L15 5"/>',
 };
 // Gear icons, one set per class, so a bow looks like a bow and a mage's hat like a hat.
 // Line art on a 24x24 grid, drawn with the same stroke style as the ability icons.
@@ -673,12 +654,6 @@ function combosHtml(world, slot, detail) {
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
   const p = world.player;
-  if (p.possess) {
-    // (0.92) the Seraph's skills: its own numbers, as strong as the Night its level matches
-    const lvl = (p.keep && p.keep.statue && p.keep.statue.lvl) || 1;
-    const x = a.dmg({ ad: 1 }, 1);
-    return `<div class="tt-name">${a.name}</div><div class="tt-meta">The Seraph &middot; ${a.cd} s cooldown${a.range ? ` &middot; ${a.range} m` : ''}${lvl < a.unlock ? ` &middot; from level ${a.unlock}` : ''}</div>${x > 0 ? `<div class="tt-dmg"><b>${x.toFixed(1)}&times;</b> its strike <span>(a match for Night ${lvl})</span></div>` : ''}${skillText(a, detail)}${detail ? '' : '<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description</div>'}`;
-  }
   // (1.35) a passive of the subclass's book: what it gives, and from when
   if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `<b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})`}</div>${skillText(a, detail)}${detail ? '' : '<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description</div>'}`;
   const rank = p.ranks[slot] || 1; // (skills rework) every skill its own level
@@ -756,7 +731,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   }
   { // (1.76) its Awakening: named, with its feat, until earned; then what it does
     const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][slot];
-    if (W && !p.possess && detail) { // (2.31.0) under Shift
+    if (W && detail) { // (2.31.0) under Shift
       const on = !!(world.awakenOn && world.awakenOn(slot)); // (2.13.4) with its job, no feat
       html += on ? `<div class="tt-chain awaken"><b>Awakened · ${W.name}</b>${W.text}</div>`
         : `<div class="tt-chain awaken locked"><b>Awakening</b>Awakens with the ${AW_JOB[slot]}. What it becomes, you will see.</div>`;
@@ -856,10 +831,8 @@ export class Hud {
       const el = document.createElement('div');
       el.className = 'slot ' + cls;
       el.dataset.slot = key; // (1.16.14) so the big one can be found by name, not by place
-      // (0.90) the keys over the shoulder are their own (the W skill on E, the dash on Shift...): shown there instead
-      const sh = SHOULDER_KEYS[key];
       if (DEFAULT_SKILL_KEYS[key]) label = keyName(currentKeys()[key] || '');
-      el.innerHTML = `${svg(icon)}<div class="cd"></div><div class="num"></div><div class="lock"></div><kbd${sh ? ` data-sh="${sh}"` : ''}>${label}</kbd>`;
+      el.innerHTML = `${svg(icon)}<div class="cd"></div><div class="num"></div><div class="lock"></div><kbd>${label}</kbd>`;
       // (1.52) Ko Ko: "gray-ed skills hovered gives no description (players want to know ... how to unlock)". A cell with
       // no skill in it yet (no subclass chosen) says what will stand there and when.
       const emptyTip = () => (BOOK_LEVELS[key] ? `<div class="tt-name">Locked</div><div class="tt-meta">A skill of your subclass</div><div><b class="tt-lock">Opens at level ${BOOK_LEVELS[key]}, once you have a subclass.</b> You choose your subclass at level ${CONFIG.SPEC_LEVEL} from your instructor in Haven${this.world && this.world.player ? ` (you are level ${this.world.player.level})` : ''}. Each subclass has its own three skills for these keys.</div>` : PASSIVE_LEVELS[key] ? `<div class="tt-name">Locked</div><div class="tt-meta">A passive of your subclass</div><div><b class="tt-lock">Opens at level ${PASSIVE_LEVELS[key]}, once you have a subclass.</b></div>` : '<div class="tt-name">Nothing here yet</div>');
@@ -1103,7 +1076,7 @@ export class Hud {
       }
     }
     $('hp-text').textContent = `${Math.ceil(p.hp)} / ${p.stats.maxHp}`;
-    { const bare = !!(p.equipped && !p.equipped.weapon && !p.possess && !p.form); if (this.bareHid !== bare) { this.bareHid = bare; document.body.classList.toggle('no-weapon', bare); } } // (1.105.2) skills wait for a weapon
+    { const bare = !!(p.equipped && !p.equipped.weapon && !p.form); if (this.bareHid !== bare) { this.bareHid = bare; document.body.classList.toggle('no-weapon', bare); } } // (1.105.2) skills wait for a weapon
     { // (1.100) mana
       const max = p.stats.maxMp || 0, mp = Math.max(0, Math.min(max, p.mp || 0)), bar = $('mp-bar');
       const free = !(max > 0) || world.manaFree();
@@ -1129,14 +1102,7 @@ export class Hud {
     bar.classList.toggle('bloodied', zerk && !p.dead && hpFrac < 0.5);
     const need = expToNext(p.level);
     const maxed = p.level >= CONFIG.MAX_LEVEL;
-    const st = p.possess && p.keep && p.keep.statue; // (0.94) in the Seraph: its own growth on the bar
-    document.body.classList.toggle('seraph-xp', !!st);
-    if (st) {
-      const sneed = STATUE.need(st.lvl), cap = statueCap(p.keep);
-      $('xp-fill').style.transform = `scaleX(${st.lvl >= cap ? 1 : Math.min(1, st.xp / sneed)})`;
-      $('xp-text').textContent = st.lvl >= cap ? `Seraph level ${st.lvl} · as high as your best Night` : `Seraph level ${st.lvl} · ${st.xp} / ${sneed}`;
-      $('level-badge').textContent = st.lvl;
-    } else {
+    {
       $('xp-fill').style.transform = `scaleX(${maxed ? 1 : p.exp / need})`; // (level 200) the bar is the level's, to 200
       $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}: the top` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP  (${need > 0 ? ((p.exp / need) * 100).toFixed(2) : '0.00'}%)`; // (2.14.16) and the share, as MapleStory's bar
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
@@ -1169,7 +1135,7 @@ export class Hud {
     this.drawMinimap(world);
     $('vignette').style.opacity = p.dead ? 0.9 : p.hurtT > 0 ? 0.8 : hpFrac < 0.3 ? 0.35 + Math.sin(performance.now() / 180) * 0.12 : 0;
     document.body.classList.toggle('slowmo', world.slowT > 0);
-    document.body.classList.toggle('has-book', !!(world.kit && world.kit.b1) && !p.possess); // (1.34) a third row of skills: what floats over the bar sits higher
+    document.body.classList.toggle('has-book', !!(world.kit && world.kit.b1)); // (1.34) a third row of skills: what floats over the bar sits higher
 
     // Abilities
     const kitKey = world.cls + ABILITY_SLOTS.concat(CLASS_SLOTS, BORROW_SLOTS).map((s) => (world.kit[s] ? world.kit[s].name : '-')).join('|');
@@ -1232,7 +1198,7 @@ export class Hud {
       const slot = this.slots[s];
       const def = world.kit[s];
       const may = world.borrowable ? world.borrowable().length > 0 : false;
-      slot.el.classList.toggle('hidden', (!may && !def) || !!p.possess); // (0.92) the Seraph borrows nothing
+      slot.el.classList.toggle('hidden', !may && !def);
       slot.el.classList.toggle('empty', !def);
       slot.el.classList.toggle('passive', !!(def && def.passive));
       slot.el.classList.toggle('empowered', !!(def && def.type === 'bloodoath' && (p.oathOn || p.oathT > 0)));
@@ -1249,13 +1215,13 @@ export class Hud {
         // (1.75) X and C: a kept place until its Enlightenment is earned
         const n = s === 'en1' ? 1 : 2, open = !!def && (enlightOf(p) >= n || !!world.practice), ic = open ? def.icon || 'hero' : 'open';
         if (slot.enlIcon !== ic) { slot.enlIcon = ic; setIcon(slot.el, ic); }
-        slot.el.classList.toggle('hidden', !!p.possess);
+        slot.el.classList.toggle('hidden', false);
         slot.el.classList.toggle('vacant', !open);
         slot.el.classList.toggle('empty', !open);
         slot.el.classList.toggle('combo', open && s === 'en2' && enlLink && !(p.cd[s] > 0));
         if (!open) { slot.el.classList.add('locked'); slot.lock.textContent = ENLIGHTEN[n - 1].numeral; this.setCooldown(slot, 0, 1); continue; }
       }
-      slot.el.classList.toggle('hidden', !def || !!p.possess);
+      slot.el.classList.toggle('hidden', !def);
       // (1.74.28) a subclass skill's cell before there is a subclass: a kept place with its own mark, not a borrowed picture
       if (BOOK_SLOTS.includes(s)) {
         const vac = !def;
@@ -1274,7 +1240,7 @@ export class Hud {
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
-      const slot = this.slots[sk], def = world.kit[sk], open = !!def && world.abilityUnlocked(sk) && !p.possess;
+      const slot = this.slots[sk], def = world.kit[sk], open = !!def && world.abilityUnlocked(sk);
       slot.el.classList.toggle('hidden', !open);
       if (open) {
         if (slot.icon !== def.icon) { slot.icon = def.icon; setIcon(slot.el, def.icon || 'hero'); slot.el.style.setProperty('--fifth', '#' + (def.color || 0xffd24a).toString(16).padStart(6, '0')); }
@@ -1296,7 +1262,7 @@ export class Hud {
       if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js): three pips, those done lit, the finisher's gold when it is next
-        const on = !locked && !!(def.qStep && !p.form && !p.possess) && (!!p.qs || !(p.cd.q > 0.5)), step = on ? def.qStep : 0; // (hidden through the long wait: the countdown says it)
+        const on = !locked && !!(def.qStep && !p.form) && (!!p.qs || !(p.cd.q > 0.5)), step = on ? def.qStep : 0; // (hidden through the long wait: the countdown says it)
         let pips = slot.qpips;
         if (!pips && on) { pips = slot.qpips = document.createElement('span'); pips.className = 'qpips'; pips.innerHTML = '<i></i><i></i><i></i>'; slot.el.appendChild(pips); }
         if (pips && pips.dataset.step !== String(step)) { pips.dataset.step = String(step); pips.hidden = !on; [...pips.children].forEach((c, i) => { c.className = i < step - 1 ? 'done' : i === step - 1 ? (step === 3 ? 'next fin' : 'next') : ''; }); }
@@ -1334,7 +1300,7 @@ export class Hud {
         slot.el.classList.toggle('beyond-rank', rank > CONFIG.MAX_RANK); // (1.8)
       }
       const beyondUp = 'qwer'.includes(s) && rank >= CONFIG.MAX_RANK && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks && (p.beyondPts || 0) > 0; // (1.8)
-      const show = ((p.skillPoints > 0 && rank < CONFIG.MAX_RANK) || beyondUp) && !locked && !p.possess; // (0.92) the Seraph is not ranked
+      const show = ((p.skillPoints > 0 && rank < CONFIG.MAX_RANK) || beyondUp) && !locked; // (0.92) the Seraph is not ranked
       slot.up.classList.toggle('hidden', !show);
       canRank = canRank || show;
     }
@@ -3246,20 +3212,17 @@ export class Hud {
     }
   }
 
-  /** (0.81) In a Tide, the god's miracles over the hero's skills: what each costs, and when it is ready. */
+  /** (0.81) In a Tide, the keeper's words over the hero's skills: what each costs, and when it is ready. */
   updateMiracles(world) {
     const el = $('miracles');
     const t = world.tide;
     const on = !!(t && t.state === 'on' && world.map && world.map.id === 'wishkeep' && !world.keepVisit); // (0.82.2) the miracles are the keeper's
     document.body.classList.toggle('keep-guest', !!(world.keepVisit && world.map && world.map.id === 'wishkeep')); // (0.82.5) a visitor's skills are greyed: they do nothing here
     el.classList.toggle('hidden', !on);
-    const pos = !!world.player.possess; // (0.92) in the Seraph
-    document.body.classList.toggle('god', on && !(t.inc > 0) && !pos); // (0.81.1) the hero's own skill bar dims while they are a god
+    document.body.classList.toggle('god', on); // (0.81.1) the hero's own skill bar dims: they do not fight here
     if (!on) return (this.mirKey = null);
     const faith = world.player.keep ? world.player.keep.faith : 0;
-    const inc = t.inc > 0;
-    const st = world.player.keep && world.player.keep.statue;
-    const key = (pos ? `pos${Math.round(world.player.hp)}` : inc ? `inc${Math.ceil(t.inc)}` : MIRACLE_IDS.map((m) => `${Math.ceil((t.mcd && t.mcd[m]) || 0)}`).join('|') + `|${Math.ceil(t.icd || 0)}|${st ? Math.ceil(st.rest) : 'x'}`) + '|' + faith;
+    const key = MIRACLE_IDS.map((m) => `${Math.ceil((t.mcd && t.mcd[m]) || 0)}`).join('|') + '|' + faith;
     if (key === this.mirKey) return;
     this.mirKey = key;
     if (!el.dataset.tips) {
@@ -3273,15 +3236,9 @@ export class Hud {
         if (!ev.relatedTarget || !el.contains(ev.relatedTarget)) this.tooltip.hide();
       });
     }
-    const tipId = (k) => (k === INCARNATE.key ? 'incarnate' : MIRACLE_IDS.find((m) => MIRACLES[m].key === k));
+    const tipId = (k) => MIRACLE_IDS.find((m) => MIRACLES[m].key === k);
     const card = (k, name, cost, cd, max, desc, extra = '') => `<div class="mir${cd > 0 ? ' cool' : ''}${faith < cost ? ' poor' : ''}${extra}" data-tip="${tipId(k)}"><kbd>${k.toUpperCase()}</kbd> <b>${name}</b>${cost} Faith${cd > 0 ? ` · ${Math.ceil(cd)}s` : ''}<i style="width:${cd > 0 ? Math.round((1 - cd / max) * 100) : 100}%"></i></div>`;
-    // (0.92) the Seraph: Y to take it up (no Faith, no timer); a felled one is stone for a while
-    const seraph = st ? `<div class="mir seraph${st.rest > 0 ? ' cool' : ''}" data-tip="seraph"><kbd>Y</kbd> <b>Possess</b>the Seraph · level ${st.lvl}${st.rest > 0 ? ` · ${Math.ceil(st.rest)}s` : ''}<i style="width:${st.rest > 0 ? Math.round((1 - st.rest / STATUE.rest) * 100) : 100}%"></i></div>` : '';
-    el.innerHTML = pos
-      ? `<div class="mir seraph" data-tip="seraph"><b>The Seraph</b>its own skills · <kbd>Y</kbd> to leave it<i style="width:${Math.round((world.player.hp / Math.max(1, world.player.stats.maxHp)) * 100)}%"></i></div>`
-      : inc
-      ? `<div class="mir incarnate" data-tip="incarnate"><b>Incarnate</b>your own skills · ${Math.ceil(t.inc)}s<i style="width:${Math.round((t.inc / INCARNATE.dur) * 100)}%"></i></div>`
-      : MIRACLE_IDS.map((m) => card(MIRACLES[m].key, MIRACLES[m].name, MIRACLES[m].faith, (t.mcd && t.mcd[m]) || 0, MIRACLES[m].cd, MIRACLES[m].desc)).join('') + card(INCARNATE.key, 'Incarnate', INCARNATE.faith, t.icd || 0, INCARNATE.cd, INCARNATE.desc, ' inc') + seraph;
+    el.innerHTML = MIRACLE_IDS.map((m) => card(MIRACLES[m].key, MIRACLES[m].name, MIRACLES[m].faith, (t.mcd && t.mcd[m]) || 0, MIRACLES[m].cd, MIRACLES[m].desc)).join('');
   }
 
   /** "Room K7QXM · 3 players", top of the screen, while in a room. */

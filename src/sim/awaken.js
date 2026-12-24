@@ -147,7 +147,7 @@ export const awakenMethods = {
   /** A feat counts one more (and the skill may awaken). */
   awakenCount(slot, n = 1) {
     const p = this.player, spec = p && p.spec;
-    if (!spec || !AWAKEN[spec] || !AWAKEN[spec][slot] || this.trial || this.practice || p.possess) return;
+    if (!spec || !AWAKEN[spec] || !AWAKEN[spec][slot] || this.trial || this.practice) return;
     return; // (2.13.4) no feats any more: Awakenings come with the jobs (AW_TAB)
     const A = p.awaken || (p.awaken = {}), S = A[spec] || (A[spec] = {});
     const before = S[slot] | 0, need = FEAT[slot].n;

@@ -16,6 +16,8 @@ function copyModels() {
   mkdirSync('dist/models', { recursive: true });
   for (const f of readdirSync('assets/models')) if (f.endsWith('.glb') || f === 'avatars.bin' || /^armour\d\.bin$/.test(f)) copyFileSync(`assets/models/${f}`, `dist/models/${f}`);
   mkdirSync('dist/models/heads', { recursive: true }); // (2.36.0) the heroes' heads, a file each (src/render/sculpt.js)
+  mkdirSync('dist/models/aw', { recursive: true }); // (2.40.0) the towns' paint
+  for (const f of readdirSync('assets/models/aw')) copyFileSync(`assets/models/aw/${f}`, `dist/models/aw/${f}`);
   for (const f of readdirSync('assets/models/heads')) if (/^[fm]\d\.bin$/.test(f)) copyFileSync(`assets/models/heads/${f}`, `dist/models/heads/${f}`);
 }
 

@@ -64,7 +64,7 @@ const BLOW_DRIVE = 1;
 const SLAIN_FLASH = 1;
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
-import { loadProps } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
+import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, measureBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3); (1.85) measureBuilding: tooling
@@ -758,6 +758,7 @@ export class Renderer {
     const d = new THREE.Object3D();
 
     // Ground (0.34): painted per pixel from world position (see environment.js), lit and shadowed.
+    LITE.on = this.quality === 'low' || this.quality === 'lowest';
     const Q = QUALITY[this.quality] || QUALITY.high;
     const GP = GROUND[look] || GROUND.forest;
     this.mapRef = map;
@@ -772,7 +773,7 @@ export class Renderer {
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
     if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
-    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: poolKind(B, biome.pools), poolColor: LAKE[(poolsOf(map, map.radius)[0] || {}).water] });
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[(poolsOf(map, map.radius)[0] || {}).water] });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
@@ -990,7 +991,7 @@ export class Renderer {
           // (1.71.7) Ko Ko: "Lark's stall in haven is still drawn. Please give it a real model": a market stall with a red
           // awning from Quaternius's Fantasy Props MegaKit (CC0), stocked from the same kit: a crate of carrots, tinctures
           // and bottles, a pot, a sack and a crate of apples at its foot
-          this.placeProp('herbstall', d, { w: 2.3, hide: [top, canopy, ...drawn] });
+          this.placeProp('herbstall', d, { w: 2.7, hide: [top, canopy, ...drawn] });
         }
         g.add(d);
       } else if (o.kind === 'delve') {
@@ -1411,7 +1412,7 @@ export class Renderer {
       Promise.all(mine).then((built) => {
         if (this.exploreGroup !== g) return;
         // (1.8) Haven's hearths: smoke from every other roof
-        if (TS && TS.smoke) this.chimneys = built.filter((b, i) => b && i % 2 === 0).map((b) => ({ x: b.position.x, z: b.position.z, y: (b.userData.height || 5) * 0.92, t: Math.random() }));
+        if (TS && TS.smoke) this.chimneys = built.filter((b, i) => b && (b.userData.flue ? i % 3 !== 1 : i % 2 === 0)).map((b) => ({ ...(b.userData.flue || { x: b.position.x, z: b.position.z, y: (b.userData.height || 5) * 0.92 }), t: Math.random() }));
         if (built.some((b, i) => pick[i] && !b)) return oldProp(houseList).then((ok) => ok && (houseFallback.visible = false)); // the pack did not come: the old ones
         built.forEach((b) => b && g.add(b));
         // (1.81.2) a hall's building, so a click on it (and only on it) opens the hall: pickInteractable
@@ -1650,6 +1651,7 @@ export class Renderer {
     if (this.flutter) g.add(this.flutter.mesh);
     // (1.9.4) snow over the towns while the Frostlight Festival is on
     this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) && (this.festForce != null || festivalAt(Date.now()).snow) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
+    SNOW.value = this.festSnow || look === 'frost' ? 1 : 0; // (2.40.0) and lying on the roofs
     if (this.festSnow) g.add(this.festSnow.points);
     // Weather (0.41): rain and lightning over Stormspire.
     this.rain = look === 'storm' ? buildRain(Math.round(Q.motes * 2.5)) : null;
@@ -2986,10 +2988,10 @@ export class Renderer {
       g.position.set(ev.x, 0, ev.z); this.scene.add(g); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
       const V = { g, t: 0, secs: ev.secs || 9, x: ev.x, z: ev.z, y, spark: 0 };
       this.caskViews.set(ev.id, V);
-      loadProps().then((meshes) => { // the town's own barrel (KayKit, CC0: ASSETS.md), a little smaller
+      loadProps().then((meshes) => { // the town's own barrel, a little smaller
         const src = meshes && meshes.barrel;
         if (!src || this.caskViews.get(ev.id) !== V) return;
-        const m = new THREE.Mesh(src.geometry, new THREE.MeshLambertMaterial({ map: src.material.map || null }));
+        const m = new THREE.Mesh(src.geometry, src.material);
         src.geometry.computeBoundingBox(); const box = src.geometry.boundingBox, h = Math.max(0.01, box.max.y - box.min.y), sc = 0.85 / h;
         m.scale.setScalar(sc); m.position.y = -box.min.y * sc; m.castShadow = true; g.add(m);
       }).catch(() => {});

@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### New towns, a lighter screen, a new opening page (2.40.0)
+
+- **Every building in the towns is new** (`tools/models/houses.py`, painted by `houses-paint.py`; 17 shapes, four roof colours). Ko Ko: "environment
+  assets/houses do not fit". What stands about them is new too (barrels, crates, banners, the stall: `props.py`). The pack's were smooth, flat-coloured toys beside painted heroes on a painted ground. These have beams, laid stones and
+  tiles, crooked roof lines, lit windows and brush strokes. Snow lies on roofs and ground while the Frostlight Festival runs and in cold lands
+  (`SNOW`, `awTrod`); smoke comes from the chimneys, not from a guess at them. A roof between you and your hero thins out, as tree crowns always did.
+  Low and Very low use lighter copies (`awl_*`): measured in Haven, +9% triangles there and +30% on High. Footprints are in `src/sim/housefoot.js`.
+- **The menu buttons are one row of eight** (`#dock`), the rest under **More**; a badge on a button inside it shows on More, and a tutorial opens it.
+- **A tutorial whose window you closed waits** instead of lying over the next window. The guide trail and "Walk there" are gone while a boss fights.
+- **The opening page** is the painting of Haven in snow; the film is a window on it, sharp (1280 x 720), that can be paused or put away and stays so.
+  The rabbit by the logo is new (`tools/mascot/rabbit.py`).
+
 ### Play now can be pressed (2.39.1)
 
 - The opening page's title column lay over the first visit's box, so a real click on **Play now** (and "I already have an account") never reached it;

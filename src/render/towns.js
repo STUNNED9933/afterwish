@@ -322,7 +322,7 @@ export function townProps(g, mapId, houses, smithyAt, alive) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     for (const [id, ps] of by) {
       const src = meshes[id];
-      const inst = new THREE.InstancedMesh(src.geometry, new THREE.MeshLambertMaterial({ map: src.material.map || null }), ps.length);
+      const inst = new THREE.InstancedMesh(src.geometry, src.material, ps.length);
       ps.forEach((p, k) => inst.setMatrixAt(k, m4.compose(v.set(p.x, 0, p.z), q.setFromAxisAngle(up, p.rot), sc.setScalar(p.s))));
       inst.castShadow = true;
       inst.receiveShadow = true;

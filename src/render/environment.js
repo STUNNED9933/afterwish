@@ -145,7 +145,7 @@ export function groundMaterial(theme, radius, quality, extra = {}) {
     uShards: { value: extra.shards ? extra.shards.texture : null },
     uPath: { value: col(P.path || P.c) }, uPathAmt: { value: P.path ? 1 : 0 },
     uPoolCol: { value: col(P.poolColor || (extra.poolColor && extra.poolColor[0]) || '#0e2224') }, uPoolGlow: { value: col(P.poolGlow || (extra.poolColor && extra.poolColor[1]) || '#000000') }, // (1.70) a fishing lake in a land with no water of its own
-    uTime: extra.clock || { value: 0 },
+    uTime: extra.clock || { value: 0 }, uSnow: extra.snow || { value: 0 }, // (2.40.0) snow lying, while the Frostlight Festival is on
     uFz: { value: pal('frost') }, uSd: { value: pal('desert') }, uEm: { value: pal('ash') },
     uSeam: { value: col('#b07aff').multiplyScalar(1.6) },
   };
@@ -164,7 +164,7 @@ export function groundMaterial(theme, radius, quality, extra = {}) {
 varying vec2 vAwPos;
 uniform vec3 uA, uB, uC, uCrack, uPath, uPoolCol, uPoolGlow, uSeam;
 uniform vec3 uFz[3], uSd[3], uEm[3];
-uniform float uWet, uR, uStones, uRipple, uExt, uPathAmt, uTime;
+uniform float uWet, uR, uStones, uRipple, uExt, uPathAmt, uTime, uSnow;
 uniform sampler2D uMask, uShards;
 ${NOISE_GLSL}
 float awWet, awPool, awRough, awSeam, awStoneEdge;
@@ -211,6 +211,7 @@ vec3 awEmit;`)
   }
 #endif
   if (uRipple > 0.5) gcol *= 0.9 + 0.12 * sin(wp.x * 2.2 + wp.y * 0.9 + n1 * 14.0);
+  float awTrod = 0.0;
   awWet = uWet * smoothstep(0.62, 0.7, n1);
   gcol = mix(gcol, gcol * 0.45, awWet);
 #if AW_MASK == 1
@@ -219,6 +220,7 @@ vec3 awEmit;`)
     // Paths (0.41): worn ground from each way in toward the heart of the map.
     float path = smoothstep(0.28, 0.7, mk.r + (awNoise(wp * 0.8) - 0.5) * 0.45) * uPathAmt;
     gcol = mix(gcol, uPath * (0.82 + 0.3 * grain), path * 0.9);
+    awTrod = path;
     // Pools: still water, ice, glowing spore-water or holes into the stars.
     awPool = smoothstep(0.42, 0.62, mk.g + (awNoise(wp * 1.1) - 0.5) * 0.18);
     float shore = smoothstep(0.18, 0.45, mk.g) * (1.0 - awPool);
@@ -226,6 +228,12 @@ vec3 awEmit;`)
     awSeam = mk.b;
   }
 #endif
+  if (uSnow > 0.0) {
+    // drifts, thin where people walk and gone where they walk most
+    float dr = awFbm(wp * 0.13 + 31.0) * 0.72 + awNoise(wp * 1.7) * 0.2 + awNoise(wp * 5.0) * 0.08;
+    float sn = smoothstep(0.40, 0.52, dr - awTrod * 0.16) * (1.0 - awPool) * uSnow;
+    gcol = mix(gcol, vec3(0.43, 0.49, 0.61) * (0.84 + 0.26 * grain), sn * 0.94);
+  }
   float rr = length(wp) / uR;
 #if AW_LAVA == 1
   {

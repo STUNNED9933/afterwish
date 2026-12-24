@@ -9239,6 +9239,31 @@ function start(hot = {}) {
   let haveAccount = false;
   $('btn-play-now').addEventListener('click', () => { sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
+  /** (2.40.0) Real play, in a window of its own on the first visit's page. Ko Ko: "way too low resolution ... perhaps it could be a smaller portion of the screen that
+   *  can be closed/ minimized". Put away, a small button brings it back; how it was left is kept. */
+  function titleReel(on) {
+    const el = $('title-reel'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+    el.classList.toggle('hidden', !on);
+    if (!on) { if (el.firstChild) el.replaceChildren(); return; }
+    if (el.firstChild) return;
+    el.innerHTML = `<div class="tr-bar"><b>Real play</b><span></span><button type="button" data-tr="pause" aria-label="Pause"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put it away" title="Put it away"><svg viewBox="0 0 16 16"><path d="M3 12h10"/></svg></button></div><video muted loop playsinline preload="none" poster="art/title_reel.webp"></video><button type="button" class="tr-open" data-tr="open"><svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>Watch real play</button>`;
+    const v = el.querySelector('video');
+    v.muted = true;
+    const put = () => {
+      const away = settings.reelAway === undefined ? !!calm : !!settings.reelAway;
+      el.classList.toggle('away', away);
+      if (away) v.pause(); else { if (!v.src) v.src = 'art/title_reel.mp4'; v.play().catch(() => {}); }
+    };
+    v.addEventListener('play', () => el.classList.remove('paused')); v.addEventListener('pause', () => el.classList.add('paused'));
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-tr]');
+      if (!b && e.target !== v) return;
+      const k = b ? b.dataset.tr : 'pause';
+      if (k === 'pause') { if (v.paused) v.play().catch(() => {}); else v.pause(); return; }
+      settings.reelAway = k === 'min'; storeSettings(settings); put();
+    };
+    put();
+  }
   function guestPlay(sp) {
     storeSave(newCharSave(sp, 'You'), sp);
     settings.cls = clsOfKey(sp);
@@ -9390,14 +9415,7 @@ function start(hot = {}) {
     $('btn-have-account').classList.toggle('hidden', !first);
     $('btn-have-account').textContent = haveAccount ? 'Back to Play now' : 'I already have an account';
     document.body.classList.toggle('first-visit', first);
-    const reel = $('title-reel'), still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
-    reel.classList.toggle('hidden', !first || still);
-    if (first && !still && !reel.firstChild) {
-      const v = document.createElement('video');
-      Object.assign(v, { src: 'art/title_reel.mp4', muted: true, loop: true, autoplay: true, playsInline: true });
-      v.addEventListener('playing', () => reel.classList.add('on'), { once: true });
-      reel.append(v); v.play().catch(() => {});
-    } else if (!first && reel.firstChild) { reel.replaceChildren(); reel.classList.remove('on'); }
+    titleReel(first);
     $('login-privacy').classList.toggle('hidden', !!who || (first && !haveAccount));
     if (first && !haveAccount) {
       $('login-h').textContent = 'No account needed';

@@ -19,24 +19,24 @@ export const KEEP_HALLS = { warrior: 'barracks_red', archer: 'archeryrange_green
 export const CITY_SET = ['home_a_blue', 'home_b_blue', 'tavern_yellow', 'church_blue', 'home_b_red', 'tower_a_yellow', 'home_a_green', 'market_red', 'watermill_blue', 'lumbermill_green', 'home_b_yellow', 'blacksmith_red'];
 export const WISHKEEP_HOMES = ['home_a_blue', 'home_b_blue', 'tavern_blue', 'windmill_blue', 'lumbermill_blue', 'home_a_green', 'watermill_blue', 'market_blue'];
 
-/** Each building's size (s) and wall footprint (w), [x, z], in its own units (tools/measure-buildings.py). */
+/** Each building's size (s) and wall footprint (w), [x, z], in its own units (tools/measure-buildings.py; ours, in metres: tools/models/houses.py). */
 export const FOOT = {
-  archeryrange_green: { s: [1.671, 1.551], w: [1.607, 1.477] }, barracks_red: { s: [1.44, 1.566], w: [1.435, 1.525] },
-  barracks_yellow: { s: [1.44, 1.566], w: [1.435, 1.524] }, blacksmith_red: { s: [1.288, 1.245], w: [1.26, 1.233] },
-  blacksmith_yellow: { s: [1.288, 1.245], w: [1.26, 1.233] }, castle_red: { s: [1.975, 2.256], w: [1.975, 2.256] },
-  church_blue: { s: [1.029, 1.155], w: [1.029, 1.155] }, church_red: { s: [1.029, 1.155], w: [1.029, 1.155] },
-  church_yellow: { s: [1.029, 1.155], w: [1.029, 1.155] }, home_a_blue: { s: [0.792, 0.854], w: [0.792, 0.854] },
-  home_a_green: { s: [0.792, 0.854], w: [0.792, 0.854] }, home_a_red: { s: [0.792, 0.854], w: [0.792, 0.854] },
-  home_a_yellow: { s: [0.792, 0.854], w: [0.792, 0.854] }, home_b_blue: { s: [0.875, 1.099], w: [0.875, 1.029] },
-  home_b_red: { s: [0.875, 1.099], w: [0.875, 1.029] }, home_b_yellow: { s: [0.875, 1.099], w: [0.875, 1.029] },
-  lumbermill_blue: { s: [1.367, 1.189], w: [1.304, 1.02] }, lumbermill_green: { s: [1.367, 1.189], w: [1.304, 1.02] },
-  lumbermill_red: { s: [1.367, 1.189], w: [1.304, 1.02] }, market_blue: { s: [1.799, 1.316], w: [1.799, 1.316] },
-  market_red: { s: [1.799, 1.316], w: [1.799, 1.316] }, market_yellow: { s: [1.799, 1.316], w: [1.799, 1.316] },
-  tavern_blue: { s: [1.172, 1.332], w: [1.075, 1.305] }, tavern_red: { s: [1.172, 1.332], w: [1.075, 1.305] },
-  tavern_yellow: { s: [1.172, 1.332], w: [1.075, 1.305] }, tower_a_yellow: { s: [0.993, 1.153], w: [0.93, 1.033] },
-  tower_b_blue: { s: [1.197, 1.383], w: [0.93, 1.033] }, tower_b_yellow: { s: [1.197, 1.383], w: [0.93, 1.033] },
-  watermill_blue: { s: [1.05, 1.236], w: [1.05, 1.169] }, windmill_blue: { s: [1.126, 0.817], w: [1.126, 0.794] },
-  windmill_red: { s: [1.126, 0.817], w: [1.126, 0.794] }, windmill_yellow: { s: [1.126, 0.817], w: [1.126, 0.794] },
+  archeryrange_green: { s: [5.5, 4.7], w: [5.1, 4.2] }, barracks_red: { s: [5.5, 4.7], w: [5.1, 4.0] },
+  barracks_yellow: { s: [5.5, 4.7], w: [5.1, 4.0] }, blacksmith_red: { s: [5.5, 4.7], w: [5.0, 4.1] },
+  blacksmith_yellow: { s: [5.5, 4.7], w: [5.0, 4.1] }, castle_red: { s: [9.5, 8.7], w: [9.0, 8.2] },
+  church_blue: { s: [5.5, 4.7], w: [5.1, 4.3] }, church_red: { s: [5.5, 4.7], w: [5.1, 4.3] },
+  mine_red: { s: [5.5, 4.7], w: [4.7, 4.1] }, church_yellow: { s: [5.5, 4.7], w: [5.1, 4.3] }, home_a_blue: { s: [5.5, 4.7], w: [4.9, 4.15] },
+  home_a_green: { s: [5.5, 4.7], w: [4.9, 4.15] }, home_a_red: { s: [5.5, 4.7], w: [4.9, 4.15] },
+  home_a_yellow: { s: [5.5, 4.7], w: [4.9, 4.15] }, home_b_blue: { s: [5.5, 4.7], w: [5.0, 4.1] },
+  home_b_red: { s: [5.5, 4.7], w: [5.0, 4.1] }, home_b_yellow: { s: [5.5, 4.7], w: [5.0, 4.1] },
+  lumbermill_blue: { s: [5.5, 4.7], w: [5.1, 4.1] }, lumbermill_green: { s: [5.5, 4.7], w: [5.1, 4.1] },
+  lumbermill_red: { s: [5.5, 4.7], w: [5.1, 4.1] }, market_blue: { s: [5.5, 4.7], w: [5.2, 4.3] },
+  market_red: { s: [5.5, 4.7], w: [5.2, 4.3] }, market_yellow: { s: [5.5, 4.7], w: [5.2, 4.3] },
+  tavern_blue: { s: [5.5, 4.7], w: [4.85, 3.95] }, tavern_red: { s: [5.5, 4.7], w: [4.85, 3.95] },
+  tavern_yellow: { s: [5.5, 4.7], w: [4.85, 3.95] }, tower_a_yellow: { s: [5.5, 4.7], w: [3.6, 3.6] },
+  tower_b_blue: { s: [5.5, 4.7], w: [4.2, 3.8] }, tower_b_yellow: { s: [5.5, 4.7], w: [4.2, 3.8] },
+  watermill_blue: { s: [5.5, 4.7], w: [5.2, 4.1] }, windmill_blue: { s: [5.5, 4.7], w: [4.1, 4.1] },
+  windmill_red: { s: [5.5, 4.7], w: [4.1, 4.1] }, windmill_yellow: { s: [5.5, 4.7], w: [4.1, 4.1] },
 };
 export const FIT_PAD = 0.3; // the picture fits a building into its box and this much more
 const SKIN = 0.05; // the solid box sits this far inside the walls, so a hero can stand right against them

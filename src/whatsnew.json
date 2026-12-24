@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.40.0",
+  "title": "New towns under the snow",
+  "items": [
+   "Every building in every town is new: painted timber, stone and tile, lit windows and smoking chimneys. Snow lies on them for the Frostlight Festival.",
+   "Roofs thin out when your hero walks behind them.",
+   "Fewer buttons on screen: eight in one row, with the rest under More.",
+   "A new opening page. The video is sharper and in a window you can pause or put away.",
+   "No guide trail over the floor during boss fights, and a tutorial no longer covers other windows."
+  ]
+ },
+ {
   "version": "2.39.1",
   "title": "Play now works",
   "items": [

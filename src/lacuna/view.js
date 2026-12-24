@@ -187,8 +187,7 @@ export class LandView {
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
       for (const [id, list] of by) {
         const src = meshes[id];
-        const mat = new THREE.MeshLambertMaterial({ map: src.material.map || null, color: 0xffffff });
-        const inst = new THREE.InstancedMesh(src.geometry, mat, list.length);
+        const inst = new THREE.InstancedMesh(src.geometry, src.material, list.length);
         list.forEach((p, k) => inst.setMatrixAt(k, m4.compose(v.set(p.x, p.base, p.z), q.setFromAxisAngle(up, p.rot), sc.setScalar(p.s))));
         inst.castShadow = id !== 'lily';
         inst.receiveShadow = true;

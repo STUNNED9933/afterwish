@@ -12129,6 +12129,10 @@ if (!open) covers.push(cover(at, true));
         break;
       }
       // --- Exploration surprises (0.29) ---------------------------------------------
+      case 'heard': { // (2.51.1) the next pack heard the fight and is coming: its nearest one says so, over its head
+        const e = world.enemyById(ev.id); if (e) hud.float(renderer, e.x, (e.def.height || 1.8) + 0.9, e.z, '!', 'word heard');
+        break;
+      }
       case 'rareSpawn':
         // (2.14.27) as MapleStory's elite: a horn and a gold banner, not a click and a line in the feed (Settings can
         // send it back to the feed: "A Storied enemy appearing")

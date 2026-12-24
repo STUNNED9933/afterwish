@@ -8,6 +8,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS, TOWN_IDS } from '../src/sim/maps.js';
 import { NPCS } from '../src/sim/story.js';
+import { realmHero } from '../src/sim/realmhero.js';
 import { USE, USE_IDS, DRINK_IDS, HP_IDS, MP_IDS, HP_SIZES, MP_SIZES, BREW_IDS, BAG, USE_START, USE_WELCOME, USE_DROP, USE_CHEST, potionPrice, useSlots, useCount, useRoom, useAdd, useTake, cleanUse, sizeFor, slotKind, useRestores, migrateUse, useSays } from '../src/sim/consumables.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
@@ -24,12 +25,17 @@ const hero = (level = 46, extra = {}, seed = 7) => new World({ seed, mode: 'expl
 const field = (w, map = 'frost', from = 'keep') => { w.loadMap(map, from); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; w.camps.length = 0; const p = w.player; p.arriveT = 0; p.invuln = 0; run(w); return p; };
 
 // ---- what there is
-ok(HP_SIZES.join() === 'hp1,hp2,hp3,hp4' && MP_SIZES.join() === 'mp1,mp2,mp3,mp4' && BREW_IDS.join() === 'elixir,wishing' && USE_IDS.join() === 'hp1,hp2,hp3,hp4,mp1,mp2,mp3,mp4,elixir,wishing,herb,appearanceVoucher,ember1,ember2,ember3,ember4,ember5,ember6,draught,token', 'four sizes of Health Potion, four of Mana Potion, two elixirs, Wishbloom, the appearance voucher, the Ember Road\'s (2.38.0) and the token');
+ok(HP_SIZES.join() === 'hp1,hp2,hp3,hp4,hp5,hp6,hp7,hp8' && MP_SIZES.join() === 'mp1,mp2,mp3,mp4,mp5,mp6,mp7,mp8' && BREW_IDS.join() === 'elixir,wishing' && USE_IDS.join() === 'hp1,hp2,hp3,hp4,hp5,hp6,hp7,hp8,mp1,mp2,mp3,mp4,mp5,mp6,mp7,mp8,elixir,wishing,herb,appearanceVoucher,ember1,ember2,ember3,ember4,ember5,ember6,draught,token', 'eight sizes of Health Potion (2.51.1: they stopped at level 70), eight of Mana Potion, two elixirs, Wishbloom, the appearance voucher, the Ember Road\'s (2.38.0) and the token');
 ok(HP_SIZES.every((id, i) => USE[id].hp > 0 && !USE[id].hpPct && (i === 0 || (USE[id].hp > USE[HP_SIZES[i - 1]].hp && USE[id].level > USE[HP_SIZES[i - 1]].level && USE[id].price > USE[HP_SIZES[i - 1]].price))) && MP_SIZES.every((id, i) => USE[id].mp > 0 && !USE[id].mpPct && USE[id].level === USE[HP_SIZES[i]].level), 'the sizes sold restore a fixed amount, each larger, dearer and sold from a higher level than the last (Ko Ko: "early game potions should restore fixed amount of health and mana")');
 ok(USE.elixir.hpPct === 0.5 && USE.elixir.mpPct === 0.5 && USE.wishing.hpPct === 1 && USE.wishing.mpPct === 1 && USE.elixir.brew.herb === 1 && USE.wishing.brew.herb === 3 && USE.wishing.brew.level > USE.elixir.brew.level && !USE.elixir.price && !USE.wishing.price, 'the elixirs are brewed, not sold, and restore a share of both: half, and all ("late game crafted potions healing percentages (up to 100%)")');
-ok(DRINK_IDS.length === 10 && HP_IDS.join() === 'hp1,hp2,hp3,hp4,elixir,wishing' && MP_IDS.join() === 'mp1,mp2,mp3,mp4,elixir,wishing' && !DRINK_IDS.includes('herb') && !DRINK_IDS.includes('token'), 'ten things to drink; an elixir counts as both; Wishbloom and the token are not drunk');
+ok(DRINK_IDS.length === 18 && HP_IDS.join() === 'hp1,hp2,hp3,hp4,hp5,hp6,hp7,hp8,elixir,wishing' && MP_IDS.join() === 'mp1,mp2,mp3,mp4,mp5,mp6,mp7,mp8,elixir,wishing' && !DRINK_IDS.includes('herb') && !DRINK_IDS.includes('token'), 'eighteen things to drink; an elixir counts as both; Wishbloom and the token are not drunk');
 ok(USE_IDS.every((id) => USE[id].desc && USE[id].name && USE[id].color) && /450 health/.test(useSays('hp2')) && /220 mana/.test(useSays('mp2')) && /50% of your health and mana/.test(useSays('elixir')) && /all of your health and mana/.test(useSays('wishing')), 'each says what it restores');
-ok(sizeFor('hp', 1) === 'hp1' && sizeFor('hp', 19) === 'hp1' && sizeFor('hp', 20) === 'hp2' && sizeFor('mp', 46) === 'mp3' && sizeFor('hp', 100) === 'hp4' && potionPrice('hp1') === 15 && potionPrice('mp4') === 190 && potionPrice('elixir') === 0, 'the size for a level is the largest sold at it; prices are by size, not by the hero\'s level');
+ok(sizeFor('hp', 1) === 'hp1' && sizeFor('hp', 19) === 'hp1' && sizeFor('hp', 20) === 'hp2' && sizeFor('mp', 46) === 'mp3' && sizeFor('hp', 99) === 'hp4' && sizeFor('hp', 100) === 'hp5' && sizeFor('mp', 200) === 'mp8' && potionPrice('hp1') === 15 && potionPrice('mp4') === 190 && potionPrice('elixir') === 0, 'the size for a level is the largest sold at it; prices are by size, not by the hero\'s level');
+{ // (2.51.1) a potion of a hero's own level gives back a fair part of them at every level: from 100 up it had shrunk to a tenth
+  const part = (cls, spec, L) => { const w = new World({ seed: 1, mode: 'explore', cls, save: realmHero({ cls, spec, level: L }) }); return USE[sizeFor('hp', L)].hp / w.player.stats.maxHp; };
+  const low = []; for (const L of [20, 45, 70, 99, 100, 115, 130, 149, 150, 174, 175, 200]) for (const [cls, spec] of [['warrior', 'samurai'], ['rogue', 'corsair'], ['mage', 'frostbinder']]) { const k = part(cls, spec, L); if (k < 0.2 || k > 0.55) low.push(`${spec} ${L}: ${(k * 100).toFixed(0)}%`); }
+  ok(!low.length, 'the potion of a level gives back between a fifth and half of a hero of that level, at every level', low.join(', '));
+}
 ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 15 && CONFIG.MAX_POTIONS === 3, 'a potion key rests 8 seconds, 15 with a boss awake (1.104: was 30); where there is no bag (the Ring) a run still has three draughts');
 
 // ---- the helpers

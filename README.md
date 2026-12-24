@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The woods are listening (2.51.1)
+
+Ko Ko asked for cleverer monsters, because fights were trivial. `tools/threat.mjs` measures it: an average player of a map's own level on ordinary maps, their kills, the health
+they lose, how long nothing is near them. It found three things.
+
+- **Half of a hunt was walking**, past packs with their backs turned 15 m from the noise, and a hero with a bow or a staff was never touched. A fight is heard now: when a pack is
+  down to its last, the nearest within 26 m comes to see, with a mark over its head (`heardOf` in `src/sim/world.js`, `CONFIG.HEARD`). Kills a minute went up 8%, the health an
+  ordinary map costs from 0.38 bars a minute to 0.68. Never on a hero under level 10, one badly hurt, or one nobody is playing.
+- **From level 115 to 160 the Far Lands hit far too hard.** Damage grows every level and gear in steps; an ordinary blow took 3% of a hero up to level 100, then 18% at 119 and up
+  to 59% at 139. An average player in melee died every forty seconds there, a ranged one never. Ordinary blows take about a tenth now, a heavy one up to a third (`farBite` in
+  `src/sim/levels200.js`).
+- **Potions stopped growing at level 70.** The largest gave back 2,000 health: a third of a hero then, a tenth at 150. Four more sizes of each, at 100, 130, 150 and 175.
+
 ### Maps you can read (2.51.0)
 
 Ko Ko, 25 December 2026: "can you also draw a proper map rather than a background image with points? There is also no real regions map. think of maplestory maps", and "make the

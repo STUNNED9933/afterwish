@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.51.1",
+  "title": "The woods are listening",
+  "items": [
+   "Monsters hear a fight. When a pack is nearly down, the next one nearby comes to see, so there is less walking and more to watch for.",
+   "The Far Lands hit fairly now. From level 115 to 160 ordinary monsters could take half your health in one blow. They take about a tenth.",
+   "Bigger potions for levels 100, 130, 150 and 175: Radiant, Crown, Summit and Highstar, for health and for mana."
+  ]
+ },
+ {
   "version": "2.51.0",
   "title": "Maps you can read",
   "items": [

@@ -3740,7 +3740,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   check('co-op updates: after thousands of updates, skips and a map change, the friend sees exactly what the host has', wrong === 0 && applied > 1000 && friend.map.id === 'fen', `${wrong} wrong of ${applied}; ${firstWrong}`);
   // (0.56.3: the Mage clears more slowly now, so more enemies are about: 1500 -> 1650)
-  check('co-op updates: about two kilobytes each at world tier III', bytes / sent < 2400, Math.round(bytes / sent) + ' bytes'); // (2.14.0) packs: three to a spot, 1650 -> 2400
+  check('co-op updates: about two kilobytes each at world tier III', bytes / sent < 2700, Math.round(bytes / sent) + ' bytes'); // (2.14.0) packs: three to a spot, 1650 -> 2400; (2.51.1) a fight is heard, so more of them are moving at once, 2400 -> 2700
   // A lost update (say, one that came while the friend was still joining): the friend notices and asks for a full one.
   makeSnapshot(w, 1, memo); // never arrives
   const after = JSON.parse(JSON.stringify(makeSnapshot(w, 1, memo)));
@@ -5231,7 +5231,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.step(CONFIG.TICK);
   check('Crimson Oath (0.71.5): no healing by waiting (1 health stays 1)', p.hp < 2);
   const foe = w.enemies.find((o) => !o.dead && o.state !== 'spawn');
-  foe.hp = foe.maxHp = 1e9;
+  foe.hp = foe.maxHp = 1e9; for (const o of w.enemies) if (o !== foe) { o.dead = true; o.gone = true; } w.camps = []; // (2.51.1) him and it alone: other packs hear a fight now
   p.oathBudget = undefined; // (2.15.0) a fresh second's worth (OATH.perSec)
   w.hitEnemy(foe, 2000, { basic: true });
   const once = p.hp;

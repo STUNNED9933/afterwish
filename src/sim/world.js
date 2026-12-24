@@ -41,7 +41,7 @@ import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, level
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
 import { BOSS_HALL, DIFFS, PAY, BOSS_TIME, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
-import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, BOSS_FIT, bossDmgFix, climbPower, ZENITH_UNIT } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
+import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, farBite, BOSS_FIT, bossDmgFix, climbPower, ZENITH_UNIT } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
  * December 2026: "Maybe we should make immortal gear only dropped by daily bosses rather than letting players farm
@@ -9199,6 +9199,7 @@ export class World {
       slot.respawn = 1e9; // nothing comes back in a rift
     } else if (onClimb) {
       exp = climbExp(e.level) * areaExp(this.map.id); // (level 200) its level makes it strong; this keeps a level a fair number of kills
+      if (MAPS[this.map.id] && MAPS[this.map.id].far && !e.def.boss) dmg *= farBite(e.level); // (2.51.1)
     } else if (tier >= 2 || nmOn) {
       const tt = nmOn ? MAX_TIER : tier;
       hp = TIERS[tt].hp;
@@ -16316,6 +16317,7 @@ export class World {
           }
         }
       }
+      if (source) this.heardOf(e); // (2.51.1)
     }
     if (source === 'q' && m.qResetOnKill && p.cd.q > 0) {
       p.cd.q = 0;
@@ -17854,8 +17856,29 @@ inTown() {
    * Camp enemies ignore you until you come close, and give up if you drag them
    * too far from home or step into town. Returns true while the enemy should fight.
    */
+  /**
+   * (2.51.1) A fight is heard. Measured on fifteen ordinary maps with a hero of the map's own level: nearly half of an ordinary hunt was walking to the next three, past
+   * packs that stood with their backs turned 15 m from the noise. When a pack is down to its last one (or none), the nearest pack within HEARD.range comes to see. Never on
+   * a new hero (HEARD.from), one badly hurt, or one whose keys are not being touched: monsters walking up to a sleeping hero would hunt for them.
+   */
+  heardOf(e) {
+    const H = CONFIG.HEARD, p = this.player;
+    if (!e.pack || !p || p.dead || !this.map || this.map.safe || this.trial || p.level < H.from || (p.idleT || 0) > H.idle || p.hp < p.stats.maxHp * H.hp || p.tutorT > 0 || p.fishing) return;
+    let on = 0, best = null, bd = H.range;
+    for (const o of this.enemies) {
+      if (o.dead || o === e || o.def.boss || o.def.thief) continue;
+      const d = dist(o.x, o.z, p.x, p.z);
+      if (o.aggro) { if (d < 16 && ++on > 1) return; } else if (o.pack && !o.returning && o.state === 'chase' && d < bd) { bd = d; best = o; }
+    }
+    const camp = best && this.camps.find((c) => c.slots.some((q) => q.id === best.id));
+    if (!camp) return;
+    for (const o of this.enemies) if (!o.dead && !o.aggro && camp.slots.some((q) => q.id === o.id)) { o.aggro = true; o.returning = false; o.patience = 1; o.calledAt = this.time; }
+    this.emit('heard', { id: best.id, x: best.x, z: best.z });
+  }
+
   /** Patience drains while an enemy is dragged far from home, whatever it is doing (0.44: kits keep it busy). */
   drainPatience(e, dh, dt) {
+    if (e.calledAt != null && this.time - e.calledAt < CONFIG.HEARD.hold) return; // (2.51.1) on its way to a fight it heard
     const boss = !!e.def.boss;
     dh = this.leashDist(e, dh); // (1.13.3) from its attacker while it is being fought
     // (0.74) A boss someone hit in the last 6 seconds is being fought, wherever it has been dragged: its

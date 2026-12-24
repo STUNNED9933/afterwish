@@ -9,6 +9,7 @@
 //
 // `ctx` comes from main.js: world(), allowed(), persist(), restart({ save, cls, account }), previewOpening(),
 // account(), storeAccount(a), toast(text).
+import { sizeFor } from '../sim/consumables.js';
 import { QUESTS, NPCS } from '../sim/story.js';
 import { CLASSES, CLASS_IDS } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
@@ -91,7 +92,7 @@ export const heroTools = {
     p.hp = p.stats.maxHp;
   },
   gold(w, n) { w.player.gold = Math.max(0, (w.player.gold || 0) + n); },
-  potions(w) { w.giveUse && (w.giveUse(w.player.level >= 70 ? 'hp4' : w.player.level >= 45 ? 'hp3' : w.player.level >= 20 ? 'hp2' : 'hp1', 50), w.giveUse(w.player.level >= 70 ? 'mp4' : w.player.level >= 45 ? 'mp3' : w.player.level >= 20 ? 'mp2' : 'mp1', 50)); },
+  potions(w) { w.giveUse && (w.giveUse(sizeFor('hp', w.player.level), 50), w.giveUse(sizeFor('mp', w.player.level), 50)); },
   /** The jobs a hero of this level has, all passed (the First at 10, the Second and a subclass at 30, the Third at 60). */
   jobs(w, spec) {
     const p = w.player;

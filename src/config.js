@@ -328,6 +328,7 @@ export const CONFIG = {
   COMBO: { on: true, window: 10, every: 50, lasts: 25, reach: 1.6, tiers: [{ at: 0, id: 'blue', worth: 5 }, { at: 300, id: 'violet', worth: 8 }, { at: 800, id: 'red', worth: 12 }, { at: 2000, id: 'gold', worth: 18 }] },
   // (2.14.19) dmg, rest: the lead's two strike for 70% and wait half as long again between blows: a player who never parries was knocked out on the Fen and the Ridge
   // with packs (warrior 1, rogue 3 in three minutes each) and never without; three at once is the point, not a wall
+  HEARD: { range: 26, hold: 9, from: 10, idle: 3, hp: 0.4 }, // (2.51.1) the next pack hears a fight end and comes (world.js heardOf)
   PACK: { n: 3, spread: 2.4, hp: 0.75, exp: 0.45, loot: 0.5, dmg: 0.7, rest: 1.5, respawn: 14, maxLevel: 180, same: 0.5, gentle: 20 },
   PORTAL_TIME: 0.9, // seconds you must stand in a portal before it takes you
   WANDER_RANGE: 4, // idle enemies drift this far from their spot

@@ -170,6 +170,18 @@ export const ZENITH_UNIT = { level: 200, area: 3.4, fit: 0.18 };
 /** Is this a map placed on the climb (its enemies at its own level, not tier V's 100)? */
 export const placed = (id) => LEVELS_200[id] != null;
 /** An area's own pay on top (Lacuna's people are worth less each than the Deep's). */
+/**
+ * (2.51.1) How hard an ordinary enemy of the Far Lands hits, against what its level alone would make of it. Damage grows with every level and gear in steps, and in between
+ * the steps the lands had run away from the heroes in them: a typical Samurai lost 3% of their health to an ordinary blow up to level 100, 18% at 119, 28 to 44% at 139 (one
+ * vault golem 72%), and 17% again at 144 with the next gear on. An average player in melee died every forty seconds at 139, a ranged one never. Measured with
+ * tools/threat.mjs; now 6 to 12% on ordinary blows, up to about a third for a heavy one that is told. test/farlands.test.mjs holds it there.
+ */
+const BITE = [[105, 1], [119, 0.6], [129, 0.6], [139.5, 0.36], [140, 0.66], [149.5, 0.5], [150, 0.68], [160, 0.5]];
+export function farBite(level) {
+  if (level <= BITE[0][0]) return 1;
+  for (let i = 1; i < BITE.length; i++) { const [b, y] = BITE[i], [a, x] = BITE[i - 1]; if (level <= b) return x + ((y - x) * (level - a)) / (b - a); }
+  return BITE[BITE.length - 1][1];
+}
 export const areaExp = (id) => (MAPS[id] && MAPS[id].power ? AREA_TUNE.lacuna.exp : MAPS[id] && MAPS[id].far ? AREA_TUNE.far.exp * (1 + (MAPS[id].level - 100) * AREA_TUNE.far.expRise) : 1);
 /** An area's own strength on top of its level, for every enemy there: the Far Lands' (AREA_TUNE.far) and Lacuna's acts. */
 export function climbPower(id) {

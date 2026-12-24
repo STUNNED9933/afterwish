@@ -133,5 +133,16 @@ for (const [map, level, rarity, plus] of [['tidewrack', 102, 5, 0], ['heldbreath
   ok(good(a) || good(b), `a level ${level} warrior (rarity ${rarity}, +${plus}) can farm ${MAPS[map].name}`, [a, b].filter(Boolean).map((o) => `${o.kills} kills, ${o.downs} downs`).join('; '));
 }
 
+{ // (2.51.1) an ordinary blow in the Far Lands is an ordinary blow: at 139 one took up to 72% of a Samurai (the lands had run away from the gear in them)
+  const { farBite } = await import('../src/sim/levels200.js'), { realmHero } = await import('../src/sim/realmhero.js'), { World } = await import('../src/sim/world.js');
+  const bad = [];
+  for (const map of ['gullcry', 'barrow', 'railtunnels', 'drownedthrone', 'lowerterraces', 'spineridge', 'kitewind', 'marrowpits']) {
+    const w = new World({ seed: 5, mode: 'explore', cls: 'rogue', save: realmHero({ cls: 'rogue', spec: 'corsair', level: MAPS[map].level + 4 }) }), p = w.player; w.loadMap(map, MAPS[map].portals[0].to);
+    let most = 0, sum = 0, n = 0;
+    for (const e of w.enemies) { if (e.def.boss || e.elite || e.rare) continue; for (const a of e.def.attacks) { p.hp = p.stats.maxHp; p.invuln = 0; p.arriveT = 0; p.shield = 0; w.hitPlayer(a.dmg * e.dmgMult, { parryable: false, src: e }); const k = 1 - p.hp / p.stats.maxHp; p.dead = false; if (k > 0) { most = Math.max(most, k); sum += k; n++; } } }
+    if (!(n > 10) || most > 0.36 || sum / n > 0.2 || sum / n < 0.05) bad.push(`${map}: most ${(most * 100).toFixed(0)}%, mean ${(sum / n * 100).toFixed(0)}% of ${n}`);
+  }
+  ok(!bad.length && farBite(100) === 1 && farBite(139) < 0.45, 'no ordinary blow takes more than about a third of a Corsair of the land\'s level, and they are felt', bad.join(' | '));
+}
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -44,10 +44,20 @@ export const USE = {
   hp2: P('Health Potion', { hp: 450, level: 20, price: 45, color: '#ff6a7a' }),
   hp3: P('Large Health Potion', { hp: 1000, level: 45, price: 110, color: '#f04860' }),
   hp4: P('Grand Health Potion', { hp: 2000, level: 70, price: 240, color: '#d02848' }),
+  // (2.51.1) four more of each for the second hundred levels. The sizes stopped at 70, where the largest gave back a third of a hero's health; by 150 it gave back a
+  // tenth, so past 100 nothing carried in a bag could keep a hero in melee on their feet. A third again, at each step of the gear.
+  hp5: P('Radiant Health Potion', { hp: 3200, level: 100, price: 520, color: '#c02a70' }),
+  hp6: P('Crown Health Potion', { hp: 4500, level: 130, price: 900, color: '#a02a8a' }),
+  hp7: P('Summit Health Potion', { hp: 7500, level: 150, price: 1500, color: '#c04a2a' }),
+  hp8: P('Highstar Health Potion', { hp: 9500, level: 175, price: 2200, color: '#e8743a' }),
   mp1: P('Small Mana Potion', { mp: 80, level: 1, price: 12, color: '#8ab8ff' }),
   mp2: P('Mana Potion', { mp: 220, level: 20, price: 36, color: '#6a9aff' }),
   mp3: P('Large Mana Potion', { mp: 420, level: 45, price: 90, color: '#4a78f0' }),
   mp4: P('Grand Mana Potion', { mp: 700, level: 70, price: 190, color: '#3058d8' }),
+  mp5: P('Radiant Mana Potion', { mp: 900, level: 100, price: 420, color: '#4a40d0' }),
+  mp6: P('Crown Mana Potion', { mp: 1150, level: 130, price: 720, color: '#6a3ad0' }),
+  mp7: P('Summit Mana Potion', { mp: 1400, level: 150, price: 1200, color: '#2a86c0' }),
+  mp8: P('Highstar Mana Potion', { mp: 1750, level: 175, price: 1760, color: '#2ab0b0' }),
   elixir: P('Wishbloom Elixir', { hpPct: 0.5, mpPct: 0.5, brew: { herb: 1, level: 40 }, color: '#ffb04a' }),
   wishing: P('Wishing Elixir', { hpPct: 1, mpPct: 1, brew: { herb: 3, level: 80 }, color: '#f2e27a' }),
   // (1.99) what a provisioner brews with, and what opens bag slots
@@ -81,7 +91,7 @@ export const MP_IDS = USE_IDS.filter((id) => USE[id].mp > 0 || USE[id].mpPct > 0
 /** Everything that is drunk. */
 export const DRINK_IDS = USE_IDS.filter((id) => HP_IDS.includes(id) || MP_IDS.includes(id));
 /** The sizes sold, weakest first. */
-export const HP_SIZES = ['hp1', 'hp2', 'hp3', 'hp4'], MP_SIZES = ['mp1', 'mp2', 'mp3', 'mp4'];
+export const HP_SIZES = USE_IDS.filter((id) => USE[id].hp > 0), MP_SIZES = USE_IDS.filter((id) => USE[id].mp > 0);
 /** The size of potion for this level: the largest sold at it. `kind`: 'hp' or 'mp'. */
 export const sizeFor = (kind, level) => (kind === 'mp' ? MP_SIZES : HP_SIZES).filter((id) => USE[id].level <= Math.max(1, level || 1)).pop();
 /**

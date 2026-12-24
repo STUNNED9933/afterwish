@@ -470,6 +470,68 @@ Object.assign(NPCS, {
     idle: 'Quiet day. I like quiet days.',
     greetBy: [['l_vesper', "Heard about the glade. The watch is keeping an eye on the Hounds' house now. Quietly. We're good at quiet."]],
   },
+  // (2.51.0) The opening's teachers: retired fighters, one for each path, each in their yard on Haven's edge (sim/opening.js TRAINERS, ui/opening.js LINES). No `at`: they
+  // stand only where the opening puts them.
+  tr_berserker: {
+    name: "Tollan", role: "Retired mercenary", trainer: 'berserker',
+    look: { robe: 0x6a3a2a, trim: 0x5a5048, hair: 0xd8d4cc, scale: 1.1 },
+    greet: "Nine wars, and I've been paid for seven. Sit down. Not there, that's where my back goes.",
+  },
+  tr_bulwark: {
+    name: "Sir Wilmot Greave", role: "Retired knight", trainer: 'bulwark',
+    look: { robe: 0x3a5a8a, trim: 0xc8ccd8, hair: 0x7a3018, scale: 1.12 },
+    greet: "Good day to you. Forgive me if I do not rise. The knee and I have an understanding.",
+  },
+  tr_samurai: {
+    name: "Isao", role: "Retired duellist", trainer: 'samurai',
+    look: { robe: 0x4a5a3a, trim: 0xe8e8f0, hair: 0x14121a, scale: 1.02 },
+    greet: "You may sit. There is tea.",
+  },
+  tr_sharpshooter: {
+    name: "Brenna Holt", role: "Retired siege archer", trainer: 'sharpshooter',
+    look: { robe: 0x3a3048, trim: 0xe8e0d0, hair: 0x8a3018, scale: 1 },
+    greet: "Who's that? Come closer. Closer. ...Oh, it's you.",
+  },
+  tr_windrunner: {
+    name: "Dell Harrow", role: "Retired army courier", trainer: 'windrunner',
+    look: { robe: 0x3a6a5a, trim: 0x2a2e36, hair: 0xc04818, scale: 1.02 },
+    greet: "Can't stop. Well, I can. I don't like to.",
+  },
+  tr_grovekeeper: {
+    name: "Una Thorne", role: "Retired forest warden", trainer: 'grovekeeper',
+    look: { robe: 0x4a6a3a, trim: 0xe8e0c0, hair: 0xa83010, scale: 1 },
+    greet: "Mind the bed on your left. It's asleep.",
+  },
+  tr_assassin: {
+    name: "Silas Crane", role: "Retired. He won’t say what from", trainer: 'assassin',
+    look: { robe: 0x3a3440, trim: 0x6a5a7a, hair: 0x14100e, scale: 1.04 },
+    greet: "Cheese? No? Then I can't think what you'd want with me.",
+  },
+  tr_shadowdancer: {
+    name: "Lucan Vey", role: "Retired blade-dancer", trainer: 'shadowdancer',
+    look: { robe: 0x2e2a26, trim: 0x7a3a6a, hair: 0x18120e, scale: 1 },
+    greet: "You caught the late show! I'm joking. There hasn't been a show in years.",
+  },
+  tr_corsair: {
+    name: "Captain Tobias Wrack", role: "Retired corsair", trainer: 'corsair',
+    look: { robe: 0x2a5048, trim: 0xc8a050, hair: 0x2a1a10, scale: 1.04 },
+    greet: "No ship, no crew, and the best chair on the river. I've done worse.",
+  },
+  tr_pyromancer: {
+    name: "Agnes Pyke", role: "Retired battle mage", trainer: 'pyromancer',
+    look: { robe: 0xd0641a, trim: 0x6a4a2a, hair: 0xe8e4dc, scale: 0.9 },
+    greet: "Come in, dear, come in. Don't lean on that, it's still warm.",
+  },
+  tr_frostbinder: {
+    name: "Sigrun Frey", role: "Retired lieutenant of the high pass", trainer: 'frostbinder',
+    look: { robe: 0x2a5a6a, trim: 0xd8b060, hair: 0xe0e4ec, scale: 1 },
+    greet: "Report. ...Habit. Sit down, there is soup.",
+  },
+  tr_leymage: {
+    name: "Isolde Marr", role: "Retired army surveyor", trainer: 'leymage',
+    look: { robe: 0x2a2a7a, trim: 0xb8c0e8, hair: 0x14121a, scale: 1 },
+    greet: "Stop. You're about to tread on north.",
+  },
 });
 
 // (1.24) The masters of Job Advancement: one for each subclass, at the same spot by Haven's well, and only yours is
@@ -1241,7 +1303,7 @@ export const QUESTS = {
   // Warrior: The Dusk Watch. Ines keeps the watch roll; Bram made everything the watch carries.
   or_w1: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 1, name: 'Name on the Roll', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 1},
-    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. This morning Elder Wren said: let them.\n\nSo, your first dusk. Five Husks from the Greenwood road will come as far as the fence. Put them down there. Do not follow the rest up the road. I have three names on this roll that did.\n\nAnd turn one blow aside. Bastian says you can. I should like it in writing.",
+    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. This morning Elder Wren said: let them.\n\nSo, your first dusk. Five Husks from the Greenwood road will come as far as the fence. Put them down there. Do not follow the rest up the road. I have three names on this roll that did.\n\nAnd turn one blow aside. I am told you can. I should like it in writing.",
     done: "Five, and you came back by the gate you went out of. I will ink it.\n\nThere. Second watch, east fence. Bastian has the list of who you relieve.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
@@ -2719,5 +2781,5 @@ for (const [id, q] of Object.entries(QUESTS)) {
     ['or_m3', "Still got both eyebrows. Good. Sit down."],
   ]);
   // Bastian, years on, in the keep: he stood the gate with the Warrior on their first morning
-  knew('bastian', [['or_w1', '"You. I had you on the gate your first morning on the roll, and I told Ines you\'d do. Twenty years I stood there and nobody came through. Now look where the pair of us have ended up."']]);
+  knew('bastian', [['or_w1', '"You. I was stood on the gate your first dusk on the roll, and I told Ines you\'d do. Twenty years I stood there and nobody came through. Now look where the pair of us have ended up."']]);
 }

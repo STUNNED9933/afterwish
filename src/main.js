@@ -48,7 +48,7 @@ import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { makeRecorded, RECORDED, RECORDED_FIGHT, bossPiece, mapPiece } from './music/recorded.js'; // (1.37)
 import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim/maps.js';
-import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
+import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { renderRoad } from './ui/emberroad.js'; // (2.38.0)
@@ -65,7 +65,8 @@ import { BOSSES, ENEMIES, LEVEL_BAND, expToNext } from './sim/defs.js';
 import { deathVoice } from './deathvoice.js'; // (2.14.0)
 import { BOSS_CP } from './sim/bosscp.js';
 import { LEVELS_200 } from './sim/levels200.js';
-import { FAR_BANDS } from './sim/farlands.js'; // (level 200) the Far Lands' page of the Votum map // (level 200) the Deep, Caelum and Lacuna on the Votum map // (level 200) the knocked-out screen says what a boss asks
+import { WORLD_AT, WORLD_BEYOND, ATLAS_AT, ATLAS_PAGES } from './ui/atlasat.js'; // (2.51.0) where each place stands on the painted maps
+// (level 200) the Deep, Caelum and Lacuna on the Votum map // (level 200) the knocked-out screen says what a boss asks
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker, stickerFace } from './ui/stickers.js';
 import { chibiLook, chibiPicture } from './ui/chibi/index.js'; // (23 Dec) the moving chibis
@@ -151,7 +152,7 @@ import { trovePage, troveButton, trovePrompt, troveWords, troveTip } from './ui/
 import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/feedbackfiles.js'; // (1.103) pictures and clips with feedback
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
-import { openingWorld } from './sim/opening.js';
+import { openingWorld, TRAINERS } from './sim/opening.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
@@ -2484,7 +2485,7 @@ function start(hot = {}) {
       document.querySelectorAll('.travel-card > .tier-block').forEach((x) => x.remove());
       for (const id of ['travel-here', 'travel-deep', 'travel-guide-slot', 'travel-list']) { const el = $(id); if (el) el.innerHTML = ''; }
       $('travel-eyebrow').textContent = MAPS[world.map.id] ? MAPS[world.map.id].name : 'Map';
-      $('travel-desc').textContent = 'Each dot is a map, joined as their portals join them. Point at one for its enemies and their levels. ◆ marks a map one of your quests needs you on. Click a region to look closer; right-click to zoom out. To travel, use a Waygate or a waystone: they reach every map of a region whose town you have found.';
+      $('travel-desc').textContent = 'Click a region to look closer, right-click to zoom out. Gold suits your level. To travel, use a Waygate or a waystone: they reach every map of a region whose town you have found. ◆ marks where a quest needs you.';
       renderAtlas($('travel-list'), questMapsNow());
       mapBadges(document.querySelector('.travel-card') || document);
       return;
@@ -2509,7 +2510,8 @@ function start(hot = {}) {
   // your quests need it and (on a server) how many players are there; a click travels, by the Waygate's old rule (a map
   // you have walked into). Data: sim/regions.js; the ways between maps are read from the maps' own portals.
   let atlasRegion = null; // the region shown (null: all of Votum)
-  let atlasFar = false; // (level 200) the world page shown: the mountain road, or the Far Lands
+  let atlasPage = 'votum'; // (2.51.0) the world shown (ui/atlasat.js ATLAS_PAGES)
+  const pageOfRegion = (rid) => (REGIONS[rid] && REGIONS[rid].page) || 'votum';
   let atlasAt = ''; // where the atlas was last opened from: opening it somewhere else starts on that place's region
   const ATLAS_KIND = { town: ['⌂', 'Town'], boss: ['♛', "A boss's room"], danger: ['!', 'Danger map'], side: ['', 'Side map'], road: ['', 'Road'] };
   /** Other players on each map (a server world's roster): { mapId: n }. */
@@ -2558,6 +2560,7 @@ function start(hot = {}) {
       }
     }
     const seen = known || here || (m.portals || []).some((g) => MAPS[g.to] && !MAPS[g.to].lairOf && knows(g.to));
+    const gate = can && !(world.wayReaches && !world.wayReaches(id)); // (2.51.0) a Waygate goes there for this hero, wherever they stand now
     if (here) can = false;
     if (can && travelLook) { can = false; why = (world.wayReaches && !world.wayReaches(id)) ? 'Reached on foot, through the portals.' : 'A Waygate or a waystone travels there.'; } // (1.102) the map is for looking
     if (can && world.wayReaches && !world.wayReaches(id)) {
@@ -2576,7 +2579,7 @@ function start(hot = {}) {
       else if (over > LEVEL_BAND.full) { fit = 'hard'; note = `${over} levels above you: ${over >= 10 ? 'very dangerous' : 'dangerous'}, and less EXP than enemies within ${LEVEL_BAND.full} levels of you.`; }
       else { fit = 'fit'; note = 'A good match for your level.'; }
     }
-    return { id, m, kind, lv, here, known, seen, can, why, hidden, fit, note };
+    return { id, m, kind, lv, here, known, seen, can, gate, why, hidden, fit, note };
   }
   /** A dot's tooltip. */
   function atlasTip(S, qm, crowd) {
@@ -2605,7 +2608,7 @@ function start(hot = {}) {
   }
   function renderAtlas(list, qm) {
     const key = `${world.map.id}|${travelStone}|${travelLook ? 'look' : ''}`;
-    if (atlasAt !== key) { atlasAt = key; atlasRegion = regionOf(world.map.id); atlasFar = !!(atlasRegion && REGIONS[atlasRegion] && REGIONS[atlasRegion].far); }
+    if (atlasAt !== key) { atlasAt = key; atlasRegion = regionOf(world.map.id); atlasPage = pageOfRegion(atlasRegion); }
     const crowd = atlasPlayers(), p = world.player;
     const box = document.createElement('div');
     box.className = 'atlas';
@@ -2613,99 +2616,94 @@ function start(hot = {}) {
     const pct = ([x, y]) => `left:${x}%;top:${(y / 62) * 100}%`;
     const tips = new Map();
     if (!atlasRegion || !REGIONS[atlasRegion]) {
-      // all of Votum: a medallion for each region, joined along the road
-      const onPage = (rid) => !!REGIONS[rid].far === atlasFar; // (level 200) the road's regions, or the Far Lands'
-      const lines = atlasFar ? '' : regionRoads().filter(([a, b]) => onPage(a) && onPage(b)).map(([a, b]) => `<line x1="${REGIONS[a].at[0]}" y1="${REGIONS[a].at[1]}" x2="${REGIONS[b].at[0]}" y2="${REGIONS[b].at[1]}"/>`).join('');
-      const meds = REGION_IDS.filter(onPage).map((rid) => {
-        const R = REGIONS[rid], band = regionBand(rid), ids = Object.keys(R.maps);
-        const st = ids.map((id) => atlasState(id, qm));
-        const found = st.some((x) => x.known && !x.m.safe) || rid === regionOf(world.map.id) || rid === 'greenwood' || (R.far && p.level >= R.from);
+      // (2.51.0) Ko Ko, 25 Dec 2026: "can you also draw a proper map rather than a background image with points? ... think of maplestory maps", and "make the map more
+      // obvious which maps the players are ready to visit and teleport to". All of Votum is one picture, seen from above (tools/art/atlas): the mountain road, the Far
+      // Lands round it, and the places beyond. Each country carries its name where it lies, and says at a glance how it stands with this hero: lit in gold when it suits
+      // their level, a Waygate's mark when the gate goes there, under cloud until it is found.
+      const PG = ATLAS_PAGES[atlasPage] || ATLAS_PAGES.votum, here_ = REGION_IDS.filter((rid) => pageOfRegion(rid) === atlasPage);
+      const st = Object.fromEntries(here_.map((rid) => [rid, Object.keys(REGIONS[rid].maps).map((id) => atlasState(id, qm))]));
+      const bandOf = (rid) => regionBand(rid) || [1, 1], suits = (rid) => p.level >= bandOf(rid)[0] - 2 && p.level <= bandOf(rid)[1];
+      const isFound = (rid) => rid === 'greenwood' || rid === regionOf(world.map.id) || st[rid].some((x) => x.gate || (p.visited || []).includes(x.id)) || p.level >= bandOf(rid)[0] - 3; // (under cloud until you have been there, or are nearly ready to go)
+      const byGate = (rid) => st[rid].some((x) => x.gate);
+      const best = here_.filter((rid) => suits(rid) && isFound(rid)).sort((a, b) => byGate(b) - byGate(a) || bandOf(b)[0] - bandOf(a)[0])[0] || ''; // the one to go to now
+      const covers = [], cover = (at, small) => `<i class="aw-cover${small ? ' small' : ''}" aria-hidden="true" style="${pct(at)}"></i>`; // (under every name: a cloud hides a land, not its neighbour's plate)
+      const plate = (name, small, marks) => `<span class="aw-plate"><b>${esc(name)}</b><small>${small}</small></span>${marks}`;
+      const meds = here_.map((rid) => {
+        const R = REGIONS[rid], band = bandOf(rid), ids = Object.keys(R.maps), found = isFound(rid), gate = byGate(rid), fits = suits(rid);
         const here = rid === regionOf(world.map.id), quest = ids.some((id) => qm[id]), n = ids.reduce((a, id) => a + (crowd[id] || 0), 0);
-        const fits = band && p.level >= band[0] - 2 && p.level <= band[1];
-        const lg = regionLog(p, rid); // (1.93) its log, counted on the medallion
-        tips.set(rid, `<b class="at-tn">${esc(R.name)}</b><div class="at-tl">${band ? `Levels ${band[0]} to ${band[1]}` : ''}</div><div class="at-tb">${esc(R.land)}</div>${found ? '' : '<div class="at-tnote hard">You have not been there yet.</div>'}${n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} there</div>` : ''}<div class="at-ta">Click to open its map.</div>`);
-        return `<button type="button" class="at-region${here ? ' here' : ''}${found ? '' : ' unfound'}${fits ? ' fit' : ''}" data-rg="${rid}" style="${pct(R.at)}"><span class="at-med"><img alt="" draggable="false" src="art/${R.art}.webp"></span><b>${esc(R.name)}</b><small>${band ? `Lv ${band[0]} to ${band[1]}` : ''}${found && lg.length ? ` · ${(p.regionsDone || []).includes(rid) ? 'log ✓' : `log ${lg.filter((x) => x.done).length}/${lg.length}`}` : ''}</small>${quest ? '<i class="at-q" title="One of your quests needs you here">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${here ? '<i class="at-you">You</i>' : ''}</button>`;
+        const lg = regionLog(p, rid), old = p.level > band[1] + 2, high = band[0] - p.level > 2;
+        const how = !found ? (R.far ? `Opens to a hero of level ${R.from}.` : 'Not found yet. The road leads there on foot.') : gate ? 'The Waygate goes there.' : `Found, but its town is not: walk into ${esc(MAPS[regionTown(ids[0])].name)} and the Waygate will go there.`;
+        tips.set(rid, `<b class="at-tn">${esc(R.name)}</b><div class="at-tl">Levels ${band[0]} to ${band[1]}</div><div class="at-tb">${esc(R.land)}</div><div class="at-tnote ${fits ? 'fit' : high ? 'hard' : 'old'}">${fits ? 'It suits your level.' : high ? `${band[0] - p.level} levels above you.` : 'You have outgrown it.'}</div><div class="at-tf">${how}</div>${lg.length ? `<div class="at-tf">Region log: ${lg.filter((x) => x.done).length} of ${lg.length}</div>` : ''}${n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} there</div>` : ''}<div class="at-ta">Click to open its map.</div>`);
+        if (!found) covers.push(cover(WORLD_AT[rid], false));
+        const marks = `${gate ? '<i class="aw-gate" aria-label="The Waygate goes there"></i>' : ''}${quest ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${here ? '<i class="at-you">You</i>' : rid === best ? '<i class="aw-best">Best for you</i>' : ''}`;
+        return `<button type="button" class="at-region aw${here ? ' here' : ''}${found ? '' : ' unfound'}${gate ? ' gate' : ''}${fits ? ' fit' : old ? ' old' : high ? ' high' : ''}" data-rg="${rid}" style="${pct(WORLD_AT[rid])}">${plate(R.name, `Lv ${band[0]} to ${band[1]}`, marks)}</button>`;
       }).join('');
       // (level 200) and the places off the road: the Deep under Haven, Lacuna through the crack past the Starfall,
       // Caelum above Stormspire; each opens its own tab of the Waygate once it is open to this hero
       const card = $('travel-list').parentElement;
       const BEYOND = [
-        ['deep', 'The Deep', 'land_deep_ash', [32, 53], 'greenwood', 'Under Haven: five Depths, each asking more Ember', ['deep6', 'deep10']],
-        ['caelum', 'Caelum', 'land_skyroad', [93, 12], 'stormspire', 'The sky above the mountain: four Granted', ['skyroad', 'zenith']],
-        ['lacuna', 'Lacuna', 'land_glade', [55, 14], 'starfall', 'Through the crack past the Starfall: Chapter 2', ['glade', 'holding']],
+        ['deep', 'The Deep', 'land_deep_ash', WORLD_BEYOND.deep, 'greenwood', 'Under Haven: five Depths, each asking more Ember', ['deep6', 'deep10']],
+        ['caelum', 'Caelum', 'land_skyroad', WORLD_BEYOND.caelum, 'stormspire', 'The sky above the mountain: four Granted', ['skyroad', 'zenith']],
+        ['lacuna', 'Lacuna', 'land_glade', WORLD_BEYOND.lacuna, 'starfall', 'Through the crack past the Starfall: Chapter 2', ['glade', 'holding']],
       ];
-      let beyondLines = '';
-      const beyond = (atlasFar ? [] : BEYOND).map(([tab, name, art, at, from, land, [a, b]]) => {
+      const beyond = (PG.beyond ? BEYOND : []).map(([tab, name, , at, , land, [a, b]]) => {
         const tabHere = !!card.querySelector(`[data-region="${tab}"]:not(.travel-tab)`); // its tab at this gate
         const open = tabHere || (tab === 'deep' ? !!(p.rebirth && p.rebirth.deepMax >= 6) : tab === 'caelum' ? CAELUM.ids.some((id) => world.caelumOpen(id)) : !!(world.questState('l_wake') || (p.visited || []).includes('glade')));
         const lo = LEVELS_200[a], hi = Math.min(CONFIG.MAX_LEVEL, LEVELS_200[b] + 4), here = regionOfMap(world.map.id) === tab;
         const fits = p.level >= lo - 2 && p.level <= hi;
-        beyondLines += `<line class="beyond" x1="${REGIONS[from].at[0]}" y1="${REGIONS[from].at[1]}" x2="${at[0]}" y2="${at[1]}"/>`;
         tips.set('tab:' + tab, `<b class="at-tn">${esc(name)}</b><div class="at-tl">Levels ${lo} to ${hi}</div><div class="at-tb">${esc(land)}</div>${tabHere ? '<div class="at-tnote">Click to see its maps</div>' : open ? '<div class="at-tnote">Its maps are a tab of the Waygate</div>' : '<div class="at-tnote hard">Not open to you yet: the story leads there</div>'}`);
-        return `<button type="button" class="at-region at-beyond${here ? ' here' : ''}${open ? '' : ' unfound'}${fits ? ' fit' : ''}" data-tab="${tab}" aria-disabled="${!tabHere}" style="${pct(at)}"><span class="at-med"><img alt="" draggable="false" src="art/${art}.webp"></span><b>${esc(name)}</b><small>Lv ${lo} to ${hi}</small>${here ? '<i class="at-you">You</i>' : ''}</button>`;
+if (!open) covers.push(cover(at, true));
+        return `<button type="button" class="at-region aw at-beyond${here ? ' here' : ''}${open ? '' : ' unfound'}${tabHere ? ' gate' : ''}${fits ? ' fit' : ''}" data-tab="${tab}" aria-disabled="${!tabHere}" style="${pct(at)}">${plate(name, `Lv ${lo} to ${hi}`, `${tabHere ? '<i class="aw-gate" aria-label="The Waygate goes there"></i>' : ''}${here ? '<i class="at-you">You</i>' : ''}`)}</button>`;
       }).join('');
-      // (level 200) a door between the two pages: the Far Lands from the road, the road from the Far Lands
-      const farIds = REGION_IDS.filter((rid) => REGIONS[rid].far), farLo = Math.min(...farIds.map((rid) => REGIONS[rid].from));
-      const door = atlasFar
-        ? `<button type="button" class="at-region at-beyond at-page" data-page="road" style="${pct([6, 54])}"><span class="at-med"><img alt="" draggable="false" src="art/land_greenwood_hr.webp"></span><b>The Mountain Road</b><small>Back to Votum's road</small></button>`
-        : `<button type="button" class="at-region at-beyond at-page${p.level >= farLo ? ' fit' : ''}" data-page="far" style="${pct([8, 12])}"><span class="at-med"><img alt="" draggable="false" src="art/land_cairnfold.webp"></span><b>The Far Lands</b><small>Lv ${farLo} to 160</small></button>`;
-      tips.set('page', atlasFar ? '<b class="at-tn">The Mountain Road</b><div class="at-tb">Haven to the Starfall, the Deep, Caelum and Lacuna</div>' : `<b class="at-tn">The Far Lands</b><div class="at-tl">Levels ${farLo} to 160</div><div class="at-tb">Eight lands off the road, two or three for every twenty levels: any of them will do.</div><div class="at-tnote">Click to see them</div>`);
-      const bands = atlasFar ? FAR_BANDS.map((B, i) => `<i class="at-band" style="${pct([22 + i * 32, 4])}">Levels ${B.from} to ${B.from + 20}</i>`).join('') : '';
-      box.innerHTML = (atlasFar ? `<div class="atlas-bar"><b>The Far Lands</b><span>Off the road, for levels 100 to 160: two or three lands for every twenty levels, each with its own town and story</span></div>`
-        : `<div class="atlas-bar"><b>Votum</b><span>The mountain road, from Haven up to where the star fell, and what lies under and beyond it</span></div>`)
-        + `<div class="atlas-stage world${atlasFar ? ' far' : ''}"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${beyondLines}</svg>${bands}${meds}${beyond}${door}</div>`;
+      box.innerHTML = `<div class="atlas-bar">${Object.keys(ATLAS_PAGES).length > 1 ? Object.entries(ATLAS_PAGES).map(([k, P]) => `<button type="button" class="at-back ghost" data-page="${k}" aria-pressed="${k === atlasPage}">${esc(P.name)}</button>`).join('') : `<b>${esc(PG.name)}</b>`}<span>${esc(PG.sub)}</span></div>
+        <div class="atlas-stage world"><img class="atlas-art" alt="${esc(PG.name)}, seen from above" draggable="false" src="art/atlas/${PG.pic}.webp"><i class="aw-clouds" aria-hidden="true"></i>${covers.join('')}${meds}${beyond}</div>
+        <div class="atlas-key aw-key"><span><i class="aw-k fit"></i>Suits your level</span><span><i class="aw-gate"></i>The Waygate goes there</span><span><i class="aw-k old"></i>Outgrown</span><span><i class="aw-k high"></i>Above your level</span><span><i class="aw-k cloud"></i>Not found yet</span></div>`;
     } else {
-      const rid = atlasRegion, R = REGIONS[rid], band = regionBand(rid), L = regionLinks(rid);
+      const rid = atlasRegion, R = REGIONS[rid], band = regionBand(rid), L = regionLinks(rid), PIC = ATLAS_AT[rid] || R.maps; // (PIC: where each place stands on the picture, hills and all)
       const st = {};
       for (const id of Object.keys(R.maps)) st[id] = atlasState(id, qm);
       const shown = (id) => st[id] && !st[id].hidden;
-      // (2.15.4) Ko Ko: "take reference to maplestory maps. for example there is no road so it looks weird": each way between
-      // two maps is drawn as a road (a dark verge, a pale track, stones along it), not a dashed line
-      const road = (cls, x1, y1, x2, y2) => ['verge', 'track', 'stones'].map((k) => `<line class="rd ${k} ${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`).join('');
-      const lines = L.inside.filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => road(st[a].seen && st[b].seen ? '' : 'dim', R.maps[a][0], R.maps[a][1], R.maps[b][0], R.maps[b][1])).join('');
       // the ways out: from the map they leave by, toward the next region's side of the page
       const exits = L.out.filter((o) => shown(o.from)).map((o) => {
         const [x, y] = R.maps[o.from], [ex, ey] = (R.exits && R.exits[o.region]) || [REGIONS[o.region].at[0] >= R.at[0] ? 95 : 5, y];
         return { o, x, y, ex, ey };
       });
-      const exitLines = exits.map((e) => road('out', e.x, e.y, e.ex, e.ey)).join('');
       const exitBtns = exits.map((e) => `<button type="button" class="at-exit ${e.ex > 85 ? 'east' : e.ex < 15 ? 'west' : ''}" data-rg="${e.o.region}" style="${pct([e.ex, e.ey])}" title="The road goes on to ${esc(REGIONS[e.o.region].name)}">${e.ex < 15 ? '‹ ' : ''}${esc(REGIONS[e.o.region].name)}${e.ex < 15 ? '' : ' ›'}</button>`).join('');
+      const best = Object.keys(R.maps).filter((id) => shown(id) && st[id].fit === 'fit' && st[id].known && !st[id].here && ['road', 'side'].includes(st[id].kind)).sort((a, b) => st[b].gate - st[a].gate || st[b].lv[0] - st[a].lv[0])[0] || '';
       const dots = Object.keys(R.maps).filter(shown).map((id) => {
         const S = st[id], n = crowd[id] || 0;
         tips.set(id, atlasTip(S, qm, crowd));
         const lvText = !S.seen ? '' : S.lv ? (S.lv[0] === S.lv[1] ? `Lv ${S.lv[0]}` : `Lv ${S.lv[0]} to ${S.lv[1]}`) : '';
-        return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can ? 'false' : 'true'}" style="${pct(R.maps[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : ''}</button>`;
+        return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.gate ? ' gate' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can ? 'false' : 'true'}" style="${pct(PIC[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : id === best ? '<i class="aw-best">Best for you</i>' : ''}</button>`;
       }).join('');
       // (2.15.4) Ko Ko: "let players know that they need to travel to the region town first before they can tp to a specific
       // mob map": said on the page itself, not only in a map's tip
       const town = regionTown(Object.keys(R.maps)[0]), townFound = !town || town === 'town' || world.mapKnown(town);
       const townNote = !townFound ? `<div class="atlas-town-note">⌂ Walk into <b>${esc(MAPS[town].name)}</b> once: from then on the Waygate takes you to any map of ${esc(R.name)}.</div>` : '';
-      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ Votum</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>${townNote}`
-        + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/${R.art}.webp"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true">${lines}${exitLines}</svg>${dots}${exitBtns}</div>`
-        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="at-n">2</i>Players there</span></div>`
+      box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ ${esc((ATLAS_PAGES[pageOfRegion(rid)] || ATLAS_PAGES.votum).name)}</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>${townNote}`
+        + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/atlas/${rid}.webp">${dots}${exitBtns}</div>`
+        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="aw-ring"></i>${travelLook ? 'A Waygate goes there' : 'Click to travel there'}</span><span><i class="at-n">2</i>Players there</span></div>`
         + atlasLog(rid);
     }
     box.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tab]'); // (level 200) the Deep, Caelum, Lacuna: their own tab
       if (t) { if (t.getAttribute('aria-disabled') !== 'true') { tooltip.hide(); travelTab = t.dataset.tab; travelTabAt = `${world.map.id}|${travelStone}`; applyTravelTabs(); } return; }
-      const pg = e.target.closest('[data-page]'); // (level 200) the road, or the Far Lands
-      if (pg) { atlasFar = pg.dataset.page === 'far'; atlasRegion = null; tooltip.hide(); return renderTravel(); }
+      const pg = e.target.closest('[data-page]');
+      if (pg) { atlasPage = pg.dataset.page; tooltip.hide(); sfx.ui(); return renderTravel(); }
       const r = e.target.closest('[data-rg]');
-      if (r) { atlasRegion = r.dataset.rg || null; tooltip.hide(); return renderTravel(); }
+      if (r) { atlasRegion = r.dataset.rg || null; if (atlasRegion) atlasPage = pageOfRegion(atlasRegion); tooltip.hide(); return renderTravel(); }
       const d = e.target.closest('.at-dot');
       if (!d || !d.classList.contains('can')) return;
       tooltip.hide();
       setMode('play');
       applyNow({ type: 'travel', to: d.dataset.at });
     });
-    const tipFor = (e) => { const t = e.target.closest('.at-dot, .at-region'); const h = t && tips.get(t.dataset.at || t.dataset.rg || (t.dataset.tab && 'tab:' + t.dataset.tab) || (t.dataset.page && 'page')); if (h) tooltip.show(h, t.querySelector('.at-pip, .at-med') || t); };
-    // (2.15.2) Ko Ko: "add right click on the map to zoom out etc just like maple": a region's map out to Votum (or the
-    // Far Lands' page back to the road); on Votum itself, right-click closes the look-only map
+    const tipFor = (e) => { const t = e.target.closest('.at-dot, .at-region'); const h = t && tips.get(t.dataset.at || t.dataset.rg || (t.dataset.tab && 'tab:' + t.dataset.tab)); if (h) tooltip.show(h, t.querySelector('.at-pip, .at-med') || t); };
+    // (2.15.2) Ko Ko: "add right click on the map to zoom out etc just like maple": a region's map out to Votum; on Votum itself, right-click closes the look-only map
     box.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       tooltip.hide();
-      if (atlasRegion) { atlasFar = !!(REGIONS[atlasRegion] && REGIONS[atlasRegion].far); atlasRegion = null; sfx.ui(); return renderTravel(); }
-      if (atlasFar) { atlasFar = false; sfx.ui(); return renderTravel(); }
+      if (atlasRegion) { atlasRegion = null; sfx.ui(); return renderTravel(); }
       if (travelLook) { setMode('play'); sfx.ui(); }
     });
     box.addEventListener('mouseover', tipFor);
@@ -2779,7 +2777,7 @@ function start(hot = {}) {
       : MAPS[world.map.id] && MAPS[world.map.id].lacuna
         ? "Lacuna's Waygate opens on Lacuna first. Haven and Votum are a tab away. ◆ marks a map one of your quests needs you on."
         : CONFIG.WAY_TOWNS ? 'Each dot is a map. Point at one for its enemies and their levels. The Waygate and the waystones take you to towns you have walked into (click one); everything else is reached on foot, through the portals. ◆ marks a map one of your quests needs you on.'
-          : 'Each dot is a map. Point at one for its enemies and their levels; click any map you have walked into to go there at once. A map you have never been to is reached on foot, through the portals. ◆ marks a map one of your quests needs you on.'; // (15 Dec) teleporting to fields again
+          : 'Click a place with a blue ring to go there. Gold suits your level. The Waygate reaches every map of a region whose town you have found; the rest you walk to. ◆ marks where a quest needs you.'; // (15 Dec) teleporting to fields again
     if (stones.length) {
       const h = document.createElement('p');
       h.className = 'travel-sub';
@@ -4590,7 +4588,7 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['neve', 'maren', 'liesl', 'hesper', 'bastian', 'ysolde', 'hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage',
+  const PORTRAITS = new Set([...Object.values(TRAINERS), 'neve', 'maren', 'liesl', 'hesper', 'bastian', 'ysolde', 'hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage',
     // (2.17.0) the fifty-one who had no model until now (render/creatures.js), in their own colours
     'merrow', 'aldo', 'registrar', 'gw_hobb', 'th_wenna', 'fn_mabry', 'rd_corwin', 'ch_hale', 'og_fennick', 'fr_tamsin', 'tn_ide', 'dn_rasha', 'gf_vell', 'ln_dorrit', 'sp_wynn', 'tt_brask', 'mw_ilka', 'gl_senna', 'ds_callum', 'bm_harl', 'bm_ysolde', 'bm_corra', 'bm_gannet', 'sw_alder', 'sw_tilde', 'sw_brock', 'sw_fern', 'bh_maud', 'bh_oswin', 'bh_nell', 'bh_cob', 'ls_greta', 'ls_peck', 'ls_wick', 'ls_hob', 'st_ilka', 'st_jory', 'st_vesna', 'st_tam', 'tn_marek', 'tn_sabine', 'tn_bastian', 'tn_pira', 'mc_ren', 'mc_suki', 'mc_daro', 'mc_yun', 'rc_kesh', 'rc_tor', 'rc_ama', 'rc_gall']); // (1.30) the masters; (1.31) one instructor a class
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
@@ -4670,8 +4668,8 @@ function start(hot = {}) {
     hud.say(renderer, npcSpot(caller), speakerName(caller), caller === 'pip' ? "Hey! You! Elder Wren's been asking after you all morning!" : 'There you are! Over here, love.', 3.2);
     sfx.ui();
     later(1700, () => playLines([
-      // (2.32.0) whoever had the hero this morning: each class begins with its own teacher (sim/maps.js OPENING_MAP)
-      ['wren', ({ warrior: "There you are, love. Bastian sent word you'd be down off the gate.", archer: "There you are, love. Hobb said he'd send you up once he'd done fussing with that bow.", rogue: "There you are, love. Odile said she'd had you in the garden since first light.", mage: "There you are, love. Ines said she'd borrowed you for the morning. Says it like you're a ledger." })[world.cls] || "There you are, love. I was told you'd be along."],
+      // (2.32.0) whoever had the hero this morning; (2.51.0) each path's own teacher (sim/opening.js TRAINERS)
+      ['wren', `There you are, love. ${({ berserker: "Tollan said you'd be along. Said he'd be sending me a bill, as well.", bulwark: "Sir Wilmot sent word ahead of you. Two pages. Lovely hand.", samurai: "Isao told me you'd be down. Well. He nodded.", sharpshooter: "Brenna pointed you out just now. She was pointing at the well, mind.", windrunner: "Dell told me you were coming. Twice. From two different doors.", grovekeeper: "Una said she'd send you down, once she'd finished with the willow.", assassin: "Silas says he's never met you, so I knew you were on your way.", shadowdancer: "Lucan's announced you already. He did a voice.", corsair: "The Captain said you'd be ashore by now.", pyromancer: "Agnes sent you on, did she? I can smell it.", frostbinder: "Sigrun reported you fit. That's the word she used.", leymage: "Isolde says it's four hundred and six steps from her gate. She'll have counted." })[world.player.path || world.player.spec] || "I was told you'd be along."}`],
       ['wren', "Come here a moment. There's something I've been meaning to ask you."],
     ]));
     afterMoments = () => { talkTo = 'wren'; talkNote = ''; setMode('talk'); };
@@ -6270,29 +6268,35 @@ function start(hot = {}) {
    */
   /**
    * (2.16.8) Find your main. Ko Ko: "make sure every class feels unique to match player wants, so players can find a main
-   * that is suited for them". Four questions, then the path that fits and the runner-up, each with its ratings, a button
-   * to make that class (on the title page) and one to try it at level 60 in the Test Realm (ui/findmain.js).
+   * that is suited for them". A few questions, then the path that fits and the runner-up, each with its ratings, a button
+   * to make that class (on the creation page) and (2.51.0) a few seconds of it played: Ko Ko, 25 Dec 2026: "trying classes can feel like a spoiler ...
+   * maybe give short gameplay clips footage instead". The clips show its first jobs only (ui/findmain.js).
    */
-  let mainAns = [];
+  let mainAns = [], mainPick = []; // (the first answer is a list: up to three)
   function openFindMain() {
-    mainAns = [];
+    mainAns = []; mainPick = [];
     const box = miniPop('main-pop', 'Find your main', (b) => fillFindMain(b));
     if (!box.dataset.wired) {
       box.dataset.wired = '1';
       box.addEventListener('click', (e) => {
         const b = e.target.closest && e.target.closest('button'); if (!b || !box.contains(b)) return;
         const body = box.querySelector('.mp-body');
-        if (b.dataset.fa !== undefined) { mainAns.push(Number(b.dataset.fa)); sfx.ui(); fillFindMain(body); }
-        else if (b.dataset.fback !== undefined) { mainAns.pop(); sfx.ui(); fillFindMain(body); }
-        else if (b.dataset.fagain !== undefined) { mainAns = []; sfx.ui(); fillFindMain(body); }
+        if (b.dataset.fa !== undefined) {
+          const i = Number(b.dataset.fa), Q = MAIN_QUESTIONS[mainAns.length];
+          sfx.ui();
+          if (Q.many) { // up to three: a tile is put on and off; "my first one" stands alone
+            const was = mainPick.includes(i);
+            mainPick = was ? mainPick.filter((x) => x !== i) : Q.a[i].none ? [i] : [...mainPick.filter((x) => !Q.a[x].none), i].slice(-Q.many);
+            for (const x of body.querySelectorAll('[data-fa]')) x.setAttribute('aria-pressed', mainPick.includes(Number(x.dataset.fa)));
+            const go = body.querySelector('[data-fgo]'); go.disabled = !mainPick.length;
+          } else { mainAns.push(i); fillFindMain(body); }
+        } else if (b.dataset.fgo !== undefined) { if (!mainPick.length) return; mainAns.push(mainPick.slice()); if (MAIN_QUESTIONS[1].skip(mainAns)) mainAns.push(null); sfx.ui(); fillFindMain(body); }
+        else if (b.dataset.fback !== undefined) { mainAns.pop(); if (mainAns.length === 1 && MAIN_QUESTIONS[1].skip(mainAns)) mainAns.pop(); sfx.ui(); fillFindMain(body); }
+        else if (b.dataset.fagain !== undefined) { mainAns = []; mainPick = []; sfx.ui(); fillFindMain(body); }
         else if (b.dataset.fmake) {
           const id = b.dataset.fmake;
           box.classList.add('hidden');
           makePick = id; sfx.classPick(SPECS[id].cls, specNth(id)); renderCharMake();
-        } else if (b.dataset.ftry) {
-          const id = b.dataset.ftry;
-          box.classList.add('hidden');
-          realmMake({ cls: SPECS[id].cls, spec: id, level: 60, gear: 'typical', story: true });
         }
       });
     }
@@ -6303,8 +6307,9 @@ function start(hot = {}) {
       const Q = MAIN_QUESTIONS[qi];
       b.innerHTML = `<div class="fm"><div class="fm-dots" aria-label="Question ${qi + 1} of ${N}">${MAIN_QUESTIONS.map((_, i) => `<i class="${i < qi ? 'done' : i === qi ? 'now' : ''}"></i>`).join('')}</div>
         <h4 class="fm-q">${esc(Q.q)}</h4>
-        <div class="fm-ans">${Q.a.map((a, i) => `<button type="button" data-fa="${i}">${esc(a.t)}</button>`).join('')}</div>
-        ${qi ? '<button type="button" class="ghost tiny fm-back" data-fback>Back</button>' : '<p class="setting-desc">There are no wrong answers, and every class can be played by anyone. This only points you to a start.</p>'}</div>`;
+        ${Q.sub ? `<p class="fm-sub">${esc(Q.sub)}</p>` : ''}
+        <div class="fm-ans${Q.many ? ' tiles' : ''}">${Q.a.map((a, i) => `<button type="button" data-fa="${i}"${Q.many ? ` aria-pressed="${mainPick.includes(i)}"` : ''}><b>${esc(a.t)}</b>${a.s ? `<span>${esc(a.s)}</span>` : ''}</button>`).join('')}</div>
+        <div class="fm-foot">${qi ? '<button type="button" class="ghost tiny fm-back" data-fback>Back</button>' : ''}${Q.many ? `<button type="button" class="primary" data-fgo ${mainPick.length ? '' : 'disabled'}>Next</button>` : ''}</div></div>`;
       return;
     }
     const title = mode === 'charmake'; // (on the creation page: the match can be chosen there and then)
@@ -6312,14 +6317,13 @@ function start(hot = {}) {
       const sp = SPECS[id], R = SPEC_RATINGS[id], c = CLASSES[sp.cls];
       const facts = RATING_KEYS.map(([k, l]) => `<div class="sr-row"><span>${l}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${l} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('');
       return `<div class="fm-card${label ? '' : ' runner'}" style="--sc:${SPEC_ACCENT[id] || '#ffd870'}">
-        <div class="fm-art"><img src="portraits/class/${id}.webp" alt="" draggable="false"></div>
+        <div class="fm-art">${label ? `<video src="art/clip_${id}.mp4" poster="portraits/class/large/${id}.webp" autoplay muted loop playsinline aria-label="${esc(sp.name)}, played"></video>` : `<img src="portraits/class/${id}.webp" alt="" draggable="false">`}</div>
         <div class="fm-info"><small>${label ? 'Your match' : 'Also worth a try'}</small><h4>${esc(sp.name)} <span>a ${esc(c.name)}'s path</span></h4>
         <p>${esc(SPEC_SHORT[id] || sp.blurb || '')}</p><div class="spec-rates">${facts}</div>
-        <div class="fm-go">${title ? `<button type="button" class="${label ? 'primary' : 'ghost'}" data-fmake="${id}">Choose ${esc(sp.name)}</button>` : ''}<button type="button" class="${title || !label ? 'ghost' : 'primary'}" data-ftry="${id}">Try it at level 60</button></div></div></div>`;
+        <div class="fm-go">${title ? `<button type="button" class="${label ? 'primary' : 'ghost'}" data-fmake="${id}">Choose ${esc(sp.name)}</button>` : ''}</div></div></div>`;
     };
     const [m, r] = findMain(mainAns);
     b.innerHTML = `<div class="fm fm-done">${card(m, true)}${card(r, false)}
-      <p class="setting-desc">Trying one makes a test hero in the Test Realm; your own heroes are not touched.</p>
       <button type="button" class="ghost tiny" data-fagain>Start over</button></div>`;
   }
   function openSpecPick() {

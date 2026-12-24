@@ -5,6 +5,7 @@
 // Ko Ko, 10 December 2026: "The opening goal is just to help new players get into the game easier." So: one line at
 // a time, the key to press shown on it, never a wall of text, and nothing that can be failed.
 import * as O from '../sim/opening.js';
+import { NPCS } from '../sim/story.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -26,21 +27,19 @@ export const COLD = [
 const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
 const WHO = {
   bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' },
-  bastian: { name: 'Bastian', face: 'portraits/bastian.webp' }, gw_hobb: { name: 'Hobb', face: 'portraits/gw_hobb.webp' },
-  odile: { name: 'Sister Odile', face: 'portraits/odile.webp' }, registrar: { name: 'Ines', face: 'portraits/registrar.webp' },
 };
+for (const T of Object.values(O.TRAINERS)) WHO[T] = { name: NPCS[T].name, face: `portraits/${T}.webp` };
 
 /**
- * (2.32.0) What each class's teacher says, step by step. Ko Ko, 24 December 2026: "please make sure that the npcs sound
- * exactly like their character profile, for example: if a blacksmith is teaching you combat, he should not say that u
- * are better than he was (he's not even a fighter)", and "the common AI dialogs can be easily detected by humans and
- * take away immersion". Two rules for every line here:
- *   1. Nobody speaks outside their trade. Bastian has stood a gate for twenty years, so he can teach a parry. Hobb
- *      fishes: he cannot shoot and says so, and what he knows is waiting for the moment. Odile mends what has been
- *      hit: she knows what a shoulder does before the arm comes down. Ines keeps records: she knows when, not how.
+ * What each path's teacher says, step by step. Ko Ko, 24 December 2026: "please make sure that the npcs sound exactly like their character profile, for example: if a
+ * blacksmith is teaching you combat, he should not say that u are better than he was (he's not even a fighter)"; and on 25 December: "i think there needs to be more suitable
+ * trainers though in the tutorial. letting a random merchant or blacksmith etc do the initial teaching can be a little confusing for players. maybe a retired knight/ merc
+ * (depending on the subclass) would be better, with the dialog changed to fit."
+ * (2.51.0) So everyone here has done the work, and stopped: twelve retired fighters, one for each path (sim/opening.js TRAINERS). Three rules for every line:
+ *   1. Nobody speaks outside their trade, and each trade has its own way of saying the same lesson.
  *   2. No tidy sayings and no praise that was not earned. People say the thing and stop.
- * The lessons, and the hints under them, are the same for everyone; only who is there and what they say differ.
- * `bram` is kept for a hero still standing in Bram's Yard (the opening every class had before this).
+ *   3. One breath long (90 letters at most), and in their own humour: they are mostly worried about the fence, their knees and their tea.
+ * The lessons, and the hints under them, are the same for everyone. `bram` is kept for a hero still standing in Bram's Yard (the opening every class had before this).
  */
 // (2.50.0) Ko Ko: "tutorial is too boring. sister odile has too much text and boring dialog without personality". Every line here is one breath long and in its
 // own person's humour (they are mostly worried about the fence, the beds, the paperwork), and the lessons end in a real fight (STEPS below).
@@ -59,61 +58,173 @@ const LINES = {
     after: '...I only make swords.',
     gate: "Wren's asking for you. Go on. I'll see to the fence.",
   },
-  bastian: {
-    gift: 'Bram sent this up. Yours was more nick than edge.',
-    parry: 'Drill golem. Goes pale, then it swings. Turn it. Don\'t back off.',
-    dodge: 'Good. Now when the ground goes red, nothing clever. Move.',
-    red: ["That's the one you don't block.", 'Watch the ground, not the golem.', "I've a form to fill in if you break something. Move."],
-    doneHit: "That'll do. Walk it off.",
-    doneClean: 'Hm. The last lot were at it till Thursday.',
-    husk: "Husk on the fence! I've got the gate. That one's yours!",
-    pack: 'Up again. They always get up. Three, now.',
-    big: "That's not a Husk. That's a wall with arms!",
-    light: "What's your light doing? ...No. What's it DOING?",
-    after: "I've to write down what happened. ...What happened?",
-    gate: "Wren wants you. Through the gate. I'll be here. With no fence.",
+  tr_berserker: { // Tollan: retired mercenary
+    gift: "Carried that through two wars. Got paid for one of them. Here.",
+    parry: "The golem's on my coin. Goes pale, then swings. Knock it aside when it's pale.",
+    dodge: "Right. Now it'll stamp. The ground goes red, and you move.",
+    red: ["I said red!", "Red again. Same as the last red.", "This is coming out of your share."],
+    doneHit: "You'll bruise. I've still got mine from the Ferry War.",
+    doneClean: "Didn't touch you. It's had me flat twice this week.",
+    husk: "Husk! Over the fence! I'm retired, so that one's yours!",
+    pack: "Up he gets. They all do. ...And he's brought friends.",
+    big: "That's never one of mine! Hit it! Hit it till it stops!",
+    light: "What's your light up to? It's gone white as a forge.",
+    after: "...Nine wars. Nobody ever did THAT.",
+    gate: "Wren's after you. Through the gate. I'm going to sit down.",
   },
-  gw_hobb: {
-    gift: "Finished it last night. It shoots. Don't look at the shed door.",
-    parry: "Golem's like a pike. Goes pale, waits, bites. Turn it when it's pale.",
-    dodge: 'Lovely. Now if the ground goes red, be somewhere else.',
-    red: ['Off the red!', 'Same red as last time!', 'Go when it colours. Not after your tea.'],
-    doneHit: "There. Took me longer, and I was sat down.",
-    doneClean: 'Never touched you. It got me twice, and I was in the boat.',
-    husk: "That's my fence! I've a net and a sandwich. You'll have to!",
-    pack: "It's got up. They do that. It's... oh, it's fetched two more.",
-    big: "It can't fit through there. ...It's fitted through there!",
-    light: 'Here. Is your light meant to do that?',
-    after: "...I've dropped my sandwich.",
-    gate: "Go on in, Wren's after you. I'm going to look for my sandwich.",
+  tr_bulwark: { // Sir Wilmot Greave: retired knight
+    gift: "This was my squire's. He took up baking. It has hardly been used.",
+    parry: "The golem pales before it swings. Turn it then. Not before.",
+    dodge: "Next, the stamp. When the ground turns red, one steps aside. Even a knight.",
+    red: ["One steps ASIDE.", "The red, friend. The red.", "I stood in it once. I walk with a stick."],
+    doneHit: "Dented. Bram can do something about that, if you ask him nicely.",
+    doneClean: "Not a scratch on you. I had the liniment out.",
+    husk: "A Husk at the fence! I would go myself, but the knee will not.",
+    pack: "It rises. They do. And two more behind it. Feet apart!",
+    big: "Good heavens. Feet apart. FEET APART!",
+    light: "Your light. Is it meant to burn so?",
+    after: "Thirty years a knight. I have no word for that.",
+    gate: "Elder Wren has sent for you. Through the gate. Do mind the fence. What there is.",
   },
-  odile: {
-    gift: "Root knives. They've done carrots, nettles and one burglar.",
-    parry: "Bram's golem. Hits anything taller than my beans. Goes pale first, so turn it.",
-    dodge: "Good. Now it'll stamp. Ground goes red, you're elsewhere.",
-    red: ['That was red, love.', 'Still red.', "I've the one splint, and I'm fond of it."],
-    doneHit: "Comfrey on that. Not the good comfrey.",
-    doneClean: "Not a mark. That's my morning free, then.",
-    husk: "Who's in my thyme? ...That's a Husk! Get it out of my thyme!",
-    pack: "Up again. They do that. And now there's three of them in the thyme.",
-    big: "Oh, you're joking. My FENCE!",
-    light: "Love? Your little light's gone ever so bright.",
-    after: "...I'll put the kettle on.",
-    gate: "Wren wants you, through the gate. Keep to the path. What's left of it.",
+  tr_samurai: { // Isao: retired duellist
+    gift: "My second sword. The first one is not for lending.",
+    parry: "The golem pales, then it cuts. Meet the cut. Do not chase it.",
+    dodge: "Again, but red. You do not meet red. You leave.",
+    red: ["Leave.", "That was red.", "My tea is getting cold."],
+    doneHit: "It caught your sleeve. And the rest of you.",
+    doneClean: "Clean. I had not finished this cup.",
+    husk: "Someone is on the fence. It is not a guest.",
+    pack: "It is standing again. And it was not alone.",
+    big: "Hm. I will put the cup down.",
+    light: "Your light. It was not that bright before.",
+    after: "...I spilled it.",
+    gate: "The elder is asking for you. Go in. I have tea to make again.",
   },
-  registrar: {
-    gift: 'This was filed under "hums". Please take it away.',
-    parry: 'The golem goes pale, waits, and swings. I have timed it. Turn it on the pale.',
-    dodge: 'Noted. It also stamps. The ground goes red first. Do not be there.',
-    red: ['That was the red one.', 'That was also the red one.', 'I am running out of ink for this.'],
-    doneHit: 'There. I have written down only the last attempt.',
-    doneClean: 'Untouched. I had the bandages out. I will put them back.',
-    husk: 'There is a Husk in the yard. It does not have an appointment.',
-    pack: 'It is standing up again. They do. There are now three, and none has signed in.',
-    big: 'That one will not fit in the column.',
-    light: 'Your light is brighter than it was. Considerably.',
-    after: 'I do not have a heading for that.',
-    gate: 'Elder Wren has sent for you twice. Through the gate, please.',
+  tr_sharpshooter: { // Brenna Holt: retired siege archer
+    gift: "Shot from the wall at Harrowgate with that. My eyes have gone. You have it.",
+    parry: "Even archers get hit. Golem goes pale, then swings. Knock it off line.",
+    dodge: "Now the stamp. Ground goes red. Be four paces off when it lands.",
+    red: ["Four paces!", "That was two paces.", "Even I can see the red from here."],
+    doneHit: "You'll live. I stopped counting the ones that landed.",
+    doneClean: "Nothing landed. I was squinting, mind.",
+    husk: "Something on the fence, forty paces. Is it a goat? ...It's not a goat.",
+    pack: "It's up. And there's two more grey blurs. Shoot the blurs!",
+    big: "I can see THAT one.",
+    light: "Is that your light, or is it morning?",
+    after: "...I saw that. Clear as anything.",
+    gate: "Wren wants you, through the gate. Sixty paces, bit to the left.",
+  },
+  tr_windrunner: { // Dell Harrow: retired army courier
+    gift: "Bow. Yours now. Nine years of dispatches with that on my back. Come on, come on.",
+    parry: "Golem. Slow thing. Goes pale, then swings. Slap it away.",
+    dodge: "Good, next. It stamps. Red ground, don't stand on it.",
+    red: ["Feet! Feet!", "You stopped. Why did you stop?", "I've had letters answered quicker than that."],
+    doneHit: "Got you a few times. Walk it off. Walk it off faster.",
+    doneClean: "Never laid a hand on you. Right! What's next?",
+    husk: "Husk! Fence! I'd outrun it, but it's my fence! Go!",
+    pack: "Back up! They do that! Three now!",
+    big: "Oh, that's big. That's... do we run AT it? Run at it!",
+    light: "Your light's off its head. Look at it go!",
+    after: "...I've stopped. I never stop.",
+    gate: "Wren. Gate. That way. Why are you still here?",
+  },
+  tr_grovekeeper: { // Una Thorne: retired forest warden
+    gift: "Cut from my own ash tree. I asked her first. It took her a month to answer.",
+    parry: "The golem goes pale, like a fox before it jumps. Push it aside then.",
+    dodge: "Now the stamp. Ground goes red. Step off it, and mind the seedlings.",
+    red: ["Off the red!", "That was red, and those were my seedlings.", "The ferns saw that."],
+    doneHit: "Nettle that. No, the other nettle.",
+    doneClean: "Not a leaf on you. I can't say that for the ferns.",
+    husk: "Something's on my willow fence. That's a Husk! Get it off her!",
+    pack: "It's up again. Nothing stays in the ground here. Three, now.",
+    big: "That's my WILLOW! I grew that fence from twigs!",
+    light: "Your little light. All the moths have turned round.",
+    after: "...Every flower in the yard just opened.",
+    gate: "Wren's asking for you. Go on through. I've a willow to see to.",
+  },
+  tr_assassin: { // Silas Crane: retired. He won’t say what from
+    gift: "Knives. Don't ask where from.",
+    parry: "Golem. Pale, then the swing. Turn it. It leaves the side open.",
+    dodge: "Red ground. Don't be there.",
+    red: ["Don't be there.", "You were there.", "I'm told I am a patient man."],
+    doneHit: "Loud. But it's done.",
+    doneClean: "Quiet. Good. The neighbours think I sell cheese.",
+    husk: "We have company. The fence. I'm retired. You aren't.",
+    pack: "It got up. That was always bad for business. Three.",
+    big: "I don't do that size.",
+    light: "Cover that light. ...Cover it. Why is it getting brighter?",
+    after: "So much for quiet.",
+    gate: "Wren wants a word. Through there. You never met me. I sell cheese.",
+  },
+  tr_shadowdancer: { // Lucan Vey: retired blade-dancer
+    gift: "My old pair, from the Harvest Show. It was always beet juice.",
+    parry: "The golem pales on the beat, and swings on the next. Turn it there.",
+    dodge: "Lovely. New scene. The stage goes red, and you exit. Any side.",
+    red: ["Exit! Any side!", "You missed your exit.", "The understudy would have moved."],
+    doneHit: "We'll call that a rehearsal.",
+    doneClean: "Not touched once. I'd have billed you second.",
+    husk: "That's nobody from the cast. HUSK! On the fence!",
+    pack: "An encore. They always give an encore. ...And a chorus of two.",
+    big: "Who let THAT into the front row?",
+    light: "Is that your light? That isn't in the script.",
+    after: "...And not one paying seat in the house.",
+    gate: "Elder Wren's waiting, through the gate. Go on, that's your cue.",
+  },
+  tr_corsair: { // Captain Tobias Wrack: retired corsair
+    gift: "Boarding knives. Won them off an admiral. He'd only a pair of sixes.",
+    parry: "Golem's like a boom in the wind. Goes pale, swings. Knock it by.",
+    dodge: "Aye. Now, red on the deck means get off the deck.",
+    red: ["Off the deck!", "That's the same red, sailor.", "I'd a parrot moved quicker."],
+    doneHit: "You'll have a limp. Suits a sailor.",
+    doneClean: "Dry as a biscuit. I've lost a silver on you, mind.",
+    husk: "Boarders! Over the rail! ...Fence. Over the fence!",
+    pack: "They don't stay sunk, these. Three of 'em now!",
+    big: "That's no boarder. That's the other SHIP!",
+    light: "What's your light doing? That's no lamp I know.",
+    after: "...And me with no ship to put you on.",
+    gate: "The elder wants you ashore. Through the gate. Haven, they call it.",
+  },
+  tr_pyromancer: { // Agnes Pyke: retired battle mage
+    gift: "My old staff, dear. It only goes off by itself on Thursdays.",
+    parry: "The golem goes pale, then it swings. Turn it then. Eyebrows well back.",
+    dodge: "Lovely. Now it stamps. The ground goes red, and you hop off it.",
+    red: ["Hop, dear!", "That was the red again.", "That's how I lost the left eyebrow."],
+    doneHit: "Bit singed. It grows back. Mostly.",
+    doneClean: "Not so much as a smudge. And I'd brought the bucket.",
+    husk: "Oh! A Husk on the fence. I've promised Wren no more fires, so you go.",
+    pack: "Up it gets. And it's found two friends. How sociable.",
+    big: "My word. Perhaps a SMALL fire.",
+    light: "Your light's gone white, dear. That's hotter than red, you know.",
+    after: "Ooh. And that wasn't even me.",
+    gate: "Wren wants you, through the gate. If she smells smoke, it was the golem.",
+  },
+  tr_frostbinder: { // Sigrun Frey: retired lieutenant of the high pass
+    gift: "Pass garrison issue. Eleven winters, never cracked. Sign for it. ...Never mind.",
+    parry: "The golem pales, then strikes. Turn it then. We did this in mittens.",
+    dodge: "Next, the stamp. Ground turns red, you move. Same as thin ice.",
+    red: ["Thin ice!", "Through the ice again.", "I have written you down as wet."],
+    doneHit: "Nothing frozen, nothing missing. Carry on.",
+    doneClean: "Not touched. I had a blanket ready.",
+    husk: "Husk at the fence. One. Deal with it, recruit. I am on a pension.",
+    pack: "It is up. They do not stay down, cold or warm. Three now.",
+    big: "That is not one Husk. That is a landslide. Hold!",
+    light: "Your light. It has stopped flickering. Why has it stopped flickering?",
+    after: "...I am warm. I have not been warm since the pass.",
+    gate: "Elder Wren. Through the gate. Report, and then eat something.",
+  },
+  tr_leymage: { // Isolde Marr: retired army surveyor
+    gift: "My survey staff. The notches are inches. The bite marks are a mule.",
+    parry: "The golem pales, then swings. There is a gap between. Use the gap.",
+    dodge: "Now it stamps. The red is a circle. I drew those for a living. Get outside it.",
+    red: ["Outside the line.", "You are inside the line.", "It is a very clear line."],
+    doneHit: "Mm. We will call that a first draft.",
+    doneClean: "Not over the line once. I measured.",
+    husk: "Something has walked across my chalk. That is a Husk. Please remove it.",
+    pack: "It is up, and there are three. They have smudged everything.",
+    big: "It is wider than my gate. I measured that gate.",
+    light: "Your light is drawing something. I cannot read it.",
+    after: "...That was a perfect circle.",
+    gate: "The elder has asked for you. Through the gate, and step over the chalk.",
   },
 };
 

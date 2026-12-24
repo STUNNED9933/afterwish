@@ -214,6 +214,19 @@ export const PEOPLE = {
   // adult heroes as travellers, three old masters, the keep's two scholars, three early subclass bodies, the hooded
   // agent). vary washes the body toward the colour its look names; hue turns its cloth (render/rehue.js), so a body
   // met twice is not the same person twice. Chosen and checked on a sheet of all fifty-one (tools: /tmp/work/npc).
+  // (2.51.0) the opening's teachers (sim/story.js tr_*)
+  tr_berserker: { model: 'r_elder_berserker', height: 1.9, vary: 0x6a5a3a, varyK: 0.35 },
+  tr_bulwark: { model: 'r_traveller_warrior', height: 1.94, vary: 0xc8ccd8, varyK: 0.2, hue: 0.16 },
+  tr_samurai: { model: 'r_wayfarer_samurai', height: 1.82, vary: 0x5a6a8a, varyK: 0.35, hue: -0.4 },
+  tr_sharpshooter: { model: 'r_traveller_archer', height: 1.74, vary: 0x8a8a9a, varyK: 0.35, hue: 0.5 },
+  tr_windrunner: { model: 'n_wb_brisa', height: 1.78, vary: 0x5a9a8a, varyK: 0.35 },
+  tr_grovekeeper: { model: 'r_wayfarer_grovekeeper', height: 1.72, vary: 0x5a7a4a, varyK: 0.3 },
+  tr_assassin: { model: 'r_elder_assassin', height: 1.86, vary: 0x4a4a5a, varyK: 0.35 },
+  tr_shadowdancer: { model: 'r_traveller_rogue', height: 1.8, vary: 0x7a3a6a, varyK: 0.35, hue: 0.55 },
+  tr_corsair: { model: 'r_wayfarer_corsair', height: 1.86, vary: 0x8a6a4a, varyK: 0.3 },
+  tr_pyromancer: { model: 'r_elder_pyromancer', height: 1.52 },
+  tr_frostbinder: { model: 'r_traveller_mage', height: 1.76, hue: -0.08 },
+  tr_leymage: { model: 'r_seer', height: 1.74, vary: 0x5a5a8a, varyK: 0.2 },
   merrow: { model: 'r_elder_pyromancer', height: 1.5, vary: 0x7a3a4a, varyK: 0.2 },
   aldo: { model: 'r_scholar_m', height: 1.8, vary: 0x2a3a5a, varyK: 0.3, hue: -0.108, sat: 0.8 },
   registrar: { model: 'r_scholar_f', height: 1.64, vary: 0x2f4a6a, varyK: 0.3, hue: -0.118, sat: 0.8 },

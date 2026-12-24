@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.51.0",
+  "title": "Maps you can read",
+  "items": [
+   "The world map is a real map now: every land of Votum in one picture, and every region with its own towns, roads and hunting grounds. Press M.",
+   "Gold on the map suits your level, and a blue ring means a Waygate takes you there.",
+   "New heroes are taught by a retired fighter of their own path: a knight, a mercenary, a corsair and nine more.",
+   "Find your main asks what you play in other games, and shows your match being played.",
+   "On the creation page, every path has a short clip of it in a fight."
+  ]
+ },
+ {
   "version": "2.50.1",
   "title": "No more hiding behind trees",
   "items": [

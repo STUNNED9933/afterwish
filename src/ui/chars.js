@@ -141,6 +141,7 @@ export function renderMake(root, opts) {
     <canvas class="cm-motes" aria-hidden="true"></canvas>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
     <div class="cm-slash" aria-hidden="true"></div>
+    <button type="button" class="cm-play" aria-label="${esc(S.name)}, played. Click to see it larger"><video src="art/clip_${pick}.mp4" autoplay muted loop playsinline></video><span>In play</span></button>
     <header class="cm-head">
       <button type="button" class="cm-back">${icon('M20 12H4m7-7-7 7 7 7')}Back</button>
       <h1>${opts.onGuest ? 'Pick a path to try' : 'Create a character'}</h1>
@@ -189,7 +190,7 @@ export function renderMake(root, opts) {
     old.classList.add('out'); setTimeout(() => old.remove(), 420);
     old.after(art); art.classList.add('in');
     { const bg = root.querySelector('.cm-bg'), was = bg.lastElementChild, now = T.querySelector('.cm-bg i'); now.className = 'in'; bg.append(now); setTimeout(() => { while (bg.firstElementChild !== now && bg.firstElementChild) { const gone = bg.firstElementChild; gone.remove(); if (gone === was) break; } }, 750); } // the land behind goes with the path
-    for (const k of ['.cm-slash', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
+    for (const k of ['.cm-slash', '.cm-play', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
     for (const k of ['.cm-slash', '.cm-card']) root.querySelector(k).classList.add('in');
     nav.querySelectorAll('.cm-group').forEach((g) => g.classList.toggle('on', !!g.querySelector(`[data-spec="${pick}"]`)));
     for (const t of nav.querySelectorAll('.cm-thumb')) { const on = t.dataset.spec === pick; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); if (on) t.focus({ preventScroll: true }); }
@@ -205,6 +206,11 @@ export function renderMake(root, opts) {
   const at = document.activeElement;
   if (!at || at === document.body || root.contains(at) || !at.isConnected) { const on = nav.querySelector('.cm-thumb.on'); if (on) on.focus({ preventScroll: true }); }
   root.querySelector('.cm-back').onclick = () => opts.onBack();
+  { // (2.51.0) the path, played: a few seconds of its first jobs (assets/art/clip_*.mp4), small in the corner; a click makes it large and back
+    const c = root.querySelector('.cm-play'), v = c.querySelector('video');
+    v.onerror = () => c.classList.add('gone'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.autoplay = false; v.controls = false; v.pause(); }
+    c.onclick = () => { c.classList.toggle('big'); v.play().catch(() => {}); };
+  }
   const find = root.querySelector('.cm-find'); if (find) find.onclick = () => opts.onFind(); // (2.16.8) Find your main
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
   // (2.38.0) a visitor with no account: the path alone, then straight into play; the look, the name and the rest once they stay

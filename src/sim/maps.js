@@ -320,14 +320,14 @@ export const MAPS = {
     portals: [{ to: 'town', angle: 0 }],
   },
   net_yard: {
-    name: "Hobb's Net Yard", theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
-    blurb: 'Where Hobb dries his nets, above the river',
+    name: 'The River Yard', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
+    blurb: 'An old practice yard above the river. Hobb dries his nets here when nobody is shooting',
     roster: {}, spawns: 0, trees: 12, rocks: 3, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
   physic_garden: {
     name: 'The Physic Garden', theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
-    blurb: "Sister Odile's herb beds, by the gap in the fence",
+    blurb: "Sister Odile's herb beds. She lets the far end to a neighbour who keeps to himself",
     roster: {}, spawns: 0, trees: 16, rocks: 1, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
@@ -520,13 +520,14 @@ export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8],
 /**
  * (2.32.0) The opening places, by map: who teaches there (an NPCS id) and where things stand (as YARD: the teacher,
  * where the hero starts, the golem, the fence the Husk comes over). And which place is each class's.
+ * (2.51.0) `who` is the class's first teacher; the path's own takes the spot when the opening begins (sim/opening.js TRAINERS).
  */
 export const OPENING_PLACES = {
   yard: { who: 'bram', ...YARD },
-  dusk_gate: { who: 'bastian', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
-  net_yard: { who: 'gw_hobb', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
-  physic_garden: { who: 'odile', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
-  roll_yard: { who: 'registrar', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  dusk_gate: { who: 'tr_bulwark', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  net_yard: { who: 'tr_sharpshooter', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  physic_garden: { who: 'tr_assassin', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  roll_yard: { who: 'tr_pyromancer', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
 };
 export const OPENING_MAP = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard' };
 

@@ -9,6 +9,7 @@ def handle(route):
     p = urllib.parse.urlparse(route.request.url).path
     if p == '/' or p == '/page.html': return route.fulfill(path='' + str(ROOT / 'tools/models/portraits.html') + '', content_type='text/html')
     if p.startswith('/three/'): f = ROOT / 'node_modules' / p.lstrip('/')
+    elif p.startswith('/src/'): f = ROOT / p.lstrip('/')
     else: f = ROOT / 'assets' / p.lstrip('/')
     try: route.fulfill(path=str(f), content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')

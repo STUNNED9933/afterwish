@@ -5920,3 +5920,72 @@ body:not([data-mode="play"]) #tutor-held { display: none; }
 /* (2.42.0) the atlas's names stand on their own plate: the painted road ran through the letters */
 .at-dot .at-label { background: rgba(10, 12, 22, 0.62); border-radius: 6px; padding: 1px 7px 2px; box-shadow: 0 0 0 1px rgba(255, 233, 176, 0.10); }
 .at-dot.unseen .at-label { background: rgba(10, 12, 22, 0.4); box-shadow: none; }
+/* (2.51.0) Find your main: what you play elsewhere, as tiles; the match shown by a few seconds of it played */
+#main-pop .mp-card { width: min(720px, calc(100vw - 32px)); }
+#main-pop .fm-sub { margin: -6px 0 12px; color: var(--muted); font-size: 14px; }
+#main-pop .fm-ans button b { display: block; font-weight: 600; }
+#main-pop .fm-ans button span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+#main-pop .fm-ans.tiles { grid-template-columns: repeat(3, 1fr); }
+#main-pop .fm-ans.tiles button { padding: 10px 12px; min-height: 62px; }
+#main-pop .fm-ans.tiles button:last-child { grid-column: 1 / -1; min-height: 0; }
+#main-pop .fm-ans.tiles button:last-child span { display: none; }
+#main-pop .fm-ans.tiles button[aria-pressed='true'] { border-color: #ffd870; background: rgba(255, 216, 112, 0.16); box-shadow: inset 0 0 0 1px #ffd870; }
+#main-pop .fm-ans.tiles button:hover { transform: none; }
+#main-pop .fm-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+#main-pop .fm-foot .primary { margin-left: auto; min-width: 120px; padding: 9px 18px; font-size: 15px; }
+#main-pop .fm-foot .fm-back { margin: 0; width: auto; }
+#main-pop .fm-card:not(.runner) { grid-template-columns: 1fr; }
+#main-pop .fm-card:not(.runner) .fm-art { aspect-ratio: 16 / 7.4; }
+#main-pop .fm-art video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+@media (max-width: 620px) { #main-pop .fm-ans.tiles { grid-template-columns: 1fr 1fr; } }
+/* (2.51.0) The painted maps. Ko Ko, 25 December 2026: "draw a proper map rather than a background image with points ... think of maplestory maps", and "make the map more
+   obvious which maps the players are ready to visit and teleport to". The pictures: tools/art/atlas. A name on a plate where the place lies; gold when it suits your level; the
+   Waygate's ring when the gate goes there; under cloud until it is found. */
+.atlas-stage { background: #0f3a58; container-type: inline-size; }
+.atlas-stage .atlas-art { filter: none; }
+.atlas-stage::after { background: none; box-shadow: inset 0 0 60px rgba(6, 16, 30, 0.55); }
+.aw-clouds { position: absolute; inset: -1%; background: url(art/atlas/clouds.webp) center / 100% 100%; pointer-events: none; animation: awDrift 26s ease-in-out infinite alternate; }
+@keyframes awDrift { from { transform: translate(-0.6%, -0.4%) scale(1.01); } to { transform: translate(0.6%, 0.4%) scale(1.03); } }
+.at-region.aw { width: 0; height: 0; display: block; --edge: rgba(255, 233, 176, 0.28); }
+.at-region.aw::after { content: ''; position: absolute; left: 0; top: 0; width: 13cqw; height: 13cqw; transform: translate(-50%, -78%); border-radius: 50%; } /* (the country itself answers the pointer, not only its name) */
+.aw-plate { position: absolute; left: 0; top: 0; transform: translateX(-50%); padding: 3px 10px 4px; border-radius: 7px; background: rgba(12, 16, 28, 0.80); box-shadow: 0 0 0 1px var(--edge), 0 3px 10px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; align-items: center; z-index: 1; transition: transform 0.12s ease, background 0.12s ease; }
+.at-region.aw .aw-plate b { font: 600 15px/1.2 var(--display, var(--body)); color: #f6ecd2; text-shadow: none; }
+.at-region.aw .aw-plate small { font: 500 12px/1.25 var(--body); color: #cfc6ae; text-shadow: none; }
+.at-region.aw:hover .aw-plate, .at-region.aw:focus-visible .aw-plate { transform: translateX(-50%) scale(1.06); background: rgba(24, 32, 54, 0.94); }
+.at-region.aw:focus-visible { outline: none; } .at-region.aw:focus-visible .aw-plate { outline: 2px solid #fff; outline-offset: 2px; }
+.at-region.aw.fit { --edge: #ffd870; }
+.at-region.aw.fit .aw-plate { background: linear-gradient(180deg, rgba(86, 62, 16, 0.94), rgba(38, 28, 12, 0.94)); box-shadow: 0 0 0 1.5px var(--edge), 0 0 18px rgba(255, 205, 90, 0.55), 0 3px 10px rgba(0, 0, 0, 0.45); }
+.at-region.aw.fit .aw-plate small { color: #ffe2a0; }
+.at-region.aw.old .aw-plate { background: rgba(12, 16, 28, 0.58); } .at-region.aw.old .aw-plate b { color: #c9c6bd; } .at-region.aw.old .aw-plate small { color: #a39f95; }
+.at-region.aw.high .aw-plate small { color: #ffab98; }
+.aw-cover { position: absolute; width: 17cqw; height: 11.3cqw; transform: translate(-50%, -76%); background: url(art/atlas/patch.webp) center / 100% 100%; opacity: 0.94; pointer-events: none; } .aw-cover.small { width: 11.5cqw; height: 7.6cqw; }
+.at-region.aw.unfound .aw-plate b { color: #b9c0d2; }
+.aw-gate { position: absolute; left: 0; top: 0; width: 26px; height: 26px; transform: translate(-50%, calc(-100% + 1px)); z-index: 2; border-radius: 50%; background: radial-gradient(circle, #f2fcff 0 16%, #7fd6ff 17% 34%, rgba(20, 54, 86, 0.95) 36% 55%, #bfeaff 57% 66%, rgba(127, 214, 255, 0) 70%); filter: drop-shadow(0 0 5px rgba(120, 210, 255, 0.9)); }
+.aw-key .aw-gate { position: static; transform: none; width: 18px; height: 18px; }
+.aw-best { position: absolute; left: 0; top: 0; transform: translate(-50%, -46px); z-index: 3; padding: 2px 9px 3px; border-radius: 999px; background: #ffd870; color: #2a1c06; font: 700 12px/1.3 var(--body); font-style: normal; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); animation: awBob 1.6s ease-in-out infinite alternate; }
+.aw-best::after { content: ''; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #ffd870; border-bottom: 0; }
+@keyframes awBob { to { translate: 0 -4px; } }
+.at-region.aw .at-you { top: -46px; left: 0; z-index: 3; font-size: 12px; padding: 2px 9px 3px; }
+.at-region.aw .at-q { left: 34px; right: auto; top: -20px; z-index: 2; } .at-region.aw .at-n { left: -46px; top: -18px; z-index: 2; }
+.aw-key .aw-k { width: 20px; height: 12px; border-radius: 4px; background: rgba(12, 16, 28, 0.9); box-shadow: 0 0 0 1px rgba(255, 233, 176, 0.35); }
+.aw-key .aw-k.fit { background: #5a4212; box-shadow: 0 0 0 1.5px #ffd870, 0 0 8px rgba(255, 205, 90, 0.7); } .aw-key .aw-k.old { opacity: 0.55; } .aw-key .aw-k.high { box-shadow: 0 0 0 1px #ffab98; } .aw-key .aw-k.cloud { background: #eef3fb; box-shadow: none; border-radius: 8px; }
+/* a region's own page: the places the gate goes to wear its ring */
+.atlas-stage .at-dot .at-label { background: rgba(12, 16, 28, 0.80); padding: 2px 9px 3px; }
+.atlas-stage .at-dot.gate > .at-pip { box-shadow: 0 0 0 3px #bfeaff, 0 0 0 5px rgba(40, 120, 180, 0.8), 0 0 14px 4px rgba(120, 210, 255, 0.85); }
+.atlas-stage .at-dot.can > .at-pip { animation: awRing 1.5s ease-in-out infinite alternate; }
+@keyframes awRing { to { box-shadow: 0 0 0 4px #e6f8ff, 0 0 0 7px rgba(60, 150, 210, 0.75), 0 0 22px 8px rgba(120, 210, 255, 0.95); } }
+.atlas-stage .at-dot.f-fit .at-label { background: linear-gradient(180deg, rgba(86, 62, 16, 0.94), rgba(38, 28, 12, 0.94)); box-shadow: 0 0 0 1.5px #ffd870, 0 0 14px rgba(255, 205, 90, 0.45); }
+.atlas-stage .at-dot.f-old .at-label { background: rgba(12, 16, 28, 0.58); } .atlas-stage .at-dot.f-old .at-label b { color: #c9c6bd; }
+.atlas-stage .at-dot.unfound:not(.gate) > .at-pip, .atlas-stage .at-dot.unfound:not(.gate) .at-label { opacity: 0.82; }
+.atlas-stage .at-dot .aw-best { transform: translate(-50%, -42px); }
+.aw-ring { width: 14px; height: 14px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 0 2px #bfeaff, 0 0 8px 2px rgba(120, 210, 255, 0.9); }
+@media (prefers-reduced-motion: reduce) { .aw-clouds, .aw-best, .atlas-stage .at-dot.can > .at-pip { animation: none; } }
+@media (max-width: 760px) { .at-region.aw .aw-plate b { font-size: 11px; } .at-region.aw .aw-plate small { font-size: 9.5px; } .aw-plate { padding: 2px 5px; } }
+/* (2.51.0) the creation page: the path, played, in a small gilt frame over the strip */
+.cm-play { position: absolute; right: 2em; bottom: calc(var(--strip, 11.5em) + 1em); z-index: 3; width: min(24vw, 380px); padding: 3px; border: 0; border-radius: 6px; background: linear-gradient(160deg, #f6dc98, #9a6f2c 45%, #e8c878 80%); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); cursor: zoom-in; transition: width 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); overflow: hidden; }
+.cm-play video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #0b0f18; }
+.cm-play span { position: absolute; left: 10px; bottom: 8px; padding: 1px 8px 2px; border-radius: 4px; background: rgba(8, 10, 18, 0.72); color: #f3ead6; font: 500 12.5px var(--body); }
+.cm-play.big { width: min(58vw, 1000px); cursor: zoom-out; }
+.cm-play.gone { display: none; }
+.cm-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 900px), (max-height: 560px) { .cm-play { display: none; } }

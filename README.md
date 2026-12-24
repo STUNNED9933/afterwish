@@ -164,6 +164,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Maps you can read (2.51.0)
+
+Ko Ko, 25 December 2026: "can you also draw a proper map rather than a background image with points? There is also no real regions map. think of maplestory maps", and "make the
+map more obvious which maps the players are ready to visit and teleport to".
+
+- **All of Votum is one picture**, seen from above: the mountain road, the Far Lands round it (they had a page of their own), Caelum, Lacuna and the Deep. **Each region is a
+  picture of its own**, with its town, its roads as the portals join them, its river and what stands on each map. They are modelled and rendered here from the regions' own
+  coordinates (`tools/art/atlas`: `world.py`, `region.py`; the houses are the game's own), so a map can never show a road the world does not have.
+- **At a glance:** gold suits your level, the Waygate's ring is on every place the gate takes you to, what you have outgrown is dim, what is above you says so, and what you
+  have not found lies under cloud. One place says Best for you.
+- **Room to grow** ("future content can use a new continent or planets/ dimensions"): the map is a set of pages (`ATLAS_PAGES` in `src/ui/atlasat.js`), Votum the first. A new
+  world is a line there, a picture of its own and `page` on its regions; the tabs come by themselves. Votum's picture is not made fuller for it.
+- **The opening's teachers** ("letting a random merchant or blacksmith etc do the initial teaching can be a little confusing for players. maybe a retired knight/ merc (depending
+  on the subclass)"): twelve retired fighters, one for each path (`TRAINERS` in `src/sim/opening.js`, `tr_*` in `src/sim/story.js`), each with lines, a face and a first weapon
+  of their own, and a word from Wren about them after. Bastian, Hobb, Odile and Ines keep their quests and stop teaching what they never did.
+- **Find your main** asks what you play in other games (up to three), whether you want it again, and two moments of a fight. The match is shown as a few seconds of it played,
+  not a level 60 test hero. The same clips are on the creation page.
+
 ### No more hiding behind trees (2.50.1)
 
 Ko Ko, 25 December 2026: "can you also improve the monsters intelligence, they often get stuck between trees making the fight trivial."

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { reHue } from '/src/render/rehue.js';
 const S = 320;
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setSize(S, S); renderer.setPixelRatio(1);
@@ -19,6 +20,7 @@ window.shoot = async (url, opts = {}) => {
   if (clip) { const mx = new THREE.AnimationMixer(root); const act = mx.clipAction(clip); act.play(); mx.update(opts.t || 0.3); }
   root.updateMatrixWorld(true);
   if (opts.tint) root.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(opts.tint), opts.tintK || 0.3); } });
+  if (opts.hue) root.traverse((o) => { if (o.isMesh && o.material) o.material = reHue(o.material.clone(), opts.hue, opts.sat || 1); }); // (as render/creatures.js dresses them)
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   let head = null; root.traverse((o) => { if (!head && o.isBone && /^head$/i.test(o.name)) head = o; });

@@ -122,5 +122,15 @@ ok(LEVEL_BAND.full === 5 && levelBandMult(5) === 10 && levelBandMult(-5) === 10 
   const again = new World({ seed: 4, mode: 'explore', save: JSON.parse(JSON.stringify(old.toSave())) });
   ok(Math.abs(old.player.exp - 1000 * levelPace(30)) < 1e-6 && again.player.exp === old.player.exp && old.toSave().pace5 === true, 'a save from before keeps how far along its bar it was, once');
 }
+{ // (2.51.0) the painted maps: a picture for all of Votum and for every region, and every place on its own picture has a spot, near the one its portals go by, clear of the others
+  const { WORLD_AT, WORLD_BEYOND, ATLAS_AT } = await import('../src/ui/atlasat.js'), { existsSync } = await import('node:fs');
+  ok(['world', 'clouds', 'patch', ...ALL_REGION_IDS].every((r) => existsSync(new URL(`../assets/art/atlas/${r}.webp`, import.meta.url))), 'every painted map is there', ALL_REGION_IDS.filter((r) => !existsSync(new URL(`../assets/art/atlas/${r}.webp`, import.meta.url))).join());
+  const at = [...ALL_REGION_IDS.map((r) => [r, WORLD_AT[r]]), ...Object.entries(WORLD_BEYOND)], close = [];
+  for (const [i, [a, p]] of at.entries()) for (const [b, q] of at.slice(i + 1)) if (Math.abs(p[0] - q[0]) < 11.5 && Math.abs(p[1] - q[1]) < 4.2) close.push(a + '/' + b);
+  ok(at.every(([, p]) => p && p[0] > 4 && p[0] < 96 && p[1] > 3 && p[1] < 59) && !close.length, 'every land has its name on the world map, and no two names touch', close.join());
+  const off = [];
+  for (const r of ALL_REGION_IDS) for (const [id, q] of Object.entries(REGIONS[r].maps)) { const p = (ATLAS_AT[r] || {})[id]; if (!p || Math.abs(p[0] - q[0]) > 1 || Math.abs(p[1] - q[1]) > 6) off.push(r + '/' + id); }
+  ok(!off.length, 'and every map is marked where it stands on its region\'s picture', off.join());
+}
 console.log(`regions: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

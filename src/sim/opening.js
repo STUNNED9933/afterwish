@@ -20,6 +20,7 @@ import { ENEMIES } from './defs.js';
 import { FIFTH } from './fifth.js';
 import { rollItem, RARITIES } from './items.js';
 import { YARD, OPENING_PLACES, OPENING_MAP } from './maps.js';
+import { NPCS } from './story.js';
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 // (1.74.27) in Bram's yard now (sim/maps.js YARD), not Haven: Ko Ko, "please make a dedicated tutorial map rather than
@@ -36,23 +37,44 @@ export const OPENING = {
 };
 /** The golem's other blow: a stamp with the ground red round it, that no parry turns. */
 export const SPAR_RED = { name: 'stomp', shape: 'circle', trigger: 3.6, radius: 3.2, offset: 0, windup: 1.7, recover: 1.4, dmg: 8, parryable: false, lockAt: 0, keepRed: true }; // (2.6.7) red on purpose: Bram teaches what bosses do
-// (2.32.0) each class's first weapon comes from its own teacher (ui/opening.js has who says what). The Warrior's is
-// still Bram's: he is the watch's smith. They were Bram's Sword, Bow, Daggers and Staff, whoever you were.
-export const GIFT_NAME = { warrior: "Bram's Sword", archer: "Hobb's Bow", rogue: "Odile's Root Knives", mage: "Surveyor's Rod" };
+/** (2.51.0) Who teaches each path (NPCS ids): a retired fighter of its own kind. Ko Ko, 25 December 2026: "maybe a retired knight/ merc (depending on the subclass) would be better". */
+export const TRAINERS = { berserker: 'tr_berserker', bulwark: 'tr_bulwark', samurai: 'tr_samurai', sharpshooter: 'tr_sharpshooter', windrunner: 'tr_windrunner', grovekeeper: 'tr_grovekeeper', assassin: 'tr_assassin', shadowdancer: 'tr_shadowdancer', corsair: 'tr_corsair', pyromancer: 'tr_pyromancer', frostbinder: 'tr_frostbinder', leymage: 'tr_leymage' };
+/** ...and for a hero with no path yet, the class's first. */
+const FIRST = { warrior: 'bulwark', archer: 'sharpshooter', rogue: 'assassin', mage: 'pyromancer' };
+export const pathOf = (w) => { const p = w && w.player, id = p && (p.path || p.spec); return TRAINERS[id] ? id : FIRST[w && w.cls] || 'bulwark'; };
+// each path's first weapon comes from its own teacher (they were Bram's for everyone, then a neighbour's: (2.32.0))
+export const GIFT_NAME = {
+  berserker: "Tollan's Old Sword",
+  bulwark: "A Baker's Old Sword",
+  samurai: "Isao's Second Sword",
+  sharpshooter: "Brenna's Wall Bow",
+  windrunner: "The Courier's Bow",
+  grovekeeper: "Una's Ash Bow",
+  assassin: "Silas's Cheese Knives",
+  shadowdancer: "Harvest Show Knives",
+  corsair: "The Admiral's Knives",
+  pyromancer: "Thursday Staff",
+  frostbinder: "Pass Garrison Staff",
+  leymage: "Survey Staff",
+};
 
 /**
  * (2.32.0) Where this world's opening stands: its teacher (an NPCS id) and the spots, by the map the hero is on (each
- * class has its own place: maps.js OPENING_PLACES). `forge` is the teacher's spot, whoever they are.
+ * class has its own place: maps.js OPENING_PLACES; (2.51.0) each path its own teacher there). `forge` is the teacher's spot, whoever they are.
  */
 export function openingSpots(w) {
   const P = OPENING_PLACES[w && w.map && w.map.id] || OPENING_PLACES.yard;
-  return { who: P.who, start: P.start, forge: P.bram, golem: P.golem, gate: P.husk };
+  return { who: P === OPENING_PLACES.yard ? P.who : TRAINERS[pathOf(w)], start: P.start, forge: P.bram, golem: P.golem, gate: P.husk };
 }
 
 /** Make a fresh world the opening's: Haven, but a copy in which blows land and the air does not heal. */
 export function openingWorld(w) {
   w.loadMap(OPENING_MAP[w.cls] || 'yard'); // (1.74.27) Bram's yard; (2.32.0) each class's own place
   w.map = { ...w.map, safe: false, opening: true }; // (a copy: the yard is otherwise as quiet as a town)
+  { // (2.51.0) the place is the class's; who stands in it is the path's
+    const who = openingSpots(w).who, N = NPCS[who];
+    if (N) w.obstacles = w.map.obstacles = w.obstacles.map((o) => (o.kind === 'npc' ? { ...o, id: who, name: N.name } : o));
+  }
   w.openingLock = true; // its gate shut until the lessons are done (world.js portalShut)
   const p = w.player;
   const S = openingSpots(w);
@@ -65,17 +87,17 @@ export function openingWorld(w) {
 }
 
 /** Bram's first weapon for this class: a Fine weapon a little better than the training one, by his name. */
-export function giftWeapon(cls, rng = null) {
+export function giftWeapon(cls, rng = null, path = null) {
   let k = 0.37;
   rng = rng || (() => (k = (k * 9301 + 0.4927) % 1));
   const it = rollItem(rng, 3, { weights: RARITIES.map((_, i) => (i === 1 ? 1 : 0)), slot: 'weapon', cls });
-  it.name = GIFT_NAME[cls] || it.name;
+  it.name = GIFT_NAME[path] || GIFT_NAME[FIRST[cls]] || it.name;
   it.gift = 'bram';
   return it;
 }
 /** Bram gives it: into the bag (the hand already holds the training weapon), to be equipped by the player. */
 export function openingGift(w) {
-  const p = w.player, it = giftWeapon(w.cls, w.rng);
+  const p = w.player, it = giftWeapon(w.cls, w.rng, pathOf(w));
   p.bag.push(it);
   w.emit('openingGift', { id: it.id, name: it.name, x: p.x, z: p.z });
   return it;
@@ -182,7 +204,7 @@ export function openingGrant(w, name, clean) {
   if (!p.wishkin) { p.wishkin = true; p.pet = 'wisp'; }
   const n = clean ? clean(name) : '';
   if (n) { p.bonds = p.bonds || {}; const b = p.bonds.kin || (p.bonds.kin = { x: 0 }); b.n = n; }
-  if (!p.bag.some((i) => i && i.gift === 'bram') && !(p.equipped.weapon && p.equipped.weapon.gift === 'bram')) w.giveItem(giftWeapon(w.cls, w.rng));
+  if (!p.bag.some((i) => i && i.gift === 'bram') && !(p.equipped.weapon && p.equipped.weapon.gift === 'bram')) w.giveItem(giftWeapon(w.cls, w.rng, pathOf(w)));
   w.emit('openingGranted', { name: n });
   return true;
 }

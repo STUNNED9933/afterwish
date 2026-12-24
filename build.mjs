@@ -65,6 +65,8 @@ function copyArt() {
   mkdirSync('dist/art', { recursive: true });
   mkdirSync('dist/art/plaza', { recursive: true }); // (2.41.0) the towns' squares
   for (const f of readdirSync('assets/art/plaza')) copyFileSync(`assets/art/plaza/${f}`, `dist/art/plaza/${f}`);
+  mkdirSync('dist/art/atlas', { recursive: true }); // (2.51.0) the painted maps
+  for (const f of readdirSync('assets/art/atlas')) copyFileSync(`assets/art/atlas/${f}`, `dist/art/atlas/${f}`);
   for (const f of readdirSync('assets/art')) if (f.endsWith('.webp') || f.endsWith('.mp4')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 

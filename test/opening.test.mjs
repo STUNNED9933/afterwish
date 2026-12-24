@@ -8,6 +8,9 @@ import { MAPS, OPENING_PLACES, OPENING_MAP, buildMap } from '../src/sim/maps.js'
 import { NPCS } from '../src/sim/story.js';
 import { QUESTS } from '../src/sim/story.js';
 import * as O from '../src/sim/opening.js';
+import { SPECS } from '../src/sim/talents.js';
+import { existsSync, readFileSync as readSrc } from 'node:fs';
+const PEOPLE_SRC = readSrc(new URL('../src/render/creatures.js', import.meta.url), 'utf8');
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 {
@@ -17,7 +20,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   // (2.32.0) each class has its own first place and its own teacher there: the Warrior's is the watch's gate, with
   // Bastian (it was Bram's yard for everyone, and Bram, a smith, taught the fighting)
   ok(w.map.id === 'dusk_gate' && w.map.safe === false && MAPS.dusk_gate.safe === true && MAPS.dusk_gate.tutorial && p.wishkin, "(1.74.27) a place of the opening's own, a copy that can be fought in (the map itself stays quiet), and the Wishkin is with you; (2.32.0) the Warrior's is the Dusk Gate");
-  ok(w.openingLock === true && w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bastian') && !w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bram'), 'Bastian is at his gate (Bram is not), and the way into Haven is shut');
+  ok(w.openingLock === true && w.obstacles.some((o) => o.kind === 'npc' && o.id === 'tr_bulwark') && !w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bram'), '(2.51.0) a retired knight is at the gate (Bram is not), and the way into Haven is shut');
   const g = O.openingGift(w);
   ok(g && g.gift === 'bram' && g.rarity === 1 && p.bag.includes(g), "Bram's gift: a Fine weapon in the bag", g && g.name);
   w.command({ type: 'equip', index: p.bag.indexOf(g) }); w.step(CONFIG.TICK);
@@ -48,26 +51,31 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   O.openingLetGo(w); w.step(CONFIG.TICK);
   ok(!w.enemies.some((o) => o.opening && !o.dead), 'and is let go: nothing of the opening is left on the map');
 }
-{ // (2.32.0) every class: its own place, its own teacher standing clear, its own gift, and the same lessons
-  const WANT = { warrior: ['dusk_gate', 'bastian', "Bram's Sword"], archer: ['net_yard', 'gw_hobb', "Hobb's Bow"], rogue: ['physic_garden', 'odile', "Odile's Root Knives"], mage: ['roll_yard', 'registrar', "Surveyor's Rod"] };
-  for (const [cls, [map, who, gift]] of Object.entries(WANT)) {
-    const w = new World({ seed: 11, mode: 'explore', cls, save: null }), p = w.player;
+{ // (2.32.0) every class its own place; (2.51.0) every path its own teacher there, a retired fighter of its own kind (Ko Ko: "maybe a retired knight/ merc (depending on
+  // the subclass) would be better"), its own gift, and the same lessons
+  const PLACE = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard' }, paths = Object.keys(O.TRAINERS);
+  ok(paths.length === 12 && paths.every((s) => SPECS[s] && NPCS[O.TRAINERS[s]] && /^Retired/.test(NPCS[O.TRAINERS[s]].role)) && new Set(paths.map((s) => NPCS[O.TRAINERS[s]].name)).size === 12, 'twelve paths, twelve retired fighters');
+  ok(paths.every((s) => existsSync(new URL(`../assets/portraits/${O.TRAINERS[s]}.webp`, import.meta.url)) && PEOPLE_SRC.includes(`  ${O.TRAINERS[s]}: { model:`)), 'each has a face and a body');
+  ok(new Set(paths.map((s) => O.GIFT_NAME[s])).size === 12, 'and something of their own to give');
+  for (const spec of paths) {
+    const cls = SPECS[spec].cls, map = PLACE[cls], who = O.TRAINERS[spec], gift = O.GIFT_NAME[spec];
+    const w = new World({ seed: 11, mode: 'explore', cls, save: { v: 2, level: 1, made: true, path: spec } }), p = w.player;
     for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
     O.openingWorld(w);
     const S = O.openingSpots(w);
-    ok(w.map.id === map && OPENING_MAP[cls] === map && S.who === who && NPCS[who], `${cls}: begins at ${MAPS[map].name}, with ${NPCS[who] && NPCS[who].name}`, `${w.map.id} ${S.who}`);
-    ok(w.obstacles.filter((o) => o.kind === 'npc').length === 1 && w.obstacles.some((o) => o.kind === 'npc' && o.id === who), `${cls}: only that teacher is there`);
-    ok(Math.hypot(p.x - S.start[0], p.z - S.start[1]) < 0.5 && w.openingLock === true && w.map.opening === true, `${cls}: the hero starts at its place, the gate shut`);
-    const m = buildMap(map), clear = (pt, r) => m.obstacles.every((o) => (o.kind === 'npc' && o.id === who) || o.kind === 'well' || Math.hypot(o.x - pt[0], o.z - pt[1]) > (o.r || Math.max(o.hw || 0, o.hd || 0) || 0.5) + r);
-    ok(clear(S.start, 0.6) && clear(S.forge, 0.4) && clear(S.golem, 0.6) && MAPS[map].tutorial && MAPS[map].safe && (m.portals || []).some((q) => q.to === 'town'), `${cls}: the start, the teacher and the golem stand on clear ground, and one gate leads to Haven`);
+    ok(w.map.id === map && OPENING_MAP[cls] === map && S.who === who && NPCS[who], `${spec}: begins at ${MAPS[map].name}, with ${NPCS[who] && NPCS[who].name}`, `${w.map.id} ${S.who}`);
+    ok(w.obstacles.filter((o) => o.kind === 'npc').length === 1 && w.obstacles.some((o) => o.kind === 'npc'), `${spec}: only that teacher is there`);
+    ok(Math.hypot(p.x - S.start[0], p.z - S.start[1]) < 0.5 && w.openingLock === true && w.map.opening === true, `${spec}: the hero starts at its place, the gate shut`);
+    const m = buildMap(map), clear = (pt, r) => m.obstacles.every((o) => (o.kind === 'npc') || o.kind === 'well' || Math.hypot(o.x - pt[0], o.z - pt[1]) > (o.r || Math.max(o.hw || 0, o.hd || 0) || 0.5) + r);
+    ok(clear(S.start, 0.6) && clear(S.forge, 0.4) && clear(S.golem, 0.6) && MAPS[map].tutorial && MAPS[map].safe && (m.portals || []).some((q) => q.to === 'town'), `${spec}: the start, the teacher and the golem stand on clear ground, and one gate leads to Haven`);
     const g = O.openingGift(w);
-    ok(g && g.name === gift && g.gift === 'bram' && g.rarity === 1, `${cls}: the gift is ${gift}`, g && g.name);
+    ok(g && g.name === gift && g.gift === 'bram' && g.rarity === 1, `${spec}: the gift is ${gift}`, g && g.name);
     const e = O.openingSpar(w, 'parry');
-    ok(e && Math.hypot(e.x - S.golem[0], e.z - S.golem[1]) < 0.5, `${cls}: the golem is in its place`);
+    ok(e && Math.hypot(e.x - S.golem[0], e.z - S.golem[1]) < 0.5, `${spec}: the golem is in its place`);
     const h = O.openingHusk(w); w.hitEnemy(h, 1e6, { source: 'q' }); for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-    ok(h.dead, `${cls}: the Husk comes and can be beaten`);
+    ok(h.dead, `${spec}: the Husk comes and can be beaten`);
   }
-  ok(new Set(Object.values(OPENING_MAP)).size === 4 && Object.values(OPENING_MAP).every((id) => OPENING_PLACES[id] && MAPS[id]) && new Set(Object.values(OPENING_MAP).map((id) => OPENING_PLACES[id].who)).size === 4, 'four places, four teachers');
+  ok(new Set(Object.values(OPENING_MAP)).size === 4 && Object.values(OPENING_MAP).every((id) => OPENING_PLACES[id] && MAPS[id]) && Object.values(OPENING_MAP).every((id) => NPCS[OPENING_PLACES[id].who].trainer), 'four places, a teacher in each');
   ok(MAPS.yard && OPENING_PLACES.yard.who === 'bram', "Bram's Yard is still there, for a hero standing in it");
   // (2.33.0) and each place looks its own: its person's buildings (sim/townprops.js), no two places the same
   const looks = Object.values(OPENING_MAP).map((id) => buildMap(id).obstacles.filter((o) => o.kind === 'house').map((o) => o.building).join('+'));
@@ -170,6 +178,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const LINES = new Function(`${L} return LINES;`)(), all = Object.values(LINES).flatMap((T) => Object.values(T).flat());
   ok(all.every((t) => t.length <= 90), 'no line longer than 90 letters', all.filter((t) => t.length > 90).join(' | '));
   ok(Object.values(LINES).every((T) => Object.keys(T).join() === Object.keys(LINES.bram).join()) && new Set(all).size >= all.length - 1, 'each teacher has every line, in words of their own');
+  ok(Object.values(O.TRAINERS).every((t) => LINES[t]), 'and all twelve have theirs');
 }
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

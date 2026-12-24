@@ -182,11 +182,11 @@ export const BIOMES = {
   },
   // Brightwater Road: farmland in high summer: wheat to the hedges, poppies, haystacks, the river bright
   farmland: {
-    trees: [S('broadleaf', { leaves: ['#3a6a2a', '#7aa848'], seed: 3 }, 2), S('broadleaf', { leaves: ['#4a7a2a', '#9ac050'], seed: 9, size: 0.8 }, 1)],
+    trees: [S('broadleaf', { leaves: ['#2c5222', '#5c8238'], seed: 3 }, 2), S('broadleaf', { leaves: ['#3c6424', '#74943c'], seed: 9, size: 0.8 }, 1)],
     rocks: [S('haystack', {}, 3), S('boulder', { stone: '#8a8478', top: '#8a9a3a', topAmt: 0.6 }, 1)],
-    decor: [S('wheat', {}, 6), S('flowers', { colors: ['#e8301e', '#ff4a2a', '#ffffff'] }, 2), S('bush', { leaves: ['#3a6a2a', '#7aa848'], berries: '#d8304a' }, 1)], decorDensity: 0.16,
+    decor: [S('wheat', {}, 6), S('flowers', { colors: ['#e8301e', '#ff4a2a', '#ffffff'] }, 2), S('bush', { leaves: ['#2c5222', '#5c8238'], berries: '#d8304a' }, 1)], decorDensity: 0.16,
     pools: { kind: 'water', count: 6, size: [4, 8], edge: [S('reeds', {}, 3), S('lilypads', {}, 2)] },
-    edge: { kind: 'trees', species: [S('broadleaf', { seed: 211, leaves: ['#3a6a2a', '#7aa848'] }, 2), S('bush', { seed: 212 }, 3)] },
+    edge: { kind: 'trees', species: [S('broadleaf', { seed: 211, leaves: ['#2c5222', '#5c8238'] }, 2), S('bush', { seed: 212 }, 3)] },
   },
   // Cairnfold Hills: a heather moor under cloud: cairns and standing stones, yellow gorse, a few wind-bent pines
   moor: {

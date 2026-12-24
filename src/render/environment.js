@@ -49,7 +49,7 @@ export const GROUND = {
   shattered: { path: '#5a4a3a', a: '#3e5a30', b: '#26381f', c: '#5a4a32', top: '#4a7a36', grass: ['#3a5a26', '#7aa840'], sparse: 0.5, debris: 'rubble', light: 0xd8c8ff },
   // (1.22) Lacuna, each map its own (biomes.js LACUNA_LOOK): none of them Votum's
   dawnglade: { path: '#8a7452', a: '#5e7a3a', b: '#3a5228', c: '#8a7a4e', top: '#9ab04a', wet: 0.3, grass: ['#6a8a3a', '#d8d070'], debris: 'pebble', light: 0xffd8c0 }, // the Tear Glade: moss at first light, dew
-  farmland: { path: '#8a6a3e', poolColor: '#3a92c0', poolGlow: '#1a4a6a', a: '#b8963e', b: '#7a7a2e', c: '#d8b45a', top: '#c8a840', wet: 0.1, bright: 0.85, grass: ['#a8903a', '#f0d468'], debris: 'pebble', light: 0xfff0c0 }, // Brightwater: high summer, the fields ripe
+  farmland: { path: '#8a6a3e', poolColor: '#3a92c0', poolGlow: '#1a4a6a', a: '#94793a', b: '#5f662c', c: '#b0934e', top: '#a08a3a', wet: 0.1, bright: 0.7, grass: ['#8a7a32', '#d8bc5c'], debris: 'pebble', light: 0xfff0c0 }, // Brightwater: high summer, the fields ripe
   moor: { path: '#6a5a44', a: '#5a5a3a', b: '#3a3a2a', c: '#7a6a4e', top: '#7a6a8a', grass: ['#5a5a3a', '#9a8a6a'], sparse: 0.55, debris: 'rubble', light: 0xe0e4f0 }, // Cairnfold: heather moor under cloud
   autumn: { path: '#6a4a30', a: '#7a4e2a', b: '#4a2e1a', c: '#8a6038', top: '#c8702a', grass: ['#8a5a2a', '#d8a040'], debris: 'pebble', light: 0xffb878 }, // the North Watchtower: autumn on the ridge at dusk
   bluehour: { path: '#3a4a6a', poolColor: '#0a2a4a', poolGlow: '#3ab8ff', crackKind: 2, a: '#22304a', b: '#141c30', c: '#34466a', top: '#8ab8e8', crack: ['#7ad8ff', 0.9], grass: ['#3a4a6a', '#a8d0f0'], sparse: 0.4, debris: 'pebble', light: 0xb8d8ff }, // the Tear: woods out of a memory

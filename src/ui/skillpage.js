@@ -315,7 +315,7 @@ function treeRow(world, t, { send, tooltip, book }) {
     line = lines.join(' · ');
     // (2.31.0) the hover's own head says the level now; and a skill not learnt yet, on its own key, shows the same hover
     // as a learnt one (its numbers at level 1), not a bare name
-    tip = onKey && world.kit[t.slot] ? () => abilityTooltip(world, t.slot) : () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Lv. ${lv} of ${max}${key ? ` · ${esc(key)}` : ''}</div><div>${keyed(line)}</div>`;
+    tip = onKey && world.kit[t.slot] ? () => abilityTooltip(world, t.slot) : () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Lv. ${lv} of ${max}${key ? ` · <kbd>${esc(key)}</kbd>` : ''}</div><div>${line}</div>`;
   } else if (t.kind === 'rule') {
     const d = book[t.id] || {};
     name = d.name || t.id; icon = d.icon || 'passive_might'; passive = true;

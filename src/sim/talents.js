@@ -76,7 +76,7 @@ export const SPECS = {
       w: Object.assign({}, ABILITIES.w, { type: 'nova', hold: true, slow: 0, charge: { maxT: 1.2, r1: 2.2, mult: 1.6 }, // (2.15.4) wound up at full pace (Ko Ko: no slowing yourself without a good reason)
         desc: 'Hold W to wind up (you can walk as you do), let go to spin: everything around you is hit. Fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. In the Aegis it is fully wound the moment you press it.' }),
       r: {
-        key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'bastion', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
+        key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'aegis_charge', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
         dmg: (s, lvl) => 1.4 * s.ad + 30 + 8 * lvl,
         desc: 'Slam your shield down: everything within 8 m is dragged right up to you (a boss a fifth of the way), stunned for a moment (not bosses) and must fight you for 4 seconds. For 5 seconds you and every friend within 8 m of you take 35% less damage. Then the Aegis rises for 12 seconds: Q becomes Dawnbreaker (a three-blow combo with a sweet spot), Whirlwind comes fully wound at once, Aegis Charge stuns even bosses (1 s cooldown), and Judgment ends it. The golden dome round you is the 35% less damage: stand in it.',
       },
@@ -109,7 +109,7 @@ export const SPECS = {
       w: {
         // (2.15.0) Ko Ko: "sharpshooter a and d skills are too basic now". The breath looses a spotting flare too: a
         // blow where she aims and a Wyrmmark on everything round it, for Deadeye, Long Draw and the wyrm's dive to spend.
-        key: 'W', name: 'Steady Breath', type: 'focus', icon: 'barrage', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
+        key: 'W', name: 'Steady Breath', type: 'focus', icon: 'passive_keen', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
         dmg: (s, lvl) => 0.9 * s.ad + 20 + 6 * lvl,
         desc: 'Slow your breathing and loose a spotting flare where you aim (up to 18 m): it strikes everything within 5 m and leaves a Wyrmmark on each. The next skill you press within 6 seconds (not Ricochet or your roll) deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye, Long Draw or Skyfall.',
       },

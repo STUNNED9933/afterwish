@@ -104,9 +104,14 @@ export const slotKey = (slot) => (current[slot] ? keyName(current[slot]) : '');
 /**
  * Skill text written when the kit sat on Q W E R names a skill by that letter ("Press W again", "Your Q fires two
  * bolts"). This puts the skill's key of today in its place, in text only (never inside a tag).
+ * (2.37.0) Ko Ko, 24 Dec: "wrong key for w skill combo guide (shows a instead of w)". A key cap (<kbd>) already says the
+ * key of today, so it is left alone, and a card done once (KEYED at its end) is not done again: Flying Dagger, on W, was
+ * written W, read as the old W, and shown as A.
  */
+export const KEYED = '<!--keyed-->';
 export function keyed(html) {
   if (!html || (current.q === 'q' && current.w === 'w' && current.e === 'e' && current.r === 'r')) return html;
+  if (String(html).includes(KEYED)) return html;
   const swap = (t) => t.replace(/\b([QWER])\b/g, (m, L) => slotKey(L.toLowerCase()) || m);
-  return String(html).split(/(<[^>]+>)/).map((part, i, all) => (part.startsWith('<') ? part : swap(part))).join('');
+  return String(html).split(/(<kbd\b[^>]*>[^<]*<\/kbd>|<[^>]+>)/).map((part) => (part.startsWith('<') ? part : swap(part))).join('');
 }

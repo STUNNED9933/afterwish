@@ -8786,7 +8786,10 @@ export class World {
   treeAuto(only = null) {
     const tree = this.tree();
     if (!tree) return;
-    const pick = (list) => list.sort((a, b) => this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b))[0];
+    // (2.37.0) a subclass's own skill on a class's key comes first: one point changes the key (Ko Ko, 24 Dec: "auto assign
+    // does not put point into twin fang"; it came last, and the few points of a new 2nd Job never reached it)
+    const first = (t) => (t.src === 'spec' && t.kind === 'active' && SWAP_SLOTS.includes(t.slot) && !(this.treeLevel(t) > 0) ? 0 : 1);
+    const pick = (list) => list.sort((a, b) => first(a) - first(b) || this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b))[0];
     let n = 0;
     for (const [tab] of TABS) {
       if (only && tab !== only) continue;

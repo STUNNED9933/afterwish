@@ -830,7 +830,12 @@ function start(hot = {}) {
   }
   /** (2.15.0) A tutorial that came during a boss fight: a card to start it when the player chooses. */
   const bossHeld = [];
+  // (2.37.0) Ko Ko, 24 Dec: "tutorials during boss fight -> ui pops but pressing does nothing, also the tutorials already
+  // done but it still pops": the card came without asking whether the tutorial had been seen, and Start then did nothing
+  // because it had. A seen one never comes now; Start plays it whatever was seen since; Skip puts it away for good.
+  const tutDone = (id) => settings.tutSkipSeen !== false && (tutSeenSet().has(id) || !!(TUTORIALS[id] && TUTORIALS[id].was && tutSeenSet().has(TUTORIALS[id].was)));
   function holdForBoss(id) {
+    if (tutDone(id)) return false;
     if (!bossHeld.includes(id)) bossHeld.push(id);
     let el = $('tut-bosshold');
     if (!el) {
@@ -839,16 +844,18 @@ function start(hot = {}) {
         const b = e.target.closest('button'); if (!b) return;
         const tid = b.dataset.tstart || b.dataset.tlater;
         const i = bossHeld.indexOf(tid); if (i >= 0) bossHeld.splice(i, 1);
-        if (b.dataset.tstart) later(50, () => teach(tid, false, true)); // the player chose: now, boss or no
+        if (b.dataset.tstart) later(50, () => teach(tid, true, true)); // the player chose: now, boss or no
+        else tutMark([tid]), world && world.command({ type: 'tutSeen', id: tid });
         drawBossHeld();
       });
     }
     drawBossHeld();
+    return true;
   }
   function drawBossHeld() {
     const el = $('tut-bosshold'); if (!el) return;
     el.classList.toggle('hidden', !bossHeld.length);
-    el.innerHTML = bossHeld.filter((id) => TUTORIALS[id]).map((id) => `<div class="tb-row"><span>Tutorial ready: <b>${esc(TUTORIALS[id].name)}</b>. It waits for you.</span><button type="button" class="primary" data-tstart="${id}">Start</button></div>`).join('');
+    el.innerHTML = bossHeld.filter((id) => TUTORIALS[id]).map((id) => `<div class="tb-row"><span>Tutorial ready: <b>${esc(TUTORIALS[id].name)}</b>. It waits for you.</span><button type="button" class="primary" data-tstart="${id}">Start</button><button type="button" class="link-btn" data-tlater="${id}">Skip</button></div>`).join('');
   }
   const tutor = createTutor({
     onStart: (id, r) => { provStart(id, r); document.body.classList.add('tut-on'); }, // (2.15.0) and the hints and toasts hush while it plays
@@ -888,7 +895,7 @@ function start(hot = {}) {
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
     // (2.15.0) Ko Ko: "If in a boss fight, the tutorial can be on hold until the player chooses to start"
-    if (!force && !now && world.bossFightNear && world.bossFightNear() && !tutor.active) { holdForBoss(id); return true; }
+    if (!force && !now && world.bossFightNear && world.bossFightNear() && !tutor.active) return holdForBoss(id);
     const played = tutor.play(id, steps, { name: T.name, where: T.where, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
     if (played && T.guard) {
       const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };

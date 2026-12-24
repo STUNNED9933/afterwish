@@ -96,12 +96,12 @@ export const CLASS_SKILLS = {
     // (2.10.0) Whirl of Blades and Twin Fangs were a ring and a cone; each a thief's trick now (sim/roguekit.js), on the
     // same keys, damage and cooldowns. The Assassin keeps her Whirl (WHIRL below): her rhythm is built on it.
     x: {
-      name: 'Pickpocket', type: 'sig', sig: 'pick', icon: 'whirl_of_blades', unlock: 10, cd: 5, range: 7, rankOf: 'e',
+      name: 'Pickpocket', type: 'sig', sig: 'pick', icon: 'veil', unlock: 10, cd: 5, range: 7, rankOf: 'e',
       dmg: (s, lvl) => 1.15 * s.ad + 14 + 5 * lvl,
       desc: 'Slip past the enemy nearest where you aim (within 7 m), cutting it, and come up behind it. Catch it in the middle of a wind-up and you lift the blow out of its hands: its attack comes to nothing (a boss\'s still lands), and for 6 seconds you hold it. Press again to throw it at the enemy nearest where you aim, more than twice as hard as the cut (a red blow, three times).',
     },
     c: {
-      name: 'Shadow Swap', type: 'sig', sig: 'swap', icon: 'twin_fangs', unlock: 18, cd: 8, range: 11, rankOf: 'w',
+      name: 'Shadow Swap', type: 'sig', sig: 'swap', icon: 'death_stride', unlock: 18, cd: 8, range: 11, rankOf: 'w',
       dmg: (s, lvl) => 1.7 * s.ad + 28 + 8 * lvl,
       desc: 'Throw a dagger: it sticks in the first enemy it meets, or in what stops it, or the ground at 11 m. For 4 seconds, press again to trade places with it: with an enemy, you stand where it stood and it stands where you stood, turned away from you and dazed, so your next blow is from behind; with the dagger in the ground, you are there. A boss is too heavy to move: you step to its back. Slip (Assassin): for 0.45 s as you swap, no blow reaches you.',
     },
@@ -121,7 +121,7 @@ export const CLASS_SKILLS = {
     // (2.11.0) Frost Ring (and the subclasses' Cinder and Ley Rings) was a ring round her; Threefold Sigil now
     // (sim/magekit.js), on the same key, damage and cooldown, in each subclass's element.
     c: {
-      name: 'Threefold Sigil', type: 'sig', sig: 'sigil', icon: 'frost_ring', unlock: 18, cd: 12, range: 0, rankOf: 'w',
+      name: 'Threefold Sigil', type: 'sig', sig: 'sigil', icon: 'threefold_sigil', unlock: 18, cd: 12, range: 0, rankOf: 'w',
       dmg: (s, lvl) => 1.3 * s.ad + 25 + 7 * lvl,
       desc: 'Each press sets a sigil where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).',
     },
@@ -170,12 +170,12 @@ const line = (base, o) => {
 /** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
 export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.4 }; // (1.72.2) Ko Ko: "the assassin's skills which has little damage and range": 1.8 to 2.4 each, and reach (11 m to 14, 3.4 m to 4.4): 9.32M to 9.83M on the bench, Requiem as it was // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
 export const SPEC_CLASS_SKILLS = {
-  berserker: { z: line(W.z, { name: 'Rend', range: 5.5, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 5.5 m long and wide. Quick to come back. It leaves an Open Wound for 6 seconds: your blows on it have a chance to mend you.' }) },
-  bulwark: { z: line(W.z, { name: 'Shield Bash', range: 8, width: 3.4, shove: 0.4, castFx: 'z_bash', dmg: (s, lvl) => 1.1 * s.ad + 10 + 4 * lvl, desc: 'Drive your shield through everything 8 m in front of you, wide as a door, and shove it back. Quick to come back.' }) }, // (1.74.17) Ko Ko: "extremely low range, make it more powerful or just extend its range": both (4.5 m and 0.85 AD before)
-  samurai: { z: line(W.z, { name: 'Flash Draw', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }) },
-  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },
-  windrunner: { z: line(A.z, { name: 'Gale Arrow', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }) },
-  grovekeeper: { z: line(A.z, { name: 'Thorn Lash', range: 8, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 8 m long. Quick to come back.' }) },
+  berserker: { z: line(W.z, { name: 'Rend', icon: 'reap', range: 7, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 7 m long and wide. Quick to come back. It leaves an Open Wound for 6 seconds: your blows on it have a chance to mend you.' }) },
+  bulwark: { z: line(W.z, { name: 'Shield Bash', icon: 'shield_bash', range: 8, width: 3.4, shove: 0.4, castFx: 'z_bash', dmg: (s, lvl) => 1.1 * s.ad + 10 + 4 * lvl, desc: 'Drive your shield through everything 8 m in front of you, wide as a door, and shove it back. Quick to come back.' }) }, // (1.74.17) Ko Ko: "extremely low range, make it more powerful or just extend its range": both (4.5 m and 0.85 AD before)
+  samurai: { z: line(W.z, { name: 'Flash Draw', icon: 'thousand_cuts', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }) },
+  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'dragonfire', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },
+  windrunner: { z: line(A.z, { name: 'Gale Arrow', icon: 'cyclone', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }) },
+  grovekeeper: { z: line(A.z, { name: 'Thorn Lash', icon: 'thorn_volley', range: 12, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 12 m long. Quick to come back.' }) },
   // (1.71.10) Ko Ko, 10 December 2026: "assassin's w needs more power budget. Maybe add extra unique chain interactions for
   // the class", and "assassin's r also need more power". His W and R (the keys) are Black Needle and Whirl of Blades: each
   // 2% of his damage on the bench, the quick skills nobody pressed for what they did. Now each has a job in his chain of
@@ -183,24 +183,24 @@ export const SPEC_CLASS_SKILLS = {
   // and the 15% he deals more), and the whirl, on an opening, draws in and cuts everything round it and gives the needle
   // back, so W, R, W, Q is a rhythm. And each strikes 80% harder (ASSASSIN_QUICK), and Requiem a fifth lighter, so the budget moves to them.
   assassin: {
-    z: line(G.z, { name: 'Black Needle', range: ASSASSIN_QUICK.needleRange, width: 1.1, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 14 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
+    z: line(G.z, { name: 'Black Needle', icon: 'black_needle', range: ASSASSIN_QUICK.needleRange, width: 1.1, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 14 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
     x: { ...WHIRL, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * WHIRL.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
   },
-  shadowdancer: { z: line(G.z, { name: 'Twin Fangs', range: 7, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 7 m long, wide where they cross. Quick to come back.' }) },
-  corsair: { z: line(G.z, { name: 'Quick Draw', range: 10, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 10 m long, and kicks you a step back. Quick to come back.' }) },
+  shadowdancer: { z: line(G.z, { name: 'Twin Fangs', icon: 'twin_fangs', range: 12, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 12 m long, wide where they cross. Quick to come back.' }) },
+  corsair: { z: line(G.z, { name: 'Quick Draw', icon: 'fan_hammer', range: 12, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 12 m long, and kicks you a step back. Quick to come back.' }) },
   pyromancer: {
-    z: { ...M.z, name: 'Ember Lance', element: 'fire', castFx: 'z_ember', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
+    z: { ...M.z, name: 'Ember Lance', icon: 'ember_lance', element: 'fire', castFx: 'z_ember', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
     x: { ...M.x, name: 'Flame Fan', element: 'fire' },
-    c: { ...M.c, name: 'Cinder Sigil', element: 'fire', desc: 'Each press sets a sigil of fire where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of fire that strikes and burns what crosses it; the third closes the triangle: everything inside erupts and burns, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
+    c: { ...M.c, name: 'Cinder Sigil', icon: 'cinder_sigil', element: 'fire', desc: 'Each press sets a sigil of fire where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of fire that strikes and burns what crosses it; the third closes the triangle: everything inside erupts and burns, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
   frostbinder: {
-    z: { ...M.z, name: 'Rime Lance', element: 'ice', castFx: 'frostlance', desc: 'A thin lance of ice that passes through every enemy in a line 14 m long, and leaves Hoarfrost on each. Quick to come back.' },
-    x: { ...M.x, name: 'Icicle Fan', element: 'ice', desc: 'Sweep your open hand: five sprays of icicles fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line and leaves Hoarfrost (up close, an enemy stands in two or three of them), and leaves a patch of rime where it ends for 3 seconds that keeps adding Hoarfrost to what stands on it.' },
-    c: { ...M.c, name: 'Rime Sigil', element: 'ice', desc: 'Each press sets a sigil of frost where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of frost that strikes what crosses it and leaves Hoarfrost; the third closes the triangle: everything inside erupts and is frosted, and its edges stay for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
+    z: { ...M.z, name: 'Rime Lance', icon: 'rime_lance', element: 'ice', castFx: 'frostlance', desc: 'A thin lance of ice that passes through every enemy in a line 14 m long, and leaves Hoarfrost on each. Quick to come back.' },
+    x: { ...M.x, name: 'Icicle Fan', icon: 'icicle_fan', element: 'ice', desc: 'Sweep your open hand: five sprays of icicles fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line and leaves Hoarfrost (up close, an enemy stands in two or three of them), and leaves a patch of rime where it ends for 3 seconds that keeps adding Hoarfrost to what stands on it.' },
+    c: { ...M.c, name: 'Rime Sigil', icon: 'frost_ring', element: 'ice', desc: 'Each press sets a sigil of frost where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of frost that strikes what crosses it and leaves Hoarfrost; the third closes the triangle: everything inside erupts and is frosted, and its edges stay for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
   leymage: {
-    z: { ...M.z, name: 'Ley Lance', element: 'ley', castFx: 'z_ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
-    x: { ...M.x, name: 'Ley Fan', element: 'ley', desc: 'Sweep your open hand: five ribbons of ley light fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line (up close, an enemy stands in two or three of them) and leaves a small pool of ley where it ends for 3 seconds, which hurts what stands in it.' },
-    c: { ...M.c, name: 'Ley Sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
+    z: { ...M.z, name: 'Ley Lance', icon: 'leyline_lance', element: 'ley', castFx: 'z_ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
+    x: { ...M.x, name: 'Ley Fan', icon: 'ley_fan', element: 'ley', desc: 'Sweep your open hand: five ribbons of ley light fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line (up close, an enemy stands in two or three of them) and leaves a small pool of ley where it ends for 3 seconds, which hurts what stands in it.' },
+    c: { ...M.c, name: 'Ley Sigil', icon: 'ley_sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
 };

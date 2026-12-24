@@ -83,6 +83,7 @@ import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
@@ -2091,6 +2092,19 @@ export class Renderer {
     upgradeHero(this.hero, 'warrior');
     this.scene.add(this.hero.group);
     this.heroAnim = { swing: 1, swingDur: 0.2, spin: 0, walk: 0, deadT: 0 };
+  }
+
+  /** (2.45.0) A thrown kunai is a kunai: a leaf-shaped steel blade, a wrapped grip and its ring, tip toward +z. It was the shared ball of every shot, stretched: a plain white lozenge. */
+  asKunai(m) {
+    if (!this.kunaiGeo) {
+      const paint = (g, f) => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); const N = g.attributes.normal, P = g.attributes.position, c = new Float32Array(N.count * 3); for (let i = 0; i < N.count; i++) c.set(f(N.getX(i), N.getY(i), P.getZ(i)), i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g; };
+      const steel = (nx, ny) => { const k = 0.34 + 0.5 * Math.max(0, ny) + 0.28 * Math.max(0, nx); return [k * 0.92, k * 0.94, k * 1.12]; };
+      const blade = new THREE.OctahedronGeometry(1, 0).scale(0.13, 0.045, 0.40); { const P = blade.attributes.position; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) > 0.05) P.setZ(i, -0.14); }
+      this.kunaiGeo = mergeGeometries([paint(blade.translate(0, 0, 0.30), steel), paint(new THREE.CylinderGeometry(0.030, 0.026, 0.26, 6).rotateX(Math.PI / 2).translate(0, 0, -0.18), (x, y) => { const k = 0.7 + 0.5 * Math.max(0, y); return [0.20 * k, 0.09 * k, 0.24 * k]; }), paint(new THREE.TorusGeometry(0.062, 0.017, 5, 12).rotateX(Math.PI / 2).translate(0, 0, -0.37), steel)]);
+      this.kunaiGeo.userData.keep = true;
+      this.kunaiMat = new THREE.MeshBasicMaterial({ vertexColors: true }); this.kunaiMat.userData.shared = true; this.kunaiMat.userData.color = -1;
+    }
+    m.geometry = this.kunaiGeo; m.material = this.kunaiMat; m.scale.setScalar(1.55);
   }
 
   buildParticles() {
@@ -6825,6 +6839,7 @@ export class Renderer {
       m.scale.setScalar(pr.kind === 'orb' ? 2.5 : pr.kind === 'bolt' ? 1.7 : pr.kind === 'spark' ? 0.75 : pr.kind ? 0.55 : pr.reflected ? 1.3 : 1);
       m.userData.want = want; // (1.14) the shot's colour, for its look (red: cannot be parried; violet: can)
       m.userData.trailCol = !pr.kind && pr.fx && FX_COLOR[pr.fx] ? FX_COLOR[pr.fx] : null;
+      if (pr.fx === 'kunaistorm' || pr.fx === 'kunai') this.asKunai(m);
       if (this.vfx && shotFx(this, pr, m)) {
         m.visible = false; // (1.14) drawn as what it is (vfx), not a ball
         continue;
@@ -6865,7 +6880,7 @@ export class Renderer {
       }
       if (pr.kind === 'kunai') {
         // A thin blade pointing where it flies.
-        m.scale.set(0.45, 0.45, 2.4);
+        this.asKunai(m);
         if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, Math.atan2(pr.x - pr.px, pr.z - pr.pz), 0);
       }
       if (pr.kind === 'orb') {

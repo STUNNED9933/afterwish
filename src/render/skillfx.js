@@ -1689,8 +1689,7 @@ export function shotFx(r, pr, m) {
     case 'kunai':
       V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xe4d6ff, size: 0.18, life: 0.08, vx: vx * 0.4, vz: vz * 0.4, stretch: 4, always: true });
       if (pr.kind === 'shot2') {
-        if (!m.userData.blade) { m.scale.set(0.45, 0.45, 2.4); m.userData.blade = true; }
-        m.rotation.set(0, Math.atan2(vx, vz), 0);
+          m.rotation.set(0, Math.atan2(vx, vz), 0);
         return false;
       }
       return false;

@@ -174,6 +174,7 @@ Found by filming every subclass's ultimate and looking at the frames.
 - Frost decals are laid on the ground, not added as light: ten over one another (Absolute Zero) were a plain white sheet.
 - **Grovekeeper**: `src/render/greatgrove.js`. Heart of the Grove was a small figure in a small light. A great tree of the nature kit comes up beside her with
   flowers round it, and the thorns that fly on their own leave its crown. If she goes 13 m from it, it sinks and comes up beside her again.
+- A thrown kunai is a modelled one (`asKunai` in renderer.js); it was the ball every shot shares, stretched.
 - Samurai, Grovekeeper, Ley Mage and Corsair have their own colours as the form begins (they shared one white burst).
 
 ### Ultimates worth pressing, and the ghost ship (2.44.0)

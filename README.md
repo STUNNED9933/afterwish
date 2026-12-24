@@ -164,6 +164,42 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every skill earns its key; the Windrunner remade; heroes who stand (2.37.0)
+
+Ko Ko, 24 Dec 2026: "I know that the current kits are far from perfect"; "when i say recursively improve i don't mean just simply
+playtesting forever without anyways to actually spot issues precisely". So first the measuring (`tools/kitaudit.mjs`: every key of
+every path at three levels, its share of the damage, how often it is pressed, what is lost without it), then what it found.
+
+- **Most keys of most kits did nothing.** A Grovekeeper's Q was 75% of all she dealt and six of her skills under 1% each; the
+  Windrunner's Q, pressed every second, was 1%; a Sharpshooter pressed seven of her thirteen skills once a fight or never. Every
+  skill's damage is now set to give it a place (`SHARE` in `src/sim/rotation.js`, written by `tools/sharefit.mjs`: a main attack about
+  a quarter, each short skill 6 to 7 in the hundred, the burst and the ultimate 9), and the twelve evened again (`tools/ledger.mjs --fit`).
+- **Windrunner.** Q: two quick shots of wind, and only the third shoves and kicks him back ("maybe only 3rd q"). D is **Kestrel**: a
+  leap on the wind, out of reach, ten arrows on the way over, a landing that throws them up (it armed the next roll). F, **Crosswind**, is a
+  twister that lifts what it meets, whirls it round and flings it out (it was the kit's fourth strip of wind on the ground). All
+  drawn anew (`src/render/windfx.js`).
+- **Sharpshooter:** Dragonsight is renewed twice at the most, then the dragon rests 14 seconds, and her other skills have their time.
+- **Replacements are never a step down:** Twin Fangs, Rend, Thorn Lash and Quick Draw reached less than what they replaced (7 m
+  where Flying Dagger had 11). And they look like themselves: 13 of them wore the old skill's icon, which is why Twin Fangs "still
+  shows flying dagger" (`test/ownicons.test.mjs`; `tools/iconvariants.py` for the lances, fans and sigils of each element).
+- **Auto Assign** learns a subclass's own version of a skill first (one point changes the key).
+- **Combos that only brought Q back** (it comes back in a third of a second for everyone) do something now (`test/qhaste.test.mjs`).
+- **Fixed:** skill cards showed the wrong key (W as A: a card's letters were put through the change of keys twice; every class,
+  `test/cardkeys.test.mjs`); the tutorial card in a boss fight came for tutorials already seen, and its Start did nothing; clicking
+  the same character twice on the select screen moved them.
+- **Standing:** soles were between 4 cm under the floor and 7 above it, and every trunk leaned back. The sole itself is laid on
+  the floor now, the hips over the instep, the head over the hips, and no bow or blade passes through a leg (measured over 16 seconds
+  of every stance, both bodies, in armour and out).
+- **Sounds.** Ko Ko: "the sound effects are not right to match the weapon". X, C and the 5th Job skills were silent on every path, and
+  some forty others shared one swing. 103 clips, layered from CC0 recordings (`tools/sfx/make.py`), three takes of each blow; a path has its
+  weapon's voice in the swing and in what it strikes, a form its own (the Shadowdancer's is a katana's now, not glass), and each skill
+  its own sound (`src/skillsounds.js`, `test/skillsounds.test.mjs`).
+- **Blows.** Every hit of every class was one white star and a pinch of orange sparks. Each path lands its own (`src/render/hitfx.js`).
+- **A measuring fault, found and fixed:** Barrage's arrows were counted as basic attacks, so the fit thought W dealt nothing and
+  raised it sixtyfold. They carry `of: 'w'` now.
+- **The wisp** every wind, shadow and ley effect is made of was a wave lying across its flight: stretched, hundreds of little
+  white zigzags. It is a streak of air now.
+
 ### The first heroes' faces, on the hero you make (2.36.0)
 
 Ko Ko, 24 Dec: "no these features are too important" (of giving up the customiser for the first heroes' models), and of the

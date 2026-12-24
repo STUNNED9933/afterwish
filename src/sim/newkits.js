@@ -69,7 +69,7 @@ export const NEW_SPECS = {
       { id: 'sm_iai', row: 'minor', name: 'Clean Draw', max: 5, desc: (r) => `Iai Slash deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'sm_whirl', row: 'major', name: 'Full Moon', max: 3, desc: (r) => `Crescent Moon deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
       { id: 'sm_saint', row: 'major', name: 'Sword Saint', max: 3, desc: (r) => `As the Sword Saint you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; } },
-      { id: 'sm_cap', row: 'capstone', name: 'Mind Like Water', max: 1, desc: () => 'Iai Slash comes back 20% sooner, and its crossing cuts deal 20% more.', apply: (m) => { m.qCd *= 0.8; m.iaiCross = (m.iaiCross || 0) + 0.2; } },
+      { id: 'sm_cap', row: 'capstone', name: 'Mind Like Water', max: 1, desc: () => 'Iai Slash deals 10% more, and its crossing cuts a further 20%.', apply: (m) => { m.qDmg *= 1.1; m.iaiCross = (m.iaiCross || 0) + 0.2; } },
     ],
   },
   grovekeeper: {

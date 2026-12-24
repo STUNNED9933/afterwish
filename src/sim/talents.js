@@ -59,7 +59,7 @@ export const SPECS = {
       { id: 'bz_leech', row: 'minor', name: 'Red Harvest', max: 5, desc: (r) => `Bloodletter deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'bz_whirl', row: 'major', name: 'Rampage', max: 3, desc: (r) => `Whirlwind deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
       { id: 'bz_reckless', row: 'major', name: 'Reckless', max: 3, desc: (r) => `As the Crimson Fiend you deal ${10 * r}% more; Bloodied, a further ${6 * r}% (Fiend or not).`, apply: (m, r) => { m.formDmg += 0.1 * r; m.lowHpDmg += 0.06 * r; } },
-      { id: 'bz_cap', row: 'capstone', name: "Executioner's Rhythm", max: 1, desc: () => 'Bloodletter deals 20% more and feeds twice as much time into a spin, and a Bloodletter kill resets its cooldown.', apply: (m) => { m.qDmg *= 1.2; m.feedMore = Math.max(m.feedMore || 1, 2); m.qResetOnKill = true; } },
+      { id: 'bz_cap', row: 'capstone', name: "Executioner's Rhythm", max: 1, desc: () => 'Bloodletter deals 20% more and feeds twice as much time into a spin.', apply: (m) => { m.qDmg *= 1.2; m.feedMore = Math.max(m.feedMore || 1, 2); } },
     ],
   },
   bulwark: {

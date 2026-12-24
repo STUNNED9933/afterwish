@@ -33,11 +33,11 @@ const HIP_HAND_R = { rh: [-0.012, 0.056, 0.088], rOn: 'Hip', rElbow: [-0.62, -0.
 export const STANCES = {
   // the blade's point on the stone, one hand resting on its pommel, the other fist on the hip: nothing to prove
   warrior: { ...ON_L, yaw: -6, twist: 4, head: -4, nod: -4, ...HIP_HAND_L,
-    main: { plant: [0.105, 0.150], dir: [0.03, -1, 0.02], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.45, -0.35, 0.8],
+    main: { plant: [0.105, 0.158], dir: [0.03, -1, 0.02], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.45, -0.35, 0.8],
     enter: { hip: [0.0, -0.03, -0.015], twist: 12, nod: -10 }, acts: ['shoulders', 'neck', 'look'] },
   // the great sword over his shoulder like a day's work, chin down, amused
   berserker: { ...ON_R, yaw: 9, twist: -7, lean: 3, head: 7, tilt: 4, nod: -8, shrug: [-4, 3],
-    main: { dir: [-0.89, 0.44, -0.06], at: -0.02, edge: [0.44, 0.89, 0] }, rh: [0.155, 0.790, 0.142], rElbow: [0.30, -0.95, 0.30],
+    main: { dir: [-0.88, 0.44, 0.13], at: -0.02, edge: [0.44, 0.89, 0] }, rh: [0.155, 0.790, 0.168], rElbow: [0.30, -0.95, 0.30],
     lh: [0.02, 0.45, -0.150], lShape: 'relaxed',
     enter: { rh: [0.20, 0.52, 0.16], twist: 18, nod: -14, lean: -8 }, acts: ['heft', 'neck', 'fist', 'look'] },
   // square, still, both hands on the sword she has set down before her
@@ -54,11 +54,11 @@ export const STANCES = {
     enter: { lh: [0.24, 0.70, -0.10], twist: 14 }, acts: ['string', 'neck', 'look'] },
   // the great bow upright at her side like a standard, the other hand on her hip
   sharpshooter: { ...ON_R, yaw: 6, twist: 5, head: -6, nod: -4, tilt: -2, ...HIP_HAND_R,
-    main: { dir: [0.06, 0.98, -0.16], edge: [0.72, 0, -0.70] }, lh: [0.120, 0.565, -0.175], lElbow: [-0.5, -0.7, -0.55],
+    main: { dir: [0.12, 0.99, 0.06], edge: [0.72, 0, -0.70] }, lh: [0.135, 0.565, -0.205], lElbow: [-0.5, -0.7, -0.55],
     enter: { twist: 20, nod: -10, lean: -4 }, acts: ['string', 'shoulders', 'look'] },
   // loose, weight thrown to one side, the bow laid across his shoulders
   windrunner: { ...ON_L, yaw: -13, twist: 7, bend: -7, head: 10, tilt: -5, nod: -1, 
-    main: { dir: [0.35, 0.80, -0.38], edge: [0.55, -0.10, -0.75] }, lh: [0.115, 0.625, -0.165], lElbow: [-0.45, -0.85, -0.40],
+    main: { dir: [0.24, 0.965, 0.07], edge: [0.55, -0.10, -0.75] }, lh: [0.130, 0.565, -0.205], lElbow: [-0.45, -0.70, -0.60],
     rh: [0.03, 0.447, 0.142], enter: { hip: [0.02, -0.035, -0.02], twist: 26 }, acts: ['string', 'neck', 'look'] },
   // quiet, both hands easy on the bow before her
   grovekeeper: { ...ON_L, yaw: -8, twist: 5, head: 4, tilt: 4, nod: -5,
@@ -66,11 +66,11 @@ export const STANCES = {
     rh: [0.03, 0.447, 0.130], rShape: 'soft', enter: { lh: [0.17, 0.66, -0.10], nod: -14 }, acts: ['string', 'look', 'shoulders'] },
   // a dagger loose in each hand, arms down: nobody has noticed him yet
   rogue: { ...ON_R, yaw: 16, twist: -8, lean: -1, head: -8, nod: -7,
-    main: { dir: [0.80, -0.52, 0.12] }, off: { dir: [0.62, -0.74, -0.10] }, rh: [0.015, 0.452, 0.142], lh: [0.045, 0.452, -0.140],
+    main: { dir: [0.78, -0.50, 0.36] }, off: { dir: [0.62, -0.74, -0.10] }, rh: [0.045, 0.458, 0.188], lh: [0.045, 0.452, -0.140],
     enter: { rh: [0.17, 0.60, 0.05], twist: 14 }, acts: ['heft', 'neck', 'look'] },
   // one blade turned back along the arm, head down, watching from under the brow
   assassin: { ...ON_L, yaw: -18, twist: 8, lean: -4, head: 11, nod: -12, shrug: [-2, -4],
-    main: { dir: [-0.42, -0.72, 0.42], flip: true }, off: { dir: [0.70, -0.66, -0.14] }, rh: [0.085, 0.485, 0.142], rElbow: [-0.7, -0.3, 0.6], lh: [0.03, 0.450, -0.142],
+    main: { dir: [-0.42, -0.72, 0.42], flip: true }, off: { dir: [0.70, -0.66, -0.20] }, rh: [0.085, 0.485, 0.150], rElbow: [-0.7, -0.3, 0.6], lh: [0.04, 0.455, -0.178],
     enter: { rh: [0.19, 0.66, 0.02], lean: -14, nod: -20 }, acts: ['heft', 'neck', 'look'] },
   // all in one hip, a blade held up by her shoulder like a fan
   shadowdancer: { ...ON_R, hip: [-0.004, -0.017, 0.038], roll: -7, bend: 8, yaw: 10, twist: -10, head: 9, tilt: 5, nod: -4,

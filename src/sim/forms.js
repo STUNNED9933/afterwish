@@ -98,8 +98,9 @@ export const FORMS = {
   // ------------------------------------------------------------------- Archer
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
-    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, // (opened by Wyrmmarks, not by R; (1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot, ten times a tap a stage (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full, so it can last the whole fight, and a draw still held when it runs out keeps it until you let go. Dragonfire Ricochet (Q) looses a dragon that glances through up to six enemies and makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, three dragonlings with it, so it takes more from every shot.',
+    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, renewMost: 2, rest: 14, // (2.37.0) renewed twice at the most, and then 14 seconds on foot: renewed by every shot, the dragon never left, and she pressed four of her thirteen skills a fight (tools/kitaudit.mjs)
+    // (opened by Wyrmmarks, not by R; (1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot, ten times a tap a stage (50 times at the fifth). Twice, a Wyrmshot that strikes as it wanes renews Dragonsight in full; then the dragon rests. A draw still held when it runs out keeps it until you let go. Dragonfire Ricochet (Q) looses a dragon that glances through up to six enemies and makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, three dragonlings with it, so it takes more from every shot.',
     kit: {
       // (1.30) Q and W shoot again: Ricochet grown into a dragon (it was only a buff for the next Wyrmshot, a step down
       // from the Q he had on foot), and the Gaze looses three dragonlings as it lands
@@ -114,7 +115,7 @@ export const FORMS = {
       r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
         charge: { maxT: 5, step: 1, stages: 5, mult: 0, r1: 1, perfect: 0.25, perfectMult: 1, perStage: 5, perfectPer: 10 }, seek: 5, // (1.16.19) five stages, a second each; (1.19.5) each stage reached is five times a tap's damage: 5x, 10x ... 25x at the fifth; (1.21.3) Perfect, ten times a stage: up to 50x
         dmg: ad(1.2, 14, 4.4), // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth; (1.21.3) Perfect, 10x a stage: 50x at the fifth)
-        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full. Held on past its last stage (0.6 s more) it is the finale: it ends Dragonsight.' },
+        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Twice, a Wyrmshot that strikes as Dragonsight wanes renews it in full. Held on past its last stage (0.6 s more) it is the finale: it ends Dragonsight.' },
     },
   },
   windrunner: {
@@ -1109,9 +1110,9 @@ export const formMethods = {
           // (1.21.3) Dragonsight: every Wyrmshot that strikes renews it in full; a draw held past its end keeps it only
           // until the shot is loosed (a shot that strikes renews it, one that misses lets it go)
           const F = p.form, D = F && FORMS[F.id];
-          if (D && D.refreshOnHit && struck > 0) {
+          if (D && D.refreshOnHit && struck > 0 && (F.renews || 0) < (D.renewMost ?? Infinity) && F.t < F.dur * 0.6) {
             const was = F.t;
-            F.t = F.dur;
+            F.t = F.dur; F.renews = (F.renews || 0) + 1;
             if (was < F.dur - 1) this.emit('formRenew', { spec: F.id, x: p.x, z: p.z });
           } else if (D && D.refreshOnHit && F.t <= 0) leaveAfter = true;
         }

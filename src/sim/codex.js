@@ -34,7 +34,7 @@ export const CODEX_ENTRIES = {
     P('z', 'e', 'Broken Line', 'prime', { r: 6 }, 'Strike with the shield, then run the line.', 'Breakthrough after Shield Bash Taunts everything within 6 m of where you land.'),
   ],
   samurai: [
-    P('q', 'e', 'Second Draw', 'haste', { slots: ['q'], share: 0.5 }, 'Draw, then step: the blade is ready sooner.', 'Swift Step within a moment of Iai Slash brings Iai Slash back 50% sooner.'),
+    P('q', 'e', 'Second Draw', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land' }, 'Draw, then step: the blade is out again as you land.', 'Swift Step within a moment of Iai Slash cuts a ring where you land (4 m, 80% of Iai Slash).'),
     P('w', 'q', 'Moonlit Draw', 'spread', { most: 3, reach: 8, share: 0.5, wound: true }, 'After the moon, a draw cuts wider.', 'Iai Slash right after Crescent Moon cuts on to 3 more enemies within 8 m (50%), wounding them.'),
     P('e', 'w', 'Wind and Moon', 'burst', { r: 5, mult: 1, src: 'w', wound: true }, 'Step, then the moon falls where you stand.', 'Crescent Moon straight after Swift Step falls round you: everything within 5 m takes 100% of it and an Open Wound.'),
     P('z', 'e', 'Flash Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', wound: true }, 'Flash, then step: the flash follows.', 'Swift Step after Flash Draw flashes again where you land (4 m, 100% of Flash Draw, an Open Wound).'),
@@ -46,7 +46,7 @@ export const CODEX_ENTRIES = {
     P('z', 'e', 'Pinned Retreat', 'prime', { r: 0, slow: 0.5, at: 'from', rr: 5 }, 'Pierce, then roll away.', 'Evasive Roll after Piercing Shot leaves everything within 5 m of where you were slowed 50% for 2 seconds.'),
   ],
   windrunner: [
-    P('q', 'e', 'Riding the Gust', 'haste', { slots: ['q'], share: 0.5 }, 'Let the wind out, then go with it.', 'Evasive Roll within a moment of Headwind brings Headwind back 50% sooner.'),
+    P('q', 'e', 'Riding the Gust', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Let the wind out, then go with it.', 'Evasive Roll within a moment of Headwind leaves a burst of air where you were (4 m, 80% of Headwind).'),
     P('w', 'q', 'Following Wind', 'spread', { most: 4, reach: 9, share: 0.4, prime: true }, 'After a barrage, the wind carries on.', 'Headwind right after Barrage blows on to 4 more enemies within 9 m (40%), leaving them Windswept.'),
     P('e', 'w', 'Rolling Volley', 'burst', { r: 5, mult: 0.8, src: 'w', at: 'target' }, 'Roll, then loose a volley.', 'Barrage straight after Evasive Roll bursts again on its target (5 m, 80%).'),
     P('z', 'e', 'Gale Wake', 'nova', { r: 4, mult: 0.8, src: 'z', at: 'from' }, 'Loose the gale, then leave it behind.', 'Evasive Roll after Gale Arrow leaves a burst of wind where you were (4 m, 80% of Gale Arrow).'),
@@ -58,7 +58,7 @@ export const CODEX_ENTRIES = {
     P('z', 'e', 'Thorn Path', 'nova', { r: 4, mult: 1, src: 'z', at: 'from' }, 'Lash, then leave.', 'Leaf on the Wind after Thorn Lash leaves thorns where you were (4 m, 100% of Thorn Lash).'),
   ],
   assassin: [
-    P('q', 'e', 'Vanishing Act', 'haste', { slots: ['q'], share: 0.4 }, 'Strike, then vanish.', 'Ambush within a moment of Shadowstrike brings Shadowstrike back 40% sooner.'),
+    P('q', 'e', 'Vanishing Act', 'haste', { slots: ['e'], share: 0.4 }, 'Strike, then vanish.', 'Ambush within a moment of Shadowstrike comes back 40% sooner.'),
     P('w', 'q', 'Thorn of the Lotus', 'spread', { most: 2, reach: 7, share: 0.6, expose: true }, 'After the lotus, a strike finds a second opening.', 'Shadowstrike right after Death Lotus strikes 2 more enemies within 7 m (60%), Exposing them.'),
     P('e', 'w', 'Ambushed Bloom', 'burst', { r: 6, mult: 0.8, src: 'w' }, 'Appear, then bloom.', 'Death Lotus straight after Ambush blooms again (6 m, 80%).'),
     P('z', 'e', 'Needle and Shadow', 'prime', { r: 5, at: 'land' }, 'Needle, then the shadow.', 'Ambush after Black Needle Exposes everything within 5 m of where you land.'),

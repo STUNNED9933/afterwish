@@ -1,0 +1,71 @@
+// (2.38.0) What each weapon and each skill sounds like. Ko Ko, 24 Dec: "the sound effects are not right to match the weapon nor are there more
+// diversity in hit effects", "shadowdancer bossing form has glass sound instead of katana sound on his skills". A blow was chosen by class (an
+// Assassin's knife, a Corsair's pistol and a katana were one sound), about forty signature skills were all the same swing, every subclass's
+// own W fell through to one breath of noise, and X, C and the 5th Job's skill had no sound at all.
+//
+// VOICE: what a path's weapon sounds like in what it strikes ([hit, heavy]); SKILLS: by the skill's name (without its rank), [as it goes off, as it
+// lands or bursts, pitch]. The sounds: tools/sfx/make.py, assets/sfx/<name><take>.mp3. test/skillsounds.test.mjs reads every kit against it.
+export const TAKES = { h: 3, c: 2 };
+const ONE = new Set(['s_sheath', 's_knives', 's_bowheavy', 's_bowmany', 's_cannon', 's_fireburst', 's_iceburst', 's_leyburst', 's_windburst', 's_twister', 's_roots', 's_holy', 's_holyburst', 's_shadowburst', 's_ground', 's_groundburst', 's_rope', 's_roar', 's_blink', 's_shieldtoss', 's_guard', 's_dice', 's_flare', 's_heart', 's_breath']);
+export const takesOf = (n) => (ONE.has(n) ? 1 : TAKES[n[0]] || 2);
+
+export const VOICE = {
+  warrior: ['h_sword', 'c_steel'], berserker: ['h_axe', 'c_steel'], bulwark: ['h_shield', 'c_steel'], samurai: ['h_katana', 'c_blade'],
+  archer: ['h_arrow', 'c_arrow'], sharpshooter: ['h_arrow', 'c_arrow', 0.86], windrunner: ['h_wind', 'c_arrow', 1.1], grovekeeper: ['h_thorn', 'c_arrow', 0.95],
+  rogue: ['h_dagger', 'c_blade'], assassin: ['h_dagger', 'c_blade', 0.92], shadowdancer: ['h_star', 'c_blade'], corsair: ['h_shot', 'c_steel', 1.1],
+  mage: ['h_spark', 'c_magic'], pyromancer: ['h_fire', 'c_magic', 0.85], frostbinder: ['h_ice', 'c_magic', 1.1], leymage: ['h_ley', 'c_magic'],
+};
+/** In a bossing form that takes up another weapon. */
+export const FORM_VOICE = { shadowdancer: ['h_katana', 'c_blade'], frostbinder: ['h_ice', 'c_blade'], sharpshooter: ['h_fire', 'c_arrow'], samurai: ['h_katana', 'c_blade', 0.92], assassin: ['h_axe', 'c_blade', 1.15] };
+/** What was struck, over the weapon (deathvoice.js's kinds): [clip, takes, loudness, pitch]. */
+export const STRUCK = { stone: ['h_shield', 3, 0.14, 1.35], glass: ['h_ice', 3, 0.16, 1.25], slime: ['die_slime', 5, 0.10, 1.5], bug: ['k_wood_light', 5, 0.14, 1.3], shade: ['h_wind', 3, 0.14, 0.75] };
+
+export const SKILLS = {
+  // the classes'
+  Cleave: ['s_greatswing'], Whirlwind: ['s_greatswing', null, 0.85], Breakthrough: ['s_dash', null, 0.9], Skyfall: ['s_flare', 's_groundburst', 0.8], Lunge: ['s_swing', null, 1.1], Earthsplitter: ['s_ground', 's_groundburst'], 'Flail Swing': ['s_chain', 's_ground', 0.85],
+  'Piercing Shot': ['s_bow', null, 0.95], Barrage: ['s_bowmany'], 'Evasive Roll': ['s_dash', null, 1.15], 'Arrow Storm': ['s_bowmany', null, 0.85], 'Snap Shot': ['s_bow', null, 1.15], Tripline: ['s_rope'], 'Bank Shot': ['s_bow', 's_shieldtoss', 1.3],
+  'Mercy Stroke': ['s_knife', null, 0.9], 'Fan of Knives': ['s_knives'], Nightstep: ['s_blink', null, 0.9], 'Last Rites': ['s_shadow', 's_knife', 0.85], 'Flying Dagger': ['s_knife', null, 1.15], Pickpocket: ['s_dash', 's_knife', 1.3], 'Shadow Swap': ['s_knife', 's_blink', 0.8],
+  'Fire Bolt': ['s_fire', null, 1.2], 'Frozen Orb': ['s_ice', 's_iceburst', 0.85], Starwake: ['s_blink', null, 1.15], Meteor: ['s_flare', 's_fireburst', 0.75], 'Spark Lance': ['s_ley', null, 1.35], 'Flame Fan': ['s_fire', null, 0.9], 'Threefold Sigil': ['s_ley', 's_leyburst', 0.8],
+  // Berserker
+  Bloodletter: ['s_greatswing', null, 1.05], 'Crimson Oath': ['s_roar', null, 0.9], Rend: ['s_greatswing', null, 1.2], 'Red Road': ['s_dash', 's_ground', 0.7], 'Blood Frenzy': ['s_roar', 's_groundburst', 1.1], 'Send Off': ['s_swing', 's_ground', 0.7], 'Blood Tether': ['s_chain', 's_chain', 0.75], 'Crimson Rush': ['s_roar', 's_groundburst', 0.8], 'Red Horizon': ['s_roar', 's_groundburst', 0.65],
+  Hellcleave: ['s_greatswing', null, 0.75], Inferno: ['s_fireburst', null, 0.85], 'Demon Leap': ['s_roar', 's_groundburst', 1.2],
+  // Bulwark
+  'Hold the Line': ['s_guard', 's_holyburst'], 'Shield Bash': ['s_guard', null, 1.25], 'Shield Toss': ['s_shieldtoss', 's_guard'], "Dawn's Call": ['s_holy', 's_holyburst', 1.1], Brace: ['s_guard', 's_groundburst', 0.85], Sunwall: ['s_holy', null, 0.85], 'Judgment Bell': ['s_holyburst', 's_holyburst', 0.8], 'Bastion Unbroken': ['s_holyburst', 's_groundburst', 0.65],
+  Dawnbreaker: ['s_greatswing', 's_holy', 1.1], 'Aegis Charge': ['s_shieldtoss', 's_guard', 0.8], Judgment: ['s_holy', 's_holyburst', 1.2],
+  // Samurai
+  'Iai Slash': ['s_katana'], 'Crescent Moon': ['s_katana', null, 0.8], 'Swift Step': ['s_dash', null, 1.35], 'Way of the Sword': ['s_sheath', null, 0.8], 'Flash Draw': ['s_katana', null, 1.25], 'Waiting Blade': ['s_sheath', 's_katana', 0.9], 'Quiet Sheath': ['s_sheath', null, 1.15], 'Hundred Moons': ['s_sheath', 's_katana', 0.7], 'Mirror Stance': ['s_sheath', 's_katana', 1.3], 'Hundred Blossoms': ['s_katana', 's_knives', 0.9], 'Horizon Cut': ['s_sheath', 's_katana', 0.6],
+  'Thousand Cuts': ['s_katana', null, 1.12], 'Field of Blades': ['s_ground', 's_knives', 1.3], 'Heaven Splitter': ['s_katana', 's_groundburst', 0.62],
+  // Sharpshooter
+  Ricochet: ['s_bow', null, 1.05], 'Steady Breath': ['s_breath'], Deadeye: ['s_bowheavy'], 'Circling Wyrm': ['s_flare', 's_fireburst', 1.25], 'Long Draw': ['s_breath', 's_bowheavy', 0.8], 'Wyrm Snare': ['s_rope', 's_roar', 0.8], 'Sky Lance': ['s_bowheavy', 's_fireburst', 0.8], 'Ten Thousand Arrows': ['s_bowmany', 's_bowmany', 0.7],
+  'Dragonfire Ricochet': ['s_fire', 's_fireburst', 1.1], "Dragon's Gaze": ['s_flare', null, 0.9], Wyrmstep: ['s_blink', null, 0.8], Wyrmshot: ['s_bowheavy', 's_fireburst', 0.7],
+  // Windrunner
+  Headwind: ['s_wind', 's_windburst'], 'Gale Arrow': ['s_wind', null, 0.8], Kestrel: ['s_windburst', 's_windburst', 1.25], Crosswind: ['s_twister', 's_windburst'], 'Turning Wind': ['s_twister', null, 0.8], 'Tailwind Trail': ['s_wind', null, 1.25], 'Eye of Heaven': ['s_twister', null, 0.65], 'World Gale': ['s_windburst', 's_windburst', 0.6],
+  Downburst: ['s_windburst', 's_groundburst', 0.8], 'Eye of the Storm': ['s_twister', null, 0.9], 'Gale Rush': ['s_dash', null, 1.0], Stormborne: ['s_twister', null, 0.7],
+  // Grovekeeper
+  'Call Spirit': ['s_leaf', null, 1.15], 'Spirit Song': ['s_heart', null, 1.2], 'Leaf on the Wind': ['s_leaf', null, 1.35], 'Heart of the Grove': ['s_heart', 's_roots', 0.75], 'Thorn Lash': ['s_rope', null, 1.2], Heartwood: ['s_roots', 's_heart'], 'Sap Gift': ['s_heart'], Uproot: ['s_roots', 's_ground', 0.8], Seedfall: ['s_leaf', 's_roots', 0.85], Worldroot: ['s_roots', 's_groundburst', 0.65], Rootwake: ['s_groundburst', 's_roots', 0.6],
+  'Thorn Volley': ['s_knives', null, 0.75], 'Spring Rain': ['s_heart', null, 1.35], 'Root Stride': ['s_leaf', null, 0.75], 'Strangling Roots': ['s_roots', null, 0.9],
+  // Assassin
+  Shadowstrike: ['s_knife'], 'Death Lotus': ['s_knives', null, 0.9], Ambush: ['s_blink', null, 0.75], Requiem: ['s_shadowburst', 's_shadowburst'], 'Black Needle': ['s_knife', null, 1.35], 'Whirl of Blades': ['s_knives', null, 1.15], Hush: ['s_shieldtoss', 's_knife', 1.5], 'There and Back': ['s_dash', 's_knives', 0.8], "Death's Cross": ['s_shadow', 's_knives', 0.9], Blackbrand: ['s_shadow', 's_shadowburst', 1.15], 'Shadow Waltz': ['s_knives', 's_shadowburst', 0.8], 'Night Without Stars': ['s_shadowburst', 's_shadowburst', 0.6],
+  'Reaping Arc': ['s_greatswing', null, 1.15], 'Scythe Throw': ['s_shieldtoss', null, 0.8], "Death's Stride": ['s_shadow', null, 0.75], 'Final Harvest': ['s_shadowburst', null, 0.8],
+  // Shadowdancer
+  'Starglass Kunai': ['s_knife', null, 1.2], 'Cast Shadow': ['s_shadow'], "Night's Verdict": ['s_shadowburst', 's_katana', 1.1], 'Twin Fangs': ['s_knives', null, 1.3], 'Hanging Blades': ['s_knives'], 'Moon Arc': ['s_katana', 's_shadow', 0.9], Eclipse: ['s_shadowburst', 's_katana', 0.9], 'Shadow Puppet': ['s_shadow', null, 0.8], 'Eclipse Gate': ['s_shadowburst', 's_katana', 0.75], 'Thousand Shadows': ['s_shadowburst', 's_knives', 0.62],
+  'Shadow Cut': ['s_katana', null, 1.05], 'Gathering Dark': ['s_shadow', null, 1.2], 'Umbral Blink': ['s_sheath', null, 1.25],
+  // Corsair
+  'Flintlock Shot': ['s_gun'], 'Loaded Dice': ['s_dice'], 'Grapple Hook': ['s_rope', null, 0.85], 'Ghost Tide': ['s_cannon', 's_twister', 0.75], 'Quick Draw': ['s_gun', null, 1.2], 'Boarding Hook': ['s_chain', 's_chain'], 'Chain Shot': ['s_cannon', 's_chain', 1.25], 'Double or Nothing': ['s_dice', 's_dice', 0.85], 'Powder Keg': ['s_flare', 's_cannon', 1.1], "Kraken's Call": ['s_roar', 's_groundburst', 0.7], 'Last Broadside': ['s_cannon', 's_cannon', 0.7],
+  'Fan the Hammer': ['s_gun', null, 1.1], Broadside: ['s_cannon', null, 1.0], 'Fire All Cannons': ['s_cannon', 's_cannon', 0.8],
+  // Pyromancer
+  'Searing Chain': ['s_fire'], 'Line of Fire': ['s_flare', 's_fire', 0.9], Flamestep: ['s_flare', null, 1.35], Phoenix: ['s_fireburst', null, 0.9], 'Ember Lance': ['s_fire', null, 1.35], 'Cinder Sigil': ['s_flare', 's_fireburst', 1.1], 'Cinder Chain': ['s_fire', 's_fireburst', 0.8], Backdraft: ['s_breath', 's_fireburst', 1.15], 'Sun Wheel': ['s_flare', 's_fireburst', 0.7], 'Fire Seed': ['s_fire', 's_fireburst', 1.05], Sunfall: ['s_flare', 's_fireburst', 0.6],
+  Sunwave: ['s_fireburst', null, 1.15], 'Skyfall Dive': ['s_flare', 's_fireburst', 0.85], Wingbeat: ['s_windburst', null, 0.9], 'Rebirth Nova': ['s_fireburst', null, 0.7],
+  // Frostbinder
+  'Frost Lance': ['s_ice'], Rimestep: ['s_blink', null, 1.35], "Winter's Edge": ['s_iceburst', null, 0.8], 'Rime Lance': ['s_ice', null, 1.25], 'Icicle Fan': ['s_ice', null, 1.4], 'Rime Sigil': ['s_ice', 's_iceburst', 0.9], 'Deep Freeze': ['s_iceburst', 's_iceburst', 1.1], 'Rime Brand': ['s_ice', 's_iceburst', 1.1], Glacier: ['s_ground', 's_iceburst', 1.3], 'Mirror Ice': ['s_ice', 's_iceburst', 0.75], 'Absolute Cold': ['s_iceburst', 's_iceburst', 0.7], 'Long Winter': ['s_iceburst', 's_iceburst', 0.6],
+  'Rime Slash': ['s_katana', null, 1.15], 'Absolute Zero': ['s_iceburst', null, 0.85], 'Snowfall Waltz': ['s_wind', null, 1.4], Whiteout: ['s_knives', 's_iceburst', 0.9],
+  // Ley Mage
+  'Ley Bolt': ['s_ley'], 'Ley Circle': ['s_ley', null, 0.6], 'Ley Step': ['s_blink', null, 1.2], Cataclysm: ['s_leyburst', 's_leyburst'], 'Ley Lance': ['s_ley', null, 1.2], 'Ley Fan': ['s_ley', null, 1.4], 'Ley Sigil': ['s_ley', 's_leyburst', 0.75], 'Second Circle': ['s_ley', null, 0.67], 'Ley Tether': ['s_chain', 's_leyburst', 1.25], Undertow: ['s_shadow', 's_leyburst', 0.9], 'Ley Anchor': ['s_guard', 's_leyburst', 1.2], 'Ley Convergence': ['s_leyburst', 's_leyburst', 1.2], 'Ley Collapse': ['s_leyburst', 's_leyburst', 0.65],
+  'Ley Fracture': ['s_leyburst', null, 1.35], Annihilation: ['s_leyburst', 's_groundburst', 0.7],
+};
+export const bare = (name) => String(name || '').replace(/ (I|II|III)$/, '');
+/** A skill's sound as it goes off, or (burst) as it lands: { clip, rate }, or null. */
+export function soundOf(name, burst = false) {
+  const S = SKILLS[bare(name)]; if (!S) return null;
+  const clip = burst ? S[1] : S[0]; return clip ? { clip, rate: S[2] || 1 } : null;
+}

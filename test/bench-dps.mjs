@@ -163,8 +163,8 @@ function single(cls, spec) {
   e.x = e.px = bx; e.z = e.pz = hz;
   e.hp = e.maxHp = BOSS_HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {};
   w.enemyDefence = () => 0; // (level 200) damage before Defence: the subclasses are evened on what they deal, Defence is the boss's own
-  const by = {}; const orig = w.hitEnemy.bind(w);
-  w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.basic ? 'basic' : opts.source || '?'; by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
+  const by = {}, foot = {}; const orig = w.hitEnemy.bind(w); // foot: what was dealt outside a bossing form (a form has skills of its own on the same keys)
+  w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.of || (opts.basic ? 'basic' : opts.source || '?'); if (!p.form) foot[k] = (foot[k] || 0) + (h0 - en.hp); by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
   let at30 = 0, burstDealt = 0;
   for (let t = 0; t < 60 * FIGHT; t++) {
     if (t === (FIGHT - 30) * 60) at30 = BOSS_HP - e.hp;
@@ -183,6 +183,7 @@ function single(cls, spec) {
   single.mp = p.stats.maxMp > 0 ? Math.round((100 * (p.mp || 0)) / p.stats.maxMp) : null; // (skills rework) the mana left at the end
   single.late = Math.round((BOSS_HP - e.hp - at30) / 30);
   single.last = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${process.env.PCT1 ? ((100 * v) / tot).toFixed(2) : Math.round((100 * v) / tot)}%`).join(' ');
+  single.foot = Object.fromEntries(Object.entries(foot).map(([k, v]) => [k, Number(((100 * v) / tot).toFixed(3))]));
   return Math.round(tot / FIGHT);
 }
 function mobs(cls, spec) {
@@ -215,7 +216,7 @@ for (const [cls, spec] of pick) {
   const runs = [];
   for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
   RUN = 0;
-  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, casts, packs })); continue; }
+  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs })); continue; }
   runs.sort((a, b) => a - b);
   const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
   console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);

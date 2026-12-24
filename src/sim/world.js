@@ -3595,7 +3595,7 @@ export class World {
       this.projectiles.push(mainShot = {
         id: this.nextId++, owner: 'player', kind: b.shot, basic: true, gale, targetId: target.id, forceCrit, critBonus, pierce: gale || (critBonus > 0 && this.mods.steadyPierce) ? [] : null,
         x: p.x + dCos(a) * 0.7, z: p.z + dSin(a) * 0.7, px: p.x, pz: p.z,
-        vx: dCos(a) * b.speed, vz: dSin(a) * b.speed, speed: b.speed,
+        vx: dCos(a) * b.speed, vz: dSin(a) * b.speed, speed: b.speed, of: dmgOverride === null ? null : 'w', /* (2.37.0) Barrage's own arrows, told apart when what a skill deals is counted */
         radius: 0.3, dmg: gale ? dmg * galeMult : dmg, parryable: false, reflected: false, life: 1.2, dead: false,
       });
     } else if (this.bloodReach()) {
@@ -17750,7 +17750,7 @@ export class World {
               }
               if (pr.slot === 'q' && this.mods.qBurn > 0 && !e.dead) this.addBurn(e, this.mods.qBurn); // Everything Burns
               if (pr.basic && this.mods.basicBurn > 0 && !e.dead) this.addBurn(e, this.mods.basicBurn);
-              this.hitEnemy(e, pr.dmg, { basic: !!pr.basic, noTail: !!pr.noTail, gale: !!pr.gale, source: pr.basic ? 'basic' : pr.slot, forceCrit: pr.forceCrit, critBonus: pr.critBonus || 0 });
+              this.hitEnemy(e, pr.dmg, { basic: !!pr.basic, noTail: !!pr.noTail, gale: !!pr.gale, source: pr.basic ? 'basic' : pr.slot, of: pr.of, forceCrit: pr.forceCrit, critBonus: pr.critBonus || 0 });
               if (pr.fold) {
                 // (0.81.5) the arrows folded into this one (Crosswind's, Hurricane's on the same target) land with
                 // it: each kind its own hit, its own crit roll, and its own Tailwind for every arrow in it

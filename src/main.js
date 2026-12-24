@@ -11117,7 +11117,7 @@ function start(hot = {}) {
       case 'damage':
         if (ev.who === 'enemy') {
           if (!ev.dot && !ev.ally && !ev.troop && settings.showCombo !== false) comboHit(false); // (1.14) the combo counter
-          if (!ev.dot) sfx.hit(ev.crit, ev.school);
+          if (!ev.dot) { const he = world.enemies.find((x) => x.id === ev.id); sfx.hit(ev.crit, ev.school, he ? deathVoice(he.type, he.def).set : null); } // (2.38.0) and what was struck
           if (!ev.dot && !ev.ally && !ev.troop) { const fe = world.enemies.find((x) => x.id === ev.id); if (fe && !fe.dead) sfx.hurtCry(ev.id, deathVoice(fe.type, fe.def)); } // (2.14.7) its own hurt sound
           // (1.23) a burn's tick: a fire number, bigger and hotter the fuller the burn (tiers 1 to 4, 'blaze' at the cap)
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
@@ -11338,10 +11338,14 @@ function start(hot = {}) {
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach(ev.sig === 'swap' ? 'shadowswap' : 'pickpocket'); }); // (2.10.0)
-        if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
+        // (2.38.0) each skill's own sound, by its name: as it goes off, and as it lands (they were all one swing and one thump)
+        const sigDef = !ev.ally && ev.slot && world && world.kit[ev.slot], SIG_LANDS = ['strike', 'burst', 'erupt', 'crashland', 'land', 'after', 'drag', 'slam', 'pull', 'meet', 'close', 'throw', 'swap', 'grab'];
+        if (sigDef && (ev.k === 'cast' || ev.k === 'sink') && sfx.named(sigDef.name)) { /* heard */ }
+        else if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
+        if (sigDef && SIG_LANDS.includes(ev.k) && sfx.named(sigDef.name, { burst: true })) { if (ev.kills > 0) sfx.rankUp(); break; }
         if (ev.k === 'shot' && ev.sig === 'draw') sfx.whoosh(1.9, ev.ally ? 0.06 : 0.12, 0); // (2.15.0) Long Draw's quick arrows
         if (ev.k === 'burst' && ev.sig === 'hound') { sfx.impact(); sfx.hit(true); } // (2.15.0) the wyrm's dive
-        if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally) sfx.sheathe(); // (1.74.24) the hiss and the click home
+        if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally && !sigDef) sfx.sheathe(); // (1.74.24) the hiss and the click home
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
         else if (ev.k === 'wind') sfx.swing();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab' || ev.k === 'trip' || ev.k === 'struck' || ev.k === 'heave') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab' || ev.k === 'heave'); // (2.7.1) a trip on the Archer's rope; (2.9.0) the Warrior's swing
@@ -11399,6 +11403,15 @@ function start(hot = {}) {
       case 'swing':
         sfx.swing();
         break;
+      // (2.38.0) X, C and the 5th Job's skill: they had no sound at all (going off, it is their 'cast'; here, as they land)
+      case 'enlFx': {
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        const slot = { brandBurst: 'en1', kegBlow: 'en1', seedErupt: 'en1', counter: 'en1', snareShut: 'en1', slam: 'en2', petals: 'en2', toll: 'en2', erupt: 'en2', slam2: 'en2', hurl: 'en2', waltzHome: 'en2', sunfall: 'en2', zeroGather: 'en2', converge: 'en2', gate: 'en2', lance: 'en2' }[ev.kind];
+        if (slot && world.kit[slot]) later((ev.delay || (ev.kind === 'gate' ? 0.15 : ev.kind === 'lance' ? 0.12 : 0)) * 1000, () => { if (world && world.kit[slot]) sfx.named(world.kit[slot].name, { burst: true, vol: 0.5, wet: 0.3 }); });
+        break;
+      }
+      case 'fifthCall': if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named(ev.name, { vol: 0.62, wet: 0.45 }); break;
+      case 'fifthWave': if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named((world.kit.fifth || {}).name, { burst: true, vol: 0.55, wet: 0.45 }); break;
       case 'cast':
         if (ev.lunge && !ev.ally && !tutSeenSet().has('lunge') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('lunge'); }); // (2.15.5) the Q lunge, the first time
         if (ev.slot === 'dodge') {
@@ -11429,6 +11442,7 @@ function start(hot = {}) {
         else if (ev.fx === 'frenzy') sfx.oathOn();
         else if ((ev.slot === 'd' || ev.slot === 'f') && ev.fx === 'meteor') sfx.lob();
         else if (ev.echo || ev.shade) sfx.skill(ev.fx, 'q'); // (0.93) a shade's copy: never an ultimate's boom
+        else if (!ev.ally && !ev.auto && ev.slot && world.kit[ev.slot] && sfx.named(world.kit[ev.slot].name, { vol: ev.slot === 'r' ? 0.55 : 0.42, wet: ev.slot === 'r' ? 0.35 : 0.12 })) { /* (2.38.0) its own, by its name */ }
         else sfx.skill(ev.fx, ev.slot, ev); // (0.93) each kind of skill its own sound, an ultimate heavier
         if (!ev.echo) hud.flashSlot(ev.slot);
         break;
@@ -11448,6 +11462,7 @@ function start(hot = {}) {
         hud.float(renderer, ev.x, 3, ev.z, 'Mirror shattered', 'word perfect');
         break;
       case 'impact':
+        if (ev.kind === 'kestrel') { sfx.named('Kestrel', { burst: true }); break; } // (2.38.0)
         if (ev.seraph || ev.kind === 'hand') {
           sfx.seraph('descent'); // (0.93) the Seraph's Descent lands
           break;
@@ -14191,7 +14206,7 @@ function start(hot = {}) {
     expLogFrame(performance.now()); // (2.14.0) EXP gained, as a line in the corner
     stepFrame(performance.now()); // (2.14.0) the hero's own footsteps
     autoPotFrame(performance.now()); // (2.14.14) Drink for me
-    if (world) sfx.heroCls = world.cls; // (2.15.4) each class's own hit sounds
+    if (world && world.player) { const p = world.player, k = world.kit; if (k !== frame.kitHeard || (p.form && p.form.id) !== frame.formHeard) { frame.kitHeard = k; frame.formHeard = p.form && p.form.id; sfx.voiceOf(world.cls, p.spec, p.form && p.form.id, Object.values(k || {}).map((a) => a && a.name).filter(Boolean)); } } // (2.38.0) each path's own weapon and skills, heard
     if (autoWalk && autoWalk.last && !guideWalkOn() && autoWalk.endAt && world && world.player && Math.hypot(world.player.x - autoWalk.endAt.x, world.player.z - autoWalk.endAt.z) < autoWalk.endAt.r + 1.5) stopAutoWalk('You are there.');
     autoWalkFrame(performance.now()); // (2.14.6) Walk there
     if (guideWalkOn()) {

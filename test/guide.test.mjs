@@ -5,7 +5,7 @@ import { CONFIG } from '../src/config.js';
 import { guideFallback, guideTo } from '../src/ui/guide.js';
 import { MAPS, LAIRS } from '../src/sim/maps.js';
 import { LEVELS_200 } from '../src/sim/levels200.js'; // (level 200) a placed Depth's room spans 3 (its boss four above the Depth)
-import { RECORDED, RECORDED_FIGHT, PIECES, musicCredit } from '../src/music/recorded.js';
+import { RECORDED, RECORDED_FIGHT, PIECES, musicCredit, BOSS_PIECE, LAND_PIECE, MAP_PIECE, bossPiece, mapPiece } from '../src/music/recorded.js';
 import { MAP_SONG, MAP_ID_SONG, FIGHT_SONG, BOSS_SONG } from '../src/music/songs.js';
 import { CREDITS, BOSS_LINES, BOSS_NARRATED } from '../src/sim/story.js';
 import { ENEMIES } from '../src/sim/defs.js';
@@ -39,6 +39,15 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(uncredited.length === 0 && music.includes('Scott Buckley') && music.includes('CC-BY 4.0'), 'the credits name every piece, its composer and its licence', uncredited.join(','));
   const missing = Object.keys(PIECES).filter((f) => !existsSync(new URL(`../assets/music/${f}.mp3`, import.meta.url)));
   ok(missing.length === 0, 'every piece is in assets/music', missing.join(','));
+  // (2.39.0) each boss its own, each land its own
+  const all = Object.keys(ENEMIES).filter((k) => ENEMIES[k].boss), quietOnes = all.filter((k) => !BOSS_PIECE[k]);
+  ok(!quietOnes.length, 'every boss has a piece of its own', quietOnes.join());
+  const count = {}; for (const k of all) { const f = (BOSS_PIECE[k] || [])[0]; count[f] = (count[f] || 0) + 1; }
+  ok(Math.max(...Object.values(count)) <= 2 && Object.keys(count).length >= 20, 'no piece opens more than two bosses', JSON.stringify(count));
+  const no = [...Object.values(BOSS_PIECE).flat().filter((f) => f !== 'sync'), ...Object.values(LAND_PIECE), ...Object.values(MAP_PIECE)].filter((f) => !PIECES[f]);
+  ok(!no.length, 'and each is a named piece', no.join());
+  ok(bossPiece('boss3', 1, 3).file === 'blackmoor-colossus' && bossPiece('boss3', 3, 3).file === 'blackmoor-colossus-choir' && bossPiece('boss3', 3, 3).sync === 'blackmoor-colossus' && bossPiece('boss', 3, 3).file === 'the-fury' && bossPiece('nobody') === null, 'a boss with a second piece brings it in with its last bar, in step where it is the same one');
+  ok(new Set(Object.values(LAND_PIECE)).size === Object.keys(LAND_PIECE).length && Object.keys(MAP_PIECE).every((id) => MAPS[id]) && mapPiece(MAPS.dunes) === 'shifting-sands' && mapPiece(MAPS.town) === null, 'no two lands share one', Object.keys(MAP_PIECE).filter((id) => !MAPS[id]).join());
   ok(musicCredit().includes("'Chronicle'"), 'the credit line is built from the pieces');
 }
 { // (1.37) every boss greets you and speaks again half way; and what it says is truly sent as a 'bossLine'

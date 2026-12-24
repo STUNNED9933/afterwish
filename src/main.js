@@ -46,7 +46,7 @@ import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
-import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
+import { makeRecorded, RECORDED, RECORDED_FIGHT, bossPiece, mapPiece } from './music/recorded.js'; // (1.37)
 import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim/maps.js';
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
@@ -1233,7 +1233,8 @@ function start(hot = {}) {
    */
   const recorded = makeRecorded({ level: () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 3.2)) }); // (2.4.1) 3 dB louder at the same setting (it was 2.2): the music sat under the clicks
   /** Play the recording for song `id` (true), or say there is none to play (false: the sampled tune plays). */
-  function playRecorded(id, fight = false) {
+  function playRecorded(id, fight = false, own = null) {
+    if (own && recorded.state(own.file) !== 'bad') { recorded.play(own.file, own.sync); return true; } // (2.39.0) a boss's own piece, a land's own
     const file = id == null ? null : id === 'title' ? 'first-snow' : (fight && RECORDED_FIGHT[id]) || RECORDED[id]; // (2.3.1) Ko Ko: "Music may be too intense to fit the main page": First Snow, not Chronicle
     if (!file || recorded.state(file) === 'bad') { recorded.play(null); return false; }
     recorded.play(file);
@@ -1247,6 +1248,7 @@ function start(hot = {}) {
     coast: 'sea', mirror: 'sea', gilded: 'sea',
     storm: 'rain', // (2.14.22) the storm maps' rain heard as well as seen
     terrace: 'wind', bone: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
+  let wasBoss = null, bossHush = 0;
   /** Pick the music for where the player is right now. */
   function tune() {
     // (2.5.3) Ko Ko: "music starts changing even though the loading has not completed": the song playing stays until the
@@ -1267,7 +1269,14 @@ function start(hot = {}) {
     else id = world.ring ? 'ring' : 'arena'; // (0.72) the Echo Ring has its own
     // (2.14.0) under the music, the place itself: birds and leaves in the woods, wind and drips underground
     sfx.ambience(MENU_SCREENS.has(mode) || mode === 'defeat' || world.mode !== 'explore' || fight ? null : AMBIENCE[world.map.theme] || null, world.map && world.map.theme === 'town' ? 0.55 : 1); // (2.14.10) a town's birds, softer
-    if (playRecorded(id, fight)) return music.play(null); // (1.37) the recording plays; the sampled tune rests
+    // (2.39.0) each boss its own piece, its last bar another where it has one; each land its own; and when a boss falls, five seconds of nothing but the
+    // place itself before the land's music comes back
+    const at = world.mode === 'explore' && !MENU_SCREENS.has(mode) ? fightNow() || (world.rift && world.rift.state === 'guardian' ? world.enemies.find((e) => e.riftGuardian && !e.dead) : null) : null;
+    if (at) { wasBoss = at; recorded.lean(world.player.hp < world.player.stats.maxHp * 0.25 ? 0.6 : at.brokenT > 0 ? 1.3 : 1); }
+    else { recorded.lean(1); if (wasBoss) { if (wasBoss.dead && world.enemies && mode !== 'title') bossHush = performance.now() + 5000; wasBoss = null; } }
+    if (!at && performance.now() < bossHush && !MENU_SCREENS.has(mode)) { recorded.play(null); return music.play(null); }
+    const own = at ? bossPiece(at.type, at.ph || 1, at.pb || 1) : world.mode === 'explore' && !MENU_SCREENS.has(mode) && mode !== 'defeat' && mode !== 'town' && mapPiece(world.map) ? { file: mapPiece(world.map) } : null;
+    if (playRecorded(id, fight, own)) return music.play(null); // (1.37) the recording plays; the sampled tune rests
     music.play(id === 'title' ? 'haven' : id);
   }
 

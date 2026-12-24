@@ -14,5 +14,8 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
   const bad = read(f).split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /(burst|emit|flash|ring|decal)\([^;]*heightAt\(/.test(l));
   ok(!bad.length, `${f}: no effect has the land's height added to it`, bad.map(([i]) => i).join(', '));
 }
+// (2.46.0) a mark along a line is one mark: nobody stamps a picture every metre
+ok(!/for \(let i = 0; i <= n; i\+\+\)[^\n]*V\.decal/.test(read('job3fx.js')), 'a lane is one seam, not a row of stamps');
+for (const k of ['SEAM_FS', 'PATCH_FS', 'WIND_FS']) ok(vfx.includes(`const ${k} = `), `${k} is there`);
 console.log(`over the land: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

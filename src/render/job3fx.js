@@ -31,8 +31,7 @@ function lane(V, ev, { frame, c1, c2, size = 0.5, up = 0.6, rate = 26, y = 0.25,
   const { x, z, ex, ez } = ev, w = ev.w || 2, secs = ev.secs || 3, len = Math.hypot(ex - x, ez - z) || 0.01;
   const nx = -(ez - z) / len, nz = (ex - x) / len;
   if (decal) {
-    const n = Math.max(1, Math.round(len / (w * 0.9)));
-    for (let i = 0; i <= n; i++) { const k = i / n; V.decal({ x: x + (ex - x) * k, z: z + (ez - z) * k, kind: decal, size: w * 1.25, color: c2, dur: secs, alpha: 0.55, spin: 0.2 * (i % 2 ? 1 : -1) }); }
+    V.seam({ x0: x, z0: z, x1: ex, z1: ez, width: w, kind: decal, color: c1, color2: c2, dur: secs, draw: 0.15 }); // (2.46.0) one mark, not a row of stamps
   }
   let t = 0, acc = 0;
   V.items.push({ update: (dt) => {
@@ -47,7 +46,7 @@ function lane(V, ev, { frame, c1, c2, size = 0.5, up = 0.6, rate = 26, y = 0.25,
 }
 /** A lasting pool on the ground (Blood Pool, the sun). */
 function pool(V, x, z, r, secs, { c1, c2, frame, kind = 'rune', up = 1.2, rate = 14 }) {
-  V.decal({ x, z, kind, size: r * 2, color: c2, dur: secs, alpha: 0.6, spin: 0.4 });
+  if (kind === 'rune' && (frame === F.RUNE || frame === F.STAR)) V.decal({ x, z, kind, size: r * 2, color: c2, dur: secs, alpha: 0.6, spin: 0.4 }); else V.patch({ x, z, radius: r, color: c1, color2: c2, dur: secs }); // (2.46.0) ground alight: it was the sun's picture, a flat orange disc
   let t = 0, acc = 0;
   V.items.push({ update: (dt) => {
     t += dt; acc += dt * rate * (V.quality || 1);

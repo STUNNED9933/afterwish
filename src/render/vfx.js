@@ -308,6 +308,10 @@ function softMat(o) {
   const fs = o.fragmentShader, i = fs.lastIndexOf('}');
   return new THREE.ShaderMaterial({ ...o, uniforms: { ...o.uniforms, awHeight: { value: heightTex }, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft; }` });
 }
+/** A mark that can darken the ground as well as light it (its colours come already weighed by its alpha), laid on the land. */
+const premult = (uniforms, fragmentShader) => softMat({ uniforms, vertexShader: LAND_VS, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2 });
+/** The Windrunner's turning wind, for a thing that lasts (sigfx.js): a disc of radius 1; its uT turns it. */
+export const windMat = (c1 = 0xf2fffb, c2 = 0x4fd0b4) => premult({ uT: { value: 0 }, uA: { value: 0.9 }, uCol: { value: new THREE.Color(c1) }, uCol2: { value: new THREE.Color(c2) } }, WIND_FS);
 // ------------------------------------------------------------------------------------------------ shaders
 const ARC_VS = `${UP}
 varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); gl_Position = projectionMatrix * viewMatrix * w; }`; // (one piece, on the land under its middle)
@@ -418,7 +422,7 @@ void main() {
   gl_FragColor = vec4(uCol * a, 1.0);
 }`;
 const DECAL_FS = `
-uniform sampler2D map; uniform float uA; uniform vec3 uCol; uniform float uT; uniform float uSwirl;
+uniform sampler2D map; uniform float uA; uniform vec3 uCol; uniform float uT; uniform float uSwirl; uniform float uGrey;
 varying vec2 vUv;
 void main() {
   vec2 p = vUv - 0.5;
@@ -426,7 +430,49 @@ void main() {
   float a = atan(p.y, p.x + 1e-4) + uSwirl * uT * (1.0 - r);
   vec2 q = vec2(cos(a), sin(a)) * r + 0.5;
   vec4 t = texture2D(map, q);
-  gl_FragColor = vec4(uCol * t.rgb, t.a * uA);
+  float g = max(t.r, max(t.g, t.b)); vec3 own = mix(uCol * g, vec3(g), smoothstep(0.75, 1.0, min(t.r, t.g) * 1.1)); // (its brightest heart stays white)
+  gl_FragColor = vec4(mix(uCol * t.rgb, own, uGrey), t.a * uA);
+}`;
+const SEAM_FS = `
+uniform float uL, uW, uGo, uA, uHeat, uSeed, uBody, uFine; uniform vec3 uCol, uCol2, uDark; varying vec2 vUv;
+${NOISE}
+float line(float u, float s) { return (noise(vec2(u * 0.8, s)) - 0.5) * 0.9 + (noise(vec2(u * 2.9, s + 7.0)) - 0.5) * 0.34; }
+void main() {
+  if (vUv.x > uGo) discard;
+  float u = vUv.x * uL, v = (vUv.y - 0.5) * 2.0, cap = smoothstep(0.0, 0.7, u) * smoothstep(0.0, 1.1, uL - u);
+  float rag = (0.45 + 0.5 * noise(vec2(u * 1.5, uSeed))) * cap + 0.28 * (noise(vec2(u * 4.5, v * 3.0 + uSeed)) - 0.5);
+  float body = 1.0 - smoothstep(rag * 0.78, rag + 0.02, abs(v) + 0.16 * (noise(vec2(u * 13.0, v * 7.0 + uSeed)) - 0.5));
+  float a = abs(v - line(u, uSeed)) * uW * 0.5, b = abs(v - line(u * 1.25, uSeed + 3.7)) * uW * 0.5, on = step(0.52, noise(vec2(u * 0.55, uSeed + 11.0)));
+  float hot = (exp(-a * uFine) + 0.55 * on * exp(-b * uFine * 1.5)) * cap, glow = (exp(-a * 5.0) * 0.35) * body;
+  float front = smoothstep(uGo - 0.10, uGo, vUv.x) * step(uGo, 0.999);
+  vec3 c = uDark * body * uBody + (uCol * smoothstep(0.35, 1.0, hot) * 1.3 + uCol2 * (hot * 1.1 + glow) + uCol * front * body * 0.8) * uHeat;
+  gl_FragColor = vec4(c * uA, clamp(body * uBody + hot * uHeat * 0.6, 0.0, 1.0) * uA);
+}`;
+// a patch of ground that burns, bleeds or grows for a while: veins running through it, a ragged edge
+const PATCH_FS = `
+uniform float uR, uA, uT, uSeed; uniform vec3 uCol, uCol2; varying vec2 vUv;
+${NOISE}
+float ridge(vec2 q) { float n = noise(q) * 0.62 + noise(q * 2.3 + 5.0) * 0.38; return 1.0 - abs(2.0 * n - 1.0); }
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0; float r = length(p); vec2 d = p / max(r, 1e-3);
+  float R = 0.80 + 0.17 * noise(d * 2.6 + uSeed) - 0.07 * noise(d * 8.0 + uSeed), body = 1.0 - smoothstep(R - 0.05, R, r); if (body <= 0.0) discard;
+  vec2 q = p * uR * 0.75 + uSeed; float w = noise(q * 0.8 + uT * 0.18) * 0.9;
+  float v = pow(ridge(q + vec2(w, -w) + vec2(0.0, uT * 0.10)), 7.0), fine = pow(ridge(q * 2.1 - w), 9.0) * 0.5;
+  float rim = smoothstep(R - 0.20, R - 0.03, r) * body, beat = 0.85 + 0.15 * sin(uT * 3.0 + noise(q) * 6.0);
+  vec3 c = uCol2 * 0.10 * body + (uCol * smoothstep(0.55, 1.0, v) * 1.1 + uCol2 * (v * 0.75 + fine * 0.7 + rim * 0.26 + 0.04)) * body * beat;
+  gl_FragColor = vec4(c * uA, body * uA * (0.46 + 0.3 * v));
+}`;
+// a turn of air on the ground: brush strokes of it sweeping round, thin at the rim
+const WIND_FS = `
+uniform float uT, uA; uniform vec3 uCol, uCol2; varying vec2 vUv;
+${NOISE}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0; float r = length(p); if (r > 1.0) discard;
+  float a = atan(p.y, p.x) + 2.4 * r + uT; vec2 d = vec2(cos(a), sin(a));
+  float n = noise(d * 1.7 + r * 3.2) * 0.6 + noise(d * 3.9 - r * 7.0) * 0.4, s = smoothstep(0.52, 0.80, n) * smoothstep(0.16, 0.5, r) * smoothstep(1.0, 0.80, r);
+  float rim = exp(-abs(r - 0.95) * 34.0) * (0.35 + 0.65 * noise(d * 2.3 + 3.0));
+  vec3 c = mix(uCol2, uCol, s) * (s * 0.85 + rim * 0.8);
+  gl_FragColor = vec4(c * uA, (s * 0.55 + rim * 0.5) * uA);
 }`;
 const RIBBON_VS = `
 attribute float aK; varying float vK; varying vec2 vUv;
@@ -840,6 +886,38 @@ export class Vfx {
    *   ink    violet and purple: ink splashed along it, dark petals and shards drifting up
    * In the air (y 0.4 or more) the wake is drawn at that height and touches the ground only where the ground is its point.
    */
+  /** (2.46.0) A patch of ground alight, bleeding or in leaf for `dur` seconds. */
+  patch({ x, z, radius = 3, color = 0xffe08a, color2 = 0xff4a10, dur = 4, alpha = 1 }) {
+    const mat = premult({ uR: { value: radius }, uA: { value: 0 }, uT: { value: 0 }, uSeed: { value: Math.random() * 40 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) } }, PATCH_FS);
+    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(this.planeGeo, mat); mesh.position.set(x, 0.06, z); mesh.renderOrder = 5; mesh.frustumCulled = false; this.scene.add(mesh);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt; mat.uniforms.uT.value = t; mat.uniforms.uA.value = alpha * Math.min(1, t * 5) * Math.min(1, Math.max(0, dur - t) * 2.5);
+      mesh.scale.setScalar(radius * 1.12 * (0.55 + 0.45 * easeOut(Math.min(1, t * 4))));
+      if (t < dur) return true; this.scene.remove(mesh); mat.dispose(); return false;
+    } });
+  }
+  /**
+   * (2.46.0) One mark along the ground from one point to another: torn earth with fire in the crack, rime, spilled ink, a ley line. It was a stamp of the
+   * same picture every metre, and read as beads on a string.
+   */
+  seam({ x0, z0, x1, z1, width = 1.6, kind = 'rend', color = 0xffffff, color2 = 0xff5a1a, dur = 1.2, draw = 0.12, alpha = 1 }) {
+    const L = Math.hypot(x1 - x0, z1 - z0); if (!(L > 0.2)) return;
+    const K = { rend: [0x1c0f08, 0.62, 26], frost: [0x7fb8dc, 0.6, 15], ink: [0x0e0618, 0.8, 22], flame: [0x20110a, 0.6, 20], rune: [0x2a1f5a, 0.28, 30] }[kind] || [0x1c0f08, 0.6, 26];
+    const mat = softMat({
+      uniforms: { uL: { value: L }, uW: { value: width }, uGo: { value: 0 }, uA: { value: 1 }, uHeat: { value: 1 }, uSeed: { value: Math.random() * 40 }, uBody: { value: K[1] }, uFine: { value: K[2] }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uDark: { value: new THREE.Color(K[0]) } },
+      vertexShader: LAND_VS, fragmentShader: SEAM_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2,
+    });
+    if (!this.seamGeo) this.seamGeo = new THREE.PlaneGeometry(1, 1, 32, 4).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+    const mesh = new THREE.Mesh(this.seamGeo, mat); mesh.position.set(x0, 0.07, z0); mesh.rotation.y = -Math.atan2(z1 - z0, x1 - x0); mesh.scale.set(L, 1, width * 1.7); mesh.renderOrder = 5; mesh.frustumCulled = false; this.scene.add(mesh);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt; const k = Math.min(1, t / dur), U = mat.uniforms;
+      U.uGo.value = Math.min(1, t / Math.max(0.01, draw)); U.uHeat.value = kind === 'rune' ? 1 - k * k : Math.pow(1 - k, 1.3); U.uA.value = alpha * Math.min(1, (1 - k) * 3.2);
+      if (k < 1) return true; this.scene.remove(mesh); mat.dispose(); return false;
+    } });
+  }
   wake({ x0, z0, x1, z1, y = 1.05, width = 0.9, color = 0xffffff, color2 = 0x6a8aff, dur = 0.4, draw = 0.3, style = null }) {
     const L = Math.hypot(x1 - x0, z1 - z0);
     if (!(L > 0.05)) return null;
@@ -849,7 +927,8 @@ export class Vfx {
     const c1 = new THREE.Color(color).getHex(), c2 = new THREE.Color(color2).getHex();
     const step = st === 'steel' ? Math.max(1.4, L / 6) : st === 'sun' ? Math.max(1.3, L / 9) : Math.max(0.75, L / 16);
     const n = Math.max(1, Math.min(24, Math.round(L / step)));
-    const tDraw = Math.max(0.02, dur * draw);
+    const tDraw = Math.max(0.02, dur * draw), SEAM = { rend: 'rend', frost: 'frost', flame: 'flame', ink: 'ink' }[st];
+    if (SEAM && !air) this.seam({ x0, z0, x1, z1, width: Math.min(2.6, 0.8 + w * 1.2), kind: SEAM, color: c1, color2: c2, dur: 0.9 + dur, draw: tDraw });
     for (let i = 0; i < n; i++) {
       const k = (i + 0.5) / n, px = x0 + (x1 - x0) * k, pz = z0 + (z1 - z0) * k;
       const side = (i % 2 ? 1 : -1) * w * 0.18;
@@ -857,7 +936,7 @@ export class Vfx {
         const g = this.h(px, pz), hy = g + (air ? y : 0.25);
         switch (st) {
           case 'rend':
-            if (!air || i === n - 1) this.decal({ x: px + nx * side, z: pz + nz * side, kind: 'crack', size: Math.min(2.6, 0.9 + w * 1.6), color: c2, dur: 0.7 + dur, alpha: 0.85, spin: 0 });
+            if (air && i === n - 1) this.decal({ x: px + nx * side, z: pz + nz * side, kind: 'crack', size: Math.min(2.6, 0.9 + w * 1.6), color: c2, dur: 0.7 + dur, alpha: 0.85, spin: 0 });
             this.emit({ x: px, y: hy, z: pz, n: 4, frame: F.EMBER, color: c1, color2: c2, size: 0.22, life: 0.55, speed: 1.6, up: 2.6, spread: w * 0.5, grav: -1 });
             if (i === n - 1) this.emit({ x: px, y: hy, z: pz, n: 8, frame: F.SPARK, color: c1, size: 0.2, life: 0.3, speed: 6, dir, cone: 0.7, stretch: 2 });
             break;
@@ -874,11 +953,11 @@ export class Vfx {
             if (i % 3 === 0) this.emit({ x: px, y: hy, z: pz, n: 1, frame: F.FEATHER, color: c1, size: 0.28, life: 0.8, speed: 2, dir, cone: 0.8, up: 0.6, drag: 1, spin: 4 });
             break;
           case 'frost':
-            if (!air || i === n - 1) this.decal({ x: px, z: pz, kind: 'frost', size: Math.min(2.4, 0.8 + w * 1.4), color: 0xdff6ff, dur: 0.9 + dur, alpha: 0.75 });
+            if (air && i === n - 1) this.decal({ x: px, z: pz, kind: 'frost', size: Math.min(2.4, 0.8 + w * 1.4), color: 0xdff6ff, dur: 0.9 + dur, alpha: 0.75 });
             this.emit({ x: px, y: hy, z: pz, n: 3, frame: i % 2 ? F.SNOW : F.SHARD, color: c1, color2: c2, size: 0.22, life: 0.7, speed: 1.2, up: 1.4, spread: w * 0.45, grav: 1.5 });
             break;
           case 'flame':
-            if (!air || i === n - 1) this.decal({ x: px, z: pz, kind: 'scorch', size: Math.min(2.2, 0.8 + w * 1.2), color: c2, dur: 0.8 + dur, alpha: 0.7, additive: false });
+            if (air && i === n - 1) this.decal({ x: px, z: pz, kind: 'scorch', size: Math.min(2.2, 0.8 + w * 1.2), color: c2, dur: 0.8 + dur, alpha: 0.7, additive: false });
             this.emit({ x: px, y: g + (air ? y : 0.3), z: pz, n: 4, frame: F.FLAME, color: c1, color2: c2, size: 0.5, life: 0.45, speed: 0.6, up: 2.2, spread: w * 0.4, drag: 2 });
             break;
           case 'star':
@@ -894,7 +973,7 @@ export class Vfx {
             this.emit({ x: px, y: hy, z: pz, n: 2, frame: F.RUNE, color: c1, color2: c2, size: 0.3, life: 0.7, speed: 0.4, up: 1.4, spread: w * 0.35, drag: 1.5 });
             break;
           case 'ink':
-            if (!air || i === n - 1) this.decal({ x: px + nx * side, z: pz + nz * side, kind: 'ink', size: Math.min(2.2, 0.8 + w * 1.3), color: c2, dur: 0.8 + dur, alpha: 0.8, additive: false });
+            if (air && i === n - 1) this.decal({ x: px + nx * side, z: pz + nz * side, kind: 'ink', size: Math.min(2.2, 0.8 + w * 1.3), color: c2, dur: 0.8 + dur, alpha: 0.8, additive: false });
             this.emit({ x: px, y: hy, z: pz, n: 3, frame: i % 2 ? F.PETAL : F.SHARD, color: c1, color2: c2, size: 0.26, life: 0.8, speed: 1.1, up: 1.6, spread: w * 0.4, drag: 1.2, spin: 5 });
             break;
           default: { // steel
@@ -1042,15 +1121,15 @@ export class Vfx {
     if (!painted && DECAL_STAND[kind]) kind = DECAL_STAND[kind]; // (2.15.2) a painted-only kind, not come yet: a drawn one stands in
     if (kind === 'sun' && !painted) kind = 'rune'; // (the drawn stand-in)
     if (painted && kind === 'crack') {
-      // the painted cracks glow from inside: lit, and lighter
+      // the painted cracks glow from inside, in the colour of whoever made them ((2.46.0) the picture is orange, so a Grovekeeper's roots split the ground with fire)
       additive = true;
-      color = new THREE.Color(color).lerp(new THREE.Color(0xffd0a0), 0.6).getHex();
+      const c = new THREE.Color(color), m = Math.max(c.r, c.g, c.b, 1e-3); color = c.multiplyScalar(1 / m).lerp(new THREE.Color(0xffffff), 0.12).getHex();
     }
     if (painted && kind === 'scorch') color = 0x4a3020; // (burnt ground is burnt, whatever burned it)
     if (kind === 'frost') { additive = false; color = new THREE.Color(color).lerp(new THREE.Color(0xdcf0ff), 0.45).getHex(); alpha = Math.min(0.85, alpha * 1.2); } // (2.45.0) rime laid on the ground, not light added to it: ten of them over one another (Absolute Zero) were a plain white sheet
     if (!this.decals[kind]) this.decals[kind] = decalTexture(kind);
     const mat = softMat({
-      uniforms: { map: { value: painted || this.decals[kind] }, uA: { value: 0 }, uCol: { value: new THREE.Color(color) }, uT: { value: 0 }, uSwirl: { value: swirl } },
+      uniforms: { map: { value: painted || this.decals[kind] }, uA: { value: 0 }, uCol: { value: new THREE.Color(color) }, uT: { value: 0 }, uSwirl: { value: swirl }, uGrey: { value: painted && kind === 'crack' ? 1 : 0 } },
       vertexShader: LAND_VS, fragmentShader: DECAL_FS, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       polygonOffset: true, polygonOffsetFactor: -2,
     });

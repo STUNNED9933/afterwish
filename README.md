@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Marks on the ground, one of each (2.46.0)
+
+From the films of every kit (W, E, A, D, F of each path). All in `src/render/vfx.js`, blended so that they can darken the ground as well as light it.
+
+- `seam`: one mark along a line (torn earth, rime, ink, scorch, ley line). It was the same picture stamped every metre and read as beads on a string.
+- `patch`: a patch of ground alight, bleeding or in leaf. It was the sun's picture laid flat: an orange disc for eight seconds.
+- `windMat`: a turn of air. The Gyre was a ring, a disc and six arcs with hard edges; the sapling's reach was a hard white ring.
+- The painted crack takes its maker's colour (the picture is orange, so a Grovekeeper's roots split the ground with fire).
+
 ### Effects that lie on the land, and the great tree (2.45.0)
 
 Found by filming every subclass's ultimate and looking at the frames.

@@ -5,7 +5,7 @@ import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 import { loadProp } from './props.js'; // (1.74.5)
-import { skillIce, F as VF } from './vfx.js';
+import { skillIce, windMat, F as VF } from './vfx.js';
 import { gust, twister, burstOfAir, diveArrow } from './windfx.js'; // (2.21.0) the ice a skill makes
 
 // (1.74.5) Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects".
@@ -134,21 +134,19 @@ export function sigShotView(R, pr) {
     m.userData.head = head; m.userData.rope = rope;
   } else if (fx === 'gyre') {
     // a turning wind: a ring on the ground and three arcs sweeping round inside it (unit size: scaled to its radius)
-    m = new THREE.Mesh(geo(R, 'gyrering', () => new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.45)); // (1.74.5) fainter: the wisps carry it
-    m.add(new THREE.Mesh(geo(R, 'gyredisc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.08)));
-    const spin = new THREE.Group();
-    for (let i = 0; i < 3; i++) for (const r of [0.45, 0.78]) { const a = new THREE.Mesh(geo(R, 'gyrearc' + r, () => new THREE.RingGeometry(r - 0.025, r + 0.025, 40, 1, 0, 1.25).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.28)); a.rotation.y = (i * Math.PI * 2) / 3 + r * 2; a.position.y = 0.02; spin.add(a); }
-    m.add(spin); m.userData.spin = spin;
+    // (2.46.0) brush strokes of wind sweeping round (vfx.js windMat): it was a ring, a disc and six arcs with hard edges
+    const wm = windMat(); m = new THREE.Mesh(geo(R, 'gyrewind', () => new THREE.PlaneGeometry(2, 2, 20, 20).rotateX(-Math.PI / 2)), wm);
+    m.userData.spin = { rotation: { get y() { return wm.uniforms.uT.value; }, set y(v) { wm.uniforms.uT.value = v; } } };
   } else if (fx === 'sapling') {
     // a young tree with a ring of light round it, as wide as it reaches
     m = new THREE.Mesh(geo(R, 'saptrunk', () => new THREE.CylinderGeometry(0.09, 0.14, 1.3, 6).translate(0, 0.65, 0)), mat(R, 0x6a4a2a, 1, false));
     for (const [y, r, c] of [[1.3, 0.62, 0x4fae5a], [1.75, 0.46, 0x6fd07a], [2.1, 0.28, 0xa8f0a0]]) { const l = new THREE.Mesh(geo(R, 'sapleaf', () => new THREE.IcosahedronGeometry(1, 1)), mat(R, c, 0.95, false)); l.position.y = y; l.scale.setScalar(r); m.add(l); }
-    const ring = new THREE.Mesh(geo(R, 'sapring', () => new THREE.RingGeometry(0.97, 1, 64).rotateX(-Math.PI / 2)), mat(R, 0x8fe39a, 0.7));
-    ring.position.y = 0.06; ring.scale.setScalar(pr.radius || 6);
-    const glow = new THREE.Mesh(geo(R, 'gyredisc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), mat(R, 0x8fe39a, 0.07));
-    glow.position.y = 0.05; glow.scale.setScalar(pr.radius || 6);
+    // (2.46.0) how far it reaches, as air moving under leaves (it was a hard white ring with a flat disc in it)
+    const wm = windMat(0xf0ffd8, 0x6fbf4a); wm.uniforms.uA.value = 0.6; wm.userData.own = true;
+    const ring = new THREE.Mesh(geo(R, 'gyrewind', () => new THREE.PlaneGeometry(2, 2, 20, 20).rotateX(-Math.PI / 2)), wm);
+    ring.position.y = 0.06; ring.scale.setScalar(pr.radius || 6); ring.onBeforeRender = () => { wm.uniforms.uT.value = -performance.now() * 0.00035; };
     const leaves = [...m.children];
-    m.add(ring); m.add(glow);
+    m.add(ring);
     modelIn(m, 'fruittree', 2.4, { at: [0, 1.2, 0], hide: leaves });
   } else if (fx === 'ember') {
     // a cinder waiting on the ground: a hot coal and the ring it watches

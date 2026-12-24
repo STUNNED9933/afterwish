@@ -137,9 +137,8 @@ export function renderMake(root, opts) {
   // (2.50.0) Ko Ko: "the character creation selection is not satisfying to click". A click threw the whole page away and drew it again, so nothing could answer it:
   // now the page stays, the thumb sinks and springs up lit, the old painting is cut off and the new one lands, its name behind it, the ratings run up, and the
   // air is the path's own (embers, petals, snow: cmMotes). The way in is a moment too (cm-go).
-  const html = `<div class="ch-bg cm-bg" aria-hidden="true"></div>
+  const html = `<div class="ch-bg cm-bg" aria-hidden="true"><i style="background-image:url(art/land_${LAND[pick]}.webp)"></i></div>
     <canvas class="cm-motes" aria-hidden="true"></canvas>
-    <div class="cm-word" aria-hidden="true">${esc(S.name)}</div>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
     <div class="cm-slash" aria-hidden="true"></div>
     <header class="cm-head">
@@ -189,8 +188,9 @@ export function renderMake(root, opts) {
     const old = root.querySelector('.cm-art'), art = T.querySelector('.cm-art');
     old.classList.add('out'); setTimeout(() => old.remove(), 420);
     old.after(art); art.classList.add('in');
-    for (const k of ['.cm-word', '.cm-slash', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
-    for (const k of ['.cm-word', '.cm-slash', '.cm-card']) root.querySelector(k).classList.add('in');
+    { const bg = root.querySelector('.cm-bg'), was = bg.lastElementChild, now = T.querySelector('.cm-bg i'); now.className = 'in'; bg.append(now); setTimeout(() => { while (bg.firstElementChild !== now && bg.firstElementChild) { const gone = bg.firstElementChild; gone.remove(); if (gone === was) break; } }, 750); } // the land behind goes with the path
+    for (const k of ['.cm-slash', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
+    for (const k of ['.cm-slash', '.cm-card']) root.querySelector(k).classList.add('in');
     nav.querySelectorAll('.cm-group').forEach((g) => g.classList.toggle('on', !!g.querySelector(`[data-spec="${pick}"]`)));
     for (const t of nav.querySelectorAll('.cm-thumb')) { const on = t.dataset.spec === pick; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); if (on) t.focus({ preventScroll: true }); }
   } else {
@@ -249,6 +249,9 @@ export function renderMake(root, opts) {
   return S.cls;
 }
 
+// (2.50.1) Ko Ko, of the path's name written large behind it: "background words also do not look great, but i see the potential with something else there instead maybe a class
+// specific wallpaper". Each path stands in the country that suits it, from the game's own paintings.
+const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', leymage: 'sanctum' };
 // (2.50.0) What drifts in each path's air on the creation page: [how it moves, its shape, a second colour]
 const AIR = {
   berserker: ['rise', 'dot', '#ffb070'], bulwark: ['rise', 'dot', '#fff3c8'], samurai: ['fall', 'petal', '#ffd8e4'], sharpshooter: ['rise', 'dot', '#ffd8a0'], windrunner: ['blow', 'streak', '#ffffff'],

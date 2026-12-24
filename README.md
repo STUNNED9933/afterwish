@@ -174,7 +174,9 @@ Filming the opening page's new footage showed what was flat:
 - **Attack warnings** were filled more than they looked in numbers: light adds up before the picture is toned. Pale ones are glass now.
 - Brightwater's fields and hedges are in late light, not neon.
 - A lesson already done is not explained: the teacher's waiting line goes when its lesson does. The first jobs of the four classes say it in fewer words.
-- The opening page's film is new: 1600 by 900, ten shots, each named (`REEL` in `src/main.js`).
+- **The opening page is one grid** (`body.theatre #title` in `src/style.css`): the name, the card and the news down the left, the frame beside them, the links along
+  the foot. Each used to be placed by hand, and Happening now lay under the login card on a tall, wide window. Checked at 2560, 1920, 1366 and 1100 wide.
+- **Creation:** each path stands in the country that suits it, from the game's own paintings (`LAND` in `src/ui/chars.js`), instead of its name written large.
 
 ### The first ten minutes, again (2.50.0)
 

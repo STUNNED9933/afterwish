@@ -4708,15 +4708,17 @@ body.is-down #world-ui { filter: grayscale(1); }
    2560-wide monitor as it fills a laptop; the painting melts into the page on every side; the card carries a ribbon,
    five ratings as pips and the path's first three skills; the twelve stand along the foot of the page. */
 #charmake { --sc: #e0b040; font: 500 clamp(12.5px, min(1vw, 1.78vh), 28px)/1.45 var(--body); }
-#charmake .cm-bg { background:
-  radial-gradient(ellipse 44% 64% at 69% 46%, color-mix(in srgb, var(--sc) 36%, transparent), transparent 72%),
-  linear-gradient(90deg, rgba(8, 11, 20, 0.9) 0%, rgba(8, 11, 20, 0.6) 36%, rgba(8, 11, 20, 0.25) 68%, rgba(8, 11, 20, 0.6) 100%),
-  linear-gradient(180deg, rgba(8, 11, 20, 0.55), rgba(8, 11, 20, 0.2) 40%, rgba(8, 11, 20, 0.96) 94%),
-  url(art/land_asterfell.webp) center / cover no-repeat; filter: none; }
+#charmake .cm-bg { background: #080b14; filter: none; overflow: hidden; } /* (2.50.1) the path's own country (ui/chars.js LAND), under a veil that keeps the card and the strip readable */
+#charmake .cm-bg i { position: absolute; inset: -2%; background: center 38% / cover no-repeat; animation: cm-land-drift 38s ease-in-out infinite alternate; } #charmake .cm-bg i.in { animation: cm-land-in 0.7s ease-out both, cm-land-drift 38s ease-in-out 0.7s infinite alternate; }
+@keyframes cm-land-in { from { opacity: 0; } } @keyframes cm-land-drift { to { transform: scale(1.06) translateX(-1.2%); } }
+#charmake .cm-bg::after { content: ''; position: absolute; inset: 0; background:
+  radial-gradient(ellipse 40% 60% at 69% 46%, color-mix(in srgb, var(--sc) 30%, transparent), transparent 74%),
+  linear-gradient(90deg, rgba(8, 11, 20, 0.88) 0%, rgba(8, 11, 20, 0.55) 32%, rgba(8, 11, 20, 0.12) 60%, rgba(8, 11, 20, 0.32) 100%),
+  linear-gradient(180deg, rgba(8, 11, 20, 0.45), rgba(8, 11, 20, 0.05) 30%, rgba(8, 11, 20, 0.35) 66%, rgba(8, 11, 20, 0.96) 94%); }
 .cm-art { position: absolute; right: 3%; top: 0; bottom: 0; width: 56%; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: cm-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .cm-art img { height: 104%; max-width: none; transform-origin: 50% 100%; animation: ch-breathe 4.2s ease-in-out infinite;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 10%, #000 68%, transparent 92%); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 10%, #000 68%, transparent 92%); mask-composite: intersect; }
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 16%, #000 68%, transparent 92%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 16%, #000 68%, transparent 92%); mask-composite: intersect; }
 @keyframes cm-in { from { opacity: 0; transform: translateX(2.2em); } }
 .cm-head { position: absolute; left: 2.2em; right: 2.2em; top: 1.2em; z-index: 2; display: flex; align-items: center; gap: 1.5em; }
 .cm-head h1 { margin: 0; font: italic 600 1.9em/1 var(--display); color: #fff3d6; white-space: nowrap; }
@@ -5862,15 +5864,27 @@ body.theatre #title-snow { display: block; position: absolute; inset: 0; z-index
 @media (max-width: 899px) { #title-reel { position: relative; inset: auto; top: auto; transform: none; width: min(92vw, 620px); margin: 26px auto; } }
 @media (prefers-reduced-motion: reduce) { .tr-cap.on { animation: none; } }
 @media (prefers-reduced-motion: reduce) { #title-snow i { animation: none; } }
+/* (2.50.1) Ko Ko: "no overlapping text boxes please" (Happening now lay under the login card on a tall, wide window). Everything on the page has a place of its own in one grid:
+   the name, the card and the news down the left, the frame beside them, the links along the foot. Nothing is placed by hand, so nothing can lie on anything. */
 @media (min-width: 900px) {
-  body.theatre #title { justify-content: flex-start; }
-  body.theatre #title .title-top { left: clamp(24px, 3.6vw, 96px); right: auto; width: min(400px, 29vw); }
-  body.theatre #title .login-box { z-index: 5; position: absolute; left: clamp(24px, 3.6vw, 96px); top: clamp(230px, 40vh, 520px); margin: 0; width: min(400px, 29vw); background: rgba(10, 12, 20, 0.72); }
+  body.theatre #title { display: grid; grid-template-columns: clamp(300px, 25vw, 560px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: clamp(28px, 4vw, 110px); row-gap: clamp(12px, 2vh, 30px);
+    align-items: start; justify-content: stretch; padding: clamp(18px, 4.4vh, 64px) clamp(24px, 3.6vw, 96px) clamp(12px, 2.2vh, 26px); box-sizing: border-box; }
+  body.theatre #title.hidden { display: none; }
+  body.theatre #title .title-col, body.theatre #title .title-bottom { display: contents; }
+  body.theatre #title .title-top { position: relative; inset: auto; grid-area: 1 / 1; width: 100%; z-index: 2; pointer-events: auto; }
+  body.theatre #title .title-top .logo { font-size: clamp(44px, min(5.6vw, 12vh), 140px); }
+  body.theatre #title .tagline { font-size: clamp(17px, 1.35vw, 34px); }
+  body.theatre #title .login-box { position: relative; inset: auto; grid-area: 2 / 1; z-index: 5; width: 100%; max-width: none; margin: 0; box-sizing: border-box; background: rgba(10, 12, 20, 0.74); }
+  body.theatre #title .title-news { grid-area: 3 / 1; width: 100%; max-width: none; box-sizing: border-box; margin: 0; z-index: 2; max-height: 100%; overflow: hidden; }
+  body.theatre #title #title-reel { position: relative; inset: auto; transform: none; grid-area: 1 / 2 / 4 / 3; align-self: center; justify-self: end; width: min(100%, calc((100vh - 200px) * 1.7778)); margin: 0; }
+  body.theatre #title .title-more { grid-area: 4 / 1 / 5 / 3; justify-self: start; align-self: end; z-index: 3; }
+  body.theatre #title .title-foot { grid-area: 4 / 1 / 5 / 3; justify-self: end; align-self: end; z-index: 2; }
 }
+@media (min-width: 900px) and (max-width: 1180px) { body.theatre #title .title-foot { display: none; } }
+@media (min-width: 2000px) and (min-height: 1000px) { body.theatre #title .login-box > *, body.theatre #title .title-news > * { zoom: 1.28; } }
+@media (min-width: 900px) and (max-height: 820px) { body.theatre #title .title-news { display: none; } }
 /* (2.50.0) The creation page answers a click (ui/chars.js renderMake) */
 .cm-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-.cm-word { position: absolute; right: 1%; top: 7%; z-index: 0; font: italic 700 clamp(120px, 17vw, 460px)/0.9 var(--display); letter-spacing: -0.03em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--sc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 26%, transparent), transparent 82%); -webkit-background-clip: text; background-clip: text; pointer-events: none; user-select: none; }
-.cm-word.in { animation: cm-word 0.7s cubic-bezier(0.12, 0.8, 0.2, 1) both; } @keyframes cm-word { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 14%)); } }
 .cm-art.in { animation: cm-land 0.46s cubic-bezier(0.12, 0.9, 0.22, 1) both; } @keyframes cm-land { 0% { opacity: 0; transform: translateX(calc(var(--way, 1) * 16%)) scale(1.16); filter: brightness(2.6) saturate(0.4); } 45% { opacity: 1; filter: brightness(1.5); } 70% { transform: translateX(calc(var(--way, 1) * -0.8%)) scale(0.992); } 100% { transform: none; filter: none; } }
 .cm-art.out { animation: cm-cut 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both; } @keyframes cm-cut { to { opacity: 0; transform: translateX(calc(var(--way, 1) * -13%)) scale(0.96); filter: brightness(0.4) blur(3px); } }
 .cm-slash { position: absolute; z-index: 1; inset: -20% -10%; pointer-events: none; opacity: 0; background: linear-gradient(112deg, transparent 46.5%, color-mix(in srgb, var(--sc) 70%, transparent) 48.6%, #fff 50%, color-mix(in srgb, var(--sc) 70%, transparent) 51.4%, transparent 53.5%); mix-blend-mode: screen; }
@@ -5884,11 +5898,10 @@ body.theatre #title-snow { display: block; position: absolute; inset: 0; z-index
 .cm-thumb::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(112deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%) 130% 0 / 260% 100% no-repeat; } .cm-thumb.on::after { animation: cm-shine 0.5s ease-out; } @keyframes cm-shine { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 0; background-position: -40% 0; } }
 .cm-make { position: relative; overflow: hidden; } .cm-make:active { transform: scale(0.975); filter: brightness(0.94); } .cm-make:not(:disabled)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%) 130% 0 / 260% 100% no-repeat; animation: cm-glint 4.2s ease-in-out 1.2s infinite; } @keyframes cm-glint { 0%, 70% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
 #charmake.cm-go .cm-art { animation: cm-come 0.72s cubic-bezier(0.55, 0, 0.8, 0.3) both; } @keyframes cm-come { 12% { transform: scale(0.97); } 100% { transform: scale(1.75) translateX(-9%); filter: brightness(1.7); } }
-#charmake.cm-go .cm-card, #charmake.cm-go .cm-strip, #charmake.cm-go .cm-head, #charmake.cm-go .cm-word { opacity: 0; transition: opacity 0.26s; }
+#charmake.cm-go .cm-card, #charmake.cm-go .cm-strip, #charmake.cm-go .cm-head { opacity: 0; transition: opacity 0.26s; }
 #charmake.cm-go::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(circle at 66% 45%, #fff, var(--sc)); animation: cm-white 0.72s ease-in both; } @keyframes cm-white { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .cm-word.in, .cm-art.in, .cm-art.out, .cm-slash.in, .cm-card.in *, .cm-thumb.on, .cm-thumb.on::after, .cm-make::after, #charmake.cm-go .cm-art, #charmake.cm-go::after { animation: none !important; } .cm-art.out { display: none; } }
-@media (min-width: 2000px) and (min-height: 1000px) { body.theatre #title .title-top, body.theatre #title .login-box { zoom: 1.35; } }
-@media (min-width: 900px) { body.theatre #title .title-top, body.theatre #title .login-box { max-width: 400px; } body.theatre #title .title-bottom { left: clamp(24px, 3.6vw, 96px); } .tr-marks { left: clamp(52px, 5vw, 96px); right: clamp(52px, 5vw, 96px); } .tr-cap { left: clamp(52px, 5vw, 96px); } }
+@media (prefers-reduced-motion: reduce) { #charmake .cm-bg i, .cm-art.in, .cm-art.out, .cm-slash.in, .cm-card.in *, .cm-thumb.on, .cm-thumb.on::after, .cm-make::after, #charmake.cm-go .cm-art, #charmake.cm-go::after { animation: none !important; } .cm-art.out { display: none; } }
+@media (min-width: 900px) { .tr-marks { left: clamp(52px, 5vw, 96px); right: clamp(52px, 5vw, 96px); } .tr-cap { left: clamp(52px, 5vw, 96px); } }
 body.first-visit #title .title-news { display: none; }
 
 /* (2.39.1) a tutorial waiting says so over the world, not over the window you are reading */

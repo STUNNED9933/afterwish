@@ -24,7 +24,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
     if (t.kind === 'streak') return !(t.k >= 2);
     return true;
   }).map(([id]) => id);
-  ok(kills.length === 149 /* (2.30.0) and the class origins' twelve (three kill quests in each of the four lines); it was 137: */ /* (2.14.2) and the Deep's seven; (1.91) with the four First Job tests; (1.92) and the towns' thirteen; (1.98) and the five job trials; (level 200) and the Far Lands' thirty-two; (2.4) and the roads' twenty-three hunts; (2.14.0) and the Boss Hall roads' twelve */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
+  ok(kills.length === 150 /* (2.42.0) and Neve's lamps */ /* (2.30.0) and the class origins' twelve (three kill quests in each of the four lines); it was 137: */ /* (2.14.2) and the Deep's seven; (1.91) with the four First Job tests; (1.92) and the towns' thirteen; (1.98) and the five job trials; (level 200) and the Far Lands' thirty-two; (2.4) and the roads' twenty-three hunts; (2.14.0) and the Boss Hall roads' twelve */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
   ok(kills.every(([, q]) => q.goal.kill <= 15), 'and no kill quest asks for more than 15 now', kills.filter(([, q]) => q.goal.kill > 15).map(([id]) => id).join(', '));
   const kinds = new Set(kills.map(([, q]) => q.twist.kind));
   ok(['leader', 'thief', 'parry', 'riposte', 'many', 'streak'].every((k) => kinds.has(k)), 'all six kinds are used');

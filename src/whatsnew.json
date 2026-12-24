@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.39.1",
+  "title": "Play now works",
+  "items": [
+   "Fixed the Play now button on the opening page: clicks were not reaching it."
+  ]
+ },
+ {
   "version": "2.39.0",
   "title": "Every boss is its own fight",
   "items": [

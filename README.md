@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Play now can be pressed (2.39.1)
+
+- The opening page's title column lay over the first visit's box, so a real click on **Play now** (and "I already have an account") never reached it;
+  since 2.38.0. The check had pressed the button from code. `tools/playtest/firstclick.mjs` now presses it with the mouse, at two window sizes: run it
+  before a release.
+
 ### Every boss is its own fight; music by boss and land; fairer online (2.39.0)
 
 - **The bosses' dances** (`src/sim/dance.js` plays them, `src/sim/bossdances.js` is what they are). Ko Ko: "i would like bosses to get unique and

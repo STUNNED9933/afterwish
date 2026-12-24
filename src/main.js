@@ -9204,7 +9204,7 @@ function start(hot = {}) {
       burnShort: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : ''; })(), // (2.20.4) one line on the card; the whole of it on hover
       onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
       onPick: (sp) => { makePick = sp; sfx.classPick(SPECS[sp].cls, specNth(sp)); renderCharMake(); }, // (2.20.4) each path at its own pitch
-      onHover: (i) => sfx.tone(620 + i * 34, 0.035, { type: 'triangle', vol: 0.012 }), // (2.50.0)
+      onHover: (i) => sfx.clip('bookFlip3', { vol: 0.045, rate: 1.7 + (i % 3) * 0.12 }), // (2.50.0)
       onGo: (sp) => sfx.classGo(SPECS[sp].cls),
       onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)
       onCustomize: (cls, job, form) => {
@@ -13141,8 +13141,8 @@ function start(hot = {}) {
       case 'arrivedSafe': // (1.45) a soft ring: safe until you act
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });
         break;
-      case 'openingBig': sfx.noise(0.5, { vol: 0.34, freq: 900, type: 'lowpass', slide: -500 }); sfx.noise(1.1, { vol: 0.32, freq: 150, type: 'lowpass', slide: -60, delay: 0.12 }); sfx.tone(62, 1, { type: 'sawtooth', vol: 0.12, slide: -18, delay: 0.15 }); break; // (2.50.0) planks, and a growl
-      case 'openingLit': sfx.tone(523, 1.6, { type: 'sine', vol: 0.05 }); sfx.tone(784, 1.8, { type: 'sine', vol: 0.045, delay: 0.25 }); sfx.tone(1175, 2.2, { type: 'sine', vol: 0.04, delay: 0.5 }); break;
+      case 'openingBig': sfx.noise(0.5, { vol: 0.34, freq: 900, type: 'lowpass', slide: -500 }); sfx.noise(1.1, { vol: 0.32, freq: 150, type: 'lowpass', slide: -60, delay: 0.12 }); sfx.note('taiko', 33, { vol: 0.7, dur: 1.4 }); sfx.note('horn', 41, { vol: 0.3, delay: 0.25, dur: 1.6 }); break; // (2.50.0) planks, and a growl
+      case 'openingLit': [72, 79, 84, 88, 91].forEach((m, i) => sfx.note('celesta', m, { vol: 0.2, delay: i * 0.16, dur: 1.6, wet: 0.6 })); sfx.note('choir', 60, { vol: 0.2, dur: 3, wet: 0.6 }); break;
       case 'openingFlare': sfx.named(ev.name, { vol: 0.65, wet: 0.45 }); later(500, () => sfx.named(ev.name, { burst: true, vol: 0.6, wet: 0.45 })); later(950, () => sfx.named(ev.name, { burst: true, vol: 0.6, wet: 0.45 })); break;
       case 'openingLocked': // (1.74.27) Bram's yard: the gate opens when the lessons are done
         hud.float(renderer, world.player.x, 2.6, world.player.z, 'Not yet: finish here first', 'word warn'); // (2.32.0) it named Bram; each class has its own teacher now

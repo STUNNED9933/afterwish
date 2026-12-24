@@ -23,22 +23,22 @@ export const LEDGER_BAND = 0.12;
 export const LEDGER_MID = [8160, 42830, 1129600, 6504300, 48713300];
 // Kits whose two minutes hang on a roll of the dice (the Sharpshooter's dragon waking, the Corsair's luck): the same
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
-export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3 };
+export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.2 /* (2.38.0) how often his eclipse finds the boss in the open: 84 to 105% on the same table */ };
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.772, 1.051, 1.056, 1.166, 1.133],
-  bulwark: [0.88, 1.231, 1.069, 1.155, 1.136],
-  samurai: [0.921, 0.81, 0.75, 0.877, 1.037],
-  sharpshooter: [0.533, 0.611, 0.938, 0.669, 0.754],
-  windrunner: [0.068, 0.08, 0.038, 0.032, 0.043],
-  grovekeeper: [1.36, 1.562, 1.782, 1.457, 1.53],
-  assassin: [0.386, 0.461, 0.183, 0.185, 0.174],
-  shadowdancer: [0.162, 0.221, 0.378, 0.219, 0.209],
-  corsair: [0.892, 0.715, 1.342, 1.3, 1.202],
-  pyromancer: [0.677, 0.842, 0.926, 0.996, 0.968],
-  frostbinder: [0.986, 0.884, 0.921, 1.011, 1.407],
-  leymage: [0.57, 0.603, 0.657, 0.641, 0.562],
+  berserker: [0.772, 1.051, 1.056, 1.166, 1.132],
+  bulwark: [0.88, 1.23, 1.068, 1.155, 1.137],
+  samurai: [0.921, 0.81, 0.747, 0.87, 1.027],
+  sharpshooter: [0.533, 0.611, 0.937, 0.669, 0.754],
+  windrunner: [0.538, 0.522, 1.633, 1.013, 0.804],
+  grovekeeper: [1.356, 1.561, 1.775, 1.458, 1.545],
+  assassin: [0.386, 0.46, 0.183, 0.185, 0.175],
+  shadowdancer: [0.162, 0.221, 0.378, 0.218, 0.209],
+  corsair: [0.892, 0.715, 1.335, 1.289, 1.199],
+  pyromancer: [0.677, 0.843, 0.925, 0.995, 0.97],
+  frostbinder: [0.986, 0.884, 0.922, 1.01, 1.407],
+  leymage: [0.57, 0.603, 0.656, 0.642, 0.562],
 };
 // @ledger-end
 

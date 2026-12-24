@@ -37,7 +37,7 @@ for (let round = 0; round <= (Number(process.env.ROUNDS) || 6); round++) {
   for (const s of specs) { T[s] ||= {}; const want = { ...TARGET, ...(TARGET_OF[s] || {}) };
     L.forEach((l, i) => { const m = M[s][l], keys = Object.keys(want).filter((k) => !none.has(s + k) && m.by[k] > 0.002 && (m.casts[k] || 0) >= 1), sum = keys.reduce((n, k) => n + want[k], 0), has = keys.reduce((n, k) => n + m.by[k], 0);
       // together the keys deal most of what is dealt on foot (its basic attacks, its procs and passives the rest); a Windrunner's bow is more of him
-      const onFoot = Object.values(m.by).reduce((n, v) => n + v, 0) - (m.by.fifth || 0), G = onFoot * (s === 'windrunner' ? 0.68 : 0.8), rest = onFoot - has, lift = has >= G ? 1 : (G * rest) / (has * (onFoot - G));
+      const onFoot = Object.values(m.by).reduce((n, v) => n + v, 0) - (m.by.fifth || 0), G = onFoot * (s === 'windrunner' ? 0.68 : 0.8), rest = onFoot - has, lift = has >= G && s !== 'windrunner' ? 1 : (G * rest) / (has * (onFoot - G)); // (his bow must keep its third: past G his keys come down too)
       for (const k of keys) { const go = (want[k] / sum) * has, off = (go / m.by[k]) * lift; worst.push([Math.abs(Math.log(off)), `${s} ${l} ${k} ${m.by[k].toFixed(1)}%, wants ${go.toFixed(1)}`]); (T[s][k] ||= [1, 1, 1]); T[s][k][i] = Math.max(0.1, Math.min(60, T[s][k][i] * Math.max(0.25, Math.min(5, Math.pow(off, 0.85))))); } }); }
   worst.sort((a, b) => b[0] - a[0]);
   console.log(`round ${round}: mean ${(100 * (Math.exp(worst.reduce((n, w) => n + w[0], 0) / worst.length) - 1)).toFixed(0)}% off; worst ${worst.slice(0, 4).map((w) => w[1]).join(' | ')}`);

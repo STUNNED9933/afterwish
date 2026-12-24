@@ -612,7 +612,9 @@ export const sigMethods = {
           seen.add(e.id);
           const open = p && p.spec === 'assassin' && e.exposedT > 0 && e.exposedPid === this.cur.pid; // (1.42) an Exposed enemy dies to it from higher
           const low = e.hp <= e.maxHp * (open ? BIND.openExecute : S.execute);
-          this.hitEnemy(e, low ? (e.def.boss ? d.dmg * S.boss : Math.max(d.dmg, e.hp * 4)) : d.dmg, { source: d.slot });
+          this.hitEnemy(e, low && e.def.boss ? d.dmg * S.boss : d.dmg, { source: d.slot });
+          // (2.38.0) the kill itself, whatever the kit's own factor (it was a blow of four times what was left, which the ledger could weaken below a kill)
+          if (low && !e.def.boss && !e.dead) this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: d.slot, raw: true, canCrit: false, execute: true });
           if (e.dead) kills++;
         }
       }

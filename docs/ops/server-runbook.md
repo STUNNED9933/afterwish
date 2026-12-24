@@ -258,6 +258,8 @@ updates itself; the game reconnects by itself (the same way it survives a server
    touched), sets `BEHIND_CLOUDFLARE=1` so the per-address limits see the real visitor, restarts the game and
    checks it still answers; if it does not, it undoes itself. It refuses to run while `play` is not proxied,
    and when the server's own certificate has under 15 days left. `--undo` opens the ports to everyone again.
+   **Done 24 December 2026, 22:16:** Full (strict) is on, `play` is proxied and answers with a cf-ray header, `stunnedgames.net` still leads to the studio
+   page, and the lock is asked for by `CLOUDFLARE_LOCK` in `server-settings.env` (run after every update of the server).
 8. **Play a few minutes** from the website. Then, from your own computer, `curl -m 8 -k https://<server IP>/health`
    should now time out.
 

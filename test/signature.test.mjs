@@ -78,10 +78,14 @@ function setup(spec, spots) {
   for (let i = 0; i < 9; i++) { cast('b2', 10, 0); run(SIG.skyfall.delay - 0.02); const a0 = took(foes[0]), b0 = took(foes[1]); run(0.06); eye.push(took(foes[0]) - a0); rim.push(took(foes[1]) - b0); run(1.2); }
   ok(Math.abs(mid(eye) / mid(rim) - SIG.skyfall.eyeMult) < 0.4 && took(foes[2]) === 0, '...double in the bullseye, nothing outside the ring', `${Math.round(mid(eye))} / ${Math.round(mid(rim))}`);
 }
-{ // Windrunner, Crosswind: cut and carried along it
-  const { foes, run, cast, took } = setup('windrunner', [[4, 0], [4, 5]]);
-  const x0 = foes[0].x; cast('b2', 10, 0); run(4.5);
-  ok(took(foes[0]) > 0 && foes[0].x - x0 > 2 && took(foes[1]) === 0, 'Crosswind: those in the lane are cut and carried along it', `${(foes[0].x - x0).toFixed(1)} m`);
+{ // Windrunner, Crosswind (2.37.0: a twister where it was a lane on the ground; Ko Ko: "very underwhelming")
+  const { p, foes, run, cast, took } = setup('windrunner', [[4, 0], [4, 7]]);
+  const x0 = foes[0].x; cast('b2', 14, 0); run(1.0);
+  ok(foes[0].airT > 0 && foes[0].x - x0 > 2, 'Crosswind: it lifts what it meets and takes it along', `${(foes[0].x - x0).toFixed(1)} m, ${(foes[0].airT || 0).toFixed(2)} s in the air`);
+  run(1.6);
+  ok(took(foes[0]) > 0 && foes[0].x - p.x > SIG.lane.len - 4 && took(foes[1]) === 0, '...to its end, and nothing beside its road', `${(foes[0].x - p.x).toFixed(1)} m`);
+  const B = setup('windrunner', [[5, 0]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true }); B.cast('b2', 14, 0); let n = 0, h = B.took(B.foes[0]); for (let i = 0; i < 160; i++) { B.run(1 / 60); const t = B.took(B.foes[0]); if (t > h) n++; h = t; }
+  ok(n >= 7 && Math.abs(B.foes[0].x - B.p.x - 5) < 1.5, 'a boss keeps its feet and holds it: cut again and again', `${n} cuts`);
 }
 { // Grovekeeper, Sap Gift: the briars alone when no one is with her (and nothing paid)
   const { p, foes, run, cast, took } = setup('grovekeeper', [[3, 0], [9, 0]]);

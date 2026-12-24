@@ -33,8 +33,9 @@ export const SIG2 = {
   // line she points (each `rapid` of the damage, and growing with the draw), walking slowly; Z again looses the great
   // shot (mult0 to mult1). Held past max + hold, the full shot goes by itself.
   draw: { max: 2, hold: 1.5, range0: 10, range1: 26, mult0: 0.5, mult1: 1.8, width: 1.2, mark: 0.12, recoil0: 1.5, recoil1: 6, every: 0.18, rapid0: 0.1, rapid1: 0.2, rapidW: 0.6 },
-  // Windrunner, Slipstream: his next roll leaves a current behind; a roll begun in the current is free.
-  stream: { armed: 6, lasts: 4, width: 2.6, gale: 20, shots: 3, share: 0.5, seek: 14 },
+  // (2.37.0) Windrunner, Kestrel: a leap on the wind (how long, how far), the arrows on the way (when the first goes, how far apart, how many,
+  // each one's share of the skill, how far they find), and the landing (its share, reach, and how long it throws them up)
+  stream: { dur: 0.68, reach: 9, first: 0.12, gap: 0.052, arrows: 10, arrow: 0.07, seek: 10, land: 0.45, radius: 4, launch: 0.9, gale: 3 },
   // Grovekeeper, Uproot: every spirit leaps to where she aims and roots again.
   uproot: { flight: 0.45, ring: 2.2, radius: 3.2, share: 0.55, mend: 0.25 },
   // Assassin, Hush: a thrown knife that cuts short what its mark was doing and lays it Open.
@@ -98,11 +99,16 @@ export const sig2Methods = {
         p.castLock = 0.1;
         say('cast', { max: S.max });
         break;
-      case 'stream':
-        p.sigStreamT = S.armed;
-        p.castLock = 0;
-        say('mark', { secs: S.armed });
+      case 'stream': {
+        const L = Math.min(S.reach, dist(x, z, p.x, p.z)), to = this.clampToArena(p.x + cos * L, p.z + sin * L, 0.5);
+        p.facing = a; p.moveTarget = null; p.castLock = 0;
+        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: to.x, z: to.z, dir: 0, radius: S.radius, t: 0, dur: S.dur, parryable: false };
+        this.telegraphs.push(tele);
+        p.leap = { t: 0, dur: S.dur, sx: p.x, sz: p.z, ex: to.x, ez: to.z, dmg: dmg * S.land, radius: S.radius, stun: 0, launch: S.launch, slot, burn: 0, fx2: 'kestrel', tele };
+        for (let i = 0; i < S.arrows; i++) this.delayed.push({ t: S.first + i * S.gap, kind: 'sig', sig: 'stream', slot, dmg: dmg * S.arrow, pid, i });
+        say('cast', { tx: r2(to.x), tz: r2(to.z), radius: S.radius, dur: S.dur });
         break;
+      }
       case 'uproot': {
         const mine = this.turrets.filter((t) => t.pid === pid);
         if (!mine.length) { p.cd[slot] = 0.5; this.emit('noTarget', { slot, x: p.x, z: p.z }); break; }
@@ -274,32 +280,6 @@ export const sig2Methods = {
     this.sigRecoil(D.a, S.recoil0 + (S.recoil1 - S.recoil0) * k, D.slot, 'draw'); // (1.44) the bow throws her back, further the fuller the draw
     this.emit('sig', { k: 'strike', slot: D.slot, sig: 'draw', x: p.x, z: p.z, dir: D.a, len, full: k >= 1, n, w: S.width });
   },
-  /** The Windrunner rolled: a current left behind (if Slipstream is armed), or a free roll (if he began in one). */
-  sigRolled(sx, sz, ex, ez, roll) {
-    const p = this.player, S = SIG2.stream;
-    const C = p.sigStream;
-    if (C && !C.used && this.sigInStream(C, sx, sz)) {
-      C.used = true;
-      if (roll === 'dodge') p.dodgeCd = 0; else p.cd[roll] = 0;
-      this.sigGale(S.gale);
-      // and an arrow for each of the three nearest
-      const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, sx, sz) <= S.seek).sort((a, b) => dist(a.x, a.z, sx, sz) - dist(b.x, b.z, sx, sz) || a.id - b.id).slice(0, S.shots);
-      for (const e of near) this.hitEnemy(e, C.dmg * S.share, { source: C.slot });
-      this.emit('sig', { k: 'strike', slot: C.slot, sig: 'stream', x: sx, z: sz, pts: near.map((e) => [r2(e.x), r2(e.z)]) });
-      return;
-    }
-    if (p.sigStreamT > 0) {
-      p.sigStreamT = 0;
-      const def = this.kit.b1 && this.kit.b1.sig === 'stream' ? 'b1' : ['b2', 'b3'].find((k) => this.kit[k] && this.kit[k].sig === 'stream') || 'b1';
-      p.sigStream = { sx: r2(sx), sz: r2(sz), ex: r2(ex), ez: r2(ez), t: S.lasts, used: false, slot: def, dmg: this.abilityDamage(def) };
-      this.emit('sig', { k: 'cast', slot: def, sig: 'stream', x: sx, z: sz, tx: ex, tz: ez, w: S.width, lasts: S.lasts });
-    }
-  },
-  sigInStream(C, x, z) {
-    const S = SIG2.stream, len = dist(C.ex, C.ez, C.sx, C.sz) || 1, cos = (C.ex - C.sx) / len, sin = (C.ez - C.sz) / len;
-    const f = (x - C.sx) * cos + (z - C.sz) * sin, s = Math.abs((z - C.sz) * cos - (x - C.sx) * sin);
-    return f >= -1.5 && f <= len + 1.5 && s <= S.width / 2 + 0.5; // generous: it is wind, not a line to stand on
-  },
   /** (hook in hitEnemy) A cut that leaves an Open Wound; a blow on a block of ice. */
   sigStruck2(e, dmg, opts) {
     const p = this.player;
@@ -334,6 +314,14 @@ export const sig2Methods = {
 
   sigDelayed2(d) {
     const p = this.player;
+    if (d.sig === 'stream') { // (2.37.0) Kestrel: an arrow on the way over, at the nearest in turn
+      if (p.dead) return;
+      const S = SIG2.stream, near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.ally && dist(e.x, e.z, p.x, p.z) <= S.seek).sort((e, f) => dist(e.x, e.z, p.x, p.z) - dist(f.x, f.z, p.x, p.z) || e.id - f.id).slice(0, 5);
+      const e = near[d.i % near.length]; if (!e) return;
+      this.hitEnemy(e, d.dmg, { source: d.slot }); this.sigGale(S.gale);
+      this.emit('sig', { k: 'shot', slot: d.slot, sig: 'stream', x: p.x, z: p.z, tx: r2(e.x), tz: r2(e.z), i: d.i });
+      return;
+    }
     if (d.sig === 'moons') {
       const S = SIG2.moons, foes = this.sigRingFoes(d.x, d.z, S.radius);
       for (const e of foes) this.hitEnemy(e, d.dmg * S.share, { source: d.slot });
@@ -414,7 +402,7 @@ export const sig2Methods = {
   },
 
   stepSigHero2(p, dt) {
-    if (p.dead) { p.sigFall = null; p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
+    if (p.dead) { p.sigFall = null; p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
     const Hv = p.sigHeavy;
     if (Hv && (Hv.t -= dt) <= 0) {
       // (1.44) a heavy blow: the wind-up is over and it goes; or its recovery is
@@ -466,8 +454,6 @@ export const sig2Methods = {
       }
       if (D.t >= S.max + S.hold) this.sigLoose(); // held full a long while: the great shot goes by itself
     }
-    if (p.sigStreamT > 0) p.sigStreamT -= dt;
-    if (p.sigStream && (p.sigStream.t -= dt) <= 0) p.sigStream = null;
     if (p.sigDouble && (p.sigDouble.t -= dt) <= 0) p.sigDouble = null;
     if (p.sigIce && p.sigIce.length) {
       for (const I of p.sigIce) {

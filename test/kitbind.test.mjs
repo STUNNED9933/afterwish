@@ -87,7 +87,7 @@ function setup(spec, spots) {
 }
 { // Windrunner: the Gale
   const A = setup('windrunner', [[4, 0], [6, 0.5]]); const g0 = A.p.gale || 0; A.cast('b2', 10, 0); A.run(2.2);
-  ok((A.p.gale || 0) - g0 >= BIND.galeLane * 4, 'Crosswind: every enemy his lane cuts fills the Gale', `${g0} -> ${A.p.gale}`);
+  ok((A.p.gale || 0) - g0 >= BIND.galeLane * 4, 'Crosswind: every enemy his twister cuts fills the Gale', `${g0} -> ${A.p.gale}`);
 }
 { // Corsair: luck
   const A = setup('corsair', [[10, 0]]); A.p.cd.w = 10; A.cast('b1', 12, 0); A.run(0.6);

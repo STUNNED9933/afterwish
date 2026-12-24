@@ -168,7 +168,9 @@ function makeAtlas() {
     for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; g.lineTo(64 + Math.cos(a) * 40, 64 + Math.sin(a) * 40); }
     g.closePath(); g.stroke();
   });
-  cell(F.WISP, (g) => { for (let i = 0; i < 18; i++) blob(g, 20 + i * 5, 64 + Math.sin(i * 0.7) * 14, 16 - i * 0.4, 0.3); });
+  // (2.37.0) a streak of air, thin at both ends with a slow bend in it, lying along the way it flies. It was a wave lying ACROSS it: stretched, every
+  // wisp of wind, shadow and ley light was a little white N (seen in stills of the Windrunner's Q, which had hundreds)
+  cell(F.WISP, (g) => { for (let i = 0; i <= 40; i++) { const t = i / 40, w = Math.pow(Math.sin(Math.PI * t), 0.8); blob(g, 64 + Math.sin(t * 4.2 - 0.6) * 9, 8 + t * 112, 3 + 9 * w, 0.1 + 0.3 * w); } });
   cell(F.DOT, (g) => radial(g, 64, 64, 22, [[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,255,255,0)']]));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1287,12 +1289,12 @@ export class Vfx {
 
   /** A storm at a point for a while: streaks spinning round it, drawn inward, leaves and arrows in it. */
   cyclone({ x, z, radius = 5, dur = 4, color = 0xc8ffe8 }) {
-    const base = this.h(x, z);
-    this.decal({ x, z, kind: 'rune', size: radius * 2.1, color: 0x6affc8, dur, spin: 2.5, alpha: 0.5 });
+    const base = this.h(x, z), few = Math.min(1, radius / 4);
+    if (radius >= 2.5) this.decal({ x, z, kind: 'rune', size: radius * 2.1, color: 0x6affc8, dur, spin: 2.5, alpha: 0.35 }); // (2.37.0) a little one (on each enemy he pins) is a turn of air, no seal
     let t = 0;
     this.items.push({ update: (dt) => {
       t += dt;
-      const n = 14 * dt * 60 * this.quality * 0.35;
+      const n = 14 * dt * 60 * this.quality * 0.35 * few * few;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, r = radius * (0.25 + Math.random() * 0.8), hgt = Math.random() * 4.5;
         const px = x + Math.cos(a) * r * (0.4 + hgt / 7), pz = z + Math.sin(a) * r * (0.4 + hgt / 7);

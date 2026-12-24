@@ -283,6 +283,7 @@ function start(hot = {}) {
   const regionRest = (map) => {
     const rid = map && regionOf(map.id);
     if (!rid || !REGIONS[rid]) return [];
+    if (globalThis.__noWarm) return []; // (filming a skill: nothing else drawn)
     return Object.keys(REGIONS[rid].maps).filter((id) => id !== map.id && !warmMaps.has(id) && MAPS[id] && id !== 'town'); // (Haven is built for who stands in it: it loads when walked into)
   };
   const nextFrame = () => new Promise((res) => requestAnimationFrame(res));

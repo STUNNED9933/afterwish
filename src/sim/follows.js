@@ -85,10 +85,10 @@ export const FOLLOWS = {
     w: { after: 'z', name: 'Gale Volley', more: 0.2, text: 'the barrage behind a gale arrow hits 20% harder.' },
     x: { after: 'w', name: 'Nail the Wind', stun: 0.5, text: 'the heavy arrow after a barrage pins them: stunned for half a second (a boss keeps its feet).' },
     c: { after: 'x', name: 'Scatter the Pinned', prime: 1, slow: [0.4, 2], text: 'everything the scatter strikes is Windswept and slowed by 40% for 2 seconds.' },
-    b2: { after: 'c', name: 'Long Lane', back: [['b3', 4]], text: 'the lane laid after a scatter brings Turning Wind 4 seconds sooner.' },
-    b3: { after: 'b2', name: 'Eye Wall', pull: true, text: 'the turning wind at the end of a lane drags what it strikes to you.' },
+    b2: { after: 'c', name: 'Long Road', back: [['b3', 4]], text: 'the twister sent after a bank shot brings Turning Wind 4 seconds sooner.' },
+    b3: { after: 'b2', name: 'Eye Wall', pull: true, text: 'the turning wind behind a twister drags what it strikes to you.' },
     b1: { after: 'b3', name: 'Riding the Gyre', ready: 'e', text: 'Evasive Roll is ready at once.' },
-    e: { after: 'b1', name: 'Slipstream Roll', back: [['q', 3]], mend: 0.03, text: 'rolling into the current: Headwind comes 3 seconds sooner and you get 3% of your health.' },
+    e: { after: 'b1', name: 'Folded Wings', back: [['q', 3]], mend: 0.03, text: 'rolling out of the landing: Headwind comes 3 seconds sooner and you get 3% of your health.' },
   },
   grovekeeper: {
     z: { after: 'e', name: 'Whipwind', more: 0.3, prime: 1, text: 'out of the bound, the lash hits 30% harder and leaves everything it strikes Thorned.' },

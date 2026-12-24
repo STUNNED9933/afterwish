@@ -3,6 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { F } from './vfx.js';
+import { gust, burstOfAir } from './windfx.js';
 import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
 import { job3Fx, enlFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
@@ -349,6 +350,11 @@ export function skillFx(r, ev, world, an, fx) {
       } catch { /* an effect is never worth a frame */ }
       return true;
     }
+    case 'headwind': // (2.37.0) the Windrunner's string: two quick shots of wind, then the headwind itself
+      swing(0.2, 'line');
+      gust(V, { x: x + Math.cos(ev.dir) * 0.7, z: z + Math.sin(ev.dir) * 0.7, dir: ev.dir, len: ev.range - 0.7, width: ev.width || 2, big: (ev.step || 3) === 3 });
+      if ((ev.step || 3) === 3) r.shake = Math.max(r.shake, 0.16);
+      return true;
     case 'line':
     case 'frostlance': {
       swing(0.2, fx === 'line' ? 'line' : 'bolt');
@@ -1104,6 +1110,7 @@ export function skillEvent(r, ev, world) {
         r.shake = Math.max(r.shake, 0.4);
         return true;
       }
+      if (ev.kind === 'kestrel') { burstOfAir(V, { x: ev.x, z: ev.z, radius: ev.radius || 4, up: 1.2 }); r.shake = Math.max(r.shake, 0.3); return true; } // (2.37.0)
       if (ev.kind === 'skyfall' && !ev.seraph) { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xbfe6ff, color2: 0x5a8aff, kind: 'crack' }); r.shake = Math.max(r.shake, 0.45); return false; }
       return false;
     case 'spinTick': {

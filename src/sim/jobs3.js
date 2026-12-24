@@ -66,7 +66,7 @@ export const JOB3 = {
     dmg: 1.23,
     drop: ['Eye of the Storm', 'Squall'],
     perks: [
-      { name: 'Wind Lane', key: 'Q', text: 'Headwind leaves a lane of wind along its line for 4 seconds: a basic attack on an enemy standing in it strikes twice (the second for 60%).' },
+      { name: 'Wind Lane', key: 'Q', text: 'The headwind at the end of the string leaves a lane of wind along its line for 4 seconds: a basic attack on an enemy standing in it strikes twice (the second for 60%).' },
       { name: 'Gale Ring', key: 'W', text: 'Barrage ends in a ring of wind: everything within 5 m is thrown back 3 m (bosses are slowed instead) and left Windswept.' },
     ],
     ult: { name: 'Gale Step', text: 'R is yours to press: with the Gale at least a third full (and not yet full), spend a third of it on a 7 m dash; for 3 seconds after, every arrow you loose also curves to two other enemies (50% each).' },
@@ -253,7 +253,7 @@ export const job3Methods = {
     if (spec === 'berserker' && slot === 'e' && p.dash) this.job3Zone('bloodTide', pre.x, pre.z, p.dash.ex, p.dash.ez, 2.4, 3);
     if (spec === 'samurai' && slot === 'e') { const ex = p.dash ? p.dash.ex : p.x, ez = p.dash ? p.dash.ez : p.z; this.delayed.push({ t: 0.4, kind: 'job3', what: 'echo', pid, sx: pre.x, sz: pre.z, ex, ez, dmg: this.job3Dmg('q') * 0.6 }); }
     if (spec === 'sharpshooter' && slot === 'e') this.delayed.push({ t: (p.dash && p.dash.dur) || 0.25, kind: 'job3', what: 'parting', pid, x, z, dmg: this.job3Dmg('q') });
-    if (spec === 'windrunner' && slot === 'q') { const a = dAtan2(z - pre.z, x - pre.x), L = (def.range || 14) + 2; if (Number.isFinite(a)) this.job3Zone('windLane', pre.x, pre.z, pre.x + dCos(a) * L, pre.z + dSin(a) * L, 3, 4); }
+    if (spec === 'windrunner' && slot === 'q' && (def.qStep || 3) === 3) { const a = dAtan2(z - pre.z, x - pre.x), L = (def.range || 14) + 2; if (Number.isFinite(a)) this.job3Zone('windLane', pre.x, pre.z, pre.x + dCos(a) * L, pre.z + dSin(a) * L, 3, 4); }
     if (spec === 'windrunner' && slot === 'w') this.delayed.push({ t: 0.5, kind: 'job3', what: 'galeRing', pid });
     if (spec === 'grovekeeper' && slot === 'w') {
       for (const t of this.turrets) if (t.pid === pid) this.job3Blast(t.x, t.z, 5, 0, 'w', { root: 1.5 });

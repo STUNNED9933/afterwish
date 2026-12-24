@@ -3793,7 +3793,6 @@ export class World {
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
     if ((this.castSeq || 0) > seq) this.codexCast(slot, x, z, { x: ax0, z: az0 }); // (1.77) the Chain Codex's hidden pairs
     if (rel) { if ((this.castSeq || 0) > seq) this.emit('momentum', { n: 0, max: 0, release: true, x: p.x, z: p.z }); else { p.momentum = rel.m; p.momentumT = rel.t; p.release = null; } } // (1.78) spent, or given back
-    if ((p.sigStreamT > 0 || p.sigStream) && (this.castSeq || 0) > seq && p.dash && p.dash.slot === slot && p.dash.t === 0) this.sigRolled(p.dash.sx, p.dash.sz, p.dash.ex, p.dash.ez, slot); // (1.43) Slipstream: the Evasive Roll
     if (p.sigDouble && (this.castSeq || 0) > seq) this.sigDoubled(slot, x, z); // (1.43) Double or Nothing: the skill that went off is cast again
     if (aug && (this.castSeq || 0) > seq) {
       const def = this.kit[slot];
@@ -4198,7 +4197,7 @@ export class World {
           if (def.launch && !e.dead && !unliftable(e) && along < launchAt) { launchAt = along; launchId = e.id; }
         }
         if (launchId != null) { const le = this.enemyById(launchId); if (le && !le.dead) this.launch(le, def.launch); } // (2.15.0) the first it met, thrown up
-        this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width });
+        this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width, step: def.qStep || undefined });
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
         if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
         break;
@@ -5829,7 +5828,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -12794,7 +12793,6 @@ export class World {
     p.moveTarget = null;
     p.facing = a;
     this.emit('cast', { slot: 'dodge', fx: 'dash', x: p.x, z: p.z, dir: a, ex: end.x, ez: end.z });
-    if (p.sigStreamT > 0 || p.sigStream) this.sigRolled(p.x, p.z, end.x, end.z, 'dodge'); // (1.43) Slipstream (the Keep's roll too)
   }
 
   /**

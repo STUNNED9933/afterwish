@@ -152,8 +152,9 @@ for (const spec of Object.keys(JOB3)) {
   u.p.gale = 150; u.fresh(); u.w.command({ type: 'cast', slot: 'r', x: u.e.x, z: u.e.z }); u.run(0.1);
   ok(u.p.form && u.p.form.id === 'windrunner', 'a full Gale still calls the storm');
   const v = setup('windrunner');
-  v.cast('q');
-  ok(v.fx('windLane').length === 1, 'Wind Lane: Headwind leaves a lane of wind');
+  // (2.37.0) the lane is left by the headwind at the end of the string (Q's third), no longer by every Q
+  v.cast('q'); const early = v.fx('windLane').length; v.cast('q'); v.cast('q');
+  ok(early === 0 && v.fx('windLane').length === 1, 'Wind Lane: the headwind at the end of the string leaves a lane of wind', `${early}, ${v.fx('windLane').length}`);
   v.cast('w', v.e, 0.8);
   ok(v.fx('galeRing').length === 1 && v.es[0].cmSpec === 'windrunner', 'Gale Ring: Barrage ends in a ring that leaves them Windswept');
   v.cast('q');

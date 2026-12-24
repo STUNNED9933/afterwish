@@ -86,12 +86,15 @@ export const BOOK = {
       desc: 'Draw the bow and hold it on your cursor: while it is drawn you loose a quick arrow at it five times a second (through three enemies), and you can walk, slowly. Over 2 seconds its reach grows from 10 m to 26 m. Press again to loose the great shot, through everything on the line, up to more than three times as hard (at the full draw, a sure crit); left drawn, it goes by itself after 3.5 seconds. The bow throws you back as it looses, 1.5 m to 6 m by the draw: aim behind you and it carries you forward.' }),
   },
   windrunner: {
-    b1: sig('b1', 'stream', { name: 'Slipstream', icon: 'feather_fan', cd: 12, range: 0,
-      rule: 'The Gale: a roll through the current fills a good part of it.',
-      desc: 'For 6 seconds your next Evasive Roll leaves a current of wind along its path, which stays for 4 seconds. Begin a roll while you stand in the current and that roll is free, ready again at once, and as you go you loose an arrow at each of the three nearest enemies (once for each current).' }),
-    b2: sig('b2', 'lane', { name: 'Crosswind', icon: 'crosswind', cd: 13, range: 12,
-      rule: 'The Gale: every enemy the lane cuts fills it.',
-      desc: 'A lane of wind 12 m long for 4 seconds. Enemies in it are cut, slowed and carried along it; you run faster while you are in it.' }),
+    // (2.37.0) Ko Ko, 24 Dec: "windrunner skill that leaves a wind trail to slow enemies very underwhleming. so is his skill that buff his
+    // next e". Slipstream (armed the next roll, a current on the ground) and Crosswind (a lane on the ground) were two of FOUR strips of
+    // wind on the ground in one kit. The one is his body in the air now, the other a twister that takes them with it.
+    b1: sig('b1', 'stream', { name: 'Kestrel', icon: 'feather_fan', cd: 12, range: 9,
+      rule: 'The Gale: every arrow of it that strikes fills it.',
+      desc: 'Leap up on the wind to where you aim (up to 9 m), out of reach of everything, loosing ten arrows at the enemies below. You land in a burst of air that throws everything within 4 m up off its feet.' }),
+    b2: sig('b2', 'lane', { name: 'Crosswind', icon: 'crosswind', cd: 13, range: 14,
+      rule: 'The Gale: every enemy the twister cuts fills it.',
+      desc: 'A twister 14 m the way you aim. It lifts what it meets off the ground and whirls it round, cutting it all the way, then bursts and flings everything out. Enemies too heavy to lift hold it where they stand for a moment, and are cut the more.' }),
     b3: sig('b3', 'gyre', { name: 'Turning Wind', icon: 'eye_of_the_storm', cd: 20, range: 13,
       rule: 'The Gale: every shot it turns back fills it.',
       desc: 'A turning wind 5 m round, on a spot up to 13 m away, for 4.5 seconds. Every enemy shot that enters it is turned back on whoever loosed it; enemies in it are cut and slowed by 30%.' }),

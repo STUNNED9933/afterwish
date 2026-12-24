@@ -144,8 +144,11 @@ export const SPECS = {
         // gust) stays, as part of her Tailwind perk where its rule always lived (alwaysGust); Q is a skill to press:
         // a gust that shoves what it hits and kicks her the other way.
         key: 'Q', name: 'Headwind', type: 'line', icon: 'skirmish', unlock: 1, cd: 6, range: 13, width: 2.2, shove: 3, recoil: 3,
+        // (2.37.0) Ko Ko, 24 Dec: "not every q should knock him back as it gets annoying, maybe only 3rd q": the shove and the kick are
+        // the string's end alone (sim/qstring.js `last`), and what it deals is a main attack's share (it was 1% of all he dealt: tools/kitaudit.mjs)
+        last: ['shove', 'recoil'], castFx: 'headwind',
         dmg: (s, lvl) => 1.0 * s.ad + 10 + 4 * lvl,
-        desc: 'Loose a gust that blows through every enemy in a line and shoves them back 3 m (bosses hold their ground). It kicks you 3 m the other way: aim behind you to leap forward.',
+        desc: 'Two arrows of wind, quick, through every enemy in a line. Then the headwind itself: a wall of air twice as wide that shoves enemies back 3 m (bosses hold their ground) and kicks you 3 m the other way. Aim the third behind you to leap forward.',
       },
       e: Object.assign({}, CLASSES.archer.abilities.e, { cd: 4.5, cdFloor: 0.5, desc: 'Roll toward your cursor, then attack 50% faster for 4 seconds. Nothing can hit you mid-roll. The Windrunner rolls twice as often, and ability haste can bring it down to half a second.' }),
       r: {

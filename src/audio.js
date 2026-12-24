@@ -1076,6 +1076,19 @@ export class Sfx {
     this.noise(0.18, { vol: 0.22, freq: 1200, type: 'bandpass', slide: 3200, q: 1.5 });
     this.tone(1320, 0.25, { type: 'sine', vol: 0.14, delay: 0.04 });
   }
+  /** (2.47.0) The last breaths: soft, for there are many of them; each burst that follows on another is a step higher. */
+  breathStep(gap) { const t = this.ctx ? this.ctx.currentTime : 0, dt = t - (this.breathAt ?? -9); if (dt < gap) return -1; this.breathN = dt < 0.9 ? Math.min(7, (this.breathN || 0) + 1) : 0; this.breathAt = t; return this.breathN; }
+  breathBurst(fx) {
+    const n = this.breathStep(0.05); if (n < 0) return;
+    const f = [262, 294, 330, 392, 440, 523, 587, 659][n], wet = fx === 'sick' || fx === 'spore' || fx === 'honey' || fx === 'ink';
+    this.noise(0.18, { vol: 0.16, freq: wet ? 700 : 1500, slide: wet ? -450 : -900 });
+    this.tone(f, 0.22, { type: 'triangle', vol: 0.1, slide: wet ? f * 0.5 : -f * 0.3 });
+    if (fx === 'gold') this.tone(f * 6, 0.16, { type: 'sine', vol: 0.04, delay: 0.03 });
+  }
+  breathSpark() { const n = this.breathStep(0.05); if (n < 0) return; this.noise(0.09, { vol: 0.12, freq: 5200, type: 'highpass' }); this.tone(900 + n * 120, 0.09, { type: 'square', vol: 0.025, slide: 700 }); }
+  breathLure() { if (this.breathStep(0.12) < 0) return; this.tone(740, 0.5, { type: 'sine', vol: 0.06, slide: -220, wet: 0.5 }); this.tone(1110, 0.4, { type: 'sine', vol: 0.03, slide: -330, delay: 0.05, wet: 0.5 }); }
+  breathGust() { if (this.breathStep(0.2) < 0) return; this.noise(0.32, { vol: 0.09, freq: 900, slide: 1800 }); }
+  breathDew() { if (this.breathStep(0.2) < 0) return; this.tone(1175, 0.12, { type: 'sine', vol: 0.05 }); this.tone(1568, 0.2, { type: 'sine', vol: 0.04, delay: 0.06 }); }
   shatter() {
     // Breaking ice: a bright crack and a glassy chime.
     this.noise(0.12, { vol: 0.22, freq: 4200, type: 'highpass' });

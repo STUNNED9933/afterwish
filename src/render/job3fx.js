@@ -6,7 +6,7 @@ import { F } from './vfx.js';
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 
 /** A bolt of particles flying from (x, z) to (tx, tz) in `T` seconds, bursting where it lands. */
-function fly(V, x, z, tx, tz, { T = 0.18, y = 1.1, arc = 0.8, frame = F.STAR, c1 = 0xffffff, c2 = 0xffc040, size = 0.55, n = 2, burst = 8 } = {}) {
+export function fly(V, x, z, tx, tz, { T = 0.18, y = 1.1, arc = 0.8, frame = F.STAR, c1 = 0xffffff, c2 = 0xffc040, size = 0.55, n = 2, burst = 8 } = {}) {
   let t = 0;
   V.items.push({ update: (dt) => {
     t += dt;
@@ -286,7 +286,7 @@ export function enlFx(r, ev) {
     case 'petals': for (const [px, pz] of ev.pts || []) { V.emit({ x: px, y: 3.2, z: pz, n: 14, frame: F.PETAL, color: 0xffd0e0, color2: 0xc07090, size: 0.5, life: 0.9, speed: 1.5, up: -2, grav: 1 }); V.ring({ x: px, z: pz, r0: 0.3, r1: 1.6, color: 0xffd0e0, dur: 0.3 }); } return true;
     // ---- Sharpshooter
     case 'snare': lasting(r, ev.id, ev.secs || 8, () => { if (Math.random() < 0.2) V.emit({ x: x + rnd(1.2), y: 0.3, z: z + rnd(1.2), n: 1, frame: F.EMBER, color: 0xffc23a, color2: 0x8a3a08, size: 0.3, life: 0.6, up: 0.6, always: true }); }); V.decal({ x, z, kind: 'sigil', size: 3.6, color: 0xffb040, dur: ev.secs || 8, alpha: 0.6, spin: 0.6 }); return true;
-    case 'snareShut': (r.enlEnded || (r.enlEnded = new Set())); V.iceSpikes({ x, z, radius: 1.6, n: 7, dur: 1.4 }); burst(V, x, z, 2.5, { c1: 0xffe08a, c2: 0xff8a2a, frame: F.SPARK, n: 18 }); return true;
+    case 'snareShut': (r.enlEnded || (r.enlEnded = new Set())); V.thorns({ x, z, radius: 1.7, n: 7, dur: 1.4, kind: 'tooth' }); burst(V, x, z, 2.5, { c1: 0xffe08a, c2: 0xff8a2a, frame: F.SPARK, n: 18 }); return true;
     case 'lance': V.dragon({ x, z, tx: ev.ex, tz: ev.ez, scale: ev.thin ? 0.5 : 0.8, color: 0xffe08a, color2: 0xff6a10 }); return true;
     case 'erupt': burst(V, x, z, ev.r || 3, { c1: 0xffe08a, c2: 0xff3a08, frame: F.FLAME, n: 22, up: 4 }); return true;
     // ---- Windrunner
@@ -310,7 +310,7 @@ export function enlFx(r, ev) {
     case 'seeds':
       for (const [px, pz, id] of ev.pts || []) { fly(V, x, z, px, pz, { frame: F.LEAF, c1: 0xcaffb0, c2: 0x3aa020, T: 0.25, arc: 1.6, n: 1, burst: 3 }); lasting(r, id, ev.secs || 10, () => { if (Math.random() < 0.12) V.emit({ x: px + rnd(0.3), y: 0.25, z: pz + rnd(0.3), n: 1, frame: F.LEAF, color: 0xcaffb0, color2: 0x3aa020, size: 0.3, life: 0.8, up: 0.5, always: true }); }); V.decal({ x: px, z: pz, kind: 'rune', size: 1.2, color: 0x3aa020, dur: ev.secs || 10, alpha: 0.5, spin: 0.8 }); }
       return true;
-    case 'sprout': burst(V, x, z, ev.r || 3, { c1: 0xcaffb0, c2: 0x2a7a10, frame: F.LEAF, n: 24 }); V.iceSpikes({ x, z, radius: 1.4, n: 6, dur: 1 }); return true;
+    case 'sprout': burst(V, x, z, ev.r || 3, { c1: 0xcaffb0, c2: 0x2a7a10, frame: F.LEAF, n: 24 }); V.thorns({ x, z, radius: 1.5, n: 6, dur: 1.1 }); return true;
     case 'worldroot': burst(V, x, z, ev.r || 7, { c1: 0xd8ffc0, c2: 0x3a7a20, frame: F.LEAF, n: 40, up: 3 }); V.decal({ x, z, kind: 'crack', size: (ev.r || 7) * 1.6, color: 0x2a3a10, dur: 2.5, alpha: 0.7, additive: false }); r.shake = Math.max(r.shake, 0.4); return true;
     case 'volley': fly(V, x, z, ev.ex, ev.ez, { frame: F.LEAF, c1: 0xcaffb0, c2: 0x3aa020, T: 0.18, arc: 1.2, n: 2 }); return true;
     // ---- Assassin
@@ -329,7 +329,7 @@ export function enlFx(r, ev) {
     case 'keg': fly(V, x, z, ev.ex, ev.ez, { frame: F.SMOKE, c1: 0x8a6a4a, c2: 0x3a2a1a, T: 0.35, arc: 0.1, y: 0.4, n: 1, burst: 3 }); V.decal({ x: ev.ex, z: ev.ez, kind: 'scorch', size: 1.8, color: 0x2a1a0a, dur: ev.secs || 10, alpha: 0.6, additive: false }); lasting(r, ev.id, ev.secs || 10, () => { if (Math.random() < 0.25) V.emit({ x: ev.ex, y: 1, z: ev.ez, n: 1, frame: F.SPARK, color: 0xffe08a, color2: 0xff6a10, size: 0.2, life: 0.3, up: 2, always: true }); }); return true;
     case 'kegBlow': (r.enlEnded || (r.enlEnded = new Set())); V.impact({ x, z, radius: ev.r || 6, color: 0xffb060, color2: 0xff4a10 }); burst(V, x, z, ev.r || 6, { c1: 0xffe08a, c2: 0xff3a08, frame: F.FLAME, n: 44, up: 5 }); r.shake = Math.max(r.shake, 0.6); return true;
     case 'kraken':
-      for (const [px, pz] of ev.pts || []) { V.iceSpikes({ x: px, z: pz, radius: 1.4, n: 5, dur: 1.1 }); V.emit({ x: px, y: 0.4, z: pz, n: 16, frame: F.SMOKE, color: 0x2a8a6a, color2: 0x0a2a20, size: 0.7, life: 0.8, speed: 2, up: 3, smoke: true }); }
+      for (const [px, pz] of ev.pts || []) { V.thorns({ x: px, z: pz, radius: 1.3, n: 4, dur: 1.1, kind: 'arm' }); V.emit({ x: px, y: 0.4, z: pz, n: 16, frame: F.SMOKE, color: 0x2a8a6a, color2: 0x0a2a20, size: 0.7, life: 0.8, speed: 2, up: 3, smoke: true }); }
       r.shake = Math.max(r.shake, 0.35);
       return true;
     case 'slam2': burst(V, x, z, 2.2, { c1: 0xb0ffe0, c2: 0x2a8a6a, frame: F.SPARK, n: 16, glow: false }); return true;

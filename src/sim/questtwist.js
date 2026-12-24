@@ -7,6 +7,7 @@
 //   riposte  finish N of them with the parry's riposte
 //   many     catch K of them with one skill, N times
 //   streak   K in a row, each within `gap` seconds of the last
+//   breath   N of them brought down by another's last breath (2.47.0, sim/lastbreath.js)
 // (1.98) A job trial's foe is a leader with more to it: `type` (its kind, whatever lives on the map), `level` (its own,
 // not the top of the map's), `hp` and `scale` (in place of a leader's), and `trial: true` so the page can say so.
 // A quest is ready when its kills are done and its twist is. The twist is written in each quest (story.js `twist`), with
@@ -63,6 +64,7 @@ export function twistStep(world, id, q, st) {
   switch (t.kind) {
     case 'parry': return { text: 'Parry their blows', n, need, done };
     case 'riposte': return { text: "Finish them with the parry's riposte", n, need, done };
+    case 'breath': return { text: `Let their bursts bring down ${t.n} more`, n, need, done, note: done ? '' : 'a fallen one bursts and hurts those beside it' }; // (2.47.0)
     case 'many': return { text: `Catch ${t.k} at once with one skill`, n, need, done, note: done ? '' : `${times(t.n)} in all` };
     case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
     case 'leader': {
@@ -130,6 +132,7 @@ export const twistMixin = {
     const t = q.twist;
     if (!t || twistDone(q, st)) return;
     if (t.kind === 'leader' && e.qLead === id) this.twistGain(id, q, st, 1);
+    else if (t.kind === 'breath' && e.byBreath) this.twistGain(id, q, st, 1); // (2.47.0)
     else if (t.kind === 'thief' && e.qThief === id) this.twistGain(id, q, st, 1);
     else if (t.kind === 'streak') {
       this.twistRun = this.twistRun || {};

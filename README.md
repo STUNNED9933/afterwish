@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Last breaths (2.47.0)
+
+Measured first (`test/ttk.mjs`): an ordinary monster of a hero's own level lives 0.2 to 0.9 of a second, at every level, and its moves take half a second or
+more to wind up. So a hunter hardly ever saw what made one monster different from another, and some thirty of the Far Lands' monsters were the same two
+moves in another skin. What is seen forty times a minute is a monster falling, so that is where they differ now (`src/sim/lastbreath.js`).
+
+- `burst` (Spitters, imps, Sporecaps, Slagborn ...): ordinary monsters within 4.2 m lose half their health; one burst sets off another, and they count toward Multi Kill.
+- `spark` (wraiths, Cantors ...): to the three nearest. `lure` (Moor-Lights ...): draws the rest in. `gust` (Heron-Ghosts ...): the hero runs faster. `dew`: mends a little.
+- 32 kinds, about one in each hunting ground, from level 8. Never from a summoned thing, never a hair off a boss or an elite, never hurts a hero.
+- The pace: `tools/huntpace.mjs` hunts twelve lands with three subclasses, with and without: 8% more kills a minute. No EXP was changed for it.
+- Mabry Reed's second quest (Stood Too Close, level 12) shows it, with a skippable lesson; each monster's page in Ex Voto says what it leaves. Drawn in
+  `src/render/breathfx.js`; quiet sounds that climb a step with each burst of a chain. `test/lastbreath.test.mjs`.
+
+Also: thorns, a wyrm's teeth and a kraken's arms (`V.thorns`) in place of the Frostbinder's ice, which a Grovekeeper, a Sharpshooter and a Corsair were
+borrowing; an arrow's flight no longer tears the ground under it; the Ridge's, Keep's and Maw's pools are ember-lit instead of teal.
+
 ### Light that keeps its colour, and marks on the ground (2.46.0)
 
 Every glow was plainly added to what lay behind it, so on sand violet came out peach and teal came out cream: on a bright map all twelve classes were the

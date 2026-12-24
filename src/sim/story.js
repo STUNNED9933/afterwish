@@ -2022,6 +2022,13 @@ export const QUESTS = {
     done: "That's a clear bed if ever I saw one. Here, for your trouble. And if you ever need a roof thatched, you know who to ask.",
     reward: { exp: 1.0, gold: 90 },
   },
+  // (2.47.0) The quest that shows what some monsters leave behind (sim/lastbreath.js; its lesson is ui/tutorials.js `lastbreath`)
+  fn_burst: {
+    giver: 'fn_mabry', level: 12, after: 'fn_reeds', name: 'Stood Too Close', goal: { kill: 8, enemy: 'spitter', map: 'fen' }, twist: { kind: 'breath', n: 3 },
+    offer: "You'll have noticed they go off. Spitters. Full of it to the neck, and when one drops, the lot comes out.\n\nI lost a good rake that way. But so did the spitter next to it. Lose, I mean. Hit one where they're bunched and stand back. Eight of them, and let three be the neighbours' doing.",
+    done: "I heard that from here. The ducks heard it.\n\nThere's others do the same, up the road. Not all of it's muck. Here, for the bed you cleared.",
+    reward: { exp: 1.0, gold: 95 },
+  },
   fn_bundles: {
     giver: 'fn_mabry', level: 13, after: 'fn_reeds', name: 'Lost Bundles', goal: { gather: 6, item: 'Reed bundle', enemy: 'grunt', map: 'fen', chance: 0.5 },
     offer: "The big slow ones walked off with my bundles. Don't ask me what they want with reeds. Six bundles back, and I'll have the roof done before the rain.",

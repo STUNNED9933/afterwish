@@ -10,7 +10,7 @@ import { aimCircleMat, aimBandMat, aimSectorMat, aimColour } from './aimfx.js'; 
 import { poolsOf, pullPos, FISHES } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water; (1.71.4) and the fish in them
 import { fishSvg } from '../ui/fishart.js'; // (1.71.4) a fish's outline for its shadow
 // (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
-const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#2f5560', '#0a1418'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
+const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#56464c', '#3a160a'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
 import { buildTierInfo, TRAINING } from '../sim/wishkeep.js'; // (1.9.33); (1.71.1) the training yard
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -24,6 +24,7 @@ import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js
 import { dancerFx } from './dancerfx.js'; // (2.42.0)
 import { syncShips } from './ghostship.js'; // (2.44.0)
 import { syncGroves } from './greatgrove.js'; // (2.45.0)
+import { breathFx } from './breathfx.js'; // (2.47.0)
 import { pathFx } from './pathfx.js'; // (2.42.0)
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
@@ -2035,7 +2036,7 @@ export class Renderer {
           () => V.ring({ x, z, r0: 1, r1: 2, color: c, dur: 1.5 }), () => V.disc({ x, z, r0: 1, r1: 2, color: c, dur: 1.5 }),
           ...['rune', 'sun', 'sigil', 'crack', 'frost', 'scorch', 'ink'].map((kind) => () => V.decal({ x, z, kind, size: 2, color: c, dur: 1.5 })),
           () => V.slash({ x0: x, z0: z, x1: x + 2, z1: z, color: c, color2: c, dur: 1.5 }), () => V.impact({ x, z, radius: 2, color: c, color2: c, kind: 'crack', dust: true }), () => V.impact({ x, z, radius: 2, color: c, color2: c, kind: 'scorch', dust: false }),
-          () => V.cyclone({ x, z, radius: 2, dur: 1.5, color: c }), () => V.dome({ x, z, radius: 2, dur: 1.5, color: c }), () => V.iceSpikes({ x, z, radius: 2, n: 3, dur: 1.5 }), () => V.inkPool({ x, z, dur: 1.5, radius: 1 }),
+          () => V.cyclone({ x, z, radius: 2, dur: 1.5, color: c }), () => V.dome({ x, z, radius: 2, dur: 1.5, color: c }), () => V.iceSpikes({ x, z, radius: 2, n: 3, dur: 1.5 }), () => V.thorns({ x, z, radius: 2, n: 3, dur: 1.5 }), () => V.inkPool({ x, z, dur: 1.5, radius: 1 }),
           () => V.arc({ x, z, range: 2, angle: 1, color: c, color2: c, dur: 1.5 }), () => V.fireLine({ pts: [[x, z], [x + 2, z]], life: 1.5, width: 0.6 }), () => V.dragon({ x, z, tx: x + 4, tz: z, color: c, color2: c, speed: 4, scale: 0.3, len: 6 }),
         ];
         for (const fn of each) { try { fn(); } catch { /* one that will not warm is drawn as before */ } }
@@ -4569,6 +4570,7 @@ export class Renderer {
         this.burst(ev.x, 1.4, ev.z, { count: 44, color: 0xb07cff, speed: 12, up: 7, size: 1.4, life: 0.6 });
         this.shake = Math.max(this.shake, 0.55);
         break;
+      case 'breath': breathFx(this, ev); break; // (2.47.0) what some monsters leave behind (breathfx.js)
       case 'path': pathFx(this, ev); break; // (2.42.0) what each path makes of its class's own skills (pathfx.js)
       case 'dancer': // (2.42.0) the Shadowdancer's shadows: their cuts, and Eclipse (dancerfx.js)
         dancerFx(this, ev);

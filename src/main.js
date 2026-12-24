@@ -882,7 +882,7 @@ function start(hot = {}) {
     paused: () => loading.open || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
-  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition', sleepingblade: 'spirit' /* (2.21.0) */ }; // (2.6.2) and the Expedition's
+  const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition', sleepingblade: 'spirit' /* (2.21.0) */, fn_burst: 'lastbreath' /* (2.47.0) */ }; // (2.6.2) and the Expedition's
   /** Play tutorial `id` (ui/tutorials.js), if not seen (or `force`). */
   // (2.6.3) the Tutorials page's Replay: a window's tour plays the next time its window opens (tutReplay); the time the
   // last tutorial ended keeps the first minutes' lessons apart (lessonTick)
@@ -11329,6 +11329,9 @@ function start(hot = {}) {
         break;
       case 'buffEnd':
         if (/Oath/.test(ev.name || '')) sfx.oathOff(); // (0.72)
+        break;
+      case 'breath': // (2.47.0) what some monsters leave behind as they fall
+        if (ev.k === 'burst') sfx.breathBurst(ev.fx); else if (ev.k === 'spark') sfx.breathSpark(); else if (ev.k === 'lure') sfx.breathLure(); else if (ev.k === 'gust' && !ev.ally) sfx.breathGust(); else if (ev.k === 'dew' && !ev.ally) sfx.breathDew();
         break;
       case 'path': // (2.42.0) what each path makes of its class's own skills
         if (ev.k === 'lock' || ev.k === 'held') sfx.hit(true); else if (ev.k === 'gust') sfx.cast('e'); else if (ev.k === 'draw' || ev.k === 'round') sfx.swing(); else if (ev.k === 'split' || ev.k === 'volley') sfx.shoot ? sfx.shoot() : sfx.swing();

@@ -27,6 +27,15 @@ export const TUTORIALS = {
       { title: 'Strike from it', text: 'Attacking from the brush gives you away for a moment, so the first blow is yours. Bosses are not fooled. A quiet place to read your skills (L) or catch your breath.', next: true },
     ],
   },
+  /** (2.47.0) What some monsters leave behind (sim/lastbreath.js): played when Mabry Reed's quest is taken. */
+  lastbreath: {
+    name: 'Last breaths',
+    about: 'Some monsters burst, spark, gather others or lend you speed as they fall.',
+    steps: () => [
+      { title: 'It bursts', text: 'A Spitter bursts a moment after it falls. Ordinary monsters close to it lose half their health, and one burst can set off the next. It never hurts you.', next: true },
+      { title: 'Others do more', text: `Some throw sparks, some draw the rest in, some lend you speed or mend you. A monster's page in Ex Voto (${kbd('B')}) says what it leaves.`, next: true },
+    ],
+  },
   /** (2.16.0) Bossing 2.0 (sim/bossing.js): played after the first boss that falls under it (its result on screen). */
   bossing: {
     name: 'Boss fights',

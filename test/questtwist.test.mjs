@@ -7,6 +7,7 @@ import { CONFIG } from '../src/config.js';
 import { QUESTS } from '../src/sim/story.js';
 import { AFFIXES } from '../src/sim/endgame.js';
 import { ENEMIES } from '../src/sim/defs.js';
+import { BREATHS } from '../src/sim/lastbreath.js';
 import { TWIST, twistNeed, twistDone, twistText, twistStep } from '../src/sim/questtwist.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -22,12 +23,13 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
     if (t.kind === 'parry' || t.kind === 'riposte') return !(t.n >= 1);
     if (t.kind === 'many') return !(t.n >= 1 && t.k >= 2);
     if (t.kind === 'streak') return !(t.k >= 2);
+    if (t.kind === 'breath') return !(t.n >= 1 && BREATHS[q.goal.enemy] && BREATHS[q.goal.enemy][0] === 'burst'); // (2.47.0) only of a kind that bursts
     return true;
   }).map(([id]) => id);
-  ok(kills.length === 150 /* (2.42.0) and Neve's lamps */ /* (2.30.0) and the class origins' twelve (three kill quests in each of the four lines); it was 137: */ /* (2.14.2) and the Deep's seven; (1.91) with the four First Job tests; (1.92) and the towns' thirteen; (1.98) and the five job trials; (level 200) and the Far Lands' thirty-two; (2.4) and the roads' twenty-three hunts; (2.14.0) and the Boss Hall roads' twelve */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
+  ok(kills.length === 151 /* (2.47.0) and Mabry Reed's second, which shows the last breaths */ /* (2.42.0) and Neve's lamps */ /* (2.30.0) and the class origins' twelve (three kill quests in each of the four lines); it was 137: */ /* (2.14.2) and the Deep's seven; (1.91) with the four First Job tests; (1.92) and the towns' thirteen; (1.98) and the five job trials; (level 200) and the Far Lands' thirty-two; (2.4) and the roads' twenty-three hunts; (2.14.0) and the Boss Hall roads' twelve */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
   ok(kills.every(([, q]) => q.goal.kill <= 15), 'and no kill quest asks for more than 15 now', kills.filter(([, q]) => q.goal.kill > 15).map(([id]) => id).join(', '));
   const kinds = new Set(kills.map(([, q]) => q.twist.kind));
-  ok(['leader', 'thief', 'parry', 'riposte', 'many', 'streak'].every((k) => kinds.has(k)), 'all six kinds are used');
+  ok(['leader', 'thief', 'parry', 'riposte', 'many', 'streak', 'breath'].every((k) => kinds.has(k)), 'all seven kinds are used');
   // a riposte needs blows that can be parried at close quarters; a parry needs blows that can be parried at all
   const melee = (t) => (ENEMIES[t].attacks || []).some((a) => a.parryable !== false && !a.proj && !/shot/.test(a.shape || ''));
   const parryable = (t) => (ENEMIES[t].attacks || []).some((a) => a.parryable !== false);

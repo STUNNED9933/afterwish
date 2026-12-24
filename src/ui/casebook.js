@@ -13,6 +13,7 @@
 //
 // The record lives on the account (account.casebook): { seen, kills, falls, rem, old, unread }.
 
+import { breathText } from '../sim/lastbreath.js'; // (2.47.0)
 import { redKept } from '../sim/redrule.js'; // (2.6.7)
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS, mapTier } from '../sim/maps.js';
@@ -883,6 +884,8 @@ export function pageHtml(b, id, detail, visited, ctx = {}) {
     h.push(s.kept ? `<p class="case-lore more">${esc(c.more)}</p>` : `<p class="setting-desc">Odile has more to say after ${KEPT} laid to rest (${s.kills} of ${KEPT}).</p>`);
   }
   h.push(`<h4>To give it rest</h4><p class="case-rest">${esc(c.rest)}</p>`);
+  const breath = breathText(id); // (2.47.0) what it leaves behind
+  if (breath) h.push(`<h4>What it leaves</h4><p class="case-breath">${esc(breath)}</p>`);
   if (detail) {
     if (c.tips && c.tips.length) h.push(`<ul class="case-tips">${c.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
     if (c.remnant) h.push(b.rem[id] ? `<h4>Its Remnant</h4><p class="case-hint">${esc(c.remnant)}</p>` : `<p class="setting-desc">Its Remnant has a page too, once you lay one to rest.</p>`);

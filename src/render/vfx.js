@@ -957,7 +957,7 @@ export class Vfx {
     const step = st === 'steel' ? Math.max(1.4, L / 6) : st === 'sun' ? Math.max(1.3, L / 9) : Math.max(0.75, L / 16);
     const n = Math.max(1, Math.min(24, Math.round(L / step)));
     const tDraw = Math.max(0.02, dur * draw), SEAM = { rend: 'rend', frost: 'frost', flame: 'flame', ink: 'ink' }[st];
-    if (SEAM && !air) this.seam({ x0, z0, x1, z1, width: Math.min(2.6, 0.8 + w * 1.2), kind: SEAM, color: c1, color2: c2, dur: 0.9 + dur, draw: tDraw });
+    if (SEAM && !air && this.wakeOf !== 'sharpshooter') this.seam({ x0, z0, x1, z1, width: Math.min(2.6, 0.8 + w * 1.2), kind: SEAM, color: c1, color2: c2, dur: 0.9 + dur, draw: tDraw }); // (2.46.0) her arrows fly: a low one leaves no torn ground
     for (let i = 0; i < n; i++) {
       const k = (i + 0.5) / n, px = x0 + (x1 - x0) * k, pz = z0 + (z1 - z0) * k;
       const side = (i % 2 ? 1 : -1) * w * 0.18;
@@ -1549,6 +1549,40 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
     this.emit({ x, y: y + 0.6, z, n: 14, frame: F.FLAME, color, color2, size: 1.2, size1: 0.3, life: 0.6, speed: radius * 1.2, up: 2, grav: -1 });
     if (dust) this.emit({ x, y: y + 0.4, z, n: 10, frame: F.SMOKE, smoke: true, color: 0x6a5a4a, alpha: 0.5, size: 1.4, size1: 3, life: 1.2, speed: radius * 0.8, up: 0.8, drag: 2 });
     this.emit({ x, y: y + 1, z, n: 1, frame: F.GLOW, color: 0xffffff, size: radius * 1.6, size1: radius * 2.4, life: 0.2, always: true });
+  }
+  /**
+   * (2.47.0) Things that come up out of the ground and curl: a grove's thorns, a wyrm's teeth, a kraken's arms. All three were
+   * drawn with the Frostbinder's ice (blue crystals in a wood). One bent, tapering stem, in its maker's colours.
+   */
+  thorns({ x, z, radius = 1.5, n = 5, dur = 1, kind = 'thorn' }) {
+    const K = { thorn: { c: 0x5a6a2a, e: 0x1c3a08, h: 1.7, w: 0.9, sway: 0, c1: 0xe0ffb0, c2: 0x4a8a1a, f: F.LEAF }, tooth: { c: 0xf0dcae, e: 0x4a2408, h: 1.5, w: 1.2, sway: 0, c1: 0xfff0c0, c2: 0xff8a2a, f: F.EMBER }, arm: { c: 0x2a7a72, e: 0x06302e, h: 3.2, w: 1.7, sway: 0.28, c1: 0xd0fff4, c2: 0x2a9a8a, f: F.DOT } }[kind];
+    if (!this.stemGeo) {
+      const g = new THREE.ConeGeometry(0.2, 1, 7, 8).translate(0, 0.5, 0), P = g.attributes.position; // bent toward +x as it rises
+      for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setX(i, P.getX(i) + 0.42 * y * y); }
+      g.computeVertexNormals(); this.stemGeo = g; this.stemMats = {};
+    }
+    const mat = this.stemMats[kind] || (this.stemMats[kind] = new THREE.MeshStandardMaterial({ color: K.c, emissive: K.e, roughness: 0.6, metalness: 0 }));
+    mat.userData.shared = true;
+    const mesh = new THREE.InstancedMesh(this.stemGeo, mat, n), d = new THREE.Object3D(), stems = [];
+    mesh.frustumCulled = false; mesh.castShadow = false;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rnd(0.35), r = radius * (0.55 + (i % 2) * 0.35); stems.push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, a: a + Math.PI + rnd(0.3), s: K.h * (0.75 + Math.random() * 0.5), at: i * 0.025 }); } // (they close over the middle)
+    this.scene.add(mesh);
+    this.decal({ x, z, kind: 'crack', size: radius * 2.4, color: K.c2, dur: dur + 0.4, alpha: 0.45 });
+    this.emit({ x, y: 0.4, z, n: 12, frame: K.f, color: K.c1, color2: K.c2, size: 0.36, life: 0.8, speed: radius * 2.6, up: 4, grav: 6, drag: 2, spin: 6 });
+    this.emit({ x, y: 0.3, z, n: 5, frame: F.SMOKE, smoke: true, color: 0x7a6a54, alpha: 0.4, size: 0.8, size1: 1.8, life: 0.6, speed: radius, drag: 2 });
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt;
+      stems.forEach((s, i) => {
+        const k = Math.max(0, Math.min(1, (t - s.at) / 0.13)), up = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), end = Math.max(0, Math.min(1, (dur + 0.2 - s.at - t) / 0.22));
+        d.position.set(s.x, -0.1, s.z); d.rotation.set(Math.sin(t * 6 + i * 1.7) * K.sway, -s.a, 0, 'YXZ');
+        d.scale.set(K.w * (0.4 + 0.6 * end), Math.max(0.001, s.s * (k > 0 ? up : 0) * end), K.w * (0.4 + 0.6 * end));
+        d.updateMatrix(); mesh.setMatrixAt(i, d.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (t < dur + 0.25) return true;
+      this.scene.remove(mesh); mesh.dispose(); return false; // (the shape and the colours are shared: they stay)
+    } });
   }
   /** Ice bursting out of the ground round a point (or along a line: to). */
   iceSpikes({ x, z, radius = 3, n = 9, to = null, dur = 1.2 }) {

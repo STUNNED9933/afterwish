@@ -77,6 +77,7 @@ export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgam
 import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp, gearFactor, convertAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
+import { BREATH, breathMethods } from './lastbreath.js'; // (2.47.0)
 import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR } from './gearsources.js'; // (gear rework, stage 4)
 import { HALL_PRE, hallPreLast } from './hallquests.js'; // (2.14.0)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, plusCap, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
@@ -1128,6 +1129,7 @@ export class World {
       unwishedT: 0, // The Unwished Crown: > 0 after avoiding a Doom
       sporeT: 0, // Sporeheart: time to the next heal
       nightcutT: 0, // Nightcut set: > 0 after a Clean Kill
+      gustT: 0, // (2.47.0) a last breath's gust: faster while > 0
       chillT: 0, // Frostbound elites: slower while > 0
       swingCount: 0,
       empowerT: 0, // > 0 while the next ability is empowered (after Nightstep)
@@ -5409,6 +5411,7 @@ export class World {
     if (p.emberLeft > 0) this.emberTick(dt); // (2.38.0) an Ember Draught runs down
     if (p.runeLeft > 0) p.runeLeft = Math.max(0, p.runeLeft - dt); // (stage 5) the rune's buff runs down
     if (p.chillT > 0) p.chillT -= dt;
+    if (p.gustT > 0) p.gustT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
     if (p.shop && p.shop.owned && p.shop.owned.length !== p.shopSeen) { p.shopSeen = p.shop.owned.length; this.shopSync(p); } // (1.46) the account's prizes reach this hero
@@ -5604,7 +5607,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -16247,6 +16250,7 @@ export class World {
     if (source && p && p.spec === 'sharpshooter') this.wyrmKill(e); // (1.61) now and then a kill draws a wild wyrm out
     if (e.trove) this.troveFell(e); // (1.74) a Challenger, or a mark, falls
     if (source && p && TROVES[p.spec]) this.troveKill(e); // (1.74) sign, a seed, a map piece, or a meeting by chance
+    if (source === 'breath') e.byBreath = true; // (2.47.0) for a quest that asks for it
     e.hp = 0;
     e.dead = true;
     if (e.def.boss && !e.def.dummy) {
@@ -16323,6 +16327,7 @@ export class World {
     if (m.timekeeper) for (const k in p.cd) this.cdShave(k, 0.5 * this.pot('timekeeper'));
     if (m.undying && dist(e.x, e.z, p.x, p.z) <= 8 + e.radius) this.addSurge(0.04 * this.pot('undying'), 10, 6); // Crown of the Undying (0.61.5)
     this.emit('death', { id: e.id, enemyType: e.type, x: e.x, z: e.z, boss: !!e.def.boss, elite: !!e.elite, remnant: e.remnant ? 1 : undefined, old: e.oldCls || undefined, gold: e.goldValue > 0 ? Math.round(e.goldValue) : undefined }); // (2.14.9) gold: the coins drawn flying to the hero
+    this.lastBreath(e, source); // (2.47.0) what some monsters leave behind
     if (e.def.boss) this.bossLine(e, 'death', true);
     if (e.def.asker) this.clearWishes();
     if (e.def.shatter) {
@@ -18169,7 +18174,7 @@ inTown() {
         this.stepEnemies(edt);
         this.stepWill(edt);
         this.stepDoom(edt);
-        this.stepFalls(edt);
+        this.stepFalls(edt); this.stepBreaths(edt);
         this.stepBlows(edt); // (2.39.0)
         this.stepHazards(edt);
       }
@@ -18210,7 +18215,7 @@ inTown() {
     if (!stopped) {
       this.stepEnemies(edt);
       this.stepDoom(edt);
-      this.stepFalls(edt);
+      this.stepFalls(edt); this.stepBreaths(edt);
       this.stepBlows(edt); // (2.39.0)
       this.stepHazards(edt);
     }
@@ -18421,6 +18426,7 @@ Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
+Object.assign(World.prototype, breathMethods); // (2.47.0) sim/lastbreath.js
 Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js

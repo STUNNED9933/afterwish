@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The first heroes' faces, on the hero you make (2.36.0)
+
+Ko Ko, 24 Dec: "no these features are too important" (of giving up the customiser for the first heroes' models), and of the
+two heads made to keep both: "yes this is better". So the heads of the game's own first heroes are back, eighteen of them,
+on the body the player makes.
+
+- Nine for a woman, nine for a man, each a face with its own hair. Every hair, skin and eye colour, every face slider, blink,
+  smile and scowl works on each, and helms tuck the hair in.
+- They take the numbers the nine hairstyles had, so no save changes; each character wears the head nearest to the hair it had.
+- The woman's body is a woman's: narrower ribs and shoulders, slimmer arms, a bust under the waistcoat. All four armour
+  families are cut again to fit it.
+- The Appearance page shows pictures of the heads, not words.
+- `assets/models/heads/*.bin` (about 240 KB each) are fetched only when somebody wears them (`headState` in
+  `src/render/sculpt.js`), so the first download is 5 MB smaller. A spare for each body stays in `avatars.bin`.
+- Made by `tools/models/kit/hero_own.py`; how the faces were cut and measured is in its head and in `tools/models/kit/src/`.
+
 ### New faces, and eyes that shut (2.35.0)
 
 Ko Ko, 24 Dec: "i was more focused on the lower jaw bone, which should be sharper", then "lets lower the standards for now.

@@ -3,9 +3,11 @@
 import * as THREE from 'three';
 import { addDigits, EXPRESSIONS } from './articulation.js';
 import { DYES, fullLook } from '../sim/appearance.js';
+import { trackLoad } from './loadstats.js';
 
 let parts, loading;
-export function readAvatars(buffer) {
+export function readAvatars(buffer) { parts = unpack(buffer); }
+function unpack(buffer) {
   const base = 4 + new DataView(buffer).getUint32(0,true);
   const items = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,base-4)));
   for (const item of Object.values(items)) {
@@ -19,8 +21,30 @@ export function readAvatars(buffer) {
     if (item.bones) item.links = new Uint8Array(buffer,base+item.weights,item.n*8);
     for (const [name,[offset,count]] of Object.entries(item.keys)) item.keys[name] = new Int16Array(buffer,base+offset,count*4);
   }
-  parts = items;
+  return items;
 }
+// (24 Dec, 2.36.0) The heads, each in a file of its own and fetched when somebody wears it: nine a body, face and hair in
+// one, taken from the game's own first heroes and made to be coloured and reshaped (tools/models/kit/hero_own.py). Which
+// one is what a save already calls its hairstyle. Until one arrives the hero waits a moment; if it cannot, or takes long,
+// they wear the one kept in the pack.
+const heads = {};
+export const headTick = { n: 0 };
+const headKey = look => look.body + look.style;
+/** 'ready', 'wait' (just asked for) or 'late' (wear the spare one for now). */
+export function headState(look) {
+  const k = headKey(look), h = heads[k] ||= {};
+  if (h.part) return 'ready';
+  if (h.failed || typeof location==='undefined' || location.protocol==='file:') return 'late';
+  if (!h.at) {
+    h.at = Date.now();
+    trackLoad(fetch('models/heads/'+k+'.bin?v=1').then(r=>{ if (!r.ok) throw Error('Missing head '+k); return r.arrayBuffer(); })
+      .then(b=>{ const part=unpack(b).head; return decodeAtlas(part).then(()=>{ h.part=part; }); }), 'head '+k)
+      .catch(err=>{ console.warn('Using the spare head',err); h.failed=true; }).finally(()=>{ headTick.n++; });
+  }
+  return Date.now()-h.at<2500 ? 'wait' : 'late';
+}
+export function readHead(k, buffer) { (heads[k] ||= {}).part = unpack(buffer).head; headTick.n++; } // (tests)
+const headPart = look => heads[headKey(look)]?.part || parts?.[look.body==='m' ? 'VisageM' : 'VisageF'];
 // WebP payloads live inside the avatar pack. Decode once, independent of
 // character count. Vertex colours remain a fallback if the decoder fails.
 async function decodeAtlas(item) {
@@ -41,17 +65,17 @@ async function decode(bytes,space) {
   return texture;
 }
 export const costumeMap = frame => parts?.[frame]?.map;
-export const faceMap = frame => parts?.[frame==='m'?'VisageM':'VisageF']?.map;
+export const faceMap = look => headPart(look)?.map;
 /** (24 Dec) Where the eyes are on a face as made: [out from the middle, up, the iris's radius], in millimetres; null for a face with painted eyes. */
-export const eyeAt = frame => parts?.[frame==='m'?'VisageM':'VisageF']?.eye || null;
+export const eyeAt = look => headPart(look)?.eye || null;
 /** (23 Dec) The relief maps of the bodies modelled in tools/models/kit/hero.py: slopes in red and green, what it is made of in blue. */
-export const reliefMaps = frame => [parts?.[frame]?.dataMap || null, parts?.[frame==='m'?'VisageM':'VisageF']?.dataMap || null];
+export const reliefMaps = look => [parts?.[look.body]?.dataMap || null, headPart(look)?.dataMap || null];
 export function loadAvatars() {
   if (loading) return loading;
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=10', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=11', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))
@@ -94,7 +118,7 @@ function weld(normal,selection) {
 }
 export function sculptHero(body, raw) {
   const a = fullLook(raw);
-  const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter((p,i,l)=>p && !(i===2 && l[1]?.own)); // (a head that comes with its own hair wears no other)
+  const selection = [parts[a.body], headPart(a)];
   const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
   addDigits(body,parts[a.body]);
   const bones = {};

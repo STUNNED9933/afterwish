@@ -5212,7 +5212,8 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .wd-content { overflow-y: auto; min-height: 0; scrollbar-width: thin; padding: 4px; }
 .wd-presets, .wd-styles { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
 .wd-presets button, .wd-styles button { padding: 0; font: 600 .98em var(--body); text-align: center; color: #e1e9f9; border: 1px solid #58647a; background: #101b2e; border-radius: 6px; overflow: hidden; }
-.wd-presets img { width: 100%; display: block; height: clamp(94px,18vh,162px); object-fit: cover; object-position: 50% 42%; }
+.wd-presets img, .wd-styles img { width: 100%; display: block; height: clamp(94px,18vh,162px); object-fit: cover; object-position: 50% 42%; }
+.wd-styles img { height: clamp(84px,15vh,132px); object-position: 50% 30%; background: #1b2538; }
 .wd-presets span, .wd-styles button { display: block; padding: 9px 1px; }
 .wd-presets button[aria-pressed=true], .wd-styles button[aria-pressed=true] { border-color: #ffda84; color: #ffda84; background: #493828; box-shadow: 0 0 0 1px #ffda84; }
 .wd-presets button:hover, .wd-styles button:hover { border-color: #ffdf9c; filter: brightness(1.12); }
@@ -5248,7 +5249,7 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
   .wd-turn [data-gesture] { position: absolute; bottom: 45px; left: 0; padding: 0 6px; }
   .wd-turn [data-zoom] { position: absolute; bottom: 45px; right: 0; padding: 0 6px; }
   .wd-help { font-size: 12px; bottom: 2px; pointer-events: none; }
-  .wd-presets img { height: 90px; }
+  .wd-presets img, .wd-styles img { height: 90px; }
 }
 
 /* (2.6.5) The Cash Shop: one row an item, its price on the right */

@@ -33,7 +33,8 @@ class Body:
         s.kd = KDTree(len(s.P))
         for i, q in enumerate(s.P): s.kd.insert(V(q), i)
         s.kd.balance(); s.pv = [V(q) for q in s.P]; s.trees = {}
-        heads = J['VisageM' if sex == 'm' else 'VisageF']; h = np.frombuffer(raw, '<i2', heads['n']*3, base+heads['pos']).reshape(-1, 3)/16000.; s.H = np.stack([-h[:, 0], -h[:, 2], h[:, 1]], 1); ht = np.frombuffer(raw, '<u2', heads['count'], base+heads['index']).reshape(-1, 3).astype(int)
+        # (24 Dec) the bare skull the helms were made for (skull.npz): the heads worn now bring their own hair, which is tucked in under a helm (armour.js)
+        k_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skull.npz')); h = k_[sex+'p']/16000.; s.H = np.stack([-h[:, 0], -h[:, 2], h[:, 1]], 1); ht = k_[sex+'t']
         s.trees['head'] = BVHTree.FromPolygons([V(q) for q in s.H], ht.tolist())
     def tree(s, kind):
         """the body's skin that hangs mostly from some bones: 'torso', 'arm', 'leg', 'all'"""

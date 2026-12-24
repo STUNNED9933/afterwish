@@ -55,8 +55,10 @@ assert.ok(turned > 0.01 && turned < 0.2, 'they breathe and look about, a little:
 calm.still = true;
 { const h = hero(); for (let f = 0; f < 1200; f++) { step(h, { look: { yaw: 0.3, pitch: 0.1 } }); assert.ok(moved(h) < 1e-6); assert.equal(h.undo.length, 0); assert.equal(h.body.morphTargetInfluences[0], 0); } }
 calm.still = false;
-// both bodies' packs can shut their eyes
-{ const b = fs.readFileSync(new URL('../assets/models/avatars.bin', import.meta.url)), J = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); for (const k of ['VisageF', 'VisageM']) assert.ok(J[k].keys.blink[1] > 200, k); }
+// every head can shut its eyes: by moving lids, or (2.36.0) painted, with a place, a size and the mark that a lid is to be drawn (surface.js awLids)
+{ const read = (p, k) => { const b = fs.readFileSync(new URL('../assets/models/' + p, import.meta.url)); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)))[k]; };
+  const all = [['avatars.bin', 'VisageF'], ['avatars.bin', 'VisageM'], ...['f', 'm'].flatMap((b) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [`heads/${b}${i}.bin`, 'head']))];
+  for (const [p, k] of all) { const h = read(p, k); assert.ok(h.keys.blink?.[1] > 200 || (h.eye?.[3] === 1 && h.eye[2] > 5 && h.eye[2] < 11 && h.eye[0] > 28 && h.eye[0] < 45), p + ' ' + k); } }
 const t = performance.now(); for (let f = 0; f < 600; f++) for (const h of crew) step(h);
 const ms = (performance.now() - t) / 600;
 assert.ok(ms < 1, 'thirty heroes a frame: ' + ms.toFixed(3) + ' ms');

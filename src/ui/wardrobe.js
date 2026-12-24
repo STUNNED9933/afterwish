@@ -1,5 +1,5 @@
 import { turntable } from './turntable.js';
-import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, STYLES } from '../sim/appearance.js';
+import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, HEADS } from '../sim/appearance.js';
 import { useCount } from '../sim/consumables.js';
 
 const names = {
@@ -44,11 +44,11 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
         ${sliders(['height','build','waist'])}
         <fieldset><legend>Equipment display</legend><div class="wd-options"><label><input type="checkbox" data-hide="hideHelm"> Hide helm</label><label><input type="checkbox" data-hide="hideArmor"> Hide armour &amp; ring</label></div></fieldset>
       </section>
-      <section hidden><fieldset><legend>Hairstyle</legend><div class="wd-styles">${buttons('style',STYLES.map((name,i)=>[i+1,name]))}</div></fieldset>
+      <section hidden><fieldset><legend>Head</legend><div class="wd-styles">${HEADS.f.map((_,i)=>`<button type="button" data-part="style" data-value="${i+1}"><img alt="" draggable="false" data-head="${i+1}"><span></span></button>`).join('')}</div></fieldset>
         ${sliders(['jaw','eyeSize','eyeGap','brow','nose','mouth','ears'])}</section>
       <section hidden>${dyes}</section>
     </div>
-    <footer><p>${creation ? 'Later changes require a rare Appearance Voucher.' : 'Confirming a change uses one voucher. Cancelling costs nothing.'}
+    <footer><p>${creation ? 'You can change this later with an Appearance Voucher, free in the Cash Shop.' : 'Confirming a change uses one voucher. Cancelling costs nothing.'}
     ${player.plain || player.outfit==='u' ? ' Turn off Look plain or remove the costume to see changes in game.' : ''}</p>
     <div><button type="button" class="ghost" data-cancel>${creation?'Back to class':'Cancel'}</button>
       <button type="button" class="wd-apply" data-apply>${creation?'Continue to name →':'Use 1 voucher'}</button></div></footer>
@@ -69,6 +69,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     get('[data-apply]').disabled = !ready || (!creation && !changedAppearance(player.appearance,appearanceOf(choices),cls));
     for (const b of all('[data-preset]')) b.setAttribute('aria-pressed',String(Object.entries(PRESETS[b.dataset.preset][1]).every(([k,v])=>choices[k]===v)));
     for (const b of all('[data-part]')) b.setAttribute('aria-pressed',String(String(choices[b.dataset.part]) === b.dataset.value));
+    for (const el of all('[data-head]')) { const n = el.dataset.head, src = `portraits/head-${choices.body}${n}.webp`; if (el.getAttribute('src') !== src) { el.src = src; el.nextElementSibling.textContent = HEADS[choices.body][n-1]; } }
     for (const el of all('[data-name]')) el.textContent = names[el.dataset.name][choices[el.dataset.name]-1];
     for (const el of all('[data-hide]')) el.checked = !!choices[el.dataset.hide];
     for (const el of all('[data-slider]')) {

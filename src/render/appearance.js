@@ -3,16 +3,21 @@ import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
 import { armourState, armourTick, makeArmour, pinSkin, tuckHair } from './armour.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
-import { sculptHero, avatarsReady, costumeMap, faceMap, reliefMaps, eyeAt } from './sculpt.js';
+import { sculptHero, avatarsReady, costumeMap, faceMap, headState, headTick, reliefMaps, eyeAt } from './sculpt.js';
 import { bindSurface } from './surface.js';
 
 // A loaded model supplies its skeleton, animation mixer and weapon sockets.
 // Replace only this instance's surface. NPC templates remain untouched.
 function refit(f, rig, appearance, cls) {
-  if (f.look && f.source === appearance) return false;
+  if (f.look && f.source === appearance && f.headAt == null) return false;
   const look = fullLook(appearance,cls);
+  // a head on its way: nobody is shown without one, or in another's, for the moment it takes (sculpt.js headState)
+  const came = f.headAt != null && f.headAt !== headTick.n, head = headState(look);
+  if (head === 'wait') { f.headAt = headTick.n; if (!f.look) { f.body.visible = false; f.unseen = true; } return false; }
+  if (f.unseen) { f.body.visible = true; f.unseen = false; }
+  f.headAt = head === 'late' ? headTick.n : null;
   f.source = appearance;
-  if (f.look && Object.keys(look).every(k => k === 'hideHelm' || k === 'hideArmor' || look[k] === f.look[k])) return false;
+  if (f.look && Object.keys(look).every(k => k === 'hideHelm' || k === 'hideArmor' || look[k] === f.look[k]) && !(came && head === 'ready')) return false;
   const b = f.body;
   if (!f.sculpt) {
     f.scale = rig.group.scale.x;
@@ -26,7 +31,7 @@ function refit(f, rig, appearance, cls) {
     f.surface = bindSurface(mat);
     mat.needsUpdate = true;
   }
-  f.surface(look,costumeMap(look.body),faceMap(look.body),reliefMaps(look.body),eyeAt(look.body));
+  f.surface(look,costumeMap(look.body),faceMap(look),reliefMaps(look),eyeAt(look));
   const next = sculptHero(b, look);
   f.sculpt?.dispose();
   b.geometry = f.sculpt = next;

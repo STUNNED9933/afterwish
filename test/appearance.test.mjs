@@ -10,7 +10,7 @@ import { cleanSave } from '../game-server/api.mjs';
 import { AccountStore } from '../game-server/accounts.mjs';
 import { useAdd, useCount } from '../src/sim/consumables.js';
 import { heroLook, RIGGED } from '../src/render/rigged.js';
-import { sculptHero, readAvatars } from '../src/render/sculpt.js';
+import { sculptHero, readAvatars, readHead } from '../src/render/sculpt.js';
 import { PRESETS, SLIDERS } from '../src/sim/appearance.js';
 import { makeWearables } from '../src/render/wearables.js';
 import fs from 'node:fs';
@@ -92,6 +92,9 @@ console.log('Appearance, save migration, rebirth, stat isolation and party equip
 // of each GLB, retaining the original positions, skins and animations.
 readAvatars(Uint8Array.from(fs.readFileSync(new URL('../assets/models/avatars.bin', import.meta.url))).buffer);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// (24 Dec, 2.36.0) nine heads for each body, a face and its hair in one, each in a file of its own
+for (const b of ['f', 'm']) for (let i = 1; i <= 9; i++) { const f = fs.readFileSync(new URL(`../assets/models/heads/${b}${i}.bin`, import.meta.url)); assert.ok(f.length < 460e3, `head ${b}${i} is ${f.length} bytes`); readHead(b + i, Uint8Array.from(f).buffer); assert.ok(fs.existsSync(new URL(`../assets/portraits/head-${b}${i}.webp`, import.meta.url))); }
+assert.ok(/dist\/models\/heads/.test(fs.readFileSync(new URL('../build.mjs', import.meta.url), 'utf8')), 'the build carries the heads');
 const rigs = Object.keys(RIGGED).filter(id => /^hero_(warrior$|rogue$|archer$|mage$|keep_|spec_)/.test(id));
 assert.ok(rigs.length >= 24);
 let poses = 0;
@@ -219,13 +222,13 @@ assert.ok(poses >= 2 * rigs.length);
         pinSkin(f, [0, 0, 0], cls, frame);
         assert.deepEqual(S, s0, cls + ' skin put back'); assert.deepEqual(W, w0, cls + ' skin weights put back');
       }
-      { // (24 Dec, 2.35.0) a lid closes down and forward, the same on both sides (it went sideways, and the left eye never shut)
-        const g = body.geometry, d = g.morphAttributes.position.find((k) => k.name === 'blink'), turn = turnOnly(body.bindMatrix), sum = [[0, 0, 0], [0, 0, 0]], on = [];
+      { // (24 Dec, 2.35.0) an expression moves the face where it was drawn to, front as front and side as side: a smile lifts both corners of the mouth and draws them apart
+        // (2.36.0: it was the lids that showed it; a painted head's lids are drawn in surface.js, so the mouth shows it now)
+        const g = body.geometry, d = g.morphAttributes.position.find((k) => k.name === 'smile'), turn = turnOnly(body.bindMatrix), sum = [[0, 0, 0, 0], [0, 0, 0, 0]], on = [];
         for (let i = 0; i < d.count; i++) { const v = new Vector3().fromBufferAttribute(d, i).applyMatrix4(turn); if (v.lengthSq() > 1e-10) on.push([new Vector3().fromBufferAttribute(g.attributes.position, i).applyMatrix4(body.bindMatrix).z, v]); }
-        const mid = (Math.min(...on.map((o) => o[0])) + Math.max(...on.map((o) => o[0]))) / 2; // (a rig's head may sit a little off the middle)
-        for (const [z, v] of on) v.toArray().forEach((n, a) => { sum[z > mid ? 1 : 0][a] += n; });
-        for (const [x, y, z] of sum) assert.ok(x > 0 && y < 0 && Math.abs(z) < 1e-4, `${cls} ${frame} blink ${[x, y, z]}`);
-        assert.ok(Math.abs(sum[0][0] - sum[1][0]) < 1e-3 && Math.abs(sum[0][1] - sum[1][1]) < 1e-3, `${cls} ${frame} both eyes alike`);
+        const mid = (Math.min(...on.map((o) => o[0])) + Math.max(...on.map((o) => o[0]))) / 2;
+        for (const [z, v] of on) { const q = sum[z > mid ? 1 : 0]; v.toArray().forEach((n, a) => { q[a] += n; }); q[3]++; }
+        for (const [k, [, y, z, n]] of sum.entries()) assert.ok(n > 20 && y > 0 && (k ? z > 0 : z < 0), `${cls} ${frame} smile ${[k, y, z, n]}`);
       }
       const f = { body, sculpt: body.geometry }, was = body.geometry.attributes.position.array.slice();
       tuckHair(f, 50 * 32, cls, frame);

@@ -349,10 +349,17 @@ export function enlFx(r, ev) {
     case 'zero': V.iceSpikes({ x, z, radius: ev.r || 8, n: 18, dur: 1.6 }); burst(V, x, z, ev.r || 8, { c1: 0xffffff, c2: 0x9adfff, frame: F.SNOW, n: 40 }); r.shake = Math.max(r.shake, 0.45); return true;
     case 'domeShatter': V.iceSpikes({ x, z, radius: ev.r || 5, n: 12, dur: 1.2 }); fan(V, x, z, ev.pts, { frame: F.SHARD, c1: 0xffffff, c2: 0x9adfff, T: 0.18, arc: 0.6, n: 2 }); return true;
     // ---- Ley Mage
-    case 'anchor': V.decal({ x, z, kind: 'rune', size: 3.4, color: 0x9a8aff, dur: ev.secs || 10, alpha: 0.7, spin: 0.8 }); lasting(r, null, ev.secs || 10, () => { if (Math.random() < 0.3) V.emit({ x: x + rnd(1), y: 0.3, z: z + rnd(1), n: 1, frame: F.RUNE, color: 0xd8d0ff, color2: 0x7a6aff, size: 0.4, life: 0.8, up: 1.2, always: true }); }); return true;
+    case 'anchor': V.well({ x, z, radius: 1.1, dur: ev.secs || 10 }); // (2.49.0) a door kept open for her
+       lasting(r, null, ev.secs || 10, () => { if (Math.random() < 0.3) V.emit({ x: x + rnd(1), y: 0.3, z: z + rnd(1), n: 1, frame: F.RUNE, color: 0xd8d0ff, color2: 0x7a6aff, size: 0.4, life: 0.8, up: 1.2, always: true }); }); return true;
     case 'anchorBack': burst(V, x, z, ev.r || 4, { c1: 0xe0d8ff, c2: 0x7a6aff, frame: F.RUNE, n: 20 }); burst(V, ev.ex, ev.ez, ev.r || 4, { c1: 0xe0d8ff, c2: 0x7a6aff, frame: F.RUNE, n: 20 }); return true;
-    case 'converge': for (const [px, pz] of ev.pts || []) { V.decal({ x: px, z: pz, kind: 'rune', size: 1.6, color: 0x9a8aff, dur: ev.delay || 0.4, alpha: 0.9, spin: 4 }); V.later(ev.delay || 0.4, () => fly(V, px, pz, x, z, { frame: F.RUNE, c1: 0xe0d8ff, c2: 0x7a6aff, T: 0.1, arc: 0.2, n: 4, burst: 6 })); } return true;
-    case 'convergeBurst': burst(V, x, z, ev.r || 4, { c1: 0xe0d8ff, c2: 0x7a6aff, frame: F.RUNE, n: 34 }); V.decal({ x, z, kind: 'rune', size: (ev.r || 4) * 2, color: 0x9a8aff, dur: 0.8, alpha: 0.8, spin: -3 }); r.shake = Math.max(r.shake, 0.35); return true;
+    case 'converge': // (2.49.0) the beams its words speak of, each burnt along the ground as it comes in (they were a few small runes in flight)
+      V.ring({ x, z, r0: 3.6, r1: 0.6, color: 0xb49cff, dur: ev.delay || 0.4, thick: 0.08 });
+      for (const [px, pz] of ev.pts || []) {
+        V.emit({ x: px, y: 1, z: pz, n: 1, frame: F.GLOW, color: 0xf0e6ff, color2: 0x7a4ae0, size: 1.2, size1: 2.4, life: ev.delay || 0.4, always: true });
+        V.later((ev.delay || 0.4) * 0.6, () => { V.seam({ x0: px, z0: pz, x1: x, z1: z, width: 1.5, kind: 'rune', color: 0xf0e6ff, color2: 0x6a3ae0, dur: 1.3, draw: 0.12 }); V.wake({ x0: px, z0: pz, x1: x, z1: z, y: 1.1, width: 0.9, color: 0xffffff, color2: 0x7a4ae0, dur: 0.45, draw: 0.25, style: 'star' }); });
+      }
+      return true;
+    case 'convergeBurst': V.well({ x, z, radius: (ev.r || 4) * 0.62, dur: 0.9 }); burst(V, x, z, ev.r || 4, { c1: 0xe0d8ff, c2: 0x7a6aff, frame: F.RUNE, n: 34 }); V.decal({ x, z, kind: 'rune', size: (ev.r || 4) * 2, color: 0x9a8aff, dur: 0.8, alpha: 0.8, spin: -3 }); r.shake = Math.max(r.shake, 0.35); return true;
     default: return false;
   }
 }

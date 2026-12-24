@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The sky splits (2.49.0)
+
+Filmed the twelve 5th Job skills at level 200, the largest skill each path has, once every six minutes: all twelve were the same pale circle on the ground.
+
+- **The sky turns** (`skyTurn` in `renderer.js`, `SKY` in `src/render/fifthfx.js`): the land's own light changes for two and a half seconds, as the words of
+  each skill say (the sky splits red, the light goes out, winter falls). A friend's is seen at less than half. Red is kept pale enough that a boss's warnings read.
+- **Each has a great thing of its own** (`CALL`): the Samurai's line to the horizon, the Pyromancer's sun, the Ley Mage's lines breaking under the land,
+  the Corsair's guns out at sea, and so on. What lands on each enemy is as it was.
+- Ley Convergence is the beams its words speak of; Ley Anchor is an open door; the Windrunner's storms are turning air, not a green plate (`airPool`).
+
 ### Doors of dark light, and the towns wave back (2.48.0)
 
 From films of every subclass's two Enlightenment skills.

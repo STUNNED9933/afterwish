@@ -324,8 +324,18 @@ function softMat(o) {
 }
 /** A mark that can darken the ground as well as light it (its colours come already weighed by its alpha), laid on the land. */
 const premult = (uniforms, fragmentShader) => softMat({ uniforms, vertexShader: LAND_VS, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2 });
+/** (2.49.0) A pillar of light on an open cylinder: soft at its sides from wherever it is seen, and thinning upward (it had two hard edges, like a plank of glass). */
+export function softBeam(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vBn; varying float vBy;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBn = normalize(normalMatrix * normal); vBy = uv.y;');
+    sh.fragmentShader = 'varying vec3 vBn; varying float vBy;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(abs(normalize(vBn).z), 1.8) * smoothstep(0.0, 0.04, vBy) * (1.0 - smoothstep(0.25, 1.0, vBy)) * 1.5;\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'softbeam';
+  mat.side = THREE.DoubleSide;
+  return mat;
+}
 /** The Windrunner's turning wind, for a thing that lasts (sigfx.js): a disc of radius 1; its uT turns it. */
-export const windMat = (c1 = 0xf2fffb, c2 = 0x4fd0b4) => premult({ uT: { value: 0 }, uA: { value: 0.9 }, uCol: { value: new THREE.Color(c1) }, uCol2: { value: new THREE.Color(c2) } }, WIND_FS);
+export const windMat = (c1 = 0xf2fffb, c2 = 0x4fd0b4) => premult({ uT: { value: 0 }, uA: { value: 0.9 }, uN: { value: 1 }, uCol: { value: new THREE.Color(c1) }, uCol2: { value: new THREE.Color(c2) } }, WIND_FS);
 export const wellMat = (c1 = 0xeadcff, c2 = 0x7a4ae0) => premult({ uT: { value: 0 }, uA: { value: 1 }, uCol: { value: new THREE.Color(c1) }, uCol2: { value: new THREE.Color(c2) } }, WELL_FS);
 // ------------------------------------------------------------------------------------------------ shaders
 const ARC_VS = `${UP}
@@ -479,12 +489,12 @@ void main() {
 }`;
 // a turn of air on the ground: brush strokes of it sweeping round, thin at the rim
 const WIND_FS = `
-uniform float uT, uA; uniform vec3 uCol, uCol2; varying vec2 vUv;
+uniform float uT, uA, uN; uniform vec3 uCol, uCol2; varying vec2 vUv;
 ${NOISE}
 void main() {
   vec2 p = (vUv - 0.5) * 2.0; float r = length(p); if (r > 1.0) discard;
   float a = atan(p.y, p.x) + 2.4 * r + uT; vec2 d = vec2(cos(a), sin(a));
-  float n = noise(d * 1.7 + r * 3.2) * 0.6 + noise(d * 3.9 - r * 7.0) * 0.4, s = smoothstep(0.52, 0.80, n) * smoothstep(0.16, 0.5, r) * smoothstep(1.0, 0.80, r);
+  float n = noise(d * 1.7 * uN + r * 3.2 * uN) * 0.6 + noise(d * 3.9 * uN - r * 7.0 * uN) * 0.4, s = smoothstep(0.52, 0.80, n) * smoothstep(0.16, 0.5, r) * smoothstep(1.0, 0.80, r);
   float rim = exp(-abs(r - 0.95) * 34.0) * (0.35 + 0.65 * noise(d * 2.3 + 3.0));
   vec3 c = mix(uCol2, uCol, s) * (s * 0.85 + rim * 0.8);
   gl_FragColor = vec4(c * uA, (s * 0.55 + rim * 0.5) * uA);
@@ -937,7 +947,7 @@ export class Vfx {
     mesh.position.set(x, stand != null ? radius * 0.95 : 0.08, z); mesh.rotation.y = stand != null ? -stand : Math.random() * 6; mesh.renderOrder = stand != null ? 6 : 3; mesh.frustumCulled = false; mesh.scale.set(0.01, 1, 0.01); this.scene.add(mesh);
     let t = 0;
     this.items.push({ update: (dt) => {
-      t += dt; const k = Math.min(1, t / dur), open = Math.min(1, k / 0.22), shut = Math.max(0, (k - 0.7) / 0.3), r = radius * 2.6 * (1 - Math.pow(1 - open, 3)) * (1 - shut * shut);
+      t += dt; const k = Math.min(1, t / dur), open = Math.min(1, t / Math.min(0.35, dur * 0.22)), shut = Math.max(0, 1 - (dur - t) / Math.min(0.5, dur * 0.3)), r = radius * 2.6 * (1 - Math.pow(1 - open, 3)) * (1 - shut * shut);
       mesh.scale.set(Math.max(0.01, r), stand != null ? Math.max(0.01, r) : 1, Math.max(0.01, r)); mat.uniforms.uT.value = t * 1.4; mat.uniforms.uA.value = Math.min(1, open * 1.5) * (1 - shut * 0.5);
       if (k < 1) return true;
       this.scene.remove(mesh); mat.dispose(); this.wells--; return false;
@@ -1445,10 +1455,23 @@ export class Vfx {
     } });
   }
 
+  /** (2.49.0) Air turning on the ground for `dur` seconds (windMat), swept in and out. */
+  airPool({ x, z, radius = 5, dur = 4, color = 0xf2fffb, color2 = 0x4fd0b4, alpha = 0.9 }) {
+    if (!this.airGeo) this.airGeo = new THREE.PlaneGeometry(2, 2, 20, 20).rotateX(-Math.PI / 2);
+    const mat = windMat(color, color2), mesh = new THREE.Mesh(this.airGeo, mat); mat.uniforms.uN.value = Math.max(1, Math.min(2.6, radius / 5)); // (a wide one has more in it, not larger clouds)
+    mesh.position.set(x, 0.09, z); mesh.renderOrder = 4; mesh.frustumCulled = false; mesh.scale.set(0.01, 1, 0.01); this.scene.add(mesh);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt; const go = Math.min(1, t / 0.25), r = radius * (1 - Math.pow(1 - go, 3));
+      mesh.scale.set(Math.max(0.01, r), 1, Math.max(0.01, r)); mat.uniforms.uT.value = -t * 5; mat.uniforms.uA.value = alpha * go * Math.min(1, Math.max(0, dur - t) / 0.35);
+      if (t < dur) return true;
+      this.scene.remove(mesh); mat.dispose(); return false;
+    } });
+  }
   /** A storm at a point for a while: streaks spinning round it, drawn inward, leaves and arrows in it. */
   cyclone({ x, z, radius = 5, dur = 4, color = 0xc8ffe8 }) {
     const base = this.h(x, z), few = Math.min(1, radius / 4);
-    if (radius >= 2.5) this.decal({ x, z, kind: 'rune', size: radius * 2.1, color: 0x6affc8, dur, spin: 2.5, alpha: 0.35 }); // (2.37.0) a little one (on each enemy he pins) is a turn of air, no seal
+    if (radius >= 2.5) this.airPool({ x, z, radius: radius * 1.05, dur }); // (2.49.0) turning air, not a green plate. // (2.37.0) a little one (on each enemy he pins) is a turn of air, no seal
     let t = 0;
     this.items.push({ update: (dt) => {
       t += dt;
@@ -1529,10 +1552,10 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
   meteor({ x, z, delay = 0.6, radius = 6, color = 0xff8a2a, color2 = 0xff2a10, scale = 1, onLand = null }) {
     const gy = this.h(x, z);
     const sx = x - 9, sy = gy + 22, sz = z - 6;
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 * scale, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55) }));
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 * scale, scale > 1.5 ? 4 : 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55) }));
     this.scene.add(core);
     const tail = this.ribbon({ n: 22, width: 1.4 * scale, color, color2, alpha: 1.4 });
-    this.decal({ x, z, kind: 'rune', size: radius * 2, color, dur: delay + 0.2, spin: 1.5, alpha: 0.8 });
+    this.decal({ x, z, kind: 'rune', size: radius * 2, color, dur: delay + 0.2, spin: 1.5, alpha: radius > 7 ? 0.3 : 0.8 });
     let t = 0;
     this.items.push({ update: (dt) => {
       t += dt;
@@ -1570,7 +1593,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
    * (2.47.0) Things that come up out of the ground and curl: a grove's thorns, a wyrm's teeth, a kraken's arms. All three were
    * drawn with the Frostbinder's ice (blue crystals in a wood). One bent, tapering stem, in its maker's colours.
    */
-  thorns({ x, z, radius = 1.5, n = 5, dur = 1, kind = 'thorn' }) {
+  thorns({ x, z, radius = 1.5, n = 5, dur = 1, kind = 'thorn', big = 1 }) {
     const K = { thorn: { c: 0x5a6a2a, e: 0x1c3a08, h: 1.7, w: 0.9, sway: 0, c1: 0xe0ffb0, c2: 0x4a8a1a, f: F.LEAF }, tooth: { c: 0xf0dcae, e: 0x4a2408, h: 1.5, w: 1.2, sway: 0, c1: 0xfff0c0, c2: 0xff8a2a, f: F.EMBER }, arm: { c: 0x2a7a72, e: 0x06302e, h: 4.4, w: 2.4, sway: 0.3, c1: 0xd0fff4, c2: 0x2a9a8a, f: F.DOT } }[kind];
     if (!this.stemGeo) {
       const g = new THREE.ConeGeometry(0.2, 1, 7, 8).translate(0, 0.5, 0), P = g.attributes.position; // bent toward +x as it rises
@@ -1581,7 +1604,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
     mat.userData.shared = true;
     const mesh = new THREE.InstancedMesh(this.stemGeo, mat, n), d = new THREE.Object3D(), stems = [];
     mesh.frustumCulled = false; mesh.castShadow = false;
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rnd(0.35), r = radius * (0.55 + (i % 2) * 0.35); stems.push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, a: a + Math.PI + rnd(0.3), s: K.h * (0.75 + Math.random() * 0.5), at: i * 0.025 }); } // (they close over the middle)
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rnd(0.35), r = radius * (0.55 + (i % 2) * 0.35); stems.push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, a: a + Math.PI + rnd(0.3), s: K.h * big * (0.75 + Math.random() * 0.5), at: i * 0.025 }); } // (they close over the middle)
     this.scene.add(mesh);
     this.decal({ x, z, kind: 'crack', size: radius * 2.4, color: K.c2, dur: dur + 0.4, alpha: 0.45 });
     this.emit({ x, y: 0.4, z, n: 12, frame: K.f, color: K.c1, color2: K.c2, size: 0.36, life: 0.8, speed: radius * 2.6, up: 4, grav: 6, drag: 2, spin: 6 });
@@ -1592,7 +1615,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
       stems.forEach((s, i) => {
         const k = Math.max(0, Math.min(1, (t - s.at) / 0.13)), up = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), end = Math.max(0, Math.min(1, (dur + 0.2 - s.at - t) / 0.22));
         d.position.set(s.x, -0.1, s.z); d.rotation.set(Math.sin(t * 6 + i * 1.7) * K.sway, -s.a, 0, 'YXZ');
-        d.scale.set(K.w * (0.4 + 0.6 * end), Math.max(0.001, s.s * (k > 0 ? up : 0) * end), K.w * (0.4 + 0.6 * end));
+        d.scale.set(K.w * big * (0.4 + 0.6 * end), Math.max(0.001, s.s * (k > 0 ? up : 0) * end), K.w * big * (0.4 + 0.6 * end));
         d.updateMatrix(); mesh.setMatrixAt(i, d.matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;

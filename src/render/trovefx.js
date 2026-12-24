@@ -4,6 +4,7 @@
 // models are the game's own (props.js); the rest is light.
 import * as THREE from 'three';
 import { loadProp } from './props.js';
+import { softBeam } from './vfx.js'; // (2.49.0)
 import { TROVE_COLOR, WAYS, troveItem } from '../sim/troves.js';
 
 const col = (r) => new THREE.Color(TROVE_COLOR[r] || '#ffd98a');
@@ -13,7 +14,7 @@ export function createTroveFx(scene) {
   const root = new THREE.Group(); scene.add(root);
   const glow = (c, o = 0.5) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   // a pillar of light over a meeting
-  const beam = add(new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 14, 20, 1, true), glow(0xffd98a, 0.22))); beam.visible = false; root.add(beam);
+  const beam = add(new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 14, 24, 1, true), softBeam(glow(0xffd98a, 0.3)))); beam.visible = false; root.add(beam);
   // the gust's rings (standing hoops), up to eight
   const hoops = [];
   for (let i = 0; i < 8; i++) { const h = add(new THREE.Mesh(new THREE.TorusGeometry(WAYS.gale.ring, 0.13, 8, 40), glow(0x9fe4ff, 0.7))); h.visible = false; root.add(h); hoops.push(h); }

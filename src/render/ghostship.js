@@ -42,6 +42,8 @@ export function syncShips(R, world, dt) {
   const S = (R.ships ||= new Map()), who = [], me = world.player;
   if (me && !me.dead && me.form && me.form.id === 'corsair') who.push({ id: 'me', x: me.x, z: me.z });
   for (const a of world.allies ? world.allies() : []) if (a.form === 'corsair' && !a.dead && !a.troop) who.push({ id: a.pid, x: a.x, z: a.z });
+  // (2.49.0) and for Last Broadside it comes by itself, for as long as the guns speak (fifthfx.js)
+  for (const [id, V] of R.shipVisits || []) { V.t -= dt; if (V.t <= 0) R.shipVisits.delete(id); else if (!who.some((w) => w.id === id)) who.push({ id, x: V.x, z: V.z }); }
   if (me && me.spec === 'corsair' && !R.shipAsked) { R.shipAsked = true; loadProp('ghostship'); } // (2.46.0) his ship is ready before he first calls it
   if (!who.length && !S.size) return;
   for (const w of who) {

@@ -83,7 +83,7 @@ import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.
 import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
-import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat } from './vfx.js'; // (1.14) real skill effects
+import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -569,6 +569,24 @@ export class Renderer {
     else if (!Q.post && this.post) { this.post.dispose(); this.post = null; }
     this.resize();
     if (changed && this.mapRef && this.exploreGroup && this.exploreGroup.visible) this.setMap(this.mapRef);
+  }
+
+  /**
+   * (2.49.0) The land's light turned for a moment (a 5th Job skill: fifthfx.js SKY): in over a quarter of a second, held, and
+   * back over the last third. `k`: how far (a friend's is seen, not felt). The map's own light is put back as it was.
+   */
+  skyTurn([sky, skyK, sun, sunK], secs = 2.4, k = 1) {
+    if (!this.exploreGroup || !this.exploreGroup.visible) return;
+    if (!this.skyT) this.skyT = { base: { hc: this.hemi.color.clone(), hi: this.hemi.intensity, sc: this.sun.color.clone(), si: this.sun.intensity, fc: this.scene.fog.color.clone() } };
+    Object.assign(this.skyT, { t: 0, dur: secs, k, hc: new THREE.Color(sky), hk: skyK, sc: new THREE.Color(sun), sk: sunK });
+  }
+  stepSky(dt) {
+    const S = this.skyT; if (!S) return;
+    S.t += dt; const B = S.base, m = S.t >= S.dur ? 0 : S.k * Math.min(1, S.t / 0.25) * Math.min(1, (S.dur - S.t) / (S.dur * 0.35)), e = m * m * (3 - 2 * m);
+    this.hemi.color.copy(B.hc).lerp(S.hc, e * 0.85); this.hemi.intensity = B.hi * (1 + (S.hk - 1) * e);
+    this.sun.color.copy(B.sc).lerp(S.sc, e * 0.85); this.sun.intensity = B.si * (1 + (S.sk - 1) * e);
+    this.scene.fog.color.copy(B.fc).lerp(S.hc, e * 0.35);
+    if (S.t >= S.dur) this.skyT = null;
   }
 
   /** The High setting's vignette and glow, by the map's mood. */
@@ -1974,6 +1992,7 @@ export class Renderer {
     for (const w of this.walkers || []) if (w.g) w.g.visible = explore;
     for (const b of this.benchViews || []) if (b) b.visible = explore;
     if (this.villageCtx && this.villageCtx.benches) for (const b of this.villageCtx.benches) if (b && b.visible !== undefined) b.visible = explore;
+    this.skyT = null; // (2.49.0) the new land's light, not the old one's put back
     const theme = this.mapRef && this.look;
     const M = explore ? MOODS[THEME_MOOD[theme] || 'day'] : null;
     const sky = explore ? new THREE.Color(this.mapTheme.sky).lerp(new THREE.Color(M.haze), M.hazeMix).getHex() : 0x0a0d16;
@@ -5871,7 +5890,7 @@ export class Renderer {
       const band2 = band1.clone(); band2.position.x = 0.3;
       const seam = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 0.72), glow); seam.position.y = 0.58;
       const lock = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), glow); lock.position.set(0, 0.45, 0.37);
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0xb07aff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+      const beamMat = softBeam(new THREE.MeshBasicMaterial({ color: 0xb07aff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 9, 10, 1, true), beamMat); beam.position.y = 4.8;
       const light = new ProxyLight(0xb07aff, 2.2, 7);
       light.position.y = 1;
@@ -5951,7 +5970,7 @@ export class Renderer {
         const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
         ring.scale.setScalar(ev.r);
         ring.position.y = 0.06;
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 16, 1, true), softBeam(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })));
         beam.position.y = 7;
         g.add(ring, beam);
         if (ev.kind === 'breach') {
@@ -7150,8 +7169,8 @@ export class Renderer {
         const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color }));
         const beamH = 2.5 + l.item.rarity * 1.5;
         const beam = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.05, 0.14, beamH, 6, 1, true),
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35 + l.item.rarity * 0.08, blending: THREE.AdditiveBlending, depthWrite: false })
+          new THREE.CylinderGeometry(0.09, 0.2, beamH, 12, 1, true),
+          softBeam(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4 + l.item.rarity * 0.08, blending: THREE.AdditiveBlending, depthWrite: false }))
         );
         beam.position.y = beamH / 2;
         const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false }));
@@ -8139,6 +8158,7 @@ export class Renderer {
       this.hemi.intensity = this.mood.sky * (1 + f * 2.2);
     }
 
+    this.stepSky(Math.min(dt, 0.1));
     if (this.post) this.post.render();
     else this.renderer.render(this.scene, this.camera);
     // (1.103) a picture of this frame, asked for by the Feedback window: read here, while the frame is still in the canvas
@@ -8181,7 +8201,7 @@ export class Renderer {
         if (c.tier !== 'wooden') {
           const color = new THREE.Color(look[0]);
           const h = c.tier === 'radiant' ? 7 : 3.5;
-          const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, h, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: c.tier === 'radiant' ? 0.5 : 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+          const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, h, 14, 1, true), softBeam(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: c.tier === 'radiant' ? 0.5 : 0.25, blending: THREE.AdditiveBlending, depthWrite: false })));
           beam.position.y = h / 2;
           group.add(beam);
         }

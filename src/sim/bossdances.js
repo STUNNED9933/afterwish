@@ -67,8 +67,8 @@ export const DANCES = {
       { t: 2.7, tell: 0.8, clip: 'raise', blow: ring(9, 16) },
       { t: 3.5, tell: 0.6, blow: ring(9, 16) },
       { t: 4.05, tell: 0.6, clip: 'cast', blow: ring(4.6, 9) },
-      { t: 4.6, tell: 0.6, blow: disc(4.6) },
-      { t: 5.3, tell: 0.7, clip: 'raise', blow: wave(15, 10, { inward: true }) },
+      { t: 4.7, tell: 0.75, blow: disc(4.6) },
+      { t: 5.4, tell: 0.7, clip: 'raise', blow: wave(15, 10, { inward: true }) },
     ] },
     { name: 'secondopinion', title: 'Second Opinion', trigger: 14, cd: 13, rest: 2.0, fx: 'spore', beats: [ // he cuts from four sides, and at each a cutting of himself stays and does it again
       { t: 1.0, tell: 0.9, lock: 0.32, clip: 'thrust', ghost: true, step: { to: 'side', gap: 2.4, turn: 1.3, from: 0.6, over: 0.3 }, blow: line(10, 1.7, { parry: true }), echo: { after: 2.0, tell: 0.7 } },
@@ -196,7 +196,7 @@ export const DANCES = {
     { name: 'lastsummer', title: 'The Last Summer', trigger: 22, cd: 17, phase: 2, rest: 2.4, fx: 'fire', say: 'One more summer. All of it, at once.', beats: [ // spokes of fire that turn, twice, and the sun in the middle of them
       { t: 1.4, tell: 1.2, lock: 1, clip: 'raise', step: mid(1.3, 1.0), blow: sweep(18, 1.5, T * 0.3, 2.4, { n: 4, fan: T }) },
       { t: 4.3, tell: 0.6, lock: 0.6, clip: 'spin', blow: sweep(18, 1.5, -T * 0.3, 1.8, { n: 4, fan: T, turn: 0.3 }) },
-      { t: 6.8, tell: 1.1, clip: 'crash', blow: disc(8, { dmg: 1.8 }) },
+      { t: 6.8, tell: 1.1, clip: 'crash', blow: disc(7.4, { dmg: 1.8 }) },
     ] },
   ],
 
@@ -272,8 +272,8 @@ export const DANCES = {
       { t: 4.8, tell: 0.9, clip: 'crash', blow: disc(5.6, { dmg: 1.5 }) },
     ] },
     { name: 'thirdrow', title: 'The Third Row', trigger: 24, cd: 16, phase: 2, rest: 2.3, fx: 'song', say: 'He standeth in the third row. Find him.', beats: [ // rows of singers across the room; one row in four is silent, and it moves
-      ...[[1.3, 1.2, 0], [2.6, 0.95, 1], [3.7, 0.85, 3], [4.7, 0.8, 2]].flatMap(([t, tell, bare]) => [0, 1, 2, 3].filter((k) => k !== bare).map((k) => ({ t, tell, clip: k === (bare ? 0 : 1) ? 'raise' : undefined, blow: across(40, 3.7, { from: 'middle', at: [-6 + k * 4, 0], turn: S4 }) }))),
-      { t: 5.9, tell: 0.9, clip: 'sweepcast', blow: wave(18, 10) },
+      ...[[1.3, 1.2, 0], [2.6, 1.1, 1], [4.0, 1.2, 3], [5.2, 1.1, 2]].flatMap(([t, tell, bare]) => [0, 1, 2, 3].filter((k) => k !== bare).map((k) => ({ t, tell, clip: k === (bare ? 0 : 1) ? 'raise' : undefined, blow: across(40, 3.7, { from: 'middle', at: [-6 + k * 4, 0], turn: S4 }) }))),
+      { t: 6.4, tell: 0.9, clip: 'sweepcast', blow: wave(18, 10) },
     ] },
   ],
 
@@ -356,7 +356,7 @@ export const DANCES = {
     ] },
     { name: 'reaching', title: 'Reaching', trigger: 20, cd: 12, rest: 1.9, fx: 'blood', beats: [ // hands out of the floor along five lines, closing on where you stand
       { t: 1.1, tell: 1.0, clip: 'cast', blow: across(18, 1.3, { from: 'hero', n: 3, fan: 2.1, steady: true }) },
-      { t: 2.1, tell: 0.8, clip: 'cast', blow: across(18, 1.3, { from: 'hero', n: 4, fan: 2.4, steady: true }) },
+      { t: 2.1, tell: 0.8, lock: 0.45, clip: 'cast', blow: across(18, 1.3, { from: 'hero', n: 4, fan: 2.4, steady: true }) },
       { t: 3.1, tell: 0.8, clip: 'cast', blow: wave(9, 6, { from: 'hero', inward: true }) },
       { t: 4.3, tell: 0.7, clip: 'thrust', step: thru(3), blow: line(12, 1.8, { parry: true, dmg: 1.2 }) },
     ] },
@@ -364,8 +364,8 @@ export const DANCES = {
       { t: 1.2, tell: 1.1, clip: 'cast', step: mid(1.1, 0.8), blow: wave(17, 10, { inward: true }) },
       { t: 2.0, tell: 0.6, blow: wave(17, 10, { inward: true }) },
       { t: 2.8, tell: 0.6, clip: 'cast', blow: wave(17, 10, { inward: true }) },
-      { t: 4.5, tell: 1.0, clip: 'crash', blow: disc(7.5, { dmg: 1.7 }) },
-      { t: 5.3, tell: 0.75, clip: 'raise', blow: ring(7.5, 20) },
+      { t: 4.6, tell: 1.25, clip: 'crash', blow: disc(6.8, { dmg: 1.7 }) },
+      { t: 5.5, tell: 0.85, clip: 'raise', blow: ring(6.8, 20) },
     ] },
   ],
 
@@ -519,8 +519,8 @@ export const DANCES = {
       { t: 4.0, tell: 0.9, clip: 'raise', blow: wave(18, 10) },
     ] },
     { name: 'already', title: 'It Was Already Looking', trigger: 22, cd: 12, rest: 1.9, fx: 'void', beats: [ // where you were, where you were, where you were; keep going
-      { t: 1.1, tell: 0.9, clip: 'raise', blow: disc(2.8, { from: 'past' }) }, { t: 1.6, tell: 0.7, blow: disc(2.8, { from: 'past' }) }, { t: 2.1, tell: 0.7, blow: disc(2.8, { from: 'past' }) },
-      { t: 2.6, tell: 0.7, clip: 'raise', blow: disc(2.8, { from: 'past' }) }, { t: 3.1, tell: 0.7, blow: disc(2.8, { from: 'past' }) },
+      { t: 1.1, tell: 0.9, clip: 'raise', blow: disc(2.8, { from: 'past' }) }, { t: 1.6, tell: 0.8, blow: disc(2.8, { from: 'past' }) }, { t: 2.1, tell: 0.8, blow: disc(2.8, { from: 'past' }) },
+      { t: 2.6, tell: 0.8, clip: 'raise', blow: disc(2.8, { from: 'past' }) }, { t: 3.1, tell: 0.8, blow: disc(2.8, { from: 'past' }) },
       { t: 4.2, tell: 0.75, clip: 'bolt', blow: line(22, 1.4, { n: 3, fan: 0.7, parry: true }) },
     ] },
     { name: 'blink', title: 'Blink', do: 'Stay ahead of the look, and be still when it shuts', trigger: 24, cd: 16, phase: 2, rest: 2.4, fx: 'void', beats: [
@@ -584,7 +584,7 @@ export const DANCES = {
     { name: 'hands', title: 'Both Hands', trigger: 24, cd: 13, rest: 2.0, fx: 'time', beats: [ // a long hand and a short one, at their own speeds, and they stop together
       { t: 1.2, tell: 1.1, lock: 0.8, clip: 'raise', step: mid(1.1, 0.8), blow: sweep(18, 1.4, T * 1.05, 4.2) },
       { t: 1.2, tell: 1.1, lock: 0.8, blow: sweep(9, 2.2, T * 0.45, 4.2, { turn: Math.PI }) },
-      { t: 6.2, tell: 0.9, clip: 'plant', blow: disc(6, { dmg: 1.4 }) },
+      { t: 6.2, tell: 1.0, clip: 'plant', blow: disc(6, { dmg: 1.4 }) },
     ] },
     { name: 'thatagain', title: 'That Second, Again', trigger: 14, cd: 15, phase: 2, rest: 2.3, fx: 'time', say: 'Somewhere, a second is held.', beats: [ // four blows, a pause, and all four at once
       { t: 1.0, tell: 0.95, clip: 'cutA', ghost: true, step: hero(1), blow: arc(4.6, 1.8), echo: { after: 4.2, tell: 1.2, parry: false } }, { t: 1.7, tell: 0.55, clip: 'cutB', ghost: true, step: hero(1), blow: arc(4.6, 1.8), echo: { after: 3.5, tell: 1.2, parry: false } },
@@ -639,12 +639,12 @@ export const DANCES = {
       { t: 3.6, tell: 0.9, clip: 'crash', blow: disc(5.4, { dmg: 1.4 }) },
     ] },
     { name: 'pushes', title: 'It Pushes', trigger: 15, cd: 9, rest: 1.8, fx: 'void', beats: [ // huge hands through from under: where you were, and where you will be
-      { t: 1.0, tell: 0.95, clip: 'raise', blow: disc(3.2, { from: 'past' }) }, { t: 1.6, tell: 0.7, blow: disc(3.2, { from: 'hero' }) }, { t: 2.2, tell: 0.7, clip: 'raise', blow: disc(3.2, { from: 'past' }) }, { t: 2.8, tell: 0.7, blow: disc(3.2, { from: 'hero' }) },
-      { t: 3.8, tell: 0.8, clip: 'heavy', step: hero(1.2), blow: arc(6, 2.4, { dmg: 1.3 }) },
+      { t: 1.0, tell: 0.95, clip: 'raise', blow: disc(3, { from: 'past' }) }, { t: 1.7, tell: 0.8, blow: disc(3, { from: 'hero' }) }, { t: 2.4, tell: 0.8, clip: 'raise', blow: disc(3, { from: 'past' }) }, { t: 3.1, tell: 0.8, blow: disc(3.2, { from: 'hero' }) },
+      { t: 4.1, tell: 0.8, clip: 'heavy', step: hero(1.2), blow: arc(6, 2.4, { dmg: 1.3 }) },
     ] },
     { name: 'gapcloses', title: 'The Gap Is Closing', trigger: 24, cd: 16, phase: 2, rest: 2.5, fx: 'void', beats: [ // the room gets smaller from every side, three times
       { t: 1.4, tell: 1.25, clip: 'raise', step: mid(1.2, 1), blow: ring(8.5, 34) }, { t: 2.4, tell: 0.9, clip: 'raise', blow: ring(5.5, 34) }, { t: 3.3, tell: 0.85, clip: 'raise', blow: ring(3.6, 34) },
-      { t: 4.2, tell: 0.75, clip: 'crash', blow: disc(5.6, { dmg: 1.6 }) }, { t: 4.4, tell: 0.4, blow: wave(17, 10) },
+      { t: 4.4, tell: 0.95, clip: 'crash', blow: disc(5.4, { dmg: 1.6 }) }, { t: 4.6, tell: 0.4, blow: wave(17, 10) },
     ] },
   ],
 
@@ -690,7 +690,7 @@ export const DANCES = {
       { t: 2.4, tell: 0.55, lock: 0.3, clip: 'thrust', ghost: true, step: { to: 'side', gap: 5, turn: 1.8, from: 0.5, over: 0.06 }, blow: line(12, 1.6, { parry: true }) },
       { t: 3.5, tell: 0.9, clip: 'whirl', step: { to: 'on', from: 0.6, over: 0.06 }, blow: disc(4, { from: 'boss' }) },
     ] },
-    { name: 'fogcloses', title: 'Warm in the Fog', trigger: 22, cd: 12, rest: 1.9, fx: 'hush', say: 'Stay in the fog with me.', beats: [ { t: 1.2, tell: 1.1, clip: 'cast', blow: ring(4, 34, { from: 'hero', steady: true }) }, { t: 2.2, tell: 0.85, clip: 'raise', blow: disc(4, { from: 'last' }) }, { t: 3.0, tell: 0.7, clip: 'raise', blow: wave(14, 9) }, { t: 3.5, tell: 0.45, blow: wave(14, 9) } ] },
+    { name: 'fogcloses', title: 'Warm in the Fog', trigger: 22, cd: 12, rest: 1.9, fx: 'hush', say: 'Stay in the fog with me.', beats: [ { t: 1.2, tell: 1.1, clip: 'cast', blow: ring(4, 34, { from: 'hero', steady: true }) }, { t: 2.3, tell: 0.95, clip: 'raise', blow: disc(3.8, { from: 'last' }) }, { t: 3.0, tell: 0.7, clip: 'raise', blow: wave(14, 9) }, { t: 3.5, tell: 0.45, blow: wave(14, 9) } ] },
     { name: 'yourname', title: 'It Knows Your Name', do: 'Stand still until it stops calling', trigger: 24, cd: 15, phase: 2, rest: 2.3, fx: 'hush', say: 'I know your name.', beats: [ { t: 1.4, tell: 1.2, clip: 'raise', blow: still() }, { t: 2.3, tell: 0.7, clip: 'bolt', blow: line(20, 1.3, { parry: true }) }, { t: 3.4, tell: 0.95, clip: 'raise', say: 'Come here.', blow: still() }, { t: 4.2, tell: 0.7, clip: 'bolt', blow: line(20, 1.3, { n: 3, fan: 0.6, parry: true }) }, { t: 5.3, tell: 0.9, clip: 'raise', say: 'I said, come HERE.', blow: still() }, { t: 6.1, tell: 0.75, clip: 'crash', step: { to: 'on', from: 0.6, over: 0.5, high: 3 }, blow: disc(4.4, { from: 'hero', dmg: 1.4 }) } ] },
   ],
 
@@ -699,15 +699,15 @@ export const DANCES = {
     { name: 'cough', title: 'It Coughs Up a Star', trigger: 20, cd: 9, rest: 1.8, fx: 'void', beats: [ { t: 1.1, tell: 1.0, clip: 'cast', blow: wave(13, 9, { inward: true }) }, { t: 2.3, tell: 0.85, clip: 'overhead', blow: line(22, 3, { dmg: 1.3 }) }, { t: 3.0, tell: 0.6, blow: line(22, 1.6, { n: 2, fan: 0.9, parry: true }) }, { t: 3.7, tell: 0.6, blow: line(22, 1.6, { n: 2, fan: 1.8, parry: true }) } ] },
     { name: 'dig', title: 'Down, Down', trigger: 18, cd: 10, rest: 1.9, fx: 'stone', beats: [ // under the floor and up beneath you, twice
       { t: 1.4, tell: 1.1, lock: 0.5, clip: 'crash', step: { to: 'on', from: 1.1, over: 1.0, high: 2 }, blow: disc(4, { from: 'hero' }) }, { t: 1.6, tell: 0.4, blow: wave(10, 8) }, { t: 3.0, tell: 1.0, lock: 0.45, clip: 'crash', step: { to: 'on', from: 0.95, over: 0.85, high: 2 }, blow: disc(4, { from: 'hero' }) }, { t: 3.2, tell: 0.4, blow: wave(10, 8) }, { t: 4.2, tell: 0.7, clip: 'heavy', blow: arc(6, 2.4) } ] },
-    { name: 'oldlight', title: 'I Shone Once', trigger: 24, cd: 16, phase: 2, rest: 2.4, fx: 'gold', say: 'I shone once. Before anyone.', beats: [ { t: 1.3, tell: 1.15, clip: 'raise', step: mid(1.2, 0.9), blow: line(20, 1.6, { n: 8, fan: T, steady: true }) }, { t: 2.2, tell: 0.8, clip: 'raise', blow: line(20, 1.6, { n: 8, fan: T, steady: true, turn: T / 16 }) }, { t: 3.4, tell: 0.8, lock: 0.7, clip: 'spin', blow: sweep(20, 1.6, T * 0.24, 2.0, { n: 4, fan: T }) }, { t: 6.2, tell: 1.1, clip: 'crash', blow: disc(8, { dmg: 1.7 }) } ] },
+    { name: 'oldlight', title: 'I Shone Once', trigger: 24, cd: 16, phase: 2, rest: 2.4, fx: 'gold', say: 'I shone once. Before anyone.', beats: [ { t: 1.3, tell: 1.15, clip: 'raise', step: mid(1.2, 0.9), blow: line(20, 1.6, { n: 8, fan: T, steady: true }) }, { t: 2.2, tell: 0.8, clip: 'raise', blow: line(20, 1.6, { n: 8, fan: T, steady: true, turn: T / 16 }) }, { t: 3.4, tell: 0.8, lock: 0.7, clip: 'spin', blow: sweep(20, 1.6, T * 0.24, 2.0, { n: 4, fan: T }) }, { t: 6.4, tell: 1.3, clip: 'crash', blow: disc(7.6, { dmg: 1.7 }) } ] },
   ],
 
   // ---- The One You Did Not Become: you. It does what you do, a beat late, from the other side.
   far_otherself: [
     { name: 'otherside', title: 'From the Other Side', trigger: 14, cd: 6, rest: 1.5, fx: 'frost', beats: [ { t: 0.9, tell: 0.85, clip: 'cutA', ghost: true, step: hero(1), blow: arc(4.2, 1.8), echo: { after: 1.4, tell: 0.6 } }, { t: 1.4, tell: 0.42, clip: 'cutB', ghost: true, step: { to: 'behind', gap: 1, from: 0.36, over: 0.08 }, blow: arc(4.2, 1.8), echo: { after: 1.4, tell: 0.6 } }, { t: 2.0, tell: 0.5, clip: 'thrust', step: { to: 'side', gap: 3, turn: 1.5, from: 0.42, over: 0.08 }, blow: line(11, 1.5, { parry: true }) } ] },
-    { name: 'everyroad', title: 'Every Road', trigger: 22, cd: 12, rest: 1.9, fx: 'frost', say: 'Every road. All of them mine.', beats: [ { t: 1.1, tell: 1.0, clip: 'raise', blow: across(30, 1.4, { from: 'hero', n: 2, fan: S4 * 2, turn: 0.4, steady: true }) }, { t: 1.8, tell: 0.75, blow: across(30, 1.4, { from: 'hero', n: 2, fan: S4 * 2, turn: 1.2, steady: true }) }, { t: 2.5, tell: 0.75, clip: 'raise', blow: across(30, 1.4, { from: 'hero', n: 3, fan: 2.1, turn: 0.8, steady: true }) }, { t: 3.4, tell: 0.6, clip: 'scissor', step: thru(4, 0.14, 0.16), blow: line(12, 1.6, { parry: true, dmg: 1.2 }) } ] },
+    { name: 'everyroad', title: 'Every Road', trigger: 22, cd: 12, rest: 1.9, fx: 'frost', say: 'Every road. All of them mine.', beats: [ { t: 1.1, tell: 1.0, clip: 'raise', blow: across(30, 1.4, { from: 'hero', n: 2, fan: S4 * 2, turn: 0.4, steady: true }) }, { t: 1.8, tell: 0.75, blow: across(30, 1.4, { from: 'hero', n: 2, fan: S4 * 2, turn: 1.2, steady: true }) }, { t: 2.5, tell: 0.75, clip: 'raise', blow: across(30, 1.4, { from: 'hero', n: 3, fan: 2.1, turn: 0.8, steady: true }), lock: 0.42 }, { t: 3.4, tell: 0.6, clip: 'scissor', step: thru(4, 0.14, 0.16), blow: line(12, 1.6, { parry: true, dmg: 1.2 }) } ] },
     { name: 'youcouldhave', title: 'All the Ones You Could Have Been', trigger: 14, cd: 15, phase: 2, rest: 2.3, fx: 'frost', say: 'Look. All the ones you could have been.', beats: [ // five of it round you, one after another, and it is the last
-      ...[0, 1, 2, 3, 4].map((i) => ({ t: 1.2 + i * 0.5, tell: i ? 0.7 : 1.05, lock: 9, clip: i % 2 ? 'cutB' : 'thrust', ghost: true, step: { to: 'star', i, r: 5, from: 0.3, over: 0.06 }, blow: line(10, 1.6, { star: i, r: 5, parry: true }) })),
+      ...[0, 1, 2, 3, 4].map((i) => ({ t: 1.2 + i * 0.5, tell: i ? 0.7 : 1.05, clip: i % 2 ? 'cutB' : 'thrust', ghost: true, step: { to: 'star', i, r: 5, from: 0.3, over: 0.06 }, blow: line(12, 1.6, { parry: true }) })),
       { t: 4.6, tell: 0.9, lock: 0.4, clip: 'crash', step: { to: 'on', from: 0.7, over: 0.6, high: 4 }, blow: disc(4.4, { from: 'hero', dmg: 1.5 }) }, { t: 4.75, tell: 0.4, blow: wave(14, 9) } ] },
   ],
 
@@ -717,7 +717,7 @@ export const DANCES = {
     { name: 'audience', title: 'An Audience', trigger: 22, cd: 12, rest: 1.9, fx: 'gold', say: 'You may approach.', beats: [ // a carpet, with walls either side of it; at the end of it, him
       { t: 1.3, tell: 1.2, clip: 'raise', blow: across(44, 12, { steady: true, at: [0, 8] }) }, { t: 1.3, tell: 1.2, blow: across(44, 12, { steady: true, at: [0, -8] }) }, { t: 2.3, tell: 0.75, clip: 'overhead', blow: line(20, 3.6, { steady: true, parry: true, dmg: 1.2 }) }, { t: 3.1, tell: 0.65, clip: 'overhead', blow: line(20, 3.6, { steady: true, parry: true, dmg: 1.2 }) }, { t: 4.1, tell: 0.7, clip: 'cast', blow: wave(16, 10) } ] },
     { name: 'midashour', title: 'Everything He Touched', trigger: 24, cd: 16, phase: 2, rest: 2.4, fx: 'gold', say: 'Nothing I love will be lost!', beats: [ // the gold spreads out from him and does not go back
-      { t: 1.2, tell: 1.1, clip: 'plant', step: mid(1.1, 0.8), blow: disc(4) }, { t: 2.0, tell: 0.8, clip: 'plant', blow: disc(7) }, { t: 2.8, tell: 0.85, clip: 'plant', blow: disc(10) }, { t: 4.0, tell: 0.9, clip: 'raise', blow: ring(10, 34) }, { t: 5.0, tell: 0.75, clip: 'cast', blow: wave(18, 11, { inward: true }) } ] },
+      { t: 1.2, tell: 1.1, clip: 'plant', step: mid(1.1, 0.8), blow: disc(4) }, { t: 2.1, tell: 1.0, clip: 'plant', blow: disc(6.4) }, { t: 3.3, tell: 1.6, clip: 'plant', blow: disc(9) }, { t: 4.9, tell: 1.4, clip: 'raise', blow: ring(9, 34) }, { t: 5.9, tell: 0.75, clip: 'cast', blow: wave(18, 11, { inward: true }) } ] },
   ],
 
   // ---- The Warden of the Last Step: a monk on a staircase. One question, asked with a staff, over and over.
@@ -732,10 +732,10 @@ export const DANCES = {
 
   // ---- The Old Want: bones the size of a hill. It was going to be bigger than the world.
   far_oldwant: [
-    { name: 'bigger', title: 'Bigger', trigger: 16, cd: 8, rest: 2.0, fx: 'bone', beats: [ { t: 1.1, tell: 1.0, clip: 'plant', say: 'Big.', blow: disc(3.6, { at: [2, 0] }) }, { t: 2.0, tell: 0.85, clip: 'plant', say: 'Bigger.', blow: disc(5.4, { at: [3, 0] }) }, { t: 3.1, tell: 1.0, clip: 'crash', say: 'BIGGER.', blow: disc(7.6, { at: [3, 0], dmg: 1.4 }) }, { t: 3.3, tell: 0.4, blow: wave(17, 9) } ] },
+    { name: 'bigger', title: 'Bigger', trigger: 16, cd: 8, rest: 2.0, fx: 'bone', beats: [ { t: 1.1, tell: 1.0, clip: 'plant', say: 'Big.', blow: disc(3.6, { at: [2, 0] }) }, { t: 2.1, tell: 1.05, clip: 'plant', say: 'Bigger.', blow: disc(5.4, { at: [3, 0] }) }, { t: 3.5, tell: 1.4, clip: 'crash', say: 'BIGGER.', blow: disc(7.2, { at: [3, 0], dmg: 1.4 }) }, { t: 3.7, tell: 0.4, blow: wave(17, 9) } ] },
     { name: 'ribs', title: 'Ribs', trigger: 22, cd: 12, rest: 1.9, fx: 'bone', beats: [ // they close from both ends of the room toward the middle
       ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((k) => ({ t: 1.2 + i * 0.5, tell: i ? 0.85 : 1.1, clip: k > 0 ? 'raise' : undefined, blow: across(30, 1.8, { from: 'middle', at: [k * (12.5 - i * 3.4), 0], turn: S4 + k * 0.22 }) }))), { t: 4.2, tell: 0.8, clip: 'cast', blow: wave(15, 9, { inward: true }) } ] },
-    { name: 'wastheworld', title: 'I Was the World', trigger: 24, cd: 16, phase: 2, rest: 2.6, fx: 'bone', say: 'I was the world. I will be again.', beats: [ { t: 1.4, tell: 1.25, clip: 'raise', step: mid(1.2, 1), blow: half(1) }, { t: 2.4, tell: 0.95, clip: 'raise', blow: half(-1) }, { t: 3.6, tell: 1.1, clip: 'crash', blow: ring(4.4, 34) }, { t: 4.7, tell: 0.9, clip: 'crash', blow: disc(6.4, { dmg: 1.6 }) }, { t: 4.95, tell: 0.4, blow: wave(18, 9) }, { t: 5.5, tell: 0.45, blow: wave(18, 9) } ] },
+    { name: 'wastheworld', title: 'I Was the World', trigger: 24, cd: 16, phase: 2, rest: 2.6, fx: 'bone', say: 'I was the world. I will be again.', beats: [ { t: 1.4, tell: 1.25, clip: 'raise', step: mid(1.2, 1), blow: half(1) }, { t: 2.4, tell: 0.95, clip: 'raise', blow: half(-1) }, { t: 3.6, tell: 1.1, clip: 'crash', blow: ring(4.4, 34) }, { t: 4.8, tell: 1.05, clip: 'crash', blow: disc(6.2, { dmg: 1.6 }) }, { t: 5.05, tell: 0.4, blow: wave(18, 9) }, { t: 5.6, tell: 0.45, blow: wave(18, 9) } ] },
   ],
 
   // ---- The Unbound Warlord: he wants a fight, not a victory. Nothing clever. All of it fast.

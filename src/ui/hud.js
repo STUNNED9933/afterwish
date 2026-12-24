@@ -1533,6 +1533,10 @@ export class Hud {
     $('boss-box').classList.toggle('hidden', !boss);
     if (!boss) document.body.classList.remove('boss-shift'); // (2.16.8)
     $('boss-box').classList.toggle('nightmare', !!(boss && boss.nightmare)); // (1.9)
+    { // (2.39.0) the dance it is in the middle of, by its name (sim/dance.js), and what it asks of you if that cannot be seen
+      const D = this.danceNow, on = !!(D && boss && D.id === boss.id && performance.now() < D.until), key = on ? D.n : 0;
+      if (key !== this.lastDanceKey) { this.lastDanceKey = key; const el = $('boss-dance'); el.classList.toggle('hidden', !on); if (on) { el.textContent = D.title; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; } }
+    }
     if (boss) {
       const fin = !!boss.def.final;
       const phase = boss.phase || 1;
@@ -2417,9 +2421,20 @@ export class Hud {
    * (1.37) What a boss says, under the top of the screen where its health is: who, and the line, for a few seconds.
    * `name` null: it is told, not spoken (the boss does not talk).
    */
+/** (2.39.0) A boss begins one of its dances, or is done with it. */
+  bossDance(ev, over = false) {
+    if (over) { if (this.danceNow && this.danceNow.id === ev.id) this.danceNow.until = Math.min(this.danceNow.until, performance.now() + 500); return; }
+    if (ev.do) { // (what it asks, with what it says)
+      const el = document.getElementById('boss-say'), now = performance.now();
+      if (el && el.classList.contains('show') && now - (this.saidAt || 0) < 120) el.insertAdjacentHTML('beforeend', `<em>${escT(ev.do)}</em>`);
+      else { this.bossSay(null, ev.do, 4); if (el) el.innerHTML = `<em>${escT(ev.do)}</em>`; }
+    }
+    if (ev.title) this.danceNow = { id: ev.id, title: ev.title, do: ev.do, until: performance.now() + 12000, n: (this.danceN = (this.danceN || 0) + 1) };
+  }
   bossSay(name, text, secs = 4.5, dialog = false) {
     const el = document.getElementById('boss-say');
     if (!el) return this.hint(name ? `${name}: "${text}"` : text, secs);
+    this.saidAt = performance.now();
     el.innerHTML = name ? `<b>${escT(name)}</b><span>\u201c${escT(text)}\u201d</span>` : `<span class="told">${escT(text)}</span>`;
     el.classList.toggle('dialog', !!dialog); // (2.16.8) between phases: larger, low on the screen, the letters coming in
     clearInterval(this.typeT);

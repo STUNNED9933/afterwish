@@ -46,6 +46,15 @@ export function beatsOf(D) {
 }
 export const danceLength = (D) => Math.max(...D.beats.map((b) => b.t + (b.echo ? b.echo.after : 0)));
 
+/** How long before it lands a red blow that follows you stops following: long enough to walk out of it (heroes walk about 7 m a second), or it could
+ *  only ever be dashed out of, however early it was seen. */
+export function walkOut(B, lock) {
+  if (B.parry || B.steady || !(B.shape === 'circle' || B.shape === 'line' || B.shape === 'arc') || !['hero', 'boss'].includes(B.from || 'boss')) return lock;
+  if (B.shape === 'circle' && (B.from || 'boss') === 'boss' && !B.at) return lock;
+  const out = B.shape === 'circle' ? B.radius + 0.6 : B.shape === 'line' ? B.width / 2 + 0.6 : Math.min(4.2, B.range * Math.min(1, dSin(Math.min(B.angle, Math.PI) / 2)) * 0.6);
+  return Math.max(lock, out / 6.4 + 0.1);
+}
+
 export const danceMethods = {
   /** A boss's dance by its name (for checks and films). */
   danceNamed(type, name) { return (DANCES[type] || []).find((D) => D.name === name) || null; },
@@ -90,6 +99,7 @@ export const danceMethods = {
   /** Over: finished, or broken off (stunned, broken, changing phase). Blows not yet landed go with it when it is broken off. */
   endDance(e, broken = false) {
     const M = e.dance;
+    if (M) M.done = true;
     e.dance = null;
     e.high = 0;
     if (!M) return;
@@ -111,22 +121,29 @@ export const danceMethods = {
       if (b.clip) this.emit('danceMove', { id: e.id, clip: b.clip, lands: left, hold: b.hold || 0, high: (b.step && b.step.high) || 0, over: (b.step && b.step.over) || 0, fx: b.fx || D.fx || null, ghost: !!b.ghost });
       if (b.say) this.emit('bossLine', { id: e.id, boss: e.type, name: e.def.name, key: D.name, text: b.say, told: false });
       if (b.step) (M.steps || (M.steps = [])).push({ b, s: b.step, begin: b.t - (b.step.from != null ? b.step.from : b.tell || 0.6), over: b.step.over || 0.3, on: false });
-      if (b.blow) this.layBlow(e, b, left, M);
+      if (b.blow) { const g = this.layBlow(e, b, left, M); if (b.step && ['side', 'behind', 'back', 'star'].includes(b.step.to) && b.blow.star == null && (b.blow.from || 'boss') === 'boss') { const S = M.steps[M.steps.length - 1]; for (const q of this.blows) if (q.once === g.once) { q.go = S; q.lock = Math.min(q.lock, Math.max(0.05, (b.step.from != null ? b.step.from : 0.6) - 0.03)); } } if (b.step && b.step.to === 'on' && b.blow.from === 'hero' && (b.blow.n || 1) === 1) M.steps[M.steps.length - 1].onto = g; }
       if (b.mark) M.marks[b.mark] = { t: b.t };
     }
     // where the body goes
     let turned = false;
+    M.going = false;
     if (M.steps) for (const s of M.steps) {
       if (s.done || M.t < s.begin) continue;
       if (!s.on) { s.on = true; s.x0 = e.x; s.z0 = e.z; this.stepGoal(e, M, s, p); }
+      M.going = true;
       const k = Math.min(1, (M.t - s.begin) / s.over);
       if ((s.s.to === 'hero' || s.s.to === 'on') && k < 0.55 && s.s.track !== false) this.stepGoal(e, M, s, p); // (it goes where you are, not where you were, for the first half)
+      if (s.onto && !s.onto.done && s.onto.x != null) { const c = this.clampToArena(s.onto.x, s.onto.z, e.radius + 0.4); s.x = c.x; s.z = c.z; } // (a leap comes down on its own mark, to the metre)
       const q = ease(k), nx = s.x0 + (s.x - s.x0) * q, nz = s.z0 + (s.z - s.z0) * q;
       if (dist(nx, nz, e.x, e.z) > 0.001) e.moving = !s.s.high;
       e.x = nx; e.z = nz;
       e.high = s.s.high ? s.s.high * 4 * k * (1 - k) : 0;
       if (s.s.face !== 'way') { /* it keeps its eyes on you */ } else if (k < 1) { e.facing = e.aim = dAtan2(s.z - s.z0, s.x - s.x0); turned = true; }
-      if (k >= 1) { s.done = true; e.high = 0; if (s.s.through) { e.px = e.x; e.pz = e.z; } }
+      if (k >= 1) {
+        s.done = true; e.high = 0;
+        if (s.over <= 0.2 && s.s.to !== 'through' && s.s.face !== 'way') e.facing = e.aim = dAtan2(p.z - e.z, p.x - e.x); // (somewhere else in an instant: it comes out facing you)
+        if (s.s.to === 'through') { e.px = e.x; e.pz = e.z; }
+      }
     }
     for (const k in M.marks) { const m = M.marks[k]; if (m.x == null && M.t >= m.t) { m.x = e.x; m.z = e.z; } }
     if (!turned) {
@@ -138,7 +155,14 @@ export const danceMethods = {
     if (M.t < e.dur) return;
     // the opening: longer when every pale beat of it was answered
     const answered = M.pale > 1 && M.met >= M.pale;
+    const crack = M.crack || 0;
     this.endDance(e);
+    if (crack > 0) { // its guard broke during it: down, now that it is done
+      this.stun(e, crack + (answered ? 1 : 0));
+      if (answered && this.bossBreakAdd) this.bossBreakAdd(e, DANCE.answered.brk);
+      this.emit('danceOpen', { id: e.id, x: e.x, z: e.z, secs: e.stunT, answered });
+      return;
+    }
     e.state = 'recover';
     e.t = (D.rest || 1.6) + (answered ? DANCE.answered.open : 0);
     e.vulnT = Math.max(e.vulnT || 0, 0);
@@ -172,16 +196,19 @@ export const danceMethods = {
   // --- what lands ---------------------------------------------------------------------------------------------------
   /** Show a beat's blow (or its several) and set it to land in `left` seconds. */
   layBlow(e, b, left, M) {
+    let first = null;
     const B = b.blow, n = B.n || 1, once = new Set(); // (one beat strikes a hero once, however many of its blows they stand in)
     if (B.parry) M.pale++;
     for (let i = 0; i < n; i++) {
       const turn = (B.turn || 0) + (n > 1 && B.fan ? (i / (n - (B.fan >= TAU - 0.01 ? 0 : 1)) - (B.fan >= TAU - 0.01 ? 0 : 0.5)) * B.fan : 0);
-      const g = { id: e.id, group: M, B, from: B.from || 'boss', turn, t: 0, dur: Math.max(0.05, left), lock: b.lock != null ? b.lock : 0.3, dmg: this.danceDmg(e, B), fx: b.fx || M.D.fx || null, i, n, tell: b.tell || 0.6, pale: !!B.parry && i === 0, own: !!B.own, once, star: B.star != null ? B.star : null };
+      const g = { id: e.id, group: M, B, from: B.from || 'boss', turn, t: 0, dur: Math.max(0.05, left), lock: walkOut(B, b.lock != null ? b.lock : 0.3), dmg: this.danceDmg(e, B), fx: b.fx || M.D.fx || null, i, n, tell: b.tell || 0.6, pale: !!B.parry && i === 0, own: !!B.own, once, star: B.star != null ? B.star : null, stay: !!(b.step && b.step.to === 'through') }; // (stay: it goes through you along its own line, which does not go with it)
       if (g.from === 'mark') { const m = M.marks[B.mark]; g.x = m && m.x != null ? m.x : e.x; g.z = m && m.x != null ? m.z : e.z; g.dir = M.ang + turn; }
       this.placeBlow(e, g);
       (this.blows || (this.blows = [])).push(g);
+      first ||= g;
       if (b.echo) for (let k = 1; k <= (b.echo.n || 1); k++) this.blows.push({ ...g, tele: null, pale: false, B: { ...B, parry: b.echo.parry ?? B.parry }, follows: g, once: new Set(), t: 0, wait: b.echo.after * k - (b.echo.tell || 0.6), dur: 0, echoTell: b.echo.tell || 0.6, own: true });
     }
+    return first;
   },
   danceDmg(e, B) { const A = (e.kitDef || e.def).attackByName, base = A && A.combo1 ? A.combo1.dmg : ((e.kitDef || e.def).attacks[0] || { dmg: 20 }).dmg; return base * (B.dmg || 1) * e.dmgMult; },
   /** Where it stands now: under the hero, off the boss, or fixed. */
@@ -195,7 +222,11 @@ export const danceMethods = {
     else if (g.from === 'start') { ax = g.group.hx; az = g.group.hz; a = g.group.ang + g.turn; }
     else if (g.from === 'middle') { const c = this.danceMiddle(e); ax = c.x; az = c.z; a = g.group.ang + g.turn; }
     else if (g.from === 'hero') { ax = p.x; az = p.z; a = (B.steady ? g.group.ang : dAtan2(p.z - e.z, p.x - e.x)) + g.turn; }
-    else { ax = e.x; az = e.z; a = (B.steady ? g.group.ang : e.aim) + g.turn; }
+    else {
+      ax = e.x; az = e.z; a = (B.steady ? g.group.ang : e.aim) + g.turn;
+      const s = g.go;
+      if (s && s.on && !s.done) { ax = s.x; az = s.z; if (!B.steady) a = dAtan2(p.z - s.z, p.x - s.x) + g.turn; } // (on its way round you: shown where it will strike from)
+    }
     if (B.at) { const [f, s] = B.at, a0 = a - g.turn; const ca = dCos(a0), sa = dSin(a0); ax += ca * f - sa * s; az += sa * f + ca * s; }
     if (B.out) { ax += dCos(a) * B.out; az += dSin(a) * B.out; } // (each of several, off along its own way)
     if (B.spread) { const q = (g.i - (g.n - 1) / 2) * B.spread; ax += -dSin(a) * q; az += dCos(a) * q; } // (each of several, side by side)
@@ -207,10 +238,10 @@ export const danceMethods = {
     const B = g.B, T = { id: this.nextId++, owner: g.id, dance: true, x: g.x, z: g.z, dir: g.dir, t: 0, dur: g.dur, parryable: !!B.parry, cue: false };
     if (B.shape === 'arc') Object.assign(T, { kind: 'arc', range: B.range, angle: B.angle });
     else if (B.shape === 'circle') Object.assign(T, { kind: 'circle', radius: B.radius, offset: 0 });
-    else if (B.shape === 'ring') Object.assign(T, { kind: 'ring', radius: B.radius, inner: B.inner, offset: 0 });
+    else if (B.shape === 'ring') Object.assign(T, { kind: 'ring', radius: B.radius, inner: B.inner, offset: 0, dance: B.radius > 28 && B.inner < 5 ? 3 : true }); // (3: there is one safe place)
     else if (B.shape === 'line') Object.assign(T, { kind: 'rect', length: g.len || B.length, width: B.width });
     else if (B.shape === 'half') Object.assign(T, { kind: 'rect', length: DANCE.half * 2, width: DANCE.half });
-    else if (B.shape === 'still') Object.assign(T, { kind: 'ring', radius: 17, inner: 16.2, offset: 0 });
+    else if (B.shape === 'still') Object.assign(T, { kind: 'circle', radius: 15, offset: 0, dance: 2 }); // (2: be still)
     else if (B.shape === 'wave') Object.assign(T, { kind: 'ring', radius: B.inward ? B.reach : 2.4, inner: B.inward ? B.reach - 1.2 : 1.4, offset: 0 });
     else if (B.shape === 'sweep') Object.assign(T, { kind: 'rect', length: B.length, width: B.width });
     this.telegraphs.push(T);
@@ -236,7 +267,7 @@ export const danceMethods = {
         // an after-image: once the blow it repeats has landed, the same again from the same place
         if (!g.follows.landed) { if (g.follows.done) this.dropBlow(g); continue; }
         if ((g.wait -= dt) > 0) continue;
-        g.x = g.follows.x; g.z = g.follows.z; g.dir = g.follows.dir; g.len = g.follows.len; g.t = 0; g.dur = g.echoTell; g.follows = null; g.fixed = true; g.lock = 99;
+        g.x = g.follows.x; g.z = g.follows.z; g.dir = g.follows.dir; g.len = g.follows.len; g.t = 0; g.dur = g.tell = g.echoTell; g.follows = null; g.fixed = true; g.lock = 99;
         this.emit('danceGhost', { id: g.id, x: g.x, z: g.z, dir: g.dir, lands: g.dur, fx: g.fx, clip: null });
       }
       g.t += dt;
@@ -245,7 +276,7 @@ export const danceMethods = {
       const h = this.heroes.reduce((a, b) => (!b.player.dead && (!a || dist(b.player.x, b.player.z, e.x, e.z) < dist(a.player.x, a.player.z, e.x, e.z)) ? b : a), null);
       if (h) this.use(h);
       if (left > g.lock && !g.fixed) this.placeBlow(e, g);
-      else if (g.from === 'boss' && !g.fixed && !g.B.free) { const dir = g.dir; this.placeBlow(e, g); g.dir = g.B.at || g.B.out ? g.dir : dir; } // (its aim is set; its feet may still carry it)
+      else if (g.from === 'boss' && !g.fixed && !g.B.free && !g.stay) { const dir = g.dir; this.placeBlow(e, g); g.dir = g.B.at || g.B.out ? g.dir : dir; } // (its aim is set; its feet may still carry it)
       if (!g.tele && g.tell > 0) { this.blowTele(g); g.tele.dur = Math.max(0.05, Math.min(g.tell, left)); g.t0 = g.t; }
       if (g.tele) { this.teleAt(g); g.tele.t = g.t - (g.t0 || 0); g.tele.cue = left <= CONFIG.PARRY_CUE_LEAD; if (g.tele.cue && g.B.parry) e.cue = 1; }
       if (left <= 0) this.landDance(g, e);
@@ -260,6 +291,7 @@ export const danceMethods = {
     g.landed = true;
     if (g.group && !g.own) g.group.last = { x: g.x, z: g.z };
     this.emit('danceBlow', { id: g.id, shape: B.shape, x: g.x, z: g.z, dir: g.dir, range: B.range, angle: B.angle, radius: B.radius, inner: B.inner, length: g.len || B.length, width: B.width, side: B.side, reach: B.reach, speed: B.speed, inward: !!B.inward, turn: B.sweep, over: B.over, parryable: !!B.parry, fx: g.fx, i: g.i, n: g.n, heavy: (B.dmg || 1) >= 1.4, ghost: !!g.own });
+    if (B.shape === 'still') { g.moving = true; g.k = 0; g.struck = new Set(); return; }
     if (B.shape === 'wave' || B.shape === 'sweep') { g.moving = true; g.r = B.inward ? B.reach : e.radius; g.a0 = g.dir; g.k = 0; g.struck = new Set(); return; }
     for (const h of this.heroes) if (!h.player.dead && this.inBlow(g, h.player)) this.danceHits(g, e, h);
     if (this.kinDecoy == null) this.danceKin(g, e);
@@ -281,6 +313,16 @@ export const danceMethods = {
   runBlow(g, e, dt) {
     const B = g.B;
     g.k += dt;
+    if (B.shape === 'still') { // (it looks for a tenth of a second, and for as long again as a friend's stop takes to arrive)
+      let all = true;
+      for (const h of this.heroes) {
+        if (h.player.dead || g.struck.has(h.pid)) continue;
+        if (!this.inBlow(g, h.player)) { g.struck.add(h.pid); continue; }
+        if (g.k >= 0.1 + Math.min(0.4, Math.max(h.lag || 0, h.lagHi || 0))) { g.struck.add(h.pid); this.danceHits(g, e, h); } else all = false;
+      }
+      if (all) g.done = true;
+      return;
+    }
     if (B.shape === 'wave') {
       const r0 = g.r; g.r += (B.inward ? -1 : 1) * B.speed * dt;
       const lo = Math.min(r0, g.r) - DANCE.thick / 2, hi = Math.max(r0, g.r) + DANCE.thick / 2;
@@ -301,9 +343,20 @@ export const danceMethods = {
   danceHits(g, e, h) {
     const B = g.B;
     if (g.once) { if (g.once.has(h.pid)) return; g.once.add(h.pid); }
+    const met = () => {
+      const M = g.group;
+      if (!g.pale || g.counted) return;
+      g.counted = true; M.met++;
+      this.emit('danceMet', { id: e.id, x: h.player.x, z: h.player.z, n: M.met, of: M.D.beats.filter((b) => b.blow && b.blow.parry).length });
+      if (M.done && M.pale > 1 && M.met >= M.pale && e.state === 'recover') { // (a friend's last parry, arriving a moment after the string was done)
+        e.t += DANCE.answered.open; e.openT = e.t;
+        if (this.bossBreakAdd) this.bossBreakAdd(e, DANCE.answered.brk);
+        this.emit('danceOpen', { id: e.id, x: e.x, z: e.z, secs: e.t, answered: true });
+      }
+    };
     this.as(h, () => {
-      const res = this.hitPlayer(g.dmg / (g.n > 1 && B.share ? g.n : 1), { parryable: !!B.parry, src: e, need: e.animusNeed || 0, blowPct: nightmareBlow(g.tell) });
-      if (res === 'parried' && g.pale && !g.counted) { g.counted = true; g.group.met++; this.emit('danceMet', { id: e.id, x: h.player.x, z: h.player.z, n: g.group.met, of: g.group.D.beats.filter((b) => b.blow && b.blow.parry).length }); }
+      const res = this.hitPlayer(g.dmg / (g.n > 1 && B.share ? g.n : 1), { parryable: !!B.parry, src: e, need: e.animusNeed || 0, blowPct: nightmareBlow(g.tell), met, reach: B.parry || g.moving ? null : (q) => this.inBlow(g, q) });
+      if (res === 'parried') met();
     });
   },
   /** A Guarding Wishkin standing in it. */

@@ -70,3 +70,40 @@ export function avgBot(w, near, nd, ranged) {
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
   if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
+
+/** (2.39.0) An average player against a boss's dance (sim/dance.js): one pale blow in two turned, two red ones in three walked out of (from a
+ *  third of a second after it is shown), a ring that travels met one time in two, and stood still for a blow that finds whoever moves, three times in
+ *  four. Returns true while it is busy getting out of the way. */
+export function answerDance(w, b, ranged = false) {
+  const p = w.player, A = avgState(w, ranged), S = A.dance || (A.dance = { seen: new WeakMap(), busy: 0, hold: 0 });
+  if (w.time < S.hold) return true;
+  for (const g of w.blows || []) {
+    if (g.done || g.id !== b.id) continue;
+    const B = g.B, left = g.dur - g.t;
+    let r = S.seen.get(g);
+    if (!r) S.seen.set(g, (r = { q: A.rnd(), at: null, did: false }));
+    if (r.did) continue;
+    if (g.moving) {
+      if (B.shape === 'wave') { const d = Math.hypot(p.x - g.x, p.z - g.z), off = B.inward ? g.r - d : d - g.r; if (off > 0 && off < B.speed * 0.14 + 0.6) { r.did = true; if (r.q < 0.5) w.command({ type: 'parry' }); } }
+      continue;
+    }
+    if (g.follows || left > g.tell) continue;
+    if (r.at == null) r.at = w.time;
+    if (B.shape === 'still') { if (left < 0.4) { r.did = true; if (r.q < 0.75) { w.command({ type: 'stop' }); S.hold = w.time + left + 0.1; return true; } } continue; }
+    if (B.shape === 'wave' || B.shape === 'sweep' || !w.inBlow(g, p)) continue;
+    if (B.parry) { if (left < 0.13) { r.did = true; if (r.q < 0.5) w.command({ type: 'parry' }); } continue; }
+    if (w.time - r.at < 0.33) continue;
+    r.did = true;
+    if (r.q > 0.67) continue;
+    // the nearest place this blow is not, and no other shown one either
+    let best = null;
+    for (let k = 1; k <= 14 && !best; k++) for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + k * 0.2, x = p.x + Math.cos(a) * k * 0.8, z = p.z + Math.sin(a) * k * 0.8;
+      const c = w.clampToArena(x, z, 0.6); if (Math.hypot(c.x - x, c.z - z) > 0.5) continue;
+      if (w.blows.some((o) => !o.done && !o.moving && !o.follows && o.id === b.id && !o.B.parry && o.B.shape !== 'still' && o.B.shape !== 'sweep' && o.B.shape !== 'wave' && o.dur - o.t < o.tell && w.inBlow(o, { x, z, radius: 0.8 }))) continue;
+      best = { x, z }; break;
+    }
+    if (best) { w.command({ type: 'move', x: best.x, z: best.z }); S.hold = w.time + Math.min(left, Math.hypot(best.x - p.x, best.z - p.z) / 6 + 0.05); return true; }
+  }
+  return false;
+}

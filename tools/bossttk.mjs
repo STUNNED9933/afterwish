@@ -12,7 +12,7 @@ import { LEDGER_RUNGS } from '../src/sim/ledger.js';
 import { BOSS_MECH, LIVES, BOSS_TARGET, BOSS_GROUP, BOSS_TUNE } from '../src/sim/bossing.js';
 import fs from 'node:fs';
 import { geared } from '../test/balance.mjs';
-import { avgBot } from '../test/helpers/avgbot.mjs'; // (the bench's average player: what the subclasses are evened on)
+import { avgBot, answerDance } from '../test/helpers/avgbot.mjs'; // (the bench's average player: what the subclasses are evened on)
 const T = CONFIG.TICK, MAX = Number(process.env.MAX) || 600;
 const pickSpecs = (process.env.SPECS || 'berserker,sharpshooter,assassin,pyromancer').split(',');
 const rooms = Object.entries(MAPS).filter(([id, m]) => m.bossOnly && m.boss && ENEMIES[m.boss] && !['starwell', 'tear', 'lastmoment', 'holding', 'throne'].includes(id));
@@ -79,6 +79,7 @@ export function fight(spec, mapId, opts = {}) {
     // pathfinders could stand 3 m apart either side of a pillar for minutes, and the fight read as lost
     if (b.hp < (b._lastHp ?? Infinity) - 1) { b._lastHp = b.hp; b._hurtAt = t; }
     if (t - (b._hurtAt ?? 0) > 360 && t % 120 === 0) { const a = (t / 120) * 2.1; w.command({ type: 'move', x: b.x + Math.cos(a) * 5, z: b.z + Math.sin(a) * 5 }); w.step(T); w.events.length = 0; continue; }
+    if (b.dance || (w.blows && w.blows.length)) { if (answerDance(w, b, ranged)) { w.step(T); w.events.length = 0; continue; } } // (2.39.0)
     if (t % 10 === 0) avgBot(w, target, Math.hypot(target.x - p.x, target.z - p.z) - target.radius, ranged);
     w.step(T); w.events.length = 0;
   }
@@ -121,6 +122,7 @@ export function gfight(spec, type, lv, seed = 11, even = false) { // (`even`: th
     if (S && S.kind === 'haven' && S.t > 0.8 && Math.hypot(S.x - p.x, S.z - p.z) > S.safe * 0.6) { if (t % 10 === 0) w.command({ type: 'move', x: S.x, z: S.z }); w.step(T); w.events.length = 0; continue; }
     let target = b;
     if (S && S.kind === 'ward') { const ward = S.ids.map((id) => w.enemyById(id)).find((x) => x && !x.dead); if (ward) target = ward; }
+    if (b.dance || (w.blows && w.blows.length)) { if (answerDance(w, b, ranged)) { w.step(T); w.events.length = 0; continue; } } // (2.39.0)
     if (t % 10 === 0) avgBot(w, target, Math.hypot(target.x - p.x, target.z - p.z) - target.radius, ranged);
     w.step(T); w.events.length = 0;
   }

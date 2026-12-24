@@ -78,6 +78,12 @@ export function bossBlow(R, ev, boss) {
       streak(R, V, ev.x, ev.z, ev.dir, L, w, S, 0.3, ghost);
       for (let i = 0; i < n; i++) { const k = ((i + 0.5) / n) * L, q = rnd(-0.3, 0.3) * w; V.later(0.012 * i, () => { erupt(V, S, ev.x + c * k - s * q, ev.z + s * k + c * q, Math.min(1.1, 0.45 + w * 0.25) * ghost, i % 2 === 0); }); if (w > 1.2 && i % 2 === 0) V.decal({ x: ev.x + c * k, z: ev.z + s * k, kind: S.mark, size: w * 1.5, color: S.d, dur: 1.1, alpha: 0.75 * ghost }); }
       R.shake = Math.max(R.shake, (w > 2 ? 0.45 : 0.2) * ghost);
+    } else if (ev.shape === 'still') {
+      // a hush falls over everything: rings coming in to where it stands, and the light going out for a moment
+      const p = (boss && boss()) || ev;
+      for (let i = 0; i < 3; i++) V.later(i * 0.07, () => V.ring({ x: p.x, z: p.z, r0: 15 - i * 3, r1: 0.6, color: i ? S.d : S.c, dur: 0.5, thick: 0.05 }));
+      V.emit({ x: p.x, y: 1.6, z: p.z, n: 1, frame: F.GLOW, color: S.c, size: 7, size1: 1, life: 0.35, alpha: 0.8, always: true });
+      R.shake = Math.max(R.shake, 0.12);
     } else if (ev.shape === 'half') {
       // that whole side of the room, all at once
       const side = ev.side || 1, n = 46;

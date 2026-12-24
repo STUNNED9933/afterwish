@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.39.0",
+  "title": "Every boss is its own fight",
+  "items": [
+   "Every boss has new attacks of its own: 3 or more strings each, with their own rhythm, gaps to stand in and an opening after. The rest are gone.",
+   "Parry every pale blow in a string and the boss is thrown wide open. Its guard now breaks at the end of the string, for longer.",
+   "Your own effects fade by themselves while a boss is about to strike, then come back. How far is in Settings, Graphics.",
+   "Playing online: if you had walked out of a red attack on your screen, it no longer hits you.",
+   "New music: every boss has its own theme, which rises when you break it, and each region has its own."
+  ]
+ },
+ {
   "version": "2.38.0",
   "title": "The Ember Road",
   "items": [

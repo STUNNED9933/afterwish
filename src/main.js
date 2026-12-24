@@ -10791,6 +10791,11 @@ function start(hot = {}) {
       const set = () => { renderer.southLead = Number.isFinite(+settings.viewSouth) ? +settings.viewSouth : 2.5; };
       if (vs) { vs.value = String(Number.isFinite(+settings.viewSouth) ? +settings.viewSouth : 2.5); vs.addEventListener('input', () => { settings.viewSouth = +vs.value; storeSettings(settings); set(); }); }
       set();
+      { // (2.39.0) Ko Ko: "in maple there is a skill effect opacity setting ... i found it annoying to have to always set it up manually before a boss fight": by itself, and this is how far
+        const bf = $('boss-fade'), q = () => (Number.isFinite(+settings.bossEffects) && settings.bossEffects != null ? Math.max(10, Math.min(100, +settings.bossEffects)) : 45), put = () => { renderer.bossFade = 1 - q() / 100; };
+        if (bf) { bf.value = String(q()); bf.addEventListener('input', () => { settings.bossEffects = +bf.value; storeSettings(settings); put(); }); }
+        put();
+      }
       // Ctrl with the mouse in the bottom fifth of the screen: look further south while it is held
       const peek = (e) => { renderer.southPeek = e.ctrlKey && e.clientY > window.innerHeight * 0.8 ? 6 : 0; };
       window.addEventListener('mousemove', peek); window.addEventListener('keydown', (e) => { if (e.key === 'Control' && lastMouseY > window.innerHeight * 0.8) renderer.southPeek = 6; }); window.addEventListener('keyup', (e) => { if (e.key === 'Control') renderer.southPeek = 0; });
@@ -11067,6 +11072,19 @@ function start(hot = {}) {
         sfx.augment();
         hud.banner(AUGMENTS[ev.id].name, keyed(AUGMENTS[ev.id].desc));
         if (mode === 'augment') setMode('play');
+        break;
+      // (2.39.0) the bosses' dances (sim/dance.js): its name under the bar, each blow heard in its own stuff, and the opening after
+      case 'danceStart': hud.bossDance(ev); break;
+      case 'danceEnd': hud.bossDance(ev, true); break;
+      case 'danceMove': if (ev.lands > 0.45) sfx.bossDraw(ev.fx, ev.lands, ev.high > 0); break;
+      case 'danceGhost': sfx.bossDraw('time', ev.lands, false); break;
+      case 'danceBlow': if (!(ev.i > 0)) sfx.bossBlow(ev); break;
+      case 'danceMet': if (ev.of > 1 && (!net || ev.pid == null || ev.pid === net.pid)) hud.float(renderer, ev.x, 3.9, ev.z, ev.n >= ev.of ? 'Every one!' : `${ev.n} of ${ev.of}`, 'word'); break;
+      case 'steppedOut': sfx.dodge(); break; // (online) already out of it on this screen when it landed there
+      case 'guardCrack': hud.float(renderer, ev.x, 4.2, ev.z, 'Guard broken', 'word stun'); sfx.shatter(); hintOnce('guard-crack', 'Its guard is broken: when this string is done it goes down.', 6); break;
+      case 'danceOpen':
+        if (ev.answered) { hud.float(renderer, ev.x, 4.4, ev.z, 'Thrown open', 'word stun'); sfx.stagger(); }
+        hintOnce('dance-open', 'After every string a boss stands open for a moment. Turn aside every pale blow in the string and it stands open far longer.', 9);
         break;
       case 'windup':
         if (ev.parryable) hintOnce('parry', 'When an enemy flashes white, press SPACE to parry.', 8);

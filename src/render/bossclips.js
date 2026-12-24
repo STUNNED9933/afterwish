@@ -25,6 +25,8 @@ export const BOSS_CLIPS = {
   sweepcast: ['hero_mage', 'mag_sweep', 0, 0.4, 0.52, 1.19],
   bolt: ['hero_mage', 'mag_sparkA', 0, 0.4, 0.48, 1.1],
 };
+/** A beast's one blow. */
+export const BITE = ['', 'attack_bite', 0, 0.3, 0.45, 0.9];
 const DONORS = [...new Set(Object.values(BOSS_CLIPS).map((c) => c[0]))];
 const lent = new Map();
 /** Lend a boss's model the clips its dances use; a promise of true once they are its own. */
@@ -38,7 +40,7 @@ export function lendBoss(tpl) {
 }
 /** Where in its clip a move is, `t` seconds after it was called, landing at `lands`; null once it is over. */
 export function clipTime(name, t, lands) {
-  const C = BOSS_CLIPS[name];
+  const C = typeof name === 'string' ? BOSS_CLIPS[name] : name;
   if (!C) return null;
   const [, , from, drawn, hit, end] = C, stroke = Math.min(0.13, lands * 0.4), draw = Math.max(0.01, lands - stroke);
   if (t < draw) { const k = t / draw; return from + (drawn - from) * (1 - (1 - k) * (1 - k)); } // drawn quickly, then held: the hold is the tell

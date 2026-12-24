@@ -5629,6 +5629,10 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #boss-mech b { display: block; font-size: 16px; color: #ffd27a; }
 #boss-mech .bm-bar { height: 5px; margin-top: 5px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
 #boss-mech-fill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: #ffd27a; }
+#boss-dance { margin-left: 12px; font: italic 500 16px/1 var(--display); color: #ffe6ae; text-shadow: 0 1px 4px #000, 0 0 10px rgba(0, 0, 0, 0.7); animation: boss-dance-in 0.22s ease-out; }
+#boss-say em { display: block; margin-top: 3px; font: 600 clamp(15px, 2.1vh, 18px) / 1.3 var(--body); color: #bfe0ff; text-shadow: 0 1px 4px #000; }
+@keyframes boss-dance-in { from { opacity: 0; transform: translateY(-4px); letter-spacing: 3px; } }
+@media (prefers-reduced-motion: reduce) { #boss-dance { animation: none; } }
 #boss-mech.haven { border-color: rgba(200, 230, 255, 0.7); }
 #boss-mech.haven b { color: #e6f4ff; }
 #boss-mech.ward b { color: #ffe9a8; }

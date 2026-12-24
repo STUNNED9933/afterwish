@@ -2,6 +2,7 @@
 // Run with: npm test
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { QSTR_STEPS } from '../src/sim/qstring.js'; // (2.7.0)
+import { DANCES } from '../src/sim/bossdances.js';
 import { World } from '../src/sim/world.js';
 import { PHASES } from '../src/sim/bossing.js'; // (2.16.8)
 import { BOSS_TUNE } from '../src/sim/bossing.js'; // (2.16.0)
@@ -39,6 +40,13 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
       if (e.state === 'windup' && !e.atk.parryable && e.dur - e.t < 0.25 && p.level >= 3 && p.cd.e <= 0) {
         w.command({ type: 'cast', slot: 'e', x: p.x - (e.x - p.x) + 3, z: p.z - (e.z - p.z) + 3 });
       }
+    }
+    // (2.39.0) and a boss's strings (sim/dance.js): its pale blows turned the same way, its red ones rolled out of
+    for (const g of w.blows || []) {
+      if (g.done || g.moving || g.follows || g.dur - g.t > 0.2 || !w.inBlow(g, p)) continue;
+      if (g.B.parry ? p.parryT <= 0 && !g.asked && rnd() < parrySkill : false) w.command({ type: 'parry' });
+      g.asked = true;
+      if (!g.B.parry && p.level >= 3 && p.cd.e <= 0) { const a = Math.atan2(p.z - g.z, p.x - g.x) || 0; w.command({ type: 'cast', slot: 'e', x: p.x + Math.cos(a) * 8, z: p.z + Math.sin(a) * 8 }); }
     }
     for (const pr of w.projectiles) {
       if (pr.owner === 'enemy' && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
@@ -2405,9 +2413,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.wave.phase = 'explore';
     const b = w.spawnEnemy('boss2', { x: 0, z: 0, level: 30 });
     b.state = 'chase'; b.atkCd = 0;
+    // (2.39.0) They have strings of their own now, and the shared lunge, leap and fan are gone from them (sim/bossdances.js): from range each still has
+    // an answer, one that comes to you or reaches you, and never only waits.
     const seen = new Set();
-    for (let i = 0; i < 400; i++) { b.farT = 2; const a = w.chooseAttack(b, 12); if (a) seen.add(a.name); }
-    check('bosses: from range they lunge or leap at you, not only shoot', seen.has('lunge') && seen.has('leap') && seen.has('fan'));
+    for (let i = 0; i < 400; i++) { b.farT = 2; b.danceCds = {}; const D = w.pickDance(b, 12); if (D) seen.add(D.name); }
+    check('bosses: from range they have a string that reaches you', seen.size >= 2, [...seen].join(' '));
+    const still = Object.entries(DANCES).filter(([, L]) => !L.some((D) => (D.phase || 1) === 1 && (D.trigger || 14) >= 12 && D.beats.some((x) => x.blow && ((x.step && x.step.to !== 'back') || x.blow.from === 'hero' || (x.blow.length || x.blow.reach || x.blow.radius || x.blow.range || 0) >= 12))));
+    check('bosses: every one of them does, from the first', still.length === 0, still.map((x) => x[0]).join(' '));
     const p = w.player; p.x = 12; p.z = 0;
     w.startWindup(b, b.def.attackByName.leap, false);
     for (let i = 0; i < 200 && b.state === 'windup'; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }

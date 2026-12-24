@@ -6,7 +6,8 @@
 // walk, slash, chop, cast, fire, hurt, fall, and a few gestures. Every attack in an enemy's kit
 // plays one of them, timed so the blow lands when the game resolves it: the wind-up runs the clip
 // up to its strike, and the follow-through plays out after.
-import { BOSS_CLIPS, clipTime, lendBoss } from './bossclips.js'; // (2.39.0)
+import { DANCES } from '../sim/bossdances.js';
+import { BITE, BOSS_CLIPS, clipTime, lendBoss } from './bossclips.js'; // (2.39.0)
 import { FAR_CREATURES } from './farlook.js'; // (level 200)
 import { DEEP } from '../sim/endgame.js';
 import * as THREE from 'three';
@@ -322,7 +323,7 @@ export function creatureSpec(type, e = null) {
   // New Game+ (0.45): the Unmade wears your old hero's face, huge and gone violet
   if (e && e.oldCls) return { model: 'hero_' + e.oldCls, height: 4.0, tint: 0x8a6ad8 };
   if (e && e.named && CREATURES[e.named]) return CREATURES[e.named]; // (0.53) Edric has his own body
-  const c = CREATURES[type] || null;
+  const c0 = CREATURES[type] || null, c = c0 && !c0.dances && DANCES[type] ? (CREATURES[type] = { ...c0, dances: true }) : c0; // (2.39.0) it will need the heroes' moves
   if (c && e && e.ember > 0 && !(e.def && e.def.primordial) && !DEEP_OWN.has(type)) {
     // (0.54) the mountain's own, changed by the Deep: darkened, in the Depth's colour
     const D = Object.values(DEEP.depths).find((d) => d.ember === e.ember);
@@ -418,7 +419,7 @@ export function makeCreature(tpl, spec) {
   let current = null;
   let posed = null; // an attack being posed by hand (its time set each frame)
   let dance = null; // (2.39.0) a boss's dance: { name, t, lands, a }
-  if (spec.boss || /^b_/.test(spec.model)) lendBoss(tpl); // (2.39.0) the heroes' moves, for its dances
+  if (spec.boss || spec.dances || /^b_/.test(spec.model)) lendBoss(tpl); // (2.39.0) the heroes' moves, for its dances
   const fadeTo = (a, fade = 0.18) => {
     if (!a || a === current) return;
     a.reset().play();
@@ -438,11 +439,12 @@ export function makeCreature(tpl, spec) {
     struck: (dx, dz, weight, boss) => recoil.struck(dx, dz, weight, boss),
     /** (2.39.0) A move of its dance: the clip `name` (bossclips.js), its stroke landing in `lands` seconds. */
     dance(name, lands) {
-      const C = BOSS_CLIPS[name], clip = C && tpl.clips[C[1]];
+      const own = BOSS_CLIPS[name] && !tpl.clips[BOSS_CLIPS[name][1]] && tpl.clips.attack_bite ? BITE : null; // (on four legs: every blow is its teeth)
+      const C = own || BOSS_CLIPS[name], clip = C && tpl.clips[C[1]];
       if (!clip) return false;
       const key = 'dance:' + name;
       if (cache[key] === undefined) { const a = mixer.clipAction(clip.clone()); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; cache[key] = a; }
-      dance = { name, t: 0, lands: Math.max(0.12, lands), a: cache[key] };
+      dance = { name, t: 0, lands: Math.max(0.12, lands), a: cache[key], C };
       return true;
     },
     danceStop() { dance = null; },
@@ -485,7 +487,7 @@ export function makeCreature(tpl, spec) {
       }
       if (dance && !s.stunned) {
         dance.t += dt;
-        const at = clipTime(dance.name, dance.t, dance.lands);
+        const at = clipTime(dance.C, dance.t, dance.lands);
         if (at == null) dance = null;
         else {
           if (posed !== dance.a) { fadeTo(dance.a, 0.09); posed = dance.a; }

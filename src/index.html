@@ -159,7 +159,7 @@ window.awPickArt();
   <div id="event-box" class="hidden"><span id="event-text"></span></div>
   <div id="boss-box" class="hidden">
     <div id="boss-title"></div>
-    <div id="boss-head"><span id="boss-name">The Warden</span><span id="boss-bars" title="Health bars left"></span><span id="boss-lives" class="hidden" title="Lives left in this boss's room: falling costs one, and you are back on your feet in a moment"></span><span id="boss-posture" title="Parry its attacks to break its guard"></span></div>
+    <div id="boss-head"><span id="boss-name">The Warden</span><span id="boss-dance" class="hidden" role="status"></span><span id="boss-bars" title="Health bars left"></span><span id="boss-lives" class="hidden" title="Lives left in this boss's room: falling costs one, and you are back on your feet in a moment"></span><span id="boss-posture" title="Parry its attacks to break its guard"></span></div>
     <div class="bar boss" id="boss-bar"><div id="boss-ghost"></div><div id="boss-fill" class="fill"></div><div class="boss-ticks"></div><i id="boss-shiftmark" class="hidden" title="Under this, it changes to its next phase"></i><span id="boss-pct"></span></div>
     <div id="boss-pbars" class="hidden" aria-label="Phases"></div>
     <div id="boss-shift" class="hidden" role="status" aria-live="polite"><span id="boss-shift-t">Changing</span><div class="bs-bar"><div id="boss-shift-fill"></div></div></div>
@@ -928,6 +928,11 @@ window.awPickArt();
       <label class="setting-label" for="boss-cine">Boss fights</label>
       <select id="boss-cine"><option value="full">Cinematic</option><option value="calm">Calm</option></select>
       <span class="setting-desc">Cinematic: the view leans toward a boss and pulls back for its big blows; bars, its name and music come in on its entrance, its turns and its fall. You keep playing through all of it. Calm: only its name and the music; the view stays put.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="boss-fade">Your effects in boss fights</label>
+      <input type="range" id="boss-fade" min="10" max="100" step="5" value="45">
+      <span class="setting-desc">How strongly your skills are drawn while a boss is about to strike. It fades by itself as the blow is shown and comes back after, so nothing hides what is coming. All the way right: never faded.</span>
     </div>
     <h3 class="ps-head">Sound</h3>
     <div class="setting">

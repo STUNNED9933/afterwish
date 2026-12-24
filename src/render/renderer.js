@@ -6822,8 +6822,8 @@ export class Renderer {
       else if (e.state === 'windup' && !e.atk.parryable) {
         const pulse = 0.35 + 0.25 * Math.sin(this.time * 22);
         this.setEmissive(mats, pulse * 1.6, 0.02, 0.05);
-      } else if (red) this.setEmissive(mats, 0.36 + 0.2 * Math.sin(this.time * 22), 0.01, 0.03);
-      else if (e.cue && e.def.boss) this.setEmissive(mats, 0.24, 0.2, 0.1); // (2.39.0) a boss lit, not a white shape: how it stands is what you read
+      } else if (red) this.setEmissive(mats, 0.13 + 0.07 * Math.sin(this.time * 22), 0, 0.01); // (a breath of red: the ground says it, and the body is what you read)
+      else if (e.cue && e.def.boss) this.setEmissive(mats, 0.1, 0.085, 0.045); // (2.39.0) a boss lit, not a white shape: how it stands is what you read
       else if (e.cue) this.setEmissive(mats, 1.3, 1.25, 1.05);
       else if (e.state === 'windup') {
         const k = e.t / e.dur;
@@ -7535,7 +7535,9 @@ export class Renderer {
       v.k = k;
       v.group.position.set(t.x, 0, t.z);
       v.group.rotation.y = -t.dir;
-      const color = t.friendly ? COLORS.friendly : t.doom ? COLORS.doom : t.pool ? FX_COLOR[t.poolKind] || 0x9cff4a : !t.parryable ? COLORS.danger : t.cue ? COLORS.cue : t.dominion != null ? COLORS.dominion : COLORS.parryable;
+      if (t.dance === 3 && !v.safe) { v.safe = new THREE.Mesh(this.discGeo(), teleMaterial(0, 0)); v.safe.position.y = 0.09; v.safe.scale.set(t.inner, 1, t.inner); v.group.add(v.safe); } // (2.39.0) the one safe place, lit
+      if (v.safe) { const Q = v.safe.material.uniforms; Q.uCol.value.set(0x9dffd8); Q.uK.value = 0; Q.uT.value = now; Q.uOp.value = 0.34; Q.uSize.value = t.inner; }
+      const color = t.dance === 2 ? 0x9fc4ff : t.friendly ? COLORS.friendly : t.doom ? COLORS.doom : t.pool ? FX_COLOR[t.poolKind] || 0x9cff4a : !t.parryable ? COLORS.danger : t.cue ? COLORS.cue : t.dominion != null ? COLORS.dominion : COLORS.parryable;
       if (clouded && !t.friendly) {
         const slot = Math.floor(now * 11 + t.id * 0.37);
         const r = ((slot * 2654435761) >>> 0) % 7;
@@ -7569,6 +7571,7 @@ export class Renderer {
         this.scene.remove(v.group);
         v.base.material.dispose();
         v.fill.material.dispose();
+        if (v.safe) v.safe.material.dispose();
         this.teleViews.delete(id);
         if (this.vfx && v.k > 0.97 && v.group.visible) this.vfx.emit({ x: v.group.position.x, y: 0.3, z: v.group.position.z, n: 6, frame: 1, color: v.base.material.uniforms.uCol.value.getHex(), size: 0.3, life: 0.3, speed: 4, up: 2, stretch: 1.5 }); // (1.14) a spark where it went off
       }

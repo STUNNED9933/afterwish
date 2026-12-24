@@ -164,6 +164,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every boss is its own fight; music by boss and land; fairer online (2.39.0)
+
+- **The bosses' dances** (`src/sim/dance.js` plays them, `src/sim/bossdances.js` is what they are). Ko Ko: "i would like bosses to get unique and
+  cool attacks rather than the cookiecutter attacks". 34 of 36 bosses opened with the same seven moves; 41 of them now have at least three strings
+  written from who they are (125 in all): the Choir sings in fours and as a round, the Stillness strikes whoever moves, Fiat works six days and rests,
+  Vaelmor's drill is perfect until its last cut, which is late. The shared moves are gone from them. Omnividens keeps its own fight (`still.js`).
+- **What a string promises** (`test/bossdances.test.mjs`, in `npm test`): its first blow is shown for 0.7 s or more and every blow for 0.32 s; every red
+  blow can be walked out of, measured (7.6 m a second at the most, so a dash is never the only answer); it ends in an opening of 1.2 s or more; no two
+  are alike; nothing is left on the ground. No boss gained health or damage: fights take as long as they did, and an average player falls as often
+  (`tools/bossttk.mjs`, before and after).
+- **Turned aside in full**, a string throws the boss open for 1.8 s more and fills its Break. A guard broken in the middle of a string shows at the end
+  of it, for a fifth longer: two perfect parries used to be all of a string anyone saw. Doom waits for the end of a string.
+- **Bodies.** They borrow the heroes' sword work, leaps and calls (`src/render/bossclips.js`), timed so that the stroke lands with the blow; each
+  boss's blows are drawn and heard in its own stuff (`bossfx.js` STUFF, `audio.js` BOSS_SOUND). They are lit, no longer turned white, as they strike.
+- **Your effects step back by themselves** while a boss is about to strike (Settings, Graphics, "Your effects in boss fights"; 45% to begin with).
+- **Online.** A red blow is judged where you were on your own screen as it landed: it waits as long as your lag and asks again whether you are still in it
+  (`reach` in `hitPlayer`, `landLateHits`). It could not be walked out of in time from far away before.
+- **Music** for each of the 42 bosses and for every land (`src/music/recorded.js`): louder when the boss is Broken, lower near its end, silence after it falls.
+
 ### The Ember Road; play first, sign in after (2.38.0)
 
 Ko Ko, 24 Dec 2026, of the Burning: "it should have a road map with rewards to help boost leveling ... it should give these use items (in

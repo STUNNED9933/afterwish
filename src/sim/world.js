@@ -25,6 +25,8 @@ const INTERACT_KINDS = new Set(['npc', 'sign', 'board', 'delve', 'ring', 'hall',
 const r2n = (n) => Math.round((n || 0) * 100) / 100;
 // How long a friend's hits may wait for their parry to arrive (0.41.1): about a slow connection's round trip.
 const LAG_CAP = 0.5;
+/** (2.39.0) Is a hero still standing in what fell there? */
+const standing = (f) => { const { x, z, r } = f; return (q) => dHypot(q.x - x, q.z - z) <= r + (q.radius || 0.4) * 0.4; };
 /** (14 Dec) What brings a hero down from a lookout. */
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'manaPotion', 'warp', 'travel']);
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF, AFTERSTRIKE } from './jobs.js'; // (1.24) Job Advancement
@@ -2383,7 +2385,8 @@ export class World {
       for (const x of late) {
         p.parryAge = Math.max(0, (x.tick - seen) * CONFIG.TICK);
         p.parryT = Math.max(p.parryT, 0.01);
-        this.hitPlayer(x.dmg, Object.assign({}, x.opts, { held: true }));
+        const got = this.hitPlayer(x.dmg, Object.assign({}, x.opts, { held: true }));
+        if (got === 'parried' && x.opts.met) x.opts.met();
       }
       p.parryAge = Math.max(p.parryAge, age);
       p.parryT = p.parryHit ? Math.max(0.15, window - age) : Math.max(0, window - age);
@@ -2407,7 +2410,12 @@ export class World {
     const due = h.lateHits.filter((x) => this.time >= x.due);
     if (!due.length) return;
     h.lateHits = h.lateHits.filter((x) => this.time < x.due);
-    for (const x of due) this.hitPlayer(x.dmg, Object.assign({}, x.opts, { held: true, noParry: true }));
+    for (const x of due) {
+      // (2.39.0) Ko Ko: "online delay was something that we should fix". Where a friend stands here is where they stood a moment ago on their own screen; by
+      // now what they had walked by the time it landed there has arrived. Out of the ground it struck: they were out of it.
+      if (x.opts.reach && !x.opts.reach(this.player)) { this.emit('steppedOut', { x: this.player.x, z: this.player.z }); continue; }
+      this.hitPlayer(x.dmg, Object.assign({}, x.opts, { held: true, noParry: true }));
+    }
   }
 
   /** (1.100) Is this somewhere with no bag (the Ring, a Weekly Echo run, the Practice Yard)? There the hero has three draughts. */
@@ -6032,7 +6040,7 @@ export class World {
     return res;
   }
 
-  hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0 } = {}) {
+  hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0, reach = null, met = null } = {}) {
     const p = this.player;
     const m = this.mods;
     if (p.dead) return 'none';
@@ -6063,7 +6071,7 @@ export class World {
       // their lag, so a parry they pressed in time on their own screen still counts. (1.9.23) Red hits and
       // Doom too, for a roll pressed in time (dodgeLate), and for the worst recent lag, not the average.
       const h = this.cur;
-      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, blowPct, willHit: !!this.willHit } });
+      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, blowPct, reach, met, willHit: !!this.willHit } }); // (2.39.0) reach: the ground it struck, for a hero already walking out of it on their own screen
       if (proj) proj.dead = true;
       return 'held';
     }
@@ -16142,7 +16150,7 @@ export class World {
       if (!(pct > 0)) continue;
       if (e.doomT == null) e.doomT = DOOM.first;
       e.doomT -= dt;
-      if (e.doomT > 0) continue;
+      if (e.doomT > 0 || e.state === 'dance') continue; // (2.39.0) never on top of a string: it waits for the end of it
       e.doomT = e.def.final ? DOOM.finalEvery : DOOM.every;
       // At the hero it is fighting (the nearest), and The Unmade follows with a second one.
       let h = near[0], hd = 1e9;
@@ -16194,8 +16202,8 @@ export class World {
           continue;
         }
         this.use(h);
-        if (f.doom) this.hitPlayer(0, { doom: f.doom, src });
-        else this.hitPlayer(f.dmg, src ? { parryable: !!f.parry, src, lock: f.lock || 0, need: f.need || 0, blowPct: f.blowPct || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
+        if (f.doom) this.hitPlayer(0, { doom: f.doom, src, reach: standing(f) });
+        else this.hitPlayer(f.dmg, src ? { reach: f.parry ? null : standing(f), parryable: !!f.parry, src, lock: f.lock || 0, need: f.need || 0, blowPct: f.blowPct || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
       }
       if (f.kin != null && !f.doom) {
         // (1.83) brought down on a Guarding Wishkin: its Ward, if it is still under it
@@ -16417,7 +16425,7 @@ export class World {
     }
     if (hit) {
       const hp = this.player;
-      const res = this.hitPlayer(atk.dmg * e.dmgMult, { parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) });
+      const res = this.hitPlayer(atk.dmg * e.dmgMult, { reach: this.reachNow(e, atk), parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) });
       if (atk.chill && res === 'hit') hp.chillT = Math.max(hp.chillT || 0, atk.chill);
       if (atk.steal && this.limitOpen() && !(hp.limitT > 0)) {
         // (1.10) the crown's due: landed, it takes a share of your Dimension Step's gauge; parried, you take it from her
@@ -16450,7 +16458,7 @@ export class World {
           const d = dist(q.x, q.z, e.x, e.z);
           also = d <= atk.range + q.radius * 0.5 && (d < e.radius + q.radius || Math.abs(angDiff(dAtan2(q.z - e.z, q.x - e.x), a)) <= atk.angle / 2 + 0.15);
         } else also = dist(q.x, q.z, e.x + dCos(a) * atk.offset, e.z + dSin(a) * atk.offset) <= atk.radius + q.radius * 0.4;
-        if (also) this.as(h, () => this.hitPlayer(atk.dmg * e.dmgMult, { blowPct: nightmareBlow(atk.windup), parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0 }));
+        if (also) this.as(h, () => this.hitPlayer(atk.dmg * e.dmgMult, { reach: this.reachNow(e, atk), blowPct: nightmareBlow(atk.windup), parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0 }));
       }
     }
     if (e.dead || e.state === 'stunned') return; // its guard was broken by the parry
@@ -16465,6 +16473,13 @@ export class World {
       e.t = atk.recover * (e.tempo || 1) * press;
       e.atkCd = (e.def.atkCd[0] + this.rng() * (e.def.atkCd[1] - e.def.atkCd[0])) * (e.tempo || 1) * press;
     }
+  }
+
+  /** (2.39.0) A red blow's ground, as it is this moment: for a friend already out of it on their own screen (landLateHits). */
+  reachNow(e, atk) {
+    if (atk.parryable || !['arc', 'circle', 'ring', 'beam'].includes(atk.shape)) return null;
+    const at = { x: e.x, z: e.z, aim: e.aim, radius: e.radius, atX: e.atX, atZ: e.atZ };
+    return (q) => this.blowReaches(at, atk, q);
   }
 
   /** (1.83) Does this blow (arc, ring, beam or circle) reach `q`? (The same tests as resolveAttack's.) */
@@ -16515,6 +16530,14 @@ export class World {
   addPosture(e, amount, perfect) {
     if (e.dead || e.state === 'stunned') return;
     e.posture += amount;
+    if (e.dance && e.state === 'dance' && e.posture >= e.def.poise * (e.poiseMult || 1)) {
+      // (2.39.0) in the middle of a dance a broken guard shows at the end of it, and for longer: two perfect parries used to be all of a string anyone saw
+      const D = e.dance;
+      e.posture = e.def.poise * (e.poiseMult || 1);
+      if (!D.crack) this.emit('guardCrack', { id: e.id, x: e.x, z: e.z });
+      D.crack = Math.max(D.crack || 0, e.def.parryStun * (perfect ? 1.25 : 1) * 1.2);
+      return;
+    }
     if (e.posture >= e.def.poise * (e.poiseMult || 1)) this.stun(e, e.def.parryStun * (perfect ? 1.25 : 1)); // (0.61) a party's boss is steadier
     else this.emit('postureHit', { id: e.id, x: e.x, z: e.z });
   }
@@ -17585,11 +17608,11 @@ export class World {
           b.z += (dz / d) * overlap * (wb / total);
         }
       }
-      if (!p.dead && !p.dash && !p.leap && a.state !== 'charge') {
+      if (!p.dead && !p.dash && !p.leap && a.state !== 'charge' && !(a.dance && a.dance.going)) { // (2.39.0: a boss on its way past or over you does not shove you along)
         const dx = a.x - p.x;
         const dz = a.z - p.z;
         const d = dHypot(dx, dz) || 0.001;
-        const overlap = a.radius + p.radius - d;
+        const deep = a.radius + p.radius - d, overlap = a.dance ? Math.min(0.12, deep) : deep; // (and eases you out from under it when it lands)
         if (overlap > 0) {
           if (a.def.heavy) {
             const c = this.clampToArena(p.x - (dx / d) * overlap, p.z - (dz / d) * overlap, p.radius);

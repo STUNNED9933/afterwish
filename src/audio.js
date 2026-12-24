@@ -8,6 +8,25 @@ import { VOICE_SETS as VOICE_N } from './deathvoice.js'; // (2.14.0) how many ta
 const AMB_VOL = { forest: 0.26, cave: 0.32, sea: 0.3, wind: 0.24, rain: 0.28 }; // (2.14.15) each bed's level under the music
 
 
+/** (2.39.0) What a boss's blows are made of, heard (render/bossfx.js STUFF, seen): what cuts, what lands, what runs along the ground, and how low. */
+export const BOSS_SOUND = {
+  iron: { cut: ['h_sword1', 'h_sword2', 'h_sword3'], land: ['s_ground1', 'k_plate_heavy2'], run: ['s_groundburst1'], low: 62 },
+  gold: { cut: ['s_holy1', 'h_sword2'], land: ['s_holyburst1', 'k_bell_heavy2', 'k_bell_heavy4'], run: ['s_holyburst1'], low: 74 },
+  spore: { cut: ['s_leaf1', 's_leaf2'], land: ['die_slime2', 's_roots1'], run: ['s_leaf2'], low: 58 },
+  void: { cut: ['s_shadow1', 's_shadow2'], land: ['s_shadowburst1'], run: ['s_shadowburst1'], low: 46 },
+  fire: { cut: ['s_fire1', 's_fire2'], land: ['s_fireburst1'], run: ['s_flare1'], low: 60 },
+  water: { cut: ['s_wind1', 's_wind2'], land: ['s_twister1', 'die_slime4'], run: ['s_twister1'], low: 54 },
+  frost: { cut: ['s_ice1', 's_ice2'], land: ['s_iceburst1'], run: ['s_iceburst1'], low: 70 },
+  root: { cut: ['s_leaf1', 's_rope1'], land: ['s_roots1'], run: ['s_roots1'], low: 56 },
+  song: { cut: ['s_ley1', 's_ley2'], land: ['s_leyburst1', 'k_bell_heavy1'], run: ['s_leyburst1'], low: 82 },
+  hush: { cut: ['s_wind2', 's_sheath1'], land: ['s_windburst1'], run: ['s_windburst1'], low: 50 },
+  blood: { cut: ['h_axe1', 'h_axe2', 'h_axe3'], land: ['s_groundburst1', 'k_punch_heavy2'], run: ['s_groundburst1'], low: 58 },
+  bone: { cut: ['h_shield1', 'k_wood_medium3'], land: ['s_ground1', 'die_stone1'], run: ['s_groundburst1'], low: 52 },
+  stone: { cut: ['h_shield2', 's_ground1'], land: ['s_groundburst1', 'die_stone2'], run: ['s_groundburst1'], low: 48 },
+  time: { cut: ['s_katana1', 'h_star2'], land: ['k_bell_heavy3', 's_leyburst1'], run: ['s_leyburst1'], low: 66 },
+  shadow: { cut: ['s_shadow1', 'h_wind2'], land: ['s_shadowburst1'], run: ['s_windburst1'], low: 50 },
+};
+
 // (2.20.4) a class chosen: its recordings and how loud (levelled by measurement, tools/sound/pickmix.py; see classPick)
 export const PICK_MIX = {
   warrior: [['drawKnife2', { vol: 4.64, rate: 0.85 }], ['k_plate_heavy2', { vol: 0.233, delay: 0.12, rate: 0.9, dur: 0.34 }]],
@@ -668,6 +687,27 @@ export class Sfx {
     this.clip('slam_rock', { vol: 0.28, rate: 0.85 + Math.random() * 0.2 }); // (2.14.3) the ground answering (CC0, rubberduck)
     this.tone(90, 0.35, { type: 'sine', vol: 0.4, slide: -45 });
     this.noise(0.25, { vol: 0.3, freq: 600, slide: -400 });
+  }
+  /** (2.39.0) A boss gathers itself: a breath in, as long as it takes (sim/dance.js `danceMove`). */
+  bossDraw(fx, secs, leap) {
+    const K = BOSS_SOUND[fx] || BOSS_SOUND.iron, d = Math.min(1.1, secs);
+    if (leap) { this.clip('s_dash2', { vol: 0.2, rate: 0.6, delay: Math.max(0, secs - 0.62) }); return; }
+    if (this.ctx && this.ctx.currentTime - (this.lastDraw || -9) < 0.35) return;
+    this.lastDraw = this.ctx ? this.ctx.currentTime : 0;
+    this.tone(K.low * 1.6, d, { type: 'sine', vol: 0.05, slide: K.low * 1.1, attack: d * 0.7, wet: 0.4 });
+    this.noise(d, { vol: 0.045, freq: 500, slide: 1600, type: 'bandpass', attack: d * 0.8, wet: 0.3 });
+  }
+  /** ...and strikes: what it is made of (iron, water, song...), over how much ground it covers. */
+  bossBlow(ev) {
+    const K = BOSS_SOUND[ev.fx] || BOSS_SOUND.iron, r = 0.94 + Math.random() * 0.12, soft = ev.ghost ? 0.55 : 1, at = (L, vol, rate = 1) => this.clip(L[Math.floor(Math.random() * L.length)], { vol: vol * soft, rate: rate * r, wet: 0.2 });
+    if (ev.shape === 'still') { this.tone(1400, 1.2, { type: 'sine', vol: 0.09, slide: -900, wet: 0.7 }); this.note('taiko', 30, { vol: 0.2, wet: 0.5 }); return; }
+    if (ev.shape === 'arc') { at(['s_greatswing1', 's_greatswing2'], 0.4, ev.heavy ? 0.72 : 0.9); at(K.cut, 0.24); return; }
+    if (ev.shape === 'line') { at(ev.width > 2.2 ? ['s_greatswing1', 's_ground1'] : K.cut, 0.34, ev.width > 2.2 ? 0.8 : 1); if (ev.width > 2.2) at(K.land, 0.26); return; }
+    if (ev.shape === 'wave' || ev.shape === 'sweep') { at(K.run, 0.34, ev.inward ? 1.2 : 0.85); if (ev.shape === 'sweep') this.noise(Math.min(2.5, ev.over || 1), { vol: 0.08, freq: 700, slide: 500, type: 'bandpass', attack: 0.2, wet: 0.3 }); return; }
+    const big = ev.shape === 'half' || ev.shape === 'ring' || ev.radius > 4.2 || ev.heavy;
+    at(K.land, big ? 0.46 : 0.32, big ? 0.8 : 1.05);
+    this.tone(K.low, big ? 0.7 : 0.35, { type: 'sine', vol: (big ? 0.5 : 0.3) * soft, slide: -K.low * 0.5, wet: 0.25 });
+    if (big) this.clip('slam_rock', { vol: 0.26 * soft, rate: 0.78 * r });
   }
   shoot() {
     this.tone(640, 0.18, { type: 'square', vol: 0.06, slide: -380 });

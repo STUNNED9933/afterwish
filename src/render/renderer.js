@@ -82,7 +82,7 @@ import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.
 import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
-import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
+import { Vfx, F as VF, skillIce, UP as VUP } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -6796,24 +6796,23 @@ export class Renderer {
           // (1.60) Ko Ko: "berserker's small crescent slashes drawn look quite bad ... make them bigger and drawn nicely."
           // It was a thin bent tube. It is a blade of light now: a crescent thick at its middle and drawn to a point at
           // each horn, a white-hot edge on its leading side, a darker wake behind; one shape shared by every crescent.
-          if (!this.crescentGeo) {
-            const blade = (thick, back = 0) => {
-              const N = 26, TH = 1.2, pts = [];
-              for (let i = 0; i <= N; i++) { const t = -1 + (2 * i) / N, a = t * TH; pts.push(new THREE.Vector2(Math.cos(a) - back, Math.sin(a))); }
-              for (let i = N; i >= 0; i--) { const t = -1 + (2 * i) / N, a = t * TH, r = 1 - thick * Math.pow(1 - t * t, 0.75); pts.push(new THREE.Vector2(Math.cos(a) * r - back, Math.sin(a) * r)); }
-              const g = new THREE.ShapeGeometry(new THREE.Shape(pts)); g.rotateX(-Math.PI / 2); g.userData.keep = true; return g;
-            };
-            this.crescentGeo = { body: blade(0.36), edge: blade(0.1), wake: blade(0.62, 0.1) };
-          }
-          m = new THREE.Mesh(this.crescentGeo.body, new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
-          if (!this.crescentMats) {
-            const mk = (o) => { const mt = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, ...o }); mt.userData.shared = true; return mt; };
-            this.crescentMats = { edge: mk({ color: 0xfff1e6, opacity: 0.95, blending: THREE.AdditiveBlending }), wake: mk({ color: 0x8a0a14, opacity: 0.4 }), wakeMoon: mk({ color: 0x24304a, opacity: 0.4 }) }; // (shared by every crescent: nothing to free)
-          }
-          const edge = new THREE.Mesh(this.crescentGeo.edge, this.crescentMats.edge);
-          const wake = new THREE.Mesh(this.crescentGeo.wake, pr.fx === 'moon' ? this.crescentMats.wakeMoon : this.crescentMats.wake);
-          edge.position.y = 0.02; wake.position.y = -0.02;
-          m.add(wake, edge);
+          // (2.45.0) one plane and a shader: a hot line along the front, red light torn back from it in streaks. It was three flat shapes one on
+          // another, a salmon wedge with a white rim: a slice of fruit on sand.
+          this.crescentGeo ||= Object.assign(new THREE.PlaneGeometry(1.7, 2.3).rotateX(-Math.PI / 2).translate(0.35, 0, 0), { userData: { keep: true } });
+          const col = new THREE.Color(pr.fx === 'moon' ? 0x5a86ff : 0xff2418);
+          m = new THREE.Mesh(this.crescentGeo, new THREE.ShaderMaterial({
+            uniforms: { uCol: { value: col }, uSeed: { value: (pr.id * 0.37) % 20 }, awHeight: { value: heightTex } }, vertexShader: `${VUP}\nvarying vec2 vP; void main() { vP = vec2(position.x, position.z); vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+            fragmentShader: `uniform vec3 uCol; uniform float uSeed; varying vec2 vP;
+              float h(float n) { return fract(sin(n * 127.1) * 43758.5); } float ns(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h(i), h(i + 1.0), f); }
+              void main() {
+                float r = length(vP), a = atan(vP.y, vP.x) / 1.2, t = abs(a); if (t > 1.0 || vP.x < -0.2) discard;
+                float horn = pow(1.0 - t * t, 0.75), d = 1.0 - r, streak = 0.35 + 0.9 * ns(a * 11.0 + uSeed) * ns(a * 27.0 - uSeed), k = d / max(0.02, (0.22 + 0.55 * streak) * horn);
+                float edge = smoothstep(-0.012, 0.012, d) * exp(-max(0.0, d) * 26.0 / (0.35 + horn)) * smoothstep(1.0, 0.82, t), body = d > 0.0 && k < 1.0 ? pow(1.0 - k, 1.6) * horn : 0.0, halo = d <= 0.0 ? exp(d * 22.0) * horn * 0.5 : 0.0;
+                vec3 c = vec3(1.0, 0.93, 0.86) * edge * 1.7 + uCol * (body * 0.85 + halo * 0.8);
+                gl_FragColor = vec4(c, clamp(body * 0.75 + edge, 0.0, 1.0));
+              }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+          m.material.color = new THREE.Color(); // (the shots' colour is set on it; the shader has its own)
+          m.userData.lit = m.userData.glow = true; m.renderOrder = 9;
         } else {
           // (0.81.5) one shared shape for every shot (a fresh one per arrow was most of a Windrunner's lag)
           if (!this.shotGeo) {
@@ -6866,7 +6865,7 @@ export class Renderer {
         if (Math.random() < 0.8) this.burst(m.position.x + Math.cos(a) * w * 0.7, 1.0, m.position.z + Math.sin(a) * w * 0.7, { count: moon ? 2 : 1, color: moon ? 0xc8d8ff : 0xff5050, speed: 0.6, up: 0.3, gravity: 0, life: 0.3, size: 1.1 });
         if (moon) {
           // (1.31.1) the Crescent Moon: a broad white crescent with a blue glow under it, shedding sparks
-          if (m.material && !m.material.userData.shared) { m.material.blending = THREE.AdditiveBlending; m.material.opacity = 1; }
+          
           m.scale.set(w * 1.6, 1, w * 1.6);
           if (!m.userData.glow) {
             const g = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0x5a7aff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));

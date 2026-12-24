@@ -177,11 +177,11 @@ uniform vec3 uFz[3], uSd[3], uEm[3];
 uniform float uWet, uR, uStones, uRipple, uExt, uPathAmt, uTime, uSnow;
 uniform sampler2D uMask, uShards;
 ${NOISE_GLSL}
-float awWet, awPool, awRough, awSeam, awStoneEdge;
+float awWet, awPool, awDeep, awRough, awSeam, awStoneEdge;
 vec3 awEmit;`)
       .replace('#include <map_fragment>', `
   vec2 wp = vAwPos;
-  awEmit = vec3(0.0); awPool = 0.0; awRough = -1.0; awSeam = 0.0; awStoneEdge = 1.0;
+  awEmit = vec3(0.0); awPool = 0.0; awDeep = 0.0; awRough = -1.0; awSeam = 0.0; awStoneEdge = 1.0;
   float n1 = awFbm(wp * 0.035);
   float n2 = awFbm(wp * 0.17 + 13.0);
   float grain = awNoise(wp * 2.3) * 0.6 + awNoise(wp * 7.1) * 0.4;
@@ -244,6 +244,7 @@ vec3 awEmit;`)
     awTrod = path;
     // Pools: still water, ice, glowing spore-water or holes into the stars.
     awPool = smoothstep(0.42, 0.62, mk.g + (awNoise(wp * 1.1) - 0.5) * 0.18);
+    awDeep = smoothstep(0.7, 0.985, mk.g + (awNoise(wp * 0.7 + 3.0) - 0.5) * 0.1); // (2.51.2) how deep: the shallows show the ground, the middle goes dark
     float shore = smoothstep(0.18, 0.45, mk.g) * (1.0 - awPool);
     gcol = mix(gcol, gcol * 0.55, shore);
     awSeam = mk.b;
@@ -283,9 +284,17 @@ vec3 awEmit;`)
 #if AW_POOL == 1
   {
     // water: dark, a little green, taking the sky
-    vec3 wc = uPoolCol * (0.85 + 0.2 * awNoise(wp * 0.5 + uTime * 0.05));
+    // (2.51.2) it was one flat colour, like felt laid on the ground: now the shallows let the ground through, the middle is deep, a thin line of foam laps at the shore
+    // and light moves over the top (two sheets of ripples; where they cross, it glints)
+    vec3 wc = uPoolCol * (0.85 + 0.2 * awNoise(wp * 0.5 + uTime * 0.05)) * mix(1.3, 0.5, awDeep);
+    wc = mix(wc, gcol * 0.6 + uPoolCol * 0.35, (1.0 - awDeep) * 0.45);
     gcol = mix(gcol, wc, awPool);
-    awEmit += uPoolGlow * awPool;
+    vec2 wq = wp + 0.35 * vec2(awNoise(wp * 0.9 + uTime * 0.22), awNoise(wp * 0.9 + 7.0 - uTime * 0.19));
+    float ga = awNoise(wq * 1.15 + vec2(uTime * 0.16, 0.0)), gb = awNoise(wq * 1.15 + vec2(11.0, uTime * 0.14));
+    float net = pow(1.0 - smoothstep(0.0, 0.1, abs(ga - gb)), 1.6), foam = smoothstep(0.2, 0.5, awPool) * (1.0 - smoothstep(0.7, 1.0, awPool)) * (0.55 + 0.45 * awNoise(wp * 1.7 + uTime * 0.25));
+    vec3 lit = mix(uPoolCol, vec3(0.75, 0.88, 1.0), 0.45);
+    awEmit += uPoolGlow * awPool * mix(1.0, 0.45, awDeep) + lit * awPool * net * mix(0.2, 0.1, awDeep);
+    gcol = mix(gcol, mix(lit, vec3(0.9), 0.4), foam * 0.45);
   }
 #elif AW_POOL == 2
   {
@@ -313,7 +322,7 @@ vec3 awEmit;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(roughnessFactor, 0.18, awWet);
 #if AW_POOL == 1 || AW_POOL == 2 || AW_POOL == 3
-  roughnessFactor = mix(roughnessFactor, (AW_POOL == 2 ? 0.14 : 0.06), awPool);
+  roughnessFactor = mix(roughnessFactor, (AW_POOL == 2 ? 0.14 : 0.2), awPool);
 #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if AW_BUMP == 1
@@ -427,7 +436,7 @@ export function groundMask(map, { pools = [], field = null, poolRadius = null, p
   }
   // pools: soft blobs in green
   for (const p of pools) {
-    for (const [k, a] of [[1.12, 0.35], [1.0, 0.5], [0.85, 0.6]]) {
+    for (const [k, a] of [[1.12, 0.35], [1.0, 0.5], [0.85, 0.6], [0.72, 0.35], [0.58, 0.45], [0.42, 0.6]]) {
       g.fillStyle = `rgba(0,255,0,${a})`;
       g.beginPath();
       for (let i = 0; i <= 40; i++) {
@@ -848,6 +857,8 @@ export function buildRain(count) {
 /** Adds a soft edge light to a character material so heroes and enemies read on dark ground. */
 /** (2.50.1) The clock of every creature's own light, turned by the renderer. */
 export const GLOW_T = { value: 0 };
+/** (2.51.2) How much everyone is lifted out of a dark land's ground, 0 by day to 1 at night: a stronger edge, and a little of their own colour kept in shadow. */
+export const LIFT_K = { value: 0 };
 export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null) {
   if (material.userData.rim) return material;
   // (2.50.1) `light`: { glow: [r, g, b], veins, size }: a creature's own light. It was one even glow over the whole body, which flattened it: the Ash Mother was an orange
@@ -858,7 +869,7 @@ export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.uniforms.uRim = { value: c };
+    sh.uniforms.uRim = { value: c }; sh.uniforms.uLift = LIFT_K;
     if (light) {
       const g = light.glow;
       Object.assign(sh.uniforms, { uGlow: { value: new THREE.Vector3(...(g || [0, 0, 0])) }, uSeam: { value: light.size }, uGt: GLOW_T, uGone: material.userData.gone, uGoneC: { value: new THREE.Vector3(...(g ? g.map((x) => x * 2.6) : [1.0, 0.5, 0.17])) } });
@@ -879,10 +890,10 @@ export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null
         }`);
     }
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uLift;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  { float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRim * pow(f, 3.0); }`);
+  { float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRim * pow(f, 3.0) * (1.0 + 0.9 * uLift) + diffuseColor.rgb * 0.24 * uLift; }`);
   };
-  material.customProgramCacheKey = () => (light ? `aw-rim-${!light.glow ? 'body' : light.veins ? 'veins' : 'edge'}` : 'aw-rim');
+  material.customProgramCacheKey = () => (light ? `aw-rim-${!light.glow ? 'body' : light.veins ? 'veins' : 'edge'}2` : 'aw-rim2');
   return material;
 }

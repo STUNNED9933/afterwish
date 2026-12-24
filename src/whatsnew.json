@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.51.2",
+  "title": "Easier on the eyes",
+  "items": [
+   "Your hero stands out on dark maps, with a warm edge of light. Monsters keep a cold one.",
+   "In a fight the plate over your head is just your name, bright enough to find.",
+   "Ponds and lakes look like water: shallows, a deep middle, foam at the shore and light on the ripples.",
+   "Tips no longer sit on top of your transformation's name, and repeated messages in the corner count instead of piling up."
+  ]
+ },
+ {
   "version": "2.51.1",
   "title": "The woods are listening",
   "items": [

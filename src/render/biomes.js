@@ -22,7 +22,7 @@ const S = (name, opts = {}, w = 1) => ({ name, opts, w });
  * [dark, light].
  */
 const BRUSH_LEAVES = {
-  swamp: ['#26341e', '#5e6e34'], ash: ['#2a2622', '#7a6650'], keep: ['#3a2a1a', '#b08a4a'], frost: ['#5a7088', '#eef6ff'],
+  swamp: ['#26341e', '#5e6e34'], ash: ['#2a2622', '#7a6650'], keep: ['#30261c', '#8f7848'], frost: ['#5a7088', '#eef6ff'],
   desert: ['#6a5430', '#d0b068'], fungal: ['#3a2450', '#a070d0'], storm: ['#2a323c', '#70808e'], volcano: ['#1a1210', '#b0481c'],
   astral: ['#24245a', '#8a8cff'], glass: ['#2e5262', '#a8e4f4'], deepash: ['#1e1a18', '#6a5a4c'], drowned: ['#143636', '#4a9480'],
   rootdeep: ['#2a1e12', '#7a5a32'], choir: ['#4a3a5e', '#d0b8ea'], seam: ['#3a2814', '#b8823a'], pale: ['#7a7a72', '#e4e0d4'],
@@ -378,7 +378,7 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
       // golden-angle rings fill the disc evenly, each bush a little off its spot; the outer ones lower, so it reads as a mound
       const f = Math.sqrt((k + 0.5) / N), a = k * 2.39996 + br() * 0.5, rr = f * (o.r - 0.35);
       const sc = (2.3 - f * 0.6) * (0.85 + br() * 0.3);
-      place(own ? { ...sp, opts: { ...sp.opts, seed: (sp.opts.seed || 1) + (k % 3) } } : sp, o.x + Math.cos(a) * rr, 0, o.z + Math.sin(a) * rr, br() * 6.28, sc * 1.15, sc, sc * 1.15, 0.8 + br() * 0.3);
+      place(own ? { ...sp, opts: { ...sp.opts, seed: (sp.opts.seed || 1) + (k % 3) } } : sp, o.x + Math.cos(a) * rr, 0, o.z + Math.sin(a) * rr, br() * 6.28, sc * 1.15, sc, sc * 1.15, (1.1 - 0.5 * f * f) * (0.62 + br() * 0.5)); // (2.51.2) each its own shade, darker toward the rim: seen from above it was one flat disc of straw
     }
   });
 

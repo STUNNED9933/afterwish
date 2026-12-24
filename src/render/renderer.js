@@ -10,7 +10,7 @@ import { aimCircleMat, aimBandMat, aimSectorMat, aimColour } from './aimfx.js'; 
 import { poolsOf, pullPos, FISHES } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water; (1.71.4) and the fish in them
 import { fishSvg } from '../ui/fishart.js'; // (1.71.4) a fish's outline for its shadow
 // (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
-const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#56464c', '#3a160a'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
+const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#56464c', '#3a160a'], keep: ['#33485a', '#0c1a28'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
 import { buildTierInfo, TRAINING } from '../sim/wishkeep.js'; // (1.9.33); (1.71.1) the training yard
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -44,7 +44,7 @@ export function rankTrailLook(R) {
 }
 import { NPCS, SIGNS } from '../sim/story.js';
 import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE } from './biomes.js';
-import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim, GLOW_T } from './environment.js';
+import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim, GLOW_T, LIFT_K } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { FORMS } from '../sim/forms.js'; // (what a friend is casting: kitDefOf)
@@ -590,6 +590,7 @@ export class Renderer {
   }
 
   /** The High setting's vignette and glow, by the map's mood. */
+  /** (tests) */ liftSet(v) { LIFT_K.value = v; }
   applyGrade() {
     if (!this.post) return;
     const M = this.mood || MOODS.night;
@@ -809,7 +810,7 @@ export class Renderer {
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
     if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
-    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[(poolsOf(map, map.radius)[0] || {}).water] });
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[map.theme === 'keep' ? 'keep' : (poolsOf(map, map.radius)[0] || {}).water] });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
@@ -2001,6 +2002,7 @@ export class Renderer {
     this.scene.fog.near = explore ? M.near : 42;
     this.scene.fog.far = explore ? M.far : 90;
     this.mood = M;
+    LIFT_K.value = M ? Math.min(1, M.hero / 60) : 0.4; // (2.51.2) in a dark land people and monsters are lifted off the ground
     this.applyGrade();
     // Light by the map's mood (0.34.1): daylight for cheerful maps, dusk or night for the rest.
     const GP = explore ? GROUND[theme] || GROUND.forest : null;

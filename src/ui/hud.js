@@ -1177,6 +1177,7 @@ export class Hud {
       this.lastWorld = world;
       bar.classList.toggle('hidden', !F);
       $('abilities').classList.toggle('formed', !!F);
+      document.body.classList.toggle('form-on', !!F); // (2.51.2) the tips step up over the form's name: they were written across each other
       $('abilities').dataset.form = F ? F.id : '';
       if (F) {
         const name = (FORMS[F.id] && FORMS[F.id].name) || '';
@@ -3083,7 +3084,18 @@ export class Hud {
     this.feedPush(el);
   }
   feedText(text) {
+    // (2.51.2) the same line again while the last one still shows: one line that counts, not a pile of them
+    const last = $('feed').lastElementChild;
+    if (last && last._line === text) {
+      last._n++;
+      let c = last.querySelector('.feed-n');
+      if (!c) { c = document.createElement('span'); c.className = 'feed-n'; last.appendChild(c); }
+      c.textContent = ` ×${last._n}`;
+      last.style.animation = 'none'; void last.offsetWidth; last.style.animation = 'feed 8s -0.4s forwards';
+      return;
+    }
     const el = document.createElement('div');
+    el._line = text; el._n = 1;
     el.className = 'feed-item';
     // (1.11) plain text, except a key in <kbd>…</kbd> (built as an element, never parsed as HTML)
     String(text).split(/(<kbd>[^<]{1,12}<\/kbd>)/).forEach((part) => {

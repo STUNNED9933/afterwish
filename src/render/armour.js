@@ -55,7 +55,7 @@ const FEEL = [[0.42, 0.42], [0.34, 0.5], [0.16, 0.1], [0.74, 0.04], [0.92, 0]];
 let shared = null;
 function material() {
   if (shared) return shared;
-  const m = addRim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }), 0x9fb8ff, 0.3), prev = m.onBeforeCompile;
+  const m = addRim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }), 0xffe2b8, 0.42), prev = m.onBeforeCompile;
   m.userData.shared = m.userData.keep = true;
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);

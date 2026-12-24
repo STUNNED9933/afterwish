@@ -2825,6 +2825,10 @@ body.cinematic #combo, body.menu-open #combo { display: none; }
 @keyframes rankPrism { to { background-position: 200% 0; } }
 .ally-tag { transition: opacity 0.35s; }
 body.tags-fighting .ally-tag:not(.build):not(.troop) { opacity: 0.45; }
+/* (2.51.2) your own in a fight: only your name, plain and small, never a faded brown line on brown ground */
+body.tags-fighting .ally-tag.mine:not(.build):not(.troop) { opacity: 0.9; }
+body.tags-fighting .ally-tag.mine .arank, body.tags-fighting .ally-tag.mine i { display: none !important; }
+.ally-tag.mine b { color: #f2efe6 !important; }
 body.tags-bossing .ally-tag .arank em { display: none; }
 body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #players-panel td .rank-badge { margin-bottom: 2px; }
@@ -5992,3 +5996,7 @@ body:not([data-mode="play"]) #tutor-held { display: none; }
 
 /* (2.51.1) a pack that heard the fight */
 .word.heard { color: #ffd24a; font: 800 30px/1 var(--display, var(--body)); text-shadow: 0 0 10px rgba(255, 120, 40, 0.9), 0 2px 4px #000; }
+/* (2.51.2) as a transformed hero, the form's name stands over the skills: tips and prompts step up over it */
+body.form-on #hint, body.form-on #prompt, body.form-on #combo { bottom: 338px; }
+@media (max-height: 820px) { body.form-on #hint, body.form-on #prompt, body.form-on #combo { bottom: 296px; } }
+.feed-item .feed-n { color: var(--gold); font-weight: 700; }

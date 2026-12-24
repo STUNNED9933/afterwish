@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### You can find yourself in the dark, and water looks like water (2.51.2)
+
+Found by filming ordinary hunts at 26, 36 and 64 and looking at every sixth frame.
+
+- **Heroes stand out on dark maps.** Every body has an edge light; it was the same pale blue for heroes and monsters. Heroes' armour now has a warm one, monsters keep the cold one, and in dark lands (`LIFT_K`, from each land's own light) both keep a little of their colour in shadow. Bright lands are unchanged.
+- **Your name in a fight.** "Bronze Third Rate / You" faded to 45% brown on brown. In a fight your plate is now your name alone, in white. Out of a fight the rank is back.
+- **Water.** Every pond was one flat colour. It has shallows that show the ground, a dark middle, a thin line of foam and moving light. Warden's Keep's ponds were wine red (they borrowed the Ashen lands' colour) and are now a dark moat blue.
+- **Brush.** From above, a hiding place was one flat disc; each bush now has its own shade and the rim is darker.
+- **Tips and a hero form's name** were written across each other; tips step up while a form is on.
+- **The same line twice** in the corner is now one line with a count.
+
 ### The woods are listening (2.51.1)
 
 Ko Ko asked for cleverer monsters, because fights were trivial. `tools/threat.mjs` measures it: an average player of a map's own level on ordinary maps, their kills, the health

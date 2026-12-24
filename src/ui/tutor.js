@@ -119,11 +119,23 @@ export function createTutor(env) {
     drawHeld();
     next();
   }
+  function resume(i, free = false) {
+    run = held.splice(i, 1)[0];
+    run.free = free;
+    drawHeld();
+    root.classList.remove('hidden');
+    if (env.onStart) env.onStart(run.id, run);
+    const S = run.steps[run.i]; // (a step that asks for a press on something not there would never end: read it instead)
+    if (free && S.click && !find(S.target)) run.top = Math.max(run.top ?? 0, run.i + 1);
+    show(run.i);
+  }
   function drawHeld() {
     chip.classList.toggle('hidden', !held.length);
-    chip.innerHTML = held.map((h) => `<div class="th-row"><span><b>${esc(h.name || 'Tutorial')}</b> waits: ${esc(h.where ? `open ${h.where} to carry on` : 'open its window again to carry on')}</span><button type="button" class="link-btn" data-th-skip="${esc(h.id)}">Skip tutorial</button></div>`).join('');
+    chip.innerHTML = held.map((h) => `<div class="th-row"><span><b>${esc(h.name || 'Tutorial')}</b> waits: ${esc(h.where ? `open ${h.where} to carry on` : 'open its window again to carry on')}</span><button type="button" class="th-on" data-th-on="${esc(h.id)}">Carry on</button><button type="button" class="link-btn" data-th-skip="${esc(h.id)}">Skip tutorial</button></div>`).join('');
   }
   chip.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-th-on]');
+    if (c) { const i = held.findIndex((h) => h.id === c.dataset.thOn); if (i >= 0 && !run) resume(i, true); return; }
     const b = e.target.closest('[data-th-skip]'); if (!b) return;
     const i = held.findIndex((h) => h.id === b.dataset.thSkip);
     if (i >= 0) { const h = held.splice(i, 1)[0]; env.markSeen(h.id); if (h.onEnd) h.onEnd(true); drawHeld(); }
@@ -175,21 +187,25 @@ export function createTutor(env) {
     if (!run && held.length && !(env.paused && env.paused())) {
       // a held tutorial's window is open again: on from the same step
       const i = held.findIndex((h) => { const S = h.steps[h.i]; return !(S.quitIf && S.quitIf()) && (!S.target || find(S.target)); });
-      if (i >= 0) { run = held.splice(i, 1)[0]; drawHeld(); root.classList.remove('hidden'); if (env.onStart) env.onStart(run.id, run); show(run.i); }
+      if (i >= 0) resume(i);
     }
     if (!run) return;
     const paused = env.paused && env.paused();
     root.classList.toggle('hidden', !!paused);
     if (paused) return;
     const S = run.steps[run.i];
-    if (S.quitIf && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
+    const reread = run.i < (run.top ?? 0);
+    // (2.51.3) Ko Ko: "while i was reading the tutorial after the boss fight, it disappeared half way after i click back and i can't return". The first page lights the
+    // fight's result, which had closed by itself: Back held the tutorial for a window that never opens again. A page gone back to is read, so it plays with nothing lit;
+    // and a held one can be carried on with from its card (run.free), its window there or not.
+    const loose = reread || run.free;
+    if (S.quitIf && !loose && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
     // (2.39.1) its window closed under it (Esc, or another opened over it): held too. The Cash Shop's tour had no `quitIf`, and stayed over every other window,
     // the screen dimmed, until it was skipped. A step that says how to get back (`lost`) or that waits for something (`until`) is left alone.
-    if (S.target && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
+    if (S.target && !loose && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
       if (!run.goneAt) run.goneAt = performance.now();
       if (performance.now() - run.goneAt > 700) { run.goneAt = 0; return hold(); }
     } else run.goneAt = 0;
-    const reread = run.i < (run.top ?? 0);
     if (!reread && S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (!reread && S.until && S.until()) return advance();
     if (S.each && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in

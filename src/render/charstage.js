@@ -144,13 +144,14 @@ export function createCharStage() {
     size();
     for (const f of figs.values()) {
       const rig = f.model.rig;
+      if (rig) dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain); // (2.51.3) first: whether they are whole yet decides if the portrait still stands in
       if (f.featured && f.placeholder) {
         // Keep the painted portrait on slow connections, also if the GLB fails.
-        f.model.group.visible = !!rig;
-        if (rig) { f.placeholder.hidden = true; f.placeholder = null; }
+        const whole = !!rig && !f.model.fitting?.unseen;
+        f.model.group.visible = whole;
+        if (whole) { f.placeholder.hidden = true; f.placeholder = null; }
       }
       if (!rig) continue;
-      dressHero(f.model, f.cls, f.appearance, f.gear, null, f.plain);
       const armed = rig.armed !== false && !f.preview, look = lookFor(f, t), acting = f.preview ? f.gesture : test && f.sel ? test : null;
       if (acting) rig.update(dt, { moving: false, armed: false, emote: acting, emoteStart: f.startGesture, look });
       else {

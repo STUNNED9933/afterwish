@@ -54,7 +54,8 @@ import { CLASS_SKILLS, SPEC_CLASS_SKILLS } from '../sim/classskills.js';
 import { SPECS } from '../sim/talents.js';
 import { CLASSES } from '../sim/classes.js';
 import { setWarmer } from './rigged.js';
-import { makeWarmer, compileSafe } from './warm.js';
+import { makeWarmer, compileSafe, keepFirstShaders } from './warm.js';
+keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
@@ -6067,7 +6068,9 @@ export class Renderer {
     }
     for (const m of [this.auraOath, this.auraIce]) if (m.parent !== this.scene) this.scene.add(m); // (a new map's scene)
     this.auraT += dt;
-    const oath = !!(p.frenzyOn || p.oathOn || p.oathT > 0);
+    const mine = !!p.frenzyOn && !!this.vfx && this.quality !== 'lowest'; // (2.51.3) Crimson Oath burns at his feet
+    if (mine) this.vfx.oathBurn(x, this.hero ? this.hero.group.position.y : 0, z, this.time, dt);
+    const oath = !mine && !!(p.frenzyOn || p.oathOn || p.oathT > 0);
     const ice = p.frostSpinT > 0;
     const o = this.auraOath, i = this.auraIce;
     o.visible = oath;

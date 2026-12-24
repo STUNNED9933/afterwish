@@ -13,8 +13,8 @@ function refit(f, rig, appearance, cls) {
   const look = fullLook(appearance,cls);
   // a head on its way: nobody is shown without one, or in another's, for the moment it takes (sculpt.js headState)
   const came = f.headAt != null && f.headAt !== headTick.n, head = headState(look);
-  if (head === 'wait') { f.headAt = headTick.n; if (!f.look) { f.body.visible = false; f.unseen = true; } return false; }
-  if (f.unseen) { f.body.visible = true; f.unseen = false; }
+  if (head === 'wait') { f.headAt = headTick.n; if (!f.look) { f.body.visible = false; f.unseen = true; rig.group.visible = false; } return false; } // (2.51.3) all of them: Ko Ko saw "floating gears", plates and a staff standing with nobody in them
+  if (f.unseen) { f.body.visible = true; f.unseen = false; rig.group.visible = true; }
   f.headAt = head === 'late' ? headTick.n : null;
   f.source = appearance;
   if (f.look && Object.keys(look).every(k => k === 'hideHelm' || k === 'hideArmor' || look[k] === f.look[k]) && !(came && head === 'ready')) return false;

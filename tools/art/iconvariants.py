@@ -1,0 +1,27 @@
+# (2.51.3) Ko Ko: "windrunner ulti and w icon are the same. after entering bossing form, q w e skills have the same icons". Twenty-eight skills shared a picture with
+# another skill of the same hero. Each now has its own, made from the game's own paintings (assets/icons): another subject, turned to the hero's colour.
+# python3 tools/art/iconvariants.py [sheet.jpg]
+import sys, numpy as np
+from PIL import Image
+D='assets/icons/'
+V={ # new: (painting, hue 0..360, mirrored, share of the old colours' spread kept, saturation)
+ 'gale_arrow':('split_arrow',158,0,.4,.75),'downburst':('storm',165,0,.4,.8),'storm_eye':('frostorb',160,1,.4,.7),'gale_rush':('flamestep',160,0,.4,.7),'stormborne':('wingbeat',163,1,.4,.65),
+ 'turning_wind':('passive_flurry',160,1,.3,1.2),'gale_crossing':('snow_waltz',158,0,.4,.9),
+ 'red_horizon':('moon_arc',2,1,.3,1.5),'hold_line':('glacier_wall',42,0,.3,1.3),'dawnbreaker':('sun_wheel',44,1,.6,.9),
+ 'dragon_gaze':('veil',40,0,.4,1),'wyrm_snare':('briar_ring',38,1,.4,1.6),
+ 'shadow_swap':('blink',338,1,.4,1),'blackbrand':('twin_fangs',350,1,.4,1.1),'shadow_waltz':('snow_waltz',325,1,.4,1.2),'gathering_dark':('final_harvest',245,1,.4,.9),
+ 'fire_seed':('spring_rain',20,0,.3,1.5),'sunfall':('dawn_ring',18,0,.5,1.1),'absolute_cold':('annihilation',200,1,.3,.9),'long_winter':('cyclone',205,1,.3,1.6),
+ 'horizon_cut':('cleave',212,1,.3,.6),'thorn_lash':('there_and_back',105,0,.4,.9),'rootwake':('groundbreaker',95,1,.5,.85),
+ 'second_circle':('dawn_ring',272,1,.4,.9),'ley_meeting':('starwake',275,1,.4,1),'ley_collapse':('eclipse',285,1,.4,1.8),
+ 'quick_draw':('flintlock',170,1,.35,.9),'boarding_hook':('grapple',40,1,.4,.9),'last_broadside':('broadside',8,1,.3,1.3)}
+def turn(n,h,flip,keep,sat):
+    a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]
+    w=S*L; ang=np.deg2rad(H); mid=np.rad2deg(np.arctan2((np.sin(ang)*w).sum(),(np.cos(ang)*w).sum())); d=(H-mid+180)%360-180
+    H=(h+np.clip(d,-90,90)*keep)%360; o=Image.fromarray(np.stack([H*255/360,np.clip(S*sat,0,255),L],-1).astype(np.uint8),'HSV').convert('RGB')
+    return o.transpose(Image.FLIP_LEFT_RIGHT) if flip else o
+out={k:turn(*v) for k,v in V.items()}
+for k,im in out.items(): im.save(D+k+'.webp',quality=86,method=6)
+if len(sys.argv)>1:
+    s=Image.new('RGB',(9*132,(len(out)+8)//9*132))
+    for i,im in enumerate(out.values()): s.paste(im.resize((128,128)),(i%9*132,i//9*132))
+    s.save(sys.argv[1],quality=88)

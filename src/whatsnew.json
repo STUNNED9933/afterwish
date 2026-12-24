@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.51.3",
+  "title": "Ready when you are",
+  "items": [
+   "No more freeze after loading or on a skill's first cast: everything is made ready behind the loading screen.",
+   "A boss is there when you walk in and stays down until you leave and return. The door tells you if you have had today's reward.",
+   "Every skill has its own picture now. 28 new icons, most of all for the Windrunner and for transformed heroes.",
+   "Crimson Oath breaks the ground open and burns while it holds, and your health bar shows what is sealed.",
+   "Tutorials: Back never closes one, and a paused one has a Carry on button."
+  ]
+ },
+ {
   "version": "2.51.2",
   "title": "Easier on the eyes",
   "items": [

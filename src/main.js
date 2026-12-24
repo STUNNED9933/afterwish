@@ -121,6 +121,7 @@ import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
+import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
@@ -245,9 +246,52 @@ function start(hot = {}) {
     'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
     'Beat the Stillness at the bottom of the Deep and the crack on the Verge opens: Chapter 2, Lacuna.', // (2.17.0) it was all four Granted
   ]);
+  // (2.51.3) Ko Ko: "when the map is first loaded, it shows an empty screen for a split second. should be loaded from the initial loading". The world's picture and this
+  // region's come in behind the loading screen; the rest follow quietly, a second apart, once the hero is in.
+  const atlasPics = new Map();
+  const atlasPic = (n) => {
+    if (atlasPics.has(n)) return atlasPics.get(n);
+    const im = new Image(), P = { im, done: false };
+    im.decoding = 'async'; im.src = `art/atlas/${n}.webp`;
+    (im.decode ? im.decode() : new Promise((r) => { im.onload = im.onerror = r; })).catch(() => {}).then(() => { P.done = true; });
+    atlasPics.set(n, P);
+    return P;
+  };
+  let atlasRest = 0;
+  // (2.51.3) the rehearsal (ui/rehearse.js): once for each set of skills a visit, the main loop's own drawing held off meanwhile
+  let rehearsing = false;
+  const rehearsed = new Set();
+  function startRehearsal() {
+    const job = { done: true }, W = world;
+    if (globalThis.__noWarm || !W || !W.player || W.mode !== 'explore' || W.trial || (softGPU && !globalThis.__rehearse) || !W.map || MAPS[W.map.id] && MAPS[W.map.id].hall) return job;
+    const key = rehearsalKey(W);
+    if (!key || rehearsed.has(key)) return job;
+    rehearsed.add(key);
+    let save = null;
+    try { save = W.toSave(); } catch { return job; }
+    job.done = false; rehearsing = true;
+    const p = W.player, shake = renderer.shake;
+    rehearse({
+      save, cls: W.cls, map: W.map.id, at: { x: p.x, z: p.z }, wear: { appearance: p.appearance, equipped: p.equipped },
+      draw: (w, dt) => renderer.render(w, 1, dt), event: (ev, w) => renderer.onEvent(ev, w), wait: nextFrame, going: () => world === W && (loading.open || !!globalThis.__rehearse), budget: globalThis.__rehearse || 9000,
+    }).catch((err) => console.warn('rehearsal', err)).then((n) => {
+      job.shown = n; window.game.rehearsed = n; // (for the checks)
+      rehearsing = false; renderer.shake = shake || 0;
+      try { renderer.pinPrograms(); renderer.reset(); } catch (err) { console.warn('rehearsal', err); } // (pinned first: a program nothing holds is thrown away, and made again in the fight)
+      job.done = true;
+    });
+    return job;
+  }
+  const atlasReady = () => {
+    const rid = world && world.map ? regionOf(world.map.id) : null;
+    const now = ['world', 'clouds', 'patch', ...(rid && ATLAS_AT[rid] ? [rid] : [])].map(atlasPic);
+    if (!atlasRest) atlasRest = setTimeout(() => { const left = Object.keys(ATLAS_AT).filter((r) => !atlasPics.has(r)); const next = () => { const r = left.shift(); if (r) { atlasPic(r); setTimeout(next, 1000); } }; next(); }, 20000);
+    return now.every((P) => P.done);
+  };
   const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
     loading.show(title);
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
+    let castJob = null, frameAt = 0, steady = 0, readyAt = 0; // (2.51.3) the rehearsal; and frames in a row that came quickly
     let sceneJob = null, warmedAll = false, drawnOnce = false, quietSig = '', quietAt = performance.now(), quiet = false, redrawAt = 0;
     // (1.70.2) what the first fights need (drops' models, one of every effect), started with the screen: in 1.70.1 it waited
     // for everything else, and a slow load that ran out the screen's time never reached it
@@ -266,8 +310,15 @@ function start(hot = {}) {
       // graphics card, and no model has started loading, for 0.7 s.
       { const I = renderer.renderer.info, sig = `${(I.programs || []).length}/${I.memory.geometries}/${I.memory.textures}/${loadStats.started}/${renderer.views ? renderer.views.size : 0}`; const nowQ = performance.now(); if (sig !== quietSig) { quietSig = sig; quietAt = nowQ; if (drawnOnce && nowQ - redrawAt > 300) { redrawAt = nowQ; if (renderer.warmDraw) renderer.warmDraw(); } } quiet = nowQ - quietAt > 700; }
       if (r >= 1 && warm && warmedAll && shaders && !drawnOnce) { drawnOnce = true; if (renderer.keepShaders) renderer.keepShaders(); if (renderer.warmDraw) renderer.warmDraw(); } // (1.52) every mesh and picture sent to the graphics card now, not when it first comes into view
-      const pics = picturesPending(); // (1.106) and every picture on the screen (skill icons, faces) is in
-      return r >= 1 && warm && warmedAll && shaders && quiet && pics === 0 ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? (pics ? 0.97 : 1) : 0.95) : 0.9);
+      const pics = picturesPending() + (atlasReady() ? 0 : 1); // (2.51.3) the map's; (1.106) and every picture on the screen (skill icons, faces) is in
+      // (2.51.3) then the hero's skills, each shown once; and the screen lifts only when frames come steadily (or after 4 s: a slow computer is not kept out)
+      const nowF = performance.now(), gap = nowF - frameAt; frameAt = nowF; steady = gap < 55 ? steady + 1 : 0;
+      const ready = r >= 1 && warm && warmedAll && shaders && pics === 0;
+      if (ready && drawnOnce && !castJob) castJob = startRehearsal();
+      if (castJob && !castJob.done) { quietAt = nowF; return 0.96; }
+      if (ready && quiet && !readyAt) readyAt = nowF;
+      if (ready && quiet && steady < 12 && nowF - readyAt < 4000) return 0.98;
+      return ready && quiet ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? (pics ? 0.97 : 1) : 0.95) : 0.9);
     }, { min, max, stall: 10000 }); // (1.106) it waits as long as loading moves (10 s with nothing new lets it go)
   };
   // (1.96) Moving between maps without a loading screen. Ko Ko, 13 December 2026: "Can you make teleporting across
@@ -2656,7 +2707,7 @@ if (!open) covers.push(cover(at, true));
         return `<button type="button" class="at-region aw at-beyond${here ? ' here' : ''}${open ? '' : ' unfound'}${tabHere ? ' gate' : ''}${fits ? ' fit' : ''}" data-tab="${tab}" aria-disabled="${!tabHere}" style="${pct(at)}">${plate(name, `Lv ${lo} to ${hi}`, `${tabHere ? '<i class="aw-gate" aria-label="The Waygate goes there"></i>' : ''}${here ? '<i class="at-you">You</i>' : ''}`)}</button>`;
       }).join('');
       box.innerHTML = `<div class="atlas-bar">${Object.keys(ATLAS_PAGES).length > 1 ? Object.entries(ATLAS_PAGES).map(([k, P]) => `<button type="button" class="at-back ghost" data-page="${k}" aria-pressed="${k === atlasPage}">${esc(P.name)}</button>`).join('') : `<b>${esc(PG.name)}</b>`}<span>${esc(PG.sub)}</span></div>
-        <div class="atlas-stage world"><img class="atlas-art" alt="${esc(PG.name)}, seen from above" draggable="false" src="art/atlas/${PG.pic}.webp"><i class="aw-clouds" aria-hidden="true"></i>${covers.join('')}${meds}${beyond}</div>
+        <div class="atlas-stage world"><img class="atlas-art" alt="${esc(PG.name)}, seen from above" decoding="sync" draggable="false" src="art/atlas/${PG.pic}.webp"><i class="aw-clouds" aria-hidden="true"></i>${covers.join('')}${meds}${beyond}</div>
         <div class="atlas-key aw-key"><span><i class="aw-k fit"></i>Suits your level</span><span><i class="aw-gate"></i>The Waygate goes there</span><span><i class="aw-k old"></i>Outgrown</span><span><i class="aw-k high"></i>Above your level</span><span><i class="aw-k cloud"></i>Not found yet</span></div>`;
     } else {
       const rid = atlasRegion, R = REGIONS[rid], band = regionBand(rid), L = regionLinks(rid), PIC = ATLAS_AT[rid] || R.maps; // (PIC: where each place stands on the picture, hills and all)
@@ -2681,7 +2732,7 @@ if (!open) covers.push(cover(at, true));
       const town = regionTown(Object.keys(R.maps)[0]), townFound = !town || town === 'town' || world.mapKnown(town);
       const townNote = !townFound ? `<div class="atlas-town-note">⌂ Walk into <b>${esc(MAPS[town].name)}</b> once: from then on the Waygate takes you to any map of ${esc(R.name)}.</div>` : '';
       box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ ${esc((ATLAS_PAGES[pageOfRegion(rid)] || ATLAS_PAGES.votum).name)}</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>${townNote}`
-        + `<div class="atlas-stage"><img class="atlas-art" alt="" draggable="false" src="art/atlas/${rid}.webp">${dots}${exitBtns}</div>`
+        + `<div class="atlas-stage"><img class="atlas-art" alt="" decoding="sync" draggable="false" src="art/atlas/${rid}.webp">${dots}${exitBtns}</div>`
         + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="aw-ring"></i>${travelLook ? 'A Waygate goes there' : 'Click to travel there'}</span><span><i class="at-n">2</i>Players there</span></div>`
         + atlasLog(rid);
     }
@@ -6428,6 +6479,25 @@ if (!open) covers.push(cover(at, true));
   /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
   const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
   // (gear rework, stage 6) the door stone's two buttons; Esc puts the card away (the boss still waits: walk up to it for Normal)
+  // (2.51.3) a boss's door, when today's reward from it has been had: said before going in, not after the fight
+  let doorAsk = null;
+  const shutDoor = () => { doorAsk = null; $('boss-door').classList.add('hidden'); };
+  function askDoor(ev) {
+    doorAsk = ev;
+    const left = 86400000 - (Date.now() % 86400000), h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
+    $('boss-door-name').textContent = ev.name;
+    $('boss-door-note').textContent = `You have had today's reward from ${ev.name}. Only the first win of the day gives rewards.`;
+    $('boss-door-when').textContent = `It pays again in ${h ? `${h} h ` : ''}${m} min.`;
+    $('boss-door-go').textContent = ev.hard ? 'Hard still gives its own reward today. Normal gives nothing: no EXP, gold or gear.' : 'For the fight alone: no EXP, gold or gear. Quests still count it.';
+    $('boss-door').classList.remove('hidden');
+    sfx.ui();
+  }
+  $('boss-door').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-door]'); if (!b || !doorAsk) return;
+    const D = doorAsk; shutDoor();
+    if (b.dataset.door === 'go') applyNow(D.way ? { type: 'travel', to: D.to, sure: true } : { type: 'bossGo', to: D.to });
+  });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && doorAsk) { shutDoor(); e.stopPropagation(); e.preventDefault(); } }, true);
   for (const b of document.querySelectorAll('#lair-pick button')) b.addEventListener('click', () => { applyNow({ type: 'lairPick', diff: b.dataset.diff }); $('lair-pick').classList.add('hidden'); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lair-pick').classList.contains('hidden')) $('lair-pick').classList.add('hidden'); });
   // (2.16.0) the boss result card: Close, or Esc
@@ -13020,8 +13090,9 @@ if (!open) covers.push(cover(at, true));
         }
         $('lair-pick').classList.remove('hidden');
         break;
+      case 'bossDoor': if (!ev.ally) askDoor(ev); break; // (2.51.3)
       case 'lairPaid': // (2.50.0)
-        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.feedText(`${ev.name} on Hard has given today's reward already. It gives another tomorrow.`);
+        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.feedText(`${ev.name}${ev.hard === false ? '' : ' on Hard'} has given today's reward already. It gives another tomorrow.`);
         break;
       case 'lairStart':
         $('lair-pick').classList.add('hidden');
@@ -13663,6 +13734,7 @@ if (!open) covers.push(cover(at, true));
           }
         }
         $('lair-pick').classList.add('hidden'); // (gear rework, stage 6) a door stone belongs to its room
+        shutDoor(); // (2.51.3)
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
           const over = MAPS[world.map.id].level - world.player.level;
@@ -14215,7 +14287,7 @@ if (!open) covers.push(cover(at, true));
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
     if (loading.open) preloadGate.shownAt = performance.now(); // (2.5.3) ahead-of-need loading keeps clear of the first seconds after it
     cine.frame(world, dt); // (1.83) the camera's lean and breath in a boss fight, before the picture is drawn
-    if (!MENU_SCREENS.has(mode)) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
+    if (!MENU_SCREENS.has(mode) && !rehearsing) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
     const tHud = performance.now();

@@ -41,7 +41,8 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
     w.step(TICK); w.events.length = 0;
     back = i > 60 && w.enemies.some((x) => x.type === boss && !x.dead);
   }
-  ok(back, `${boss}: back within its ${sp.respawn} s with the hero standing on its spot`);
+  ok(!back, `${boss}: not back by itself while the hero stays`); // (2.51.3) it comes when someone walks in (it was: a minute after it fell)
+  { const M = w.map.id; w.loadMap('town', M); w.loadMap(M, 'town'); ok(w.enemies.some((x) => x.type === boss && !x.dead), `${boss}: there again on walking in again`); }
 }
 
 // 3. Other People's Words at 3 of 4, Haven's three glimmers read: the trail leads out to the road.

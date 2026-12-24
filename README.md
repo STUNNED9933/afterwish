@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bosses wait for you; skills are ready before you are (2.51.3)
+
+From Ko Ko's playtest on Christmas morning.
+
+- **A boss's room.** Its boss is there when someone walks in and does not come back until someone walks in again (it came back after a minute, on top of whoever was still looting). The door says so first when today's reward has been had (`bossDoor`, `#boss-door`); a second win on the same day counts for quests and pays nothing. A returning boss was also stuck half arrived until Normal or Hard was answered, so it could be neither seen nor struck: it finishes arriving now, and a blow starts the fight.
+- **No first-cast freeze.** `src/ui/rehearse.js`: behind the loading screen a double of the hero casts every skill they know, in both forms, and each is drawn. three.js numbered an effect's shader anew each time its last material was thrown away, so the same skill compiled again and again (`keepFirstShaders`). Measured with a Ley Mage of 120: programs made after the screen lifts, from 8 to 0. The screen lifts once frames come steadily (4 s at most).
+- **Gear waits for its wearer** on the select screen and in the world: plates and staff stood there alone until the head had loaded.
+- **The map's pictures** come in with the first loading screen, the other regions' quietly after.
+- **A picture for every skill.** 28 new icons (`tools/art/iconvariants.py`): 25 skills shared one with another skill of the same hero. `test/skillicons.test.mjs` keeps it so.
+- **Crimson Oath**: the ground breaks open and his blood comes down as fire; it burns at his feet while it holds, and the sealed part of the health bar is marked. The demon's face is gone.
+- **Tutorials**: Back never closes one, and one that is held has a Carry on button.
+- **Eternal tab**: says what is true now (worn from level 200, no rebirth), Wear says from which level, and the trail's box is only in Cosmetics.
+
 ### You can find yourself in the dark, and water looks like water (2.51.2)
 
 Found by filming ordinary hunts at 26, 36 and 64 and looking at every sixth frame.

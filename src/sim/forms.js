@@ -85,7 +85,7 @@ export const FORMS = {
     name: 'Aegis', look: 'form_bulwark', dur: 12,
     blurb: 'Hold the Line raises the Aegis for 12 seconds: radiant plate, a three-blow combo on Q, Whirlwind fully wound the moment you press it, a charge that stuns even bosses, and Judgment to end it.',
     kit: {
-      q: { key: 'Q', name: 'Dawnbreaker', type: 'combo', icon: 'shield_bash', unlock: 1, cd: 4.5, step: 0.34, reset: 2.2, stun: 0.5, thirds: true,
+      q: { key: 'Q', name: 'Dawnbreaker', type: 'combo', icon: 'dawnbreaker', unlock: 1, cd: 4.5, step: 0.34, reset: 2.2, stun: 0.5, thirds: true,
         steps: [{ range: 10.5, angle: 2.4, fx: 'aegis1' }, { range: 11.5, angle: 1.9, fx: 'aegis2', mult: 1.35 }, { range: 13.5, angle: 1.05, fx: 'aegis3', mult: 2.1 }], // (1.16.2) further than the Cleave's 9 m
         sweet: { from: 0.65, mult: 0.6 },
         dmg: ad(3.0, 36, 11),
@@ -108,7 +108,7 @@ export const FORMS = {
       q: { key: 'Q', name: 'Dragonfire Ricochet', type: 'ricochet', icon: 'wyrmfang', unlock: 1, cd: 6, range: 16, bounces: 5, speed: 46, big: true,
         burst: { r: 3, share: 0.4 }, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: ad(1.4, 16, 5),
         desc: 'Loose a dragon at the enemy nearest your cursor (16 m). It glances on to the next enemy within 16 m, and the next, through up to 6 different enemies, bursting 3 m round each one it strikes (40% of the hit). It loads the dragonfire too: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes. Works while you draw.' },
-      w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'deadeye', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5, start: 1 }, darts: { n: 3, speed: 50, gap: 0.12 }, dmg: ad(1.0, 11, 3.6),
+      w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'dragon_gaze', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5, start: 1 }, darts: { n: 3, speed: 50, gap: 0.12 }, dmg: ad(1.0, 11, 3.6),
         desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds, and three small dragons fly at it at once. It starts with a stack already: every Wyrmshot that strikes it makes it take 12% more from the next (from 12%, up to 60%), and the Perfect moment is longer while you aim at it. Works while you draw." },
       e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
         dmg: () => 0,
@@ -126,16 +126,16 @@ export const FORMS = {
     blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). As the wind she passes over trees, rocks and houses. R again steps out of the wind, but not in its first 3 seconds. Her Q, W and E change with her: Downburst brings the wind down on a spot, Eye of the Storm draws foes in and calls the rain there, and Gale Rush carries her through them as a gust.',
     kit: {
       // (1.30) the wind's own Q, W and E: as the wind she still has hands (they were three silent slots)
-      q: { key: 'Q', name: 'Downburst', type: 'meteor', icon: 'cyclone', unlock: 1, cd: 4, range: 24, radius: 5.5, delay: 0.3, stun: 0.5, windy: true,
+      q: { key: 'Q', name: 'Downburst', type: 'meteor', icon: 'downburst', unlock: 1, cd: 4, range: 24, radius: 5.5, delay: 0.3, stun: 0.5, windy: true,
         dmg: (s, l) => (0.5 * s.ad + 5.5 + 1.8 * l) * Math.max(0.5, (s.as || 1) / 2),
         desc: 'Bring the wind down on a spot near your cursor (24 m): a column of air slams 5.5 m round it a moment later and knocks down what it hits (0.5 s; bosses stagger). Harder the faster you shoot, like the rain.' },
-      w: { key: 'W', name: 'Eye of the Storm', type: 'cyclone', icon: 'hurricane', unlock: 1, cd: 10, range: 24, radius: 6, duration: 4, tick: 0.25, pull: 2.5, eye: 0.2,
+      w: { key: 'W', name: 'Eye of the Storm', type: 'cyclone', icon: 'storm_eye', unlock: 1, cd: 10, range: 24, radius: 6, duration: 4, tick: 0.25, pull: 2.5, eye: 0.2,
         dmg: (s, l) => (0.07 * s.ad + 0.8 + 0.25 * l) * Math.max(0.5, (s.as || 1) / 2),
         desc: 'Open the eye of the storm near your cursor (24 m) for 4 seconds: it draws in everything within 6 m, cuts it four times a second, and the rain falls there first, 20% harder. Harder the faster you shoot.' },
-      e: { key: 'E', name: 'Gale Rush', type: 'dash', icon: 'cyclone', unlock: 1, cd: 3, range: 10, minRange: 10, duration: 0.22, width: 2.5,
+      e: { key: 'E', name: 'Gale Rush', type: 'dash', icon: 'gale_rush', unlock: 1, cd: 3, range: 10, minRange: 10, duration: 0.22, width: 2.5,
         dmg: (s, l) => (0.16 * s.ad + 1.8 + 0.6 * l) * Math.max(0.5, (s.as || 1) / 2),
         desc: 'Rush 10 m toward your cursor as a gust, over anything in the way, cutting everything you pass through. Harder the faster you shoot.' },
-      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow (not in its first 3 seconds, so a double press cannot end it): stepping out is the finale, a last downpour on every enemy within 38 m.' },
+      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'stormborne', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow (not in its first 3 seconds, so a double press cannot end it): stepping out is the finale, a last downpour on every enemy within 38 m.' },
     },
   },
   // -------------------------------------------------------------------- Rogue
@@ -161,7 +161,7 @@ export const FORMS = {
     kit: {
       q: { key: 'Q', name: 'Shadow Cut', type: 'umbralcut', icon: 'shadowstrike', fx: 'umbralcut', unlock: 1, cd: 1.6, range: 13, width: 4.2, seek: 10, shadows: true, dmg: ad(3.0, 35, 12.5), // five of the Kunai Storm's kunai, in two blows; (1.24) longer and wider
         desc: 'Two quick, wide cuts 13 m ahead toward the enemy nearest your cursor, one each way, together worth five kunai; every shadow of yours makes the same cuts at the same enemy (60%).' },
-      w: { key: 'W', name: 'Gathering Dark', type: 'umbralshadows', icon: 'cast_shadow', fx: 'umbralshadows', unlock: 2, cd: 7, range: 18, seek: 8, count: 3, behind: 1.3, dmg: () => 0,
+      w: { key: 'W', name: 'Gathering Dark', type: 'umbralshadows', icon: 'gathering_dark', fx: 'umbralshadows', unlock: 2, cd: 7, range: 18, seek: 8, count: 3, behind: 1.3, dmg: () => 0,
         desc: 'Call three shadows out of the dark round the enemy nearest your cursor (18 m): one behind it and one on each side, facing it. They stay as your shadows do and copy your cuts; they cannot be traded places with.' },
       e: { key: 'E', name: 'Umbral Blink', type: 'blinkTo', icon: 'nightstep', fx: 'umbralblink', unlock: 3, cd: 4, range: 9, minRange: 1.5, empower: 1, dmg: () => 0,
         desc: 'Blink to your cursor in an instant (up to 9 m), and your next skill deals 100% more.' },

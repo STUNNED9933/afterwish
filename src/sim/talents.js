@@ -76,7 +76,7 @@ export const SPECS = {
       w: Object.assign({}, ABILITIES.w, { type: 'nova', hold: true, slow: 0, charge: { maxT: 1.2, r1: 2.2, mult: 1.6 }, // (2.15.4) wound up at full pace (Ko Ko: no slowing yourself without a good reason)
         desc: 'Hold W to wind up (you can walk as you do), let go to spin: everything around you is hit. Fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. In the Aegis it is fully wound the moment you press it.' }),
       r: {
-        key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'aegis_charge', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
+        key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'hold_line', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
         dmg: (s, lvl) => 1.4 * s.ad + 30 + 8 * lvl,
         desc: 'Slam your shield down: everything within 8 m is dragged right up to you (a boss a fifth of the way), stunned for a moment (not bosses) and must fight you for 4 seconds. For 5 seconds you and every friend within 8 m of you take 35% less damage. Then the Aegis rises for 12 seconds: Q becomes Dawnbreaker (a three-blow combo with a sweet spot), Whirlwind comes fully wound at once, Aegis Charge stuns even bosses (1 s cooldown), and Judgment ends it. The golden dome round you is the 35% less damage: stand in it.',
       },

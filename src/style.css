@@ -6000,3 +6000,26 @@ body:not([data-mode="play"]) #tutor-held { display: none; }
 body.form-on #hint, body.form-on #prompt, body.form-on #combo { bottom: 338px; }
 @media (max-height: 820px) { body.form-on #hint, body.form-on #prompt, body.form-on #combo { bottom: 296px; } }
 .feed-item .feed-n { color: var(--gold); font-weight: 700; }
+/* (2.51.3) a held tutorial's card stands clear of the tips and the skill points line, and can be carried on with */
+#tutor-held { bottom: 334px; }
+body.form-on #tutor-held { bottom: 404px; }
+#tutor-held .th-on { padding: 4px 14px; border-radius: 6px; border: 1px solid rgba(232, 201, 122, 0.7); background: rgba(232, 201, 122, 0.16); color: #ffe9b8; font-weight: 700; }
+#tutor-held .th-on:hover, #tutor-held .th-on:focus-visible { background: rgba(232, 201, 122, 0.32); }
+@media (max-height: 820px) { #tutor-held { bottom: 296px; } body.form-on #tutor-held { bottom: 362px; } }
+
+/* (2.51.3) the door of a boss beaten already today */
+#boss-door { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 60; width: min(560px, 92vw); padding: 14px 18px; border-radius: 10px; background: rgba(14, 16, 24, 0.95); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+#boss-door.hidden { display: none; }
+#boss-door h2 { margin: 0 0 2px; font: italic 600 24px/1.15 var(--display); color: var(--bone); }
+#boss-door .lp-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+#boss-door .lp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#boss-door button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--bone); cursor: pointer; }
+#boss-door button b { font: 700 17px var(--body); }
+#boss-door button span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+#boss-door button:hover { background: rgba(255, 255, 255, 0.08); }
+#boss-door button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+/* (2.51.3) Crimson Oath: the health it will not let you have back is sealed on the bar */
+#hp-bar.oath::after { content: ''; position: absolute; top: 0; bottom: 0; left: 40%; right: 0; pointer-events: none; border-left: 2px solid #ff6a50; border-radius: inherit;
+  background: repeating-linear-gradient(135deg, rgba(150, 12, 14, 0.85) 0 7px, rgba(70, 4, 8, 0.9) 7px 14px); animation: oathSeal 1.15s ease-in-out infinite; }
+@keyframes oathSeal { 0%, 100% { opacity: 0.8; } 20% { opacity: 1; box-shadow: 0 0 10px rgba(255, 50, 30, 0.7); } }
+@media (prefers-reduced-motion: reduce) { #hp-bar.oath::after { animation: none; } }

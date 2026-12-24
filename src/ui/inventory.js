@@ -916,14 +916,14 @@ export class Inventory {
     $('inv-eternal-body').classList.toggle('hidden', this.tab !== 'eternal');
     this.settleTabStrip(); // (1.12.7)
     if (!shown) return;
-    $('eternal-ess').innerHTML = `${owned.length} of 5 &middot; <b>${frags.toLocaleString()}</b> Eternal Fragment${frags === 1 ? '' : 's'} &middot; from the weekly bosses (the Boss Hall): forge a piece (${ETERNAL.forgeFrags}), then raise its level with fragments and gold`;
+    $('eternal-ess').innerHTML = `${owned.length} of 5 &middot; <b>${frags.toLocaleString()}</b> Eternal Fragment${frags === 1 ? '' : 's'} &middot; from the weekly bosses in the Boss Hall`;
     const root = $('eternal');
     root.innerHTML = '';
     const immortals = p.bag.map((it, i) => [it, i]).filter(([it]) => it && it.rarity === 6);
     { // (gear rework, stage 7) the Eternal weapon's waking (sim/liberate.js): where it stands, and the forge's part
       const L = p.lib || { step: 0, n: 0 }, wake = document.createElement('div');
       wake.className = 'et-wake setting-desc';
-      const steps = [`Wear an Eternal weapon at level ${LIB.level}`, `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in hand (${Math.min(L.n, LIB.bosses)} of ${LIB.bosses})`, `Give the forge ${LIB.fragments} Eternal Fragments`];
+      const steps = [`Raise your Eternal weapon to level ${LIB.level} and wear it`, `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in hand (${Math.min(L.n, LIB.bosses)} of ${LIB.bosses})`, `Give the forge ${LIB.fragments} Eternal Fragments`];
       wake.innerHTML = L.step >= 3 ? `<b>Your Eternal weapon is awake.</b> ${esc(LIB_SKILLS[world.cls] ? LIB_SKILLS[world.cls].name : '')} is on 4 while you wear an Eternal weapon.`
         : `<b>The Eternal weapon's waking</b><ol>${steps.map((t, i) => `<li class="${i < L.step ? 'done' : i === L.step ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
       if (L.step === 2) {
@@ -937,15 +937,7 @@ export class Inventory {
       }
       root.appendChild(wake);
     }
-    if (owned.length) {
-      // (0.76) the Eternal form: with all five pieces worn the hero ascends (others see it too)
-      const full = SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
-      const form = document.createElement('label');
-      form.className = 'et-auto setting-desc';
-      form.innerHTML = `<input type="checkbox"${p.eformOff || p.rankTrail ? '' : ' checked'}> <b>Eternal trail</b> <small>${full ? 'you wear all five pieces: a ribbon of white-gold light streams behind you, and everyone sees it' : `wear all five Eternal pieces and a ribbon of light follows you (${SLOTS.filter((s) => p.equipped[s] && p.equipped[s].eternal).length}/5 worn)`}</small>`;
-      form.querySelector('input').addEventListener('change', (e) => { p.eformOff = !e.target.checked; if (e.target.checked) p.rankTrail = false; this.send({ type: 'eternalForm', on: e.target.checked }); }); // (1.13.8) likewise; (1.21.2) one trail at a time
-      root.appendChild(form);
-    }
+    // (2.51.3) the Eternal trail's box is with the other cosmetics now (the Cosmetics tab), as Ko Ko asked
     for (const slot of SLOTS) {
       const it = world.eternalAt(slot);
       const row = document.createElement('div');
@@ -978,7 +970,10 @@ export class Inventory {
       if (!it) add(`Forge · ${ETERNAL.forgeFrags}`, `Forge this piece from ${ETERNAL.forgeFrags} Eternal Fragments (you have ${frags})`, { type: 'forgeEternal', slot }, frags < ETERNAL.forgeFrags);
       if (it) {
         if (worn) add('Take off', 'Back here; the slot is left empty', { type: 'stowEternal', slot });
-        else add('Wear', 'Put it on; what you wear there goes to the gear box', { type: 'wearEternal', slot });
+        else { // (2.51.3) Ko Ko: "the eternal gear wear button does not seem to work": below its level the press was refused, and the word on it stood behind this window
+          const from = it.rv === 5 ? it.tier || 0 : 0, low = from > p.level;
+          add(low ? `From level ${from}` : 'Wear', low ? `You are level ${p.level}: it can be worn from level ${from}` : 'Put it on; what you wear there goes to the gear box', { type: 'wearEternal', slot }, low);
+        }
         // (level 200) a level for Eternal Fragments and gold
         const lvNow = it.level || 1, full = lvNow >= ETERNAL.maxLevel, c = ETERNAL.levelCost(lvNow);
         add(full ? 'Top level' : `Level up · ${c.frags}`, full ? 'At its last level' : `Level ${lvNow + 1}: ${c.frags} Eternal Fragments and ${c.gold.toLocaleString()} gold (you have ${frags} and ${(p.gold || 0).toLocaleString()})`, { type: 'levelEternal', slot }, full || frags < c.frags || (p.gold || 0) < c.gold);

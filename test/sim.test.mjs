@@ -922,10 +922,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // (gear rework, stage 4) a boss's first fall each day: one or two pieces of its tier, boss gear (no hoard of gear now); keys and gold as before
     const tierOf = (lv) => Math.min(180, [10, 30, 50, 70, 90, 100, 120, 140, 160, 180, 200].filter((t) => lv >= t).pop() || 10);
     check(`boss: ${boss.def.name} drops one or two pieces of its tier (boss gear), ${L.keys} key(s) and a hoard of gold`, drops.length >= 1 && drops.length <= 2 && b.loot.every((l) => l.item.boss && l.item.tier === tierOf(boss.level)) && bp.keys - before.keys >= L.keys && bp.gold - before.gold > 1000, `${drops.length} pieces, tiers ${b.loot.map((l) => l.item.tier)}`);
+    // (2.51.3) Ko Ko: "the boss should only spawn when the player first enters the map ... only the first clear a day gives rewards": it does not come back by itself; out and in again, it is there, and a second win the same day pays nothing (it was: back after a minute, and it paid Ore, EXP and gold)
     b.loot = []; const camp = b.camps.find((c) => c.def.type === type); camp.slots[0].timer = 0.01; step(b, 80);
-    const boss2 = b.enemies.find((e) => e.def.boss); const sp1 = bp.skillPoints, lv1 = bp.level; const fall2 = boss2 ? b.bossFalloff(boss2) : 1;
+    check(`boss: ${boss.def.name} does not come back while the hero stays`, !b.enemies.some((e) => e.def.boss && !e.dead));
+    const ask = (b.loadMap(map, MAPS[map].lair), b.bossDoorAsk(MAPS[map].lair)); b.loadMap(MAPS[map].lair, map);
+    const boss2 = b.enemies.find((e) => e.def.boss); const sp1 = bp.skillPoints, g1 = bp.gold, x1 = bp.exp, lv1 = bp.level, ore1 = JSON.stringify(bp.misc);
     if (boss2) { b.hitEnemy(boss2, 1e12); step(b); }
-    check(`boss: ${boss.def.name} comes back, and later kills still pay (the same day, Ore, not gear) but give no extra skill points`, !!boss2 && b.loot.length === 0 && bp.bossKills[type] === 2 && bp.skillPoints - sp1 <= bp.level - lv1 && Object.keys(bp.misc).some((k) => k.startsWith('ore') && bp.misc[k] > 0)); void fall2;
+    check(`boss: ${boss.def.name} is there again on walking in again, the door having said so; a second win that day counts and pays nothing`, !!ask && ask.hard && !!boss2 && b.loot.length === 0 && bp.bossKills[type] === 2 && bp.skillPoints === sp1 && bp.gold === g1 && bp.exp === x1 && bp.level === lv1 && JSON.stringify(bp.misc) === ore1);
   }
   {
     // The final quest: only the boss out in the world counts.
@@ -938,14 +941,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const got = [...f.player.bag, ...Object.values(f.player.equipped).filter(Boolean)].some((it) => it.rarity === 6);
     check('story: "Let Her Rest" pays an Immortal item, and "Come Home" can then be repeated', got && f.questState('unmade') === 'done' && f.questOpen('again') && f.player.bag.length + Object.values(f.player.equipped).filter(Boolean).length === bag0 + 1);
     f.command({ type: 'acceptQuest', id: 'again' }); step(f);
-    const camp = f.camps.find((c) => c.def.type === 'boss3'); camp.slots[0].timer = 0.01; step(f, 80);
+    const inAgain = () => { const M = f.map.id; f.loadMap('town', M); f.loadMap(M, 'town'); step(f, 80); }; inAgain(); // (2.51.3) out and in again: a boss does not come back by itself
     f.hitEnemy(f.enemies.find((e) => e.type === 'boss3'), 1e12); step(f);
     const fr0 = f.player.misc.fragment || 0, dust0 = f.player.dust, r1 = f.questReward('again');
     f.command({ type: 'claimQuest', id: 'again' }); step(f);
     // (1.89) once at each step past The Unmade (it was: once on each World Tier): The Unmade down is step 2
     check('Come Home (0.58, 1.89): its first hand-in pays what The Unmade\'s fall has earned (step 2): Wishdust (level 200: Immortal Fragments only from the daily bosses)', r1.dust > 0 && (f.player.misc.fragment || 0) === (fr0 || 0) && f.player.dust === dust0 + r1.dust && f.heroReach() === 2, `${f.player.misc.fragment} ${f.player.dust}`);
     check('Come Home: once at each step, so not again until the hero has gone further', f.questState('again') === 'done' && !f.questOpen('again'));
-    const unmade = () => { const e = f.enemies.find((x) => x.type === 'boss3' && !x.dead) || (f.camps.find((c) => c.def.type === 'boss3').slots[0].timer = 0.01, step(f, 80), f.enemies.find((x) => x.type === 'boss3')); f.hitEnemy(e, 1e12); step(f); };
+    const unmade = () => { const e = f.enemies.find((x) => x.type === 'boss3' && !x.dead) || (inAgain(), f.enemies.find((x) => x.type === 'boss3')); f.hitEnemy(e, 1e12); step(f); };
     f.player.bossKills.herald = 1; // The Herald has fallen, in Asterfell: step 3
     const r2 = f.questReward('again');
     check('Come Home: open again once The Herald has fallen, and it gives more', f.heroReach() === 3 && f.questOpen('again') && r2.fragments > r1.fragments && r2.gold > r1.gold && r2.keys >= r1.keys, `${r1.fragments} -> ${r2.fragments}`);
@@ -2319,24 +2322,29 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const mean = (w) => { const m = w.enemies.filter((e) => !e.def.boss && !e.elite && !e.rare); return m.reduce((q, e) => q + e.maxHp, 0) / m.length; };
     check('...and Tier II is still tougher than the end of Tier I', mean(b2) > 1.5 * mean(a), `${Math.round(mean(a))} vs ${Math.round(mean(b2))}`);
   }
-  // Beaten bosses stay beaten for their timer, even if you leave and come back.
+  // (2.51.3) A boss's room: there whenever someone walks in, never by itself (it was: a minute's timer, kept over leaving and in the save)
   {
     const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 40 } });
     w.loadMap('greenwood', 'town');
     const id = 'wardengate'; // The Warden's room (1.38)
     w.loadMap(id, null);
-    const boss = w.enemies.find((e) => e.def.boss);
-    check('a world boss respawns after a minute now (not two)', w.camps.find((c) => c.slots[0].id === boss.id).slots[0].respawn === (boss.type === 'boss3' ? 120 : 60));
-    w.killEnemy(boss, 'basic');
-    w.loadMap('town', id); w.loadMap(id, 'town');
-    check('leaving and coming straight back does not bring the boss back', !w.enemies.some((e) => e.def.boss));
-    const saved = w.toSave();
-    check('...and the timer is in the save (so reloading does not either)', Object.values(saved.campDown || {}).some((s) => s > 50));
-    const again = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: saved });
-    again.loadMap(id, 'town');
-    check('...after a reload too', !again.enemies.some((e) => e.def.boss));
-    for (let i = 0; i < 61 * 60; i++) { w.player.hp = w.player.stats.maxHp; w.player.x = w.player.px = 30; w.player.z = w.player.pz = 0; w.step(CONFIG.TICK); }
-    check('the boss is back once its minute is up', w.enemies.some((e) => e.def.boss));
+    w.killEnemy(w.enemies.find((e) => e.def.boss), 'basic');
+    for (let i = 0; i < 130 * 60; i++) { w.player.hp = w.player.stats.maxHp; w.player.x = w.player.px = 30; w.player.z = w.player.pz = 0; w.step(CONFIG.TICK); }
+    check('a beaten boss does not come back while anyone stays', !w.enemies.some((e) => e.def.boss));
+    w.addHero(2, { name: 'Friend', cls: 'mage' });
+    check('...a friend walking in finds it there', w.enemies.filter((e) => e.def.boss && !e.dead).length === 1);
+    w.addHero(3, { name: 'Third', cls: 'mage' });
+    check('...and only the one of it', w.enemies.filter((e) => e.def.boss && !e.dead).length === 1);
+    const o = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 40, campDown: { 'wardengate:0': 55 } } });
+    o.loadMap(id, 'keep');
+    check('...and an old save\'s timer does not keep it away', o.enemies.some((e) => e.def.boss));
+    // waiting for the door stone's choice it still arrives, and a blow starts the fight on Normal
+    const h = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 40, bossKills: { boss: 2 } } });
+    h.loadMap(id, 'keep');
+    const e = h.enemies.find((x) => x.def.boss); h.player.x = h.player.px = e.x + 20;
+    for (let i = 0; i < 240; i++) h.step(CONFIG.TICK);
+    const held = !!e.lairHold, there = e.state !== 'spawn'; h.hitEnemy(e, 10, {});
+    check('a boss waiting on Normal or Hard has arrived, and can be struck', held && there && !e.lairHold && e.hp < e.maxHp, `${held} ${e.state}`);
   }
   // A fallen teammate still gets the boss's EXP and loot.
   {

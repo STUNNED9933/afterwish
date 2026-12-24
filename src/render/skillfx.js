@@ -878,11 +878,10 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     case 'transform':
       return true; // (formOn draws it)
-    case 'frenzy':
-      V.ring({ x, z, r0: 0.6, r1: ev.radius || 4.5, color: 0xff3a2a, dur: 0.45, thick: 0.14 });
-      V.decal({ x, z, kind: 'crack', size: (ev.radius || 4.5) * 1.6, color: 0x8a0008, dur: 2, alpha: 0.8, additive: false });
-      V.emit({ x, y: 1.2, z, n: 30, frame: F.FLAME, color: 0xff5a2a, color2: 0x400000, size: 0.8, size1: 0.2, life: 0.7, speed: 6, up: 4, grav: -1 });
-      shake(0.35);
+    case 'frenzy': // (2.51.3) Crimson Oath, taken
+      V.bloodOath({ x, z, follow: ev.ally ? null : () => r.hero && r.hero.group.position });
+      an.spin = 0;
+      shake(0.55);
       return true;
     case 'bastion':
       an.spin = 1;
@@ -1190,7 +1189,7 @@ export function skillEvent(r, ev, world) {
     }
     case 'borrowed':
       // (1.16.13) the Blood Pact taken up: the same blood sigil as the Crimson Fiend's rises over you
-      if (ev.spec === 'berserker' && !ev.ally && r.hero) V.demon({ follow: () => r.hero && r.hero.group.position, img: r.demonImg || null });
+      if (ev.spec === 'berserker' && !ev.ally && r.hero) V.bloodOath({ x: r.hero.group.position.x, z: r.hero.group.position.z, follow: () => r.hero && r.hero.group.position }); // (2.51.3)
       return false;
     case 'formOff':
       formBurst(r, ev, false);
@@ -1399,8 +1398,7 @@ function formBurst(r, ev, on) {
   r.shake = Math.max(r.shake, 0.45);
   const follow = () => r.hero && r.hero.group.position;
   if (ev.spec === 'berserker') {
-    // the demon face above the head, painted if it is there
-    V.demon({ follow: () => r.hero && r.hero.group.position, img: r.demonImg || null });
+    V.bloodOath({ x, z, follow: ev.ally ? null : follow, big: true }); // (2.51.3) it was a demon's face over his head
   }
   if (ev.spec === 'pyromancer') {
     if (!(r.phoenix && r.phoenix.ready)) V.wings({ anchor: () => { const p = r.hero && r.hero.group.position; return p ? { x: p.x, y: p.y + 1.25, z: p.z, rot: r.hero.group.rotation.y + (r.heroTurn || 0) } : null; }, alive: () => !!(r.formNow === 'pyromancer') && !r.phoenixOn }); // (1.16) until the Phoenix's body has come

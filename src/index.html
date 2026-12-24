@@ -300,7 +300,7 @@ window.awPickArt();
   <div class="drawer-body hidden" id="inv-eternal-body">
     <div id="eternal-box" class="et-page">
       <h3>Eternal gear <small id="eternal-ess"></small></h3>
-      <p class="setting-desc"><span class="x-simple">Gear above Immortal, kept forever (even through rebirth). Level it up with Immortals or Eternity Essence.</span><span class="x-detail">The tier above Immortal, one piece a slot for each class, from Caelum's Granted (or forged from Eternity Essence). Soulbound: never traded, scrapped or lost, and kept through every rebirth. Wear it here; feed it Immortals from your gear box, or Essence, to level it.</span></p>
+      <p class="setting-desc" id="eternal-how">Gear above Immortal, worn from level 200: one piece a slot for each class. It is never traded, scrapped or lost. Forge a piece here, then raise its level with Eternal Fragments and gold.</p>
       <div id="eternal"></div>
     </div>
   </div>
@@ -362,6 +362,14 @@ window.awPickArt();
   <div class="lp-row">
     <button type="button" data-diff="normal"><b>Normal</b><span>As you met it before. One or two pieces of its tier, once a day.</span></button>
     <button type="button" data-diff="hard"><b>Hard</b><span id="lair-pick-hard">Three times its health, 1.6 times its damage.</span></button>
+  </div>
+</div>
+<div id="boss-door" class="hidden" role="dialog" aria-labelledby="boss-door-name">
+  <h2 id="boss-door-name">The boss</h2>
+  <p class="lp-note" id="boss-door-note"></p>
+  <div class="lp-row">
+    <button type="button" data-door="stay"><b>Stay here</b><span id="boss-door-when"></span></button>
+    <button type="button" data-door="go"><b>Go in anyway</b><span id="boss-door-go"></span></button>
   </div>
 </div>
 <div id="asker-offer" class="hidden" role="dialog" aria-label="The Asker offers a wish">

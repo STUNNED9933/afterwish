@@ -195,6 +195,46 @@ export function gradeOf(downs, heavy) {
 }
 
 export const bossingMethods = {
+  // (2.51.3) A boss's own room. Ko Ko, 25 Dec 2026: "the boss should only spawn when the player first enters the map. the player can start the boss again by leaving and
+  // entering again but they should be warned before that only the first clear a day gives rewards". It came back a minute after it fell, on top of whoever was still
+  // picking up what it left. Now it is there when someone walks in, and not again until someone walks in again.
+  /** Is this a boss's own room (not the Boss Hall's or the Gauntlet's, which keep their own rules)? */
+  bossRoomNow() {
+    const M = this.map && MAPS[this.map.id];
+    return !!(M && M.bossOnly && !M.hall && !M.gauntlet && this.mode === 'explore' && !this.trial);
+  },
+  /** Someone walked into a room others are already in: its boss is there for them, if the last one has fallen. */
+  bossRoomEnter() {
+    if (!this.bossRoomNow() || !this.camps || this.enemies.some((e) => e.def.boss && !e.dead)) return;
+    for (const camp of this.camps) for (const slot of camp.slots) if (slot.id == null && slot.timer < 1e8 && this.bossSlot(slot, camp)) slot.id = this.spawnCamp(slot, camp).id;
+  },
+  /** Has this hero had today's reward from a boss (`type`) on Normal, or on Hard? */
+  bossHadToday(type, hard = false, p = this.player) {
+    const D = p && p.bossDay;
+    return !!(D && D.day === Math.floor(Date.now() / 86400000) && (hard ? D.hd : D.got) && (hard ? D.hd : D.got)[type]);
+  },
+  /** A room's boss beaten again the same day: it pays nothing (counted, and said). The first of each day, on Normal and on Hard, pays in full. */
+  bossAgain(e) {
+    if (!e.def.boss || e.remnant || e.nightmare || e.def.hall || !this.bossRoomNow() || !this.bossHadToday(e.type, e.lairDiff === 'hard')) return false;
+    const p = this.player;
+    p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
+    this.emit('lairPaid', { name: e.def.name, hard: e.lairDiff === 'hard' });
+    return true;
+  },
+  /** What the door of a boss's room says to a hero who has had today's Normal reward ({ to, name, hard: Hard still pays }), or null. */
+  bossDoorAsk(to, p = this.player) {
+    const M = MAPS[to];
+    if (!M || !M.bossOnly || M.hall || M.gauntlet || this.mode !== 'explore' || this.trial || (p && p.nightmare)) return null;
+    const type = M.boss || M.lairBoss;
+    if (!type || !ENEMIES[type] || !this.bossHadToday(type, false, p)) return null;
+    return { to, room: M.name, name: ENEMIES[type].name, hard: !this.bossHadToday(type, true, p) };
+  },
+  /** In all the same: through the door the hero stands at. */
+  bossGo(to) {
+    const p = this.player, g = this.map && this.map.portals && this.map.portals.find((q) => q.to === to && dHypot(p.x - q.x, p.z - q.z) < q.r + 2.5);
+    if (p.dead || !g || !this.bossDoorAsk(to)) return;
+    this.goMap(this.homeOf(to), this.map.id);
+  },
   /** A boss takes this much of a blow (Broken: more; behind its wards: far less). */
   bossTaken(e) {
     let k = 1;

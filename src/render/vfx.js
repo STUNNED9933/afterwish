@@ -7,7 +7,7 @@
 //   decal     something on the ground (a rune circle, scorch, frost, an ink pool) that comes and goes
 //   Ribbon    a trail that follows a moving point (the dragon's body, a kunai's wake, a dash)
 //   dragon    a dragon of light that flies to its target, body and all; dragonlet: a small one
-//   wings     a phoenix's wings of fire on a hero; demon: the Crimson Fiend's face above the head
+//   wings     a phoenix's wings of fire on a hero
 //   fireLine  a line of fire on the ground; cyclone; dome; meteor; iceSpikes; inkPool ...
 // Nothing here touches the simulation: it only draws what the events say happened. Everything is pooled or
 // disposed when it ends, and the busiest pieces (particles) are one draw call each.
@@ -595,43 +595,6 @@ function decalTexture(kind) {
     g.beginPath(); g.arc(0, 0, 12, 0, Math.PI * 2); g.fillStyle = 'white'; g.fill();
     g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 118, 0, Math.PI * 2); g.stroke();
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** The Crimson Fiend's demon face, painted in code (the painted icon replaces it when it is there). */
-function demonTexture() {
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d');
-  g.translate(S / 2, S / 2 + 10);
-  // flames behind
-  for (let i = 0; i < 40; i++) {
-    const a = -Math.PI / 2 + rnd(1.3), r = 40 + Math.random() * 70;
-    const gr = g.createRadialGradient(Math.cos(a) * r * 0.6, Math.sin(a) * r, 0, Math.cos(a) * r * 0.6, Math.sin(a) * r, 34);
-    gr.addColorStop(0, 'rgba(255,90,40,0.55)'); gr.addColorStop(1, 'rgba(255,40,20,0)');
-    g.fillStyle = gr; g.fillRect(-S, -S, S * 2, S * 2);
-  }
-  // horns
-  g.fillStyle = '#1a0606'; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3;
-  for (const s of [-1, 1]) {
-    g.beginPath(); g.moveTo(s * 34, -38); g.bezierCurveTo(s * 70, -60, s * 92, -100, s * 66, -126); g.bezierCurveTo(s * 78, -92, s * 56, -66, s * 22, -50); g.closePath(); g.fill(); g.stroke();
-  }
-  // face
-  const fg = g.createLinearGradient(0, -60, 0, 70);
-  fg.addColorStop(0, '#5a0d0a'); fg.addColorStop(1, '#1d0303');
-  g.fillStyle = fg;
-  g.beginPath(); g.moveTo(0, -64); g.bezierCurveTo(58, -62, 64, 10, 30, 52); g.lineTo(0, 74); g.lineTo(-30, 52); g.bezierCurveTo(-64, 10, -58, -62, 0, -64); g.fill();
-  g.strokeStyle = 'rgba(255,90,40,0.9)'; g.lineWidth = 3; g.stroke();
-  // brow and eyes
-  g.fillStyle = '#ffdd66'; g.shadowColor = '#ff3b1a'; g.shadowBlur = 18;
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 10, -14); g.lineTo(s * 42, -26); g.lineTo(s * 34, -8); g.closePath(); g.fill(); }
-  // fangs
-  g.shadowBlur = 8; g.fillStyle = '#f4e0c8';
-  g.beginPath(); g.moveTo(-26, 30); g.lineTo(26, 30); g.lineTo(18, 42); g.lineTo(10, 34); g.lineTo(0, 48); g.lineTo(-10, 34); g.lineTo(-18, 42); g.closePath(); g.fill();
-  g.strokeStyle = '#ff6a33'; g.lineWidth = 2; g.beginPath(); g.moveTo(-28, 28); g.quadraticCurveTo(0, 44, 28, 28); g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -1383,33 +1346,35 @@ export class Vfx {
     } });
   }
 
-  /** The Crimson Fiend's demon face, rising over the head and fading (`img`: the painted one, when there is one). */
-  demon({ follow, img = null, dur = 2.4 }) {
-    if (!this.demonTex) this.demonTex = demonTexture();
-    if (!this.demonPaint) {
-      // (1.15) the painted sigil (tools/art icons.json; 1.16.13: fx_blood_sigil, a heart of fire bound in thorned chain, in
-      // place of the demon face), drawn once it has loaded; the drawn one until then
-      this.demonPaint = new THREE.TextureLoader().load('icons/fx_blood_sigil.webp', (t) => { t.colorSpace = THREE.SRGBColorSpace; this.demonPaint.ready = true; }, undefined, () => {});
-    }
-    if (!img && this.demonPaint.ready) img = this.demonPaint;
-    const mat = new THREE.SpriteMaterial({ map: img || this.demonTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
-    const sp = new THREE.Sprite(mat);
-    this.scene.add(sp);
-    let t = 0;
-    this.items.push({ update: (dt) => {
-      t += dt;
-      const k = t / dur;
-      const f = follow();
-      if (f) sp.position.set(f.x, f.y + 3.1 + k * 0.6, f.z);
-      const s = 1.8 + Math.min(1, t * 6) * 0.9 + Math.sin(t * 9) * 0.05;
-      sp.scale.set(s, s, 1);
-      mat.opacity = Math.min(1, t * 5) * (1 - Math.max(0, (k - 0.55) / 0.45));
-      if (f && Math.random() < 0.6 * this.quality) this.emit({ x: f.x + rnd(0.6), y: f.y + 3.0 + rnd(0.4), z: f.z + rnd(0.4), n: 1, frame: F.FLAME, color: 0xff5a1a, color2: 0x400000, size: 0.5, life: 0.5, up: 1.6, grav: -1 });
-      if (k < 1) return true;
-      this.scene.remove(sp);
-      mat.dispose();
-      return false;
-    } });
+  /**
+   * (2.51.3) The blood oath, taken. Ko Ko, 25 Dec 2026: "the demon icon that pops up is very ugly", and "berserker could use more dramatic effects especially when using
+   * that skill that limits his hp". Nothing hangs over his head now. The ground gives way round him in burning cracks, his blood is drawn up out of him, hangs a moment,
+   * and comes down again as fire. `big`: the Crimson Fiend's coming, half as large again.
+   */
+  bloodOath({ x, z, follow = null, big = false }) {
+    const S = big ? 1.45 : 1, q = this.quality, at = () => (follow && follow()) || { x, y: 0, z };
+    this.ring({ x, z, r0: 5.5 * S, r1: 0.5, color: 0xff2418, dur: 0.24, thick: 0.1 }); // drawn in
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 3.6 * S; this.emit({ x: x + Math.cos(a) * r, y: 0.5, z: z + Math.sin(a) * r, vx: -Math.cos(a) * r * 3.6, vz: -Math.sin(a) * r * 3.6, vy: 2, n: 1, frame: F.SHARD, color: 0xff3a24, color2: 0x7a0006, size: 0.5, size1: 0.15, life: 0.28, spread: 0, spin: 8, always: true }); }
+    this.later(0.22, () => {
+      const g = at(), n = big ? 9 : 7, turn = Math.random() * Math.PI * 2;
+      for (let i = 0; i < n; i++) { const a = turn + i / n * Math.PI * 2 + rnd(0.18), L = (3.4 + Math.random() * 2.2) * S; this.seam({ x0: g.x + Math.cos(a) * 0.5, z0: g.z + Math.sin(a) * 0.5, x1: g.x + Math.cos(a) * L, z1: g.z + Math.sin(a) * L, width: 1.1 * S, color: 0xffd0a0, color2: 0xff1a08, dur: 2.6, draw: 0.16 }); }
+      this.patch({ x: g.x, z: g.z, radius: 2.4 * S, color: 0xffb060, color2: 0xd00808, dur: 1.6, alpha: 0.9 });
+      this.ring({ x: g.x, z: g.z, r0: 0.5, r1: 6.5 * S, color: 0xff3018, dur: 0.5, thick: 0.13 });
+      this.emit({ x: g.x, y: 1.2, z: g.z, n: 1, frame: F.GLOW, color: 0xff3018, size: 2.5 * S, size1: 7 * S, life: 0.3, always: true });
+      this.emit({ x: g.x, y: 0.3, z: g.z, n: Math.round(26 * S * q), frame: F.FLAME, color: 0xff6a30, color2: 0x4a0004, size: 1.3 * S, size1: 0.3, life: 0.75, speed: 1.6, up: 9 * S, drag: 1.2, spread: 0.7 });
+      this.emit({ x: g.x, y: 1, z: g.z, n: Math.round(24 * S * q), frame: F.SHARD, color: 0xd01014, color2: 0x3a0004, size: 0.42, size1: 0.2, life: 1.25, speed: 4.5, up: 11, grav: 17, spin: 10 });
+      this.emit({ x: g.x, y: 0.4, z: g.z, n: Math.round(18 * q), smoke: true, frame: F.SMOKE, color: 0x5a1a14, size: 1.5, life: 1, speed: 6, up: 0.8, drag: 3, alpha: 0.5 });
+    });
+  }
+
+  /** While the oath holds: fire along the ground at his feet, blood drifting up off him, and every second and a bit a beat that goes out along the ground. */
+  oathBurn(x, y, z, t, dt) {
+    const q = this.quality;
+    this.oathT = (this.oathT || 0) + dt;
+    if (this.oathT > 1.15) { this.oathT = 0; this.ring({ x, z, r0: 0.7, r1: 2.6, color: 0xff2a1a, dur: 0.55, thick: 0.1 }); this.patch({ x, z, radius: 1.5, color: 0xff9a50, color2: 0xc00808, dur: 1.5, alpha: 0.6 }); }
+    if (Math.random() < 0.85 * q) { const a = Math.random() * Math.PI * 2, r = 0.55 + Math.random() * 0.45; this.emit({ x: x + Math.cos(a) * r, y: 0.1, z: z + Math.sin(a) * r, n: 1, frame: F.FLAME, color: 0xff5a2a, color2: 0x4a0004, size: 0.7, size1: 0.15, life: 0.55, up: 2.6, spread: 0 }); }
+    if (Math.random() < 0.4 * q) this.emit({ x: x + rnd(0.5), y: y + 1 + rnd(0.6), z: z + rnd(0.5), n: 1, frame: F.EMBER, color: 0xff4030, color2: 0x7a0006, size: 0.2, life: 1.3, up: 2.2, grav: -1, spread: 0.1 });
+    if (Math.random() < 0.12 * q) this.emit({ x: x + rnd(0.4), y: y + 1.6, z: z + rnd(0.4), n: 1, smoke: true, frame: F.SMOKE, color: 0x6a1210, size: 0.8, size1: 1.4, life: 0.9, up: 1.8, alpha: 0.35 });
   }
 
   /** A line of fire on the ground (Line of Fire, Flamestep): flames along it until it burns out. */

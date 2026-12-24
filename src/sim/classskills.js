@@ -101,7 +101,7 @@ export const CLASS_SKILLS = {
       desc: 'Slip past the enemy nearest where you aim (within 7 m), cutting it, and come up behind it. Catch it in the middle of a wind-up and you lift the blow out of its hands: its attack comes to nothing (a boss\'s still lands), and for 6 seconds you hold it. Press again to throw it at the enemy nearest where you aim, more than twice as hard as the cut (a red blow, three times).',
     },
     c: {
-      name: 'Shadow Swap', type: 'sig', sig: 'swap', icon: 'death_stride', unlock: 18, cd: 8, range: 11, rankOf: 'w',
+      name: 'Shadow Swap', type: 'sig', sig: 'swap', icon: 'shadow_swap', unlock: 18, cd: 8, range: 11, rankOf: 'w',
       dmg: (s, lvl) => 1.7 * s.ad + 28 + 8 * lvl,
       desc: 'Throw a dagger: it sticks in the first enemy it meets, or in what stops it, or the ground at 11 m. For 4 seconds, press again to trade places with it: with an enemy, you stand where it stood and it stands where you stood, turned away from you and dazed, so your next blow is from behind; with the dagger in the ground, you are there. A boss is too heavy to move: you step to its back. Slip (Assassin): for 0.45 s as you swap, no blow reaches you.',
     },
@@ -172,10 +172,10 @@ export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.
 export const SPEC_CLASS_SKILLS = {
   berserker: { z: line(W.z, { name: 'Rend', icon: 'reap', range: 7, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 7 m long and wide. Quick to come back. It leaves an Open Wound for 6 seconds: your blows on it have a chance to mend you.' }) },
   bulwark: { z: line(W.z, { name: 'Shield Bash', icon: 'shield_bash', range: 8, width: 3.4, shove: 0.4, castFx: 'z_bash', dmg: (s, lvl) => 1.1 * s.ad + 10 + 4 * lvl, desc: 'Drive your shield through everything 8 m in front of you, wide as a door, and shove it back. Quick to come back.' }) }, // (1.74.17) Ko Ko: "extremely low range, make it more powerful or just extend its range": both (4.5 m and 0.85 AD before)
-  samurai: { z: line(W.z, { name: 'Flash Draw', icon: 'thousand_cuts', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }) },
-  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'dragonfire', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },
-  windrunner: { z: line(A.z, { name: 'Gale Arrow', icon: 'cyclone', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }) },
-  grovekeeper: { z: line(A.z, { name: 'Thorn Lash', icon: 'thorn_volley', range: 12, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 12 m long. Quick to come back.' }) },
+  samurai: { z: line(W.z, { name: 'Flash Draw', icon: 'spark_lance', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }) },
+  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'pierce', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },
+  windrunner: { z: line(A.z, { name: 'Gale Arrow', icon: 'gale_arrow', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }) },
+  grovekeeper: { z: line(A.z, { name: 'Thorn Lash', icon: 'thorn_lash', range: 12, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 12 m long. Quick to come back.' }) },
   // (1.71.10) Ko Ko, 10 December 2026: "assassin's w needs more power budget. Maybe add extra unique chain interactions for
   // the class", and "assassin's r also need more power". His W and R (the keys) are Black Needle and Whirl of Blades: each
   // 2% of his damage on the bench, the quick skills nobody pressed for what they did. Now each has a job in his chain of
@@ -187,7 +187,7 @@ export const SPEC_CLASS_SKILLS = {
     x: { ...WHIRL, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * WHIRL.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
   },
   shadowdancer: { z: line(G.z, { name: 'Twin Fangs', icon: 'twin_fangs', range: 12, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 12 m long, wide where they cross. Quick to come back.' }) },
-  corsair: { z: line(G.z, { name: 'Quick Draw', icon: 'fan_hammer', range: 12, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 12 m long, and kicks you a step back. Quick to come back.' }) },
+  corsair: { z: line(G.z, { name: 'Quick Draw', icon: 'quick_draw', range: 12, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 12 m long, and kicks you a step back. Quick to come back.' }) },
   pyromancer: {
     z: { ...M.z, name: 'Ember Lance', icon: 'ember_lance', element: 'fire', castFx: 'z_ember', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
     x: { ...M.x, name: 'Flame Fan', element: 'fire' },

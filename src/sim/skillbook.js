@@ -95,7 +95,7 @@ export const BOOK = {
     b2: sig('b2', 'lane', { name: 'Crosswind', icon: 'crosswind', cd: 13, range: 14,
       rule: 'The Gale: every enemy the twister cuts fills it.',
       desc: 'A twister 14 m the way you aim. It lifts what it meets off the ground and whirls it round, cutting it all the way, then bursts and flings everything out. Enemies too heavy to lift hold it where they stand for a moment, and are cut the more.' }),
-    b3: sig('b3', 'gyre', { name: 'Turning Wind', icon: 'eye_of_the_storm', cd: 20, range: 13,
+    b3: sig('b3', 'gyre', { name: 'Turning Wind', icon: 'turning_wind', cd: 20, range: 13,
       rule: 'The Gale: every shot it turns back fills it.',
       desc: 'A turning wind 5 m round, on a spot up to 13 m away, for 4.5 seconds. Every enemy shot that enters it is turned back on whoever loosed it; enemies in it are cut and slowed by 30%.' }),
   },
@@ -134,7 +134,7 @@ export const BOOK = {
       desc: 'Call your shadows in. Each one rushes from where it stands through the enemy you aim at, cutting everything on the way (75% each), and is gone. With three, they meet in a burst (125%, 4.5 m) that stuns for 0.8 seconds. Nothing can touch you while they run (0.7 seconds). With no shadow standing, the one at your feet goes.' }),
   },
   corsair: {
-    b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'broadside', cd: 9, range: 14,
+    b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'boarding_hook', cd: 9, range: 14,
       rule: 'Luck: a catch brings Loaded Dice back 3 seconds sooner.',
       desc: 'Fire a hook on a rope, 14 m. The first enemy it catches is hit and hauled to your feet, stunned for 0.9 seconds. Something too heavy to haul (a boss) pulls you to it instead.' }),
     b2: sig('b2', 'chain', { name: 'Chain Shot', recoil: 4.5, icon: 'powder_keg', cd: 13, range: 13,
@@ -168,7 +168,7 @@ export const BOOK = {
       desc: 'A wall of ice 7 m wide slides 12 m away from you, carrying everything in front of it. Where it stops it shatters: what it carried, and whatever stands there, is hit again and frozen for 1.5 seconds. (A boss is too heavy to carry: the ice breaks over it.)' }),
   },
   leymage: {
-    b1: sig('b1', 'circle2', { name: 'Second Circle', icon: 'ley_lance', cd: 12, range: 14,
+    b1: sig('b1', 'circle2', { name: 'Second Circle', icon: 'second_circle', cd: 12, range: 14,
       rule: 'The Circle: stand in either and you are in your Ley Circle.',
       desc: 'A second, smaller circle (3 m) on a spot up to 14 m away, for 8 seconds. A line of ley runs between your two circles and burns what stands on it twice a second. With no first circle drawn, the line runs from the circle to you, and moves as you move.' }),
     b2: sig('b2', 'tether', { name: 'Ley Tether', icon: 'trine', cd: 14, range: 13,

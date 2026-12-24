@@ -51,6 +51,21 @@ export function compileSafe(renderer, scene, camera, target = null, drawInto = u
   });
 }
 
+/**
+ * (2.51.3) An effect's own shader is numbered by three.js for as long as some material still uses it. Effects make a material and throw it away, so the number went with
+ * it, and the next cast of the same skill was a new number, a new program, a new wait. The first material of each shader is now never let go (a few dozen, small).
+ */
+export function keepFirstShaders(THREE) {
+  const seen = new Set();
+  THREE.ShaderMaterial.prototype.onBeforeCompile = function keepFirst() {
+    const k = `${this.vertexShader}\n//--\n${this.fragmentShader}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    this.dispose = () => {};
+  };
+  return seen;
+}
+
 const nextFrame = () => new Promise((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 16)));
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'specularMap', 'bumpMap'];
 

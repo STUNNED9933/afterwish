@@ -767,6 +767,7 @@ export class World {
     this.use(back);
     this.emit('partyJoin', { pid, name: h.name });
     this.nightmareAlone(); // (1.9.29) Nightmare is fought alone: its bosses withdraw
+    this.bossRoomEnter(); // (2.51.3)
     return h;
   }
 
@@ -2172,9 +2173,11 @@ export class World {
         case 'bossHall': this.enterHall(c.id, c.diff); break; // (level 200)
         case 'worldBoss': if (c.do === 'enter') this.enterWorldBoss(); else if (c.do === 'claim') this.wbClaim(String(c.what || '')); break; // (2.20.0) the World Boss
         case 'gauntlet': if (c.do === 'enter') this.enterGauntlet(Number(c.depth) || 0); else if (c.do === 'boon') this.gauntletBoon(String(c.id || '')); break; // (2.16.0) the Echo Gauntlet
+        case 'bossGo': this.bossGo(String(c.to || '')); break; // (2.51.3) in, knowing it gives nothing more today
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
           if (MAPS[c.to] && MAPS[c.to].lairOf) break; // (1.38) a boss's room is walked into, through its door: no Waygate goes there
+          if (c.sure !== true && this.mode === 'explore' && this.bossDoorAsk(c.to)) { this.emit('bossDoor', { ...this.bossDoorAsk(c.to), way: true }); break; } // (2.51.3)
           if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].deep) {
             // The Deep (0.54): a Primordial's domain, once its Depth is open (the party's leader decides)
             const lead = this.travelHook ? p : this.heroes[0].player; // (0.55) on the server, each hero for themselves
@@ -16412,6 +16415,7 @@ export class World {
       return;
     }
     p.idleWarned = false;
+    if (this.bossAgain(e)) { this.questEvent('kill', e); return; } // (2.51.3) beaten already today: a quest counts it, and that is all
     if (this.mode === 'explore' && !this.trial && !e.def.summon) {
       // Bounties and fragments (0.33)
       if (!e.def.thief && !e.def.boss) this.bountyEvent('kill', { map: this.map.id, e }); // (1.99) with the enemy, for the festival's bar
@@ -16542,7 +16546,10 @@ export class World {
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.gazeT > 0) { e.gazeT -= dt; if (e.gazeT <= 0) e.gazeN = 0; } // (1.16.4) Dragon's Gaze
-      if (e.lairHold) { this.tickStatuses(e, dt); continue; } // (gear rework, stage 6) a boss waiting for the door stone's choice
+      if (e.lairHold) { // (2.51.3) it finishes arriving while it waits: held in the middle of it, it could be neither seen nor struck until the door stone was answered
+        if (e.state === 'spawn' && (e.t -= dt) <= 0) e.state = e.waits ? 'waiting' : 'chase';
+        this.tickStatuses(e, dt); continue;
+      } // (gear rework, stage 6) a boss waiting for the door stone's choice
       if (e.def.boss) {
         // (2.16.0) Broken wears off; a signature mechanic that holds the boss still (sim/bossing.js)
         if (e.brokenT > 0) e.brokenT = Math.max(0, e.brokenT - dt);
@@ -17360,7 +17367,7 @@ inTown() {
     });
     this.camps = map.spawns.map((def, i) => ({ def, key: `${map.id}:${i}`, slots: packHere && def.pack && !def.elite && !def.door ? packSlots(def, i) : [{ type: def.type, id: null, timer: 0, respawn: def.respawn || CONFIG.RESPAWN_TIME }] }));
     for (const camp of this.camps) {
-      const left = (this.campDown[camp.key] || 0) - this.ticks;
+      const left = this.bossRoomNow() ? 0 : (this.campDown[camp.key] || 0) - this.ticks; // (2.51.3) a boss's room: it is there whenever you walk in (bossing.js)
       for (const slot of camp.slots) {
         if (slot.type === 'weight' && this.questState('l4_kept') === 'done' && this.questState('l4_letgo') !== 'done') { slot.timer = 1e9; continue; } // (Act IV) her last moment is yours alone
         if (left > 0) slot.timer = left * CONFIG.TICK;
@@ -18116,10 +18123,11 @@ inTown() {
     }
     if (this.partySeen > 1 || this.enemies.some((e) => e.partyN > 1)) this.scaleBossesForParty(); // (0.61) the party went: back to one
     // Enemies come back a while after they are killed, but not right on top of you.
+    const roomNow = this.bossRoomNow();
     for (const camp of this.camps) {
       const away = dist(p.x, p.z, camp.def.x, camp.def.z) > 10;
       for (const slot of camp.slots) {
-        if (slot.id != null) continue;
+        if (slot.id != null || (roomNow && this.bossSlot(slot, camp))) continue; // (2.51.3) a boss is not back until someone walks in again
         slot.timer -= dt;
         if (slot.timer <= 0 && (away || this.bossSlot(slot, camp))) slot.id = this.spawnCamp(slot, camp).id;
       }
@@ -18186,6 +18194,7 @@ inTown() {
     if (this.openingLock) return shut('openingLocked', {}); // (1.74.27) Bram's yard: the gate opens when the lessons are done
     if (M && M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return shut('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
     if (M && M.fromTier && !this.northOpen()) return shut('wildsLocked', { name: M.name });
+    if (this.bossDoorAsk(to)) return shut('bossDoor', this.bossDoorAsk(to)); // (2.51.3) today's reward already had: asked before going in
     if (to !== KEEP.map && to !== 'verge') return false;
     const why = !this.keepOpen() ? 'keepLocked' : to === KEEP.map && this.heroes.length > 1 && !this.travelHook ? 'keepAlone' : null;
     if (!why) return false;
@@ -18403,11 +18412,11 @@ inTown() {
     } else if (this.keepOwner != null && this.heroByPid(this.keepOwner)) this.as(this.heroByPid(this.keepOwner), () => this.stepRaidClock(dt)); // (0.86)
     // Enemies come back a while after they are killed, but not right on top of anyone; (0.61) faster
     // the more heroes share the map (not the bosses), so each can hold a stretch of it.
-    const faster = 1 + CONFIG.PARTY_RESPAWN * (this.heroes.length - 1);
+    const faster = 1 + CONFIG.PARTY_RESPAWN * (this.heroes.length - 1), roomNow = this.bossRoomNow();
     for (const camp of this.camps) {
       const away = this.heroes.every((h) => dist(h.player.x, h.player.z, camp.def.x, camp.def.z) > 10);
       for (const slot of camp.slots) {
-        if (slot.id != null) continue;
+        if (slot.id != null || (roomNow && this.bossSlot(slot, camp))) continue; // (2.51.3)
         slot.timer -= dt * (camp.def.boss || (ENEMIES[slot.type] && ENEMIES[slot.type].boss) ? 1 : faster);
         if (slot.timer <= 0 && (away || this.bossSlot(slot, camp))) slot.id = this.spawnCamp(slot, camp).id;
       }

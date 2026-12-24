@@ -63,6 +63,16 @@ export function pathFx(R, ev) {
       break;
     case 'open': V.ring({ x: ev.x, z: ev.z, r0: 2.2, r1: 0.7, color: 0xe0a0ff, dur: 0.3, thick: 0.12 }); V.emit({ x: ev.x, y: V.h(ev.x, ev.z) + 1.2, z: ev.z, n: Math.round(10 * q), frame: F.SPARK, color: 0xffd0ff, color2: 0x8a2ab0, size: 0.3, life: 0.35, speed: 6 }); break;
     case 'luck': V.emit({ x: ev.x, y: V.h(ev.x, ev.z) + 2, z: ev.z, n: Math.round(14 * q), frame: F.STAR, color: 0xffffff, color2: 0xffd24a, size: 0.4, life: 0.6, speed: 3, up: 3, grav: 4 }); break;
+    case 'bellows':
+      for (const [x, z, tx, tz] of ev.pts) { V.fireLine({ pts: [{ x, z }, { x: tx, z: tz }], life: 0.45, width: 1.3 }); V.ring({ x: tx, z: tz, r0: 0.4, r1: 2, color: 0xffb060, dur: 0.3, thick: 0.12 }); }
+      break;
+    case 'kiln':
+      for (const [x, z] of ev.pts) V.wake({ x0: x, z0: z, x1: ev.x, z1: ev.z, y: 0.7, width: 0.6, color: 0xffe08a, color2: 0xff4a10, dur: 0.4, draw: 0.5, style: 'flame' });
+      V.emit({ x: ev.x, y: V.h(ev.x, ev.z) + 0.5, z: ev.z, n: Math.round((10 + ev.pts.length * 5) * q), frame: F.FLAME, color: 0xffe08a, color2: 0xff3a08, size: 1.2, size1: 0.3, life: 0.6, speed: 4, up: 5 });
+      break;
+    case 'slip': V.emit({ x: ev.x, y: V.h(ev.x, ev.z) + 0.3, z: ev.z, n: Math.round(9 * q), frame: F.SNOW, color: 0xeaffff, color2: 0x9adfff, size: 0.3, life: 0.45, speed: 4, up: 1.5 }); break;
+    case 'turn': V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: ev.r, color: 0x9a8aff, dur: 0.45, thick: 0.08 }); break;
+    case 'ring': V.decal({ x: ev.x, z: ev.z, kind: 'rune', size: ev.r * 2.2, color: 0x9a8aff, dur: 0.8, spin: 2, alpha: 0.85 }); V.emit({ x: ev.x, y: V.h(ev.x, ev.z) + 0.6, z: ev.z, n: Math.round(16 * q), frame: F.RUNE, color: 0xe0d8ff, color2: 0x7a6aff, size: 0.4, life: 0.7, up: 2.5, speed: 1.5, spread: ev.r * 0.6 }); break;
     default:
   }
 }

@@ -25,7 +25,8 @@ const boss = (spec, spots, seed = 5) => { const A = setup(spec, spots, seed, 'bo
 const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover'; e.t = 1e9; } };
 { // every word is on a key that has it, short, and no other class's skill carries one
   for (const [spec, P] of Object.entries(PATH)) { const A = setup(spec, [[5, 0]]); for (const slot of Object.keys(P)) { const w = A.w.as(A.w.cur, () => A.w.pathOf(slot)); ok(w === P[slot], `${SPECS[spec].name} ${slot}: ${P[slot].name} is on its key`); ok(P[slot].text.length <= 170, `${P[slot].name}: said shortly`, String(P[slot].text.length)); } }
-  const N = setup('pyromancer', [[5, 0]]); ok(!N.w.pathOf('x') && !N.w.pathOf('c'), 'a Mage has none (hers are in her element already)');
+  // (2.43.0: the Mages have theirs too; 2.42.0 said they had none)
+  const N = setup('assassin', [[5, 0]]); ok(!N.w.pathOf('x'), 'the Assassin keeps her Whirl of Blades: nothing on R');
 }
 { // Berserker: Red Ground
   const A = setup('berserker', [[2, 0]]); A.cast('x', 2, 0); A.run(0.1); A.again('x', 2, 0); A.run(0.1); const as0 = A.p.stats.as, t0 = A.took(A.foes[0]);
@@ -69,6 +70,22 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   const A = setup('assassin', [[6, 0]]); A.cast('c', 6, 0); A.run(0.2); A.p.cd.q = 5; A.again('c', 6, 0); A.run(0.1); ok(A.foes[0].exposedT > 3 && !(A.p.cd.q > 0), 'Left Open: Exposed, and Shadowstrike ready', `${A.foes[0].exposedT} ${A.p.cd.q}`);
   const C = setup('corsair', [[6, 0]]); C.cast('c', 6, 0); C.run(0.2); C.again('c', 6, 0); C.run(0.1); const lit = (C.w.casks || []).filter((c) => c.fuseAt).length, t0 = C.took(C.foes[0]); C.run(0.8); ok(lit === 1 && C.took(C.foes[0]) > t0, 'Parting Gift: a lit cask under what he swapped there', `${lit} ${C.took(C.foes[0]) - t0}`);
   const D = setup('corsair', [[5, 0]]); D.foes[0].state = 'windup'; D.foes[0].t = 5; D.foes[0].atk = { name: 'x', parryable: true }; D.cast('x', 5, 0); D.w.step(CONFIG.TICK); ok(D.p.sureSix, 'Stolen Luck: the dice are loaded'); D.p.castLock = 0; D.p.dash = null; D.all.length = 0; D.cast('q', 5, 0); D.run(0.1); ok(D.all.some((e) => e.type === 'jackpot') && !D.p.sureSix, 'and the next skill is a Jackpot');
+}
+{ // Mage: the Fan (2.43.0)
+  const fan = (A) => A.w.projectiles.filter((q) => !q.dead && q.sig === 'fan');
+  const L = setup('leymage', [[-5, 0], [5, 0]]); L.w.as(L.w.cur, () => { L.p.ley = { x: L.p.x, z: L.p.z, r: 4.5, t: 9 }; }); L.run(0.1); const r0 = L.p.reso || 0; L.cast('x', 5, 0); L.run(0.8);
+  ok(evs(L, 'turn').length === 1 && L.took(L.foes[0]) > 0 && L.took(L.foes[1]) > 0 && L.p.reso > r0, 'Full Turn: from inside her Circle it strikes in front and behind, and is a Resonance', `${L.took(L.foes[0])} ${L.took(L.foes[1])} ${L.p.reso}`);
+  const L2 = setup('leymage', [[-5, 0], [5, 0]]); L2.p.ley = null; L2.cast('x', 5, 0); L2.run(0.8); ok(!evs(L2, 'turn').length && L2.took(L2.foes[0]) === 0, 'outside it, only the way she aims');
+  const P = setup('pyromancer', [[9, 0]]); P.cast('x', 6, 0); P.run(0.8); const f0 = fan(P).map((q) => q.x), n = f0.length; P.cast('x', 6, 0); P.run(0.05); ok(n > 0 && evs(P, 'bellows').length === 1 && Math.max(...fan(P).map((q) => q.x)) > Math.max(...f0) + 3, 'Bellows: the next fan blows her fires forward');
+  const F = setup('frostbinder', [[7, 0]]); F.cast('x', 7, 0); F.run(0.8); ok(evs(F, 'slip').length >= 1, 'Black Ice: what stands on it slips'); const q = fan(F)[0], ms = F.p.stats.ms; F.p.x = F.p.px = q.x; F.p.z = F.p.pz = q.z; F.run(0.05); ok(F.p.onRime && F.p.stats.ms > ms * 1.1, 'and she runs on it', `${ms} ${F.p.stats.ms}`); F.run(4); ok(!F.p.onRime && Math.abs(F.p.stats.ms - ms) < 0.5, 'until it is gone');
+}
+{ // Mage: the Sigil
+  const close = (A, pts) => { A.cast('c', ...pts[0], true); A.run(0.15); A.again('c', ...pts[1]); A.run(0.15); A.again('c', ...pts[2]); A.run(0.1); };
+  const tri = [[2, -4], [8, -4], [5, 5]];
+  const L = setup('leymage', [[5, 0]]); L.p.ley = null; close(L, tri); ok(L.p.ley && L.p.ley.t > 5 && evs(L, 'ring').length === 1, 'Drawn Circle: with none standing it draws one'); L.p.cd.c = 0; const r0 = L.p.reso || 0; close(L, tri); ok(L.p.reso >= Math.min(5, r0 + 2), 'closed round it, two Resonance', `${r0} ${L.p.reso}`);
+  const lit = setup('pyromancer', [[5, 0]]), dark = setup('pyromancer', [[5, 0]]); for (const A of [lit, dark]) A.p.stats.crit = 0; lit.w.projectiles.push(...[0, 1, 2].map((i) => ({ id: 9000 + i, owner: 'player', kind: 'sig', sig: 'fan', el: 'fire', pid: lit.w.cur.pid, x: lit.p.x + 5, z: lit.p.z + i * 0.5 - 1, px: 0, pz: 0, vx: 0, vz: 0, radius: 0.1, life: 9, next: 99, t: 0, dmg: 0, hit: new Set(), slot: 'x' })));
+  close(lit, tri); close(dark, tri); ok(evs(lit, 'kiln').length === 1 && evs(lit, 'kiln')[0].pts.length === 3 && !lit.w.projectiles.some((q) => q.id >= 9000 && !q.dead) && !evs(dark, 'kiln').length, 'Kiln: every fire inside goes up with it');
+  const F = setup('frostbinder', [[5, -1]]); close(F, tri); const e = F.foes[0]; ok(F.p.sigilWalls, 'its edges stand'); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } const outside = (e.x - F.p.x) > 8.5; ok(!outside, 'Walled In: what is inside stays inside', (e.x - F.p.x).toFixed(1)); F.run(2.5); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } ok(e.x - F.p.x > 8.5, 'until they melt');
 }
 console.log(`path kits: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

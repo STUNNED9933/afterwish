@@ -5447,10 +5447,22 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 /* (2.14.17) What's new: the credits page's look, scrolling, newest first */
 #notes { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 120%, #2a2340 0%, #07070c 70%); overflow-y: auto; }
 #notes.hidden { display: none; }
-#notes .notes-page { max-width: 760px; margin: 40px auto; padding: 0 20px 40px; }
-#notes h3 small { font-weight: 400; color: #9aa3b5; margin-left: 6px; font-size: 0.8em; }
-#notes ul { margin: 6px 0 18px; padding-left: 20px; line-height: 1.5; }
-#notes li { margin: 4px 0; color: #dfe4ee; }
+/* (2.43.0) Neve holds the lamp; the newest release stands by itself, the older ones fold away */
+#notes .notes-page { max-width: 980px; margin: 32px auto; padding: 0 24px 48px; display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 44px; }
+#notes .credits-head { grid-column: 1 / -1; }
+#notes .notes-neve { width: 230px; position: sticky; top: 28px; align-self: start; margin-top: 18px; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55)); user-select: none; pointer-events: none; }
+#notes .note-new { margin: 18px 0 26px; }
+#notes .note-new > small { color: #b9c3ff; font: 600 14px var(--body); }
+#notes .note-new h3 { margin: 2px 0 10px; font: italic 600 30px/1.15 var(--display); color: #fff3d2; text-wrap: balance; }
+#notes .note-new li { font-size: 17px; line-height: 1.5; margin: 9px 0; color: #f2f4fb; }
+#notes .note-old { border-top: 1px solid rgba(255, 255, 255, 0.10); }
+#notes .note-old summary { cursor: pointer; padding: 11px 2px; font: 600 16px var(--body); color: #e6e9f4; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+#notes .note-old summary::-webkit-details-marker { display: none; }
+#notes .note-old summary:hover, #notes .note-old summary:focus-visible { color: #fff3d2; }
+#notes .note-old summary small { font-weight: 400; color: #9aa3b5; font-size: 0.86em; }
+#notes ul { margin: 4px 0 16px; padding-left: 20px; line-height: 1.5; }
+#notes li { margin: 5px 0; color: #cfd5e4; }
+@media (max-width: 820px) { #notes .notes-page { grid-template-columns: 1fr; } #notes .notes-neve { width: 120px; position: static; margin: 10px auto 0; } #notes .note-new h3 { font-size: 24px; } }
 #btn-title-notes.fresh::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: #ffcf4a; vertical-align: middle; }
 
 /* (2.15.0) an outgrown errand in talk: offered, but faded */

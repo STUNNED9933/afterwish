@@ -85,11 +85,12 @@ export const mageKitMethods = {
     const [A, B, C] = S.pts, small = triArea(A, B, C) < SIGIL.small;
     const cx = (A[0] + B[0] + C[0]) / 3, cz = (A[1] + B[1] + C[1]) / 3;
     let n = 0;
+    const more = this.pathClose(slot, S.pts, cx, cz, small); // (2.43.0) sim/pathkit.js
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
       const inside = small ? dist(e.x, e.z, cx, cz) <= SIGIL.burst + e.radius : inTriangle(e.x, e.z, A, B, C) || [[A, B], [B, C], [C, A]].some(([u, v]) => segDist(e.x, e.z, u[0], u[1], v[0], v[1]) <= e.radius);
       if (!inside) continue;
-      this.hitEnemy(e, S.dmg, { source: slot, heavy: true });
+      this.hitEnemy(e, S.dmg * more, { source: slot, heavy: true });
       if (!e.dead && !e.def.boss && !e.def.dummy && this.evoOn(slot, 'binding')) { e.slowT = Math.max(e.slowT || 0, MAGE_UP.bind); e.slow = Math.max(e.slow || 0, 0.95); if (this.lightSlow) this.lightSlow(e); } // (2.13.3) Binding (2nd Job): held where it stands
       n++;
     }
@@ -120,7 +121,7 @@ export const mageKitMethods = {
     const W = p.sigilWalls;
     if (W) {
       if (this.time > W.until) p.sigilWalls = undefined;
-      else { const [A, B, C] = W.pts; this.sigilStrike(W, [[A, B], [B, C], [C, A]], SIGIL.wallShare); }
+      else { const [A, B, C] = W.pts; this.pathWalls(W); this.sigilStrike(W, [[A, B], [B, C], [C, A]], SIGIL.wallShare); }
     }
   },
   /** A sigil as it is set: a pulse round where it lands. */

@@ -17,6 +17,12 @@
 //                             Grovekeeper: it rebounds off her Sylvan Spirits too, and each it touches looses a volley
 //   Rogue     Pickpocket      Assassin keeps her Whirl; the Shadowdancer's step leaves a shadow (sim/shadowkit.js)
 //                             Corsair: a blow stolen loads the dice: his next Q, W, E or R is a sure Jackpot
+//   Mage      the Fan         Pyromancer: it blows her fires on the ground forward, and each flares as it goes
+//   (2.43.0)                  Frostbinder: she runs on her own rime, and what steps on it slips
+//                             Ley Mage: from inside her Ley Circle it goes all the way round her
+//             the Sigil       Pyromancer: every fire of hers inside the triangle goes up with it
+//                             Frostbinder: its edges stand as walls of ice
+//                             Ley Mage: closed round her Ley Circle it gives Resonance; with none drawn, it draws one
 //             Shadow Swap     Assassin: what she trades places with is Exposed, and Shadowstrike is ready
 //                             Corsair: he leaves a lit cask where he stood, with whatever he swapped there standing on it
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
@@ -28,12 +34,14 @@ const segDist = (x, z, ax, az, bx, bz) => {
   return dHypot(x - (ax + vx * t), z - (az + vz * t));
 };
 const r1 = (v) => Math.round(v * 10) / 10;
+const triHas = (x, z, [A, B, C]) => { const s = (P, Q) => (Q[0] - P[0]) * (z - P[1]) - (Q[1] - P[1]) * (x - P[0]), a = s(A, B), b = s(B, C), c = s(C, A); return (a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0); };
 
 export const PATHN = {
   ground: 5, tick: 0.5, bleed: 0.12, quick: 0.25, dr: 0.25, wide: 1.8, still: 3, // seconds, the bleed's beat and share, attack speed, less taken
   round: 3, roundCut: 0.55, roundTime: 0.36, lock: 2.5, lockDr: 0.5, lockAt: 0.6, // Flail Swing on a giant
   gustR: 4, gust: 0.6, split: 0.35, splitR: 9, spiritVolley: 0.3, spiritR: 14, // the Archers
   expose: 4, fuse: 0.55, lit: 1.2, // the Rogues
+  blow: 5, flare: 0.2, flareR: 2, rimeMs: 0.3, slip: 0.6, slipAgain: 3, ribbons: 10, kiln: 0.15, kilnMost: 6, reso: 2, circleR: 3.4, circleFor: 7, // the Mages
 };
 
 /** What the tooltip says, by subclass and slot. */
@@ -62,6 +70,18 @@ export const PATH = {
     x: { name: 'Taking Root', text: 'Snap the rope while the arrow is in the ground and a Sylvan Spirit grows where it stuck.' },
     c: { name: 'Through the Grove', text: 'It rebounds off your Sylvan Spirits too, and each one it touches looses three thorns at the nearest enemy.' },
   },
+  pyromancer: {
+    x: { name: 'Bellows', text: 'It blows your fires on the ground 5 m forward. Each flares as it goes, striking and burning what it passes.' },
+    c: { name: 'Kiln', text: 'Every fire of yours inside the triangle goes up with it: 15% harder for each, up to six.' },
+  },
+  frostbinder: {
+    x: { name: 'Black Ice', text: 'You run 30% faster on your own rime. An enemy that steps on it slips (a boss is only slowed).' },
+    c: { name: 'Walled In', text: 'The edges stand as walls of ice while they last. Nothing smaller than a boss gets through them, either way.' },
+  },
+  leymage: {
+    x: { name: 'Full Turn', text: 'Cast from inside your Ley Circle, it goes all the way round you and builds a Resonance.' },
+    c: { name: 'Drawn Circle', text: 'Close it round the middle of your Ley Circle for 2 Resonance. With no circle standing, it draws one there for 7 seconds.' },
+  },
   assassin: {
     c: { name: 'Left Open', text: 'Whatever you trade places with is Exposed for 4 seconds, and Shadowstrike is ready.' },
   },
@@ -75,7 +95,7 @@ export const pathKitMethods = {
   /** This hero's path's word on the skill at `slot` (the class's own skill, not one a path replaced or another's borrowed), or null. */
   pathOf(slot) {
     const p = this.player, P = p && PATH[p.spec] && PATH[p.spec][slot], def = this.kit && this.kit[slot];
-    return P && def && def.sig && ({ x: ['fissure', 'tripline', 'pick'], c: ['flail', 'bank', 'swap'] }[slot] || []).includes(def.sig) ? P : null;
+    return P && def && def.sig && ({ x: ['fissure', 'tripline', 'pick', 'fan'], c: ['flail', 'bank', 'swap', 'sigil'] }[slot] || []).includes(def.sig) ? P : null;
   },
 
   // ---- Warrior: Earthsplitter
@@ -236,6 +256,82 @@ export const pathKitMethods = {
     for (const e of this.sigRingFoes(p.x, p.z, PATHN.gustR)) this.hitEnemy(e, d.dmg * PATHN.gust, { source: d.slot });
     p.cd.e = 0;
     this.emit('path', { k: 'gust', spec: 'windrunner', x: p.x, z: p.z, r: PATHN.gustR });
+  },
+
+  // ---- Mage (2.43.0)
+  /** The Fan, about to sweep toward `a`: { n, arc } of it, once the path has had its say. */
+  pathFan(slot, dmg, a, range, n, arc) {
+    const p = this.player, pid = this.cur.pid;
+    if (!this.pathOf(slot)) return { n, arc };
+    if (p.spec === 'leymage' && p.inLey) {
+      p.reso = Math.min(this.mods.leyMax || 5, (p.reso || 0) + 1);
+      this.emit('path', { k: 'turn', spec: 'leymage', x: p.x, z: p.z, r: range });
+      return { n: PATHN.ribbons, arc: (Math.PI * 2 * (PATHN.ribbons - 1)) / PATHN.ribbons };
+    }
+    if (p.spec === 'pyromancer') {
+      const cos = dCos(a), sin = dSin(a), pts = [], half = arc / 2 + 0.35;
+      const ahead = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = dHypot(dx, dz); if (!(d <= range + 2)) return false; const t = dAtan2(dz, dx) - a; return d < 1.5 || Math.abs(dAtan2(dSin(t), dCos(t))) <= half; };
+      const blow = (o) => {
+        const x = o.x, z = o.z, at = this.clampToArena(x + cos * PATHN.blow, z + sin * PATHN.blow, 0.5);
+        o.x = at.x; o.z = at.z; if (o.px != null) { o.px = at.x; o.pz = at.z; } if (o.tele) { o.tele.x = at.x; o.tele.z = at.z; }
+        for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, x, z, at.x, at.z) <= PATHN.flareR + e.radius) { this.hitEnemy(e, dmg * PATHN.flare, { source: slot }); if (!e.dead) this.addBurn(e, 1); }
+        pts.push([r1(x), r1(z), r1(at.x), r1(at.z)]);
+      };
+      for (const zn of this.zones) if (zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.2 && Number.isFinite(zn.x) && !zn.segs && pts.length < 10 && ahead(zn)) blow(zn);
+      for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || (pr.sig === 'fan' && pr.el === 'fire')) && pts.length < 10 && ahead(pr)) blow(pr);
+      if (pts.length) this.emit('path', { k: 'bellows', spec: 'pyromancer', x: p.x, z: p.z, pts });
+    }
+    return { n, arc };
+  },
+  /** (each step, a Frostbinder's) her rime under her feet, and under theirs. */
+  pathRimeTick() {
+    const p = this.player, pid = this.cur.pid;
+    let on = false;
+    if (this.pathOf('x')) for (const pr of this.projectiles) {
+      if (pr.dead || pr.kind !== 'sig' || pr.sig !== 'fan' || pr.el !== 'ice' || pr.pid !== pid) continue;
+      if (!on && !p.dead && dist(pr.x, pr.z, p.x, p.z) <= pr.radius + p.radius) on = true;
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn' || e.slipAt > this.time || dist(e.x, e.z, pr.x, pr.z) > pr.radius) continue;
+        e.slipAt = this.time + PATHN.slipAgain;
+        if (e.def.boss || e.def.dummy) { e.slowT = Math.max(e.slowT || 0, 1); e.slow = Math.max(e.slow || 0, 0.4); } else this.stun(e, PATHN.slip);
+        this.emit('path', { k: 'slip', spec: 'frostbinder', x: e.x, z: e.z, id: e.id });
+      }
+    }
+    if (on !== !!p.onRime) { p.onRime = on || undefined; this.recalcStats(); }
+  },
+  /** The third sigil is set (pts: the triangle; mid: its middle; small: all on one spot). Returns how much harder it erupts. */
+  pathClose(slot, pts, x, z, small) {
+    const p = this.player, pid = this.cur.pid;
+    if (!this.pathOf(slot)) return 1;
+    const inside = (o) => (small ? dist(o.x, o.z, x, z) <= 3 : triHas(o.x, o.z, pts));
+    if (p.spec === 'pyromancer') {
+      const used = [];
+      for (const zn of this.zones) if (used.length < PATHN.kilnMost && zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.05 && Number.isFinite(zn.x) && !zn.segs && inside(zn)) { used.push([r1(zn.x), r1(zn.z)]); zn.left = 0.02; }
+      for (const pr of this.projectiles) if (used.length < PATHN.kilnMost && !pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || (pr.sig === 'fan' && pr.el === 'fire')) && inside(pr)) { used.push([r1(pr.x), r1(pr.z)]); pr.dead = true; }
+      if (used.length) this.emit('path', { k: 'kiln', spec: 'pyromancer', x: r1(x), z: r1(z), pts: used });
+      return 1 + PATHN.kiln * used.length;
+    }
+    if (p.spec === 'leymage') {
+      const L = p.ley && p.ley.t > 0 ? p.ley : null;
+      if (L && inside(L)) { p.reso = Math.min(this.mods.leyMax || 5, (p.reso || 0) + PATHN.reso); this.emit('path', { k: 'ring', spec: 'leymage', x: L.x, z: L.z, r: L.r }); }
+      else if (!L) { p.ley = { x: r1(x), z: r1(z), r: PATHN.circleR, t: PATHN.circleFor }; this.emit('path', { k: 'ring', spec: 'leymage', x: r1(x), z: r1(z), r: PATHN.circleR }); }
+    }
+    return 1;
+  },
+  /** (each step while they stand) A Frostbinder's edges: whoever is on one side of a wall stays there. */
+  pathWalls(W) {
+    if (this.player.spec !== 'frostbinder') return;
+    const side = W.side || (W.side = {}), [A, B, C] = W.pts;
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || e.def.boss || e.def.dummy) continue;
+      [[A, B], [B, C], [C, A]].forEach(([u, v], i) => {
+        const dx = v[0] - u[0], dz = v[1] - u[1], L = dHypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+        const off = (e.x - u[0]) * nx + (e.z - u[1]) * nz, along = ((e.x - u[0]) * dx + (e.z - u[1]) * dz) / L, key = e.id + ':' + i;
+        if (along < -0.2 || along > L + 0.2) { side[key] = 0; return; }
+        const s = side[key] || (side[key] = off >= 0 ? 1 : -1), keep = 0.35 + e.radius;
+        if (off * s < keep) { const at = this.clampToArena(e.x + nx * s * (keep - off * s), e.z + nz * s * (keep - off * s), e.radius); e.x = at.x; e.z = at.z; }
+      });
+    }
   },
 
   // ---- Rogue

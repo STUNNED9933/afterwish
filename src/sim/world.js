@@ -1455,7 +1455,7 @@ export class World {
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
       as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.redGround ? PATHN.quick : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
-      ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
+      ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0) + (p.onRime ? PATHN.rimeMs : 0)),
       // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
       // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
       // a percent of chance that a skill's cooldown does not start (CD_RESET), whatever gave it; cooldowns are as written.
@@ -5103,6 +5103,7 @@ export class World {
     if (this.player && this.player.fissure) this.fissureTick(); // (2.9.0) the Warrior's carving
     if (this.pathGrounds && this.pathGrounds.length) this.pathGroundTick(); else if (this.player && this.player.redGround) { this.player.redGround = undefined; this.recalcStats(); } // (2.42.0) sim/pathkit.js
     if (this.player && this.player.round) this.pathRoundTick(dt);
+    if (this.player && this.player.spec === 'frostbinder') this.pathRimeTick(); // (2.43.0)
     if (this.player && this.player.flail) this.flailTick(dt); // (2.9.0) and his swing
     if (this.player && this.player.dagger) this.daggerTick(); // (2.10.0) the Rogue's thrown dagger
     if (this.player && (this.player.sigil || this.player.sigilWalls || this.player.sigilGlyph)) this.sigilTick(); // (2.11.0) the Mage's sigils; (2.13.3) and her Living Glyph

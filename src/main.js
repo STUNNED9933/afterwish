@@ -9904,7 +9904,8 @@ function start(hot = {}) {
       notesLoaded = true;
       const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       const md = (t) => e(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
-      $('notes-list').innerHTML = notes.map((n) => `<section class="credits-sec"><h3>${e(n.title)} <small>${e(n.version)}</small></h3><ul>${n.items.map((i) => `<li>${md(i)}</li>`).join('')}</ul></section>`).join('');
+      // (2.43.0) the newest open and large, the rest folded to their titles: what changed since last time, then the shelf
+      $('notes-list').innerHTML = notes.map((n, k) => { const list = `<ul>${n.items.map((i) => `<li>${md(i)}</li>`).join('')}</ul>`; return k === 0 ? `<section class="note-new"><small>${e(n.version)}</small><h3>${e(n.title)}</h3>${list}</section>` : `<details class="note-old"${k < 3 ? ' open' : ''}><summary>${e(n.title)} <small>${e(n.version)}</small></summary>${list}</details>`; }).join('');
     }).catch(() => { $('notes-list').textContent = 'The notes could not be loaded.'; });
   }
   $('btn-title-notes').addEventListener('click', () => toggleNotes(true));

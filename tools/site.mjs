@@ -46,7 +46,7 @@ export function kitOf(spec) {
   const out = [];
   for (const [slot, a] of Object.entries(w.kit || {})) {
     if (!a || !a.name) continue;
-    out.push({ slot, key: a.key || KEY_NAMES[slot] || '', kind: SLOT_KIND[slot] || 'Skill', name: String(a.name).replace(/ (II|III|IV|V)$/, ''), icon: a.icon || '', unlock: a.unlock || 1, cd: a.cd || 0, desc: a.desc || '', rule: a.rule || '' });
+    out.push({ slot, key: a.key || KEY_NAMES[slot] || '', kind: SLOT_KIND[slot] || 'Skill', name: String(a.name).replace(/ (II|III|IV|V)$/, ''), icon: a.icon || '', unlock: a.unlock || 1, cd: a.cd || 0, desc: a.desc || '', rule: (w.pathOf && w.as(w.cur, () => { const P = w.pathOf(slot); return P ? `${P.name}: ${P.text}` : ''; })) || a.rule || '' });
   }
   return out.sort((x, y) => x.unlock - y.unlock);
 }

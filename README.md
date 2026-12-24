@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Mages' own R and S, and a page for what is new (2.43.0)
+
+2.42.0 gave the Warrior's, Archer's and Rogue's paths a word of their own on their class's R and S; the Mages' were told apart only by
+their element. Now (sim/pathkit.js):
+
+| | R, the Fan | S, the Sigil |
+| --- | --- | --- |
+| Pyromancer | Bellows: blows her fires on the ground 5 m forward, each flaring as it goes | Kiln: every fire inside goes up with it, 15% each, up to six |
+| Frostbinder | Black Ice: she runs 30% faster on her rime; what steps on it slips | Walled In: the edges are walls of ice; only a boss gets through |
+| Ley Mage | Full Turn: from inside her Ley Circle it goes all the way round | Drawn Circle: closed round her Circle, 2 Resonance; with none, it draws one |
+
+**What's new** has the newest release large and the older ones folded, with Neve beside them (`assets/art/neve.webp`). The journal gives the
+list of what there is to do the room when nothing is in hand; the atlas's names stand on plates, clear of the painted roads. Butterflies have
+wings (they were small bright cards), and none fly in the festival's snow (2.42.0).
+
 ### Every step leaves a shadow, and what each path makes of its class's skills (2.42.0)
 
 Ko Ko, 24 December 2026: "i look forward to seeing what type of well thought out changes you will be making to improve the class kits",

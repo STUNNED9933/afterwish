@@ -1184,7 +1184,7 @@ export const QUESTS = {
   // but is never offered again (retired).
   road: {
     giver: 'wren', level: 1, name: 'The Road Out', goal: { kill: 6, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 2},
-    offer: "Every year you ask where you came from, and every year it's \"the mountain\", and then I find summat to do with my hands. So. Walk the Greenwood road. Put down six of the Husks on it, then stop a moment and watch what happens after. You need to understand what we live next to. Then ask me again.\n\nAnd when one swings at you, watch for the flash and turn it, the way Bram showed you. Twice. So I know it weren't luck.",
+    offer: "Every year you ask where you came from, and every year I say \"the mountain\" and find summat to do with my hands. So. Walk the Greenwood road. Put down six Husks, then stop a moment and watch what they do after. Then ask me again.\n\nAnd turn two of their blows. Once might be luck.",
     done: "Got up again, didn't they? Nowt on that mountain can die. Sounds like a blessing, till you've watched it for nineteen years. Don't hate them, love. They don't know what they're doing.",
     reward: { exp: 1.3, gold: 90, item: 1, slot: 'boots' },
   },
@@ -1241,7 +1241,7 @@ export const QUESTS = {
   // Warrior: The Dusk Watch. Ines keeps the watch roll; Bram made everything the watch carries.
   or_w1: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 1, name: 'Name on the Roll', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 1},
-    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. Elder Wren's orders. This morning she said: let them.\n\nSo. Your first dusk. Five of the Husks on the Greenwood road will come as far as the fence. Put them down there and come back in by the gate. Do not follow the rest up the road. I have three names on this roll that did.\n\nAnd turn one of their blows aside before you answer it. Bastian says you can. I should like it in writing.",
+    offer: "Nineteen years I have had a line ruled for you on the watch roll, and nothing written on it. This morning Elder Wren said: let them.\n\nSo, your first dusk. Five Husks from the Greenwood road will come as far as the fence. Put them down there. Do not follow the rest up the road. I have three names on this roll that did.\n\nAnd turn one blow aside. Bastian says you can. I should like it in writing.",
     done: "Five, and you came back by the gate you went out of. I will ink it.\n\nThere. Second watch, east fence. Bastian has the list of who you relieve.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
@@ -1265,7 +1265,7 @@ export const QUESTS = {
   },
   or_w5: {
     giver: 'bram', cls: 'warrior', origin: 'warrior', level: 9, after: 'or_w4', name: 'The One Who Kept Walking', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Relief", "affix": "shielded"},
-    offer: "There's one comes down to the fence every dusk in a watchman's helm. Brings others with him, stands them in a line, and waits. Like he's come to take over from whoever's on.\n\nHe has done it every night you've been alive, and nobody's had the heart. You're on the roll now. It's yours to do.\n\nPut them down, and him. He'll have his guard up: let him swing, turn it, and the guard goes. Do it kindly. I made that helm.",
+    offer: "There's one comes down to the fence every dusk in a watchman's helm. Brings others, stands them in a line, and waits. Like he's come to take over from whoever's on.\n\nNobody's had the heart. You're on the roll now, so it's yours to do. He'll have his guard up: let him swing, turn it, and the guard goes.\n\nDo it kindly. I made that helm.",
     done: "Done, then. He'll be back up by morning, they always are. But for one night somebody relieved him. That's worth summat.\n\nHere, afore I forget. There's a Dame by the well, soldier's back on her, asking who taught you to stand the way you do. I said nobody. She said that were the right answer.",
     reward: { exp: 0.7, gold: 120 },
   },
@@ -1339,7 +1339,7 @@ export const QUESTS = {
   // apprentice once, knows more than she says.
   or_m1: {
     giver: 'registrar', cls: 'mage', origin: 'mage', level: 1, name: 'Not Near the Rolls', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "many", "k": 2, "n": 1},
-    offer: "Stand back from the desk, please. Further.\n\nI keep a second book. Nobody has asked to see it, so I have not had to refuse. It is headed Occurrences, and it has an entry for most weeks you have been alive: a candle that caught while you were looking at it. A kettle that boiled early. The ink on your own line, dry before I had lifted the pen.\n\nElder Wren calls it luck and changes the subject. I should like one entry made on purpose. Five of the Husks on the Greenwood road, where nothing is left to burn. And once, catch two of them with the same casting. If it spreads, I wish to write down how far.",
+    offer: "Stand back from the desk, please. Further.\n\nI keep a second book. It is headed Occurrences, and it has an entry for most weeks you have been alive. A candle that caught while you were looking at it. A kettle that boiled early.\n\nI should like one made on purpose. Five Husks on the Greenwood road, where nothing is left to burn. Once, catch two with the same casting. If it spreads, I wish to write down how far.",
     done: "Two at once, and on purpose. I have ruled a new column for that. It is headed Intended.\n\nYours is the first entry in it. Aldo Vane has a book he says he ought not to lend. I have told him he is lending it.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
@@ -1357,7 +1357,7 @@ export const QUESTS = {
   },
   or_m4: {
     giver: 'registrar', cls: 'mage', origin: 'mage', level: 7, after: 'or_m3', name: 'The Line Under the Road', goal: { sign: 'green_stone' },
-    offer: "The oldest roll I have is not a roll of names. It came down the mountain with us, and it is a surveyor's: every road there was, and under each of them a second line, in red, that follows no road at all.\n\nI took it for an error. I do not keep errors, so I have looked at it a good deal. One red line runs under the standing stone on the Greenwood trail, the one the road bends round, and on, under this desk.\n\nGo and put your hand on that stone. Then tell me whether I have been filing a mistake for nineteen years.",
+    offer: "The oldest roll I have is a surveyor's. It has every road there was, and under each of them a second line, in red, that follows no road at all.\n\nI do not keep errors, so I have looked at it a good deal. One red line runs under the standing stone on the Greenwood trail, and on, under this desk.\n\nGo and put your hand on that stone. Then tell me whether I have been filing a mistake for nineteen years.",
     done: "It hums. It runs both ways. And it was warm.\n\nThen the red lines are real, and somebody who already knew it was stood there before you. I have nobody of that description in the rolls. I find that I mind.",
     reward: { exp: 0.4, gold: 60, tickets: 1 },
   },
@@ -1520,7 +1520,7 @@ export const QUESTS = {
   // set in the Fen first: the test bots, an average player's hands, died there with three skills.)
   job1_warrior: {
     giver: 'm_warrior', cls: 'warrior', level: 10, minLevel: 10, first: true, name: 'The First Job: Warrior', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 3},
-    offer: "So. You are the one Wren keeps speaking of. Stand where I can see you.\n\nYou have three strokes and a great deal of nerve. Nerve is the harder half; the rest I can give you. But I do not hand steel to someone I have not seen stand their ground.\n\nGo back down the Greenwood Trail. Put down a dozen of what walks it, with only what you have now, and turn three of their blows aside while you are about it. Then come back and stand here again.",
+    offer: "So. You are the one Wren keeps speaking of. Stand where I can see you.\n\nThree strokes, and a great deal of nerve. I can give you more strokes. I do not hand steel to someone I have not seen stand their ground.\n\nA dozen of what walks the Greenwood Trail, with only what you have now. Turn three of their blows. Then come back and stand here again.",
     done: "A dozen, and you walked back rather than limped. Good.\n\nThen you are a Warrior, and these four are yours: the long reach, the breaking stroke, the turn that clears a room, and the one you save for when it matters. Learn which is which before you need to know.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
@@ -1538,7 +1538,7 @@ export const QUESTS = {
   },
   job1_mage: {
     giver: 'm_mage', cls: 'mage', level: 10, minLevel: 10, first: true, name: 'The First Job: Mage', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 2}, // (the test bot could not gather three for one skill on the Trail: a parry, as every class can)
-    offer: "Ah. Sit, if you like. Or stand; the young always stand.\n\nYou have three workings and you use them as a child uses a hammer. That is no insult. Everyone begins with the hammer. What comes next I will not give to someone I have not watched keep their head.\n\nThe Greenwood Trail is close. A dozen of its creatures, with only what you know, and turn two of their blows aside rather than run from them. Then come and sit.",
+    offer: "Ah. Sit, if you like. Or stand; the young always stand.\n\nYou have three workings, and you use them as a child uses a hammer. No insult. Everyone begins with the hammer.\n\nA dozen creatures on the Greenwood Trail, with only what you know. Turn two of their blows rather than run from them. Then come and sit.",
     done: "A dozen, and all your fingers. Good.\n\nThen you are a Mage, and these four are yours. They are not stronger than what you had. They are wider. You will understand the difference in a week.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },

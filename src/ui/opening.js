@@ -306,6 +306,7 @@ export function createOpening(env) {
 
   function go(i) {
     step = i; t = 0;
+    sayQ = []; // (2.50.1) a lesson already done is not explained: the golem's line used to come up after its blow had been turned
     while (step < STEPS.length && env.online() && STEPS[step].skipOnline) step++;
     if (step >= STEPS.length) return finish(false);
     const keep = d; d = { gift: keep.gift, name: keep.name, named: keep.named, fell: keep.fell }; // (where the Husk fell: it rises there)

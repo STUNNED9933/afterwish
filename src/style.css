@@ -5918,7 +5918,7 @@ a.link-btn { text-decoration: none; display: inline-block; }
 @media (min-width: 900px) {
   body.first-visit #title { justify-content: flex-start; }
   body.first-visit #title .title-top { left: clamp(28px, 7vw, 120px); right: auto; width: 400px; }
-  body.first-visit #title .login-box { position: absolute; left: clamp(28px, 7vw, 120px); top: clamp(230px, 40vh, 420px); margin: 0; background: rgba(10, 12, 20, 0.72); }
+  body.first-visit #title .login-box { z-index: 5; position: absolute; left: clamp(28px, 7vw, 120px); top: clamp(230px, 40vh, 420px); margin: 0; background: rgba(10, 12, 20, 0.72); }
 }
 body.first-visit #title .title-news { display: none; }
 

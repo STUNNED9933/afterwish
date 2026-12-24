@@ -6688,14 +6688,21 @@ export class Renderer {
         if (c.slainTurn) { const part = Math.min(1, (dt / 0.32) * 2.5); c.model.group.rotation.y += c.slainTurn * part; c.slainTurn *= 1 - part; }
         const fl = Math.max(0.25, (1.4 - (0.32 - Math.max(0, c.throwT)) * 3.6) * SLAIN_FLASH); // (the flash fades over the throw)
         this.setEmissive(c.model.mats, fl, fl * 0.96, fl * 0.86);
-      } else { c.hop = 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.25, 0.24, 0.22); } }
+      } else { c.hop = 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.05, 0.05, 0.05); } }
       if (c.air > 0) { c.airV += 26 * dt; c.air = Math.max(0, c.air - c.airV * dt); c.hop += c.air; c.model.group.rotation.z *= Math.exp(-dt * 12); }
       if (c.rig) {
         // a rigged body falls the way it should, then sinks away
         c.rig.update(dt, { dead: true });
         c.deathT += dt / (c.slow || 1.8);
         const k = Math.min(1, c.deathT);
-        c.model.group.position.y = -Math.max(0, k - 0.65) * 2.2 + (c.hop || 0);
+        const burn = c.model.mats.some((m) => m.userData.gone), gone = Math.max(0, (k - 0.3) / 0.7);
+        if (burn) for (const m of c.model.mats) if (m.userData.gone) m.userData.gone.value = gone;
+        if (burn && gone > 0.42 && !c.unshaded) { c.unshaded = true; c.model.group.traverse((o) => { if (o.isMesh) o.castShadow = false; }); }
+        c.model.group.position.y = -Math.max(0, k - (burn ? 0.85 : 0.65)) * (burn ? 0.8 : 2.2) + (c.hop || 0);
+        if (burn && gone > 0 && this.vfx && (c.mote = (c.mote || 0) - dt) <= 0 && this.corpses.length < 40) { // what it was goes up
+          c.mote = c.boss ? 0.03 : 0.09; const w = c.boss ? 1.6 : 0.55, P = c.model.group.position;
+          this.vfx.emit({ x: P.x + (Math.random() - 0.5) * w, y: 0.2 + Math.random() * w * 0.5, z: P.z + (Math.random() - 0.5) * w, n: 1, frame: 1, color: 0xfff0c8, color2: 0xffa850, size: 0.24, size1: 0.05, life: 0.9, speed: 0.3, up: 2.2, drag: 0.6 });
+        }
         // (1.11.9) no fall of its own (the Stalker and the Frost Wolf): it goes over onto its side, then sinks away,
         // instead of standing there until the ground takes it
         if (c.rig.hasDeath === false) c.model.group.rotation.z = 1.35 * easeOut(Math.min(1, k / 0.35));

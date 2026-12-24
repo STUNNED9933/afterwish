@@ -368,8 +368,8 @@ export function makeCreature(tpl, spec) {
   const mats = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
-    let light = null;
-    if (spec.glow) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); light = { glow: spec.glow, veins: spec.veins ?? !!spec.tint, size: 2 / Math.max(1e-6, s.x, s.y, s.z) }; }
+    const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    const s = g.boundingBox.getSize(new THREE.Vector3()), light = { glow: spec.glow || null, veins: spec.veins ?? !!spec.tint, size: 2 / Math.max(1e-6, s.x, s.y, s.z) };
     o.material = addRim(o.material.clone(), spec.tint || 0x9fb8ff, spec.tint ? 0.6 : 0.3, light); // (2.50.1) a light of its own (the Asker), in its seams or at its edges
     if (spec.tint) o.material.color.lerp(new THREE.Color(spec.tint), 0.45);
     if (spec.dark) o.material.color.multiplyScalar(spec.dark); // (0.54) darkened in the Deep

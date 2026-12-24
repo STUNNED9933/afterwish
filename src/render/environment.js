@@ -853,30 +853,36 @@ export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null
   // (2.50.1) `light`: { glow: [r, g, b], veins, size }: a creature's own light. It was one even glow over the whole body, which flattened it: the Ash Mother was an orange
   // cut-out of a wolf. Now it runs in seams through the body (veins), or gathers at its edges, and the body between keeps its shade. Seams move slowly, as embers do.
   material.userData.rim = true;
+  if (light) material.userData.gone = { value: 0 }; // how far it has burnt away (a corpse: renderer.js)
   const c = new THREE.Color(color).multiplyScalar(strength);
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     sh.uniforms.uRim = { value: c };
     if (light) {
-      sh.uniforms.uGlow = { value: new THREE.Vector3(...light.glow) }; sh.uniforms.uSeam = { value: light.size }; sh.uniforms.uGt = GLOW_T;
+      const g = light.glow;
+      Object.assign(sh.uniforms, { uGlow: { value: new THREE.Vector3(...(g || [0, 0, 0])) }, uSeam: { value: light.size }, uGt: GLOW_T, uGone: material.userData.gone, uGoneC: { value: new THREE.Vector3(...(g ? g.map((x) => x * 2.6) : [1.0, 0.5, 0.17])) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeam; uniform float uSeam;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSeam = position * uSeam;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vSeam; uniform vec3 uGlow; uniform float uGt;
+        varying vec3 vSeam; uniform vec3 uGlow, uGoneC; uniform float uGt, uGone;
         float gh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
         float gn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(gh(i), gh(i + vec3(1, 0, 0)), f.x), mix(gh(i + vec3(0, 1, 0)), gh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(gh(i + vec3(0, 0, 1)), gh(i + vec3(1, 0, 1)), f.x), mix(gh(i + vec3(0, 1, 1)), gh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+        ${!g ? '' : `{ float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
           ${light.veins ? `vec3 q = vSeam * 4.6; q += (gn(q * 0.9 + 3.0) - 0.5) * 1.3; float a = 1.0 - abs(2.0 * gn(q) - 1.0), b = 1.0 - abs(2.0 * gn(q * 2.3 + 7.0) - 1.0), live = 0.55 + 0.45 * sin(uGt * 1.7 + gn(q * 0.5) * 9.0);
           float seam = pow(a, 18.0) + 0.4 * pow(b, 20.0) * smoothstep(0.35, 0.75, gn(q * 0.7 + 11.0)), warm = pow(a, 4.0);
-          totalEmissiveRadiance += uGlow * (seam * (3.4 + 2.6 * live) + warm * 0.5 * live + pow(f, 2.5) * 1.5);` : 'totalEmissiveRadiance += uGlow * (0.4 + pow(f, 2.2) * 2.2);'} }`);
+          totalEmissiveRadiance += uGlow * (seam * (3.4 + 2.6 * live) + warm * 0.5 * live + pow(f, 2.5) * 1.5);` : 'totalEmissiveRadiance += uGlow * (0.4 + pow(f, 2.2) * 2.2);'} }`}
+        if (uGone > 0.0) { // (2.50.1) the wish lets it go: it burns away along its own seams (it lay there one flat grey and sank into the ground)
+          float n = gn(vSeam * 6.5) * 0.62 + gn(vSeam * 15.0 + 5.0) * 0.38, at = n - (uGone * 0.86 + 0.06); if (at < 0.0) discard;
+          diffuseColor.rgb *= 1.0 - 0.72 * min(1.0, uGone * 2.2); totalEmissiveRadiance = totalEmissiveRadiance * (1.0 - min(1.0, uGone * 3.0)) + uGoneC * (smoothstep(0.10, 0.0, at) * 0.42 + smoothstep(0.034, 0.0, at) * 1.35);
+        }`);
     }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float f = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRim * pow(f, 3.0); }`);
   };
-  material.customProgramCacheKey = () => (light ? `aw-rim-${light.veins ? 'veins' : 'edge'}` : 'aw-rim');
+  material.customProgramCacheKey = () => (light ? `aw-rim-${!light.glow ? 'body' : light.veins ? 'veins' : 'edge'}` : 'aw-rim');
   return material;
 }

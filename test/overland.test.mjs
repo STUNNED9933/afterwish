@@ -17,5 +17,7 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
 // (2.46.0) a mark along a line is one mark: nobody stamps a picture every metre
 ok(!/for \(let i = 0; i <= n; i\+\+\)[^\n]*V\.decal/.test(read('job3fx.js')), 'a lane is one seam, not a row of stamps');
 for (const k of ['SEAM_FS', 'PATCH_FS', 'WIND_FS']) ok(vfx.includes(`const ${k} = `), `${k} is there`);
+// (2.46.0) light keeps its colour on bright ground: the effect system adds nothing plainly
+ok(/adds \? HOLD/.test(vfx) && /additive \? HOLD/.test(vfx) && vfx.includes('awKeep('), 'every glow holds back some of the ground under it');
 console.log(`over the land: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

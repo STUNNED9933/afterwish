@@ -667,8 +667,8 @@ export function skillFx(r, ev, world, an, fx) {
       return false;
     case 'meteor': {
       swing(0.22);
-      const fire = (r.heroCls === 'mage' && !(world.mods && world.mods.frostMax > 0)) || ev.ally;
-      V.meteor({ x, z, delay: ev.delay || 0.6, radius: ev.radius || 6, color: fire ? 0xff8a2a : 0x9ad8ff, color2: fire ? 0xff2a10 : 0x3a6aff });
+      const ley = !!ev.ley, fire = !ley && (r.heroCls === 'mage' && !(world.mods && world.mods.frostMax > 0)) || ev.ally;
+      V.meteor({ x, z, delay: ev.delay || 0.6, radius: ev.radius || 6, color: ley ? 0xb89aff : fire ? 0xff8a2a : 0x9ad8ff, color2: ley ? 0x5a2aff : fire ? 0xff2a10 : 0x3a6aff });
       return true;
     }
     case 'bolt':

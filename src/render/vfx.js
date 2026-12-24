@@ -184,12 +184,12 @@ export const UP = `uniform sampler2D awHeight;
 float awUp(vec2 p) { return texture2D(awHeight, (p + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r; }`;
 const SPRITE_VS = `
 attribute vec3 iPos; attribute vec3 iVel; attribute vec4 iCol; attribute vec4 iMisc;
-varying vec2 vUv; varying vec4 vCol;
+varying vec2 vUv; varying vec4 vCol; varying vec2 vQ;
 ${UP}
 void main() {
   vec3 at = iPos; at.y += awUp(at.xz);
   vec4 mv = modelViewMatrix * vec4(at, 1.0);
-  vec2 c = position.xy;
+  vec2 c = position.xy; vQ = c;
   float size = iMisc.x, stretch = iMisc.y, frame = iMisc.z, rot = iMisc.w;
   vec2 off;
   if (stretch > 0.0) {
@@ -210,14 +210,22 @@ void main() {
   vUv.y = 1.0 - vUv.y;
   vCol = iCol;
 }`;
+const KEEP = `
+float awKeep(vec3 c) { // how much of the ground a light takes away: little for flame, gold and white, which sand and grass do not spoil; more for violet, teal, blue and crimson
+  float m = max(c.r, max(c.g, c.b)); if (m < 1e-4) return 0.0;
+  float warm = max(smoothstep(0.05, 0.30, c.g / m), smoothstep(0.030, 0.004, c.b / m)) * smoothstep(0.55, 0.92, c.r / m); // (flame has no blue in it; crimson has)
+  return clamp(m * mix(0.62, 0.10, warm), 0.0, 0.76);
+}`;
 const SPRITE_FS = `
 uniform sampler2D map; uniform float add;
-varying vec2 vUv; varying vec4 vCol;
+varying vec2 vUv; varying vec4 vCol; varying vec2 vQ;
+${KEEP}
 void main() {
   vec4 t = texture2D(map, vUv);
-  float a = t.a * vCol.a;
+  vec2 e = 0.5 - abs(vQ); float a = t.a * vCol.a * smoothstep(0.0, 0.07, min(e.x, e.y)); // (2.46.0) nothing reaches the sprite's own edge: a large glow showed as a faint square
   if (a < 0.003) discard;
-  gl_FragColor = add > 0.5 ? vec4(vCol.rgb * t.rgb * a, 1.0) : vec4(vCol.rgb * t.rgb, a);
+  if (add > 0.5) { vec3 c = vCol.rgb * t.rgb * a; gl_FragColor = vec4(c, awKeep(c)); } // (2.46.0) HOLD, below
+  else gl_FragColor = vec4(vCol.rgb * t.rgb, a);
 }`;
 
 class Sprites {
@@ -243,7 +251,7 @@ class Sprites {
       fragmentShader: SPRITE_FS,
       transparent: true,
       depthWrite: false,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      ...(additive ? HOLD : { blending: THREE.NormalBlending }),
     });
     this.mesh = new THREE.Mesh(g, mat);
     this.mesh.frustumCulled = false;
@@ -304,14 +312,21 @@ class Sprites {
  * drawn now; what is made while `SOFT.boss` is set (render/bossfx.js) is never touched.
  */
 export const SOFT = { u: { value: 1 }, full: { value: 1 }, boss: false };
+/**
+ * (2.46.0) Light that keeps its colour. Every glow was plainly added to what lay behind it: violet on sand came out peach, teal came out cream, and on a
+ * bright map every class was the same pale gold. A glow now also takes away some of the ground under it, as much as it is bright, so its own colour is what
+ * is seen; over dark ground it is what it was.
+ */
+const HOLD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 function softMat(o) {
-  const fs = o.fragmentShader, i = fs.lastIndexOf('}');
-  return new THREE.ShaderMaterial({ ...o, uniforms: { ...o.uniforms, awHeight: { value: heightTex }, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft; }` });
+  const fs = o.fragmentShader, i = fs.lastIndexOf('}'), adds = o.blending === THREE.AdditiveBlending;
+  return new THREE.ShaderMaterial({ ...o, ...(adds ? HOLD : {}), uniforms: { ...o.uniforms, awHeight: { value: heightTex }, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;${adds ? KEEP : ''}\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft;${adds ? ' gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.a = awKeep(gl_FragColor.rgb);' : ''} }` });
 }
 /** A mark that can darken the ground as well as light it (its colours come already weighed by its alpha), laid on the land. */
 const premult = (uniforms, fragmentShader) => softMat({ uniforms, vertexShader: LAND_VS, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2 });
 /** The Windrunner's turning wind, for a thing that lasts (sigfx.js): a disc of radius 1; its uT turns it. */
 export const windMat = (c1 = 0xf2fffb, c2 = 0x4fd0b4) => premult({ uT: { value: 0 }, uA: { value: 0.9 }, uCol: { value: new THREE.Color(c1) }, uCol2: { value: new THREE.Color(c2) } }, WIND_FS);
+export const wellMat = (c1 = 0xeadcff, c2 = 0x7a4ae0) => premult({ uT: { value: 0 }, uA: { value: 1 }, uCol: { value: new THREE.Color(c1) }, uCol2: { value: new THREE.Color(c2) } }, WELL_FS);
 // ------------------------------------------------------------------------------------------------ shaders
 const ARC_VS = `${UP}
 varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); gl_Position = projectionMatrix * viewMatrix * w; }`; // (one piece, on the land under its middle)
@@ -474,12 +489,25 @@ void main() {
   vec3 c = mix(uCol2, uCol, s) * (s * 0.85 + rim * 0.8);
   gl_FragColor = vec4(c * uA, (s * 0.55 + rim * 0.5) * uA);
 }`;
+// (2.46.0) a hole in the ground with the light running down into it (Undertow): a soft, uneven lip, dark inside
+const WELL_FS = `
+uniform float uT, uA; uniform vec3 uCol, uCol2; varying vec2 vUv;
+${NOISE}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0; float r = length(p); if (r > 1.0) discard;
+  float a0 = atan(p.y, p.x), a = a0 + 3.2 / (r + 0.35) - uT * 2.0; vec2 d = vec2(cos(a), sin(a)), e = vec2(cos(a0 + uT), sin(a0 + uT));
+  float lip = 0.70 + 0.12 * (noise(e * 2.2) - 0.5), hole = smoothstep(lip + 0.10, lip - 0.12, r);
+  float s = smoothstep(0.50, 0.82, noise(d * 2.6 + r * 2.0)) * smoothstep(0.05, 0.45, r) * smoothstep(1.0, 0.72, r);
+  float glow = exp(-abs(r - lip) * 11.0) * (0.45 + 0.55 * noise(e * 3.1 + 7.0));
+  vec3 c = mix(vec3(0.045, 0.012, 0.11), uCol2 * 0.35, r * r) * hole + mix(uCol2, uCol, s) * s * 0.9 + mix(uCol2, uCol, glow * 0.7) * glow;
+  gl_FragColor = vec4(c * uA, max(hole * 0.92, max(s * 0.6, glow * 0.6)) * uA * smoothstep(1.0, 0.9, r));
+}`;
 const RIBBON_VS = `
 attribute float aK; varying float vK; varying vec2 vUv;
 ${UP}
 void main() { vK = aK; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const RIBBON_FS = `
-uniform vec3 uCol; uniform vec3 uCol2; uniform float uA; uniform float uTime; uniform float uScales;
+uniform vec3 uCol; uniform vec3 uCol2; uniform float uA; uniform float uTime; uniform float uScales; uniform float uEnds;
 varying float vK; varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -497,6 +525,7 @@ void main() {
   } else {
     a *= 0.7 + 0.5 * noise(vec2(vUv.x * 14.0 - uTime * 6.0, vUv.y * 3.0));
   }
+  if (uEnds > 0.5) { float w = 0.10 + 0.08 * noise(vec2(vUv.y * 6.0, uTime)); a *= smoothstep(0.0, w, vUv.x) * smoothstep(1.0, 1.0 - w, vUv.x); } // (2.46.0) a strip on the ground has no cut ends: a short Line of Fire was a rectangle
   gl_FragColor = vec4(c * a, 1.0);
 }`;
 
@@ -620,7 +649,7 @@ class Ribbon {
     this.geo = g;
     const c1 = new THREE.Color(color), c2 = new THREE.Color(color2 == null ? color : color2);
     this.mat = softMat({
-      uniforms: { uCol: { value: c1 }, uCol2: { value: c2 }, uA: { value: alpha }, uTime: { value: 0 }, uScales: { value: scales ? 1 : 0 } },
+      uniforms: { uCol: { value: c1 }, uCol2: { value: c2 }, uA: { value: alpha }, uTime: { value: 0 }, uScales: { value: scales ? 1 : 0 }, uEnds: { value: flat && !taper ? 1 : 0 } },
       vertexShader: RIBBON_VS, fragmentShader: RIBBON_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -1359,6 +1388,7 @@ export class Vfx {
 
   /** A line of fire on the ground (Line of Fire, Flamestep): flames along it until it burns out. */
   fireLine({ pts, life = 5, width = 1.5, color = 0xff7a1a, color2 = 0xff2a08 }) {
+    pts = pts.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1] } : p)); // ((2.46.0) the callers that gave pairs drew nothing at all)
     const segs = [];
     let total = 0;
     for (let i = 1; i < pts.length; i++) {
@@ -1483,7 +1513,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
   meteor({ x, z, delay = 0.6, radius = 6, color = 0xff8a2a, color2 = 0xff2a10, scale = 1, onLand = null }) {
     const gy = this.h(x, z);
     const sx = x - 9, sy = gy + 22, sz = z - 6;
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 * scale, 1), new THREE.MeshBasicMaterial({ color: 0xffe2a0 }));
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 * scale, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55) }));
     this.scene.add(core);
     const tail = this.ribbon({ n: 22, width: 1.4 * scale, color, color2, alpha: 1.4 });
     this.decal({ x, z, kind: 'rune', size: radius * 2, color, dur: delay + 0.2, spin: 1.5, alpha: 0.8 });
@@ -1496,7 +1526,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
       core.rotation.x += dt * 6;
       tail.push(px, py, pz);
       tail.draw(t);
-      this.emit({ x: px, y: py, z: pz, n: 2, frame: F.FLAME, color: 0xffd080, color2, size: 1.2 * scale, size1: 0.3, life: 0.4, speed: 1, always: true });
+      this.emit({ x: px, y: py, z: pz, n: 2, frame: F.FLAME, color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.3).getHex(), color2, size: 1.2 * scale, size1: 0.3, life: 0.4, speed: 1, always: true });
       if (k < 1) return true;
       this.scene.remove(core);
       core.geometry.dispose();

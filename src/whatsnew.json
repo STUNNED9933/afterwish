@@ -1,11 +1,12 @@
 [
  {
   "version": "2.46.0",
-  "title": "The ground remembers",
+  "title": "True colours",
   "items": [
+   "Effects keep their own colour on bright ground. A Ley Mage is violet on sand, and a Berserker is crimson, not one more orange.",
    "Dashes and cuts along the ground leave one torn seam: fire in the crack, frost, or spilled ink. It used to be a row of stamps.",
    "Burning, bleeding and freezing ground looks alive, with veins running through it.",
-   "Cracks take the colour of the skill that made them.",
+   "The Ley Mage's Cataclysm is a violet star now, not a borrowed meteor.",
    "The Windrunner's Gyre and the Grovekeeper's sapling are ringed with moving air instead of a hard white line."
   ]
  },

@@ -11398,7 +11398,7 @@ function start(hot = {}) {
         break;
       case 'impact':
         if (ev.kind === 'kestrel') { sfx.named('Kestrel', { burst: true }); break; } // (2.38.0)
-        if (ev.big) sfx.meteorImpact(ev.kind === 'starfall'); // (1.31.3) a mage's meteor, a Ley star
+        if (ev.big) sfx.meteorImpact(ev.kind === 'starfall' || ev.kind === 'leyfall'); // (1.31.3) a mage's meteor, a Ley star
         else if (ev.kind === 'skyfall' || ev.kind === 'aftershock') sfx.impact();
         else sfx.slam();
         break;

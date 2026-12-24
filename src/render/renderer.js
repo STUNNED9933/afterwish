@@ -82,7 +82,7 @@ import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.
 import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
-import { Vfx, F as VF, skillIce, UP as VUP } from './vfx.js'; // (1.14) real skill effects
+import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -353,6 +353,21 @@ function wyrmBend(W, trail, time, fast) {
     N[o] = tx * nf + ux * nu + sx * ns; N[o + 1] = ty * nf + uy * nu; N[o + 2] = tz * nf + uz * nu + sz * ns;
   }
   W.geo.attributes.position.needsUpdate = true; W.geo.attributes.normal.needsUpdate = true;
+}
+
+/** (2.45.0) A thrown crescent: a hot line along the front, light torn back from it in streaks. */
+function crescentMat(col, seed) {
+  return new THREE.ShaderMaterial({
+            uniforms: { uCol: { value: new THREE.Color(col) }, uSeed: { value: seed }, awHeight: { value: heightTex } }, vertexShader: `${VUP}\nvarying vec2 vP; void main() { vP = vec2(position.x, position.z); vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+            fragmentShader: `uniform vec3 uCol; uniform float uSeed; varying vec2 vP;
+              float h(float n) { return fract(sin(n * 127.1) * 43758.5); } float ns(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h(i), h(i + 1.0), f); }
+              void main() {
+                float r = length(vP), a = atan(vP.y, vP.x) / 1.2, t = abs(a); if (t > 1.0 || vP.x < -0.2) discard;
+                float horn = pow(1.0 - t * t, 0.75), d = 1.0 - r, streak = 0.35 + 0.9 * ns(a * 11.0 + uSeed) * ns(a * 27.0 - uSeed), k = d / max(0.02, (0.22 + 0.55 * streak) * horn);
+                float edge = smoothstep(-0.012, 0.012, d) * exp(-max(0.0, d) * 26.0 / (0.35 + horn)) * smoothstep(1.0, 0.82, t), body = d > 0.0 && k < 1.0 ? pow(1.0 - k, 1.6) * horn : 0.0, halo = d <= 0.0 ? exp(d * 22.0) * horn * 0.5 : 0.0;
+                vec3 c = vec3(1.0, 0.93, 0.86) * edge * 1.7 + uCol * (body * 0.85 + halo * 0.8);
+                gl_FragColor = vec4(c, clamp(body * 0.75 + edge, 0.0, 1.0));
+              }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 }
 
 function teleMaterial(shape, inner) {
@@ -1772,9 +1787,10 @@ export class Renderer {
       // (1.53) the game's own effect shaders, once, far under the ground and behind the first loading screen: an enemy's
       // warning on the ground, a sword's arc, a slash, a shockwave, a mark, a dome. Measured (tools/perf/enter.py): these
       // were compiled in the middle of the first fight on every map, each a hitch.
+      keep(crescentMat(0xff2418, 0)); keep(windMat()); keep(wellMat()); // (2.46.0)
       keep(teleMaterial(0, 0)); keep(teleMaterial(1, 0));
       const V = this.vfx, far = { x: 0, z: 0, y: -500, dur: 0.05 };
-      for (const fire of [() => V.arc(far), () => V.slash({ x0: 0, z0: 0, x1: 1, z1: 0, y: -500, dur: 0.05 }), () => V.ring(far), () => V.ring({ ...far, flat: false }), () => V.decal({ x: 0, z: 0, size: 0.01, dur: 0.05 }), () => V.dome({ x: 0, z: 0, radius: 0.01, dur: 0.05 }), () => { const rb = V.ribbon({ n: 2 }); if (rb && rb.mesh) rb.mesh.position.y = -500; if (rb && rb.dispose) setTimeout(() => rb.dispose(), 400); }]) { try { fire(); } catch (err) { (this.warmErrs || (this.warmErrs = [])).push(String(err)); /* an effect that will not start here compiles when it is first used, as before */ } }
+      for (const fire of [() => V.arc(far), () => V.slash({ x0: 0, z0: 0, x1: 1, z1: 0, y: -500, dur: 0.05 }), () => V.ring(far), () => V.ring({ ...far, flat: false }), () => V.decal({ x: 0, z: 0, size: 0.01, dur: 0.05 }), () => V.dome({ x: 0, z: 0, radius: 0.01, dur: 0.05 }), () => V.seam({ x0: 0, z0: 0, x1: 0.3, z1: 0, width: 0.01, dur: 0.05, alpha: 0 }), () => V.patch({ x: 0, z: 0, radius: 0.01, dur: 0.05, alpha: 0 }), () => { const rb = V.ribbon({ n: 2 }); if (rb && rb.mesh) rb.mesh.position.y = -500; if (rb && rb.dispose) setTimeout(() => rb.dispose(), 400); }]) { try { fire(); } catch (err) { (this.warmErrs || (this.warmErrs = [])).push(String(err)); /* an effect that will not start here compiles when it is first used, as before */ } }
     }
     if (this.keepers.parent !== this.scene) this.scene.add(this.keepers);
     try { if (this.renderer && this.renderer.compile && this.camera) { const prev = this.renderer.getRenderTarget(), into = this.drawInto(); if (into !== prev) this.renderer.setRenderTarget(into); try { this.renderer.compile(this.scene, this.camera); } finally { if (into !== prev) this.renderer.setRenderTarget(prev); } } } catch { /* a lost context: the frame will compile as it always did */ }
@@ -1791,21 +1807,17 @@ export class Renderer {
     if (!S || !H) { if (this.leyPoolG) this.leyPoolG.visible = false; if (this.leyReachG) this.leyReachG.visible = false; return; }
     if (!this.leyPoolG) {
       const g = (this.leyPoolG = new THREE.Group());
-      const heart = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0a3a, transparent: true, opacity: 0.85, depthWrite: false }));
-      const rim = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48, 1, 0, Math.PI * 1.55).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8a4ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      const rim2 = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 40, 1, 0, Math.PI * 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      heart.position.y = 0.06; rim.position.y = 0.08; rim2.position.y = 0.09;
-      for (const m of [heart, rim, rim2]) { m.material.userData.shared = true; m.renderOrder = 3; }
-      g.add(heart, rim, rim2); g.userData = { heart, rim, rim2 };
+      const hm = wellMat(), heart = new THREE.Mesh(new THREE.PlaneGeometry(3, 3, 16, 16).rotateX(-Math.PI / 2), hm);
+      heart.position.y = 0.08; heart.renderOrder = 3; hm.userData.shared = true; heart.onBeforeRender = () => { hm.uniforms.uT.value = this.time; };
+      g.add(heart); g.userData = { heart };
       this.scene.add(g);
       // (2.34.0) Undertow: where the Breach will reach if she came up now, growing as she stays under (Ko Ko: "her lay
       // spells should be easy to see and have good QoLs"): a bright edge and a faint floor, its own size (not the pool's)
       const reach = (this.leyReachG = new THREE.Group());
-      const edge = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9c2ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1458, transparent: true, opacity: 0.16, depthWrite: false }));
-      edge.position.y = 0.07; floor.position.y = 0.05;
-      for (const m of [edge, floor]) { m.material.userData.shared = true; m.renderOrder = 2; }
-      reach.add(floor, edge); reach.userData = { edge, floor }; reach.visible = false;
+      // (2.46.0) the current running round under the ground, bright at its rim: it was a white hoop round a grey plate
+      const wm = windMat(0xb088ff, 0x5a2ad8), edge = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1, 24, 24).rotateX(-Math.PI / 2), wm);
+      edge.position.y = 0.07; edge.renderOrder = 2; wm.userData.shared = true; edge.onBeforeRender = () => { wm.uniforms.uT.value = this.time * 1.6; };
+      reach.add(edge); reach.userData = { edge }; reach.visible = false;
       this.scene.add(reach);
     }
     const G = this.leyPoolG, U = G.userData, p = world.player;
@@ -1821,8 +1833,7 @@ export class Renderer {
     G.position.set(H.position.x, 0, H.position.z);
     const r = 1.15 * (0.35 + 0.65 * under) * (1 + 0.05 * Math.sin(S.t * 9));
     G.scale.set(r, 1, r);
-    U.rim.rotation.y += dt * 4.5; U.rim2.rotation.y -= dt * 6.5;
-    U.heart.material.opacity = 0.85 * under; U.rim.material.opacity = 0.95 * under; U.rim2.material.opacity = 0.7 * under;
+    U.heart.material.uniforms.uA.value = under;
     if (under > 0.5 && (S.mote = (S.mote || 0) - dt) <= 0) { S.mote = 0.05; this.vfx.emit({ x: H.position.x + (Math.random() - 0.5) * 1.6, y: 0.15, z: H.position.z + (Math.random() - 0.5) * 1.6, n: 1, frame: 8, color: 0xffffff, color2: 0xb48cff, size: 0.14, life: 0.7, up: 2.2, speed: 0.2 }); }
     { // (2.34.0) the Breach's reach now, from the game's own numbers (p.sigWalk: its radius, and how long she has been under)
       const W = p.sigWalk, RG = this.leyReachG;
@@ -1832,8 +1843,7 @@ export class Renderer {
         const rr = W.radius * (1 + (SIG.leywalk.grow - 1) * k) * (p.inLey ? SIG_BIND.leyErupt : 1);
         RG.position.set(H.position.x, 0, H.position.z);
         RG.scale.set(rr, 1, rr);
-        RG.userData.edge.material.opacity = 0.45 + 0.4 * k + 0.08 * Math.sin(S.t * 10);
-        RG.userData.floor.material.opacity = 0.1 + 0.14 * k;
+        RG.userData.edge.material.uniforms.uA.value = 0.55 + 0.4 * k + 0.06 * Math.sin(S.t * 10);
       }
     }
     if (rise >= 1) { H.scale.y = 1; G.visible = false; this.leyReachG.visible = false; this.leySunk = null; }
@@ -4754,17 +4764,17 @@ export class Renderer {
       case 'impact': {
         // Skyfall lands hard; its aftershock and the Retribution shockwave are lighter.
         const big = ev.kind === 'skyfall';
-        const tint = ev.kind === 'retribution' ? COLORS.immortal : ev.kind === 'aftershock' ? 0xffe2a0 : ev.kind === 'starfall' ? 0xfff0a0 : ev.kind === 'cinderfall' ? 0xff7a2a : 0x7fd8ff;
+        const tint = ev.kind === 'retribution' ? COLORS.immortal : ev.kind === 'aftershock' ? 0xffe2a0 : ev.kind === 'starfall' ? 0xfff0a0 : ev.kind === 'leyfall' ? 0xa98cff : ev.kind === 'cinderfall' ? 0xff7a2a : 0x7fd8ff;
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffffff, from: 1, to: ev.radius * 1.15, dur: 0.45, opacity: 1 });
         this.flash(this.discGeo(), { x: ev.x, z: ev.z, color: tint, from: ev.radius, to: ev.radius, dur: 0.5, opacity: big ? 0.45 : 0.3 });
         this.burst(ev.x, 0.3, ev.z, { count: big ? 46 : 24, color: tint, speed: big ? 13 : 9, up: big ? 9 : 6, size: 1.5, life: 0.7 });
-        if (ev.kind === 'retribution' || ev.kind === 'aftershock' || ev.kind === 'starfall' || ev.kind === 'cinderfall') {
+        if (ev.kind === 'retribution' || ev.kind === 'aftershock' || ev.kind === 'starfall' || ev.kind === 'leyfall' || ev.kind === 'cinderfall') {
           // (1.68) Ko Ko: "immortal gear should have more non-drawn effects". The painted marks and the effect system's
           // own impact, in the gear's light: a sun burnt into the ground, cracked stone, scorched earth.
           try {
             const k = ev.kind;
-            this.vfx.decal({ x: ev.x, z: ev.z, kind: k === 'cinderfall' ? 'scorch' : k === 'aftershock' ? 'crack' : 'sun', size: ev.radius * 2.3, color: tint, dur: 1.4, spin: k === 'starfall' || k === 'retribution' ? 0.7 : 0 });
-            this.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius, color: tint, color2: k === 'cinderfall' ? 0xff3a10 : 0xffffff, kind: k === 'cinderfall' ? 'scorch' : 'crack', dust: k !== 'starfall' });
+            this.vfx.decal({ x: ev.x, z: ev.z, kind: k === 'cinderfall' ? 'scorch' : k === 'aftershock' ? 'crack' : k === 'leyfall' ? 'rune' : 'sun', size: ev.radius * 2.3, color: tint, dur: 1.4, spin: k === 'starfall' || k === 'retribution' ? 0.7 : 0 });
+            this.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius, color: tint, color2: k === 'cinderfall' ? 0xff3a10 : k === 'leyfall' ? 0x5a2aff : 0xffffff, kind: k === 'cinderfall' ? 'scorch' : 'crack', dust: k !== 'starfall' });
           } catch { /* an effect is never worth a frame */ }
         }
         if (big) {
@@ -6799,18 +6809,7 @@ export class Renderer {
           // (2.45.0) one plane and a shader: a hot line along the front, red light torn back from it in streaks. It was three flat shapes one on
           // another, a salmon wedge with a white rim: a slice of fruit on sand.
           this.crescentGeo ||= Object.assign(new THREE.PlaneGeometry(1.7, 2.3).rotateX(-Math.PI / 2).translate(0.35, 0, 0), { userData: { keep: true } });
-          const col = new THREE.Color(pr.fx === 'moon' ? 0x5a86ff : 0xff2418);
-          m = new THREE.Mesh(this.crescentGeo, new THREE.ShaderMaterial({
-            uniforms: { uCol: { value: col }, uSeed: { value: (pr.id * 0.37) % 20 }, awHeight: { value: heightTex } }, vertexShader: `${VUP}\nvarying vec2 vP; void main() { vP = vec2(position.x, position.z); vec4 w = modelMatrix * vec4(position, 1.0); w.y += awUp(modelMatrix[3].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
-            fragmentShader: `uniform vec3 uCol; uniform float uSeed; varying vec2 vP;
-              float h(float n) { return fract(sin(n * 127.1) * 43758.5); } float ns(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h(i), h(i + 1.0), f); }
-              void main() {
-                float r = length(vP), a = atan(vP.y, vP.x) / 1.2, t = abs(a); if (t > 1.0 || vP.x < -0.2) discard;
-                float horn = pow(1.0 - t * t, 0.75), d = 1.0 - r, streak = 0.35 + 0.9 * ns(a * 11.0 + uSeed) * ns(a * 27.0 - uSeed), k = d / max(0.02, (0.22 + 0.55 * streak) * horn);
-                float edge = smoothstep(-0.012, 0.012, d) * exp(-max(0.0, d) * 26.0 / (0.35 + horn)) * smoothstep(1.0, 0.82, t), body = d > 0.0 && k < 1.0 ? pow(1.0 - k, 1.6) * horn : 0.0, halo = d <= 0.0 ? exp(d * 22.0) * horn * 0.5 : 0.0;
-                vec3 c = vec3(1.0, 0.93, 0.86) * edge * 1.7 + uCol * (body * 0.85 + halo * 0.8);
-                gl_FragColor = vec4(c, clamp(body * 0.75 + edge, 0.0, 1.0));
-              }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+          m = new THREE.Mesh(this.crescentGeo, crescentMat(pr.fx === 'moon' ? 0x5a86ff : 0xff2418, (pr.id * 0.37) % 20));
           m.material.color = new THREE.Color(); // (the shots' colour is set on it; the shader has its own)
           m.userData.lit = m.userData.glow = true; m.renderOrder = 9;
         } else {
@@ -8530,7 +8529,7 @@ export class Renderer {
     const L = world.player && world.player.ley;
     if (!L) { if (this.leyRing) this.leyRing.visible = false; return; }
     if (!this.leyRing) {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xa890ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      const mat = new THREE.MeshBasicMaterial({ color: 0xb09cff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
       this.leyRing = new THREE.Group();
       const outer = new THREE.Mesh(new THREE.RingGeometry(0.975, 1, 64).rotateX(-Math.PI / 2), mat);
       // (2.21.0) Ko Ko, 23 December 2026: "these are some of the effects i am not a big fan off" (flat see-through plates).
@@ -8538,12 +8537,12 @@ export class Renderer {
       // faint and slowly turning, inside the same thin ring; the drawn shapes stand in only until the picture has come.
       const sig = this.vfx && this.vfx.painted && (this.vfx.painted.sigil || this.vfx.painted.rune);
       if (sig) {
-        const pic = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sig, color: 0x9a80ff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sig, color: 0x8f70ff, transparent: true, opacity: 0.4, depthWrite: false }));
         this.leyRing.add(outer, pic);
         this.leyPic = pic.material;
       } else {
         const inner = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.63, 6).rotateX(-Math.PI / 2), mat);
-        const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a50ff, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a50ff, transparent: true, opacity: 0.08, depthWrite: false }));
         this.leyRing.add(outer, inner, fill);
       }
       this.leyRing.renderOrder = 2;
@@ -8555,7 +8554,7 @@ export class Renderer {
     this.leyRing.scale.setScalar(L.r);
     this.leyRing.rotation.y = this.time * 0.3;
     this.leyMat.opacity = (world.player.inLey ? 0.65 : 0.4) * Math.min(1, L.t / 1.5) + 0.05 * Math.sin(this.time * 3);
-    if (this.leyPic) this.leyPic.opacity = (world.player.inLey ? 0.42 : 0.24) * Math.min(1, L.t / 1.5); // (brighter while she stands in it)
+    if (this.leyPic) this.leyPic.opacity = (world.player.inLey ? 0.62 : 0.38) * Math.min(1, L.t / 1.5); // (brighter while she stands in it)
   }
 
   /** Where a friend stands as drawn (whose blow it was: the struck give way from them), or null. */

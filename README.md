@@ -164,7 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### Marks on the ground, one of each (2.46.0)
+### Light that keeps its colour, and marks on the ground (2.46.0)
+
+Every glow was plainly added to what lay behind it, so on sand violet came out peach and teal came out cream: on a bright map all twelve classes were the
+same pale gold. A glow now takes away some of the ground under it (`HOLD` and `awKeep` in `src/render/vfx.js`): little for flame, gold and white, more for
+violet, teal, blue and crimson. Over dark ground it is what it was. A sprite also fades out before its own edge (a large glow showed as a faint square).
 
 From the films of every kit (W, E, A, D, F of each path). All in `src/render/vfx.js`, blended so that they can darken the ground as well as light it.
 

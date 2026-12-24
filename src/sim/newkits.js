@@ -493,7 +493,7 @@ export const kitMethods = {
         p.castLock = 0.2;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg: dmg * k, tele, stun: 0, slot, fx: 'starfall', big: true });
+        this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg: dmg * k, tele, stun: 0, slot, fx: 'leyfall', big: true }); // (2.46.0) a violet star (it landed as anybody's gold one)
         this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, stacks, big: true });
         if (per > 0 && stacks >= LEY.max && !p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.05, kind: 'kitForm', pid: this.cur.pid, spec: 'leymage' });
         if (def.finale && p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.15, kind: 'formEnd', pid: this.cur.pid }); // (1.74.36) the finale

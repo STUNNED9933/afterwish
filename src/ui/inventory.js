@@ -1,4 +1,5 @@
 // The gear drawer: equipped items, stats, and the bag.
+import { useArt } from './emberroad.js'; // (2.38.0)
 import { sourcesOf, usesOf } from '../sim/sources.js';
 import { lookStat, powerText, ownStat } from '../sim/shop.js'; // (1.49)
 import { CONFIG } from '../config.js';
@@ -504,7 +505,7 @@ export class Inventory {
       const s = list[i];
       if (s && USE[s.id]) {
         const key = s.id === k1 && s.id === k2 ? '1 2' : s.id === k1 ? '1' : s.id === k2 ? '2' : ''; // (1.100) the key that drinks this kind now
-        cells.push(`<button type="button" class="cell use-cell has${key ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}" aria-label="${USE[s.id].name}, ${s.n}${key ? `, on key ${key}` : ''}"><i class="use-ico${USE[s.id].glyph ? ' g-' + USE[s.id].glyph : ''}" aria-hidden="true"></i>${key ? `<span class="use-key">${key}</span>` : ''}<span class="use-n">${s.n}</span></button>`);
+        cells.push(`<button type="button" class="cell use-cell has${key ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}" aria-label="${USE[s.id].name}, ${s.n}${key ? `, on key ${key}` : ''}"><i class="use-ico${USE[s.id].glyph ? ' g-' + USE[s.id].glyph : ''}" aria-hidden="true">${USE[s.id].open ? useArt(s.id) : ''}</i>${key ? `<span class="use-key">${key}</span>` : ''}<span class="use-n">${s.n}</span></button>`);
       }
       else if (i < slots) cells.push('<span class="cell use-cell" aria-label="An empty slot"></span>');
       else cells.push('<span class="cell locked" aria-label="A locked slot"></span>');
@@ -520,6 +521,7 @@ export class Inventory {
           if (!ev.shiftKey) this.cosUi.customize();
           return;
         }
+        if (U.open) { if (!ev.shiftKey) this.send({ type: U.open, id: s.id }); return; } // (2.38.0) an Ember Chest, an Ember Draught
         if (ev.shiftKey) return this.send({ type: 'useDrop', index: i });
         if (hp) this.send({ type: 'potionSlot', id: s.id, slot: 1 });
         else if (mp) this.send({ type: 'potionSlot', id: s.id, slot: 2 });

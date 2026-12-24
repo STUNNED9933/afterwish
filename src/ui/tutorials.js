@@ -14,6 +14,9 @@ const kbd = (k) => `<kbd>${k}</kbd>`;
 /** (2.6.3) Whether a window (or a part of one) is on screen now. */
 const onScreen = (sel) => { const el = document.querySelector(sel); if (!el || el.closest('.hidden')) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
 
+/** (2.38.0) How many pieces of Kindled gear a hero wears. */
+const SLOTS_LENT = (p) => Object.values(p.equipped || {}).filter((it) => it && it.kindled).length;
+
 export const TUTORIALS = {
   /** (2.15.2) The brush: played the first time you step into it. Ko Ko: "a brush tutorial". */
   brush: {
@@ -74,14 +77,19 @@ export const TUTORIALS = {
       { title: 'Find yourself, inspect others', text: '<b>Show me</b> jumps to your own place. A hero who is online has an <b>Inspect</b> button: their gear, skills and power.', target: '#rank-panel', next: true },
     ],
   },
-  /** (2.16.8) Kindled gear: a Burning hero's lent set (sim/kindled.js). */
+  /** (2.38.0) The Ember Road (sim/emberroad.js): a Burning hero's first stop and first chest, by hand (it was: Kindled gear, told). */
   kindled: {
-    name: 'Kindled gear',
-    about: 'A hero made in a Burning window wears a Kindled set that is forged again at each level, until level 150.',
-    steps: () => [
-      { title: 'Kindled gear', text: 'You were made in a Burning window, so you level three times as fast. Your gear would fall behind, so the Burning lends you a Kindled set: forged again at your level each time you level up.', next: true },
-      { title: 'Lent, not yours', text: 'It cannot be traded, stored or sold, and it fades at level 150 when the Burning ends. Keep what you find: by then your own gear takes over.', target: '#btn-gear', next: true },
-    ],
+    name: 'The Ember Road',
+    about: 'A Burning hero climbs by the Ember Road: twelve stops of lent gear, draughts of EXP, and a weapon to keep.',
+    steps: ({ world }) => {
+      const p = () => world().player, got = () => ((p().ember && p().ember.got) || []).length, start = got(), open = () => onScreen('.er-card');
+      return [
+        { target: '#ember-btn', title: 'You are Burning', text: 'Each level you earn brings two more. This ember opens the road that goes with it: click it.', click: true, until: open },
+        { target: '.er-claim', title: 'Your first stop', text: 'Stops light up at the levels they show. This one is ready: claim it.', click: true, until: () => got() > start || !open() },
+        { target: '.er-held [data-open]', title: 'Open the chest', text: 'What a stop gives waits here, and in the Use tab of your bag. Open the chest.', click: true, until: () => SLOTS_LENT(p()) > 0 || !open() },
+        { title: 'Lent, not yours', text: 'Kindled gear is forged again at every level. It cannot be enhanced or traded, and it fades at level 150: by then your own finds take over.', next: true },
+      ];
+    },
   },
   /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */
   lunge: {
@@ -226,7 +234,7 @@ export const TUTORIALS = {
       const steps = [
         // (16 Dec) Ko Ko: "the darkened part of the screen should not include the focus area": opened from the instructor's
         // window, the tracker sits under that window's own dark backdrop (no highlight can lift it), so the card stands alone
-        { target: () => (talking() ? null : document.querySelector('#quest-track .qt-job, #quest-track')), title: 'A job advancement', text: `At certain levels your class grows, as a job does in MapleStory: <b>new skills</b> (and a skill page of their own), more skill points, and a stronger you. Each advancement is given by ${who}, in Haven, after a short <b>trial</b>.`, next: true },
+        { target: () => (talking() ? null : document.querySelector('#quest-track .qt-job, #quest-track')), title: 'A job advancement', text: `At certain levels your class grows: <b>new skills</b> (and a skill page of their own), more skill points, and a stronger you. Each advancement is given by ${who}, in Haven, after a short <b>trial</b>.`, next: true },
       ];
       if (!atMaster()) {
         if (!inTown()) steps.push({ target: null, title: 'Back to Haven', text: `Go back to Haven: follow the <b>glowing arrows</b> to a blue portal, or open the map (${kbd('M')}) and travel to Haven by the Waygate. This guide waits for you there.`, until: () => inTown() || moved() });

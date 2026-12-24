@@ -51,6 +51,8 @@ import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, regionRoads, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
+import { renderRoad } from './ui/emberroad.js'; // (2.38.0)
+import { roadReady } from './sim/emberroad.js';
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
@@ -70,7 +72,7 @@ import { chibiLook, chibiPicture } from './ui/chibi/index.js'; // (23 Dec) the m
 import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
-import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burningNow } from './sim/chars.js'; // (15 Dec) characters
+import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burningNow, lightFlame, flameFrom } from './sim/chars.js'; // (15 Dec) characters
 import { openWardrobe } from './ui/wardrobe.js';
 import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
@@ -6826,7 +6828,7 @@ function start(hot = {}) {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
       if (LIVE_SITE && (!room.server || !session)) throw Error('Sign in to play online.');
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name, appearance: settings.made.appearance } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name, appearance: settings.made.appearance, burn: settings.made.burn } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -8659,6 +8661,28 @@ function start(hot = {}) {
     { const g2 = $('help-glossary2'); if (g2) g2.addEventListener('click', () => { toggleHelp(false); toggleGlossary(true); }); } // (1.74.15)
   }
 
+  // (2.38.0) The Ember Road's page: over the game, the world goes on behind it
+  let roadPick = null;
+  const roadOpen = () => !$('ember-road').classList.contains('hidden');
+  function refreshRoad() {
+    if (!roadOpen() || !world || !world.player) return;
+    renderRoad($('ember-road'), {
+      player: world.player, pick: roadPick,
+      onPick: (at) => { roadPick = at; sfx.ui(); refreshRoad(); },
+      onClaim: (at) => { roadPick = at; world.command({ type: 'emberClaim', at }); },
+      onOpen: (id) => world.command({ type: USE[id].open, id }),
+      onClose: () => $('ember-road').classList.add('hidden'),
+    });
+  }
+  function toggleRoad(on = !roadOpen()) {
+    const ready = world && world.player ? roadReady(world.player) : [];
+    roadPick = ready.length ? ready[0].at : null;
+    $('ember-road').classList.toggle('hidden', !on);
+    if (on) { sfx.ui(); refreshRoad(); }
+  }
+  $('ember-btn').addEventListener('click', () => toggleRoad());
+  $('ember-road').addEventListener('click', (e) => { if (e.target === $('ember-road')) $('ember-road').classList.add('hidden'); });
+
   /**
    * (0.75.4) Escape closes the pop-up on top first (a check, a player's gear, the players list, augment
    * priority), and only then pauses or leaves a screen. True if it closed one.
@@ -9180,7 +9204,7 @@ function start(hot = {}) {
   const AP0 = (s) => (s && s.ap ? s.ap : null);
   let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
   function onlineChars() {
-    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, gear: c[k].gear, appearance: c[k].appearance, plain: c[k].plain, outfit: c[k].outfit || null })); } catch (err) { return []; }
+    try { const c = Online.cachedChars(Online.baseOf(DEFAULT_SERVER)) || {}; return Object.keys(c).filter((k) => keyOk(k) && clsOfKey(k)).map((k) => ({ key: k, cls: clsOfKey(k), spec: c[k].spec || null, path: c[k].path || (k !== clsOfKey(k) ? k.split('~')[0] : null), name: c[k].name || null, burning: c[k].burning || null, burnMoved: c[k].burnMoved || null, level: c[k].level || 1, ap: c[k].ap || null, weapon: c[k].weapon || null, gear: c[k].gear, appearance: c[k].appearance, plain: c[k].plain, outfit: c[k].outfit || null })); } catch (err) { return []; }
   }
   function charList() {
     if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
@@ -9189,15 +9213,46 @@ function start(hot = {}) {
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
     return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
-      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, gear: gearLook(s.equipped), appearance: s.appearance, plain: !!s.plain, outfit: !s.plain && s.outfit === 'u' ? 'u' : null }))
+      .map(({ k, s }) => ({ key: k, cls: clsOfKey(k), spec: s.spec || null, path: s.path || null, name: s.name || null, burning: s.burning || null, burnMoved: s.burnMoved || null, level: s.level || 1, ap: AP0(s), weapon: (s.equipped && s.equipped.weapon) || null, gear: gearLook(s.equipped), appearance: s.appearance, plain: !!s.plain, outfit: !s.plain && s.outfit === 'u' ? 'u' : null }))
       .sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
+  }
+  /**
+   * (2.38.0) Play first, sign in after. Ko Ko, 24 Dec: "getting hit with a login page when coming to our game website is going to bounce
+   * off many players who visit the website but realize they have to login to a website they are not sure they can trust". Someone who has
+   * never been here (no hero in this browser, no account seen, the opening not played) is offered Play now: pick a path, and the opening
+   * is played on their own, as it always was before a first joining. At its gate they are asked to sign in, and only then choose the
+   * look, the name and whether it burns. Nobody who has played sees any of it: their page is the sign-in, or Play, as before.
+   */
+  const guestNew = () => LIVE_SITE && !acct.info && !Online.signedIn(Online.baseOf(DEFAULT_SERVER)) && !settings.openingSeen && !settings.guest && !listSaveKeys().length && !onlineChars().length;
+  let haveAccount = false;
+  $('btn-play-now').addEventListener('click', () => { sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
+  $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
+  function guestPlay(sp) {
+    storeSave(newCharSave(sp, 'You'), sp);
+    settings.cls = clsOfKey(sp);
+    settings.char = sp;
+    storeSettings(settings);
+    sfx.levelUp();
+    startOpening(() => {
+      // the gate: what was played for is kept by the opening's own grant (settings.openingGrant); the trial hero itself is not
+      settings.guest = { path: sp };
+      settings.char = null;
+      storeSettings(settings);
+      clearSave(sp);
+      if (sp !== clsOfKey(sp)) clearSave(clsOfKey(sp));
+      save = null;
+      haveAccount = false;
+      setMode('title');
+    });
   }
   function openChars(next) {
     if (LIVE_SITE && (next!=='online' || !acct.info)) return setMode('title');
     charsNext = next;
     makeAppearance = null;
     sfx.unlock && sfx.unlock();
-    if (!charList().length) { makePick = null; return setMode('charmake'); } // nobody yet: make one first
+    const guest = settings.guest; // (2.38.0) someone who played first: on with the path they tried, at the look
+    if (guest && next === 'online') { delete settings.guest; storeSettings(settings); }
+    if (!charList().length) { makePick = guest ? guest.path : null; setMode('charmake'); if (guest) $('charmake').querySelector('.cm-make').click(); return; } // nobody yet: make one first
     charPick = charKey();
     setMode('chars');
   }
@@ -9247,11 +9302,15 @@ function start(hot = {}) {
     });
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
-  function makeChar(sp, name, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
+  function makeChar(sp, name, burn, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
-    const sv = newCharSave(sp, name, (burningNow(Date.now()) || {}).name || null, makeAppearance); // (2.6.0) a Burning window: it burns (online, the server decides)
+    // (2.6.0) a Burning window: it burns (online, the server decides); (2.38.0) if its maker said so, or with another's flame
+    const online = charsNext === 'online', mine = online ? Object.fromEntries(charList().map((c) => [c.key, c])) : Object.fromEntries(listSaveKeys().map((k) => [k, loadSave(k)]));
+    const fl = lightFlame(burn, mine, Date.now());
+    if (fl.from && !online) storeSave(fl.fromSave, fl.from);
+    const sv = newCharSave(sp, name, fl.burning, makeAppearance, fl.burnTo);
     storeSave(sv, sp);
-    if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance }; storeSettings(settings); } // (the server makes it on joining)
+    if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance, burn }; storeSettings(settings); } // (the server makes it on joining)
     charPick = sp;
     selectChar(sp);
     sfx.levelUp();
@@ -9268,6 +9327,7 @@ function start(hot = {}) {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now gains ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}, in Kindled gear that keeps up. Ends ${B.to}.` : ''; })(), // (2.6.0) (2.16.8) and the Kindled set; (2.20.4) shorter
       burnShort: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : ''; })(), // (2.20.4) one line on the card; the whole of it on hover
+      onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
       onPick: (sp) => { makePick = sp; sfx.classPick(SPECS[sp].cls, specNth(sp)); renderCharMake(); }, // (2.20.4) each path at its own pitch
       onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)
       onCustomize: (cls, job, form) => {
@@ -9275,7 +9335,8 @@ function start(hot = {}) {
           makeAppearance = value;
         }, { job, form });
       },
-      onMake: (sp, name) => makeChar(sp, name, taken),
+      onMake: (sp, name, burn) => makeChar(sp, name, burn, taken),
+      flame: (() => { const B = burningNow(Date.now()); return B ? { ...B, carry: flameFrom(Object.fromEntries(charList().map((c) => [c.key, c])), Date.now()), kept: charList().some((c) => c.burnMoved === B.name) } : null; })(), // (2.38.0) the last step
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
       check: async (name) => {
         if (charsNext !== 'online' || !acct.base || !acct.info) return { free: true };
@@ -9310,6 +9371,29 @@ function start(hot = {}) {
     $('login-h').textContent = who ? 'Welcome back' : 'Log in';
     $('login-sub').textContent = who ? `Signed in as ${who.name}.` : cfg ? 'Sign in to play. Your characters are kept with your account, the same on any computer.' : LIVE_SITE ? 'Connect to Afterwish to sign in and play.' : publicSeen.get(serverNow()) === true ? 'Log in to play.' : 'Type the passcode to play.';
     $('btn-login').textContent = who ? 'Play' : 'Log in';
+    // (2.38.0) the first visit, and coming back from the opening with a hero to keep
+    const first = !who && guestNew(), kept = !who && settings.guest && SPECS[settings.guest.path];
+    box.classList.toggle('first', first && !haveAccount);
+    $('btn-play-now').classList.toggle('hidden', !first || haveAccount);
+    $('btn-have-account').classList.toggle('hidden', !first);
+    $('btn-have-account').textContent = haveAccount ? 'Back to Play now' : 'I already have an account';
+    document.body.classList.toggle('first-visit', first);
+    const reel = $('title-reel'), still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+    reel.classList.toggle('hidden', !first || still);
+    if (first && !still && !reel.firstChild) {
+      const v = document.createElement('video');
+      Object.assign(v, { src: 'art/title_reel.mp4', muted: true, loop: true, autoplay: true, playsInline: true });
+      v.addEventListener('playing', () => reel.classList.add('on'), { once: true });
+      reel.append(v); v.play().catch(() => {});
+    } else if (!first && reel.firstChild) { reel.replaceChildren(); reel.classList.remove('on'); }
+    $('login-privacy').classList.toggle('hidden', !!who || (first && !haveAccount));
+    if (first && !haveAccount) {
+      $('login-h').textContent = 'No account needed';
+      $('login-sub').textContent = 'It runs right here in your browser. Pick a path and you are holding a weapon a minute later.';
+    } else if (kept) {
+      $('login-h').textContent = 'Haven is through this gate';
+      $('login-sub').textContent = `Sign in to walk through it as a ${kept.name}, with what you were just given. You choose a look and a name next.`;
+    }
   }
   async function doLogin() {
     const typed = $('login-pass').value.trim();
@@ -10703,7 +10787,6 @@ function start(hot = {}) {
       window.addEventListener('mousemove', peek); window.addEventListener('keydown', (e) => { if (e.key === 'Control' && lastMouseY > window.innerHeight * 0.8) renderer.southPeek = 6; }); window.addEventListener('keyup', (e) => { if (e.key === 'Control') renderer.southPeek = 0; });
       let lastMouseY = 0; window.addEventListener('mousemove', (e) => { lastMouseY = e.clientY; });
       // a new help is told once, where it will be seen (Ko Ko: "make sure players are aware of it, always by default")
-      if (!settings.viewSouthTold) { const tell = setInterval(() => { if (mode === 'play' && world && !settings.viewSouthTold) { settings.viewSouthTold = true; storeSettings(settings); hud.hint('New: the view now sits a little south of your hero, so the skill bar no longer hides the way down. Hold Ctrl with the mouse at the bottom of the screen to look further. Change it in Settings, View south.', 14); clearInterval(tell); } }, 2500); }
     }
     { // (1.65) which finds get the gold banner
       const box = $('rare-kinds');
@@ -11966,15 +12049,44 @@ function start(hot = {}) {
         else hud.banner(`${ev.name}: the second phase`, 'It hits harder now');
         sfx.wave(true);
         break;
+      // (2.38.0) the Ember Road (sim/emberroad.js, ui/emberroad.js)
+      case 'emberRoad':
+        hud.banner('You are Burning', 'Your first stop on the Ember Road is waiting: the ember by your level');
+        if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('kindled')) later(1500, () => { if (mode === 'play') teach('kindled'); });
+        break;
+      case 'emberClaimed':
+        sfx.wave(true);
+        hud.feedText(`Level ${ev.at} stop: ${ev.goods.map(([id, n]) => `${USE[id].name}${n > 1 ? ` × ${n}` : ''}`).join(', ')}${ev.item ? `, and ${ev.item.name}, yours to keep` : ''}`);
+        if (ev.title) hud.banner('The end of the Ember Road', 'You are Emberborn: the title is in your profile');
+        refreshRoad();
+        break;
+      case 'emberOpened':
+        if (ev.spent) hud.feedText(`The embers have gone out: ${ev.n} Wishbloom Elixirs instead`);
+        else {
+          sfx.levelUp();
+          const it = (ev.items || [])[0];
+          if (it) hud.banner(ev.items.length > 1 ? `${ev.items.length} pieces of Kindled gear` : it.name, ev.items.map((x) => x.name.replace('Kindled ', '')).join(', '));
+        }
+        refreshRoad();
+        break;
+      case 'emberDrunk':
+        sfx.heal();
+        hud.feedText(`50% more EXP for ${Math.round(ev.left / 60)} minutes, counted outside towns`);
+        refreshRoad();
+        break;
+      case 'emberFull':
+        hud.feedText('An hour of Ember Draught is already stored up: drink this one later');
+        break;
+      case 'emberOut':
+        hud.feedText('Your Ember Draught has run out');
+        break;
       case 'kindled': // (2.16.8) a Burning hero's Kindled gear (sim/kindled.js)
-        if (ev.first) {
-          hud.banner('Kindled gear', 'The Burning lends you a set that keeps up with your level');
-          if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('kindled')) later(1500, () => { if (mode === 'play') teach('kindled'); });
-        } else if (ev.warn) hud.feedText(`Your Kindled gear fades at level ${ev.warn}: wear what you have found by then`);
+        if (ev.warn) hud.feedText(`Your Kindled gear fades at level ${ev.warn}: wear what you have found by then`);
         else hud.feedText('Your Kindled gear grows with you');
         break;
       case 'kindledFade':
-        hud.banner('The Burning is over', 'Your Kindled gear has faded: the best of your bag is on in its place');
+        if (ev.moved) hud.banner('The flame has moved on', 'Your lent gear went with it: the best of your bag is on in its place');
+        else hud.banner('The Burning is over', 'Your Kindled gear has faded: the best of your bag is on in its place');
         break;
       case 'bossShift': // (2.16.8) under 20% of its bar: it stops to change
         hud.feedText(`${ev.name} is changing: hit it hard now`);

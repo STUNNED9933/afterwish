@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.38.0",
+  "title": "The Ember Road",
+  "items": [
+   "Burning characters now climb the Ember Road: 12 stops to level 150 with chests of lent gear, draughts of EXP, and a Mythic weapon to keep.",
+   "New characters choose whether to burn as the last step of creation. Changed your mind about a path? Hand the flame to a new character once.",
+   "A character who takes over a flame climbs 6 levels at a time until it reaches where the last one stood.",
+   "Already burning? Your set stays, and every stop you have passed is waiting: click the ember by your level.",
+   "New here? Play the opening first and sign in after."
+  ]
+ },
+ {
   "version": "2.37.0",
   "title": "Every skill earns its key",
   "items": [

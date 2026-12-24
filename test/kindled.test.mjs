@@ -11,6 +11,9 @@ const B = CONFIG.BURNING;
 const mk = (burning) => { const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: Object.assign({ v: 2, level: 1, cls: 'warrior', path: 'berserker', name: 'K', key: 'berserker', made: 1 }, burning ? { burning: 'Winter Burning' } : {}) }); w.step(T); w.loadMap('greenwood', 'town'); for (let i = 0; i < 30; i++) w.step(T); return w; };
 {
   const w = mk(true), p = w.player;
+  // (2.38.0) the set comes by the Ember Road's chests now (test/emberroad.test.mjs), the first of them at level 1
+  ok(!SLOTS.some((s) => p.equipped[s] && p.equipped[s].kindled), 'nothing is lent before a chest is opened');
+  p.use.push({ id: 'ember1', n: 1 }, { id: 'ember2', n: 1 }, { id: 'ember3', n: 1 }, { id: 'ember6', n: 1 }); for (const id of ['ember1', 'ember2', 'ember3', 'ember6']) w.command({ type: 'emberOpen', id }); w.step(T);
   const K = SLOTS.map((s) => p.equipped[s]).filter((it) => it && it.kindled);
   ok(p.kindledGiven && K.length === SLOTS.length, 'a Burning hero is given the Kindled set, worn', K.length);
   ok(!mk(false).player.kindledGiven, 'a hero made outside a Burning is not');

@@ -34,7 +34,7 @@ const median = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length;
 function rows(M) {
   const res = [];
   for (const r of pick) {
-    const got = M[r] || {}, mid = median(L.LEDGER_SPECS.map((s) => got[s] && got[s].dps).filter((v) => v > 0));
+    const got = M[r] || {}, mid = L.LEDGER_MID ? L.LEDGER_MID[r] : median(L.LEDGER_SPECS.map((s) => got[s] && got[s].dps).filter((v) => v > 0));
     for (const s of L.LEDGER_SPECS) res.push({ rung: r, spec: s, dps: got[s] ? got[s].dps : 0, mid, ratio: got[s] && mid ? got[s].dps / mid : 0, parts: got[s] ? got[s].parts : '', packs: got[s] ? got[s].packs : null });
   }
   return res;

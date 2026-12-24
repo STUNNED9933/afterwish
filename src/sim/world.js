@@ -1073,6 +1073,7 @@ export class World {
       books: Object.fromEntries(Object.entries(save?.books || {}).filter(([k, v]) => v && typeof k === 'string' && k.length < 60).map(([k]) => [k, 1])), // (2.5.2) Mastery Books read
       job: Object.assign(Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])), save && save.spec && JOBS[save.spec] && (save.level || 0) >= JOB_LEVEL ? { [save.spec]: 1 } : {}), // (2.5.0) at 200 it comes with the 5th Job
       burning: save && typeof save.burning === 'string' ? save.burning.slice(0, 40) : undefined, // (2.6.0) made in a Burning window: three levels a level, to CONFIG.BURNING.until
+      burnMoved: save && typeof save.burnMoved === 'string' ? save.burnMoved.slice(0, 40) : undefined, // (2.38.0) its flame was carried to another hero
       ember: cleanEmber(save && save.ember), // (2.38.0) the Ember Road: the stops claimed, the best chest opened (sim/emberroad.js)
       emberLeft: Math.max(0, Math.min(DRAUGHT.most, Number(save && save.emberLeft) || 0)), // (2.38.0) seconds of a draught left
       burnTo: Math.max(0, Math.min(CONFIG.BURNING.until, Math.floor(Number(save && save.burnTo) || 0))), // (2.38.0) a carried flame: faster to here
@@ -1652,6 +1653,7 @@ export class World {
       glow: p.glow,
       thieves: p.thieves,
       misc: p.misc,
+      burnMoved: p.burnMoved || undefined,
       ember: p.ember || undefined, // (2.38.0)
       emberLeft: p.emberLeft > 0 ? Math.round(p.emberLeft) : undefined,
       burnTo: p.burnTo || undefined,
@@ -5288,6 +5290,7 @@ export class World {
   }
 
   stepPlayer(dt) {
+    if (this.player && this.player.burnMoved && !this.player.burning && !this.player.burnFaded && this.mode === 'explore') { this.player.burnFaded = true; this.kindleFade(true); } // (2.38.0) the flame gone to another hero: its lent gear with it
     if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm && !this.openingLock && !(this.map && (this.map.opening || this.map.tutorial))) this.kindleStart(); // (2.16.8) (2.17.0) not during the opening or on a tutorial map: one thing at a time
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
@@ -19184,6 +19187,7 @@ Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
 Object.assign(World.prototype, spiritMethods); // (2.21.0) sim/spirit.js

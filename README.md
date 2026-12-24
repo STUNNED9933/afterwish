@@ -164,6 +164,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Ember Road; play first, sign in after (2.38.0)
+
+Ko Ko, 24 Dec 2026, of the Burning: "it should have a road map with rewards to help boost leveling ... it should give these use items (in
+maple they are chests) that gives a non-upgradable burning gear"; "they also can choose to make the character burning or not"; "I also
+don't want to punish new players for selecting the wrong class to burn blindly". And of the site: "getting hit with a login page ... is
+going to bounce off many players".
+
+- **The Ember Road** (`src/sim/emberroad.js`, `src/ui/emberroad.js`): twelve stops from level 1 to 150, opened from the ember by the level
+  badge. A stop's goods go in the Use tab: Ember Chests (Kindled gear by the piece, then the whole set a rarity up), Ember Draughts (50%
+  more EXP for 15 minutes outside towns), potions, a bag token, and at 150 a Mythic weapon of one's own and the title Emberborn. Nothing
+  lapses. A hero who burned before keeps its whole set and can claim every stop it has passed.
+- **To burn or not** is the last step of making a character while a window is open, with what it means and which suits a first visit.
+- **Carrying the flame:** once in each window a new character can take over the Burning of another. That one keeps its level, its gear
+  and everything it owns, stops burning and gives back the lent set; the new one climbs six levels at a time to where it stood.
+  Decided on the server (`lightFlame` in `src/sim/chars.js`). Save fields added: `ember`, `emberLeft`, `burnTo`, `burnMoved`.
+- **Play first:** a browser that has never been here is offered Play now, over a silent loop of real play (`assets/art/title_reel.mp4`): pick
+  a path, and the opening is played on one's own, as it always was before a first joining. Its gate is where the account is asked for;
+  the look, the name and the Burning come after. Anyone who has played, or is signed in, sees the page they know.
+- **The ledger aims at a fixed mark** (`LEDGER_MID`, what 2.36.0 dealt): evening the twelve had let all of them creep up 10 to 20% in the
+  middle levels.
+
 ### Every skill earns its key; the Windrunner remade; heroes who stand (2.37.0)
 
 Ko Ko, 24 Dec 2026: "I know that the current kits are far from perfect"; "when i say recursively improve i don't mean just simply

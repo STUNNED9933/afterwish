@@ -35,6 +35,7 @@ import { AFFIXES } from '../sim/endgame.js';
 import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
+import { onRoad, roadReady } from '../sim/emberroad.js'; // (2.38.0)
 import { USE, slotKind, useCount, useSays } from '../sim/consumables.js'; // (1.100) the potion slots
 import { MANA } from '../sim/mana.js';
 import { EVENTS } from '../sim/surprises.js';
@@ -1141,6 +1142,7 @@ export class Hud {
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
       const burn = !!p.burning && p.level < CONFIG.BURNING.until; // (2.6.0) Burning: the badge glows, and says so
       $('level-badge').classList.toggle('burning', burn);
+      this.emberBtn(p, world); // (2.38.0)
       $('level-badge').title = burn ? `Burning: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : '';
     }
     document.body.classList.toggle('beyond', (p.beyond || 0) > 0 && p.level >= CONFIG.ENDGAME_LEVEL); // (1.8)
@@ -1491,6 +1493,7 @@ export class Hud {
         et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
     }
+    if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && world.player.emberLeft > 0) et = `Ember Draught: 50% more EXP, ${Math.floor(world.player.emberLeft / 60)}:${String(Math.floor(world.player.emberLeft % 60)).padStart(2, '0')}`; // (2.38.0)
     if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Rune of Plenty: twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     // (2.21.0) a Spirit Realm run: its clock, in the line everyone in the run reads (and red in its last minute)
@@ -2887,6 +2890,19 @@ export class Hud {
       it.el.remove();
       if (this.pops.get(key) === it) this.pops.delete(key);
     }, ready ? 4500 : 3000);
+  }
+
+  /** (2.38.0) The ember by the level badge: the Ember Road, with how many of its stops wait to be claimed. */
+  emberBtn(p, world) {
+    const b = $('ember-btn'), on = onRoad(p) && world.mode === 'explore' && !world.trial && !world.realm && !!p.kindledGiven && (p.burning || roadReady(p).length > 0);
+    const n = on ? roadReady(p).length : 0, key = `${on}|${n}`;
+    if (this.emberKey === key) return;
+    this.emberKey = key;
+    b.classList.toggle('hidden', !on);
+    b.classList.toggle('ready', n > 0);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7C10 8 11 9 11 10.500 12.500 8 12.500 5 12 2z" fill="#ff8a2a"/><path d="M12 11c.5 2 3 3 3 5.500a3 3 0 0 1-6 0C9 14.500 11 14 12 11z" fill="#ffe59a"/></svg>' + (n ? `<b>${n}</b>` : '');
+    b.title = n ? `The Ember Road: ${n} stop${n === 1 ? '' : 's'} to claim` : 'The Ember Road';
+    b.setAttribute('aria-label', b.title);
   }
 
   /** Text that pops up at a world position and drifts upward. */

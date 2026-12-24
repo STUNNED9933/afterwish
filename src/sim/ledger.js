@@ -18,24 +18,27 @@ export const LEDGER_RUNGS = [
   { level: 200, rarity: 6, plus: 10, job: 1 },
 ];
 export const LEDGER_BAND = 0.12;
+// (2.37.0) What the middle of the twelve dealt at each rung in 2.36.0, on the same fights: the fit aims here, so evening the kits among
+// themselves can never move the whole game (enemies' health is set against it). Change it only when all of them are meant to hit harder or softer.
+export const LEDGER_MID = [8160, 42830, 1129600, 6504300, 48713300];
 // Kits whose two minutes hang on a roll of the dice (the Sharpshooter's dragon waking, the Corsair's luck): the same
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
 export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3 };
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.884, 1.174, 1.184, 1.311, 1.125],
-  bulwark: [0.981, 1.297, 1.167, 1.194, 1.158],
-  samurai: [0.93, 0.89, 0.915, 1.049, 1.086],
-  sharpshooter: [0.645, 0.69, 0.96, 0.637, 0.769],
-  windrunner: [0.078, 0.09, 0.038, 0.032, 0.043],
-  grovekeeper: [1.483, 1.735, 1.897, 1.452, 1.396],
-  assassin: [0.435, 0.583, 0.222, 0.203, 0.17],
-  shadowdancer: [0.194, 0.263, 0.478, 0.278, 0.233],
-  corsair: [0.967, 0.817, 1.447, 1.429, 1.25],
-  pyromancer: [0.73, 0.92, 0.98, 1.067, 0.922],
-  frostbinder: [1.164, 1.01, 0.965, 1.111, 1.435],
-  leymage: [0.689, 0.743, 0.741, 0.688, 0.603],
+  berserker: [0.772, 1.051, 1.056, 1.166, 1.133],
+  bulwark: [0.88, 1.231, 1.069, 1.155, 1.136],
+  samurai: [0.921, 0.81, 0.75, 0.877, 1.037],
+  sharpshooter: [0.533, 0.611, 0.938, 0.669, 0.754],
+  windrunner: [0.068, 0.08, 0.038, 0.032, 0.043],
+  grovekeeper: [1.36, 1.562, 1.782, 1.457, 1.53],
+  assassin: [0.386, 0.461, 0.183, 0.185, 0.174],
+  shadowdancer: [0.162, 0.221, 0.378, 0.219, 0.209],
+  corsair: [0.892, 0.715, 1.342, 1.3, 1.202],
+  pyromancer: [0.677, 0.842, 0.926, 0.996, 0.968],
+  frostbinder: [0.986, 0.884, 0.921, 1.011, 1.407],
+  leymage: [0.57, 0.603, 0.657, 0.641, 0.562],
 };
 // @ledger-end
 

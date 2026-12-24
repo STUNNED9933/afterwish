@@ -1,3 +1,4 @@
+import { flameStep } from './emberroad.js'; // (2.38.0)
 import { turntable } from './turntable.js';
 // (15 December 2026) Character select and creation, as MapleStory's. Ko Ko: "we don't have the typical character selection
 // screen like maplestory. I think it will be very benefitial to have 1"; "players should choose their subclass before
@@ -31,7 +32,7 @@ export function renderSelect(root, chars, opts) {
   const name = c => esc(c.name || CLASSES[c.cls].name);
   const job = c => esc(SPECS[c.spec]?.name || CLASSES[c.cls].name);
   const portrait = c => `portraits/class/${esc(c.spec || c.path || c.cls)}.webp`;
-  const rows = chars.map(c => `<button type="button" class="ch-stand" data-key="${esc(c.key)}">
+  const rows = chars.map(c => `<button type="button" class="ch-stand${c.burning && c.level < 150 ? ' burns' : ''}" data-key="${esc(c.key)}">
     <img src="${portrait(c)}" alt="" draggable="false">
     <span class="ch-tag"><strong>${name(c)}</strong><small>${job(c)}</small></span>
     <span class="ch-lv">Lv. ${Number(c.level) || 1}</span>
@@ -137,8 +138,8 @@ export function renderMake(root, opts) {
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
     <header class="cm-head">
       <button type="button" class="cm-back">${icon('M20 12H4m7-7-7 7 7 7')}Back</button>
-      <h1>Create a character</h1>
-      <ol class="cm-steps" aria-label="Three steps"><li class="on" aria-current="step">Path</li><li>Look</li><li>Name</li></ol>
+      <h1>${opts.onGuest ? 'Pick a path to try' : 'Create a character'}</h1>
+      <ol class="cm-steps${opts.onGuest ? ' hidden' : ''}" aria-label="The steps"><li class="on" aria-current="step">Path</li><li>Look</li><li>Name</li>${opts.flame ? '<li>Burning</li>' : ''}</ol>
       ${opts.onFind ? '<button type="button" class="cm-find">Not sure? Find your main</button>' : ''}
     </header>
     <article class="cm-card">
@@ -149,8 +150,9 @@ export function renderMake(root, opts) {
       <div class="cm-rates">${bars}</div>
       ${skills}
       <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you a ${esc(S.name)}.</p>
-      ${opts.burning ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}
-      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : 'Choose ' + esc(S.name)}</button>
+      ${opts.onGuest ? '<p class="cm-note">Nothing is final: you can pick again when you sign in.</p>' : ''}
+      ${opts.burning && !opts.onGuest ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}
+      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : (opts.onGuest ? 'Play as ' : 'Choose ') + esc(S.name)}</button>
     </article>
     <nav class="cm-strip" aria-label="The twelve paths">${strip}</nav>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
@@ -168,7 +170,8 @@ export function renderMake(root, opts) {
   root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
   const find = root.querySelector('.cm-find'); if (find) find.addEventListener('click', () => opts.onFind()); // (2.16.8) Find your main
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
-  root.querySelector('.cm-make').addEventListener('click', () => opts.onCustomize(S.cls, S.name, form));
+  // (2.38.0) a visitor with no account: the path alone, then straight into play; the look, the name and the rest once they stay
+  root.querySelector('.cm-make').addEventListener('click', () => (opts.onGuest ? opts.onGuest(pick) : opts.onCustomize(S.cls, S.name, form)));
   // (15 Dec) every character's name its own: the server says whether a name is free (as it is typed, and again on
   // Create), and the page says so when it is taken
   const hint = form.querySelector('small'), plain = hint.textContent;
@@ -193,7 +196,11 @@ export function renderMake(root, opts) {
     const r = await ask(name);
     go.disabled = false;
     if (!r.free) { say(r.reason, true); input.focus(); return; }
-    if (form.isConnected && !form.classList.contains('hidden') && name === input.value.trim()) opts.onMake(pick, name);
+    if (!(form.isConnected && !form.classList.contains('hidden') && name === input.value.trim())) return;
+    if (!opts.flame) return opts.onMake(pick, name);
+    // (2.38.0) while a Burning is on, one more step: whether this one burns
+    form.classList.add('hidden');
+    flameStep(form.parentElement, opts.flame, name, (burn) => { form.classList.remove('hidden'); opts.onMake(pick, name, burn); }, () => { form.classList.remove('hidden'); input.focus(); });
   });
   return S.cls;
 }

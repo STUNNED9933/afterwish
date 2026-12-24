@@ -48,9 +48,9 @@ export function keyForNew(spec, taken) {
 /** Is this subclass taken by one of these saves (its own key, or a class hero who is, or is made for, it)? */
 export const pathTaken = (spec, saves) => saves.some((s) => s && pathOf(s) === spec);
 /** A fresh character's save: level 1, its class, its path and its fixed name. */
-export const newCharSave = (spec, name, burning = null, choices = null) => {
+export const newCharSave = (spec, name, burning = null, choices = null, burnTo = 0) => {
   const appearance = appearanceOf(choices);
-  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key: spec, made: 1 }, burning ? { burning } : {}, appearance ? { appearance } : {});
+  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key: spec, made: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}) } : {}, appearance ? { appearance } : {});
 };
 
 /** (2.6.0) The Burning window open at `ms` (a time; never read inside the sim), or null. A hero made in it burns. */
@@ -62,4 +62,26 @@ export function burningNow(ms) {
     if (ms >= a && ms <= b) return w;
   }
   return null;
+}
+
+/** (2.38.0) Is this hero's Burning one that can be carried over: burning still, below its end, and no flame of the account's carried this window? */
+export function flameFrom(saves, ms) {
+  const B = burningNow(ms), list = Object.entries(saves || {}).filter(([, s]) => s);
+  if (!B || list.some(([, s]) => s.burnMoved === B.name)) return [];
+  return list.filter(([, s]) => s.burning === B.name && (s.level || 1) > 1 && (s.level || 1) < CONFIG.BURNING.until).map(([key, s]) => ({ key, name: s.name || null, level: s.level || 1 }));
+}
+/**
+ * (2.38.0) A new hero's Burning, as its maker chose on the last step of creation (`choice`): false, no; true or nothing said (a page
+ * from before the choice), the window's; the key of another of the account's heroes, that hero's flame. `saves`: the account's heroes by
+ * key (not changed). Returns { burning, burnTo, from, fromSave }: the last two, the hero before as it is to be kept (its levels and all
+ * it owns untouched; only the Burning gone, and its lent gear with it when it next wakes).
+ */
+export function lightFlame(choice, saves, ms) {
+  const B = burningNow(ms);
+  if (!B || choice === false) return { burning: null };
+  if (typeof choice === 'string') {
+    const f = flameFrom(saves, ms).find((x) => x.key === choice);
+    if (f) { const { burning, burnTo, ...rest } = saves[f.key]; return { burning: B.name, burnTo: Math.max(f.level, burnTo || 0), from: f.key, fromSave: { ...rest, burnMoved: B.name } }; }
+  }
+  return { burning: B.name };
 }

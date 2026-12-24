@@ -209,7 +209,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(L.w.kit.p1.name === 'Twin Quarry', 'Ley Mage: Twin Quarry is a rule');
   for (const e of L.foes) { e.leyMarkT = L.w.time + 8; e.leyMarkPid = L.w.cur.pid; }
   const l1 = L.took(L.foes[1]); L.w.hitEnemy(L.foes[0], 1000, { source: 'c', canCrit: false }); const le = L.run(0.2);
-  ok(chains(le, 'Twin Quarry').length === 1 && L.took(L.foes[1]) - l1 > 200, 'a skill on one marked enemy is copied to the other');
+  ok(chains(le, 'Twin Quarry').length === 1 && L.took(L.foes[1]) - l1 > 0.2 * L.took(L.foes[0]), /* (2.37.0) of what the first took: the kit's own factor (ledger.js) is on both */ 'a skill on one marked enemy is copied to the other');
   const S = setup('sharpshooter', [[6, 0], [9, 0]]);
   ok(S.w.kit.p2.name === 'Patient Needles', 'Sharpshooter: Patient Needles is a rule');
   const hit = (e) => { const b = S.took(e); S.w.hitEnemy(e, 1000, { source: 'x', canCrit: false }); S.run(0.05); return S.took(e) - b; };

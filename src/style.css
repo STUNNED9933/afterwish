@@ -317,7 +317,7 @@ body.slowmo #slowtint { opacity: 1; }
 #hud { padding-bottom: 32px; }
 #hud > .xp { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; border-radius: 0; pointer-events: none; }
 #hud > .xp .bar-text { display: grid; font-size: 12px; line-height: 1; }
-#hero-box { display: flex; align-items: center; gap: 10px; width: min(300px, 30vw); }
+#hero-box { position: relative; display: flex; align-items: center; gap: 10px; width: min(300px, 30vw); }
 #level-badge {
   flex: none; width: 46px; height: 46px; display: grid; place-items: center;
   font: italic 600 26px var(--display); color: var(--gold);
@@ -5230,7 +5230,7 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .wd-apply { background: linear-gradient(#ffe49f,#eda844); color: #362103; border: 1px solid #ffe4a7; border-radius: 6px; }
 .wd-apply:disabled { opacity: .48; cursor: default; }
 .wardrobe .cm-name { position: static; transform: none; width: auto; background: none; align-self: center; border: none; box-shadow: none; padding: 8%; }
-.wardrobe .cm-name::before { content: "03 / 03   ·   Name"; margin-bottom: 1em; }
+.wardrobe .cm-name::before { content: "Name"; margin-bottom: 1em; }
 .wardrobe .cm-name p { font: 600 28px/1.2 var(--display); color: #fff0cb; margin-bottom: .8em; }
 .wardrobe .cm-name small { font-size: 14px; margin-bottom: 24px; }
 @media (max-height: 690px) {
@@ -5817,3 +5817,86 @@ body.boss-shift #boss-vignette { opacity: 1; }
 .legal-links { margin: 10px 0 0; font-size: 12px; opacity: 0.8; }
 .legal-links a { color: inherit; }
 a.link-btn { text-decoration: none; display: inline-block; }
+
+/* (2.38.0) The Ember Road (ui/emberroad.js): the road's plate, its stops, the button by the level badge, and the creation's last step */
+#ember-btn { position: absolute; left: -46px; bottom: 6px; width: 40px; height: 40px; padding: 3px; border-radius: 50%; border: 2px solid #c8702a; background: radial-gradient(circle at 50% 65%, #6a2a10, #1c0d08 75%); cursor: pointer; }
+#ember-btn svg { width: 100%; height: 100%; display: block; }
+#ember-btn b { position: absolute; right: -5px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ffb23a; color: #2a1204; font: 800 12px/18px var(--body); }
+#ember-btn.ready { border-color: #ffd27a; animation: emberpulse 1.8s ease-in-out infinite; }
+@keyframes emberpulse { 50% { box-shadow: 0 0 16px 3px rgba(255, 140, 40, 0.75); } }
+#ember-road { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 5, 6, 0.55); }
+#ember-road.hidden { display: none; }
+.er-card { width: min(1000px, 95vw); max-height: 94vh; overflow: auto; border-radius: 14px; background: linear-gradient(180deg, #2a1714, #17100f 46%); border: 1px solid #8a4c2a; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); color: #f4e6d8; font-family: var(--body); }
+.er-card header { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; padding: 18px 24px 8px; }
+.er-card h2 { margin: 0; font: 700 28px/1.15 var(--display); color: #ffd9a0; }
+.er-card header p { margin: 4px 0 0; font-size: 15px; color: #d9bda6; }
+.er-close { grid-area: 1 / 2 / 3 / 3; align-self: start; }
+.er-plate { position: relative; margin: 0 24px; aspect-ratio: 960 / 300; border-radius: 10px; overflow: hidden; background: radial-gradient(120% 90% at 85% 0%, rgba(255, 130, 40, 0.35), transparent 60%), linear-gradient(180deg, #46231c, #20120f 60%, #150d0c); }
+.er-line { position: absolute; inset: 0; width: 100%; height: 100%; }
+.er-line path { fill: none; stroke-linecap: round; }
+.er-bed { stroke: #0f0908; stroke-width: 26; }
+.er-cobble { stroke: #5a4038; stroke-width: 18; stroke-dasharray: 11 4; stroke-linecap: butt !important; }
+.er-lit { stroke: #ff7a1e; stroke-width: 16; opacity: 0.75; }
+.er-hot { stroke: #ffe2a0; stroke-width: 5; }
+.er-stop { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; padding: 0; border: 0; background: none; cursor: pointer; color: #e9d3c2; }
+.er-stop span { display: block; box-sizing: border-box; width: 54px; height: 54px; padding: 8px; border-radius: 50%; background: #241613; border: 2px solid #7a5444; }
+.er-stop svg { width: 100%; height: 100%; display: block; }
+.er-stop b { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); font: 700 14px/1.2 var(--body); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.er-stop.far svg { opacity: 0.6; filter: saturate(0.4); }
+.er-stop.got span { background: #5a2c14; border-color: #ff9a4a; }
+.er-stop.got::after { content: '✓'; position: absolute; right: -3px; top: -3px; width: 20px; height: 20px; border-radius: 50%; background: #ff9a4a; color: #2a1204; font: 800 13px/20px var(--body); }
+.er-stop.ready span { background: #8a4414; border-color: #ffe09a; animation: emberpulse 1.8s ease-in-out infinite; }
+.er-stop.on span { outline: 3px solid #fff1d0; outline-offset: 2px; }
+.er-stop:focus-visible { outline: none; }
+.er-stop:focus-visible span { outline: 3px solid #9ad0ff; outline-offset: 2px; }
+.er-pick { display: grid; grid-template-columns: 200px 1fr auto; gap: 20px; align-items: center; padding: 18px 24px 14px; }
+.er-pick h3, .er-held h3 { margin: 0; font: 700 19px/1.2 var(--display); color: #ffd9a0; }
+.er-what p { margin: 3px 0 0; font-size: 14px; line-height: 1.4; color: #d9bda6; }
+.er-pick ul { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; list-style: none; }
+.er-pick li { display: flex; align-items: center; gap: 9px; }
+.er-pick li svg, .er-held svg { width: 40px; height: 40px; flex: none; }
+.er-pick li b, .er-held b { display: block; font-size: 14.5px; font-weight: 700; }
+.er-pick li i, .er-held i { font-style: normal; font-size: 13.5px; color: #ffc98a; }
+.er-claim { min-width: 150px; height: 46px; font-size: 16px; }
+.er-held { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 24px 14px; padding: 12px 14px; border-radius: 10px; background: rgba(255, 140, 50, 0.1); }
+.er-held h3 { width: 100px; font-size: 16px; }
+.er-held button { display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 8px; text-align: left; border-radius: 8px; border: 1px solid #b06a36; background: #3a2018; color: inherit; cursor: pointer; }
+.er-held button:hover { background: #55301f; }
+.er-card footer { padding: 0 24px 16px; font-size: 13.5px; color: #bfa28e; }
+@media (max-width: 720px) { .er-pick { grid-template-columns: 1fr; } .er-stop, .er-stop span { width: 36px; height: 36px; } .er-stop { margin: -18px 0 0 -18px; } .er-stop span { padding: 4px; } .er-stop b { top: 36px; font-size: 11px; } }
+.use-ico.g-chest, .use-ico.g-flask { width: 70% !important; height: 70% !important; border: 0; background: none; box-shadow: none; }
+.use-ico.g-chest::before, .use-ico.g-flask::before { display: none; }
+.use-ico.g-chest svg, .use-ico.g-flask svg { width: 100%; height: 100%; display: block; }
+.cm-flame { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 3vh 3vw; overflow: auto; background: radial-gradient(90% 70% at 50% 100%, rgba(190, 74, 18, 0.5), transparent 70%), rgba(14, 9, 10, 0.94); color: #f6eadc; font-family: var(--body); }
+.cf-in { width: min(1080px, 100%); }
+.cf-in header p { margin: 0 0 4px; font-size: 16px; color: #ffb877; }
+.cf-in h2 { margin: 0 0 22px; font: 700 clamp(28px, 3.4vw, 44px)/1.1 var(--display); color: #fff0cb; text-wrap: balance; }
+.cf-cards { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+.cf-cards button { flex: 1 1 250px; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 22px; text-align: left; border-radius: 12px; border: 1px solid #5e5049; background: #231b1b; color: inherit; cursor: pointer; font: 400 16px/1.5 var(--body); }
+.cf-cards button.cf-yes { flex: 2 1 400px; background: linear-gradient(150deg, #7a3412, #3a1a10 65%); border-color: #ffb45e; }
+.cf-cards button:hover, .cf-cards button:focus-visible { border-color: #ffe2a8; outline: 2px solid #ffe2a8; outline-offset: 1px; }
+.cf-cards em { margin-bottom: 8px; padding: 3px 11px; border-radius: 20px; background: #ffc25a; color: #371603; font: 700 13.5px/1.5 var(--body); }
+.cf-cards h3 { margin: 0 0 8px; font: 700 24px/1.2 var(--display); color: #ffe6bf; }
+.cf-cards p { margin: 0; color: #ecdccd; }
+.cf-road { display: flex; gap: 6px; width: 100%; margin-top: 18px; justify-content: space-between; border-top: 3px solid #ff8a30; }
+.cf-road i { flex: 1; max-width: 62px; margin-top: 8px; font-style: normal; text-align: center; }
+.cf-road svg { width: 44px; height: 44px; } .cf-road b { display: block; font-size: 14px; }
+.cf-in footer { margin: 18px 0; color: #cdb8a8; font-size: 15px; }
+.ch-list .burns::after { content: ''; display: inline-block; width: 9px; height: 12px; margin-left: 6px; border-radius: 60% 0 60% 60%; transform: rotate(-45deg); background: radial-gradient(circle at 40% 60%, #ffe28a, #ff6a1a 70%); box-shadow: 0 0 8px #ff7a20; }
+@media (prefers-reduced-motion: reduce) { #ember-btn.ready, .er-stop.ready span { animation: none; box-shadow: 0 0 12px 2px rgba(255, 140, 40, 0.6); } }
+
+/* (2.38.0) The first visit: play now, sign in after */
+.login-box.first #login-acct, .login-box.first #login-pass-row, .login-box.first #btn-login { display: none !important; }
+#btn-play-now { width: 100%; min-height: 56px; font-size: 21px; }
+#btn-have-account { align-self: center; }
+#login-privacy { align-self: center; font-size: 13px; }
+#title-reel { position: absolute; inset: 0; z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
+#title-reel.on { opacity: 1; }
+#title-reel video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+#title-reel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 8, 13, 0.9) 0, rgba(7, 8, 13, 0.72) 30%, rgba(7, 8, 13, 0.05) 58%), linear-gradient(0deg, rgba(7, 8, 13, 0.8) 0, rgba(7, 8, 13, 0) 24%); }
+@media (min-width: 900px) {
+  body.first-visit #title { justify-content: flex-start; }
+  body.first-visit #title .title-top { left: clamp(28px, 7vw, 120px); right: auto; width: 400px; }
+  body.first-visit #title .login-box { position: absolute; left: clamp(28px, 7vw, 120px); top: clamp(230px, 40vh, 420px); margin: 0; background: rgba(10, 12, 20, 0.72); }
+}
+body.first-visit #title .title-news { display: none; }

@@ -61,7 +61,7 @@ function copyNature() {
 function copyArt() {
   if (!existsSync('assets/art')) return;
   mkdirSync('dist/art', { recursive: true });
-  for (const f of readdirSync('assets/art')) if (f.endsWith('.webp')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
+  for (const f of readdirSync('assets/art')) if (f.endsWith('.webp') || f.endsWith('.mp4')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 
 /** (2.20.1) The trailers and their still pictures for the game's own page: assets/media/*, at media/ (src/pages/site.json `films`). */

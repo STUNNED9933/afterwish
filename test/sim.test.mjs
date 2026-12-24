@@ -2801,7 +2801,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const d0 = w.abilityDamage('q');
     p.stats.armor += 1000;
     const qShare = w.kit.q.qStep ? QSTR_STEPS[w.kit.q.type][w.kit.q.qStep - 1].mult : 1; // (2.7.0) Q is a string: each step a share of it (sim/qstring.js)
-    check('Weight of Iron: armor adds to Bulwark ability damage', w.abilityDamage('q') > d0 + 1.5 * 700 * 0.9 * qShare);
+    check('Weight of Iron: armor adds to Bulwark ability damage', w.abilityDamage('q') > d0 * 1.5, `${d0.toFixed(0)} -> ${w.abilityDamage('q').toFixed(0)}`); // (2.37.0) by how much is the skill's share of the kit now (rotation.js SHARE): a thousand armor is half as much again and more
     const py = setup('mage', 'pyromancer');
     const cap0 = py.w.burnCap(); py.p.level = 100;
     check('Searing (gear rework): ten more burn stacks at level 75, twenty at 100 (haste is gone)', py.w.burnCap() === cap0 + 20, `${cap0} -> ${py.w.burnCap()}`);
@@ -4895,6 +4895,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
       w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0;
     }
+    // (2.37.0) renewed twice at the most now, so the rest of the bar has its time: past that a shot that strikes leaves its clock alone
+    check('Dragonsight (2.37.0): renewed twice, and no more', p.form && p.form.renews === 2 && renewed === 2, `${p.form && p.form.renews} ${renewed}`);
+    const fresh = () => { if (p.form) { p.form.renews = 0; p.form.t = p.form.dur; } }; // (the checks after this are of the shot itself: each with a dragon newly woken)
+    fresh();
     // (1.16.19) five stages: drawn to the fifth, fifty Deadeyes' weight in one shot
     for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
     const h5 = e.hp; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
@@ -4904,15 +4908,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const s5 = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
     check('Wyrmshot (1.16.24): five stages, a second each; drawn to the fifth (Perfect), far heavier than one drawn to the first', s5 && s5.stage === 5 && s5.perfect && s5.timing === 'perfect' && (h5 - e.hp) > big * 1.8, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / big).toFixed(1)}x the first`);
     // (1.16.24) and how it went is told: early, late, Perfect
+    fresh();
     p.cd.r = 0; p.castLock = 0; w.events.length = 0;
     w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
     for (let t = 0; t < 1.6; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     const late = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
     check('Wyrmshot (1.16.24): let go between stages, it says how late (and it is not Perfect)', late && !late.perfect && late.timing === 'late' && late.off > 0.2, late && `${late.timing} ${late.off}`);
-    check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
+    check('Dragonsight (1.16.18): a fully drawn shot that strikes renews it in full', renewed >= 1 && p.form && p.form.t > 9, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
     // (1.21.3) Perfect is ten times a tap a stage, not five: twice an early or late shot at the same stage
     const draw1 = (secs) => {
+      fresh();
       for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
       e.gazeT = 0; e.gazeN = 0; p.kindle = null; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
       const h = e.hp;
@@ -4925,7 +4931,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const ratio = pf.d / lt.d;
     check('Wyrmshot (1.21.3): Perfect is ten times a tap a stage (twice an early or late shot at the same stage)', pf.ev && pf.ev.perfect && pf.ev.stage === 1 && lt.ev && !lt.ev.perfect && lt.ev.stage === 1 && ratio > 1.8 && ratio < 2.2, ratio.toFixed(2));
     // (1.21.3) a draw held past Dragonsight's end keeps it until the shot is loosed; one that strikes renews it in full
-    p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
+    fresh(); p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
     for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     const kept = !!p.form && p.form.t <= 0;

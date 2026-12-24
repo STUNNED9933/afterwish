@@ -77,6 +77,7 @@ import { REGIONS } from './regions.js';
 const MILESTONE_TITLE = { roadworn: 'Roadworn', fartravelled: 'Far-Travelled', hundredfold: 'Hundredfold', twohundredfold: 'Twice Hundredfold' }; // (2.17.0) level 200's
 for (const M of MILESTONES) if (M.title) TITLES.push({ id: M.title, name: MILESTONE_TITLE[M.title], how: `Reach level ${M.level}: the ${M.job}`, ok: (p) => (p.milestones || []).includes(M.level) });
 for (const rid in REGION_PRIZE) TITLES.push({ id: REGION_PRIZE[rid].title, name: REGION_PRIZE[rid].name, how: `Finish the region log of ${REGIONS[rid].name} (on the region's map)`, ok: (p) => (p.regionsDone || []).includes(rid) });
+TITLES.push({ id: 'emberborn', name: 'Emberborn', how: 'Reach the end of the Ember Road: a Burning hero at level 150', ok: (p) => !!(p.ember && p.ember.got.includes(150)) }); // (2.38.0)
 TITLES.push({ id: ALL_REGIONS_PRIZE.title, name: ALL_REGIONS_PRIZE.name, how: 'Finish the region log of all seven regions of the mountain road', ok: (p) => (p.regionsDone || []).includes('votum') });
 TITLES.push({ id: ALL_FAR_PRIZE.title, name: ALL_FAR_PRIZE.name, how: 'Finish the region log of all eight of the Far Lands', ok: (p) => (p.regionsDone || []).includes('farlands') }); // (level 200)
 // (1.97) every elder beaten (sim/fieldboss.js)

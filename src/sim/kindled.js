@@ -77,7 +77,7 @@ export const kindledMethods = {
     return it;
   },
   /** The Burning is over for this hero: its Kindled gear fades (from wherever it is). */
-  kindleFade() {
+  kindleFade(moved = false) {
     const p = this.player;
     let n = 0;
     for (const slot of SLOTS) if (isKindled(p.equipped[slot])) { p.equipped[slot] = null; n++; }
@@ -91,6 +91,6 @@ export const kindledMethods = {
       if (best >= 0) { p.equipped[slot] = p.bag[best]; p.bag.splice(best, 1); }
     }
     this.recalcStats();
-    this.emit('kindledFade', { n });
+    this.emit('kindledFade', { n, moved });
   },
 };

@@ -20,7 +20,7 @@ import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { linksOfSave, cleanLinks, LINK_CLASSES } from '../sim/links.js'; // (14 Dec)
-import { keyOk, clsOfKey, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, burningNow, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
+import { keyOk, clsOfKey, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, burningNow, lightFlame, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
 import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
@@ -375,7 +375,7 @@ export class ServerWorld {
         const spec = charKey.split('~')[0];
         // (15 Dec) every character's name its own: one taken since the creation page asked is refused here
         const free = this.accounts.nameFree ? this.accounts.nameFree(hello.made.name, acct.id, charKey) : { ok: true, name: hello.made.name }; // (checked before joining, below the channel)
-        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, (burningNow(Date.now()) || {}).name || null, hello.made.appearance); /* (2.6.0) made in a Burning window: it burns */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
+        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { const fl = lightFlame(hello.made.burn, mine, Date.now()); if (fl.from) this.accounts.putChar(acct.id, fl.from, fl.fromSave); /* (2.38.0) a flame carried over: the hero before stops burning, and keeps all it has */ save = newCharSave(spec, free.name, fl.burning, hello.made.appearance, fl.burnTo); /* (2.6.0) made in a Burning window: it burns, if its maker said so */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
       }
       // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
       // saved over that hero)

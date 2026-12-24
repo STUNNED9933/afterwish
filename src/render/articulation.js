@@ -142,3 +142,31 @@ export function animateFace(body,dt,time,emote,attack,dead,lid=0,gaze=null) {
   body.material.userData.awBlink=w[0];
   body.material.userData.awGaze=gaze;
 }
+
+/**
+ * (2.37.0) The sole of each foot as it is built: three points of its bottom (the heel, the inner and the outer side of the ball), in the
+ * foot bone's own space. A foot set down so that these three are on the ground is flat on it, whatever skeleton wears the body:
+ * the ankle bones of our heroes' files sit at different heights and turns. body: the skinned mesh at rest. { L, R } of [Vector3 x 3].
+ */
+export function solesOf(body) {
+  const sk=body.skeleton, geo=body.geometry, P=geo.attributes.position, S=geo.attributes.skinIndex, W=geo.attributes.skinWeight, out={}, v=new Vector3();
+  for (const side of ['L','R']) {
+    const f=sk.bones.findIndex(b=>b.name===`${side}_Foot`), t=sk.bones.findIndex(b=>b.name===`${side}_ToeBase`);
+    if (f<0||t<0) return null;
+    const ankle=new Vector3().setFromMatrixPosition(new Matrix4().copy(sk.boneInverses[f]).invert()), toe=new Vector3().setFromMatrixPosition(new Matrix4().copy(sk.boneInverses[t]).invert());
+    const way=toe.clone().sub(ankle).setY(0).normalize(), across=new Vector3(-way.z,0,way.x), pts=[];
+    for (let i=0;i<P.count;i++) {
+      let k=-1,w=0; for (let h=0;h<4;h++) if (W.getComponent(i,h)>w) { w=W.getComponent(i,h); k=S.getComponent(i,h); }
+      if (k!==f&&k!==t) continue;
+      v.fromBufferAttribute(P,i).applyMatrix4(body.bindMatrix);
+      const d=v.clone().sub(ankle); pts.push([d.dot(way),v.y,d.dot(across),v.clone()]);
+    }
+    if (pts.length<30) return null;
+    const a0=Math.min(...pts.map(p=>p[0])), a1=Math.max(...pts.map(p=>p[0])), at=p=>(p[0]-a0)/(a1-a0);
+    const ball=pts.filter(p=>at(p)>.55&&at(p)<.8), b0=Math.min(...ball.map(p=>p[2])), b1=Math.max(...ball.map(p=>p[2])), over=p=>(p[2]-b0)/(b1-b0);
+    // the lowest of each part, as a mean of its lowest few: one stray corner does not tip the foot
+    const low=(list)=>{ const q=list.sort((x,y)=>x[1]-y[1]).slice(0,Math.max(3,Math.round(list.length*.06))), m=new Vector3(); for (const p of q) m.add(p[3]); m.multiplyScalar(1/q.length); m.y=q[0][1]*.5+m.y*.5; return m; };
+    out[side]=[low(pts.filter(p=>at(p)<.3)),low(ball.filter(p=>over(p)<.4)),low(ball.filter(p=>over(p)>.6))].map(p=>p.applyMatrix4(sk.boneInverses[f]));
+  }
+  return out;
+}

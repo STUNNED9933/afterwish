@@ -1,4 +1,4 @@
-import { animateFace, animateDigits, turnWrists, gripPoint, gripShape, shaftOf, SHAPES } from './articulation.js';
+import { animateFace, animateDigits, turnWrists, gripPoint, gripShape, shaftOf, SHAPES, solesOf } from './articulation.js';
 import { makeStander, standPose, ACTS } from './stances.js';
 import { calm } from './life.js';
 import { makeLife } from './life.js';
@@ -2521,6 +2521,7 @@ export function instantiate(tpl) {
       faceTime += dt;
       const skel = this.avatarBody && this.avatarBody.skeleton, o = stand.stander.step(dt, { look, still: calm.still }), P = stand.P, armed = this.armed !== false;
       if (skel) seatHands(skel);
+      if (this.avatarBody && stand.solesOf !== this.avatarBody.geometry) { stand.solesOf = this.avatarBody.geometry; P.soles = solesOf(this.avatarBody); } // (2.37.0) the soles it stands on
       // what is in the hands, measured
       const H = stand.hold, has = (key, obj, h, kind) => {
         if (!obj || !h || !armed || (stance[key] && stance[key].sheathed) || !stance[key]) { H[key] = null; return; }

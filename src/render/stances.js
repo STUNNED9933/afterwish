@@ -20,8 +20,8 @@ export const EASY = {
   lHand: null, rHand: null, lShape: 'relaxed', rShape: 'relaxed', lOn: null, rOn: null,
 };
 // weight on the right leg, the left one loose in front; and the other way about
-const ON_R = { hip: [-0.006, -0.017, 0.034], roll: -5.5, bend: 6.5, lf: [0.080, -0.088], rf: [-0.014, 0.040], lfYaw: 30, rfYaw: 10, lfHeel: 0, kneeL: 14, kneeR: 2 };
-const ON_L = { hip: [-0.006, -0.017, -0.034], roll: 5.5, bend: -6.5, rf: [0.080, 0.088], lf: [-0.014, -0.040], rfYaw: 30, lfYaw: 10, kneeR: 14, kneeL: 2 };
+const ON_R = { hip: [-0.006, -0.017, 0.034], roll: -5.5, bend: 6.5, lf: [0.060, -0.086], rf: [-0.014, 0.040], lfYaw: 30, rfYaw: 10, lfHeel: 0, kneeL: 14, kneeR: 2 };
+const ON_L = { hip: [-0.006, -0.017, -0.034], roll: 5.5, bend: -6.5, rf: [0.060, 0.086], lf: [-0.014, -0.040], rfYaw: 30, lfYaw: 10, kneeR: 14, kneeL: 2 };
 // a hand on the hip: measured from the hips and turned with them, the fingers forward over the bone and the elbow out behind
 const HIP_HAND_L = { lh: [-0.012, 0.056, -0.088], lOn: 'Hip', lElbow: [-0.62, -0.05, -0.85], lHand: { along: [0.74, -0.42, 0.46], palm: [-0.52, -0.22, 0.82] }, lShape: 'hip' };
 const HIP_HAND_R = { rh: [-0.012, 0.056, 0.088], rOn: 'Hip', rElbow: [-0.62, -0.05, 0.85], rHand: { along: [0.74, -0.42, -0.46], palm: [-0.52, -0.22, -0.82] }, rShape: 'hip' };
@@ -34,7 +34,7 @@ export const STANCES = {
   // the blade's point on the stone, one hand resting on its pommel, the other fist on the hip: nothing to prove
   warrior: { ...ON_L, yaw: -6, twist: 4, head: -4, nod: -4, ...HIP_HAND_L,
     main: { plant: [0.105, 0.150], dir: [0.03, -1, 0.02], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.45, -0.35, 0.8],
-    enter: { hip: [0.0, -0.03, -0.015], twist: 22, nod: -10 }, acts: ['shoulders', 'neck', 'look'] },
+    enter: { hip: [0.0, -0.03, -0.015], twist: 12, nod: -10 }, acts: ['shoulders', 'neck', 'look'] },
   // the great sword over his shoulder like a day's work, chin down, amused
   berserker: { ...ON_R, yaw: 9, twist: -7, lean: 3, head: 7, tilt: 4, nod: -8, shrug: [-4, 3],
     main: { dir: [-0.89, 0.44, -0.06], at: -0.02, edge: [0.44, 0.89, 0] }, rh: [0.155, 0.790, 0.142], rElbow: [0.30, -0.95, 0.30],
@@ -181,6 +181,27 @@ export function makeStander(stance, seed = 1) {
 }
 
 const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3(), va = new Vector3(), vb = new Vector3(), vc = new Vector3(), m1 = new Matrix4(), m2 = new Matrix4(), q1 = new Quaternion(), q2 = new Quaternion();
+const FORE = 0.016; // the hips ahead of where the file has them: over the instep, not the ankle
+/** A turn that carries +X to `along` and +Y to `up` (unit vectors, `along` made square to `up`). */
+const m2q = (along, up, out) => { const x = along.clone().addScaledVector(up, -along.dot(up)).normalize(); return out.setFromRotationMatrix(new Matrix4().makeBasis(x, up, new Vector3().crossVectors(x, up))); };
+/** A foot tipped onto its ball by `a` radians, along `way`. */
+const heelTurn = (way, a, out) => out.setFromAxisAngle(new Vector3().crossVectors(way, UP), -a);
+/** A foot's sole in its bone's space: from the body itself (P.soles, given by the rig), or, for a bare skeleton, as the file stands. */
+function soleOf(P, n) {
+  P.soleFrames = P.soleFrames && P.soleFrames.from === P.soles ? P.soleFrames : { from: P.soles };
+  if (P.soleFrames[n]) return P.soleFrames[n];
+  const b = P.bone(`${n}_Foot`), toe = P.bone(`${n}_ToeBase`).position.clone(), scale = b.getWorldScale(new Vector3()).x;
+  let pts = P.soles && P.soles[n], up;
+  if (pts) {
+    up = new Vector3().crossVectors(pts[1].clone().sub(pts[0]), pts[2].clone().sub(pts[0])).normalize();
+    if (up.dot(pts[0]) > 0) up.negate(); // (the ankle is above its sole)
+  } else {
+    const turn = P.bindTurn(`${n}_Foot`).invert(), at = (x, y) => new Vector3(x, y, 0).applyQuaternion(turn).multiplyScalar(1 / scale);
+    up = new Vector3(0, 1, 0).applyQuaternion(turn); const y = P.ground0 - P.ankle; pts = [at(-0.02 * P.H, y), at(P.foot, y), at(P.foot, y)];
+  }
+  const high = -pts[0].dot(up), way = toe.clone().addScaledVector(up, -toe.dot(up)).normalize();
+  return (P.soleFrames[n] = { pts, up, way, high, scale, ball: (pts[1].dot(way) + pts[2].dot(way)) / 2 });
+}
 const flat = (v) => { v.y = 0; return v.normalize(); };
 const vec = (a, o) => o.set(a[0], a[1], a[2]).normalize();
 /** Turn a hand so its fingers lie along `along` and its palm faces `palm` (model space, unit vectors). */
@@ -220,19 +241,47 @@ export function standPose(P, S, o, hold, palms, out) {
     P.bindQ = { L: P.bindTurn('L_Hand'), R: P.bindTurn('R_Hand') };
   }
   P.reset(null);
-  P.hips(p.hip);
+  // (2.37.0) Ko Ko, 24 Dec: "feet is not flat on the ground, and center of balance is off". Measured (24 stances): soles from 4 cm under the
+  // floor to 7 above it, tipped up to 4 cm to a side, and every trunk leaning back, the head 5 to 9 cm behind the weight. Now the sole itself
+  // is laid on the floor (articulation.js solesOf), the hips go over the standing foot's instep, the leg under them is as long as a leg
+  // is, and the head is over the hips.
+  P.hips([p.hip[0] + FORE, p.hip[1], p.hip[2]]);
   P.rot('Hip', UP, p.yaw); P.rot('Hip', flat(P.axis('Hip', RIGHT)), p.pitch); P.rot('Hip', P.axis('Hip', FWD), p.roll);
+  const feet = {};
   for (const [n, sign] of [['L', -1], ['R', 1]]) {
     const f = n === 'L' ? p.lf : p.rf, yaw = n === 'L' ? p.lfYaw : p.rfYaw, heel = n === 'L' ? p.lfHeel : p.rfHeel, knee = n === 'L' ? p.kneeL : p.kneeR;
-    const a = R(-sign * yaw), way = v1.set(Math.cos(a), 0, -Math.sin(a)).clone(), down = P.slope - R(heel), at = point(P, [f[0], 0, f[1]], new Vector3());
-    at.y = P.ankle + P.foot * (Math.sin(P.slope) - Math.sin(down)); at.addScaledVector(way, P.foot * (Math.cos(P.slope) - Math.cos(down)));
-    const k = a - R(sign * knee);
+    const a = R(-sign * yaw), way = new Vector3(Math.cos(a), 0, -Math.sin(a)), F = soleOf(P, n), at = point(P, [f[0], 0, f[1]], new Vector3());
+    // the foot's turn: its sole's normal up, its length along the way it points (and the heel raised by turning about the ball)
+    const turn = heelTurn(way, R(heel), new Quaternion()).multiply(m2q(way, UP, new Quaternion()).multiply(m2q(F.way, F.up, q2).invert()));
+    at.y = P.ground0 + (heel ? Math.max(...F.pts.map((q) => -v1.copy(q).multiplyScalar(F.scale).applyQuaternion(turn).y)) : F.high * F.scale);
+    if (heel) at.addScaledVector(way, F.ball * F.scale * (1 - Math.cos(R(heel))));
+    feet[n] = { at, turn, k: a - R(sign * knee) };
+  }
+  { // the hips as high as the standing leg holds them (both, when the weight is on both), and by what the moment adds
+    let up = Infinity;
+    for (const n of ['L', 'R']) {
+      if (Math.abs(p.hip[2]) > 0.02 && (n === 'L') === p.hip[2] > 0) continue;
+      const j = P.pos(`${n}_Thigh`, v1), long = (j.distanceTo(P.pos(`${n}_Calf`, v2)) + v2.distanceTo(P.pos(`${n}_Foot`, v3))), a = feet[n].at, d2 = (j.x - a.x) ** 2 + (j.z - a.z) ** 2;
+      const most = Math.sqrt(Math.max(0, (long * 0.9985) ** 2 - d2)), want = Math.sqrt(Math.max(0, (long * 0.993) ** 2 - d2)) + (p.hip[1] - (S.hip ? S.hip[1] : EASY.hip[1])) * P.H;
+      up = Math.min(up, a.y + Math.min(most, want) - j.y);
+    }
+    if (Number.isFinite(up)) P.hips([0, up / P.H, 0]);
+  }
+  for (const n of ['L', 'R']) {
+    const { at, turn, k } = feet[n];
     P.step(n, at, P.pos(`${n}_Thigh`, new Vector3()).lerp(at, 0.5).addScaledVector(v2.set(Math.cos(k), 0, -Math.sin(k)), 0.5 * P.H));
-    P.aim(`${n}_Foot`, `${n}_ToeBase`, way.multiplyScalar(Math.cos(down)).addScaledVector(UP, Math.sin(down)));
+    const b = P.bone(`${n}_Foot`);
+    b.quaternion.copy(b.parent.getWorldQuaternion(q2).invert().multiply(turn));
+    b.updateMatrixWorld(true);
   }
   P.rot('Waist', P.axis('Waist', RIGHT), p.lean * 0.6); P.rot('Spine01', P.axis('Spine01', RIGHT), p.lean * 0.4);
   P.rot('Waist', P.axis('Waist', UP), p.twist * 0.25).rot('Spine01', P.axis('Spine01', UP), p.twist * 0.4).rot('Spine02', P.axis('Spine02', UP), p.twist * 0.35);
   P.rot('Waist', P.axis('Waist', FWD), p.bend * 0.5).rot('Spine01', P.axis('Spine01', FWD), p.bend * 0.3).rot('Spine02', P.axis('Spine02', FWD), p.bend * 0.2);
+  { // the head over the hips, a hand's breadth forward or back of it as the stance leans
+    const h = P.pos('Head', v1).sub(P.pos('Hip', v2)), want = P.H * (0.016 - 0.0045 * p.lean), up = Math.hypot(h.x, h.y);
+    const off = deg(Math.asin(Math.max(-0.4, Math.min(0.4, h.x / up))) - Math.asin(want / up));
+    P.rot('Waist', RIGHT, off * 0.55); P.rot('Spine01', RIGHT, off * 0.45);
+  }
   P.rot('L_Clavicle', P.axis('Spine02', FWD), p.shrug[0]); P.rot('R_Clavicle', P.axis('Spine02', FWD), -p.shrug[1]);
   // the head: level and to the front whatever the chest does, then where the stance wants it
   for (const [n, share] of [['NeckTwist01', 0.45], ['Head', 1]]) {

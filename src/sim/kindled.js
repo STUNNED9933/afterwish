@@ -8,6 +8,7 @@
 // hero (never traded, stored, sold for anything or put up for auction) and fades when the Burning does, at 150: by then
 // the hero has found better, and it says so ten levels ahead.
 import { CONFIG } from '../config.js';
+import { EMBER_GRADE } from './emberroad.js';
 import { rollItem, RARITIES, SLOTS, itemScore } from './items.js';
 
 export const KINDLED = {
@@ -24,13 +25,17 @@ const lcg = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s
 export const isKindled = (it) => !!(it && it.kindled);
 
 export const kindledMethods = {
-  /** Forge (or forge again) the Kindled set at the hero's level; let it fade at the Burning's end. */
-  kindleGear() {
+  /**
+   * Forge (or forge again) the Kindled set at the hero's level; let it fade at the Burning's end. (2.38.0) The pieces come from the
+   * Ember Road's chests now (sim/emberroad.js): `add`, the slots a chest just opened holds; without it, only what the hero has is
+   * forged again. A set's rarity is the best chest's opened, never past its level's. Returns the pieces forged.
+   */
+  kindleGear(add = null) {
     const p = this.player, B = CONFIG.BURNING;
-    if (!p || !p.burning || !B) return;
-    if (p.level >= B.until) { p.kindledGiven = true; return this.kindleFade(); } // (past the Burning: nothing to give, and not asked again)
-    const lv = p.level, rar = KINDLED.rarity(lv), plus = KINDLED.plus(lv);
-    const had = new Set();
+    if (!p || !p.burning || !B) return [];
+    if (p.level >= B.until) { p.kindledGiven = true; this.kindleFade(); return []; } // (past the Burning: nothing to give, and not asked again)
+    const lv = p.level, rar = p.ember && p.ember.grade < 9 ? Math.min(KINDLED.rarity(lv), EMBER_GRADE[p.ember.grade] || 2) : KINDLED.rarity(lv), plus = KINDLED.plus(lv);
+    const had = new Set(), made = [];
     for (const slot of SLOTS) {
       const it = this.kindledMake(slot, lv, rar, plus);
       if (!it) continue;
@@ -38,17 +43,26 @@ export const kindledMethods = {
       if (isKindled(p.equipped[slot])) { p.equipped[slot] = it; done = true; }
       const bi = p.bag.findIndex((x) => isKindled(x) && x.slot === slot);
       if (bi >= 0) { p.bag[bi] = it; done = true; }
-      if (done) { had.add(slot); continue; }
-      if (p.kindledGiven) continue; // (given once: one taken off and scrapped is gone)
+      if (done) { had.add(slot); made.push(it); continue; }
+      if (!add || !add.includes(slot)) continue; // (one taken off and scrapped is gone, till a later chest forges the set again)
       const cur = p.equipped[slot];
       if (!cur) p.equipped[slot] = it;
       else if (!cur.eternal && itemScore(it, this.cls) >= itemScore(cur, this.cls)) { p.equipped[slot] = it; p.bag.push(cur); } // (as good as what is worn, or better: on; it grows)
       else p.bag.push(it);
+      made.push(it);
       had.add(slot);
     }
-    if (!p.kindledGiven) { p.kindledGiven = true; this.emit('kindled', { first: true, level: lv }); }
-    else if (had.size) this.emit('kindled', { level: lv, warn: B.until - lv <= KINDLED.warnAt ? B.until : 0 });
+    if (had.size && !add) this.emit('kindled', { level: lv, warn: B.until - lv <= KINDLED.warnAt ? B.until : 0 });
     this.recalcStats();
+    return made;
+  },
+  /** (2.38.0) A Burning hero's first step out in the world: the road is shown (it was: the whole set, given at once). */
+  kindleStart() {
+    const p = this.player;
+    p.kindledGiven = true;
+    if (p.level >= CONFIG.BURNING.until) return;
+    p.ember = p.ember || { got: [], grade: 0, slots: [] };
+    this.emit('emberRoad', { first: true });
   },
   kindledMake(slot, lv, rar, plus) {
     const r = lcg(lv * 131 + SLOTS.indexOf(slot) * 7919 + 17);

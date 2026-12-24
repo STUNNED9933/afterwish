@@ -166,6 +166,7 @@ import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skin
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
+import { emberMethods, cleanEmber, burnExtra, DRAUGHT } from './emberroad.js'; // (2.38.0) the Ember Road
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
 import { spiritMethods, cleanSpirit, SPIRIT_ROOMS } from './spirit.js'; // (2.21.0) the Spirit Realm (the Sleeping Blade's timed halls)
@@ -1072,6 +1073,9 @@ export class World {
       books: Object.fromEntries(Object.entries(save?.books || {}).filter(([k, v]) => v && typeof k === 'string' && k.length < 60).map(([k]) => [k, 1])), // (2.5.2) Mastery Books read
       job: Object.assign(Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])), save && save.spec && JOBS[save.spec] && (save.level || 0) >= JOB_LEVEL ? { [save.spec]: 1 } : {}), // (2.5.0) at 200 it comes with the 5th Job
       burning: save && typeof save.burning === 'string' ? save.burning.slice(0, 40) : undefined, // (2.6.0) made in a Burning window: three levels a level, to CONFIG.BURNING.until
+      ember: cleanEmber(save && save.ember), // (2.38.0) the Ember Road: the stops claimed, the best chest opened (sim/emberroad.js)
+      emberLeft: Math.max(0, Math.min(DRAUGHT.most, Number(save && save.emberLeft) || 0)), // (2.38.0) seconds of a draught left
+      burnTo: Math.max(0, Math.min(CONFIG.BURNING.until, Math.floor(Number(save && save.burnTo) || 0))), // (2.38.0) a carried flame: faster to here
       kindledGiven: !!(save && save.kindledGiven), // (2.16.8) the Kindled set has been given (sim/kindled.js)
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
@@ -1648,6 +1652,9 @@ export class World {
       glow: p.glow,
       thieves: p.thieves,
       misc: p.misc,
+      ember: p.ember || undefined, // (2.38.0)
+      emberLeft: p.emberLeft > 0 ? Math.round(p.emberLeft) : undefined,
+      burnTo: p.burnTo || undefined,
       kindledGiven: p.kindledGiven || undefined, // (2.16.8)
       job1: !!p.job1, // (1.91)
       job2: !!p.job2, // (1.98)
@@ -1760,6 +1767,9 @@ export class World {
       else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
       else if (c.type === 'useBuy') this.useBuy(c.id, c.n); // (1.94) a provisioner's potions
       else if (c.type === 'useBrew') this.useBrew(c.kind, c.n); // (1.100) an elixir, from Wishbloom
+      else if (c.type === 'emberClaim') this.emberClaim(Number(c.at)); // (2.38.0) the Ember Road (sim/emberroad.js)
+      else if (c.type === 'emberOpen') this.emberOpen(String(c.id || ''));
+      else if (c.type === 'emberDrink') this.emberDrink();
       else if (c.type === 'bagExpand') this.bagExpand(c.tab); // (1.99) a Bag Expansion Token spent on a tab
       else if (c.type === 'potionSlot') this.potionSlot(c.id, c.slot); // (1.100) which kind a potion key drinks
       else if (c.type === 'useDrop') this.useDrop(c.index);
@@ -5279,7 +5289,7 @@ export class World {
   }
 
   stepPlayer(dt) {
-    if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm && !this.openingLock && !(this.map && (this.map.opening || this.map.tutorial))) this.kindleGear(); // (2.16.8) (2.17.0) not during the opening or on a tutorial map: one thing at a time
+    if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm && !this.openingLock && !(this.map && (this.map.opening || this.map.tutorial))) this.kindleStart(); // (2.16.8) (2.17.0) not during the opening or on a tutorial map: one thing at a time
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
@@ -5630,6 +5640,7 @@ export class World {
     if (this.mode === 'explore' && this.ticks % 120 === 0) this.fieldStep(); // (1.95) a field boss, where one walks
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
+    if (p.emberLeft > 0) this.emberTick(dt); // (2.38.0) an Ember Draught runs down
     if (p.runeLeft > 0) p.runeLeft = Math.max(0, p.runeLeft - dt); // (stage 5) the rune's buff runs down
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -7514,6 +7525,7 @@ export class World {
     // Hyper Stat points come with each (sim/hyper.js), counted from the level.
     amount *= 1 + ((this.mods && this.mods.hyperExp) || 0); // Bonus EXP, a Hyper Stat
     if (p.runeLeft > 0) amount *= 1 + EVENTS.rune.exp; // (gear rework, stage 5) a rune's EXP buff
+    if (p.emberLeft > 0) amount *= 1 + DRAUGHT.exp; // (2.38.0) an Ember Draught
     if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
     if (this.realm) { amount = this.realm.raw ? asked : amount * this.realm.exp; if (!this.realm.raw) this.realmNote('exp', Math.round(amount)); } // (2.12.0) the Test Realm's rate (sim/realm.js)
     p.exp += Math.round(amount);
@@ -7524,7 +7536,7 @@ export class World {
     while (p.level < CONFIG.MAX_LEVEL && ((burn > 0 && p.level < BURN.until) || p.exp >= expToNext(p.level))) {
       let burnt = false;
       if (burn > 0 && p.level < BURN.until) { burn--; burnt = true; }
-      else { p.exp -= expToNext(p.level); burn = p.burning && p.level + 1 < BURN.until ? BURN.extra : 0; }
+      else { p.exp -= expToNext(p.level); burn = burnExtra(p); }
       p.level++;
       // (skills rework) a skill point a level up to 29, enough for the Class tab; past it each level's point is the
       // subclass's (talents.js subclassPointsAt), as a MapleStory job's points are its own tab's
@@ -14268,7 +14280,7 @@ export class World {
   /** Throw a stack away, to free its slot. */
   useDrop(index) {
     const p = this.player, s = p.use && p.use[index];
-    if (!s || USE[s.id]?.cash) return;
+    if (!s || USE[s.id]?.cash || USE[s.id]?.keep) return; // (2.38.0) nor an Ember Chest or Draught
     p.use.splice(index, 1);
     this.emit('useDropped', { id: s.id, n: s.n });
   }

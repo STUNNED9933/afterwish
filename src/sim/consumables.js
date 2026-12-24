@@ -54,6 +54,14 @@ export const USE = {
   herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's provisioner brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
   // (19 Dec) From the Cash Shop (cashshop.js; 2.6.5): free for now, one held at a time. No recipe or drop source.
   appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'From the Cash Shop. Click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
+  // (2.38.0) the Ember Road's (sim/emberroad.js): Kindled gear by the chest, and a draught of EXP. Never dropped, sold or traded.
+  ember1: { name: 'Ember Chest: weapon', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: a Kindled weapon, forged again at every level you gain.' },
+  ember2: { name: 'Ember Chest: helm and chest', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: a Kindled helm and chestpiece, forged again at every level you gain.' },
+  ember3: { name: 'Ember Chest: boots and ring', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: Kindled boots and a ring, forged again at every level you gain.' },
+  ember4: { name: 'Epic Ember Chest', stack: 9, color: '#b070ff', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Epic.' },
+  ember5: { name: 'Mythic Ember Chest', stack: 9, color: '#ff5a5a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Mythic.' },
+  ember6: { name: 'Ancient Ember Chest', stack: 9, color: '#ffd24a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Ancient.' },
+  draught: { name: 'Ember Draught', stack: 20, color: '#ff9a4a', glyph: 'flask', keep: true, open: 'emberDrink', desc: 'Click to drink: 50% more EXP for 15 minutes. It runs down only outside towns, and up to an hour can be stored up.' },
   token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From a limited-time event\'s shop, and one at each of the Second, Third and Fourth Job.' },
 };
 export const USE_IDS = Object.keys(USE);

@@ -134,8 +134,14 @@ export function renderMake(root, opts) {
   const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="icons/${esc(a.icon)}.webp" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
   const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.taken.has(s) ? '<em>Made</em>' : ''}</button>`).join('')}</div>`).join('');
   root.style.setProperty('--sc', acc);
-  root.innerHTML = `<div class="ch-bg cm-bg" aria-hidden="true"></div>
+  // (2.50.0) Ko Ko: "the character creation selection is not satisfying to click". A click threw the whole page away and drew it again, so nothing could answer it:
+  // now the page stays, the thumb sinks and springs up lit, the old painting is cut off and the new one lands, its name behind it, the ratings run up, and the
+  // air is the path's own (embers, petals, snow: cmMotes). The way in is a moment too (cm-go).
+  const html = `<div class="ch-bg cm-bg" aria-hidden="true"></div>
+    <canvas class="cm-motes" aria-hidden="true"></canvas>
+    <div class="cm-word" aria-hidden="true">${esc(S.name)}</div>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
+    <div class="cm-slash" aria-hidden="true"></div>
     <header class="cm-head">
       <button type="button" class="cm-back">${icon('M20 12H4m7-7-7 7 7 7')}Back</button>
       <h1>${opts.onGuest ? 'Pick a path to try' : 'Create a character'}</h1>
@@ -156,22 +162,60 @@ export function renderMake(root, opts) {
     </article>
     <nav class="cm-strip" aria-label="The twelve paths">${strip}</nav>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
-  // the keys: left and right step through the twelve (the one chosen keeps the focus, so they work at once)
-  const nav = root.querySelector('.cm-strip');
-  nav.addEventListener('keydown', (e) => {
-    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!d) return;
-    e.preventDefault();
-    opts.onPick(SPEC_ORDER[(SPEC_ORDER.indexOf(pick) + d + SPEC_ORDER.length) % SPEC_ORDER.length]);
-  });
+  const sig = [opts.onGuest ? 'g' : 'm', !!opts.flame, !!opts.onFind, [...opts.taken].join()].join('|'), same = root.dataset.sig === sig && root.querySelector('.cm-strip');
+  let nav;
+  if (!same) {
+    root.innerHTML = html;
+    root.dataset.sig = sig;
+    nav = root.querySelector('.cm-strip');
+    for (const t of nav.querySelectorAll('.cm-thumb')) {
+      t.addEventListener('click', () => { if (root.dataset.pick !== t.dataset.spec && !root.classList.contains('cm-go')) root.cmPick(t.dataset.spec); });
+      t.addEventListener('pointerenter', () => opts.onHover && opts.onHover(SPEC_ORDER.indexOf(t.dataset.spec)));
+    }
+    // the keys: left and right step through the twelve (the one chosen keeps the focus, so they work at once)
+    nav.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      root.cmPick(SPEC_ORDER[(SPEC_ORDER.indexOf(root.dataset.pick) + d + SPEC_ORDER.length) % SPEC_ORDER.length]);
+    });
+    cmMotes(root);
+  } else if (root.dataset.pick !== pick) {
+    const T = document.createElement('div'); T.innerHTML = html;
+    nav = root.querySelector('.cm-strip');
+    const back = SPEC_ORDER.indexOf(pick) < SPEC_ORDER.indexOf(root.dataset.pick);
+    root.style.setProperty('--way', back ? -1 : 1);
+    for (const o of root.querySelectorAll('.cm-art.out')) o.remove();
+    const old = root.querySelector('.cm-art'), art = T.querySelector('.cm-art');
+    old.classList.add('out'); setTimeout(() => old.remove(), 420);
+    old.after(art); art.classList.add('in');
+    for (const k of ['.cm-word', '.cm-slash', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
+    for (const k of ['.cm-word', '.cm-slash', '.cm-card']) root.querySelector(k).classList.add('in');
+    nav.querySelectorAll('.cm-group').forEach((g) => g.classList.toggle('on', !!g.querySelector(`[data-spec="${pick}"]`)));
+    for (const t of nav.querySelectorAll('.cm-thumb')) { const on = t.dataset.spec === pick; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); if (on) t.focus({ preventScroll: true }); }
+  } else {
+    nav = root.querySelector('.cm-strip');
+    const T = document.createElement('div'); T.innerHTML = html;
+    for (const k of ['.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
+  }
+  root.classList.remove('cm-go');
+  if (root.cmBurst && root.dataset.pick !== pick) root.cmBurst(pick, acc, same);
+  root.dataset.pick = pick;
+  root.cmPick = (sp) => opts.onPick(sp);
   const at = document.activeElement;
   if (!at || at === document.body || root.contains(at) || !at.isConnected) { const on = nav.querySelector('.cm-thumb.on'); if (on) on.focus({ preventScroll: true }); }
-  for (const b of root.querySelectorAll('.cm-thumb')) b.addEventListener('click', () => opts.onPick(b.dataset.spec));
-  root.querySelector('.cm-back').addEventListener('click', () => opts.onBack());
-  const find = root.querySelector('.cm-find'); if (find) find.addEventListener('click', () => opts.onFind()); // (2.16.8) Find your main
+  root.querySelector('.cm-back').onclick = () => opts.onBack();
+  const find = root.querySelector('.cm-find'); if (find) find.onclick = () => opts.onFind(); // (2.16.8) Find your main
   const form = root.querySelector('.cm-name'), input = form.querySelector('input');
   // (2.38.0) a visitor with no account: the path alone, then straight into play; the look, the name and the rest once they stay
-  root.querySelector('.cm-make').addEventListener('click', () => (opts.onGuest ? opts.onGuest(pick) : opts.onCustomize(S.cls, S.name, form)));
+  root.querySelector('.cm-make').addEventListener('click', () => {
+    if (!opts.onGuest) return opts.onCustomize(S.cls, S.name, form);
+    if (root.classList.contains('cm-go')) return;
+    root.classList.add('cm-go'); // (2.50.0) the painting comes at you, and the page goes white in its colour
+    if (root.cmBurst) root.cmBurst(pick, acc, true, 2);
+    if (opts.onGo) opts.onGo(pick);
+    setTimeout(() => opts.onGuest(pick), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 720);
+  });
   // (15 Dec) every character's name its own: the server says whether a name is free (as it is typed, and again on
   // Create), and the page says so when it is taken
   const hint = form.querySelector('small'), plain = hint.textContent;
@@ -203,4 +247,53 @@ export function renderMake(root, opts) {
     flameStep(form.parentElement, opts.flame, name, (burn) => { form.classList.remove('hidden'); opts.onMake(pick, name, burn); }, () => { form.classList.remove('hidden'); input.focus(); });
   });
   return S.cls;
+}
+
+// (2.50.0) What drifts in each path's air on the creation page: [how it moves, its shape, a second colour]
+const AIR = {
+  berserker: ['rise', 'dot', '#ffb070'], bulwark: ['rise', 'dot', '#fff3c8'], samurai: ['fall', 'petal', '#ffd8e4'], sharpshooter: ['rise', 'dot', '#ffd8a0'], windrunner: ['blow', 'streak', '#ffffff'],
+  grovekeeper: ['fall', 'leaf', '#d8ffa8'], assassin: ['blow', 'dot', '#6a4aa0'], shadowdancer: ['fall', 'star', '#ffe0ff'], corsair: ['blow', 'dot', '#c8fff0'], pyromancer: ['rise', 'dot', '#ffe08a'],
+  frostbinder: ['fall', 'dot', '#ffffff'], leymage: ['rise', 'star', '#e8d8ff'],
+};
+/** The motes: a canvas of its own behind the card; it runs only while the page is up, and sits still for those who ask for less motion. */
+function cmMotes(root) {
+  const cv = root.querySelector('.cm-motes'), g = cv.getContext('2d'), M = [];
+  let air = AIR.samurai, col = '#fff', last = performance.now();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const size = () => { cv.width = Math.min(1600, root.clientWidth || 1280); cv.height = Math.round(cv.width * (root.clientHeight || 720) / (root.clientWidth || 1280)); };
+  const add = (burst, k = 1) => {
+    const W = cv.width, H = cv.height, [how, shape, c2] = air, a = Math.random() * 6.283, v = (120 + Math.random() * 620) * k;
+    const m = { s: (0.6 + Math.random() * 1.6) * W / 1280, c: Math.random() < 0.45 ? c2 : col, shape, r: Math.random() * 6.283, w: (Math.random() - 0.5) * 3, t: 0, burst };
+    if (burst) Object.assign(m, { x: W * 0.69, y: H * 0.46, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, life: 0.5 + Math.random() * 0.9 });
+    else if (how === 'rise') Object.assign(m, { x: W * (0.35 + Math.random() * 0.65), y: H * (0.6 + Math.random() * 0.45), vx: (Math.random() - 0.5) * 26, vy: -30 - Math.random() * 70, life: 3 + Math.random() * 3 });
+    else if (how === 'fall') Object.assign(m, { x: W * (0.35 + Math.random() * 0.75), y: -20 + Math.random() * H * 0.5, vx: -20 - Math.random() * 40, vy: 26 + Math.random() * 44, life: 4 + Math.random() * 3 });
+    else Object.assign(m, { x: W * (0.3 + Math.random() * 0.4), y: Math.random() * H, vx: 120 + Math.random() * 260, vy: (Math.random() - 0.5) * 20, life: 1.6 + Math.random() * 1.6 });
+    M.push(m);
+  };
+  root.cmBurst = (sp, c, strong, k = 1) => { air = AIR[sp] || AIR.samurai; col = c; if (!cv.isConnected) return; size(); if (calm) return; if (!strong) M.length = 0; else for (const m of M) m.life = Math.min(m.life, m.t + 0.35); for (let i = 0; i < (strong ? 90 * k : 0); i++) add(true, k); for (let i = 0; i < 24; i++) add(false); };
+  if (calm) return;
+  const step = (now) => {
+    if (!cv.isConnected) return;
+    requestAnimationFrame(step);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!root.offsetParent && getComputedStyle(root).display === 'none') return;
+    if (M.length < 60 && Math.random() < dt * 14) add(false);
+    g.clearRect(0, 0, cv.width, cv.height);
+    for (let i = M.length - 1; i >= 0; i--) {
+      const m = M[i]; m.t += dt;
+      if (m.t > m.life) { M.splice(i, 1); continue; }
+      if (m.burst) { m.vx *= 1 - 2.6 * dt; m.vy *= 1 - 2.6 * dt; }
+      m.x += (m.vx + Math.sin(m.t * 1.7 + m.r) * 14) * dt; m.y += m.vy * dt; m.r += m.w * dt;
+      const k = m.t / m.life, al = Math.min(1, k * 6) * (1 - k), s = m.s;
+      g.globalAlpha = al * (m.shape === 'petal' || m.shape === 'leaf' ? 0.85 : 0.95); g.fillStyle = m.c; g.shadowColor = m.c; g.shadowBlur = m.shape === 'petal' || m.shape === 'leaf' ? 0 : 9 * s;
+      g.save(); g.translate(m.x, m.y);
+      if (m.shape === 'streak') { g.rotate(Math.atan2(m.vy, m.vx)); g.beginPath(); g.ellipse(0, 0, 26 * s, 0.9 * s, 0, 0, 6.284); }
+      else if (m.shape === 'petal' || m.shape === 'leaf') { g.rotate(m.r); g.beginPath(); g.moveTo(-5 * s, 0); g.quadraticCurveTo(0, -4.6 * s * Math.cos(m.r * 1.3), 6 * s, 0); g.quadraticCurveTo(0, 3 * s, -5 * s, 0); }
+      else if (m.shape === 'star') { g.beginPath(); for (let j = 0; j < 8; j++) { const q = j * Math.PI / 4, r = j % 2 ? 0.8 * s : 4.4 * s; g.lineTo(Math.cos(q) * r, Math.sin(q) * r); } g.closePath(); }
+      else { g.beginPath(); g.arc(0, 0, 1.9 * s, 0, 6.284); }
+      g.fill(); g.restore();
+    }
+    g.globalAlpha = 1;
+  };
+  requestAnimationFrame(step);
 }

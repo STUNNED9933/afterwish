@@ -9046,16 +9046,35 @@ function start(hot = {}) {
   let haveAccount = false;
   $('btn-play-now').addEventListener('click', () => { sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
-  /** (2.40.0) Real play, in a window of its own on the first visit's page. Ko Ko: "way too low resolution ... perhaps it could be a smaller portion of the screen that
-   *  can be closed/ minimized". Put away, a small button brings it back; how it was left is kept. */
+  /**
+   * (2.40.0) Real play, on the opening page. (2.50.0) Ko Ko: "the video is too small for players to see, the border is too plain. the purpose of the video is to
+   * excite the player to try the game, and make them feel that the game is well made", and "sign in page too boring after logging in, could keep the video playing
+   * with the same UI": it is the page now, for everyone, as large as the window lets it be; a gilt frame, its own light falling on the street round it (a tiny
+   * copy of the picture, blurred), what each shot is said under it, and a mark for each shot to jump to. Put away, a small button brings it back; that is kept.
+   */
+  const REEL = [[0, 'Real play', 'Filmed in the game']];
+  let reelRaf = 0;
   function titleReel(on) {
     const el = $('title-reel'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
     el.classList.toggle('hidden', !on);
-    if (!on) { if (el.firstChild) el.replaceChildren(); return; }
+    if (!on) { cancelAnimationFrame(reelRaf); if (el.firstChild) el.replaceChildren(); return; }
     if (el.firstChild) return;
-    el.innerHTML = `<div class="tr-pic"><video muted loop playsinline preload="none" poster="art/title_reel.webp"></video><div class="tr-ctl"><button type="button" data-tr="pause" aria-label="Pause or play"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put the video away" title="Put it away"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div><p class="tr-cap">Filmed in the game</p><button type="button" class="tr-open" data-tr="open"><svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>Watch real play</button>`;
-    const v = el.querySelector('video');
+    const curl = '<svg class="tr-curl" viewBox="0 0 64 64" aria-hidden="true"><path d="M3 61V3h58M3 3c13 6 22 14 27 25M61 3C46 5 37 11 35 21c-1 8 8 12 12 6 3-5-3-9-6-5M3 61C5 46 11 37 21 35c8-1 12 8 6 12-5 3-9-3-5-6"/></svg>';
+    el.innerHTML = `<canvas class="tr-glow" width="32" height="18" aria-hidden="true"></canvas><div class="tr-frame">${curl.repeat(4)}<svg class="tr-star" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0 -46 C6 -10 10 -6 46 0 C10 6 6 10 0 46 C-6 10 -10 6 -46 0 C-10 -6 -6 -10 0 -46 Z"/></svg><div class="tr-pic"><video muted loop playsinline preload="none" poster="art/title_reel.webp"></video><div class="tr-cap" aria-hidden="true"><b></b><span></span></div><div class="tr-ctl"><button type="button" data-tr="pause" aria-label="Pause or play"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put the video away" title="Put it away"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div><div class="tr-marks">${REEL.map((r, i) => `<button type="button" data-at="${i}" aria-label="${esc(r[1])}"><i></i></button>`).join('')}</div></div></div><button type="button" class="tr-open" data-tr="open"><svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>Watch the game played</button>`;
+    const v = el.querySelector('video'), cap = el.querySelector('.tr-cap'), marks = [...el.querySelectorAll('.tr-marks i')], glow = el.querySelector('.tr-glow').getContext('2d');
     v.muted = true;
+    let at = -1, last = 0;
+    cap.querySelector('b').textContent = REEL[0][1]; cap.querySelector('span').textContent = REEL[0][2];
+    const tick = (t) => { // the marks fill as it plays; the light round the frame follows the picture, eight times a second
+      reelRaf = requestAnimationFrame(tick);
+      if (v.paused || !v.duration || t - last < 60) return;
+      const n = v.currentTime; let k = 0; while (k + 1 < REEL.length && REEL[k + 1][0] <= n + 0.02) k++;
+      if (k !== at) { at = k; cap.querySelector('b').textContent = REEL[k][1]; cap.querySelector('span').textContent = REEL[k][2]; cap.classList.remove('on'); void cap.offsetWidth; cap.classList.add('on'); }
+      marks.forEach((m, i) => { const a = REEL[i][0], b = i + 1 < REEL.length ? REEL[i + 1][0] : v.duration; m.style.transform = `scaleX(${i < k ? 1 : i > k ? 0 : Math.min(1, Math.max(0, (n - a) / (b - a)))})`; });
+      if (t - last > 110) { last = t; try { glow.drawImage(v, 0, 0, 32, 18); } catch { /* not ready */ } }
+    };
+    cancelAnimationFrame(reelRaf); reelRaf = requestAnimationFrame(tick);
+    { const im = new Image(); im.onload = () => { try { glow.drawImage(im, 0, 0, 32, 18); } catch { /* gone */ } }; im.src = 'art/title_reel.webp'; }
     const put = () => {
       const away = settings.reelAway === undefined ? !!calm : !!settings.reelAway;
       el.classList.toggle('away', away);
@@ -9063,6 +9082,8 @@ function start(hot = {}) {
     };
     v.addEventListener('play', () => el.classList.remove('paused')); v.addEventListener('pause', () => el.classList.add('paused'));
     el.onclick = (e) => {
+      const m = e.target.closest('[data-at]');
+      if (m) { v.currentTime = REEL[+m.dataset.at][0] + 0.03; v.play().catch(() => {}); return; }
       const b = e.target.closest('[data-tr]');
       if (!b && e.target !== v) return;
       const k = b ? b.dataset.tr : 'pause';
@@ -9183,6 +9204,8 @@ function start(hot = {}) {
       burnShort: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : ''; })(), // (2.20.4) one line on the card; the whole of it on hover
       onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
       onPick: (sp) => { makePick = sp; sfx.classPick(SPECS[sp].cls, specNth(sp)); renderCharMake(); }, // (2.20.4) each path at its own pitch
+      onHover: (i) => sfx.tone(620 + i * 34, 0.035, { type: 'triangle', vol: 0.012 }), // (2.50.0)
+      onGo: (sp) => sfx.classGo(SPECS[sp].cls),
       onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)
       onCustomize: (cls, job, form) => {
         closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {
@@ -9230,13 +9253,19 @@ function start(hot = {}) {
     box.classList.toggle('first', first && !haveAccount);
     $('btn-play-now').classList.toggle('hidden', !first || haveAccount);
     $('btn-have-account').classList.toggle('hidden', !first);
-    $('btn-have-account').textContent = haveAccount ? 'Back to Play now' : 'I already have an account';
+    $('btn-have-account').textContent = haveAccount ? 'Back' : 'I already have an account';
+    // (2.50.0) one page for everyone: the first visit, coming back from the opening, signed out and signed in
     document.body.classList.toggle('first-visit', first);
-    titleReel(first);
+    document.body.classList.add('theatre');
+    titleReel(true);
+    { const me = who && LIVE_SITE ? onlineChars().sort((a, b) => b.level - a.level)[0] : null, L = $('login-hero');
+      L.classList.toggle('hidden', !me);
+      if (me) L.innerHTML = `<b>${esc(me.name || CLASSES[me.cls].name)}</b><span>Level ${me.level} ${esc((SPECS[me.spec || me.path] || CLASSES[me.cls]).name)}</span>`; }
     $('login-privacy').classList.toggle('hidden', !!who || (first && !haveAccount));
     if (first && !haveAccount) {
-      $('login-h').textContent = 'No account needed';
-      $('login-sub').textContent = 'It runs right here in your browser. Pick a path and you are holding a weapon a minute later.';
+      // (2.50.0) Ko Ko: "No account needed is misleading as players still need to login to save data"
+      $('login-h').textContent = 'Jump straight in';
+      $('login-sub').textContent = 'Pick a path and fight. Nothing to download. When the first chapter is over, sign in and your hero is kept.';
     } else if (kept) {
       $('login-h').textContent = 'Haven is through this gate';
       $('login-sub').textContent = `Sign in to walk through it as a ${kept.name}, with what you were just given. You choose a look and a name next.`;
@@ -13012,7 +13041,14 @@ function start(hot = {}) {
         break;
       case 'lairChoice': // (gear rework, stage 6) a boss's door stone: Normal or Hard
         $('lair-pick-name').textContent = ev.name;
+        { // (2.50.0) what Hard gives, and whether it has given it today
+          const bd = world.player.bossDay, day = Math.floor(Date.now() / 86400000), now = bd && bd.day === day, paid = !!(now && bd.hd && bd.hd[ev.boss]), star = !(bd && bd.week === Math.floor(day / 7) && bd.hard && bd.hard[ev.boss]);
+          $('lair-pick-hard').textContent = `Three times its health, 1.6 times its damage. ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
+        }
         $('lair-pick').classList.remove('hidden');
+        break;
+      case 'lairPaid': // (2.50.0)
+        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.feedText(`${ev.name} on Hard has given today's reward already. It gives another tomorrow.`);
         break;
       case 'lairStart':
         $('lair-pick').classList.add('hidden');
@@ -13104,6 +13140,9 @@ function start(hot = {}) {
       case 'arrivedSafe': // (1.45) a soft ring: safe until you act
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });
         break;
+      case 'openingBig': sfx.noise(0.5, { vol: 0.34, freq: 900, type: 'lowpass', slide: -500 }); sfx.noise(1.1, { vol: 0.32, freq: 150, type: 'lowpass', slide: -60, delay: 0.12 }); sfx.tone(62, 1, { type: 'sawtooth', vol: 0.12, slide: -18, delay: 0.15 }); break; // (2.50.0) planks, and a growl
+      case 'openingLit': sfx.tone(523, 1.6, { type: 'sine', vol: 0.05 }); sfx.tone(784, 1.8, { type: 'sine', vol: 0.045, delay: 0.25 }); sfx.tone(1175, 2.2, { type: 'sine', vol: 0.04, delay: 0.5 }); break;
+      case 'openingFlare': sfx.named(ev.name, { vol: 0.65, wet: 0.45 }); later(500, () => sfx.named(ev.name, { burst: true, vol: 0.6, wet: 0.45 })); later(950, () => sfx.named(ev.name, { burst: true, vol: 0.6, wet: 0.45 })); break;
       case 'openingLocked': // (1.74.27) Bram's yard: the gate opens when the lessons are done
         hud.float(renderer, world.player.x, 2.6, world.player.z, 'Not yet: finish here first', 'word warn'); // (2.32.0) it named Bram; each class has its own teacher now
         break;
@@ -13453,7 +13492,7 @@ function start(hot = {}) {
       case 'hallCleared':
         if (!ev.ally) {
           sfx.upgrade();
-          hud.banner(`${ev.name} (${DIFFS[ev.diff] ? DIFFS[ev.diff].name : ''}) cleared`, [`${ev.exp.toLocaleString()} EXP`, `${ev.gold.toLocaleString()} gold`, ...Object.entries(ev.cubes || {}).map(([id, n]) => `${n} ${CUBES[id] ? CUBES[id].name : id}`), /* (14 Dec) cubes */ `${ev.fragments} Immortal Fragments`, ev.eternal ? `${ev.eternal} Eternal Fragments` : '', ev.immortal ? `and ${ev.immortal}!` : ''].filter(Boolean).join(' · '));
+          hud.banner(`${ev.name} (${DIFFS[ev.diff] ? DIFFS[ev.diff].name : ''}) cleared`, [`${ev.exp.toLocaleString()} EXP`, `${ev.gold.toLocaleString()} gold`, ...Object.entries(ev.cubes || {}).map(([id, n]) => `${n} ${CUBES[id] ? CUBES[id].name : id === 'sealed' ? 'Sealed Prism' : id}`), /* (14 Dec) cubes */ `${ev.fragments} Immortal Fragments`, ev.eternal ? `${ev.eternal} Eternal Fragments` : '', ev.immortal ? `and ${ev.immortal}!` : ''].filter(Boolean).join(' · '));
         }
         break;
       case 'eternalUp':

@@ -1158,7 +1158,15 @@ export class Sfx {
    * four levelled to the same loudness (-24 dB over the first 0.6 s, peaks under -4 dB), started at once, the one
    * before it faded out, and each of a class's three paths at its own pitch (`nth`: 0, 1 or 2).
    */
+  /** (2.50.0) On into play with it: the class's own sound, a swell and a low blow under it as the page goes white. */
+  classGo(cls) {
+    this.classPick(cls, 1);
+    this.noise(0.7, { vol: 0.12, freq: 300, type: 'bandpass', slide: 2600, q: 0.8, attack: 0.5, wet: 0.3 });
+    for (const [f, d] of [[262, 0], [392, 0.08], [523, 0.16], [784, 0.24]]) this.tone(f, 1.1, { type: 'triangle', vol: 0.05, delay: 0.3 + d, wet: 0.5 });
+    this.tone(74, 0.9, { type: 'sine', vol: 0.3, slide: -34, delay: 0.62 });
+  }
   classPick(cls, nth = 1) {
+    if (this.ctx) this.tone(118, 0.16, { type: 'sine', vol: 0.16, slide: -52 }); // (2.50.0) a small weight under each
     const MIX = PICK_MIX[cls];
     if (!this.ctx && this.unlock) this.unlock(); // (the first click of a visit: the sound starts here)
     if (!MIX || !this.ctx) { this.ui(); return; }

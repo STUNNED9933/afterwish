@@ -42,61 +42,78 @@ const WHO = {
  * The lessons, and the hints under them, are the same for everyone; only who is there and what they say differ.
  * `bram` is kept for a hero still standing in Bram's Yard (the opening every class had before this).
  */
+// (2.50.0) Ko Ko: "tutorial is too boring. sister odile has too much text and boring dialog without personality". Every line here is one breath long and in its
+// own person's humour (they are mostly worried about the fence, the beds, the paperwork), and the lessons end in a real fight (STEPS below).
 const LINES = {
   bram: {
-    gift: "Morning! Finished it last night. Your old one's more nick than edge by now. Go on, see how it sits.",
-    parry: "Same as every morning, then. Tuned the golem up a notch for you. Catch the pale gold ones, as ever.",
-    dodge: "Ha! Clean as anything. Now the one nobody blocks. Mind the red.",
-    red: ["Oof! That's the one you can't block. Out of the red, quick as you like.", "Again! Watch the ground, not the golem.", "Nearly. The moment it glows, step clear."],
-    doneHit: "There it is! Took you a go, but that's the one. I only make the things, mind, I've never been any use with one. But I've watched the gate drill for twenty year, and that's how the good ones do it.",
-    doneClean: "Not a scratch on you. I couldn't tell you how you did that, I just make them. But I've stood and watched the gate drill for twenty year, and half of them can't.",
-    husk: "...Was that the fence? A Husk's got through! Go on, it's yours!",
-    rise: "Nicely done. And there, up again already: they always get up. Leave it be, it'll wander off.",
-    gate: "Go on, then. Wren's been asking after you all morning. Through the gate, into Haven.",
+    gift: "Finished it last night. Mind the edge. I didn't.",
+    parry: "That's my golem. Goes pale before it swings. Turn it then.",
+    dodge: "Ha! Now it'll stamp. Ground goes red, get off it.",
+    red: ['Off the red!', 'Still the red one!', "Move when it glows. Not after, when."],
+    doneHit: "There it is. The dents'll come out. The golem's, I mean.",
+    doneClean: "Not one dent. In you. I've three to beat out of him.",
+    husk: "Oi! That's a Husk on my fence!",
+    pack: "Up again. They do that. ...And that's three.",
+    big: 'I built that fence!',
+    light: "Your light. What's it doing?",
+    after: '...I only make swords.',
+    gate: "Wren's asking for you. Go on. I'll see to the fence.",
   },
   bastian: {
-    gift: "You're early. Good. Bram sent this up for you last night. Said the old one was more nick than edge. See how it sits.",
-    parry: "Right. The drill golem. Bram built it for the watch and it hits like he does. When it swings pale, turn the blow. Don't back off from it.",
-    dodge: "That's it. Now the one you don't turn. When the ground goes red, you move your feet. I've seen a man try to block that. Don't.",
-    red: ["That's the one you don't block. Move.", "Again. Watch the ground, not the golem.", "Closer. Soon as it glows, go."],
-    doneHit: "There. Took a couple, but you've got it. Turn what you can, step out of what you can't. That's gate work.",
-    doneClean: "Not a mark on you. I've men on the roll who can't do that, and they've had years.",
-    husk: "...Fence. One's through. It's yours. Go on.",
-    rise: "Good. Now watch it. ...There. Up again. They always are. Leave it, it'll walk off.",
-    gate: "That'll do for a first morning. Wren wants you. Through the gate, into Haven.",
+    gift: 'Bram sent this up. Yours was more nick than edge.',
+    parry: 'Drill golem. Goes pale, then it swings. Turn it. Don\'t back off.',
+    dodge: 'Good. Now when the ground goes red, nothing clever. Move.',
+    red: ["That's the one you don't block.", 'Watch the ground, not the golem.', "I've a form to fill in if you break something. Move."],
+    doneHit: "That'll do. Walk it off.",
+    doneClean: 'Hm. The last lot were at it till Thursday.',
+    husk: "Husk on the fence! I've got the gate. That one's yours!",
+    pack: 'Up again. They always get up. Three, now.',
+    big: "That's not a Husk. That's a wall with arms!",
+    light: "What's your light doing? ...No. What's it DOING?",
+    after: "I've to write down what happened. ...What happened?",
+    gate: "Wren wants you. Through the gate. I'll be here. With no fence.",
   },
   gw_hobb: {
-    gift: "There you are. Finished it last night. Yew, and I've strung it the way you like. I can't shoot it to save my life, so you tell me if it's right.",
-    parry: "Bram lent me his golem to haul the boat up, and it's taken to swinging at whoever's nearest. I can't teach you fighting. But it lifts its arm and waits a breath before it comes down, same as a float before a bite. When it goes pale, turn it.",
-    dodge: "There. Now when the ground goes red under it, don't wait on anything. Just be somewhere else.",
-    red: ["Not that one. Off the red.", "Again. It's the ground you want to be watching.", "Nearly. Go the moment it colours."],
-    doneHit: "That's it. Took you a go or two. Took me longer, and I was only watching.",
-    doneClean: "It never touched you. I'd have been flat on my back.",
-    husk: "...That's my fence. One of them's come over it. I've a net and nowt else. It's yours!",
-    rise: "Well done. Oh. There. It's up again. They do that. Let it wander.",
-    gate: "Go on in. Wren's been asking where you'd got to. Through the gate, into Haven.",
+    gift: "Finished it last night. It shoots. Don't look at the shed door.",
+    parry: "Golem's like a pike. Goes pale, waits, bites. Turn it when it's pale.",
+    dodge: 'Lovely. Now if the ground goes red, be somewhere else.',
+    red: ['Off the red!', 'Same red as last time!', 'Go when it colours. Not after your tea.'],
+    doneHit: "There. Took me longer, and I was sat down.",
+    doneClean: 'Never touched you. It got me twice, and I was in the boat.',
+    husk: "That's my fence! I've a net and a sandwich. You'll have to!",
+    pack: "It's got up. They do that. It's... oh, it's fetched two more.",
+    big: "It can't fit through there. ...It's fitted through there!",
+    light: 'Here. Is your light meant to do that?',
+    after: "...I've dropped my sandwich.",
+    gate: "Go on in, Wren's after you. I'm going to look for my sandwich.",
   },
   odile: {
-    gift: "Here. My root knives, the good pair. I've had an edge put on them. I'd sooner you had these than borrow the kitchen's again.",
-    parry: "That's Bram's golem. It carries my water and it's none too gentle about it. I can't show you how to hit a thing, love, I mend what's been hit. But I know what a shoulder does before the arm comes down. Watch the shoulder. When it goes pale, turn the blow aside.",
-    dodge: "Aye, like that. Now, when the ground goes red there's no turning it. I've set enough feet to know. Get off it.",
-    red: ["Off the red, love. That one breaks things.", "Again. Eyes on the ground.", "Nearly had it. Move as soon as it glows."],
-    doneHit: "There. A knock or two. Nowt I'd need to bind.",
-    doneClean: "Not a bruise on you. I've nowt to do.",
-    husk: "...That were the gap in the fence. One's come through after you. Go on, it's yours!",
-    rise: "Nicely done. ...And up it gets. They can't stay down. Leave it be.",
-    gate: "Go on in. Wren's been asking after you. Through the gate, into Haven.",
+    gift: "Root knives. They've done carrots, nettles and one burglar.",
+    parry: "Bram's golem. Hits anything taller than my beans. Goes pale first, so turn it.",
+    dodge: "Good. Now it'll stamp. Ground goes red, you're elsewhere.",
+    red: ['That was red, love.', 'Still red.', "I've the one splint, and I'm fond of it."],
+    doneHit: "Comfrey on that. Not the good comfrey.",
+    doneClean: "Not a mark. That's my morning free, then.",
+    husk: "Who's in my thyme? ...That's a Husk! Get it out of my thyme!",
+    pack: "Up again. They do that. And now there's three of them in the thyme.",
+    big: "Oh, you're joking. My FENCE!",
+    light: "Love? Your little light's gone ever so bright.",
+    after: "...I'll put the kettle on.",
+    gate: "Wren wants you, through the gate. Keep to the path. What's left of it.",
   },
   registrar: {
-    gift: "This was kept with the oldest roll. A surveyor's rod. Nobody has been able to tell me what it measures. It hums when you hold it. It does not do that for me, so it is yours.",
-    parry: "The golem moves my shelves. It is clumsy, and I have eleven years of notes on it. It raises the arm, holds for a count of two, then swings. I cannot tell you how to turn a blow. I can tell you when: on the pale flash.",
-    dodge: "Noted. Now the other one. It stamps, and the ground goes red first. Nothing in my notes has ever stopped it. Step out.",
-    red: ["That is the one that cannot be turned. Out of the red.", "Again. The ground shows it before the golem does.", "Close. Move as it glows."],
-    doneHit: "There. Two attempts more than were needed. I have written down the one that worked.",
-    doneClean: "Untouched. I have written that down.",
-    husk: "...The back fence. One of them is over it. I keep rolls. I do not fight. It is yours.",
-    rise: "Good. ...And it is up again. They always are. Let it go.",
-    gate: "Elder Wren has asked for you twice this morning. Through the gate, into Haven.",
+    gift: 'This was filed under "hums". Please take it away.',
+    parry: 'The golem goes pale, waits, and swings. I have timed it. Turn it on the pale.',
+    dodge: 'Noted. It also stamps. The ground goes red first. Do not be there.',
+    red: ['That was the red one.', 'That was also the red one.', 'I am running out of ink for this.'],
+    doneHit: 'There. I have written down only the last attempt.',
+    doneClean: 'Untouched. I had the bandages out. I will put them back.',
+    husk: 'There is a Husk in the yard. It does not have an appointment.',
+    pack: 'It is standing up again. They do. There are now three, and none has signed in.',
+    big: 'That one will not fit in the column.',
+    light: 'Your light is brighter than it was. Considerably.',
+    after: 'I do not have a heading for that.',
+    gate: 'Elder Wren has sent for you twice. Through the gate, please.',
   },
 };
 
@@ -112,7 +129,7 @@ export function createOpening(env) {
     <div class="op-cold hidden"><div class="op-paint"></div><div class="op-paint op-next"></div><i class="op-star"></i><p class="op-line"></p><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
     <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
-    <form class="op-name hidden"><p>Your little light has followed you about since you were small. In all that time you never gave it a proper name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
+    <form class="op-name hidden"><p>It has followed you about since you were small, and it has never done that before. You never even gave it a name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
     <button type="button" class="op-skip hidden">Skip the opening</button>
     <p class="op-note hidden">This first part is played on your own. Past the gate is Haven, where you meet everyone else playing.</p>`;
   document.body.appendChild(root);
@@ -216,30 +233,41 @@ export function createOpening(env) {
       return false;
     },
   });
-  STEPS.push({ id: 'done', // a breath
-    enter(w) { O.openingSparDone(w); // (2.30.2) Ko Ko: "if a blacksmith is teaching you combat, he should not say that u are better than he was (he's not
-      // even a fighter)". Bram said "Better than I was at your age". He speaks as what he is now: a smith who has watched.
-      speak(who(), redHits ? T().doneHit : T().doneClean, 7); hint(''); d.t = 0; },
-    tick(w, dt) { return (d.t += dt) > 3.4; }, // (1.74.29) Bram's shout waits for the praise to be read; (2.3.1) and the Husk comes with the shout
-  });
   STEPS.push({ id: 'husk', // fighting, a skill, a potion
-    enter(w) { d.husk = null; d.hit = false; d.pot = false; speak(who(), T().husk, 5, null, () => { const w2 = env.world(); if (w2 && !d.husk) { d.husk = O.openingHusk(w2); hint('<b>Right-click</b> the Husk to attack it.'); } }); },
+    // (2.30.2) nobody praises a trade that is not theirs; (2.3.1) the Husk comes over the fence as its line is said, never before
+    enter(w) { O.openingSparDone(w); d.husk = null; d.hit = false; d.pot = false; hint(''); speak(who(), redHits ? T().doneHit : T().doneClean, 4);
+      speak(who(), T().husk, 5, null, () => { const w2 = env.world(); if (w2 && !d.husk) { d.husk = O.openingHusk(w2); hint('<b>Right-click</b> the Husk to attack it.'); } }); },
     tick(w) {
       const p = w.player, h = d.husk;
-      if (!h) return false; // (2.3.1) it comes over the fence as Bram shouts
+      if (!h) return false;
       if (h.dead) { d.fell = { x: h.x, z: h.z }; return true; }
       if (!d.hit && h.hp < h.maxHp) { d.hit = true; hint(`Now press ${k(env.keys().q)}: your first skill, aimed at your cursor.`); }
-      if (!d.pot && p.hp < p.stats.maxHp * 0.6 && p.potions > 0) { d.pot = true; d.potN = p.potions; hint(`You're hurt: press ${k(env.keys().potion)} to drink a potion.`); }
-      if (d.pot && d.potN != null && p.potions < d.potN) { d.potN = null; hint(d.hit ? `Finish it: right-click it, and ${k(env.keys().q)}.` : '<b>Right-click</b> the Husk to attack it.'); }
+      drinkTip(p);
       return false;
     },
   });
-  STEPS.push({ id: 'rise', // the world's rule
-    enter() { d.t = 0; d.risen = null; hint(''); },
+  // (2.50.0) the lessons used: it gets back up (the world's rule, seen) and two more are over the fence; then the one that takes the fence with it, which throws
+  // the golem's two blows in earnest; and when it is half beaten, the light that has followed you all morning does something nobody has a word for.
+  const drinkTip = (p) => { if (!d.pot && p.hp < p.stats.maxHp * 0.5 && p.potions > 0) { d.pot = true; hint(`You're hurt: press ${k(env.keys().potion)} to drink a potion.`); } };
+  STEPS.push({ id: 'pack',
+    enter() { d.t = 0; d.pack = null; hint(''); },
     tick(w, dt) {
       d.t += dt;
-      if (!d.risen && d.t > O.OPENING.riseAfter) { d.risen = O.openingRise(w, d.fell.x, d.fell.z); speak(who(), T().rise, 8); } // (1.74.27) Bram says it (Ko Ko: "the part that tells player the husks were farmers once is a spoiler")
-      if (d.risen && d.t > O.OPENING.riseAfter + 3 && !talking()) { O.openingLetGo(w); return true; } // (1.74.29) once his line is read
+      if (!d.pack) { if (d.t > 1.1) { d.pack = O.openingPack(w, d.fell); speak(who(), T().pack, 5); hint(`Three of them: <b>right-click</b>, and ${k(env.keys().q)} when they bunch up.`); } return false; }
+      drinkTip(w.player);
+      return d.pack.every((e) => e.dead || e.gone);
+    },
+  });
+  STEPS.push({ id: 'big',
+    enter() { d.t = 0; d.big = null; d.flare = 0; d.lit = 0; hint(''); },
+    event(ev, w) { if (d.lit && !d.flare && ((ev.type === 'cast' && ev.slot === 'q') || (ev.type === 'enemyHit' && d.t - d.lit > 7))) { d.flare = d.t; O.openingFlare(w); hint(''); hush(); } return false; },
+    tick(w, dt) {
+      d.t += dt;
+      if (!d.big) { if (d.t > 1.4) { d.big = O.openingBig(w); speak(who(), T().big, 4); hint(`<b class="op-gold">Pale</b>: press ${k(env.keys().parry)}. <b class="op-red">Red</b>: walk out.`); } return false; }
+      if (d.flare) { if (d.t - d.flare > 3.6 && !d.said) { d.said = true; speak(who(), T().after, 4); } return d.said && d.t - d.flare > 4 && !talking(); }
+      if (!d.lit && d.big.hp < d.big.maxHp * 0.5) { d.lit = d.t; w.emit('openingLit', { x: w.player.x, z: w.player.z }); speak(who(), T().light, 4); hint(`Your light is burning. Press ${k(env.keys().q)}!`); }
+      if (!d.lit) drinkTip(w.player);
+      if (d.lit && !d.flare && d.t - d.lit > 12) { d.flare = d.t; O.openingFlare(w); hint(''); }
       return false;
     },
   });

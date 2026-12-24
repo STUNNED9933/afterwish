@@ -82,7 +82,7 @@ import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GE
 import { HALL_PRE, hallPreLast } from './hallquests.js'; // (2.14.0)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, plusCap, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
-import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals, CUBES, CUBE_IDS, cubeCount, cleanCubes, CUBE_PAY, CUBE_FIELD, CUBE_CRAFT } from './potentials.js'; // (1.17); (14 Dec) cubes
+import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals, CUBES, CUBE_IDS, cubeCount, cleanCubes, SEALED, cleanSealed, sealedFor, CUBE_PAY, CUBE_FIELD, CUBE_CRAFT } from './potentials.js'; // (1.17); (14 Dec) cubes
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
@@ -947,7 +947,7 @@ export class World {
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
       tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
-      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
+      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard), hd: Object.assign({}, save.bossDay.hd) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
       runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
       lib: cleanLib(save && save.lib), // (stage 7)
       stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
@@ -974,6 +974,7 @@ export class World {
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
+      sealed: cleanSealed(save?.sealed), // (2.50.0) Sealed Prisms, by tier
       cubes: cleanCubes(save?.cubes), // (14 Dec) the other cubes: Dull, Starlit and Aeon Prisms
       bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name; (1.20) the Wishkin's, one
       kin: cleanKin(save?.kin), // (1.82) its level, stance, choices and gear (sim/kin.js)
@@ -1564,7 +1565,7 @@ export class World {
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
-      wishglass: p.wishglass || undefined, cubes: p.cubes, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
+      wishglass: p.wishglass || undefined, cubes: p.cubes, sealed: p.sealed && Object.keys(p.sealed).length ? p.sealed : undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
       looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
@@ -5027,6 +5028,9 @@ export class World {
         }
       } else if (d.kind === 'shapePart') {
         this.shapePart(d);
+      } else if (d.kind === 'openingFall') { // (2.50.0) the light lands (sim/opening.js openingFlare)
+        const o = this.enemies.find((q) => q.id === d.id);
+        if (o && !o.dead) { o.floorHp = 0; this.hitEnemy(o, o.maxHp * 40, { raw: true, source: 'r' }); }
       } else if (d.kind === 'cleave') {
         this.cleaveHit(d.dir, d.range, d.angle, d.dmg);
         this.emit('cast', { slot: 'q', echo: true, x: p.x, z: p.z, dir: d.dir, range: d.range, angle: d.angle });
@@ -6308,13 +6312,14 @@ export class World {
   potRoll(slot, lock = null, cube = 'wishglass') {
     const p = this.player;
     const it = p.equipped && p.equipped[slot];
-    const C = CUBES[cube] || CUBES.wishglass;
+    const C = cube === 'sealed' ? SEALED : CUBES[cube] || CUBES.wishglass, seal = cube === 'sealed' ? sealedFor(p, it) : null; // (2.50.0)
     if (!canPotential(it)) return this.emit('potNo', { why: 'Only pieces Rare and up carry a Potential.' });
-    if (cubeCount(p, cube) <= 0) return this.emit('potNo', { why: `You have no ${C.name}.` });
+    if (cube === 'sealed' && seal == null) return this.emit('potNo', { why: 'None of your Sealed Prisms reaches gear of this level.' });
+    if (cube !== 'sealed' && cubeCount(p, cube) <= 0) return this.emit('potNo', { why: `You have no ${C.name}.` });
     if (it.pot && it.pot.g > C.max) return this.emit('potNo', { why: `A ${C.name} reaches only ${POT_GRADES[C.max].name}: this piece is past that.` });
     const locking = lock != null && it.pot && it.pot.l && it.pot.l[lock];
     if (locking && !(p.starseal > 0)) return this.emit('potNo', { why: 'Keeping a line takes a Starseal.' });
-    if (C.key === 'wishglass') p.wishglass--; else p.cubes[C.key]--;
+    if (seal != null) { if (--p.sealed[seal] <= 0) delete p.sealed[seal]; } else if (C.key === 'wishglass') p.wishglass--; else p.cubes[C.key]--;
     if (locking) p.starseal--;
     const was = it.pot ? it.pot.g : 0;
     const r = rollPotential(it, () => this.rng(), locking ? lock : null, C.max);
@@ -7445,17 +7450,19 @@ export class World {
       p.tiersOpen = p.tiersOpen || {};
       if (!p.tiersOpen[tier]) { p.tiersOpen[tier] = true; this.emit('craftOpened', { tier, hero: this.cur.pid }); }
       const day = Math.floor(Date.now() / 86400000), hard = e.lairDiff === 'hard';
-      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {}, week: p.bossDay && p.bossDay.week, hard: (p.bossDay && p.bossDay.hard) || {} };
+      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {}, hd: {}, week: p.bossDay && p.bossDay.week, hard: (p.bossDay && p.bossDay.hard) || {} };
       const week = Math.floor(day / 7);
       if (p.bossDay.week !== week) { p.bossDay.week = week; p.bossDay.hard = {}; }
-      p.bossDay.hard = p.bossDay.hard || {};
+      p.bossDay.hard = p.bossDay.hard || {}; p.bossDay.hd = p.bossDay.hd || {};
       const key = e.remnant ? 'remnant:' + e.type : e.type;
-      const paidBefore = hard ? p.bossDay.hard[key] : p.bossDay.got[key];
+      const paidBefore = hard ? p.bossDay.hd[key] : p.bossDay.got[key];
       if (!paidBefore) {
-        if (hard) p.bossDay.hard[key] = 1; else p.bossDay.got[key] = 1; // (stage 6) Normal once a day, Hard once a week
+        const weekFirst = hard && !p.bossDay.hard[key];
+        if (hard) p.bossDay.hard[key] = p.bossDay.hd[key] = 1; else p.bossDay.got[key] = 1; // (2.50.0) once a day each, Normal and Hard; Hard's Starfire once a week
         const [a, b] = hard ? LAIR_HARD.pieces : BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
-        if (hard) this.giveMisc('starfire', LAIR_HARD.starfire);
-        if (lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
+        if (weekFirst) this.giveMisc('starfire', LAIR_HARD.starfire);
+        if (hard) this.giveSealed(tier, LAIR_HARD.sealed);
+        if (!hard && lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
         for (let i = 0; i < n; i++) {
           const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
           const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
@@ -7464,9 +7471,8 @@ export class World {
           this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
         }
         if (this.map && (CAELUM.maps[this.map.id] || (MAPS[this.map.id] && MAPS[this.map.id].deep))) this.giveMisc('coin', COINS.deep);
-      } else {
-        this.giveOre(ore, Math.round(BOSS_DAY.ore * fall));
-      }
+      } else if (hard) { this.emit('lairPaid', { name: def.name, hero: this.cur.pid }); return; } // (2.50.0) no piece, prism, Ore or wish-struck find from it on Hard until tomorrow
+      else this.giveOre(ore, Math.round(BOSS_DAY.ore * fall));
       this.wishstruck(e, fall);
       return;
     }
@@ -13744,7 +13750,7 @@ export class World {
       e.lairHold = true;
       // walking up to it is Normal: nearer than this (a room whose door opens close to its boss asks for a step or two)
       e.lairNear = Math.min(LAIR_HARD.near, 0.6 * Math.min(...this.heroes.filter((h) => h.player).map((h) => dist(h.player.x, h.player.z, e.x, e.z))));
-      this.emit('lairChoice', { id: e.id, name: e.def.name, boss: e.type, hp: LAIR_HARD.hp, dmg: LAIR_HARD.dmg });
+      this.emit('lairChoice', { id: e.id, name: e.def.name, boss: e.type, hp: LAIR_HARD.hp, dmg: LAIR_HARD.dmg, level: Math.max(1, Math.round(e.level || 1)), tier: Math.min(180, tierFor(Math.max(GEAR_TIERS[0], Math.round(e.level || 1)))) });
     }
     for (const e of this.enemies) {
       if (e.dead || !e.lairHold) continue;
@@ -13851,6 +13857,13 @@ export class World {
     else { p.cubes = p.cubes || {}; p.cubes[id] = (p.cubes[id] || 0) + n; }
     if (!quiet) this.emit('cubeGot', { id, n, name: C.name, x: p.x, z: p.z });
   }
+  /** (2.50.0) Sealed Prisms into the hero's keeping: for gear up to `tier` only. */
+  giveSealed(tier, n = 1, quiet = false) {
+    const p = this.player;
+    if (!(n > 0) || this.trial) return;
+    p.sealed = p.sealed || {}; p.sealed[tier] = (p.sealed[tier] || 0) + n;
+    if (!quiet) this.emit('cubeGot', { id: 'sealed', n, name: `${SEALED.name} (level ${tier} gear and below)`, x: p.x, z: p.z });
+  }
   hallCleared(e) {
     const id = MAPS[this.map.id].hall, B = BOSS_HALL[id], P = PAY[B.kind];
     for (const h of this.heroes) {
@@ -13880,7 +13893,7 @@ export class World {
         const coins = Math.round((B.kind === 'daily' ? COINS.daily : COINS.weekly) * D.pay); // (gear rework, stage 4) Boss Coins, for the Deep's and Caelum's sets
         this.giveMisc('coin', coins);
         const cubes = {}; // (14 Dec) cubes, by kind and difficulty (CUBE_PAY): the weekly bosses' reach past Mythic
-        { const rc = this.streamRng('cube', this.ticks + B.level * 7); for (const [cid, n, ch] of (CUBE_PAY[B.kind] || {})[diff] || []) if (ch >= 1 || rc() < ch) { this.giveCube(cid, n, true); cubes[cid] = (cubes[cid] || 0) + n; } }
+        { const rc = this.streamRng('cube', this.ticks + B.level * 7); for (const [cid, n, ch] of (CUBE_PAY[B.kind] || {})[diff] || []) if (ch >= 1 || rc() < ch) { if (cid === 'sealed') this.giveSealed(tierFor(B.level), n, true); else this.giveCube(cid, n, true); cubes[cid] = (cubes[cid] || 0) + n; } }
         this.gainExp(exp);
         p.hallRun = null;
         this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, coins, cubes, immortal: imm ? imm.name : null, x: e.x, z: e.z });
@@ -15131,7 +15144,8 @@ export class World {
     const def = e.def;
     if (def.kit || dancesOf(e)) return this.pickFromKit(e, d);
     if (!def.boss) {
-      const atk = def.attacks[0];
+      const atk = def.turns && (e.turnN || 0) % 3 === 2 ? def.attacks[1] : def.attacks[0]; // (2.50.0) `turns`: every third blow its second one (the opening's Fence-Breaker)
+      if (d <= atk.trigger && def.turns) e.turnN = (e.turnN || 0) + 1;
       return d <= atk.trigger ? atk : null;
     }
     const A = def.attackByName;
@@ -16101,6 +16115,7 @@ export class World {
     if (e.wyrmId) dmg = this.wyrmGuard(e, dmg); // (1.61) a wild wyrm never falls: at a tenth it is spent
     if (e.trove) dmg = this.troveGuard(e, dmg, opts); // (1.74) a herald's shield, the ice, a duel; a mark's clock starts
     e.hp -= dmg;
+    if (e.floorHp > 0 && e.hp < e.floorHp) e.hp = e.floorHp; // (2.50.0) the opening's last enemy waits for the light (sim/opening.js)
     if (e.def.boss && dmg > 0) this.bossStruck(e, dmg, opts); // (2.16.0) the Break, its mechanic and phase, the fight's record
     { const kd = dmg > 0 && opts.source && !opts.dot && !opts.sigEcho && this.kit ? this.kit[opts.source] : null; // (1.51) a class skill in the subclass's element feeds its rule
       if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }

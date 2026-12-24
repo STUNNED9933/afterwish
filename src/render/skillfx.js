@@ -931,6 +931,26 @@ export function skillEvent(r, ev, world) {
       }
       return false;
     }
+    case 'openingBig': { // (2.50.0) through the fence: planks, dust and a jolt
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 34, frame: F.SHARD, color: 0xd8a870, color2: 0x6a4424, size: 0.7, size1: 0.4, life: 1.1, speed: 9, up: 9, grav: 16, spin: 9, always: true });
+      V.emit({ x: ev.x, y: 0.4, z: ev.z, n: 16, frame: F.SMOKE, smoke: true, color: 0xc8b088, alpha: 0.5, size: 1.4, size1: 3.6, life: 1.2, speed: 4, up: 1.4, drag: 2 });
+      V.decal({ x: ev.x, z: ev.z, kind: 'crack', size: 7, color: 0xe0a860, dur: 2.4, alpha: 0.8 });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: 7, color: 0xffe0b0, dur: 0.45, thick: 0.12 });
+      r.shake = Math.max(r.shake || 0, 0.9);
+      return true;
+    }
+    case 'openingLit': { // the little light, filling
+      const p = world.player;
+      V.every(5, 0.09, () => V.emit({ x: p.x + (Math.random() - 0.5) * 7, y: 0.3 + Math.random() * 2, z: p.z + (Math.random() - 0.5) * 7, n: 1, frame: F.GLOW, color: 0xfff6d0, color2: 0xffd070, size: 0.5, size1: 0.1, life: 0.8, speed: 0.4, up: 3, always: true }));
+      V.decal({ x: p.x, z: p.z, kind: 'sun', size: 5, color: 0xffe8a0, dur: 3, spin: 1.2 });
+      return true;
+    }
+    case 'openingFlare': { // a 5th Job's skill, at level 1: what this hero will be
+      const E = { ...ev, hero: undefined };
+      fifthCall(r, V, E, world.player);
+      V.later(0.5, () => fifthWave(r, V, { ...E, n: 0, of: 2 }, rootParts)); V.later(0.92, () => fifthWave(r, V, { ...E, n: 1, of: 2 }, rootParts));
+      return true;
+    }
     case 'fifthCall':
       // (skills rework) the 5th Job called; (2.21.0) a great circle, a column of light and a wave across the whole field
       fifthCall(r, V, ev, casterAt(r, ev)); // (render/fifthfx.js)

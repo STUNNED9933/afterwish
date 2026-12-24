@@ -17,9 +17,10 @@
 //   4. a Husk at the fence: fight it, a skill, a potion if hurt; it gets back up (the world's rule)
 //   5. the light stays: name it, the Wishkin                          6. Wren and the first quest: the arrow
 import { ENEMIES } from './defs.js';
+import { FIFTH } from './fifth.js';
 import { rollItem, RARITIES } from './items.js';
 import { YARD, OPENING_PLACES, OPENING_MAP } from './maps.js';
-import { dHypot } from './dmath.js';
+import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 // (1.74.27) in Bram's yard now (sim/maps.js YARD), not Haven: Ko Ko, "please make a dedicated tutorial map rather than
 // doing it in haven where players might walk away". The yard's gate to Haven stays shut (w.openingLock) until the
@@ -126,6 +127,44 @@ export function openingRise(w, x, z) {
   w.emit('openingRise', { id: e.id, x, z });
   return e;
 }
+/**
+ * (2.50.0) Ko Ko: "tutorial is too boring". The lessons used at once: the fallen one gets up again angry, and two more are over the fence with it.
+ * Weak ones (a swing or two each), so that the first pack a player meets falls over in a heap.
+ */
+export function openingPack(w, at) {
+  const p = w.player, out = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (at ? dAtan2(at.z - p.z, at.x - p.x) : 0) + (i ? (i === 1 ? 0.7 : -0.7) : 0), spot = i || !at ? w.clampToArena(p.x + dCos(a) * 7, p.z + dSin(a) * 7, 1) : at;
+    const e = w.spawnEnemy('grunt', { x: spot.x, z: spot.z, level: 1 });
+    e.x = e.px = spot.x; e.z = e.pz = spot.z; e.homeX = spot.x; e.homeZ = spot.z; e.aggro = true;
+    e.maxHp = Math.max(1, Math.round(e.maxHp * 0.4)); e.hp = e.maxHp; e.dmgMult *= 0.5; e.drop = 0; e.opening = true;
+    e.atkCd = 1 + i * 0.8;
+    if (!i) w.emit('openingRise', { id: e.id, x: spot.x, z: spot.z });
+    out.push(e);
+  }
+  return out;
+}
+/** The one that takes the fence with it: a Crusher with the golem's two blows, the pale one and the red, in turn. It cannot be beaten by hand here (openingFlare). */
+export function openingBig(w) {
+  const p = w.player, R = (w.map && w.map.radius) || 17, F = openingSpots(w).gate, l = dHypot(F[0], F[1]) || 1;
+  // out of the hero's side of the yard, in view: toward the fence, no more than 9 m off
+  const dx = F[0] / l * (R - 2) - p.x, dz = F[1] / l * (R - 2) - p.z, d = dHypot(dx, dz) || 1, go = Math.min(9, d), at = w.clampToArena(p.x + dx / d * go, p.z + dz / d * go, 1.4);
+  const e = w.spawnEnemy('fencebreaker', { x: at.x, z: at.z, level: 1 });
+  e.x = e.px = at.x; e.z = e.pz = at.z; e.homeX = at.x; e.homeZ = at.z; e.aggro = true; e.drop = 0; e.opening = true;
+  e.floorHp = Math.round(e.maxHp * 0.2); e.atkCd = 1.4;
+  w.emit('openingBig', { id: e.id, x: at.x, z: at.z });
+  return e;
+}
+/** What the light does: one great skill of the hero's own class (a 5th Job's, at level 1), and nothing in the yard is left standing. */
+export const FLARE = { warrior: 'berserker', archer: 'windrunner', rogue: 'shadowdancer', mage: 'pyromancer' };
+export function openingFlare(w) {
+  const p = w.player, spec = FLARE[w.cls] || FLARE.warrior, S = FIFTH[spec], foes = w.enemies.filter((e) => e.opening && !e.dead);
+  for (const e of foes) { e.floorHp = 0; e.state = 'stunned'; e.stunT = 9; }
+  p.hp = p.stats.maxHp;
+  w.emit('openingFlare', { x: p.x, z: p.z, spec, name: S.name, color: S.color, pts: foes.map((e) => [e.x, e.z]) });
+  for (const e of foes) w.delayed.push({ t: 0.95, kind: 'openingFall', id: e.id });
+}
+
 /** ...and walks off toward the road (it is let go, quietly). */
 export function openingLetGo(w) {
   for (const e of w.enemies) if (e.opening && !e.dead) { e.dead = true; e.gone = true; e.hp = 0; }

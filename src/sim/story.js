@@ -60,8 +60,8 @@ export const NPCS = {
   odile: {
     name: 'Sister Odile', role: 'Herbalist', at: [-6.4, 1.8], // (1.94) her stall sold potions; (2.5.2) Merrow's does now (a shop is its own NPC)
     look: { robe: 0x3a6a5a, trim: 0xe8e4dc, hair: 0x8a5a3a, scale: 1 },
-    greet: "Physician's apprentice, once, up the mountain. Then I left. Still couldn't tell you if that were the right call.",
-    idle: "Got all I need for now, love. Kind of you to ask, mind. Not many do.",
+    greet: "Herbs, bones and boils, love. If it's all three, sit down first.\n\nWhat've you done to yourself?",
+    idle: "Nowt wants picking, lancing or burying. Go on, enjoy it. It never lasts.",
     after: "Things rot now. Yesterday's herbs are wilting on the sill. Never been so glad to see summat die. Tobin would have laughed himself silly.",
     garden: "Quieter out here than you'd think. He's nearly done now. I'll tell him you came by.",
   },
@@ -1306,20 +1306,20 @@ export const QUESTS = {
   // gate. (Merrow and Aldo give no quests: a shop is only a shop, test/use.test.mjs.)
   or_r1: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 1, name: 'After Dark', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "riposte", "n": 1},
-    offer: "Pull the shutter to, love. Right.\n\nMy seed crates are still on the old cart up the Greenwood road, where they were left the night the road closed, and it's planting week. Five of them stand round that cart like they're waiting to be paid.\n\nThey turn for noise and they turn for light. They've never once turned for you, and I've never asked why. Don't be brave about it. Go quiet, same as you always do. Let one swing, turn it, and finish it on the answer.",
-    done: "Not a sound, and here you are. I never heard the gate.\n\nSame as when you were small. Wren'd be calling you in for your supper and you'd already be sat at the table.",
+    offer: "Pull the shutter to, love.\n\nFive Husks are stood round my seed cart up the Greenwood road, and it's planting week. They turn for noise, they turn for light, and they've never once turned for you.\n\nGo quiet. If one does swing, turn it, then answer.",
+    done: "I never heard the gate. One of these days you'll frighten me into the pickling.\n\nAnd nothing trodden on. Not even the marjoram, and everybody treads on the marjoram.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
   or_r2: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 3, after: 'or_r1', name: 'Bottles', goal: { gather: 4, item: 'Stoppered Bottle', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
-    offer: "This one's not for me. Merrow's down to his last dozen stoppers, and he'd sooner shut the shop than ask you to go out there on his account. So I'm asking.\n\nThe carters. You'll know them, they've still the aprons on. Every one were carrying samples when it happened, and glass like that isn't made any more.\n\nFour bottles. Stoppers in, mind. A bottle with no stopper is a jar, and he's jars.",
-    done: "Not a chip on them. I'll leave them on his step and say nowt. He'll know, and he'll say nowt either. That's how it's done here.\n\nHalf of Haven's on its feet this winter because of what you carry home in your coat. Thought somebody ought to say.",
+    offer: "Merrow's down to his last dozen stoppers and too proud to ask, so I'm asking, and I was never here.\n\nThe carters. You'll know them by the aprons. They've still their sample bottles on them. Four, please, stoppers in. A bottle with no stopper is a jar, and he's jars coming out of his ears.",
+    done: "Not a chip on them. I'll leave them on his step and say nowt. He'll know, and he'll say nowt either.\n\nThen he'll undercharge me for a month. That's thank you, from Merrow.",
     reward: { exp: 0.4, gold: 50 },
   },
   or_r3: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 5, after: 'or_r2', name: 'Let Them Swing First', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "riposte", "n": 2},
-    offer: "The feverwort beds are up on the meadow. For years it's turned up on my stall of a morning with the dew still on, and I've a fair idea whose coat it came home in, and I've never said.\n\nThistledown's thick with them this week and even you'll not get near the beds quietly. Eight, if you would. And twice, wait: let them swing, turn it, and only then answer.\n\nI set bones for a living, love. The ones who strike first are my best customers.",
-    done: "Eight, and not a scratch on you to dress. You're bad for trade.\n\nOdd thing. A woman bought a salve off me this morning, paid, thanked me, and I couldn't tell you now what she looked like. I'm good with faces. I've never once lost one before.",
+    offer: "My feverwort's up on Thistledown Meadow, and so is everything else this week. Eight of them, if you would.\n\nTwice, wait. Let them swing, turn it, and then answer. I set bones for a living, love. The ones who swing first keep me in candles.",
+    done: "Eight, and nothing to bandage. You'll have me out of business.\n\nOdd thing. A woman bought a salve off me this morning, paid, thanked me, and I couldn't tell you now what she looked like. I'm good with faces. I've never once lost one before.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_r4: {
@@ -1330,8 +1330,8 @@ export const QUESTS = {
   },
   or_r5: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 9, after: 'or_r4', name: 'The Carter', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Carter", "affix": "vampiric"},
-    offer: "The head carter still walks his round. Up the road at dusk, back at dawn, with the others behind him like a string of mules. Every herb I learned my trade on came down that mountain on his wagon.\n\nHe's between you and the last of the crates. Put them down, and him. Don't let him land a blow: every one he lands puts the strength back in him.\n\nAnd bring me nowt of his. I mean it. Not the ledger, not the whip. Nowt.",
-    done: "Nowt of his? Good. Good.\n\nGet yourself home. Oh. Your door's on the latch from the inside, I came past. Nowt's been taken, I'd lay money. I think somebody wanted you to know they could.\n\nIf I were you I'd go and stand by the well a while, and see who doesn't look at you.",
+    offer: "The head carter still walks his round. Up at dusk, back at dawn, the others behind him like a string of mules. He's between you and the last of my crates.\n\nPut him down, and don't let him land one. Every blow he lands puts the strength back in him.\n\nAnd bring me nowt of his. Not the ledger, not the whip. Nowt.",
+    done: "Nowt of his? Good.\n\nGet yourself home. Your door's on the latch from the inside, I came past. Nothing's gone, I'd lay money. Somebody wanted you to know they could.\n\nStand by the well a while. See who doesn't look at you.",
     reward: { exp: 0.7, gold: 120 },
   },
 
@@ -1351,8 +1351,8 @@ export const QUESTS = {
   },
   or_m3: {
     giver: 'odile', cls: 'mage', origin: 'mage', level: 5, after: 'or_m2', name: 'Keep Your Head', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
-    offer: "Ines has had you lighting things. Don't look at me like that, she writes it all down, half the town knows about that book.\n\nI were a physician's apprentice up that mountain, once, and I'll tell you what he told me that her columns won't. Wanting a thing is the easy half. Keeping hold of it while summat's swinging at your head is the half folk get hurt at.\n\nEight of them on Thistledown Meadow. Twice, turn a blow aside and keep hold of the thought you were holding. Come back with your eyebrows.",
-    done: "Both eyebrows. And you kept the thought, I can tell, you've still got the look.\n\nThere were a man at my stall asking after you. Tall. Said the ground's been humming under Haven for nineteen years and this week it changed its note. I told him I sell herbs.",
+    offer: "Ines has had you lighting things. Don't look at me like that, half the town knows about that book.\n\nHere's what her columns leave out. Wanting a thing's the easy half. Hanging on to it while summat's swinging at your head, that's where I get my customers.\n\nEight, on Thistledown Meadow. Turn two blows and keep hold of the thought. Come back with your eyebrows.",
+    done: "Both eyebrows. That's Merrow owes me a penny.\n\nThere were a man at my stall asking after you. Tall. Said the ground's been humming under Haven for nineteen years and this week it changed its note. I told him I sell herbs.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_m4: {
@@ -2256,8 +2256,8 @@ export const QUESTS = {
   // --- Sister Odile -----------------------------------------------------------
   stalk: {
     giver: 'odile', level: 12, name: 'Bitter Roots', goal: { kill: 6, enemy: 'stalker' }, twist: {"kind": "thief", "name": "The Ferryman's Hound"},
-    offer: "The Stalkers in the Fen used to be the ferrymen's hounds. Still run the same riverbanks. Six of them, please. The fen-root they keep trampling is wanted.\n\nOne of them still wears the ferryman's bell. Catch that one before it runs. His family would like the bell back.",
-    done: "Thank you. This'll bring a fever down. Wouldn't have helped the Queen's child, mind. Nowt did. It was never that kind of sickness.",
+    offer: "The Stalkers in the Fen used to be the ferrymen's hounds. Still run the same banks, and still go straight through my fen-root. Six of them, please.\n\nOne's got the ferryman's bell on. Catch that one before it bolts. His family want the bell back.",
+    done: "That'll bring a fever down. Tastes like a boot. If it ever doesn't taste like a boot, bring it back.\n\nWouldn't have helped the Queen's child, mind. Nowt did. It was never that kind of sickness.",
     reward: { exp: 0.7, gold: 80, item: 2, slot: 'ring' },
   },
   rime: {

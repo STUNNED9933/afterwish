@@ -164,6 +164,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The first ten minutes, again (2.50.0)
+
+Ko Ko, 24 December 2026: "the video is too small for players to see, the border is too plain ... the character creation selection is not satisfying to click.
+tutorial is too boring. sister odile has too much text and boring dialog without personality ... sign in page too boring after logging in".
+
+- **The opening page is its film** (`titleReel` in `src/main.js`): as large as the window allows (61% of its width), in a gilt frame, its own light falling on
+  the street round it (a 32 by 18 copy of the picture, blurred), what each shot is said under it and a mark for each shot to jump to. The same page for a first
+  visit, coming back from the opening, signed out and signed in (which shows your highest hero). New footage at 1600 by 900. "No account needed" is "Jump
+  straight in", and says that signing in is what keeps the hero.
+- **Creation answers a click** (`src/ui/chars.js` `renderMake`): it rebuilt the whole page each time, so nothing could. The thumb sinks and springs up lit, the
+  old painting is cut away and the new one lands with its name behind it, the ratings run up, and the air is the path's own (`cmMotes`). Play is a moment too.
+- **The opening ends in a fight** (`src/sim/opening.js`, `src/ui/opening.js`): the Husk gets up again with two more; then the Fence-Breaker (`ENEMIES.fencebreaker`),
+  which throws the golem's pale blow and red one in earnest; and at half its health the little light fills, and Q is one great skill of the hero's class (a 5th
+  Job's, at level 1). No line is longer than 90 letters (checked), and each teacher has their own humour. The words are at the head of the page, off the fight.
+- **Sister Odile** in Haven too: her first jobs and greetings are shorter, and sound like her.
+- **Attack warnings** are an edge, a glow inside it and something moving, in metres; they were evenly filled plates, white at the blow, over the thing to be seen.
+- **Hard bosses** (`LAIR_HARD`): their first Hard kill each day gives one piece of the boss's own level and a **Sealed Prism** (`SEALED` in `src/sim/potentials.js`,
+  kept by tier in `p.sealed`): as good as a Wishglass, on gear up to that level only. Nothing more until tomorrow; the Starfire stays once a week. (It was two or
+  three pieces a week, then Ore for every kill.) The Boss Hall's daily bosses on Hard give a Sealed Prism every time, for a Wishglass one time in three.
+- **Neve** stands with her hands behind her back, rocks on her heels, leans in to look at you and puts a finger to her lips (`tools/mascot/neve/pose.py`, made on
+  her own bones). Her lantern hangs from her belt: in her hand it looked to float.
+
 ### Two bugs in the first minutes (2.49.1)
 
 - Stepping into a bush during the opening started the brush's tutorial: its card waits while the opening plays, but the stillness it asks for (Divine

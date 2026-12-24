@@ -373,7 +373,7 @@ function crescentMat(col, seed) {
 
 function teleMaterial(shape, inner) {
   return new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner }, awHeight: { value: heightTex } },
+    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner }, uAng: { value: 0 }, awHeight: { value: heightTex } },
     // (1.16.11) lifted onto the hills like everything else (it was drawn at sea level, so on high ground the land hid it)
     vertexShader: `uniform sampler2D awHeight; varying vec2 vL;
       void main() {
@@ -382,25 +382,24 @@ function teleMaterial(shape, inner) {
         w.y += texture2D(awHeight, (w.xz + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uT; uniform float uOp; uniform float uCue; uniform float uSize; uniform float uLen; uniform float uShape; uniform float uInner;
+    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uT; uniform float uOp; uniform float uCue; uniform float uSize; uniform float uLen; uniform float uShape; uniform float uInner; uniform float uAng;
       varying vec2 vL;
+      float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main() {
-        float d, rim, front, inside;
+        // (2.50.0) a warning is an edge, a glow inside it and something moving: it was an evenly filled plate, and at the moment of the blow a white one that
+        // hid the boss, the hero and the ground. In metres (m: how far in from the nearest edge), so a long lane and a small circle have the same line.
+        float d, m, front, inside; vec2 q;
         if (uShape < 0.5) {
-          d = (length(vL) - uInner) / max(0.05, 1.0 - uInner);
-          float rimW = 0.16 / uSize;
-          rim = smoothstep(1.0 - rimW * 1.6, 1.0, length(vL)) + (uInner > 0.01 ? 1.0 - smoothstep(uInner, uInner + rimW * 1.6, length(vL)) : 0.0);
-        } else {
-          d = vL.x;
-          float side = 0.5 - abs(vL.y);
-          rim = 1.0 - smoothstep(0.0, 0.14 / uSize, side);
-          rim = max(rim, smoothstep(1.0 - 0.1 / uLen, 1.0, vL.x));
-        }
+          float r = length(vL); d = (r - uInner) / max(0.05, 1.0 - uInner); m = (1.0 - r) * uSize; if (uInner > 0.01) m = min(m, (r - uInner) * uSize);
+          if (uAng > 0.0) m = min(m, r * uSize * sin(clamp(uAng * 0.5 - abs(atan(vL.y, vL.x)), 0.0, 1.5)));
+          q = vL * uSize * 0.55;
+        } else { d = vL.x; m = min((0.5 - abs(vL.y)) * uSize, (1.0 - vL.x) * uLen); q = vec2(vL.x * uLen * 0.35, vL.y * uSize) ; }
         inside = step(d, uK);
-        front = smoothstep(uK - 0.06, uK, d) * (1.0 - smoothstep(uK, uK + 0.015, d)) * step(0.02, uK);
-        float bands = 0.5 + 0.5 * sin(d * 26.0 - uT * 7.0);
-        vec3 col = mix(uCol, vec3(1.0), uCue * 0.55 + front * 0.5);
-        float a = uOp * (0.55 + 0.35 * bands) + inside * (0.22 + 0.18 * uK) + rim * (0.75 + 0.25 * uK) + front * 0.8 + uCue * 0.25;
+        front = smoothstep(uK - 0.07, uK, d) * (1.0 - smoothstep(uK, uK + 0.012, d)) * step(0.02, uK);
+        float rim = 1.0 - smoothstep(0.05, 0.13, m), glow = exp(-max(m, 0.0) * 1.35), flow = n2(q * vec2(1.0, 2.2) - vec2(uT * 1.6, 0.0)) * 0.65 + n2(q * 3.1 + uT * 0.7) * 0.35;
+        vec3 col = mix(uCol, vec3(1.0), clamp(rim * (0.25 + 0.6 * uCue) + front * 0.55 + uCue * glow * 0.35, 0.0, 0.9));
+        float a = uOp * (0.35 + 0.55 * flow) + inside * (0.10 + 0.20 * flow * (0.4 + uK)) + glow * (0.20 + 0.28 * uK + 0.25 * uCue) + rim * 0.9 + front * 0.7;
         gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -7254,6 +7253,7 @@ export class Renderer {
       U.uK.value = k;
       U.uT.value = now + t.id * 0.13;
       U.uOp.value = v.base.material.opacity;
+      U.uAng.value = t.kind === 'arc' && t.angle < 6.1 ? t.angle : 0;
       U.uCue.value = t.cue && t.parryable ? (t.dance ? 0.4 : 1) : 0;
       U.uSize.value = t.kind === 'rect' ? Math.max(1, t.width || 1) : Math.max(1, t.kind === 'arc' ? t.range : t.radius);
       v.fill.material.color.set(color);

@@ -3625,7 +3625,8 @@ body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the
 #opening .op-cold-skip, #opening .op-skip { position: absolute; right: 18px; top: 16px; pointer-events: auto; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(236, 229, 214, 0.3); background: rgba(10, 8, 14, 0.55); color: var(--bone); font: 600 13px var(--body); cursor: pointer; }
 #opening .op-skip { top: 16px; bottom: auto; right: auto; left: 18px; z-index: 2; opacity: 1; padding: 9px 16px; font-size: 15px; background: rgba(24, 18, 10, 0.9); border-color: rgba(233, 211, 161, 0.75); box-shadow: 0 0 14px rgba(233, 211, 161, 0.25); } /* (1.73) top left: at the bottom right it sat on the Festival button; (1.74.26) Ko Ko: "the button not well visible" */
 #opening .op-skip:hover, #opening .op-cold-skip:hover { opacity: 1; border-color: rgba(236, 229, 214, 0.6); }
-#opening .op-say { position: absolute; left: 50%; bottom: 246px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; width: min(700px, calc(92vw / var(--text-k, 1)), calc((100vw - 2 * (28px + 210px * var(--ui-k, 1))) / var(--text-k, 1))); min-height: 106px; box-sizing: border-box; /* (clear of the quest list on each side, at any Interface or Text size) */ padding: 12px 20px 12px 12px; /* (1.81.2) one size and place for every line */ border-radius: 14px; background: rgba(12, 10, 18, 0.95); border: 2px solid rgba(233, 211, 161, 0.7); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
+/* (2.50.0) at the head of the page: over the fight's own middle it hid the thing being fought */
+#opening .op-say { position: absolute; left: 50%; top: 78px; bottom: auto; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; width: min(700px, calc(92vw / var(--text-k, 1)), calc((100vw - 2 * (28px + 210px * var(--ui-k, 1))) / var(--text-k, 1))); min-height: 92px; box-sizing: border-box; /* (clear of the quest list on each side, at any Interface or Text size) */ padding: 12px 20px 12px 12px; /* (1.81.2) one size and place for every line */ border-radius: 14px; background: rgba(12, 10, 18, 0.95); border: 2px solid rgba(233, 211, 161, 0.7); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
 #opening .op-say img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(233, 211, 161, 0.6); flex: none; }
 #opening .op-say b { display: block; font: 700 15px var(--body); color: var(--gold); letter-spacing: 0.03em; margin-bottom: 2px; }
 #opening .op-say span { font: 500 19px/1.4 var(--body); color: #fbf4e4; } /* (1.74.26) Ko Ko: "make the tutorial dialog more visable" */
@@ -3644,7 +3645,7 @@ body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the
 #opening .op-name p { margin: 0 0 14px; font: italic 500 20px/1.35 var(--display); color: #fbeef2; }
 #opening .op-name label { display: block; font: 600 13px var(--body); color: #f0c8d6; letter-spacing: 0.03em; }
 #opening .op-name input { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 14px; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(255, 196, 214, 0.5); background: rgba(255, 255, 255, 0.06); color: #fff; font: 600 18px var(--body); text-align: center; }
-@media (max-width: 700px) { #opening .op-tip { white-space: normal; border-radius: 14px; width: 86vw; } #opening .op-say { bottom: 250px; } }
+@media (max-width: 700px) { #opening .op-tip { white-space: normal; border-radius: 14px; width: 86vw; } #opening .op-say { top: 70px; } }
 @media (prefers-reduced-motion: reduce) { #opening .op-paint.on, #opening .op-line.on, #opening .op-star.fall, #opening .pop { animation: none; opacity: 1; } }
 
 /* (1.73) Ko Ko: "the big pop ups should also be able to be dismissed only 1 second after to prevent accidentally dismissing
@@ -3691,6 +3692,7 @@ body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the
 #trove-prompt.urgent { font-size: 22px; padding: 12px 26px; border-width: 2px; }
 #trove-prompt.urgent b.now { font: italic 800 30px/1 var(--display); color: #fff; text-shadow: 0 0 14px var(--c, #ffd98a); }
 #trove-prompt kbd { margin: 0 2px; }
+body.op-on #abilities .locked { visibility: hidden; } /* (2.50.0) the slots not learnt yet: one thing at a time */
 body.op-on #trove-prompt, body.op-on .trove-btn { display: none; }
 /* (1.74) the collection button spans the HUD's button grid, above its rows, at the width of the rows (not stretching them) */
 #hud-buttons .trove-btn { grid-column: 1 / -1; justify-self: stretch; min-height: 54px; padding: 4px 10px 4px 5px; }
@@ -5829,31 +5831,64 @@ a.link-btn { text-decoration: none; display: inline-block; }
 #btn-have-account { align-self: center; }
 #login-privacy { align-self: center; font-size: 13px; }
 #title-snow { display: none; }
-body.first-visit #title-snow { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0a0d18 url(art/land_haven_frost_hr.webp) 50% 40% / cover no-repeat; }
+body.theatre #title-snow { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0a0d18 url(art/land_haven_frost_hr.webp) 50% 40% / cover no-repeat; }
 #title-snow::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 8, 16, 0.88) 0, rgba(6, 8, 16, 0.62) 30%, rgba(6, 8, 16, 0.08) 62%), linear-gradient(0deg, rgba(6, 8, 16, 0.82) 0, rgba(6, 8, 16, 0) 26%); }
 #title-snow i { position: absolute; inset: -40% 0 0; opacity: 0.8; background-repeat: repeat; animation: title-snow 26s linear infinite; background-image: radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.9) 0 1.4px, transparent 2px), radial-gradient(circle at 70% 12%, rgba(255, 255, 255, 0.8) 0 1.8px, transparent 2.6px), radial-gradient(circle at 46% 78%, rgba(255, 255, 255, 0.7) 0 1.1px, transparent 1.8px), radial-gradient(circle at 88% 62%, rgba(255, 255, 255, 0.8) 0 1.5px, transparent 2.2px); background-size: 420px 420px; }
 #title-snow i:nth-child(2) { background-size: 260px 260px; opacity: 0.45; animation-duration: 40s; }
 #title-snow i:nth-child(3) { background-size: 700px 700px; opacity: 0.9; animation-duration: 17s; filter: blur(0.6px); }
 @keyframes title-snow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-60px, 28.5%, 0); } }
-/* (2.40.1) Ko Ko: "improve the real play video UI ... it looks out of place": a framed picture in the painted street, with no title bar of its own */
-#title-reel { position: absolute; z-index: 4; right: clamp(28px, 5vw, 110px); bottom: clamp(110px, 15vh, 180px); width: min(37vw, 760px); padding: 11px 11px 0; border-radius: 3px; background: linear-gradient(160deg, #3a2616, #21150c 45%, #321f11); box-shadow: 0 0 0 1px #0d0805, inset 0 0 0 1px rgba(246, 220, 148, 0.34), 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 90px rgba(255, 170, 80, 0.10); }
-#title-reel::before, #title-reel::after { content: ''; position: absolute; top: -7px; width: 13px; height: 13px; transform: rotate(45deg); background: linear-gradient(135deg, #fbeab8, #b98a3c); box-shadow: 0 0 0 2px #21150c; } #title-reel::before { left: -6px; } #title-reel::after { right: -6px; }
-.tr-pic { position: relative; overflow: hidden; box-shadow: 0 0 0 1px rgba(246, 220, 148, 0.75); } .tr-pic::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 46px rgba(8, 6, 14, 0.75); }
+/* (2.50.0) The film is the page (main.js titleReel): as large as the window allows, in a gilt frame, with its own light on the street round it */
+#title-reel { position: absolute; z-index: 4; right: clamp(24px, 3.6vw, 96px); top: calc(50% - 26px); transform: translateY(-50%); width: min(61vw, calc((100vh - 190px) * 1.7778)); }
+.tr-glow { position: absolute; inset: -5%; width: 110%; height: 110%; filter: blur(clamp(30px, 3.4vw, 70px)) saturate(1.6) brightness(1.15); opacity: 0.8; pointer-events: none; }
+.tr-frame { position: relative; padding: clamp(9px, 0.75vw, 16px); border-radius: 4px; background: linear-gradient(135deg, #fff1bf 0%, #c9973f 9%, #7d5420 24%, #d9ad58 38%, #fbe7ae 50%, #b07c30 62%, #6b451a 78%, #d8a950 91%, #fff1bf 100%); box-shadow: 0 0 0 1px #2a1808, inset 0 0 0 2px rgba(60, 34, 8, 0.55), inset 0 0 0 4px rgba(255, 240, 190, 0.35), 0 30px 80px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.6); }
+.tr-pic { position: relative; overflow: hidden; background: #07060c; box-shadow: 0 0 0 2px #1c0f05, 0 0 0 3px rgba(255, 236, 176, 0.6); }
+.tr-pic::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px rgba(6, 4, 12, 0.55), inset 0 6px 14px rgba(0, 0, 0, 0.55); background: linear-gradient(0deg, rgba(6, 5, 12, 0.72) 0, rgba(6, 5, 12, 0) 24%); }
 #title-reel video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; cursor: pointer; }
-.tr-cap { margin: 0; padding: 8px 0 9px; text-align: center; font: italic 500 16px/1.2 var(--display); color: #e8cf96; }
-.tr-ctl { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.16s; } #title-reel:hover .tr-ctl, #title-reel:focus-within .tr-ctl, #title-reel.paused .tr-ctl { opacity: 1; } @media (hover: none) { .tr-ctl { opacity: 1; } }
-.tr-ctl button { width: 34px; height: 34px; padding: 0; border: 1px solid rgba(246, 220, 148, 0.45); border-radius: 50%; background: rgba(12, 9, 14, 0.78); color: #f6e6bd; } .tr-ctl button:hover { background: #3a2616; border-color: #f6dc94; }
-#title-reel svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.tr-curl { position: absolute; z-index: 3; width: clamp(46px, 4.4vw, 92px); height: auto; pointer-events: none; fill: none; stroke: #f7dc94; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 0 #4a2c0c) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75)); }
+.tr-curl:nth-of-type(1) { left: -9px; top: -9px; } .tr-curl:nth-of-type(2) { right: -9px; top: -9px; transform: scaleX(-1); } .tr-curl:nth-of-type(3) { left: -9px; bottom: -9px; transform: scaleY(-1); } .tr-curl:nth-of-type(4) { right: -9px; bottom: -9px; transform: scale(-1); }
+#title-reel .tr-star { position: absolute; z-index: 3; left: 50%; top: 0; width: clamp(34px, 3vw, 62px); height: auto; transform: translate(-50%, -56%); fill: #fff6d6; stroke: #a8742a; stroke-width: 4; filter: drop-shadow(0 0 12px rgba(255, 226, 150, 0.95)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.tr-cap { position: absolute; z-index: 1; left: clamp(20px, 2.4vw, 46px); bottom: clamp(26px, 2.6vw, 46px); pointer-events: none; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9); } .tr-cap b { display: block; font: italic 600 clamp(24px, 2.3vw, 46px)/1.05 var(--display); color: #fff6da; } .tr-cap span { display: block; margin-top: 5px; font: 500 clamp(14px, 0.95vw, 19px)/1.3 var(--body); color: #e6dcc4; }
+.tr-cap.on { animation: tr-cap 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; } @keyframes tr-cap { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+.tr-marks { position: absolute; z-index: 1; left: clamp(20px, 2.4vw, 46px); right: clamp(20px, 2.4vw, 46px); bottom: clamp(8px, 0.9vw, 16px); display: flex; gap: 6px; }
+.tr-marks button { flex: 1; height: 16px; padding: 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; background-image: linear-gradient(rgba(255, 246, 220, 0.3), rgba(255, 246, 220, 0.3)); background-size: 100% 4px; background-position: 50% 50%; background-repeat: no-repeat; } .tr-marks button:hover { background-image: linear-gradient(rgba(255, 246, 220, 0.6), rgba(255, 246, 220, 0.6)); background-color: transparent; }
+.tr-marks i { display: block; height: 4px; background: #ffe7a4; box-shadow: 0 0 8px rgba(255, 220, 130, 0.8); transform: scaleX(0); transform-origin: 0 50%; }
+.tr-ctl { position: absolute; z-index: 2; top: 14px; right: 14px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.16s; } #title-reel:hover .tr-ctl, #title-reel:focus-within .tr-ctl, #title-reel.paused .tr-ctl { opacity: 1; } @media (hover: none) { .tr-ctl { opacity: 1; } }
+.tr-ctl button { width: 38px; height: 38px; padding: 0; border: 1px solid rgba(246, 220, 148, 0.5); border-radius: 50%; background: rgba(12, 9, 14, 0.78); color: #f6e6bd; } .tr-ctl button:hover { background: #3a2616; border-color: #f6dc94; }
+.tr-ctl svg, .tr-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 #title-reel .q, #title-reel.paused .p { display: none; } #title-reel.paused .q { display: inline; }
-.tr-open { display: none; align-items: center; gap: 9px; padding: 11px 18px; border: 0; background: none; font: 600 16px/1 var(--body); color: #f6e6bd; }
-#title-reel.away { width: auto; padding: 0; } #title-reel.away .tr-pic, #title-reel.away .tr-cap { display: none; } #title-reel.away .tr-open { display: flex; } #title-reel.away .tr-open:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
-@media (max-width: 899px) { #title-reel { position: relative; inset: auto; width: min(94vw, 560px); margin: 14px auto; } }
+.tr-open { display: none; align-items: center; gap: 9px; padding: 13px 20px; border: 1px solid rgba(246, 220, 148, 0.55); border-radius: 4px; background: rgba(20, 13, 8, 0.85); font: 600 16px/1 var(--body); color: #f6e6bd; }
+#title-reel.away { width: auto; } #title-reel.away .tr-frame, #title-reel.away .tr-glow { display: none; } #title-reel.away .tr-open { display: flex; } #title-reel.away .tr-open:hover { color: #fff; background: #3a2616; }
+.login-hero { margin: 0; text-align: center; } .login-hero b { display: block; font: italic 600 26px/1.1 var(--display); color: #ffe7a4; } .login-hero span { font-size: 15px; color: #d8dce6; }
+@media (max-width: 899px) { #title-reel { position: relative; inset: auto; top: auto; transform: none; width: min(92vw, 620px); margin: 26px auto; } }
+@media (prefers-reduced-motion: reduce) { .tr-cap.on { animation: none; } }
 @media (prefers-reduced-motion: reduce) { #title-snow i { animation: none; } }
 @media (min-width: 900px) {
-  body.first-visit #title { justify-content: flex-start; }
-  body.first-visit #title .title-top { left: clamp(28px, 7vw, 120px); right: auto; width: 400px; }
-  body.first-visit #title .login-box { z-index: 5; position: absolute; left: clamp(28px, 7vw, 120px); top: clamp(230px, 40vh, 420px); margin: 0; background: rgba(10, 12, 20, 0.72); }
+  body.theatre #title { justify-content: flex-start; }
+  body.theatre #title .title-top { left: clamp(24px, 3.6vw, 96px); right: auto; width: min(400px, 29vw); }
+  body.theatre #title .login-box { z-index: 5; position: absolute; left: clamp(24px, 3.6vw, 96px); top: clamp(230px, 40vh, 520px); margin: 0; width: min(400px, 29vw); background: rgba(10, 12, 20, 0.72); }
 }
+/* (2.50.0) The creation page answers a click (ui/chars.js renderMake) */
+.cm-motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.cm-word { position: absolute; right: 1%; top: 7%; z-index: 0; font: italic 700 clamp(120px, 17vw, 460px)/0.9 var(--display); letter-spacing: -0.03em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--sc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 26%, transparent), transparent 82%); -webkit-background-clip: text; background-clip: text; pointer-events: none; user-select: none; }
+.cm-word.in { animation: cm-word 0.7s cubic-bezier(0.12, 0.8, 0.2, 1) both; } @keyframes cm-word { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 14%)); } }
+.cm-art.in { animation: cm-land 0.46s cubic-bezier(0.12, 0.9, 0.22, 1) both; } @keyframes cm-land { 0% { opacity: 0; transform: translateX(calc(var(--way, 1) * 16%)) scale(1.16); filter: brightness(2.6) saturate(0.4); } 45% { opacity: 1; filter: brightness(1.5); } 70% { transform: translateX(calc(var(--way, 1) * -0.8%)) scale(0.992); } 100% { transform: none; filter: none; } }
+.cm-art.out { animation: cm-cut 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both; } @keyframes cm-cut { to { opacity: 0; transform: translateX(calc(var(--way, 1) * -13%)) scale(0.96); filter: brightness(0.4) blur(3px); } }
+.cm-slash { position: absolute; z-index: 1; inset: -20% -10%; pointer-events: none; opacity: 0; background: linear-gradient(112deg, transparent 46.5%, color-mix(in srgb, var(--sc) 70%, transparent) 48.6%, #fff 50%, color-mix(in srgb, var(--sc) 70%, transparent) 51.4%, transparent 53.5%); mix-blend-mode: screen; }
+.cm-slash.in { animation: cm-slash 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) both; } @keyframes cm-slash { 0% { opacity: 1; transform: translateX(calc(var(--way, 1) * 62%)); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(calc(var(--way, 1) * -34%)); } }
+.cm-card.in h2 { animation: cm-name 0.42s cubic-bezier(0.15, 0.9, 0.25, 1) both; } @keyframes cm-name { from { opacity: 0; transform: translateX(-0.5em) skewX(-10deg); letter-spacing: 0.16em; } }
+.cm-card.in .cm-cls { animation: cm-drop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) 0.06s both; transform-origin: 50% 0; } @keyframes cm-drop { from { transform: scaleY(0); } }
+.cm-card.in .cm-rate i { animation: cm-fill 0.5s cubic-bezier(0.15, 0.85, 0.3, 1) both; } .cm-rate:nth-child(2) i { animation-delay: 0.05s !important; } .cm-rate:nth-child(3) i { animation-delay: 0.1s !important; } .cm-rate:nth-child(4) i { animation-delay: 0.15s !important; } .cm-rate:nth-child(5) i { animation-delay: 0.2s !important; } @keyframes cm-fill { from { clip-path: inset(0 100% 0 0); filter: brightness(2); } to { clip-path: inset(0); } }
+.cm-card.in figure { animation: cm-pop 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) 0.16s both; } .cm-card.in figure:nth-child(2) { animation-delay: 0.22s; } .cm-card.in figure:nth-child(3) { animation-delay: 0.28s; } @keyframes cm-pop { from { opacity: 0; transform: translateY(0.6em) scale(0.86); } }
+.cm-thumb { transition: transform 0.22s cubic-bezier(0.3, 1.7, 0.5, 1), border-color 0.14s, box-shadow 0.2s; } .cm-thumb:active { transform: translateY(0.1em) scale(0.93); transition-duration: 0.05s; }
+.cm-thumb.on { animation: cm-thumb 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); } @keyframes cm-thumb { 0% { transform: translateY(0.15em) scale(0.92); } 55% { transform: translateY(-1.05em) scale(1.07); } 100% { transform: translateY(-0.6em); } }
+.cm-thumb::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(112deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%) 130% 0 / 260% 100% no-repeat; } .cm-thumb.on::after { animation: cm-shine 0.5s ease-out; } @keyframes cm-shine { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 0; background-position: -40% 0; } }
+.cm-make { position: relative; overflow: hidden; } .cm-make:active { transform: scale(0.975); filter: brightness(0.94); } .cm-make:not(:disabled)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%) 130% 0 / 260% 100% no-repeat; animation: cm-glint 4.2s ease-in-out 1.2s infinite; } @keyframes cm-glint { 0%, 70% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+#charmake.cm-go .cm-art { animation: cm-come 0.72s cubic-bezier(0.55, 0, 0.8, 0.3) both; } @keyframes cm-come { 12% { transform: scale(0.97); } 100% { transform: scale(1.75) translateX(-9%); filter: brightness(1.7); } }
+#charmake.cm-go .cm-card, #charmake.cm-go .cm-strip, #charmake.cm-go .cm-head, #charmake.cm-go .cm-word { opacity: 0; transition: opacity 0.26s; }
+#charmake.cm-go::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(circle at 66% 45%, #fff, var(--sc)); animation: cm-white 0.72s ease-in both; } @keyframes cm-white { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cm-word.in, .cm-art.in, .cm-art.out, .cm-slash.in, .cm-card.in *, .cm-thumb.on, .cm-thumb.on::after, .cm-make::after, #charmake.cm-go .cm-art, #charmake.cm-go::after { animation: none !important; } .cm-art.out { display: none; } }
+@media (min-width: 2000px) and (min-height: 1000px) { body.theatre #title .title-top, body.theatre #title .login-box { zoom: 1.35; } }
+@media (min-width: 900px) { body.theatre #title .title-top, body.theatre #title .login-box { max-width: 400px; } body.theatre #title .title-bottom { left: clamp(24px, 3.6vw, 96px); } .tr-marks { left: clamp(52px, 5vw, 96px); right: clamp(52px, 5vw, 96px); } .tr-cap { left: clamp(52px, 5vw, 96px); } }
 body.first-visit #title .title-news { display: none; }
 
 /* (2.39.1) a tutorial waiting says so over the world, not over the window you are reading */

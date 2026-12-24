@@ -91,6 +91,15 @@ export const ENEMIES = {
     hp: 1e9, speed: 1.6, radius: 0.9, height: 2.4, exp: 0, poise: 99, parryStun: 1.4, drop: 0, cost: 0, ai: 'melee', atkCd: [1.4, 2.0], spar: true, noAcquire: true,
     attacks: [{ name: 'tap', shape: 'arc', trigger: 3.2, range: 3.4, angle: 1.7, windup: 1.3, recover: 1.0, dmg: 5, parryable: true, lockAt: 0.3 }],
   },
+  // (2.50.0) the end of the lessons (sim/opening.js openingBig): the golem's two blows, the pale one and the red, from something that means them
+  fencebreaker: {
+    name: 'The Fence-Breaker', model: 'brute', look: { scale: 1.4 },
+    hp: 430, speed: 2.6, radius: 1.3, height: 3.7, heavy: true, exp: 0, poise: 99, parryStun: 2.2, drop: 0, cost: 0, ai: 'melee', atkCd: [0.9, 1.5], noAcquire: true, turns: true,
+    attacks: [
+      { name: 'slam', shape: 'circle', trigger: 3.8, radius: 3.0, offset: 2.4, windup: 1.2, recover: 1.2, dmg: 12, parryable: true, lockAt: 0.3 },
+      { name: 'stomp', shape: 'circle', trigger: 4.6, radius: 4.2, offset: 0, windup: 1.5, recover: 1.2, dmg: 14, parryable: false, lockAt: 0, keepRed: true },
+    ],
+  },
   grunt: {
     name: 'Husk',
     hp: 55,

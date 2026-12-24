@@ -55,6 +55,7 @@ export const CREATURES = {
   courtguard: { model: 'e_courtguard', height: 2.4 },
   shaman: { model: 'e_shaman', height: 2.2 },
   golem: { model: 'e_golem', height: 3.3 },
+  fencebreaker: { model: 'e_crusher', height: 3.9, kinds: { slam: 'chop', stomp: 'chop' } }, // (2.50.0) the opening's last fight
   spar: { model: 'e_golem', height: 2.5, tint: 0xd8a870, kinds: { tap: 'chop', stomp: 'chop' } }, // (1.73) Bram's practice golem (the opening), in bronze
   sporecap: { model: 'e_sporecap', height: 2.0 },
   wraith: { model: 'e_wraith', height: 2.5 },
@@ -152,7 +153,7 @@ export const PEOPLE = {
   bram: { model: 'n_bram', height: 1.95 },
   odile: { model: 'n_odile', height: 1.75 },
   pip: { model: 'n_pip', height: 1.25 },
-  neve: { model: 'n_neve', height: 2.2, yaw: 2.9, idle: 'standing_relax' }, // (2.42.0) the snow rabbit, on a townswoman's own body (tools/mascot/neve): the height is to the tips of her ears
+  neve: { model: 'n_neve', height: 2.2, yaw: 2.9, idle: 'neve_idle', clips: { greet: 'neve_greet', look: 'neve_lean', relax: 'neve_shh', agree: 'neve_cheeks' } }, // (2.50.0) hands behind her back; her own ways of standing (tools/mascot/neve/pose.py). (2.42.0) the snow rabbit, on a townswoman's own body (tools/mascot/neve): the height is to the tips of her ears
   tomashusk: { model: 'e_husk', height: 1.85, tint: 0x8a3a30 }, // (0.47) Pip's father on the road, the scarf gone to colour
   lark: { model: 'n_lark', height: 1.62 }, // Odile's apprentice (0.53: her own)
   tomas: { model: 'n_tomas', height: 1.85, yaw: 1.4 }, // (0.53) Pip's father, home
@@ -406,7 +407,7 @@ export function makeCreature(tpl, spec) {
   const cache = {};
   const action = (kind, once) => {
     if (cache[kind] !== undefined) return cache[kind];
-    const clip = (kind === 'idle' && tpl.clips[spec.idle]) || findClip(tpl.clips, kind);
+    const clip = (kind === 'idle' && tpl.clips[spec.idle]) || (spec.clips && tpl.clips[spec.clips[kind]]) || findClip(tpl.clips, kind);
     let a = null;
     if (clip) {
       a = mixer.clipAction(clip);

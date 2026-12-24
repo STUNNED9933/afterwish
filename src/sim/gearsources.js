@@ -64,4 +64,9 @@ export function cleanStash(raw) {
  * drop once a week: two or three pieces, flames rolled as Starfire rolls them (two tiers up, as boss gear is), and a
  * Starfire.
  */
-export const LAIR_HARD = { hp: 3, dmg: 1.6, pieces: [2, 3], starfire: 1, near: 12 };
+// (2.50.0) Ko Ko, 24 December 2026: "i think it's okay to 1 shot hard bosses, but it should mean the reward should not be too great if it is dying that quickly
+// ... drop gear or resources fitting of their difficulty (drop gear that do not 1 shot it unless fully upgraded, potential cubes only for gear of that level,
+// rewards only drop from first kill a day to prevent over farming)". So: one piece of the boss's own tier and one Sealed Prism of it (potentials.js SEALED), for
+// the first Hard kill of each boss a day, and nothing after it until tomorrow. The week's first still gives its Starfire. (It was two or three pieces a week,
+// then Ore for every kill after.)
+export const LAIR_HARD = { hp: 3, dmg: 1.6, pieces: [1, 1], sealed: 1, starfire: 1, near: 12 };

@@ -142,5 +142,34 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const x0 = p.x, z0 = p.z; w.command({ type: 'move', x: p.x > 0 ? p.x - 4 : p.x + 4, z: p.z }); for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
   ok(Math.hypot(p.x - x0, p.z - z0) > 1.5, '...and they walk on');
 }
+{ // (2.50.0) the lessons used: the pack, the one that breaks the fence, and what the light does. For every class
+  for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
+    const w = new World({ seed: 13, mode: 'explore', cls, save: null }), p = w.player;
+    for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+    O.openingWorld(w); w.step(CONFIG.TICK);
+    const pack = O.openingPack(w, { x: p.x + 3, z: p.z + 2 });
+    ok(pack.length === 3 && pack.every((e) => e.aggro && Math.hypot(e.x, e.z) < 17), `${cls}: three of them, inside the yard`);
+    for (let i = 0; i < 60 * 12; i++) w.step(CONFIG.TICK);
+    ok(!p.dead && p.hp > p.stats.maxHp * 0.15, `${cls}: standing still for twelve seconds among them is not the end`, `${Math.round(p.hp)}/${p.stats.maxHp}`);
+    for (const e of pack) w.hitEnemy(e, 1e6, { source: 'q' });
+    p.hp = p.stats.maxHp;
+    const b = O.openingBig(w), evs = new Set(); let pale = 0, red = 0;
+    ok(Math.hypot(b.x, b.z) < 17 && Math.hypot(b.x - p.x, b.z - p.z) < 9.5, `${cls}: it comes through the fence in view`);
+    for (let i = 0; i < 60 * 25; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); for (const v of w.events) if (v.type === 'windup' && v.id === b.id) { if (v.parryable) pale++; else red++; } w.events.length = 0; }
+    ok(pale >= 2 && red >= 1, `${cls}: it throws both the blows that were taught`, `${pale} pale, ${red} red`);
+    w.hitEnemy(b, 1e6, { source: 'q' }); w.step(CONFIG.TICK);
+    ok(!b.dead && b.hp > 0, `${cls}: nothing but the light finishes it`);
+    O.openingFlare(w); for (const v of w.events) evs.add(v.type);
+    for (let i = 0; i < 90; i++) { w.step(CONFIG.TICK); for (const v of w.events) evs.add(v.type); w.events.length = 0; }
+    ok(b.dead && evs.has('openingFlare') && !w.enemies.some((e) => e.opening && !e.dead), `${cls}: and it does`);
+  }
+}
+{ // (2.50.0) Ko Ko: "too much text": no line of the lessons is longer than a breath, and nobody shares one
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/ui/opening.js', import.meta.url), 'utf8'), L = src.slice(src.indexOf('const LINES = {'), src.indexOf('\n};\n', src.indexOf('const LINES = {')) + 3);
+  const LINES = new Function(`${L} return LINES;`)(), all = Object.values(LINES).flatMap((T) => Object.values(T).flat());
+  ok(all.every((t) => t.length <= 90), 'no line longer than 90 letters', all.filter((t) => t.length > 90).join(' | '));
+  ok(Object.values(LINES).every((T) => Object.keys(T).join() === Object.keys(LINES.bram).join()) && new Set(all).size >= all.length - 1, 'each teacher has every line, in words of their own');
+}
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

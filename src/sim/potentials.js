@@ -16,6 +16,7 @@
 // more rerolling each stat line". Potential on every piece Rare and up; cubes of several kinds, each able to raise the
 // grade only so far ("only strong weekly/ monthly bosses gives cubes for rarity above mythic (immortal, eternal).
 // Crafting the cubes should also be difficult"). Grades: Rare, Epic, Mythic, Immortal (the old Wish), Eternal.
+import { GEAR_TIERS, tierOfOld } from './gear.js';
 export const POT_GRADES = [
   null,
   { name: 'Rare', color: '#5aa2ff' },
@@ -33,17 +34,33 @@ export const POT_UP = { 1: { chance: 0.06, pity: 25 }, 2: { chance: 0.025, pity:
  */
 export const CUBES = {
   prism: { name: 'Dull Prism', max: 2, key: 'prism', color: '#9fb4d8', from: 'daily bosses, the climb\'s bosses, the forge' },
-  wishglass: { name: 'Wishglass', max: 3, key: 'wishglass', color: '#ff5d7a', from: 'Hard daily bosses, weekly bosses, Nightmare wagers, the forge' },
+  wishglass: { name: 'Wishglass', max: 3, key: 'wishglass', color: '#ff5d7a', from: 'weekly bosses, Nightmare wagers, the forge' },
   starlit: { name: 'Starlit Prism', max: 4, key: 'starlit', color: '#ffd24a', from: 'weekly bosses' },
   aeon: { name: 'Aeon Prism', max: 5, key: 'aeon', color: '#7affd8', from: 'weekly bosses on Hard, rarely' },
 };
 export const CUBE_IDS = Object.keys(CUBES);
 /**
+ * (2.50.0) The Sealed Prism, from a boss beaten on Hard (gearsources.js LAIR_HARD): it reaches as far as a Wishglass, but only on gear up to that boss's own
+ * tier, so a boss that falls in one blow gives nothing for the gear that did it. Kept by tier (p.sealed: { tier: count }), never sold at the auction.
+ */
+export const SEALED = { name: 'Sealed Prism', max: 3, key: 'sealed', color: '#ff9f6a', from: 'bosses beaten on Hard, once a day each' };
+export function cleanSealed(raw) {
+  const out = {};
+  if (raw && typeof raw === 'object') for (const [t, n] of Object.entries(raw)) { const T = Math.floor(Number(t)), N = Math.floor(Number(n)); if (GEAR_TIERS.includes(T) && N > 0) out[T] = Math.min(9999, N); }
+  return out;
+}
+/** The tier of the Sealed Prism this piece would use: the lowest that reaches it (null: none does). */
+export function sealedFor(p, item) {
+  const need = item ? item.tier || tierOfOld(item.ilvl) : Infinity;
+  return Object.keys(p.sealed || {}).map(Number).filter((t) => t >= need && p.sealed[t] > 0).sort((a, b) => a - b)[0] ?? null;
+}
+export const sealedCount = (p) => Object.values(p.sealed || {}).reduce((a, n) => a + n, 0);
+/**
  * (14 Dec) What a Boss Hall clear pays in cubes, by kind and difficulty: [cube, count, chance]. Only the weekly bosses pay
  * the cubes that reach past Mythic (Starlit, and on Hard, rarely, Aeon).
  */
 export const CUBE_PAY = {
-  daily: { normal: [['prism', 1, 1]], hard: [['prism', 2, 1], ['wishglass', 1, 0.35]] },
+  daily: { normal: [['prism', 1, 1]], hard: [['prism', 2, 1], ['sealed', 1, 1]] }, // (2.50.0) it was a Wishglass one time in three: a Sealed Prism of its own tier, every time
   weekly: { normal: [['prism', 3, 1], ['wishglass', 1, 1], ['starlit', 1, 0.25]], hard: [['prism', 4, 1], ['wishglass', 2, 1], ['starlit', 1, 1], ['aeon', 1, 0.06]] },
 };
 /**

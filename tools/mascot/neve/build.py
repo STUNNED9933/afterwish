@@ -91,17 +91,17 @@ def lock(y0,y1,z1,w,back=0):
 for y0,y1,z1,w in ((.004,.010,.929,.011),(-.012,-.016,.934,.0105),(.020,.032,.926,.0115),(-.028,-.036,.927,.0115),(.036,.050,.905,.0105),(-.043,-.053,.902,.0105)): lock(y0,y1,z1,w)
 star((.043,.068,.955),.026,.008,(.75,.62,.25),'star','Head'); star((.034,.082,.922),.013,.005,(.6,.8,.1),'star2','Head')
 # the lantern she carries, hung from her right hand
-hb=arm.data.bones['R_Hand']; h=arm.matrix_world@hb.tail_local; hd=arm.matrix_world@hb.head_local; c=Vector((h.x+.016,h.y-.004,min(h.z,hd.z)+.034))
-print('hand',hd,h)
+# (2.50.0) hung from her belt now: in her hand it swung clear of her fingers and looked to float, and her hands are wanted for her poses
+import os; c=Vector(eval(os.environ.get('LAN','(.071,-.114,.582)')))
 z0=-.115
-lathe(c+Vector((0,0,z0)),[(0,0,'gold'),(.034,0,'gold'),(.034,.007,'gold'),(.027,.010,'gold'),(.030,.056,'glow'),(.038,.058,'gold'),(.013,.079,'gold'),(.0045,.083,'gold'),(0,.084,'gold')],8,'lantern','R_Hand')
+lathe(c+Vector((0,0,z0)),[(0,0,'gold'),(.034,0,'gold'),(.034,.007,'gold'),(.027,.010,'gold'),(.030,.056,'glow'),(.038,.058,'gold'),(.013,.079,'gold'),(.0045,.083,'gold'),(0,.084,'gold')],8,'lantern','Pelvis')
 ring=[]; vs=[];fs=[];us=[]
 for i in range(14):
     a=2*math.pi*i/14
     for j in range(5): b=2*math.pi*j/5; r=.017+.0028*math.cos(b); vs.append(c+Vector((.0028*math.sin(b),math.cos(a)*r,z0+.096+math.sin(a)*r)))
 for i in range(14):
     for j in range(5): q=[i*5+j,i*5+(j+1)%5,((i+1)%14)*5+(j+1)%5,((i+1)%14)*5+j]; fs.append(q); us.append([uv('gold',.5,.5)]*4)
-mesh('ring',vs,fs,us,'R_Hand')
+mesh('ring',vs,fs,us,'Pelvis')
 # into her own mesh
 for o in parts:
     o.parent=body.parent; o.matrix_world=Matrix(); bpy.context.view_layer.objects.active=o

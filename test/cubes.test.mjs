@@ -4,7 +4,7 @@
 // eternal). Crafting the cubes should also be difficult"; flames "like maplestory ... for the specific level gear".
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { CUBES, CUBE_PAY, CUBE_CRAFT, POT_GRADES, POT_MAX, rollPotential, cubeCount, canPotential } from '../src/sim/potentials.js';
+import { CUBES, SEALED, CUBE_PAY, CUBE_CRAFT, POT_GRADES, POT_MAX, rollPotential, cubeCount, canPotential } from '../src/sim/potentials.js';
 import { makePiece, flameBlock, SAND_MAX_TIER, flameParts } from '../src/sim/gear.js';
 import { makeRng } from '../src/sim/rng.js';
 import { geared } from './balance.mjs';
@@ -21,7 +21,7 @@ ok(CUBES.prism.max === 2 && CUBES.wishglass.max === 3 && CUBES.starlit.max === 4
   ok(it.pot.g === 3, '...and Wishglass then takes it to Mythic, never past it');
 }
 const pays = (kind) => Object.values(CUBE_PAY[kind]).flat().map(([id]) => id);
-ok(!pays('daily').some((id) => CUBES[id].max > 3) && pays('weekly').includes('starlit') && CUBE_PAY.weekly.hard.some(([id]) => id === 'aeon'), 'only the weekly bosses give the cubes that go past Mythic (Aeon only on Hard)');
+ok(!pays('daily').some((id) => (CUBES[id] || SEALED).max > 3) && pays('weekly').includes('starlit') && CUBE_PAY.weekly.hard.some(([id]) => id === 'aeon'), 'only the weekly bosses give the cubes that go past Mythic (Aeon only on Hard)');
 ok(!CUBE_CRAFT.starlit && !CUBE_CRAFT.aeon && CUBE_CRAFT.prism.ore >= 40 && CUBE_CRAFT.wishglass.prisms >= 8, 'the forge makes only the two lower cubes, and dearly');
 {
   const save = geared('rogue', 130, 5);

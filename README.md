@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishkeep's heroes defend it alone; the towns' squares painted (2.41.0)
+
+- **A night is the heroes' to fight.** Ko Ko: "keep wishkeep defense solely on the NPCs". Gone: the view over the shoulder, Incarnate (R), walking the
+  keep (K), playing the Seraph (Y), its skills and the Eternal trial, about 2,500 lines with their rules, keys and pictures. No blow of any player's
+  lands on the Unmade. The three miracles are words now, same keys and prices: **That One** (what they go for; it no longer strikes), **Get Up** and
+  **Hold Here**. Measured (`tools/nightplay.mjs`): heroes alone hold about the Night a keep of their stage has as its best, and two to six deeper with
+  the words, so nobody's nights got harder.
+- **Why:** a new chapter of the keep's story. The player is a *Fallen Star*, one the star fell into; the Unmade have one too, and while neither lifts a
+  hand, neither does the other. (Ko Ko's idea; his rival kingdoms would have needed a kingdom the story does not have yet.)
+- **The Seraph stands on its plinth** and its light is on the heroes: 0.4% damage and health a level, 2% a rarity, up to 34%. It grows with every
+  night and raid held, and by offerings as before; Eternal is an offering too. Old keeps load as they were, their choices of its skills kept unused.
+- **The squares of every town** are painted stone by stone (`tools/models/plaza.py`, 21 of them); Asterfell's streets are laid by hand in the ground's
+  shader. Lamps on posts, baskets of fire and Sunmere's fountain are new models. The lantern and beehive models had been switched off since 2.15.4 by a
+  comment that swallowed them: the "black pillars" were that.
+
 ### New towns, a lighter screen, a new opening page (2.40.0)
 
 - **Every building in the towns is new** (`tools/models/houses.py`, painted by `houses-paint.py`; 17 shapes, four roof colours). Ko Ko: "environment

@@ -145,6 +145,7 @@ import * as AugPri from './ui/augpriority.js'; // (0.66) auto-pick augments
 import { makeSnapshot, applySnapshot, receiveSnapshot, eventFor, ALLY_FX, compactEvents } from './net/sync.js';
 import { FRIEND_CMDS } from './net/cmds.js';
 import { popFresh, popTooSoon } from './ui/popguard.js';
+import { createReel } from './ui/titlereel.js'; // (2.51.0)
 import { createOpening, openingDue } from './ui/opening.js'; // (1.73) the opening
 import { trovePage, troveButton, trovePrompt, troveWords, troveTip } from './ui/troves.js'; // (1.74) every subclass's collection
 import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/feedbackfiles.js'; // (1.103) pictures and clips with feedback
@@ -896,7 +897,7 @@ function start(hot = {}) {
     if (opening.active) return false;
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
-    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), leave: () => { if (mode !== 'play' && (mode === 'talk' || MENU_SCREENS.has(mode))) setMode('play'); }, keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -8613,6 +8614,7 @@ function start(hot = {}) {
     const p = world.player;
     const d = Math.hypot(p.x - o.x, p.z - o.z) || 1;
     const stand = o.r + 1.1;
+    if (o.kind === 'pool') world.command({ type: 'fishGo' }); // (2.50.1)
     pendingTalk = { id: o.id, until: performance.now() + Math.max(9000, d * 450) }; // (2.12.2) a long walk is waited out too
     if (d <= o.r + (o.reach ?? CONFIG.INTERACT_RANGE) - 0.2) return; // already close enough
     world.command({ type: 'move', x: o.x + ((p.x - o.x) / d) * stand, z: o.z + ((p.z - o.z) / d) * stand });
@@ -9046,51 +9048,13 @@ function start(hot = {}) {
   let haveAccount = false;
   $('btn-play-now').addEventListener('click', () => { sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
-  /**
-   * (2.40.0) Real play, on the opening page. (2.50.0) Ko Ko: "the video is too small for players to see, the border is too plain. the purpose of the video is to
-   * excite the player to try the game, and make them feel that the game is well made", and "sign in page too boring after logging in, could keep the video playing
-   * with the same UI": it is the page now, for everyone, as large as the window lets it be; a gilt frame, its own light falling on the street round it (a tiny
-   * copy of the picture, blurred), what each shot is said under it, and a mark for each shot to jump to. Put away, a small button brings it back; that is kept.
-   */
-  const REEL = [[0, 'Real play', 'Filmed in the game']];
-  let reelRaf = 0;
+  /** The opening page's frame (ui/titlereel.js): there while the page is, for everyone. Put away, a small button brings it back; how it was left is kept. */
+  let reel = null;
   function titleReel(on) {
-    const el = $('title-reel'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+    const el = $('title-reel'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
     el.classList.toggle('hidden', !on);
-    if (!on) { cancelAnimationFrame(reelRaf); if (el.firstChild) el.replaceChildren(); return; }
-    if (el.firstChild) return;
-    const curl = '<svg class="tr-curl" viewBox="0 0 64 64" aria-hidden="true"><path d="M3 61V3h58M3 3c13 6 22 14 27 25M61 3C46 5 37 11 35 21c-1 8 8 12 12 6 3-5-3-9-6-5M3 61C5 46 11 37 21 35c8-1 12 8 6 12-5 3-9-3-5-6"/></svg>';
-    el.innerHTML = `<canvas class="tr-glow" width="32" height="18" aria-hidden="true"></canvas><div class="tr-frame">${curl.repeat(4)}<svg class="tr-star" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0 -46 C6 -10 10 -6 46 0 C10 6 6 10 0 46 C-6 10 -10 6 -46 0 C-10 -6 -6 -10 0 -46 Z"/></svg><div class="tr-pic"><video muted loop playsinline preload="none" poster="art/title_reel.webp"></video><div class="tr-cap" aria-hidden="true"><b></b><span></span></div><div class="tr-ctl"><button type="button" data-tr="pause" aria-label="Pause or play"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put the video away" title="Put it away"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div><div class="tr-marks">${REEL.map((r, i) => `<button type="button" data-at="${i}" aria-label="${esc(r[1])}"><i></i></button>`).join('')}</div></div></div><button type="button" class="tr-open" data-tr="open"><svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>Watch the game played</button>`;
-    const v = el.querySelector('video'), cap = el.querySelector('.tr-cap'), marks = [...el.querySelectorAll('.tr-marks i')], glow = el.querySelector('.tr-glow').getContext('2d');
-    v.muted = true;
-    let at = -1, last = 0;
-    cap.querySelector('b').textContent = REEL[0][1]; cap.querySelector('span').textContent = REEL[0][2];
-    const tick = (t) => { // the marks fill as it plays; the light round the frame follows the picture, eight times a second
-      reelRaf = requestAnimationFrame(tick);
-      if (v.paused || !v.duration || t - last < 60) return;
-      const n = v.currentTime; let k = 0; while (k + 1 < REEL.length && REEL[k + 1][0] <= n + 0.02) k++;
-      if (k !== at) { at = k; cap.querySelector('b').textContent = REEL[k][1]; cap.querySelector('span').textContent = REEL[k][2]; cap.classList.remove('on'); void cap.offsetWidth; cap.classList.add('on'); }
-      marks.forEach((m, i) => { const a = REEL[i][0], b = i + 1 < REEL.length ? REEL[i + 1][0] : v.duration; m.style.transform = `scaleX(${i < k ? 1 : i > k ? 0 : Math.min(1, Math.max(0, (n - a) / (b - a)))})`; });
-      if (t - last > 110) { last = t; try { glow.drawImage(v, 0, 0, 32, 18); } catch { /* not ready */ } }
-    };
-    cancelAnimationFrame(reelRaf); reelRaf = requestAnimationFrame(tick);
-    { const im = new Image(); im.onload = () => { try { glow.drawImage(im, 0, 0, 32, 18); } catch { /* gone */ } }; im.src = 'art/title_reel.webp'; }
-    const put = () => {
-      const away = settings.reelAway === undefined ? !!calm : !!settings.reelAway;
-      el.classList.toggle('away', away);
-      if (away) v.pause(); else { if (!v.src) v.src = 'art/title_reel.mp4'; v.play().catch(() => {}); }
-    };
-    v.addEventListener('play', () => el.classList.remove('paused')); v.addEventListener('pause', () => el.classList.add('paused'));
-    el.onclick = (e) => {
-      const m = e.target.closest('[data-at]');
-      if (m) { v.currentTime = REEL[+m.dataset.at][0] + 0.03; v.play().catch(() => {}); return; }
-      const b = e.target.closest('[data-tr]');
-      if (!b && e.target !== v) return;
-      const k = b ? b.dataset.tr : 'pause';
-      if (k === 'pause') { if (v.paused) v.play().catch(() => {}); else v.pause(); return; }
-      settings.reelAway = k === 'min'; storeSettings(settings); put();
-    };
-    put();
+    if (!on) { if (reel) { reel.stop(); reel = null; } return; }
+    if (!reel) reel = createReel(el, { calm, away: () => (settings.reelAway === undefined ? calm : !!settings.reelAway), setAway: (v) => { settings.reelAway = v; storeSettings(settings); } });
   }
   function guestPlay(sp) {
     storeSave(newCharSave(sp, 'You'), sp);

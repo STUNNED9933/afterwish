@@ -82,7 +82,7 @@ export function createTutor(env) {
   // step whose lit thing is gone (its window closed: Ko Ko, "the tutorial highlights still have a lot of bugs ... if the
   // player clicks out") says how to get it back (`lost: { target, text }`) and lights that instead
   function setText(S, lost) {
-    const t = lost && S.lost ? S.lost.text : typeof S.text === 'function' ? S.text() : S.text || '';
+    const lt = lost && S.lost ? S.lost.text : null, t = lt != null ? (typeof lt === 'function' ? lt() : lt) : typeof S.text === 'function' ? S.text() : S.text || '';
     if (run.text === t) return;
     run.text = t;
     root.querySelector('.tu-text').innerHTML = t;

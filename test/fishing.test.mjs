@@ -123,5 +123,22 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   ok(kept.player.angler, '(2.4) a hero who already fished keeps fishing');
 }
 
+{ // (2.50.1) Ko Ko: "with auto attack, they player very easily starts attacking nearby mobs and will be confused why their fishing does not work"
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: { v: 2, level: 40, fish: { caught: {}, casts: 1 } } });
+  w.loadMap('greenwood', 'town'); for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
+  const p = w.player, q = w.pools()[0], d = Math.hypot(q.x, q.z) || 1;
+  p.x = p.px = q.x - (q.x / d) * (q.r + 1.2); p.z = p.pz = q.z - (q.z / d) * (q.r + 1.2); w.enemies.length = 0; w.spawnT = 1e9;
+  const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 5 }); e.x = e.px = p.x + 2; e.z = e.pz = p.z; e.aggro = false; e.state = 'recover'; e.t = 1e9; e.hp = e.maxHp = 1e9;
+  p.autoAttack = true; p.autoAcquire = true; p.targetId = null; p.combatAt = -1e9;
+  w.command({ type: 'fishGo' }); for (let i = 0; i < 60; i++) { e.aggro = false; w.step(CONFIG.TICK); }
+  ok(p.targetId == null && e.hp === e.maxHp, 'on the way to a pool, auto-attack leaves an enemy beside it be');
+  w.command({ type: 'fish' }); for (let i = 0; i < 90; i++) { e.aggro = false; w.step(CONFIG.TICK); }
+  ok(p.fishing && p.targetId == null && e.hp === e.maxHp, 'the line goes in, and auto-attack still holds', String(p.fishing && p.fishing.state));
+  w.command({ type: 'fish' }); w.command({ type: 'stop' }); for (let i = 0; i < 60; i++) { e.aggro = false; w.step(CONFIG.TICK); }
+  ok(!p.fishing && e.hp === e.maxHp, 'the line in: a moment to cast again');
+  p.autoAcquire = true; for (let i = 0; i < 60 * 9; i++) { e.aggro = false; w.step(CONFIG.TICK); }
+  ok(e.hp < e.maxHp, '...and after it auto-attack is itself again');
+}
+
 console.log(`fishing: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

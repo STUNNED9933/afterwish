@@ -1825,6 +1825,7 @@ export class World {
       else if (c.type === 'rankUp') this.rankUp(c.slot, c.n); // (0.91.1) n at once, for a held key
       else if (c.type === 'wyrm') this.wyrmCommand(c); // (1.61) the Roost: equip, wear, feed
       else if (c.type === 'fish') this.fishCommand(c); // (1.66) cast, or hook
+      else if (c.type === 'fishGo') { this.player.calmUntil = this.time + 9; this.player.targetId = null; } // (2.50.1) walking to a pool to fish: auto-attack holds, or it picks a fight on the bank and the line cannot be cast
       else if (c.type === 'augment') this.takeAugment(c.id);
       else if (c.type === 'borrow') this.setBorrowed(c.slot, c.spec ?? null); // (0.70)
       else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = Object.assign({}, pm.masteryAuto); pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; const kd = this.kit[c.slot] || borrowedKit(this.cls, pm.borrowed && pm.borrowed[c.slot], c.slot); if (kd && kd.passive) this.recalcStats(); this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false, passive: !!(kd && kd.passive), name: kd ? kd.name : '' }); } // (1.35) a mastery casts itself, or not; (1.54) a passive one applies, or not
@@ -5592,7 +5593,7 @@ export class World {
       }
     }
     // Auto-attack (can be switched off in the pause menu): an idle hero picks the nearest enemy.
-    if (!target && !p.moveTarget && p.autoAcquire && p.autoAttack !== false && p.parryT <= 0 && !this.brushAt(p.x, p.z)) { // (2.4.2) not from the brush: one hiding there strikes only when they choose to
+    if (!target && !p.moveTarget && p.autoAcquire && p.autoAttack !== false && p.parryT <= 0 && !p.fishing && !(p.tutorT > 0) && !(this.time < p.calmUntil) && !this.brushAt(p.x, p.z)) { // (2.50.1) nor with a line in the water, on the way to one, or in a guarded tutorial. (2.4.2) not from the brush: one hiding there strikes only when they choose to
       let best = null;
       let bestD = Math.max(CONFIG.ACQUIRE_RANGE, this.basicRange());
       for (const e of this.enemies) {
@@ -16714,10 +16715,18 @@ export class World {
             }
           }
           if (mx || mz) {
+            const strafing = e.def.ai === 'ranged' && d <= e.def.band[1]; // (backing off or circling: no path wanted, and it turns when it meets something)
+            const way = strafing || e.def.fly ? null : this.chaseWay(e, p, d);
+            if (way) { mx = way.x; mz = way.z; }
             e.x += mx * sp * dt;
             e.z += mz * sp * dt;
             e.moving = true;
-          }
+            // (2.50.1) and if it is wedged all the same (no nearer in a second and a quarter of trying), it shoulders through for a moment
+            if ((e.wedgeT = (e.wedgeT || 0) + dt) >= 1.25) {
+              if (e.wedgeX != null && sp > 0.5 && dHypot(e.x - e.wedgeX, e.z - e.wedgeZ) < Math.min(0.7, sp * 0.3)) { if (strafing) e.strafe *= -1; e.unstick = 0.7; }
+              e.wedgeT = 0; e.wedgeX = e.x; e.wedgeZ = e.z;
+            }
+          } else { e.wedgeT = 0; e.wedgeX = null; }
           break;
         }
 
@@ -17603,6 +17612,64 @@ inTown() {
     return pts;
   }
   /**
+   * (2.50.1) How wide an enemy is to trees and rocks: never wider than a gap the paths below allow. A Crusher is over two metres across and a rare one more, and
+   * no wood on any map had a gap for it. To blades and arrows it is as wide as ever (e.radius).
+   */
+  bodyRadius(e) { return Math.min(e.radius, e.def.boss ? 1.1 : 0.75); }
+  /**
+   * (2.50.1) The way to a hero for everything hunting them. Ko Ko, 25 December 2026: "improve the monsters intelligence, they often get stuck between trees making the
+   * fight trivial". They walked straight at you and slid along whatever was in between. Now one field is laid out from the hero (how far every metre of ground
+   * within CHASE_R is by foot, round everything solid), kept while the hero stands within a metre of where it was laid, and shared by the whole pack: each asks it for the
+   * next step. Straight lines are still walked straight.
+   */
+  chaseField(p) {
+    const N = this.navGrid(), n = N.n, R = N.R, CR = 24, W = CR * 2 + 1;
+    const ci = Math.round(p.x), cj = Math.round(p.z), F = p.chaseF;
+    if (F && F.map === this.map && F.ci === ci && F.cj === cj && this.time - F.at < 2) return F;
+    if (F && F.map === this.map && this.time - F.at < 0.25) return F; // (a running hero: four times a second is plenty)
+    const D = F && F.D ? F.D.fill(65535) : new Uint16Array(W * W).fill(65535);
+    const free = (i, j) => { const a = ci - CR + i + R, b = cj - CR + j + R; return a >= 0 && b >= 0 && a < n && b < n && !N.block[b * n + a]; };
+    // rings of equal distance (a step 5, a diagonal 7): buckets of eight, so nearest ground is always settled first
+    const B = this._chaseB || (this._chaseB = Array.from({ length: 8 }, () => [])); for (const b of B) b.length = 0;
+    D[CR * W + CR] = 0; B[0].push(CR * W + CR);
+    for (let d = 0, idle = 0; idle < 8; d++) {
+      const b = B[d & 7]; if (!b.length) { idle++; continue; } idle = 0;
+      for (let q = 0; q < b.length; q++) {
+        const c = b[q]; if (D[c] !== d) continue;
+        const i = c % W, j = (c - i) / W;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= W || !free(ni, nj)) continue;
+          if (di && dj && (!free(i + di, j) || !free(i, j + dj))) continue;
+          const nd = d + (di && dj ? 7 : 5), m = nj * W + ni; if (nd < D[m]) { D[m] = nd; B[nd & 7].push(m); }
+        }
+      }
+      b.length = 0;
+    }
+    return (p.chaseF = { D, W, CR, ci, cj, at: this.time, map: this.map });
+  }
+  /** (2.50.1) Which way enemy `e` should walk to reach the hero, as a unit vector ({ x, z }); null: straight at them. */
+  chaseWay(e, p, d) {
+    if (!this.obstacles.length || d < 1.5) return null;
+    // asked four times a second each, not every step: is the straight way clear?
+    if (!(e.wayT > this.time)) { e.wayT = this.time + 0.25; e.wayOpen = d < 40 && this.navClear(e.x, e.z, p.x, p.z); }
+    if (e.wayOpen) return null;
+    const F = this.chaseField(p), W = F.W, CR = F.CR, i = Math.round(e.x) - F.ci + CR, j = Math.round(e.z) - F.cj + CR;
+    if (i < 1 || j < 1 || i >= W - 1 || j >= W - 1) return null;
+    // the best ground two metres round it, and the straightest to it: no zigzag from cell to cell
+    let best = -1, bs = 65535;
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+      const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= W) continue;
+      const v = F.D[b * W + a]; if (v >= bs) continue;
+      if ((Math.abs(di) > 1 || Math.abs(dj) > 1) && !this.navClear(e.x, e.z, a - CR + F.ci, b - CR + F.cj)) continue;
+      bs = v; best = b * W + a;
+    }
+    if (best < 0) return null;
+    const a = best % W, tx = a - CR + F.ci - e.x, tz = (best - a) / W - CR + F.cj - e.z, L = dHypot(tx, tz);
+    return L < 0.05 ? null : { x: tx / L, z: tz / L };
+  }
+
+  /**
    * (0.82.1) Walk toward (gx, gz) at `speed`: straight when the way is clear, else along a path round what
    * is in the way (worked out again now and then, or when the goal moves). Sliding along walls as ever.
    */
@@ -17775,7 +17842,11 @@ inTown() {
         p.stuckT = 0;
       }
     }
-    for (const e of this.enemies) if (!e.dead) this.moveSolid(e, e.radius);
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (e.unstick > 0) { e.unstick -= dt; continue; } // (2.50.1) wedged a moment ago: it pushes through
+      this.moveSolid(e, this.bodyRadius(e));
+    }
     for (const l of this.loot) this.pushOut(l, 0.4);
   }
 

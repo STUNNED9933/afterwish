@@ -310,26 +310,35 @@ export const TUTORIALS = {
     // which map the nearest water is on and the guide line leads there (main.js: a tutorial's quest leads the line); on a
     // map with water you are walked to the bank, again on every map you arrive on; and walking off mid-step says how to
     // get back to it.
-    steps: ({ world, send, mode }) => {
+    // (2.50.1) Ko Ko: "this tutorial is bugged as it does not have a next button and does not start moving the player right away. also with auto attack, they player
+    // very easily starts attacking nearby mobs and will be confused why their fishing does not work. better to just do everything until the catching part
+    // automatically". It began under Hobb's open window, which held the walk. Now it closes the window, walks you to the bank and casts, and casts again whenever
+    // the line comes in, until a fish is on it: hooking it is the one thing left to you. Auto-attack holds all the while (world.js).
+    steps: ({ world, send, mode, leave }) => {
       const p = () => world().player;
       const pools = () => { const w = world(); return w.pools ? w.pools() : []; };
       const near = () => pools().some((q) => Math.hypot(q.x - p().x, q.z - p().z) - q.r <= 3.4);
       const caught = () => (p().fish && p().fish.caught ? Object.values(p().fish.caught).reduce((n, c) => n + ((Array.isArray(c) && c[0]) || 0), 0) : 0); // (each kind: [how many, best length])
       const caught0 = caught();
-      const walked = new Set();
-      const walk = () => {
-        const w = world(), P = pools(), me = p();
-        if (!P.length || !w.map || walked.has(w.map.id) || mode() !== 'play') return;
-        walked.add(w.map.id);
-        const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
-        const d = Math.hypot(me.x - q.x, me.z - q.z) || 1;
+      let sent = 0, asked = 0, began = performance.now();
+      /** Three times a second: to the bank, then the cast. Asked again if something came between. */
+      const go = () => {
+        const w = world(), P = pools(), me = p(), now = performance.now();
+        if (mode() !== 'play') { if (now - began > 900) leave(); return; } // (long enough to see it was taken)
+        if (!P.length || me.fishing || me.dead || caught() > caught0) return;
+        if (near()) { if (now - asked > 1100) { asked = now; send({ type: 'fishGo' }); send({ type: 'fish' }); } return; }
+        if (me.moveTarget && now - sent < 6000) return;
+        if (now - sent < 1200) return;
+        sent = now;
+        const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], d = Math.hypot(me.x - q.x, me.z - q.z) || 1;
+        send({ type: 'fishGo' });
         send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2), to: 'the water' });
+        void w;
       };
       return [
-        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk to the pool. No enemy will bother you while this tutorial plays. When you are close enough, the prompt at the bottom says <b>Fish here</b>.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several): this guide walks you to the bank once you are there.'), until: near, each: walk },
-        { target: '#prompt', title: 'Cast', text: `${kbd('Right-click')} the water (or press the interact key) to cast your line. You can't cast in the middle of a fight.`, until: () => !!p().fishing, lost: { target: null, text: 'Walk back to the water\'s edge: the prompt at the bottom says <b>Fish here</b> when you are close enough.' } },
-        { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Wait, then hook it', text: 'Watch the float. When a fish bites, a bar appears: right-click as the marker crosses the bright part. A bigger fish fights back once or twice more. Walk away to bring the line in.', until: () => caught() > caught0, lost: { target: () => document.querySelector('#prompt'), text: 'The line is in. Cast again: <b>right-click</b> the water.' } },
-        { target: null, title: 'Your first catch', text: 'Every fish pays gold. Rarer ones bring more, and the first of each kind is written in your <b>Fishing journal</b> (in the menu) with a small reward. There are pools on many roads.', next: true },
+        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk to the pool and cast. Nothing to press yet.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several). At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
+        { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Now you', text: `Watch the float. When a fish bites, a bar appears: ${kbd('Right-click')} or ${kbd('Space')} as the marker crosses the bright part. A bigger fish fights back once or twice more.`, until: () => caught() > caught0, each: go, lost: { target: null, text: () => (p().fishing ? 'Watch the float. It dips when something bites.' : 'It got away. The line goes back in by itself: wait for the next bite.') } },
+        { target: null, title: 'Your first catch', text: 'Every fish pays gold. Rarer ones bring more, and the first of each kind is written in your <b>Fishing journal</b> (in the menu) with a small reward. To fish again, right-click any pool.', next: true },
       ];
     },
   },

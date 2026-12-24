@@ -164,9 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### Light from inside (2.50.1)
+### No more hiding behind trees (2.50.1)
 
-Filming the opening page's new footage showed what was flat:
+Ko Ko, 25 December 2026: "can you also improve the monsters intelligence, they often get stuck between trees making the fight trivial."
+
+- **Enemies walk round what is solid.** They walked straight at a hero and slid along whatever was between. Measured with a hero moving through the woods for 40 s: a rare
+  Crusher stood wedged for up to 8 s at a time, a golem for 16. Now one field is laid from the hero (how far every metre within 24 is, on foot: `chaseField` in
+  `src/sim/world.js`) and the whole pack reads its next step from it. To trees a body is at most 0.75 m round (a boss 1.1), so there is always a gap it fits; to blades it is
+  as wide as ever. One that is held all the same for a second and a quarter shoulders through. Worst now: half a second. `test/woods.test.mjs`.
+- **The fishing lesson** ("just do everything until the catching part automatically"): the window closes, the hero walks to the water and casts, and casts again if the fish gets
+  away. Nothing attacks and the hero attacks nothing meanwhile, nor for a few seconds round any cast.
+- **The opening page's frame has slides** (`src/ui/titlereel.js`): three films and two posters; arrows, wheel, drag or swipe, keys, marks. Only the film on show and the next
+  are loaded.
+
+Filming the opening page's new footage also showed what was flat:
 
 - **Creatures with a light of their own** (about 35: `glow` in `src/render/creatures.js`) wore it evenly all over, which made them cut-outs in one colour. It runs in
   slow seams through the body now, or gathers at its edges on a body painted for it (`addRim`'s `light` in `src/render/environment.js`; `veins` picks).

@@ -167,7 +167,7 @@ export const fishMethods = {
     const d = dHypot(pool.x - p.x, pool.z - p.z) || 1, k = Math.max(0, pool.r * 0.45) / d;
     const bx = pool.x - (pool.x - p.x) * k, bz = pool.z - (pool.z - p.z) * k;
     const r = this.rng();
-    p.moveTarget = null;
+    p.moveTarget = null; p.targetId = null;
     p.fishing = { state: 'wait', t: FISH.wait[0] + (FISH.wait[1] - FISH.wait[0]) * r, x: bx, z: bz, px: p.x, pz: p.z, hp: p.hp, water: pool.water, map: this.map.id };
     this.fishState(p).casts++;
     this.emit('fishCast', { x: p.x, z: p.z, bx, bz, pid: this.cur ? this.cur.pid : 0 });
@@ -181,6 +181,7 @@ export const fishMethods = {
   fishStop(p, why) {
     if (!p.fishing) return;
     p.fishing = null;
+    if (why !== 'struck') p.calmUntil = this.time + 4; // (2.50.1) a moment to cast again before auto-attack looks round
     this.emit('fishStop', { why });
     this.emit('fishEnd', { pid: this.cur ? this.cur.pid : 0 }); // (public: the float comes in on everyone's screen)
   },

@@ -98,7 +98,7 @@ installTerrain();
     THREE.Material.prototype.dispose.call(this);
   };
 }
-import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
+import { townStyle, PLAZAS, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
 import { festivalOn, festivalAt } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
 import { PAIRS, PAIR_SPECS } from '../sim/pairs.js'; // (2.15.2) skill pairs: their marks' colours
@@ -697,6 +697,7 @@ export class Renderer {
     this.benchViews = [];
     this.keepFlames = []; // (0.80)
     this.hearthFire = null; // (1.71.2) set again when the Hearth model is in
+    this.townFires = []; // (2.41.0) the towns' baskets of fire
     this.worksViews = []; // (0.82.1)
     this.tierViews = [];
     for (const w of this.walkers || []) this.disposeGroup(w.g);
@@ -783,24 +784,22 @@ export class Renderer {
     g.add(biome.group);
 
     if (map.theme === 'town') {
-      if (!this.stoneTex) {
-        this.stoneTex = this.groundTexture();
-        this.stoneTex.userData.keep = true;
-      }
-      const TS = townStyle(map); // (1.8) Sunmere's square is warm sandstone with a sun laid in it
-      let ptex = this.stoneTex;
-      if (TS && TS.plaza) {
-        this.plazaTexs = this.plazaTexs || {};
-        if (!this.plazaTexs[map.id]) { this.plazaTexs[map.id] = plazaTexture(TS.plaza); this.plazaTexs[map.id].userData.keep = true; }
-        ptex = this.plazaTexs[map.id];
-      }
-      // (1.21.1) each town its own square: Haven's round cobbles, the Wishkeep's eight-sided courtyard, Sunmere's market place
-      const P = TS && TS.plaza;
+      // (2.41.0) Ko Ko: "town brick tiles also do not look great". Each town's square is painted stone by stone (tools/models/plaza.py), its rim broken into
+      // the grass. Opened as a file (no server), a picture cannot be a texture: the drawn stones are for that.
+      const P = (townStyle(map) || {}).plaza; // (1.8, 1.21.1) each town its own square
       const shape = P && P.shape, size = (P && P.size) || 9.5;
-      const pgeo = shape === 'square' ? new THREE.PlaneGeometry(size * 2, size * 2).rotateX(-Math.PI / 2)
-        : shape === 'octagon' ? new THREE.CircleGeometry(size, 8, Math.PI / 8).rotateX(-Math.PI / 2)
-        : new THREE.CircleGeometry(9.5, 56).rotateX(-Math.PI / 2);
-      const plaza = new THREE.Mesh(pgeo, new THREE.MeshStandardMaterial({ map: ptex, roughness: shape === 'octagon' ? 0.8 : 0.95 }));
+      const pgeo = shape === 'octagon' && map.id === 'wishkeep' ? new THREE.CircleGeometry(size, 8, Math.PI / 8).rotateX(-Math.PI / 2) : new THREE.PlaneGeometry(size * 2, size * 2).rotateX(-Math.PI / 2);
+      const plaza = new THREE.Mesh(pgeo, new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+      if (map.id !== 'wishkeep') {
+        this.plazaTexs = this.plazaTexs || {};
+        const key = PLAZAS.has(map.id) ? map.id : 'town';
+        if (!this.plazaTexs[key]) {
+          const t = this.plazaTexs[key] = location.protocol === 'file:' ? (P ? plazaTexture(P) : this.groundTexture()) : new THREE.TextureLoader().load(`art/plaza/${key}.webp`);
+          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.keep = true;
+        }
+        Object.assign(plaza.material, { map: this.plazaTexs[key], transparent: true, depthWrite: false }); plaza.material.color.setScalar(0.7);
+        plaza.renderOrder = -1; // (under every mark on the ground)
+      } else plaza.material.color.set(0x2c2f3a);
       if (map.id === 'wishkeep') {
         // (1.71.2) Ko Ko: "there is still drawn shapes for the hearth structure": the courtyard round the Hearth is painted
         // (assets/art/keep_plaza.webp, round flagstones), laid on a round floor; the drawn star and border until it loads
@@ -902,7 +901,7 @@ export class Renderer {
         houseFallback.add(house);
       } else if (o.kind === 'brazier' && townStyle(map) && townStyle(map).lights === 'lantern') {
         const L = lantern(o.x, o.z, o.lit); g.add(L); // (1.8) Sunmere: lanterns on posts, where Haven burns fire-baskets
-        this.placeProp('lantern', L, { x: 0, z: 0, h: 2.7, glow: 0.5, glowColor: 0xffb060, hide: L.children.filter((c) => c.isMesh) }); // (1.71) our stone lantern
+        this.placeProp('lamp', L, { x: 0.24, h: 3.05, hide: L.children.filter((c) => c.isMesh) }).then((m) => { if (m) this.glowIn(L, 0.72, 2.3, 0, 0.13, 1.5); }); // (2.41.0) a lamp on a post
       } else if (o.kind === 'brazier') {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 6), dark);
         post.position.set(o.x, 1.1, o.z);
@@ -910,7 +909,7 @@ export class Renderer {
         const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), fire);
         flame.position.set(o.x, 2.6, o.z);
         g.add(post, flame);
-        this.placeProp('lantern', g, { x: o.x, z: o.z, h: 2.8, glow: 0.55, glowColor: 0xff9a40, hide: [post, flame] }); // (1.71) Ko Ko: "the random pillars": a stone lantern of our own
+        this.placeProp('firepit', g, { x: o.x, z: o.z, h: 2.4, hide: [post, flame] }).then((m) => { if (m && this.exploreGroup === g) this.townFires.push({ x: o.x, y: 2.12, z: o.z, t: Math.random() * 0.1 }); }); // (1.71) Ko Ko: "the random pillars"; (2.41.0) an iron basket of fire on a stone
         if (o.lit) {
           const light = new ProxyLight(COLORS.ember, 170, 30, 1.8);
           light.position.set(o.x * 0.8, 3.4, o.z * 0.8);
@@ -1330,6 +1329,7 @@ export class Renderer {
       } else if (o.kind === 'well' && townStyle(map) && townStyle(map).well === 'fountain') {
         const f = fountain(o.x, o.z, o.r); // (1.8) Sunmere's fountain
         g.add(f);
+        this.placeProp('fountain', f, { w: o.r * 2.24, hide: f.children.filter((c) => c.isMesh && c.material.isMeshStandardMaterial && !c.material.transparent) }); // (2.41.0) of laid stone; its water stays
         (this.fountains = this.fountains || []).push(f);
       } else if (o.kind === 'well') {
         const ring = new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r, 0.9, 10), flat(0x6a6d78));
@@ -1679,6 +1679,13 @@ export class Renderer {
    * at (x, y, z), turned by `rot`; `tint` lerps its colour; `hide` are the drawn parts it replaces (hidden once it is in).
    * `alive()` false: the place was rebuilt meanwhile, nothing is added. Resolves with the mesh (or null).
    */
+  /** (2.41.0) A lamp's light: a small bright heart and the glow about it. */
+  glowIn(g, x, y, z, r, halo, color = 0xffc070) {
+    const core = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.8) }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color, opacity: 0.55 }));
+    core.position.set(x, y, z); s.position.set(x, y, z); s.scale.setScalar(halo);
+    g.add(core, s);
+  }
   placeProp(name, parent, { x = 0, y = 0, z = 0, rot = 0, h = 0, w = 0, tint = null, tintBy = 0.5, glow = 0, glowColor = null, hide = [], ice = false, alive = () => !!parent.parent } = {}) {
     return loadProp(name).then((P) => {
       if (!P || !alive()) return null;
@@ -8331,6 +8338,14 @@ export class Renderer {
         H.t = 0.05;
         this.vfx.emit({ x: H.x + (Math.random() - 0.5) * 0.6, y: H.y, z: H.z + (Math.random() - 0.5) * 0.6, n: 1, frame: 3, color: 0xffd28a, color2: 0xff3d2a, size: 0.9, size1: 0.2, life: 0.7, up: 2.6, speed: 0.2, always: true });
         if (Math.random() < 0.3) this.vfx.emit({ x: H.x, y: H.y + 0.4, z: H.z, n: 1, frame: 10, color: 0xffb060, size: 0.12, life: 1.6, up: 2.2, speed: 0.6, drag: 0.5 });
+      }
+    }
+    if (this.townFires && this.townFires.length && this.exploreGroup && this.exploreGroup.visible) {
+      for (const F of this.townFires) {
+        if ((F.t -= dt) > 0 || Math.abs(F.x - this.camTarget.x) > 30 || Math.abs(F.z - this.camTarget.z) > 30) continue;
+        F.t = 0.08;
+        this.vfx.emit({ x: F.x + (Math.random() - 0.5) * 0.4, y: F.y, z: F.z + (Math.random() - 0.5) * 0.4, n: 1, frame: 3, color: 0xffd28a, color2: 0xff5a20, size: 0.75, size1: 0.15, life: 0.6, up: 2.0, speed: 0.15, always: true });
+        if (Math.random() < 0.12) this.vfx.emit({ x: F.x, y: F.y + 0.3, z: F.z, n: 1, frame: 10, color: 0xffb060, size: 0.1, life: 1.4, up: 1.9, speed: 0.5, drag: 0.5 });
       }
     }
     if (this.wayView && this.exploreGroup && this.exploreGroup.visible) {

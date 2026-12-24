@@ -63,6 +63,8 @@ function copyNature() {
 function copyArt() {
   if (!existsSync('assets/art')) return;
   mkdirSync('dist/art', { recursive: true });
+  mkdirSync('dist/art/plaza', { recursive: true }); // (2.41.0) the towns' squares
+  for (const f of readdirSync('assets/art/plaza')) copyFileSync(`assets/art/plaza/${f}`, `dist/art/plaza/${f}`);
   for (const f of readdirSync('assets/art')) if (f.endsWith('.webp') || f.endsWith('.mp4')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 

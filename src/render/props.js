@@ -13,10 +13,13 @@ export const PROPS = {
   // (1.71) the last things the game still drew in code (Ko Ko, 10 December 2026: "remove all the drawn objects remaining")
   tpcircle: { url: 'models/t_tpcircle.glb', turn: 0 }, mine: { url: 'models/t_mine.glb', turn: 0 }, wheat: { url: 'models/t_wheat.glb', turn: 0 },
   scarecrow: { url: 'models/t_scarecrow.glb', turn: 0 }, waystone: { url: 'models/t_waystone.glb', turn: 0 }, bridge: { url: 'models/t_bridge.glb', turn: 0 },
-  chest: { url: 'models/kk_chest.glb', turn: 0, merge: true }, // (2.15.4) Ko Ko: "chests look a little deformed": KayKit's (CC0; ASSETS.md) in place of the generated one (archived) beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
+  chest: { url: 'models/kk_chest.glb', turn: 0, merge: true }, // (2.15.4) Ko Ko: "chests look a little deformed": KayKit's (CC0; ASSETS.md) in place of the generated one (archived)
+  // (2.41.0: these two had slid into the comment above in 2.15.4, and the towns' lamps were the drawn black pillars again)
+  beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
   banner: { url: 'models/t_banner.glb', turn: 0 },
   hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
   // (1.71.7) from Quaternius's Fantasy Props MegaKit (CC0, ASSETS.md), each made one mesh on one atlas by tools/assets/compose.py
+  lamp: { url: 'models/aw_lamp.glb', turn: 0, paint: 'props' }, firepit: { url: 'models/aw_firepit.glb', turn: 0, paint: 'props' }, fountain: { url: 'models/aw_fountain.glb', turn: 0, paint: 'props' }, // (2.41.0) the towns' own (tools/models/props.py)
   dummy: { url: 'models/q_dummy.glb', turn: 0 }, herbstall: { url: 'models/aw_stall.glb', turn: 0, paint: 'props' },
   bench: { url: 'models/aw_bench.glb', turn: 0, paint: 'props' }, // (1.71.8) the Wishkeep plaza's benches
   shield: { url: 'models/q_heater.glb', turn: 0 }, // (1.74.24) Lucian Pavel's CC0 heater shield, engraved steel in the Bulwark's dark steel and gold (1.74.17's KayKit one is in the archive; Ko Ko: "more sharp and with more details")

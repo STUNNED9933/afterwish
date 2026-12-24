@@ -199,15 +199,26 @@ vec3 awEmit;`)
   }
 #elif AW_STONES == 2
   {
-    // paving: long cut stones in offset rows (Asterfell's streets)
-    vec2 sp = wp * vec2(0.62, 0.95);
-    sp.x += floor(sp.y) * 0.5;
-    vec2 f = fract(sp);
-    float e = min(min(f.x, 1.0 - f.x) / 0.62, min(f.y, 1.0 - f.y) / 0.95);
-    awStoneEdge = e;
-    gcol *= mix(0.5, 1.0, smoothstep(0.03, 0.1, e));
-    gcol *= 0.86 + 0.26 * awHash(floor(sp));
-    gcol *= 0.92 + 0.12 * awNoise(wp * 3.0);
+    // paving (2.41.0: laid by hand): rows of long and short stones, never quite straight, each its own shade, its top edge lit; sand drifts over them
+    vec2 sp = (wp + vec2(awNoise(wp * 0.7), awNoise(wp * 0.7 + 19.0)) * 0.22 + (awNoise(wp * 3.1) - 0.5) * 0.07) * vec2(0.46, 0.80);
+    float row = floor(sp.y), rh = awHash(vec2(row, 7.0));
+    sp.x = sp.x * (0.86 + 0.34 * rh) + rh * 9.0;
+    float cx = floor(sp.x), cut = 0.30 + 0.40 * awHash(vec2(cx, row)); // (each length of a row is one stone, or two)
+    float two = step(0.42, awHash(vec2(cx + 3.0, row + 5.0)));
+    float fx = fract(sp.x), hf = two * step(cut, fx), x0 = hf * cut, x1 = two > 0.5 && hf < 0.5 ? cut : 1.0;
+    float ex = min(fx - x0, x1 - fx) / 0.46, fy = fract(sp.y), ey = min(fy, 1.0 - fy) / 0.80;
+    float rad = 0.10, e = min(ex, ey);
+    e -= max(0.0, length(max(vec2(0.0), vec2(rad) - vec2(ex, ey))) - rad * 0.72);
+    awStoneEdge = max(e, 0.0);
+    float id = awHash(vec2(cx * 2.0 + hf, row)), id2 = awHash(vec2(row + 11.0, cx * 2.0 + hf));
+    float sand = smoothstep(0.46, 0.74, awNoise(wp * 0.33 + 5.0) * 0.7 + awNoise(wp * 1.9) * 0.3);
+    vec3 st = gcol * (0.74 + 0.44 * id) * mix(vec3(1.05, 0.98, 0.88), vec3(0.93, 0.99, 1.06), id2);
+    float ang = id * 3.1, sk = awNoise(vec2(dot(wp, vec2(cos(ang), sin(ang))) * 1.6, dot(wp, vec2(-sin(ang), cos(ang))) * 9.0) + id * 40.0);
+    st *= 0.86 + 0.28 * sk; // (brush strokes, each stone's its own way)
+    st *= 1.0 + 0.26 * smoothstep(0.12, 0.03, fy / 0.80) * step(0.02, fy) - 0.22 * smoothstep(0.14, 0.03, (1.0 - fy) / 0.80);
+    vec3 jt = gcol * 0.42;
+    st = mix(jt, st, smoothstep(0.012, 0.055, e));
+    gcol = mix(st, gcol * (0.96 + 0.10 * sk), sand * 0.80);
   }
 #endif
   if (uRipple > 0.5) gcol *= 0.9 + 0.12 * sin(wp.x * 2.2 + wp.y * 0.9 + n1 * 14.0);

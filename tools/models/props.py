@@ -181,12 +181,42 @@ def stall(M):
 def bench(M):
     for s_ in (-1,1): box(M,'timber',(s_*.6,0,.21),(.13,.36,.42),None,.03,.1,2); box(M,'timber',(s_*.6,0,.05),(.17,.50,.10),None,.03,.1,1)
     planks(M,'deal',(0,0,.45),(0,1,0),(1,0,0),(0,0,-1),.50,1.6,3,.07); beam(M,(-.6,0,.20),(.6,0,.20),.09,.06,(0,-1,0))
+def lamp(M):
+    for i,(w,z,h) in enumerate(((.62,.09,.18),(.46,.26,.18))): box(M,'stone',(0,0,z),(w,w,h),rz(.1*i),.04,.1)
+    beam(M,(0,0,.3),(0,0,2.95),.17,.17,(0,-1,0)); i0=len(M.col); box(M,'plaster',(0,0,.62),(.21,.21,.07),None,.01,.05); tone(M,i0,IRON); box(M,'timber',(0,0,3.0),(.30,.30,.10),None,.03)
+    beam(M,(-.12,0,2.78),(.86,0,2.78),.11,.10,(0,-1,0)); beam(M,(.02,0,2.22),(.52,0,2.74),.085,.08,(0,-1,0))
+    c=Vector((.72,0,2.30)); beam(M,(.72,0,2.72),(.72,0,2.52),.03,.03,(0,1,0),'timber',.004)
+    n=6; lathe(M,'plaster',c,[(.0001,.36),(.05,.33),(.21,.20),(.18,.18)],n,IRON); lathe(M,'plaster',c,[(.165,-.17),(.20,-.19),(.12,-.25),(.0001,-.27)],n,IRON)
+    lathe(M,'plaster',c,[(.14,-.17),(.165,.18)],n,(1.39,1.2,.72))
+    for i in range(n): a=i/n*T; d=Vector((math.cos(a),math.sin(a),0)); i0=len(M.col); beam(M,c+d*.155-Vector((0,0,.18)),c+d*.18+Vector((0,0,.19)),.028,.028,d,'plaster',.004); tone(M,i0,IRON)
+    for i in range(9): a=i*2.4; blob(M,'plaster',(math.cos(a)*.36,math.sin(a)*.36,.06+.05*(i%2)),.10,(.36,.50,.26) if i%3 else (.86,.42,.46))
+def firepit(M):
+    r=M.r
+    for i,(w,z,h) in enumerate(((1.02,.11,.22),(.80,.33,.22))):
+        for sx in (-1,1):
+            for sy in (-1,1): box(M,'stone',(sx*w/4,sy*w/4,z),(w/2-.015,w/2-.015,h),None,.035,.13)
+    box(M,'stone',(0,0,1.02),(.50,.50,1.18),None,.05,.08); 
+    for z in (.62,1.0,1.36): i0=len(M.col); box(M,'stone',(0,0,z),(.515,.515,.02),None,.004,.02); tone(M,i0,(.45,.45,.5))
+    box(M,'stone',(0,0,1.68),(.72,.72,.16),None,.04,.08)
+    c=Vector((0,0,1.76)); n=10; lathe(M,'plaster',c,[(.14,0),(.30,.10),(.42,.32),(.47,.32),(.33,.06),(.16,-.02)],n,IRON); lathe(M,'plaster',c,[(.40,.26),(.0001,.30)],n,(1.35,.52,.16))
+    for i in range(5): a=i*T/5+.3; d=Vector((math.cos(a),math.sin(a),0)); beam(M,c+d*.36+Vector((0,0,.24)),c-d*.06+Vector((0,0,.62)),.10,.10,(0,0,1),'timber')
+    for i in range(n): a=i/n*T; d=Vector((math.cos(a),math.sin(a),0)); i0=len(M.col); beam(M,c+d*.44+Vector((0,0,.30)),c+d*.48+Vector((0,0,.46)),.035,.03,d,'plaster',.004); tone(M,i0,IRON)
+    i0=len(M.col); lathe(M,'plaster',c,[(.465,.44),(.49,.44),(.49,.48),(.465,.48),(.465,.44)],n,IRON)
+def fountain(M):
+    n=16; R=1.55; r=M.r
+    for i in range(n):
+        a=(i+.5)/n*T; d=Vector((math.cos(a),math.sin(a),0)); W=T*R/n
+        box(M,'stone',d*R+Vector((0,0,.27)),(.30,W-.02,.54),rz(a),.035,.14); box(M,'stone',d*(R+.02)+Vector((0,0,.60)),(.44,W+.02,.13),rz(a),.035,.10)
+        if i%2==0: box(M,'stone',d*(R+.16)+Vector((0,0,.30)),(.14,.24,.50),rz(a),.03,.1)
+    lathe(M,'stone',(0,0,0),[(.62,.05),(.52,.34),(.34,.42),(.26,.55),(.22,1.15),(.30,1.34),(.40,1.42)],10,(1,1,1)); lathe(M,'stone',(0,0,1.42),[(.28,0),(.62,.16),(.86,.36),(.92,.40),(.84,.40),(.60,.24),(.0001,.18)],14,(1.04,1.03,1))
+    lathe(M,'stone',(0,0,1.60),[(.17,0),(.12,.30),(.20,.42),(.28,.50),(.20,.50),(.0001,.46)],10,(1.05,1.04,1)); lathe(M,'plaster',(0,0,2.08),[(.06,0),(.14,.10),(.15,.18),(.08,.28),(.0001,.32)],8,(1.2,.92,.42))
 RED,BLUE,GOLD,GREEN=(.74,.24,.21),(.30,.42,.66),(.92,.66,.26),(.40,.56,.32)
 P={ 'barrel':lambda M:barrel(M),'bucket':lambda M:bucket(M),'arrows':lambda M:bucket(M,True),'crate':lambda M:crate(M,(0,0,0),.95,.9),'crate_s':lambda M:crate(M,(0,0,0),.6,.58),'crate_b':lambda M:crate(M,(0,0,0),.95,.9,0,'timber',True,False),
  'crate_bs':lambda M:crate(M,(0,0,0),.6,.58,0,'timber',True,False),'crate_long':lambda M:crate(M,(0,0,0),.86,.62,0,'deal',True,False,1.72),
  'crate_open':lambda M:(crate(M,(0,0,0),.92,.74,0,'deal',False,False),[blob(M,'plaster',(-.3+.15*(i%5),-.3+.15*(i//5),.56+M.r.random()*.07),.10,tuple(k*M.r.uniform(.9,1.1) for k in ((.84,.26,.2) if i%3 else (.72,.62,.26)))) for i in range(25)],planks(M,'deal',(.72,.0,.42),(0,1,0),Matrix.Rotation(-1.05,3,'Y')@Vector((1,0,0)),Matrix.Rotation(-1.05,3,'Y')@Vector((0,0,1)),.86,.9,4,.035)),
  'sack':lambda M:sack(M,(0,-.40,0),.29,math.pi,True),'flag_red':lambda M:flag(M,RED),'flag_blue':lambda M:flag(M,BLUE),'flag_yellow':lambda M:flag(M,GOLD),'flag_green':lambda M:flag(M,GREEN),'ladder':ladder,'pallet':pallet,'lumber':logs,'stone':stonepile,'target':target_,'tent':tent,'rack':rack,'barrow':barrow,
- 'rock_a':lambda M:rock(M,1.3,1.25,.32),'rock_b':lambda M:rock(M,1.2,1.1,.58),'lily':lily,'stall':stall,'bench':bench}
+ 'rock_a':lambda M:rock(M,1.3,1.25,.32),'rock_b':lambda M:rock(M,1.2,1.1,.58),'lily':lily,'lamp':lamp,'firepit':firepit,'fountain':fountain,'stall':stall,'bench':bench}
+SOLO=('stall','bench','lamp','firepit','fountain')
 def pack_uv(M):
     i=0
     for f,m in zip(M.f,M.m):
@@ -209,8 +239,8 @@ if __name__=='__main__':
         for i,o in enumerate(objs): o.location=((i%7)*2.7-8.1,-(i//7)*2.8+4.6,0); o.rotation_euler=(0,0,.45)
         m=bpy.data.materials['paint']; m.use_nodes=True; H.PAINT.clear(); H.PAINT['paint']='x'; im=os.path.abspath('sheet.png'); os.makedirs('t',exist_ok=True); os.system('cp sheet.png t/x.png'); g=None; shot(objs[0],'props.png','t',1400,(0,-17,16),(0,-.3,.2)); sys.exit()
     for o in objs:
-        if o.name in('stall','bench'): continue
+        if o.name in SOLO: continue
         o.data.transform(Matrix.Scale(F,4))
-    for name,pick in (('props',[o for o in objs if o.name not in('stall','bench')]),('stall',[o for o in objs if o.name=='stall']),('bench',[o for o in objs if o.name=='bench'])):
+    for name,pick in [('props',[o for o in objs if o.name not in SOLO])]+[(k,[o for o in objs if o.name==k]) for k in SOLO]:
         bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in pick]
         if pick: bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb',export_format='GLB',use_selection=True,export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False)

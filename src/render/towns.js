@@ -61,6 +61,8 @@ const FAR_PLAZA = {
 };
 for (const id in FAR_PLAZA) TOWN_STYLES[id] = { ...TOWN_LAYOUT[id], ...FAR_PLAZA[id] };
 
+/** (2.41.0) The squares painted so far: assets/art/plaza/<id>.webp (any other town has Haven's). */
+export const PLAZAS = new Set(['town', 'yard', 'dusk_gate', 'net_yard', 'physic_garden', 'roll_yard', 'sunmere', 'charwick', 'hearthstead', 'saltgate', 'lanternrest', 'windbreak', 'lastlight', 'brinemark', 'sapwell', 'bellhollow', 'lampshaft', 'stiltwater', 'tarnish', 'mistcup', 'ribcamp']);
 export function townStyle(map) {
   return (map && TOWN_STYLES[map.wishkeep ? 'wishkeep' : map.id]) || null;
 }

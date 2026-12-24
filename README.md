@@ -173,7 +173,7 @@ also keeps its own beat instead of the frame that noticed it.
   Low and Very low use lighter copies (`awl_*`): measured in Haven, +9% triangles there and +30% on High. Footprints are in `src/sim/housefoot.js`.
 - **The menu buttons are one row of eight** (`#dock`), the rest under **More**; a badge on a button inside it shows on More, and a tutorial opens it.
 - **A tutorial whose window you closed waits** instead of lying over the next window. The guide trail and "Walk there" are gone while a boss fights.
-- **The opening page** is the painting of Haven in snow; the film is a window on it, sharp (1280 x 720), that can be paused or put away and stays so.
+- **The opening page** is the painting of Haven in snow; the film is a framed picture on it, sharp (1280 x 720), that can be paused or put away and stays so.
   The rabbit by the logo is new (`tools/mascot/rabbit.py`).
 
 ### Play now can be pressed (2.39.1)

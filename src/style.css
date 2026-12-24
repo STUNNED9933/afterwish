@@ -3055,8 +3055,7 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #title h1.logo { font-size: clamp(44px, 10.5vh, 118px); }
 #title .tagline { font-size: clamp(17px, 2.6vh, 25px); margin: 0 0 clamp(8px, 1.4vh, 14px); color: var(--gold); }
 #title .lede { font-size: clamp(14px, 1.9vh, 17px); line-height: 1.5; max-width: 40ch; color: #c9cedb; }
-#title .gpu-warn { margin: 0 0 10px; font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#title .gpu-warn:hover { -webkit-line-clamp: unset; }
+#title .gpu-warn { margin: 0 0 10px; font-size: 14px; line-height: 1.4; text-align: left; } .gpu-warn summary { cursor: pointer; list-style: none; } .gpu-warn summary::-webkit-details-marker { display: none; } .gpu-warn p { margin: 8px 0 0; }
 #title .title-panel { margin: 0; gap: clamp(6px, 1.1vh, 10px); max-width: none; align-items: flex-start; }
 #title .primary.big { padding: clamp(11px, 1.9vh, 16px) 52px; font-size: clamp(16px, 2.2vh, 19px); letter-spacing: 0.04em; text-transform: none; white-space: nowrap; }
 #title .title-duo { display: flex; flex-direction: row; gap: 8px 10px; flex-wrap: nowrap; align-items: stretch; width: 100%; }
@@ -5918,14 +5917,18 @@ body.first-visit #title-snow { display: block; position: absolute; inset: 0; z-i
 #title-snow i:nth-child(2) { background-size: 260px 260px; opacity: 0.45; animation-duration: 40s; }
 #title-snow i:nth-child(3) { background-size: 700px 700px; opacity: 0.9; animation-duration: 17s; filter: blur(0.6px); }
 @keyframes title-snow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-60px, 28.5%, 0); } }
-#title-reel { position: absolute; z-index: 4; right: clamp(24px, 4.5vw, 100px); bottom: clamp(96px, 13vh, 170px); width: min(46vw, 900px); border-radius: 14px; overflow: hidden; background: rgba(10, 12, 20, 0.86); border: 1px solid rgba(246, 220, 148, 0.4); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
+/* (2.40.1) Ko Ko: "improve the real play video UI ... it looks out of place": a framed picture in the painted street, with no title bar of its own */
+#title-reel { position: absolute; z-index: 4; right: clamp(28px, 5vw, 110px); bottom: clamp(110px, 15vh, 180px); width: min(37vw, 760px); padding: 11px 11px 0; border-radius: 3px; background: linear-gradient(160deg, #3a2616, #21150c 45%, #321f11); box-shadow: 0 0 0 1px #0d0805, inset 0 0 0 1px rgba(246, 220, 148, 0.34), 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 90px rgba(255, 170, 80, 0.10); }
+#title-reel::before, #title-reel::after { content: ''; position: absolute; top: -7px; width: 13px; height: 13px; transform: rotate(45deg); background: linear-gradient(135deg, #fbeab8, #b98a3c); box-shadow: 0 0 0 2px #21150c; } #title-reel::before { left: -6px; } #title-reel::after { right: -6px; }
+.tr-pic { position: relative; overflow: hidden; box-shadow: 0 0 0 1px rgba(246, 220, 148, 0.75); } .tr-pic::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 46px rgba(8, 6, 14, 0.75); }
 #title-reel video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; cursor: pointer; }
-.tr-bar { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px; } .tr-bar b { font: italic 600 17px/1 var(--display); color: #f6dc94; } .tr-bar span { flex: 1; }
-.tr-bar button { width: 34px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: none; } .tr-bar button:hover { background: rgba(255, 255, 255, 0.12); }
+.tr-cap { margin: 0; padding: 8px 0 9px; text-align: center; font: italic 500 16px/1.2 var(--display); color: #e8cf96; }
+.tr-ctl { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.16s; } #title-reel:hover .tr-ctl, #title-reel:focus-within .tr-ctl, #title-reel.paused .tr-ctl { opacity: 1; } @media (hover: none) { .tr-ctl { opacity: 1; } }
+.tr-ctl button { width: 34px; height: 34px; padding: 0; border: 1px solid rgba(246, 220, 148, 0.45); border-radius: 50%; background: rgba(12, 9, 14, 0.78); color: #f6e6bd; } .tr-ctl button:hover { background: #3a2616; border-color: #f6dc94; }
 #title-reel svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 #title-reel .q, #title-reel.paused .p { display: none; } #title-reel.paused .q { display: inline; }
 .tr-open { display: none; align-items: center; gap: 9px; padding: 11px 18px; border: 0; background: none; font: 600 16px/1 var(--body); color: #f6e6bd; }
-#title-reel.away { width: auto; border-radius: 30px; } #title-reel.away .tr-bar, #title-reel.away video { display: none; } #title-reel.away .tr-open { display: flex; } #title-reel.away .tr-open:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+#title-reel.away { width: auto; padding: 0; } #title-reel.away .tr-pic, #title-reel.away .tr-cap { display: none; } #title-reel.away .tr-open { display: flex; } #title-reel.away .tr-open:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
 @media (max-width: 899px) { #title-reel { position: relative; inset: auto; width: min(94vw, 560px); margin: 14px auto; } }
 @media (prefers-reduced-motion: reduce) { #title-snow i { animation: none; } }
 @media (min-width: 900px) {

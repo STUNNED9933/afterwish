@@ -405,7 +405,7 @@ function start(hot = {}) {
   if (softGPU) {
     const w = document.getElementById('gpu-warn');
     if (DESKTOP) w.innerHTML = '<b>Afterwish is drawing without your graphics card</b>, so it will be slow. Update your graphics driver; on a laptop, plug it in, and in Windows Settings → Display → Graphics, set Afterwish to High performance. (Until then, Auto graphics starts on Very low.)'; // (2.6.8) the app has no browser settings
-    else w.innerHTML = '<b>This browser is drawing the game without your graphics card</b>, so it will be slow. Turn on <b>hardware acceleration</b>: in Chrome, Settings → System → "Use graphics acceleration when available" (in Opera: Settings → Browser → System), then restart the browser. On a laptop, plug it in, and in Windows Settings → Display → Graphics, set the browser to High performance. (Until then, Auto graphics starts on Very low.)';
+    else w.innerHTML = '<details><summary>Your graphics card is not being used, so the game will run slowly. <u>How to fix it</u></summary><p>Turn on <b>graphics acceleration</b> in your browser, then restart it.</p><p>Chrome, Edge: Settings, System, "Use graphics acceleration when available".<br>Opera: Settings, Browser, System.</p></details>';
     w.classList.remove('hidden');
   }
 
@@ -9246,7 +9246,7 @@ function start(hot = {}) {
     el.classList.toggle('hidden', !on);
     if (!on) { if (el.firstChild) el.replaceChildren(); return; }
     if (el.firstChild) return;
-    el.innerHTML = `<div class="tr-bar"><b>Real play</b><span></span><button type="button" data-tr="pause" aria-label="Pause"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put it away" title="Put it away"><svg viewBox="0 0 16 16"><path d="M3 12h10"/></svg></button></div><video muted loop playsinline preload="none" poster="art/title_reel.webp"></video><button type="button" class="tr-open" data-tr="open"><svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>Watch real play</button>`;
+    el.innerHTML = `<div class="tr-pic"><video muted loop playsinline preload="none" poster="art/title_reel.webp"></video><div class="tr-ctl"><button type="button" data-tr="pause" aria-label="Pause or play"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put the video away" title="Put it away"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div><p class="tr-cap">Filmed in the game</p><button type="button" class="tr-open" data-tr="open"><svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>Watch real play</button>`;
     const v = el.querySelector('video');
     v.muted = true;
     const put = () => {

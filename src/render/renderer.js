@@ -74,7 +74,7 @@ import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 th
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, measureBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3); (1.85) measureBuilding: tooling
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
-import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
+import { ANSWERS, ANSWERS_OWN, EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companions.js'; // (1.9.8); (1.18) bonds
 import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's stance, shown on it
 import { buildPet } from './pets.js';
@@ -947,7 +947,7 @@ export class Renderer {
         // Haven's people, rigged (0.44): they idle, look about, and greet you when you come near.
         const ps = PEOPLE[o.id];
         if (ps) {
-          const person = { x: o.x, z: o.z, rig: null, next: 3 + Math.random() * 6, greeted: 0 };
+          const person = { id: o.id, npc, rest: npc.rotation.y, x: o.x, z: o.z, rig: null, next: 3 + Math.random() * 6, greeted: 0 };
           (this.people = this.people || []).push(person);
           hideWhileLoading([...npc.children], loadPerson(ps), () => !!npc.parent && !person.rig, 60);
           loadPerson(ps).then((tpl) => {
@@ -5127,8 +5127,9 @@ export class Renderer {
         break;
       }
       case 'spawn':
-        this.flash(this.discGeo(), { x: ev.x, z: ev.z, color: 0x0a0a12, from: 0.3, to: 1.8, dur: 1.0, opacity: 0.9, additive: false });
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xb44aff, from: 0.3, to: 1.9, dur: 1.0, opacity: 0.9 });
+        // (2.48.0) a hole of turning light, not a black plate in a purple hoop; only near enough to be seen
+        if (this.vfx) { const who = world.enemies.find((e) => e.id === ev.id), big = !!(who && who.def.boss); if (!this.hero || Math.hypot(ev.x - this.hero.group.position.x, ev.z - this.hero.group.position.z) < 34) { this.vfx.well({ x: ev.x, z: ev.z, radius: big ? 3.4 : 1.5, dur: big ? 1.5 : 1 }); this.vfx.emit({ x: ev.x, y: 0.2, z: ev.z, n: big ? 16 : 5, frame: VF.STAR, color: 0xffffff, color2: 0x9a6aff, size: 0.24, life: 0.8, up: 2.4, speed: 0.6, spread: big ? 1.6 : 0.7 }); } }
+        else { this.flash(this.discGeo(), { x: ev.x, z: ev.z, color: 0x0a0a12, from: 0.3, to: 1.8, dur: 1.0, opacity: 0.9, additive: false }); this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xb44aff, from: 0.3, to: 1.9, dur: 1.0, opacity: 0.9 }); }
         break;
       case 'death':
         if (ev.gold > 0 && !ev.ally && !ev.boss && (ev.hero === undefined || ev.hero === (this.mePid ?? 0))) this.coinsFrom(ev.x, ev.z, ev.gold, world); // (2.14.9) its gold flies to you (your own kills)
@@ -6506,6 +6507,7 @@ export class Renderer {
       // shape whose wind-up colours never showed (seen filming the Spirit Realm's heart). Now a wind-up or a parry
       // cue always shows; one blow is a short white flash as before; and under steady blows the white comes as a
       // quick blink three times a second, with the enemy's own colours (burning, frozen, bleeding) between blinks.
+      const lit = e.def.boss ? 0.3 : 1; // (2.48.0) a boss burning, chilled or slowed is lit by it, not painted: it stood solid blue or orange through most of a fight
       const struck = e.hitFlash > 0;
       v.whiteT = struck ? Math.min(1, (v.whiteT || 0) + dt) : 0;
       const telling = e.state === 'windup' || e.cue || e.state === 'dance';
@@ -6520,11 +6522,11 @@ export class Renderer {
       else if (e.state === 'windup') {
         const k = e.t / e.dur;
         this.setEmissive(mats, 0.25 * k, 0.2 * k, 0.08 * k);
-      } else if (e.vulnT > 0) this.setEmissive(mats, 0.2, 0.03, 0.28); // Sunder: purple
-      else if (e.iceT > 0 || (e.state === 'stunned' && e.frostLock > 0.3)) this.setEmissive(mats, 0.38, 0.66, 0.92); // frozen solid; (2.21.0) and held in Deep Freeze's ice: the enemy itself is what is frozen
+      } else if (e.vulnT > 0) this.setEmissive(mats, 0.2 * lit, 0.03 * lit, 0.28 * lit); // Sunder: purple
+      else if (e.iceT > 0 || (e.state === 'stunned' && e.frostLock > 0.3)) this.setEmissive(mats, 0.38 * lit, 0.66 * lit, 0.92 * lit); // frozen solid; (2.21.0) and held in Deep Freeze's ice: the enemy itself is what is frozen
       else if (e.burnT > 0) {
         const k = Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)); // (0.56.3) hotter as the burn piles up
-        this.setEmissive(mats, 0.38 + 0.35 * k + 0.08 * Math.sin(this.time * 14), 0.13 + 0.12 * k, 0.0); // burning: orange flicker
+        this.setEmissive(mats, (0.38 + 0.35 * k + 0.08 * Math.sin(this.time * 14)) * lit, (0.13 + 0.12 * k) * lit, 0.0); // burning: orange flicker
         this.burnBlaze(e, v, k, dt, world); // (1.23) and the fire on it grows with every stack
         if (Math.random() < 0.2 + 0.8 * k) {
           const a = Math.random() * 6.283, r = (e.def.radius || 0.7) * 0.8;
@@ -6533,10 +6535,10 @@ export class Renderer {
       }
       else if (e.frostT > 0 && e.frostStacks > 0) {
         const k = e.frostStacks / (world.mods.frostMax || 6); // whiter the closer it is to shattering
-        this.setEmissive(mats, 0.06 + 0.25 * k, 0.15 + 0.35 * k, 0.3 + 0.4 * k);
+        this.setEmissive(mats, (0.06 + 0.25 * k) * lit, (0.15 + 0.35 * k) * lit, (0.3 + 0.4 * k) * lit);
       }
-      else if (e.bleedT > 0) this.setEmissive(mats, 0.28, 0.02, 0.04); // bleeding: dark red
-      else if (e.slowT > 0 || world.slowT > 0) this.setEmissive(mats, 0.03, 0.12, 0.26); // slowed: cold blue
+      else if (e.bleedT > 0) this.setEmissive(mats, 0.28 * lit, 0.02 * lit, 0.04 * lit); // bleeding: dark red
+      else if (e.slowT > 0 || world.slowT > 0) this.setEmissive(mats, 0.02 * lit, 0.08 * lit, 0.17 * lit); // slowed: cold blue
       else if (e.enraged) this.setEmissive(mats, 0.22, 0.03, 0.02);
       else if (world.map && world.map.realm) this.setEmissive(mats, 0.05, 0.13 + 0.03 * Math.sin(this.time * 2 + e.id), 0.24); // (2.21.0) in the Spirit Realm: what the blade has cut, lit a faint cold blue from inside
       else this.setEmissive(mats, 0, 0, 0);
@@ -6727,10 +6729,21 @@ export class Renderer {
   syncPeople(world, dt) {
     if (!this.people || !this.people.length) return;
     const p = world.player;
+    if (p.emote && p.emote.at !== this.emoteSeen) { // (2.48.0) they answer: the three nearest, one after the other
+      this.emoteSeen = p.emote.at;
+      const A = ANSWERS[p.emote.id];
+      if (A) this.people.filter((n) => n.rig && Math.hypot(p.x - n.x, p.z - n.z) < 6.5).sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z)).slice(0, 3).forEach((n, i) => { n.answer = { in: 0.6 + i * 0.35, how: A[0], face: (ANSWERS_OWN[n.id] && ANSWERS_OWN[n.id][p.emote.id]) || A[1] }; });
+    }
     for (const n of this.people) {
       if (!n.rig) continue;
       let gesture = null;
       const near = Math.hypot(p.x - n.x, p.z - n.z) < 4.5;
+      if (n.answer && (n.answer.in -= dt) <= 0) { gesture = n.answer.how; n.face = { id: n.answer.face, at: world.time }; n.turned = 4; n.greeted = 20; n.answer = null; n.rig.update(dt, { gesture }); continue; }
+      if (n.turned > 0 || n.off) { // turned to you while they answer, and back again
+        n.turned -= dt;
+        const want = n.turned > 0 ? Math.atan2(p.x - n.x, p.z - n.z) : n.rest, d = Math.atan2(Math.sin(want - n.npc.rotation.y), Math.cos(want - n.npc.rotation.y));
+        n.npc.rotation.y += d * Math.min(1, dt * 6); n.off = n.turned > 0 || Math.abs(d) > 0.01;
+      }
       if (near && n.greeted <= 0) {
         gesture = 'greet';
         n.greeted = 20;
@@ -7900,6 +7913,7 @@ export class Renderer {
       const me = world.player;
       if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null, cls: world.cls }); // (1.71.10) look: whose face
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null, cls: a.cls });
+      for (const n of this.people || []) if (n.face && world.time - n.face.at < STICKER_TIME) st.push({ key: 'npc' + n.id, id: n.face.id, at: n.face.at, x: n.x + 1.1, z: n.z, h: 1.2, look: null }); // (2.48.0) and Haven's people, answering: beside the head, for the name stands over it
       this.syncStickers(st, world.time, dt);
       // (1.9.8) companions: yours, and those of everyone with you
       const pets = [];
@@ -8390,8 +8404,10 @@ export class Renderer {
    * the hero's own rigged model, blades and all, and they throw when the hero throws.) */
   syncShadows(world, dt) {
     if (!this.shadowViews) this.shadowViews = new Map();
-    const seen = new Set();
-    for (const s of world.shadows || []) {
+    const seen = new Set(), P = world.player && world.player.enlPuppet, left = P ? P.until - world.time : 0; // (2.48.0) Shadow Puppet stands there as a figure of her: it was a smudge of ink
+    if (this.puppetThrow) this.puppetThrow.t -= dt;
+    const list = left > 0 && world.time < P.until ? [...(world.shadows || []), { id: 'puppet', x: P.x, z: P.z, facing: this.puppetThrow ? this.puppetThrow.dir : world.player.facing || 0, cls: 'rogue', t: left, dur: 8, throwT: this.puppetThrow && this.puppetThrow.t > 0 ? 1 : 0 }] : world.shadows || [];
+    for (const s of list) {
       seen.add(s.id);
       let v = this.shadowViews.get(s.id);
       if (!v) {

@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.48.0",
+  "title": "Doors of dark light",
+  "items": [
+   "Monsters and bosses step out of a turning hole of light. It used to be a flat black circle.",
+   "Bosses keep their own colours while they burn or freeze, instead of turning solid blue or orange.",
+   "The Shadowdancer's Shadow Puppet is a figure of her that turns and throws, and Eclipse Gate has a doorway at each end.",
+   "The Corsair's Kraken has much longer arms.",
+   "Try an emote near somebody in town."
+  ]
+ },
+ {
   "version": "2.47.0",
   "title": "Last breaths",
   "items": [

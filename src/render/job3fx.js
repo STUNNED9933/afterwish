@@ -320,16 +320,19 @@ export function enlFx(r, ev) {
     case 'waltzHome': V.inkPool({ x, z, dur: 0.6, radius: 1.2 }); return true;
     // ---- Shadowdancer
     case 'puppet': V.inkPool({ x, z, dur: ev.secs || 8, radius: 1 }); lasting(r, null, ev.secs || 8, () => { if (Math.random() < 0.3) V.emit({ x: x + rnd(0.3), y: 0.4 + Math.random() * 1.6, z: z + rnd(0.3), n: 1, frame: F.SMOKE, color: 0x2a1a3a, color2: 0x000000, size: 0.6, life: 0.6, up: 0.6, smoke: true, always: true }); }); return true;
-    case 'puppetThrow': fly(V, x, z, ev.ex, ev.ez, { frame: F.STAR, c1: 0xffffff, c2: 0x9a6cff, T: 0.14, arc: 0.3, n: ev.n || 1 }); return true;
-    case 'gate':
-      V.decal({ x, z, kind: 'sigil', size: 4.6, color: 0x9a6cff, dur: 0.9, spin: -4, alpha: 0.9 });
-      for (const [px, pz] of ev.pts || []) { V.inkPool({ x: px, z: pz, dur: 0.5, radius: 0.9 }); fly(V, px, pz, x, z, { frame: F.STAR, c1: 0xffffff, c2: 0x9a6cff, T: 0.12, arc: 0.2, n: 2, burst: 4 }); }
+    case 'puppetThrow': if (!ev.ally) r.puppetThrow = { dir: Math.atan2(ev.ez - z, ev.ex - x), t: 0.45 }; fly(V, x, z, ev.ex, ev.ez, { frame: F.STAR, c1: 0xffffff, c2: 0x9a6cff, T: 0.14, arc: 0.3, n: ev.n || 1 }); return true;
+    case 'gate': { // (2.48.0) two doorways of dark light, where she goes in and where she and her shadows come out (it was a mark on the ground)
+      const [sx, sz] = (ev.pts || [])[0] || [x, z], dir = Math.atan2(z - sz, x - sx);
+      V.well({ x: sx, z: sz, radius: 1.5, dur: 0.7, stand: dir }); V.well({ x, z, radius: 2.1, dur: 1.3, stand: dir }); V.well({ x, z, radius: 2.4, dur: 1.1 });
+      for (const [px, pz] of ev.pts || []) { V.inkPool({ x: px, z: pz, dur: 0.5, radius: 0.9 }); V.wake({ x0: px, z0: pz, x1: x, z1: z, y: 1.05, width: 0.7, color: 0xe2d2ff, color2: 0x5a2aa0, dur: 0.4, draw: 0.3, style: 'ink' }); }
+      V.emit({ x, y: 1.4, z, n: 22, frame: F.WISP, color: 0xe2d2ff, color2: 0x6a2ae0, size: 0.6, life: 0.6, speed: 6, up: 1, drag: 2, stretch: 1.6 });
       return true;
+    }
     // ---- Corsair
     case 'keg': fly(V, x, z, ev.ex, ev.ez, { frame: F.SMOKE, c1: 0x8a6a4a, c2: 0x3a2a1a, T: 0.35, arc: 0.1, y: 0.4, n: 1, burst: 3 }); V.decal({ x: ev.ex, z: ev.ez, kind: 'scorch', size: 1.8, color: 0x2a1a0a, dur: ev.secs || 10, alpha: 0.6, additive: false }); lasting(r, ev.id, ev.secs || 10, () => { if (Math.random() < 0.25) V.emit({ x: ev.ex, y: 1, z: ev.ez, n: 1, frame: F.SPARK, color: 0xffe08a, color2: 0xff6a10, size: 0.2, life: 0.3, up: 2, always: true }); }); return true;
     case 'kegBlow': (r.enlEnded || (r.enlEnded = new Set())); V.impact({ x, z, radius: ev.r || 6, color: 0xffb060, color2: 0xff4a10 }); burst(V, x, z, ev.r || 6, { c1: 0xffe08a, c2: 0xff3a08, frame: F.FLAME, n: 44, up: 5 }); r.shake = Math.max(r.shake, 0.6); return true;
     case 'kraken':
-      for (const [px, pz] of ev.pts || []) { V.thorns({ x: px, z: pz, radius: 1.3, n: 4, dur: 1.1, kind: 'arm' }); V.emit({ x: px, y: 0.4, z: pz, n: 16, frame: F.SMOKE, color: 0x2a8a6a, color2: 0x0a2a20, size: 0.7, life: 0.8, speed: 2, up: 3, smoke: true }); }
+      for (const [px, pz] of ev.pts || []) { V.thorns({ x: px, z: pz, radius: 1.8, n: 5, dur: 1.3, kind: 'arm' }); V.emit({ x: px, y: 0.4, z: pz, n: 16, frame: F.SMOKE, color: 0x2a8a6a, color2: 0x0a2a20, size: 0.7, life: 0.8, speed: 2, up: 3, smoke: true }); }
       r.shake = Math.max(r.shake, 0.35);
       return true;
     case 'slam2': burst(V, x, z, 2.2, { c1: 0xb0ffe0, c2: 0x2a8a6a, frame: F.SPARK, n: 16, glow: false }); return true;

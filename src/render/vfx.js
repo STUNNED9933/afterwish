@@ -927,6 +927,22 @@ export class Vfx {
       if (t < dur) return true; this.scene.remove(mesh); mat.dispose(); return false;
     } });
   }
+  /** (2.48.0) A hole of turning light opens in the ground and shuts again: how a monster comes. (It was a black disc in a purple hoop.) */
+  well({ x, z, radius = 1.6, dur = 1, color = 0xeadcff, color2 = 0x7a4ae0, stand = null }) { // stand: a direction, for a doorway standing across it
+    if ((this.wells || 0) >= 14) return;
+    this.wells = (this.wells || 0) + 1;
+    if (!this.wellGeo) this.wellGeo = new THREE.PlaneGeometry(1, 1, 16, 16).rotateX(-Math.PI / 2);
+    if (stand != null && !this.doorGeo) this.doorGeo = new THREE.PlaneGeometry(0.72, 1, 8, 8).rotateY(Math.PI / 2);
+    const mat = wellMat(color, color2), mesh = new THREE.Mesh(stand != null ? this.doorGeo : this.wellGeo, mat); mat.side = THREE.DoubleSide;
+    mesh.position.set(x, stand != null ? radius * 0.95 : 0.08, z); mesh.rotation.y = stand != null ? -stand : Math.random() * 6; mesh.renderOrder = stand != null ? 6 : 3; mesh.frustumCulled = false; mesh.scale.set(0.01, 1, 0.01); this.scene.add(mesh);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt; const k = Math.min(1, t / dur), open = Math.min(1, k / 0.22), shut = Math.max(0, (k - 0.7) / 0.3), r = radius * 2.6 * (1 - Math.pow(1 - open, 3)) * (1 - shut * shut);
+      mesh.scale.set(Math.max(0.01, r), stand != null ? Math.max(0.01, r) : 1, Math.max(0.01, r)); mat.uniforms.uT.value = t * 1.4; mat.uniforms.uA.value = Math.min(1, open * 1.5) * (1 - shut * 0.5);
+      if (k < 1) return true;
+      this.scene.remove(mesh); mat.dispose(); this.wells--; return false;
+    } });
+  }
   /**
    * (2.46.0) One mark along the ground from one point to another: torn earth with fire in the crack, rime, spilled ink, a ley line. It was a stamp of the
    * same picture every metre, and read as beads on a string.
@@ -1555,7 +1571,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
    * drawn with the Frostbinder's ice (blue crystals in a wood). One bent, tapering stem, in its maker's colours.
    */
   thorns({ x, z, radius = 1.5, n = 5, dur = 1, kind = 'thorn' }) {
-    const K = { thorn: { c: 0x5a6a2a, e: 0x1c3a08, h: 1.7, w: 0.9, sway: 0, c1: 0xe0ffb0, c2: 0x4a8a1a, f: F.LEAF }, tooth: { c: 0xf0dcae, e: 0x4a2408, h: 1.5, w: 1.2, sway: 0, c1: 0xfff0c0, c2: 0xff8a2a, f: F.EMBER }, arm: { c: 0x2a7a72, e: 0x06302e, h: 3.2, w: 1.7, sway: 0.28, c1: 0xd0fff4, c2: 0x2a9a8a, f: F.DOT } }[kind];
+    const K = { thorn: { c: 0x5a6a2a, e: 0x1c3a08, h: 1.7, w: 0.9, sway: 0, c1: 0xe0ffb0, c2: 0x4a8a1a, f: F.LEAF }, tooth: { c: 0xf0dcae, e: 0x4a2408, h: 1.5, w: 1.2, sway: 0, c1: 0xfff0c0, c2: 0xff8a2a, f: F.EMBER }, arm: { c: 0x2a7a72, e: 0x06302e, h: 4.4, w: 2.4, sway: 0.3, c1: 0xd0fff4, c2: 0x2a9a8a, f: F.DOT } }[kind];
     if (!this.stemGeo) {
       const g = new THREE.ConeGeometry(0.2, 1, 7, 8).translate(0, 0.5, 0), P = g.attributes.position; // bent toward +x as it rises
       for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setX(i, P.getX(i) + 0.42 * y * y); }
@@ -1657,7 +1673,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
       // (1.16.4) effects started by an effect as it runs (a dragon's burst, a ring, a delayed dragonlet) go into a fresh
       // list: filtering in place lost them, their meshes left on the ground for good (the rings that never faded)
       const cur = this.items;
-      this.items = [];
+      this.items = []; this.wells = 0;
       const keep = [];
       for (const it of cur) {
         try { if (it.update(dt)) keep.push(it); } catch (e) {
@@ -1671,7 +1687,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
   }
   /** (1.14.2) Clears every effect (a new map). */
   reset() {
-    this.items = [];
+    this.items = []; this.wells = 0;
     for (const c of [...this.root.children]) {
       this.root.remove(c);
       c.traverse?.((o) => { if (o.material && !o.material.isShared) { for (const m of [].concat(o.material)) if (m.type === 'ShaderMaterial') m.dispose(); } });

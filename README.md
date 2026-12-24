@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Doors of dark light, and the towns wave back (2.48.0)
+
+From films of every subclass's two Enlightenment skills.
+
+- **How a monster comes** was a black plate in a purple hoop. It is a hole of turning light now (`V.well` in `src/render/vfx.js`), wide for a boss.
+- **A boss keeps its colours** while it burns, is chilled or is slowed: it stood solid blue or solid orange through most of a fight (`lit` in `renderer.js`).
+- Shadow Puppet is a figure that turns and throws (it was a smudge of ink); Eclipse Gate has two standing doorways; the Kraken's arms are twice as big.
+- **The people of the towns answer an emote** (`ANSWERS` in `src/sim/emotes.js`): the three nearest turn to you, one after another, each with a gesture and a face.
+
 ### Last breaths (2.47.0)
 
 Measured first (`test/ttk.mjs`): an ordinary monster of a hero's own level lives 0.2 to 0.9 of a second, at every level, and its moves take half a second or

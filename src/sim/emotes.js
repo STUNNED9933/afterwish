@@ -35,6 +35,13 @@ export const EMOTE_CLIPS = [...new Set(EMOTES.flatMap((e) => [e.clip, e.then].fi
 /** (1.13.8) emotes played a little quicker, with more snap (the clips were slow and soft) */
 export const EMOTE_SPEED = { ual_Dance_Loop: 1.15 };
 
+/** (2.48.0) How the people of the towns answer an emote near them (renderer.syncPeople): what they do, and the face over their head. */
+export const ANSWERS = {
+  wave: ['greet', 'happy'], bow: ['agree', 'happy'], nod: ['agree', 'happy'], no: ['look', 'question'], laugh: ['agree', 'laugh'], clap: ['greet', 'love'],
+  dance: ['greet', 'music'], dance2: ['greet', 'music'], dance3: ['greet', 'wow'], angry: ['look', 'sweat'], proud: ['agree', 'wow'], sob: ['look', 'sad'], sigh: ['look', 'question'],
+};
+export const ANSWERS_OWN = { neve: { sob: 'love', angry: 'exclaim', sigh: 'love' }, pip: { dance: 'laugh', angry: 'laugh', proud: 'laugh' } };
+
 export const STICKER_TIME = 3.2; // seconds over your head
 export const STICKER_GAP = 1.5; // seconds before you can send another (nobody likes a wall of them)
 

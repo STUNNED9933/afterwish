@@ -8,13 +8,13 @@ export function bindSurface(material) {
   const before = material.onBeforeCompile;
   const params = {
     awBlink:{get value(){return material.userData.awBlink || 0;}},
-    awGaze:{get value(){return material.userData.awGaze || AHEAD;}}, awEyeAt:{value:new Vector3()},
+    awGaze:{get value(){return material.userData.awGaze || AHEAD;}}, awEyeAt:{value:new Vector3()}, awLids:{value:0},
     awFace:{value:null}, awHasFace:{value:false}, awIris:{value:new Color()},
     awAtlas:{value:null}, awPainted:{value:false}, awMasculine:{value:false},
     awRelief:{value:null}, awFaceRelief:{value:null},
     awDye:{value:new Color()}, awSkin:{value:new Color()}, awHair:{value:new Color()},
   };
-  material.customProgramCacheKey = () => 'aw-rim-surface-v8';
+  material.customProgramCacheKey = () => 'aw-rim-surface-v10';
   material.onBeforeCompile = (shader,renderer)=>{
     before.call(material,shader,renderer);
     Object.assign(shader.uniforms,params);
@@ -28,7 +28,7 @@ export function bindSurface(material) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+relief);
   };
   return (look,texture,face,[relief,faceRelief]=[null,null],eye=null)=>{
-    params.awEyeAt.value.set(...(eye || [0,0,1]));
+    params.awEyeAt.value.set(...(eye ? eye.slice(0,3) : [0,0,1])); params.awLids.value=eye?.[3] || 0;
     params.awRelief.value=relief;
     params.awFaceRelief.value=faceRelief;
     params.awFace.value=face || null;
@@ -52,7 +52,7 @@ const declarations = `
   uniform sampler2D awFace,awAtlas;
   uniform bool awHasFace;
   uniform vec3 awIris;
-  uniform vec3 awEyeAt; uniform vec2 awGaze;
+  uniform float awLids; uniform vec3 awEyeAt; uniform vec2 awGaze;
   uniform sampler2D awRelief,awFaceRelief;
   float awStrand(float x) { float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(fract(sin(i*12.9898)*43758.5453),fract(sin((i+1.)*12.9898)*43758.5453),f); }
 `;
@@ -98,6 +98,10 @@ const paint = `
       vec3 ball=mix(iris+vec3(.004,.003,.004),texel,smoothstep(1.-soft,1.+soft,r));
       vec2 g1=(from-vec2(-.34,.36)*awEyeAt.z)/awEyeAt.z, g2=(from-vec2(.36,-.42)*awEyeAt.z)/awEyeAt.z;
       ball+=vec3(.92,.95,1.)*(smoothstep(.20,.12,length(g1*vec2(1.,1.15)))*.7+smoothstep(.13,.05,length(g2))*.22);
+      if (awLids>.5 && awBlink>.01) { // a painted head has no lids to move: one is drawn coming down, with its lashes
+        float edge=mix(1.05,-.74,awBlink)+.10*abs(from.x)/awEyeAt.z, y=from.y/awEyeAt.z, at=smoothstep(-.06,.06,y-edge);
+        ball=mix(ball,mix(awSkin*mix(vec3(.60,.46,.42),vec3(.40,.28,.26),smoothstep(.1,1.,y)),vec3(.02,.012,.012),smoothstep(.30,.12,abs(y-edge-.08))*.95),at);
+      }
       flesh=mix(flesh,ball,made.g); // (2.35.0: no fading as the lid comes down, it covers the eye now)
     }
     diffuseColor.rgb=flesh*mix(diffuseColor.rgb,vec3(1.),max(made.g*.8,made.b*.7));

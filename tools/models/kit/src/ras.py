@@ -28,8 +28,8 @@ def raster(V,F,UV,im,x0,x1,y0,y1,s):
         q=(w0[...,None]*t[0]+w1[...,None]*t[1]+w2[...,None]*t[2])*S-.5; q=np.clip(q,0,S-1.001); i=q.astype(int); g=q-i; px,py=i[...,0],i[...,1]; fx,fy=g[...,:1],g[...,1:]; col=(im[py,px]*(1-fx)+im[py,px+1]*fx)*(1-fy)+(im[py+1,px]*(1-fx)+im[py+1,px+1]*fx)*fy
         Z[u:d+1,l:r+1][ok]=z[ok]; C[u:d+1,l:r+1][ok]=col[ok]; N[u:d+1,l:r+1][ok]=(w0[...,None]*vn[a]+w1[...,None]*vn[b]+w2[...,None]*vn[c])[ok]
     return C,Z,N
-def get(n,up=1):
-    P,uv,T,w,H,B,im=load(n); keep=(w[T]>.5).all(1); Q=(P-H)[:,[2,1,0]]*[-1,1,1]*1000; V,F,UV=smooth(Q,T[keep],uv,up); return V,F,UV,im
+def get(n,up=1,least=.5):
+    P,uv,T,w,H,B,im=load(n); keep=(w[T]>=least).all(1)|((P[T].mean(1)[:,1]>H[1]-.42*(least<.5))&(P[T].mean(1)[:,1]>-9))*(least<.5); Q=(P-H)[:,[2,1,0]]*[-1,1,1]*1000; V,F,UV=smooth(Q,T[keep],uv,up); return V,F,UV,im
 if __name__=='__main__':
     out=sys.argv[1]; N=sys.argv[2:]; o=Image.new('RGB',(400*len(N),920))
     for i,n in enumerate(N):

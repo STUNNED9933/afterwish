@@ -193,6 +193,7 @@ if __name__ == '__main__':
         if os.path.isdir('/tmp/work/body'): Image.fromarray((srgb(m['col'])*255).astype('u1')).save(f'/tmp/work/body/{sex}_col.png')
     if 'headm' in want: import hero_m; new['VisageM'] = hero_m.head(W, draft)
     if 'head' in want and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hero_face.py')): import hero_face; new['VisageF'] = hero_face.build(W, draft)
+    if 'own' in want: import hero_own; new['VisageF'] = hero_own.build('mage_p'); new['VisageM'] = hero_own.build('spec_windrunner_p')
     for k in want:
         if k.startswith('hair') and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hero_hair.py')): import hero_hair; new[k] = hero_hair.build(int(k[4:]))
     write_pack(meta, raw, new)

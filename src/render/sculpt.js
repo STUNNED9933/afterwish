@@ -94,7 +94,7 @@ function weld(normal,selection) {
 }
 export function sculptHero(body, raw) {
   const a = fullLook(raw);
-  const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter(Boolean);
+  const selection = [parts[a.body], a.body==='m' ? parts.VisageM : parts.VisageF, parts['hair'+a.style]].filter((p,i,l)=>p && !(i===2 && l[1]?.own)); // (a head that comes with its own hair wears no other)
   const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
   addDigits(body,parts[a.body]);
   const bones = {};

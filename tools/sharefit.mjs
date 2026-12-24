@@ -20,7 +20,10 @@ const bench = (spec, level) => new Promise((res) => {
   });
 });
 const T = JSON.parse(JSON.stringify(R.SHARE));
+/** (2.42.0) Never under these: a subclass's own skill strikes at least as hard as the class's it takes the place of (test/ownicons.test.mjs). */
+const FLOOR = { windrunner: { z: [0, 0.13, 0] } };
 const write = () => {
+  for (const [s, K] of Object.entries(FLOOR)) for (const [k, m] of Object.entries(K)) if (T[s] && T[s][k]) T[s][k] = T[s][k].map((v, i) => Math.max(v, m[i]));
   const s = fs.readFileSync(file, 'utf8'), a = s.indexOf('// @share-table'), b = s.indexOf('// @share-end');
   fs.writeFileSync(file, s.slice(0, a) + '// @share-table\nexport const SHARE = {\n' + Object.entries(T).map(([k, v]) => `  ${k}: { ${Object.entries(v).map(([q, m]) => `${q}: [${m.map((x) => Number(x.toPrecision(3))).join(', ')}]`).join(', ')} },`).join('\n') + '\n};\n' + s.slice(b));
 };

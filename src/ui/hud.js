@@ -2078,7 +2078,7 @@ export class Hud {
           g.fill();
           g.strokeStyle = '#2a1d08'; g.lineWidth = 1; g.stroke();
           g.restore();
-        } else dot(ob.x, ob.z, 2.2, '#ffe2a0'); // an unread glimmer (0.56.4)
+        } else if (!(SIGNS[ob.id] && SIGNS[ob.id].rabbit)) dot(ob.x, ob.z, 2.2, '#ffe2a0'); // an unread glimmer (0.56.4); (2.42.0) never a snow rabbit
       }
     }
     for (const gate of world.map.portals) {
@@ -2307,7 +2307,8 @@ export class Hud {
         } else if (l.story === 'sign') {
           const unread = !world.player.signs.includes(l.gate.id);
           const want = unread && (() => { const S = this.soughtSigns(world); return S.has(l.gate.id) || S.has('@' + world.map.id) || S.has('@*'); })();
-          l.el.textContent = !unread ? '' : want ? '◆ A glimmer' : 'A glimmer'; // (1.13.8) the one a quest wants, marked
+          const rb = SIGNS[l.gate.id] && SIGNS[l.gate.id].rabbit; // (2.42.0) a snow rabbit is only named for whoever is looking for it
+          l.el.textContent = !unread ? '' : rb ? (want ? '◆ A snow rabbit' : '') : want ? '◆ A glimmer' : 'A glimmer'; // (1.13.8) the one a quest wants, marked
           l.el.classList.toggle('quest', !!want);
           l.el.classList.toggle('hidden', !unread);
         }

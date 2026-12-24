@@ -126,7 +126,7 @@ export const pathKitMethods = {
     const p = this.player;
     let k = 1;
     if (this.pathGrounds && this.pathGrounds.length && this.pathGrounds.some((G) => { const h = G.kind === 'bulwark' && G.until > this.time && this.heroByPid(G.pid); return h && this.sameSide(h, this.cur) && this.onGround(G, p.x, p.z, p.radius); })) k *= 1 - PATHN.dr;
-    if (p.lockT > this.time && src && src.id === p.lockId) { k *= 1 - PATHN.lockDr; this.addReckoning(1); this.emit('path', { k: 'held', spec: 'bulwark', x: p.x, z: p.z, id: src.id }); }
+    if (p.shieldLockT > this.time && src && src.id === p.shieldLockId) { k *= 1 - PATHN.lockDr; this.addReckoning(1); this.emit('path', { k: 'held', spec: 'bulwark', x: p.x, z: p.z, id: src.id }); }
     return k;
   },
 
@@ -138,7 +138,7 @@ export const pathKitMethods = {
     const a = dAtan2(t.z - p.z, t.x - p.x), stand = t.radius + p.radius + 0.5;
     if (spec === 'bulwark') {
       this.hitEnemy(t, dmg * 1.4, { source: slot, heavy: true });
-      p.lockT = this.time + PATHN.lock; p.lockId = t.id;
+      p.shieldLockT = this.time + PATHN.lock; p.shieldLockId = t.id;
       this.emit('path', { k: 'lock', spec, x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, secs: PATHN.lock });
       return true;
     }

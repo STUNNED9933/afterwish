@@ -5847,7 +5847,7 @@ export class World {
     // Hold the Line (Bulwark): you and friends near a Bulwark holding the line take less.
     const holder = this.heroes.find((h) => h.player.bastionT > 0 && this.sameSide(h, this.cur) && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 8);
     if (holder) rawDamage *= 1 - Math.min(0.75, ((holder.spine || holder.kit).r || {}).dr || 0.35);
-    if ((this.pathGrounds && this.pathGrounds.length) || p.lockT > this.time) rawDamage *= this.pathGuard(from); // (2.42.0) Held Ground, Lock Shields
+    if ((this.pathGrounds && this.pathGrounds.length) || p.shieldLockT > this.time) rawDamage *= this.pathGuard(from); // (2.42.0) Held Ground, Lock Shields
     // Subclass Immortals that make you harder to hurt in the right moment (0.32).
     if (p.bloodied && m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard; // Blood Rage
     if (p.sigBrace) rawDamage *= 1 - SIG2.brace.dr; // (1.74.17) Ko Ko: "her z shield should also reduce damage": braced, what gets past the wall is lessened

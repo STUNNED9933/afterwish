@@ -49,7 +49,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   const b1 = Math.atan2(B.p.z - B.foes[0].z, B.p.x - B.foes[0].x), turn = Math.abs(Math.atan2(Math.sin(b1 - b0), Math.cos(b1 - b0)));
   ok(!B.p.round && turn > 2.6 && B.took(B.foes[0]) > 0, 'and comes out at its back', turn.toFixed(2));
   const W = boss('bulwark', [[3, 0]]); W.p.reck = 0; W.cast('c', 3, 0); W.run(0.05); const e = W.foes[0];
-  ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1 - PATHN.lockDr && W.p.reck === 1, 'Lock Shields: its blow does half and is a Reckoning', String(W.p.reck)); W.run(PATHN.lock + 0.1); ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1, 'until the lock is over');
+  ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1 - PATHN.lockDr && W.p.reck === 1, 'Lock Shields: its blow does half and is a Reckoning', String(W.p.reck)); { const t0 = W.took(e); W.cast('z', 3, 0); W.run(0.5); ok(W.took(e) > t0 && W.p.cd.z > 0, 'and she can still strike while they are locked (p.lockT is a grab\'s: the same name silenced her for good)'); } W.run(PATHN.lock + 0.1); ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1, 'until the lock is over');
   const S = boss('samurai', [[3, 0]]); S.p.cd.q = 5; S.foes[0].woundN = 0; S.cast('c', 3, 0); S.run(0.3); ok(S.foes[0].woundN >= 2 && S.p.x > S.foes[0].x && !(S.p.cd.q > 0), 'Drawn Past: behind it, two wounds, Iai Slash ready', `${S.foes[0].woundN} ${S.p.cd.q}`);
 }
 { // Archer: Tripline

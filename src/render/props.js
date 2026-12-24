@@ -17,6 +17,7 @@ export const PROPS = {
   // (2.41.0: these two had slid into the comment above in 2.15.4, and the towns' lamps were the drawn black pillars again)
   beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
   banner: { url: 'models/t_banner.glb', turn: 0 },
+  rabbit1: { url: 'models/aw_rabbit_1.glb', turn: 0 }, rabbit2: { url: 'models/aw_rabbit_2.glb', turn: 0 }, rabbit3: { url: 'models/aw_rabbit_3.glb', turn: 0 }, rabbit4: { url: 'models/aw_rabbit_4.glb', turn: 0 }, rabbit5: { url: 'models/aw_rabbit_5.glb', turn: 0 }, rabbit6: { url: 'models/aw_rabbit_6.glb', turn: 0 }, rabbit7: { url: 'models/aw_rabbit_7.glb', turn: 0 }, // (2.42.0) the snow rabbits (tools/models/snowrabbits.py)
   hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
   // (1.71.7) from Quaternius's Fantasy Props MegaKit (CC0, ASSETS.md), each made one mesh on one atlas by tools/assets/compose.py
   lamp: { url: 'models/aw_lamp.glb', turn: 0, paint: 'props' }, firepit: { url: 'models/aw_firepit.glb', turn: 0, paint: 'props' }, fountain: { url: 'models/aw_fountain.glb', turn: 0, paint: 'props' }, // (2.41.0) the towns' own (tools/models/props.py)

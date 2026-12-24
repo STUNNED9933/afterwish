@@ -3019,7 +3019,9 @@ function start(hot = {}) {
       $('talk-line').textContent = 'He has packed up and gone.';
       return;
     }
-    $('talk-line').textContent = talkNote || `"Wishes, mostly. Other people's. Don't ask what's in the bag; that's what you're paying for." (Leaves in ${Math.ceil(mc.left / 60)} minute${mc.left > 60 ? 's' : ''}. You have ${p.gold} gold and ${p.tickets} shard${p.tickets === 1 ? '' : 's'}.)`;
+    // (2.42.0) once the seven snow rabbits are found out (Neve's nv_rabbits), he owns up to them
+    const rabbits = world.questState && world.questState('nv_rabbits') === 'done' && (Number(mc.id) || 0) % 2 === 0 ? `"You told her. She made me sit in Haven's gate and do ears till my fingers went. What'll you have?" (Leaves in ${Math.ceil(mc.left / 60)} minute${mc.left > 60 ? 's' : ''}.)` : '';
+    $('talk-line').textContent = talkNote || rabbits || `"Wishes, mostly. Other people's. Don't ask what's in the bag; that's what you're paying for." (Leaves in ${Math.ceil(mc.left / 60)} minute${mc.left > 60 ? 's' : ''}. You have ${p.gold} gold and ${p.tickets} shard${p.tickets === 1 ? '' : 's'}.)`;
     const me = net ? net.pid : world.cur.pid;
     if (p.merchantCd > 0 && p.merchantId !== mc.id && mc.id != null) {
       const w = document.createElement('p');
@@ -5750,14 +5752,14 @@ function start(hot = {}) {
         sfx.ui && sfx.ui();
       });
     }
-    const waiting = ['wren', 'bram', 'odile', 'lark', 'pip'].filter((n) => world.npcMarker(n) === '!').map((n) => NPCS[n].name);
+    const waiting = ['wren', 'bram', 'odile', 'lark', 'pip', 'neve'].filter((n) => world.npcMarker(n) === '!').map((n) => NPCS[n].name);
     const wait = world.actThreeWait ? world.actThreeWait() : null; // (0.70.4) why Wren has nothing yet
     const waitText = {
       unwish: "Wren's last story begins after the Unwish: at the Starwell, with the Asker gone, press in an Unwishing Glass and want nothing.",
       rebirth: 'Wren has more to tell, but only to one who has begun again: rebirth once (Talents, under Rebirth), then come back to her at level 100. The Deep stays open to you.',
       level: 'Wren has more to tell you at level 100.',
     }[wait];
-    $('journal-quests').innerHTML = (waitText ? `<div class="quest next"><h4>What comes next<small>Wren</small></h4><div class="goal">${esc(waitText)}</div></div>` : '') + (qs.join('') || '<p class="setting-desc">No quests in hand.</p>')
+    $('journal-quests').innerHTML = (waitText ? `<div class="quest next"><h4>What comes next<small>Wren</small></h4><div class="goal">${esc(waitText)}</div></div>` : '') + (qs.join('') || '<p class="setting-desc jq-none">No quests in hand.</p>')
       + (waiting.length ? `<p class="setting-desc">Work waiting in Haven: ${waiting.join(', ')}.</p>` : '')
       + `<p class="setting-desc">${done} quest${done === 1 ? '' : 's'} completed.</p>`;
     renderAvailable();

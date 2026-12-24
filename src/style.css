@@ -939,6 +939,7 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 .wide-card { width: min(920px, 100%); margin: auto; gap: 12px; padding: 22px 26px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .journal-cols { display: grid; grid-template-columns: 1fr 1.3fr; gap: 22px; }
+@media (min-width: 761px) { .journal-cols:has(.jq-none) { grid-template-columns: 0.55fr 1.6fr; } } /* (2.42.0) nothing in hand: the list of what there is to do gets the room */
 .journal-cols h3, .tal-row h3 { font: 600 13px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
 .lore { padding: 9px 12px; border-left: 2px solid #6a5a40; background: rgba(255, 255, 255, 0.03); margin-bottom: 7px; }
 .lore b { display: block; font: 600 15px var(--body); color: var(--bone); }
@@ -5845,3 +5846,7 @@ body.first-visit #title .title-news { display: none; }
 
 /* (2.39.1) a tutorial waiting says so over the world, not over the window you are reading */
 body:not([data-mode="play"]) #tutor-held { display: none; }
+
+/* (2.42.0) the atlas's names stand on their own plate: the painted road ran through the letters */
+.at-dot .at-label { background: rgba(10, 12, 22, 0.62); border-radius: 6px; padding: 1px 7px 2px; box-shadow: 0 0 0 1px rgba(255, 233, 176, 0.10); }
+.at-dot.unseen .at-label { background: rgba(10, 12, 22, 0.4); box-shadow: none; }

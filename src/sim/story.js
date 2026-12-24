@@ -77,7 +77,7 @@ export const NPCS = {
     greet: "Mind, it's slippy there. That's me. I stand still too long.\n\nTwenty-two lamps in Haven, and it's cold light in all of them, so don't go warming your hands. What is it?",
     idle: "Lamps are lit. Ask me again when it gets dark.",
     after: "The well froze over, and then it unfroze. Is it meant to do that? Nobody'll give me a straight answer.",
-    greetBy: [['nv_lamps', "Hung that lamp lower, the one you fetched. It's gone again. I've left another.\n\nWhat is it?"], ['nv_coat', "Pip wants to know was I a big rabbit or a little rabbit. How would I know? I couldn't turn my head.\n\nWhat is it?"], ['nv_thaw', "Tomas came back with a whole barrow of it. Bram brought a bucket, and it was mostly bucket.\n\nWhat is it?"]],
+    greetBy: [['nv_lamps', "Hung that lamp lower, the one you fetched. It's gone again. I've left another.\n\nWhat is it?"], ['nv_coat', "Pip wants to know was I a big rabbit or a little rabbit. How would I know? I couldn't turn my head.\n\nWhat is it?"], ['nv_rabbits', "Showed him ears. He did four, and they were all left ones.\n\nWhat is it?"], ['nv_thaw', "Tomas came back with a whole barrow of it. Bram brought a bucket, and it was mostly bucket.\n\nWhat is it?"]],
   },
   // (15 Dec) Ko Ko: "a very limited name change token that can be used at an admin NPC": the keeper of Haven's rolls,
   // where a hero still called by its class takes a name of its own (main.js renderRegistrar)
@@ -584,6 +584,16 @@ for (const id in SETTLERS) NPCS[id] = { name: SETTLERS[id].name, role: SETTLERS[
  */
 export const SIGNS = {
   haven1: { map: "town", spot: [9.4,2.7], title: "Haven's notice board", text: "WELCOME TO HAVEN. Everyone who comes down the mountain is safe here.\n\nDo not go back up for the people you left behind. They will not know you any more.\n\n— Elder Wren\n\nWren's writing. She's never once told me what's up there.", after: "WELCOME TO HAVEN. You may go back up for the people you left behind now.\n\nGo gently. Lay them to rest.\n\n— Elder Wren\n\nThe old warning's gone. She took it down herself.", id: "haven1" },
+  // (2.42.0) The snow rabbits somebody has been building where it does not snow (Neve's `nv_rabbits`). `rabbit`: which one stands there.
+  // They can be found by anyone who looks; the quest only says that they are there. (It is the travelling merchant. He sat an hour in
+  // Haven's gate, nineteen winters ago, looking at the first one.)
+  nr1: { map: 'thistledown', spot: [8.6, 14], rabbit: 1, title: 'A snow rabbit', text: "It sits in the long grass, about knee high. Two acorns for eyes. One ear is a good deal shorter than the other.\n\nIt has not snowed in this meadow. The rabbit is cold, and perfectly dry." },
+  nr2: { map: 'cinderhollow', spot: 'mid', rabbit: 2, title: 'A snow rabbit, sinking', text: "This one is on warm ash, and has gone wide at the bottom. Coal for eyes. Cart ruts go by it: one cart, one horse, and they stop here a while before they go on.\n\nSomebody has written in the ash with a stick. BIT WARM. SORRY." },
+  nr3: { map: 'tarn', spot: 'mid', rabbit: 3, title: 'Two snow rabbits', text: "A fishbone for a nose, and a second rabbit beside it no bigger than a fist.\n\nSnow, at least, makes sense here. The ears do not." },
+  nr4: { map: 'glassflats', spot: 'mid', rabbit: 4, title: 'A snow rabbit, half sand', text: "Snow on top and sand underneath, packed together by somebody who had run out of one and not the other.\n\nIts eyes are blue glass beads, the kind sold three for a copper. One still has the price on it." },
+  nr5: { map: 'sporefall', spot: 'mid', rabbit: 5, title: 'A snow rabbit with other ears', text: "Mushrooms, where the ears should be. They suit it better than ears did any of the others.\n\nThere is a candle end beside it, and a boiled sweet, unwrapped, set down in front as if it might want one." },
+  nr6: { map: 'thunderhead', spot: 'mid', rabbit: 6, title: 'A snow rabbit, tied down', text: "Two turns of good rope and a peg, against the wind. It is a carter's knot, the sort that holds a load over a pass.\n\nThe ears have blown off at least once. There are thumbprints where they were put back." },
+  nr7: { map: 'glassfields', spot: 'mid', rabbit: 7, title: 'The seventh snow rabbit', text: "Nobody brings a cart up here. This snow was carried, in a bucket, and the bucket has been left: a merchant's stamp on the staves, half worn off.\n\nBoth ears are the same length. He must have been so pleased." },
   haven3: { map: "town", spot: [-9.6,3.6], title: "A marker on the hill road", text: "TO THE ECHO STONES.\n\nUnderneath, in careful writing: \"The stones remember every fight. Bring a shard to wake them. And don't go in hoping to find someone you lost.\"\n\n— O.\n\nO. Sister Odile? She always talks about the stones as if they're listening.", id: "haven3" },
   haven2: { map: "town", spot: [2,-5.9], title: "The well stone", text: "Nineteen names are carved round the rim of the well: the people who died in the first hard winter, before the star fell.\n\nNineteen names. Then nothing after. Wait... has nobody here died since?", id: "haven2" },
 
@@ -1920,6 +1930,12 @@ export const QUESTS = {
     offer: "This coat's not mine. It's Ingrid's, from Hearthstead, over the pass.\n\nI was a snow rabbit. By the gate, about so high. Somebody had given me two coals and half a turnip. Ingrid was loading a cart, and she got hot, and she put her coat on me and drove off without it. I was in it eleven winters before I stood up.\n\nYou're going that way. Tell her it's been looked after.",
     done: "What did she say?\n\n\"Keep it, guest.\" Just that? Did you tell her about the rabbit? You did. And she just said keep it.\n\n...I'll do the top button up, then. I never liked to, when it was only borrowed.",
     reward: { exp: 0.5, gold: 180, scrap: 25, item: 3 },
+  },
+  nv_rabbits: {
+    giver: 'neve', level: 90, after: 'nv_coat', side: true, name: 'Not One of Mine', goal: { signs: ['nr1', 'nr2', 'nr3', 'nr4', 'nr5', 'nr6', 'nr7'], what: 'of the snow rabbits found' },
+    offer: "Did you build a rabbit? At Thistledown, in the long grass? No. Nor did I.\n\nA pedlar told me about it. Then another one told me there's a rabbit at Cinder Hollow, sat in the ashes. It doesn't snow at Cinder Hollow. I went hot all over, and I don't do that.\n\nSeven, they reckon, one in every country from here to the Starfall. Would you go and look? Look at the ears for me. I want to know how whoever it is does the ears.",
+    done: "The merchant? Him with the cart? He sold me this lantern! He never said a word!\n\nHe was there, you know. When I was built. His cart was stuck behind Ingrid's in the gate, and he'd to sit and look at me till somebody found a longer rope. An hour, he told me once. He said I'd a good face.\n\nSeven of them. In a bucket. ...The ears are awful, though, aren't they? I'll have to show him ears.",
+    reward: { exp: 0.6, gold: 1500, dust: 8, keys: 1 },
   },
   nv_thaw: {
     giver: 'neve', level: 100, after: 'unwish', side: true, name: 'A Bucket of Snow', goal: { reach: 'longnight' },

@@ -761,9 +761,18 @@ export function buildButterflies(theme, quality = 'high') {
   if (!n) return null;
   const rnd = makeRnd(theme.length * 17 + 3);
   const cols = [0xfff1a8, 0xffb86b, 0xa8d8ff, 0xf3a8ff, 0xffffff, 0xc8ff9a];
-  const wing = new THREE.PlaneGeometry(0.5, 0.38);
-  wing.translate(0.25, 0, 0); // hinged at the body (big enough to see from the camera's height)
-  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false, vertexColors: false });
+  // (2.42.0) wings, not cards: a forewing and a hindwing with a dark hem and pale spots, painted once in greys and coloured by each one
+  const wing = new THREE.PlaneGeometry(0.30, 0.36).rotateX(-Math.PI / 2);
+  wing.translate(0.15, 0, 0); // hinged at the body, which points along z
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 76;
+  const q = cv.getContext('2d');
+  const lobe = (pts) => { q.beginPath(); q.moveTo(0, pts[0]); q.bezierCurveTo(...pts.slice(1, 7)); q.bezierCurveTo(...pts.slice(7)); q.closePath(); };
+  const fore = [42, 6, 14, 34, 0, 58, 6, 66, 14, 52, 38, 0, 44], hind = [40, 22, 40, 50, 42, 48, 60, 44, 76, 14, 78, 0, 52];
+  for (const L of [hind, fore]) { lobe(L); q.fillStyle = '#ffffff'; q.fill(); q.save(); q.clip(); q.lineWidth = 9; q.strokeStyle = 'rgba(28,20,24,0.92)'; lobe(L); q.stroke(); q.lineWidth = 1.3; q.strokeStyle = 'rgba(40,28,30,0.45)'; for (let i = 0; i < 4; i++) { q.beginPath(); q.moveTo(0, 42); q.lineTo(62, L === fore ? 4 + i * 11 : 48 + i * 9); q.stroke(); } q.restore(); }
+  q.fillStyle = 'rgba(255,255,255,0.95)'; for (const [x, y] of [[51, 9], [55, 15], [51, 22], [42, 55], [38, 62]]) { q.beginPath(); q.arc(x, y, 1.7, 0, 7); q.fill(); }
+  q.fillStyle = '#1c1418'; q.fillRect(0, 26, 2.6, 34);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.35, depthWrite: false });
   const mesh = new THREE.InstancedMesh(wing, mat, n * 2);
   mesh.frustumCulled = false;
   const b = [];
@@ -781,12 +790,14 @@ export function buildButterflies(theme, quality = 'high') {
       if (o.hz - cz > 20) o.hz -= 40; else if (o.hz - cz < -20) o.hz += 40;
       const a = t * o.sp + o.ph;
       const x = o.hx + Math.cos(a) * o.r + Math.sin(a * 2.3) * 0.4, z = o.hz + Math.sin(a * 1.3) * o.r, y = o.h + Math.sin(t * 2.1 + o.ph) * 0.25;
-      const head = Math.atan2(Math.cos(a * 1.3) * 1.3, -Math.sin(a)) ;
+      const head = Math.atan2(-Math.sin(a), Math.cos(a * 1.3) * 1.3); // the way it is going
       const f = Math.sin(t * o.flap + o.ph) * 1.1;
+      const f0 = 0.35 + f * 0.85; // up past the back, down a little below flat
       for (let k = 0; k < 2; k++) {
         d.position.set(x, y, z);
-        d.rotation.set(0, head + (k ? Math.PI : 0), 0);
-        d.rotateX(-Math.PI / 2 + (k ? -f : f) * 0.6);
+        d.rotation.set(0, head, 0);
+        d.scale.set(k ? -1 : 1, 1, 1);
+        d.rotateZ(k ? -f0 : f0);
         d.updateMatrix();
         mesh.setMatrixAt(i * 2 + k, d.matrix);
       }

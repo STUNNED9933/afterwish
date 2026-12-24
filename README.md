@@ -190,6 +190,10 @@ warning.
 | Assassin | (her own Whirl of Blades) | Left Open: Exposed, and Shadowstrike ready |
 | Corsair | Stolen Luck: a stolen blow is a sure Jackpot | Parting Gift: a lit cask where he stood |
 
+**The seven snow rabbits** (`nr1` to `nr7`, SIGNS with `rabbit`; tools/models/snowrabbits.py). Somebody has been building snow rabbits where it does
+not snow, one in each country of Votum. They carry no light and no label, so they are only found by looking, until Neve's `nv_rabbits` (90) asks.
+All seven: the title Counter of Rabbits.
+
 Refitted after: every key's share (tools/sharefit.mjs) and the twelve against each other (tools/ledger.mjs). `test/pathkit.test.mjs`.
 
 **Neve** (`npc neve`), the snow rabbit of the game's mark, lives in Haven and lights its lamps. Ko Ko: she "looks quite different from the

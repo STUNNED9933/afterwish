@@ -865,7 +865,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep && !MAPS[id].lairOf && !MAPS[id].tutorial).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
-  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor; 15 Dec: and Ines, Keeper of the Rolls; 2.5.2: and the shops, Merrow and Aldo)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 9 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 7);
+  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor; 15 Dec: and Ines, Keeper of the Rolls; 2.5.2: and the shops, Merrow and Aldo; 2.42.0: and Neve, the lamplighter)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 10 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 8);
 
   const w = new World({ seed: 12, mode: 'explore' }); const p = w.player;
   check('quests: a new hero has work waiting with Elder Wren and nothing from the others yet at their level', w.npcMarker('wren') === 'available' && w.questOpen('road') && !w.questOpen('husks') && !w.questOpen('gate'));
@@ -1432,7 +1432,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   { const k = setup({}, 'assassin').w.kit; check('Assassin: Q, W and E become Shadowstrike, Death Lotus and Ambush, R Requiem', k.q.name === 'Shadowstrike' && k.w.name === 'Death Lotus' && k.e.name === 'Ambush' && k.r.name === 'Requiem'); }
   // Nightstep is a plain dash now
   cast(w, 'e', 7, 0); run(w, 0.3);
-  check('Shadowdancer (1.14): Nightstep leaves no shadow', !w.shadows.length && p.x > 5);
+  check('Shadowdancer (2.42.0): Nightstep leaves a shadow where she stood (1.14 said none; every step leaves one now, sim/shadowkit.js)', w.shadows.length === 1 && Math.abs(w.shadows[0].x) < 1 && p.x > 5);
   p.x = p.px = 0; p.z = p.pz = 0;
   // Cast Shadow: thrown ahead, W again trades places
   cast(w, 'w', 6, 0);
@@ -2679,7 +2679,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w2.player.autoAttack = false;
     cast(w2, 'q', 9, 0); run(w2, 1);
     const hits = w2.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id && !ev.basic && ev.source !== 'basic').map((ev) => ev.amount);
-    check('Starglass Kunai (1.14): the shadow\'s kunai deals full damage too (a Shadowdancer\'s shadows always copy)', hits.length === 2 && Math.abs(hits[1] / hits[0] - 1) < 0.02, `${hits}`);
+    check('Starglass Kunai (2.42.0): the shadow\'s kunai deals 60%, as the skill says (it was in full while there was one shadow; three stand now)', hits.length === 2 && Math.abs(hits[1] / hits[0] - 0.6) < 0.02, `${hits}`);
   }
   // Assassin: Shadowstrike, Death Lotus, Ambush and Clean Kill.
   {

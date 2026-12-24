@@ -39,7 +39,7 @@ export function rankTrailLook(R) {
   if (R.trail === 'supreme') return { head: [1, 1, 1].map((v, i) => 0.5 * v + 0.5 * c[i]), tail: c.map((v) => v * 0.8), width: 0.3, life: 0.75, mote: [R.color, 0xffffff], every: 0.07, rest: 3 };
   return { head: c.map((v) => Math.min(1, v * 1.25)), tail: c.map((v) => v * 0.95), width: 0.26, life: 0.65, mote: [R.color, 0xffffff], every: 0.1, rest: 2 };
 }
-import { NPCS } from '../sim/story.js';
+import { NPCS, SIGNS } from '../sim/story.js';
 import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE } from './biomes.js';
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
@@ -1319,6 +1319,7 @@ export class Renderer {
         }
         g.add(board);
       } else if (o.kind === 'sign') {
+        if (SIGNS[o.id] && SIGNS[o.id].rabbit) { this.placeProp('rabbit' + SIGNS[o.id].rabbit, g, { x: o.x, z: o.z, h: SIGNS[o.id].rabbit === 2 ? 0.72 : 0.95, rot: o.x > 0 ? -0.55 : 0.55 }); continue; } // (2.42.0) a snow rabbit: no light over it, so it is only found by looking
         // (0.56.4) a glimmer where the sign stood
         const gl = buildGlimmer();
         gl.position.set(o.x, 0, o.z);
@@ -1649,6 +1650,7 @@ export class Renderer {
     if (this.flutter) g.add(this.flutter.mesh);
     // (1.9.4) snow over the towns while the Frostlight Festival is on
     this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) && (this.festForce != null || festivalAt(Date.now()).snow) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
+    if (this.festSnow && this.flutter) { g.remove(this.flutter.mesh); this.flutter.mesh.dispose(); this.flutter = null; } // (2.42.0) no butterflies in the snow
     SNOW.value = this.festSnow || look === 'frost' ? 1 : 0; // (2.40.0) and lying on the roofs
     if (this.festSnow) g.add(this.festSnow.points);
     // Weather (0.41): rain and lightning over Stormspire.

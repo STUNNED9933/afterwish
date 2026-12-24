@@ -1,7 +1,8 @@
 // (2.39.0) What the bosses' dances look like as they land (sim/dance.js `danceBlow`): each boss's blows in its own stuff, and drawn whole while your own
 // effects stand back (vfx.js SOFT).
 import * as THREE from 'three';
-import { F, SOFT } from './vfx.js';
+import { F, SOFT, LAND_VS } from './vfx.js';
+import { heightTex } from './terrain.js';
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 /** Each boss's stuff: c (bright), d (deep), the bits it throws, what it leaves on the ground, and whether it is heavy (dust) or light (motes). */
 export const STUFF = {
@@ -23,11 +24,11 @@ export const STUFF = {
 };
 const stuff = (fx) => STUFF[fx] || STUFF.iron;
 const wallGeo = () => { const g = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true).translate(0, 0.5, 0), P = g.attributes.position, C = []; for (let i = 0; i < P.count; i++) { const k = 1 - P.getY(i); C.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
-const blade = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+const blade = () => new THREE.PlaneGeometry(1, 1, 24, 3).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 /** A cut of light: hottest down its middle, frayed at its edges, running out to a point. uGo: how far along it has been drawn. */
 const cutMat = (S) => new THREE.ShaderMaterial({
-  uniforms: { uC: { value: new THREE.Color(S.c) }, uD: { value: new THREE.Color(S.d) }, uA: { value: 1 }, uGo: { value: 0 }, uSeed: { value: Math.random() * 40 }, uL: { value: 10 } },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  uniforms: { uC: { value: new THREE.Color(S.c) }, uD: { value: new THREE.Color(S.d) }, uA: { value: 1 }, uGo: { value: 0 }, uSeed: { value: Math.random() * 40 }, uL: { value: 10 }, awHeight: { value: heightTex } },
+  vertexShader: LAND_VS, // (2.45.0) along the land, not through it
   fragmentShader: `uniform vec3 uC, uD; uniform float uA, uGo, uSeed, uL; varying vec2 vUv;
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }

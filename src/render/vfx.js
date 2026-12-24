@@ -12,7 +12,7 @@
 // Nothing here touches the simulation: it only draws what the events say happened. Everything is pooled or
 // disposed when it ends, and the busiest pieces (particles) are one draw call each.
 import * as THREE from 'three';
-import { heightAt } from './terrain.js';
+import { heightAt, heightTex, T_HALF, T_SIZE } from './terrain.js';
 import { loadProp } from './props.js'; // (1.74.5) the ice spire, for iceSpikes
 
 let SPIRE; // (1.74.5) fetched a moment after the game opens, so the first frost skill already has it
@@ -299,10 +299,17 @@ class Sprites {
 export const SOFT = { u: { value: 1 }, full: { value: 1 }, boss: false };
 function softMat(o) {
   const fs = o.fragmentShader, i = fs.lastIndexOf('}');
-  return new THREE.ShaderMaterial({ ...o, uniforms: { ...o.uniforms, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft; }` });
+  return new THREE.ShaderMaterial({ ...o, uniforms: { ...o.uniforms, awHeight: { value: heightTex }, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft; }` });
 }
 // ------------------------------------------------------------------------------------------------ shaders
 const ARC_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+// (2.45.0) what lies on the ground lies on the land: each point is moved by how much higher or lower the land is there than under the middle. A scorch
+// mark, a shockwave or a disc of light was one flat square, so on any slope half of it was under the hill and it looked sliced with a ruler.
+const LAND = (up) => `uniform sampler2D awHeight; varying vec2 vUv;
+float awUp(vec2 p) { return texture2D(awHeight, (p + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r; }
+void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); float d = awUp(w.xz) - awUp(modelMatrix[3].xz); w.y += ${up ? 'max(0.0, d)' : 'd'}; gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const LAND_VS = LAND(false);
+const OVER_VS = LAND(true); // OVER: a cut at chest height, lifted over a rise and never dropped into a dip
 const NOISE = `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -772,7 +779,7 @@ export class Vfx {
     width = Math.min(1, width);
     const mat = softMat({
       uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 50 }, uTail: { value: tail } },
-      vertexShader: ARC_VS, fragmentShader: ARC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: OVER_VS, fragmentShader: ARC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(this.arcGeo(Math.min(Math.PI * 2, angle), 1 - width), mat);
     const base = this.h(x, z);
@@ -925,9 +932,9 @@ export class Vfx {
     if (this.crowded('ring', x, z, Math.max(r0, r1))) return;
     const mat = softMat({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uThick: { value: thick } },
-      vertexShader: ARC_VS, fragmentShader: RING_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: flat ? LAND_VS : ARC_VS, fragmentShader: RING_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
-    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(this.planeGeo, mat);
     mesh.position.set(x, this.h(x, z) + y, z);
     if (!flat) mesh.rotation.x = Math.PI / 2;
@@ -950,9 +957,9 @@ export class Vfx {
     if (this.crowded('fan', x, z, Math.max(r0, r1))) return;
     const mat = softMat({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha }, uHalf: { value: Math.min(Math.PI, angle / 2) }, uInner: { value: Math.max(0, Math.min(0.9, inner)) } },
-      vertexShader: ARC_VS, fragmentShader: FAN_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: LAND_VS, fragmentShader: FAN_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
-    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(this.planeGeo, mat);
     mesh.position.set(x, this.h(x, z) + y, z);
     mesh.rotation.y = -dir;
@@ -997,9 +1004,9 @@ export class Vfx {
     if (this.crowded('disc', x, z, Math.max(r0, r1))) return;
     const mat = softMat({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha } },
-      vertexShader: ARC_VS, fragmentShader: DISC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: LAND_VS, fragmentShader: DISC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
-    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(this.planeGeo, mat);
     mesh.position.set(x, this.h(x, z) + y, z);
     mesh.renderOrder = 8;
@@ -1028,13 +1035,14 @@ export class Vfx {
       color = new THREE.Color(color).lerp(new THREE.Color(0xffd0a0), 0.6).getHex();
     }
     if (painted && kind === 'scorch') color = 0x4a3020; // (burnt ground is burnt, whatever burned it)
+    if (kind === 'frost') { additive = false; color = new THREE.Color(color).lerp(new THREE.Color(0xdcf0ff), 0.45).getHex(); alpha = Math.min(0.85, alpha * 1.2); } // (2.45.0) rime laid on the ground, not light added to it: ten of them over one another (Absolute Zero) were a plain white sheet
     if (!this.decals[kind]) this.decals[kind] = decalTexture(kind);
     const mat = softMat({
       uniforms: { map: { value: painted || this.decals[kind] }, uA: { value: 0 }, uCol: { value: new THREE.Color(color) }, uT: { value: 0 }, uSwirl: { value: swirl } },
-      vertexShader: ARC_VS, fragmentShader: DECAL_FS, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      vertexShader: LAND_VS, fragmentShader: DECAL_FS, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       polygonOffset: true, polygonOffsetFactor: -2,
     });
-    if (!this.unitPlane) this.unitPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    if (!this.unitPlane) this.unitPlane = new THREE.PlaneGeometry(1, 1, 24, 24).rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(this.unitPlane, mat);
     mesh.position.set(x, this.h(x, z) + 0.06, z);
     mesh.renderOrder = 5;

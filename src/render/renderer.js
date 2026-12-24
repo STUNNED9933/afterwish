@@ -23,6 +23,7 @@ import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0)
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { dancerFx } from './dancerfx.js'; // (2.42.0)
 import { syncShips } from './ghostship.js'; // (2.44.0)
+import { syncGroves } from './greatgrove.js'; // (2.45.0)
 import { pathFx } from './pathfx.js'; // (2.42.0)
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
@@ -6484,7 +6485,7 @@ export class Renderer {
       v.whiteT = struck ? Math.min(1, (v.whiteT || 0) + dt) : 0;
       const telling = e.state === 'windup' || e.cue || e.state === 'dance';
       let red = false; if (e.state === 'dance') for (const t of world.telegraphs) if (t.dance && t.owner === e.id && !t.parryable && t.dur - t.t < 0.55) red = true; // (2.39.0) the next to land cannot be turned
-      if (struck && !telling && (v.whiteT < 0.1 || (this.time * 3 + e.id * 0.37) % 1 < 0.2)) this.setEmissive(mats, 0.8, 0.8, 0.8);
+      if (struck && !telling && (v.whiteT < 0.1 || (this.time * 3 + e.id * 0.37) % 1 < 0.2)) { const w = e.def.boss ? 0.15 : (e.radius || 0.7) > 1.1 ? 0.32 : 0.5; this.setEmissive(mats, w * 1.06, w, w * 0.92); } // (2.45.0) lit by the blow, not painted over: at 0.8 a boss was a blank white shape in two frames of five (tools: a film of each ultimate)
       else if (e.state === 'windup' && !e.atk.parryable) {
         const pulse = 0.35 + 0.25 * Math.sin(this.time * 22);
         this.setEmissive(mats, pulse * 1.6, 0.02, 0.05);
@@ -7925,6 +7926,7 @@ export class Renderer {
     this.syncExtras(world, dt);
     this.syncShadows(world, dt);
     syncShips(this, world, dt); // (2.44.0) the Ghost Captain's ship
+    syncGroves(this, world, dt); // (2.45.0) the Spirit of the Grove's tree
     this.syncSpirits(world, dt); // (1.31) the Grovekeeper's Sylvan Spirits
     this.syncLey(world); // (1.31) the Ley Mage's circle
     if (this.hero && this.hero.group) { const p = world.player, tr = !!(p && p.form && p.form.id === 'grovekeeper' && !RIGGED.hero_form_grovekeeper); const k = tr ? 1.4 : 1; if (this.hero.group.scale.x !== k) this.hero.group.scale.setScalar(k); } // (1.31) the Elder Treant, till it has a model of its own

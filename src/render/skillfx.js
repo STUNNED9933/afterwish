@@ -3,6 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { shipFires } from './ghostship.js'; // (2.44.0)
+import { groveThorn } from './greatgrove.js'; // (2.45.0)
 import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';
 import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
@@ -710,7 +711,7 @@ export function skillFx(r, ev, world, an, fx) {
       // round her, snow drawn up into the sky
       const R = ev.radius || 34, d = ev.delay || 1.1;
       V.decal({ x, z, kind: 'rune', size: R * 2, color: 0x9ad8ff, dur: d + 0.6, fadeIn: d * 0.7, spin: 0.6, alpha: 0.75, grow: 1.05 });
-      V.decal({ x, z, kind: 'sun', size: 9, color: 0xeaffff, dur: d + 0.4, fadeIn: 0.2, spin: -2, alpha: 0.9 });
+      V.decal({ x, z, kind: 'sun', size: 7, color: 0x8accff, dur: d + 0.4, fadeIn: 0.2, spin: -2, alpha: 0.45 });
       V.every(d, 0.03, () => { V.emit({ x: x + rnd(1.2), y: 0.5, z: z + rnd(1.2), n: 2, frame: F.SPARK, color: 0xffffff, color2: 0x7ad0ff, size: 0.4, life: 0.6, vx: 0, vz: 0, up: 22, stretch: 4, always: true }); V.emit({ x: x + rnd(R * 0.6), y: 0.4, z: z + rnd(R * 0.6), n: 2, frame: F.SNOW, color: 0xffffff, size: 0.3, life: 1, swirl: 3, cx: x, cz: z, up: 2.5 }); });
       V.emit({ x, y: 3, z, n: 1, frame: F.GLOW, color: 0xbfeaff, size: 6, size1: 10, life: d, always: true });
       r.shake = Math.max(r.shake, 0.25);
@@ -1000,6 +1001,7 @@ export function skillEvent(r, ev, world) {
       return true;
     case 'mechFire':
       for (const [px, pz] of ev.pts || []) {
+        if (groveThorn(r, ev.ally ? ev.hero : 'me', px, pz)) continue; // (2.45.0) from the crown of her tree
         const a = Math.atan2(pz - ev.z, px - ev.x), len = Math.hypot(px - ev.x, pz - ev.z);
         r.flash(r.rectGeo(), { x: ev.x, z: ev.z, y: 2.2, dir: a, color: 0xa8e870, sx: len, sz: 0.18, dur: 0.12, opacity: 0.9 });
       }
@@ -1366,13 +1368,14 @@ function formBurst(r, ev, on) {
   const look = {
     berserker: [0xff3a2a, 0x400000, F.FLAME], bulwark: [0xffe08a, 0xc08020, F.STAR], sharpshooter: [0xffc23a, 0xff6a10, F.STAR], windrunner: [0xc8ffe8, 0x40c890, F.LEAF],
     assassin: [0xc070ff, 0xff2a5a, F.WISP], shadowdancer: [0xd8e4ff, 0x5a4adf, F.STAR], pyromancer: [0xffb040, 0xff2a08, F.FEATHER], frostbinder: [0xeaffff, 0x5ab8ff, F.PETAL],
+    samurai: [0xffe8e8, 0xd83a4a, F.PETAL], grovekeeper: [0xe0ffa0, 0x4a9a3a, F.LEAF], leymage: [0xd8c0ff, 0x7a4ae0, F.RUNE], corsair: [0xb8ffe8, 0x2a9a80, F.WISP], // (2.45.0) the four who came later shared one white burst
   }[ev.spec] || [0xffffff, 0x8888ff, F.STAR];
   const [c1, c2, part] = look;
   V.ring({ x, z, r0: 0.5, r1: on ? 6 : 3, color: c1, dur: 0.6, thick: 0.14 });
   V.emit({ x, y: 1.2, z, n: on ? 40 : 16, frame: part, color: c1, color2: c2, size: 0.4, life: 1, speed: on ? 9 : 4, up: 4, drag: 2, spin: 5 });
   V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: c1, size: 3, size1: on ? 8 : 4, life: 0.35, always: true });
   if (!on) return;
-  V.decal({ x, z, kind: 'rune', size: 5, color: c1, dur: 1.4, spin: 2, alpha: 0.8 });
+  V.decal({ x, z, kind: 'rune', size: 5.4, color: new THREE.Color(c1).lerp(new THREE.Color(c2), 0.45).getHex(), dur: 1.4, spin: 2, alpha: 0.55 }); // (2.45.0) in its own colour, and less of it: on bright sand it was a white plate
   r.shake = Math.max(r.shake, 0.45);
   const follow = () => r.hero && r.hero.group.position;
   if (ev.spec === 'berserker') {

@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Effects that lie on the land, and the great tree (2.45.0)
+
+Found by filming every subclass's ultimate and looking at the frames.
+
+- Decals, rings, discs and fans (`src/render/vfx.js`) and the bosses' cuts (`bossfx.js`) were flat squares, so on a slope half of each was under the hill
+  and it looked sliced with a ruler. `LAND_VS` moves each point by how much higher or lower the land is there than under the middle.
+- A blow lights an enemy instead of painting it over: a boss was a blank white shape in two frames of five.
+- Frost decals are laid on the ground, not added as light: ten over one another (Absolute Zero) were a plain white sheet.
+- **Grovekeeper**: `src/render/greatgrove.js`. Heart of the Grove was a small figure in a small light. A great tree of the nature kit comes up beside her with
+  flowers round it, and the thorns that fly on their own leave its crown. If she goes 13 m from it, it sinks and comes up beside her again.
+- Samurai, Grovekeeper, Ley Mage and Corsair have their own colours as the form begins (they shared one white burst).
+
 ### Ultimates worth pressing, and the ghost ship (2.44.0)
 
 `tools/kitaudit.mjs` (every key of every subclass, with and without it) found four ultimates nobody needed: the Corsair dealt 28% **more** in a fight he

@@ -110,5 +110,11 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   const { execFileSync } = await import('node:child_process'), dps = (spec, off) => JSON.parse(execFileSync('node', [new URL('./bench-dps.mjs', import.meta.url).pathname, spec], { env: { ...process.env, JSON: '1', AVG: '1', MID: '1', PCT1: '1', LEVEL: '100', RARITY: '4', PLUS: '5', JOB: '1', ENL: '2', SEEDS: '6', SECS: '120', OFF: off } }).toString().split('\n').find((l) => l.startsWith('JSON ')).slice(5)).dps;
   for (const spec of Object.keys(SPECS)) { const w = dps(spec, ''), o = dps(spec, 'r'); ok(w > o * 1.04, `${SPECS[spec].name}: the ultimate is worth pressing`, `${(100 * (w / o - 1)).toFixed(0)}%`); }
 }
+{ // (2.45.0) what lies on the ground lies on the land: a flat square on a slope was half under the hill
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/render/vfx.js', import.meta.url), 'utf8');
+  for (const f of ['FAN_FS', 'DISC_FS', 'DECAL_FS']) ok(src.includes(`vertexShader: LAND_VS, fragmentShader: ${f}`), `${f} is laid over the hills`);
+  ok(src.includes('vertexShader: flat ? LAND_VS : ARC_VS, fragmentShader: RING_FS'), 'and so is a ring');
+  ok(!/PlaneGeometry\(2, 2\)|unitPlane = new THREE\.PlaneGeometry\(1, 1\)/.test(src), 'with points enough inside it to bend');
+}
 console.log(`path kits: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -346,7 +346,7 @@ function goalWords(q) {
   if (g.job) return "Take your First Job: see your instructor by the well in Haven, and pass their test"; // (1.91)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.expedition) return 'Open the Expedition (the HUD button) and collect its Seals'; // (2.6.2)
-  if (g.spirit) return 'Draw the Sleeping Blade (the Blade button) and clear the Spirit Realm once'; // (2.21.0)
+  if (g.spirit) return 'Draw the Sleeping Blade (More, then Blade) and clear the Spirit Realm once'; // (2.21.0)
   if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
   if (g.gather) return `Bring ${g.gather} ${g.item || 'of them'}${g.gather > 1 && g.item && !/s$/.test(g.item) ? 's' : ''}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)

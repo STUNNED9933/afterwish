@@ -30,7 +30,7 @@ export function makeRankings({ el, esc, classes, specs, send, online, pidOf, ins
       ${seg('by', [['cp', 'Combat Power'], ['realm', 'Spirit Realm'], ['boss', 'Boss clears'], ['level', 'Level']], S.by)}
       ${seg('cls', [['', 'Everyone']].concat(Object.keys(classes).map((id) => [id, classes[id].name])), S.cls)}
       <div class="rk-body">${body}</div>
-      <p class="setting-desc">${S.by === 'realm' ? 'The deepest depth of the Spirit Realm each hero has cleared, and their fastest clear of it (the Blade button, from level 30).' : S.by === 'boss' ? 'The strongest Boss Hall boss each hero has beaten (by its level; a Hard clear above the Normal one of the same boss), and their fastest time against it.' : 'Online heroes can be inspected: their gear, skills and Combat Power.'} The list updates about every half minute.</p>`;
+      <p class="setting-desc">${S.by === 'realm' ? 'The deepest depth of the Spirit Realm each hero has cleared, and their fastest clear of it (More, then Blade, from level 30).' : S.by === 'boss' ? 'The strongest Boss Hall boss each hero has beaten (by its level; a Hard clear above the Normal one of the same boss), and their fastest time against it.' : 'Online heroes can be inspected: their gear, skills and Combat Power.'} The list updates about every half minute.</p>`;
   }
   el.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');

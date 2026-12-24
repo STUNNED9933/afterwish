@@ -42,6 +42,8 @@ export function createTutor(env) {
     if (!t) return null;
     const el = typeof t === 'function' ? t() : document.querySelector(t);
     if (!el || !el.isConnected) return null;
+    const tray = el.closest && el.closest('#dock-more'); // (2.39.1) a button in the tray: open it to show it
+    if (tray && tray.classList.contains('shut') && document.body.dataset.mode === 'play') { tray.classList.remove('shut'); document.getElementById('btn-more').setAttribute('aria-expanded', 'true'); }
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return null;
     const cs = getComputedStyle(el);
@@ -181,6 +183,12 @@ export function createTutor(env) {
     if (paused) return;
     const S = run.steps[run.i];
     if (S.quitIf && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
+    // (2.39.1) its window closed under it (Esc, or another opened over it): held too. The Cash Shop's tour had no `quitIf`, and stayed over every other window,
+    // the screen dimmed, until it was skipped. A step that says how to get back (`lost`) or that waits for something (`until`) is left alone.
+    if (S.target && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
+      if (!run.goneAt) run.goneAt = performance.now();
+      if (performance.now() - run.goneAt > 700) { run.goneAt = 0; return hold(); }
+    } else run.goneAt = 0;
     const reread = run.i < (run.top ?? 0);
     if (!reread && S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (!reread && S.until && S.until()) return advance();

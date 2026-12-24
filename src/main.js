@@ -2284,10 +2284,10 @@ function start(hot = {}) {
       // emotes and the Cash Shop at the First Job (10: other people, and looks), the Auction House at the Second (30:
       // something worth selling; it was 10).
       show('btn-casebook', 5, 'New: Ex Voto (B), a page for every kind of enemy you have met.');
-      show('btn-emotes', 10, 'New: emotes and stickers (Shift+X).');
+      show('btn-emotes', 10, 'New: emotes and stickers (Shift+X, or under More).');
       show('btn-cashshop', 10, null); // (2.6.5) looks, never power
-      show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players.');
-      show('btn-spirit', SPIRIT.minLevel, 'New: the Sleeping Blade (the Blade button). Draw it to enter the Spirit Realm.'); // (2.21.0)
+      show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players (under More).');
+      show('btn-spirit', SPIRIT.minLevel, 'New: the Sleeping Blade (More, then Blade). Draw it to enter the Spirit Realm.'); // (2.21.0)
       hudShown.ready = true;
     }
     const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < FESTIVAL.from); // (2.17.0) from the First Job (it was 5)
@@ -4437,6 +4437,8 @@ function start(hot = {}) {
     clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
   }
   let questSeek = null; // (2.6.3) a quest not yet taken, followed from the Guide page: the trail leads to its giver
+  /** (2.39.1) A boss awake and near. */
+  const bossOn = () => !!world && !!world.player && world.enemies.some((e) => !e.dead && e.def && e.def.boss && !e.def.dummy && e.aggro && !e.lairHold && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 26);
   function trailFrame(now, force) {
     const mid = world && world.map ? world.map.id : null;
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
@@ -4546,8 +4548,9 @@ function start(hot = {}) {
         else { const q = id && QUESTS[String(id).replace('+', '')]; label = q ? q.name : ''; }
       }
       const colB = bt ? GUIDE_COL : null; // (2.6.6) one colour for every kind of target (it was gold, blue, purple or orange, unexplained)
-      renderer.setBeacon(bt && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, icon, col: colB } : null);
+      renderer.setBeacon(bt && !bossOn() && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, icon, col: colB } : null);
     }
+    if (bossOn()) t = null; // (2.39.1) in a boss fight the ground is the fight's: no arrows across it, no beacon, no Walk there
     trailNow = !off && t && !there(t) ? { t, id } : null; // (2.14.6) for Walk there
     walkBtn();
     if (there(t)) t = null;
@@ -9726,6 +9729,20 @@ function start(hot = {}) {
   $('btn-anvil-close').addEventListener('click', () => { if (mode === 'anvil') setMode('play'); }); // (2.5.2)
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
   // (2.5.3) Ko Ko: "in maple players can access the auction shop from their UI in any town, without a specific NPC"
+  { // (2.39.1) More: what is opened less often, in a tray over the dock; shut again by a choice, a click elsewhere, or Esc
+    const tray = $('dock-more'), btn = $('btn-more'), put = (open) => { tray.classList.toggle('shut', !open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); put(tray.classList.contains('shut')); sfx.ui(); });
+    tray.addEventListener('click', () => put(false));
+    document.addEventListener('pointerdown', (e) => { if (!tray.classList.contains('shut') && !e.target.closest('#dock-more, #btn-more, #tutor')) put(false); }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tray.classList.contains('shut')) { put(false); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    // whatever waits in there shows on the button: a count, or the glow of something just opened
+    setInterval(() => {
+      let n = 0, fresh = false, any = false;
+      for (const b of tray.children) { if (b.classList.contains('hidden')) continue; any = true; const g = b.querySelector('.badge:not(.hidden)'); if (g) n += Math.max(1, parseInt(g.textContent, 10) || 1); if (b.classList.contains('hud-new')) fresh = true; }
+      btn.classList.toggle('hidden', !any); btn.classList.toggle('hud-new', fresh);
+      const bd = $('more-badge'); bd.classList.toggle('hidden', !n); if (n && bd.textContent !== String(n)) bd.textContent = n;
+    }, 700);
+  }
   $('btn-auction').addEventListener('click', () => actions.toggleAuction());
   // (2.6.5) The Cash Shop (sim/cashshop.js). Ko Ko, 19 Dec 2026: "we can make a cash shop with the character
   // customization token temporarily listed as free". Get claims one (the sim's cashClaim); a hero holding one is shown

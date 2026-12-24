@@ -32,6 +32,7 @@ def feet(dx=0,dy=0,dz=0,toe=0):
         N=Matrix.LocRotScale(M.translation,R,M.to_scale()); fb.matrix=MW.inverted()@N; C.view_layer.update()
 RF={s:(MW@B[s+'_Foot'].matrix).to_quaternion() for s in 'LR'}
 def body(lean=0,side=0,turn=0,hl=0,hs=0,ht=0,dz=0,dy=0,dx=0,toe=0,hipside=0):
+    hl-=12 # (the game looks down on her: she looks up)
     feet(dx,dy,dz,toe); rot('Waist',Lf,lean*.35); rot('Spine01',Lf,lean*.35); rot('Spine02',Lf,lean*.3)
     if hipside: rot('Pelvis',F,0)
     rot('Waist',F,side*.5); rot('Spine01',F,side*.5)

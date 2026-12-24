@@ -9937,6 +9937,7 @@ function start(hot = {}) {
   let notesLoaded = false;
   function toggleNotes(open) {
     const el = $('notes'); if (!el) return;
+    { const im = el.querySelector('.notes-neve'); if (im) im.src = `art/${['neve', 'neve_lean', 'neve_shh'][Math.floor(Date.now() / 86400000) % 3]}.webp`; } // (2.50.0) a different one of her ways of standing each day
     el.classList.toggle('hidden', !open);
     if (!open) return;
     $('notes-close').focus();

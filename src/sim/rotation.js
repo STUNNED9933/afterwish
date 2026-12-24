@@ -74,6 +74,9 @@ function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0,
   out.mods = (m) => { m.cycleScale = (m.cycleScale || 1) * scale; if (formTime) m.formTime = (m.formTime || 0) + formTime; if (formDmg) m.formDmg = (m.formDmg || 0) + formDmg; if (mods) mods(m); };
   return out;
 }
+// (2.44.0) formDmg: tools/kitaudit.mjs with the T key never pressed. The Corsair dealt 28% MORE in a fight he never became the Ghost Captain in, the
+// Sharpshooter 3% more without her dragon, the Phoenix and the Spirit of the Grove were worth 3 and 6%: an ultimate nobody needed. Each form is worth
+// about a sixth of the fight or more now; the ledger is fitted again, so what a hero deals over a whole fight is what it was.
 const SPEC_CYCLES = {
   berserker: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 2.6, b1: 3.2, b2: 5, b3: 6.4, en1: 5, en2: 7.9 }, keep: ['q', 'w'], scale: 0.59 }),
   bulwark: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'finisher', scale: 1.388 }),
@@ -87,20 +90,20 @@ const SPEC_CYCLES = {
   // 0.12 and 0.25 left her half again to twice as slow as the middle (her arrows are interrupted by dodging, which the
   // Lance had been hiding); at 0.4, with the 5th Job evened (fifth.js), she is a little quicker than the middle (56 to
   // 247 s where the middle is 99 to 206 s), no fight of hers is under 50 seconds, and the Lance is still her hardest hit.
-  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 0.832, cd: { w: 12 }, part: { en2: 0.4 } }),
+  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 0.832, formDmg: 0.15, cd: { w: 12 }, part: { en2: 0.4 } }),
   windrunner: cycle({ eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524, part: { q: [8, 28], b1: 2.4, b2: 2.2 } }), // (2.37.0) his main attack was 1% of what he dealt, Slipstream 3%, Crosswind 5% (tools/kitaudit.mjs)
   assassin: cycle({ eff: { q: 5.4, e: 3.4, z: 1.1, x: 1.8, c: 2.9, w: 7.2, b1: 3.2, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 21.7 }, keep: ['q'], r: 'finisher', scale: 1.34 }),
-  pyromancer: cycle({ eff: { q: 1.1, e: 1.5, z: 1.1, x: 2, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.756 }),
+  pyromancer: cycle({ eff: { q: 1.1, e: 1.5, z: 1.1, x: 2, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, formDmg: 0.45, scale: 0.756 }),
   // (2.18.0) Absolute Cold, as the Sharpshooter's Sky Lance above: one cast was 38% of the first Granted's health (it
   // lands on a boss already Broken, in her own burst, with six Hoarfrost on it), and with the 5th Job beside it each of
   // the four fell in four to seven seconds. It keeps two fifths of what the pace gave it; the ledger is fitted again.
-  frostbinder: cycle({ eff: { q: 1, e: 1.7, z: 1.1, x: 2, c: 4.3, w: 2, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 25.7 }, keep: ['q'], r: 'form', formTime: 15, scale: 1.065, part: { en2: 0.4 } }),
+  frostbinder: cycle({ eff: { q: 1, e: 1.7, z: 1.1, x: 2, c: 4.3, w: 2, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 25.7 }, keep: ['q'], r: 'form', formTime: 15, formDmg: 0.25, scale: 1.065, part: { en2: 0.4 } }),
   samurai: cycle({ eff: { q: 1, e: 1.5, z: 1.1, x: 1.8, c: 4.3, w: 2.1, b1: 3.2, b2: 4.3, b3: 7.2, en1: 4.3, en2: 7.9, r: 28.6 }, keep: ['q', 'w'], r: 'form', formTime: 18, scale: 1.203 }),
-  grovekeeper: cycle({ eff: { q: 1, e: 1.7, z: 1, x: 2, c: 3.6, w: 3.3, b1: 5, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.842 }),
-  leymage: cycle({ eff: { q: 1, e: 1.1, z: 1.1, x: 2, c: 4.3, w: 5.4, b1: 4.3, b2: 5, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 1.036 }),
+  grovekeeper: cycle({ eff: { q: 1, e: 1.7, z: 1, x: 2, c: 3.6, w: 3.3, b1: 5, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, formDmg: 0.45, scale: 0.842 }),
+  leymage: cycle({ eff: { q: 1, e: 1.1, z: 1.1, x: 2, c: 4.3, w: 5.4, b1: 4.3, b2: 5, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 1.036, formDmg: 0.25 }),
   // (2.18.0) the Corsair's burst skill too: its three blows were 57% of the first Granted's health, and two of Lacuna's
   // bosses fell in four and eight seconds. A third of what the pace gave it; the ledger is fitted again.
-  corsair: cycle({ eff: { q: 1, e: 1.3, z: 1.1, x: 1.8, c: 2.9, w: 3.8, b1: 3.2, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.462, part: { en2: 0.33 } }),
+  corsair: cycle({ eff: { q: 1, e: 1.3, z: 1.1, x: 1.8, c: 2.9, w: 3.8, b1: 3.2, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, formDmg: 1, scale: 0.462, part: { en2: 0.33 } }),
 };
 if (!(typeof process !== 'undefined' && process.env && process.env.NOCYCLE)) Object.assign(ROTATION, SPEC_CYCLES); // (NOCYCLE=1: the kits as they were, to compare on the bench)
 export const ROTATION_SPECS = Object.keys(ROTATION);

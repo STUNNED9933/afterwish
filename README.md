@@ -164,6 +164,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ultimates worth pressing, and the ghost ship (2.44.0)
+
+`tools/kitaudit.mjs` (every key of every subclass, with and without it) found four ultimates nobody needed: the Corsair dealt 28% **more** in a fight he
+never became the Ghost Captain in, the Sharpshooter 3% more without loosing her dragon, and the Phoenix and the Spirit of the Grove were worth 3 and 6%.
+Each form now does something with its own class's work, and is a peak again (`formDmg` in `src/sim/rotation.js`; the ledger is fitted again, so a whole
+fight deals what it did):
+
+- **Corsair**: the die every Q, W, E or T rolls loads the ship (`loadGuns` in `src/sim/newkits.js`): that many guns fire one after another, six on a Jackpot.
+  And there is a ship: `src/render/ghostship.js`, modelled in `tools/models/ghostship.py`. It rises behind him, turns its broadside to the fight, and every ball leaves a gun.
+- **Pyromancer**: each fire of hers on the ground sends the Phoenix a feather a second (`fireFeathers` in `src/sim/forms.js`).
+- **Grovekeeper**: every Sylvan Spirit standing looses two thorns with her Thorn Volley.
+- **Sharpshooter**: Wyrmshot half as hard again before the ledger. **Frostbinder**, **Ley Mage**: a quarter more in the form.
+- `test/pathkit.test.mjs` fights each subclass with the ultimate and without it: it must be worth pressing.
+
+Looks: the fen, the Hollow and every map under the `night` mood are lighter (a hero's surroundings measured under 20 of 255), gate sparks and stars are round
+instead of hard squares, and the void past the edge of a map is a night sky. The Warden's loading lines say nineteen years, as the story does.
+
 ### The Mages' own R and S, and a page for what is new (2.43.0)
 
 2.42.0 gave the Warrior's, Archer's and Rogue's paths a word of their own on their class's R and S; the Mages' were told apart only by

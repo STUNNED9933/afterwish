@@ -22,6 +22,7 @@ import { MAPS, OPENING_PLACES } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { dancerFx } from './dancerfx.js'; // (2.42.0)
+import { syncShips } from './ghostship.js'; // (2.44.0)
 import { pathFx } from './pathfx.js'; // (2.42.0)
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
@@ -7923,6 +7924,7 @@ export class Renderer {
     this.updateKeep(world, dt); // (0.81)
     this.syncExtras(world, dt);
     this.syncShadows(world, dt);
+    syncShips(this, world, dt); // (2.44.0) the Ghost Captain's ship
     this.syncSpirits(world, dt); // (1.31) the Grovekeeper's Sylvan Spirits
     this.syncLey(world); // (1.31) the Ley Mage's circle
     if (this.hero && this.hero.group) { const p = world.player, tr = !!(p && p.form && p.form.id === 'grovekeeper' && !RIGGED.hero_form_grovekeeper); const k = tr ? 1.4 : 1; if (this.hero.group.scale.x !== k) this.hero.group.scale.setScalar(k); } // (1.31) the Elder Treant, till it has a model of its own

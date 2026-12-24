@@ -10,6 +10,7 @@
 // Each returns { group, anim(dt, time, k) } (k: 0 at rest, rising to 1 while it is taking you).
 import * as THREE from 'three';
 import { ProxyLight } from './lightpool.js'; // (1.53) a light three does not count (see lightpool.js)
+import { softDot } from './environment.js'; // (2.44.0) points are hard squares without a picture
 import { propInstances } from './props.js'; // eslint-disable-line no-unused-vars
 
 const add = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -50,7 +51,7 @@ export function buildBeacon(ringGeo, other = false) {
     rings.push(m);
   }
   const motes = [];
-  const moteGeo = new THREE.OctahedronGeometry(0.06, 0);
+  const moteGeo = new THREE.IcosahedronGeometry(0.045, 1);
   for (let i = 0; i < 14; i++) {
     const m = new THREE.Mesh(moteGeo, add(C[5], 0.9));
     const a = (i / 14) * Math.PI * 2;
@@ -129,7 +130,7 @@ const discMat = (frag, blending) => new THREE.ShaderMaterial({ vertexShader: DIS
 function motes(n, color, size) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size: size * 1.7, map: softDot(), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
   pts.frustumCulled = false;
   return pts;
 }
@@ -320,7 +321,7 @@ export function buildCrack(o) {
   const sp = [];
   for (let i = 0; i < 26; i++) sp.push((rnd() - 0.5) * 0.4, 0.9 + rnd() * 3.4, (rnd() - 0.5) * 0.02);
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xd8c8ff, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xd8c8ff, size: 0.09, map: softDot(), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   const face = new THREE.Group();
   face.add(haze, rim2, rim, voidM, stars);
   for (const m of [haze, rim2, rim, voidM, stars]) m.renderOrder = 2;
@@ -378,7 +379,7 @@ export function buildCrack(o) {
   const ASH = 40, ap = new Float32Array(ASH * 3), av = [];
   for (let i = 0; i < ASH; i++) { ap[i * 3] = (rnd() - 0.5) * 2.4; ap[i * 3 + 1] = rnd() * 5; ap[i * 3 + 2] = (rnd() - 0.5) * 2.4; av.push(0.2 + rnd() * 0.5); }
   ashGeo.setAttribute('position', new THREE.Float32BufferAttribute(ap, 3));
-  const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({ color: 0x2a1a36, size: 0.07, transparent: true, opacity: 0.8, depthWrite: false }));
+  const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({ color: 0x2a1a36, size: 0.12, map: softDot(), transparent: true, opacity: 0.8, depthWrite: false }));
   // (1.5) open (the Granted have fallen): the other side's sky shows through, sunlit, and a warm light spills out
   const sky = new THREE.Mesh(tear(0.36, 4.0, 0.5), new THREE.MeshBasicMaterial({ color: 0xbfe0f2, side: THREE.DoubleSide }));
   sky.position.set(0, 0.1, 0.004);

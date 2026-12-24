@@ -154,7 +154,7 @@ export const NEW_SPECS = {
         desc: 'Hook the enemy nearest your cursor (12 m) and haul yourself to it, cutting it on arrival; your next skill hits 30% harder and always crits. With no one to hook, swing 8 m toward your cursor.' },
       r: { key: 'R', name: 'Ghost Tide', type: 'transform', icon: 'ghost_tide', unlock: 6, cd: 40,
         dmg: () => 0,
-        desc: 'Call your ghost ship for 12 seconds: its cannons fire on their own at the enemies near you, and Q W R become Fan the Hammer, Broadside and Fire All Cannons.' },
+        desc: 'Call your ghost ship for 12 seconds: its cannons fire on their own, and the die each Q, W, E or R of yours rolls loads the rest: that many guns fire, all six on a Jackpot. Q W R become Fan the Hammer, Broadside and Fire All Cannons.' },
     },
     talents: [
       { id: 'cs_quick', row: 'minor', name: 'Quick Hands', max: 5, desc: (r) => `+${4 * r}% attack speed.`, apply: (m, r) => { m.asMult *= 1 + 0.04 * r; } },
@@ -190,11 +190,12 @@ export const NEW_FORMS = {
   grovekeeper: {
     name: 'Spirit of the Grove', look: 'form_grovekeeper', dur: 12, // (1.31.3) she becomes the grove's spirit (it was the Elder Treant, slower; its model is kept for an enemy)
     mech: { hp: 2, every: 0.2, targets: 2, range: 18, dmg: adAs(1.1, 12, 4), boom: { radius: 9, dmg: ad(16, 160, 50) } },
-    blurb: 'Heart of the Grove makes her a Spirit of the Grove: living bark (twice her health) that takes every blow, thorns loosed on their own, roots that strangle, and a last storm of thorns when it is done.',
+    blurb: 'Heart of the Grove makes her a Spirit of the Grove: living bark (twice her health) that takes every blow, thorns loosed on their own, spirits that loose theirs with hers, roots that strangle, and a last storm of thorns when it is done.',
     kit: {
       q: { key: 'Q', name: 'Thorn Volley', type: 'fan', icon: 'thorn_volley', unlock: 1, cd: 3, range: 20, count: 6, spread: 0.9, speed: 30, seekEach: 8, radius: 0.6,
         dmg: ad(1.0, 11, 4),
-        desc: 'Six great thorns toward your cursor, each turning onto a different enemy near it.' },
+        grove: { n: 2, share: 0.6 }, // (2.44.0) every spirit she has standing looses with her
+        desc: 'Six great thorns toward your cursor, each turning onto a different enemy near it. Every Sylvan Spirit you have standing looses two more.' },
       w: { key: 'W', name: 'Spring Rain', type: 'overclock', icon: 'spring_rain', unlock: 2, cd: 8, duration: 6, repair: 0.5,
         dmg: () => 0,
         desc: 'Rain on the grove: your spirits shoot twice as fast for 6 seconds and are mended for half their health. With none planted, one takes root beside you first.' },
@@ -226,8 +227,8 @@ export const NEW_FORMS = {
   },
   corsair: {
     name: 'Ghost Captain', look: 'form_corsair', dur: 12,
-    cannons: { every: 0.5, targets: 2, range: 20, radius: 2.5, dmg: ad(2.2, 24, 8) },
-    blurb: 'Ghost Tide calls the Ghost Captain\'s ship: its cannons fire on their own, and his flintlock fans, broadsides walk across the field, and every gun can fire at once.',
+    cannons: { every: 0.5, targets: 2, range: 20, radius: 2.5, dmg: ad(2.2, 24, 8), gap: 0.09, ball: 0.8 }, // (2.44.0) ball: what each gun his dice load deals, of a cannonball
+    blurb: 'Ghost Tide calls the Ghost Captain\'s ship: its cannons fire on their own, and his dice load the rest: every skill rolls its die, and that many guns fire at the enemy nearest him, six on a Jackpot.',
     kit: {
       q: { key: 'Q', name: 'Fan the Hammer', type: 'fan', icon: 'fan_hammer', unlock: 1, cd: 2.2, range: 14, count: 5, spread: 0.5, speed: 60, seek: 6, radius: 0.5,
         dmg: ad(1.0, 10, 3.5),
@@ -719,8 +720,27 @@ export const kitMethods = {
     this.emit('cannons', { pts: near.map((e) => [Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]), radius: C.radius });
   },
 
+  /** (2.44.0) The die a Ghost Captain rolls loads his ship: that many guns fire one after another. His ultimate dealt less than the hero did without it (tools/kitaudit.mjs). */
+  loadGuns(n) {
+    const C = NEW_FORMS.corsair.cannons;
+    for (let i = 0; i < n; i++) this.delayed.push({ t: 0.15 + i * C.gap, kind: 'gunBall', pid: this.cur.pid, i });
+    this.emit('path', { k: 'guns', spec: 'corsair', x: Math.round(this.player.x * 10) / 10, z: Math.round(this.player.z * 10) / 10, n });
+  },
+  gunBall(d) {
+    const p = this.player, C = NEW_FORMS.corsair.cannons;
+    if (p.dead) return;
+    const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= C.range + e.radius)
+      .sort((u, v) => (v.def.boss ? 1 : 0) - (u.def.boss ? 1 : 0) || dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z));
+    if (!near.length) return;
+    const t = near[0].def.boss ? near[0] : near[d.i % Math.min(3, near.length)];
+    const dmg = C.dmg(p.stats, p.level) * C.ball * rankDmg((p.ranks && p.ranks.r) || 1) * (this.mods.rDmg ?? 1);
+    for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, t.x, t.z) <= C.radius + e.radius) this.hitEnemy(e, dmg, { source: 'r' });
+    this.emit('cannons', { pts: [[Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10]], radius: C.radius });
+  },
+
   /** (1.31) The delayed parts of the new skills (stepDelayed hands them here). Returns true when it handled it. */
   landKit3(d) {
+    if (d.kind === 'gunBall') { this.gunBall(d); return true; }
     if (d.kind === 'kitHit') {
       const e = this.enemyById(d.id);
       if (e && !e.dead) this.hitEnemy(e, d.dmg, { source: d.slot || 'q' });
@@ -750,6 +770,7 @@ export const kitMethods = {
     if (m.luck > 0) {
       let roll = 1 + Math.floor(this.rng() * 6);
       if (p.sureSix) { p.sureSix = undefined; roll = 6; } // (2.42.0) Stolen Luck (sim/pathkit.js)
+      if (p.form && p.form.id === 'corsair') this.loadGuns(roll >= m.luck ? 6 : roll);
       if (roll >= m.luck) {
         p.cd[slot] = 0;
         this.emit('jackpot', { x: p.x, z: p.z, slot, roll });

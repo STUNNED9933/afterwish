@@ -2,6 +2,7 @@
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
+import { shipFires } from './ghostship.js'; // (2.44.0)
 import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';
 import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
@@ -1008,6 +1009,7 @@ export function skillEvent(r, ev, world) {
       return true;
     case 'cannons':
       for (const [px, pz] of ev.pts || []) {
+        shipFires(r, ev.ally ? ev.hero : 'me', px, pz); // (2.44.0) from a gun of his ship
         V.impact({ x: px, z: pz, radius: ev.radius || 2.5, color: 0x9affe0, color2: 0x205a4a, kind: 'scorch' });
         V.emit({ x: px, y: 0.6, z: pz, n: 6, frame: F.WISP, color: 0xbfffe8, size: 0.8, life: 0.6, speed: 2, up: 2 });
       }

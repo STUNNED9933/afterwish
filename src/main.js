@@ -11333,6 +11333,7 @@ function start(hot = {}) {
       case 'path': // (2.42.0) what each path makes of its class's own skills
         if (ev.k === 'lock' || ev.k === 'held') sfx.hit(true); else if (ev.k === 'gust') sfx.cast('e'); else if (ev.k === 'draw' || ev.k === 'round') sfx.swing(); else if (ev.k === 'split' || ev.k === 'volley') sfx.shoot ? sfx.shoot() : sfx.swing();
         if (ev.k === 'luck' && !ev.ally) hud.float(renderer, ev.x, 3.2, ev.z, 'Loaded', 'word warn');
+        if (ev.k === 'guns' && !ev.ally) hud.float(renderer, ev.x, 3.4, ev.z, ev.n === 6 ? 'All six guns' : `${ev.n} gun${ev.n > 1 ? 's' : ''}`, ev.n === 6 ? 'word warn' : 'word'); // (2.44.0) the die he rolled, loaded into the ship
         break;
       case 'dancer': // (2.42.0) the Shadowdancer's shadows
         if (ev.k === 'fangs') sfx.swing(); else if (ev.k === 'eclipse') sfx.cast('e'); else if (ev.k === 'run') { sfx.swing(); sfx.hit(false); } else if (ev.k === 'burst') sfx.impact();

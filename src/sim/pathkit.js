@@ -17,14 +17,14 @@
 //                             Grovekeeper: it rebounds off her Sylvan Spirits too, and each it touches looses a volley
 //   Rogue     Pickpocket      Assassin keeps her Whirl; the Shadowdancer's step leaves a shadow (sim/shadowkit.js)
 //                             Corsair: a blow stolen loads the dice: his next Q, W, E or R is a sure Jackpot
+//             Shadow Swap     Assassin: what she trades places with is Exposed, and Shadowstrike is ready
+//                             Corsair: he leaves a lit cask where he stood, with whatever he swapped there standing on it
 //   Mage      the Fan         Pyromancer: it blows her fires on the ground forward, and each flares as it goes
 //   (2.43.0)                  Frostbinder: she runs on her own rime, and what steps on it slips
 //                             Ley Mage: from inside her Ley Circle it goes all the way round her
 //             the Sigil       Pyromancer: every fire of hers inside the triangle goes up with it
 //                             Frostbinder: its edges stand as walls of ice
 //                             Ley Mage: closed round her Ley Circle it gives Resonance; with none drawn, it draws one
-//             Shadow Swap     Assassin: what she trades places with is Exposed, and Shadowstrike is ready
-//                             Corsair: he leaves a lit cask where he stood, with whatever he swapped there standing on it
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);

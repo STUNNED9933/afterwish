@@ -115,7 +115,7 @@ export const FORMS = {
         desc: 'Blink 7 m toward your cursor in a flash of scales. A Wyrmshot being drawn stays drawn.' },
       r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
         charge: { maxT: 5, step: 1, stages: 5, mult: 0, r1: 1, perfect: 0.25, perfectMult: 1, perStage: 5, perfectPer: 10 }, seek: 5, // (1.16.19) five stages, a second each; (1.19.5) each stage reached is five times a tap's damage: 5x, 10x ... 25x at the fifth; (1.21.3) Perfect, ten times a stage: up to 50x
-        dmg: ad(1.2, 14, 4.4), // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth; (1.21.3) Perfect, 10x a stage: 50x at the fifth)
+        dmg: ad(1.74, 20.3, 6.4), // (2.44.0) half as hard again: loosing it was worth no more than leaving R alone and pressing Q and W (tools/kitaudit.mjs) // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth; (1.21.3) Perfect, 10x a stage: 50x at the fifth)
         desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Twice, a Wyrmshot that strikes as Dragonsight wanes renews it in full. Held on past its last stage (0.6 s more) it is the finale: it ends Dragonsight.' },
     },
   },
@@ -173,8 +173,8 @@ export const FORMS = {
   pyromancer: {
     name: 'Phoenix', look: 'form_pyromancer', dur: 12, ms: 0.3,
     // (1.16.5) as she flies, burning feathers leave her wings for the enemies near, two every half second
-    feathers: { every: 0.5, n: 2, range: 18, dmg: ad(0.55, 7, 2.2) },
-    blurb: 'Reborn as the Phoenix: you fly (over trees, rocks and houses), 30% faster, burning feathers seek out the enemies near you on their own, and four skills set the world alight.',
+    feathers: { every: 0.5, n: 2, range: 18, dmg: ad(0.55, 7, 2.2), fires: 5, lit: 2 }, // (2.44.0) fires: how many of her fires on the ground send up a feather of their own each second, twice as hot
+    blurb: 'Reborn as the Phoenix: you fly (over trees, rocks and houses), 30% faster, burning feathers seek out the enemies near you on their own, every fire you have on the ground sends up more, and four skills set the world alight.',
     kit: {
       q: { key: 'Q', name: 'Sunwave', type: 'waves', icon: 'sunfeathers', fx: 'sunwave', unlock: 1, cd: 2.5, range: 22, count: 3, gap: 0.2, speed: 24, radius: 3, burn: 2, dmg: ad(1.6, 20, 6), // each wave
         desc: 'Three great waves of fire roll out toward your cursor one after another, 22 m, each 6 m wide: everything they pass through is hit and gets 2 burns, by every wave.' },
@@ -381,6 +381,8 @@ export const formMethods = {
     p.featherT = (p.featherT || 0) + dt;
     if (p.featherT < Fd.every) return;
     p.featherT -= Fd.every;
+    p.featherN = ((p.featherN || 0) + 1) % 2;
+    if (p.featherN) this.fireFeathers(Fd);
     const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.def.dummy && dist(e.x, e.z, p.x, p.z) <= Fd.range + e.radius).sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z));
     if (!near.length) return;
     const rank = p.ranks.r || 1;
@@ -389,6 +391,22 @@ export const formMethods = {
       const t = near[i % near.length];
       const side = i % 2 ? 1 : -1;
       this.shot2(p, (p.facing || 0) + side * 1.6, { speed: 26, range: Fd.range, radius: 0.6, fx: 'feathers', burn: 1 }, d, 'r', { targetId: t.id, curve: 0.12, life: 1.6 });
+    }
+  },
+
+  /** (2.44.0) Each of her fires on the ground gives the Phoenix a feather a second: what she lit before she rose, and lights as she flies, is worth keeping lit. */
+  fireFeathers(Fd) {
+    const p = this.player, d = Fd.dmg(p.stats, p.level) * Fd.lit * rankDmg(p.ranks.r || 1) * (this.mods.rDmg ?? 1);
+    const pid = this.cur.pid, at = [];
+    for (const z of this.zones) if (z.pid === pid && (z.fire || z.burn) && z.left > 0.05 && Number.isFinite(z.x)) at.push(z.segs && z.segs.length ? { x: (z.segs[0][0] + z.segs[0][2]) / 2, z: (z.segs[0][1] + z.segs[0][3]) / 2 } : z);
+    for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || (pr.sig === 'fan' && pr.el === 'fire'))) at.push(pr);
+    let n = 0;
+    for (const z of at) {
+      if (n >= Fd.fires) break;
+      const t = this.enemyNear(z.x, z.z, Fd.range, 999);
+      if (!t) continue;
+      n++;
+      this.shot2(z, dAtan2(t.z - z.z, t.x - z.x) + (n % 2 ? 0.9 : -0.9), { speed: 26, range: Fd.range, radius: 0.6, fx: 'feathers', burn: 1 }, d, 'r', { targetId: t.id, curve: 0.12, life: 1.6 });
     }
   },
 
@@ -944,6 +962,15 @@ export const formMethods = {
             const k = def.count > 1 ? i / (def.count - 1) - 0.5 : 0;
             const tgt = picks.length ? picks[i % picks.length] : null;
             this.shot2(f, fa + k * def.spread, def, f.self ? dmg : dmg * 0.6, slot, { targetId: tgt ? tgt.id : seek && Math.abs(k) < 0.01 ? seek.id : null, curve: def.seekEach ? 0.16 : 0, ...(def.seekEach ? { life: (range / (def.speed || 40)) * 2.4 } : {}) });
+          }
+        }
+        if (def.grove && this.turrets) { // (2.44.0) Thorn Volley: her spirits with her
+          for (const t of this.turrets) {
+            if (t.pid !== this.cur.pid || t.dead) continue;
+            const o = this.enemyNear(t.x, t.z, range, range);
+            if (!o) continue;
+            t.facing = dAtan2(o.z - t.z, o.x - t.x); t.shotT = 0.2;
+            for (let i = 0; i < def.grove.n; i++) this.shot2(t, t.facing + (i - (def.grove.n - 1) / 2) * 0.4, def, dmg * def.grove.share, slot, { targetId: o.id, curve: 0.16, life: 1.6 });
           }
         }
         if (def.strikes > 0) {

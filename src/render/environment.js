@@ -24,15 +24,16 @@ export const GROUND = {
   forest: { path: '#6a5438', a: '#3e5e30', b: '#26381f', c: '#5a4a32', top: '#4a7a36', grass: ['#3a5a26', '#7aa840'], debris: 'pebble', light: 0xffc890 },
   // (1.7) Lacuna's Brightwater: a bright meadow with clear ponds along the river
   meadow: { path: '#7a6444', poolColor: '#3d84b0', poolGlow: '#16405e', a: '#4f7a36', b: '#2e4a24', c: '#6a5a3a', top: '#5a8a3a', wet: 0.25, grass: ['#4a7a2e', '#9ac852'], debris: 'pebble', light: 0xfff0c8 },
-  swamp: { path: '#3a3426', poolColor: '#24423e', poolGlow: '#0c2220', a: '#25393a', b: '#121e20', c: '#3a3a2a', top: '#3a5a3a', wet: 0.75, grass: ['#2a4438', '#5a7a4a'], tall: 1.8, debris: 'pebble', light: 0xc8ffd8 },
+  // (2.43.0) the fen's ground came out near black, and what crossed it could not be seen: peat and moss under a pale mist now
+  swamp: { path: '#6a5c40', poolColor: '#35625a', poolGlow: '#174640', a: '#46634e', b: '#2c443a', c: '#615c40', top: '#5a7e4a', wet: 0.75, grass: ['#3e6448', '#93b066'], tall: 1.8, debris: 'pebble', light: 0xc8ffd8 },
   ash: { path: '#2e2622', a: '#4a4440', b: '#2a2624', c: '#6e6862', top: '#9a948e', grass: ['#3a302a', '#6a5a48'], dry: true, debris: 'pebble', light: 0xffb070 },
   keep: { path: '#5e5c66', a: '#46464f', b: '#2a2a32', c: '#5a5862', top: '#6a6b74', stones: true, grass: ['#2e3a2a', '#4a5a3a'], sparse: 0.35, debris: 'rubble', light: 0xd8e4ff },
   frost: { pebbles: 0.25, path: '#7890a4', a: '#8fa6b8', b: '#5c7486', c: '#d6e4ee', top: '#eef6fc', wet: 0.45, bright: 0.55, grass: ['#9ab8c8', '#e0f0f8'], shards: true, sparse: 0.5, debris: 'pebble', light: 0xd8ecff },
   desert: { path: '#8e6a3c', a: '#a8824c', b: '#7e5f36', c: '#c7a46a', top: '#c8a870', ripple: true, bright: 0.7, grass: ['#8a7a3a', '#c4a85a'], dry: true, sparse: 0.25, debris: 'pebble', light: 0xffd8a0 },
-  fungal: { path: '#2a2036', poolColor: '#12061c', poolGlow: '#3a1066', crackKind: 2, a: '#33294a', b: '#1a1226', c: '#4a3858', top: '#6a4a7a', crack: ['#c04aff', 0.7], grass: ['#3a2a4a', '#9a5ac0'], caps: true, sparse: 0.3, debris: 'pebble', light: 0xe0b0ff },
+  fungal: { path: '#5c4a70', poolColor: '#12061c', poolGlow: '#3a1066', crackKind: 2, a: '#4a3c68', b: '#2c2140', c: '#64507a', top: '#6a4a7a', crack: ['#c04aff', 0.7], grass: ['#3a2a4a', '#9a5ac0'], caps: true, sparse: 0.3, debris: 'pebble', light: 0xe0b0ff },
   storm: { path: '#5a5e66', a: '#38404c', b: '#20252e', c: '#56606e', top: '#6a7484', grass: ['#3a4448', '#6a7a78'], dry: true, sparse: 0.5, debris: 'rubble', light: 0xc8dcff },
   volcano: { lavaEdge: true, a: '#3a2a26', b: '#1c1210', c: '#4c3630', top: '#5a4038', crack: ['#ff5a14', 2.2], grass: ['#2a1c18', '#4a2a20'], dry: true, sparse: 0.3, debris: 'rubble', light: 0xffa060 },
-  astral: { voidEdge: true, poolGlow: '#3a6aff', a: '#201e44', b: '#0e0d24', c: '#2e2c5e', top: '#5a5aa8', crack: ['#6aa8ff', 1.0], grass: ['#3a3a7a', '#8fd8ff'], shards: true, sparse: 0.6, debris: 'pebble', light: 0xb8c8ff },
+  astral: { voidEdge: true, path: '#4e4a86', poolGlow: '#3a6aff', a: '#38356c', b: '#1f1d46', c: '#4a4788', top: '#5a5aa8', crack: ['#6aa8ff', 1.0], grass: ['#3a3a7a', '#8fd8ff'], shards: true, sparse: 0.6, debris: 'pebble', light: 0xb8c8ff },
   // The Deep (0.54): each Primordial's domain, darker than anything above it
   deepash: { path: '#1a1210', a: '#221a16', b: '#0e0a08', c: '#3a2e28', top: '#6a605a', crack: ['#ff4a0a', 2.6], grass: ['#1a1210', '#3a2418'], dry: true, sparse: 0.2, debris: 'rubble', light: 0xff8a50 },
   drowned: { path: '#1a2a2a', poolColor: '#0a2a2e', poolGlow: '#0a4a4a', a: '#16282a', b: '#0a1416', c: '#2a3a36', top: '#3a5a52', wet: 0.95, stones: true, grass: ['#1a3430', '#3a5a4a'], tall: 1.6, sparse: 0.4, debris: 'rubble', light: 0x9ae8e0 },
@@ -69,13 +70,14 @@ export const GROUND = {
 export const MOODS = {
   day: { sky: 1.85, skyTint: 0xd0e2ff, bounce: 0x6a5a3e, sun: 3.5, sunColor: 0xfff2dc, hero: 6, haze: 0xa9bfcc, hazeMix: 0.8, near: 50, far: 140, vignette: 0.14, bloom: 0.3 },
   dusk: { sky: 1.0, skyTint: 0xb4c4ff, bounce: 0x3a2a24, sun: 2.5, sunColor: 0xffd8b0, hero: 34, haze: 0x6a6070, hazeMix: 0.35, near: 40, far: 110, vignette: 0.24, bloom: 0.45 },
+  fenmist: { sky: 1.4, skyTint: 0xcdeede, bounce: 0x39453a, sun: 2.7, sunColor: 0xfff0cc, hero: 20, haze: 0x86a698, hazeMix: 0.55, near: 36, far: 108, vignette: 0.2, bloom: 0.42 }, // (2.43.0)
   // Asterfell: warm light through the sand overhead, a city on its happiest day.
   amber: { sky: 1.2, skyTint: 0xf2e0c8, bounce: 0x5a4632, sun: 2.6, sunColor: 0xffdcaa, hero: 14, haze: 0xb49a7a, hazeMix: 0.55, near: 46, far: 130, vignette: 0.2, bloom: 0.42 },
   // The Wilds (0.41): a torn violet dusk.
   rift: { sky: 1.05, skyTint: 0xc8b4ff, bounce: 0x2a2030, sun: 2.4, sunColor: 0xffe2d0, hero: 30, haze: 0x4a3a66, hazeMix: 0.45, near: 44, far: 120, vignette: 0.24, bloom: 0.5 },
   // Warden's Keep (0.41): cold moonlight over the ruins, so the stones read.
   moon: { sky: 1.35, skyTint: 0xa8bcff, bounce: 0x22222c, sun: 2.4, sunColor: 0xc8d8ff, hero: 30, haze: 0x3a4258, hazeMix: 0.5, near: 40, far: 112, vignette: 0.26, bloom: 0.4 },
-  night: { sky: 0.75, skyTint: 0x9db4ff, bounce: 0x1a1414, sun: 2.1, sunColor: 0xffe0c0, hero: 70, haze: 0x000000, hazeMix: 0, near: 34, far: 92, vignette: 0.32, bloom: 0.55 },
+  night: { sky: 1.35, skyTint: 0xa8baff, bounce: 0x241e2a, sun: 2.5, sunColor: 0xffe0c0, hero: 70, haze: 0x000000, hazeMix: 0, near: 34, far: 92, vignette: 0.32, bloom: 0.55 },
   // (1.22) Lacuna's own skies
   dawn: { sky: 1.5, skyTint: 0xffd8d0, bounce: 0x6a4a3a, sun: 3.0, sunColor: 0xffc8a0, hero: 10, haze: 0xe8c0b8, hazeMix: 0.7, near: 36, far: 120, vignette: 0.16, bloom: 0.45 },
   summer: { sky: 2.0, skyTint: 0xe0ecff, bounce: 0x7a6a3a, sun: 3.8, sunColor: 0xfff6d8, hero: 4, haze: 0xb8d0e0, hazeMix: 0.85, near: 60, far: 160, vignette: 0.1, bloom: 0.28 },
@@ -91,11 +93,19 @@ export const MOODS = {
   ember: { sky: 0.95, skyTint: 0xff9a70, bounce: 0x3a1a10, sun: 2.3, sunColor: 0xff8a50, hero: 40, haze: 0x4a1e14, hazeMix: 0.5, near: 30, far: 100, vignette: 0.3, bloom: 0.6 },
   radiant: { sky: 0.85, skyTint: 0xffe8b0, bounce: 0x2a2010, sun: 2.0, sunColor: 0xfff0c8, hero: 56, haze: 0x0e0c14, hazeMix: 0.3, near: 34, far: 96, vignette: 0.32, bloom: 0.75 },
 };
-export const THEME_MOOD = { shattered: 'rift', town: 'day', forest: 'day', meadow: 'day', swamp: 'dusk', ash: 'dusk', keep: 'moon', frost: 'day', desert: 'day', fungal: 'night', storm: 'dusk', volcano: 'night', astral: 'night', glass: 'amber', deepash: 'night', drowned: 'night', rootdeep: 'night', choir: 'moon', quiet: 'night', caelum: 'amber', pale: 'dusk', seam: 'amber', dawnglade: 'dawn', farmland: 'summer', moor: 'overcast', autumn: 'autumn', bluehour: 'bluehour', regrowth: 'smoke', wintercamp: 'campnight', aurora: 'aurora', velvet: 'velvet', sunkenlib: 'underwater', sepia: 'sepia', loosen: 'ember', radiance: 'radiant' }; // (1.22) Lacuna's
+export const THEME_MOOD = { shattered: 'rift', town: 'day', forest: 'day', meadow: 'day', swamp: 'fenmist', ash: 'dusk', keep: 'moon', frost: 'day', desert: 'day', fungal: 'night', storm: 'dusk', volcano: 'night', astral: 'night', glass: 'amber', deepash: 'night', drowned: 'night', rootdeep: 'night', choir: 'moon', quiet: 'night', caelum: 'amber', pale: 'dusk', seam: 'amber', dawnglade: 'dawn', farmland: 'summer', moor: 'overcast', autumn: 'autumn', bluehour: 'bluehour', regrowth: 'smoke', wintercamp: 'campnight', aurora: 'aurora', velvet: 'velvet', sunkenlib: 'underwater', sepia: 'sepia', loosen: 'ember', radiance: 'radiant' }; // (1.22) Lacuna's
 
 // --- Shared GLSL ----------------------------------------------------------------------
 const NOISE_GLSL = /* glsl */ `
 float awHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// (2.44.0) stars: round points with a soft glow, a few in each size (they were whole lit squares of a grid)
+float awStars(vec2 p, float rare, float t) {
+  vec2 c = floor(p); float h = awHash(c);
+  if (h < rare) return 0.0;
+  vec2 o = vec2(awHash(c + 11.3), awHash(c + 27.9)) * 0.5 + 0.25;
+  float d = length(fract(p) - o), big = 0.5 + 0.5 * awHash(c + 5.1);
+  return (smoothstep(0.13 * big, 0.03 * big, d) + 0.22 * smoothstep(0.25, 0.0, d) * big) * (0.65 + 0.35 * sin(t + h * 300.0));
+}
 float awNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
@@ -262,10 +272,11 @@ vec3 awEmit;`)
     // The ground simply ends: beyond it, stars (the Sanctum).
     float vd = smoothstep(1.03, 1.1, rr + (awNoise(wp * 0.4) - 0.5) * 0.05);
     gcol = mix(gcol * mix(1.0, 0.4, smoothstep(0.96, 1.03, rr)), vec3(0.01, 0.01, 0.03), vd);
-    vec2 sc = floor(wp * 3.0);
-    float star = step(0.986, awHash(sc)) * (0.6 + 0.4 * sin(uTime * 2.0 + awHash(sc + 3.0) * 30.0));
-    awEmit += vec3(0.7, 0.8, 1.0) * star * vd * 1.5;
-    awEmit += vec3(0.25, 0.4, 1.0) * (smoothstep(1.0, 1.04, rr) - smoothstep(1.04, 1.1, rr)) * 0.8;
+    float neb = awNoise(wp * 0.045 + 3.0) * awNoise(wp * 0.11 + uTime * 0.01);
+    awEmit += (vec3(0.012, 0.016, 0.06) + mix(vec3(0.05, 0.09, 0.32), vec3(0.2, 0.07, 0.3), awNoise(wp * 0.06 + 9.0)) * neb * neb * 2.2) * vd * 0.5;
+    awEmit += vec3(0.75, 0.84, 1.0) * (awStars(wp * 0.55, 0.55, uTime * 1.6) * 1.3 + awStars(wp * 1.3 + 40.0, 0.7, uTime * 2.3) * 0.7) * vd;
+    float lip = smoothstep(1.03, 1.045, rr + (awNoise(wp * 0.9) - 0.5) * 0.03); // the broken lip: a thin line of light along the last of the ground
+    awEmit += vec3(0.3, 0.45, 1.0) * lip * (1.0 - smoothstep(0.0, 0.25, vd)) * 0.35;
   }
 #else
   gcol *= mix(1.0, 0.28, smoothstep(0.97, 1.08, rr));
@@ -295,9 +306,7 @@ vec3 awEmit;`)
   {
     // a hole into the stars
     gcol = mix(gcol, vec3(0.01, 0.01, 0.03), awPool);
-    vec2 sc = floor(wp * 4.0);
-    float star = step(0.975, awHash(sc)) * (0.6 + 0.4 * sin(uTime * 2.5 + awHash(sc + 7.0) * 40.0));
-    awEmit += vec3(0.75, 0.85, 1.0) * star * awPool * 1.6;
+    awEmit += vec3(0.75, 0.85, 1.0) * (awStars(wp * 1.1, 0.5, uTime * 1.8) + awStars(wp * 2.3 + 17.0, 0.7, uTime * 2.5) * 0.6) * awPool * 1.2;
     awEmit += uPoolGlow * (smoothstep(0.2, 0.5, awPool) - smoothstep(0.6, 1.0, awPool)) * 1.4;
   }
 #endif
@@ -703,7 +712,7 @@ const MOTE = {
 /** Drifting specks around the camera: pollen, embers, snow, spores. Returns { points, update }. */
 let dotTex = null;
 /** (1.9.4) a soft round dot for drifting motes and snow (points are square without one) */
-function softDot() {
+export function softDot() {
   if (dotTex) return dotTex;
   const cv = document.createElement('canvas');
   cv.width = cv.height = 32;

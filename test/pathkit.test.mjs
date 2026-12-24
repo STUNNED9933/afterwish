@@ -87,5 +87,28 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   close(lit, tri); close(dark, tri); ok(evs(lit, 'kiln').length === 1 && evs(lit, 'kiln')[0].pts.length === 3 && !lit.w.projectiles.some((q) => q.id >= 9000 && !q.dead) && !evs(dark, 'kiln').length, 'Kiln: every fire inside goes up with it');
   const F = setup('frostbinder', [[5, -1]]); close(F, tri); const e = F.foes[0]; ok(F.p.sigilWalls, 'its edges stand'); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } const outside = (e.x - F.p.x) > 8.5; ok(!outside, 'Walled In: what is inside stays inside', (e.x - F.p.x).toFixed(1)); F.run(2.5); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } ok(e.x - F.p.x > 8.5, 'until they melt');
 }
+// ------------------------------------------------------------------ (2.44.0) an ultimate worth pressing
+{ // Corsair: the die he rolls loads his ship
+  const A = boss('corsair', [[6, 0]]); A.w.as ? A.w.as(A.w.cur, () => A.w.enterForm('corsair')) : A.w.enterForm('corsair'); A.run(0.2); sit(A);
+  A.cast('q', 6, 0); A.run(1.2); const G = evs(A, 'guns');
+  ok(G.length >= 1 && G.every((g) => g.n >= 1 && g.n <= 6), 'Ghost Tide: a skill of his rolls the guns', JSON.stringify(G.map((g) => g.n)));
+  const n0 = evs(A, 'guns').length, c0 = A.all.filter((e) => e.type === 'cannons' && e.pts.length === 1).length; A.p.sureSix = 1; A.cast('q', 6, 0); A.run(0.1); const six = evs(A, 'guns').slice(n0);
+  ok(six.length === 1 && six[0].n === 6, 'a Jackpot is all six', JSON.stringify(six)); A.run(1);
+  ok(A.all.filter((e) => e.type === 'cannons' && e.pts.length === 1).length - c0 >= 6, 'and each is a ball that lands');
+  const B = boss('corsair', [[6, 0]]); B.cast('q', 6, 0); B.run(1); ok(!evs(B, 'guns').length, 'on foot he has no ship to load');
+}
+{ // Grovekeeper: her spirits loose with her Thorn Volley
+  const volley = (spirits) => { const A = boss('grovekeeper', [[7, 0]]); A.w.turrets = []; for (let i = 0; i < spirits; i++) { A.cast('q', 1 + i, 2); A.run(0.4); } const n = A.w.turrets.length; A.w.as(A.w.cur, () => A.w.enterForm('grovekeeper')); A.run(0.1); sit(A); A.w.projectiles.length = 0; A.cast('q', 7, 0); A.w.step(CONFIG.TICK); return [n, A.w.projectiles.filter((p) => p.kind === 'shot2' && p.slot === 'q').length]; };
+  const [n0, a] = volley(0), [n1, b] = volley(1);
+  ok(n0 === 0 && n1 >= 1 && b === a + 2 * n1, 'Thorn Volley: two more from every spirit standing', `${n0}:${a} ${n1}:${b}`);
+}
+{ // Pyromancer: her fires feed the Phoenix
+  const flock = (lit) => { const A = boss('pyromancer', [[8, 0]]); A.w.as(A.w.cur, () => A.w.enterForm('pyromancer')); A.run(0.05); if (lit) A.w.zones.push({ x: A.p.x + 4, z: A.p.z + 3, radius: 2, left: 9, dur: 9, next: 0, tick: 0.5, dmg: 0, burn: 1, slow: 0, slowDur: 0, slot: 'x', tele: null, fire: true, pid: A.w.cur.pid }); let n = 0; const ids = new Set(); for (let i = 0; i < 180; i++) { sit(A); A.w.step(CONFIG.TICK); A.w.events.length = 0; for (const p of A.w.projectiles) if (p.fx === 'feathers' && !ids.has(p.id)) { ids.add(p.id); n++; } } return n; };
+  const a = flock(false), b = flock(true); ok(b >= a + 2, 'each fire on the ground gives the Phoenix a feather a second', `${a} ${b}`);
+}
+{ // no ultimate is worth less than leaving the key alone (the Corsair's was: he dealt 28% more in a fight he never became the Ghost Captain in)
+  const { execFileSync } = await import('node:child_process'), dps = (spec, off) => JSON.parse(execFileSync('node', [new URL('./bench-dps.mjs', import.meta.url).pathname, spec], { env: { ...process.env, JSON: '1', AVG: '1', MID: '1', PCT1: '1', LEVEL: '100', RARITY: '4', PLUS: '5', JOB: '1', ENL: '2', SEEDS: '6', SECS: '120', OFF: off } }).toString().split('\n').find((l) => l.startsWith('JSON ')).slice(5)).dps;
+  for (const spec of Object.keys(SPECS)) { const w = dps(spec, ''), o = dps(spec, 'r'); ok(w > o * 1.04, `${SPECS[spec].name}: the ultimate is worth pressing`, `${(100 * (w / o - 1)).toFixed(0)}%`); }
+}
 console.log(`path kits: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -160,7 +160,7 @@
    "id": "land_keep",
    "kind": "land",
    "title": "Warden's Keep",
-   "line": "A gate kept for a hundred years by someone who no longer remembers why.",
+   "line": "A gate kept for nineteen years by someone who no longer remembers why.",
    "prompt": "A massive old stone fortress gate set into a frozen mountain pass, iron portcullis half raised, rusted chains, frost on the battlements, a faded blue and gold banner torn by wind, snow drifting through a cold blue dusk. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
    "style": "painterly",
    "where": "keep"
@@ -640,7 +640,7 @@
    "id": "boss_warden",
    "kind": "dark",
    "title": "The Warden",
-   "line": "He has guarded the gate for a hundred years. He has forgotten what is behind it.",
+   "line": "He has held this gate for nineteen years. He has forgotten what is behind it.",
    "refs": [
     "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43880376710/b_warden/1-model/tripo-out/the-warden-captain-aldric-a-towe-985c74f0/generated_image.jpeg"
    ],

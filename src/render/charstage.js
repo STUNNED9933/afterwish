@@ -202,7 +202,11 @@ export function createCharStage() {
           : c.closeUp ? Math.min(fb.height * 1.82, box.width * (c.gesture==='posed:wave' ? .78 : c.gesture==='posed:nod' ? 1.33 : 1.98)) : (fb.height * (c.preview ? .84 : .96)) / 2;
         f.model.group.visible = true;
         f.model.group.scale.setScalar(px);
-        f.model.group.position.set(fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top); // (further down the page: nearer)
+        // (2.37.0) Ko Ko, 24 Dec: "click on same character twice moves the model to the left or right a small distance": the
+        // place was set again, and the step that brings the hips over the middle (frame) runs only when something changed.
+        // Now the place is set only when it is another place, and the hips are brought over it again.
+        const place = [fb.left - box.left + fb.width / 2, -(fb.bottom - box.top) + fb.height * 0.02, -b.top]; // (further down the page: nearer)
+        if (!f.place || place.some((v, i) => Math.abs(v - f.place[i]) > 0.5) || f.px !== px) { f.model.group.position.set(...place); f.place = place; f.px = px; f.settled = null; }
         const sel = c.key === selected;
         if (sel !== f.sel) { f.sel = sel; f.poseT = 0; }
       }

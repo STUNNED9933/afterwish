@@ -59,7 +59,7 @@ export const SPECS = {
       { id: 'bz_leech', row: 'minor', name: 'Red Harvest', max: 5, desc: (r) => `Bloodletter deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'bz_whirl', row: 'major', name: 'Rampage', max: 3, desc: (r) => `Whirlwind deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
       { id: 'bz_reckless', row: 'major', name: 'Reckless', max: 3, desc: (r) => `As the Crimson Fiend you deal ${10 * r}% more; Bloodied, a further ${6 * r}% (Fiend or not).`, apply: (m, r) => { m.formDmg += 0.1 * r; m.lowHpDmg += 0.06 * r; } },
-      { id: 'bz_cap', row: 'capstone', name: "Executioner's Rhythm", max: 1, desc: () => 'Bloodletter deals 20% more and feeds twice as much time into a spin, and a Bloodletter kill resets its cooldown.', apply: (m) => { m.qDmg *= 1.2; m.feedMore = Math.max(m.feedMore || 1, 2); m.qResetOnKill = true; } },
+      { id: 'bz_cap', row: 'capstone', name: "Executioner's Rhythm", max: 1, desc: () => 'Bloodletter deals 20% more and feeds twice as much time into a spin.', apply: (m) => { m.qDmg *= 1.2; m.feedMore = Math.max(m.feedMore || 1, 2); } },
     ],
   },
   bulwark: {
@@ -76,7 +76,7 @@ export const SPECS = {
       w: Object.assign({}, ABILITIES.w, { type: 'nova', hold: true, slow: 0, charge: { maxT: 1.2, r1: 2.2, mult: 1.6 }, // (2.15.4) wound up at full pace (Ko Ko: no slowing yourself without a good reason)
         desc: 'Hold W to wind up (you can walk as you do), let go to spin: everything around you is hit. Fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. In the Aegis it is fully wound the moment you press it.' }),
       r: {
-        key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'bastion', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
+        key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'aegis_charge', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
         dmg: (s, lvl) => 1.4 * s.ad + 30 + 8 * lvl,
         desc: 'Slam your shield down: everything within 8 m is dragged right up to you (a boss a fifth of the way), stunned for a moment (not bosses) and must fight you for 4 seconds. For 5 seconds you and every friend within 8 m of you take 35% less damage. Then the Aegis rises for 12 seconds: Q becomes Dawnbreaker (a three-blow combo with a sweet spot), Whirlwind comes fully wound at once, Aegis Charge stuns even bosses (1 s cooldown), and Judgment ends it. The golden dome round you is the 35% less damage: stand in it.',
       },
@@ -109,7 +109,7 @@ export const SPECS = {
       w: {
         // (2.15.0) Ko Ko: "sharpshooter a and d skills are too basic now". The breath looses a spotting flare too: a
         // blow where she aims and a Wyrmmark on everything round it, for Deadeye, Long Draw and the wyrm's dive to spend.
-        key: 'W', name: 'Steady Breath', type: 'focus', icon: 'barrage', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
+        key: 'W', name: 'Steady Breath', type: 'focus', icon: 'passive_keen', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
         dmg: (s, lvl) => 0.9 * s.ad + 20 + 6 * lvl,
         desc: 'Slow your breathing and loose a spotting flare where you aim (up to 18 m): it strikes everything within 5 m and leaves a Wyrmmark on each. The next skill you press within 6 seconds (not Ricochet or your roll) deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye, Long Draw or Skyfall.',
       },
@@ -144,8 +144,11 @@ export const SPECS = {
         // gust) stays, as part of her Tailwind perk where its rule always lived (alwaysGust); Q is a skill to press:
         // a gust that shoves what it hits and kicks her the other way.
         key: 'Q', name: 'Headwind', type: 'line', icon: 'skirmish', unlock: 1, cd: 6, range: 13, width: 2.2, shove: 3, recoil: 3,
+        // (2.37.0) Ko Ko, 24 Dec: "not every q should knock him back as it gets annoying, maybe only 3rd q": the shove and the kick are
+        // the string's end alone (sim/qstring.js `last`), and what it deals is a main attack's share (it was 1% of all he dealt: tools/kitaudit.mjs)
+        last: ['shove', 'recoil'], castFx: 'headwind',
         dmg: (s, lvl) => 1.0 * s.ad + 10 + 4 * lvl,
-        desc: 'Loose a gust that blows through every enemy in a line and shoves them back 3 m (bosses hold their ground). It kicks you 3 m the other way: aim behind you to leap forward.',
+        desc: 'Two arrows of wind, quick, through every enemy in a line. Then the headwind itself: a wall of air twice as wide that shoves enemies back 3 m (bosses hold their ground) and kicks you 3 m the other way. Aim the third behind you to leap forward.',
       },
       e: Object.assign({}, CLASSES.archer.abilities.e, { cd: 4.5, cdFloor: 0.5, desc: 'Roll toward your cursor, then attack 50% faster for 4 seconds. Nothing can hit you mid-roll. The Windrunner rolls twice as often, and ability haste can bring it down to half a second.' }),
       r: {

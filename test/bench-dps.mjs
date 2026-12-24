@@ -121,7 +121,7 @@ function bot(w, near, nd, ranged) {
   // (1.74.36) a form's R is its finale and ends the form: a player keeps it for the form's last moment (or lets it go
   // off by itself when the form runs out)
   const finaleWait = (k) => k === 'r' && p.form && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2;
-  const castK = (k, hold = false) => { if (finaleWait(k)) return; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
+  const castK = (k, hold = false) => { if (finaleWait(k) || k === process.env.OFF) return; /* (2.37.0) OFF=e: that key never pressed (tools/kitaudit.mjs) */ if (RUN === 0) CASTS[k] = (CASTS[k] || 0) + 1; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
   // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
   // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)
@@ -148,10 +148,12 @@ function bot(w, near, nd, ranged) {
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
-  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (k !== process.env.OFF && w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
+let CASTS = {};
 function single(cls, spec) {
+  if (RUN === 0) CASTS = {};
   const w = hero(cls, spec); const p = w.player; clear(w);
   const ranged = w.basic.range > 5;
   // (0.56.3) Both stay where they start: a dash or blink toward the boss used to carry the fight off
@@ -161,8 +163,8 @@ function single(cls, spec) {
   e.x = e.px = bx; e.z = e.pz = hz;
   e.hp = e.maxHp = BOSS_HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {};
   w.enemyDefence = () => 0; // (level 200) damage before Defence: the subclasses are evened on what they deal, Defence is the boss's own
-  const by = {}; const orig = w.hitEnemy.bind(w);
-  w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.basic ? 'basic' : opts.source || '?'; by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
+  const by = {}, foot = {}; const orig = w.hitEnemy.bind(w); // foot: what was dealt outside a bossing form (a form has skills of its own on the same keys)
+  w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.of || (opts.basic ? 'basic' : opts.source || '?'); if (!p.form) foot[k] = (foot[k] || 0) + (h0 - en.hp); by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
   let at30 = 0, burstDealt = 0;
   for (let t = 0; t < 60 * FIGHT; t++) {
     if (t === (FIGHT - 30) * 60) at30 = BOSS_HP - e.hp;
@@ -181,6 +183,7 @@ function single(cls, spec) {
   single.mp = p.stats.maxMp > 0 ? Math.round((100 * (p.mp || 0)) / p.stats.maxMp) : null; // (skills rework) the mana left at the end
   single.late = Math.round((BOSS_HP - e.hp - at30) / 30);
   single.last = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${process.env.PCT1 ? ((100 * v) / tot).toFixed(2) : Math.round((100 * v) / tot)}%`).join(' ');
+  single.foot = Object.fromEntries(Object.entries(foot).map(([k, v]) => [k, Number(((100 * v) / tot).toFixed(3))]));
   return Math.round(tot / FIGHT);
 }
 function mobs(cls, spec) {
@@ -213,6 +216,7 @@ for (const [cls, spec] of pick) {
   const runs = [];
   for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
   RUN = 0;
+  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs })); continue; }
   runs.sort((a, b) => a - b);
   const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
   console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);

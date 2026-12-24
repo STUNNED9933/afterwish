@@ -66,7 +66,7 @@ export const FREE_AIM = new Set([
   // moving yourself
   'dash', 'blinkTo', 'leystep', 'grapple', 'leap', 'phantom', 'carry', 'anchor', 'eclipse', 'stream', 'leywalk',
   // putting something down
-  'turret', 'leycircle', 'totem', 'mine', 'circle2', 'shadowcast', 'draw', 'lane',
+  'turret', 'leycircle', 'totem', 'mine', 'circle2', 'shadowcast', 'draw',
   // for an ally
   'lifegift',
 ]);

@@ -5,7 +5,8 @@ import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 import { loadProp } from './props.js'; // (1.74.5)
-import { skillIce } from './vfx.js'; // (2.21.0) the ice a skill makes
+import { skillIce, F as VF } from './vfx.js';
+import { gust, twister, burstOfAir, diveArrow } from './windfx.js'; // (2.21.0) the ice a skill makes
 
 // (1.74.5) Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects".
 // What a signature skill throws or puts down was built of flat, unlit shapes (a cylinder for a shield, boxes for blades,
@@ -101,11 +102,8 @@ export function sigShotView(R, pr) {
     for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'spoke', () => new THREE.BoxGeometry(2.1, 0.12, 0.08)), mat(R, 0xffd36a, 0.3)); b.rotation.z = (i * Math.PI) / 3; spokes.add(b); }
     m.add(spokes);
     m.userData.spokes = spokes;
-  } else if (fx === 'lane') {
-    m = new THREE.Mesh(geo(R, 'lane', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.05)); // (1.74.11) a breath of air, not a painted strip: the wisps carry it
-    m.userData.streaks = [];
-    for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(geo(R, 'streak', () => new THREE.PlaneGeometry(0.12, 0.03).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.75)); s.position.set(Math.random(), 0.02, Math.random() - 0.5); m.add(s); m.userData.streaks.push(s); }
-    for (const k of [-0.5, 0.5]) { const e = new THREE.Mesh(geo(R, 'laneedge', () => new THREE.PlaneGeometry(1, 0.02).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.32)); e.position.set(0, 0.01, k); m.add(e); } // (its edges stay, softer: where the wind blows must still be plain)
+  } else if (fx === 'twister') { // (2.37.0) the thing itself is only a place: the body of air follows it (windfx.js)
+    m = new THREE.Mesh(geo(R, 'windhub', () => new THREE.BufferGeometry()), HIDDEN);
   } else if (fx === 'glacier') {
     // a wall of ice: a pale band on the ground and a row of tall shards across it (local x is the way it slides)
     const W = (pr.radius || 3.5) * 2;
@@ -226,14 +224,10 @@ export function sigShotStep(R, pr, m, alpha, S) {
     if (R.vfx) for (let i = 0; i < 9; i++) { const t = Math.random() * Math.PI * 2; R.vfx.emit({ x: x + Math.cos(a) * Math.cos(t) * 1.05, y: 1.15 + Math.sin(t) * 1.05, z: z + Math.sin(a) * Math.cos(t) * 1.05, n: 1, frame: 3, color: 0xffe08a, color2: 0xff3a10, size: 1.0, size1: 0.15, life: 0.4, speed: 0.6, up: 1.2, grav: -1 }); } // (1.74.5) the rim burns
     if (R.vfx && Math.random() < 0.5) R.vfx.emit({ x, y: 1.15, z, n: 1, frame: 0, color: 0xffb040, size: 2.6, size1: 1.8, life: 0.18, alpha: 0.55 }); // its heart
     R.burst(x, 0.3, z, { count: 3, color: Math.random() < 0.5 ? 0xff7a2a : 0xffd36a, speed: 1.6, up: 2.2, gravity: -2, life: 0.55, size: 1.5 });
-  } else if (fx === 'lane') {
-    // (its way is kept in px/pz: one step back along it, so a server's copy knows it too)
-    m.position.set(pr.x, 0.09, pr.z);
-    m.rotation.set(0, -a, 0);
-    m.scale.set(S.lane.len, 1, S.lane.width);
-    for (const s of m.userData.streaks) { s.position.x += 0.012; if (s.position.x > 1) { s.position.x = 0; s.position.z = Math.random() - 0.5; } }
-    if (R.vfx) for (let j = 0; j < 3; j++) { const k = Math.random() * S.lane.len * 0.85, o = (Math.random() - 0.5) * S.lane.width * 0.9; R.vfx.emit({ x: pr.x + Math.cos(a) * k - Math.sin(a) * o, y: 0.3 + Math.random() * 1.3, z: pr.z + Math.sin(a) * k + Math.cos(a) * o, n: 1, frame: 14, color: 0xf0fffb, color2: 0x8fe0cc, size: 0.9, size1: 0.35, life: 0.6, vx: Math.cos(a) * 9, vz: Math.sin(a) * 9, alpha: 0.6 }); } // (1.74.11) the wind itself, streaming down the lane
-    if (Math.random() < 0.5) { const k = Math.random() * S.lane.len, o = (Math.random() - 0.5) * S.lane.width; R.burst(pr.x + Math.cos(a) * k - Math.sin(a) * o, 0.4, pr.z + Math.sin(a) * k + Math.cos(a) * o, { count: 1, color: 0xd8fff6, speed: 3, up: 0.5, gravity: 0, life: 0.4, size: 1 }); }
+  } else if (fx === 'twister') {
+    m.position.set(x, 0, z);
+    m.userData.air = { x, z, at: R.time };
+    if (!m.userData.on && R.vfx) { m.userData.on = true; twister(R.vfx, { radius: pr.radius || 2.7, follow: () => (R.time - m.userData.air.at < 0.12 && m.parent ? m.userData.air : null) }); }
   } else if (fx === 'glacier') {
     m.position.set(x, 0.06, z);
     if (moved) m.rotation.set(0, -a, 0);
@@ -443,10 +437,13 @@ export function sigEvent(R, ev, S) {
       else if (k === 'hold') { band(ev.x, ev.z, ev.dir, ev.len, ev.w, { dur: 0.26, opacity: ev.full ? 0.3 : 0.16, color: ev.full ? 0xfff6d0 : c }); band(ev.x, ev.z, ev.dir, ev.len, 0.07, { dur: 0.26, opacity: 0.9, y: 0.14, color: ev.full ? 0xffffff : c }); if (ev.full) circ(ev.x, ev.z, 1.4, 0.5, { dur: 0.25, color: 0xffffff }); }
       else if (k === 'strike') { band(ev.x, ev.z, ev.dir, ev.len, ev.w * (ev.full ? 1.6 : 1), { dur: 0.35, opacity: 0.6 }); band(ev.x, ev.z, ev.dir, ev.len, 0.2, { y: 1.2, color: 0xffffff, dur: 0.3, opacity: 1 }); const ex = ev.x + Math.cos(ev.dir) * ev.len, ez = ev.z + Math.sin(ev.dir) * ev.len; circ(ex, ez, 0.3, ev.full ? 3 : 1.6, { dur: 0.3 }); puff(ex, ez, ev.full ? 30 : 12, { speed: 7, up: 4 }); if (ev.full) R.shake = Math.max(R.shake || 0, 0.16); }
       break;
-    case 'stream':
-      if (k === 'mark') { circ(ev.x, ev.z, 0.5, 1.8, { dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.3, speed: 3, up: 1, gravity: 0 }); }
-      else if (k === 'cast') { const d = Math.atan2(ev.tz - ev.z, ev.tx - ev.x), L = Math.hypot(ev.tx - ev.x, ev.tz - ev.z); band(ev.x, ev.z, d, L, ev.w, { dur: ev.lasts, opacity: 0.2 }); for (const s of [1, -1]) band(ev.x - Math.sin(d) * (ev.w / 2) * s, ev.z + Math.cos(d) * (ev.w / 2) * s, d, L, 0.08, { dur: ev.lasts, opacity: 0.8, color: 0xffffff }); for (let i = 0; i < 4; i++) band(ev.x + Math.cos(d) * L * (i / 4), ev.z + Math.sin(d) * L * (i / 4), d, L / 6, 0.12, { dur: ev.lasts, opacity: 0.5, color: 0xd8fff6, y: 0.2 + 0.25 * i }); }
-      else if (k === 'strike') { circ(ev.x, ev.z, 0.4, 2.2, { dur: 0.25, color: 0xffffff }); for (const [x, z] of ev.pts || []) { band(ev.x, ev.z, Math.atan2(z - ev.z, x - ev.x), Math.hypot(x - ev.x, z - ev.z), 0.1, { y: 1.2, color: 0xffffff, dur: 0.22, opacity: 1 }); puff(x, z, 8, { speed: 5, up: 2 }); } }
+    case 'stream': // (2.37.0) Kestrel: up on a burst of air, arrows straight down on the way over (the landing is its impact, skillfx.js)
+      if (R.vfx && k === 'cast') { burstOfAir(R.vfx, { x: ev.x, z: ev.z, radius: 2.6, up: 1.6 }); gust(R.vfx, { x: ev.x, z: ev.z, dir: Math.atan2(ev.tz - ev.z, ev.tx - ev.x), len: Math.max(2, Math.hypot(ev.tx - ev.x, ev.tz - ev.z)), width: 1.6, y: 2.6 }); }
+      else if (R.vfx && k === 'shot') diveArrow(R.vfx, ev);
+      break;
+    case 'lane': // (2.37.0) the twister: what it lifts, and when it lets go
+      if (R.vfx && k === 'grab') R.vfx.emit({ x: ev.x, y: R.vfx.h(ev.x, ev.z) + 0.6, z: ev.z, n: 8, frame: VF.WISP, color: 0xf2fffb, color2: 0x4fe0c0, size: 0.5, life: 0.35, speed: 4, up: 6, stretch: 2, drag: 2 });
+      else if (R.vfx && k === 'burst') { burstOfAir(R.vfx, { x: ev.x, z: ev.z, radius: ev.radius, up: 1.5 }); R.shake = Math.max(R.shake || 0, 0.22); }
       break;
     case 'uproot':
       if (k === 'cast') { for (const [fx, fz, tx, tz] of ev.pts || []) { band(fx, fz, Math.atan2(tz - fz, tx - fx), Math.hypot(tx - fx, tz - fz), 0.14, { y: 1.6, dur: ev.flight, color: 0xd6ffd8, opacity: 0.9 }); puff(fx, fz, 12, { y: 0.2, color: 0x7a5a38, speed: 4, up: 6 }); circ(tx, tz, 2.6, 0.4, { dur: ev.flight, opacity: 0.8 }); } }

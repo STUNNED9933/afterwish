@@ -78,6 +78,7 @@ export function qStepDef(base, cls, n) {
   if (S.shove) d.shove = Math.max(base.shove || 0, S.shove);
   if (S.gap) { d.gap = true; d.behind = !!S.behind; }
   if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun, launch: S.launch || 0 });
+  if (base.last && n < 3) for (const k of base.last) delete d[k]; // (2.37.0) what only the string's end does (the Windrunner's shove and kick)
   if (n === 3) d.cd = (base.cd || 0) * QSTR.cd3;
   if (own) d.name = n === 1 ? base.name : N.names[n - 1];
   else if (n === 3) d.name = `${base.name}: finisher`;
@@ -127,7 +128,7 @@ export const qStringMethods = {
     if (n < 3) {
       p.cd.q = Math.min(p.cd.q, QSTR.gap);
       p.qs = { n, until: this.time + QSTR.window, full: (this.qBase.cd || 0) };
-      const hop = QSTR_STEPS[typeOf(this.qBase)][n - 1].hop;
+      const hop = this.qBase.last ? 0 : QSTR_STEPS[typeOf(this.qBase)][n - 1].hop;
       if (hop && !p.dash && !p.leap) { const a = dHypot(x - p.x, z - p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing; this.sigRecoil(a, hop, 'q', 'qstep'); }
     } else p.qs = null;
     this.kit = Object.assign({}, this.kit, { q: this.qDef(p.qs ? p.qs.n + 1 : 1) });

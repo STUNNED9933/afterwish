@@ -64,7 +64,7 @@ const BURST_ROLE = `The burst, every 2 minutes: for ${BURST.dur} seconds every s
 function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0, cd = {}, mods = null, part = {} }) {
   const out = {};
   for (const [k, old] of Object.entries(eff)) {
-    if (keep.includes(k)) { out[k] = { keep: true, role: 'Your main attack: as often as it comes back.' }; continue; }
+    if (keep.includes(k)) { out[k] = { keep: true, ...(part[k] ? { mul: part[k] } : {}), role: 'Your main attack: as often as it comes back.' }; continue; }
     if (k === 'r' && !r) continue;
     const c = cd[k] ?? SLOT_CD[k];
     out[k] = { cd: c, mul: c / old, role: k === 'en2' ? BURST_ROLE : k === 'r' ? (r === 'form' ? 'Every 2 minutes: open your burst with it. It lasts 30 seconds.' : 'The finisher, every 2 minutes: end the burst on it.') : c !== SLOT_CD[k] && /^Every /.test(SLOT_ROLE[k] || '') ? `Every ${c} seconds.` : SLOT_ROLE[k] }; // (2.15.4) its own pace, said as it is
@@ -89,7 +89,7 @@ const SPEC_CYCLES = {
   // Lance had been hiding); at 0.4, with the 5th Job evened (fifth.js), she is a little quicker than the middle (56 to
   // 247 s where the middle is 99 to 206 s), no fight of hers is under 50 seconds, and the Lance is still her hardest hit.
   sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q', 'r'], scale: 0.832, cd: { w: 12 }, part: { en2: 0.4 } }),
-  windrunner: cycle({ eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524 }),
+  windrunner: cycle({ eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524, part: { q: [8, 28], b1: 2.4, b2: 2.2 } }), // (2.37.0) his main attack was 1% of what he dealt, Slipstream 3%, Crosswind 5% (tools/kitaudit.mjs)
   assassin: cycle({ eff: { q: 5.4, e: 3.4, z: 1.1, x: 1.8, c: 2.9, w: 7.2, b1: 3.2, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 21.7 }, keep: ['q'], r: 'finisher', scale: 1.34 }),
   pyromancer: cycle({ eff: { q: 1.1, e: 1.5, z: 1.1, x: 2, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.756 }),
   // (2.18.0) Absolute Cold, as the Sharpshooter's Sky Lance above: one cast was 38% of the first Granted's health (it
@@ -107,6 +107,32 @@ if (!(typeof process !== 'undefined' && process.env && process.env.NOCYCLE)) Obj
 export const ROTATION_SPECS = Object.keys(ROTATION);
 export const isRotationSpec = (spec) => !!ROTATION[spec];
 
+/**
+ * (2.37.0) What each skill is worth. Ko Ko, 24 Dec: "I know that the current kits are far from perfect"; measured (tools/kitaudit.mjs), most
+ * keys of most kits did nothing: a Grovekeeper's Q was 75% of all she dealt and six of her skills under 1% each, a Windrunner's main attack was 1%,
+ * a Shadowdancer's ultimate 0.2%. So each skill's damage is set to give it its place (tools/sharefit.mjs TARGET: a main attack about a quarter,
+ * every short skill 6 or 7 in the hundred, the burst and the ultimate 9), at levels 60, 100 and 200, straight lines between; what the whole
+ * kit deals is evened after, as ever, by the ledger. Written by `node tools/sharefit.mjs`, never by hand; test/kitshare.test.mjs measures again.
+ */
+export const SHARE_LEVELS = [60, 100, 200];
+// @share-table
+export const SHARE = {
+  berserker: { q: [0.877, 1.5, 1.36], w: [0.936, 0.754, 0.597], e: [0.734, 1.09, 1.41], z: [1.67, 0.412, 0.361], x: [2.23, 0.573, 0.582], c: [4.68, 1.17, 1.93], b1: [3.18, 1.81, 1.73], b2: [1.12, 0.412, 0.636], b3: [4.44, 0.64, 0.955], en1: [1, 5.02, 1], en2: [1, 2.77, 3.91] },
+  bulwark: { q: [0.441, 0.371, 0.364], w: [0.518, 0.327, 0.405], e: [0.497, 0.504, 0.508], z: [1.67, 2.88, 3.24], x: [1.65, 2.57, 2.75], c: [3.39, 6.03, 6.25], b1: [3.19, 4.43, 6.49], b2: [5.37, 8.43, 9.27], b3: [10.3, 4.51, 5.63], r: [7.08, 4.7, 7.06], en1: [1, 6.05, 6.36], en2: [1, 4.71, 2.68] },
+  sharpshooter: { q: [24.1, 21, 20], w: [21.2, 18.9, 42.1], e: [60, 60, 60], z: [3.28, 1.39, 1.69], x: [9.77, 4.57, 5.73], c: [5.74, 0.457, 0.793], b1: [6.62, 3.41, 3.22], b2: [2.01, 0.297, 0.224], b3: [1.65, 0.24, 0.311], en1: [1, 0.168, 0.505], en2: [1, 0.455, 0.544] },
+  windrunner: { q: [5.83, 25, 14.4], w: [8.5, 12.3, 10.9], z: [17.7, 9.9, 13.3], x: [60, 35.6, 55.3], c: [23.4, 9.25, 11.6], b1: [20.9, 12.2, 19], b2: [23.3, 12.9, 14.6], b3: [60, 15.6, 21.9], en1: [1, 60, 56.9], en2: [1, 53, 20.3] },
+  assassin: { q: [0.275, 0.63, 1.05], w: [2.69, 10.8, 16], z: [2.41, 6.21, 7.86], x: [2.63, 5.41, 8.32], c: [10.7, 32.1, 44.7], b1: [5.65, 16.8, 25.6], b2: [12.8, 41.5, 55.8], b3: [8.13, 6.16, 9.81], r: [1.26, 6.8, 10.2], en2: [1, 46.2, 31.9] },
+  shadowdancer: { q: [4.46, 5.45, 8.33], z: [4.65, 0.994, 1.61], x: [12, 6.15, 15.1], c: [18, 11.5, 26.9], b1: [5.45, 1.35, 2.68], b2: [4.62, 2.95, 6.84], b3: [54.9, 3.68, 9.67], en1: [1, 2.58, 5.1], en2: [1, 18.1, 20] },
+  pyromancer: { q: [2.63, 1.88, 1.79], w: [1.13, 1.07, 1.1], e: [0.963, 1.09, 1.03], z: [5.17, 1.57, 1.87], x: [1.55, 0.528, 0.493], c: [60, 9.53, 13.7], b1: [4.61, 1.87, 1.4], b2: [3.56, 1.19, 1.23], b3: [33.2, 6.16, 6.94], en1: [1, 0.355, 0.394] },
+  frostbinder: { q: [1.07, 1.68, 1.44], w: [1.17, 1.8, 1.38], e: [1.12, 1.42, 1.87], z: [1.07, 0.697, 0.688], x: [0.549, 0.463, 0.45], c: [9.25, 13.5, 17.9], b1: [1.01, 0.694, 0.899], b2: [1.22, 0.972, 1.11], b3: [9.18, 1.44, 1.32], en1: [1, 1.08, 0.987] },
+  samurai: { q: [0.315, 0.224, 0.237], w: [1.68, 0.807, 0.9], e: [0.433, 0.2, 0.299], z: [1.49, 4.83, 5.08], x: [1.09, 3.18, 3.64], c: [2.65, 6.26, 7.64], b1: [5.33, 27.2, 19.4], b2: [2.34, 5.29, 7.91], b3: [1.35, 1.73, 2.04], r: [40.2, 18.9, 27.9], en1: [1, 25.3, 18.8], en2: [1, 6.04, 4.15] },
+  grovekeeper: { q: [0.336, 0.287, 0.245], z: [2.4, 2.78, 4.98], x: [8.71, 11.7, 19.5], c: [2.54, 2.42, 4.4], b1: [7.46, 7.69, 13.7], b3: [3.38, 2.05, 2.66], en1: [1, 0.778, 1.75], en2: [1, 6.8, 5.61] },
+  leymage: { q: [6.12, 3.56, 4.76], z: [4.21, 3.81, 8.25], x: [1.54, 2.81, 4.49], c: [49.3, 23.4, 17.8], b1: [7.77, 11, 14], b2: [4.73, 7, 9.85], b3: [0.951, 0.42, 1.18], en2: [1, 1.67, 1.07] },
+  corsair: { q: [0.481, 1.43, 1.32], e: [0.908, 3.45, 4.32], z: [1.83, 0.414, 0.348], x: [3.86, 0.889, 0.988], c: [6.13, 2.72, 4.75], b1: [3.82, 1.52, 1.6], b2: [5.77, 3.05, 3.13], en1: [1, 0.128, 0.149], en2: [1, 1.14, 0.802] },
+};
+// @share-end
+const shareAt = (m, l) => (l <= 60 ? m[0] : l <= 100 ? m[0] + ((m[1] - m[0]) * (l - 60)) / 40 : l < 200 ? m[1] + ((m[2] - m[1]) * (l - 100)) / 100 : m[2]);
+
 /** The kit, with a rebuilt subclass's cooldowns and damage written in (anyone else's, as it was). */
 export function applyRotation(kit, spec) {
   const R = ROTATION[spec];
@@ -114,9 +140,12 @@ export function applyRotation(kit, spec) {
   const out = Object.assign({}, kit);
   for (const [k, o] of Object.entries(R)) {
     if (k === 'mods' || !out[k]) continue;
-    const def = out[k], mul = o.mul ?? 1;
+    const def = out[k], mul = o.mul ?? 1, share = SHARE[spec] && SHARE[spec][k];
     const next = o.keep ? Object.assign({}, def) : Object.assign({}, def, { cd: o.cd, realCd: true }); // (keep: its own pace, as it was)
-    if (mul !== 1 && typeof def.dmg === 'function') { const d = def.dmg; next.dmg = (s, lvl) => d(s, lvl) * mul; }
+    // (2.37.0) a share may grow with the hero: [at level 60, at level 200] (the skills beside a main attack grow faster than it does)
+    if (Array.isArray(mul) && typeof def.dmg === 'function') { const d = def.dmg, [m0, m1] = mul; next.dmg = (s, lvl) => d(s, lvl) * (m0 + (m1 - m0) * Math.max(0, Math.min(1, ((lvl || 0) - 60) / 140))); }
+    else if (mul !== 1 && typeof def.dmg === 'function') { const d = def.dmg; next.dmg = (s, lvl) => d(s, lvl) * mul; }
+    if (share && typeof next.dmg === 'function') { const d = next.dmg; next.dmg = (s, lvl) => d(s, lvl) * shareAt(share, lvl || 0); }
     for (const key of ['filler', 'shave', 'hide', 'burstBuff', 'qMult', 'name', 'opener']) if (o[key] != null) next[key === 'hide' ? 'castHide' : key] = o[key];
     if (o.role) next.desc = `${def.desc || ''} ${o.role}`.trim();
     next.role = o.role || null;

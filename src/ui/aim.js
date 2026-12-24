@@ -254,12 +254,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       ring(hx, hz, S.drift, 0.5); // step outside this and it flies
       break;
     }
-    case 'stream': {
-      const C = p.sigStream;
-      if (C) { const d = Math.atan2(C.ez - C.sz, C.ex - C.sx); lane(C.sx, C.sz, d, Math.hypot(C.ex - C.sx, C.ez - C.sz), S.width, 0xa8f0e0); }
-      else ring(hx, hz, 1.6, 0.6);
-      break;
-    }
+    case 'stream': { const L = Math.min(S.reach, Math.hypot(ax - hx, az - hz)); ring(hx + cos * L, hz + sin * L, S.radius, 0.7); ring(hx, hz, S.reach, 0.25); break; } // (2.37.0) Kestrel: where he comes down
     case 'uproot': {
       ring(hx, hz, range, 0.3);
       const mine = (world.turrets || []).filter((t) => t.pid === pid);
@@ -365,7 +360,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       lane(hx, hz, dir, range, S.radius * 2, 0xffb070); ring(hx + cos * range, hz + sin * range, S.burst, 0.9, 0xffb070); disc(hx + cos * range, hz + sin * range, S.burst, 0.14, 0xff8a2a);
       break;
     case 'lane':
-      lane(hx, hz, dir, S.len, S.width, 0xa8f0e0);
+      lane(hx, hz, dir, S.len, S.radius * 2, 0xa8f0e0); ring(hx + cos * S.len, hz + sin * S.len, S.burst, 0.8, 0xa8f0e0);
       for (let i = 1; i <= 4; i++) arrow(hx + cos * S.len * i / 4.4, hz + sin * S.len * i / 4.4, dir, 0.8, 0.8, 0xa8f0e0);
       break;
     case 'gyre':

@@ -3,6 +3,7 @@
 import { Sampler } from './music/samples.js';
 import { guardOf, resetGuard, guardPoisoned } from './audio-guard.js';
 
+import { VOICE, FORM_VOICE, STRUCK, soundOf, takesOf } from './skillsounds.js'; // (2.38.0) each weapon's and each skill's own
 import { VOICE_SETS as VOICE_N } from './deathvoice.js'; // (2.14.0) how many takes each cry has
 const AMB_VOL = { forest: 0.26, cave: 0.32, sea: 0.3, wind: 0.24, rain: 0.28 }; // (2.14.15) each bed's level under the music
 
@@ -227,6 +228,27 @@ export class Sfx {
     if (!a || !b) { this.tone(110, 1.1, { type: 'sawtooth', vol: 0.08, attack: 0.12, wet: 0.4 }); this.tone(165, 0.9, { type: 'sawtooth', vol: 0.06, attack: 0.12, delay: 0.18, wet: 0.4 }); }
   }
   /** (2.14.25) One of the three recorded swooshes at a pitch (rate) and level; false if not loaded yet. */
+  /** (2.38.0) Who is fighting: their weapon's voice and their skills' sounds fetched before the first of them is wanted. */
+  voiceOf(cls, spec, form, names) {
+    const key = `${cls} ${spec} ${form} ${names.join()}`;
+    this.heroCls = cls; this.heroSpec = spec || null; this.heroForm = form || null;
+    if (key === this.voiceKey || !this.ctx) return;
+    this.voiceKey = key;
+    const V = (form && FORM_VOICE[form]) || VOICE[spec] || VOICE[cls] || [], want = new Set();
+    if (V[0]) for (let i = 1; i <= 3; i++) want.add(V[0] + i); if (V[1]) for (let i = 1; i <= 2; i++) want.add(V[1] + i);
+    for (const n of names) for (const b of [false, true]) { const S = soundOf(n, b); if (S) for (let i = 1; i <= takesOf(S.clip); i++) want.add(S.clip + i); }
+    let i = 0; for (const n of want) setTimeout(() => this.clipReady(n), 60 * i++);
+  }
+  /** (2.38.0) A skill's own sound, by its name (skillsounds.js): as it goes off, or (burst) as it lands. False when it has none, or it is still being fetched. */
+  named(name, { burst = false, vol = 0.42, wet = 0.12 } = {}) {
+    const S = soundOf(name, burst);
+    if (!S || !this.ctx) return false;
+    const now = this.ctx.currentTime, key = S.clip + burst;
+    this.namedAt = this.namedAt || {};
+    if (now - (this.namedAt[key] ?? -1) < 0.07) return true; // (a dozen bursts in one moment are one sound)
+    this.namedAt[key] = now;
+    return this.clip(`${S.clip}${1 + Math.floor(Math.random() * takesOf(S.clip))}`, { vol, rate: S.rate * (0.97 + Math.random() * 0.06), wet });
+  }
   whoosh(rate, vol, wet = 0, delay = 0) {
     const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];
     return this.clip(k, { vol, rate: rate * (0.94 + Math.random() * 0.12), wet, delay });
@@ -243,7 +265,7 @@ export class Sfx {
     if (!this.note('woodblock', 84, { vol: 0.12, delay: 0.47 })) this.noise(0.04, { vol: 0.1, freq: 3000, type: 'bandpass', q: 4, delay: 0.47 });
     this.tone(2640, 0.09, { type: 'triangle', vol: 0.035, delay: 0.475 });
   }
-  hit(crit, school) {
+  hit(crit, school, struck = null) {
     // (2.15.4) Ko Ko: "Hit sounds could be more satisfying. now it just sounds like a broom brush ... More unique hit sounds
     // also would be good ... Please use free online sounds". The brush was a burst of white noise under every blow: gone.
     // Every blow is a recorded impact now (Kenney's Impact Sounds, CC0), two layered: a body (the punch of it) and the
@@ -253,19 +275,14 @@ export class Sfx {
     const now = this.ctx ? this.ctx.currentTime : 0;
     if (!crit && now - (this.bodyAt ?? -1) < 0.045) return;
     this.bodyAt = now;
-    const pick = (name, n) => `${name}${1 + Math.floor(Math.random() * n)}`, r = () => 0.92 + Math.random() * 0.16;
-    const cls = school === 'magic' ? 'mage' : this.heroCls || 'warrior';
-    const MAT = { warrior: ['k_metal_medium', 3], archer: ['k_wood_light', 5], rogue: ['k_metal_light', 5], mage: ['k_glass_light', 5] }[cls] || ['k_metal_medium', 3];
-    if (crit) {
-      this.clip(pick('k_punch_heavy', 5), { vol: 0.5, rate: 0.85 * r() });
-      this.clip(cls === 'mage' ? pick('k_bell_heavy', 5) : pick('k_plate_heavy', 5), { vol: cls === 'mage' ? 0.16 : 0.22, rate: 0.9 * r() });
-      this.clip(pick(MAT[0], MAT[1]), { vol: 0.22, rate: 0.85 * r() });
-      this.tone(110, 0.14, { type: 'sine', vol: 0.22, slide: -50 }); // the weight under it
-    } else {
-      this.clip(cls === 'mage' ? pick('k_soft_heavy', 5) : pick('k_punch_medium', 5), { vol: 0.32, rate: r() });
-      this.clip(pick(MAT[0], MAT[1]), { vol: cls === 'archer' ? 0.28 : 0.18, rate: 1.05 * r() });
-    }
-    if (!this.clipReady('k_punch_medium1')) this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.25, slide: -70 }); // (until the recordings are in)
+    // (2.38.0) and by the weapon now, not the class: each path's own, each form's, and what was struck answers over it (skillsounds.js)
+    const pick = (name, n) => `${name}${1 + Math.floor(Math.random() * n)}`, r = () => 0.94 + Math.random() * 0.12;
+    const V = (this.heroForm && FORM_VOICE[this.heroForm]) || VOICE[this.heroSpec] || VOICE[this.heroCls] || VOICE.warrior, p = V[2] || 1;
+    this.clip(pick(V[0], 3), { vol: crit ? 0.5 : 0.42, rate: p * r() * (crit ? 0.94 : 1) });
+    if (crit) this.clip(pick(V[1], 2), { vol: 0.46, rate: p * r() });
+    const T = STRUCK[struck];
+    if (T) this.clip(pick(T[0], T[1]), { vol: T[2] * (crit ? 1.3 : 1), rate: T[3] * r() });
+    if (!this.clipReady(`${V[0]}1`)) this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.25, slide: -70 }); // (until the recordings are in)
   }
   hurt() {
     // (2.14.29) a blow taken lands with a recorded thump too, low (one every 120 ms at most)

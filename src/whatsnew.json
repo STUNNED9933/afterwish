@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.37.0",
+  "title": "Every skill earns its key",
+  "items": [
+   "All 12 paths rebalanced so every skill matters: a lighter main attack on some, harder skills beside it, the same damage overall.",
+   "Windrunner reworked: only the third Headwind knocks you back, D is a leap that rains arrows, and Crosswind is a twister that carries foes off.",
+   "Every weapon and skill has its own sound, and each path its own hit: embers off an axe, one thin cut from a katana, chips of ice.",
+   "Sharpshooter: Dragonsight ends after two renewals, and the rest of your bar hits harder. Twin Fangs, Rend, Thorn Lash and Quick Draw reach further.",
+   "Fixed skill cards showing the wrong key, tutorials popping up again in boss fights, and how heroes stand on the character screen."
+  ]
+ },
+ {
   "version": "2.36.0",
   "title": "Eighteen new heads",
   "items": [

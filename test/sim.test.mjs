@@ -2086,8 +2086,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const s2 = setup('archer', 'windrunner'), w2 = s2.w, p2 = s2.p;
       const foe = w2.spawnEnemy('grunt'); foe.x = foe.px = p2.x + 4; foe.z = foe.pz = p2.z; foe.hp = foe.maxHp = 1e9; foe.state = 'recover'; foe.t = 999;
       const x0 = p2.x, f0 = foe.x;
-      w2.command({ type: 'cast', slot: 'q', x: p2.x + 8, z: p2.z }); w2.runCommands(); run(w2, 0.5);
-      check('Headwind (1.53): hits along the line, shoves the enemy back and kicks the hero the other way', foe.hp < 1e9 && foe.x > f0 + 1.5 && p2.x < x0 - 2, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
+      // (2.37.0) Ko Ko, 24 Dec: "not every q should knock him back as it gets annoying, maybe only 3rd q": two quick shots move nobody
+      const press = () => { w2.command({ type: 'cast', slot: 'q', x: p2.x + 8, z: p2.z }); w2.runCommands(); run(w2, 0.5); };
+      press(); press();
+      check('Headwind (2.37): its first two shots strike and move nobody', foe.hp < 1e9 && Math.abs(foe.x - f0) < 0.3 && Math.abs(p2.x - x0) < 0.3, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
+      press();
+      check('Headwind (1.53): the third shoves the enemy back and kicks the hero the other way', foe.x > f0 + 1.5 && p2.x < x0 - 2, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
     }
     const e = dummy(w, 7);
     w.command({ type: 'attack', id: e.id }); w.runCommands();

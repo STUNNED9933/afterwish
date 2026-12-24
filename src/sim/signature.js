@@ -14,6 +14,7 @@ import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
 import { LEY } from './newkits.js';
 import { SIG2 } from './signature2.js';
+import { unliftable } from './juggle.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 
@@ -64,7 +65,9 @@ export const SIG = {
   bounce: { speed: 34, hops: 3, hop: 8, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
   wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
-  lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it
+  // (2.37.0) a twister: how far, how wide, how fast, a cut every tick (n: how many the damage is shared over), how fast it whirls what it has
+  // (turns in radians a second, at `ring` m), how many it can lift, how long a heavy thing holds it, then the burst: its share, reach and fling
+  lane: { len: 14, radius: 2.7, speed: 8.5, tick: 0.2, n: 9, turn: 7.5, ring: 1.5, most: 10, linger: 1.1, end: 0.35, burst: 3.6, fling: 3.5 },
   // (2.15.4) Ko Ko: "Skyfall could improve": it lands sooner, pins what is in its bullseye, and breaks into a rain of `rain`
   // arrows round it (`ring` m out, each `rainR` wide, `rainShare` of the blow), falling one after another
   skyfall: { delay: 0.8, radius: 4, eye: 1.3, eyeMult: 2, pin: 0.8, rain: 6, ring: 3.2, rainR: 1.7, rainShare: 0.35, rainGap: 0.07 },
@@ -317,8 +320,8 @@ export const sigMethods = {
         break;
       }
       case 'lane':
-        this.sigShot({ sig: 'lane', fx: 'lane', slot, dmg, x: p.x, z: p.z, px: p.x, pz: p.z, a, life: S.lasts, tick: 0, n: Math.round(S.lasts / S.tick) });
-        say('cast', { len: S.len, width: S.width, lasts: S.lasts });
+        this.sigShot({ sig: 'lane', fx: 'twister', slot, dmg, x: p.x + dCos(a) * 1.4, z: p.z + dSin(a) * 1.4, px: p.x, pz: p.z, a, radius: S.radius, left: S.len - 1.4, linger: S.linger, life: 6, tick: 0, held: [], spin: 0 });
+        say('cast', { len: S.len, radius: S.radius });
         break;
       case 'skyfall': {
         // (1.42) under Steady Breath the arrow is already falling: it lands at once, and it crits (the breath is spent)
@@ -590,7 +593,6 @@ export const sigMethods = {
     if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
     if (this.sigPulled && this.sigPulled.length) this.stepSigPulled(dt);
     if (p.sigCarry) this.stepSigCarry(p);
-    if (p.sigLaneT > 0) p.sigLaneT -= dt;
     if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
     if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;
     this.stepSigHero2(p, dt); // (1.43)
@@ -766,21 +768,34 @@ export const sigMethods = {
       if ((pr.tick -= dt) <= 0) { pr.tick = S.tick; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.tickShare, { source: pr.slot }); if (!e.dead) this.addBurn(e, BIND.burnWheel); } } // (1.42) what it rolls over burns
       if (pr.left <= 0) this.sigWheelBurst(pr, false);
     } else if (pr.sig === 'lane') {
-      pr.life -= dt;
-      const cos = dCos(pr.a), sin = dSin(pr.a);
-      pr.px = pr.x - cos; pr.pz = pr.z - sin; // (its way, kept where every copy of it can read it: render/sigfx.js)
+      const cos = dCos(pr.a), sin = dSin(pr.a), near = this.sigRingFoes(pr.x, pr.z, S.radius);
+      // a boss, or anything else it cannot lift, in its middle: it stays on it for a moment, then goes on
+      if (pr.linger > 0 && near.some((e) => unliftable(e) && !e.wyrmId && dist(e.x, e.z, pr.x, pr.z) <= S.radius * 0.55 + e.radius)) pr.linger -= dt;
+      else { const go = Math.min(pr.left, S.speed * dt); pr.x += cos * go; pr.z += sin * go; pr.left -= go; }
+      pr.spin += S.turn * dt;
+      for (const e of near) if (!pr.held.includes(e.id) && pr.held.length < S.most && !unliftable(e)) { pr.held.push(e.id); this.stun(e, 0.3); this.emit('sig', { k: 'grab', slot: pr.slot, sig: 'lane', x: e.x, z: e.z }); }
+      // what it has goes round with it, in the air
+      pr.held.forEach((id, i) => {
+        const e = this.enemyById(id); if (!e || e.dead) return;
+        const t = pr.spin + (i * 2.4), r = S.ring * (0.75 + 0.25 * ((i * 7) % 3) / 2), to = this.clampToArena(pr.x + dCos(t) * r, pr.z + dSin(t) * r, e.radius), k = Math.min(1, dt * 14);
+        e.x += (to.x - e.x) * k; e.z += (to.z - e.z) * k; e.kx = e.kz = 0;
+        e.airT = Math.max(e.airT || 0, 0.25); e.stunT = Math.max(e.stunT || 0, 0.25);
+      });
       if ((pr.tick -= dt) <= 0) {
-        pr.tick = S.tick;
-        for (const e of this.sigLaneFoes(pr.x, pr.z, pr.a, S.len, S.width)) {
-          this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot });
-          this.sigGale(BIND.galeLane); // (1.42) every enemy his lane cuts fills the Gale
-          if (e.dead) continue;
-          if (!e.def.boss) { e.kx = (e.kx || 0) + cos * S.push * 9 * S.tick; e.kz = (e.kz || 0) + sin * S.push * 9 * S.tick; }
-          e.slowT = Math.max(e.slowT || 0, S.tick + 0.2); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e);
-        }
+        pr.tick += S.tick;
+        for (const e of this.sigRingFoes(pr.x, pr.z, S.radius)) { this.hitEnemy(e, (pr.dmg * (1 - S.end)) / S.n, { source: pr.slot }); this.sigGale(BIND.galeLane); } // (1.42) every enemy it cuts fills the Gale
       }
-      for (const h of this.heroes) if (!h.player.dead && inLane(h.player.x, h.player.z, pr.x, pr.z, cos, sin, S.len, S.width)) h.player.sigLaneT = 0.25; // its wind is at your back
-      if (pr.life <= 0) pr.dead = true;
+      if (pr.left <= 0.001 || (pr.life -= dt) <= 0) {
+        pr.dead = true;
+        let n = 0;
+        for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) {
+          this.hitEnemy(e, pr.dmg * S.end, { source: pr.slot }); n++;
+          if (e.dead || unliftable(e)) continue;
+          const t = dAtan2(e.z - pr.z, e.x - pr.x); e.kx = dCos(t) * S.fling * 9; e.kz = dSin(t) * S.fling * 9;
+          e.airT = Math.max(e.airT || 0, 0.7); e.stunT = Math.max(e.stunT || 0, 0.7);
+        }
+        this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'lane', x: pr.x, z: pr.z, radius: S.burst, n });
+      }
     } else if (pr.sig === 'plough') {
       // the wall slides; whatever is before it is struck once, then carried at its face (a boss is not moved)
       const cos = dCos(pr.a), sin = dSin(pr.a), go = Math.min(pr.left, S.speed * dt);

@@ -9,7 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { RIGGED } from '../src/render/rigged.js';
 import { makePoser } from '../src/render/bodypose.js';
 import { STANCES, ACTS, makeStander, standPose, stanceOf } from '../src/render/stances.js';
-import { SHAPES, gripShape, gripPoint } from '../src/render/articulation.js';
+import { SHAPES, gripShape, gripPoint, solesOf } from '../src/render/articulation.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), v = new Vector3(), w = new Vector3();
 const HEROES = [['warrior', null], ['archer', null], ['rogue', null], ['mage', null], ['warrior', 'berserker'], ['warrior', 'bulwark'], ['warrior', 'samurai'], ['archer', 'sharpshooter'], ['archer', 'windrunner'], ['archer', 'grovekeeper'],
@@ -25,6 +25,7 @@ for (const [cls, spec] of HEROES) for (const armed of [true, false]) {
   let body; scene.traverse((o) => { if (o.isSkinnedMesh) body = o; });
   scene.updateMatrixWorld(true);
   const P = makePoser(scene, []), scale = (R.height || 2) / P.H, S = stanceOf(cls, spec, armed, R.gender || 'f'), [z0, z1] = ENDS[cls].map((x) => x / scale);
+  P.soles = solesOf(body); assert.ok(P.soles, who + ' has soles');
   if (armed && spec) assert.equal(S, STANCES[spec], who + ' stands their own way');
   const main = R.bow ? 'L' : 'R', palms = { L: gripPoint(body.skeleton, 'L_Hand', 0.014), R: gripPoint(body.skeleton, 'R_Hand', 0.014) };
   const hold = { main: armed && S.main && !S.main.sheathed ? { side: main, kind: R.bow ? 'bow' : cls === 'mage' ? 'staff' : 'blade', unit: scale, z0, z1 } : null, off: armed && S.off ? { side: 'L', kind: 'blade', unit: scale, z0, z1 } : null };
@@ -41,7 +42,14 @@ for (const [cls, spec] of HEROES) for (const armed of [true, false]) {
       const f = P.pos(`${k}_ToeBase`, new Vector3());
       if (feet[k]) assert.ok(f.distanceTo(feet[k]) / H < 0.004, `${who} ${when}: the ${k} foot slides`);
       else feet[k] = f;
-      assert.ok(Math.abs(P.pos(`${k}_Foot`, v).y - P.ankle) / H < 0.02, `${who} ${when}: the ${k} foot stands on the ground`);
+      // (2.37.0) the sole itself, not the ankle bone (it was held at the file's own height, which stood soles up to 7 cm off the floor): its
+      // heel and both sides of its ball are on the floor
+      for (const q of P.soles[k]) { const y = (v.copy(q).applyMatrix4(P.bone(`${k}_Foot`).matrixWorld).y - P.ground0) / H; assert.ok(Math.abs(y) < 0.005, `${who} ${when}: the ${k} sole is ${(y * 100).toFixed(1)}% of their height off the floor`); }
+    }
+    if (when === 'at rest') { // Ko Ko, 24 Dec: "center of balance is off": the hips over the instep of the foot they stand on, the head over the hips
+      const hip = P.pos('Hip', new Vector3()), head = (P.pos('Head', v).x - hip.x) / H, on = st.out.p.hip[2] > 0 ? 'R' : 'L', fore = (hip.x - P.pos(`${on}_Foot`, w).x) / H;
+      assert.ok(head > -0.015 && head < 0.05, `${who}: the head is ${(head * 100).toFixed(1)}% of their height ahead of the hips`);
+      assert.ok(fore > 0.005 && fore < 0.05, `${who}: the hips are ${(fore * 100).toFixed(1)}% ahead of the ankle they stand on`);
     }
     for (const key of ['main', 'off']) if (hold[key]) {
       const r = out[key]; assert.ok(r.on, `${who}: holds it`);

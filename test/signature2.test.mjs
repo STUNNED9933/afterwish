@@ -83,13 +83,12 @@ function setup(spec, spots, seed = 5) {
   const C = setup('sharpshooter', [[8, 0]]); C.cast('b3', 10, 0); C.run(0.5); C.w.command({ type: 'move', x: C.p.x, z: C.p.z + 6 }); C.run(0.6);
   ok(!!C.p.sigDraw && C.took(C.foes[0]) > 0, 'a step does not loose it (its quick arrows strike meanwhile)');
 }
-{ // Windrunner: Slipstream
-  const A = setup('windrunner', [[6, 0]]); A.cast('b1', 0, 0); A.run(0.1); A.cast('e', 5, 0); A.run(0.6);
-  const cur = A.p.sigStream, cd0 = A.p.cd.e, t0 = A.took(A.foes[0]);
-  A.p.cd.e = 0; A.again('e', -5, 0); A.run(0.02);
-  ok(cur && cd0 > 0.5 /* (gear rework) a roll is back in 0.3 of its written time now */ && A.p.cd.e === 0 && A.p.sigStream.used && A.took(A.foes[0]) > t0, 'his next Evasive Roll leaves a current; a roll begun in it is ready again at once and looses arrows', `cd ${cd0} -> ${A.p.cd.e}`);
-  A.run(0.6); A.again('e', 5, 0); A.run(0.02);
-  ok(A.p.cd.e > 1, 'once for each current', String(A.p.cd.e));
+{ // Windrunner: Kestrel (2.37.0, where Slipstream armed his next roll; Ko Ko: "his skill that buff his next e ... very underwhelming")
+  const A = setup('windrunner', [[7, 0], [6, 2]]), hp = A.p.hp, x0 = A.p.x; A.cast('b1', 7, 0); A.run(0.3);
+  const up = !!A.p.leap, early = A.took(A.foes[0]) + A.took(A.foes[1]); A.w.as(A.w.cur, () => A.w.hitPlayer(1e6, {})); A.run(0.02);
+  ok(up && A.p.hp === hp, 'Kestrel: in the air, nothing reaches him'); ok(early > 0, 'his arrows come down on them on the way');
+  A.run(0.5);
+  ok(!A.p.leap && A.p.x - x0 > 5 && A.foes[0].airT > 0, 'he lands where he aimed, and what stands there is thrown up', `${(A.p.x - x0).toFixed(1)} m`);
 }
 { // Grovekeeper: Uproot
   const A = setup('grovekeeper', [[11, 0]]); A.cast('q', 3, 0); A.run(0.5); A.cast('q', 2, 2); A.run(0.5);

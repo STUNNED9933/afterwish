@@ -75,6 +75,7 @@ import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's 
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.js'; // (23 Dec) the moving ones
+import { landBlow } from './hitfx.js'; // (2.38.0)
 import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -5236,7 +5237,7 @@ export class Renderer {
           const hitRoom = hitLog.length < 2;
           { const struck = this.views.get(ev.id); // how hard, for its body (syncEnemies): the hardest blow of the moment; a burn's tick is none
             if (struck) { struck.by = ev.ally ? this.allyAt(ev.hero) : null; if (ev.dot) struck.blowDot = true; else { struck.blowDot = false; struck.blow = Math.max(struck.blow || 0, ev.heavy || (!ev.basic && !ev.ally && this.time < (this.bigUntil || 0)) ? 2 : ev.crit ? 1.75 : ev.basic ? 1 : 1.25); } } }
-          this.burst(ev.x, 1.1, ev.z, { count: hitRoom && !ev.dot ? (ev.crit ? 12 : 6) : 2, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
+          if (ev.dot || ev.stunned || !this.vfx) this.burst(ev.x, 1.1, ev.z, { count: hitRoom && !ev.dot ? (ev.crit ? 12 : 6) : 2, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
           // (2.21.0) Ko Ko, 23 December 2026: "there is no hit effects and the mobs seem to just die from nothing". The six
           // small sparks above cannot be seen from the game's camera: a blow now flashes where it lands (white into the
           // blow's own colour: warm for steel, pale blue for a spell), with a star turning in it and sparks thrown off a
@@ -5246,10 +5247,10 @@ export class Renderer {
             // on ten enemies at once was one white blot.)
             if (hitRoom) {
               hitLog.push(hitNow);
-              const hc = ev.school === 'magic' ? 0x9cc4ff : ev.school === 'true' ? 0xfff2d8 : 0xffc890, k = ev.crit || ev.heavy ? 1.3 : ev.basic ? 0.75 : 1;
-              this.vfx.emit({ x: ev.x, y: 1.15, z: ev.z, n: 1, frame: VF.GLOW, color: hc, size: 0.9 * k, size1: 1.5 * k, life: 0.1, alpha: 0.5, always: true });
-              this.vfx.emit({ x: ev.x, y: 1.15, z: ev.z, n: 1, frame: VF.STAR, color: hc, size: 0.8 * k, size1: 0.25, life: 0.14, spin: 7, alpha: 0.85, always: true });
-              if (!ev.basic) this.vfx.emit({ x: ev.x, y: 1.1, z: ev.z, n: ev.crit ? 8 : 5, frame: VF.SPARK, color: 0xffffff, color2: hc, size: 0.3, life: 0.3, speed: 8, up: 3, stretch: 2.6, drag: 4 });
+              // (2.38.0) and each path's blow in its own way (hitfx.js), thrown on from where it came
+              const from = ev.ally ? this.allyAt(ev.hero) : p, dir = from ? Math.atan2(ev.z - from.z, ev.x - from.x) : 0, F0 = p.form && p.form.id;
+              const who = ev.ally ? (from && from.spec) || null : F0 === 'shadowdancer' || F0 === 'frostbinder' ? (F0 === 'shadowdancer' ? 'samurai' : F0) : p.spec;
+              landBlow(this.vfx, who, ev.ally ? null : world.cls, { x: ev.x, y: 1.15, z: ev.z, dir, crit: !!ev.crit, heavy: !!ev.heavy, basic: !!ev.basic, room: hitLog.length < 2 });
             }
           }
           if (!ev.dot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.burst(ev.x, 1.2, ev.z, { count: ev.crit ? 7 : 4, color: 0xffe9a8, speed: 2.2, up: 5, gravity: 0.6, life: 0.55, size: 0.45 }); // (1.33) the Eternal's gold in every hit
@@ -8926,6 +8927,8 @@ export class Renderer {
   }
 
   /** Where a friend stands as drawn (whose blow it was: the struck give way from them), or null. */
+  /** (2.38.0) For checks: a path's blow, landed where asked. */
+  showBlow(who, hit) { landBlow(this.vfx, who, null, hit); }
   allyAt(pid) { const v = this.allyViews && this.allyViews.get(pid), g = v && v.model && v.model.group; return g ? { x: g.position.x, z: g.position.z } : null; }
 
   /** A friend's animation state (0.41.1): their swings and skills, fed by their events. */

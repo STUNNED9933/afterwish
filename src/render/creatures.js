@@ -6,6 +6,7 @@
 // walk, slash, chop, cast, fire, hurt, fall, and a few gestures. Every attack in an enemy's kit
 // plays one of them, timed so the blow lands when the game resolves it: the wind-up runs the clip
 // up to its strike, and the follow-through plays out after.
+import { BOSS_CLIPS, clipTime, lendBoss } from './bossclips.js'; // (2.39.0)
 import { FAR_CREATURES } from './farlook.js'; // (level 200)
 import { DEEP } from '../sim/endgame.js';
 import * as THREE from 'three';
@@ -416,6 +417,8 @@ export function makeCreature(tpl, spec) {
   };
   let current = null;
   let posed = null; // an attack being posed by hand (its time set each frame)
+  let dance = null; // (2.39.0) a boss's dance: { name, t, lands, a }
+  if (spec.boss || /^b_/.test(spec.model)) lendBoss(tpl); // (2.39.0) the heroes' moves, for its dances
   const fadeTo = (a, fade = 0.18) => {
     if (!a || a === current) return;
     a.reset().play();
@@ -433,6 +436,16 @@ export function makeCreature(tpl, spec) {
     mats,
     /** A blow that lands on it, pushing along (dx, dz) in the world. weight: 1 an ordinary one, 2 a heavy or a critical one. */
     struck: (dx, dz, weight, boss) => recoil.struck(dx, dz, weight, boss),
+    /** (2.39.0) A move of its dance: the clip `name` (bossclips.js), its stroke landing in `lands` seconds. */
+    dance(name, lands) {
+      const C = BOSS_CLIPS[name], clip = C && tpl.clips[C[1]];
+      if (!clip) return false;
+      const key = 'dance:' + name;
+      if (cache[key] === undefined) { const a = mixer.clipAction(clip.clone()); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; cache[key] = a; }
+      dance = { name, t: 0, lands: Math.max(0.12, lands), a: cache[key] };
+      return true;
+    },
+    danceStop() { dance = null; },
     /** How it goes down: 'back', 'spin', 'front' or 'drop' (tools/models/fall-moves.js). A body without them has its one fall. */
     slain(how, side = 1) {
       if (spec.beast && spec.height < 3) { recoil.still(); tumbling = { side: side < 0 ? -1 : 1, go: null }; return false; } // (2.27) over on its side (tumble.js)
@@ -469,6 +482,17 @@ export function makeCreature(tpl, spec) {
         }
         mixer.update(dt);
         return;
+      }
+      if (dance && !s.stunned) {
+        dance.t += dt;
+        const at = clipTime(dance.name, dance.t, dance.lands);
+        if (at == null) dance = null;
+        else {
+          if (posed !== dance.a) { fadeTo(dance.a, 0.09); posed = dance.a; }
+          dance.a.paused = false; dance.a.timeScale = 0; dance.a.time = at; follow = 0;
+          mixer.update(dt);
+          return;
+        }
       }
       if (s.windup) {
         // The wind-up runs the clip up to its strike; the blow lands with the game's.

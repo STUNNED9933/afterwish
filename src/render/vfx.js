@@ -271,7 +271,7 @@ class Sprites {
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.rot += p.vr * dt;
       const fade = p.fadeIn > 0 && k < p.fadeIn ? k / p.fadeIn : 1;
-      const a = p.a * fade * (1 - Math.pow(k, p.fadePow));
+      const a = p.a * fade * (1 - Math.pow(k, p.fadePow)) * (p.boss ? 1 : SOFT.u.value);
       P[n * 3] = p.x; P[n * 3 + 1] = p.y; P[n * 3 + 2] = p.z;
       V[n * 3] = p.vx; V[n * 3 + 1] = p.vy; V[n * 3 + 2] = p.vz;
       const r = p.r2 != null ? lerp(p.r, p.r2, k) : p.r, gg = p.r2 != null ? lerp(p.g, p.g2, k) : p.g, b = p.r2 != null ? lerp(p.b, p.b2, k) : p.b;
@@ -289,6 +289,18 @@ class Sprites {
   }
 }
 
+// ------------------------------------------------------------------------------------------------ your own effects, fainter
+/**
+ * (2.39.0) Ko Ko, 24 Dec: "in maple there is a skill effect opacity setting that players can adjust for boss fights. However i found it annoying to have
+ * to always set it up manually before a boss fight and often forget the first time." So it sets itself: while a boss near you is showing a blow, every
+ * effect that is not the boss's own is drawn fainter, and comes back after (renderer.js bossHush, the setting `bossFade`). SOFT is how strongly yours are
+ * drawn now; what is made while `SOFT.boss` is set (render/bossfx.js) is never touched.
+ */
+export const SOFT = { u: { value: 1 }, full: { value: 1 }, boss: false };
+function softMat(o) {
+  const fs = o.fragmentShader, i = fs.lastIndexOf('}');
+  return new THREE.ShaderMaterial({ ...o, uniforms: { ...o.uniforms, uSoft: SOFT.boss ? SOFT.full : SOFT.u }, fragmentShader: `uniform float uSoft;\n${fs.slice(0, i)} if (gl_FragColor.a > 0.999) gl_FragColor.rgb *= uSoft; else gl_FragColor.a *= uSoft; }` });
+}
 // ------------------------------------------------------------------------------------------------ shaders
 const ARC_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const NOISE = `
@@ -545,7 +557,7 @@ class Ribbon {
     g.setDrawRange(0, 0);
     this.geo = g;
     const c1 = new THREE.Color(color), c2 = new THREE.Color(color2 == null ? color : color2);
-    this.mat = new THREE.ShaderMaterial({
+    this.mat = softMat({
       uniforms: { uCol: { value: c1 }, uCol2: { value: c2 }, uA: { value: alpha }, uTime: { value: 0 }, uScales: { value: scales ? 1 : 0 } },
       vertexShader: RIBBON_VS, fragmentShader: RIBBON_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -729,7 +741,7 @@ export class Vfx {
         vx, vy, vz, t: 0, life: (o.life || 0.5) * (0.7 + Math.random() * 0.6), drag: o.drag || 0, grav: o.grav || 0,
         r, g, b, r2, g2, b2, a: (o.alpha == null ? 1 : o.alpha) * big, s0: s, s1: o.size1 == null ? s * 0.2 : o.size1 * (s / (o.size || 0.4)),
         stretch: o.stretch || 0, frame: o.frame || 0, rot: Math.random() * Math.PI * 2, vr: o.spin == null ? rnd(2) : rnd(o.spin),
-        fadePow: o.fadePow || 1.6, fadeIn: o.fadeIn || 0, swirl: o.swirl || 0, pull: o.pull || 0, cx: o.cx || 0, cz: o.cz || 0,
+        boss: SOFT.boss, fadePow: o.fadePow || 1.6, fadeIn: o.fadeIn || 0, swirl: o.swirl || 0, pull: o.pull || 0, cx: o.cx || 0, cz: o.cz || 0,
       });
     }
   }
@@ -758,7 +770,7 @@ export class Vfx {
    */
   arc({ x, z, y = 0.9, dir = 0, range = 3, angle = 2, color = 0xffffff, color2 = 0x88ccff, dur = 0.32, flip = false, width = 0.42, tilt = 0, tail = 0.6, glowParts = true, hold = false, sweep: sweepAt = 0, fadeAt = 0 }) {
     width = Math.min(1, width);
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 50 }, uTail: { value: tail } },
       vertexShader: ARC_VS, fragmentShader: ARC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -883,7 +895,7 @@ export class Vfx {
   slash(o) { return this.wake(o); }
   /** (1.31.1) The old stroke: a line of light, kept only for the warm-up of its shader (nothing draws it now). */
   slashLine({ x0, z0, x1, z1, y = 1.05, width = 0.9, color = 0xffffff, color2 = 0x6a8aff, dur = 0.4, draw = 0.3 }) {
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 40 } },
       vertexShader: ARC_VS, fragmentShader: SLASH_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -911,7 +923,7 @@ export class Vfx {
   /** A shockwave running out from a point. */
   ring({ x, z, y = 0.12, r0 = 0.3, r1 = 4, color = 0xffffff, dur = 0.45, thick = 0.08, flat = true }) {
     if (this.crowded('ring', x, z, Math.max(r0, r1))) return;
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uThick: { value: thick } },
       vertexShader: ARC_VS, fragmentShader: RING_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -936,7 +948,7 @@ export class Vfx {
   /** (2.21.0) A fan of light on the ground, opening from r0 to r1 along `dir` as it fades (`angle`: its whole width). */
   fan({ x, z, y = 0.1, dir = 0, angle = 1.2, inner = 0, r0 = 1, r1 = 3, color = 0xffffff, dur = 0.3, alpha = 0.8 }) {
     if (this.crowded('fan', x, z, Math.max(r0, r1))) return;
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha }, uHalf: { value: Math.min(Math.PI, angle / 2) }, uInner: { value: Math.max(0, Math.min(0.9, inner)) } },
       vertexShader: ARC_VS, fragmentShader: FAN_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -983,7 +995,7 @@ export class Vfx {
   /** (1.69) A soft disc of light on the ground, growing from r0 to r1 as it fades. */
   disc({ x, z, y = 0.1, r0 = 1, r1 = 1, color = 0xffffff, dur = 0.4, alpha = 0.6 }) {
     if (this.crowded('disc', x, z, Math.max(r0, r1))) return;
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha } },
       vertexShader: ARC_VS, fragmentShader: DISC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -1017,7 +1029,7 @@ export class Vfx {
     }
     if (painted && kind === 'scorch') color = 0x4a3020; // (burnt ground is burnt, whatever burned it)
     if (!this.decals[kind]) this.decals[kind] = decalTexture(kind);
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { map: { value: painted || this.decals[kind] }, uA: { value: 0 }, uCol: { value: new THREE.Color(color) }, uT: { value: 0 }, uSwirl: { value: swirl } },
       vertexShader: ARC_VS, fragmentShader: DECAL_FS, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       polygonOffset: true, polygonOffsetFactor: -2,
@@ -1077,7 +1089,8 @@ export class Vfx {
   }
   later(t, fn) {
     let w = 0;
-    this.items.push({ update: (dt) => { w += dt; if (w < t) return true; fn(); return false; } });
+    const boss = SOFT.boss; // (2.39.0) what a boss's effect starts later is the boss's too
+    this.items.push({ update: (dt) => { w += dt; if (w < t) return true; const was = SOFT.boss; SOFT.boss = boss; try { fn(); } finally { SOFT.boss = was; } return false; } });
   }
   every(dur, gap, fn) {
     let t = 0, n = 0;
@@ -1169,7 +1182,7 @@ export class Vfx {
     const mats = [];
     const feather = new THREE.PlaneGeometry(0.42, 1.7).translate(0, 0.85, 0);
     const mk = () => {
-      const m = new THREE.ShaderMaterial({
+      const m = softMat({
         uniforms: { map: { value: this.atlas }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uA: { value: 0 }, uT: { value: 0 } },
         vertexShader: ARC_VS,
         fragmentShader: `uniform sampler2D map; uniform vec3 uCol; uniform vec3 uCol2; uniform float uA; uniform float uT; varying vec2 vUv;
@@ -1339,7 +1352,7 @@ export class Vfx {
 
   /** A dome of light round a point (Hold the Line, Judgment). */
   dome({ x, z, radius = 8, dur = 5, color = 0xffd36a, follow = null }) {
-    const mat = new THREE.ShaderMaterial({
+    const mat = softMat({
       uniforms: { uCol: { value: new THREE.Color(color) }, uA: { value: 0 }, uT: { value: 0 } },
       vertexShader: `varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec2 vUv;

@@ -167,6 +167,7 @@ import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and 
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
 import { emberMethods, cleanEmber, burnExtra, DRAUGHT } from './emberroad.js'; // (2.38.0) the Ember Road
+import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
 import { spiritMethods, cleanSpirit, SPIRIT_ROOMS } from './spirit.js'; // (2.21.0) the Spirit Realm (the Sleeping Blade's timed halls)
@@ -529,6 +530,7 @@ export class World {
     this.slowT = 0; // > 0 while a perfect parry is slowing time
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
+    this.blows = []; // (2.39.0) what bosses' dances are about to land (sim/dance.js)
     this.cages = []; // (1.10.3)
     this.augments = []; // ids of augments taken this run
     this.offer = null; // { choices: [augment ids], boss } while a pick is waiting
@@ -6912,6 +6914,7 @@ export class World {
       this.telegraphs = [];
       this.delayed = [];
       this.falls = []; // the final boss's falling stars (stepFalls)
+    this.blows = []; // (2.39.0) what bosses' dances are about to land (sim/dance.js)
       this.cages = []; // (1.10.3)
       if (this.mode === 'arena' && this.ring) this.ringPay(); // (0.59) what was safe at the last boss comes home
       this.emit('playerDeath', { wave: this.wave.n, foe: this.fellTo(p, src) });
@@ -15892,7 +15895,7 @@ export class World {
 
   chooseAttack(e, d) {
     const def = e.def;
-    if (def.kit) return this.pickFromKit(e, d);
+    if (def.kit || dancesOf(e)) return this.pickFromKit(e, d);
     if (!def.boss) {
       const atk = def.attacks[0];
       return d <= atk.trigger ? atk : null;
@@ -15936,11 +15939,12 @@ export class World {
     const def = e.kitDef || e.def; // (0.45) the Unmade in New Game+ fights with your old class's moves
     const frac = e.hp / Math.max(1, e.maxHp);
     const phase = e.phase || 1;
-    const cds = e.atkCds || (e.atkCds = {});
+    const cds = e.atkCds || (e.atkCds = {}), dancer = !e.kitDef && !!dancesOf(e);
     let total = 0;
     const opts = [];
     for (const a of def.attacks) {
       if (def.chainOnly.has(a.name) || a.trigger < 0) continue;
+      if (dancer && SHARED.has(a.name)) continue; // (2.39.0) a boss with dances of its own has done with the moves all of them shared
       if (a.trigger != null && d > a.trigger) continue;
       if (a.min && d < a.min) continue;
       if (a.phase && phase < a.phase) continue;
@@ -17368,6 +17372,8 @@ export class World {
       const toPlayer = dAtan2(dz, dx);
 
       if (e.home && e.aggro && e.state !== 'chase' && e.state !== 'spawn') this.drainPatience(e, dist(e.x, e.z, e.home.x, e.home.z), dt);
+      if (e.dance && e.state !== 'dance') this.endDance(e, true); // (2.39.0) thrown out of it: stunned, Broken, changing
+      if (e.openT > 0) e.openT = Math.max(0, e.openT - dt);
       switch (e.state) {
         case 'spawn':
           e.t -= dt;
@@ -17412,6 +17418,8 @@ export class World {
             if (e.collapseCd > 0) e.collapseCd -= dt;
           }
           if (e.atkCd <= 0) {
+            const D = e.def.boss && !e.kitDef && this.rng() < 0.8 ? this.pickDance(e, d) : null; // (2.39.0) most of what it does is danced
+            if (D && this.canStartAttack(e)) { this.startDance(e, D); break; }
             const atk = this.chooseAttack(e, d);
             if (atk && this.canStartAttack(e)) {
               this.startWindup(e, atk, false);
@@ -17457,6 +17465,10 @@ export class World {
           }
           break;
         }
+
+        case 'dance': // (2.39.0)
+          this.stepDance(e, dt);
+          break;
 
         case 'windup': {
           const atk = e.atk;
@@ -18000,6 +18012,7 @@ inTown() {
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
+    this.blows = []; // (2.39.0) what bosses' dances are about to land (sim/dance.js)
     this.cages = []; // (1.10.3)
     this.slowT = 0;
     this.keepOwner = id === KEEP.map && this.cur ? this.cur.pid : null; // (0.82.2) whose keep this copy is (visitors may come)
@@ -18152,6 +18165,7 @@ inTown() {
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
+    this.blows = []; // (2.39.0) what bosses' dances are about to land (sim/dance.js)
     this.cages = []; // (1.10.3)
     this.camps = [];
   }
@@ -18931,6 +18945,7 @@ inTown() {
         this.stepWill(edt);
         this.stepDoom(edt);
         this.stepFalls(edt);
+        this.stepBlows(edt); // (2.39.0)
         this.stepHazards(edt);
       }
       this.collide(dt);
@@ -18971,6 +18986,7 @@ inTown() {
       this.stepEnemies(edt);
       this.stepDoom(edt);
       this.stepFalls(edt);
+      this.stepBlows(edt); // (2.39.0)
       this.stepHazards(edt);
     }
     this.use(lead);
@@ -19188,6 +19204,7 @@ Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
 Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
+Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
 Object.assign(World.prototype, spiritMethods); // (2.21.0) sim/spirit.js

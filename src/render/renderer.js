@@ -75,7 +75,9 @@ import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's 
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.js'; // (23 Dec) the moving ones
-import { landBlow } from './hitfx.js'; // (2.38.0)
+import { landBlow } from './hitfx.js';
+import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
+import { SOFT } from './vfx.js'; // (2.38.0)
 import { Vfx, F as VF, skillIce } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -5363,6 +5365,25 @@ export class Renderer {
         this.burst(ev.x, 2.5, ev.z, { count: 60, color: 0xbff2ff, speed: 12, up: 6, gravity: 0, life: 0.9 });
         this.shake = Math.max(this.shake, 0.6);
         break;
+      // (2.39.0) the bosses' dances (sim/dance.js): the body, what lands, and the after-images
+      case 'danceMove': {
+        const v = this.views.get(ev.id);
+        if (v) {
+          if (v.rig && v.rig.dance) v.rig.dance(ev.clip, ev.lands);
+          v.hop = ev.high > 0 ? { h: ev.high, begin: Math.max(0, ev.lands - ev.over), over: ev.over, t: 0 } : v.hop;
+          if (ev.lands > 0.6 && v.model) bossGather(this, v.model.group.position.x, v.model.group.position.z, ev.fx, ev.lands);
+          if (ev.ghost) this.danceTrail = { id: ev.id, clip: ev.clip, fx: ev.fx };
+        }
+        break;
+      }
+      case 'danceBlow': {
+        const v = this.views.get(ev.id);
+        bossBlow(this, ev, () => { const o = this.views.get(ev.id); return o && o.model ? { x: o.model.group.position.x, z: o.model.group.position.z } : null; });
+        if (v) v.strikeT = 0.25;
+        break;
+      }
+      case 'danceGhost': this.bossGhost(ev, world); break;
+      case 'danceEnd': { const v = this.views.get(ev.id); if (v) { v.hop = null; if (ev.broken && v.rig && v.rig.danceStop) v.rig.danceStop(); } break; }
       case 'strike': {
         const v = this.views.get(ev.id);
         if (v) v.strikeT = 0.25;
@@ -6673,7 +6694,7 @@ export class Renderer {
           moving: e.moving || e.state === 'charge',
           speed: e.def.speed * (e.state === 'charge' ? 2.5 : 1),
           stunned: e.state === 'stunned',
-          telling: e.state === 'windup' || e.state === 'charge' || !!e.cue || v.tSwing > 0, boss: !!e.def.boss, // (telling: no blow bends the body then; render/recoil.js)
+          telling: e.state === 'windup' || e.state === 'charge' || e.state === 'dance' || !!e.cue || v.tSwing > 0, boss: !!e.def.boss, // (telling: no blow bends the body then; render/recoil.js)
           windup: e.state === 'windup' && e.atk ? { kind: attackKind(e.type, e.atk), k: e.t / Math.max(0.01, e.dur) } : v.tSwing > 0 ? { kind: v.tKind, k: 1 - v.tSwing / v.tDur } : null, // (0.84) a Tide foe's blow, from its hit
         });
       }
@@ -6681,6 +6702,10 @@ export class Renderer {
       if (v.wades == null) { const cs = creatureSpec(e.type, e); v.wades = !(cs && (cs.float != null || cs.fly)); } // (1.13.8) floaters stay up
       if (v.wades) group.position.y = -this.wade('e' + e.id, group.position.x, group.position.z, dt, !!e.moving) * Math.min(1, 1.9 / Math.max(1, e.def.height || 1.9)); // (1.13.8) beasts wade too (big ones less deep)
       group.rotation.y = Math.PI / 2 - e.facing;
+      if (v.hop) { // (2.39.0) a leap in its dance
+        v.hop.t += dt; const k = (v.hop.t - v.hop.begin) / Math.max(0.05, v.hop.over);
+        if (k > 0 && k < 1) group.position.y += v.hop.h * 4 * k * (1 - k); else if (k >= 1) v.hop = null;
+      }
       // (2.13.0) launched (sim/juggle.js): up fast, hanging while it is kept up, down with a drop; tipped back as it flies
       {
         const up = e.airT > 0 && e.state === 'stunned' && !e.dead;
@@ -6791,12 +6816,15 @@ export class Renderer {
       // quick blink three times a second, with the enemy's own colours (burning, frozen, bleeding) between blinks.
       const struck = e.hitFlash > 0;
       v.whiteT = struck ? Math.min(1, (v.whiteT || 0) + dt) : 0;
-      const telling = e.state === 'windup' || e.cue;
+      const telling = e.state === 'windup' || e.cue || e.state === 'dance';
+      let red = false; if (e.state === 'dance') for (const t of world.telegraphs) if (t.dance && t.owner === e.id && !t.parryable && t.dur - t.t < 0.55) red = true; // (2.39.0) the next to land cannot be turned
       if (struck && !telling && (v.whiteT < 0.1 || (this.time * 3 + e.id * 0.37) % 1 < 0.2)) this.setEmissive(mats, 0.8, 0.8, 0.8);
       else if (e.state === 'windup' && !e.atk.parryable) {
         const pulse = 0.35 + 0.25 * Math.sin(this.time * 22);
         this.setEmissive(mats, pulse * 1.6, 0.02, 0.05);
-      } else if (e.cue) this.setEmissive(mats, 1.3, 1.25, 1.05);
+      } else if (red) this.setEmissive(mats, 0.36 + 0.2 * Math.sin(this.time * 22), 0.01, 0.03);
+      else if (e.cue && e.def.boss) this.setEmissive(mats, 0.24, 0.2, 0.1); // (2.39.0) a boss lit, not a white shape: how it stands is what you read
+      else if (e.cue) this.setEmissive(mats, 1.3, 1.25, 1.05);
       else if (e.state === 'windup') {
         const k = e.t / e.dur;
         this.setEmissive(mats, 0.25 * k, 0.2 * k, 0.08 * k);
@@ -7522,10 +7550,10 @@ export class Renderer {
       U.uK.value = k;
       U.uT.value = now + t.id * 0.13;
       U.uOp.value = v.base.material.opacity;
-      U.uCue.value = t.cue && t.parryable ? 1 : 0;
+      U.uCue.value = t.cue && t.parryable ? (t.dance ? 0.4 : 1) : 0;
       U.uSize.value = t.kind === 'rect' ? Math.max(1, t.width || 1) : Math.max(1, t.kind === 'arc' ? t.range : t.radius);
       v.fill.material.color.set(color);
-      v.fill.material.opacity = t.doom || t.pool ? 0.6 : t.cue && t.parryable ? 0.7 : t.dominion != null ? 0.62 : 0.4;
+      v.fill.material.opacity = t.doom || t.pool ? 0.6 : t.cue && t.parryable ? (t.dance ? 0.36 : 0.7) : t.dominion != null ? 0.62 : 0.4;
       if (t.kind === 'rect') {
         v.base.scale.set(t.length, 1, t.width);
         U.uLen.value = Math.max(1, t.length || 1);
@@ -8272,6 +8300,11 @@ export class Renderer {
     this.stepCoins(dt, world); // (2.14.9)
     this.stepOrbs(dt, world); // (2.15.2)
     this.updateFlashes(dt);
+    { // (2.39.0) a boss near you is showing a blow: your own effects stand back until it has landed (vfx.js SOFT; the setting Effects in boss fights)
+      const me = world.player, near = me && world.enemies.some((e) => e.def.boss && !e.dead && (e.state === 'dance' || e.state === 'windup') && Math.hypot(e.x - me.x, e.z - me.z) < 20);
+      const to = near ? 1 - Math.max(0, Math.min(0.9, this.bossFade ?? 0.55)) : 1;
+      SOFT.u.value += (to - SOFT.u.value) * Math.min(1, dt * (near ? 9 : 3));
+    }
     if (this.vfx) { formAura(this, world, dt); this.vfx.update(dt * (this.fxSlow || 1)); } // (1.14) (fxSlow: slowed to look at, in tests)
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {
       for (const pv of this.portalViews) {
@@ -8927,6 +8960,21 @@ export class Renderer {
   }
 
   /** Where a friend stands as drawn (whose blow it was: the struck give way from them), or null. */
+  /** (2.39.0) A boss's after-image: its own body, in its own light, doing again what it did, and gone. */
+  bossGhost(ev, world) {
+    const e = world.enemies.find((o) => o.id === ev.id); if (!e) return;
+    const spec = creatureSpec(e.type, e); if (!spec) return;
+    loadCreature(spec).then((tpl) => {
+      if (!tpl) return;
+      const rig = makeCreature(tpl, { ...spec, weapon: null }), S = STUFF[ev.fx] || STUFF.void, last = this.danceTrail;
+      for (const m of rig.mats) { m.transparent = true; m.depthWrite = false; m.opacity = 0; m.color.set(S.d); if (m.emissive) { m.emissive.set(S.d); m.emissiveIntensity = 0.8; m.emissiveMap = null; } m.map = null; m.blending = THREE.AdditiveBlending; m.needsUpdate = true; }
+      const g = new THREE.Group(); g.add(rig.group); g.position.set(ev.x, this.vfx ? this.vfx.h(ev.x, ev.z) : 0, ev.z); g.rotation.y = Math.PI / 2 - ev.dir; this.scene.add(g);
+      rig.dance(ev.clip || (last && last.id === ev.id && last.clip) || 'thrust', ev.lands);
+      let t = 0; const end = ev.lands + 0.45;
+      this.vfx.items.push({ update: (dt) => { t += dt; rig.update(dt, { moving: false }); const o = 0.5 * Math.min(1, t / 0.15) * Math.min(1, (end - t) / 0.35); for (const m of rig.mats) m.opacity = Math.max(0, o); if (t < end) return true; this.scene.remove(g); return false; } });
+    });
+  }
+
   /** (2.38.0) For checks: a path's blow, landed where asked. */
   showBlow(who, hit) { landBlow(this.vfx, who, null, hit); }
   allyAt(pid) { const v = this.allyViews && this.allyViews.get(pid), g = v && v.model && v.model.group; return g ? { x: g.position.x, z: g.position.z } : null; }

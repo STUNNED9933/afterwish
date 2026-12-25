@@ -114,7 +114,7 @@ export const CLASSES = {
     blurb: 'Weak basic attacks, strong spells on short cooldowns. Keep your distance and aim.',
     stats: { hp: 0.82, ad: 1.32, as: 0.85, armor: 0.65, ms: 1.06, crit: 0, haste: 25 },
     basic: { range: 10, mult: 0.6, shot: 'spark', speed: 42 }, // (1.14) faster // (0.56.3) reach 8.5 -> 10
-    passive: { name: 'Attunement', desc: '+25 ability haste. Basic attacks deal 60% damage (125% up to level 10, easing to 60% by level 30). Arcane Ward: a barrier worth 15% of your health takes damage before you do, and comes back 5 seconds after you were last hurt.', ward: 0.15 },
+    passive: { name: 'Attunement', desc: '2.5% chance that a skill has no cooldown. Basic attacks deal 60% damage (125% up to level 10, easing to 60% by level 30). Arcane Ward: a barrier worth 15% of your health takes damage before you do, and comes back 5 seconds after you were last hurt.', ward: 0.15 },
     abilities: {
       q: {
         key: 'Q', name: 'Fire Bolt', type: 'bolt', icon: 'firebolt', unlock: 1, cd: 3, range: 16, speed: 50, splash: 3.4, splashMult: 0.6,

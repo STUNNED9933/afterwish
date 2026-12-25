@@ -7,7 +7,8 @@ import { gateLack, GATES, CAELUM_GATE_WAS } from './sim/gates.js'; // (1.47) a l
 import { cleanStash, oreId, oreTierOf } from './sim/gearsources.js';
 import { GEAR_SETS } from './sim/gear.js'; // (gear rework, stage 4)
 import { LIB } from './sim/liberate.js'; // (gear rework, stage 7)
-import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
+import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat, BLESS, BLESS_IDS, BLESS_MAX, BLESS_LEVELS, BLESS_BACK, blessLevel, blessText, LOOK_PRICE } from './sim/shop.js'; // (1.46)
+import { statIcon } from './ui/staticons.js'; // (2.56.0)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM } from './sim/endgame.js';
@@ -122,6 +123,7 @@ import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
+import { traderShop, gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
@@ -1337,11 +1339,10 @@ function start(hot = {}) {
         pt.appendChild(b);
       }
     }
-    $('inv-help').textContent = trade && trade.state === 'open'
-      ? 'Click items in your bag to add them to your offer (or take them out). Both of you must press Accept; any change un-readies both.'
-      : inParty()
-        ? 'Click an item to equip it. Double-click a piece you are wearing to take it off. Shift-click to scrap it. Ctrl-click to drop it on the ground for a friend. A green arrow marks an upgrade.'
-        : 'Click an item to equip it. Double-click a piece you are wearing to take it off. Shift-click to break it down into scrap for the blacksmith. A green arrow marks an upgrade. The fight is paused while this is open.';
+    // (2.56.0) the keys are drawn under the bag (index.html #inv-keys); words only for what those do not say
+    const more = trade && trade.state === 'open' ? 'Click items in your bag to put them in your offer, or take them out. Both of you press Accept; any change takes both back.' : inParty() ? 'Ctrl-click a piece to drop it for a friend.' : '';
+    $('inv-help').textContent = more;
+    $('inv-help').classList.toggle('hidden', !more);
     const panel = $('trade-panel');
     panel.classList.toggle('hidden', !trade || trade.state !== 'open');
     if (!trade || trade.state !== 'open') return;
@@ -1808,7 +1809,7 @@ function start(hot = {}) {
    */
   async function refreshAwards() {
     const box = $('trial-awards');
-    const how = `Taking part each week earns +${WEEKLY_REWARD.fragments} Immortal Fragments, +${WEEKLY_REWARD.dust} Wishdust and +${WEEKLY_REWARD.tickets} starglass shards. When a week ends, first on a subclass's board is its <b>Champion</b> (and earns the Echo Champion weapon glow), and the top three and the top tenth earn titles too.`;
+    const how = `Taking part each week earns +${WEEKLY_REWARD.dust} Wishdust and +${WEEKLY_REWARD.tickets} starglass shards. When a week ends, first on a subclass's board is its <b>Champion</b> (and earns the Echo Champion weapon glow), and the top three and the top tenth earn titles too.`;
     if (!trialApi.online()) return (box.innerHTML = how);
     const me = trialApi.identity();
     if (!me) return (box.innerHTML = `${how} Put a run on the boards to take part.`);
@@ -1827,7 +1828,7 @@ function start(hot = {}) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'primary';
-      b.textContent = `Claim for ${CLASSES[world.cls].name}: ${fresh.length ? `+${WEEKLY_REWARD.fragments * fresh.length} Fragments, +${WEEKLY_REWARD.dust * fresh.length} Wishdust, +${WEEKLY_REWARD.tickets * fresh.length} shards` : ''}${newGlow ? `${fresh.length ? ' and ' : ''}the Echo Champion glow` : ''}`;
+      b.textContent = `Claim for ${CLASSES[world.cls].name}: ${fresh.length ? `+${WEEKLY_REWARD.dust * fresh.length} Wishdust, +${WEEKLY_REWARD.tickets * fresh.length} shards` : ''}${newGlow ? `${fresh.length ? ' and ' : ''}the Echo Champion glow` : ''}`;
       b.addEventListener('click', () => {
         world.weeklyReward(fresh.length, champion);
         drainEvents();
@@ -3169,7 +3170,7 @@ if (!open) covers.push(cover(at, true));
     mc.stock.forEach((s, i) => {
       s = Object.assign({}, s, { sold: !!(s.sold || (s.bought && s.bought[me])) });
       const el = document.createElement('div');
-      el.className = 'quest' + (s.ware ? ' ware' : '') + (s.kind === 'fragment' || s.kind === 'immortal' ? ' ware-gold' : '');
+      el.className = 'quest' + (s.ware ? ' ware' : '') + (s.kind === 'sigil' ? ' ware-gold' : '');
       const price = s.gold ? `${s.gold.toLocaleString()} gold` : `${s.tickets} shard${s.tickets === 1 ? '' : 's'}`;
       el.innerHTML = `<h4>${esc(s.label)}<small>${price}</small></h4>`;
       const btn = document.createElement('button');
@@ -3788,7 +3789,15 @@ if (!open) covers.push(cover(at, true));
       }
       list.appendChild(el);
     }
-    if (craftOf(id)) tradeCards(craftOf(id), list); // (2.53.0)
+    if (craftOf(id)) {
+      tradeCards(craftOf(id), list); // (2.53.0)
+      const send = (c) => { nowGo(c); renderTalk(); }, C = k.crafts[craftOf(id)];
+      // (2.56.0) gear and cubes from Ore: they were in the inventory. Made on the spot, so they come before the orders
+      const orders = list.querySelector('.recipes'), bench = document.createElement('div');
+      if (id === 'bastian') gearBench(bench, world, C.lvl, send, renderTalk);
+      if (id === 'maren') cubeBench(bench, world, C.lvl, send);
+      if (bench.children.length) { bench.insertAdjacentHTML('beforeend', '<h4 class="tr-head"><span>Leave an order</span><small>it takes its hours, whether you play or not</small></h4>'); orders.before(...bench.childNodes); }
+    }
     if (id === 'ysolde' && k.told.length) {
       // the chapters heard so far, to hear again
       const el = document.createElement('div');
@@ -5176,6 +5185,7 @@ if (!open) covers.push(cover(at, true));
       list.appendChild(b);
     }
     if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
+    if (npc.trader && world.mode === 'explore') traderShop(list, world, (c) => { applyNow(c); renderTalk(); }, renderTalk); // (2.56.0)
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
     const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
     $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
@@ -6084,7 +6094,7 @@ if (!open) covers.push(cover(at, true));
     if (id === 'ev:events') {
       const rows = tiers.map((t) => {
         const P = EVENT_PAY[t], lv = t >= 2 ? breachLevelFor(t) : 0;
-        return `<tr class="${t === tier ? 'on' : ''}${t === NIGHTMARE_TIER ? ' nm' : ''}"><th>${t === NIGHTMARE_TIER ? 'Nightmare' : `${tierLabel(t)}<small>${TIER_PLACES[t]}</small>`}</th><td>${P.fragments}</td><td>${P.dust}</td><td>${P.tickets}</td><td>${P.immortal ? pct(P.immortal) : '–'}</td><td>${lv ? `level ${lv} · ${breachPay(lv)}` : '–'}</td></tr>`;
+        return `<tr class="${t === tier ? 'on' : ''}${t === NIGHTMARE_TIER ? ' nm' : ''}"><th>${t === NIGHTMARE_TIER ? 'Nightmare' : `${tierLabel(t)}<small>${TIER_PLACES[t]}</small>`}</th><td>${P.dust}</td><td>${P.tickets}</td><td>${lv ? `level ${lv} · ${breachPay(lv)}` : '–'}</td></tr>`;
       }).join('');
       return `<h3 class="case-name">The world's events<small>meteors, shrines and Unbound Breaches</small></h3>
         <p class="case-lore">Now and then something happens on the map you're on, and more often in the places past The Unmade. A banner says where; your map shows it. See it through and everyone there who helped is paid: a radiant chest where it happened, and what the table below says for how perilous the place is.</p>
@@ -6092,7 +6102,7 @@ if (!open) covers.push(cover(at, true));
         <h4>A shrine</h4><p class="case-rest">Step into its ring to wake it, then hold it for ${EVENTS.shrine.hold} seconds while waves come at you. Leave it empty for ${EVENTS.shrine.grace} seconds and it goes dark.</p>
         <h4>An Unbound Breach <small>(once The Unmade has fallen)</small></h4><p class="case-rest">A tear opens. Stand at it and kill what pours through until it's sealed, before it closes by itself; its captain comes at half. It's as strong as the place it opens in, and it pays Tearglass as well (see Breaches and Tearglass).</p>
         <h4>What each pays, every hero there</h4>
-        <table class="ev-pay"><thead><tr><th>Where</th><th>Immortal Fragments</th><th>Wishdust</th><th>Shards</th><th>An Immortal</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
+        <table class="ev-pay"><thead><tr><th>Where</th><th>Wishdust</th><th>Shards</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="setting-desc">Where you are now is ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Lucky Star each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
     }
     // ev:breach
@@ -7016,7 +7026,7 @@ if (!open) covers.push(cover(at, true));
     }
   }
   /** (1.64) The pause menu: who you are playing, and a line under each row saying what is there now. */
-  function pauseShopLine(S) { return S.tokens ? `${S.tokens.toLocaleString()} Wish Token${S.tokens === 1 ? '' : 's'} to spend` : 'Looks for your whole account'; }
+  function pauseShopLine(S) { return S.tokens ? `${S.tokens.toLocaleString()} Wish Token${S.tokens === 1 ? '' : 's'} to spend` : 'Stat blessings for your whole account'; }
   function renderPause() {
     const p = world.player, cls = settings.cls, id = (p && p.spec) || cls;
     const art = $('pause-hero-art'), src = `portraits/class/large/${id}.webp`;
@@ -9887,6 +9897,7 @@ if (!open) covers.push(cover(at, true));
   $('btn-festival-close').addEventListener('click', () => setMode('play'));
   caseBadge();
   $('btn-journal-casebook').addEventListener('click', () => actions.toggleCasebook());
+  $('case-world').parentElement.classList.toggle('hidden', !CONFIG.NIGHTMARE_ON); // (2.56.0)
   $('case-world').addEventListener('change', (e) => {
     caseWorld = Number(e.target.value) || 0; // (0.66) 0: wherever you are
     renderCasebook();
@@ -9974,7 +9985,7 @@ if (!open) covers.push(cover(at, true));
   $('job-peek-close').addEventListener('click', () => $('job-peek').classList.add('hidden'));
 
   // ---- (1.46) The Wishing Shop: its own page, from the pause menu (sim/shop.js has the rules)
-  let shopTab = 'all', shopLast = null;
+  let shopTab = 'bless', shopLast = null;
   const shopState = () => (world && world.player ? (world.player.shop = cleanShop(world.player.shop)) : cleanShop(null));
   const pct = (x) => `${Math.round(x * 1000) / 10}%`;
   function prizeSwatch(z) {
@@ -9983,47 +9994,47 @@ if (!open) covers.push(cover(at, true));
     return `<span class="sw ttl">${esc(z.title)}</span>`;
   }
   function renderShop() {
-    const S = shopState(), own = new Set(S.owned);
+    const S = shopState(), own = new Set(S.owned), full = BLESS_IDS.every((id) => blessLevel(S, id) >= BLESS_MAX);
     $('shop-tokens').innerHTML = `<b>${S.tokens.toLocaleString()}</b> Wish Token${S.tokens === 1 ? '' : 's'}`;
     $('btn-shop-tokens').textContent = pauseShopLine(S);
     const one = $('shop-pull1'), ten = $('shop-pull10');
-    one.innerHTML = `Make a wish <small>${SHOP.pull} tokens</small>`; one.disabled = S.tokens < SHOP.pull;
-    ten.innerHTML = `Make ten wishes <small>${SHOP.ten} tokens (one free)</small>`; ten.disabled = S.tokens < SHOP.ten;
+    one.innerHTML = `Wish once <small>${SHOP.pull} tokens</small>`; one.disabled = full || S.tokens < SHOP.pull;
+    ten.innerHTML = `Wish ten times <small>${SHOP.ten} tokens, one free</small>`; ten.disabled = full || S.tokens < SHOP.ten;
     const left = SHOP.pity - S.pity;
-    $('shop-pity').textContent = S.tokens < SHOP.pull
-      ? `You need ${SHOP.pull - S.tokens} more. Bosses give ${TOKENS.boss} (${TOKENS.big} at level 100 and beyond); every tenth level gives ${TOKENS.level10}.`
-      : `An Epic or better is certain within ${left} wish${left === 1 ? '' : 'es'}.`;
-    const tabs = [['all', 'Everything'], ['glow', 'Weapon glows'], ['title', 'Titles'], ['cursor', 'Cursors'], ['how', 'Odds and rules']];
-    $('shop-tabs').innerHTML = tabs.map(([k, name]) => `<button type="button" data-tab="${k}" aria-pressed="${k === shopTab}">${name}${k !== 'how' ? ` <small>${PRIZES.filter((z) => (k === 'all' || z.kind === k) && own.has(z.id)).length}/${PRIZES.filter((z) => k === 'all' || z.kind === k).length}</small>` : ''}</button>`).join('');
+    $('shop-pity').innerHTML = full ? '<b>Every blessing is at its height.</b> Your tokens still buy looks.'
+      : S.tokens < SHOP.pull ? `<b>${SHOP.pull - S.tokens} more tokens</b> for a wish. A boss gives ${TOKENS.boss}, one of level 100 or more ${TOKENS.big}, every tenth level ${TOKENS.level10}.`
+      : `<b>${BLESS_LEVELS.epic} levels at once</b>, or more, within ${left} wish${left === 1 ? '' : 'es'}.`;
+    $('shop-tabs').innerHTML = [['bless', 'Blessings'], ['looks', 'Looks'], ['how', 'Odds']].map(([k, name]) => `<button type="button" data-tab="${k}" aria-pressed="${k === shopTab}">${name}</button>`).join('');
     for (const b of $('shop-tabs').children) b.addEventListener('click', () => { shopTab = b.dataset.tab; renderShop(); });
     const grid = $('shop-grid');
+    $('shop-body').classList.toggle('wide', shopTab !== 'bless');
     if (shopTab === 'how') {
-      grid.className = 'shop-grid how';
       grid.innerHTML = `<div class="shop-how">
-        <h3>What a wish can bring</h3>
-        <table><thead><tr><th>Rarity</th><th>Chance</th><th>Prizes</th><th>If you own it already</th></tr></thead><tbody>${SHOP_RARITIES.map((r) => `<tr class="r-${r}"><td>${RARITY_NAME[r]}</td><td>${pct(SHOP.odds[r])}</td><td>${PRIZES.filter((z) => z.rarity === r).length}, each as likely as the next</td><td>${SHOP.dupe[r]} tokens back</td></tr>`).join('')}</tbody></table>
-        <p>An Epic or a Legendary is certain by your ${SHOP.pity}th wish without one (then ${pct(SHOP.odds.legend / (SHOP.odds.legend + SHOP.odds.epic))} of those are the Legendary). The count carries over between visits.</p>
+        <h3>What a wish brings</h3>
+        <table><thead><tr><th>Wish</th><th>Chance</th><th>Levels of one blessing</th></tr></thead><tbody>${SHOP_RARITIES.map((r) => `<tr class="r-${r}"><td>${RARITY_NAME[r]}</td><td>${pct(SHOP.odds[r])}</td><td>+${BLESS_LEVELS[r]}</td></tr>`).join('')}</tbody></table>
+        <p>Which blessing is chance, and never one already at level ${BLESS_MAX}. A level past the last gives ${BLESS_BACK} tokens back. An Epic or a Legendary is certain by your ${SHOP.pity}th wish without one; the count carries over between visits.</p>
         <h3>Where Wish Tokens come from</h3>
-        <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for a boss of level 100 and beyond, ${TOKENS.level10} for every tenth level a hero reaches, ${TOKENS.job} for a Job Advancement. They cannot be bought, here or anywhere, and neither can a wish.</p>
-        <h3>What the shop sells</h3>
-        <p>Looks: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). The glow and the title you wear each give a little, written on every card: common ones a filler stat (health, attack speed, ability haste), rarer ones attack, crit chance or crit damage, and the Legendary glow +25% attack. You wear one glow and one title at a time. Glows and titles earned by deeds give something too: the harder the deed, the stronger. Tokens and prizes belong to your account, so every hero has them.</p>
-      </div>`;
+        <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for one of level 100 or more, ${TOKENS.level10} for every tenth level a hero reaches, ${TOKENS.job} for a Job Advancement. They cannot be bought, here or anywhere.</p></div>`;
+    } else if (shopTab === 'looks') {
+      const card = (z) => { const has = own.has(z.id), cost = LOOK_PRICE[z.rarity]; return `<article class="prize r-${z.rarity}${has ? ' owned' : ''}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="pow">${prizePower(z)}</span>${has ? '<span class="has">Yours</span>' : `<button type="button" class="ghost tiny" data-look="${esc(z.id)}"${S.tokens < cost ? ' disabled' : ''}>${cost} tokens</button>`}</article>`; };
+      grid.innerHTML = [['glow', 'Weapon glows', 'worn from Inventory, Cosmetics'], ['title', 'Titles', 'worn from Inventory, Cosmetics'], ['cursor', 'Cursors', 'chosen in Settings']].map(([k, name, where]) => `<h3 class="shop-h">${name} <small>${where}</small></h3><div class="shop-grid">${PRIZES.filter((z) => z.kind === k).sort((a, b) => SHOP_RARITIES.indexOf(a.rarity) - SHOP_RARITIES.indexOf(b.rarity)).map(card).join('')}</div>`).join('');
+      for (const b of grid.querySelectorAll('[data-look]')) b.addEventListener('click', () => { applyNow({ type: 'shopBuy', id: b.dataset.look }); renderShop(); });
     } else {
-      grid.className = 'shop-grid';
-      const list = PRIZES.filter((z) => shopTab === 'all' || z.kind === shopTab).sort((a, b) => SHOP_RARITIES.indexOf(b.rarity) - SHOP_RARITIES.indexOf(a.rarity));
-      grid.innerHTML = list.map((z) => `<article class="prize r-${z.rarity}${own.has(z.id) ? ' owned' : ''}" title="${esc(z.note)}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[z.rarity]}</span>${prizePower(z) ? `<span class="pow">${prizePower(z)}</span>` : ''}<span class="has">${own.has(z.id) ? 'Yours' : 'Not yet'}</span></article>`).join('');
+      const gained = {};
+      if (shopLast) for (const r of shopLast.results) if (r.id) gained[r.id] = (gained[r.id] || 0) + r.up;
+      grid.innerHTML = `<p class="shop-lead"><b>Every hero of your account has these, always.</b></p><div class="bless-grid">${BLESS_IDS.map((id) => {
+        const B = BLESS[id], lv = blessLevel(S, id), g = gained[id] || 0;
+        return `<article class="bless${lv >= BLESS_MAX ? ' full' : ''}${g ? ' got' : ''}" style="--i:${BLESS_IDS.indexOf(id)}"><span class="bl-pic">${statIcon(B.pic)}</span><div class="bl-main"><b>${lv ? blessText(id, lv) : '+0%'}</b><span>${esc(B.stat)}</span></div><div class="bl-lv"><span class="bl-pips">${Array.from({ length: BLESS_MAX }, (_, i) => `<i class="${i < lv ? (i >= lv - g ? 'new' : 'on') : ''}"></i>`).join('')}</span><small>${lv >= BLESS_MAX ? 'At its height' : `Next: ${blessText(id, lv + 1)}`}</small></div></article>`;
+      }).join('')}</div>`;
     }
-    $('shop-foot').textContent = `Common ${pct(SHOP.odds.common)} · Rare ${pct(SHOP.odds.rare)} · Epic ${pct(SHOP.odds.epic)} · Legendary ${pct(SHOP.odds.legend)}. A worn glow or title gives a little (see Odds and rules). Tokens are earned by playing and cannot be bought.`;
     const res = $('shop-result');
-    if (shopLast) {
-      res.innerHTML = shopLast.results.map((r, i) => { const z = PRIZE_BY_ID[r.id]; return z ? `<article class="prize got r-${r.rarity}" style="--i:${i}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[r.rarity]}</span><span class="has">${r.dupe ? `Already yours: ${r.back} tokens back` : 'New'}</span></article>` : ''; }).join('');
-    } else res.innerHTML = '<p class="shop-note">Your prizes will show here.</p>';
+    res.innerHTML = shopLast ? shopLast.results.map((r, i) => (r.id ? `<span class="wish-got r-${r.rarity}" style="--i:${i}">${statIcon(BLESS[r.id].pic)}<b>${esc(BLESS[r.id].stat)}</b><em>+${r.up}</em></span>` : `<span class="wish-got" style="--i:${i}"><b>${r.back} tokens back</b></span>`)).join('') : '';
   }
   function toggleShop(on) {
     const el = $('shop');
     if (!el) return;
     el.classList.toggle('hidden', !on);
-    if (on) { shopLast = null; renderShop(); $('shop-close').focus(); }
+    if (on) { shopLast = null; shopTab = 'bless'; renderShop(); $('shop-close').focus(); }
   }
   function shopWish(n) {
     const well = $('shop-well');
@@ -10483,7 +10494,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   window.addEventListener('keydown', (e) => { if (e.key === 'F7' && !e.repeat && realmOn && mode === 'play') { e.preventDefault(); toggleRealmPower($('realm-power').classList.contains('hidden')); } });
   $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
   $('btn-practice').addEventListener('click', () => {
-    if (world && world.practice) return;
+    if (LIVE_SITE || (world && world.practice)) return; // (2.56.0) Ko Ko: "practice yard should not be accessible for normal players"
     // (1.74.26) Ko Ko: "give a warning when players try to enter the practice room that it will exit them from the server"
     if (net && !practiceAsked) {
       showNotice({ title: 'Leave the server for the Practice Yard?', text: 'The Practice Yard is played alone, off the server: going in takes you out of this world (your hero is saved first). You can come back from the start menu.', go: 'Leave and go to the yard', onGo: () => { $('notice').classList.add('hidden'); practiceAsked = true; $('btn-practice').click(); } });
@@ -10896,7 +10907,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     }
     { // (1.65) which finds get the gold banner
       const box = $('rare-kinds');
-      const KINDS = [['chest', 'Radiant chests with only fragments inside'], ['immortal', 'Immortal gear'], ['wish', 'Wishstruck gear'], ['essence', 'Eternity Essence and Eternal forging'], ['wyrm', 'Wild wyrms: coming, and caught'], ['wyrmAgain', 'Wyrms you already fly, calmed'], ['fish', 'A new fish in the journal, and the two rarest'], ['earned', 'Stickers, weapon glows and keepsakes'], ['storied', 'A Storied enemy appearing']];
+      const KINDS = [['chest', 'Radiant chests'], ['immortal', 'Immortal gear'], ['wish', 'Wishstruck gear'], ['essence', 'Eternity Essence and Eternal forging'], ['wyrm', 'Wild wyrms: coming, and caught'], ['wyrmAgain', 'Wyrms you already fly, calmed'], ['fish', 'A new fish in the journal, and the two rarest'], ['earned', 'Stickers, weapon glows and keepsakes'], ['storied', 'A Storied enemy appearing']];
       settings.rareOff = settings.rareOff && typeof settings.rareOff === 'object' ? settings.rareOff : {};
       hud.rareOff = settings.rareOff;
       if (box) {
@@ -11773,7 +11784,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.denied();
         break;
       case 'weeklyReward':
-        hud.banner('The Weekly Echo', `${ev.weeks ? `For taking part${ev.weeks > 1 ? ` (${ev.weeks} weeks)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} starglass shards` : ''}${ev.champion ? `${ev.weeks ? '. ' : ''}A Champion: the Echo Champion glow is yours` : ''}`);
+        hud.banner('The Weekly Echo', `${ev.weeks ? `For taking part${ev.weeks > 1 ? ` (${ev.weeks} weeks)` : ''}: +${ev.dust} Wishdust, +${ev.tickets} starglass shards` : ''}${ev.champion ? `${ev.weeks ? '. ' : ''}A Champion: the Echo Champion glow is yours` : ''}`);
         sfx.levelUp();
         break;
       case 'ringGain':
@@ -11782,9 +11793,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'ringDrop': {
         // (0.65) every wave pays as it falls
         const r = { kind: ev.kind, slot: ev.slot };
-        hud.feedText(`Wave ${ev.wave}: +${ringText(r, ev.n)}${ev.immortals ? `, ${ev.immortals} of them Immortal` : ''}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
-        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`, 'immortal');
-        sfx.pickup(ev.immortals ? 6 : 3);
+        hud.feedText(`Wave ${ev.wave}: +${ringText(r, ev.n)}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
+        sfx.pickup(3);
         break;
       }
       case 'ringDeep': {
@@ -11800,8 +11810,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'ringPaid': {
         const r = { kind: ev.kind, slot: ev.slot };
         const got = ev.n ? ringText(r, ev.n) : 'nothing yet';
-        hud.feedText(`In all, the Ring gave you ${got}${ev.immortals ? ` (the last ${ev.immortals} Immortal)` : ''}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
-        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`, 'immortal');
+        hud.feedText(`In all, the Ring gave you ${got}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
         lastRingPaid = { got, wave: ev.wave };
         break;
       }
@@ -12015,8 +12024,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.float(renderer, ev.x, 2.6, ev.z, name, ev.tier === 'radiant' ? 'word perfect' : 'word');
         sfx.pickup(ev.tier === 'radiant' ? 6 : ev.tier === 'gilded' ? 4 : 2);
         if (ev.tier === 'radiant') hud.screenFlash(0.35);
-        if (ev.gold) hud.feedText(`${name}: ${ev.gold.toLocaleString()} gold${ev.tickets ? `, ${ev.tickets} starglass shard${ev.tickets > 1 ? 's' : ''}` : ''}${ev.frags ? `, ${ev.frags} Immortal Fragments` : ''}${ev.tier !== 'wooden' ? ', potions refilled' : ''}`);
-        if (ev.tier === 'radiant') hud.rare('Radiant chest', ev.best >= 6 ? 'An Immortal!' : `${ev.frags || 0} Immortal Fragments inside`, ev.best >= 6 ? 'immortal' : 'chest');
+        if (ev.gold) hud.feedText(`${name}: ${ev.gold.toLocaleString()} gold${ev.tickets ? `, ${ev.tickets} starglass shard${ev.tickets > 1 ? 's' : ''}` : ''}${ev.dust ? `, ${ev.dust} Wishdust` : ''}${ev.tier !== 'wooden' ? ', potions refilled' : ''}`);
+        if (ev.tier === 'radiant') hud.rare('Radiant chest', ev.best >= 6 ? 'An Immortal!' : `${ev.gold.toLocaleString()} gold and ${ev.dust || 0} Wishdust inside`, ev.best >= 6 ? 'immortal' : 'chest');
         if (world.mode === 'explore') persist();
         break;
       }
@@ -12462,9 +12471,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.banner(`${ev.name} is sealed`, `${ev.by} took it for ${ev.time} seconds. Use something else.`);
         break;
       case 'eliteSpoils':
-        hintOnce('elite', 'Elites are worth hunting: Wishdust every time, often an Immortal Fragment, a piece that leans Mythic, and once in a while the radiant chest they were guarding.', 9);
+        hintOnce('elite', 'Elites are worth hunting: Wishdust every time, a piece that leans Mythic, and once in a while the radiant chest they were guarding.', 9);
         // (0.49) an elite pays out where it falls
-        hud.float(renderer, ev.x, 2.9, ev.z, ev.chest ? 'It was guarding a radiant chest!' : ev.frag ? '+1 Immortal Fragment' : `+${ev.dust} Wishdust`, 'word perfect');
+        hud.float(renderer, ev.x, 2.9, ev.z, ev.chest ? 'It was guarding a radiant chest!' : `+${ev.dust} Wishdust`, 'word perfect');
         if (ev.chest) {
           hud.screenFlash(0.3);
           sfx.levelUp();
@@ -12757,7 +12766,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
         if (ev.kind === 'hunt') { if (!ev.ally) hud.feedText(`The Bounty Hunt pays you for ${ev.share}% of it${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${Number(ev.exp).toLocaleString()} EXP.`); break; } // (gear rework, stage 5)
-        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Lucky Star' : ''}.`);
+        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Lucky Star' : ''}.`);
         if (ev.item) {
           sfx.levelUp();
           hud.banner(ev.items > 1 ? `${ev.items} Immortals` : 'An Immortal', `${ev.item.name || 'An Immortal'}${ev.items > 1 ? ' and more' : ''}, for your part in it`);
@@ -12774,7 +12783,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'merchantArrive':
         sfx.pickup(3);
         hud.feedText(`A travelling merchant has set up on ${ev.map}, for 3 minutes.`);
-        if (ev.immortal || ev.fragments) hud.banner('A travelling merchant', ev.immortal ? `He has an Immortal for sale${ev.fragments ? `, and ${ev.fragments} Immortal Fragments` : ''}. Follow the brown dot.` : `He has ${ev.fragments} Immortal Fragments for sale. Follow the brown dot.`);
         hintOnce('merchant', 'A travelling merchant (the brown dot on the minimap): walk up and right-click him to see his wares. Mystery gear, Wishdust and set pieces, for gold or shards.', 9);
         break;
       case 'merchantLeave':
@@ -13226,7 +13234,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'libStep': // (gear rework, stage 7) the Eternal weapon's waking
         if (!ev.ally) {
           if (ev.step === 3) { sfx.levelUp(); hud.banner('Your Eternal weapon wakes', `${ev.name}: a skill of its own, on 4`); }
-          else if (ev.step === 2) hud.banner('The Eternal stirs', `Five bosses beaten with it. Give the forge ${LIB.fragments} Eternal Fragments to wake it (the Eternal tab).`);
+          else if (ev.step === 2) hud.banner('The Eternal stirs', `Five bosses beaten with it. Give it ${LIB.fragments} Eternal Fragments to wake it (the Eternal tab).`);
           else if (ev.n) hud.feedText(`The Eternal weapon remembers: ${ev.n} of ${LIB.bosses} bosses.`);
           else hud.banner('The Eternal stirs', `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in your hand.`);
           refreshMenus();
@@ -13249,13 +13257,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (ev.diff === 'hard') { sfx.wave(true); hud.banner(`${ev.name} · Hard`, 'Three times its health, and it hits harder'); }
         break;
       case 'gearCrafted': // (gear rework, stage 4) the Anvil's crafting, the Boss Coin shop
-        if (!ev.ally) { sfx.upgrade(); hud.feedText(`${ev.shop ? 'Bought' : 'Crafted'}: ${ev.name}.`); refreshMenus(); }
+        if (!ev.ally) { sfx.upgrade(); hud.feedText(`${ev.shop ? 'Bought' : 'Made'}: ${ev.name}.${ev.up ? ` Smithing is level ${ev.up} now.` : ''}`); refreshMenus(); if (mode === 'talk') renderTalk(); }
         break;
       case 'craftOpened':
-        if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} pieces can be crafted at the Anvil now, from their Ore.`);
+        if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} gear can be made now, from its Ore: Bastian does it, in the Wishkeep.`);
         break;
       case 'craftRefused':
-        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that tier's boss first: then its pieces can be crafted.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
+        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that area's boss first: then its gear can be made.` : ev.why === 'fragments' ? `That takes ${ev.need} Immortal Fragments.` : ev.why === 'smith' ? 'Gear is made by Bastian, the smith in your Wishkeep.' : ev.why === 'glass' ? 'Cubes are made by Mira, at the glass bench in your Wishkeep.' : ev.why === 'trade' ? `That takes ${ev.craft === 'smith' ? 'Smithing' : 'Glasswork'} level ${ev.need}.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
         break;
       case 'stashed':
         if (!ev.ally) { sfx.ui(); hud.feedText(`Put in storage: ${ev.name} (${ev.n} kept). Any of your heroes can take it out, in a town.`); refreshMenus(); }
@@ -13293,10 +13301,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'linkFull': // (14 Dec) Link Skills
         if (!ev.ally) hud.hint('Every link slot is in use: take one out first.');
         break;
-      case 'crafted':
-        sfx.levelUp();
-        hud.banner('Immortal crafted', `${itemName(ev.item)} · its power fits your subclass`);
-        refreshMenus();
+      case 'trophyTraded': // (2.56.0) Crake's scale
+        if (!ev.ally) { sfx.upgrade(); hud.feedText(`Traded for ${ev.name}.`); if (ev.item && ev.item.rarity === 6) hud.rare(itemName(ev.item), 'Immortal flames', 'immortal'); refreshMenus(); if (mode === 'talk') renderTalk(); }
         break;
       case 'remnantSummoned':
         sfx.slam();
@@ -13358,8 +13364,15 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         document.dispatchEvent(new CustomEvent('shop-owned'));
         if (!$('shop').classList.contains('hidden')) renderShop();
         break;
+      case 'shopBought':
+        if (ev.ally) break;
+        sfx.ping();
+        document.dispatchEvent(new CustomEvent('shop-owned'));
+        hud.feedText(`${ev.name}: yours, on every hero.`);
+        if (!$('shop').classList.contains('hidden')) renderShop();
+        break;
       case 'shopShort':
-        if (!ev.ally) hud.hint(`A wish takes ${ev.need} Wish Tokens; you have ${ev.have}.`, 4);
+        if (!ev.ally) hud.hint(`That takes ${ev.need} Wish Tokens; you have ${ev.have}.`, 4);
         break;
       case 'arrivedSafe': // (1.45) a soft ring: safe until you act
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });
@@ -14007,7 +14020,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           }
         }
         if (ev.from === 'town') hintOnce('maps', 'Each map is ten levels tougher than the last, and enemies get stronger the deeper in you go. Stand in a portal to travel on.', 9);
-        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it: gold, potions, and the area\'s Ore for crafting gear at the Forge (gilded and radiant ones hold more). Gear itself comes from bosses, quests, crafting and shops.', 9);
+        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it: gold, potions, and the area\'s Ore, which the Wishkeep\'s smith makes gear of (gilded and radiant ones hold more). Gear itself comes from bosses, quests, crafting and shops.', 9);
         persist();
         break;
       case 'playerDown':

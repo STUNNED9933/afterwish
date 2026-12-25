@@ -10,7 +10,7 @@ ok(hyperPointsAt(100) === 0 && hyperPointsAt(101) === 10 && hyperPointsAt(120) =
 ok(hyperSpentOn(15) === 550 && hyperSpentOn(15) * 10 > hyperPointsAt(200) * 3, 'one stat maxed is 550; level 200 maxes about two and a half of ten');
 ok(hyperPointsAt(200) < hyperSpentOn(15) * 3 && hyperPointsAt(200) > hyperSpentOn(15) * 2, '...not three');
 ok(HYPER.crit.per(15) === 25 && HYPER.boss.per(15) === 55 && HYPER.dmg.per(15) === 45 && HYPER.guard.per(15) === 15, 'the tops: crit 25%, boss 55%, damage 45%, guard 15%');
-ok(hyperText('crit', 5) === '+5% crit chance' && hyperText('haste', 3) === '+6 ability haste', 'in words');
+ok(hyperText('crit', 5) === '+5% crit chance' && hyperText('haste', 3) === '+1.5% chance a skill has no cooldown', 'in words');
 ok(hyperNextCost({ crit: 2 }, 'crit') === 4 && hyperNextCost({ crit: 15 }, 'crit') === null && hyperNextCost({}, 'boss') === 1, 'the next level\'s cost');
 ok(hyperFree(130, { crit: 10 }) === hyperPointsAt(130) - hyperSpentOn(10), 'points left');
 {

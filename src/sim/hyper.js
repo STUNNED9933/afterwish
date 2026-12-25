@@ -26,7 +26,7 @@ export const HYPER = {
   att: { name: 'Attack', icon: 'hs_att', unit: '% attack (spell power for a mage)', per: (n) => n, apply: (m, v) => { m.adPct += v / 100; } },
   hp: { name: 'Health', icon: 'hs_hp', unit: '% health', per: (n) => n * 2, apply: (m, v) => { m.hpPct += v / 100; } },
   mp: { name: 'Mana', icon: 'hs_mp', unit: '% mana', per: (n) => n * 2, apply: (m, v) => { m.mpPct = (m.mpPct || 0) + v / 100; } },
-  haste: { name: 'Ability Haste', icon: 'hs_haste', unit: ' ability haste', per: (n) => n * 2, apply: (m, v) => { m.haste += v; } },
+  haste: { name: 'Cooldown Reset', icon: 'hs_haste', unit: '% chance a skill has no cooldown', per: (n) => n * 0.5, apply: (m, v) => { m.cdResetPct = (m.cdResetPct || 0) + v; } },
   guard: { name: 'Guard', icon: 'hs_guard', unit: '% less damage taken', per: (n) => n, apply: (m, v) => { m.dmgTaken = (m.dmgTaken || 0) + v / 100; } },
   exp: { name: 'Bonus EXP', icon: 'hs_exp', unit: '% EXP', per: (n) => n, apply: (m, v) => { m.hyperExp = (m.hyperExp || 0) + v / 100; } },
 };

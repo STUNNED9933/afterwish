@@ -214,7 +214,7 @@ const pc = (x) => Math.round(x * 100);
 const KIND = {
   might: (x) => ({ icon: 'passive_might', apply: (m) => { m.bookPct = (m.bookPct || 0) + x; }, text: `Every hit you deal is ${pc(x)}% harder.` }),
   keen: (x) => ({ icon: 'passive_keen', apply: (m) => { m.critMult += x; }, text: `Your critical hits deal a further ${pc(x)}% damage.` }),
-  swift: (n) => ({ icon: 'passive_swift', apply: (m) => { m.haste += n; }, text: `+${n} haste: every cooldown comes back sooner.` }),
+  swift: (n) => ({ icon: 'passive_swift', apply: (m) => { m.haste += n; }, text: `${Math.round(n) / 10}% more chance that a skill has no cooldown.` }),
   flurry: (x) => ({ icon: 'passive_flurry', apply: (m) => { m.asMult *= 1 + x; }, text: `You attack ${pc(x)}% faster.` }),
   heart: (x) => ({ icon: 'passive_heart', apply: (m) => { m.bookPct = (m.bookPct || 0) + x; }, text: `Every hit you deal is ${pc(x)}% harder.` }), // the last page's: might again, with its own picture
 };

@@ -22,7 +22,7 @@ export const MAT_IDS = Object.keys(MATS);
 export const MAT_PAY = { field: 0.8, mine: 0.8, deep: 0.12, nights: 3, night: (L) => 4 + Math.floor(L / 2), raid: (L) => 1 + Math.floor(L / 10), start: { leaf: 14, iron: 14, nightglass: 8 }, cap: 9999 };
 
 export const CRAFTS = {
-  smith: { who: 'bastian', name: 'Smithing', what: 'scrap, Ore, arms for the keep, Anvil Wards' },
+  smith: { who: 'bastian', name: 'Smithing', what: 'gear from Ore, scrap, arms for the keep, Anvil Wards' },
   glass: { who: 'maren', name: 'Glasswork', what: 'Recasting Sand, Lucky Stars and the cubes that change a piece\'s potential' },
   brew: { who: 'liesl', name: 'Brewing', what: 'potions, elixirs, and draughts that teach you faster' },
 };
@@ -42,10 +42,10 @@ export const CRAFT_FIRST = 20; // seconds
 // `pic`: its picture (ui/goods.js). `give`: what whoever collects it gets (craftGive).
 export const RECIPES = [
   { id: 'scrap', craft: 'smith', lvl: 1, h: 1, cost: { iron: 6 }, give: { scrap: 250 }, pic: 'scrap', name: '250 Anvil scrap', desc: 'For the Anvil: every pass costs scrap.' },
-  { id: 'ore', craft: 'smith', lvl: 2, h: 2, cost: { iron: 10 }, give: { ore: 10 }, pic: 'ore', name: '10 Ore', desc: 'Of your own level\'s kind, for crafting at the Anvil.' },
+  { id: 'ore', craft: 'smith', lvl: 2, h: 2, cost: { iron: 10 }, give: { ore: 10 }, pic: 'ore', name: '10 Ore', desc: 'Of your own level\'s kind, for the gear he makes.' },
   { id: 'arms', craft: 'smith', lvl: 4, h: 4, cost: { iron: 16, nightglass: 4 }, give: { arms: 1 }, pic: 'hammer', name: 'Arms for the keep', desc: 'A piece of Hero gear, a little better than your best Night gives.' },
   { id: 'ward', craft: 'smith', lvl: 6, h: 8, cost: { iron: 36, nightglass: 8 }, give: { misc: 'ward', n: 1 }, pic: 'ward', name: 'Anvil Ward', desc: 'Stops one break on the Anvil.' },
-  { id: 'orecart', craft: 'smith', lvl: 9, h: 10, cost: { iron: 50 }, give: { ore: 60 }, pic: 'ore', name: 'A cart of Ore', desc: '60 of your own level\'s kind: five pieces at the Anvil, or most of the way to two Dull Prisms.' },
+  { id: 'orecart', craft: 'smith', lvl: 9, h: 10, cost: { iron: 50 }, give: { ore: 60 }, pic: 'ore', name: 'A cart of Ore', desc: '60 of your own level\'s kind: enough for five pieces of gear.' },
   { id: 'sand', craft: 'glass', lvl: 1, h: 1, cost: { nightglass: 3 }, give: { misc: 'sand', n: 4 }, pic: 'sand', name: '4 Recasting Sand', desc: 'Rolls a piece\'s flames again.' },
   { id: 'star', craft: 'glass', lvl: 2, h: 3, cost: { nightglass: 8, leaf: 6 }, give: { misc: 'sigil', n: 1 }, pic: 'sigil', name: 'Lucky Star', desc: 'Half again as many drops for 30 minutes, bosses\' rare ones too.' },
   { id: 'prism', craft: 'glass', lvl: 3, h: 5, cost: { nightglass: 12, iron: 6 }, give: { cube: 'prism', n: 1 }, pic: 'prism', name: 'Dull Prism', desc: 'Rolls a piece\'s potential again, up to Epic.' },
@@ -120,6 +120,17 @@ export const craftMethods = {
     k.mats.nightglass = Math.min(MAT_PAY.cap, (k.mats.nightglass || 0) + n);
     return n;
   },
+  /** (2.56.0) A trade's record, if this hero stands in their own keep and its settler has come: else null. */
+  tradeAt(craft) { const k = this.player.keep; return this.inKeep() && k.crafts && k.settlers[CRAFTS[craft].who] ? k.crafts[craft] : null; },
+  /** (2.56.0) Experience for a trade: its new level if it rose, else 0. */
+  tradeLearn(craft, xp) {
+    const C = this.player.keep.crafts[craft];
+    let up = 0;
+    C.xp += Math.round(xp);
+    while (C.xp >= craftNeed(C.lvl)) { C.xp -= craftNeed(C.lvl); C.lvl++; up = C.lvl; }
+    if (C.lvl >= CRAFT_MAX) C.xp = 0;
+    return up;
+  },
   /** Leave an order with one of the keep's people. */
   keepCraft(id) {
     const k = this.player.keep, R = RECIPE_BY_ID[id];
@@ -146,10 +157,7 @@ export const craftMethods = {
         const R = RECIPE_BY_ID[o.id], fine = this.streamRng('keepcraft', o.at % 1e9 + k.ordered)() < craftFine(C.lvl);
         C.orders.splice(C.orders.indexOf(o), 1);
         this.craftGive(R, fine ? 2 : 1);
-        let up = 0;
-        C.xp += Math.round(R.h * CRAFT_XP);
-        while (C.xp >= craftNeed(C.lvl)) { C.xp -= craftNeed(C.lvl); C.lvl++; up = C.lvl; }
-        if (C.lvl >= CRAFT_MAX) C.xp = 0;
+        const up = this.tradeLearn(c, R.h * CRAFT_XP);
         got.push({ id: o.id, craft: c, fine, up });
       }
     }

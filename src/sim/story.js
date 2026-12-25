@@ -97,6 +97,15 @@ export const NPCS = {
     idle: "Mind the spines. Some of them are older than the town.",
     after: "Mind the spines. Some of them are older than the town.",
   },
+  // (2.56.0) Ko Ko: "fragments for gear should be traded from NPCs not randomly exchanged in the inventory" (ui/trader.js). Voice: carried other people's packs for eleven
+  // years; weighs everything, admires nothing
+  crake: {
+    name: 'Crake', role: 'Trophy Trader', at: [4.3, -7.4], trader: true, shop: true,
+    look: { robe: 0x4a4438, trim: 0xc8a860, hair: 0x5a5048, scale: 1.0 },
+    greet: "Eleven years I carried packs into the Boss Hall. Never swung at a thing. Now I buy what the rest of you carry out.\n\nOn the scale. Mind your fingers.",
+    idle: "Fragments, coins. If it fell off something big, it goes on the scale.",
+    after: "Fragments, coins. If it fell off something big, it goes on the scale.",
+  },
   registrar: {
     name: 'Ines', role: 'Keeper of the Rolls', at: [-3.6, 4.4],
     look: { robe: 0x2f4a6a, trim: 0xd8c890, hair: 0x2a2018, scale: 0.92 },
@@ -1695,11 +1704,11 @@ export const QUESTS = {
     done: "Two minutes of quiet on the mountain. That's not nowt. It's all any of us have managed in nineteen years. Take these. They were left for whoever came home.",
     reward: { exp: 0, gold: 900, item: 4, keys: 2 },
     tiers: {
-      1: { exp: 0, gold: 900, item: 4, keys: 2, tickets: 1, fragments: 20, dust: 6 },
-      2: { exp: 0, gold: 1300, item: 4, keys: 3, tickets: 2, fragments: 30, dust: 9 },
-      3: { exp: 0, gold: 1800, item: 5, keys: 4, tickets: 2, fragments: 45, dust: 12 },
-      4: { exp: 0, gold: 2400, item: 5, keys: 5, tickets: 3, fragments: 60, dust: 16 },
-      5: { exp: 0, gold: 3000, item: 5, keys: 6, tickets: 4, fragments: 80, dust: 20 },
+      1: { exp: 0, gold: 900, item: 4, keys: 2, tickets: 1, dust: 16 },
+      2: { exp: 0, gold: 1300, item: 4, keys: 3, tickets: 2, dust: 24 },
+      3: { exp: 0, gold: 1800, item: 5, keys: 4, tickets: 2, dust: 34 },
+      4: { exp: 0, gold: 2400, item: 5, keys: 5, tickets: 3, dust: 46 },
+      5: { exp: 0, gold: 3000, item: 5, keys: 6, tickets: 4, dust: 60 },
     },
   },
 
@@ -2044,7 +2053,7 @@ export const QUESTS = {
   expedition: {
     giver: 'wren', level: 100, name: 'Out on Expedition', goal: { expedition: 1 },
     offer: "You've grown past what Haven can teach you. So have the others who came up the road with you, if you've kept them at it.\n\nThere's a camp past the last waystone where heroes like you go out together without anyone needing to lead them. What they bring back fills a chest. Open the Expedition, see what's waiting, and collect it. Then come and tell me.",
-    done: "There. Seals, and the camp will keep filling that chest whether you're there or not. Spend them well. Experience, fragments for Immortal gear, supplies for Bram's anvil.\n\nAnd the more of you there are out there, and the stronger, the faster it fills.",
+    done: "There. Seals, and the camp will keep filling that chest whether you're there or not. Spend them well. Experience, materials, supplies for Bram's anvil.\n\nAnd the more of you there are out there, and the stronger, the faster it fills.",
     reward: { exp: 0.4, gold: 400 },
   },
   anvil: {

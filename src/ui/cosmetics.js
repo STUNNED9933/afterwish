@@ -182,9 +182,9 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     </div>
     <p class="setting-desc">Hover any of them to see how it's earned. <b>Try on</b> shows it on your hero, earned or not, until you stop or leave this tab; only you see that.</p>
     <div id="cs-plain-ask" class="cs-ask hidden" role="alertdialog" aria-live="assertive"></div>
-    <h4 class="cs-h">Nightmare Champion <small>wings, a laurel and light, for the top ${NM_CHAMPIONS} of each class</small></h4><div class="cs-grid">${champ}</div>
-    <h4 class="cs-h">Trails <small>light that follows you as you move</small></h4><div class="cs-grid">${trails}${rankTrails}</div>
-    <p class="setting-desc cs-rank-note">Your name tag wears your rank's colour: <span class="rank-badge" style="--rc:${rankCss(myR)}">${esc(myR.name)}</span>${myR.next ? ` · next: ${esc(myR.next.name)} at ${fmtEss(myR.next.at)} Essence` : ''}</p>
+    ${CONFIG.NIGHTMARE_ON || champRank > 0 ? `<h4 class="cs-h">Nightmare Champion <small>wings, a laurel and light, for the top ${NM_CHAMPIONS} of each class</small></h4><div class="cs-grid">${champ}</div>` : ''}
+    <h4 class="cs-h">Trails <small>light that follows you as you move</small></h4><div class="cs-grid">${trails}${CONFIG.NIGHTMARE_ON || myR.trail ? rankTrails : ''}</div>
+    ${CONFIG.NIGHTMARE_ON ? `<p class="setting-desc cs-rank-note">Your name tag wears your rank's colour: <span class="rank-badge" style="--rc:${rankCss(myR)}">${esc(myR.name)}</span>${myR.next ? ` · next: ${esc(myR.next.name)} at ${fmtEss(myR.next.at)} Essence` : ''}</p>` : ''}
     <h4 class="cs-h">Crown <small>the kingdom's, for its keeper</small></h4><div class="cs-grid">${crowns}</div>
     <h4 class="cs-h">Outfit</h4><div class="cs-grid">${outfits}</div>
     <h4 class="cs-h">Weapon glow</h4><div class="cs-grid">${glowCards}</div>

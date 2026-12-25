@@ -2,7 +2,7 @@
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas, lookPower, lookStat, powerText, LOOK_STATS } from '../src/sim/shop.js';
+import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas, lookPower, lookStat, powerText, LOOK_STATS, BLESS, BLESS_IDS, BLESS_MAX, BLESS_LEVELS, BLESS_BACK, LOOK_PRICE, blessText } from '../src/sim/shop.js';
 import { GLOWS } from '../src/sim/cosmetics.js';
 import { TITLE_BY_ID, hasTitle } from '../src/sim/titles.js';
 import { cursorCss } from '../src/ui/cursor.js';
@@ -12,7 +12,7 @@ const make = (seed = 7) => { const w = new World({ seed, mode: 'explore', cls: '
 const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); const evs = w.events.slice(); w.events.length = 0; return evs; };
 {
   const sum = RARITIES.reduce((a, r) => a + SHOP.odds[r], 0);
-  ok(Math.abs(sum - 1) < 1e-9 && RARITIES.every((r) => PRIZES.some((z) => z.rarity === r) && SHOP.dupe[r] > 0), 'the odds add up to 1, and every rarity has prizes and a refund');
+  ok(Math.abs(sum - 1) < 1e-9 && RARITIES.every((r) => BLESS_LEVELS[r] > 0 && LOOK_PRICE[r] > 0), 'the odds add up to 1; every rarity has its levels, and every look its price');
   ok(PRIZES.every((z) => ['glow', 'title', 'cursor'].includes(z.kind)) && new Set(PRIZES.map((z) => z.id)).size === PRIZES.length, 'every prize is a look: a glow, a title or a cursor colour');
   { // (1.49) what worn looks give: filler from the common, strong stats from the rare and the hard-won
     const P = (o) => lookPower({ glows: ['ember', 'aurora', 'rose', 'eternal'], shop: { owned: ['glow:aurora', 'glow:rose', 'title:onceinalifetime'] }, ...o }, () => true);
@@ -33,18 +33,31 @@ const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); co
     ok(p.stats.ad === ad0, 'and taking it off takes it away');
   }
   ok(PRIZES.filter((z) => z.kind === 'glow').every((z) => GLOWS[z.ref] && GLOWS[z.ref].color === z.color) && PRIZES.filter((z) => z.kind === 'title').every((z) => TITLE_BY_ID['shop_' + z.ref]) && PRIZES.filter((z) => z.kind === 'cursor').every((z) => cursorCss({ color: z.hex }).includes(encodeURIComponent(z.hex))), 'each prize exists in the game: the glow, the title, the cursor colour');
-  ok(SHOP.ten < SHOP.pull * 10 && SHOP.dupe.common < SHOP.pull, 'ten wishes cost less than ten singles, and a refund never pays for a wish by itself');
+  ok(SHOP.ten < SHOP.pull * 10 && BLESS_BACK * BLESS_LEVELS.common < SHOP.pull, 'ten wishes cost less than ten singles, and what comes back never pays for a wish by itself');
 }
 {
   const w = make(), p = w.player;
   ok(w.shopOf().tokens === 0 && pull(w, 1).some((e) => e.type === 'shopShort') && w.shopOf().pulls === 0, 'no tokens: no wish');
   p.shop.tokens = 25;
   const ev = pull(w, 1).find((e) => e.type === 'shopPulled');
-  ok(ev && ev.results.length === 1 && PRIZE_BY_ID[ev.results[0].id] && p.shop.tokens === 15 && p.shop.owned.length === 1 && p.shop.pulls === 1, 'a wish costs its tokens and gives one prize', JSON.stringify(ev && ev.results));
+  ok(ev && ev.results.length === 1 && BLESS[ev.results[0].id] && p.shop.tokens === 15 && p.shop.bless[ev.results[0].id] === BLESS_LEVELS[ev.results[0].rarity] && p.shop.owned.length === 0 && p.shop.pulls === 1, '(2.56.0) a wish costs its tokens and raises one blessing by its rarity\'s levels', JSON.stringify(ev && ev.results));
   p.shop.tokens = SHOP.ten;
   const ten = pull(w, 10).find((e) => e.type === 'shopPulled');
   const back = ten.results.reduce((a, r) => a + r.back, 0);
-  ok(ten.results.length === 10 && p.shop.tokens === back && ten.results.every((r) => (r.dupe ? r.back === SHOP.dupe[r.rarity] : r.back === 0)), 'ten wishes give ten prizes; one already owned gives its tokens back', `${back} back`);
+  ok(ten.results.length === 10 && p.shop.tokens === back && ten.results.every((r) => BLESS[r.id] && r.up >= 1), 'ten wishes, ten blessings raised', `${back} back`);
+  { // for good, on every stat, and never past the last level
+    p.shop.bless = {}; w.recalcStats(); const ad0 = p.stats.ad, hp0 = p.stats.maxHp;
+    p.shop.bless = { might: 10, life: 10 }; w.recalcStats();
+    ok(p.stats.ad > ad0 * 1.05 && p.stats.maxHp > hp0 * 1.1 && blessText('might', 10) === '+10%' && blessText('edge', 1) === '+0.8%', 'a blessing makes the hero stronger, as its card says', `${ad0} -> ${p.stats.ad}, ${hp0} -> ${p.stats.maxHp}`);
+    p.shop.bless = Object.fromEntries(BLESS_IDS.map((id) => [id, BLESS_MAX])); p.shop.tokens = SHOP.pull; const r = pull(w, 1).find((e) => e.type === 'shopPulled').results[0];
+    ok(r.id === null && r.back === BLESS_LEVELS[r.rarity] * BLESS_BACK && BLESS_IDS.every((id) => p.shop.bless[id] === BLESS_MAX), 'with all at their height: tokens back, nothing past the last level');
+    const z = PRIZES.find((x) => x.rarity === 'rare' && x.kind === 'glow'); p.shop.tokens = LOOK_PRICE.rare; w.command({ type: 'shopBuy', id: z.id }); w.runCommands();
+    ok(p.shop.tokens === 0 && shopHas(p, z.id) && p.glows.includes(z.ref), 'a look is bought outright, for its price');
+    w.command({ type: 'shopBuy', id: PRIZES.find((x) => x.rarity === 'legend').id }); w.runCommands();
+    ok(!shopHas(p, 'glow:aurora') && p.shop.tokens === 0 && w.events.some((e) => e.type === 'shopShort'), 'and not without it'); w.events.length = 0;
+    const again = cleanShop(JSON.parse(JSON.stringify({ ...p.shop, bless: { might: 99, nonsense: 4, life: 3.7 } })));
+    ok(again.bless.might === BLESS_MAX && again.bless.life === 3 && !again.bless.nonsense && Object.keys(cleanShop({ tokens: 5, owned: ['glow:rose'] }).bless).length === 0, 'the record is cleaned, and an old one has none yet');
+  }
   const g = PRIZES.find((z) => z.kind === 'glow'); p.shop.owned = [g.id]; p.glows = p.glows.filter((x) => x !== g.ref); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
   ok(p.glows.includes(g.ref), 'a glow the account owns reaches the hero (who can then wear it)');
   const t = PRIZES.find((z) => z.kind === 'title'); const had = hasTitle(p, 'shop_' + t.ref); p.shop.owned.push(t.id);
@@ -57,7 +70,7 @@ const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); co
   ok(worst < SHOP.pity, `no run of ${SHOP.pity} wishes passes without an Epic or better`, `longest ${worst}`);
   ok(Math.abs(seen.common / N - SHOP.odds.common) < 0.03 && Math.abs(seen.rare / N - SHOP.odds.rare) < 0.03 && seen.epic / N >= SHOP.odds.epic - 0.01 && seen.legend / N >= SHOP.odds.legend * 0.6, 'over 20,000 wishes the rarities come as often as the page says (Epic a little more, for the certain one)', JSON.stringify(seen));
   ok(rarityFor(0.999, SHOP.pity - 1) !== 'common' && rarityFor(0.999, 0) === 'common' && rarityFor(0.0001, 0) === 'legend', 'the last wish before the limit is never Common or Rare');
-  ok(p.shop.owned.length === PRIZES.length, 'and in time everything can be won', `${p.shop.owned.length}/${PRIZES.length}`);
+  ok(BLESS_IDS.every((id) => p.shop.bless[id] === BLESS_MAX), 'and in time every blessing is at its height');
 }
 { // tokens come from playing
   const w = make(13), p = w.player;

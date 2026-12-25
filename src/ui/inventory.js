@@ -2,12 +2,11 @@
 import { goodImg } from './goods.js'; // (2.52.0)
 import { useArt } from './emberroad.js'; // (2.38.0)
 import { sourcesOf, usesOf } from '../sim/sources.js';
-import { lookStat, powerText, ownStat } from '../sim/shop.js'; // (1.49)
 import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
 import { renderPotentials } from './potentials.js'; // (1.17)
-import { canPotential, CUBE_IDS, cubeCount, POT_GRADES, POT_LINES } from '../sim/potentials.js';
+import { canPotential, CUBE_IDS, cubeCount, CUBES, POT_GRADES, POT_LINES } from '../sim/potentials.js';
 import { flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts, GEAR_TIERS, GEAR_SETS, GEAR_SLOTS, tierFor, tierOfOld, setEffect, STARTER_TIER, RARITY_PLAIN_MAX, FIELD_RARITY_MAX } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
 import { renderCosmetics } from './cosmetics.js';
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -15,16 +14,14 @@ import { renderForge } from './forge.js'; // (gear rework, stage 8)
 import { LIB, LIB_SKILLS } from '../sim/liberate.js'; // (stage 7)
 import { stepCost } from '../sim/loom.js';
 import { MAX_STARS as TT_MAX_STARS } from '../sim/items.js'; // (2.20.0) the tooltip's row of stars
-import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, sandCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
+import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, sandCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
-import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
-import { FRAGMENTS, SIGIL, GLASS, BOUNTY, MERCHANT } from '../sim/surprises.js';
+import { statIcon } from './staticons.js';
 import { svg, gearIcon, gearClassNow, gearSpecNow } from './hud.js';
 import { paintedIcon } from './itemicons.js'; // (1.7)
 import { steadyRatings, ratingsWith, signed } from '../power.js';
 import { itemLore } from './lore.js';
 import { fellowshipBonus } from '../sim/fellowship.js';
-import { emberOf, DEEP, DEPTH_IDS } from '../sim/endgame.js';
 import { renderArmory } from './armory.js'; // (0.82)
 import { ETERNAL, ETERNAL_PASSIVES, passiveText, slotsOpen, xpToMax, feedValue, nextSlotAt, feed as feedPreview } from '../sim/eternal.js';
 import { renderWishkin } from './wishkin.js'; // (1.82)
@@ -99,10 +96,10 @@ function pieceVerdict(item) {
   if (!wearer || item.rv !== 5 || item.starter) return null;
   const t = pieceTier(item), can = tierFor(wearer.level);
   if (t > wearer.level) return { cls: 'later', text: `Wear it at level ${t} (you are ${wearer.level})` };
-  if (t < can) return { cls: 'low', text: `Level ${can} gear is open to you: this is below it` };
+  if (t < can) return { cls: 'low', text: `You can wear level ${can} gear now` };
   const mine = wearer.equipped[item.slot];
   if (mine && mine !== item && pieceTier(mine) === t && (mine.rarity || 0) > (item.rarity || 0)) return { cls: 'low', text: 'The best level you can wear, with weaker flames than yours' };
-  return { cls: 'good', text: 'The best level you can wear' };
+  return { cls: 'best', text: 'The best level you can wear' };
 }
 /** (2.6.8) The set a piece belongs to (pieces of one level count together, any slot): how many worn, what each step gives. */
 function pieceSetHtml(item) {
@@ -112,6 +109,7 @@ function pieceSetHtml(item) {
   const step = (k) => { const a = setEffect(t, k), b = setEffect(t, k - 1); return Object.keys(a).filter((key) => a[key] !== (b[key] || 0)).map((key) => setStat(key, a[key] - (b[key] || 0))).join(', '); };
   return `<div class="tt-set"><b>${set.name} set</b> &middot; ${n} of 5 worn${[2, 3, 4, 5].map((k) => `<div class="${n >= k ? 'on' : ''}">(${k}) ${step(k)}</div>`).join('')}</div>`;
 }
+const chaseOpen = () => { try { return localStorage.getItem('afterwish-chase') === '1'; } catch { return false; } };
 /** (2.6.8) The equipment panel's "what to chase": the level of gear open to you, the set, and flames. No names ahead. */
 export function chaseHtml(p) {
   if (!p) return '';
@@ -134,7 +132,8 @@ export function chaseHtml(p) {
     const weakest = worn.reduce((a, b) => ((b.rarity || 0) < (a.rarity || 0) ? b : a));
     if ((weakest.rarity || 0) < 6) lines.push(`Weakest flames: your ${SLOT_NAMES[weakest.slot].toLowerCase()} ${flameStarsHtml(weakest, true)}. Roll them again with Flames, or find a boss's piece.`);
   }
-  return `<div class="gear-chase"><b class="gc-title">What to chase</b>${lines.map((l) => `<div>${l}</div>`).join('')}</div>`;
+  const head = lv < GEAR_TIERS[0] ? `Level ${GEAR_TIERS[0]} gear` : below.length ? `Level ${can} gear: ${5 - below.length} of 5` : worn.length && worn.some((it) => (it.rarity || 0) < 6) ? 'Better flames' : 'All done for now';
+  return `<details class="gear-chase"${chaseOpen() ? ' open' : ''}><summary><span class="gc-title">Next for your gear</span><b>${head}</b></summary>${lines.map((l) => `<div>${l}</div>`).join('')}</details>`;
 }
 
 const $ = (id) => document.getElementById(id);
@@ -186,7 +185,7 @@ export function itemTooltip(item, compareTo, worked = null) {
     const ench = item.enchantKey === k ? ' <span class="tt-ench" title="Reforged: only this line can be reforged again">✦</span>' : '';
     const F = fl[k] && fl[k].v ? fl[k] : null;
     const plus = F ? ` <span class="it-flame" style="color:${FLAME_COLORS[F.t]}" title="Flames: +${F.v} (tier ${F.t})">(+${F.v})</span>` : '';
-    if (v5) html += `<div class="tt-stat ms${i === 0 ? ' main' : ''}">${statLineHtml(item, k, stats[k], F)}${ench}</div>`; // (2.20.0) "STR : +75 (60 +15)"
+    if (v5) html += `<div class="tt-stat ms${i === 0 ? ' main' : ''}">${statIcon(k)}${statLineHtml(item, k, stats[k], F)}${ench}</div>`; // (2.20.0) "STR : +75 (60 +15)"
     else html += `<div class="tt-stat${i === 0 ? ' main' : ''}${item.eternal ? ' et' : ''}${item.eternal && lineTier(item, k) === 7 ? ' et-top' : ''}">${rollPip(item, k)}${formatStat(k, stats[k])}${plus}${ench}</div>`;
   });
   if (item.eternal) {
@@ -288,8 +287,8 @@ const pct = (x) => `${Math.round(x * 100)}%`;
 const miscSources = (id) => sourcesOf(id);
 function miscTooltip(id, n) {
   const m = MISC[id];
-  const use = id === 'fragment' ? `${m.desc} ${FRAGMENTS.craft} make one.` : m.desc;
-  return `<div class="tt-name">${m.name}</div><div class="tt-meta">Keepsake · ${n} in the pouch</div><div class="tt-desc">${use}</div>` +
+  const use = m.desc;
+  return `<div class="tt-name">${m.name}</div><div class="tt-meta">You have ${n.toLocaleString()}</div><div class="tt-desc">${use}</div>` +
     `<div class="tt-from"><b>Where to find more</b><ul>${miscSources(id).map((s) => `<li>${s}</li>`).join('')}</ul></div>`;
 }
 
@@ -359,6 +358,7 @@ function setGuardImmortal(on) {
   } catch {}
 }
 
+const FLAME_SVG = '<svg viewBox="0 0 24 24"><path d="M12.500 2.500c.6 4.200 5.500 5.600 5.500 11a6 6 0 0 1-12 0c0-2.600 1.500-4 2.700-5.300.1 2 .9 2.700 1.700 2.900 1.200-2.300.4-5.800 2.100-8.600z" fill="currentColor"/></svg>';
 // (0.75.2) a small padlock for locked gear
 export const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="4.5" y="10" width="15" height="11" rx="2" fill="currentColor"/></svg>';
 
@@ -371,7 +371,7 @@ export function itemCell(tooltip, item, { button = false, compareTo = null, upgr
     el.style.setProperty('--rarity', color);
     const imm = item.eternal ? 'eternal' : !!RARITIES[item.rarity].effect;
     el.innerHTML = `${gearIcon(item)}<span class="lvl">${item.eternal ? `L${item.level || 1}` : item.ilvl}${item.plus ? `<small>+${item.plus}</small>` : ''}</span>${upgrade ? '<span class="arrow">▲</span>' : worked ? '<span class="arrow anvil" title="Better once worked at the Anvil">▲</span>' : ''}${imm === true ? '<span class="imm-star" aria-hidden="true">✦</span>' : item.eternal ? '<span class="imm-star et" aria-hidden="true">✧</span>' : ''}${item.locked ? `<span class="lock-mark" aria-hidden="true">${LOCK_SVG}</span>` : ''}`;
-    if (item.locked) el.classList.add('locked');
+    if (item.locked) el.classList.add('kept');
     el.addEventListener('mouseenter', () => tooltip.show(itemTooltip(item, compareTo, worked), el, color, imm));
     el.addEventListener('mouseleave', () => tooltip.hide());
     if (button) el.setAttribute('aria-label', `${itemName(item)}, ${RARITIES[item.rarity].name} ${itemTypeName(item)}${upgrade ? ', upgrade' : worked ? ', an upgrade once worked at the Anvil' : ''}`);
@@ -486,16 +486,12 @@ export class Inventory {
     if (!box) return;
     if (!this.bagTabBound) {
       this.bagTabBound = true;
-      const show = (use) => {
-        this.bagTab = use ? 'use' : 'gear';
-        $('bag').classList.toggle('hidden', use);
-        $('bag-more').classList.toggle('hidden', use);
-        $('usebag').classList.toggle('hidden', !use);
-        for (const [id, on] of [['bagtab-gear', !use], ['bagtab-use', use]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-selected', on ? 'true' : 'false'); }
-        for (const el of document.querySelectorAll('.inv-actions, .keep-row, #inv-help')) el.classList.toggle('hidden', use);
+      const show = (tab) => {
+        this.bagTab = tab;
+        for (const [id, on] of [['bag', tab === 'gear'], ['bag-more', tab === 'gear'], ['gear-tools', tab === 'gear'], ['usebag', tab === 'use'], ['etcbag', tab === 'etc']]) $(id).classList.toggle('hidden', !on);
+        for (const t of ['gear', 'use', 'etc']) { const on = t === tab; $('bagtab-' + t).classList.toggle('on', on); $('bagtab-' + t).setAttribute('aria-selected', on ? 'true' : 'false'); }
       };
-      $('bagtab-gear').addEventListener('click', () => show(false));
-      $('bagtab-use').addEventListener('click', () => show(true));
+      for (const t of ['gear', 'use', 'etc']) $('bagtab-' + t).addEventListener('click', () => show(t));
     }
     const slots = useSlots(p), list = p.use || [];
     $('use-count').textContent = `${list.length} / ${slots}`;
@@ -513,7 +509,6 @@ export class Inventory {
     }
     box.innerHTML = cells.join('');
     this.bagMore(world, 'use');
-    $('use-help').textContent = 'Key 1 drinks a health potion and key 2 a mana potion, straight from here. Each key takes the largest size you carry unless you click another kind (right-click an elixir to put it on key 2). Shift-click throws a stack away.';
     for (const el of box.querySelectorAll('.use-cell.has')) {
       const i = Number(el.dataset.use), s = list[i], U = USE[s.id];
       const hp = HP_IDS.includes(s.id), mp = MP_IDS.includes(s.id);
@@ -534,6 +529,35 @@ export class Inventory {
     }
   }
 
+  /**
+   * (2.56.0) The bag's Etc tab: everything that stacks and is neither worn nor drunk (Ore, Sand, tokens, Fragments, cubes), each in a slot of its own. Ko Ko, 25 December
+   * 2026: "Pouch could be moved beside use just like maple (where it is called etc and has its own slots)". It has room for one of every kind, so it never fills.
+   */
+  renderEtc(world) {
+    const p = world.player, box = $('etc-slots');
+    if (!box) return;
+    const list = [...MISC_IDS.filter((id) => (p.misc && p.misc[id]) > 0).map((id) => ({ id, n: p.misc[id], color: MISC[id].color, name: MISC[id].name })), ...Object.keys(CUBES).filter((id) => cubeCount(p, id) > 0).map((id) => ({ id, n: cubeCount(p, id), color: CUBES[id].color, name: CUBES[id].name, cube: true }))];
+    $('etc-count').textContent = String(list.length);
+    const size = Math.max(40, Math.ceil(list.length / 8) * 8);
+    box.innerHTML = '';
+    for (let i = 0; i < size; i++) {
+      const t = list[i], el = document.createElement(t ? 'button' : 'span');
+      el.className = 'cell use-cell etc-cell' + (t ? ' has' : '');
+      box.appendChild(el);
+      if (!t) continue;
+      el.type = 'button';
+      el.dataset.misc = t.id;
+      el.style.setProperty('--c', t.color);
+      el.setAttribute('aria-label', `${t.name}, ${t.n}`);
+      el.innerHTML = `${goodImg(t.id, '', t.name) || `<b class="etc-word">${t.name.slice(0, 2)}</b>`}<span class="use-n">${shortNum(t.n)}</span>`;
+      const act = t.id === 'sigil' ? ['Click to use one', () => this.send({ type: 'luckUse' })] : t.cube ? ['Click to open Potential', () => { this.tab = 'potential'; this.render(this.world); }] : null;
+      el.addEventListener('mouseenter', () => this.tooltip.show(t.cube ? `<div class="tt-name">${t.name}</div><div class="tt-meta">You have ${t.n}</div><div class="tt-desc">${CUBES[t.id].desc || 'Rolls a piece\'s potential again.'}</div><div class="tt-act">${act[0]}</div>` : miscTooltip(t.id, t.n) + (act ? `<div class="tt-act">${act[0]}</div>` : ''), el, t.color));
+      el.addEventListener('mouseleave', () => this.tooltip.hide());
+      if (act) el.addEventListener('click', () => { this.tooltip.hide(); act[1](); });
+    }
+    $('etc-help').classList.toggle('hidden', !!list.length);
+  }
+
   render(world) {
     this.world = world;
     const p = world.player;
@@ -546,7 +570,7 @@ export class Inventory {
     setGearWearer(p); // (2.6.8)
 
     const eq = $('equipped');
-    eq.innerHTML = chaseHtml(p); // (2.6.8) what to chase, above the slots
+    eq.innerHTML = ''; // (2.56.0) what to chase comes after the slots, folded
     for (const slot of SLOTS) {
       const item = p.equipped[slot];
       const row = document.createElement('div');
@@ -562,7 +586,10 @@ export class Inventory {
         row.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; e.preventDefault(); this.tooltip.hide(); this.send({ type: 'unequip', slot }); });
       }
       const text = document.createElement('div');
-      text.innerHTML = `<div class="eq-slot">${SLOT_NAMES[slot]}${item && item.rv === 5 && !item.starter && !item.eternal ? ` · level ${pieceTier(item)}` : ''}${item ? ' · gear score ' + Math.round(itemScore(item, gearClassNow(), gearSpecNow())) : ''}${item && item.set ? ` · <span class="set-tag">${SETS[item.set].name} ${setsWorn[item.set] || 0}/4</span>` : ''}</div><div class="eq-name${item && RARITIES[item.rarity].effect ? ' immortal' : ''}${item && item.eternal ? ' eternal' : ''}" style="color:${item ? RARITIES[item.rarity].color : 'var(--muted)'}">${item ? itemName(item) : 'Empty'}${item && item.rv === 5 && !item.starter && !item.eternal ? ' ' + flameStarsHtml(item, true) : ''}</div>`;
+      const v5 = item && item.rv === 5 && !item.eternal && !item.starter;
+      text.innerHTML = item
+        ? `<div class="eq-name${RARITIES[item.rarity].effect ? (item.eternal ? ' eternal' : ' immortal') : ''}" style="color:${RARITIES[item.rarity].color}">${String(itemName(item)).replace(/\s*★+/g, '')}</div><div class="eq-sub"><span>${SLOT_NAMES[slot]}${v5 ? ` · level ${pieceTier(item)}` : ''}</span>${v5 ? flameStarsHtml(item, true) : ''}</div>`
+        : `<div class="eq-name none">${SLOT_NAMES[slot]}</div><div class="eq-sub"><span>Nothing worn</span></div>`;
       row.append(cell, text);
       const btns = document.createElement('div');
       btns.className = 'eq-btns';
@@ -576,22 +603,6 @@ export class Inventory {
           a.textContent = `Ascend ★${(item.stars || 0) + 1}`;
           a.title = `Feed the duplicate ${itemName(p.bag[dupAt])} in your bag into this one: +10% to every stat and +20% to its passive per star, up to 5 stars (the passive twice as strong at 5). The duplicate is used up.`;
           a.addEventListener('click', () => this.send({ type: 'ascend', slot, index: dupAt }));
-          btns.appendChild(a);
-        }
-      }
-      const mem = p.rebirth && p.rebirth.memories && p.rebirth.memories[slot];
-      if (item && mem && !world.trial && !item.eternal) {
-        // Echoes (0.53): back up to the +level and stars you had in this slot, for Echo Essence
-        const plusTo = Math.min(10, mem.plus || 0), starsTo = item.rarity === 6 && item.effect ? mem.stars || 0 : 0;
-        const what = (item.plus || 0) < plusTo ? [ECHOES.plusCost, `+${(item.plus || 0) + 1}`] : (item.stars || 0) < starsTo ? [ECHOES.starCost, `★${(item.stars || 0) + 1}`] : null;
-        if (what) {
-          const a = document.createElement('button');
-          a.type = 'button';
-          a.className = 'ghost tiny ench-btn echo-btn';
-          a.textContent = `Echo ${what[1]} · ${what[0]}`;
-          a.disabled = p.rebirth.essence < what[0];
-          a.title = `Your hands remember: you had this slot at +${mem.plus || 0}${mem.stars ? ` and ${mem.stars} stars` : ''} in a past life. Up to that, +levels cost ${ECHOES.plusCost} Echo Essence and stars ${ECHOES.starCost} (no duplicate needed). You have ${p.rebirth.essence}.`;
-          a.addEventListener('click', () => this.send({ type: 'echoUp', slot }));
           btns.appendChild(a);
         }
       }
@@ -611,7 +622,10 @@ export class Inventory {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'ghost tiny ench-btn';
-        b.textContent = this.enchantSlot === slot ? 'Close' : 'Flames';
+        b.classList.add('icon-btn');
+        b.setAttribute('aria-label', this.enchantSlot === slot ? 'Close the flames' : 'Flames');
+        if (this.enchantSlot === slot) b.classList.add('on');
+        b.innerHTML = FLAME_SVG;
         b.title = 'Roll this piece\'s bonus stats (its flames) again, all together: Recasting Sand or Starfire';
         b.addEventListener('click', () => {
           this.enchantSlot = this.enchantSlot === slot ? null : slot;
@@ -626,7 +640,7 @@ export class Inventory {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'ghost tiny ench-btn lock-btn' + (item.locked ? ' on' : '');
-        b.innerHTML = `${LOCK_SVG}${item.locked ? 'Unlock' : 'Lock'}`;
+        b.classList.add('icon-btn'); b.setAttribute('aria-label', item.locked ? 'Unlock' : 'Lock'); b.innerHTML = LOCK_SVG;
         b.title = item.locked ? 'Locked: never scrapped, fed, traded or dropped. Click to unlock.' : 'Lock it: never scrapped, fed to an Eternal, traded or dropped by accident';
         b.addEventListener('click', () => this.send({ type: 'lockItem', slot }));
         btns.appendChild(b);
@@ -641,96 +655,35 @@ export class Inventory {
       row.className = 'eq-row keepsake';
       const cell = itemCell(this.tooltip, p.keepsake);
       const text = document.createElement('div');
-      text.innerHTML = `<div class="eq-slot">Keepsake · always your level · kept through rebirth</div><div class="eq-name immortal" style="color:${RARITIES[p.keepsake.rarity].color}">${itemName(p.keepsake)}</div>`;
+      text.innerHTML = `<div class="eq-slot">Keepsake · always your level</div><div class="eq-name immortal" style="color:${RARITIES[p.keepsake.rarity].color}">${itemName(p.keepsake)}</div>`;
       row.append(cell, text);
       eq.appendChild(row);
     }
+    eq.insertAdjacentHTML('beforeend', chaseHtml(p)); // (2.6.8) what to chase
     this.renderEternal(world); // (0.71)
-    const rb = p.rebirth;
-    if (rb && !world.trial && (rb.essence > 0 || Object.keys(rb.memories || {}).length)) {
-      // Echoes (0.53): the pieces the star remembers, to recall at your level
-      const box = document.createElement('div');
-      box.className = 'echoes';
-      box.innerHTML = `<div class="eq-slot">Echoes · <b>${rb.essence}</b> Echo Essence</div><p class="setting-desc">The best piece you wore in each slot, in past lives. Recall one (once a life) and it is made again at your level: its rarity, effect, how good its rolls were and its enchant. It comes back in its prime: its +levels and stars too, and it follows your level from then on.</p>`;
-      for (const slot of SLOTS) {
-        const mem = rb.memories && rb.memories[slot];
-        if (!mem) continue;
-        const row = document.createElement('div');
-        row.className = 'echo-row';
-        const cost = ECHOES.recall[mem.rarity] || 0, from = ECHOES.recallFrom[mem.rarity] || 1;
-        row.innerHTML = `<span class="eq-name" style="color:${RARITIES[mem.rarity].color}">${itemName(mem)}</span>`;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ghost tiny echo-btn';
-        b.textContent = rb.recalled[slot] ? 'Recalled' : p.level < from ? `Recall from level ${from}` : `Recall · ${cost}`;
-        b.disabled = !!rb.recalled[slot] || p.level < from || rb.essence < cost;
-        b.title = `Make it again at level ${p.level} for ${cost} Echo Essence`;
-        b.addEventListener('click', () => this.send({ type: 'recall', slot }));
-        row.appendChild(b);
-        box.appendChild(row);
-      }
-      eq.appendChild(box);
-    }
-
     // Combat Power, worked out once per render; item tooltips compare against it.
     const now = steadyRatings(world);
     outworkedProbe = (item) => world.player === p && !!world.outworked && world.outworked(item);
     powerProbe = { now, with: (item) => (world.player === p ? ratingsWith(world, item) : null), empty: (item) => !p.equipped[item.slot] };
-    $('power-card').innerHTML = `<div class="cp">${now.cp.toLocaleString()}<small>Combat Power</small></div><div class="sub">Might <b>${now.might.toLocaleString()}</b> · Resolve <b>${now.resolve.toLocaleString()}</b></div>`;
+    $('power-card').innerHTML = `<div class="cp"><small>Combat Power</small>${now.cp.toLocaleString()}</div><div class="sub"><span>${statIcon('ad')}Might <b>${now.might.toLocaleString()}</b></span><span>${statIcon('armor')}Resolve <b>${now.resolve.toLocaleString()}</b></span></div>`;
+    const chase = eq.querySelector('.gear-chase');
+    if (chase) chase.addEventListener('toggle', () => { try { localStorage.setItem('afterwish-chase', chase.open ? '1' : '0'); } catch { /* private mode */ } });
 
-    // Weapon glows (0.31): the ones this character has earned, and which is shown.
-    const glowRow = $('glow-row');
-    if (glowRow) {
-      const owned = (p.glows || []).filter((id) => GLOWS[id]);
-      glowRow.innerHTML = `<span class="glow-label">Weapon glow</span>`;
-      const chip = (id, label, color, title) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'keep-chip';
-        b.textContent = label;
-        b.title = title;
-        if (color != null) b.style.borderColor = '#' + color.toString(16).padStart(6, '0');
-        b.setAttribute('aria-pressed', (p.glow || null) === id ? 'true' : 'false');
-        b.addEventListener('click', () => this.send({ type: 'setGlow', id }));
-        glowRow.appendChild(b);
-      };
-      chip(null, 'None', null, 'No glow');
-      for (const id of owned) chip(id, GLOWS[id].name, GLOWS[id].color, `${GLOWS[id].how} · Owned: ${powerText(ownStat('glow', id))} · Worn: ${powerText(lookStat('glow', id))}`); // (1.49) what wearing it gives; (1.66) and what having it gives
-      const locked = GLOW_IDS.filter((id) => !owned.includes(id));
-      if (locked.length) {
-        const hint = document.createElement('span');
-        hint.className = 'glow-hint';
-        hint.textContent = `${locked.length} more to find`;
-        hint.title = locked.map((id) => `${GLOWS[id].name}: ${GLOWS[id].how} (owned: ${powerText(ownStat('glow', id))}; worn: ${powerText(lookStat('glow', id))})`).join('\n');
-        if (p.ownPower && p.ownPower.n) { const all = document.createElement('span'); all.className = 'glow-hint own-all'; all.textContent = `Collection: ${p.ownPower.n} looks · ${powerText(p.ownPower)}`; all.title = 'Every weapon glow, title, earned sticker and cursor colour you have gives a little, whether or not you wear it.'; glowRow.appendChild(all); }
-        glowRow.appendChild(hint);
-      }
-    }
-
-    const s = p.stats;
+    const s = p.stats, num = (n) => Math.round(n || 0).toLocaleString('en-US');
     const reduction = Math.round((1 - 100 / (100 + s.armor)) * 100);
     const rows = [
       ['Level', p.level],
-      ['Health', s.maxHp],
-      ['Mana', s.maxMp || 0], // (1.100)
-      [world.cls === 'mage' ? 'Spell Power' : 'Attack Damage', s.ad],
-      ['Armor', `${s.armor} <span class="st-sub">(${reduction}% less damage)</span>`],
+      ['Health', num(s.maxHp)],
+      ['Mana', num(s.maxMp)], // (1.100)
+      [world.cls === 'mage' ? 'Magic Attack' : 'Attack', num(s.ad)],
+      ['Armor', `${num(s.armor)} <span class="st-sub">(${reduction}% less damage)</span>`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],
       ['Move Speed', s.ms.toFixed(1) + (s.msRaw > s.ms + 0.05 ? `<span class="x-detail"> (${s.msRaw.toFixed(1)} on paper: speed past +25% counts for less, and never past +45%)</span>` : '')],
-      ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? `<span class="x-detail"> (cooldowns at their shortest; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)</span>` : '')],
+      ['Cooldown Reset', `${Math.round((s.cdReset || 0) * 10) / 10}%<span class="x-detail"> (a skill's chance to have no cooldown; never the biggest ones)</span>`],
       ['Crit Chance', Math.min(100, Math.round(s.crit)) + '%' + (s.critRaw > s.crit ? `<span class="x-detail"> (${Math.round(s.critRaw)}% on paper: past ${CONFIG.CRIT_SOFT.full}%, each point counts half)</span>` : '')],
       ['Crit Damage', Math.round(world.critMultiplier() * 100) + '%' + (s.crit > 100 ? `<span class="x-detail"> (+${Math.round((s.crit - 100) * CONFIG.CRIT_OVERFLOW * 100)}% from crit chance over 100%)</span>` : '')],
       ['Best wave', world.bestWave, true], // (1.12.8) the third: only in Detailed
     ];
-    if (p.rebirth && p.rebirth.n) {
-      // (0.62.1) Ember, for the Deep: the Depth it is enough for
-      const e = world.ember(p);
-      const ok = DEPTH_IDS.filter((d) => e >= DEEP.depths[d].ember).pop();
-      const next = DEPTH_IDS.find((d) => e < DEEP.depths[d].ember);
-      const bits = [ok ? `up to Depth ${DEEP.depths[ok].numeral}` : '', next ? `Depth ${DEEP.depths[next].numeral} at ${DEEP.depths[next].ember}` : 'every Depth'].filter(Boolean);
-      const head = p.headStart ? ` (${e - p.headStart} + ${p.headStart} from your other lives)` : '';
-      rows.splice(1, 0, ['Ember', `${e}<span class="x-detail">${head} · ${bits.join(' · ')}</span>`]);
-    }
     {
       // (1.9.15) Fellowship: from the account's other heroes
       const fel = world.trial ? 0 : fellowshipBonus(p.fellows, world.cls);
@@ -738,13 +691,14 @@ export class Inventory {
     }
     // (1.105.1) Ko Ko: "I would like the stats looks better, making it easier to look at each stat row." In groups, each
     // row its own band (the label left, the number right), so the eye can follow a row across
-    const GROUP_OF = { Level: 'You', Ember: 'You', Fellowship: 'You', Health: 'Health and mana', Mana: 'Health and mana', Armor: 'Defense and movement', 'Move Speed': 'Defense and movement', 'Attack Speed': 'Offense', 'Ability Haste': 'Offense', 'Crit Chance': 'Offense', 'Crit Damage': 'Offense', 'Spell Power': 'Offense', 'Attack Damage': 'Offense' };
-    const ORDER = ['You', 'Health and mana', 'Offense', 'Defense and movement', 'Other'];
+    const GROUP_OF = { Level: 'You', Ember: 'You', Fellowship: 'You', Health: 'Health and mana', Mana: 'Health and mana', Armor: 'Defense and movement', 'Move Speed': 'Defense and movement', 'Attack Speed': 'Offense', 'Cooldown Reset': 'Offense', 'Crit Chance': 'Offense', 'Crit Damage': 'Offense', 'Magic Attack': 'Offense', Attack: 'Offense' };
+    const STAT_PIC = { Level: 'level', Ember: 'dmg', Fellowship: 'fel', Health: 'hp', Mana: 'mp', Armor: 'armor', 'Move Speed': 'ms', 'Attack Speed': 'as', 'Cooldown Reset': 'haste', 'Crit Chance': 'crit', 'Crit Damage': 'critd', 'Magic Attack': 'sp', Attack: 'ad' };
+    const ORDER = ['You', 'Offense', 'Health and mana', 'Defense and movement', 'Other'];
     const byGroup = {};
     for (const r of rows) (byGroup[GROUP_OF[r[0]] || 'Other'] = byGroup[GROUP_OF[r[0]] || 'Other'] || []).push(r);
     $('stats').innerHTML = ORDER.filter((g) => byGroup[g]).map((g) => {
       const list = byGroup[g], allMore = list.every((r) => r[2]);
-      return `<section class="st-group${allMore ? ' x-detail' : ''}"><h4>${g}</h4><dl>${list.map(([k, v, more]) => `<div class="st-row${more ? ' x-detail' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>`;
+      return `<section class="st-group${allMore ? ' x-detail' : ''}"><h4>${g}</h4><dl>${list.map(([k, v, more]) => `<div class="st-row${more ? ' x-detail' : ''}"><dt>${statIcon(STAT_PIC[k])}${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>`;
     }).join('');
 
     const bag = $('bag');
@@ -782,48 +736,12 @@ export class Inventory {
     this.bagMore(world, 'gear');
     $('bag-count').textContent = `${p.bag.length} / ${world.bagSize()}`;
     this.renderUse(world); // (1.94) the Use tab
-    // The pouch (0.32): stackable things that do not take a bag slot.
-    const pouch = $('pouch');
-    if (pouch) {
-      const have = MISC_IDS.filter((id) => (p.misc && p.misc[id]) > 0);
-      pouch.innerHTML = `<span class="pouch-label">Pouch</span>` + (have.length
-        ? have.map((id) => `<span class="pouch-item" data-misc="${id}" style="border-color:${MISC[id].color}">${goodImg(id)}<b style="color:${MISC[id].color}">${p.misc[id]}×</b> ${MISC[id].name}</span>`).join('')
-        : '<span class="pouch-empty">Empty. Unwishing Glass and other keepsakes go here, not in the bag.</span>');
-      // the gear screen's own tooltip (it was the browser's plain white one), with where to find more
-      for (const el of pouch.querySelectorAll('.pouch-item')) {
-        const id = el.dataset.misc;
-        el.addEventListener('mouseenter', () => this.tooltip.show(miscTooltip(id, p.misc[id]), el, MISC[id].color));
-        el.addEventListener('mouseleave', () => this.tooltip.hide());
-        if (id === 'sigil') { // (2.53.0) a Lucky Star: broken open from here
-          el.setAttribute('role', 'button'); el.tabIndex = 0; el.classList.add('usable');
-          el.insertAdjacentHTML('beforeend', ' <em>Use</em>');
-          const go = () => { this.tooltip.hide(); this.send({ type: 'luckUse' }); };
-          el.addEventListener('click', go);
-          el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-        }
-      }
-    }
-    // Immortal Fragments (0.33): enough of them craft an Immortal for the slot you choose.
-    const craft = $('craft-row');
-    if (craft) {
-      const have = (p.misc && p.misc.fragment) || 0;
-      craft.classList.toggle('hidden', !have && p.level < FRAGMENTS.craftLevel);
-      const ready = have >= FRAGMENTS.craft && p.level >= FRAGMENTS.craftLevel && !world.trial;
-      craft.innerHTML = `<span class="pouch-label">Craft an Immortal</span><span class="craft-note">${have} / ${FRAGMENTS.craft} fragments${p.level < FRAGMENTS.craftLevel ? ` · from level ${FRAGMENTS.craftLevel}` : ''}. Its special power fits your subclass.</span>`;
-      for (const slot of SLOTS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = ready ? 'primary tiny' : 'ghost tiny';
-        b.textContent = SLOT_NAMES[slot];
-        b.disabled = !ready;
-        b.addEventListener('click', () => this.send({ type: 'craftImmortal', slot }));
-        craft.appendChild(b);
-      }
-    }
+    this.renderEtc(world); // (2.56.0) the Etc tab: what was the pouch
     const offeredIds = this.trade.offered ? this.trade.offered() : null;
     const ups = Object.keys(bestUpgrades(p.equipped, p.bag, world.cls, offeredIds || new Set(), p.spec, (it) => gearGainOf(world, it))).length; // (2.12.2) as "Wear upgrades" decides
     const eqAll = $('btn-equip-all');
-    eqAll.textContent = ups ? `Equip every upgrade (${ups})` : forAnvil ? `No upgrades as they stand (${forAnvil} for the Anvil)` : 'No upgrades to equip';
+    eqAll.innerHTML = ups ? `<i>▲</i> Wear upgrades <b>${ups}</b>` : forAnvil ? `<b class="amber">▲ ${forAnvil}</b> better once worked` : 'No upgrades';
+    eqAll.classList.toggle('primary', !!ups); eqAll.classList.toggle('ghost', !ups);
     eqAll.title = forAnvil ? 'A piece with an amber arrow is of a higher level than the one you wear and would be the better one once worked at the Anvil. Click it to wear it, then work it.' : '';
     eqAll.disabled = !ups || !!world.trial;
     const asel = $('auto-scrap'); // (0.75.3)
@@ -843,13 +761,13 @@ export class Inventory {
     const lk = $('btn-lock-mode'); // (0.75.2)
     if (lk) {
       lk.classList.toggle('on', !!this.lockMode);
-      lk.innerHTML = `${LOCK_SVG}${this.lockMode ? 'Done locking (click items to lock or unlock)' : `Lock items${p.bag.some((it) => it && it.locked) ? ` (${p.bag.filter((it) => it && it.locked).length} locked)` : ''}`}`;
+      lk.innerHTML = `${LOCK_SVG}${this.lockMode ? 'Done' : `Lock${p.bag.some((it) => it && it.locked) ? ` <b>${p.bag.filter((it) => it && it.locked).length}</b>` : ''}`}`;
       lk.disabled = !!world.trial;
     }
     $('bag').classList.toggle('lock-mode', !!this.lockMode);
     const btn = $('btn-scrap');
-    btn.textContent = scrapTotal ? `Scrap everything that is not an upgrade (+${scrapTotal} scrap)` : 'Nothing to scrap';
-    btn.title = keep.size ? `Keeps ${[...keep].sort().map((i) => RARITIES[i].name).join(', ')} items however they compare` : '';
+    btn.innerHTML = scrapTotal ? `${goodImg('scrap', 'small')}Scrap the rest <b>+${shortNum(scrapTotal)}</b>` : 'Nothing to scrap';
+    btn.title = `Breaks down everything that is not an upgrade${keep.size ? `. Keeps ${[...keep].sort().map((i) => RARITIES[i].name).join(', ')} pieces however they compare` : ''}`;
     btn.disabled = !scrapTotal;
   }
 
@@ -930,7 +848,7 @@ export class Inventory {
     { // (gear rework, stage 7) the Eternal weapon's waking (sim/liberate.js): where it stands, and the forge's part
       const L = p.lib || { step: 0, n: 0 }, wake = document.createElement('div');
       wake.className = 'et-wake setting-desc';
-      const steps = [`Raise your Eternal weapon to level ${LIB.level} and wear it`, `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in hand (${Math.min(L.n, LIB.bosses)} of ${LIB.bosses})`, `Give the forge ${LIB.fragments} Eternal Fragments`];
+      const steps = [`Raise your Eternal weapon to level ${LIB.level} and wear it`, `Beat ${LIB.bosses} bosses of level ${LIB.bossLevel} or more with it in hand (${Math.min(L.n, LIB.bosses)} of ${LIB.bosses})`, `Give it ${LIB.fragments} Eternal Fragments, here`];
       wake.innerHTML = L.step >= 3 ? `<b>Your Eternal weapon is awake.</b> ${esc(LIB_SKILLS[world.cls] ? LIB_SKILLS[world.cls].name : '')} is on 4 while you wear an Eternal weapon.`
         : `<b>The Eternal weapon's waking</b><ol>${steps.map((t, i) => `<li class="${i < L.step ? 'done' : i === L.step ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
       if (L.step === 2) {
@@ -960,7 +878,7 @@ export class Inventory {
       const need = it && lv < ETERNAL.maxLevel ? ETERNAL.xpFor(lv) : 0;
       text.innerHTML = it
         ? `<div class="eq-slot">${SLOT_NAMES[slot]} &middot; level ${lv}/${ETERNAL.maxLevel} &middot; ${slotsOpen(it)} passive${slotsOpen(it) > 1 ? 's' : ''}${worn ? ' &middot; worn' : ''}</div><div class="eq-name eternal">${itemName(it)}</div><div class="et-xp"><i style="width:${need ? Math.round(((it.xp || 0) / need) * 100) : 100}%"></i></div><div class="et-passives">${(it.passives || []).map((ps) => `<div><b>${ETERNAL_PASSIVES[ps.key] ? ETERNAL_PASSIVES[ps.key].name : ps.key}</b> ${passiveText(ps, it, true)}</div>`).join('')}${nextSlotAt(it) ? `<div class="et-locked">Another passive at level ${nextSlotAt(it)}.</div>` : ''}</div>`
-        : `<div class="eq-slot">${SLOT_NAMES[slot]}</div><div class="eq-name" style="color:var(--muted)">Not made yet: forge it from ${ETERNAL.forgeFrags} Eternal Fragments</div>`;
+        : `<div class="eq-slot">${SLOT_NAMES[slot]}</div><div class="eq-name" style="color:var(--muted)">Crake, in Haven, trades it for ${ETERNAL.forgeFrags} Eternal Fragments</div>`;
       row.append(cell, text);
       const btns = document.createElement('div');
       btns.className = 'eq-btns';
@@ -974,7 +892,6 @@ export class Inventory {
         b.addEventListener('click', () => (typeof cmd === 'function' ? cmd() : this.send(cmd)));
         btns.appendChild(b);
       };
-      if (!it) add(`Forge · ${ETERNAL.forgeFrags}`, `Forge this piece from ${ETERNAL.forgeFrags} Eternal Fragments (you have ${frags})`, { type: 'forgeEternal', slot }, frags < ETERNAL.forgeFrags);
       if (it) {
         if (worn) add('Take off', 'Back here; the slot is left empty', { type: 'stowEternal', slot });
         else { // (2.51.3) Ko Ko: "the eternal gear wear button does not seem to work": below its level the press was refused, and the word on it stood behind this window

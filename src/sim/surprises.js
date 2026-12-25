@@ -29,7 +29,7 @@ export const RARE = {
   scale: 1.3,
   reward: 6, // EXP and gold
   affixes: 2,
-  dust: [3, 5],
+  dust: [6, 8],
   better: 0.3, // chance its guaranteed Epic is Mythic or better instead
   set: 0.12, // chance of a set piece too
 };
@@ -51,7 +51,7 @@ export const THIEF = {
   stumble: 0.8, // ...then stops to catch its breath this long (a window for aimed shots)
   corner: 0.5, // (1.85) a quest's thief with this share of its health left is cornered: it turns and fights
   coins: 0.06, // gold spilled for every tenth of its health, as a share of its gold value
-  dust: 5,
+  dust: 8,
   items: 3, // gear when caught (one of them Mythic or better)
   hp: 4, // times its listed health, on top of the level scaling (and half a world tier's extra health)
 };
@@ -62,7 +62,7 @@ export const REMNANT = {
   hp: 1.8,
   dmg: 1.25,
   reward: 1.5,
-  dust: 10,
+  dust: 14,
   // Its new attack: a ring of falling blows around you, every few seconds.
   every: 9,
   first: 5,
@@ -114,17 +114,16 @@ export const EVENTS = {
 
 /**
  * (1.9.27) What every world event (a meteor, a shrine, an Unbound Breach) pays each hero who sees it through, by
- * world tier (1 to 6, VI Nightmare): Immortal Fragments, Wishdust, starglass shards, and the chance of an Immortal
- * (what an Eternal is fed with), all on top of the event's radiant chest. Breaches pay their Tearglass as well.
+ * world tier (1 to 6, VI Nightmare): Wishdust and starglass shards (2.56.0), all on top of the event's radiant chest. Breaches pay their Tearglass as well.
  */
 export const EVENT_PAY = [
   null,
-  { fragments: 12, dust: 4, tickets: 1, immortal: 0 },
-  { fragments: 18, dust: 6, tickets: 2, immortal: 0.04 },
-  { fragments: 24, dust: 8, tickets: 2, immortal: 0.07 },
-  { fragments: 32, dust: 10, tickets: 3, immortal: 0.1 },
-  { fragments: 40, dust: 12, tickets: 3, immortal: 0.15 },
-  { fragments: 70, dust: 20, tickets: 5, immortal: 0.35 },
+  { dust: 10, tickets: 1 },
+  { dust: 15, tickets: 2 },
+  { dust: 20, tickets: 3 },
+  { dust: 26, tickets: 3 },
+  { dust: 32, tickets: 4 },
+  { dust: 55, tickets: 5 },
 ];
 
 // The travelling merchant (0.31): shows up on a map now and then for 3 minutes.
@@ -141,15 +140,14 @@ export const MERCHANT = {
     { kind: 'set', label: 'A set piece (usually your own subclass\'s)', tickets: 3 },
     { kind: 'glass', label: 'An Unwishing Glass (resets your Wish points)', tickets: 4, chance: 0.4 }, // only on some visits
   ],
-  // (0.66) Five more slots, drawn fresh each visit from these (by weight). Immortal Fragments come in packs
-  // of 5 to 10, so a visit never offers more than 50 of them. Gold prices scale with level like the rest.
+  // (0.66) Five more slots, drawn fresh each visit from these (by weight). Gold prices scale with level like the rest.
   wareSlots: 5,
   wares: [
-    { kind: 'fragment', weight: 4, n: [5, 10], label: (n) => `${n} Immortal Fragments`, goldEach: 180 },
+    { kind: 'sand', weight: 3, n: [3, 6], label: (n) => `${n} Recasting Sand`, goldEach: 220 },
     { kind: 'keys', weight: 2, n: [2, 3], label: (n) => `${n} Warden keys`, goldEach: 650 },
     { kind: 'gear', weight: 2, min: 5, label: () => 'Mystery gear (Ancient or better)', tickets: 4 },
     { kind: 'dust', weight: 2, n: [12, 18], label: (n) => `${n} Wishdust`, goldEach: 70 },
-    { kind: 'immortal', weight: 0.4, label: () => 'An Immortal (a random one, for your class)', tickets: 12 },
+    { kind: 'sigil', weight: 1, label: () => 'A Lucky Star (half again as many drops for 30 minutes)', tickets: 3 },
   ],
   // (0.66) In a party everyone may buy every ware once. Buying from one merchant then keeps you from
   // buying from another for this long, so hopping between friends' worlds is not a farm.
@@ -161,7 +159,7 @@ export const MERCHANT = {
 export const BOUNTY = {
   slots: 3,
   swapGold: 120, // times (1 + level/10): swap one job for another
-  fragments: [6, 10],
+  dust: [3, 5],
   extra: { tickets: [1, 2], dust: [4, 6] }, // (0.67) the second reward, when it is shards or Wishdust
   glass: 0.1, // chance of an Unwishing Glass as well
   kinds: {
@@ -178,11 +176,14 @@ export const BOUNTY = {
   },
 };
 // Immortal Fragments (0.33): from bounties and the best of the road; enough of them craft an Immortal.
-export const FRAGMENTS = { craft: 250, craftLevel: 70, storied: 2, remnant: 4, thief: 2, event: 12, radiant: [8, 14] };
+// (2.56.0) They come from the daily bosses alone (13 December), but everything here still said it paid them, and paid nothing: a merchant took gold for them.
+// All of it pays Wishdust now, about one for every two Fragments it named.
+export const FRAGMENTS = { craft: 250, craftLevel: 70 };
+export const RADIANT_DUST = [4, 7]; // (a Storied enemy's, a Remnant's and a Wishthief's share is in their own `dust`)
 // Elite spoils (0.49): an elite is worth finding. Its sure piece leans to Mythic and Ancient (weights,
 // Epic to Ancient); a fair chance of an Immortal Fragment and Wishdust; and now and then it was guarding
 // a radiant chest, which drops where it falls.
-export const ELITE_SPOILS = { weights: [0, 0, 0, 55, 37, 8, 0], fragment: 0.25, dust: [1, 2], chest: 0.03 };
+export const ELITE_SPOILS = { weights: [0, 0, 0, 55, 37, 8, 0], dust: [1, 2], chest: 0.03 };
 // Remnant Sigils (0.33): call a Remnant at its boss's altar, no waiting.
 export const SIGIL = { storied: 0.05, event: 0.25, altar: 4 }; // (2.53.0) they are Lucky Stars now, half an hour each: half as many (0.1, 0.5)
 /**

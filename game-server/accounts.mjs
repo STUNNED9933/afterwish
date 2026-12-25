@@ -863,6 +863,7 @@ function mergeShop(a, b) {
   out.pulls = (a.pulls || 0) + (b.pulls || 0);
   out.pity = Math.max(a.pity || 0, b.pity || 0);
   out.owned = [...new Set([...(a.owned || []), ...(b.owned || [])])];
+  if (a.bless || b.bless) { out.bless = { ...(b.bless || {}) }; for (const [id, lv] of Object.entries(a.bless || {})) out.bless[id] = Math.min(10, lv + (out.bless[id] || 0)); } // (2.56.0) the blessings: added, ten at most
   if (b.wyrms) {
     const W = out.wyrms || {}, V = b.wyrms, lv = { ...(V.lv || {}) };
     for (const [id, n] of Object.entries(W.lv || {})) lv[id] = Math.max(n, lv[id] || 0);

@@ -17,7 +17,7 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   { const own = FISHES.filter((x) => x.map); ok(own.length === 12 && new Set(own.map((x) => x.map)).size === 12 && own.every((x) => FISH_WATER[x.map] === x.water && x.rarity === 1), '(1.70) twelve of them live on one map only, one for each road map'); }
   ok(Object.keys(WATER_NAME).every((wt) => { const k = FISHES.filter((x) => x.water === wt && !x.map); return k.filter((x) => x.rarity === 0).length === 2 && k.filter((x) => x.rarity === 1).length === 1 && k.filter((x) => x.rarity === 2).length === 1; }), 'every water: two Common, a Rare and an Epic');
   ok(FISHES.filter((x) => x.water === null).map((x) => x.rarity).join() === '3,4', 'and two that come up anywhere: a Mythic and an Immortal');
-  ok(FISHES.every((x) => { const z = fishStat(x), k = Object.keys(z)[0]; return k === 'crit' ? z[k] <= 2 : k === 'haste' ? z[k] <= 4 : z[k] <= 0.06; }), "a kind's first catch gives a sliver, never more");
+  ok(FISHES.every((x) => { const z = fishStat(x), k = Object.keys(z)[0]; return k === 'crit' ? z[k] <= 2 : k === 'haste' ? z[k] <= 18 : z[k] <= 0.06; }), "a kind's first catch gives a sliver, never more");
   const full = journalPower({ caught: Object.fromEntries(FISHES.map((x) => [x.id, [1, x.cm[0]]])) });
   ok(full.n === 38 && full.ad > 0.05 && full.ad < 0.25 && full.hp > 0 && full.as > 0 && full.haste > 0, 'the whole journal: worth having, not a second gear set', JSON.stringify(full));
   ok(FRIEND_CMDS.has('fish'), 'the cast is accepted online');

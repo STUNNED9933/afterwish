@@ -24,7 +24,7 @@ export const KEEP = {
   // what each answered wish gives, by kind (before the keep's own bonuses)
   reward: { kill: [45, 7], boss: [70, 10], offer: [40, 5], tide: [75, 12], tell: [30, 3] }, // (0.82.1: half as much again)
   killNeed: [30, 50], // a pilgrimage: this many on its map
-  offers: { scrap: 400, dust: 120, gold: 25000, fragment: 3 }, // what an offering asks
+  offers: { scrap: 400, dust: 120, gold: 25000 }, // what an offering asks
   skip: 10, // Faith to swap a wish for another
   hallMax: 3,
   hallCost: (lvl) => ({ faith: 150 * lvl, stone: 15 * lvl }), // to raise a hall to `lvl`

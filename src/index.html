@@ -279,12 +279,12 @@ window.awPickArt();
     <button type="button" class="inv-scroll left" aria-label="Scroll the tabs left" tabindex="-1">‹</button>
     <div class="inv-tabs" role="tablist">
       <button type="button" id="tab-gear" class="ghost inv-tab on" role="tab" aria-selected="true" data-icon="◈" data-desc="What you wear, your stats, and everything in your bags: gear, potions and materials">◈ Items</button>
-      <button type="button" id="tab-eternal" class="ghost inv-tab et-tab hidden" role="tab" aria-selected="false" data-icon="✧" data-desc="Soulbound gear above Immortal, kept through every rebirth">✧ Eternal</button>
+      <button type="button" id="tab-eternal" class="ghost inv-tab et-tab hidden" role="tab" aria-selected="false" data-icon="✧" data-desc="Gear worn from level 200 that grows, and is never lost">✧ Eternal</button>
       <button type="button" id="tab-heroes" class="ghost inv-tab hg-tab hidden" role="tab" aria-selected="false" data-icon="⚔" data-desc="The Armory: your other heroes and what they lend you">⚔ Heroes</button>
       <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false" data-icon="❋" data-desc="Threads in your skills, Patterns, and the Step">❋ Loom</button>
       <button type="button" id="tab-pot" class="ghost inv-tab pt-tab hidden" role="tab" aria-selected="false" data-icon="◆" data-desc="Potentials: random lines on your Eternal and Immortal gear, rolled with Wishglass">◆ Potential</button>
       <button type="button" id="tab-kin" class="ghost inv-tab kn-tab hidden" role="tab" aria-selected="false" data-icon="✦" data-desc="Your Wishkin: its stance, levels, choices and gear">✦ Wishkin</button>
-      <button type="button" id="tab-forge" class="ghost inv-tab fg-tab" role="tab" aria-selected="false" data-icon="⚒" data-desc="Craft pieces from Ore, the Boss Coin shop, and the storage your heroes share">⚒ Forge</button>
+      <button type="button" id="tab-forge" class="ghost inv-tab fg-tab" role="tab" aria-selected="false" data-icon="▤" data-desc="Forty slots your heroes share: put a piece in with one, take it out with another">▤ Storage</button>
       <button type="button" id="tab-cos" class="ghost inv-tab cs-tab" role="tab" aria-selected="false" data-icon="✿" data-desc="How you look: outfits, trails and more">✿ Cosmetics</button>
     </div>
     <button type="button" class="inv-scroll right" aria-label="Scroll the tabs right" tabindex="-1">›</button>
@@ -300,16 +300,14 @@ window.awPickArt();
   <div class="drawer-body hidden" id="inv-eternal-body">
     <div id="eternal-box" class="et-page">
       <h3>Eternal gear <small id="eternal-ess"></small></h3>
-      <p class="setting-desc" id="eternal-how">Gear above Immortal, worn from level 200: one piece a slot for each class. It is never traded, scrapped or lost. Forge a piece here, then raise its level with Eternal Fragments and gold.</p>
+      <p class="setting-desc" id="eternal-how">Gear above Immortal, worn from level 200: one piece a slot. It is never traded, scrapped or lost. Crake, in Haven, trades a piece for Eternal Fragments; raise its level here with more of them, and gold.</p>
       <div id="eternal"></div>
     </div>
   </div>
   <div class="drawer-body" id="inv-gear-body">
     <div class="inv-left">
-      <h3>Equipped</h3>
-      <div id="equipped"></div>
       <div id="power-card" title="Combat Power is mostly how hard you hit (Might), with how much you can take (Resolve) counting too. Tanks shine in their Resolve. It is only a number to watch grow: nothing in the game asks for it."></div>
-      <div id="glow-row" class="glow-row"></div>
+      <div id="equipped"></div>
       <h3>Stats</h3>
       <div id="stats"></div>
     </div>
@@ -327,6 +325,7 @@ window.awPickArt();
       <div class="bag-tabs" role="tablist">
         <button type="button" id="bagtab-gear" class="bag-tab on" role="tab" aria-selected="true">Gear <span id="bag-count"></span></button>
         <button type="button" id="bagtab-use" class="bag-tab" role="tab" aria-selected="false">Use <span id="use-count"></span></button>
+        <button type="button" id="bagtab-etc" class="bag-tab" role="tab" aria-selected="false">Etc <span id="etc-count"></span></button>
       </div>
       <div id="bag"></div>
       <div id="bag-more" class="bag-more"></div>
@@ -335,21 +334,26 @@ window.awPickArt();
         <label class="use-autopot" title="Drinks a health potion when health falls under 40%, and a mana potion under 25% of mana, from the potions here"><input type="checkbox" id="auto-pot"> <b>Drink for me</b> <span>health under 40%, mana under 25%</span></label>
         <div id="use-slots" class="use-slots"></div>
         <div id="use-more" class="bag-more"></div>
-        <p class="inv-help" id="use-help"></p>
+        <p class="key-legend" id="use-help"><span><kbd>Click</kbd> put on its key</span><span><kbd>Shift</kbd>+<kbd>Click</kbd> throw away</span></p>
       </div>
+      <!-- (2.56.0) Etc: what was the pouch, with slots of its own, as in MapleStory -->
+      <div id="etcbag" class="hidden">
+        <div id="etc-slots" class="use-slots"></div>
+        <p class="inv-help" id="etc-help">Ore, Sand, Fragments and tokens go here.</p>
+      </div>
+      <div id="gear-tools">
       <div class="inv-actions">
-        <button type="button" id="btn-equip-all" class="ghost" title="Puts on the best upgrade (green arrow) for each slot. It never takes off an Immortal or a set piece for an ordinary item.">Equip every upgrade</button>
+        <button type="button" id="btn-equip-all" class="ghost" title="Puts on the best upgrade (green arrow) for each slot. It never takes off an Immortal or a set piece for an ordinary item.">Wear upgrades</button>
         <button type="button" id="btn-scrap" class="ghost">Scrap everything that is not an upgrade</button>
         <button type="button" id="btn-lock-mode" class="ghost lock-btn" title="Lock gear you want to keep: a locked piece is never scrapped, fed to an Eternal, traded, dropped or used to ascend. Alt+click an item does it too.">Lock items</button>
       </div>
+      <p class="key-legend" id="inv-keys"><span><kbd>Click</kbd> wear</span><span><kbd>Shift</kbd>+<kbd>Click</kbd> scrap</span><span><kbd>Alt</kbd>+<kbd>Click</kbd> lock</span><span><b class="up">▲</b> better than yours</span></p>
+      <p class="inv-help hidden" id="inv-help"></p>
+      <details class="scrap-rules"><summary>Scrap settings</summary>
       <div class="keep-row"><span>Never scrap:</span><span id="keep-rarities"></span></div>
       <label class="keep-row"><input type="checkbox" id="ask-imm"> <span>Ask before scrapping an Immortal</span></label>
       <label class="keep-row auto-scrap-row" title="New gear of this rarity or lower is broken down for scrap and Wishdust as it comes to you (picked up, from caches, the Ring). Never a rarity ticked under Never scrap (Custom: every rarity not ticked there), a set piece, a locked piece, or an Immortal. A piece better than anything you have for its slot (worn or in the bag) is kept, one per slot, so a fresh life (after a rebirth) is not left bare. Choosing a rarity also clears the gear box of it once."><span>Auto-scrap new gear:</span><select id="auto-scrap"></select></label>
-      <p class="inv-help" id="inv-help">Click an item to equip it. Double-click a piece you are wearing to take it off. Shift-click to break it down into scrap for the blacksmith. Alt-click (or Lock items) locks it so nothing can use it up. A green arrow marks an upgrade. The fight is paused while this is open.</p>
-      <!-- 0.37.2: the pouch and crafting sit below the bag's own controls (a tab of their own later) -->
-      <div class="pouch-area">
-        <div id="pouch" class="pouch"></div>
-        <div id="craft-row" class="craft-row hidden"></div>
+      </details>
       </div>
     </div>
   </div>
@@ -817,26 +821,22 @@ window.awPickArt();
   <div class="shop-page">
     <header class="shop-head">
       <h2>The Wishing Shop</h2>
-      <p class="shop-sub">Looks for every hero of your account, each worth a little when worn. Wish Tokens come from playing, and from nowhere else.</p>
+      <nav class="shop-tabs" id="shop-tabs" aria-label="The shop's shelves"></nav>
       <span class="shop-tokens" id="shop-tokens" title="Wish Tokens: shared by all your heroes"></span>
       <button type="button" id="shop-close" class="ghost">Back <kbd>Esc</kbd></button>
     </header>
-    <div class="shop-body">
+    <div class="shop-body" id="shop-body">
       <aside class="shop-machine" aria-label="The wishing well">
         <div class="shop-well" id="shop-well" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div id="shop-result" class="shop-result" aria-live="polite"></div>
+        <p id="shop-pity" class="shop-note"></p>
         <div class="shop-draws">
-          <button type="button" id="shop-pull1" class="primary"></button>
+          <button type="button" id="shop-pull1" class="ghost"></button>
           <button type="button" id="shop-pull10" class="primary"></button>
         </div>
-        <p id="shop-pity" class="shop-note"></p>
-        <div id="shop-result" class="shop-result" aria-live="polite"></div>
       </aside>
-      <div class="shop-shelf">
-        <nav class="shop-tabs" id="shop-tabs" aria-label="What the shop holds"></nav>
-        <div class="shop-grid" id="shop-grid"></div>
-      </div>
+      <div class="shop-shelf" id="shop-grid"></div>
     </div>
-    <footer class="shop-foot" id="shop-foot"></footer>
   </div>
 </section>
 
@@ -876,9 +876,9 @@ window.awPickArt();
         </button>
         <button type="button" id="btn-shop" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7 6.2.5-4.7 4 1.5 6-5.3-3.3-5.3 3.3 1.5-6-4.7-4 6.2-.5z"/></svg>
-          <span><b>The Wishing Shop</b><small id="btn-shop-tokens">Looks for your whole account</small></span>
+          <span><b>The Wishing Shop</b><small id="btn-shop-tokens">Stat blessings for your whole account</small></span>
         </button>
-        <button type="button" id="btn-practice" class="pause-row">
+        <button type="button" id="btn-practice" class="pause-row local-only">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M6 7h12M8 7l-3 6h6zM16 7l-3 6h6zM8 21h8"/></svg>
           <span><b>Practice Yard</b><small>Any subclass, every skill, any boss: nothing counts</small></span>
         </button>

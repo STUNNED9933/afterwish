@@ -868,7 +868,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep && !MAPS[id].lairOf && !MAPS[id].tutorial).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
-  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor; 15 Dec: and Ines, Keeper of the Rolls; 2.5.2: and the shops, Merrow and Aldo; 2.42.0: and Neve, the lamplighter)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 10 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 8);
+  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor; 15 Dec: and Ines, Keeper of the Rolls; 2.5.2: and the shops, Merrow and Aldo; 2.42.0: and Neve, the lamplighter; 2.56.0: and Crake, who trades trophies)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 11 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 9);
 
   const w = new World({ seed: 12, mode: 'explore' }); const p = w.player;
   check('quests: a new hero has work waiting with Elder Wren and nothing from the others yet at their level', w.npcMarker('wren') === 'available' && w.questOpen('road') && !w.questOpen('husks') && !w.questOpen('gate'));
@@ -954,7 +954,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const unmade = () => { const e = f.enemies.find((x) => x.type === 'boss3' && !x.dead) || (inAgain(), f.enemies.find((x) => x.type === 'boss3')); f.hitEnemy(e, 1e12); step(f); };
     f.player.bossKills.herald = 1; // The Herald has fallen, in Asterfell: step 3
     const r2 = f.questReward('again');
-    check('Come Home: open again once The Herald has fallen, and it gives more', f.heroReach() === 3 && f.questOpen('again') && r2.fragments > r1.fragments && r2.gold > r1.gold && r2.keys >= r1.keys, `${r1.fragments} -> ${r2.fragments}`);
+    check('Come Home: open again once The Herald has fallen, and it gives more', f.heroReach() === 3 && f.questOpen('again') && r2.dust > r1.dust && r2.gold > r1.gold && r2.keys >= r1.keys, `${r1.dust} -> ${r2.dust}`);
     f.command({ type: 'acceptQuest', id: 'again' }); step(f);
     f.player.bossKills.asker = 1; // further still, while it is in hand
     check('Come Home: it pays for the step it was taken at', f.questState('again') === 'active' && f.questReward('again').fragments === r2.fragments);
@@ -3595,7 +3595,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 40, 3), { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'] }) });
     const p = w.player;
     w.loadMap('town', 'greenwood');
-    check('Bounties: three jobs on the board in Haven', p.bounties.length === BT.slots && p.bounties.every((b) => b.text && b.reward.fragments >= BT.fragments[0] && b.reward.fragments <= BT.fragments[1]), p.bounties.map((b) => b.text).join(' | '));
+    check('Bounties: three jobs on the board in Haven', p.bounties.length === BT.slots && p.bounties.every((b) => b.text && b.reward.dust >= Math.min(BT.dust[0], BT.extra.dust[0])), p.bounties.map((b) => b.text).join(' | '));
     check('Bounties: never the same job twice on the board', new Set(p.bounties.map((b) => b.kind + (b.map || ''))).size === 3);
     {
       // Over many boards, still never a repeat.
@@ -3615,7 +3615,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const dust0 = p.dust;
     check('Bounties: progress counts, and a finished job says so', p.bounties[0].done === true);
     w.command({ type: 'claimBounty', i: 0 }); w.runCommands();
-    check('Bounties: claiming pays the rest (level 200: no Immortal Fragments), and a new job takes its place', !(p.misc.fragment > 0) && p.dust === dust0 + 5 && p.misc.glass === 1 && !p.bounties[0].done && p.bounties.length === 3);
+    check('Bounties: claiming pays the rest (level 200: no Immortal Fragments; 2.56.0: Wishdust for any an old board still names), and a new job takes its place', !(p.misc.fragment > 0) && p.dust === dust0 + 5 + 4 && p.misc.glass === 1 && !p.bounties[0].done && p.bounties.length === 3);
     const g0 = p.gold = 100000;
     const was = p.bounties[1].id;
     w.command({ type: 'swapBounty', i: 1 }); w.runCommands();
@@ -3645,18 +3645,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const save = Object.assign(geared('archer', 80, 3), { spec: 'windrunner', talents: {}, misc: { fragment: FR.craft + 10 } });
     save.equipped.boots = null;
     const w = new World({ seed: 11, mode: 'explore', cls: 'archer', save });
-    const p = w.player;
-    w.command({ type: 'craftImmortal', slot: 'boots' }); w.runCommands();
-    check('Immortal Fragments: 250 craft an Immortal (boss gear, Immortal flames) for the slot you choose, of your level\'s tier', p.equipped.boots && p.equipped.boots.rarity === IMM && p.equipped.boots.tier === 70 /* (gear rework) the tier of your level */ && p.misc.fragment === 10, p.equipped.boots && RR[p.equipped.boots.rarity].name);
-    w.command({ type: 'craftImmortal', slot: 'ring' }); w.runCommands();
-    check('Immortal Fragments: not enough, no craft', p.misc.fragment === 10);
-    const w2 = new World({ seed: 11, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 50, 3), { misc: { fragment: 999 } }) });
-    w2.command({ type: 'craftImmortal', slot: 'ring' }); w2.runCommands();
-    check('Immortal Fragments: crafting opens at level 70', w2.player.misc.fragment === 999);
-    // How long does an Immortal take? Fragments per hour at a steady endgame pace.
-    const perBounty = (BT.fragments[0] + BT.fragments[1]) / 2;
-    const hour = 4 * perBounty + 12 * FR.storied + 4 * FR.thief + 4 * FR.event; // measured at tier III: ~26-54 fragments an hour in the field, plus ~4 jobs
-    check('Immortal Fragments: about two to four hours of endgame play per crafted Immortal', FR.craft / hour > 1.5 && FR.craft / hour < 4.5, (FR.craft / hour).toFixed(1) + ' h');
+    const p = w.player, trade = (W, id, slot) => { W.command({ type: 'trophyTrade', id, slot }); W.runCommands(); };
+    trade(w, 'best', 'boots');
+    const got = p.bag.find((it) => it && it.slot === 'boots' && it.rarity === IMM);
+    // (2.56.0) across Crake's scale in Haven, into the bag: it was a row of buttons in the inventory
+    check('Immortal Fragments: 250 trade for a boss\'s piece with Immortal flames, for the slot you choose, of your level\'s tier', got && got.boss && got.tier === 70 && p.misc.fragment === 10, got && got.name);
+    trade(w, 'best', 'ring'); check('Immortal Fragments: not enough, no trade', p.misc.fragment === 10);
+    trade(w, 'starfire'); check('Immortal Fragments: Starfire for eight', p.misc.starfire === 1 && p.misc.fragment === 2);
+    const w2 = new World({ seed: 11, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 200, 3), { misc: { fragment: 999 } }) });
+    trade(w2, 'piece', 'helm'); const h = w2.player.bag.find((it) => it && it.slot === 'helm' && it.boss);
+    check('Immortal Fragments: 80 for a boss\'s piece, never the Eternal set\'s', h && h.tier === 180 && w2.player.misc.fragment === 919, h && String(h.tier));
+    w2.loadMap('greenwood', 'town'); trade(w2, 'starfire'); check('Immortal Fragments: only in a town', w2.player.misc.fragment === 919);
   }
   // Remnant Sigils
   {
@@ -3776,7 +3775,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   check('elite spoils: Wishdust every time, a fragment about a quarter of the time, a radiant chest now and then', dust >= n && frags === 0 /* (level 200) no fragments: only the daily bosses */ && chests >= 1, `${dust} dust, ${frags} fragments, ${chests} chests from ${n} elites`);
   check('elite spoils (gear rework, stage 4): no sure piece from an elite (its Ore instead); (2.4) field gear now and then', best.filter((r) => r > 0).length <= best.length * 0.2 && best.every((r) => r <= 1), best.join(','));
-  check('radiant chests: rarer than before, and they hold Immortal Fragments and better gear', CONFIG.CHEST_RADIANT <= 0.02 && CHEST_TIERS.radiant.fragments && CHEST_TIERS.radiant.items.length >= 3 && EV2.chance <= 0.15 && FR2.event >= 10);
+  check('radiant chests: rarer than before, and they hold Wishdust (2.56.0: it was Fragments that never came) and better gear', CONFIG.CHEST_RADIANT <= 0.02 && CHEST_TIERS.radiant.dust && CHEST_TIERS.radiant.items.length >= 3 && EV2.chance <= 0.15);
   const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 50 } }); w.loadMap('ridge', 'fen');
   const c = w.addChestAt(w.player.x + 1, w.player.z, 'radiant'); const f0 = w.player.misc.fragment || 0;
   w.openChest(c);
@@ -3983,11 +3982,6 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { ringWorth, ringCost, RING: R } = await import('../src/sim/ring.js');
     check('Ring: the growth stops at wave 50', ringWorth(60, false) === ringWorth(50, false) && ringWorth(50, false) > 30);
     check('Ring: waking it costs 5 shards from wave 1, 2 more for each checkpoint further in', ringCost(1) === 5 && ringCost(6) === 7 && ringCost(31) === 17);
-    check('Ring (0.65): no Immortal chance before wave 15, then 1.5%, up to 5%', R.immortal(14) === 0 && R.immortal(15) === 0.015 && Math.abs(R.immortal(30) - 0.03) < 1e-9 && R.immortal(80) === 0.05);
-    const { ringTable } = await import('../src/sim/ring.js');
-    const t40 = ringTable(100, 1, [40])[0];
-    const immortals = t40.total.gear * R.immortal(40), fromFragments = t40.total.fragment / 250;
-    check('Ring: to wave 40, Gear pays one or two Immortals, about what the Fragments do', immortals > 1 && immortals < 2.2 && fromFragments > 1 && fromFragments < 2.2 && Math.abs(immortals - fromFragments) < 0.5, `${immortals.toFixed(2)} vs ${fromFragments.toFixed(2)}`);
     check('Ring (0.65): from wave 20 the echoes come faster, never past 80% wind-ups and 65% rests', R.pace(19) === 1 && R.pace(40) < 1 && R.pace(200) === 0.8 && R.tempo(200) === 0.65 && R.move(200) === 1.2);
   }
   ({ w, p } = play({ kind: 'gear', slot: 'boots' }, 10));
@@ -4384,7 +4378,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     if (!L.length || L.some((l) => /NaN|undefined|\[object/.test(l))) check(`Sources: ${k}`, false, L.join(' | '));
   }
   check('Sources (0.67): every resource lists where it comes from, from the tables (no NaN)', true);
-  check('...Fragments name the merchant, Come Home and the elites', sourcesOf('fragment').some((l) => l.includes('merchant')) && sourcesOf('fragment').some((l) => l.includes('Come Home')) && sourcesOf('fragment').some((l) => /Elites \(25% chance of 1\)/.test(l)));
+  check('...Fragments name the Boss Hall (2.56.0: and nothing that gives none)', sourcesOf('fragment').some((l) => l.includes('Boss Hall')) && !sourcesOf('fragment').some((l) => /merchant|Elites|Bount/.test(l)));
   check('...and uses for the wallet', ['gold', 'tickets', 'scrap', 'dust', 'keys', 'essence'].every((k) => usesOf(k).length > 0));
 }
 
@@ -5762,7 +5756,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   const { ringTable } = await import('../src/sim/ring.js');
   const late = ringTable(100, 56);
-  check('Echo Ring (0.81.7): starting deep (wave 56), What the Stones Remember still has its rows, from that wave on', late.length === 10 && late[0].wave === 56 && late.every((r, i) => i === 0 || r.wave > late[i - 1].wave) && late[late.length - 1].total.fragment > late[0].fragment, late.map((r) => r.wave).join());
+  check('Echo Ring (0.81.7): starting deep (wave 56), What the Stones Remember still has its rows, from that wave on', late.length === 10 && late[0].wave === 56 && late.every((r, i) => i === 0 || r.wave > late[i - 1].wave) && late[late.length - 1].total.dust > late[0].dust, late.map((r) => r.wave).join());
 }
 
 // --- 0.82: heroes' rarity, Night levels, Hero gear and smarter heroes --------------------------------------

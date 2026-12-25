@@ -8,18 +8,42 @@ import { cleanTroves } from './troves.js'; // (1.74)
 //   - Every prize is a look: a weapon glow, a title, a cursor colour. (1.48) Ko Ko: "players should get small amount of
 //     power from unlocking cosmetics to motivate players to push for them". So a look that is WORN gives a little
 //     (LOOK_STATS below; one glow and one title are worn at a time). Common looks give filler (health, attack speed,
-//     ability haste); rarer and harder-won ones give attack, crit chance or crit damage; the Legendary glow +25% attack.
+//     chance of no cooldown); rarer and harder-won ones give attack, crit chance or crit damage; the Legendary glow +25% attack.
 //   - The odds are data (SHOP.odds) and the page prints them. A rare-or-better prize is certain within SHOP.pity
 //     draws, and a prize you already own gives tokens back (SHOP.dupe), so no draw is ever worth nothing.
-//   - Tokens and prizes belong to the account: `player.shop`, carried like the Wishkeep (main.js, net/shards.js,
+// (2.56.0) Ko Ko, 25 December 2026: "wishing store UI is pretty ugly", and players "care for pure combat stats", not weapon glows or cursors. A wish now brings a BLESSING: a
+// level or more of one of eight stats, for every hero of the account, for good (BLESS). The looks are at the back, bought outright with tokens (LOOK_PRICE); what they give
+// when owned or worn is as it was, so nobody lost anything.
+//   - Tokens, blessings and prizes belong to the account: `player.shop`, carried like the Wishkeep (main.js, net/shards.js,
 //     game-server/accounts.mjs), so every hero of the account has them.
 export const SHOP = {
   pull: 10, ten: 90, // a draw; ten at once (one free)
   odds: { common: 0.6, rare: 0.3, epic: 0.09, legend: 0.01 },
   pity: 20, // by the 20th draw without one, an epic (or the legend) is certain
-  dupe: { common: 3, rare: 5, epic: 10, legend: 30 }, // tokens back for a prize already owned
   cap: 99999,
 };
+/** The blessings: ten levels each; what a wish's rarity is worth in levels; tokens back for a level past the last. `mod`: the field of the hero's modifiers. */
+export const BLESS_MAX = 10;
+export const BLESS_LEVELS = { common: 1, rare: 2, epic: 3, legend: 5 };
+export const BLESS_BACK = 4;
+export const BLESS = {
+  might: { name: 'Might', stat: 'Attack', mod: 'adPct', per: 0.01, pic: 'ad' },
+  ruin: { name: 'Ruin', stat: 'Crit Damage', mod: 'critMult', per: 0.02, pic: 'critd' },
+  edge: { name: 'Edge', stat: 'Crit Chance', mod: 'crit', per: 0.8, points: true, pic: 'crit' },
+  bane: { name: 'Bane', stat: 'Boss Damage', mod: 'bossDmg', per: 0.01, pic: 'boss' },
+  swift: { name: 'Swiftness', stat: 'Attack Speed', mod: 'asPct', per: 0.01, pic: 'as' },
+  life: { name: 'Life', stat: 'Health', mod: 'hpPct', per: 0.015, pic: 'hp' },
+  guard: { name: 'Guard', stat: 'Armor', mod: 'armorPct', per: 0.02, pic: 'armor' },
+  lore: { name: 'Lore', stat: 'EXP', mod: 'hyperExp', per: 0.01, pic: 'level' },
+};
+export const BLESS_IDS = Object.keys(BLESS);
+export const blessLevel = (S, id) => (S && S.bless && S.bless[id]) || 0;
+/** What `lv` levels of a blessing give, in words: "+6%". */
+export const blessText = (id, lv) => `+${BLESS[id].points ? Math.round(BLESS[id].per * lv * 10) / 10 : Math.round(BLESS[id].per * lv * 1000) / 10}%`;
+/** The blessings, into a hero's modifiers. */
+export function applyBless(m, S) { for (const id of BLESS_IDS) { const lv = blessLevel(S, id); if (lv) m[BLESS[id].mod] = (m[BLESS[id].mod] || 0) + BLESS[id].per * lv; } }
+/** A look, bought: so many tokens. */
+export const LOOK_PRICE = { common: 15, rare: 30, epic: 80, legend: 400 };
 /** What playing earns. `big`: a boss of the endgame (level 100 and beyond). */
 export const TOKENS = { boss: 2, big: 5, level10: 5, job: 100 }; // (1.51) job: a Job Advancement
 export const RARITIES = ['common', 'rare', 'epic', 'legend'];
@@ -46,11 +70,11 @@ export const prizesOf = (rarity) => PRIZES.filter((p) => p.rarity === rarity);
 // rarer or harder to obtain cosmetics should give strong stats like atk, crit rate crit dmg etc."
 // A hero wears one weapon glow and one title, so two of these at most. Fields: hp, as, ad, critDmg (0.04 is +4%),
 // haste and crit (points). No move speed: he has said excess speed makes the game dull.
-const FILL = [{ hp: 0.04 }, { as: 0.04 }, { haste: 8 }];
+const FILL = [{ hp: 0.04 }, { as: 0.04 }, { haste: 30 }]; // (2.56.0) haste: tenths of a percent of chance that a skill has no cooldown (CONFIG.CD_RESET). 8 of them was 0.8%, beside 4% of anything else
 export const LOOK_STATS = {
   glow: {
     // the Wishing Shop's
-    rose: { hp: 0.04 }, mint: { as: 0.04 }, sky: { haste: 8 }, amber: { hp: 0.04 }, lilac: { haste: 8 }, moss: { as: 0.04 },
+    rose: { hp: 0.04 }, mint: { as: 0.04 }, sky: { haste: 30 }, amber: { hp: 0.04 }, lilac: { haste: 30 }, moss: { as: 0.04 },
     seafoam: { ad: 0.05 }, sunset: { ad: 0.05 }, orchid: { crit: 4 }, lime: { critDmg: 0.1 },
     redmoon: { ad: 0.1 }, deepwater: { crit: 8 }, starmetal: { critDmg: 0.2 },
     aurora: { ad: 0.25 },
@@ -87,7 +111,7 @@ export function lookPower(p, titleOk) {
 // The kind of stat is the one it gives when worn (filler for the rest); its size goes by how hard it is to get:
 // tier 0 a common prize or a plain deed, 1 a rare prize or a deed that has a worn bonus, 2 an epic prize or a hard
 // deed, 3 the legendary. Nothing here is bought: Wish Tokens are only earned by playing.
-export const OWN_STATS = { ad: [0.01, 0.015, 0.02, 0.03], hp: [0.01, 0.015, 0.02, 0.03], as: [0.01, 0.015, 0.02, 0.03], crit: [0.5, 1, 1.5, 2], critDmg: [0.02, 0.03, 0.04, 0.06], haste: [1, 2, 3, 4] };
+export const OWN_STATS = { ad: [0.01, 0.015, 0.02, 0.03], hp: [0.01, 0.015, 0.02, 0.03], as: [0.01, 0.015, 0.02, 0.03], crit: [0.5, 1, 1.5, 2], critDmg: [0.02, 0.03, 0.04, 0.06], haste: [5, 8, 12, 18] };
 const OWN_FILL = ['hp', 'as', 'haste'];
 const TIER_OF = { common: 0, rare: 1, epic: 2, legend: 3 };
 /** What owning this look gives: kind 'glow' | 'title' | 'sticker' | 'cursor'. */
@@ -125,7 +149,7 @@ export function powerText(z) {
   if (z.critDmg) parts.push(`+${pcs(z.critDmg)} crit damage`);
   if (z.hp) parts.push(`+${pcs(z.hp)} health`);
   if (z.as) parts.push(`+${pcs(z.as)} attack speed`);
-  if (z.haste) parts.push(`+${z.haste} ability haste`);
+  if (z.haste) parts.push(`+${Math.round(z.haste) / 10}% chance a skill has no cooldown`);
   return parts.join(', ');
 }
 /** In words, what wearing this prize gives ('' for a cursor colour: it is the player's, not the hero's). */
@@ -135,7 +159,9 @@ export const prizePower = (z) => `Owned: ${powerText(ownStat(z.kind, z.kind === 
 export function cleanShop(s) {
   const n = (v) => Math.max(0, Math.min(SHOP.cap, Math.floor(Number(v) || 0)));
   const owned = Array.isArray(s && s.owned) ? [...new Set(s.owned.map(String).filter((id) => PRIZE_BY_ID[id]))] : [];
-  return { tokens: n(s && s.tokens), owned, pity: Math.min(SHOP.pity, n(s && s.pity)), pulls: n(s && s.pulls), wyrms: cleanWyrms(s && s.wyrms), troves: cleanTroves(s && s.troves) }; // (1.61) and the account's wyrms (sim/wyrms.js); (1.74) every subclass's collection (sim/troves.js)
+  const bless = {};
+  for (const id of BLESS_IDS) { const lv = Math.max(0, Math.min(BLESS_MAX, Math.floor(Number(s && s.bless && s.bless[id]) || 0))); if (lv) bless[id] = lv; }
+  return { tokens: n(s && s.tokens), bless, owned, pity: Math.min(SHOP.pity, n(s && s.pity)), pulls: n(s && s.pulls), wyrms: cleanWyrms(s && s.wyrms), troves: cleanTroves(s && s.troves) }; // (1.61) and the account's wyrms (sim/wyrms.js); (1.74) every subclass's collection (sim/troves.js)
 }
 export const shopHas = (p, id) => !!(p && p.shop && Array.isArray(p.shop.owned) && p.shop.owned.includes(id));
 
@@ -165,16 +191,29 @@ export const shopMethods = {
     S.tokens -= cost;
     const results = [];
     for (let i = 0; i < count; i++) {
-      const rarity = rarityFor(this.rng(), S.pity), pool = prizesOf(rarity);
-      const prize = pool[Math.floor(this.rng() * pool.length) % pool.length];
+      const rarity = rarityFor(this.rng(), S.pity), open = BLESS_IDS.filter((id) => blessLevel(S, id) < BLESS_MAX);
       S.pity = rarity === 'epic' || rarity === 'legend' ? 0 : S.pity + 1;
       S.pulls++;
-      const dupe = S.owned.includes(prize.id), back = dupe ? SHOP.dupe[rarity] : 0;
-      if (dupe) S.tokens = Math.min(SHOP.cap, S.tokens + back); else S.owned.push(prize.id);
-      results.push({ id: prize.id, rarity, dupe, back });
+      const n = BLESS_LEVELS[rarity], id = open.length ? open[Math.floor(this.rng() * open.length) % open.length] : null;
+      const up = id ? Math.min(n, BLESS_MAX - blessLevel(S, id)) : 0, back = (n - up) * BLESS_BACK; // (never a level wasted: one past the last is tokens back)
+      if (id) { S.bless = S.bless || {}; S.bless[id] = blessLevel(S, id) + up; }
+      S.tokens = Math.min(SHOP.cap, S.tokens + back);
+      results.push({ id, rarity, up, lv: id ? S.bless[id] : 0, back });
     }
+    this.recalcStats();
     this.shopSync(p);
     this.emit('shopPulled', { results, tokens: S.tokens, pity: S.pity });
+  },
+  /** (2.56.0) A look from the back of the shop, for its price. */
+  shopBuy(id) {
+    const p = this.player, S = this.shopOf(p), z = PRIZE_BY_ID[id];
+    if (this.trial || !z || S.owned.includes(id)) return;
+    const cost = LOOK_PRICE[z.rarity];
+    if (S.tokens < cost) { this.emit('shopShort', { need: cost, have: S.tokens }); return; }
+    S.tokens -= cost;
+    S.owned.push(id);
+    this.shopSync(p);
+    this.emit('shopBought', { id, name: z.name, tokens: S.tokens });
   },
   /** What the account owns, given to this hero: its glows join the hero's own. */
   shopSync(p = this.player) {

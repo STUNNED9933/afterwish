@@ -21,7 +21,7 @@ import { CONFIG } from '../config.js';
 import { RARITIES, REMNANT_UNIQUE, EFFECTS } from '../sim/items.js';
 import { TIERS, ELITE_FROM_LEVEL, DEEP, hoardTop, IMMORTAL_PER_WORLD, tierLabel } from '../sim/endgame.js';
 import { BOSS_LOOT } from '../sim/story.js';
-import { RARE, THIEF, REMNANT, GLASS, FRAGMENTS, SIGIL, ELITE_SPOILS } from '../sim/surprises.js';
+import { RARE, THIEF, REMNANT, GLASS, SIGIL, ELITE_SPOILS } from '../sim/surprises.js';
 
 export const BOOK = 'Ex Voto'; // the name players see
 export const KEPT = 25; // kills of an ordinary enemy before Odile's second note
@@ -784,7 +784,7 @@ export function spoilsHtml(b, id, ctx = {}) {
   if (def.summon) {
     rows.push(`<tr><td colspan="2">Nothing. It is only a shade of something else.</td></tr>`);
   } else if (def.thief) {
-    row('When caught', `${THIEF.items} pieces of gear, a shard, ${THIEF.dust} Wishdust and ${FRAGMENTS.thief} Immortal Fragments`);
+    row('When caught', `${THIEF.items} pieces of gear, a shard and ${THIEF.dust} Wishdust`);
     row('First piece', oddsRow(rarityOdds({ minRarity: Math.max(floor, 4), ilvl })));
     row('The others', oddsRow(rarityOdds({ minRarity: Math.max(floor, 2), ilvl })));
     row('Also', `${pct(GLASS.thief)} an Unwishing Glass`);
@@ -797,7 +797,7 @@ export function spoilsHtml(b, id, ctx = {}) {
       row('Also', `${L.keys} Warden key${L.keys > 1 ? 's' : ''} and ${L.tickets} shard${L.tickets > 1 ? 's' : ''}`);
       if (REMNANT_UNIQUE[id]) {
         const imm = b && b.rem && b.rem[id] && EFFECTS[REMNANT_UNIQUE[id]] ? EFFECTS[REMNANT_UNIQUE[id]].itemName : 'its own Immortal';
-        row('Its Remnant', `(after ${REMNANT.after} kills, ${pct(REMNANT.chance)} of its returns) one more piece, a set piece, ${FRAGMENTS.remnant} Immortal Fragments and ${REMNANT.dust} Wishdust; ${pct(REMNANT.unique)} ${esc(imm)}, ${pct(REMNANT.glow)} its weapon glow, ${pct(GLASS.remnant)} an Unwishing Glass`);
+        row('Its Remnant', `(after ${REMNANT.after} kills, ${pct(REMNANT.chance)} of its returns) one more piece, a set piece and ${REMNANT.dust} Wishdust; ${pct(REMNANT.unique)} ${esc(imm)}, ${pct(REMNANT.glow)} its weapon glow, ${pct(GLASS.remnant)} an Unwishing Glass`);
       }
       rows.push(`<tr><td colspan="2" class="note">A boss far below your level pays less. ${tier >= 2 ? `A streak (bosses beaten without falling) adds ${Math.round(CONFIG.STREAK_LOOT * 100)}% more gear each.` : 'Past The Unmade, a streak of bosses beaten without falling adds more.'}</td></tr>`);
     } else {
@@ -813,9 +813,9 @@ export function spoilsHtml(b, id, ctx = {}) {
     if (deep) row('Kindling', `${pct(K.normal)} of kills, ${pct(K.elite)} from an elite or a Storied one (up to ${DEEP.kindlingMax} from each Depth)`);
     if (tier > 1 || ilvl >= ELITE_FROM_LEVEL) {
       const ew = ELITE_SPOILS.weights.map((w, r) => (r < floor ? 0 : w));
-      row('As an elite', `one more piece (${oddsRow(rarityOdds({ weights: ew, luck }))}), ${ELITE_SPOILS.dust[0]} to ${ELITE_SPOILS.dust[1]} Wishdust, ${pct(ELITE_SPOILS.fragment)} an Immortal Fragment, ${pct(ELITE_SPOILS.chest)} a radiant chest`);
+      row('As an elite', `one more piece (${oddsRow(rarityOdds({ weights: ew, luck }))}), ${ELITE_SPOILS.dust[0]} to ${ELITE_SPOILS.dust[1]} Wishdust, ${pct(ELITE_SPOILS.chest)} a radiant chest`);
     }
-    row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${FRAGMENTS.storied} Immortal Fragments, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Lucky Star, ${pct(GLASS.storied)} an Unwishing Glass`);
+    row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Lucky Star, ${pct(GLASS.storied)} an Unwishing Glass`);
   }
   const where = Dz ? `At Depth ${Dz.numeral} (${nm ? 'on Nightmare' : tierLabel(5)}, ${zoneLoot}x the loot)` : sky ? `In Caelum, ${nm ? 'on Nightmare' : tierLabel(5)}` : nm ? 'On Nightmare' : `Where it lives: ${tierLabel(tier)}`;
   const moved = ctx.chosen && W !== want ? ` (${sky ? 'it is only met in Caelum' : 'it is only met in the Deep'})` : '';

@@ -123,7 +123,7 @@ export const FORMS = {
     name: 'Stormborne', look: 'form_windrunner', dur: 12, ms: 0.25,
     // (1.16) she becomes the wind: untouchable, no skills, and arrows fall on everything near (wind below)
     wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.95, 11, 3.6) }, // (1.16.3) well above what she does on foot
-    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). As the wind she passes over trees, rocks and houses. R again steps out of the wind, but not in its first 3 seconds. Her Q, W and E change with her: Downburst brings the wind down on a spot, Eye of the Storm draws foes in and calls the rain there, and Gale Rush carries her through them as a gust.',
+    blurb: 'Every arrow that lands fills the Gale. Full, R and she becomes the wind for 12 seconds: nothing can touch her, arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). As the wind she passes over trees, rocks and houses. R again steps out of the wind, but not in its first 3 seconds. Her Q, W and E change with her: Downburst brings the wind down on a spot, Eye of the Storm draws foes in and calls the rain there, and Gale Rush carries her through them as a gust.',
     kit: {
       // (1.30) the wind's own Q, W and E: as the wind she still has hands (they were three silent slots)
       q: { key: 'Q', name: 'Downburst', type: 'meteor', icon: 'downburst', unlock: 1, cd: 4, range: 24, radius: 5.5, delay: 0.3, stun: 0.5, windy: true,

@@ -58,11 +58,10 @@ export const BREACH_MILESTONES = [
 
 /**
  * The exchange (at the Waygate). cost: Tearglass. kind: what you get.
- * gear: one piece at your level on `weights` (Common to Immortal).
+ * gear: one piece at your level on `weights` (Common to Ancient).
  */
 export const BREACH_SHOP = [
-  { id: 'cache', name: 'Unbound Cache', desc: 'One piece of gear at your level: Mythic or better, sometimes Immortal.', cost: 24, kind: 'gear', weights: [0, 0, 0, 0, 62, 34, 4] },
-  { id: 'fragments', name: '5 Immortal Fragments', desc: 'Toward an Immortal of the slot you choose.', cost: 18, kind: 'misc', misc: 'fragment', n: 5 },
+  { id: 'cache', name: 'Unbound Cache', desc: 'One piece of gear at your level: Mythic or Ancient.', cost: 24, kind: 'gear', weights: [0, 0, 0, 0, 62, 38, 0] },
   { id: 'sigil', name: 'Lucky Star', desc: 'Half again as many drops for 30 minutes, bosses\' rare ones too.', cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
   { id: 'dust', name: '10 Wishdust', desc: 'For reforging.', cost: 10, kind: 'dust', n: 10 },
   { id: 'sand', name: '10 Recasting Sand', desc: 'For rerolling lines.', cost: 12, kind: 'misc', misc: 'sand', n: 10 }, // (1.90)

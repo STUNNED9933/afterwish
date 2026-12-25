@@ -167,7 +167,7 @@ export const WISH_STATS = {
   },
   vigor: { name: 'Vigor', each: 0.8, unit: '% health', apply: (m, n) => { m.hpPct += 0.008 * n; } },
   swift: { name: 'Swiftness', each: 0.4, unit: '% attack speed', apply: (m, n) => { m.asPct += 0.004 * n; } },
-  focus: { name: 'Focus', each: 0.4, unit: ' ability haste', apply: (m, n) => { m.haste += 0.4 * n; } },
+  focus: { name: 'Focus', each: 0.1, unit: '% chance a skill has no cooldown', apply: (m, n) => { m.haste += n; } },
   keen: { name: 'Keen Eye', each: 0.3, unit: '% crit chance', apply: (m, n) => { m.crit += 0.3 * n; } },
 };
 export const WISH_IDS = Object.keys(WISH_STATS);

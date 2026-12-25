@@ -12,7 +12,7 @@ const one = (z) => { const k = Object.keys(z); return k.length === 1 ? [k[0], z[
 { // every look gives exactly one small thing
   const all = [...GLOW_IDS.map((id) => ['glow', id]), ...TITLES.map((T) => ['title', T.id]), ...STICKERS.filter((s) => !s.free).map((s) => ['sticker', s.id]), ...PRIZES.filter((z) => z.kind === 'cursor').map((z) => ['cursor', z.ref])];
   ok(all.length > 60 && all.every(([k, id]) => { const [key, v] = one(ownStat(k, id)); return key && OWN_STATS[key].includes(v); }), 'every glow, title, sticker and cursor colour gives one stat from the table', String(all.length));
-  ok(all.every(([k, id]) => { const [key, v] = one(ownStat(k, id)); return key === 'crit' ? v <= 2 : key === 'haste' ? v <= 4 : v <= 0.06; }), 'and each is a sliver (3% attack at the very most)');
+  ok(all.every(([k, id]) => { const [key, v] = one(ownStat(k, id)); return key === 'crit' ? v <= 2 : key === 'haste' ? v <= 18 : v <= 0.06; }), 'and each is a sliver (3% attack at the very most)');
   ok(GLOW_IDS.filter((id) => LOOK_STATS.glow[id]).every((id) => Object.keys(ownStat('glow', id))[0] === Object.keys(lookStat('glow', id))[0]), 'owned, a look gives the kind of stat it gives worn');
   ok(ownStat('glow', 'aurora').ad === 0.03 && ownStat('glow', 'rose').hp === 0.01 && ownStat('glow', 'redmoon').ad === 0.02 && ownStat('title', 'shop_fortunate').crit === 1, 'sized by how hard it is to get: legendary 3%, epic 2%, common 1%');
   const full = collectionPower({ glows: GLOW_IDS, shop: { owned: PRIZES.map((z) => z.id) } }, TITLES.map((T) => T.id), STICKERS.filter((s) => !s.free).map((s) => s.id));

@@ -50,8 +50,8 @@ export class Town {
   render(world) {
     const p = world.player;
     this.tooltip.hide();
-    $('town-gold').textContent = p.gold;
-    $('town-scrap').textContent = p.scrap;
+    $('town-gold').textContent = p.gold.toLocaleString('en-US');
+    $('town-scrap').textContent = p.scrap.toLocaleString('en-US');
     $('town-keys').textContent = p.keys;
     $('town-tickets').textContent = p.tickets;
 

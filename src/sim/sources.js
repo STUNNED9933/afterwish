@@ -6,7 +6,7 @@
 import { CONFIG } from '../config.js';
 import { QUESTS, BOSS_LOOT } from './story.js';
 import { ENEMIES } from './defs.js';
-import { MERCHANT, BOUNTY, FRAGMENTS, GLASS, SIGIL, THIEF, RARE, REMNANT, EVENTS, ELITE_SPOILS } from './surprises.js';
+import { MERCHANT, BOUNTY, GLASS, SIGIL, THIEF, RARE, REMNANT, EVENTS, ELITE_SPOILS } from './surprises.js';
 import { CHEST_TIERS, CACHES, RARITIES } from './items.js';
 import { RING, ringCost } from './ring.js';
 import { WEEKLY_REWARD } from './trial.js';
@@ -63,13 +63,7 @@ export function sourcesOf(key) {
   const L = [];
   const add = (...lines) => L.push(...lines.filter(Boolean));
   if (key === 'fragment') {
-    add(`Bounties in Haven (${range(BOUNTY.fragments[0], BOUNTY.fragments[1])} each)`);
-    add(`Remnants (${FRAGMENTS.remnant})`, `World events (${FRAGMENTS.event})`, `Storied enemies (${FRAGMENTS.storied})`, `Wishthieves (${FRAGMENTS.thief})`);
-    add(`Elites (${pct(ELITE_SPOILS.fragment)} chance of 1)`);
-    if (CHEST_TIERS.radiant && CHEST_TIERS.radiant.fragments) add(`Radiant chests (${range(FRAGMENTS.radiant[0], FRAGMENTS.radiant[1])})`);
-    add(...questLines('fragments'), ...merchantLines('fragment', 'Fragments'));
-    add(`An Echo Ring run for Immortal Fragments (about ${RING.fragment} a wave at the start, more the deeper you go)`);
-    add(`The Weekly Echo (${WEEKLY_REWARD.fragments} for each week you place)`);
+    add('The daily bosses in the Boss Hall (from level 100)', 'The weekly bosses there', 'The Expedition Store, for Seals', 'The festival stall, while one is on', ...questLines('fragments'));
   } else if (key === 'glass') {
     add(...merchantLines('glass'), `Remnants (${pct(GLASS.remnant)})`, `Wishthieves (${pct(GLASS.thief)})`, `Storied enemies (${pct(GLASS.storied)})`);
     add(`Bounties in Haven (${pct(BOUNTY.glass)} with the reward)`, 'A Delve finished at a new tier (the first time)', ...questLines('glass'));

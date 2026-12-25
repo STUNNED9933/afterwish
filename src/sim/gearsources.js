@@ -28,7 +28,7 @@ export const oreTierOf = (level) => Math.min(180, tierFor(Math.max(10, Math.floo
 /** The Ore misc items, for items.js MISC. */
 export const ORE_MISC = Object.fromEntries(ORE_TIERS.map((t) => [oreId(t), {
   name: `${GEAR_SETS[t].name} Ore`,
-  desc: `From enemies in ${GEAR_SETS[t].area}, and from scrapping its pieces. At the Anvil it makes a ${GEAR_SETS[t].name} piece of the slot you choose, once that tier's boss has fallen to you.`,
+  desc: `From enemies in ${GEAR_SETS[t].area}, and from scrapping its pieces. Bastian, the Wishkeep's smith, makes ${GEAR_SETS[t].name} gear of it, once that area's boss has fallen to you.`,
   color: '#b9c7a2',
 }]));
 
@@ -46,6 +46,19 @@ export const CRAFT = { ore: 12, gold: (tier) => Math.round(150 * tier) };
 export const SHOP_GEAR = { 160: 30, 180: 60 };
 /** Boss Coins: from the Boss Hall (daily, weekly; Hard pays DIFFS.hard.pay times as many), the Deep's and Caelum's bosses. */
 export const COINS = { daily: 2, weekly: 8, deep: 1 };
+/** (2.56.0) Gear is made by the keep's smith: the level his trade asks for a tier, and what a piece teaches it; and the same for a cube at the glass bench. */
+export const smithNeed = (tier) => (tier < 90 ? 1 : tier < 120 ? 2 : tier < 160 ? 3 : 4);
+export const SMITH_XP = 8;
+export const GLASS_NEED = { prism: 2, wishglass: 5 };
+/** (2.56.0) What Crake, in Haven, gives for Immortal Fragments (world.js trophyTrade). `slot`: the hero chooses one. */
+export const TROPHY = [
+  { id: 'starfire', cost: 8, level: 1, pic: 'starfire', name: 'Starfire', says: "Rolls a piece's flames again, better than Sand." },
+  { id: 'wishglass', cost: 25, level: 1, pic: 'wishglass', name: 'Wishglass', says: "Rolls a piece's potential again, up to Mythic." },
+  { id: 'ward', cost: 35, level: 1, pic: 'ward', name: 'Anvil Ward', says: 'Stops one break on the Anvil.' },
+  { id: 'piece', cost: 80, level: 30, slot: true, pic: 'gearBox', name: "A boss's piece", says: 'For the slot you choose, of the highest level you can wear. A boss carried it: four flames, and better ones.' },
+  { id: 'best', cost: 250, level: 70, slot: true, pic: 'fragment', name: "A boss's piece with Immortal flames", says: 'The same, and its flames are certain to be Immortal.' },
+];
+export const TROPHY_BY_ID = Object.fromEntries(TROPHY.map((t) => [t.id, t]));
 /** The account's storage: how many pieces it holds. */
 export const STASH_SIZE = 40;
 /** Scrapping: Ore of the piece's tier (boss gear twice as much). */

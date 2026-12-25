@@ -21,7 +21,7 @@ export const STATS = {
   // of multipliers from things like crit rate or crit damage ... players need spaces to push their damage to the limit
   // (with good rotations rather than brute force stat check with gear)" and "ability haste should also be reduced in the
   // game as abilites reach 1 sec cd too easily". Crit lines are 30% of what they were (base 5: Level 100 Immortal gear about 50% crit, not 115%), haste 62.5% (base 8).
-  haste: { label: 'Ability Haste', base: 5, growth: 0.05, weight: 1 },
+  haste: { label: 'Cooldown Reset', base: 5, growth: 0.05, weight: 1 },
   crit: { label: 'Crit Chance', base: 1.5, growth: 0.03, weight: 1.3, pct: true },
   // (level 200) MapleStory's stats (sim/apstats.js): a piece rolls its class's main stat from Uncommon, and the
   // secondary from Epic. About 37 of the main stat on a level 100 Immortal piece.
@@ -600,7 +600,7 @@ export function setCounts(equipped) {
 // --- Misc items (0.32): stackable things kept in the pouch, not the bag -------------
 export const MISC = {
   glass: { name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent, to spend again (on the Wishborne panel, T).', color: '#c9a6ff' },
-  fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Gather 250 and craft an Immortal of your choice of slot (gear screen, from level 70).', color: '#ffd24a' },
+  fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Crake, in Haven, trades gear, Wishglass and Starfire for them.', color: '#ffd24a' },
   eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Forge an Eternal piece (20) and raise its level (the Eternal tab). Bound to this hero: it cannot be traded, sold, stored or passed to another hero, even one of your own.', color: '#ff3d4f', bound: true }, // (level 200); (2.16.8) Ko Ko: "not tradable not even between characters of same account"
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
   apScroll: { name: 'AP Reset Scroll', desc: 'Every Ability Point back, to place again, for no gold. Used from the Ability Points page (Reset AP). One came to every hero when Auto Assign changed; the festival\'s stall has one each time the lights go up.', color: '#b8f0c8' }, // (2.19.0)
@@ -611,7 +611,7 @@ export const MISC = {
   starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses and the top shop.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
   sigil: { name: 'Lucky Star', desc: 'Break it open: for 30 minutes enemies drop half again as much, and a boss\'s rare finds come half again as often. It runs down only outside towns, and up to two hours can be stored up. (It was a Remnant Sigil: a boss\'s altar calls its Remnant for nothing now, once a day.)', color: '#a64bff' },
-  coin: { name: 'Boss Coin', desc: 'From the Boss Hall and the bosses of the Deep and Caelum. Trade them for Emberdeep and Heavenwrought pieces at the Boss Coin shop (the Boss Hall window).', color: '#ffcf6a' }, // (gear rework, stage 4)
+  coin: { name: 'Boss Coin', desc: 'From the Boss Hall and the bosses of the Deep and Caelum. Crake, in Haven, trades Emberdeep and Heavenwrought gear for them.', color: '#ffcf6a' }, // (gear rework, stage 4)
   ...ORE_MISC, // (gear rework, stage 4)
 };
 export const MISC_IDS = Object.keys(MISC);
@@ -992,6 +992,7 @@ export function sumGearStats(equipped, cls = null) {
 }
 
 export function formatStat(key, value) {
+  if (key === 'haste') return `${value > 0 ? '+' : ''}${Math.round(value) / 10}% Cooldown Reset`; // (2.56.0) what it has been since cooldowns stopped shrinking (CONFIG.CD_RESET)
   const s = STATS[key] || { label: key };
   return `${value > 0 ? '+' : ''}${value}${s.pct ? '%' : ''} ${s.label}`;
 }
@@ -1021,7 +1022,7 @@ export const CACHE_EARLY = { below: 40, discount: 0.6, every: 5, upTo: 40, weakS
 export const CHEST_TIERS = {
   wooden: { name: 'Chest', gold: 1, items: [{ min: 1 }] },
   gilded: { name: 'Gilded chest', gold: 3, potions: true, items: [{ min: 3 }, { min: 2 }] },
-  radiant: { name: 'Radiant chest', gold: 10, tickets: 2, potions: true, fragments: true, items: [{ weights: [0, 0, 0, 0, 40, 60, 0], immortal: 1.5, immortalFromTier: 4, immortalHigh: 4 }, { min: 4 }, { min: 3 }] },
+  radiant: { name: 'Radiant chest', gold: 10, tickets: 2, potions: true, dust: true, items: [{ weights: [0, 0, 0, 0, 40, 60, 0], immortal: 1.5, immortalFromTier: 4, immortalHigh: 4 }, { min: 4 }, { min: 3 }] },
 };
 
 /**

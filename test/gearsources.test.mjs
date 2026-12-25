@@ -26,12 +26,17 @@ const field = (w, map = 'greenwood') => { w.loadMap(map, MAPS[map].portals[0].to
   const el = w.spawnEnemy('brute', { x: p.x + 4, z: p.z, level: 12 }); el.elite = ['swift']; w.killEnemy(el);
   ok((p.misc[oreId(10)] || 0) >= before + 2, 'an elite: more Ore', `${before} -> ${p.misc[oreId(10)]}`);
 }
+// (2.56.0) gear is made by the Wishkeep's smith: a stand-in for being at his bench (his trade's level)
+const atBench = (w, lvl = 5) => { const c = { smith: { lvl, xp: 0, orders: [] }, glass: { lvl, xp: 0, orders: [] } }; w.tradeAt = (id) => c[id]; w.tradeLearn = (id, xp) => { c[id].xp += xp; return 0; }; return c; };
 { // bosses: their tier's pieces on the first kill of the day; after it, Ore; and their tier's crafting opened
   const w = hero(35), p = field(w, 'greenwood');
   ok(!(p.tiersOpen && p.tiersOpen[30]), 'before its boss, the 30 tier cannot be crafted');
   w.command({ type: 'craftGear', tier: 30, slot: 'helm' });
   let evs = run(w, 0.05);
-  ok(evs.some((e) => e.type === 'craftRefused' && e.why === 'boss'), '...and the Anvil says why');
+  ok(evs.some((e) => e.type === 'craftRefused' && e.why === 'smith'), 'away from the smith: no, and it says who');
+  const C = atBench(w);
+  w.command({ type: 'craftGear', tier: 30, slot: 'helm' }); evs = run(w, 0.05);
+  ok(evs.some((e) => e.type === 'craftRefused' && e.why === 'boss'), '...and he says why');
   const b = w.spawnEnemy('boss', { x: p.x + 4, z: p.z, level: 30 }); w.killEnemy(b);
   const pieces = w.loot.filter((l) => l.item);
   ok(pieces.length >= BOSS_DAY.pieces[0] && pieces.length <= BOSS_DAY.pieces[1] && pieces.every((l) => l.item.tier === 30 && l.item.boss), 'the Warden: one or two pieces of its tier, boss gear', pieces.map((l) => `${l.item.tier}${l.item.boss ? 'b' : ''}`).join(','));
@@ -47,10 +52,14 @@ const field = (w, map = 'greenwood') => { w.loadMap(map, MAPS[map].portals[0].to
   p.misc[oreId(30)] = CRAFT.ore; p.gold = CRAFT.gold(30); const bag = p.bag.length;
   w.command({ type: 'craftGear', tier: 30, slot: 'helm' }); run(w, 0.05);
   const made = p.bag[p.bag.length - 1];
-  ok(p.bag.length === bag + 1 && made.slot === 'helm' && made.tier === 30 && made.crafted && !made.boss && p.misc[oreId(30)] === 0 && p.gold === 0, 'the Anvil: a helm of the 30 tier for its Ore and gold', made && made.name);
+  ok(p.bag.length === bag + 1 && made.slot === 'helm' && made.tier === 30 && made.crafted && !made.boss && p.misc[oreId(30)] === 0 && p.gold === 0, 'the smith: a helm of the 30 tier for its Ore and gold', made && made.name);
   w.command({ type: 'craftGear', tier: 30, slot: 'helm' });
   evs = run(w, 0.05);
   ok(evs.some((e) => e.type === 'craftRefused' && e.why === 'cost') && p.bag.length === bag + 1, 'with nothing left: no');
+  ok(C.smith.xp > 0, 'and it taught him the trade');
+  C.smith.lvl = 1; p.tiersOpen[120] = 1; p.misc[oreId(120)] = CRAFT.ore; p.gold = 1e6;
+  w.command({ type: 'craftGear', tier: 120, slot: 'helm' }); evs = run(w, 0.05);
+  ok(evs.some((e) => e.type === 'craftRefused' && e.why === 'trade' && e.need === 3) && p.misc[oreId(120)] === CRAFT.ore, 'a high tier asks for a better smith');
 }
 { // the Boss Coin shop, and the Boss Hall's coins
   const w = hero(170), p = w.player;

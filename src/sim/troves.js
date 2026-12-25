@@ -58,9 +58,9 @@ export const TROVE = { home: 5, signs: [150, 400, 900, 1800, 3600], exp: [0.05, 
 export const TROVE_STAT = {
   // (1.101) each worth 1.6 times what it was: a whole collection is about 14% of its stat (it was 9%)
   ad: [0.008, 0.012, 0.016, 0.024, 0.048], hp: [0.008, 0.012, 0.016, 0.024, 0.048], as: [0.008, 0.012, 0.016, 0.024, 0.048],
-  crit: [0.4, 0.8, 1.2, 1.6, 3.2], critDmg: [0.016, 0.024, 0.032, 0.048, 0.096], haste: [0.8, 1.6, 2.4, 3.2, 6.4],
+  crit: [0.4, 0.8, 1.2, 1.6, 3.2], critDmg: [0.016, 0.024, 0.032, 0.048, 0.096], haste: [3, 6, 9, 12, 24] /* tenths of a percent */,
 };
-export const STAT_WORDS = { ad: 'damage', hp: 'health', as: 'attack speed', crit: 'critical chance', critDmg: 'critical damage', haste: 'ability haste' };
+export const STAT_WORDS = { ad: 'damage', hp: 'health', as: 'attack speed', crit: 'critical chance', critDmg: 'critical damage', haste: 'chance a skill has no cooldown' };
 
 // the maps of each band (the same bands the wyrms are met in)
 const LOW = ['greenwood', 'fen', 'ridge', 'keep'], MID = ['frost', 'dunes', 'hollow'], HIGH = ['spire', 'maw'], TOP = ['sanctum', 'asterfell', 'wilds'];
@@ -300,7 +300,7 @@ export function trovePower(spec, st) {
 /** Its lasting power in words: "+4.5% damage". */
 export function trovePowerText(spec, st) {
   const T = TROVES[spec], P = trovePower(spec, st), v = P[T.stat];
-  const pct = T.stat === 'crit' ? `${+v.toFixed(2)}%` : T.stat === 'haste' ? `${+v.toFixed(1)}` : `${+(v * 100).toFixed(2)}%`;
+  const pct = T.stat === 'crit' ? `${+v.toFixed(2)}%` : T.stat === 'haste' ? `${+(v / 10).toFixed(2)}%` : `${+(v * 100).toFixed(2)}%`;
   return `+${pct} ${STAT_WORDS[T.stat]}`;
 }
 /** How many times the base rate this thing has on this map. */

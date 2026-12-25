@@ -687,7 +687,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // (1.73) skill-shots aim themselves (sim/aim.js); one that does not says so, with the rest of the detail
   if (detail && a.range > 0 && !a.passive && !aimsItself(a)) html += `<div class="tt-desc tt-aim">Goes where you point (it does not aim itself).</div>`;
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
-  if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
+  if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more.</div>`;
   if (detail) {
     if (b.final > 0) {
       // (2.6.3) Ko Ko: "Make the calculation easier to read". A table: each part of the skill's own formula with its
@@ -715,7 +715,9 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     let cd = `${numN(c.base)} s`;
     if (Math.abs(c.mods - 1) > 1e-6) cd += ` &times; ${c.mods.toFixed(2)} <i>talents</i>`;
     if (Math.abs(c.rank - 1) > 1e-6) cd += ` &times; ${c.rank.toFixed(2)} <i>rank</i>`;
-    cd += ` &divide; <span class="r-haste">${numN(1 + c.haste / 100)}</span> <i>(${fmtN(c.haste)} ability haste)</i> = ${c.raw.toFixed(2)} s`;
+    if (c.haste) cd += ` &divide; <span class="r-haste">${numN(1 + c.haste / 100)}</span> <i>(${fmtN(c.haste)} haste)</i>`;
+    if (c.haste || Math.abs(c.mods - 1) > 1e-6 || Math.abs(c.rank - 1) > 1e-6) cd += ` = ${c.raw.toFixed(2)} s`;
+    if (world.player.stats.cdReset > 0 && !a.ult) cd += `, and a ${Math.round(world.player.stats.cdReset * 10) / 10}% chance of none`;
     if (c.raw < c.floor && c.base > c.floor) cd += `, held at the ${numN(c.floor)} s floor`;
     html += `<div class="tt-calc"><b>Cooldown</b><div>${cd}</div></div>`;
   }
@@ -1124,8 +1126,8 @@ export class Hud {
     if (p.gold !== this.lastGold || p.tickets !== this.lastTickets) {
       this.lastGold = p.gold;
       this.lastTickets = p.tickets;
-      $('hud-gold').textContent = p.gold;
-      $('hud-tickets').textContent = p.tickets;
+      $('hud-gold').textContent = Math.floor(p.gold || 0).toLocaleString('en-US');
+      $('hud-tickets').textContent = Math.floor(p.tickets || 0).toLocaleString('en-US');
     }
     if ((p.streak || 0) !== this.lastStreak) {
       this.lastStreak = p.streak || 0;
@@ -3183,7 +3185,7 @@ export class Hud {
       // (1.21) a player's rank: their account's best, in its colour, their name in it too; and on a class weaker than
       // their best, that class's rank beside it (so no one is carried on a rank that isn't theirs here)
       const rk = !a.troop && !a.build && !a.echo && this.rankFor ? this.rankFor(a.pid) : null;
-      const R = rk ? rankOf(rk.ess) : null;
+      const R = rk && (CONFIG.NIGHTMARE_ON || rk.ess > 0) ? rankOf(rk.ess) : null; // (2.56.0) no lowest rank over everyone while there is no way to raise it
       const low = !!(rk && rk.cls && a.cls && rk.cls !== a.cls && rankIndex(rk.here) < R.i);
       const rkey = R ? `${R.id}|${low ? rankOf(rk.here).id : ''}|${a.cls || ''}` : '';
       if (t.rkey !== rkey) {

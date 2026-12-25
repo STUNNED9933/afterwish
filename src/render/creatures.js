@@ -229,6 +229,7 @@ export const PEOPLE = {
   tr_leymage: { model: 'r_seer', height: 1.74, vary: 0x5a5a8a, varyK: 0.2 },
   merrow: { model: 'r_elder_pyromancer', height: 1.5, vary: 0x7a3a4a, varyK: 0.2 },
   aldo: { model: 'r_scholar_m', height: 1.8, vary: 0x2a3a5a, varyK: 0.3, hue: -0.108, sat: 0.8 },
+  crake: { model: 'r_traveller_rogue', height: 1.78, vary: 0x5a4a34, varyK: 0.4, hue: 0.08, sat: 0.7 }, // (2.56.0)
   registrar: { model: 'r_scholar_f', height: 1.64, vary: 0x2f4a6a, varyK: 0.3, hue: -0.118, sat: 0.8 },
   gw_hobb: { model: 'p_hobb', height: 1.78 },
   th_wenna: { model: 'p_wenna', height: 1.72 },

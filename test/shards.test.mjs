@@ -253,12 +253,12 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const pid = box.get(k).find((m) => m.t === 'welcome').pid;
   const pl = () => sv.players.get(pid);
   const heroP = () => { const w = pl().copy.world; const h = w.heroByPid(pid); return w.as(h, (p) => p); };
-  sv.message(k, { t: 'cmd', cmd: { type: 'enterRing', startWave: 1, focus: { kind: 'fragment' } } });
+  sv.message(k, { t: 'cmd', cmd: { type: 'enterRing', startWave: 1, focus: { kind: 'dust' } } });
   for (let i = 0; i < 4; i++) sv.tick();
   const w = pl().copy.world;
-  check('Ring online: waking it takes you to an Echo Ring of your own, for 5 shards (0.61.1)', w.mode === 'arena' && pl().copy.key.startsWith('ring:') && w.ring && w.ring.kind === 'fragment' && heroP().tickets === 7);
+  check('Ring online: waking it takes you to an Echo Ring of your own, for 5 shards (0.61.1)', w.mode === 'arena' && pl().copy.key.startsWith('ring:') && w.ring && w.ring.kind === 'dust' && heroP().tickets === 7);
   const snap = [...box.get(k)].reverse().find((m) => m.t === 'snap');
-  check('Ring online: the game is told it is in the Ring, with the wave and the spoils', snap && snap.map === 'ring' && snap.arena && snap.arena.ring && snap.arena.ring.kind === 'fragment');
+  check('Ring online: the game is told it is in the Ring, with the wave and the spoils', snap && snap.map === 'ring' && snap.arena && snap.arena.ring && snap.arena.ring.kind === 'dust');
   for (let i = 0; i < 40000 && w.wave.cleared < 5; i++) {
     if (w.offer) sv.message(k, { t: 'cmd', cmd: { type: 'augment', id: w.offer.choices[0] } });
     if (w.wave.phase === 'intermission' && !(w.ring && w.ring.hold)) sv.message(k, { t: 'cmd', cmd: { type: 'nextWave' } });
@@ -339,7 +339,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const f0 = heroP().misc.fragment || 0, t0 = heroP().tickets;
   await sv.weekly(sv.players.get(pid), tok);
   const said = box.get(k).find((m) => m.t === 'weekly');
-  check('Weekly Echo online: each week taken part in is rewarded (Wishdust, shards; level 200: no Immortal Fragments)', said && said.weeks === 2 && (heroP().misc.fragment || 0) === f0 && heroP().tickets === t0 + 4, JSON.stringify(said));
+  check('Weekly Echo online: each week taken part in is rewarded (Wishdust, shards; level 200: no Immortal Fragments)', said && said.weeks === 2 && (heroP().misc.fragment || 0) === f0 && heroP().tickets === t0 + 6, JSON.stringify(said));
   check("...a Champion gets the Echo Champion glow, and the title shows by the name", heroP().glows.includes('echoed') && sv.players.get(pid).title === 'Weekly Echo Champion');
   await sv.weekly(sv.players.get(pid), tok);
   check('...and only once a week per account', (heroP().misc.fragment || 0) === f0 && [...box.get(k)].reverse().find((m) => m.t === 'weekly').weeks === 0);

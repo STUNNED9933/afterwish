@@ -34,7 +34,7 @@ const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'ca
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF, AFTERSTRIKE } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
-import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
+import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower, applyBless } from './shop.js';
 import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1, BREAK, breakMethods, withBreaks } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
@@ -78,7 +78,7 @@ import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFac
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { BREATH, breathMethods } from './lastbreath.js'; // (2.47.0)
-import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR } from './gearsources.js'; // (gear rework, stage 4)
+import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR, TROPHY_BY_ID, smithNeed, SMITH_XP, GLASS_NEED } from './gearsources.js'; // (gear rework, stage 4)
 import { HALL_PRE, hallPreLast } from './hallquests.js'; // (2.14.0)
 import { RARITIES, relevelItem, SLOTS, rollItem as rollItemRaw, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, plusCap, TEMPER, temperChance, temperBreak, checkpointOf, sandCost, SAND, WARD, sandFor, makeImprint, imprintWhyNot, pressImprint, imprintSand, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique as rollUniqueRaw, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
@@ -86,7 +86,7 @@ import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialT
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
-import { calm, EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
+import { calm, EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, RADIANT_DUST, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
 import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './appearance.js';
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
@@ -1442,6 +1442,7 @@ export class World {
     // (1.48, 1.49) the glow and the title worn each give a little (sim/shop.js LOOK_STATS). Not in a Weekly Echo, where
     // every hero is the same.
     if (!this.trial) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; m.critMult += look.critDmg; m.hpPct += look.hp; m.asPct += look.as; m.haste += look.haste; p.lookPower = look; }
+    if (!this.trial && p.shop) applyBless(m, p.shop); // (2.56.0) the Wishing Shop's blessings, the account's
     // (1.66) and every look the hero HAS gives a sliver (sim/shop.js ownStat). What they hold is counted afresh when a
     // glow, a sticker or a prize is gained, and otherwise every few seconds (a title can be earned by many things).
     if (!this.trial) {
@@ -1828,7 +1829,7 @@ export class World {
       else if (c.type === 'luckUse') this.luckUse();
       else if (c.type === 'keepClock') this.keepClock(c.now);
       else if (c.type === 'swapBounty') this.swapBounty(c.i);
-      else if (c.type === 'craftImmortal') this.craftImmortal(c.slot);
+      else if (c.type === 'trophyTrade') this.trophyTrade(String(c.id || ''), String(c.slot || ''));
       else if (c.type === 'summonRemnant') this.summonRemnant();
       else if (c.type === 'openCache') this.openCache(c.tier, c.n);
       else if (c.type === 'buyTome') this.buyTome();
@@ -1905,6 +1906,7 @@ export class World {
         this.festBuy(c.id);
         continue;
       }
+      if (c.type === 'shopBuy') { this.shopBuy(String(c.id || '')); continue; } // (2.56.0) a look from its back shelf
       if (c.type === 'shopPull') { // (1.46) the Wishing Shop: a draw, or ten
         this.shopPull(c.n);
         continue;
@@ -7220,14 +7222,16 @@ export class World {
     if (Math.floor(p.misc[id] / CRAFT.ore) > Math.floor(was / CRAFT.ore)) this.emit('miscGot', { id, n, total: p.misc[id], craft: true });
   }
   /**
-   * (gear rework, stage 4) Crafting at the Anvil: a piece of a tier whose boss has fallen to this hero, of the slot
+   * (gear rework, stage 4; 2.56.0: by the Wishkeep's smith, and it teaches the trade) Crafting: a piece of a tier whose boss has fallen to this hero, of the slot
    * chosen, for that tier's Ore and gold (its flames as quest gear's).
    */
   craftGear(tier, slot) {
     const p = this.player;
     tier = Number(tier);
     if (this.trial || !ORE_TIERS.includes(tier) || !GEAR_SLOTS.includes(slot)) return;
+    if (!this.tradeAt('smith')) return this.emit('craftRefused', { why: 'smith', tier });
     if (!(p.tiersOpen && p.tiersOpen[tier])) return this.emit('craftRefused', { why: 'boss', tier });
+    if (this.tradeAt('smith').lvl < smithNeed(tier)) return this.emit('craftRefused', { why: 'trade', craft: 'smith', need: smithNeed(tier) });
     const ore = oreId(tier), gold = CRAFT.gold(tier);
     if ((p.misc[ore] || 0) < CRAFT.ore || p.gold < gold) return this.emit('craftRefused', { why: 'cost', tier, ore: CRAFT.ore, gold });
     if (p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
@@ -7236,12 +7240,15 @@ export class World {
     const item = makePiece(this.rng, { slot, tier, cls: this.cls, how: 'quest' });
     item.crafted = true;
     p.bag.push(item);
-    this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, hero: this.cur.pid });
+    this.emit('gearCrafted', { tier, slot, name: item.name, rarity: item.rarity, hero: this.cur.pid, up: this.tradeLearn('smith', SMITH_XP) });
   }
   /** (14 Dec) A cube made at the forge (CUBE_CRAFT): a Dull Prism from a tier's Ore (100 and up), a Wishglass from Prisms. */
   craftCube(id, tier) {
     const p = this.player, R = CUBE_CRAFT[id];
     if (this.trial || !R) return;
+    const T = this.tradeAt('glass');
+    if (!T) return this.emit('craftRefused', { why: 'glass' });
+    if (T.lvl < GLASS_NEED[id]) return this.emit('craftRefused', { why: 'trade', craft: 'glass', need: GLASS_NEED[id] });
     const coins = (p.misc.coin || 0);
     if (id === 'prism') {
       tier = Number(tier);
@@ -9613,25 +9620,15 @@ export class World {
         this.emit('eventPaid', { kind: ev.kind, exp, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
         continue;
       }
-      // (1.9.27) paid by the world tier (EVENT_PAY): more on each, and a chance of an Immortal from tier II
+      // (1.9.27) paid by the world tier (EVENT_PAY)
       const pay = EVENT_PAY[Math.max(1, Math.min(EVENT_PAY.length - 1, this.worldTier()))];
       const p = this.player, k = share * mult;
-      const fragments = Math.max(1, Math.round(pay.fragments * k)), dust = Math.max(1, Math.round(pay.dust * k)), tickets = Math.max(share >= 0.5 ? 1 : 0, Math.round(pay.tickets * k));
-      this.giveMisc('fragment', fragments);
+      const dust = Math.max(1, Math.round(pay.dust * k)), tickets = Math.max(share >= 0.5 ? 1 : 0, Math.round(pay.tickets * k));
       p.dust += dust;
       p.tickets += tickets;
       const sigil = this.rng() < SIGIL.event * share;
       if (sigil) this.giveMisc('sigil', 1);
-      // Immortals: as many as it's worth (the chance times share times toughness: the whole part for sure, the rest a chance)
-      const want = (pay.immortal || 0) * k;
-      const n = Math.floor(want) + (this.rng() < want % 1 ? 1 : 0);
-      const items = [];
-      for (let i = 0; i < Math.min(5, n); i++) {
-        const it = rollItem(this.rng, Math.max(1, p.level), { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls });
-        this.giveItem(it);
-        items.push(it);
-      }
-      this.emit('eventPaid', { kind: ev.kind, fragments, dust, tickets, sigil, item: items[0] || null, items: items.length, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
+      this.emit('eventPaid', { kind: ev.kind, dust, tickets, sigil, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
       this.eventGoods(share); // (1.99) Wishbloom and Recasting Sand (it was a chance of a token: those come from limited-time events now)
     }
     this.use(was);
@@ -10042,8 +10039,7 @@ export class World {
     const id = this.nextId++;
     this.merchant = { id, x: c.x, z: c.z, left: MERCHANT.stay, level: L, stock };
     this.merchantAt = this.ticks;
-    const frag = stock.filter((s) => s.kind === 'fragment').reduce((a, s) => a + s.n, 0);
-    this.emit('merchantArrive', { map: this.map.name, x: c.x, z: c.z, fragments: frag, immortal: stock.some((s) => s.kind === 'immortal') });
+    this.emit('merchantArrive', { map: this.map.name, x: c.x, z: c.z });
     return this.merchant;
   }
 
@@ -10083,10 +10079,10 @@ export class World {
     let item = null;
     if (s.kind === 'dust') p.dust += s.n;
     else if (s.kind === 'glass') this.giveMisc('glass', 1);
-    else if (s.kind === 'fragment') this.giveMisc('fragment', s.n);
+    else if (s.kind === 'sand') this.giveMisc('sand', s.n);
+    else if (s.kind === 'sigil') this.giveMisc('sigil', 1);
     else if (s.kind === 'keys') p.keys = (p.keys || 0) + s.n;
     else if (s.kind === 'set') item = rollSetPiece(this.rng, mc.level, this.cls, p.spec);
-    else if (s.kind === 'immortal') item = rollItem(this.rng, mc.level, { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls });
     else item = rollItem(this.rng, mc.level, { minRarity: s.min, cls: this.cls });
     if (item) p.bag.push(item);
     this.emit('merchantSold', { label: s.label, item, dust: s.kind === 'dust' ? s.n : 0 });
@@ -10160,7 +10156,7 @@ export class World {
     if (Object.values(p.bossKills).some((n) => n >= REMNANT.after)) extra.push('sigil');
     const ex = extra[Math.floor(rng() * extra.length)];
     b.reward = {
-      fragments: BOUNTY.fragments[0] + Math.floor(rng() * (BOUNTY.fragments[1] - BOUNTY.fragments[0] + 1)),
+      dust: BOUNTY.dust[0] + Math.floor(rng() * (BOUNTY.dust[1] - BOUNTY.dust[0] + 1)),
       [ex]: ex === 'tickets' || ex === 'dust' ? BOUNTY.extra[ex][0] + Math.floor(rng() * (BOUNTY.extra[ex][1] - BOUNTY.extra[ex][0] + 1)) : ex === 'sigil' ? 1 : Math.round(60 * (1 + 0.15 * p.level) * (this.northOpen(p) ? TIERS[2].loot : 1)), // (1.89) a board job pays a hero past The Unmade as tier II did
       glass: rng() < BOUNTY.glass ? 1 : 0,
     };
@@ -12357,18 +12353,20 @@ export class World {
     this.emit('bountySwapped', {});
   }
 
-  /** Immortal Fragments: craft an Immortal for the chosen slot, at your level. */
-  craftImmortal(slot) {
-    const p = this.player;
-    if (!SLOTS.includes(slot) || p.level < FRAGMENTS.craftLevel || (p.misc.fragment || 0) < FRAGMENTS.craft || this.trial) return;
-    if (p.bag.length >= this.bagSize(p) && p.equipped[slot]) {
-      this.emit('bagFull');
-      return;
-    }
-    p.misc.fragment -= FRAGMENTS.craft;
-    const item = rollItemRaw(this.rng, p.level, { weights: [0, 0, 0, 0, 0, 0, 1], slot, cls: this.cls }); // (level 200) the forge makes Immortals (its fragments come only from the daily bosses)
-    this.giveItem(item);
-    this.emit('crafted', { item });
+  /** (2.56.0) Immortal Fragments across Crake's scale, in Haven (gearsources.js TROPHY): it was a row of buttons in the inventory. */
+  trophyTrade(id, slot) {
+    const p = this.player, T = TROPHY_BY_ID[id];
+    if (!T || this.trial || !this.inTown(p) || p.level < T.level || (T.slot && !SLOTS.includes(slot))) return;
+    if ((p.misc.fragment || 0) < T.cost) return this.emit('craftRefused', { why: 'fragments', need: T.cost });
+    if (T.slot && p.bag.length >= this.bagSize(p)) return this.emit('bagFull', {});
+    p.misc.fragment -= T.cost;
+    let item = null;
+    if (id === 'piece') item = makePiece(this.rng, { slot, tier: Math.min(180, tierFor(p.level)), cls: this.cls, boss: true });
+    else if (id === 'best') item = rollItemRaw(this.rng, p.level, { weights: [0, 0, 0, 0, 0, 0, 1], slot, cls: this.cls }); // (level 200: the gate is not asked; its Fragments come from the bosses)
+    else if (id === 'wishglass') this.giveCube('wishglass', 1, true);
+    else this.giveMisc(id, 1);
+    if (item) p.bag.push(item);
+    this.emit('trophyTraded', { id, name: item ? item.name : T.name, item: item || undefined, hero: this.cur.pid });
   }
 
   /**
@@ -12458,12 +12456,11 @@ export class World {
     const p = this.player;
     const n = Math.max(0, Math.floor(weeks) || 0);
     if (n) {
-      this.giveMisc('fragment', WEEKLY_REWARD.fragments * n);
       p.dust += WEEKLY_REWARD.dust * n;
       p.tickets += WEEKLY_REWARD.tickets * n;
     }
     if (champion) this.unlockGlow('echoed');
-    if (n || champion) this.emit('weeklyReward', { weeks: n, fragments: WEEKLY_REWARD.fragments * n, dust: WEEKLY_REWARD.dust * n, tickets: WEEKLY_REWARD.tickets * n, champion: !!champion });
+    if (n || champion) this.emit('weeklyReward', { weeks: n, dust: WEEKLY_REWARD.dust * n, tickets: WEEKLY_REWARD.tickets * n, champion: !!champion });
   }
 
   /**
@@ -12496,11 +12493,11 @@ export class World {
     if (!r || r.paid[this.cur.pid]) return;
     r.given = r.given || {};
     const due = ringWhole(r.pot) - (r.given[this.cur.pid] || 0);
-    const got = due > 0 ? this.ringHand(r, due) : { scrapped: 0, immortals: 0 };
+    const got = due > 0 ? this.ringHand(r, due) : { scrapped: 0 };
     r.given[this.cur.pid] = ringWhole(r.pot);
     r.paid[this.cur.pid] = true;
     this.sweepLoot();
-    this.emit('ringPaid', { kind: r.kind, slot: r.slot, n: ringWhole(r.pot), wave: r.wave || 0, scrapped: got.scrapped, immortals: got.immortals, total: true });
+    this.emit('ringPaid', { kind: r.kind, slot: r.slot, n: ringWhole(r.pot), wave: r.wave || 0, scrapped: got.scrapped, total: true });
   }
 
   /** (0.65) After every wave: each hero gets what the spoils have grown by since they were last paid. */
@@ -12515,7 +12512,7 @@ export class World {
       r.given[h.pid] = (r.given[h.pid] || 0) + due;
       this.as(h, () => {
         const got = this.ringHand(r, due);
-        this.emit('ringDrop', { kind: r.kind, slot: r.slot, n: due, wave: r.wave || 0, scrapped: got.scrapped, immortals: got.immortals });
+        this.emit('ringDrop', { kind: r.kind, slot: r.slot, n: due, wave: r.wave || 0, scrapped: got.scrapped });
       });
     }
   }
@@ -12523,19 +12520,14 @@ export class World {
   /** Hand `n` of the run's focus to the acting hero (gold, Fragments, Wishdust or gear for its slot). */
   ringHand(r, n) {
     const p = this.player;
-    let scrapped = 0, immortals = 0;
+    let scrapped = 0;
     if (r.kind === 'gold') p.gold += n;
-    else if (r.kind === 'fragment' && n) this.giveMisc('fragment', n);
     else if (r.kind === 'dust') p.dust += n;
     else if (r.kind === 'gear') {
       const deep = r.wave || 0;
       const rar = RING.gearRarity(deep);
-      const rng = this.streamRng('ringGear', (this.ticks + this.nextId) | 0);
       for (let i = 0; i < n; i++) {
-        const imm = rng() < RING.immortal(deep); // (0.61.1) from wave 20, a chance of an Immortal
-        const r2 = imm ? 6 : rar;
-        if (imm) immortals++;
-        const item = rollItem(this.rng, Math.max(1, p.level), { minRarity: r2, weights: RARITY_ONLY(r2), slot: r.slot, cls: this.cls });
+        const item = rollItem(this.rng, Math.max(1, p.level), { minRarity: rar, weights: RARITY_ONLY(rar), slot: r.slot, cls: this.cls });
         if (!p.equipped[item.slot]) {
           p.equipped[item.slot] = item;
           this.recalcStats();
@@ -12548,7 +12540,7 @@ export class World {
         }
       }
     }
-    return { scrapped, immortals };
+    return { scrapped };
   }
 
   /**
@@ -13364,8 +13356,8 @@ export class World {
   }
 
   giveMisc(id, n = 1) {
-    if (id === 'fragment' && !IMMORTAL_GATE.open) return; // (level 200) Immortal Fragments: only from the daily bosses
     const p = this.player;
+    if (id === 'fragment' && !IMMORTAL_GATE.open) { p.dust += Math.ceil(n / 2); return; } // (level 200) Immortal Fragments: only from the daily bosses. (2.56.0: Wishdust for any that still come from elsewhere, not nothing)
     p.misc[id] = (p.misc[id] || 0) + n;
     this.emit('miscGot', { id, n, total: p.misc[id] });
   }
@@ -13717,8 +13709,8 @@ export class World {
     const items = sourced ? [] : T.items.map((o) => rollItem(rng, c.level, o.weights ? { weights: odds(o), cls: this.cls } : { minRarity: o.min, cls: this.cls }));
     if (!sourced && c.tier === 'radiant' && !this.trial && rng() < 0.2) items.push(rollSetPiece(rng, c.level, this.cls, this.player.spec)); // a set piece, now and then (0.29; 0.49: more often)
     if (sourced) { this.giveOre(oreId(oreTierOf(c.level)), T.items.length * 2); if (T.items.length > 1) this.giveMisc('sand', T.items.length - 1); }
-    const frags = T.fragments && !this.trial ? FRAGMENTS.radiant[0] + Math.floor(rng() * (FRAGMENTS.radiant[1] - FRAGMENTS.radiant[0] + 1)) : 0;
-    if (frags) this.giveMisc('fragment', frags); // (0.49)
+    const dust = T.dust && !this.trial ? RADIANT_DUST[0] + Math.floor(rng() * (RADIANT_DUST[1] - RADIANT_DUST[0] + 1)) : 0;
+    p.dust += dust; // (0.49; 2.56.0: Wishdust)
     items.forEach((item, i) => {
       const a = (i / items.length) * TAU + 0.6;
       const at = this.clampToArena(c.x + dCos(a) * 1.1, c.z + dSin(a) * 1.1, 1);
@@ -13727,7 +13719,7 @@ export class World {
       this.emit('lootDrop', { id: drop.id, x: at.x, z: at.z, rarity: item.rarity });
     });
     const best = items.reduce((m, it) => Math.max(m, it.rarity), 0);
-    this.emit('chestOpen', { id: c.id, x: c.x, z: c.z, tier: c.tier, gold, tickets: T.tickets || 0, best, frags });
+    this.emit('chestOpen', { id: c.id, x: c.x, z: c.z, tier: c.tier, gold, tickets: T.tickets || 0, best, dust });
   }
 
   stepLoot(dt) {
@@ -16128,16 +16120,13 @@ export class World {
       if (e.elite && !e.rare && !e.def.boss) this.bountyEvent('elite');
       if (e.rare) {
         this.bountyEvent('storied');
-        this.giveMisc('fragment', FRAGMENTS.storied);
         if (this.rng() < SIGIL.storied) this.giveMisc('sigil', 1);
       }
       if (e.def.thief) {
         this.bountyEvent('thief');
-        this.giveMisc('fragment', FRAGMENTS.thief);
       }
       if (e.remnant) {
         this.bountyEvent('remnant');
-        this.giveMisc('fragment', FRAGMENTS.remnant);
       }
       if (!e.def.thief && !e.tide) this.sandFromKill(e); // (1.90) Recasting Sand
       if (!e.def.thief && !e.tide && !e.def.summon) this.useFromKill(e); // (1.94) a potion, now and then
@@ -16155,11 +16144,9 @@ export class World {
         const S = ELITE_SPOILS;
         const dust = this.keptRate(S.dust[0] + Math.floor(this.rng() * (S.dust[1] - S.dust[0] + 1)));
         p.dust += dust;
-        const frag = this.rng() < S.fragment;
-        if (frag) this.giveMisc('fragment', 1);
         const chest = !this.instanced() && this.rng() < S.chest;
         if (chest) this.addChestAt(e.x, e.z, 'radiant');
-        this.emit('eliteSpoils', { x: e.x, z: e.z, dust, frag, chest });
+        this.emit('eliteSpoils', { x: e.x, z: e.z, dust, chest });
         if (this.worldTier() === NIGHTMARE_TIER && this.rng() < 0.04) {
           // (1.17) a Nightmare elite, now and then: a Wishglass
           p.wishglass = (p.wishglass || 0) + 1;

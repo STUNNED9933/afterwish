@@ -79,7 +79,7 @@ export const AUGMENTS = {
   r_aftershock: { name: 'Aftershock', slot: 'r', tier: 2, desc: 'One second after Skyfall lands, the ground erupts again for 60% damage.', apply: (m) => { m.rAftershock = 0.6; } },
 
   // (0.61.1) the parry augments are gone (few took them); in their place, strong buffs anyone wants
-  h_quick: { name: 'Quickening', slot: 'hero', tier: 1, desc: '+40 ability haste.', apply: (m) => { m.haste += 40; } },
+  h_quick: { name: 'Quickening', slot: 'hero', tier: 1, desc: '10% chance that a skill has no cooldown.', apply: (m) => { m.haste += 100; } },
   h_fervor: { name: 'Fervor', slot: 'hero', tier: 1, desc: '+12% attack speed and +12% attack damage.', apply: (m) => { m.asPct += 0.12; m.adPct += 0.12; } },
   h_deadly: { name: 'Deadly', slot: 'hero', tier: 1, desc: 'Crits deal 40% more damage.', apply: (m) => { m.critMult += 0.4; } },
   h_giant: { name: 'Giant', slot: 'hero', cls: 'warrior', spec: 'bulwark', tier: 1, desc: '+25% maximum health.', apply: (m) => { m.hpPct += 0.25; } }, // (0.61.1) only the tank wants it

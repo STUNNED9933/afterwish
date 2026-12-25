@@ -333,7 +333,7 @@ const CASES = {
     lore: `A knight who wished to never lose. It was granted: it cannot lose, so it cannot stop. The mask is gold because the face under it stopped mattering.`,
     more: `When two of them meet on the road they bow to each other, perfectly, at exactly the same moment, and walk on.`,
     rest: `Parry the thrust and the sweep. When the ground goes amber around it, that is Kneel: a Dominion. Parry it perfectly, or be outside it.`,
-    tips: [`Thrust, then a wide sweep that Mind-Locks you briefly if it lands.`, `Kneel (amber, all around it) is a Dominion: a perfect parry turns it.`, `Short of the map's Animus, only a near-frame-perfect parry turns a Dominion.`],
+    tips: [`Thrust, then a wide sweep.`, `Kneel (amber, all around it) is a Dominion: a perfect parry turns it.`],
   },
   cantor: {
     lore: `Someone who wished their song would never end. It has not. It has been the same note for a very long time.`,
@@ -344,14 +344,14 @@ const CASES = {
   thurifer: {
     lore: `A priest who wished for every prayer to be answered. Its incense is what the answers smell like: sweet, and too much.`,
     more: `It never swings the censer at the Granted. Only near them. They lean into the smoke like cats to a hand.`,
-    rest: `Kill it first. Its incense makes the Granted near it hit 30% harder, and the smoke Mind-Locks you if you stand in it.`,
-    tips: [`Gives a nearby Granted 30% more damage every few seconds.`, `The incense falls in a scatter: each one Mind-Locks briefly.`, `Its censer swing up close is parryable.`],
+    rest: `Kill it first. Its incense makes the Granted near it hit 30% harder.`,
+    tips: [`Gives a nearby Granted 30% more damage every few seconds.`, `The incense falls in a scatter: walk between.`, `Its censer swing up close is parryable.`],
   },
   colossus: {
     lore: `A statue someone wished would come to life. It did, slowly, from the outside in. It is still hollow in the middle.`,
     more: `Under the gold there is a name chiselled into its heel, and under that, a smaller one. The sculptor's, perhaps.`,
-    rest: `Parry the fist: it Mind-Locks you if it lands. Weight of Heaven is a huge amber circle: parry it perfectly, or leave.`,
-    tips: [`Heavy: slow to turn, hard to stagger.`, `Its fist Mind-Locks you briefly.`, `Weight (amber, six metres) is a Dominion.`],
+    rest: `Parry the fist. Weight of Heaven is a huge amber circle: parry it perfectly, or leave.`,
+    tips: [`Heavy: slow to turn, hard to stagger.`, `Its fist is slow: parry it.`, `Weight (amber, six metres) is a Dominion.`],
   },
   veiled: {
     lore: `Someone who wished nobody would ever see them cry. Nobody can see them at all now.`,
@@ -370,28 +370,28 @@ const CASES = {
     hints: [`Turnkey and Shut are amber: Dominions. Watch for the gold ground, not the swing.`, `Doors fall all around you: each one locks your mind. Keep moving between them.`, `Below seven tenths it lets its keepers in. Parry them, then go back to it.`],
     lore: `Ianitor kept the door between the Starwell and the sky. Once it was a gatekeeper of Votum who drank from what pooled under the mountain, and rose. It was asked once to let someone in, and has been letting everyone in ever since, and nobody out.`,
     rest: `Parry the amber perfectly. Never stand where the doors fall.`,
-    tips: [`Turnkey: a Dominion all around it.`, `Shut: a wide amber swing in front.`, `Doors: falling gold that Mind-Locks.`, `Keepers: two of the Answered, below 70%.`],
+    tips: [`Turnkey: a Dominion all around it.`, `Shut: a wide amber swing in front.`, `Doors: falling gold.`, `Keepers: two of the Answered, below 70%.`],
   },
   arbiter: {
     seen: `A judge in white with a scale and a sword, and a blindfold so it cannot see who is asking.`,
     hints: [`Verdict is a long amber cut in front. Sentence opens under you.`, `Weighed: a ring. Stand close or far, never in it.`, `Its Cantors sing while it judges. Silence them.`],
     lore: `Once a judge of Votum, who drank from the Primordials to be certain. It was wished to be fair. It is. It answers every question with the truth, all of it, at once, and nothing has ever survived hearing it.`,
     rest: `Two Dominions, Verdict and Sentence. Read the amber early.`,
-    tips: [`Verdict: a narrow amber arc, far reaching.`, `Sentence: amber under you.`, `Scales: a ring that Mind-Locks.`, `Calls Cantors, up to four.`],
+    tips: [`Verdict: a narrow amber arc, far reaching.`, `Sentence: amber under you.`, `Scales: a ring. Stand close, or far.`, `Calls Cantors, up to four.`],
   },
   desiderium: {
     seen: `Porcelain and gold, hollow in the chest, and every one of its arms reaching for you.`,
     hints: [`Grasp pulls you in before it lands. Be leaving before it begins.`, `Hunger throws gold in every direction. Parry what comes at you.`, `Below three quarters, the Veiled come.`],
     lore: `Once a merchant prince of Votum, who drank the deepest. What was left when every want in the hall was met: the wanting itself. It was never answered, because it was the asking. It was the one who sat at the council's doors in white, filling cups. It does not want anything in particular. It wants.`,
     rest: `Grasp is a Dominion that drags you in. Parry it perfectly, or never be near it.`,
-    tips: [`Grasp: pulls, then an amber circle.`, `Reach: a wide amber swing.`, `Covet: falling gold that follows you and Mind-Locks.`, `Hunger: sixteen motes, all parryable.`],
+    tips: [`Grasp: pulls, then an amber circle.`, `Reach: a wide amber swing.`, `Covet: falling gold that follows you.`, `Hunger: sixteen motes, all parryable.`],
   },
   fiat: {
     seen: `The top of the sky. Something made of light and gold, very calm, waiting to give you what you want.`,
-    hints: [`Amen comes twice. Parry both.`, `Granted is a cross of four long lines, and it Mind-Locks.`, `Let It Be is the largest amber you will ever see. Below its Animus, that is the fight.`],
+    hints: [`Amen comes twice. Parry both.`, `Granted is a cross of four long lines. Stand between them.`, `Let It Be is the largest amber you will ever see.`],
     lore: `Fiat. Let it be done. The first of Votum to drink from what grew under the mountain, and the first to rise. It answered the Queen, and the star, and every wish that ever reached the sky, and it let the court's wanting through to the cradle because nobody asked it not to. It has never once said no, and it does not know how.`,
     rest: `Every amber is a Dominion: Let It Be, Decree, and Amen twice.`,
-    tips: [`Let It Be: amber, eight metres around it.`, `Decree: amber under you.`, `Amen: two wide amber swings in a row.`, `Granted: a cross of four lines; Mind-Locks.`, `Below 60% it raises a Gilded Colossus.`],
+    tips: [`Let It Be: amber, eight metres around it.`, `Decree: amber under you.`, `Amen: two wide amber swings in a row.`, `Granted: a cross of four lines.`, `Below 60% it raises a Gilded Colossus.`],
   },
   // ------------------------------------------------------------- strays
   wishthief: {

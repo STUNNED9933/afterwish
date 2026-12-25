@@ -7,7 +7,8 @@ import { MAPS, mapTier, isTown, TOWN_IDS } from '../sim/maps.js';
 import { CONFIG } from '../config.js'; // (1.92) WAY_TOWNS
 import { NPCS, SIGNS, QUESTS, QUEST_IDS, questOpensAt, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
-import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
+import { caelumNeed } from '../sim/sigils.js';
+import { CAELUM, DEEP, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
 import { BOSS_CP } from '../sim/bosscp.js';
 import { LEVELS_200 } from '../sim/levels200.js'; // (level 200)
 import { gateLack } from '../sim/gates.js';
@@ -114,7 +115,7 @@ export function mapReady(world, id) {
   if (!m) return false;
   if (world.map && world.map.id === id) return true; // here already
   const C = CAELUM.maps[id];
-  if (C && animusShort(p.animus, C.animus)) return false;
+  if (C && world.ember && world.ember(p) < caelumNeed(C.animus)) return false;
   if (m.deep) {
     const D = DEEP.depths[m.deep];
     if (world.depthOpen && !world.depthOpen(p, m.deep)) return false;
@@ -216,9 +217,9 @@ export function notReadyWhy(world, questId) {
   const opener = shut && world.mapOpener && world.mapOpener(shut);
   if (opener && QUESTS[opener] && world.questState(opener) !== 'done') return `${MAPS[shut].name} opens with "${QUESTS[opener].name}" (the story)`;
   const C = wants.map((w) => CAELUM.maps[w.map]).find(Boolean);
-  if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
+  if (C && world.ember && world.ember(p) < caelumNeed(C.animus)) return `Needs ${caelumNeed(C.animus)} Resonance (you have ${world.ember(p)})`;
   const D = wants.map((w) => MAPS[w.map] && MAPS[w.map].deep && DEEP.depths[MAPS[w.map].deep]).find(Boolean);
-  if (D && world.ember && world.ember(p) < D.ember) return `Needs ${D.ember} Ember (you have ${world.ember(p)})`;
+  if (D && world.ember && world.ember(p) < D.ember) return `Needs ${D.ember} Resonance (you have ${world.ember(p)})`;
   if (world.northOpen && !world.northOpen(p) && wants.some((w) => MAPS[w.map] && MAPS[w.map].fromTier)) return 'Opens once The Unmade has fallen'; // (1.89; it was: a World Tier)
   return 'Not open to you yet';
 }

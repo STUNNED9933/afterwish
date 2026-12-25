@@ -1363,20 +1363,6 @@ button.tiny { padding: 1px 8px; font-size: 12px; margin-left: 6px; }
 .m-sum b { color: #ffd24a; }
 
 /* Mind-Locked (0.64) */
-#mindlock { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 40; pointer-events: none; display: none; }
-#mindlock.on { display: block; }
-#mindlock .ml-ring { position: relative; width: 150px; height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-#mindlock svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-#mindlock circle { fill: none; stroke-width: 6; }
-#mindlock .ml-track { stroke: rgba(255, 214, 140, 0.18); }
-#mindlock .ml-left { stroke: #ffc860; stroke-dasharray: 100; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255, 200, 100, 0.7)); }
-#mindlock.short .ml-left { stroke: #ff7a3a; }
-#mindlock b { font: italic 600 22px var(--display); color: #fff2d0; text-shadow: 0 2px 0 #000, 0 0 12px rgba(255, 200, 100, 0.6); }
-#mindlock span { font: 600 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #e0cfa8; text-shadow: 0 1px 0 #000; }
-#mindlock.crack .ml-left { stroke: #ffffff; stroke-width: 10; filter: drop-shadow(0 0 14px #fff); }
-#mindlock.crack b { color: #fff; }
-#mindlock.slip .ml-ring { animation: ml-slip 0.25s; }
-@keyframes ml-slip { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
 /* (0.66) the merchant's wares: fresh each visit; Immortal ones in gold */
 .quest.ware h4 small::before { content: 'Today only · '; color: #c9b27a; }
@@ -3281,14 +3267,6 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 #job-peek-close { justify-self: end; }
 
 /* ---- (1.51) Tempo: beats for each different skill in a row, small over the skill bar, fading as it runs out */
-#tempo { position: fixed; left: 50%; bottom: 236px; transform: translateX(-50%); pointer-events: none; opacity: 0; display: flex; gap: 8px; align-items: baseline; font: 700 12px var(--body, system-ui); color: #ffe9a8; text-shadow: 0 1px 3px #000; z-index: 5; }
-#tempo b { letter-spacing: 3px; font-size: 13px; } #tempo b i { font-style: normal; opacity: 0.35; }
-#tempo.explain { flex-wrap: wrap; justify-content: center; max-width: 420px; } /* (1.74.15) what Tempo is, for a player's first chains */
-#tempo em { flex-basis: 100%; text-align: center; font: 500 11.5px/1.35 var(--body, system-ui); font-style: normal; letter-spacing: 0; opacity: 0.95; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.85); }
-#tempo.on { animation: tempo-fade var(--secs, 4s) linear forwards; }
-#tempo.full b { color: #fff4c8; text-shadow: 0 0 8px #ffd25a, 0 1px 3px #000; }
-@keyframes tempo-fade { 0% { opacity: 1; transform: translateX(-50%) scale(1.12); } 6% { transform: translateX(-50%) scale(1); } 75% { opacity: 0.9; } 100% { opacity: 0; } }
-body:has(#hint:not(.hidden)) #tempo, body:has(#prompt:not(.hidden)) #tempo { bottom: 212px; }
 
 /* ---- (1.52) Ko Ko: "cursor is not the game cursor in main menu or in pause page". The pointer is the game's own on
    every page and over every button; only the game's canvas changes it by what is under it, and a text box keeps its
@@ -6112,3 +6090,10 @@ body.form-on #tutor-held { bottom: 404px; }
 
 .tp-others { margin-top: 10px; } .tp-others summary { cursor: pointer; padding: 10px 4px; color: #cfd5e4; font: 600 15px var(--body); } .tp-others summary small { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .tp-others summary:hover, .tp-others summary:focus-visible { color: #fff3d2; } .tp-others .tp-row { margin-bottom: 8px; }
+
+/* (2.56.0) the Sleeping Blade's depths: each one's own level, and how it stands to the hero */
+.sp-depth .sp-lv { font-size: 0.82em; opacity: 0.8; margin-left: 6px; }
+.sp-fit { font-weight: 600; }
+.sp-fit.easy { color: #9fd8a4; }
+.sp-fit.even { color: #ffd98a; }
+.sp-fit.party { color: #ffab91; }

@@ -38,7 +38,7 @@ export const BIND = {
 // is left of the second skill's cooldown; `cancel`: how much harder a skill hits when it cuts a heavy blow's recovery;
 // `feint`: what is left of a heavy blow's cooldown when a dash calls it off in the wind-up.
 const MOVERS = new Set(['dash', 'blink', 'blinkTo', 'leystep', 'grapple', 'iaidash']);
-export const FLOW = { window: 3, chainCd: 0.7, cancel: 1.2, feint: 0.3, recoilDur: 0.22, tempoMax: 5, tempoPer: 0.03, tempoFor: 4 };
+export const FLOW = { window: 3, cancel: 1.2, feint: 0.3, recoilDur: 0.22, steady: 1.12 }; // (2.56.0) steady: what Tempo came to in a real fight, on every skill now
 // (1.51) The chain route through every kit (docs/design/skills-5-maple-combos.md): the mover into the first skill, the
 // first skill into the book's first, the second into the book's second. From there the book's own chains go on.
 export const BASE_LINKS = [['e', 'q'], ['q', 'b1'], ['w', 'b2']];

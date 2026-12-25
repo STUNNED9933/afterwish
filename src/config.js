@@ -122,26 +122,7 @@ export const CONFIG = {
   PARRY_CUE_LEAD: 0.33, // enemies flash this long before their hit lands
   PARRY_BUFFER: 0.2, // pressing parry slightly early (during cooldown) still counts
   PARRY_MOVE_MULT: 0.45, // movement speed while the parry stance is up
-  // Mind-Locked (0.64): the Granted's stun. You cannot move, attack or cast; Animus shortens it. A lock
-  // "cracks" now and then (first after `first` seconds, then every `every`), for `crack` seconds: press
-  // parry inside a crack and you break free. Outside one, it holds `miss` seconds longer. Locks that come
-  // close together (within `chain` seconds of the last one ending) are shorter (`dr`), and after one ends
-  // you cannot be locked for `immune` seconds, unless you are short of the map's Animus: then nothing
-  // stops the next one but your own timing.
-  MIND_LOCK: { first: 0.45, every: 0.75, crack: 0.1, miss: 0.3, chain: 3, dr: [1, 0.6, 0.35, 0.2], immune: 2.5 },
-  // Dominion (0.64): the Granted's great attacks. With the Animus a map asks, they are parried on the
-  // perfect window only, and land for little (plus a short lock). Short of it, only on `frame` seconds
-  // after the press (two ticks), and if one lands it takes `short` of your max health, nothing reduces
-  // it, rolling through it does not help, and the lock is long.
-  DOMINION: { frame: 0.034, short: 0.9, lock: 0.8, lockShort: 4 },
-  // The Will (0.68; 0.69): what filters out those short of the Animus. While you are short of it and
-  // within `range` of anything that asks for it (Caelum, the Echo Ring from wave 50), an amber ring follows
-  // you every `every` seconds (`first` after it notices you) and strikes twice: after `windup`, then `gap`
-  // later. Each strike is a Dominion that only a perfect parry turns (the ordinary perfect window); rolling
-  // does not help. Fail one and it takes 90% of your health and Mind-Locks you (and the second does not
-  // come). While it is on you, until `grace` after it ends, everything else hits you `guard` as hard: the
-  // test is the parries, not surviving the crowd meanwhile. Those with the Animus are never asked.
-  WILL: { range: 24, first: 3, every: [6, 8], windup: 1.3, gap: 0.8, strikes: 2, radius: 2.2, dmg: 10, guard: 0.01, grace: 0.5 },
+  // Dominion (0.64): the Granted's great attacks (amber). Only a perfect parry turns one; a dash slips it.
   PERFECT_HEAL: 0.04, // fraction of max HP restored by a perfect parry
   // 0.28: warrior and mage
   RECKON_PER: 0.25, // Reckoning (Bulwark): Whirlwind deals this much more per stack
@@ -182,16 +163,6 @@ export const CONFIG = {
   // Fills mostly with time spent fighting (perSec while you have hit something in the last `combat` s), the
   // same for every class, plus a little with every hit and more with parries.
   LIMIT: { radius: 14, max: 12, chainMax: 120, minHops: 4, finale: 0.45, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, perSec: 2.2, combat: 3, perHit: 0.08, hitCap: 0.5, parry: 6, boss: 1 }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
-  // (1.8.6) Lacuna's foes follow your power past the hero it was tuned for (Eternal level 10 in every slot, no
-  // talents or Wishborne: about this much damage and health), `follow` of the way (world.js lacunaFoeScale)
-  LACUNA_REF: { ad: 67000, hp: 447000, follow: 0.9 },
-  // (1.9.11) Breaches rise with the strongest hero there, past what a hero on World Tier II is expected to have
-  // (scaled up with each tier's enemies), so a fully geared hero still has to climb; gear still helps (follow < 1).
-  // A hero's damage grows faster than its attack (crits, ranks and Eternal effects multiply), so health follows
-  // attack more steeply (hpExp) than damage follows health.
-  BREACH_REF: { ad: 2500, hp: 18000, follow: 0.85 }, // health: (attack / reference) to the 2.25 (world.js breachMatch)
-  // (1.9) Nightmare bosses (the Waygate's switch): health and damage times these, far dirtier fighting (cunning
-  // added), and loot times `loot`; the first Nightmare kill of each boss is its sticker
   NIGHTMARE: { hp: 5, dmg: 1.7, cunning: 0.4, loot: 2 }, // (1.9.12 health 2.6 to 5, on top of endgame strength and the power match)
   BEYOND: { max: 100, ranks: 5, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 }, // (1.28: 5 Beyond ranks, a Beyond point every 5 Beyond levels)
   RANK_DAMAGE: 0.285, // (1.28) +28.5% ability damage per rank above 1 (rank 5: x2.14, as rank 20 was at 6% a rank)

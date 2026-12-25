@@ -147,6 +147,9 @@ MAPS.gauntlet = {
   portals: [{ to: 'town', angle: 0 }],
 };
 
+/** (2.56.0) The six stand at the ten the strongest hero's level is in (67: level 60), not at the level itself: a hero who grows past it feels it, until the next ten. */
+export const gauntletLevel = (heroes) => { const lv = Math.max(...heroes.map((h) => (h.player ? h.player.level : 1))); return Math.min(200, Math.max(GAUNTLET.minLevel, Math.floor(lv / 10) * 10)); };
+
 export const gauntletMethods = {
   /** Into the Gauntlet (from the Echo Ring in Haven). */
   enterGauntlet(depth = 0) {
@@ -202,7 +205,7 @@ export const gauntletMethods = {
   /** The next floor's boss: the hero's level, tougher each floor, the week's modifiers on it. */
   gauntletFloor() {
     const R = this.gRun, type = R.plan.floors[R.floor];
-    const lv = Math.min(200, Math.max(GAUNTLET.minLevel, ...this.heroes.map((h) => (h.player ? h.player.level : 1))));
+    const lv = gauntletLevel(this.heroes);
     const e = this.spawnEnemy(type, { level: lv, x: 0, z: 0 });
     if (!e) return;
     e.x = e.px = 0; e.z = e.pz = 0;

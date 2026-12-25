@@ -6,7 +6,7 @@ import { MAPS } from '../src/sim/maps.js';
 import { MISC } from '../src/sim/items.js';
 import { QUESTS } from '../src/sim/story.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
-import { SPIRIT, SPIRIT_ROOMS, cleanSpirit, spiritGrade, spiritPay, spiritFoes } from '../src/sim/spirit.js';
+import { SPIRIT, SPIRIT_LV, SPIRIT_TOUGH, SPIRIT_ROOMS, cleanSpirit, spiritGrade, spiritPay, spiritFoes, spiritOpen, spiritFit, spiritLevel } from '../src/sim/spirit.js';
 import { realmHero } from '../src/sim/realmhero.js';
 
 let pass = 0, fail = 0;
@@ -19,7 +19,7 @@ const slay = (w) => { for (const e of w.enemies) if (e.realm && !e.dead) w.killE
 {
   const c = cleanSpirit(null);
   ok(c.top === 0 && c.open === 1 && c.runs === 0 && Object.keys(c.best).length === 0, 'a hero with no record (every old save): nothing cleared, the first depth open');
-  const d = cleanSpirit({ top: 99, open: -4, day: 'x', runs: 2.7, best: { 3: 120.44, 0: 5, 21: 9, 4: 9999, x: 1, 2.5: 40 }, extra: 1 });
+  const d = cleanSpirit({ v: 2, top: 99, open: -4, day: 'x', runs: 2.7, best: { 3: 120.44, 0: 5, 21: 9, 4: 9999, x: 1, 2.5: 40 }, extra: 1 });
   ok(d.top === SPIRIT.maxTier && d.open === 1 && d.day === 0 && d.runs === 2 && d.best[3] === 120.4 && Object.keys(d.best).length === 1 && d.extra === undefined, 'a record is cleaned: bounds, whole numbers, only real times');
   ok(spiritGrade(SPIRIT.time * 0.5) === 'S' && spiritGrade(SPIRIT.time * 0.51) === 'A' && spiritGrade(SPIRIT.time * 0.8) === 'B' && spiritGrade(SPIRIT.time) === 'C', 'the grade is the share of the clock used');
   ok(spiritPay(1, 'S').sand > spiritPay(1, 'C').sand && spiritPay(8, 'B').sand > spiritPay(2, 'B').sand && spiritPay(3, 'S').starfire === 0 && spiritPay(8, 'A').starfire >= 2 && spiritPay(5, 'C').chest === 'wooden' && spiritPay(5, 'B').chest === 'gilded', 'a faster clear and a deeper one pay more; Starfire from depth 4');
@@ -27,6 +27,19 @@ const slay = (w) => { for (const e of w.enemies) if (e.realm && !e.dead) w.killE
   ok(SPIRIT_ROOMS.length === SPIRIT.rooms && SPIRIT_ROOMS.every((r) => r.name && r.line), 'five halls, each named');
   ok(FRIEND_CMDS.has('spirit'), 'the blade can be drawn online');
   for (const lv of [30, 60, 100, 150, 200, 260]) { const f = spiritFoes(lv); ok(f.types.length >= 2 && f.level <= lv && MAPS[f.id] && !MAPS[f.id].lacuna && !MAPS[f.id].caelum, `enemies for a hero of level ${lv}: a field at or below it`); }
+}
+
+// --- (2.56.0) a depth is as strong as it is, whoever comes
+{
+  const at = (level) => { const w = hero(level); w.player.spirit = { ...cleanSpirit(null), open: 20 }; w.command({ type: 'spirit', do: 'enter', tier: 3 }); w.step(CONFIG.TICK); return w.enemies.filter((e) => e.realm).map((e) => `${e.type}:${e.level}:${e.maxHp}`).sort().join(); };
+  const a = at(50), b = at(120), c = at(200);
+  ok(a.length > 50 && a === b && b === c, 'depth 3 has the same enemies for a hero of level 50, 120 and 200');
+  ok(SPIRIT_LV.length === SPIRIT.maxTier && SPIRIT_TOUGH.length === SPIRIT.maxTier && SPIRIT_LV.every((l, i) => !i || l > SPIRIT_LV[i - 1]) && SPIRIT_LV[19] === 200, 'twenty depths, each of a higher level than the last');
+  ok(spiritOpen(cleanSpirit(null), 30) === 1 && spiritOpen(cleanSpirit(null), 95) === 8 && spiritOpen(cleanSpirit(null), 200) === 20 && spiritOpen({ open: 7 }, 30) === 7, 'open: what the level makes worth trying, or what was cleared');
+  ok(spiritFit(1, 60) === 'easy' && spiritFit(4, 60) === 'even' && spiritFit(5, 60) === 'party' && spiritFit(20, 200) === 'party', 'and the window says how each one stands to the hero');
+  ok(spiritPay(6, 'A', 3).sand > spiritPay(6, 'A', 1).sand, 'a party is paid more, each');
+  const old = cleanSpirit({ top: 9, open: 11, day: 5, runs: 2, clears: 40, best: { 9: 120 } }), again = cleanSpirit(JSON.parse(JSON.stringify(old)));
+  ok(old.top === 0 && old.open === 1 && old.clears === 40 && old.was.top === 9 && old.was.best[9] === 120 && again.was.top === 9 && again.v === 2, "an old record (at the hero's own level) is kept beside the new one, and stays through saves");
 }
 
 // --- who may draw it, and where
@@ -37,7 +50,7 @@ const slay = (w) => { for (const e of w.enemies) if (e.realm && !e.dead) w.killE
   const w = hero(60);
   ok(w.spiritWhy() === null, 'from level 30, in town: it can be drawn');
   w.command({ type: 'spirit', do: 'enter', tier: 9 }); w.step(CONFIG.TICK);
-  ok(w.delve && w.delve.realm && w.delve.tier === 1 && w.map.id === 'delve' && w.map.realm, 'a depth not opened yet: the deepest open one instead');
+  ok(w.delve && w.delve.realm && w.delve.tier === 4 && w.delve.lvl === 60 && w.map.id === 'delve' && w.map.realm, 'a depth not opened yet: the deepest open one instead (2.56.0: at level 60 the fourth, whose level is 60)');
   ok(w.delve.from === 'town' && w.map.portals[0].to === 'town', 'the way out leads back to where it was drawn');
   ok(w.spiritWhy() !== null, 'not from inside the realm');
   ok(w.player.bossLives === SPIRIT.lives, 'three lives for the run');

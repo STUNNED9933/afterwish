@@ -3,14 +3,13 @@
 // passives in a concise manner."
 // The Glossary (pause menu, and the Help page): the game's own words in a line each, your own hero first, then every
 // class and subclass. The passives, marks and reactions are read from the game's data (sim/classes, talents, skillbook,
-// chains), so they stay true when a skill changes; the general words use the sim's own numbers (FLOW, CHAIN, CONFIG).
+// chains), so they stay true when a skill changes; the general words use the sim's own numbers (CONFIG).
 // A line each by default; the full text opens under it. A filter box finds a word.
 import { CLASSES } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
 import { BOOK, PASSIVE_SLOTS, PASSIVE_LEVELS } from '../sim/skillbook.js';
 import { CLASS_SKILLS, SPEC_CLASS_SKILLS } from '../sim/classskills.js';
-import { REACTIONS, CHAIN } from '../sim/chains.js';
-import { FLOW } from '../sim/signature.js';
+import { REACTIONS } from '../sim/chains.js';
 import { CONFIG } from '../config.js';
 import { SKILL_SHORT } from './skillshort.js';
 
@@ -51,42 +50,40 @@ function item(term, line, more = '', tag = '') {
 }
 const pill = (word, color) => `<i class="gl-pill" style="--c:${color}">${esc(word)}</i>`;
 
-/** The general words: in a fight, and on an enemy's health bar. */
+/**
+ * The general words. (2.56.0) Ko Ko, 25 December 2026: "You can remove all the unnecessary or outdated info from the glossary." Only what a player still meets and may forget; what the
+ * game no longer has (Tempo, combo chains, Mind-Lock, Animus) is gone, and so are the words nobody needs to look up.
+ */
 function fightWords() {
-  const tempoMax = FLOW.tempoMax, per = FLOW.tempoPer;
   return [
-    item('Tempo', `Use different skills one after another, each within ${FLOW.tempoFor} seconds of the last: every new one adds a beat (up to ${tempoMax}), and each beat makes your skills ${pc(per)} stronger (up to +${pc(per * tempoMax)}).`,
-      `The diamonds over your skill bar in a fight. The same skill twice in a row keeps the beat but adds none; ${FLOW.tempoFor} seconds without a skill and it falls away.`),
-    item('Combo chain', `A skill pressed within ${FLOW.window} seconds of the skill that leads into it comes back ${pc(1 - FLOW.chainCd)} sooner.`,
-      'The route through every kit: E (your move) leads into Q, Q into your skill book\'s first skill, W into its second; the book\'s own skills lead on from there (their tooltips say).'),
-    item('Cancel', `Cut a heavy skill's recovery short with another skill, and that skill hits ${pc(FLOW.cancel - 1)} harder.`),
-    item('Feint', `Dash during a heavy skill's wind-up to call it off: only ${pc(FLOW.feint)} of its cooldown is left.`),
-    item('Mark and chain reaction', `Every subclass leaves its own mark on enemies. Hit a marked enemy with another of your skills and that skill sets off its own chain reaction (each skill once a ${CHAIN.icd === 1 ? 'second' : CHAIN.icd + ' seconds'}).`,
-      'A reaction\'s damage is a share of the hit that set it off. What a reaction strikes cannot set off another. Your own mark and reactions are under Your hero; every subclass\'s mark is under Every class.'),
-    item('Parry', 'Press Space as an enemy flashes white (a pale gold attack): that attack does you no harm.',
-      'Each parry wears down a boss\'s guard (the bar under its name). Right on the flash is a perfect parry: it wears the guard twice as fast and fills Dimension Step faster.'),
+    item('Parry', 'Press Space as an enemy flashes white: that attack does you no harm. Right on the flash is a perfect parry.', 'A parry wears down a boss\'s guard (the bar under its name); a perfect one twice as fast. With the guard broken, the boss is stunned.'),
     item('Red attack', 'Cannot be parried. Walk out of the red area, or dash through it.'),
+    item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),
     item('Stunned', `Cannot act, and takes ${pc(CONFIG.STUN_DAMAGE_BONUS - 1)} more damage from everything.`),
-    item('Recoil', 'Some skills throw you back as you attack. Aim one away from the enemy and it carries you that way instead: a way to move.'),
-    item('Auto-aim', 'A skill-shot goes at the enemy nearest your cursor; only with no enemy near your cursor does it go at the one nearest you.',
-      'Moves, things you put down and gifts for allies go exactly where you point. Settings: "Aim skill-shots for me" off aims everything by hand.'),
-    item('Cast bar', 'Some skills take a moment to cast. Being stunned or falling breaks it, and the skill is not spent (no cooldown).'),
-    item('Dimension Step', 'V. It fills as you fight, and faster when you parry. It leaves a still point that fights by itself: V again sets it down where you aim, or takes it along.'),
-    item('Mind-Locked', 'Some enemies\' attacks lock your mind for a moment: parry when the ring cracks to break free.',
-      'Animus (from Mastery) protects you: where a map asks for as much Animus as you have or less, nothing can Mind-Lock you.'),
+    item('Mark', 'What your subclass leaves on an enemy. Strike a marked enemy with your other skills and each sets off a burst of its own.', 'Which skill leaves your mark, and what each of the others does to it, is under Your hero.'),
+    item('Dimension Step', 'V. It fills as you fight. It leaves a still point that fights packs by itself; V again sets it down where you aim, or takes it along.'),
+    item('Auto-aim', 'A skill goes at the enemy nearest your cursor. Dashes and things you put down go exactly where you point.', 'To aim everything by hand: Settings, "Aim skill-shots for me".'),
+  ].join('');
+}
+/** What makes a hero stronger, in the order they meet it. */
+function growWords() {
+  return [
+    item('Combat Power', 'One number for how strong you are: level, gear and skills together. Bosses and maps say what they ask for.'),
+    item('Upgrade (+)', 'The Anvil raises a piece one step at a time. Up to +10 it can never break; past that an Anvil Ward saves it if it would.'),
+    item('Flames', 'Bonus stats on a piece of gear. Recasting Sand rolls them again; Starfire rolls them better.'),
+    item('Potential', 'Up to three hidden lines on a piece. Cubes roll them again.'),
+    item('Immortal', 'Gear from the daily bosses, or made from 250 Immortal Fragments.'),
+    item('Eternal', 'Gear forged from the weekly bosses\' Eternal Fragments. It grows as you feed it.'),
+    item('Resonance', 'What the Deep and Caelum ask for. It comes from your Sigils: find each by walking in, and raise it with its daily mission.', 'Short of what a place asks, your blows land at a part of their strength; below half of it, every blow is 1.'),
   ].join('');
 }
 function enemyWords() {
   return [
-    item('', `Cannot act; takes ${pc(CONFIG.STUN_DAMAGE_BONUS - 1)} more damage.`, '', pill('STUNNED', '#ffd36a')),
-    item('', 'Frozen solid (a Frostbinder\'s Shatter or Deep Freeze): stunned, so it takes more damage too.', '', pill('FROZEN', '#bfe8ff')),
-    item('', 'Takes more damage from everything for a few seconds (how much depends on the skill; often 20%).', '', pill('SUNDERED', '#ff9a6a')),
-    item('', 'Just Shattered by a Frostbinder: takes more damage from everything for a few seconds.', '', pill('BRITTLE', '#cfeeff')),
-    item('', 'Takes 15% more from the Assassin who exposed it, and his Death\'s Cross finishes it from higher health.', '', pill('EXPOSED', '#ff6a8a')),
-    item('', `Burns stack (up to ${CONFIG.BURN ? CONFIG.BURN.cap : 10}); each one burns it a little every moment. The Pyromancer's.`, '', pill('BURNING ×3', '#ff8a3a')),
-    item('', 'The Frostbinder\'s frost, in stacks. At the last one it Shatters: heavy damage, and it freezes solid.', '', pill('HOARFROST 4/6', '#9ad8ff')),
-    item('', 'Loses health over time.', '', pill('BLEEDING', '#e04a4a')),
-    item('', 'Moves slower for a while.', '', pill('SLOWED', '#a8b8d0')),
+    item('', 'Takes more damage from everything for a few seconds.', '', pill('SUNDERED', '#ff9a6a')),
+    item('', 'The Assassin\'s: takes 15% more from him, and his Death\'s Cross finishes it sooner.', '', pill('EXPOSED', '#ff6a8a')),
+    item('', `The Pyromancer's: burns stack (up to ${CONFIG.BURN ? CONFIG.BURN.cap : 10}).`, '', pill('BURNING ×3', '#ff8a3a')),
+    item('', 'The Frostbinder\'s: at the last stack it Shatters and freezes solid.', '', pill('HOARFROST 4/6', '#9ad8ff')),
+    item('', 'Just Shattered: takes more damage for a few seconds.', '', pill('BRITTLE', '#cfeeff')),
   ].join('');
 }
 
@@ -145,8 +142,9 @@ function everyClass(world) {
 export function glossaryPage(world) {
   return `${yourHero(world)}
     <section class="gl-sec" data-sec><h3>In a fight</h3>${fightWords()}</section>
+    <section class="gl-sec" data-sec><h3>Getting stronger</h3>${growWords()}</section>
     <section class="gl-sec" data-sec><h3>Words over an enemy's health bar</h3>${enemyWords()}</section>
-    <section class="gl-sec" data-sec><h3>Every class</h3><p class="gl-note">Each class's passive, and each subclass's passives (its own, then its skill book's at levels ${PASSIVE_SLOTS.map((k) => PASSIVE_LEVELS[k]).join(', ')}) and the mark it leaves on enemies.</p>${everyClass(world)}</section>
+    <section class="gl-sec" data-sec><h3>Every class</h3><p class="gl-note">For when you meet another: what each class and subclass has always on, and its mark.</p>${everyClass(world)}</section>
     <p class="gl-empty hidden">No word matches.</p>`;
 }
 

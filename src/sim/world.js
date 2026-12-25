@@ -97,7 +97,7 @@ import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
 import { keyOk, clsOfKey, NAME_RX, isClassName } from './chars.js'; // (15 Dec) characters
-import { resonance, sigilsStat, animusOf, sigilOfMap, growSigil, cleanSigils, sigilHeadStart, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
+import { resonance, sigilsStat, animusOf, caelumNeed, sigilOfMap, growSigil, cleanSigils, sigilHeadStart, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
 import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
@@ -684,9 +684,7 @@ export class World {
       p.dash = null;
       p.leap = null;
       p.atkWind = 0;
-      p.lockT = 0;
       p.heldT = 0; // (1.11.3)
-      h.will = null; // (0.68) a new map asks afresh
       // (1.45) Safe on arrival. Ko Ko: "there is a moment when players enter lacuna where it will lag and may die during
       // that lag to enemies (feels bad)". On any map that fights, nothing can hurt or choose a hero who has just
       // arrived: for 2 seconds whatever they do, then until their first move or skill, 8 seconds at most.
@@ -813,7 +811,7 @@ export class World {
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
-        dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, lock: p.lockT > 0,
+        dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, 
         shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0, // (0.81.3)
         kx: p.kinX != null ? r2n(p.kinX) : undefined, kz: p.kinX != null ? r2n(p.kinZ) : undefined, // (1.83) where their Guarding Wishkin stands
         kst: (p.wishkin && p.kin && p.kin.stance) || undefined, // (1.84) and its stance, shown on it
@@ -929,7 +927,6 @@ export class World {
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
-      lockT: 0, lockAge: 0, lockN: 0, lockEnd: -99, lockImmT: 0, lockShort: false, lockNeed: 0, // Mind-Locked (0.64)
       parryAge: 0,
       parryCd: 0,
       parryHit: false,
@@ -1852,10 +1849,6 @@ export class World {
         // (1.11) held in Maelis's stopped moment: nothing, except V with a full gauge (it breaks the moment)
         if (c.type === 'limit' && (p.limit || 0) >= 100 && this.limitOpen()) this.stolenBreak();
         else if (c.type === 'parry' && p.heldT < 0.35) p.heldParry = true; // pressed just before it restarts: parry the instant it does
-        continue;
-      }
-      if (p.lockT > 0) {
-        if (c.type === 'parry') this.breakLock(c.seen); // (0.64) the only way out of a Mind-Lock
         continue;
       }
       if (this.tide && this.tide.chan != null && ['move', 'attack', 'attackMove', 'potion', 'manaPotion', 'parry'].includes(c.type)) continue; // (0.85) channelling: still, gathering aura
@@ -3935,7 +3928,7 @@ export class World {
       return;
     }
 
-    p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
+    p.cd[slot] = this.abilityCooldown(slot);
     // (gear rework) a chance the cooldown does not start at all (never an ultimate, whose rotation stays fixed)
     // (its own stream of chances, so the rest of the world's dice are as they were; never a skill that waits for a second press)
     if (p.stats.cdReset > 0 && slot !== 'r' && !def.ult && !(def.cd >= RESET_NEVER) && !(def.type === 'sig' && p.sigRe && p.sigRe.slot === slot) && this.streamRng('cdReset', this.ticks * 13 + slot.charCodeAt(0))() * 100 < p.stats.cdReset) { p.cd[slot] = 0; this.emit('cdReset', { slot, x: p.x, z: p.z }); }
@@ -3948,17 +3941,10 @@ export class World {
       this.emit('burst', { x: p.x, z: p.z, slot, dur: def.burstBuff.dur, more: def.burstBuff.more });
     }
     if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
-    // (1.51) Tempo: each different skill within 4 seconds of the last adds a beat (up to five); every beat makes skills
-    // 3% stronger. The same skill twice running adds nothing. And every skill opens the chain to what it leads into.
-    let tempo = 1;
-    if (!this.recasting && !this.sigEchoing && !this.trial) {
-      const live = p.tempoUntil > this.time ? p.tempo || 0 : 0;
-      tempo = 1 + FLOW.tempoPer * live;
-      const next = live === 0 ? 1 : slot !== p.tempoLast ? Math.min(FLOW.tempoMax, live + 1) : live;
-      if (next !== live || !(p.tempoUntil > this.time)) this.emit('tempo', { n: next, max: FLOW.tempoMax, secs: FLOW.tempoFor, x: p.x, z: p.z });
-      p.tempo = next; p.tempoLast = slot; p.tempoUntil = this.time + FLOW.tempoFor;
-      if (def.type !== 'sig') p.sigLink = { slot, until: this.time + FLOW.window };
-    }
+    // (2.56.0) Tempo (a beat for each different skill in a row, up to 15% more) and the combo chain (a skill back 30% sooner after the one that leads into it) are gone. Ko Ko, 25
+    // December 2026: "there is no need to push players to mix up their skills, which they will do regardless". What Tempo gave in a real fight is every skill's now (FLOW.steady).
+    // A skill still flows straight on from the one before it: that is feel, not a rule to learn.
+    if (!this.recasting && !this.sigEchoing && !this.trial && def.type !== 'sig') p.sigLink = { slot, until: this.time + FLOW.window };
     this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
     if (slot === 'r' && p.form && def.finale && def.type !== 'wyrmshot' && !this.recasting) this.finaleStart(def); // (1.74.36) the form's finale: its blows count as the finale's (hitEnemy)
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) this.cdShave(k, 0.3); // (1.11) Swift's 4-pattern
@@ -3979,7 +3965,7 @@ export class World {
     }
     p.atkWind = 0;
     p.parryT = 0; // casting drops the parry stance
-    let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1) * tempo;
+    let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1) * (this.trial ? 1 : FLOW.steady);
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
     // (2.15.4) Steady Breath's empower (empowerCrit) goes to the next skill she presses that is not Q, her dash or the breath:
@@ -5204,7 +5190,6 @@ export class World {
     if (p.unwishedT > 0) p.unwishedT -= dt;
     if (p.nightcutT > 0) p.nightcutT -= dt;
     if (p.surgeT > 0 && (p.surgeT -= dt) <= 0) p.surgeN = 0;
-    if (p.lockImmT > 0) p.lockImmT -= dt;
     if (p.merchantCd > 0) p.merchantCd -= dt;
     if (p.frostSpinT > 0) p.frostSpinT -= dt; // (0.71.4) Glacier Spin
     if (p.vetGift) {
@@ -5239,20 +5224,6 @@ export class World {
     if (p.revealT > 0) p.revealT = Math.max(0, p.revealT - dt);
     const hid = this.mode === 'explore' && !p.dead && !(p.revealT > 0) && !!this.brushAt(p.x, p.z);
     if (hid !== !!p.hidden) { p.hidden = hid; this.emit('hidden', { on: hid }); }
-    if (p.lockT > 0) {
-      // Mind-Locked (0.64): nothing but a parry press (applyCommands) until it ends or breaks.
-      const L = CONFIG.MIND_LOCK;
-      const was = p.lockAge;
-      p.lockAge += dt;
-      p.lockT -= dt;
-      p.moveTarget = null;
-      p.atkWind = 0;
-      p.barrage = null;
-      if (p.lockT <= 0) this.endLock(false);
-      else if (p.lockAge >= L.first && Math.floor((p.lockAge - L.first) / L.every) !== Math.floor((was - L.first) / L.every)) this.emit('lockCrack', { x: p.x, z: p.z });
-      else if (was < L.first && p.lockAge >= L.first) this.emit('lockCrack', { x: p.x, z: p.z });
-      if (p.lockT > 0) return;
-    }
     if (this.mods.farDmg > 0) p.farClear = !this.enemies.some((o) => !o.dead && o.state !== 'spawn' && dist(o.x, o.z, p.x, p.z) <= 6 + o.radius); // Rangekeeper's Coat
     if (this.mods.burnRage > 0) {
       // Ashen Robe: burning enemies close by (counted once a tick, not once a hit)
@@ -5787,37 +5758,20 @@ export class World {
     if (this.player.limitT > 0) return 'none'; // (1.8) between moments
     if (this.player.sceneT > 0 || this.player.tutorT > 0 || this.player.sigMoonsT > 0) return 'none'; // (14 Dec) in a story scene: nothing reaches you; (2.4.2) nor in a guided tutorial; (2.15.4) nor inside Hundred Moons
     if (this.mods.pot && this.mods.pot.doom > 0 && (opts.parryable === false || opts.doom)) rawDamage *= Math.max(0.2, 1 - this.mods.pot.doom / 100); // (1.17) a Potential: what cannot be parried hits softer
-    if (opts.willHit && !this.willHit) {
-      // (0.69) a friend's held Will strike, landing now: still not softened by the guard
-      this.willHit = true;
-      try {
-        return this.hitPlayer(rawDamage, { ...opts, willHit: false });
-      } finally {
-        this.willHit = false;
-      }
-    }
-    // (0.64) Mind-Lock riders: `lock` seconds of Mind-Lock if the hit lands; `need` is the Animus the
-    // map asks (it decides chains, immunity and Dominion); `dominion`: one of the Granted's great attacks.
-    const { dominion = false, lock = 0, need = 0, held = false, noParry = false, src = null, proj = null, parryWin = null } = opts;
+    // `dominion`: one of the Granted's great attacks (amber): a perfect parry turns it, a dash slips it, an ordinary parry does not hold.
+    const { dominion = false, held = false, noParry = false, src = null, proj = null, parryWin = null } = opts;
     if (dominion && !this.player.dead && (held || !(this.remote() && this.cur.lag > 0.02 && !(this.player.parryT > 0) && !this.player.dash && !this.player.leap))) {
-      const p = this.player;
-      const short = animusShort(p.animus, need);
-      const D = CONFIG.DOMINION;
-      const base = { src, proj, held: true, need };
-      if (p.parryT > 0 && !noParry && p.parryAge <= (parryWin ?? (short ? D.frame : this.parry.perfect))) {
-        this.emit('dominionParried', { x: p.x, z: p.z, short });
+      const p = this.player, base = { src, proj, held: true };
+      if (p.parryT > 0 && !noParry && p.parryAge <= (parryWin ?? this.parry.perfect)) {
+        this.emit('dominionParried', { x: p.x, z: p.z });
         return this.hitPlayerCore(rawDamage, { ...base, parryable: true });
       }
-      if ((p.dash || p.leap) && !short) return this.hitPlayerCore(rawDamage, { ...base, parryable: false });
+      if (p.dash || p.leap) return this.hitPlayerCore(rawDamage, { ...base, parryable: false });
       if (p.parryT > 0) p.parryT = 0; // too early or too late: it goes straight through the guard
-      this.emit('dominion', { x: p.x, z: p.z, short, by: src && src.def ? src.def.name : '' });
-      const res = short ? this.takeDamage(Math.round(p.stats.maxHp * D.short), src, true) : this.hitPlayerCore(rawDamage, { ...base, parryable: false, noParry: true });
-      if (res === 'hit' && !p.dead) this.mindLock(short ? D.lockShort : D.lock, need, src);
-      return res;
+      this.emit('dominion', { x: p.x, z: p.z, by: src && src.def ? src.def.name : '' });
+      return this.hitPlayerCore(rawDamage, { ...base, parryable: false, noParry: true });
     }
-    const res = this.hitPlayerCore(rawDamage, opts);
-    if (lock > 0 && res === 'hit' && !this.player.dead) this.mindLock(lock, need, src);
-    return res;
+    return this.hitPlayerCore(rawDamage, opts);
   }
 
   hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0, reach = null, met = null } = {}) {
@@ -6054,62 +6008,6 @@ export class World {
     const was = p.reck;
     p.reck = Math.min((this.mods.reckonMax || CONFIG.RECKON_MAX) + (this.mods.reckonMaxAdd || 0), p.reck + n);
     if (p.reck > was) this.emit('reckonStack', { stacks: p.reck });
-  }
-
-  /**
-   * Mind-Locked (0.64): `dur` seconds before Animus and chains. `need`: the Animus this map asks. Short
-   * of it there is no immunity afterwards; at or above it, a moment of immunity after every lock.
-   */
-  mindLock(dur, need = 0, src = null) {
-    const p = this.player;
-    const L = CONFIG.MIND_LOCK;
-    if (p.dead || dur <= 0) return;
-    const short = animusShort(p.animus, need);
-    // (0.71.1) With the Animus asked here, Mind-Lock cannot touch you; with all of it (100%), nowhere can.
-    if ((need > 0 && !short) || (p.animus || 0) >= MASTERY.animusMax - 1e-6) return;
-    if (p.lockImmT > 0 && !short) return;
-    const chained = p.lockT > 0 || this.time - (p.lockEnd ?? -99) <= L.chain;
-    const n = chained ? Math.min(L.dr.length - 1, (p.lockN || 0) + 1) : 0;
-    const t = dur * (1 - Math.min(MASTERY.animusMax, p.animus || 0)) * L.dr[n];
-    if (t < 0.1) return;
-    if (!(p.lockT > 0)) p.lockAge = 0;
-    p.lockN = n;
-    p.lockT = Math.max(p.lockT || 0, t);
-    p.lockShort = short;
-    p.lockNeed = need;
-    p.moveTarget = null;
-    p.targetId = null;
-    p.parryT = 0;
-    p.parryBuffer = 0;
-    p.barrage = null;
-    p.atkWind = 0;
-    this.emit('mindLock', { time: t, short, x: p.x, z: p.z, by: src && src.def ? src.def.name : '' });
-  }
-
-  endLock(broken) {
-    const p = this.player;
-    p.lockT = 0;
-    p.lockEnd = this.time;
-    if (!p.lockShort) p.lockImmT = CONFIG.MIND_LOCK.immune;
-    this.emit('lockEnd', { broken, x: p.x, z: p.z });
-  }
-
-  /** A parry press while Mind-Locked: inside a crack it breaks the lock; outside one the lock holds longer. */
-  breakLock(seen = null) {
-    const p = this.player;
-    const L = CONFIG.MIND_LOCK;
-    let age = p.lockAge;
-    // A friend pressed this on their screen a little while ago (as tryParry): judge it then.
-    if (typeof seen === 'number' && this.remote()) age -= Math.max(0, Math.min(LAG_CAP, (this.ticks - seen) * CONFIG.TICK));
-    const into = age - L.first - Math.floor((age - L.first) / L.every) * L.every;
-    if (age >= L.first - 1e-9 && into <= L.crack + 1e-9) {
-      this.stats.lockBreaks = (this.stats.lockBreaks || 0) + 1;
-      this.endLock(true);
-      this.healPlayer(p.stats.maxHp * CONFIG.PERFECT_HEAL, true);
-    } else {
-      p.lockT += L.miss;
-      this.emit('lockSlip', { x: p.x, z: p.z });
-    }
   }
 
   /**
@@ -6505,89 +6403,11 @@ export class World {
   }
 
 
-  /** (0.68) The Animus asked of this hero here: the most any enemy within reach asks (0 if none). */
-  willNeed(p) {
-    const W = CONFIG.WILL;
-    if (this.trial) return 0;
-    if (this.mode === 'arena') return this.ring && this.wave && this.wave.phase === 'active' && this.enemies.some((e) => !e.dead) ? RING.animus(this.wave.n) : 0;
-    if (this.mode !== 'explore' || !this.map || !CAELUM.maps[this.map.id]) return 0;
-    let need = 0;
-    for (const e of this.enemies) if (!e.dead && e.animusNeed > need && dist(e.x, e.z, p.x, p.z) <= W.range) need = e.animusNeed;
-    return need;
-  }
-
-  /**
-   * The Will (0.68, CONFIG.WILL): every few seconds, while this hero is short of the Animus asked here,
-   * an amber ring follows them and lands as a Dominion. Those with the Animus are never asked.
-   */
-  stepWill(dt) {
-    const p = this.player;
-    const h = this.cur; // its state lives on the hero record, not the player (which is sent to friends whole)
-    const W = CONFIG.WILL;
-    if (!p || !h) return;
-    if (h.willGrace > 0) h.willGrace -= dt;
-    if (p.dead) {
-      if (h.will) this.endWill(h);
-      return;
-    }
-    const need = this.willNeed(p);
-    if (!need || !animusShort(p.animus, need)) {
-      if (h.will) this.endWill(h);
-      h.willT = Math.max(h.willT ?? 0, W.first);
-      return;
-    }
-    if (h.will) {
-      const wl = h.will;
-      wl.t += dt;
-      Object.assign(wl.tele, { x: p.x, z: p.z, t: wl.t, dur: wl.dur, cue: wl.dur - wl.t <= CONFIG.PARRY_CUE_LEAD, dominion: need });
-      if (wl.t >= wl.dur) {
-        wl.n++;
-        this.willHit = true; // its own strike is not softened by the guard
-        const res = p.lockT > 0 && wl.n > 1 ? 'locked' : this.hitPlayer(W.dmg, { parryable: true, dominion: true, need, src: null, parryWin: this.parry.perfect });
-        this.willHit = false;
-        // (a friend's strike held for their lag is judged later: carry on unless it has already locked them)
-        if ((res === 'parried' || (res === 'held' && !(p.lockT > 0))) && wl.n < W.strikes && !p.dead) {
-          wl.t = 0; // the next strike comes quickly
-          wl.dur = W.gap;
-          this.emit('willAgain', { n: wl.n, of: W.strikes, x: p.x, z: p.z });
-        } else {
-          if (res === 'parried') this.emit('willPassed', { x: p.x, z: p.z });
-          this.endWill(h);
-          h.willT = W.every[0] + this.rng() * (W.every[1] - W.every[0]);
-        }
-      }
-      return;
-    }
-    h.willT = (h.willT ?? W.first) - dt;
-    if (h.willT > 0) return;
-    const tele = { id: this.nextId++, will: true, kind: 'circle', x: p.x, z: p.z, dir: 0, radius: W.radius, t: 0, dur: W.windup, parryable: true, cue: false, dominion: need };
-    this.telegraphs.push(tele);
-    h.will = { t: 0, dur: W.windup, tele, n: 0 };
-    if (!h.willSeen) {
-      h.willSeen = true;
-      this.emit('willFirst', { need, have: p.animus || 0, strikes: W.strikes });
-    }
-  }
-
-  endWill(h) {
-    if (h.will) {
-      this.telegraphs = this.telegraphs.filter((t) => t !== h.will.tele);
-      h.willGrace = CONFIG.WILL.grace;
-    }
-    h.will = null;
-  }
-
-  /** (0.69) While the Will is on this hero (and a moment after), everything else hits them softly. */
-  willGuarded() {
-    const h = this.cur;
-    return !this.willHit && !!h && (!!h.will || h.willGrace > 0);
-  }
-
   /** Arriving on a Caelum map short of what it asks: say so (0.64). You may still try. */
   caelumWarn(id) {
     const C = CAELUM.maps[id];
     const p = this.player;
-    if (C && animusShort(p.animus, C.animus)) this.emit('animusShort', { id, name: C.name, need: C.animus, have: p.animus || 0 });
+    if (C && this.ember(p) < caelumNeed(C.animus)) this.emit('resonanceShort', { id, name: C.name, need: caelumNeed(C.animus), have: this.ember(p) });
   }
 
   /** Damage that got through: the Arcane Ward first, then health (and what follows from that). */
@@ -6602,7 +6422,6 @@ export class World {
       dmg *= GLASS_CHEST.harder;
       this.dropChest();
     }
-    if (this.willGuarded()) dmg *= CONFIG.WILL.guard; // (0.69) the Will's test is the parries
     if (p.spec === 'sharpshooter' && dmg > 0) {
       // (1.21.3) her dragon guard: a blow that would fell her, or take a fifth of her life or more, it takes whole
       if (p.dguard !== false && (dmg >= p.hp || dmg >= p.stats.maxHp * DRAGON_GUARD.big)) {
@@ -6806,7 +6625,7 @@ export class World {
       if (P.dead || dist(P.x, P.z, e.x, e.z) > (A.reach || 30)) continue;
       const at = this.pastAt(P, A.lag || 1.6);
       const c = this.clampToArena(at.x, at.z, A.radius || 1.5);
-      this.falls.push({ x: c.x, z: c.z, r: A.radius || 1.5, t: 0, dur: A.fall || 0.9, dmg: A.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: A.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(A.fall || 0.9) / 5, footfall: true });
+      this.falls.push({ x: c.x, z: c.z, r: A.radius || 1.5, t: 0, dur: A.fall || 0.9, dmg: A.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: A.fx || null, blowPct: nightmareBlow(A.fall || 0.9) / 5, footfall: true });
     }
   }
 
@@ -6844,7 +6663,7 @@ export class World {
     }
     for (const [x, z] of pts) {
       const c = this.clampToArena(x, z, R);
-      this.falls.push({ x: c.x, z: c.z, r: R, t: 0, dur: wait, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(1.0) / 2 });
+      this.falls.push({ x: c.x, z: c.z, r: R, t: 0, dur: wait, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, blowPct: nightmareBlow(1.0) / 2 });
     }
     this.emit('marked', { id: e.id, n: pts.length, at: wait });
   }
@@ -6869,7 +6688,7 @@ export class World {
     const n = atk.cuts || 5;
     for (let i = 0; i < n; i++) {
       const ca = (i / n) * TAU, rr = i === 0 ? 0 : 2.2;
-      this.falls.push({ x: p.x + dCos(ca) * rr, z: p.z + dSin(ca) * rr, r: atk.radius || 1.6, t: 0, dur: hold + 0.3, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(1.5) / n, parry: true, stolen: true });
+      this.falls.push({ x: p.x + dCos(ca) * rr, z: p.z + dSin(ca) * rr, r: atk.radius || 1.6, t: 0, dur: hold + 0.3, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, blowPct: nightmareBlow(1.5) / n, parry: true, stolen: true });
     }
     const h = this.heroes.find((x) => x.player === p);
     p.heldParry = false;
@@ -6901,7 +6720,7 @@ export class World {
     for (const o of this.enemies) if (!o.dead) this.pushOut(o, o.radius);
     (this.cages || (this.cages = [])).push({ obs, t: atk.hold || 2.4, x: c.x, z: c.z, r: R, fx: atk.fx || null });
     // the eruption: a fall over the whole floor inside, its own telegraph filling as it comes
-    this.falls.push({ x: c.x, z: c.z, r: R - pr, t: 0, dur: atk.fuse || 1.2, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup + (atk.fuse || 1.2)), cage: true });
+    this.falls.push({ x: c.x, z: c.z, r: R - pr, t: 0, dur: atk.fuse || 1.2, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, blowPct: nightmareBlow(atk.windup + (atk.fuse || 1.2)), cage: true });
     this.emit('cageRise', { id: e.id, x: c.x, z: c.z, r: R, n, fx: atk.fx || null, hold: atk.hold || 2.4, fuse: atk.fuse || 1.2 });
   }
   stepCages(dt) {
@@ -7819,14 +7638,8 @@ export class World {
   /** (1.8) Lacuna's foes match the hero's strength there, though never all the way down: a weak hero has a real fight. */
   lacunaFoeScale() {
     const f = this.lacunaMight();
-    // (1.8.6) matched to how strong your gear, talents and Wishborne have made you (powAd/powHp, before Beyond
-    // and before the crossing took its share): past the Eternal-level-10 hero it was tuned for, Lacuna rises with
-    // you, nearly all the way, so no build walks through it. Beyond still lets you outgrow it.
-    const R = CONFIG.LACUNA_REF, p = this.player;
-    // (level 200) no more: Lacuna sits at levels 170 to 200 (levels200.js) and its enemies are as strong as their level
-    const gh = 1, gd = 1; void R;
-    const k0 = this.lacunaScaleRaw(f);
-    return { hp: k0.hp * gh, dmg: k0.dmg * gd };
+    // (level 200) no more matching: Lacuna sits at levels 170 to 200 (levels200.js) and its enemies are as strong as their level
+    return this.lacunaScaleRaw(f);
   }
 
   lacunaScaleRaw(f) {
@@ -9122,7 +8935,7 @@ export class World {
       }
       dmg *= C.dmg * CAELUM.hard.dmg; dmg *= CAELUM.toneDmg; // (level 200)
       exp *= C.exp;
-      e.animusNeed = C.animus;
+      e.ember = caelumNeed(C.animus); // (2.56.0) Caelum asks its Resonance as the Deep does: short of it your blows land at a part, and theirs harder. (It was Animus: Mind-Lock, the Will, Dominions only a frame could turn)
     }
     // (0.65) Faster from world tier II up, and faster again in the Deep and Caelum (endgame.js TIERS pace)
     if (!rift) {
@@ -9160,9 +8973,7 @@ export class World {
       // to hit for, health climbs steeply, and its blows follow the hero's health
       // (1.9.31) and its health: at least a few seconds of the hero's own damage on such things (measured), never a
       // one-shot; past that, the tier's five times V (the old steep match made them walls for an Eternal hero)
-      const pm = this.breachMatch(NIGHTMARE_TIER);
       this.nmSizeMob(e);
-      e.dmgMult *= pm.dmg;
     }
     if (e.def.boss && !e.hpBars && Object.values(DEEP.depths).some((D) => D.primordial === e.type)) e.hpBars = PRIMORDIAL_BARS; // (1.9.30) so the bar moves
     if (e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial) {
@@ -9194,7 +9005,7 @@ export class World {
       e.hpBars = F.bars;
       e.nmOwner = h0.pid; // fought alone (it only rises with nobody else here: see worldTier)
       e.nmDealt = 0;
-      const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(NIGHTMARE_TIER);
+      const pm = { hp: 1, dmg: 1 };
       e.dmgMult *= pm.dmg;
       e.lootMult = (e.lootMult || 1) * CONFIG.NIGHTMARE.loot;
     }
@@ -10021,37 +9832,24 @@ export class World {
     return this.heroes.some((h) => this.breachUnlocked(h.player)) && (this.worldTier() >= 2 || !!m.lacuna);
   }
 
-  /**
-   * (1.9.11) How much tougher a Breach's Unbound are for the party there: matched to the strongest hero's power
-   * (as Lacuna is), past what a hero on this world tier is expected to have. 1 for anyone at or below that.
-   */
-  breachMatch(atTier = null) {
-    const R = CONFIG.BREACH_REF, T = TIERS[atTier || this.worldTier()] || TIERS[2], T2 = TIERS[2];
-    let ad = 0, hp = 0;
-    for (const h of this.heroes) {
-      ad = Math.max(ad, h.player.powAd || 0);
-      hp = Math.max(hp, h.player.powHp || 0);
-    }
-    const refAd = R.ad * (T.hp / T2.hp), refHp = R.hp * (T.dmg / T2.dmg);
-    // health: past the reference, steeply: x to the 2.25 (x * x * the fourth root, exact in every browser)
-    const xa = Math.max(1, ad / refAd);
-    return { hp: xa * xa * Math.sqrt(Math.sqrt(xa)), dmg: 1 + Math.max(0, hp / refHp - 1) * R.follow };
-  }
+  // (2.56.0) nothing in a Breach is matched to a hero's strength any more. Ko Ko, 25 December 2026: "can we try not to implement systems that can take away the fun for players that
+  // are getting stronger by scaling the enemies to be as strong as the player". (Found while taking it out: at level 200 the match had come to 960 times the health.)
 
   /** One of the Unbound through the tear, at this Breach's level. */
   breachSpawn(ev, type, a, d) {
     const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
-    const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : this.map.level || 1);
+    const level = Math.max(1, placed200(this.map.id) ? this.map.level : this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : this.map.level || 1); // (2.56.0) the map's own level, past 100 too
     const e = this.spawnCamp({ type, respawn: 1e9 }, { def: { x: c.x, z: c.z, level, type } });
     const sc = breachScale(ev.lv);
-    const pm = this.map.lacuna ? { hp: 1, dmg: 1 } : this.breachMatch(); // (1.9.11) Lacuna already matches its foes to you
-    e.maxHp = e.hp = Math.round(e.maxHp * sc.hp * pm.hp);
-    e.dmgMult = (e.dmgMult || 1) * sc.dmg * pm.dmg;
+    const plain = e.maxHp; // (an ordinary one here)
+    if (!e.elite && !e.def.boss && !(ev.plainHp > 0)) ev.plainHp = plain;
+    e.maxHp = e.hp = Math.round(e.maxHp * sc.hp);
+    e.dmgMult = (e.dmgMult || 1) * sc.dmg;
     if (!e.elite && !e.def.boss && this.rng() < sc.elite) this.makeElite(e, sc.affixes); // (1.9.11) never the Warlord
     if (this.worldTier() === NIGHTMARE_TIER && !e.def.boss && !this.map.lacuna) {
       // (1.9.37) on Nightmare the Unbound are sized like everything else there (a few seconds of your damage), not
       // the Breach's level stacked on top of that (elites took ~40 s each)
-      e.nmBase = e.nmBase || Math.max(1, Math.round(e.maxHp / (sc.hp * pm.hp)));
+      e.nmBase = e.nmBase || Math.max(1, Math.round(e.maxHp / sc.hp));
       e.breachCaptain = type === 'breachcaptain';
       this.nmSizeMob(e);
     }
@@ -10117,10 +9915,9 @@ export class World {
         ev.warlord = lord;
         const e = this.breachSpawn(ev, lord ? 'breachlord' : 'breachcaptain', this.rng() * TAU, 2);
         if (!lord && !e.elite) this.makeElite(e, Math.max(1, breachScale(ev.lv).affixes));
-        // (1.9.47) in a fifteen-second event, its leader is a few seconds of the strongest hero's damage at most (a
-        // Warlord with a boss's health took the whole event, and swamped everyone's share of it)
-        const P = this.heroes[0].player, rate = Math.max(P.bossDps || 0, P.dps || 0, this.nmDpsGuess(P));
-        const cap = Math.round(rate * EVENTS.quick.leaderSecs * (1 + 0.6 * ((ev.party || 1) - 1)));
+        // (1.9.47) in a fifteen-second event its leader cannot have a boss's health (it took the whole event, and swamped everyone's share of it).
+        // (2.56.0) So many times an ordinary one's there, not so many seconds of the strongest hero's damage
+        const cap = Math.round((ev.plainHp || e.maxHp) * EVENTS.quick.leaderHp * (1 + 0.6 * ((ev.party || 1) - 1)));
         if (e.maxHp > cap) e.maxHp = e.hp = cap;
         ev.captainId = e.id;
         this.emit('breachCaptain', { x: e.x, z: e.z, id: e.id, warlord: lord });
@@ -15421,7 +15218,7 @@ export class World {
       for (const [i, j] of cells) {
         const half = (i + j) & 1; // 0: the first to go, 1: a beat later
         const at = this.clampToArena(p.x + i * c, p.z + j * c, 0.5);
-        this.falls.push({ x: at.x, z: at.z, r: atk.radius, t: -half * Lt.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: share, lattice: true });
+        this.falls.push({ x: at.x, z: at.z, r: atk.radius, t: -half * Lt.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, blowPct: share, lattice: true });
       }
       this.emit('unravel', { id: e.id, x: p.x, z: p.z, n, cell: c, fx: atk.fx || null });
     } else if (atk.shape === 'mark') {
@@ -15467,7 +15264,7 @@ export class World {
           const ang = this.rng() * TAU;
           c = this.clampToArena(p.x + vx * lead + dCos(ang) * s, p.z + vz * lead + dSin(ang) * s, 1);
         }
-        this.falls.push({ x: c.x, z: c.z, r: atk.radius, t: -i * atk.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) / Math.max(1, atk.count || 1), kin: kd ? kd.pid : undefined });
+        this.falls.push({ x: c.x, z: c.z, r: atk.radius, t: -i * atk.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, blowPct: nightmareBlow(atk.windup) / Math.max(1, atk.count || 1), kin: kd ? kd.pid : undefined });
       }
       this.emit('starfall', { id: e.id, x: e.x, z: e.z, fx: atk.fx || null });
     } else if (atk.shape === 'ring') {
@@ -15546,7 +15343,7 @@ export class World {
         o.x = o.px = c.x;
         o.z = o.pz = c.z;
         o.summoner = e.id;
-        if (e.animusNeed) o.animusNeed = e.animusNeed; // (0.64) the Granted's own ask the same
+        if (e.ember && !o.ember) o.ember = e.ember; // (0.64) the Granted's own ask the same
         if (e.pace) this.setPace(o, e.pace, e.tempo, e.move); // (0.65) and keep their pace
         if (e.campHp) {
           // (1.8.6) in Lacuna, as dangerous as the one who called them (and a third as sturdy)
@@ -15576,7 +15373,7 @@ export class World {
     }
     if (hit) {
       const hp = this.player;
-      const res = this.hitPlayer(atk.dmg * e.dmgMult, { reach: this.reachNow(e, atk), parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) });
+      const res = this.hitPlayer(atk.dmg * e.dmgMult, { reach: this.reachNow(e, atk), parryable: atk.parryable, src: e, dominion: !!atk.dominion, blowPct: nightmareBlow(atk.windup) });
       if (atk.chill && res === 'hit') hp.chillT = Math.max(hp.chillT || 0, atk.chill);
       if (atk.steal && this.limitOpen() && !(hp.limitT > 0)) {
         // (1.10) the crown's due: landed, it takes a share of your Dimension Step's gauge; parried, you take it from her
@@ -15609,7 +15406,7 @@ export class World {
           const d = dist(q.x, q.z, e.x, e.z);
           also = d <= atk.range + q.radius * 0.5 && (d < e.radius + q.radius || Math.abs(angDiff(dAtan2(q.z - e.z, q.x - e.x), a)) <= atk.angle / 2 + 0.15);
         } else also = dist(q.x, q.z, e.x + dCos(a) * atk.offset, e.z + dSin(a) * atk.offset) <= atk.radius + q.radius * 0.4;
-        if (also) this.as(h, () => this.hitPlayer(atk.dmg * e.dmgMult, { reach: this.reachNow(e, atk), blowPct: nightmareBlow(atk.windup), parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0 }));
+        if (also) this.as(h, () => this.hitPlayer(atk.dmg * e.dmgMult, { reach: this.reachNow(e, atk), blowPct: nightmareBlow(atk.windup), parryable: atk.parryable, src: e, dominion: !!atk.dominion }));
       }
     }
     if (e.dead || e.state === 'stunned') return; // its guard was broken by the parry
@@ -17010,7 +16807,7 @@ export class World {
       const g = this.streamRng('granted', w.n);
       w.queue = w.queue.map((t) => (!(ENEMIES[t] && ENEMIES[t].boss) && g() < RING.granted.share ? RING.granted.types[Math.floor(g() * RING.granted.types.length)] : t));
     }
-    if (this.ring && (w.n === 25 || w.n === RING.granted.from || (w.n > 25 && w.n === w.startN))) this.emit('ringDeep', { n: w.n, ember: RING.ember(w.n), animus: RING.animus(w.n) });
+    if (this.ring && (w.n === 25 || (w.n > 25 && w.n === w.startN))) this.emit('ringDeep', { n: w.n, ember: RING.ember(w.n) });
     if (this.twist === 'swarm') {
       // (0.60) Swarm: a third more of the floor's own kinds (never another boss), each a quarter weaker (enemyScale)
       const small = w.queue.filter((t) => !(ENEMIES[t] && ENEMIES[t].boss));
@@ -17046,7 +16843,6 @@ export class World {
       if (this.ring && e) {
         this.setPace(e, RING.pace(w.n), RING.tempo(w.n), RING.move(w.n)); // (0.65) faster from wave 20
         if (RING.ember(w.n)) e.ember = RING.ember(w.n); // (0.66) Ember from wave 25
-        if (RING.animus(w.n)) e.animusNeed = RING.animus(w.n); // and Animus from wave 50
       }
       w.spawnT = 0.35; // (0.62) a quicker trickle: the floor fills faster (was 0.55 s)
     }
@@ -17296,8 +17092,6 @@ inTown() {
     this.emit('mapChange', { id: map.id, name: map.name, from });
     for (const h of this.heroes) {
       this.use(h);
-      this.player.lockT = 0;
-      h.will = null;
       this.caelumWarn(map.id);
       this.questEvent('reach', map.id);
     }
@@ -18201,7 +17995,6 @@ inTown() {
       this.stepCages(dt); // (1.10.3)
       if (!stopped) {
         this.stepEnemies(edt);
-        this.stepWill(edt);
         this.stepDoom(edt);
         this.stepFalls(edt); this.stepBreaths(edt);
         this.stepBlows(edt); // (2.39.0)
@@ -18234,7 +18027,6 @@ inTown() {
     each(() => {
       this.stepPlayer(dt);
       this.landLateHits(); // a friend's held hits that no parry caught (0.41.1)
-      this.stepWill(edt); // (0.68) each hero short of the Animus is asked on their own
     });
     this.byOwner(this.delayed, (list) => { this.delayed = list; this.stepDelayed(dt); return this.delayed; }, (all) => (this.delayed = all));
     this.byOwner(this.zones, (list) => { this.zones = list; this.stepZones(dt); return this.zones; }, (all) => (this.zones = all));

@@ -53,7 +53,7 @@ function setup(spec, spots) {
 { // chains
   const A = setup('assassin', [[5, 0]]), full = A.w.abilityCooldown('b2');
   A.press('b1', 5, 0); A.run(0.1); A.press('b2', 5, 0); A.run(0.02);
-  ok(A.sig('flow').length === 1 && A.sig('flow')[0].chain && Math.abs(A.p.cd.b2 - full * FLOW.chainCd) < 0.2, 'Hush into There and Back: at once, and back 30% sooner', `${A.p.cd.b2.toFixed(1)} of ${full.toFixed(1)}`);
+  ok(A.sig('flow').length === 1 && A.sig('flow')[0].chain && Math.abs(A.p.cd.b2 - full) < 0.2, 'Hush into There and Back: at once, at its own cooldown (2.56.0: no longer 30% sooner)', `${A.p.cd.b2.toFixed(1)} of ${full.toFixed(1)}`);
   const B = setup('assassin', [[5, 0]]);
   B.press('b1', 5, 0); B.run(FLOW.window + 0.5); B.press('b2', 5, 0); B.run(0.02);
   ok(B.sig('flow').length === 0 && Math.abs(B.p.cd.b2 - full) < 0.2, 'after 3 seconds the chain has closed');
@@ -61,21 +61,17 @@ function setup(spec, spots) {
   C.press('b1', 9, 0); C.run(1.2); const t0 = C.took(C.foes[0]) + C.took(C.foes[1]); C.press('b3', 6, 0); C.run(0.15);
   ok(C.sig('wind').length === 0 && C.sig('flow').some((e) => e.chain) && C.took(C.foes[0]) + C.took(C.foes[1]) > t0, 'Red Road into Send Off: the kick comes with no wind-up', `${C.sig('wind').length} wind-ups`);
   const bad = [];
-  for (const [spec, list] of Object.entries(LINKS)) { if (list.length < 1) bad.push(spec); for (const [a, b] of list) if (!BOOK[spec][a] || !BOOK[spec][b] || !BOOK[spec][b].linkFrom.includes(a) || !BOOK[spec][a].desc.includes(`Chains into ${BOOK[spec][b].name}.`) || !BOOK[spec][b].desc.includes(`of ${BOOK[spec][a].name} it goes off at once`)) bad.push(`${spec} ${a}>${b}`); }
-  ok(Object.keys(LINKS).length === 12 && bad.length === 0, 'every subclass has a chain, and both skills say so', bad.join(', '));
+  for (const [spec, list] of Object.entries(LINKS)) { if (list.length < 1) bad.push(spec); for (const [a, b] of list) if (!BOOK[spec][a] || !BOOK[spec][b] || !BOOK[spec][b].linkFrom.includes(a) || /Chain: within|Chains into/.test(BOOK[spec][a].desc + BOOK[spec][b].desc)) bad.push(`${spec} ${a}>${b}`); }
+  ok(Object.keys(LINKS).length === 12 && bad.length === 0, 'every subclass has skills that flow on, and no tooltip asks for it', bad.join(', '));
 }
-{ // (1.51) Tempo, and the chain route through every kit
+{ // (2.56.0) Tempo is gone (Ko Ko: "there is no need to push players to mix up their skills"): every skill has what it gave, in whatever order
   const A = setup('pyromancer', [[8, 0]]); const dq = () => A.took(A.foes[0]);
   const hit = (slot) => { A.p.cd[slot] = 0; A.p.castLock = 0; A.p.sigLink = null; const t0 = dq(); A.press(slot, 8, 0); A.run(0.5); return dq() - t0; };
-  A.p.tempoUntil = 0; const first = hit('z'); const same = hit('z'); A.run(FLOW.tempoFor + 0.5); const cold = hit('z');
-  ok(A.p.tempo === 1 && Math.abs(same / first - 1) < 0.2 && Math.abs(cold / first - 1) < 0.2, 'the same skill twice running adds no beat', `${A.p.tempo}`);
-  A.run(FLOW.tempoFor + 0.5); for (const k of ['z', 'c', 'q', 'x', 'w', 'b1']) hit(k);
-  ok(A.p.tempo === FLOW.tempoMax && A.all.filter((e) => e.type === 'tempo').length >= 5, 'each different skill in a row adds a beat, up to five', String(A.p.tempo));
-  A.run(FLOW.tempoFor + 0.3); A.p.cd.z = 0; A.press('z', 8, 0); A.run(0.1);
-  ok(A.p.tempo === 1, 'and it falls away after 4 seconds without a skill');
+  const first = hit('z'); for (const k of ['c', 'q', 'x', 'w']) hit(k); A.run(5); const after = hit('z');
+  ok(FLOW.steady > 1 && Math.abs(after / first - 1) < 0.2 && !A.all.some((e) => e.type === 'tempo') && A.p.tempo === undefined, 'a skill is as strong whatever came before it', `${first} ${after}`);
   const B = setup('assassin', [[4, 0]]), full = B.w.abilityCooldown('q');
   B.press('e', 3, 0); B.run(0.45); B.p.castLock = 0; B.press('q', B.foes[0].x - B.p.x, B.foes[0].z - B.p.z); B.run(0.03);
-  ok(B.sig('flow').some((e) => e.chain) && B.p.cd.q > 0 && B.p.cd.q < full * FLOW.chainCd + 0.2, 'the route every kit shares: its E chains into its Q (at once, 30% sooner)', `${B.p.cd.q.toFixed(2)} of ${full.toFixed(2)}`);
+  ok(B.sig('flow').some((e) => e.chain) && B.p.cd.q > 0 && B.p.cd.q < full + 0.2, 'its E flows into its Q at once', `${B.p.cd.q.toFixed(2)} of ${full.toFixed(2)}`);
   ok(BASE_LINKS.length === 3, 'E into Q, Q into the first book skill, W into the second');
 }
 console.log(`flow: ${pass} passed, ${fail} failed`);

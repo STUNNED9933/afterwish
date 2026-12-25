@@ -1242,7 +1242,7 @@ export class Hud {
       }
       if (!def) continue;
       slot.el.classList.toggle('passive', !!def.passive);
-      { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s) || !!(kd && kd.linkFrom && p.sigLink && world.time <= p.sigLink.until && kd.linkFrom.includes(p.sigLink.slot) && !(p.cd[s] > 0))); }
+      { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s)); }
       { const fu = p.spec && followOf(p.spec, s); slot.el.classList.toggle('follow', !!(fu && p.fuPrev && p.fuPrev.slot === fu.after && world.time - p.fuPrev.at <= (fu.within || FOLLOW.window) && !(p.cd[s] > 0))); } // (1.72) its follow-up is open: press it now // (1.44) or the next link of a chain is open // (1.36) press again: the wheel bursts, the walker surfaces
       if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
@@ -1556,7 +1556,7 @@ export class Hud {
       // (1.9.30) short of a Depth's Ember, every blow is 1: say it here, where the bar won't move
       if (boss.ember && !boss.def.final) {
         const sc = emberScale(world.ember ? world.ember() : emberOf(world.player.rebirth), boss.ember);
-        const msg = sc.one ? `Your Ember is too low for this Depth (${boss.ember} asked): every blow lands as 1` : '';
+        const msg = sc.one ? `Your Resonance is too low here (${boss.ember} asked): every blow lands as 1` : '';
         if (msg !== this.lastEmberMsg) { this.lastEmberMsg = msg; $('boss-phase').textContent = msg; }
       } else if (this.lastEmberMsg) { this.lastEmberMsg = ''; $('boss-phase').textContent = ''; }
       // (2.16.8) phase bars: a bar a phase (sim/bossing.js); the bar in play is the one drawn, its phases as pills under it
@@ -1638,14 +1638,6 @@ export class Hud {
     if (this.hintTimer > 0) {
       this.hintTimer -= dt;
       if (this.hintTimer <= 0) $('hint').classList.add('hidden');
-    }
-    // (1.74.15) Tempo and the tip line share the space over the skill bar: with a tip up, Tempo sits just above it
-    // (Ko Ko: tips must not overlap other messages)
-    const tp = document.getElementById('tempo');
-    if (tp && tp.classList.contains('on')) {
-      const hn = $('hint'), up = !hn.classList.contains('hidden');
-      const lift = up ? Math.round(window.innerHeight - hn.getBoundingClientRect().top + 8) : 0;
-      if (tp._lift !== lift) { tp._lift = lift; tp.style.bottom = lift ? Math.max(lift, 236) + 'px' : ''; }
     }
   }
 
@@ -2994,17 +2986,6 @@ export class Hud {
     // Settings is still told, as a line in the feed, and keeps the middle of the screen clear.
     if (kind && this.rareOff && this.rareOff[kind]) return this.feedText(sub ? `${title}: ${sub}` : title);
     this.banner(title, sub, true);
-  }
-  /** (1.51) Tempo: how many different skills in a row (each beat +3% to the skills after it), shown small over the skill bar until it falls away. */
-  tempo(n, max, secs, explain = '') {
-    let el = document.getElementById('tempo');
-    if (!el) { el = document.createElement('div'); el.id = 'tempo'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
-    // (1.74.15) the number is what your next skill gets: every beat makes skills 3% stronger (sim: 1 + 0.03 x beats)
-    el.innerHTML = `<b>${'\u25C6'.repeat(n)}<i>${'\u25C7'.repeat(Math.max(0, max - n))}</i></b><span>Tempo +${n * 3}%</span>${explain ? `<em>${explain}</em>` : ''}`; // (1.74.15) your first chains say what it is
-    el.classList.toggle('explain', !!explain);
-    el.classList.toggle('full', n >= max);
-    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    el.style.setProperty('--secs', secs + 's');
   }
   banner(title, sub = '', rare = false) {
     const el = $('banner');

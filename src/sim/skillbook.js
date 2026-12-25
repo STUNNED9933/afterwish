@@ -184,7 +184,7 @@ export const BOOK = {
 
 // ---- (1.44) Chains: a skill that flows into another. Ko Ko, 9 December 2026: "I would also like skills that chain
 // into another skill, with fluidity". Pressed within 3 seconds of the first, the second goes off at once (it cuts
-// through the first's pause and recovery, and skips its own wind-up) and comes back 30% sooner (FLOW, signature.js).
+// through the first's pause and recovery, and skips its own wind-up). (2.56.0) Nothing more: it no longer comes back sooner, and no tooltip asks for it.
 export const LINKS = {
   berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Blood Frenzy into Red Road
   bulwark: [['b2', 'b1'], ['b1', 'b3']], // Dawn's Call into Shield Toss; Shield Toss into Brace
@@ -203,8 +203,6 @@ for (const [spec, list] of Object.entries(LINKS)) for (const [from, to] of list)
   const A = BOOK[spec][from], B = BOOK[spec][to];
   B.linkFrom = [...(B.linkFrom || []), from];
   A.linkTo = [...(A.linkTo || []), to];
-  A.desc += ` Chains into ${B.name}.`;
-  B.desc += ` Chain: within 3 seconds of ${A.name} it goes off at once, with no pause${B.heavy ? ' and no wind-up' : ''}, and comes back 30% sooner.`;
 }
 
 // ---- (1.35) Three passives of its own for every subclass, from levels 32, 52 and 72: always on, nothing to press.

@@ -736,10 +736,9 @@ export class Inventory {
       const fel = world.trial ? 0 : fellowshipBonus(p.fellows, world.cls);
       if (fel > 0) rows.splice(1, 0, ['Fellowship', `+${Math.round(fel * 100)}% attack and health<span class="x-detail">, from your other heroes' levels</span>`]);
     }
-    if (p.animus > 0) rows.splice(2, 0, ['Animus', p.animus >= 1 - 1e-6 ? '100%: never Mind-Locked' : `${Math.round(p.animus * 100)}%: no Mind-Lock where ${Math.round(p.animus * 100)}% or less is asked`]); // (0.63); (0.71.1)
     // (1.105.1) Ko Ko: "I would like the stats looks better, making it easier to look at each stat row." In groups, each
     // row its own band (the label left, the number right), so the eye can follow a row across
-    const GROUP_OF = { Level: 'You', Ember: 'You', Fellowship: 'You', Animus: 'You', Health: 'Health and mana', Mana: 'Health and mana', Armor: 'Defense and movement', 'Move Speed': 'Defense and movement', 'Attack Speed': 'Offense', 'Ability Haste': 'Offense', 'Crit Chance': 'Offense', 'Crit Damage': 'Offense', 'Spell Power': 'Offense', 'Attack Damage': 'Offense' };
+    const GROUP_OF = { Level: 'You', Ember: 'You', Fellowship: 'You', Health: 'Health and mana', Mana: 'Health and mana', Armor: 'Defense and movement', 'Move Speed': 'Defense and movement', 'Attack Speed': 'Offense', 'Ability Haste': 'Offense', 'Crit Chance': 'Offense', 'Crit Damage': 'Offense', 'Spell Power': 'Offense', 'Attack Damage': 'Offense' };
     const ORDER = ['You', 'Health and mana', 'Offense', 'Defense and movement', 'Other'];
     const byGroup = {};
     for (const r of rows) (byGroup[GROUP_OF[r[0]] || 'Other'] = byGroup[GROUP_OF[r[0]] || 'Other'] || []).push(r);

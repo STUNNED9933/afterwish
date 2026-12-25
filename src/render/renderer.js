@@ -28,7 +28,7 @@ import { syncGroves } from './greatgrove.js'; // (2.45.0)
 import { breathFx } from './breathfx.js'; // (2.47.0)
 import { pathFx } from './pathfx.js'; // (2.42.0)
 import { ENEMIES } from '../sim/defs.js';
-import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
+import { AFFIXES, CAELUM } from '../sim/endgame.js';
 import { GLOWS, outfitShown } from '../sim/cosmetics.js';
 import { rankOf, RANK_BY_ID } from '../sim/ranks.js'; // (1.21)
 
@@ -7231,10 +7231,6 @@ export class Renderer {
 
   syncTelegraphs(world) {
     const seen = new Set();
-    // (0.64) Clouded sight: short of a Caelum map's Animus, the ground warnings flicker (they never vanish
-    // for long, and the moment to parry still turns white; it is only harder to read).
-    const C = world.map && CAELUM.maps[world.map.id];
-    const clouded = !!C && !!world.player && animusShort(world.player.animus, C.animus);
     const now = performance.now() / 1000;
     for (const t of world.telegraphs) {
       seen.add(t.id);
@@ -7264,12 +7260,7 @@ export class Renderer {
       if (t.dance === 3 && !v.safe) { v.safe = new THREE.Mesh(this.discGeo(), teleMaterial(0, 0)); v.safe.position.y = 0.09; v.safe.scale.set(t.inner, 1, t.inner); v.group.add(v.safe); } // (2.39.0) the one safe place, lit
       if (v.safe) { const Q = v.safe.material.uniforms; Q.uCol.value.set(0x9dffd8); Q.uK.value = 0; Q.uT.value = now; Q.uOp.value = 0.34; Q.uSize.value = t.inner; }
       const color = t.dance === 2 ? 0x9fc4ff : t.friendly ? COLORS.friendly : t.doom ? COLORS.doom : t.pool ? FX_COLOR[t.poolKind] || 0x9cff4a : !t.parryable ? COLORS.danger : t.cue ? COLORS.cue : t.dominion != null ? COLORS.dominion : COLORS.parryable;
-      if (clouded && !t.friendly) {
-        const slot = Math.floor(now * 11 + t.id * 0.37);
-        const r = ((slot * 2654435761) >>> 0) % 7;
-        v.group.visible = t.cue || r > 1; // out for about two frames in seven, never during the cue
-        v.base.material.opacity = 0.1 + (r / 7) * 0.2;
-      } else {
+      {
         v.group.visible = true;
         v.base.material.opacity = t.dominion != null ? 0.42 : 0.24;
       }

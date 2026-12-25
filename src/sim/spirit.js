@@ -6,12 +6,14 @@
 // Ours: the Sleeping Blade, a sword nobody forged, carried by every hero from level 30 beside their own weapon (a relic:
 // it takes no gear slot and strikes nothing here). Drawn out of a fight, it pulls the hero and their party into the
 // Spirit Realm: five halls of what the blade has cut, at the hero's own level. Three halls of packs, a hall with its
-// keepers (elites), and the hall's heart (a boss). Five minutes, kept by a clock that everyone in the run sees; the
+// keepers (elites), and the hall's heart (a boss). (2.56.0: at the depth's own level; see DEPTHS.) Five minutes, kept by a clock that everyone in the run sees; the
 // blade sleeps again when it runs out, and the run is lost.
 //
-// - Depths (SPIRIT.maxTier): each deeper is half again as tough and bites a little harder. A hero opens them by
-//   clearing: one more for a clear, two for an A, three for an S, so a strong hero is at their own depth in a few runs
-//   ("get to feel their strength").
+// - Depths (2.56.0). Ko Ko, 25 December 2026: "can we try not to implement systems that can take away the fun for players that are getting stronger by scaling the enemies to be as strong
+//   as the player? We can just increase the base difficulty of the sleeping blade so we can recommend players to join parties to complete it (maybe improve drops due to more players to
+//   clear faster), though most players will still want to clear it solo". It stood at the hero's own level, whatever it was, and each depth multiplied that. Now a depth is a place: its
+//   level is its own (SPIRIT_LV) and never moves, so a hero who comes back stronger goes through it faster, and nothing else decides it. At a depth's own level a hero with ordinary
+//   gear just makes it alone; a party makes it well, and is paid more each (SPIRIT.party).
 // - A grade by the clock (S, A, B, C): the faster, the better the chest and the more it pays.
 // - It pays what gear is made better with (Recasting Sand, Starfire, an Anvil Ward the first time a depth falls), not
 //   experience: the realm's enemies give a third of the field's, so the fields stay where a hero levels.
@@ -28,7 +30,7 @@ import { dayOf } from './bosshall.js';
 
 export const SPIRIT = {
   minLevel: 30, rooms: 5, time: 300, maxTier: 20,
-  hp: 1.5, dmg: 1.1, // each depth below the first: this many times the health, and the bite
+  party: 0.2, // (2.56.0) each hero past the first: this much more pay for everyone
   crowd: 0.6, // a hall's pack comes all at once (a field's comes a camp at a time): each bites this much as hard at depth 1
   // the heart: this share of a Gauntlet floor's boss (fitted, level by level, to an average hero). The packs: this many
   // times a field enemy's health, and never less than `packShare` of that same boss each: late in the game a hero ends a
@@ -40,9 +42,18 @@ export const SPIRIT = {
   wait: 2, // seconds between a hall cleared and the next
   // the grade: the share of the clock used, at most
   grades: [['S', 0.5], ['A', 0.7], ['B', 0.88], ['C', 1]],
-  opens: { S: 3, A: 2, B: 1, C: 1 }, // depths opened by a clear of the deepest open one
+  opens: { S: 3, A: 2, B: 1, C: 1 }, // depths opened by a clear, past the one cleared
+  early: 5, // and any depth no more than this many levels above the hero is open to try
   pay: { S: 1.5, A: 1.25, B: 1, C: 0.75 },
 };
+/** (2.56.0) Each depth's level, its own for good; and how tough it is there (tools/spiritfit.mjs: an ordinary hero of that level, alone, in about four minutes of the five; the first four depths, where most people meet it, in two and a half to three and a half). */
+export const SPIRIT_LV = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 185, 190, 195, 200];
+export const SPIRIT_TOUGH = [2.25, 3, 2.7, 3.8, 4.58, 8.77, 5.14, 1.53, 1.99, 1.95, 2.64, 2.2, 3.18, 3.49, 3.6, 3.37, 3.69, 3.14, 2.84, 3.23];
+export const spiritLevel = (tier) => SPIRIT_LV[Math.max(1, Math.min(SPIRIT.maxTier, tier)) - 1];
+/** How a depth stands to a hero of this level: 'easy', 'even' (made alone, with little to spare) or 'party'. */
+export const spiritFit = (tier, level) => { const d = level - spiritLevel(tier); return d >= (level >= 200 ? 15 : 10) ? 'easy' : d >= 0 && tier < 15 ? 'even' : 'party'; };
+/** The deepest depth this hero may draw: what they have opened by clearing, or what their level makes worth trying. */
+export const spiritOpen = (rec, level) => { let t = rec.open || 1; for (let i = t + 1; i <= SPIRIT.maxTier; i++) if (SPIRIT_LV[i - 1] <= level + SPIRIT.early) t = i; return Math.min(SPIRIT.maxTier, t); };
 export const SPIRIT_ROOMS = [
   { name: 'The Threshold', line: 'The blade remembers everything it has cut. All of it is still standing here.' },
   { name: 'The Long Dark', line: 'No walls, only where the light stops. Something in it is counting you.' },
@@ -53,8 +64,11 @@ export const SPIRIT_ROOMS = [
 
 /** A hero's record, cleaned (old saves have none: every field has its default). */
 export function cleanSpirit(raw) {
-  const out = { top: 0, open: 1, day: 0, runs: 0, clears: 0, best: {} };
+  const out = { v: 2, top: 0, open: 1, day: 0, runs: 0, clears: 0, best: {} };
   if (!raw || typeof raw !== 'object') return out;
+  // (2.56.0) depths have levels of their own now: what was opened and timed at the hero's own level says nothing of them. It is kept as it was (`was`), and the count begins again
+  if (raw.v !== 2) { if (raw.top > 0 || raw.was) out.was = raw.was || { top: raw.top, open: raw.open, best: raw.best }; out.day = Math.max(0, Math.floor(Number(raw.day) || 0)); out.runs = Math.max(0, Math.floor(Number(raw.runs) || 0)); out.clears = Math.max(0, Math.floor(Number(raw.clears) || 0)); return out; }
+  if (raw.was && typeof raw.was === 'object') out.was = raw.was;
   const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
   out.top = n(raw.top, 0, SPIRIT.maxTier); out.open = Math.max(1, n(raw.open, 1, SPIRIT.maxTier));
   out.day = n(raw.day, 0, 1e7); out.runs = n(raw.runs, 0, 1e6); out.clears = n(raw.clears, 0, 1e9);
@@ -68,9 +82,9 @@ export function spiritGrade(secs) {
   return 'C';
 }
 /** What a clear pays, before the day's thinning: { sand, starfire, chest }. */
-export function spiritPay(tier, grade) {
-  const m = SPIRIT.pay[grade] || 1;
-  return { sand: Math.max(1, Math.round((2 + tier) * m)), starfire: tier >= 4 ? Math.max(0, Math.round((tier / 4) * m - 0.25)) : 0, chest: grade === 'C' ? 'wooden' : 'gilded' };
+export function spiritPay(tier, grade, heroes = 1) {
+  const m = (SPIRIT.pay[grade] || 1) * (1 + SPIRIT.party * (Math.max(1, Math.min(4, heroes)) - 1));
+  return { sand: Math.max(1, Math.round((2.4 + tier * 0.6) * m)), starfire: tier >= 4 ? Math.max(0, Math.round((tier / 5) * m - 0.25)) : 0, chest: grade === 'C' ? 'wooden' : 'gilded' };
 }
 /** Whose enemies stand in the realm for a hero of this level: the field nearest below it (never the Lacuna's or Caelum's). */
 export function spiritFoes(level) {
@@ -110,19 +124,17 @@ export const spiritMethods = {
     const p = this.player;
     if (this.spiritWhy(p)) return false;
     const rec = this.spiritRec(p);
-    const t = Math.max(1, Math.min(rec.open, SPIRIT.maxTier, Math.floor(Number(tier) || 1)));
-    const lvl = Math.min(200, Math.max(SPIRIT.minLevel, p.level));
+    const t = Math.max(1, Math.min(spiritOpen(rec, p.level), Math.floor(Number(tier) || 1)));
+    const lvl = spiritLevel(t); // (2.56.0) the depth's own
     const seed = Math.floor(this.rng() * 1e9);
-    const delve = { realm: true, tier: t, rooms: SPIRIT.rooms, room: 0, route: [0, 1, 2, 3, 4], seed, state: 'fight', wait: 0, clock: 0, limit: SPIRIT.time, lvl, from: this.map.id, boss: G_POOL[seed % G_POOL.length], kills: 0 };
+    const delve = { realm: true, tier: t, rooms: SPIRIT.rooms, room: 0, route: [0, 1, 2, 3, 4], seed, state: 'fight', wait: 0, clock: 0, limit: SPIRIT.time, lvl, heroes: this.heroes.length, from: this.map.id, boss: G_POOL[seed % G_POOL.length], kills: 0 };
     this.goMap('delve', this.map.id, { delve });
     return true;
   },
   /** The hall the run is in: its enemies, all awake at once. */
   spiritSpawn() {
     const D = this.delve, idx = D.route[D.room], last = D.room === D.rooms - 1, keepers = D.room === D.rooms - 2;
-    const foes = spiritFoes(D.lvl), k = D.tier - 1;
-    let hp = 1, dmg = SPIRIT.crowd;
-    for (let i = 0; i < k; i++) { hp *= SPIRIT.hp; dmg *= SPIRIT.dmg; } // (no Math.pow in the sim)
+    const foes = spiritFoes(D.lvl), hp = SPIRIT_TOUGH[D.tier - 1] || 1, dmg = SPIRIT.crowd;
     const bt = ENEMIES[D.boss] ? D.boss : G_POOL[0];
     if (!(D.boss0 > 0)) { // the heart's health at this level, before the depth (once a run: the same for every hall)
       const low = gLowHp(bt, D.lvl);
@@ -203,7 +215,7 @@ export const spiritMethods = {
       this.emit('spiritEnd', { won: false, tier: D.tier, secs: Math.round(D.clock * 10) / 10, room: D.room + 1, of: D.rooms });
       return;
     }
-    const secs = Math.round(D.clock * 10) / 10, grade = spiritGrade(secs), base = spiritPay(D.tier, grade);
+    const secs = Math.round(D.clock * 10) / 10, grade = spiritGrade(secs), base = spiritPay(D.tier, grade, this.heroes.length);
     this.addChestAt(0, 3, base.chest);
     for (const h of this.heroes) this.as(h, (p) => {
       const rec = this.spiritRec(p);
@@ -220,7 +232,7 @@ export const spiritMethods = {
       if (ward) this.giveMisc('ward', 1);
       this.safeArrive(p); // the run is over: whatever was still in the air (a circle about to burst, a last shot) does not fell a hero who has just won
       this.questEvent('spirit', { tier: D.tier });
-      this.emit('spiritEnd', { won: true, tier: D.tier, grade, secs, first, best, sand, starfire, ward, full, runs: rec.runs, daily: SPIRIT.daily, open: rec.open });
+      this.emit('spiritEnd', { won: true, tier: D.tier, grade, secs, first, best, sand, starfire, ward, full, runs: rec.runs, daily: SPIRIT.daily, open: spiritOpen(rec, p.level), heroes: this.heroes.length });
     });
   },
 };

@@ -481,7 +481,7 @@ export class AccountStore {
     // (2.21.0) the other boards: the deepest Spirit Realm depth cleared [depth, seconds], the strongest Boss Hall boss
     // beaten [rank, seconds, id, hard]. Kept when a later note has none (a save from before them, or a field missing).
     const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
-    const realm = Array.isArray(row.realm) && row.realm[0] >= 1 ? [Math.floor(num(row.realm[0], 1, 99)), Math.round(num(row.realm[1], 0, 3600) * 10) / 10] : (was && was.realm) || undefined;
+    const realm = Array.isArray(row.realm) && row.realm[0] >= 1 ? [Math.floor(num(row.realm[0], 1, 99)), Math.round(num(row.realm[1], 0, 3600) * 10) / 10, 2] : (was && was.realm) || undefined; // (2.56.0) the 2: since each depth has a level of its own. What was cleared before that is kept here, and not ranked against it
     const boss = Array.isArray(row.boss) && row.boss[0] >= 1 && /^[a-z0-9_]{1,24}$/.test(String(row.boss[2] || '')) ? [Math.floor(num(row.boss[0], 1, 9999)), Math.round(num(row.boss[1], 0.1, 7200) * 10) / 10, String(row.boss[2]), row.boss[3] ? 1 : 0] : (was && was.boss) || undefined;
     const same = (x, y) => JSON.stringify(x || null) === JSON.stringify(y || null);
     if (was && was.level === level && was.name === name && was.spec === (row.spec || '') && Math.abs((was.cp || 0) - cp) <= (was.cp || 0) * 0.01 && same(was.realm, realm) && same(was.boss, boss)) return; // (nothing worth a write)
@@ -500,7 +500,7 @@ export class AccountStore {
     for (const [id, a] of Object.entries(this.accounts)) {
       if (!a.ladder) continue;
       if (a.retired || (a.mod && a.mod.ban > now)) continue;
-      for (const [key, r] of Object.entries(a.ladder)) if (r && r.name && (!cls || r.cls === cls) && (by !== 'realm' || r.realm) && (by !== 'boss' || r.boss)) rows.push({ id, key, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp || 0, at: r.at || 0, realm: r.realm || null, boss: r.boss || null, realmAt: r.realmAt || 0, bossAt: r.bossAt || 0 });
+      for (const [key, r] of Object.entries(a.ladder)) if (r && r.name && (!cls || r.cls === cls) && (by !== 'realm' || (r.realm && r.realm[2] === 2)) && (by !== 'boss' || r.boss)) rows.push({ id, key, name: r.name, cls: r.cls, spec: r.spec, level: r.level, cp: r.cp || 0, at: r.at || 0, realm: r.realm || null, boss: r.boss || null, realmAt: r.realmAt || 0, bossAt: r.bossAt || 0 });
     }
     // (2.21.0) 'realm': the deepest depth, then the fastest there, then who got there first. 'boss': the strongest boss
     // beaten, then the fastest, then who did it first. (A time of 0 is a depth cleared before times were kept: last.)

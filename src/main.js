@@ -2,7 +2,6 @@
 // together, and runs the main loop.
 import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
 import { gateLack, GATES, CAELUM_GATE_WAS } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanStash, oreId, oreTierOf } from './sim/gearsources.js';
@@ -11,7 +10,7 @@ import { LIB } from './sim/liberate.js'; // (gear rework, stage 7)
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
 import { threadName } from './sim/loom.js'; // (1.10)
@@ -91,7 +90,7 @@ import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
 import { GAUNTLET, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
-import { SPIRIT, cleanSpirit, spiritPay, spiritGrade } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
+import { SPIRIT, cleanSpirit, spiritPay, spiritGrade, spiritLevel, spiritOpen, spiritFit } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
@@ -2334,58 +2333,6 @@ function start(hot = {}) {
     root.appendChild(box);
   }
 
-  // (0.64) Mind-Locked: a ring in the middle of the screen that empties as the lock runs out and flashes
-  // white for each crack (the moment a parry press breaks it). Driven by events, so it works online too.
-  const lockUi = { el: null, end: 0, total: 1, raf: 0 };
-  function mindLockEl() {
-    if (lockUi.el) return lockUi.el;
-    const el = document.createElement('div');
-    el.id = 'mindlock';
-    el.setAttribute('role', 'status');
-    el.innerHTML = '<div class="ml-ring"><svg viewBox="0 0 100 100"><circle class="ml-track" cx="50" cy="50" r="44"/><circle class="ml-left" cx="50" cy="50" r="44" pathLength="100"/></svg><b>Mind-Locked</b><span>Parry when it cracks</span></div>';
-    document.body.appendChild(el);
-    return (lockUi.el = el);
-  }
-  function mindLockTick() {
-    const el = lockUi.el;
-    if (!el || !el.classList.contains('on')) return;
-    const left = Math.max(0, lockUi.end - performance.now() / 1000);
-    el.querySelector('.ml-left').style.strokeDashoffset = String(100 - (left / lockUi.total) * 100);
-    if (left <= 0) return mindLockHide();
-    lockUi.raf = requestAnimationFrame(mindLockTick);
-  }
-  function mindLockShow(time, short) {
-    const el = mindLockEl();
-    const now = performance.now() / 1000;
-    lockUi.end = Math.max(lockUi.end, now + time);
-    lockUi.total = Math.max(0.1, lockUi.end - now);
-    el.classList.toggle('short', !!short);
-    el.classList.add('on');
-    cancelAnimationFrame(lockUi.raf);
-    mindLockTick();
-  }
-  function mindLockHide() {
-    if (!lockUi.el) return;
-    lockUi.el.classList.remove('on', 'crack', 'slip');
-    lockUi.end = 0;
-    cancelAnimationFrame(lockUi.raf);
-  }
-  function mindLockCrack() {
-    const el = lockUi.el;
-    if (!el || !el.classList.contains('on')) return;
-    el.classList.add('crack');
-    setTimeout(() => el.classList.remove('crack'), CONFIG.MIND_LOCK.crack * 1000);
-    sfx.ui();
-  }
-  function mindLockSlip() {
-    const el = lockUi.el;
-    if (!el) return;
-    lockUi.end += CONFIG.MIND_LOCK.miss;
-    el.classList.remove('slip');
-    void el.offsetWidth;
-    el.classList.add('slip');
-  }
-
   /** Caelum (0.64): the Granted's four maps, above the Starwell, each asking for an Animus. */
   function renderCaelum() {
     const root = $('travel-deep');
@@ -2395,8 +2342,7 @@ function start(hot = {}) {
     if ((travelStone != null || !world.map.safe) && !inCaelum) return;
     if (!world.questState('lives') && !world.caelumAll(p)) return;
     const taken = !!world.questState(CAELUM.quest) || world.caelumAll(p);
-    const animus = p.animus || 0;
-    const res = resonance(p.sig), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
+        const res = resonance(p.sig), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
     const box = document.createElement('section');
     box.className = 'deep caelum';
     box.dataset.region = 'caelum'; // (1.12.6) its own Waygate tab
@@ -2415,7 +2361,7 @@ function start(hot = {}) {
     const qmC = questMapsNow(); // (1.13.8)
     const lackC = CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p); // (1.47, 1.52) from below: this hero's own level and power
     const stair = farMap('caelum', CAELUM.ids.map((id) => {
-      const C = CAELUM.maps[id], open = world.caelumOpen(id, p) && !lackC, short = animusShort(animus, C.animus), here = world.map.id === id;
+      const C = CAELUM.maps[id], open = world.caelumOpen(id, p) && !lackC, short = res < caelumNeed(C.animus), here = world.map.id === id;
       const state = lackC ? `Not yet: ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}.` : !taken ? 'Sealed. The story opens it.' : !open ? 'Not reached yet: walk on from the last map.' : short ? `You have ${res} of the ${caelumNeed(C.animus)} Resonance it asks. You may go, but it will not be fair.` : 'You are ready.';
       return { id, kind: 'depth', pip: C.numeral, name: C.name, small: `Resonance ${caelumNeed(C.animus)}`, state, here, can: open && !here, fit: !open ? 'old' : short ? 'hard' : 'fit', quests: qmC[id] };
     }), 'The four maps of Caelum');
@@ -3981,17 +3927,17 @@ if (!open) covers.push(cover(at, true));
     $('talk-name').textContent = 'The Sleeping Blade';
     $('talk-keys').classList.add('hidden');
     const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    $('talk-line').textContent = talkNote || `Draw it and it pulls you, and your party, into the Spirit Realm: five halls of everything the blade has ever cut, at your own level. Three halls of packs, the keepers, then its heart. You have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster you finish, the better it pays (Recasting Sand, Starfire from depth 4, an Anvil Ward the first time a depth falls) and the more depths open.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
+    $('talk-line').textContent = talkNote || `Draw it and it pulls you, and your party, into the Spirit Realm: five halls of everything the blade has ever cut. Three halls of packs, the keepers, then its heart. You have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster you finish, the better it pays (Recasting Sand, Starfire from depth 4, an Anvil Ward the first time a depth falls). Each depth has a level of its own and stays as strong as it is: it gets easier as you grow. Bring friends to the deep ones, and everyone is paid ${Math.round(SPIRIT.party * 100)}% more for each.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
     const list = $('talk-quests');
     list.innerHTML = '';
     const leader = !net || net.role === 'host' || !!net.server;
-    const from = Math.max(1, rec.open - 5);
-    for (let t = rec.open; t >= from; t--) {
-      const best = rec.best[t], pay = spiritPay(t, 'A');
+    const open = spiritOpen(rec, p.level), from = Math.max(1, open - 7), FIT = { easy: 'You are well past this one', even: 'About your strength: hard alone, but it can be done', party: 'Best with a party' };
+    for (let t = open; t >= from; t--) {
+      const best = rec.best[t], pay = spiritPay(t, 'A'), fit = spiritFit(t, p.level);
       const el = document.createElement('div');
       el.className = 'quest sp-depth';
       el.dataset.depth = String(t);
-      el.innerHTML = `<h4>Depth ${t}<small>${best ? `best ${clock(best)} · ${spiritGrade(best)}` : t === rec.open && t > rec.top ? 'not cleared yet' : 'cleared'}</small></h4><div class="goal">${t === 1 ? 'As strong as the road you are on' : `${Math.round(Math.pow(SPIRIT.hp, t - 1) * 10) / 10} times the health of depth 1`} · an A pays ${pay.sand} Recasting Sand${pay.starfire ? ` and ${pay.starfire} Starfire` : ''}${rec.top >= t ? '' : ' · an Anvil Ward the first time'}</div>`;
+      el.innerHTML = `<h4>Depth ${t} <span class="sp-lv">level ${spiritLevel(t)}</span><small>${best ? `best ${clock(best)} · ${spiritGrade(best)}` : 'not cleared yet'}</small></h4><div class="goal"><b class="sp-fit ${fit}">${FIT[fit]}</b> · an A pays ${pay.sand} Recasting Sand${pay.starfire ? ` and ${pay.starfire} Starfire` : ''}${rec.top >= t ? '' : ' · an Anvil Ward the first time'}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -6500,34 +6446,6 @@ if (!open) covers.push(cover(at, true));
     $('mastery-panel').classList.add('hidden');
     if (popOpen('links-pop')) fillLinks($('links-pop').querySelector('.mp-body'));
   }
-  /** (0.63) Mastery: every Primordial beaten on every class of the account, Animus, and the head start. (Not shown since 14 Dec.) */
-  function renderMasteryOld() {
-    const panel = $('mastery-panel');
-    const p = world.player;
-    const M = world.mastery ? world.mastery() : null;
-    if (!M || !M.open || world.trial) return panel.classList.add('hidden');
-    panel.classList.remove('hidden');
-    const rows = MASTERY.classes.map((c) => {
-      const got = new Set(M.by[c]);
-      const pips = DEPTH_IDS.map((d) => `<span class="m-pip${got.has(d) ? ' on' : ''}" title="${esc(DEEP.depths[d].name)}: ${got.has(d) ? 'beaten' : 'not yet'} as a ${esc(CLASSES[c].name)}">${DEEP.depths[d].numeral}</span>`).join('');
-      const tag = got.has(10) ? '<span class="m-tag">Mastered</span>' : '';
-      return `<div class="m-row${c === world.cls ? ' me' : ''}"><span class="m-cls">${esc(CLASSES[c].name)}${c === world.cls ? ' (you)' : ''}</span><span class="m-pips">${pips}</span>${tag}</div>`;
-    }).join('');
-    const others = M.mastered.filter((c) => c !== world.cls).map((c) => CLASSES[c].name);
-    panel.innerHTML = `<h3>Mastery · the other lives <small>${M.points} of 20</small></h3>
-      <p class="setting-desc">Every Primordial beaten as each of your classes, on this account. Each one is a point of Mastery for every hero you play. It only counts when you meet its Depth's Ember yourself, or nobody beside you does.</p>
-      ${rows}
-      <div class="m-sum"><span><b>${Math.round(M.animus * 100)}%</b> Animus: ${M.animus >= 1 - 1e-6 ? 'nothing can Mind-Lock you' : `Mind-Lock cannot touch you where ${Math.round(M.animus * 100)}% or less is asked (Caelum I to IV ask 25, 50, 75 and 100%)`}</span>${M.mastered.length ? `<span><b>+${Math.round(world.masteryExp() * 100)}%</b> EXP for every hero (${M.mastered.length} mastered)</span>` : ''}${M.headStart ? `<span><b>+${M.headStart}</b> Ember from your other lives</span>` : ''}</div>
-      ${borrowHtml(others)}`;
-    // (0.70) borrowed skills: a press puts one on D or F (again takes it off)
-    for (const b of panel.querySelectorAll('[data-borrow]')) {
-      b.addEventListener('click', () => {
-        const [slot, spec] = b.dataset.borrow.split(':');
-        applyNow({ type: 'borrow', slot, spec: p.borrowed && p.borrowed[slot] === spec ? null : spec });
-        setTimeout(() => { if (mode === 'talents') renderMastery(); }, 60);
-      });
-    }
-  }
   /** (0.70) The borrowed-skill picker: every subclass of a mastered class, its skill, and D / F. */
   function borrowHtml(others) {
     const p = world.player;
@@ -7386,7 +7304,7 @@ if (!open) covers.push(cover(at, true));
   function predictedOffset(alpha) {
     const p = world.player;
     const it = net && net.intent;
-    if (!it || p.dead || p.dash || p.leap || p.heldT > 0 || p.lockT > 0) { // (1.11.3) held still (the Stolen Step) or Mind-Locked: no lead
+    if (!it || p.dead || p.dash || p.leap || p.heldT > 0) { // (1.11.3) held still (the Stolen Step): no lead
       if (net) net.intent = null;
       return null;
     }
@@ -8799,7 +8717,7 @@ if (!open) covers.push(cover(at, true));
         ${row('?', 'This list')}
       </div></div>
       <div class="hp-head">Forgot a word?</div>
-      <div class="hp-notes"><p><b>Tempo</b> (the diamonds over your skill bar): different skills one after another, each within ${FLOW.tempoFor} seconds of the last, make your skills ${Math.round(FLOW.tempoPer * 100)}% stronger a beat, up to ${FLOW.tempoMax} beats. Every other word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
+      <div class="hp-notes"><p>Every word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
       <div class="hp-head">Out in the world</div>
       <div class="hp-notes">
         <p><b>Brush.</b> Walk well inside a thicket to hide from ordinary enemies and lose pursuers. Bosses can still see you. You won't automatically attack from brush; striking reveals you for two seconds.</p>
@@ -11870,11 +11788,10 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       }
       case 'ringDeep': {
-        // (0.66) the deep waves ask for Ember, then Animus
+        // (0.66) the deep waves ask for Resonance
         const p = world.player;
         const myE = world.ember ? Math.round(world.ember(p)) : 0;
-        if (ev.animus) hud.banner(`Wave ${ev.n}: the Granted come`, `Echoes now carry Ember ${ev.ember} (you have ${myE}) and ask for ${Math.round(ev.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%). Short of either, they hit harder and you hit softer; short of Animus, their Dominions are nearly impossible.`);
-        else hud.banner(`Wave ${ev.n}: Ember ${ev.ember}`, `From here the echoes carry Ember, as in the Deep (you have ${myE}). It rises every wave: give gear up at rebirth for more.`);
+        hud.banner(`Wave ${ev.n}: Resonance ${ev.ember}`, `From here the echoes ask for Resonance, as in the Deep (you have ${myE}). It rises every wave.`);
         break;
       }
       case 'ringCatchUp':
@@ -12370,7 +12287,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break; // (a clear: each hero's own result; a loss is everyone's)
         if (ev.won) {
           const t = `${Math.floor(ev.secs / 60)}:${String(Math.floor(ev.secs % 60)).padStart(2, '0')}`;
-          hud.banner(`Grade ${ev.grade} · depth ${ev.tier} in ${t}`, `${ev.sand} Recasting Sand${ev.starfire ? `, ${ev.starfire} Starfire` : ''}${ev.ward ? ', an Anvil Ward' : ''}, and a chest.${ev.best && !ev.first ? ' Your best time here.' : ''}${ev.first ? ` Depth ${ev.open} is open.` : ''}${ev.full ? '' : ' (A third: today\'s full-pay clears are done.)'} The tear leads back.`);
+          hud.banner(`Grade ${ev.grade} · depth ${ev.tier} in ${t}`, `${ev.sand} Recasting Sand${ev.starfire ? `, ${ev.starfire} Starfire` : ''}${ev.ward ? ', an Anvil Ward' : ''}, and a chest.${ev.best && !ev.first ? ' Your best time here.' : ''}${ev.first ? ` Depths open to ${ev.open}.` : ''}${ev.heroes > 1 ? ` (${Math.round(SPIRIT.party * 100 * (Math.min(4, ev.heroes) - 1))}% more, for coming together.)` : ''}${ev.full ? '' : ' (A third: today\'s full-pay clears are done.)'} The tear leads back.`);
           sfx.levelUp();
           hud.screenFlash(0.5);
         } else {
@@ -12528,51 +12445,17 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'emberDefied': // (0.62) under-Embered, and it still counts
         if (!ev.self || ev.self === world.player) hud.banner('Beaten short of its Resonance', `${ev.name} counts: Resonance ${ev.have} of the ${ev.need} it asks. The Deep will remember that.`);
         break;
-      // Mind-Locked and Dominion (0.64, the Granted)
-      case 'mindLock':
-        mindLockShow(ev.time, ev.short);
-        sfx.slam();
-        hud.screenFlash(ev.short ? 0.45 : 0.18);
-        hintOnce('mindlock', 'Mind-Locked: you cannot move or act. Watch the ring: when it cracks, press parry to break free. Press too soon and it holds longer. Resonance (from your Sigils) shortens every lock.', 9);
-        break;
-      case 'lockCrack':
-        mindLockCrack();
-        break;
-      case 'lockSlip':
-        mindLockSlip();
-        sfx.denied();
-        break;
-      case 'lockEnd':
-        mindLockHide();
-        if (ev.broken) {
-          sfx.parry(true);
-          hud.float(renderer, ev.x, 3.1, ev.z, 'Broke free', 'word perfect');
-        }
-        break;
+      // Dominion (0.64, the Granted)
       case 'dominion':
-        hud.float(renderer, ev.x, 3.4, ev.z, ev.short ? 'Dominion' : 'Dominion', ev.short ? 'word crit' : 'word');
-        if (ev.short) hud.screenFlash(0.6);
-        hintOnce('dominion', 'Amber warnings are Dominions. With the Resonance a map asks, a perfect parry turns them. Short of it, only a near-frame-perfect one does, and a Dominion that lands takes nearly all your health.', 9);
-        break;
-      case 'willFirst': {
-        const pc = (v) => `${Math.round(v * 100)}%`;
-        hud.banner('The Will of the Granted', `You have ${resonance(world.player.sig)} Resonance; here they ask ${caelumNeed(ev.need)}. Every few seconds an amber ring finds you and strikes ${ev.strikes} times: perfectly parry each one (the moment it flashes white). While it is on you, nothing else can hurt you much. Those with the Resonance are never asked.`);
-        break;
-      }
-      case 'willAgain':
-        hud.float(renderer, ev.x, 3.2, ev.z, `${ev.n} of ${ev.of}: again!`, 'word perfect');
-        break;
-      case 'willPassed':
-        hud.float(renderer, ev.x, 3.4, ev.z, 'Will defied', 'word perfect');
-        sfx.parry(true);
+        hud.float(renderer, ev.x, 3.4, ev.z, 'Dominion', 'word');
+        hintOnce('dominion', 'Amber warnings are Dominions. An ordinary parry does not hold one: parry it perfectly, or dash clear.', 9);
         break;
       case 'dominionParried':
-        hud.float(renderer, ev.x, 3.4, ev.z, ev.short ? 'Dominion defied!' : 'Dominion turned', 'word perfect');
-        if (ev.short) hud.screenFlash(0.35);
+        hud.float(renderer, ev.x, 3.4, ev.z, 'Dominion turned', 'word perfect');
         break;
-      case 'animusShort': {
-        const pc = (v) => `${Math.round(v * 100)}%`;
-        hud.banner(`${ev.name} asks for ${caelumNeed(ev.need)} Resonance`, `You have ${resonance(world.player.sig)}. You may stay, but it will not be fair: its warnings flicker, its Dominions take nearly all your health and lock your mind, and only a near-frame-perfect parry turns them. The Sigil of Caelum's daily mission raises Resonance.`);
+      case 'resonanceShort': {
+        const sc = emberScale(ev.have, ev.need);
+        hud.banner(`${ev.name} asks for ${ev.need} Resonance`, `You have ${ev.have}. ${sc.one ? 'Below half of it, every blow you land is 1.' : `Your blows land at ${Math.round(sc.dealt * 100)}%, and theirs hit harder.`} Your Sigils give it: their daily missions, down in the Deep and up here.`);
         break;
       }
       case 'sealed':
@@ -13465,16 +13348,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'wildsLocked':
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens once The Unmade has fallen, at the top of the Starfall.`, 5);
         break;
-      case 'tempo': // (1.51) the beat count by the hero's skills
-        if (!ev.ally) {
-          // (1.74.15) Ko Ko: "the game doesn't really explain what tempo (shows up during combat)". For your first few
-          // chains it says, right under the diamonds where you are looking (a tip in the tip line would be pushed off by
-          // the next one in a fight); the Help page has it for good.
-          if (ev.n === 1) { settings.tempoTold = (settings.tempoTold || 0) + 1; if (settings.tempoTold <= 5) storeSettings(settings); }
-          const explain = (settings.tempoTold || 0) <= 4 ? `Use different skills in a row (within ${ev.secs} s): each beat makes your skills ${Math.round(FLOW.tempoPer * 100)}% stronger, up to ${ev.max} beats` : '';
-          hud.tempo(ev.n, ev.max, ev.secs, explain);
-        }
-        break;
       case 'tokens': // (1.46) Wish Tokens earned
         if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : ev.why === 'job' ? 'your Job Advancement' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);
         break;
@@ -14130,7 +14003,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           if (D) {
             const ember = world.ember();
             const sc = emberScale(ember, D.ember);
-            hintOnce('deepEmber', `Depth ${D.numeral} asks for ${D.ember} Ember, and you have ${ember}. ${sc.one ? 'Below half of what it asks, every blow you land is 1: nothing here can be hurt by you yet.' : sc.dealt < 1 ? `Short of it, your blows land at ${Math.round(sc.dealt * 100)}% and you take more.` : 'You have enough: you fight here at full strength.'} Ember is what you let go of: every rebirth adds up to ${DEEP.emberMax}, by everything you give up, and it stays with you.`, 16);
+            hintOnce('deepEmber', `Depth ${D.numeral} asks for ${D.ember} Resonance, and you have ${ember}. ${sc.one ? 'Below half of what it asks, every blow you land is 1: nothing here can be hurt by you yet.' : sc.dealt < 1 ? `Short of it, your blows land at ${Math.round(sc.dealt * 100)}% and you take more.` : 'You have enough: you fight here at full strength.'} Ember is what you let go of: every rebirth adds up to ${DEEP.emberMax}, by everything you give up, and it stays with you.`, 16);
           }
         }
         if (ev.from === 'town') hintOnce('maps', 'Each map is ten levels tougher than the last, and enemies get stronger the deeper in you go. Stand in a portal to travel on.', 9);

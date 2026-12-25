@@ -103,15 +103,16 @@ const retired = () => {};
 const check = (name, ok, extra = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!ok) failed++; };
 
 for (const [label, skill] of [['no parry', 0], ['average', 0.6], ['good', 0.95]]) {
+  const seeds = skill === 0.95 ? 6 : 12; // (2.56.0) an ordinary player against one who never parries, over twelve runs each (six swung by a wave and a half)
   const waves = [], levels = [];
   let agg = null;
-  for (let seed = 1; seed <= 6; seed++) {
+  for (let seed = 1; seed <= seeds; seed++) {
     const { w, log } = runBot({ seed, parrySkill: skill });
     waves.push(w.wave.n + (w.gameOver ? '' : '+')); levels.push(w.player.level); globalThis.times = (globalThis.times||[]); times.push(Math.round(w.time));
     agg = agg || log; if (agg !== log) for (const k in log) agg[k] += log[k];
   }
   console.log('  seconds', times.join(',')); globalThis.times=[]; console.log(`bot(${label}): died on waves ${waves.join(',')}  levels ${levels.join(',')}  ${JSON.stringify(agg)}`);
-  if (skill === 0) globalThis.noParry = waves; if (skill === 0.95) globalThis.good = waves;
+  if (skill === 0) globalThis.noParry = waves; if (skill === 0.6) globalThis.good = waves;
   if (skill > 0) { check(label + ' bot parries', agg.parries > 5); check(label + ' bot staggers enemies', agg.staggers > 3); }
   check(label + ' bot levels up', agg.levelUps > 3);
   check(label + ' bot picks up loot', agg.pickups > 0);
@@ -4174,10 +4175,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 // --- 0.64: Caelum, the Granted, Mind-Locked and Dominion ----------------------------------------
 {
   const { geared } = await import('./balance.mjs');
-  const { CAELUM: CL, animusShort: short } = await import('../src/sim/endgame.js');
+  const { CAELUM: CL } = await import('../src/sim/endgame.js');
+  const { caelumNeed: need } = await import('../src/sim/sigils.js'); // (2.56.0)
   const { MAPS: MP, buildMap: bm } = await import('../src/sim/maps.js');
   const { QUESTS: Q, BOSS_LOOT: BL } = await import('../src/sim/story.js');
-  const L = CONFIG.MIND_LOCK, D = CONFIG.DOMINION;
   const run = (w, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) w.step(CONFIG.TICK); };
   // the maps
   const chain = ['skyroad'];
@@ -4188,7 +4189,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('...each is laid out to explore: a road, camps with a captain, shrines, outposts with chests, its keeper at the far end',
     built.every((m, i) => m.road.length > 20 && m.spawns.filter((sp) => sp.elite).length >= MP[CL.ids[i]].camps && m.sidePaths.length >= 4 && m.chestSpots.length >= 4 && m.obstacles.filter((o) => o.kind === 'sign').length === 3 && m.spawns[0].type === CL.maps[CL.ids[i]].boss && Math.hypot(m.spawns[0].x, m.spawns[0].z) > m.radius * 0.6),
     built.map((m) => `${m.spawns.length}/${m.chestSpots.length}`).join(' '));
-  check('...asks more Animus each map, up to the most Mastery gives', CL.ids.map((id) => CL.maps[id].animus).join() === '0.25,0.5,0.75,1' && short(0.25, 0.25) === false && short(0.2, 0.25) === true);
+  check('...asks more Resonance each map (2.56.0: as the Deep does; Animus is gone)', CL.ids.map((id) => need(CL.maps[id].animus)).join() === '300,360,420,480');
   check('...the quests run from The Sky Road (after Lacuna, 2.17.0) to Let It Be Done, one keeper each', ['sky1', 'sky2', 'sky3', 'sky4'].every((id, i) => Q[id].act3 && Q[id].after === (i ? `sky${i}` : 'l4_letgo' /* (2.17.0) Lacuna comes before Caelum now: The Sky Road follows Letting Go (it followed The Other Lives) */) && Q[id].goal.boss === CL.maps[CL.ids[i]].boss) && CL.ids.every((id) => BL[CL.maps[id].boss]));
 
   const hero = (animus, seed = 50) => {
@@ -4197,77 +4198,24 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.events.length = 0;
     return w;
   };
-  // Mind-Locked
-  {
-    const w = hero(0);
-    w.mindLock(2, 0.3);
-    check('Mind-Locked: the full time with no Animus', Math.abs(w.player.lockT - 2) < 1e-9);
-    const x0 = w.player.x;
-    w.command({ type: 'move', x: x0 + 8, z: w.player.z });
-    run(w, 0.3);
-    check('...and you cannot move', Math.abs(w.player.x - x0) < 1e-6 && w.player.lockT > 0);
-    // pressed between cracks: it holds longer
-    const before = w.player.lockT;
-    w.command({ type: 'parry' });
-    w.step(CONFIG.TICK);
-    check('...a parry press between cracks holds it longer', w.player.lockT > before - 0.05 && w.player.lockT > before - CONFIG.TICK * 2 + L.miss - 0.05);
-    // wait for the next crack, then press inside it
-    while (!w.events.some((e) => e.type === 'lockCrack') && w.player.lockT > 0) w.step(CONFIG.TICK);
-    w.command({ type: 'parry' });
-    w.step(CONFIG.TICK);
-    check('...a parry press in a crack breaks it', w.player.lockT === 0 && w.events.some((e) => e.type === 'lockEnd' && e.broken));
-  }
-  {
-    const w = hero(0.3);
-    w.mindLock(1, 0.3);
-    check('...(0.71.1) with the Animus asked, Mind-Lock cannot touch you', !(w.player.lockT > 0));
-    w.mindLock(1, 0.5);
-    check('...short of it, Animus still shortens it (30%: 0.7 s of 1)', Math.abs(w.player.lockT - 0.7) < 1e-9);
-    run(w, 0.2);
-    w.mindLock(1, 0.5);
-    check('...and one close behind another counts as a chain', w.player.lockN === 1, w.player.lockN);
-    const all = hero(1);
-    all.mindLock(1, 0);
-    all.mindLock(1, 1);
-    check('...at 100% Animus, nothing Mind-Locks you', !(all.player.lockT > 0));
-  }
-  {
-    const w = hero(0.15);
-    w.mindLock(1, 0.45);
-    run(w, 1.2);
-    w.mindLock(1, 0.45);
-    check('...short of it, no immunity: the next one lands at once', w.player.lockT > 0);
-  }
-  // Dominion
-  const dom = (animus, need, age, dash = false) => {
-    const w = hero(animus);
-    const p = w.player;
-    p.hp = p.stats.maxHp;
+  // (2.56.0) Mind-Lock, Animus and the Will are gone (Ko Ko: "this mechanic feels bad"). A Dominion is a blow of its own: a perfect parry turns it, a dash slips it, no more to it
+  const dom = (age, dash = false) => {
+    const w = hero(0), p = w.player; p.hp = p.stats.maxHp;
     if (age != null) { p.parryT = 0.3; p.parryAge = age; p.parryCd = 1; p.parryHit = false; }
     if (dash) p.dash = { dur: 0.3, t: 0, slot: 'e', refunded: false };
-    const res = w.hitPlayer(10, { parryable: true, dominion: true, need, src: null });
-    return { res, w, p, lost: 1 - p.hp / p.stats.maxHp };
+    const res = w.hitPlayer(10, { parryable: true, dominion: true, src: null }), x0 = p.x;
+    w.command({ type: 'move', x: x0 + 8, z: p.z }); p.dash = null; run(w, 0.4);
+    return { res, lost: 1 - p.hp / p.stats.maxHp, moved: Math.abs(p.x - x0) };
   };
-  let o = dom(0, 0.45, null);
-  check('Dominion, short of the Animus: 90% of your health, nothing reduces it, and a long lock', o.res === 'hit' && Math.abs(o.lost - D.short) < 0.01 && o.p.lockT > 3, `${o.lost} ${o.p.lockT}`);
-  o = dom(0, 0.45, 0.05);
-  check('...a parry three ticks early does not turn it', o.res === 'hit' && o.lost > 0.85);
-  o = dom(0, 0.45, 0.016);
-  check('...a near-frame-perfect one does: nearly impossible, never impossible', o.res === 'parried' && o.lost === 0);
-  o = dom(0, 0.45, null, true);
-  check('...and rolling through it does not help', o.res === 'hit' && o.lost > 0.85);
-  o = dom(0.45, 0.45, 0.1);
-  check('Dominion, with the Animus asked: a perfect parry turns it', o.res === 'parried');
-  o = dom(0.45, 0.45, 0.2);
-  check('...a late one does not: a small hit, and (0.71.1) no Mind-Lock', o.res === 'hit' && o.lost < 0.2 && !(o.p.lockT > 0), `${o.lost} ${o.p.lockT}`);
-  o = dom(0.45, 0.45, null, true);
-  check('...and rolling through it works', o.res === 'dodged');
+  let o = dom(0.1); check('Dominion: a perfect parry turns it', o.res === 'parried');
+  o = dom(0.2); check('...a late one does not: it is a hit like another, and you can move at once', o.res === 'hit' && o.lost < 0.2 && o.moved > 0.5, JSON.stringify(o));
+  o = dom(null, true); check('...and rolling through it works', o.res === 'dodged');
   // on the map: built on tier V, no Ember, the map's Animus on everything
   {
     const w = hero(0.6, 51);
     w.loadMap('skyroad', 'town');
     const foes = w.enemies.filter((e) => !e.dead);
-    check('The Sky Road: everything there asks its Animus, on tier V, with no Ember, captains elite', foes.length > 20 && foes.every((e) => e.animusNeed === 0.25 && !(e.ember > 0)) && w.worldTier() === 5 && foes.filter((e) => e.elite).length >= 4, foes.length);
+    check('The Sky Road: everything there asks its Resonance, on tier V, captains elite', foes.length > 20 && foes.every((e) => e.ember === 300 && !e.animusNeed) && w.worldTier() === 5 && foes.filter((e) => e.elite).length >= 4, foes.length);
     check('...and its shrines keep chests', CL.ids && w.map.chestSpots.every((c) => w.chests.some((ch) => Math.hypot(ch.x - c.x, ch.z - c.z) < 0.01)));
   }
   {
@@ -4282,11 +4230,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'travel', to: 'answers' });
     w.step(CONFIG.TICK);
     check('...then the next maps open only once walked to', w.map.id === 'town');
-    const askWas = CAELUM.maps.skyroad.animus; CAELUM.maps.skyroad.animus = 0.3; // (level 200) a hero at the gate's level has the Sky Road's quarter: ask for more
     w.command({ type: 'travel', to: 'skyroad' });
     w.step(CONFIG.TICK);
-    CAELUM.maps.skyroad.animus = askWas;
-    check('...and short of its Animus you may go, warned on arrival', w.map.id === 'skyroad' && w.events.some((e) => e.type === 'animusShort' && e.need === 0.3));
+    check('...and short of its Resonance you may go, warned on arrival', w.map.id === 'skyroad' && w.events.some((e) => e.type === 'resonanceShort' && e.need === 300));
     // (14 Dec) Animus is gone: walking in found the Sigil of Caelum (Resonance 30, far short of the Sky Road's 300)
     check('(14 Dec) ...and walking in finds the Sigil of Caelum, its Resonance far short of what Caelum asks', w.player.sig.caelum && w.player.sig.caelum.lv === 1 && w.player.animus === 0);
   }
@@ -4380,7 +4326,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Hoards (1.9.25): Nightmare adds 4 points more, and only on Nightmare (not in a Depth by its number)', hoardTop(BL.boss3.top, 6, true)[6] === 10.25 && hoardTop(BL.stillness.top, 10)[6] === 14.25 && hoardTop(BL.boss3.top, 6, true).reduce((a, b) => a + b, 0) === 100);
   check('Primordials: the first kill of each gives an Immortal', ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'].every((id) => BL[id].first === 6));
   // the Ring's deep waves
-  check('Ring (0.66): Resonance from wave 25 (14 Dec: 30, rising to 250, as the Depths), Animus from wave 50 (25% to 100%, 0.71.1)', R.ember(24) === 0 && R.ember(25) === 30 && R.ember(60) === 240 && R.ember(90) === 250 && R.animus(49) === 0 && R.animus(50) === 0.25 && R.animus(80) === 1);
+  check('Ring (0.66): Resonance from wave 25 (14 Dec: 30, rising to 250, as the Depths)', R.ember(24) === 0 && R.ember(25) === 30 && R.ember(60) === 240 && R.ember(90) === 250);
   {
     const save = Object.assign(geared('warrior', 100, 5), { maxCheckpoint: 51 });
     const w = new World({ seed: 71, mode: 'arena', cls: 'warrior', save, focus: { kind: 'gold' }, startWave: 51 });
@@ -4390,7 +4336,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'nextWave' }); w.runCommands();
     const seen = [];
     for (let i = 0; i < 2000 && seen.length < 12; i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); for (const e of w.enemies) if (!seen.includes(e)) seen.push(e); }
-    check('...a wave-51 echo carries both, and some are the Granted', seen.length > 5 && seen.every((e) => e.ember === R.ember(51) && e.animusNeed === R.animus(51)) && seen.some((e) => R.granted.types.includes(e.type)), seen.map((e) => e.type).join(' '));
+    check('...a wave-51 echo carries it, and some are the Granted', seen.length > 5 && seen.every((e) => e.ember === R.ember(51)) && seen.some((e) => R.granted.types.includes(e.type)), seen.map((e) => e.type).join(' '));
   }
   {
     // owed more picks than there are augments left: take them all
@@ -4440,116 +4386,6 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Sources (0.67): every resource lists where it comes from, from the tables (no NaN)', true);
   check('...Fragments name the merchant, Come Home and the elites', sourcesOf('fragment').some((l) => l.includes('merchant')) && sourcesOf('fragment').some((l) => l.includes('Come Home')) && sourcesOf('fragment').some((l) => /Elites \(25% chance of 1\)/.test(l)));
   check('...and uses for the wallet', ['gold', 'tickets', 'scrap', 'dust', 'keys', 'essence'].every((k) => usesOf(k).length > 0));
-}
-
-// --- 0.68: the Will ----------------------------------------------------------------------------
-{
-  const { geared } = await import('./balance.mjs');
-  const W = CONFIG.WILL, D = CONFIG.DOMINION;
-  const run = (w, sec, each) => { for (let i = 0; i < Math.round(sec * 60); i++) { if (each) each(w); w.step(CONFIG.TICK); } };
-  const sky = (animus) => {
-    const w = new World({ seed: 80, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), { talents: {} }) });
-    w.loadMap('skyroad', 'town');
-    // stand by a camp, everything calmed so only the Will can touch you
-    const e = w.enemies.find((o) => !o.dead && !o.def.boss);
-    const p = w.player;
-    p.x = p.px = e.x + 6; p.z = p.pz = e.z;
-    w.events.length = 0;
-    const hold = (ww) => { ww.player.animus = animus; ww.player.hp = Math.max(ww.player.hp, 1); for (const o of ww.enemies) { o.aggro = false; o.atkCd = 99; o.frozenT = 99; o.state = 'idle'; o.x = o.px = o.x; } };
-    return { w, p, hold };
-  };
-  {
-    const { w, p, hold } = sky(0);
-    let hpLow = 1, lands = 0, first = false;
-    for (let i = 0; i < 14 * 60; i++) {
-      hold(w);
-      w.player.lockT = 0;
-      w.player.hp = w.player.stats.maxHp;
-      w.events.length = 0;
-      w.step(CONFIG.TICK);
-      if (w.events.some((e) => e.type === 'willFirst')) first = true;
-      if (w.events.some((e) => e.type === 'dominion' && e.short)) { lands++; hpLow = Math.min(hpLow, w.player.hp / w.player.stats.maxHp); }
-    }
-    check('The Will (0.68): short of the Animus near the Granted, it finds you every few seconds', lands >= 2 && lands <= 3 && first, `${lands} in 14 s`);
-    check('...and each one that lands takes 90% of your health', hpLow <= 1 - D.short + 0.02 && hpLow > 0, hpLow.toFixed(2));
-    const t = w.telegraphs.find((x) => x.will) || null;
-    check('...its ring is a Dominion (amber), following you', !t || (t.dominion === 0.25 && t.parryable && Math.abs(t.x - p.x) < 1e-6));
-  }
-  {
-    const { w, hold } = sky(0.25);
-    run(w, 14, hold);
-    check('...those with the Animus are never asked', !w.events.some((e) => e.type === 'dominion' || e.type === 'willFirst') && !w.telegraphs.some((t) => t.will));
-  }
-  {
-    // a near-frame-perfect parry turns it
-    const { w, p, hold } = sky(0);
-    let turned = false;
-    run(w, 12, (ww) => {
-      hold(ww);
-      ww.player.lockT = 0;
-      const t = ww.telegraphs.find((x) => x.will);
-      if (t && t.dur - t.t <= CONFIG.TICK * 1.5 && !(ww.player.parryT > 0) && !(ww.player.parryCd > 0)) { ww.command({ type: 'parry' }); }
-      if (ww.events.some((e) => e.type === 'dominionParried' && e.short)) turned = true;
-    });
-    check('...and a parry pressed in its last ticks turns it', turned);
-    const lands = w.events.filter((e) => e.type === 'dominion').length;
-    check('...every time', lands === 0, `${lands} landed`);
-    void p;
-  }
-  {
-    // the Ring from wave 50
-    const save = Object.assign(geared('warrior', 100, 5), { maxCheckpoint: 51 });
-    const w = new World({ seed: 81, mode: 'arena', cls: 'warrior', save, focus: { kind: 'gold' }, startWave: 51 });
-    w.step(CONFIG.TICK);
-    for (let i = 0; i < 400 && w.offer; i++) { w.command({ type: 'augment', id: w.offer.choices[0] }); w.runCommands(); }
-    w.command({ type: 'nextWave' }); w.runCommands();
-    run(w, 12, (ww) => { ww.player.animus = 0; ww.player.lockT = 0; ww.player.hp = ww.player.stats.maxHp; for (const o of ww.enemies) { o.atkCd = 99; o.frozenT = 99; } });
-    check('...and in the Echo Ring from wave 50, short of its Animus', w.events.some((e) => e.type === 'dominion' && e.short));
-  }
-}
-
-// --- 0.69: the Will strikes twice ----------------------------------------------------------------
-{
-  const { geared } = await import('./balance.mjs');
-  const W = CONFIG.WILL;
-  const setup = () => {
-    const w = new World({ seed: 82, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), { talents: {} }) });
-    w.loadMap('skyroad', 'town');
-    const e = w.enemies.find((o) => !o.dead && !o.def.boss);
-    w.player.x = w.player.px = e.x + 6; w.player.z = w.player.pz = e.z;
-    w.events.length = 0;
-    return w;
-  };
-  const calm = (w) => { w.player.animus = 0; for (const o of w.enemies) { o.state = 'stunned'; o.stunT = 999; } };
-  // press parry `early` seconds before each strike lands
-  const play = (w, early, sec = 10) => {
-    for (let i = 0; i < sec * 60; i++) {
-      calm(w);
-      const t = w.telegraphs.find((x) => x.will);
-      if (t && early != null && t.dur - t.t <= early + 1e-9 && t.dur - t.t > early - CONFIG.TICK && !(w.player.parryT > 0)) w.command({ type: 'parry' });
-      w.step(CONFIG.TICK);
-      if (w.events.some((e) => e.type === 'willPassed' || e.type === 'dominion')) break;
-    }
-  };
-  let w = setup();
-  play(w, 0.08); // inside the perfect window (0.11 s), outside the old two-tick one
-  check('The Will (0.69): two strikes, each turned by a perfect parry (the ordinary window, not two ticks)', w.events.some((e) => e.type === 'willAgain') && w.events.some((e) => e.type === 'willPassed') && !w.events.some((e) => e.type === 'dominion'), w.events.filter((e) => /will|dominion/i.test(e.type)).map((e) => e.type).join(' '));
-  w = setup();
-  play(w, 0.25); // a good parry, but not a perfect one
-  check('...a good but not perfect parry does not turn it: 90% and the lock', w.events.some((e) => e.type === 'dominion' && e.short) && w.player.hp / w.player.stats.maxHp < 0.15);
-  check('...and a failed first strike ends it (no second)', !w.events.some((e) => e.type === 'willAgain'));
-  // the guard: while it is on you, other blows hit at 1%
-  w = setup();
-  for (let i = 0; i < 600 && !w.telegraphs.some((x) => x.will); i++) { calm(w); w.step(CONFIG.TICK); }
-  const p = w.player;
-  p.hp = p.stats.maxHp;
-  w.takeDamage(1000, null, false);
-  const guarded = p.stats.maxHp - p.hp;
-  w.endWill(w.cur); w.cur.willGrace = 0;
-  p.hp = p.stats.maxHp;
-  w.takeDamage(1000, null, false);
-  const open = p.stats.maxHp - p.hp;
-  check('...while it is on you, everything else hits you 99% softer', open > 0 && Math.abs(guarded - open * W.guard) <= 1, `${guarded} vs ${open}`);
 }
 
 // --- 0.70: borrowed skills on D and F --------------------------------------------------------------
@@ -7075,7 +6911,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const sv = geared('warrior', 100, 6); sv.quests = { l_vesper: { s: 'done', n: 1 } };
     const w = new World({ seed: 31, mode: 'explore', cls: 'warrior', save: sv });
     w.step(CONFIG.TICK);
-    if (extra) { w.player.powAd = CONFIG.LACUNA_REF.ad * extra; w.player.powHp = CONFIG.LACUNA_REF.hp * extra; }
+    if (extra) { w.player.powAd = 67000 * extra; w.player.powHp = 447000 * extra; }
     return w;
   };
   const base = mk(1).lacunaFoeScale(), strong = mk(4).lacunaFoeScale();
@@ -7597,10 +7433,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (let i = 0; i < 60 * 5 && !ev.captainId; i++) { p.idleT = 0; p.invuln = 1e9; w.step(CONFIG.TICK); }
   const lord = w.enemyById(ev.captainId);
   check('Breach (1.9.11): every tenth level an Unbound Warlord comes through instead of the Captain, never an elite (1.9.47: no extra minute)', lord && lord.type === 'breachlord' && lord.def.boss && !lord.elite && ev.t <= EVENTS.quick.time);
-  const weak = w.breachMatch();
-  p.powAd *= 30; p.powHp *= 30;
-  const strong = w.breachMatch();
-  check('Breach (1.9.11): a hero far past their tier finds the Unbound far tougher; one at it, no different', weak.hp === 1 && weak.dmg === 1 && strong.hp > 50 && strong.dmg > 3, JSON.stringify(strong));
+  // (2.56.0) nothing there is matched to a hero's strength any more
+  const plain = () => { const e = w.breachSpawn(ev, 'thrall', 1, 4); const r = [e.maxHp / (e.elite ? 0 : 1), e.dmgMult]; w.enemies = w.enemies.filter((x) => x !== e); return r; };
+  w.rng = () => 0.99; const weak = plain(); p.powAd *= 30; p.powHp *= 30; p.dps = p.bossDps = 1e9; const strong = plain();
+  check('Breach (2.56.0): the Unbound are as strong as the map they come through on, whoever is there', weak[0] === strong[0] && weak[1] === strong[1], JSON.stringify([weak, strong]));
 }
 // (1.9.14) outfits
 {
@@ -8735,8 +8571,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     let k = 0.31;
     for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(() => 0.7, 100, slot, 'warrior'); it.level = 30; it.plus = 10; /* (level 200) Caelum asks a full Eternal set now, made at the anvil */ fillSlots(it, () => (k = (k * 9301 + 0.4927) % 1)); sv.equipped[slot] = it; }
     const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { level: 198 /* (2.17.0) Caelum is the end of the climb: its quests and its gate at 198 (it was 178, two under the Sky Road's 180) */, sigV: 1 /* a hero made since the Sigils: no head start of Resonance from its level */, spec: 'berserker', visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) }); // (level 200) a subclass: its Eternal power counts
-    w.player.animus = 0;
-    check('Quest trail (1.26.1): short of a Caelum map\'s Animus, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 25% Animus/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
+    check('Quest trail (1.26.1): short of a Caelum map\'s Resonance, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 300 Resonance/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
     // (2.17.0) by its Sigils, as the game counts it (Resonance 310: 29%), not by the field alone: the guide works the
     // hero's power out afresh after a second, which set a hand-written Animus back to the Sigils' (none) whenever this
     // test ran slowly

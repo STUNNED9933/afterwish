@@ -22,9 +22,6 @@ const secs = (x) => (x >= 10 ? String(Math.round(x)) : num(x));
 const cap = (t) => { const s = String(t || '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : s; };
 const active = (kit, k) => !!(k && kit[k] && !kit[k].passive && !kit[k].bookPassive);
 
-/** The route every kit shares (1.51): cast the second within 3 s of the first and it goes off at once, back 30% sooner. */
-const ROUTE = [['e', 'q'], ['q', 'b1'], ['w', 'b2']];
-
 /** A rule's own numbers, said in a few words. `mark` is what the class calls its mark ("Ley Marked"). */
 function effects(r, mark = '') {
   const out = [];
@@ -97,7 +94,6 @@ export function combosOf(world, slot) {
     if (rx && pr.length && pr[0] !== slot) add(pr[0], slot, said(rx, mark, rx.name), `On ${RX.when}: ${rx.text}`, 'reaction');
     if (pr.includes(slot)) out.push({ a: slot, b: null, me: 'a', short: 'each skill adds a burst', long: `On ${RX.when}, each of your other skills sets off its own reaction.`, kind: 'primer' });
   }
-  for (const [a, b] of ROUTE) if (slot === a || slot === b) add(a, b, 'instant, back 30% sooner', `Within 3 seconds of ${kit[a] ? kit[a].name : a}, ${kit[b] ? kit[b].name : b} goes off at once and comes back 30% sooner.`, 'route');
   return out.sort((x, y) => (x.me === y.me ? 0 : x.me === 'b' ? -1 : 1));
 }
 

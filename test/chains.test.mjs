@@ -131,7 +131,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   C.cast('z', 6, 0); C.run(0.4); const c0 = C.took(C.foes[0]);
   B.cast('x', 6, 0); B.run(1.2); C.cast('x', 6, 0); C.run(1.2); // (2.11.0) the Ley Fan (her S is Threefold Sigil now, round her feet: not 6 m away)
   const plain = B.took(B.foes[0]), marked = C.took(C.foes[0]) - c0;
-  ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp - 0.01 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills (and Tempo, for following one skill with another)', `${plain} -> ${marked}`);
+  ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp * 0.7 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills (a tongue of the fan that finds it before the mark is on lands plain)', `${plain} -> ${marked}`);
   const before = A.took(A.foes[1]);
   A.cast('r', 6, 0); const evs = A.run(1.6); const conv = chains(evs, 'Convergence');
   ok(conv.length === 1 && conv[0].big && A.took(A.foes[1]) > before && A.foes[1].leyMarkT > A.w.time, 'Convergence: Cataclysm on a marked enemy strikes all near it and marks them', JSON.stringify(conv.map((q) => q.n)));

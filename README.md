@@ -165,7 +165,7 @@ went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none
 also keeps its own beat instead of the frame that noticed it.
 
 ### The server waits for the page (2.64.1)
-- `.github/workflows/game-server.yml`: before it updates the server, the job waits (half an hour at most) until version.json is on main's simulation. The two were published nine to fifteen minutes apart, and nobody could join in between.
+- `.github/workflows/game-server.yml`: before it updates the server, the job waits until version.json is on main's simulation; after an hour and a half it fails and leaves the server as it is. `pages.yml` drops a hung checkout after five minutes and tries again. The two were published nine to fifteen minutes apart, and nobody could join in between.
 - `TUT_AT` knows the shop's, X and C's and the feat's tutorials.
 
 ### The Feat of the Month (2.64.0)

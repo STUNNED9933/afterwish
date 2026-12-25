@@ -20,7 +20,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # (2.64.1) fetching the code once hung for 37 minutes with the server already updated: after five it is dropped and tried again
       - uses: actions/checkout@v4
+        id: fetch
+        continue-on-error: true
+        timeout-minutes: 5
+      - if: steps.fetch.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 15
       - uses: actions/setup-node@v4
         with:
           node-version: 22

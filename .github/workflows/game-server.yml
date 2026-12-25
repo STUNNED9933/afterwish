@@ -48,14 +48,15 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         name: Wait for the page to be published
         run: |
-          for i in $(seq 1 120); do
+          for i in $(seq 1 360); do
             git fetch -q --depth 1 origin main || true
             want=$(git show FETCH_HEAD:src/sim/version.js | grep -oE "[0-9a-f]{12}" | head -1)
             have=$(curl -fsS --max-time 10 "https://afterwish.stunnedgames.net/version.json?t=$(date +%s)" | grep -oE '"net":"[^"]*"' | grep -oE "[0-9a-f]{12}" || true)
             if [ -n "$want" ] && [ "$want" = "$have" ]; then echo "The page is on $want."; exit 0; fi
             sleep 15
           done
-          echo "::warning::The page was not on $want after half an hour, so the server is updated without it."
+          echo "::error::The page was not on $want after an hour and a half, so the server stays on the version the page has. Publish the page, then run this again."
+          exit 1
       - if: steps.secrets.outputs.ready == 'true'
         name: Update and restart on the server
         run: |

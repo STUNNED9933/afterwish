@@ -14321,7 +14321,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     const clearFor = (r) => { let c = 0; for (const h of hudRects) if (h.right > r.left - 6 && h.left < r.right + 6) c = Math.max(c, H - h.top); return c; };
     const place = (el, bottomPx) => { const z = parseFloat(getComputedStyle(el).zoom) || 1; const v = Math.round(bottomPx / z) + 'px'; if (el.style.bottom !== v) el.style.bottom = v; };
     let y = 0;
-    for (const sel of ['#opening .op-tip', '#prompt', '#hint', '#combo']) { // (2.50.0) what the teacher says is at the head of the page now, below
+    for (const sel of ['#opening .op-tip', '#guide-walk' /* (2.61.2) it lay on the hint */, '#prompt', '#hint', '#combo']) { // (2.50.0) what the teacher says is at the head of the page now, below
       const el = document.querySelector(sel);
       if (!shown(el)) {
         continue;
@@ -14360,7 +14360,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (!shown(el) || getComputedStyle(el).position !== 'fixed') continue;
         const z = parseFloat(getComputedStyle(el).zoom) || 1, v = Math.round(ty / z) + 'px';
         if (el.style.top !== v) el.style.top = v;
-        if (sel === '#quest-track') { const r = el.getBoundingClientRect(), mh = Math.max(80, Math.round((H - ty - clearFor(r) - 12) / z)) + 'px'; if (el.style.maxHeight !== mh) el.style.maxHeight = mh; }
+        if (sel === '#quest-track') { const r = el.getBoundingClientRect(), mh = Math.max(80, Math.round((H - ty - clearFor(r) - 12 - 46 /* (2.61.2) and a line of the feed under it */) / z)) + 'px'; if (el.style.maxHeight !== mh) el.style.maxHeight = mh; }
         ty += el.getBoundingClientRect().height + 6;
       }
     }

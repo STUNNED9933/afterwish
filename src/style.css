@@ -6337,10 +6337,8 @@ body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 /* (2.60.1) the More tray lies over the quest list, not under its last card */
 body.more-open #hud { z-index: 6; }
 body.more-open #quest-track { opacity: 0.25; }
-/* (2.61.1) "Walking you to ..." lay on the hint's last line, on the skill points' note and on "Talk to ...": it takes the interface size as they do, the hint stands above it, the others wait */
+/* (2.61.1) "Walking you to ..." lay on the hint's last line, on the skill points' note and on "Talk to ...": it takes the interface size as they do, layoutOverlays (main.js) sets the hint above it, the others wait */
 #guide-walk { zoom: var(--ui-k, 1); }
-body:has(#guide-walk:not(.hidden)) #hint { bottom: 262px; }
-@media (max-height: 820px) { body:has(#guide-walk:not(.hidden)) #hint { bottom: 240px; } }
 body:has(#guide-walk:not(.hidden)) #sp-note, body:has(#guide-walk:not(.hidden)) #prompt { visibility: hidden; }
 #passive-strip > .slot .lock { font-size: 11.5px; line-height: 1.05; letter-spacing: 0; text-align: center; } /* (2.61.1) "Lv 52" ran to the left of its circle */
 #passive-strip > .slot.can-learn .lock { font-size: 22px; }

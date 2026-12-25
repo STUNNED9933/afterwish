@@ -6291,3 +6291,22 @@ body:has(#guide-walk:not(.hidden)) #sp-note, body:has(#guide-walk:not(.hidden)) 
 .cd-name { display: grid; gap: 6px; margin: 12px 0 4px; } .cd-name input { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(6, 8, 16, 0.8); color: #fff; font: 600 16px var(--body); }
 .cd-burn { padding: 9px 12px; border-radius: 6px; background: rgba(255, 110, 30, 0.16); border: 1px solid rgba(255, 140, 60, 0.5); color: #ffdcb8; }
 .cf-cards button:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.4); }
+
+/* (2.62.0) Facts in pieces (ui/bits.js): the dots between them are not drawn, each part stands by itself, a price has its picture */
+u-bits { display: inline; }
+u-dot { display: inline-block; width: 5px; font-size: 0; }
+button u-bits { white-space: normal; }
+u-bit { display: inline-block; margin: 2px 6px 2px 0; padding: 1px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); line-height: 1.35; max-width: 100%; }
+u-bit.cost { white-space: nowrap; padding-left: 5px; color: #ffe6b8; }
+u-bit.cost .good.tiny, .good.tiny { width: 20px; height: 20px; margin: -4px 5px -4px 0; vertical-align: middle; }
+/* a button: what it does, then what it asks */
+button u-bit { background: none; padding: 0; margin: 0 5px; color: inherit; }
+button u-bit.cost { background: rgba(0, 0, 0, 0.24); padding: 2px 9px 2px 6px; margin: 2px 4px; letter-spacing: 0; text-transform: none; }
+/* the quest list, tooltips' second lines and the feed: a line each, or a little air, no boxes */
+#quest-track u-bit, .tt-meta u-bit { display: block; background: none; padding: 0; margin: 0; }
+#quest-track u-dot, .tt-meta u-dot { display: none; }
+#feed u-bit, #hint u-bit, .toast u-bit, #banner u-bit, h2 u-bit, h3 u-bit, h4 u-bit, .bc-best u-bit, #rift-box u-bit, #ev-toast u-bit, #room-badge u-bit, #boss-name u-bit { background: none; padding: 0; margin: 0 14px 0 0; }
+.keep-have { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 8px; }
+.tt-facts { display: grid; gap: 2px; margin-top: 3px; font-size: 14.5px; color: #c9d0de; }
+.tt-facts div { display: flex; align-items: center; gap: 6px; } .tt-facts svg { width: 16px; height: 16px; flex: none; } .tt-facts b { margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
+#purse { display: flex; align-items: center; gap: 14px; } #purse > span:not(.hidden) { display: inline-flex; align-items: center; gap: 5px; } #purse .good { width: 20px; height: 20px; }

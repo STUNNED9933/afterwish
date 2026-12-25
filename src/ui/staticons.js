@@ -15,10 +15,11 @@ const P = {
   boss: ['#ff9b6a', '<path d="M4 8l4 3 4-7 4 7 4-3-1.500 10h-13z"/>'],
   dmg: ['#ffc27a', '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z"/>'],
   ied: ['#d0b0ff', '<path d="M12 3l7 2.600v5.400c0 4.600-3 8-7 10-4-2-7-5.400-7-10V5.600z"/><path d="M9 8l3 4-1 2 3 4"/>'],
+  power: ['#e8cfa0', '<path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M8.5 13l3.5-4 3.500 4M8.500 16l3.500-4 3.500 4"/>'],
   main: ['#ffe9b0', '<path d="M12 4v16M4 12h16M7 7l10 10M17 7L7 17"/>'],
   fel: ['#a8e0c0', '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-3 2-5 5-5s5 2 5 5M13 15c1-.7 2-1 3-1 3 0 5 2 5 5"/>'],
 };
-const OF = { ad: 'atk', atk: 'atk', sp: 'sp', hp: 'hp', hpPct: 'hp', armor: 'armor', as: 'as', ms: 'ms', haste: 'haste', crit: 'crit', str: 'main', dex: 'main', int: 'main', luk: 'main', allStat: 'star', allPct: 'star', boss: 'boss', dmg: 'dmg', ied: 'ied', mp: 'mp', critd: 'critd', level: 'level', fel: 'fel' };
+const OF = { level: 'level', power: 'power', ad: 'atk', atk: 'atk', sp: 'sp', hp: 'hp', hpPct: 'hp', armor: 'armor', as: 'as', ms: 'ms', haste: 'haste', crit: 'crit', str: 'main', dex: 'main', int: 'main', luk: 'main', allStat: 'star', allPct: 'star', boss: 'boss', dmg: 'dmg', ied: 'ied', mp: 'mp', critd: 'critd', level: 'level', fel: 'fel' };
 /** The picture for a stat's key ('' when it has none). */
 export function statIcon(key) {
   const d = P[OF[key]];

@@ -174,11 +174,12 @@ export function itemTooltip(item, compareTo, worked = null) {
   // (2.6.8) a piece of the new gear leads with its level; its flames are stars (rarity's name was "Immortal Bow")
   const v5 = item.rv === 5 && !item.eternal;
   const verdict = v5 ? pieceVerdict(item) : null;
-  const meta = v5
-    ? `${item.starter ? 'Starter' : `Level ${pieceTier(item)}`} ${itemTypeName(item).toLowerCase()}${item.boss ? ' &middot; a boss\'s' : ''} &middot; gear score ${Math.round(itemScore(item, gearClassNow(), gearSpecNow()))}`
-    : `${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item, gearClassNow(), gearSpecNow()))}`;
+  // (2.62.0) a line for each fact, with its picture. Ko Ko, 26 December 2026: "the level and gear score also being squished together, rather than their own separate lines with suitable icons"
+  const fact = (ic, what, v = '') => `<div>${ic}<span>${what}</span>${v !== '' ? `<b>${v}</b>` : ''}</div>`, score = Math.round(itemScore(item, gearClassNow(), gearSpecNow())).toLocaleString('en-US');
+  const meta = `<div class="tt-facts">${v5 ? fact(statIcon('level'), item.starter ? `Starter ${itemTypeName(item).toLowerCase()}` : `Level ${pieceTier(item)} ${itemTypeName(item).toLowerCase()}`) + (item.boss ? fact(statIcon('boss'), 'From a boss') : '')
+    : fact(statIcon('allStat'), `${rarity.name} ${itemTypeName(item)}`) + fact(statIcon('level'), 'Item level', item.ilvl)}${fact(statIcon('power'), 'Gear score', score)}</div>`;
   const potG = v5 && item.pot && POT_GRADES[item.pot.g] ? POT_GRADES[item.pot.g] : null;
-  let html = `${v5 && !item.starter ? starRowHtml(item) : ''}<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${v5 && !item.starter ? String(itemName(item)).replace(/\s*★+/g, '') : itemName(item)}</div>${potG ? `<div class="tt-grade" style="color:${potG.color}">(${potG.name} item)</div>` : ''}<div class="tt-meta">${meta}</div>${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
+  let html = `${v5 && !item.starter ? starRowHtml(item) : ''}<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${v5 && !item.starter ? String(itemName(item)).replace(/\s*★+/g, '') : itemName(item)}</div>${potG ? `<div class="tt-grade" style="color:${potG.color}">(${potG.name} item)</div>` : ''}${meta}${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
   if (verdict) html += `<div class="tt-verdict ${verdict.cls}">${verdict.text}</div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
   const fl = item.rv === 5 ? flameParts(item) : {}; // (14 Dec) flames: their part of each stat, as a "+" in its tier's colour

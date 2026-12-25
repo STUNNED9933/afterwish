@@ -79,7 +79,7 @@ import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 th
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, measureBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3); (1.85) measureBuilding: tooling
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
-import { ANSWERS, ANSWERS_OWN, EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
+import { ANSWERS, EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companions.js'; // (1.9.8); (1.18) bonds
 import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's stance, shown on it
 import { buildPet } from './pets.js';
@@ -6773,16 +6773,16 @@ export class Renderer {
   syncPeople(world, dt) {
     if (!this.people || !this.people.length) return;
     const p = world.player;
-    if (p.emote && p.emote.at !== this.emoteSeen) { // (2.48.0) they answer: the three nearest, one after the other
+    if (p.emote && p.emote.at !== this.emoteSeen) { // (2.48.0) they answer: the three nearest, one after the other, by turning to you and moving. (2.62.0) No bubble: it stood beside them, clear of their names, and seemed to come from nowhere. Bubbles are the players'
       this.emoteSeen = p.emote.at;
       const A = ANSWERS[p.emote.id];
-      if (A) this.people.filter((n) => n.rig && Math.hypot(p.x - n.x, p.z - n.z) < 6.5).sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z)).slice(0, 3).forEach((n, i) => { n.answer = { in: 0.6 + i * 0.35, how: A[0], face: (ANSWERS_OWN[n.id] && ANSWERS_OWN[n.id][p.emote.id]) || A[1] }; });
+      if (A) this.people.filter((n) => n.rig && Math.hypot(p.x - n.x, p.z - n.z) < 6.5).sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z)).slice(0, 3).forEach((n, i) => { n.answer = { in: 0.6 + i * 0.35, how: A[0] }; });
     }
     for (const n of this.people) {
       if (!n.rig) continue;
       let gesture = null;
       const near = Math.hypot(p.x - n.x, p.z - n.z) < 4.5;
-      if (n.answer && (n.answer.in -= dt) <= 0) { gesture = n.answer.how; n.face = { id: n.answer.face, at: world.time }; n.turned = 4; n.greeted = 20; n.answer = null; n.rig.update(dt, { gesture }); continue; }
+      if (n.answer && (n.answer.in -= dt) <= 0) { gesture = n.answer.how; n.turned = 4; n.greeted = 20; n.answer = null; n.rig.update(dt, { gesture }); continue; }
       if (n.turned > 0 || n.off) { // turned to you while they answer, and back again
         n.turned -= dt;
         const want = n.turned > 0 ? Math.atan2(p.x - n.x, p.z - n.z) : n.rest, d = Math.atan2(Math.sin(want - n.npc.rotation.y), Math.cos(want - n.npc.rotation.y));
@@ -7949,7 +7949,6 @@ export class Renderer {
       const me = world.player;
       if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null, cls: world.cls }); // (1.71.10) look: whose face
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null, cls: a.cls });
-      for (const n of this.people || []) if (n.face && world.time - n.face.at < STICKER_TIME) st.push({ key: 'npc' + n.id, id: n.face.id, at: n.face.at, x: n.x + 1.1, z: n.z, h: 1.2, look: null }); // (2.48.0) and Haven's people, answering: beside the head, for the name stands over it
       this.syncStickers(st, world.time, dt);
       // (1.9.8) companions: yours, and those of everyone with you
       const pets = [];

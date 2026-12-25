@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
 import { riftTop, riftOwn, riftLevel, RIFT_LEVELS } from './sim/endgame.js'; // (2.58.0)
@@ -952,6 +953,7 @@ function start(hot = {}) {
   }
 
   const hud = new Hud(tooltip, (cmd) => world.command(cmd));
+  watchBits(); // (2.62.0) ui/bits.js
   const cine = makeBossCine({ renderer, hud, sfx, settings }); // (1.83)
   // (1.73) The opening (ui/opening.js, sim/opening.js): a brand-new player's first few minutes, one thing at a time.
   // It plays in a world of this browser's whatever comes next; online, the server is then asked for what it gave.
@@ -3258,8 +3260,8 @@ if (!open) covers.push(cover(at, true));
     return parts.join(' · ');
   }
   // ---------------------------------------------------------------- the Wishkeep (0.80)
-  const keepCost = (c) => `${c.faith.toLocaleString()} Faith${c.stone ? ` and ${c.stone} Wishstone` : ''}`;
-  const keepHave = (k) => `<span class="keep-have">${k.faith.toLocaleString()} Faith · ${k.stone} Wishstone${k.sigils || k.nightMax ? ` · ${k.sigils} Sigils` : ''}</span>`;
+  const keepCost = (c) => `${c.faith.toLocaleString()} Faith${c.stone ? ` and ${c.stone.toLocaleString()} Wishstone` : ''}`;
+  const keepHave = (k) => `<span class="keep-have">${k.faith.toLocaleString()} Faith · ${(k.stone || 0).toLocaleString()} Wishstone${k.sigils || k.nightMax ? ` · ${(k.sigils || 0).toLocaleString()} Sigils` : ''}</span>`;
   /** The wishes board: what the settlers want, and the reward for each. */
   function renderKeepBoard() {
     const p = world.player, k = p.keep;

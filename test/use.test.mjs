@@ -176,7 +176,7 @@ ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 15 && CONFIG.
   const sellers = TOWN_IDS.map((id) => Object.keys(NPCS).filter((k) => NPCS[k].provisioner && (NPCS[k].map || 'town') === id));
   { const { QUESTS: QQ } = await import('../src/sim/story.js'); const shopQ = Object.values(QQ).filter((q) => q.giver && NPCS[q.giver] && (NPCS[q.giver].provisioner || NPCS[q.giver].bookseller)); ok(!shopQ.length, '(2.5.2) a shop is only a shop: no provisioner or bookseller gives a quest', shopQ.map((q) => q.name).join()); }
   ok(sellers.every((l) => l.length === 1) && sellers[0][0] === 'merrow', "every town has one provisioner (2.5.2: Haven's is Merrow's potion shop, Odile's stall no more), and none of them gives quests", sellers.map((l) => l.join('+')).join());
-  ok(sellers.slice(1).every(([k]) => NPCS[k].role === 'Provisioner' && NPCS[k].greet.length > 80 && NPCS[k].idle), 'each with something to say');
+  ok(sellers.slice(1).every(([k]) => NPCS[k].role === 'Potion Shop' /* (2.60.0) as Haven's says; it was 'Provisioner' */ && NPCS[k].greet.length > 80 && NPCS[k].idle), 'each with something to say');
   const w = hero(46, { use: [] }), p = w.player;
   run(w, 0.2);
   w.command({ type: 'useBuy', id: 'hp3', n: 5 });

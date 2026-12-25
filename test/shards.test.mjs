@@ -1,5 +1,6 @@
 // Tests for the server world (src/net/shards.js), run in Node with fake connections.
 // Run with: node test/shards.test.mjs (part of npm test).
+import { WEEKLY_REWARD } from '../src/sim/trial.js';
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import './helpers/waygate.mjs'; // (1.92) these checks travel to fields by the Waygate, as they were written
 import { CONFIG } from '../src/config.js';
@@ -339,7 +340,8 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const f0 = heroP().misc.fragment || 0, t0 = heroP().tickets;
   await sv.weekly(sv.players.get(pid), tok);
   const said = box.get(k).find((m) => m.t === 'weekly');
-  check('Weekly Echo online: each week taken part in is rewarded (Wishdust, shards; level 200: no Immortal Fragments)', said && said.weeks === 2 && (heroP().misc.fragment || 0) === f0 && heroP().tickets === t0 + 6, JSON.stringify(said));
+  check('Weekly Echo online: each week taken part in is rewarded (Wishdust, shards; level 200: no Immortal Fragments)', said && said.weeks === 2 && (heroP().misc.fragment || 0) === f0 && heroP().tickets === t0 + 2 * WEEKLY_REWARD.tickets, // (2.60.0: 25 a week, it was 3)
+    JSON.stringify(said));
   check("...a Champion gets the Echo Champion glow, and the title shows by the name", heroP().glows.includes('echoed') && sv.players.get(pid).title === 'Weekly Echo Champion');
   await sv.weekly(sv.players.get(pid), tok);
   check('...and only once a week per account', (heroP().misc.fragment || 0) === f0 && [...box.get(k)].reverse().find((m) => m.t === 'weekly').weeks === 0);

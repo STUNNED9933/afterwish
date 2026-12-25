@@ -67,15 +67,15 @@ export function burningNow(ms) {
 /**
  * (2.62.0) How many Burning heroes an account may have in the event that is on. Ko Ko, 25 December 2026: "every 5 days should give 1 burning character (compiled from the
  * start)", and "when players delete a burning character, it is refunded ... this should be the only way to reselect burning". One as the event opens and one more for every
- * CONFIG.BURNING.every days of it gone by, whenever the account came. The heroes themselves are the count, so a deleted one gives its Burning back; an account that made more
+ * CONFIG.BURNING.every days of it gone by, whenever the account came, up to CONFIG.BURNING.most. The heroes themselves are the count, so a deleted one gives its Burning back; an account that made more
  * before this keeps them all. Returns null outside an event, else { name, to, given, used, left, next (ms, when the next comes; null if none does), heroes: [key...] }.
  */
 export function burnAllowance(saves, ms) {
   const B = burningNow(ms);
   if (!B) return null;
-  const step = CONFIG.BURNING.every * 86400000, from = Date.parse(`${B.from}T00:00:00Z`), end = Date.parse(`${B.to}T23:59:59Z`), n = Math.floor((ms - from) / step), next = from + (n + 1) * step;
+  const step = CONFIG.BURNING.every * 86400000, from = Date.parse(`${B.from}T00:00:00Z`), end = Date.parse(`${B.to}T23:59:59Z`), most = CONFIG.BURNING.most, n = Math.min(most - 1, Math.floor((ms - from) / step)), next = from + (n + 1) * step;
   const heroes = Object.entries(saves || {}).filter(([, s]) => s && s.burning === B.name).map(([key]) => key);
-  return { name: B.name, to: B.to, given: n + 1, used: heroes.length, left: Math.max(0, n + 1 - heroes.length), next: next <= end ? next : null, heroes };
+  return { name: B.name, to: B.to, given: n + 1, used: heroes.length, left: Math.max(0, n + 1 - heroes.length), next: n + 1 < most && next <= end ? next : null, heroes };
 }
 /** (2.38.0) A new hero's Burning, as its maker chose on the last step of creation: false, no; anything else, yes, while the account has one left (2.62.0). `saves`: its heroes by key. */
 export function lightFlame(choice, saves, ms) {

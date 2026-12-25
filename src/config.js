@@ -17,7 +17,7 @@ export const CONFIG = {
   // could add burning event right now and more occasionally to level faster". A hero made while a window is open burns:
   // each level gained below `until` brings `extra` more with it (three at a time). Add a window to hold another.
   // Dates are the server's (UTC), from the start of `from` to the end of `to`.
-  BURNING: { windows: [{ name: 'Winter Burning', from: '2026-12-16', to: '2027-01-31' }], extra: 2, until: 150, every: 5 /* (2.62.0) days: one Burning hero for the account as the event opens, and one more each time this many days of it have passed */, carried: 5 /* (2.38.0) six levels at a time, for a hero who took over another's flame before 2.62.0 */ },
+  BURNING: { windows: [{ name: 'Winter Burning', from: '2026-12-16', to: '2027-01-31' }], extra: 2, until: 150, most: 4 /* (2.63.1) Ko Ko: "4 per event is fine": no more than this in one event, however long */, every: 5 /* (2.62.0) days: one Burning hero for the account as the event opens, and one more each time this many days of it have passed */, carried: 5 /* (2.38.0) six levels at a time, for a hero who took over another's flame before 2.62.0 */ },
   // (2.6.2) Where a hero below level 100 wakes up, by class (Ko Ko: new characters woke in the Wishkeep, "which could
   // be an issue if we want to spawn different characters in different towns for different early game story"). Every
   // class in Haven for now; a hero of 100 and up whose account has the Wishkeep open starts there, as before.

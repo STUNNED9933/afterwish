@@ -67,7 +67,7 @@ const lent = (p) => SLOTS.filter((s) => p.equipped[s] && p.equipped[s].kindled);
   const mk = (o) => ({ ...newCharSave('samurai', 'Old', W), level: 47, gold: 900, ...o }), at = (d) => Date.parse(`2026-12-${d}T12:00:00Z`);
   ok(lightFlame(false, {}, NOW).burning === null && lightFlame(true, {}, NOW).burning === W && lightFlame(undefined, {}, NOW).burning === W && lightFlame(true, {}, Date.parse('2027-06-01')).burning === null, 'no, yes, not said (an older page), and outside a Burning');
   ok([16, 20, 21, 25, 26, 31].map((d) => burnAllowance({}, at(d)).given).join() === '1,1,2,2,3,4', 'one on the first day, and one more every five', [16, 20, 21, 25, 26, 31].map((d) => burnAllowance({}, at(d)).given).join());
-  ok(burnAllowance({}, Date.parse('2027-01-31T12:00:00Z')).given === 10 && burnAllowance({}, Date.parse('2027-01-31T12:00:00Z')).next === null, 'ten by the last day, and none to come');
+  ok(burnAllowance({}, Date.parse('2027-01-31T12:00:00Z')).given === 4 /* (2.63.1) four at most: it was ten */ && burnAllowance({}, Date.parse('2027-01-31T12:00:00Z')).next === null, 'four at most, and none to come');
   const one = { samurai: mk() }, two = { ...one, berserker: mk() };
   ok(lightFlame(true, one, at(18)).burning === null && lightFlame(true, one, at(22)).burning === W && lightFlame(true, two, at(22)).burning === null, 'none left: it does not burn, until the next comes');
   delete two.samurai; ok(lightFlame(true, two, at(22)).burning === W, 'one deleted gives its Burning back');
